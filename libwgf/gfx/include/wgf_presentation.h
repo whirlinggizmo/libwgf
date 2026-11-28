@@ -87,17 +87,18 @@ WGF_API wgf_vec4_t wgf_presentation_get_visible(void);
  *   outside fullscreen on most phones. */
 WGF_API wgf_vec4_t wgf_presentation_get_safe_visible(void);
 
-/* Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+/* Sets or gets the orientation the game is made for: LANDSCAPE, PORTRAIT, or ANY, either way
  * (the default).
  *
  * A game made for one orientation sets it, and libwgf keeps a phone to it:
  * - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
  *   Android's Chrome grants it once the page is in fullscreen.
  * - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
- *   other way the game is turned (wgf_presentation_is_turned): ticks stop, frames still run, and
- *   over the frame libwgf draws the phone as held, faint, a curved arrow the way to turn it, and
- *   the phone turning that way to a check mark. It is drawn, not an image, with no text.
- * - A desktop's window is never turned, whatever its shape.
+ *   other way (wgf_presentation_is_orientation_correct is false), libwgf suspends the game as
+ *   wgf_loop_set_suspended does, and over the frame draws the phone as held, faint, a curved
+ *   arrow the way to turn it, and the phone turning that way to a check mark. It is drawn, not
+ *   an image, with no text.
+ * - A desktop's window is never held the wrong way, whatever its shape.
  * - A game that draws its own "turn your device" asks for the lock with
  *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
  *
@@ -105,10 +106,11 @@ WGF_API wgf_vec4_t wgf_presentation_get_safe_visible(void);
 WGF_API bool wgf_presentation_set_orientation(wgf_window_orientation_t orientation);
 WGF_API wgf_window_orientation_t wgf_presentation_get_orientation(void);
 
-/* Returns whether the game is turned: held against its orientation
- * (wgf_presentation_set_orientation) on a device with touch, its ticks stopped and the turn
- * screen drawn over it. A menu that runs in the frame callback waits while it is. */
-WGF_API bool wgf_presentation_is_turned(void);
+/* Returns whether the device is held the way the game is made for
+ * (wgf_presentation_set_orientation). False only while a device with touch is held the other
+ * way, when libwgf suspends the game and draws the turn screen over it; true with no
+ * orientation set, and always on a desktop. */
+WGF_API bool wgf_presentation_is_orientation_correct(void);
 
 /* Sets or gets a second design, for portrait, as its width and height: used while the window is
  * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).

@@ -69,7 +69,7 @@ function publishProbes() {
     if (game === null) return; // made at the run's first poll of the ecs's events
     // While play is frozen, how far its ball and its meter moved since: it should stay 0.
     const y = Actor.getPosition(game.ball, at).y, charge = Tween.getValue(game.charge);
-    const frozen = Actor.isFrozen(play);
+    const frozen = Actor.isPausedInTree(play);
     if (frozen && !frozenAt.was) Object.assign(frozenAt, { y, charge });
     frozenAt.was = frozen;
     Probe.setValue("screens.charge", charge);

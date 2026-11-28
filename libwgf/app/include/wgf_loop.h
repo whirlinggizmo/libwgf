@@ -40,46 +40,59 @@ WGF_API float wgf_loop_get_tick_fraction(void);
  * - 1 is normal speed.
  * - 0.5 is slow motion.
  * - 0 stops ticks, while frames still draw and read input. It stops nothing that moves on
- *   frames (animations, particles, voices): to pause a game, wgf_loop_set_paused. */
+ *   frames (animations, particles, voices): to pause a game, suspend it
+ *   (wgf_loop_set_suspended). */
 WGF_API void wgf_loop_set_time_scale(float scale);
 WGF_API float wgf_loop_get_time_scale(void);
 
-/* Sets or gets whether the game is paused (default: no). This is the one call that pauses a
- * game: the world holds while frames still run.
+/* Sets or gets whether the game is suspended (default: no). This is how a game pauses: the
+ * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
+ * wgf_voice_pause); the game is suspended.
  *
  * - The program's tick isn't called. Frames run and draw, and the frame callback is called,
- *   so a pause menu works. Code there that moves the game checks wgf_loop_is_held.
- * - Actors hold, as wgf_actor_set_paused holds them: their behaviors, systems, and tweens, and
- *   what moves by itself (a model's animation, an emitter's particles, a sprite's clip, a
- *   tile's animation). An actor set always running (wgf_actor_set_always_running), and
- *   everything under it, runs on: a pause menu's own stage.
- * - A tween of a value, not of an actor, waits. Physics doesn't step.
- * - Voices hold where they are, and one played while paused waits to start; a voice set
- *   always running (wgf_voice_set_always_running) plays: a pause menu's music and clicks.
- *   Each still reads PLAYING.
- * - Ticks still count, so the always running actors' behaviors and tweens tick.
+ *   so a pause menu works. Code there that moves the game moves it by wgf_loop_get_delta_time,
+ *   which is 0 while suspended.
+ * - Actors stop, as if paused: their behaviors, systems, and tweens, and what moves by itself
+ *   (a model's animation, an emitter's particles, a sprite's clip, a tile's animation).
+ * - A number's tween waits. Physics doesn't step.
+ * - Voices hold where they are, and one played while suspended waits to start. Each still
+ *   reads PLAYING.
+ * - What is set not suspendable runs on: an actor and everything under it
+ *   (wgf_actor_set_suspendable: a pause menu's stage), a number's tween (its fade), a voice
+ *   (its music), and a sound's plays (its clicks). Ticks still count for them: their
+ *   components' systems and tweens tick. A Haxe or JS behavior on them gets its onFrame but not
+ *   its onTick, as the program's tick carries the behaviors' ticks.
  *
- * The game is held the same way, with this left as it is, while it is turned against its
- * orientation (wgf_presentation_set_orientation) and, with wgf_loop_set_pause_unfocused,
- * while the window isn't focused. wgf_loop_is_held says whether it is held now, for any of
- * these.
+ * libwgf suspends the game the same way by itself, leaving this as it is, while a phone is
+ * held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
+ * wgf_loop_set_suspend_unfocused, while the window isn't focused (wgf_window_is_focused).
+ *
+ * Nothing builds up while suspended: each thing's own clock stops (an animation's time, a
+ * voice's position, an emitter's), and the ticks that pass are spent, not run later, so the
+ * game picks up where it stopped.
  *
  * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
- * motion), wgf_actor_set_paused holds one tree (a level under a dialog, as wgf_screen.h's
+ * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as wgf_screen.h's
  * screens do), and wgf_audio_set_paused silences every voice. */
-WGF_API void wgf_loop_set_paused(bool paused);
-WGF_API bool wgf_loop_is_paused(void);
+WGF_API void wgf_loop_set_suspended(bool suspended);
+WGF_API bool wgf_loop_is_suspended(void);
 
-/* Returns whether the world is held this frame (wgf_loop_set_paused): the game paused, turned
- * against its orientation, or unfocused with wgf_loop_set_pause_unfocused. Before the run,
- * whether the game is paused. */
-WGF_API bool wgf_loop_is_held(void);
+/* Returns the seconds the game has run: real time, times the time scale, while the game isn't
+ * suspended (wgf_loop_set_suspended, or by libwgf). It starts at 0 with the run, and stands
+ * still while suspended. */
+WGF_API double wgf_loop_get_time(void);
 
-/* Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
- * or the page, isn't focused (default: off). The game pauses when the player looks away,
- * and frames still draw. A run that an autopilot flies or records isn't held. */
-WGF_API void wgf_loop_set_pause_unfocused(bool pause);
-WGF_API bool wgf_loop_is_pause_unfocused(void);
+/* Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
+ * and 0 while the game is suspended. Code in the frame callback that moves the game moves it
+ * by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
+ * wgf_loop_get_frame_delta, which is real time. */
+WGF_API float wgf_loop_get_delta_time(void);
+
+/* Sets or gets whether libwgf suspends the game, as wgf_loop_set_suspended does, while the
+ * window, or the page, isn't focused (default: off). The game stops when the player looks
+ * away, and frames still draw. A run that an autopilot flies or records isn't suspended. */
+WGF_API void wgf_loop_set_suspend_unfocused(bool suspend);
+WGF_API bool wgf_loop_is_suspend_unfocused(void);
 
 /* Sets or gets the most frames a second, to save power or heat. 0 or less is the
  * display's rate (default: 0).

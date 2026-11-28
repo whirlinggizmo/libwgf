@@ -244,9 +244,9 @@ wgf_window_orientation_t wgf_presentation_get_orientation(void)
     return presentation.orientation;
 }
 
-bool wgf_presentation_is_turned(void)
+bool wgf_presentation_is_orientation_correct(void)
 {
-    return wgf_platform_priv_is_turned();
+    return !wgf_platform_priv_is_turned();
 }
 
 bool wgf_presentation_set_portrait(int width, int height)

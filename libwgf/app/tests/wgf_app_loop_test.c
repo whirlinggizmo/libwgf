@@ -4,6 +4,7 @@
 
 #include "wgf_platform_priv.h"
 #include "wgf_app.h"
+#include "wgf_core_part_priv.h"
 #include "wgf_app_priv.h"
 #include "wgf_color.h"
 #include "wgf_debug.h"
@@ -16,7 +17,7 @@
 
 /* The loop with no window (a headless build): the callbacks in order, core and
  * gfx started and stopped around them, frames of the window's size, ticks at
- * their rate and paused by the time scale, the game paused (wgf_loop_set_paused),
+ * their rate and paused by the time scale, the game suspended (wgf_loop_set_suspended),
  * a capped frame rate (below the 60 a second the headless display shows), and the
  * window's settings before and after it opens. */
 
@@ -36,7 +37,7 @@ typedef struct run_t {
     int frames_in_frame; /* gfx was inside a frame during each frame callback */
     int frame_sizes_ok;
     int paused_ticks;   /* ticks while the time scale was 0 */
-    int unfocused_ticks; /* ticks while unfocused, held */
+    int unfocused_ticks; /* ticks while unfocused, suspended */
     int resized_ok;      /* resized in the frame the size changed, not before or after */
     bool unfocused;
     float paused_fraction_first, paused_fraction_last;
@@ -96,15 +97,15 @@ static void on_frame(void *user)
     }
     if (run->frames == 49) run->resized_ok &= !wgf_window_is_resized();
     /* after the first 30 frames, whose ticks are counted at their rate: looked away from and
-       held (no ticks from the next frame), then paused by the time scale */
+       suspended (no ticks from the next frame), then paused by the time scale */
     if (run->frames == 30) {
-        wgf_loop_set_pause_unfocused(true);
+        wgf_loop_set_suspend_unfocused(true);
         wgf_platform_priv_set_test_focused(false);
         run->unfocused = true;
     } else if (run->frames == 35) {
         wgf_platform_priv_set_test_focused(true);
         run->unfocused = false;
-        wgf_loop_set_pause_unfocused(false);
+        wgf_loop_set_suspend_unfocused(false);
         wgf_loop_set_time_scale(0.0f); /* paused from the next frame */
     } else if (run->frames == 36) {
         run->paused_fraction_first = wgf_loop_get_tick_fraction();
@@ -134,23 +135,38 @@ static void on_shutdown(void *user)
     run->ended = wgf_time_get_seconds();
 }
 
-/* The game paused (wgf_loop_set_paused) from frame 5 to frame 10: no program ticks while held,
- * frames on; held as soon as the next frame begins, and not once let go. */
-static int pause_frames, pause_ticks, ticks_while_paused, held_seen, held_after;
+/* The game suspended (wgf_loop_set_suspended) from frame 5 to frame 10: no program ticks, frames
+ * on, and its time standing still (wgf_loop_get_time, a delta time of 0) from the next frame;
+ * none of it once resumed, the time going on from where it stood. */
+static int pause_frames, pause_ticks, ticks_while_paused, suspended_seen, suspended_after;
+static double time_at_7, time_at_9, time_at_12, time_at_13;
+static float delta_at_8, delta_at_13;
 static void pause_tick(void *user)
 {
     (void)user;
     pause_ticks++;
-    if (wgf_loop_is_paused()) ticks_while_paused++;
+    if (wgf_loop_is_suspended()) ticks_while_paused++;
 }
 static void pause_frame(void *user)
 {
     (void)user;
     pause_frames++;
-    if (pause_frames == 5) wgf_loop_set_paused(true);
-    if (pause_frames == 7) held_seen = wgf_loop_is_held() && wgf_loop_is_paused();
-    if (pause_frames == 10) wgf_loop_set_paused(false);
-    if (pause_frames == 12) held_after = wgf_loop_is_held();
+    if (pause_frames == 5) wgf_loop_set_suspended(true);
+    if (pause_frames == 7) {
+        suspended_seen = wgf_core_priv_is_suspended() && wgf_loop_is_suspended();
+        time_at_7 = wgf_loop_get_time();
+    }
+    if (pause_frames == 8) delta_at_8 = wgf_loop_get_delta_time();
+    if (pause_frames == 9) time_at_9 = wgf_loop_get_time();
+    if (pause_frames == 10) wgf_loop_set_suspended(false);
+    if (pause_frames == 12) {
+        suspended_after = wgf_core_priv_is_suspended();
+        time_at_12 = wgf_loop_get_time();
+    }
+    if (pause_frames == 13) {
+        time_at_13 = wgf_loop_get_time();
+        delta_at_13 = wgf_loop_get_delta_time();
+    }
     if (pause_frames == 20) wgf_app_quit();
 }
 
@@ -220,7 +236,7 @@ int main(void)
     /* 30 frames at 30 a second: about 1 s, so about 50 ticks at 50 a second */
     expect(run.ticks >= 40 && run.ticks <= 60, "ticks at their rate");
     expect(run.paused_ticks == 0, "no ticks while the time scale is 0");
-    expect(run.unfocused_ticks == 0 && !wgf_loop_is_pause_unfocused(), "no ticks while unfocused, set to hold");
+    expect(run.unfocused_ticks == 0 && !wgf_loop_is_suspend_unfocused(), "no ticks while unfocused, set to suspend");
     expect(run.paused_fraction_first == run.paused_fraction_last, "the tick fraction holds while paused");
     expect(run.ended - run.started >= 1.3, "the frame cap paces frames");
     expect(run.fps > 25.0f && run.fps < 35.0f, "the readout's fps: the frames that ran, capped at 30");
@@ -244,10 +260,13 @@ int main(void)
     wgf_loop_set_target_fps(0);
     wgf_loop_set_tick_rate(60);
     wgf_loop_set_time_scale(1.0f);
-    expect(wgf_app_run(NULL, pause_tick, pause_frame, NULL, NULL), "runs, paused a while");
+    expect(wgf_app_run(NULL, pause_tick, pause_frame, NULL, NULL), "runs, suspended a while");
     expect(ticks_while_paused == 0 && pause_ticks > 0,
-           "paused: the program's tick not called; before and after, ticked");
-    expect(held_seen && !held_after && !wgf_loop_is_paused(), "held while paused, not once let go");
+           "suspended: the program's tick not called; before and after, ticked");
+    expect(suspended_seen && !suspended_after && !wgf_loop_is_suspended(), "suspended, and not once resumed");
+    expect(delta_at_8 == 0.0f && time_at_9 == time_at_7, "suspended: a delta time of 0, the time standing still");
+    expect(delta_at_13 > 0.0f && time_at_13 > time_at_12 && time_at_12 >= time_at_9,
+           "resumed: the time goes on from where it stood");
     expect(pause_frames == 20, "frames on while paused");
 
     return failures == 0 ? 0 : 1;

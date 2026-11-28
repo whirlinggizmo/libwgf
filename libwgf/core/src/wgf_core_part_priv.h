@@ -114,13 +114,13 @@ void wgf_core_priv_part_tick(float dt);
 void wgf_core_priv_part_set_fraction(float fraction);
 float wgf_core_priv_part_get_fraction(void);
 
-/* Whether the world is held this frame: the game paused (wgf_loop_set_paused), turned against
- * the orientation it holds, or unfocused with wgf_loop_set_pause_unfocused. App's runtime sets
- * it at each frame's start, and what moves by itself reads it: an actor that isn't always
- * running is frozen (gfx), a tween of a value waits (ecs), physics doesn't step, and a voice
- * that isn't always running holds where it is (audio). */
-void wgf_core_priv_set_held(bool held);
-bool wgf_core_priv_is_held(void);
+/* Whether the game is suspended this frame: by wgf_loop_set_suspended, held against the
+ * orientation it is made for, or unfocused with wgf_loop_set_suspend_unfocused. App's runtime
+ * sets it at each frame's start, and what moves by itself reads it: a suspendable actor is
+ * paused in the tree (gfx), a number's tween waits (ecs), physics doesn't step, and a
+ * suspendable voice holds where it is (audio). */
+void wgf_core_priv_set_suspended(bool suspended);
+bool wgf_core_priv_is_suspended(void);
 
 /* Every part of `layer` stopped, in order, then taken off the list, its installed and
  * next cleared: the next run's first create installs it again. */

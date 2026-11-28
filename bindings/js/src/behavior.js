@@ -29,7 +29,8 @@ const behaviorEvents = new Int32Array(4 * 64);
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
- * - `onTick` and `onFrame` before the program's own, skipped while the actor is frozen.
+ * - `onTick` and `onFrame` before the program's own, skipped while the actor is paused in the
+ *   tree (`wgf_actor_is_paused_in_tree`).
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
@@ -183,14 +184,14 @@ const behaviorRun = {
         behaviorPoll();
         const dt = wgf_loop_get_tick_delta();
         for (const behavior of behaviorOrder.slice()) {
-            if (behaviorIsLive(behavior) && !wgf_actor_is_frozen(behavior.actor)) behavior.onTick(dt);
+            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onTick(dt);
         }
     },
     frame() {
         behaviorPoll();
         const dt = wgf_loop_get_frame_delta();
         for (const behavior of behaviorOrder.slice()) {
-            if (behaviorIsLive(behavior) && !wgf_actor_is_frozen(behavior.actor)) behavior.onFrame(dt);
+            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onFrame(dt);
         }
     },
     end() {

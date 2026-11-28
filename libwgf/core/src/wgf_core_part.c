@@ -26,16 +26,16 @@ void wgf_core_priv_part_update(float dt)
 }
 
 static float fraction;
-static bool held;
+static bool suspended;
 
-void wgf_core_priv_set_held(bool to)
+void wgf_core_priv_set_suspended(bool to)
 {
-    held = to;
+    suspended = to;
 }
 
-bool wgf_core_priv_is_held(void)
+bool wgf_core_priv_is_suspended(void)
 {
-    return held;
+    return suspended;
 }
 
 void wgf_core_priv_part_set_fraction(float tick_fraction)

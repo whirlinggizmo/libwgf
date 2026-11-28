@@ -191,7 +191,8 @@ static void update(float dt)
             continue;
         }
         i++;
-        if (p->state != WGF_PLAY_STATE_PLAYING || p->clip < 0 || wgf_gfx_priv_actor_is_frozen(p->sprite)) continue;
+        if (p->state != WGF_PLAY_STATE_PLAYING || p->clip < 0 || wgf_gfx_priv_actor_is_paused_in_tree(p->sprite))
+            continue;
         p->elapsed += dt > 0.0f ? dt * p->speed : 0.0f;
         while (p->elapsed >= step_seconds(s, p)) {
             p->elapsed -= step_seconds(s, p);

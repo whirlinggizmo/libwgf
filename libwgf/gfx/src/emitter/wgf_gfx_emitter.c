@@ -338,8 +338,8 @@ static void update_emitter(wgf_gfx_priv_emitter_t *e, float dt)
     }
 }
 
-/* Whether `actor` and everything above it are enabled, and it isn't frozen (paused, or the
- * game held): a disabled or frozen one isn't moved on (its particles hold where they are,
+/* Whether `actor` and everything above it are enabled, and it isn't paused in the tree (paused,
+ * or the game suspended): a disabled or paused one isn't moved on (its particles hold where they are,
  * on its clock). */
 static bool enabled_in_tree(wgf_actor_t actor)
 {
@@ -348,7 +348,7 @@ static bool enabled_in_tree(wgf_actor_t actor)
         if (!actor_ptr->enabled) return false;
         actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
     }
-    return !wgf_gfx_priv_actor_is_frozen(actor);
+    return !wgf_gfx_priv_actor_is_paused_in_tree(actor);
 }
 
 /* The top of `actor`'s tree: its stage, when it is on one. */

@@ -146,11 +146,11 @@ WGF_API bool wgf_sound_play(wgf_sound_t sound, float volume, float pitch, float 
 WGF_API bool wgf_sound_set_polyphony(wgf_sound_t sound, int count);
 /* Returns the sound's polyphony. Returns 0 for a handle that isn't a decoded sound. */
 WGF_API int wgf_sound_get_polyphony(wgf_sound_t sound);
-/* Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
- * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
- * sound's plays then wait, held where they are. */
-WGF_API bool wgf_sound_set_always_running(wgf_sound_t sound, bool always_running);
-WGF_API bool wgf_sound_is_always_running(wgf_sound_t sound);
+/* Sets or gets whether suspending the game (wgf_loop_set_suspended) holds the sound's plays
+ * (wgf_sound_play) (default: yes). Set it off for a pause menu's clicks, so they sound while
+ * the rest is suspended. */
+WGF_API bool wgf_sound_set_suspendable(wgf_sound_t sound, bool suspendable);
+WGF_API bool wgf_sound_is_suspendable(wgf_sound_t sound);
 /* Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
  *
  * It is the effects bus until set, and again once the bus set is destroyed. Returns false for

@@ -620,7 +620,7 @@ static void update(float dt)
     for (l = tl.layers; l != NULL; l = l->next) {
         const wgf_gfx_priv_tilemap_data_t *d;
         int i;
-        if (l->animated_count == 0 || wgf_gfx_priv_actor_is_frozen(l->actor)) continue;
+        if (l->animated_count == 0 || wgf_gfx_priv_actor_is_paused_in_tree(l->actor)) continue;
         d = wgf_gfx_priv_tilemap_data(l->map);
         if (d == NULL) continue;
         l->clock += dt > 0.0f ? (double)dt : 0.0;

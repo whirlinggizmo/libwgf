@@ -259,10 +259,10 @@ static void keep_state(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr)
 }
 
 /* A voice just made PLAYING held at once, where it is, when the game is held and it isn't
- * always running: PAUSED to the platform, PLAYING to the game. Under the lock. */
+ * not suspendable: PAUSED to the platform, PLAYING to the game. Under the lock. */
 static void held_now(wgf_audio_priv_voice_t *voice_ptr)
 {
-    if (wgf_core_priv_is_held() && !voice_ptr->always_running) {
+    if (wgf_core_priv_is_suspended() && !voice_ptr->unsuspendable) {
         voice_ptr->state = WGF_PLAY_STATE_PAUSED;
         voice_ptr->held = true;
     }
@@ -272,14 +272,14 @@ static void hold_one(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, void
 {
     const bool world = *(const bool *)user;
     if (voice_ptr->dying) return;
-    if (world && !voice_ptr->always_running && voice_ptr->state == WGF_PLAY_STATE_PLAYING) {
+    if (world && !voice_ptr->unsuspendable && voice_ptr->state == WGF_PLAY_STATE_PLAYING) {
         voice_ptr->position =
             voice_ptr->fresh ? start_of(voice_ptr) : wgf_audio_priv_platform_position(voice, voice_ptr);
         voice_ptr->state = WGF_PLAY_STATE_PAUSED;
         voice_ptr->held = true;
         voice_ptr->generation++;
         wgf_audio_priv_platform_apply(voice, voice_ptr);
-    } else if (voice_ptr->held && (!world || voice_ptr->always_running)) {
+    } else if (voice_ptr->held && (!world || voice_ptr->unsuspendable)) {
         voice_ptr->state = WGF_PLAY_STATE_PLAYING;
         voice_ptr->held = false;
         voice_ptr->generation++;
@@ -289,7 +289,7 @@ static void hold_one(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, void
 
 void wgf_audio_priv_voice_hold(void)
 {
-    bool world = wgf_core_priv_is_held();
+    bool world = wgf_core_priv_is_suspended();
     wgf_audio_priv_voice_each(hold_one, &world);
 }
 
@@ -442,14 +442,14 @@ float wgf_voice_get_volume(wgf_handle_t voice)
     GET(voice, float, voice_ptr->volume, 0.0f);
 }
 
-bool wgf_voice_set_always_running(wgf_handle_t voice, bool always_running)
+bool wgf_voice_set_suspendable(wgf_handle_t voice, bool suspendable)
 {
-    SET(voice, voice_ptr->always_running = always_running);
+    SET(voice, voice_ptr->unsuspendable = !suspendable);
 }
 
-bool wgf_voice_is_always_running(wgf_handle_t voice)
+bool wgf_voice_is_suspendable(wgf_handle_t voice)
 {
-    GET(voice, bool, voice_ptr->always_running, false);
+    GET(voice, bool, !voice_ptr->unsuspendable, false);
 }
 
 bool wgf_voice_set_bus(wgf_handle_t voice, wgf_handle_t bus)
@@ -868,7 +868,7 @@ bool wgf_sound_play(wgf_handle_t sound, float volume, float pitch, float pan)
         voice_ptr->played = true;
         voice_ptr->started = ++plays;
         voice_ptr->bus = wgf_audio_priv_bus_is(sound_ptr->bus) ? sound_ptr->bus : 0;
-        voice_ptr->always_running = sound_ptr->always_running;
+        voice_ptr->unsuspendable = sound_ptr->unsuspendable;
     }
     wgf_audio_priv_unlock();
     if (!wgf_voice_set_volume(voice, volume) || !wgf_voice_set_pitch(voice, pitch) || !wgf_voice_set_pan(voice, pan) ||

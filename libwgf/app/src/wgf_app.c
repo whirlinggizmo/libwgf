@@ -37,8 +37,10 @@ static struct {
     int tick_rate;
     unsigned tick_rate_changes; /* to notice a change made inside a tick */
     float time_scale;
-    bool pause_unfocused; /* held while the window or page isn't focused */
-    bool paused;          /* wgf_loop_set_paused: the world held */
+    bool suspend_unfocused; /* suspended while the window or page isn't focused */
+    bool suspended;         /* wgf_loop_set_suspended's */
+    double time;            /* wgf_loop_get_time: scaled seconds, not counting suspended frames */
+    float delta_time;       /* wgf_loop_get_delta_time: this frame's share of it */
     int target_fps;
     double next_frame; /* when a capped frame is due; 0 before the first */
     double last_frame; /* when the previous frame ran; 0 before the first */
@@ -100,6 +102,8 @@ static void on_init(void)
     app.next_frame = 0.0;
     app.last_frame = 0.0;
     app.frame_delta = 0.0f;
+    app.time = 0.0;
+    app.delta_time = 0.0f;
     app.fps_delta = 0.0;
     app.frame_cost = 0.0f;
     app.frame_ended = 0.0;
@@ -175,21 +179,21 @@ static double time_frame(void)
     return elapsed;
 }
 
-/* Whether the world is held this frame (wgf_loop_is_held): paused; unfocused with
- * pause_unfocused (but not flown: an autopilot's run has no focus to lose); or turned against
+/* Whether the game is suspended this frame: by wgf_loop_set_suspended; unfocused with
+ * suspend_unfocused (but not flown: an autopilot's run has no focus to lose); or held against
  * the presentation's orientation (wgf_presentation_set_orientation). */
-static bool world_held(void)
+static bool suspended_now(void)
 {
-    return app.paused || (app.pause_unfocused && !app.flown && !app.recording && !wgf_window_is_focused()) ||
+    return app.suspended || (app.suspend_unfocused && !app.flown && !app.recording && !wgf_window_is_focused()) ||
            wgf_platform_priv_is_turned();
 }
 
-/* The frame's ticks. Held, they run on for what is always running (the parts skip what is
- * frozen), but the program's tick isn't called. */
+/* The frame's ticks. Suspended, they run on for what isn't suspendable (the parts skip what is
+ * paused in the tree), but the program's tick isn't called. */
 static void run_ticks(double elapsed)
 {
     const unsigned changes = app.tick_rate_changes;
-    const bool held = wgf_core_priv_is_held();
+    const bool held = wgf_core_priv_is_suspended();
     const int count = wgf_app_priv_tick_clock_advance(&app.clock, elapsed * (double)app.time_scale,
                                                       WGF_APP_PRIV_MAX_TICKS_PER_FRAME);
     int i;
@@ -228,7 +232,12 @@ static void on_frame(void)
     if (app.recording) app.recorder->frame(app.frames);
     if (app.replay != NULL) app.replay->frame();
     wgf_core_priv_part_begin_frame();            /* the parts' reading of the frame's input (the pointer) */
-    wgf_core_priv_set_held(world_held());       /* before the ticks and the parts' updates, which read it */
+    {
+        const bool suspended = suspended_now();
+        wgf_core_priv_set_suspended(suspended); /* before the ticks and the parts' updates, which read it */
+        app.delta_time = suspended ? 0.0f : app.frame_delta * app.time_scale;
+        app.time += (double)app.delta_time;
+    }
     run_ticks(time_frame());
     wgf_core_priv_part_set_fraction(wgf_loop_get_tick_fraction()); /* for those drawing ticked state */
     /* the parts' (ecs actors, particles): after the ticks, before the frame */
@@ -262,7 +271,7 @@ static void on_shutdown(void)
         call(app.shutdown);
         app.started = false;
     }
-    wgf_core_priv_set_held(false); /* a run's hold ends with it */
+    wgf_core_priv_set_suspended(false); /* a run's hold ends with it */
     if (app.autopilot != NULL) app.autopilot->stop(app.frames);
     if (app.recording) app.recorder->stop(app.frames);
     app.recording = false;
@@ -344,29 +353,34 @@ void wgf_loop_set_time_scale(float scale)
     app.time_scale = scale > 0.0f ? scale : 0.0f;
 }
 
-void wgf_loop_set_paused(bool paused)
+void wgf_loop_set_suspended(bool suspended)
 {
-    app.paused = paused;
+    app.suspended = suspended;
 }
 
-bool wgf_loop_is_paused(void)
+bool wgf_loop_is_suspended(void)
 {
-    return app.paused;
+    return app.suspended;
 }
 
-bool wgf_loop_is_held(void)
+double wgf_loop_get_time(void)
 {
-    return app.started ? wgf_core_priv_is_held() : app.paused;
+    return app.time;
 }
 
-void wgf_loop_set_pause_unfocused(bool pause)
+float wgf_loop_get_delta_time(void)
 {
-    app.pause_unfocused = pause;
+    return app.delta_time;
 }
 
-bool wgf_loop_is_pause_unfocused(void)
+void wgf_loop_set_suspend_unfocused(bool suspend)
 {
-    return app.pause_unfocused;
+    app.suspend_unfocused = suspend;
+}
+
+bool wgf_loop_is_suspend_unfocused(void)
+{
+    return app.suspend_unfocused;
 }
 
 float wgf_loop_get_time_scale(void)

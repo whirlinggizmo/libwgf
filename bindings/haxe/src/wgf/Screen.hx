@@ -18,7 +18,7 @@ import wgf.impl.Raw;
 
     The top screen runs. The screens under it run or pause:
     - A screen under one that pauses (the default) is paused, with its stages
-      (wgf_actor_set_paused: drawn, but frozen).
+      (wgf_actor_set_paused: drawn, but stopped).
     - A screen under one that doesn't pause, such as a HUD laid over play, runs on.
     - What a paused screen's stages hold waits with them: their actors' motion, behaviors, and
       tweens. A number's tween (wgf_tween_create) belongs to no stage, and runs on.

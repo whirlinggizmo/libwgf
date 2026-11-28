@@ -141,8 +141,8 @@ class Main {
 		expect(number.setDelay(0.1) && near(number.getDelay(), 0.1) && number.setRepeat(1) && number.getRepeat() == 1
 			&& number.setYoyo(true) && number.isYoyo() && number.setPaused(true) && number.isPaused() && number.setPaused(false),
 			"a number's tween, its delay, repeat, yoyo, and pause");
-		expect(number.setAlwaysRunning(true) && number.isAlwaysRunning() && number.setAlwaysRunning(false),
-			"a number's tween always running, through a pause");
+		expect(number.setSuspendable(false) && !number.isSuspendable() && number.setSuspendable(true),
+			"a number's tween not suspendable, through the game's suspension");
 		number.getValue();
 		number.destroy();
 		final mover = Actor.create();
@@ -248,13 +248,13 @@ class Main {
 		expect(Loop.getTimeScale() == 1, "the time scale");
 		Loop.setTargetFps(0);
 		expect(Loop.getTargetFps() == 0, "no target fps");
-		Loop.setPauseUnfocused(true);
-		expect(Loop.isPauseUnfocused(), "held while unfocused");
-		Loop.setPauseUnfocused(false);
-		Loop.setPaused(true);
-		expect(Loop.isPaused(), "the game paused");
-		Loop.setPaused(false);
-		expect(!Loop.isPaused() && (!Loop.isHeld() || Presentation.isTurned()), "let go: not held");
+		Loop.setSuspendUnfocused(true);
+		expect(Loop.isSuspendUnfocused(), "suspended while unfocused");
+		Loop.setSuspendUnfocused(false);
+		Loop.setSuspended(true);
+		expect(Loop.isSuspended(), "the game suspended");
+		Loop.setSuspended(false);
+		expect(!Loop.isSuspended() && Loop.getTime() >= 0 && Loop.getDeltaTime() >= 0, "resumed; the game's time");
 		Gamepad.setDeadzone(0.2);
 		expect(near(Gamepad.getDeadzone(), 0.2), "the dead zone");
 		expect(Gamepad.getAxis(0, GamepadAxis.LEFT_X) == 0, "no pad, no axis");
@@ -370,9 +370,9 @@ class Main {
 		expect(ui.setMuted(true) && ui.isMuted() && ui.getHeardVolume() == 0 && ui.setMuted(false), "muted");
 		expect(ui.fade(0, 0.5) && ui.isFading(), "a fade");
 		expect(voice.setBus(ui) && voice.getBus() == ui && click.setBus(ui) && click.getBus() == ui, "a voice's and a sound's bus");
-		expect(voice.setAlwaysRunning(true) && voice.isAlwaysRunning() && voice.setAlwaysRunning(false)
-			&& click.setAlwaysRunning(true) && click.isAlwaysRunning() && click.setAlwaysRunning(false),
-			"a voice and a sound always running, through a pause");
+		expect(voice.setSuspendable(false) && !voice.isSuspendable() && voice.setSuspendable(true)
+			&& click.setSuspendable(false) && !click.isSuspendable() && click.setSuspendable(true),
+			"a voice and a sound not suspendable, through the game's suspension");
 		ui.destroy();
 		expect(voice.getBus() == effects && click.getBus() == effects, "its bus gone: back to its parent");
 		expect(voice.setSpatial(true) && voice.isSpatial() && voice.setPlace(1, 2, 3) && near(voice.getPlace().z, 3)
@@ -659,7 +659,7 @@ class Main {
 		expect(Presentation.setPortrait(240, 320) && Presentation.getPortrait().x == 240 && Presentation.getPortrait().y == 320
 			&& Presentation.setPortrait(0, 0) && Presentation.getPortrait().x == 0, "a portrait design, and none");
 		expect(Presentation.setOrientation(WindowOrientation.LANDSCAPE) && Presentation.getOrientation() == WindowOrientation.LANDSCAPE
-			&& !Presentation.isTurned() && Presentation.setOrientation(WindowOrientation.ANY), "held to landscape, a desktop's never turned, let go");
+			&& Presentation.isOrientationCorrect() && Presentation.setOrientation(WindowOrientation.ANY), "made for landscape, a desktop's never held wrong, let go");
 		expect(!Window.isOrientationChanged() || Window.isResized(), "a turn is a resize");
 		expect(!Presentation.set(PresentationMode.FIT, 0, 180) && Presentation.set(PresentationMode.NONE, 0, 0),
 			"a design under 1 refused; none again");
@@ -731,8 +731,9 @@ class Main {
 		expect(near(group.getDrawnPosition().x, at.x) && near(group.getDrawnDirection(1, 0, 0).y, heading.y)
 			&& near(heading.x * heading.x + heading.y * heading.y, 1), "where it is, drawn there, and its heading");
 		expect(group.setEnabled(true) && group.isEnabled() && group.setVisible(true) && group.isVisible(), "on and shown");
-		expect(group.setAlwaysRunning(true) && group.isAlwaysRunning() && group.setAlwaysRunning(false), "always running, through a pause");
-		expect(group.setPaused(true) && group.isPaused() && group.isFrozen() && group.setPaused(false) && !group.isFrozen(),
+		expect(group.setSuspendable(false) && !group.isSuspendable() && group.setSuspendable(true), "not suspendable");
+		expect(group.isEnabledInTree(), "enabled in the tree");
+		expect(group.setPaused(true) && group.isPaused() && group.isPausedInTree() && group.setPaused(false) && !group.isPausedInTree(),
 			"paused and resumed");
 		expect(group.getKind() == ActorKind.PLAIN && group.setIndex(0) && group.getIndex() == 0, "its type and index");
 		expect(group.moveToFront() && group.moveToBack() && group.getIndex() == 0, "to the front and the back");
@@ -887,7 +888,7 @@ class Main {
 		expect(Screen.replace(play) && Screen.getTop() == play, "replaced by play");
 		expect(Screen.setOpaque(menu, false) && !Screen.isOpaque(menu) && Screen.setPausing(menu, true) && Screen.isPausing(menu),
 			"a pause menu over it");
-		expect(Screen.push(menu) && playStage.isFrozen() && Screen.pop() && !playStage.isFrozen(), "pushed, play paused; popped");
+		expect(Screen.push(menu) && playStage.isPausedInTree() && Screen.pop() && !playStage.isPausedInTree(), "pushed, play paused; popped");
 		expect(Screen.setLoadingScreen(loading) && Screen.getLoadingScreen() == loading && Screen.getLoadProgress() == 1
 			&& !Screen.isChanging() && Screen.getChangeProgress() == 0, "a loading screen; nothing changing");
 		expect(!Screen.isWaitLoads(play) && Screen.setWaitLoads(play, true) && Screen.isWaitLoads(play)

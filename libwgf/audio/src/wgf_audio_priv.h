@@ -80,7 +80,7 @@ typedef struct wgf_audio_priv_sound_t {
     int segment_count, segment_capacity;
     int polyphony; /* its plays at once (wgf_sound_play); 0 until set: WGF_AUDIO_PRIV_POLYPHONY */
     wgf_handle_t bus; /* its plays' (wgf_sound_set_bus); 0, or one gone: effects */
-    bool always_running; /* its plays sound while the game is paused (wgf_sound_set_always_running) */
+    bool unsuspendable; /* its plays sound while the game is suspended (wgf_sound_set_suspendable false) */
 } wgf_audio_priv_sound_t;
 
 /* A sound's plays at once until set, and every sound's (wgf_sound_play). */
@@ -147,8 +147,8 @@ typedef struct wgf_audio_priv_voice_t {
     unsigned long long started; /* played: when, in plays, so the oldest is taken first */
     wgf_handle_t bus; /* heard through (wgf_bus.h); 0: effects */
     bool spatial;         /* heard from `place` by the listener */
-    bool always_running;  /* plays on while the game is held (wgf_voice_set_always_running) */
-    bool held;            /* PLAYING to the game, held PAUSED while the game is (wgf_loop_set_paused) */
+    bool unsuspendable;  /* plays on while the game is suspended (wgf_voice_set_suspendable false) */
+    bool held;            /* PLAYING to the game, held PAUSED while the game is (wgf_loop_set_suspended) */
     float place[3], range[2];
     /* a pushed voice's (wgf_voice_create_pushed): its rate (0 for a voice of a sound),
        channels, and capacity in frames; natively, its queue (wgf_audio_mix.c), the
@@ -168,8 +168,8 @@ wgf_audio_priv_voice_t *wgf_audio_priv_voice_of_at(wgf_handle_t voice, const cha
 /* Every voice, for the mixer, under the lock: calls `each` with each live one. */
 void wgf_audio_priv_voice_each(void (*each)(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, void *user),
                                void *user);
-/* Each PLAYING voice that isn't always running held where it is while the game is held
- * (wgf_core_priv_is_held), and each one held let go once it isn't, or once it is always
+/* Each PLAYING voice that is suspendable held where it is while the game is suspended
+ * (wgf_core_priv_is_suspended), and each one held let go once it isn't, or once it is always
  * running; under the lock. A held voice reads PLAYING to the game. */
 void wgf_audio_priv_voice_hold(void);
 

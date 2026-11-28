@@ -129,12 +129,12 @@ WGF_API float wgf_voice_get_pan(wgf_voice_t voice);
  * It is the effects bus until set. Once the bus set is destroyed, it is that bus's parent. A
  * play (wgf_sound_play) is on its sound's bus instead. Returns false for a handle that isn't a
  * voice, or a bus that isn't one. */
-/* Sets or gets whether the voice plays on while the game is paused (wgf_loop_set_paused) or
- * otherwise held (default: no): a pause menu's music. A voice that isn't is held where it is
- * while the game is, and one played or resumed then waits; either reads PLAYING all the
- * while. */
-WGF_API bool wgf_voice_set_always_running(wgf_voice_t voice, bool always_running);
-WGF_API bool wgf_voice_is_always_running(wgf_voice_t voice);
+/* Sets or gets whether suspending the game (wgf_loop_set_suspended) holds the voice (default:
+ * yes). A voice that is suspendable holds where it is while the game is suspended, and one
+ * played or resumed then waits; either reads PLAYING all the while. Set it off for a pause
+ * menu's music. Pausing the voice (wgf_voice_pause) still pauses it. */
+WGF_API bool wgf_voice_set_suspendable(wgf_voice_t voice, bool suspendable);
+WGF_API bool wgf_voice_is_suspendable(wgf_voice_t voice);
 WGF_API bool wgf_voice_set_bus(wgf_voice_t voice, wgf_bus_t bus);
 WGF_API wgf_bus_t wgf_voice_get_bus(wgf_voice_t voice);
 /* Sets or gets whether the voice is spatial, and its place and range.

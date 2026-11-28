@@ -63,7 +63,7 @@ LOCAL = {
 # trimmed for a program that names Behavior must export. Its run's calls always, and each
 # parameter method's only for a program that names the method (behavior_calls).
 BEHAVIOR = 'Behavior'
-BEHAVIOR_CALLS = ['wgf_world_take_events', 'wgf_handle_is_alive', 'wgf_actor_is_frozen', 'wgf_behavior_get_name',
+BEHAVIOR_CALLS = ['wgf_world_take_events', 'wgf_handle_is_alive', 'wgf_actor_is_paused_in_tree', 'wgf_behavior_get_name',
                   'wgf_loop_get_tick_delta', 'wgf_loop_get_frame_delta']
 BEHAVIOR_METHODS = {'getParam': 'wgf_behavior_get_param', 'getParamNumber': 'wgf_behavior_get_param_number',
                     'getParamActor': 'wgf_behavior_get_param_actor', 'hasParam': 'wgf_behavior_has_param'}

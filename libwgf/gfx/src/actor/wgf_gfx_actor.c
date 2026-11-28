@@ -455,7 +455,7 @@ void wgf_gfx_priv_actor_set_simulated(wgf_gfx_priv_actor_t *actor_ptr, bool simu
 static void unindex(wgf_actor_t actor, const char *name); /* names, below */
 static void names_shutdown(void);
 
-static int paused_count; /* the actors paused: none, and nothing is frozen, asked without a walk up */
+static int paused_count; /* the actors paused: none, and nothing is paused in the tree, asked without a walk up */
 
 static void free_actor(wgf_actor_t actor)
 {
@@ -969,42 +969,53 @@ bool wgf_actor_is_paused(wgf_actor_t actor)
     return actor_ptr != NULL && actor_ptr->paused;
 }
 
-bool wgf_actor_set_always_running(wgf_actor_t actor, bool always_running)
+bool wgf_actor_set_suspendable(wgf_actor_t actor, bool suspendable)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     if (actor_ptr == NULL) return false;
-    actor_ptr->always_running = always_running;
+    actor_ptr->unsuspendable = !suspendable;
     return true;
 }
 
-bool wgf_actor_is_always_running(wgf_actor_t actor)
+bool wgf_actor_is_suspendable(wgf_actor_t actor)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
-    return actor_ptr != NULL && actor_ptr->always_running;
+    return actor_ptr != NULL && !actor_ptr->unsuspendable;
+}
+
+bool wgf_actor_is_enabled_in_tree(wgf_actor_t actor)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    if (actor_ptr == NULL) return false;
+    while (actor_ptr != NULL) {
+        if (!actor_ptr->enabled) return false;
+        actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
+    }
+    return true;
 }
 
 /* Asked of every actor a system moves, every tick: with nothing paused anywhere and the world
  * not held, which is most frames, answered at once; the walk up its parents cost a chain of
- * 32 twice its tick. Paused (it or above it): frozen. Held: frozen unless it or an actor above
- * it is always running. */
-bool wgf_gfx_priv_actor_is_frozen(wgf_actor_t actor)
+ * 32 twice its tick. Paused (it or above it): paused. Suspended: paused unless it or an actor
+ * above it isn't suspendable. */
+bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor)
 {
     const wgf_gfx_priv_actor_t *actor_ptr;
-    const bool held = wgf_core_priv_is_held();
+    const bool held = wgf_core_priv_is_suspended();
     bool running = false;
     if (paused_count == 0 && !held) return false;
     actor_ptr = wgf_gfx_priv_actor_of(actor);
     while (actor_ptr != NULL) {
         if (actor_ptr->paused) return true;
-        if (actor_ptr->always_running) running = true;
+        if (actor_ptr->unsuspendable) running = true;
         actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
     }
     return held && !running;
 }
 
-bool wgf_actor_is_frozen(wgf_actor_t actor)
+bool wgf_actor_is_paused_in_tree(wgf_actor_t actor)
 {
-    return wgf_gfx_priv_actor_is_frozen(actor);
+    return wgf_gfx_priv_actor_is_paused_in_tree(actor);
 }
 
 bool wgf_actor_set_visible(wgf_actor_t actor, bool visible)

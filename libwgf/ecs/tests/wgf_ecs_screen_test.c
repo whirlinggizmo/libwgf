@@ -89,9 +89,9 @@ int main(void)
                wgf_screen_get(1) == pause,
            "pushed over play");
     expect(wgf_actor_is_enabled(play) && wgf_actor_is_paused(play) &&
-               wgf_actor_is_frozen(wgf_screen_get_stage(play, 0)) && wgf_screen_get_stage_count(play) == 1 &&
+               wgf_actor_is_paused_in_tree(wgf_screen_get_stage(play, 0)) && wgf_screen_get_stage_count(play) == 1 &&
                !wgf_actor_is_paused(pause),
-           "play under it: on, paused, frozen with its stage");
+           "play under it: on, paused, its stage paused in the tree");
     told(0, 0, 0);
     expect(wgf_screen_pop() && wgf_screen_get_top() == play && !wgf_actor_is_paused(play) &&
                !wgf_actor_is_enabled(pause),

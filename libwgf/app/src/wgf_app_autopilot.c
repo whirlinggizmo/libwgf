@@ -905,10 +905,11 @@ void wgf_app_priv_autopilot_begin_frame(long frame)
 {
     if (!autopilot.running) return;
     play_inputs(&autopilot.script, frame - autopilot.shift); /* the autopilot's frame */
-    /* which way up, for an autopilot to expect on: a rotate's turn, and the presentation's hold */
+    /* which way up, for an autopilot to expect on: a rotate's turn, and whether the device is
+       held the way the game is made for (wgf_presentation_is_orientation_correct) */
     wgf_probe_set_text("window.orientation",
                        wgf_window_get_orientation() == WGF_WINDOW_ORIENTATION_PORTRAIT ? "portrait" : "landscape");
-    wgf_probe_set_value("window.turned", wgf_platform_priv_is_turned() ? 1.0 : 0.0);
+    wgf_probe_set_value("window.orientation_correct", wgf_platform_priv_is_turned() ? 0.0 : 1.0);
 }
 
 /* Each part's state that has one, as text (wgf_core_part_priv.h's dump), logged a line

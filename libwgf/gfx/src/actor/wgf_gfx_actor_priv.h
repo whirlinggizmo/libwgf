@@ -205,8 +205,8 @@ typedef struct wgf_gfx_priv_actor_t {
      * actor whose world is dirty has every actor under it dirty too. Its local one isn't
      * kept: it is only read to make this one (64 bytes an actor). */
     wgf_mat4_t world;
-    bool paused; /* it and everything under it frozen: drawn, not moved on */
-    bool always_running; /* it and everything under it run on while the world is held (wgf_loop_set_paused) */
+    bool paused; /* it and everything under it stopped: drawn, not moved on */
+    bool unsuspendable; /* it and everything under it run on while the world is held (wgf_loop_set_suspended) */
     bool pickable; /* hit by a pick (wgf_stage2d_pick, wgf_stage3d_pick); off, a pick passes through it */
     bool from_file; /* made from a glTF file's nodes, under its root: the root's path makes it again */
     wgf_handle_t components; /* the ecs's record of its components and behaviors; 0 for none */
@@ -253,7 +253,7 @@ wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_silently(wgf_actor_t actor);
 
 /* Whether `actor` or one above it is paused (wgf_actor_set_paused): what moves by itself under
  * it holds still. */
-bool wgf_gfx_priv_actor_is_frozen(wgf_actor_t actor);
+bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor);
 
 /* The actor's own transform, worked each time, and its world transform (every parent's,
  * composed), rebuilt only when it is dirty. */

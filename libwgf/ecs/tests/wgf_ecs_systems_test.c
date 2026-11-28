@@ -359,7 +359,7 @@ int main(void)
         wgf_world_take_events(NULL, 0);
     }
 
-    { /* paused: an actor and everything under it frozen, its systems leaving it */
+    { /* paused: an actor and everything under it stopped, its systems leaving it */
         const wgf_actor_t level = make(stage), mover = make(level), dying = make(level), faller = make(level);
         int i;
         wgf_actor_add_component(mover, WGF_COMPONENT_MOTION);
@@ -369,18 +369,19 @@ int main(void)
         wgf_actor_add_component(faller, WGF_COMPONENT_ARCADE2D);
         wgf_arcade2d_set_gravity(faller, 100);
         expect(wgf_actor_set_paused(level, true) && wgf_actor_is_paused(level) && !wgf_actor_is_paused(mover) &&
-                   wgf_actor_is_frozen(mover) && !wgf_actor_is_frozen(stage),
-               "paused: its own flag, frozen under it");
+                   wgf_actor_is_paused_in_tree(mover) && !wgf_actor_is_paused_in_tree(stage),
+               "paused: its own flag, paused in the tree under it");
         for (i = 0; i < 60; i++) step(1.0f / 60.0f);
         expect(near(wgf_actor_get_position(mover).x, 0) && wgf_handle_is_alive(dying) &&
                    near(wgf_lifetime_get_seconds(dying), 0.5f) && near(wgf_actor_get_position(faller).y, 0),
-               "frozen a second: not moved, not counted down, not fallen");
+               "paused a second: not moved, not counted down, not fallen");
         wgf_actor_set_paused(level, false);
         for (i = 0; i < 60; i++) step(1.0f / 60.0f);
         expect(near(wgf_actor_get_position(mover).x, 60) && !wgf_handle_is_alive(dying) &&
                    wgf_actor_get_position(faller).y > 1,
                "resumed: moved, counted down, fallen");
-        expect(!wgf_actor_set_paused(0, true) && !wgf_actor_is_paused(0) && !wgf_actor_is_frozen(0), "no actor: false");
+        expect(!wgf_actor_set_paused(0, true) && !wgf_actor_is_paused(0) && !wgf_actor_is_paused_in_tree(0),
+               "no actor: false");
         { /* the paused are counted, so that nothing paused is answered without a walk: the count
              kept through a pause set twice and a paused actor destroyed */
             const wgf_actor_t other = make(stage), under = make(other), gone = make(stage);
@@ -389,17 +390,17 @@ int main(void)
             wgf_actor_set_paused(gone, true);
             wgf_actor_destroy(gone, WGF_ACTOR_DESTROY_CHILDREN);
             step(0.0f);
-            expect(wgf_actor_is_frozen(under) && !wgf_actor_is_frozen(mover),
-                   "one still paused: frozen under it alone");
+            expect(wgf_actor_is_paused_in_tree(under) && !wgf_actor_is_paused_in_tree(mover),
+                   "one still paused: paused in the tree under it alone");
             wgf_actor_set_paused(other, false);
-            expect(!wgf_actor_is_frozen(under), "none paused: nothing frozen");
+            expect(!wgf_actor_is_paused_in_tree(under), "none paused: nothing paused in the tree");
             wgf_actor_set_paused(level, true);
-            expect(wgf_actor_is_frozen(mover), "paused again: frozen under it");
+            expect(wgf_actor_is_paused_in_tree(mover), "paused again: paused in the tree under it");
             wgf_actor_set_paused(level, false);
             wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
         }
-        { /* the game held (wgf_loop_set_paused): every actor frozen but those always running and
-             under them; an actor paused under one always running frozen all the same */
+        { /* the game suspended (wgf_loop_set_suspended): every actor paused in the tree but those
+             not suspendable and under them; an actor paused under one of those paused all the same */
             const wgf_actor_t menu = make(stage), spinner = make(menu), still = make(menu);
             const float x = wgf_actor_get_position(mover).x;
             wgf_actor_add_component(spinner, WGF_COMPONENT_MOTION);
@@ -407,20 +408,21 @@ int main(void)
             wgf_actor_add_component(still, WGF_COMPONENT_MOTION);
             wgf_motion_set_velocity(still, 60, 0, 0);
             wgf_actor_set_paused(still, true);
-            expect(wgf_actor_set_always_running(menu, true) && wgf_actor_is_always_running(menu) &&
-                       !wgf_actor_is_always_running(spinner) && !wgf_actor_set_always_running(0, true),
-                   "always running: its own flag; no actor refused");
-            wgf_core_priv_set_held(true);
-            expect(wgf_actor_is_frozen(mover) && wgf_actor_is_frozen(stage) && !wgf_actor_is_frozen(menu) &&
-                       !wgf_actor_is_frozen(spinner) && wgf_actor_is_frozen(still),
-                   "held: frozen, but what is always running and under it; paused, frozen all the same");
+            expect(wgf_actor_set_suspendable(menu, false) && !wgf_actor_is_suspendable(menu) &&
+                       wgf_actor_is_suspendable(spinner) && !wgf_actor_set_suspendable(0, false),
+                   "not suspendable: its own flag (suspendable by default); no actor refused");
+            wgf_core_priv_set_suspended(true);
+            expect(wgf_actor_is_paused_in_tree(mover) && wgf_actor_is_paused_in_tree(stage) &&
+                       !wgf_actor_is_paused_in_tree(menu) &&
+                       !wgf_actor_is_paused_in_tree(spinner) && wgf_actor_is_paused_in_tree(still),
+                   "suspended: paused in the tree, but what isn't suspendable and under it; paused, all the same");
             for (i = 0; i < 60; i++) step(1.0f / 60.0f);
             expect(near(wgf_actor_get_position(mover).x, x) && near(wgf_actor_get_position(spinner).x, 60) &&
                        near(wgf_actor_get_position(still).x, 0),
-                   "held a second: the mover stays, the menu's spinner moves");
-            wgf_core_priv_set_held(false);
+                   "suspended a second: the mover stays, the menu's spinner moves");
+            wgf_core_priv_set_suspended(false);
             for (i = 0; i < 60; i++) step(1.0f / 60.0f);
-            expect(near(wgf_actor_get_position(mover).x, x + 60), "let go: the mover moves on");
+            expect(near(wgf_actor_get_position(mover).x, x + 60), "resumed: the mover moves on");
             wgf_actor_destroy(menu, WGF_ACTOR_DESTROY_CHILDREN);
         }
         wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);

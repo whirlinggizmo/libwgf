@@ -19,7 +19,7 @@ typedef struct tween_t {
     wgf_easing_t ease;
     int repeat, repeat_set; /* runs left after this one (-1 for ever), and as set */
     bool yoyo, backward, begun, paused;
-    bool always_running; /* a number's: runs on while the game is held (wgf_loop_set_paused) */
+    bool unsuspendable; /* a number's: runs on while the game is held (wgf_loop_set_suspended) */
 } tween_t;
 
 static struct {
@@ -80,8 +80,8 @@ static void tick(float dt)
             wgf_core_priv_handle_pool_free(&tw.pool, handle);
             continue;
         }
-        if (t->kind != KIND_VALUE && wgf_gfx_priv_actor_is_frozen(t->actor)) continue; /* its actor paused */
-        if (t->kind == KIND_VALUE && !t->always_running && wgf_core_priv_is_held()) continue; /* the game paused */
+        if (t->kind != KIND_VALUE && wgf_gfx_priv_actor_is_paused_in_tree(t->actor)) continue; /* its actor paused */
+        if (t->kind == KIND_VALUE && !t->unsuspendable && wgf_core_priv_is_suspended()) continue; /* the game paused */
         if (t->delay > 0.0f) {
             t->delay -= step;
             if (t->delay > 0.0f) continue;
@@ -243,16 +243,16 @@ bool wgf_tween_is_paused(wgf_tween_t tween)
     return t != NULL && t->paused;
 }
 
-bool wgf_tween_set_always_running(wgf_tween_t tween, bool always_running)
+bool wgf_tween_set_suspendable(wgf_tween_t tween, bool suspendable)
 {
     tween_t *t = tween_of(tween);
     if (t == NULL) return false;
-    t->always_running = always_running;
+    t->unsuspendable = !suspendable;
     return true;
 }
 
-bool wgf_tween_is_always_running(wgf_tween_t tween)
+bool wgf_tween_is_suspendable(wgf_tween_t tween)
 {
     const tween_t *t = tween_of(tween);
-    return t != NULL && t->always_running;
+    return t != NULL && !t->unsuspendable;
 }

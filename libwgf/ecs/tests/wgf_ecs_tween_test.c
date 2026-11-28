@@ -12,8 +12,8 @@
 #include "wgf_tween.h"
 
 /* Tweens and easing, headless, the tick stepped by the test: the eases' ends and shapes; a
- * number's tween, its delay, repeats and yoyo, paused, held with the game and always
- * running; an actor moved, turned, and scaled from where it was; a tween ended let go of,
+ * number's tween, its delay, repeats and yoyo, paused, waiting while the game is suspended
+ * and not when it isn't suspendable; an actor moved, turned, and scaled from where it was; a tween ended let go of,
  * and one whose actor goes; what is refused. */
 
 static int failures;
@@ -69,19 +69,19 @@ int main(void)
     expect(wgf_log_get_history_count() == 0, "destroying a finished tween logs nothing");
     wgf_log_set_history(0);
 
-    { /* the game held (wgf_loop_set_paused): a number's tween waits, one always running runs on */
+    { /* the game suspended (wgf_loop_set_suspended): a number's tween waits, one not suspendable runs on */
         const wgf_tween_t waits = wgf_tween_create(0, 10, 1, WGF_EASING_LINEAR);
         const wgf_tween_t fade = wgf_tween_create(0, 10, 1, WGF_EASING_LINEAR);
-        expect(wgf_tween_set_always_running(fade, true) && wgf_tween_is_always_running(fade) &&
-                   !wgf_tween_is_always_running(waits) && !wgf_tween_set_always_running(0, true),
-               "always running: its own flag; no tween refused");
-        wgf_core_priv_set_held(true);
+        expect(wgf_tween_set_suspendable(fade, false) && !wgf_tween_is_suspendable(fade) &&
+                   wgf_tween_is_suspendable(waits) && !wgf_tween_set_suspendable(0, false),
+               "not suspendable: its own flag (suspendable by default); no tween refused");
+        wgf_core_priv_set_suspended(true);
         ticks(5);
         expect(near(wgf_tween_get_value(waits), 0) && near(wgf_tween_get_value(fade), 5),
-               "held: the number's tween waits, the fade runs");
-        wgf_core_priv_set_held(false);
+               "suspended: the number's tween waits, the fade runs");
+        wgf_core_priv_set_suspended(false);
         ticks(5);
-        expect(near(wgf_tween_get_value(waits), 5), "let go: it runs on");
+        expect(near(wgf_tween_get_value(waits), 5), "resumed: it runs on");
         wgf_tween_destroy(waits);
     }
 

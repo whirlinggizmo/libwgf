@@ -135,10 +135,10 @@ int main(void)
                !wgf_body3d_set_type(ball, (wgf_body3d_type_t)9),
            "a layer, a mask, a type that isn't one: refused");
     expect(!wgf_body3d_is_sleeping(ball), "not yet made: not asleep");
-    wgf_core_priv_set_held(true); /* the game paused (wgf_loop_set_paused): the world doesn't step */
+    wgf_core_priv_set_suspended(true); /* the game suspended (wgf_loop_set_suspended): no steps */
     step(30);
-    expect(wgf_actor_get_position(ball).y == 5.0f, "held: not fallen");
-    wgf_core_priv_set_held(false);
+    expect(wgf_actor_get_position(ball).y == 5.0f, "suspended: not fallen");
+    wgf_core_priv_set_suspended(false);
     step(1);
     expect(wgf_actor_get_position(ball).y < 5.0f && !wgf_body3d_is_sleeping(ball), "falling at the first tick");
     step(180);

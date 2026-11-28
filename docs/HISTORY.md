@@ -2645,3 +2645,15 @@ Rob's, from the turn hold: it stopped ticks alone, so behind the turn screen ani
 
 Tests: `wgf_app_loop_test` (the program's tick not called while paused, frames on), `wgf_ecs_systems_test` (held actors frozen but those always running and under them, a paused one under them frozen all the same), `wgf_ecs_tween_test`, `wgf_audio_voice_test` (a voice held silent and PLAYING, one always running and a sound's plays heard, one played while held waiting, one paused while held staying paused), `wgf_physics3d_test` (no fall while held).
 
+## Pausing's words: a thing is paused, the game is suspended (2026-11-28)
+
+Rob's, the same day the game's pause went in: its names said one idea three ways (paused, frozen, held, "held" being input's word elsewhere: a stick held, a pointer held), and its opt-out (`always_running`) didn't say what it did. Renamed before anything outside used them:
+
+- **Suspend** is the game's: `wgf_loop_set_suspended` / `_is_suspended` (was `_set_paused`), `wgf_loop_set_suspend_unfocused` (was `_pause_unfocused`). **Pause** keeps its one meaning, one thing stopped: an actor, a tween, a voice, an animation. "Suspend" was free in the API, and it is the word for a whole program stopping (an app suspended, an AudioContext). `wgf_loop_is_held` went: a game asks `wgf_loop_is_suspended`, `wgf_presentation_is_orientation_correct`, or `wgf_window_is_focused` for each reason.
+- **Suspendable** (default yes) in place of always running, on actors, tweens, voices, and sounds: `wgf_actor_set_suspendable(menu, false)`. Pausable was weighed and not taken, as a voice has its own pause and `set_pausable(false)` read as refusing it.
+- **In the tree:** `wgf_actor_is_frozen` is `wgf_actor_is_paused_in_tree` (the actor, one above it, or the suspended game, if it is suspendable; the behaviors runtimes skip by it), and `wgf_actor_is_enabled_in_tree` is new, as Godot's `is_visible_in_tree` and Unity's `activeInHierarchy` pair a flag with what reaches it.
+- **Orientation:** `wgf_presentation_is_turned` is `wgf_presentation_is_orientation_correct`, true but while a phone is held the wrong way; the autopilot's probe is `window.orientation_correct`.
+- **The game's time:** `wgf_loop_get_time` and `wgf_loop_get_delta_time`, real time times the time scale, standing still while suspended, as Unity's `Time.time` and `deltaTime`: frame code that moves the game by the delta time stops and picks up with the rest. `wgf_loop_get_frame_delta` stays real time, for a pause menu and the UI.
+
+Known gap, left for Rob: a Haxe or JS behavior on an actor that isn't suspendable gets its onFrame while the game is suspended, but not its onTick, as the program's tick carries the behaviors' ticks and isn't called. C components' systems and tweens do tick.
+

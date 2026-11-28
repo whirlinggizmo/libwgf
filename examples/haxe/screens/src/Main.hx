@@ -75,7 +75,7 @@ class Main {
 			return; // made at the runtime's first poll of the ecs's events
 		// While play is frozen, how far its ball and its meter moved since: it should stay 0.
 		final y = game.ball.getPosition().y, charge = game.charge.getValue();
-		final frozen = play.isFrozen();
+		final frozen = play.isPausedInTree();
 		if (frozen && !wasFrozen) {
 			frozenY = y;
 			frozenCharge = charge;

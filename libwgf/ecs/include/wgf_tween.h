@@ -22,11 +22,12 @@ typedef wgf_handle_t wgf_tween_t;
  *
  * - An actor's tween starts from where the actor is when the tween begins, after its delay.
  * - It ends with the actor: a tween of a destroyed actor is let go of.
- * - It waits while its actor is paused (wgf_actor_set_paused), as under a pause screen, or
- *   frozen while the game is paused (wgf_loop_set_paused) and the actor isn't always running.
+ * - It waits while its actor is paused (wgf_actor_is_paused_in_tree), which counts the game
+ *   suspended (wgf_loop_set_suspended).
  * - A number's tween has no actor, so it runs on under an actor's pause; pause it yourself
- *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is paused,
- *   unless it is always running (wgf_tween_set_always_running): a pause menu's fade.
+ *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is
+ *   suspended, unless it is set not suspendable (wgf_tween_set_suspendable): a pause menu's
+ *   fade.
  * - A tween that ends, its repeats done, is let go of too. Its handle is then dead (see
  *   wgf_handle_is_alive), which is how your game knows it ended.
  * - There can be at most 4096 tweens.
@@ -67,12 +68,12 @@ WGF_API bool wgf_tween_is_yoyo(wgf_tween_t tween);
  * only for a handle that isn't a tween. */
 WGF_API bool wgf_tween_set_paused(wgf_tween_t tween, bool paused);
 WGF_API bool wgf_tween_is_paused(wgf_tween_t tween);
-/* Sets or gets whether a number's tween runs on while the game is paused (wgf_loop_set_paused)
- * or otherwise held (default: no): a pause menu's fade. An actor's tween follows its actor
- * (wgf_actor_set_always_running), and this changes nothing for it. Returns false only for a
+/* Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
+ * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
+ * (wgf_actor_set_suspendable), and this changes nothing for it. Returns false only for a
  * handle that isn't a tween. */
-WGF_API bool wgf_tween_set_always_running(wgf_tween_t tween, bool always_running);
-WGF_API bool wgf_tween_is_always_running(wgf_tween_t tween);
+WGF_API bool wgf_tween_set_suspendable(wgf_tween_t tween, bool suspendable);
+WGF_API bool wgf_tween_is_suspendable(wgf_tween_t tween);
 
 #ifdef __cplusplus
 }

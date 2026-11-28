@@ -254,19 +254,19 @@ class Behavior {
 		return list != null && list.indexOf(behavior) >= 0;
 	}
 
-	/** Each tick and each frame: every live behavior, but those on an actor frozen (it or one above it
-		paused, C's wgf_actor_set_paused: a screen under the top one). **/
+	/** Each tick and each frame: every live behavior, but those on an actor paused in the tree (it or
+		one above it paused, as a screen under the top one; or the game suspended, and it suspendable). **/
 	public static function tickAll(dt:Float):Void {
 		poll();
 		for (behavior in order.copy())
-			if (liveNow(behavior) && !behavior.actor.isFrozen())
+			if (liveNow(behavior) && !behavior.actor.isPausedInTree())
 				behavior.onTick(dt);
 	}
 
 	public static function frameAll(dt:Float):Void {
 		poll();
 		for (behavior in order.copy())
-			if (liveNow(behavior) && !behavior.actor.isFrozen())
+			if (liveNow(behavior) && !behavior.actor.isPausedInTree())
 				behavior.onFrame(dt);
 	}
 
