@@ -60,7 +60,7 @@ static void init(void *user)
 static void frame(void *user)
 {
     (void)user;
-    t += wgf_loop_get_frame_delta();
+    t += wgf_loop_get_frame_delta_time();
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 
     wgf_actor_set_position(camera, cosf(t * 0.3f) * 13.0f, 7.0f, sinf(t * 0.3f) * 13.0f);

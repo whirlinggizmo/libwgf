@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "02b71c547e5cb57c" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "db76e49ef2d90683" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -200,7 +200,8 @@ function dispatch(which) {
             else if (which === 3) behaviors.end();
         }
         const handler = handlers[which];
-        if (handler) handler();
+        // ticked while suspended for the behaviors' sake: the program's own tick waits
+        if (handler && !(which === 1 && behaviors !== null && behaviors.suspended())) handler();
     } catch (e) {
         faulted = true;
         console.error(`wgf: uncaught exception in ${NAMES[which]}:`, e);
@@ -258,7 +259,7 @@ export function wgf_app_run(init, tick, frame, shutdown) {
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
 // Nothing in C calls a behavior. The run takes the ecs's events before each of the program's
-// ticks and frames (wgf_world_take_events) and makes, tells, and ends the objects from them.
+// ticks and frames (wgf_world_pop_events) and makes, tells, and ends the objects from them.
 // It starts doing so at the first Behavior.register or Behavior.tag, so a program with no
 // behaviors can still take the events itself.
 
@@ -333,13 +334,13 @@ export class Behavior {
     /** Makes a `type` for each behavior named `name`. A second call for a name replaces the first. */
     static register(name, type) {
         behaviorTypes.set(name, type);
-        behaviors = behaviorRun;
+        behaviorsOn();
     }
 
     /** Marks `name` as a tag: a behavior name with no class, which gets no object and no warning. */
     static tag(name) {
         behaviorTags.add(name);
-        behaviors = behaviorRun;
+        behaviorsOn();
     }
 
     /** Returns the first behavior on `actor` named `name` (any name if omitted), or null. */
@@ -413,7 +414,7 @@ function behaviorTell(actor, other, otherMustLive, tell) {
 // wgf_world_event_t's.
 function behaviorPoll() {
     for (;;) {
-        const count = wgf_world_take_events(behaviorEvents);
+        const count = wgf_world_pop_events(behaviorEvents);
         if (count === 0) break;
         for (let i = 0; i < count; i += 4) {
             const kind = behaviorEvents[i], actor = behaviorEvents[i + 1] >>> 0;
@@ -431,18 +432,30 @@ function behaviorPoll() {
     }
 }
 
+// The behaviors run, from the first registration: ticked while the game is suspended too, so
+// those on actors that aren't suspendable tick on (app.js skips the game's own tick then).
+function behaviorsOn() {
+    if (behaviors === behaviorRun) return;
+    behaviors = behaviorRun;
+    wgf_loop_set_tick_while_suspended(true);
+}
+
 // What the run calls (app.js's `behaviors`), once a behavior is registered.
 const behaviorRun = {
+    // Whether the game is suspended now, for any reason: the program's tick is skipped then.
+    suspended() {
+        return wgf_loop_is_suspended_now();
+    },
     tick() {
         behaviorPoll();
-        const dt = wgf_loop_get_tick_delta();
+        const dt = wgf_loop_get_tick_delta_time();
         for (const behavior of behaviorOrder.slice()) {
             if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onTick(dt);
         }
     },
     frame() {
         behaviorPoll();
-        const dt = wgf_loop_get_frame_delta();
+        const dt = wgf_loop_get_frame_delta_time();
         for (const behavior of behaviorOrder.slice()) {
             if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onFrame(dt);
         }
@@ -1482,7 +1495,7 @@ export const WGF_TRANSITION_IRIS = 7;
  * Each frame, a simulated actor is drawn between its last two ticks' transforms.
  *
  * Events are what your game's behaviors are told (wgf_behavior.h). They are queued as they
- * happen and taken by your game, in order. Each is four ints: the event and three more.
+ * happen and popped by your game, in order. Each is four ints: the event and three more.
  *
  *   CREATED          a behavior added: its actor, its id, 0
  *   DESTROYED        a behavior removed, or its actor destroyed: its actor (stale by then,
@@ -1499,10 +1512,10 @@ export const WGF_TRANSITION_IRIS = 7;
  *
  * Notes:
  * - An actor destroyed while it overlaps another raises no TRIGGER_EXIT.
- * - Events taken in a batch can name an actor your game destroyed while handling an earlier
+ * - Events popped in a batch can name an actor your game destroyed while handling an earlier
  *   event of the batch. A binding's runtime drops a trigger whose actor or other actor is gone
  *   by then.
- * - Nothing is called back. A binding takes the events at its tick's start and calls its
+ * - Nothing is called back. A binding pops the events at its tick's start and calls its
  *   behaviors itself.
  * - At most 65536 events wait. Past that the oldest are dropped, with a warning once.
  */
@@ -1795,7 +1808,7 @@ export const WGF_UI_PATCH_TILED = 1;
 export const WGF_UI_PATCH_TILED_FIT = 2;
 
 /**
- * What happened to an element, as wgf_document_take_events gives it.
+ * What happened to an element, as wgf_document_pop_events gives it.
  */
 export const WGF_DOCUMENT_EVENT_NONE = 0;
 export const WGF_DOCUMENT_EVENT_CLICK = 1;
@@ -7650,7 +7663,7 @@ export function wgf_sheet_find_clip(sheet, name) {
  *
  * `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
  * from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
- * event. The sprite playing the clip reads the events (wgf_sprite_take_clip_events).
+ * event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
  *
  * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
  * an `event` below 0.
@@ -8145,20 +8158,20 @@ export function wgf_sprite_get_clip_speed(sprite) {
     return value;
 }
 
-// wgf: call wgf_sprite_take_clip_events
+// wgf: call wgf_sprite_pop_clip_events
 /**
- * Takes the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+ * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
  *
- * The events are written into `out`, oldest first, as many as fit in `count`. Taken events
+ * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
  * are gone, so a second call doesn't return them again. At most the last 16 are kept.
  *
  * Returns how many events it wrote, or 0 for a sprite with no sheet.
  *
  * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
  */
-export function wgf_sprite_take_clip_events(sprite, out) {
+export function wgf_sprite_pop_clip_events(sprite, out) {
     const outPointer = arrayOut(out, 0);
-    const value = host["_wgf_sprite_take_clip_events"](sprite, outPointer, lengthOf(out));
+    const value = host["_wgf_sprite_pop_clip_events"](sprite, outPointer, lengthOf(out));
     arrayBack(outPointer, out, "HEAP32");
     return value;
 }
@@ -18383,27 +18396,28 @@ export function wgf_tween_is_suspendable(tween) {
 
 // wgf: call wgf_world_get_event_count
 /**
- * Returns how many events wait, or takes the oldest off the queue.
+ * Returns how many events wait, or pops the oldest off the queue.
  *
- * take_events fills `out` with four ints an event (the event, then the three above). It takes
- * as many whole events as fit in `count` ints, and returns how many ints it filled.
+ * pop_events fills `out` with four ints an event (the event, then the three above). It pops
+ * as many whole events as fit in `count` ints, oldest first, and returns how many ints it
+ * filled; what didn't fit waits for the next call.
  */
 export function wgf_world_get_event_count() {
     const value = host["_wgf_world_get_event_count"]();
     return value;
 }
 
-// wgf: call wgf_world_take_events
+// wgf: call wgf_world_pop_events
 /**
- * Returns how many events wait, or takes the oldest off the queue.
+ * Returns how many events wait, or pops the oldest off the queue.
  *
  * See wgf_world_get_event_count for the rest.
  *
  * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
  */
-export function wgf_world_take_events(out) {
+export function wgf_world_pop_events(out) {
     const outPointer = arrayOut(out, 0);
-    const value = host["_wgf_world_take_events"](outPointer, lengthOf(out));
+    const value = host["_wgf_world_pop_events"](outPointer, lengthOf(out));
     arrayBack(outPointer, out, "HEAP32");
     return value;
 }
@@ -20750,17 +20764,16 @@ export function wgf_document_get_focus(document) {
 
 // wgf: call wgf_document_get_event_count
 /**
- * Returns how many events of `document` wait, or takes the oldest, since they were last
- * taken.
+ * Returns how many events of `document` wait, or pops the oldest off its queue.
  *
- * take_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
- * element (a wgf_element_t). It takes as many whole events as fit in `count` ints, oldest
- * first, and returns how many ints it filled.
+ * pop_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
+ * element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
+ * first, and returns how many ints it filled; what didn't fit waits for the next call.
  *
  * An event's element is the one it happened to. If that element has no id, it is the nearest
  * element around it that has one: a click on a button's label is the button's.
  *
- * Events wait while nobody takes them. Past 1024, the oldest are dropped. Returns 0 for a
+ * Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
  * handle that isn't a document, or no array.
  */
 export function wgf_document_get_event_count(document) {
@@ -20768,18 +20781,17 @@ export function wgf_document_get_event_count(document) {
     return value;
 }
 
-// wgf: call wgf_document_take_events
+// wgf: call wgf_document_pop_events
 /**
- * Returns how many events of `document` wait, or takes the oldest, since they were last
- * taken.
+ * Returns how many events of `document` wait, or pops the oldest off its queue.
  *
  * See wgf_document_get_event_count for the rest.
  *
  * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
  */
-export function wgf_document_take_events(document, out) {
+export function wgf_document_pop_events(document, out) {
     const outPointer = arrayOut(out, 0);
-    const value = host["_wgf_document_take_events"](document, outPointer, lengthOf(out));
+    const value = host["_wgf_document_pop_events"](document, outPointer, lengthOf(out));
     arrayBack(outPointer, out, "HEAP32");
     return value;
 }
@@ -21314,7 +21326,7 @@ export function wgf_debug_get_recorded_frame_times(out, costs) {
     return value;
 }
 
-// wgf: call wgf_loop_get_frame_delta
+// wgf: call wgf_loop_get_frame_delta_time
 /**
  * Returns the seconds since the previous frame, at most 0.1.
  *
@@ -21322,8 +21334,8 @@ export function wgf_debug_get_recorded_frame_times(out, costs) {
  * - The first frame counts as one display frame.
  * - It is real time: the time scale doesn't change it.
  */
-export function wgf_loop_get_frame_delta() {
-    const value = host["_wgf_loop_get_frame_delta"]();
+export function wgf_loop_get_frame_delta_time() {
+    const value = host["_wgf_loop_get_frame_delta_time"]();
     return value;
 }
 
@@ -21346,13 +21358,13 @@ export function wgf_loop_get_tick_rate() {
     return value;
 }
 
-// wgf: call wgf_loop_get_tick_delta
+// wgf: call wgf_loop_get_tick_delta_time
 /**
  * Returns the seconds one tick steps the simulation: 1 / the tick rate. Returns 0 with
  * ticks off.
  */
-export function wgf_loop_get_tick_delta() {
-    const value = host["_wgf_loop_get_tick_delta"]();
+export function wgf_loop_get_tick_delta_time() {
+    const value = host["_wgf_loop_get_tick_delta_time"]();
     return value;
 }
 
@@ -21412,8 +21424,7 @@ export function wgf_loop_get_time_scale() {
  * - What is set not suspendable runs on: an actor and everything under it
  *   (wgf_actor_set_suspendable: a pause menu's stage), a number's tween (its fade), a voice
  *   (its music), and a sound's plays (its clicks). Ticks still count for them: their
- *   components' systems and tweens tick. A Haxe or JS behavior on them gets its onFrame but not
- *   its onTick, as the program's tick carries the behaviors' ticks.
+ *   components' systems, tweens, and behaviors tick.
  *
  * libwgf suspends the game the same way by itself, leaving this as it is, while a phone is
  * held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
@@ -21444,6 +21455,43 @@ export function wgf_loop_is_suspended() {
     return value !== 0;
 }
 
+// wgf: call wgf_loop_is_suspended_now
+/**
+ * Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
+ * phone held against the game's orientation, or by the window unfocused with
+ * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
+ * the run, what it set.
+ */
+export function wgf_loop_is_suspended_now() {
+    const value = host["_wgf_loop_is_suspended_now"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_loop_set_tick_while_suspended
+/**
+ * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+ * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+ * while the game is suspended, and the runtime skips the game's own tick while
+ * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+ * registered. A program that sets it runs its tick while suspended, and checks itself.
+ */
+export function wgf_loop_set_tick_while_suspended(tick) {
+    host["_wgf_loop_set_tick_while_suspended"]((tick ? 1 : 0));
+}
+
+// wgf: call wgf_loop_is_tick_while_suspended
+/**
+ * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+ * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+ * while the game is suspended, and the runtime skips the game's own tick while
+ * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+ * registered. A program that sets it runs its tick while suspended, and checks itself.
+ */
+export function wgf_loop_is_tick_while_suspended() {
+    const value = host["_wgf_loop_is_tick_while_suspended"]();
+    return value !== 0;
+}
+
 // wgf: call wgf_loop_get_time
 /**
  * Returns the seconds the game has run: real time, times the time scale, while the game isn't
@@ -21460,7 +21508,7 @@ export function wgf_loop_get_time() {
  * Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
  * and 0 while the game is suspended. Code in the frame callback that moves the game moves it
  * by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
- * wgf_loop_get_frame_delta, which is real time.
+ * wgf_loop_get_frame_delta_time, which is real time.
  */
 export function wgf_loop_get_delta_time() {
     const value = host["_wgf_loop_get_delta_time"]();

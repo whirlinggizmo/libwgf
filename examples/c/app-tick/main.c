@@ -38,7 +38,7 @@ static void tick(void *user)
 {
     (void)user;
     g.previous_x = g.x;
-    g.x += SPEED * wgf_loop_get_tick_delta();
+    g.x += SPEED * wgf_loop_get_tick_delta_time();
     if (g.x > RIGHT) {
         g.x = LEFT;
         g.previous_x = g.x; /* not smoothed across the wrap */
@@ -58,7 +58,8 @@ static void frame(void *user)
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 
     wgf_draw_text(0, "libwgf tick: a 10 Hz simulation, drawn every frame", 20, 20, 20, WGF_COLOR_RAYWHITE);
-    snprintf(line, sizeof(line), "frame delta %.4f s   tick fraction %.2f   ticks %d   %s", wgf_loop_get_frame_delta(),
+    snprintf(line, sizeof(line), "frame delta %.4f s   tick fraction %.2f   ticks %d   %s",
+             wgf_loop_get_frame_delta_time(),
              t, g.ticks, wgf_loop_get_time_scale() > 0.0f ? "running (Space pauses)" : "paused (Space resumes)");
     wgf_draw_text(0, line, 20, 50, 16, WGF_COLOR_LIGHTGRAY);
     snprintf(line, sizeof(line), "Enter presses: tick %d, frame %d", g.tick_presses, g.frame_presses);

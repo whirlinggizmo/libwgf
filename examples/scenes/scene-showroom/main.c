@@ -229,7 +229,7 @@ static void menu(void)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (wgf_keyboard_is_pressed(WGF_KEY_1)) g.scale = 0;

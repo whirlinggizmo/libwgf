@@ -43,7 +43,7 @@ static bool near3(wgf_vec3_t v, float x, float y, float z)
 /* The events waiting, taken: how many, and each one's four ints into `out`. */
 static int take(int *out, int most)
 {
-    return wgf_world_take_events(out, 4 * most) / 4;
+    return wgf_world_pop_events(out, 4 * most) / 4;
 }
 
 int main(void)

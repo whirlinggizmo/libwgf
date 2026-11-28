@@ -83,7 +83,7 @@ static void on_frame(void *user)
 {
     run_t *run = user;
     run->frames++;
-    if (wgf_loop_get_frame_delta() != (float)(1.0 / 60.0)) run->deltas_exact = 0;
+    if (wgf_loop_get_frame_delta_time() != (float)(1.0 / 60.0)) run->deltas_exact = 0;
     if (wgf_input_get_chars()[0] != '\0') {
         run->typed = (unsigned char)wgf_input_get_chars()[0];
         wgf_probe_set_value("typed", run->typed);

@@ -269,7 +269,7 @@ function init() {
 }
 
 function tick() {
-    const dt = wgf.wgf_loop_get_tick_delta();
+    const dt = wgf.wgf_loop_get_tick_delta_time();
     if (state === PLAYING) {
         if (ship === 0 && respawnDelay > 0) {
             respawnDelay -= dt;

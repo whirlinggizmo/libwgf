@@ -77,7 +77,7 @@ static wgf_actor_t mover(wgf_actor_t parent, float x, float y)
 static int count_events(int kind, wgf_actor_t actor, wgf_actor_t other)
 {
     int out[4 * 64], n, i, found = 0;
-    n = wgf_world_take_events(out, 4 * 64) / 4;
+    n = wgf_world_pop_events(out, 4 * 64) / 4;
     for (i = 0; i < n; i++) {
         if (out[4 * i] == kind && (wgf_actor_t)out[4 * i + 1] == actor && (wgf_actor_t)out[4 * i + 2] == other)
             found++;
@@ -214,18 +214,18 @@ int main(void)
     wgf_collider_set_radius(b, 5);
     expect(!wgf_collider_set_radius(a, -1), "a radius below 0 refused");
     wgf_actor_set_position(b, 20, 0, 0);
-    wgf_world_take_events(NULL, 0);
+    wgf_world_pop_events(NULL, 0);
     step(0.0f);
     {
         int out[64];
-        expect(wgf_world_take_events(out, 64) == 0, "apart: nothing");
+        expect(wgf_world_pop_events(out, 64) == 0, "apart: nothing");
     }
     wgf_actor_set_position(b, 9, 0, 0);
     step(0.0f);
     expect(wgf_world_get_event_count() == 2, "two events");
     {
         int out[8];
-        expect(wgf_world_take_events(out, 8) == 8 &&
+        expect(wgf_world_pop_events(out, 8) == 8 &&
                    ((out[0] == WGF_WORLD_EVENT_TRIGGER_ENTER && (wgf_actor_t)out[1] == a && (wgf_actor_t)out[2] == b) ||
                     (out[0] == WGF_WORLD_EVENT_TRIGGER_ENTER && (wgf_actor_t)out[1] == b &&
                      (wgf_actor_t)out[2] == a)) &&
@@ -356,7 +356,7 @@ int main(void)
         wgf_actor_destroy(p, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(q, WGF_ACTOR_DESTROY_CHILDREN);
         step(0.0f);
-        wgf_world_take_events(NULL, 0);
+        wgf_world_pop_events(NULL, 0);
     }
 
     { /* paused: an actor and everything under it stopped, its systems leaving it */
@@ -382,8 +382,9 @@ int main(void)
                "resumed: moved, counted down, fallen");
         expect(!wgf_actor_set_paused(0, true) && !wgf_actor_is_paused(0) && !wgf_actor_is_paused_in_tree(0),
                "no actor: false");
-        { /* the paused are counted, so that nothing paused is answered without a walk: the count
-             kept through a pause set twice and a paused actor destroyed */
+        { /* what reaches an actor is kept on it (paused in the tree, not suspendable in the tree),
+             right through a pause set twice, a paused actor destroyed, reparenting in and out
+             of a paused tree, and a paused parent destroyed keeping its children */
             const wgf_actor_t other = make(stage), under = make(other), gone = make(stage);
             wgf_actor_set_paused(other, true);
             wgf_actor_set_paused(other, true);
@@ -392,6 +393,30 @@ int main(void)
             step(0.0f);
             expect(wgf_actor_is_paused_in_tree(under) && !wgf_actor_is_paused_in_tree(mover),
                    "one still paused: paused in the tree under it alone");
+            {
+                const wgf_actor_t loose = make(stage), deep = make(loose), holder = make(stage);
+                const wgf_actor_t kept = make(holder);
+                wgf_actor_set_parent(loose, under);
+                expect(wgf_actor_is_paused_in_tree(loose) && wgf_actor_is_paused_in_tree(deep),
+                       "moved under a paused tree: paused in it, and everything under it");
+                wgf_actor_set_parent(loose, stage);
+                expect(!wgf_actor_is_paused_in_tree(loose) && !wgf_actor_is_paused_in_tree(deep),
+                       "moved out: running again, all of it");
+                wgf_actor_set_suspendable(holder, false);
+                wgf_actor_set_paused(holder, true);
+                wgf_core_priv_set_suspended(true);
+                expect(wgf_actor_is_paused_in_tree(kept), "under a paused parent: paused in the tree");
+                wgf_actor_set_paused(holder, false);
+                expect(!wgf_actor_is_paused_in_tree(kept), "under an unsuspendable one: not suspended");
+                wgf_actor_set_paused(holder, true);
+                wgf_actor_destroy(holder, WGF_ACTOR_KEEP_CHILDREN);
+                expect(wgf_actor_is_paused_in_tree(kept) && wgf_actor_is_paused_in_tree(deep),
+                       "that parent destroyed keeping its children: the child suspended with the rest");
+                wgf_core_priv_set_suspended(false);
+                expect(!wgf_actor_is_paused_in_tree(kept), "nor paused by the parent that went");
+                wgf_actor_destroy(loose, WGF_ACTOR_DESTROY_CHILDREN);
+                wgf_actor_destroy(kept, WGF_ACTOR_DESTROY_CHILDREN);
+            }
             wgf_actor_set_paused(other, false);
             expect(!wgf_actor_is_paused_in_tree(under), "none paused: nothing paused in the tree");
             wgf_actor_set_paused(level, true);

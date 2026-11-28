@@ -39,6 +39,7 @@ static struct {
     float time_scale;
     bool suspend_unfocused; /* suspended while the window or page isn't focused */
     bool suspended;         /* wgf_loop_set_suspended's */
+    bool tick_while_suspended; /* the tick callback called while suspended, for a runtime's behaviors */
     double time;            /* wgf_loop_get_time: scaled seconds, not counting suspended frames */
     float delta_time;       /* wgf_loop_get_delta_time: this frame's share of it */
     int target_fps;
@@ -189,7 +190,9 @@ static bool suspended_now(void)
 }
 
 /* The frame's ticks. Suspended, they run on for what isn't suspendable (the parts skip what is
- * paused in the tree), but the program's tick isn't called. */
+ * paused in the tree), but the program's tick isn't called, unless it asked to be
+ * (tick_while_suspended: a binding's runtime, which ticks its behaviors and skips the game's own
+ * tick by wgf_loop_is_suspended_now). */
 static void run_ticks(double elapsed)
 {
     const unsigned changes = app.tick_rate_changes;
@@ -197,10 +200,10 @@ static void run_ticks(double elapsed)
     const int count = wgf_app_priv_tick_clock_advance(&app.clock, elapsed * (double)app.time_scale,
                                                       WGF_APP_PRIV_MAX_TICKS_PER_FRAME);
     int i;
-    if (app.tick == NULL || held) {
+    if (app.tick == NULL || (held && !app.tick_while_suspended)) {
         for (i = 0; i < count; i++) {
             wgf_core_priv_part_tick_begin();
-            wgf_core_priv_part_tick(wgf_loop_get_tick_delta());
+            wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time());
         }
         wgf_platform_priv_input_end_tick(); /* nothing reads tick edges: don't let them pile up */
         wgf_platform_priv_pads_end_tick();
@@ -210,7 +213,7 @@ static void run_ticks(double elapsed)
     for (i = 0; i < count && app.tick_rate_changes == changes && app.running; i++) {
         wgf_core_priv_part_tick_begin(); /* the parts' state as the tick begins (ecs) */
         call(app.tick);
-        wgf_core_priv_part_tick(wgf_loop_get_tick_delta()); /* the parts' systems, after the program's (ecs) */
+        wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time()); /* the parts' systems, after the program's (ecs) */
         wgf_platform_priv_input_end_tick();
         wgf_platform_priv_pads_end_tick();
     }
@@ -321,7 +324,7 @@ bool wgf_app_is_running(void)
 
 /* ---------------------------------------------------------------- loop ---- */
 
-float wgf_loop_get_frame_delta(void)
+float wgf_loop_get_frame_delta_time(void)
 {
     return app.frame_delta;
 }
@@ -338,7 +341,7 @@ int wgf_loop_get_tick_rate(void)
     return app.tick_rate;
 }
 
-float wgf_loop_get_tick_delta(void)
+float wgf_loop_get_tick_delta_time(void)
 {
     return app.tick_rate > 0 ? 1.0f / (float)app.tick_rate : 0.0f;
 }
@@ -361,6 +364,21 @@ void wgf_loop_set_suspended(bool suspended)
 bool wgf_loop_is_suspended(void)
 {
     return app.suspended;
+}
+
+bool wgf_loop_is_suspended_now(void)
+{
+    return app.started ? wgf_core_priv_is_suspended() : app.suspended;
+}
+
+void wgf_loop_set_tick_while_suspended(bool tick)
+{
+    app.tick_while_suspended = tick;
+}
+
+bool wgf_loop_is_tick_while_suspended(void)
+{
+    return app.tick_while_suspended;
 }
 
 double wgf_loop_get_time(void)

@@ -232,8 +232,8 @@ int main(void)
         frames(2, 0.1f);
         expect(wgf_sprite_get_source(sprite).x == 1.0f, "a 1 shows for its 0.3 s");
         frames(1, 0.1f);
-        expect(wgf_sprite_get_source(sprite).y == 1.0f && wgf_sprite_take_clip_events(sprite, events, 4) == 1 &&
-                   events[0] == 7 && wgf_sprite_take_clip_events(sprite, events, 4) == 0,
+        expect(wgf_sprite_get_source(sprite).y == 1.0f && wgf_sprite_pop_clip_events(sprite, events, 4) == 1 &&
+                   events[0] == 7 && wgf_sprite_pop_clip_events(sprite, events, 4) == 0,
                "a 2 after it: its event raised, taken once");
         expect(wgf_sprite_set_clip_facing(sprite, "left") && strcmp(wgf_sprite_get_clip(sprite), "walk_left") == 0 &&
                    strcmp(wgf_sprite_get_clip_facing(sprite), "left") == 0 && wgf_sprite_get_clip_frame(sprite) == 1,

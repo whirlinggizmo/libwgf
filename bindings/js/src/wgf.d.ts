@@ -45,7 +45,7 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
- * The run takes the ecs's events itself (wgf_world_take_events) from the first `register` or
+ * The run takes the ecs's events itself (wgf_world_pop_events) from the first `register` or
  * `tag` on. A program with behaviors doesn't take them too. A class with its own constructor
  * passes its arguments on: `constructor(...args: [wgf_actor_t, number, string]) { super(...args); }`.
  */

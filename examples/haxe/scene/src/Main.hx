@@ -54,7 +54,7 @@ class Main {
 		if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE))
 			App.quit();
 		if (loaded) {
-			clock += Loop.getFrameDelta();
+			clock += Loop.getFrameDeltaTime();
 			if (Keyboard.isPressed(KeyboardKey.SPACE) || clock >= DROP_EVERY)
 				drop();
 		}

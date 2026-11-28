@@ -178,7 +178,7 @@ static void init(void *user)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     float lx, ly, lz;
     (void)user;
 

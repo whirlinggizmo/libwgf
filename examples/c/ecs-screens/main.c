@@ -119,7 +119,7 @@ static void frame(void *user)
 {
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
-    since += wgf_loop_get_frame_delta();
+    since += wgf_loop_get_frame_delta_time();
     if (wgf_keyboard_is_pressed(WGF_KEY_SPACE) || since > 1.5f) go_on();
     if (wgf_keyboard_is_pressed(WGF_KEY_P) && !wgf_screen_is_changing()) {
         if (wgf_screen_get_top() == play) wgf_screen_push(paused_menu);

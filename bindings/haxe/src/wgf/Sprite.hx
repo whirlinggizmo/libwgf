@@ -394,17 +394,17 @@ import wgf.impl.Raw;
 		return Raw.wgf_sprite_get_clip_speed(this);
 
 	/**
-	    Takes the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+	    Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
 
-	    The events are written into `out`, oldest first, as many as fit in `count`. Taken events
+	    The events are written into `out`, oldest first, as many as fit in `count`. Popped events
 	    are gone, so a second call doesn't return them again. At most the last 16 are kept.
 
 	    Returns how many events it wrote, or 0 for a sprite with no sheet.
 
 	    Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
 	**/
-	public inline function takeClipEvents(out:Array<Int>):Int
-		return Raw.wgf_sprite_take_clip_events(this, out);
+	public inline function popClipEvents(out:Array<Int>):Int
+		return Raw.wgf_sprite_pop_clip_events(this, out);
 
 	/**
 	    Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"

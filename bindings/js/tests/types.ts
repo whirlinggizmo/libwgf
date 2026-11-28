@@ -68,7 +68,7 @@ export function typed(): void {
     const once: Actor = Scene.spawnPrefab(scene, 'rock', sprite);
     const placed: Actor = Scene.spawnPrefab(scene, 'rock', sprite, 1, 2, 0, 0.5);
     const found: number = Actor.findWithBehavior('Rock', [spawned, once, placed]);
-    const events: number = World.takeEvents(new Int32Array(64));
+    const events: number = World.popEvents(new Int32Array(64));
     Presentation.setBarColor(0xff000000);
     const pressed: boolean = Keyboard.isPressed(KeyboardKey.SPACE);
     // @ts-expect-error an actor is not a prefab

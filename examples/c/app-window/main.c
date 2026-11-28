@@ -62,7 +62,7 @@ static void frame(void *user)
         g.hidden_for = 2.0f;
         report("hide for 2 s", true);
     }
-    if (g.hidden_for > 0.0f && (g.hidden_for -= wgf_loop_get_frame_delta()) <= 0.0f) {
+    if (g.hidden_for > 0.0f && (g.hidden_for -= wgf_loop_get_frame_delta_time()) <= 0.0f) {
         wgf_window_set_visible(true);
         report("show", true);
     }

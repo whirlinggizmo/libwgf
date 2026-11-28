@@ -184,7 +184,7 @@ static void frame(void *user)
     (void)user;
 
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
-    while (wgf_world_take_events(events, 4 * 64) > 0) {
+    while (wgf_world_pop_events(events, 4 * 64) > 0) {
     }
     if (g.root == 0 && wgf_resource_get_status(g.map) == WGF_RESOURCE_STATUS_READY &&
         wgf_resource_get_status(g.scene) == WGF_RESOURCE_STATUS_READY) {

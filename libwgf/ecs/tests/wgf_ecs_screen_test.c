@@ -45,7 +45,7 @@ static wgf_actor_t screen_with_stage(void)
 static int told(int kind, wgf_actor_t actor, wgf_actor_t other)
 {
     int out[4 * 64], n, i, found = 0;
-    n = wgf_world_take_events(out, 4 * 64);
+    n = wgf_world_pop_events(out, 4 * 64);
     for (i = 0; i < n; i += 4) {
         if (out[i] == kind && (wgf_actor_t)out[i + 1] == actor && (wgf_actor_t)out[i + 2] == other) found++;
     }
@@ -77,7 +77,7 @@ int main(void)
            "replaced: the old off the stack, off and paused");
     {
         int out[4 * 8];
-        const int n = wgf_world_take_events(out, 4 * 8);
+        const int n = wgf_world_pop_events(out, 4 * 8);
         expect(n == 8 && out[0] == WGF_WORLD_EVENT_SCREEN_EXIT && (wgf_actor_t)out[1] == title &&
                    (wgf_actor_t)out[2] == play && out[4] == WGF_WORLD_EVENT_SCREEN_ENTER &&
                    (wgf_actor_t)out[5] == play &&

@@ -108,12 +108,12 @@ static void frame(void *user)
 {
     int events[64], n, i;
     (void)user;
-    t += wgf_loop_get_frame_delta();
+    t += wgf_loop_get_frame_delta_time();
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     scene();
     if (!found && wgf_resource_get_status(menu) == WGF_RESOURCE_STATUS_READY) find();
     wgf_ui_draw_documents();
-    n = wgf_document_take_events(menu, events, 64);
+    n = wgf_document_pop_events(menu, events, 64);
     for (i = 0; i + 1 < n; i += 2) answer(events[i], (wgf_element_t)events[i + 1]);
 }
 

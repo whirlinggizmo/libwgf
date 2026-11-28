@@ -234,7 +234,7 @@ static void frame(void *user)
         snprintf(text, sizeof(text), "shadowbench %s %d", CASE_NAMES[b.which], b.model_count);
         mark(text);
     }
-    if (b.frame > WARMUP_FRAMES) b.frame_sum += wgf_loop_get_frame_delta() * 1000.0;
+    if (b.frame > WARMUP_FRAMES) b.frame_sum += wgf_loop_get_frame_delta_time() * 1000.0;
     if (b.frame == WARMUP_FRAMES + MEASURE_FRAMES) {
         mark("shadowbench rest");
         printf("shadowbench: %s %d: %.2f ms a frame (paced)\n", CASE_NAMES[b.which], b.model_count,
@@ -249,7 +249,7 @@ static void frame(void *user)
         return;
     }
     if (b.step >= CASES * COUNT_STEPS) return;
-    update(wgf_loop_get_frame_delta());
+    update(wgf_loop_get_frame_delta_time());
     wgf_stage3d_draw(b.stage);
     b.frame++;
 }

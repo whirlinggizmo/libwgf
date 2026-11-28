@@ -142,7 +142,7 @@ static void init(void *user)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     const bool left = wgf_keyboard_is_down(WGF_KEY_LEFT) || wgf_keyboard_is_down(WGF_KEY_A);
     const bool right = wgf_keyboard_is_down(WGF_KEY_RIGHT) || wgf_keyboard_is_down(WGF_KEY_D);
     bool jump = wgf_keyboard_is_pressed(WGF_KEY_SPACE);
@@ -166,7 +166,7 @@ static void frame(void *user)
         since_jump = 0;
     }
 
-    n = wgf_world_take_events(events, 4 * 32);
+    n = wgf_world_pop_events(events, 4 * 32);
     for (i = 0; i < n; i += 4) { /* a coin touched (the other's layer, 2): taken */
         if (events[i] == WGF_WORLD_EVENT_TRIGGER_ENTER && (wgf_actor_t)events[i + 1] == hero && events[i + 3] == 2) {
             wgf_actor_destroy((wgf_actor_t)events[i + 2], WGF_ACTOR_DESTROY_CHILDREN);

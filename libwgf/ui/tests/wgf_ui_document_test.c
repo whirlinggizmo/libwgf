@@ -207,7 +207,7 @@ static int events[64], event_ints;
 
 static void take(void)
 {
-    event_ints = wgf_document_take_events(document, events, 64);
+    event_ints = wgf_document_pop_events(document, events, 64);
 }
 
 static bool happened(wgf_document_event_t kind, wgf_element_t element)
@@ -433,7 +433,7 @@ static void ready(void)
     expect(wgf_resource_get_status(missing) == WGF_RESOURCE_STATUS_FAILED && !wgf_document_set_visible(missing, true) &&
                wgf_document_find(missing, "play") == 0,
            "a document that isn't there FAILED, and refuses");
-    expect(wgf_document_take_events(document, events, 1) == 0 && wgf_document_take_events(document, NULL, 8) == 0 &&
+    expect(wgf_document_pop_events(document, events, 1) == 0 && wgf_document_pop_events(document, NULL, 8) == 0 &&
                wgf_document_get_event_count(0) == 0,
            "no room for an event, or no document: none taken");
     take(); /* what loading raised */

@@ -129,7 +129,7 @@ static void frame(void *user)
     if (wgf_keyboard_is_pressed(WGF_KEY_3)) toggle(g.spot);
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 
-    g.time += wgf_loop_get_frame_delta();
+    g.time += wgf_loop_get_frame_delta_time();
     /* the point light orbits through the row; the spot sweeps left and right */
     lx = sinf(g.time * 0.6f) * 5.0f;
     lz = cosf(g.time * 0.6f) * 2.0f;

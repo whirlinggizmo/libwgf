@@ -84,7 +84,7 @@ function frame() {
     if (!loaded && Resource.getStatus(scene) === ResourceStatus.READY) start();
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
     if (loaded) {
-        clock += Loop.getFrameDelta();
+        clock += Loop.getFrameDeltaTime();
         if (Keyboard.isPressed(KeyboardKey.SPACE) || clock >= DROP_EVERY) drop();
     }
     Stage2d.draw(stage);

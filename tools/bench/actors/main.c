@@ -204,7 +204,7 @@ static void frame(void *user)
 {
     const row_t *row = bench.row;
     (void)user;
-    while (wgf_world_take_events(bench.events, (int)(sizeof(bench.events) / sizeof(bench.events[0]))) > 0) {
+    while (wgf_world_pop_events(bench.events, (int)(sizeof(bench.events) / sizeof(bench.events[0]))) > 0) {
         /* a binding takes them each frame: so does this */
     }
     if (bench.frame > WARM) bench.cost += wgf_loop_get_frame_cost(); /* the frame before this one's */

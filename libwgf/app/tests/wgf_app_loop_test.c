@@ -170,6 +170,24 @@ static void pause_frame(void *user)
     if (pause_frames == 20) wgf_app_quit();
 }
 
+/* The tick callback called while suspended, once asked (wgf_loop_set_tick_while_suspended, a
+ * runtime's): ticks from frame 5 to 10 counted, with wgf_loop_is_suspended_now true in them. */
+static int asked_frames, asked_ticks, ticks_suspended_now;
+static void asked_tick(void *user)
+{
+    (void)user;
+    asked_ticks++;
+    if (wgf_loop_is_suspended_now()) ticks_suspended_now++;
+}
+static void asked_frame(void *user)
+{
+    (void)user;
+    asked_frames++;
+    if (asked_frames == 5) wgf_loop_set_suspended(true);
+    if (asked_frames == 10) wgf_loop_set_suspended(false);
+    if (asked_frames == 20) wgf_app_quit();
+}
+
 int main(void)
 {
     run_t run;
@@ -198,7 +216,7 @@ int main(void)
            "set again, the flags replace the last");
     wgf_window_set_resizable(false);
     expect(!wgf_window_is_resizable() && wgf_window_is_decorated(), "resizable and decorated read back");
-    expect(wgf_loop_get_tick_rate() == 60 && fabsf(wgf_loop_get_tick_delta() - 1.0f / 60.0f) < 1e-6f,
+    expect(wgf_loop_get_tick_rate() == 60 && fabsf(wgf_loop_get_tick_delta_time() - 1.0f / 60.0f) < 1e-6f,
            "60 ticks a second by default");
     wgf_loop_set_time_scale(-2.0f);
     expect(wgf_loop_get_time_scale() == 0.0f, "a negative time scale is 0");
@@ -268,6 +286,14 @@ int main(void)
     expect(delta_at_13 > 0.0f && time_at_13 > time_at_12 && time_at_12 >= time_at_9,
            "resumed: the time goes on from where it stood");
     expect(pause_frames == 20, "frames on while paused");
+
+    expect(!wgf_loop_is_tick_while_suspended(), "the tick callback isn't called while suspended, by default");
+    wgf_loop_set_tick_while_suspended(true);
+    expect(wgf_app_run(NULL, asked_tick, asked_frame, NULL, NULL) && wgf_loop_is_tick_while_suspended(),
+           "runs, asked to tick while suspended");
+    expect(ticks_suspended_now >= 3 && asked_ticks > ticks_suspended_now && !wgf_loop_is_suspended_now(),
+           "asked: ticked while suspended, wgf_loop_is_suspended_now true in those ticks alone");
+    wgf_loop_set_tick_while_suspended(false);
 
     return failures == 0 ? 0 : 1;
 }

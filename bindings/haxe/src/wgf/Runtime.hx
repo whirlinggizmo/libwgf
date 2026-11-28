@@ -149,10 +149,11 @@ class Runtime {
 				case 0:
 					if (onInit != null) onInit();
 				case 1:
-					Behavior.tickAll(Loop.getTickDelta());
-					if (onTick != null) onTick();
+					Behavior.tickAll(Loop.getTickDeltaTime());
+					// ticked while suspended for the behaviors' sake: the program's own tick waits
+					if (onTick != null && !(Behavior.running && Loop.isSuspendedNow())) onTick();
 				case 2:
-					Behavior.frameAll(Loop.getFrameDelta());
+					Behavior.frameAll(Loop.getFrameDeltaTime());
 					if (onFrame != null) onFrame();
 				default:
 					Behavior.endAll();

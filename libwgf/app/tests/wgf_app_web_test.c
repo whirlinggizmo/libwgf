@@ -60,7 +60,7 @@ static void on_frame(void *user)
     expect(wgf_window_get_width() == 64, "the window is the canvas");
     expect(wgf_window_set_size(320, 200), "a size set on the web is taken");
     expect(wgf_window_get_width() == 64 && wgf_window_get_height() == 64, "and the page still sizes the canvas");
-    expect(wgf_loop_get_frame_delta() > 0.0f, "frames have a delta");
+    expect(wgf_loop_get_frame_delta_time() > 0.0f, "frames have a delta");
     wgf_draw_rectangle(8, 8, 16, 16, WGF_COLOR_GOLD);
     wgf_gfx_priv_end_frame();
     expect_pixel(16, 16, WGF_COLOR_GOLD, "the rectangle");

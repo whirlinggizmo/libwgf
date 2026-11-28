@@ -218,7 +218,7 @@ static void progress(int arrived)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     int count;
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();

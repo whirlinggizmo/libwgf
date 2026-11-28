@@ -156,7 +156,7 @@ static void frame(void *user)
     int i;
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
-    g.time += wgf_loop_get_frame_delta();
+    g.time += wgf_loop_get_frame_delta_time();
 
     /* the robot plays once its file is in */
     if (!g.robot_playing &&
@@ -197,7 +197,7 @@ static void frame(void *user)
         g.pitch += d.y * 0.006f;
         g.pitch = g.pitch < 0.05f ? 0.05f : (g.pitch > 1.2f ? 1.2f : g.pitch);
     } else if (!wgf_mouse_is_down(WGF_MOUSE_BUTTON_LEFT)) {
-        g.yaw += wgf_loop_get_frame_delta() * 0.1f;
+        g.yaw += wgf_loop_get_frame_delta_time() * 0.1f;
     }
     wgf_actor_set_position(g.camera, 11.0f * wgf_trig_sin(g.yaw) * wgf_trig_cos(g.pitch),
                            1.0f + 11.0f * wgf_trig_sin(g.pitch), 11.0f * wgf_trig_cos(g.yaw) * wgf_trig_cos(g.pitch));

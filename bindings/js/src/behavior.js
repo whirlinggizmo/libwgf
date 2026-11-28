@@ -5,7 +5,7 @@
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
 // Nothing in C calls a behavior. The run takes the ecs's events before each of the program's
-// ticks and frames (wgf_world_take_events) and makes, tells, and ends the objects from them.
+// ticks and frames (wgf_world_pop_events) and makes, tells, and ends the objects from them.
 // It starts doing so at the first Behavior.register or Behavior.tag, so a program with no
 // behaviors can still take the events itself.
 
@@ -80,13 +80,13 @@ export class Behavior {
     /** Makes a `type` for each behavior named `name`. A second call for a name replaces the first. */
     static register(name, type) {
         behaviorTypes.set(name, type);
-        behaviors = behaviorRun;
+        behaviorsOn();
     }
 
     /** Marks `name` as a tag: a behavior name with no class, which gets no object and no warning. */
     static tag(name) {
         behaviorTags.add(name);
-        behaviors = behaviorRun;
+        behaviorsOn();
     }
 
     /** Returns the first behavior on `actor` named `name` (any name if omitted), or null. */
@@ -160,7 +160,7 @@ function behaviorTell(actor, other, otherMustLive, tell) {
 // wgf_world_event_t's.
 function behaviorPoll() {
     for (;;) {
-        const count = wgf_world_take_events(behaviorEvents);
+        const count = wgf_world_pop_events(behaviorEvents);
         if (count === 0) break;
         for (let i = 0; i < count; i += 4) {
             const kind = behaviorEvents[i], actor = behaviorEvents[i + 1] >>> 0;
@@ -178,18 +178,30 @@ function behaviorPoll() {
     }
 }
 
+// The behaviors run, from the first registration: ticked while the game is suspended too, so
+// those on actors that aren't suspendable tick on (app.js skips the game's own tick then).
+function behaviorsOn() {
+    if (behaviors === behaviorRun) return;
+    behaviors = behaviorRun;
+    wgf_loop_set_tick_while_suspended(true);
+}
+
 // What the run calls (app.js's `behaviors`), once a behavior is registered.
 const behaviorRun = {
+    // Whether the game is suspended now, for any reason: the program's tick is skipped then.
+    suspended() {
+        return wgf_loop_is_suspended_now();
+    },
     tick() {
         behaviorPoll();
-        const dt = wgf_loop_get_tick_delta();
+        const dt = wgf_loop_get_tick_delta_time();
         for (const behavior of behaviorOrder.slice()) {
             if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onTick(dt);
         }
     },
     frame() {
         behaviorPoll();
-        const dt = wgf_loop_get_frame_delta();
+        const dt = wgf_loop_get_frame_delta_time();
         for (const behavior of behaviorOrder.slice()) {
             if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onFrame(dt);
         }

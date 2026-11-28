@@ -164,6 +164,9 @@ MADE_FROM = {
 # Math values a public call may return by value: their layout can never change. None is
 # ever a parameter: a setter takes its components (docs/HISTORY.md, "Math values are
 # returned, never taken").
+# Verbs a queue's call is not named with: it pops (CONVENTIONS.md, "Shape of calls").
+QUEUE_VERBS_REFUSED = ('take', 'drain', 'poll')
+
 MATH_VALUES = {'wgf_vec2_t', 'wgf_vec3_t', 'wgf_vec4_t', 'wgf_quat_t', 'wgf_mat4_t'}
 
 NUMBERS = {'_Bool', 'bool', 'char', 'signed char', 'unsigned char', 'short', 'unsigned short', 'int',
@@ -205,6 +208,10 @@ def check_function(fn, errors, callbacks, handles, any_handle):
                       'not a section')
     if '_priv_' in name:
         errors.append(f'{where}: a private name (_priv_) in a public header')
+    for verb in QUEUE_VERBS_REFUSED:
+        if f'_{verb}_' in name:
+            errors.append(f'{where}: a call that hands over a queue\'s items and removes them is pop_, '
+                          f'not {verb}_ (CONVENTIONS.md, "Reading never changes anything; popping removes")')
     if not fn.exported:
         errors.append(f'{where}: not marked WGF_API, so it is not exported')
     if fn.variadic:
@@ -365,6 +372,7 @@ WGF_API void wgf_bad_printf(const char *format, ...);
 WGF_API void wgf_bad_struct_pointer(wgf_bad_record_t *record);
 WGF_API wgf_bad_record_t wgf_bad_record(void);
 WGF_API void wgf_bad_callback(wgf_bad_fn fn, void *user);
+WGF_API int wgf_bad_take_events(int *out, int count);
 WGF_API void wgf_bad_span(const unsigned char *data, unsigned size);
 WGF_API const unsigned char *wgf_bad_bytes(void);
 WGF_API const unsigned char *wgf_bad_lonely_get_data(void);
@@ -402,6 +410,7 @@ static inline void wgf_good_sugar(const char *format, ...) { (void)format; }
 '''
 
 EXPECTED = ['bad_unprefixed: a public function is named', 'wgf_bad_not_exported: not marked WGF_API',
+            'wgf_bad_take_events: a call that hands over a queue',
             'wgf_bad_printf: takes "..."', 'wgf_bad_struct_pointer: parameter record',
             'wgf_bad_record: returns', 'wgf_bad_callback: parameter fn',
             'wgf_bad_callback: parameter user', 'wgf_bad_span: byte span data',

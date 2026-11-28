@@ -63,7 +63,7 @@ static int event_count;
 
 static void take(void)
 {
-    event_count = wgf_world_take_events(events, 4 * 256) / 4;
+    event_count = wgf_world_pop_events(events, 4 * 256) / 4;
 }
 
 static bool told(wgf_world_event_t event, wgf_actor_t a, wgf_actor_t b)
@@ -166,7 +166,7 @@ int main(void)
     wgf_body3d_set_type(gate, WGF_BODY3D_TYPE_SENSOR);
     wgf_body3d_set_shape(gate, WGF_BODY3D_SHAPE_BOX, 2, 1, 2);
     wgf_body3d_set_layer(gate, 8);
-    wgf_world_take_events(NULL, 0);
+    wgf_world_pop_events(NULL, 0);
     step(1);
     take();
     wgf_actor_set_position(ball, -6, 4, 0);
@@ -197,7 +197,7 @@ int main(void)
             wgf_body3d_set_mask(ball, pass == 1 ? 8 : 1);
             wgf_actor_set_position(ball, -6, 4, 0);
             wgf_body3d_set_velocity(ball, 0, 0, 0);
-            wgf_world_take_events(NULL, 0);
+            wgf_world_pop_events(NULL, 0);
             for (i = 0; i < 90; i++) {
                 step(1);
                 take();
@@ -523,7 +523,7 @@ int main(void)
 
         wgf_actor_add_component(drop, WGF_COMPONENT_BODY3D);
         wgf_body3d_set_shape(drop, WGF_BODY3D_SHAPE_SPHERE, 0.5f, 0, 0);
-        wgf_world_take_events(NULL, 0);
+        wgf_world_pop_events(NULL, 0);
         for (i = 0; i < 120; i++) {
             step(1);
             take();

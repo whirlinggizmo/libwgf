@@ -127,9 +127,9 @@ static void frame(void *user)
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (wgf_keyboard_is_pressed(WGF_KEY_O)) g.orbit = !g.orbit;
     if (wgf_keyboard_is_pressed(WGF_KEY_W)) g.rippling = !g.rippling;
-    if (g.orbit) g.angle += wgf_loop_get_frame_delta() * 0.15f;
+    if (g.orbit) g.angle += wgf_loop_get_frame_delta_time() * 0.15f;
     if (g.rippling) {
-        g.time += wgf_loop_get_frame_delta();
+        g.time += wgf_loop_get_frame_delta_time();
         shape_land();
     }
     wgf_actor_set_position(g.camera, 16.0f * wgf_trig_sin(g.angle), 9.5f, 16.0f * wgf_trig_cos(g.angle));

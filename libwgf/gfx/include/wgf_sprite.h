@@ -214,13 +214,13 @@ WGF_API int wgf_sprite_get_clip_frame(wgf_actor_t sprite);
 WGF_API bool wgf_sprite_set_clip_speed(wgf_actor_t sprite, float speed);
 WGF_API float wgf_sprite_get_clip_speed(wgf_actor_t sprite);
 
-/* Takes the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+/* Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
  *
- * The events are written into `out`, oldest first, as many as fit in `count`. Taken events
+ * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
  * are gone, so a second call doesn't return them again. At most the last 16 are kept.
  *
  * Returns how many events it wrote, or 0 for a sprite with no sheet. */
-WGF_API int wgf_sprite_take_clip_events(wgf_actor_t sprite, int *out, int count);
+WGF_API int wgf_sprite_pop_clip_events(wgf_actor_t sprite, int *out, int count);
 
 /* Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
  * or "left".

@@ -87,7 +87,7 @@ function nextClip() {
 }
 
 function frame() {
-    const dt = Loop.getFrameDelta();
+    const dt = Loop.getFrameDeltaTime();
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
 
     const status = Resource.getStatus(Model.getMesh(g.robot));

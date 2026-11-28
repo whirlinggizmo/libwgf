@@ -6,7 +6,7 @@ package wgf;
 	`behavior name=...` lines), several of one name too; the runtime makes one of these for
 	each as the ecs says it was added, tells it of its actor's triggers, runs its tick and
 	frame before the program's, and ends it when it is removed or its actor goes -- all from
-	the ecs's events, taken each tick and frame (wgf.World.takeEvents): nothing in C calls a
+	the ecs's events, taken each tick and frame (wgf.World.popEvents): nothing in C calls a
 	behavior.
 	```haxe
 	class Rock extends Behavior {
@@ -103,16 +103,32 @@ class Behavior {
 		The class to make for each behavior named `name` (`Rock.new`); a second registration
 		of a name replaces the first, for the behaviors made after it.
 	**/
-	public static function register(name:String, factory:(actor:Actor) -> Behavior):Void
+	public static function register(name:String, factory:(actor:Actor) -> Behavior):Void {
 		factories.set(name, factory);
+		on();
+	}
 
 	/**
 		A behavior name used only as a tag: no class, no object made, and no warning, as
 		an actor's behavior of a name never registered gets. The actors with it are
 		found by name (`Actor.findWithBehavior`, `actor.findBehavior`): a bullet, a pickup.
 	**/
-	public static function tag(name:String):Void
+	public static function tag(name:String):Void {
 		tags.set(name, true);
+		on();
+	}
+
+	/** Whether a behavior was registered: the runtime then skips the game's tick while suspended. **/
+	public static var running(default, null) = false;
+
+	/** The behaviors run from the first registration: ticked while the game is suspended too, so
+		those on actors that aren't suspendable tick on (Runtime skips the game's own tick then). **/
+	static function on():Void {
+		if (running)
+			return;
+		running = true;
+		Loop.setTickWhileSuspended(true);
+	}
 
 	/** The first behavior on `actor` named `name` (any, for null), or null for none. **/
 	public static function of(actor:Actor, ?name:String):Null<Behavior> {
@@ -155,7 +171,7 @@ class Behavior {
 	/** The ecs's events since the last time: behaviors made, told, and ended. **/
 	public static function poll():Void {
 		while (true) {
-			final n = World.takeEvents(events);
+			final n = World.popEvents(events);
 			if (n == 0)
 				break;
 			var i = 0;

@@ -42,8 +42,24 @@ class Doomer extends Behavior {
 	}
 }
 
+/** Counts its ticks: one on a pause menu's actor (not suspendable), one on the game's. **/
+class Spinner extends Behavior {
+	public var ticks = 0;
+
+	override function onTick(dt:Float)
+		ticks++;
+}
+
 class Main {
 	static var failures = 0;
+	static var gameTicks = 0; // the program's own tick
+	static var menu:Actor;
+	static var level:Actor;
+	static var suspendedAt = 0;
+	static var menuAt = 0;
+	static var levelAt = 0;
+	static var gameAt = 0;
+	static var suspendDone = false;
 	static var frames = 0;
 	static var world:Stage2d;
 	static var a:Actor;
@@ -119,6 +135,16 @@ class Main {
 			"an array of handles filled");
 		b.setPosition(13, 11, 12); // within a's reach
 		Behavior.register("Doomer", Doomer.new);
+		// the game suspended: behaviors on an actor that isn't suspendable tick on, the rest and the
+		// program's own tick wait
+		Behavior.register("Spinner", Spinner.new);
+		menu = Actor.create();
+		menu.setParent(world);
+		menu.setSuspendable(false);
+		menu.addBehavior("Spinner");
+		level = Actor.create();
+		level.setParent(world);
+		level.addBehavior("Spinner");
 		for (x in [500.0, 503.0]) { // two that meet, far from a and b
 			final d = Actor.create();
 			d.setParent(world);
@@ -150,12 +176,13 @@ class Main {
 		expect(StringTools.hex(hash, 8) == "16C3845C", 'trigonometry: C\'s hash on every target (${StringTools.hex(hash, 8)})');
 	}
 
-	static function tick():Void {}
+	static function tick():Void
+		gameTicks++;
 
 	static function frame():Void {
 		frames++;
 		if (frames == 1) {
-			expect(Rock.made == 2 && Behavior.count() == 4, "the behaviors made from CREATED");
+			expect(Rock.made == 2 && Behavior.count() == 6, "the behaviors made from CREATED");
 			expect(Behavior.of(a) != null && Behavior.of(a).name == "Rock", "a's behavior");
 			expect(Behavior.get(a, Rock) == Behavior.of(a, "Rock") && Behavior.get(a, Doomer) == null &&
 				Behavior.get(a, Behavior) == Behavior.of(a), "found by its class, typed: a Rock, no Doomer, any as a Behavior");
@@ -180,7 +207,7 @@ class Main {
 			expect(a.getKind() == ActorKind.NONE, "destroyed");
 			destroyedAt = frames;
 		} else if (destroyedAt > 0 && frames == destroyedAt + 2) {
-			expect(Rock.ended == 1 && Behavior.count() == 2 && Behavior.of(a) == null, "its behavior ended from DESTROYED");
+			expect(Rock.ended == 1 && Behavior.count() == 4 && Behavior.of(a) == null, "its behavior ended from DESTROYED");
 			if (Ui.begin()) {
 				Ui.beginPanel("p");
 				Ui.label("ünïcødé", 0);
@@ -188,6 +215,21 @@ class Main {
 				Ui.endPanel();
 				expect(Ui.end(), "ended");
 			}
+		}
+		// the game suspended once the rest is done: waited on until the menu's spinner has ticked
+		if (destroyedAt > 0 && frames >= destroyedAt + 2 && suspendedAt == 0) {
+			menuAt = Behavior.get(menu, Spinner).ticks;
+			levelAt = Behavior.get(level, Spinner).ticks;
+			gameAt = gameTicks;
+			Loop.setSuspended(true);
+			suspendedAt = frames;
+		} else if (suspendedAt > 0 && !suspendDone && (Behavior.get(menu, Spinner).ticks >= menuAt + 3 || frames > suspendedAt + 300)) {
+			expect(Behavior.get(menu, Spinner).ticks >= menuAt + 3, "suspended: a behavior on an actor that isn't suspendable ticks");
+			expect(Behavior.get(level, Spinner).ticks == levelAt, "suspended: one on a suspendable actor waits");
+			expect(gameTicks == gameAt, "suspended: the program's own tick waits");
+			expect(Loop.isSuspendedNow() && Loop.isSuspended(), "suspended now");
+			Loop.setSuspended(false);
+			suspendDone = true;
 		}
 		// the byte span's write, then its read: each waited on, as a page's storage takes a while
 		if (frames > 300 && stage < 3) {
@@ -206,7 +248,7 @@ class Main {
 			write.destroy();
 			stage = 2;
 		}
-		if (destroyedAt > 0 && frames >= destroyedAt + 6 && stage >= 2 && !reported) {
+		if (destroyedAt > 0 && frames >= destroyedAt + 6 && stage >= 2 && suspendDone && !reported) {
 			reported = true;
 			if (App.canQuit())
 				App.quit();

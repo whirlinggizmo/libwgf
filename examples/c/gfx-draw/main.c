@@ -41,7 +41,7 @@ static void frame(void *user)
 {
     const float t = time_passed, sweep = fmodf(t * 0.5f, 1.0f);
     (void)user;
-    time_passed += wgf_loop_get_frame_delta();
+    time_passed += wgf_loop_get_frame_delta_time();
     if (wgf_keyboard_is_pressed(WGF_KEY_ESCAPE) && wgf_app_can_quit()) wgf_app_quit();
 
     wgf_draw_ring(90, 90, 40, 60, 0, 6.2831853f, wgf_color_make(60, 70, 110, 255));

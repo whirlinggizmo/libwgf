@@ -122,10 +122,10 @@ class Main {
 		final dir = (Keyboard.isDown(KeyboardKey.RIGHT) ? 1 : 0) - (Keyboard.isDown(KeyboardKey.LEFT) ? 1 : 0);
 		if (dir != 0) {
 			final s = settings[selected];
-			final v = s.get() + dir * (s.max - s.min) * 0.5 * Loop.getFrameDelta();
+			final v = s.get() + dir * (s.max - s.min) * 0.5 * Loop.getFrameDeltaTime();
 			s.set(Math.min(s.max, Math.max(s.min, v)));
 		}
-		flash = Math.max(0, flash - Loop.getFrameDelta() * 3);
+		flash = Math.max(0, flash - Loop.getFrameDeltaTime() * 3);
 
 		draw();
 

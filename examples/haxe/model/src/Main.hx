@@ -93,7 +93,7 @@ class Main {
 	}
 
 	static function frame() {
-		final dt = Loop.getFrameDelta();
+		final dt = Loop.getFrameDeltaTime();
 		if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE))
 			App.quit();
 

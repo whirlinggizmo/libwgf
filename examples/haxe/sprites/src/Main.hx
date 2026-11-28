@@ -79,7 +79,7 @@ class Main {
 	static function frame() {
 		if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE))
 			App.quit();
-		final dt = Loop.getFrameDelta();
+		final dt = Loop.getFrameDeltaTime();
 		time += dt;
 
 		spinner.setRotation(0, 0, time); // radians, about its center (the default pivot)

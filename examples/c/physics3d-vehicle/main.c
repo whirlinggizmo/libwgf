@@ -145,7 +145,7 @@ static void tick(void *user)
     wgf_vehicle_set_input(g.car, throttle, speed < 0.5f ? 0.0f : brake, wgf_action_get_axis("steer"),
                           wgf_action_is_down("hand_brake"));
     if (wgf_keyboard_is_pressed(WGF_KEY_R)) place_car();
-    n = wgf_world_take_events(events, 4 * 64) / 4;
+    n = wgf_world_pop_events(events, 4 * 64) / 4;
     for (i = 0; i < n; i++) {
         if (events[4 * i + 1] != (int)g.gate || events[4 * i + 2] != (int)g.car) continue;
         g.in_gate = events[4 * i] == WGF_WORLD_EVENT_TRIGGER_ENTER;

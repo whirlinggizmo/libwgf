@@ -2,7 +2,7 @@
 package wgf;
 
 /**
-    What happened to an element, as wgf_document_take_events gives it.
+    What happened to an element, as wgf_document_pop_events gives it.
 **/
 enum abstract DocumentEvent(Int) from Int to Int {
 	var NONE = 0;

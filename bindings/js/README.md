@@ -7,7 +7,7 @@ libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, a
 | | |
 |---|---|
 | `wgf.js`, `wgf.d.ts` | every exported C call under its C name, each header comment its JSDoc, and the enums; generated, never edited |
-| `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls in the typed Haxe API's names (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.takeEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- no wrappers, so nothing allocates -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `Scene.spawnPrefab`; generated |
+| `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls in the typed Haxe API's names (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.popEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- no wrappers, so nothing allocates -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `Scene.spawnPrefab`; generated |
 | `src/runtime.js` | how a call crosses into the host and back; put at the top of `wgf.js` |
 | `src/app.js` | `wgf_app_run` for JS, and the version check; put in `wgf.js` after the runtime |
 | `src/behavior.js` | the `Behavior` class, and its run; put in `wgf.js` after `app.js`, and kept by a release copy only for a program that names `Behavior` |
@@ -81,7 +81,7 @@ Behavior.register("Patrol", Patrol);
 - **Events reach the actor's behaviors:** `onTriggerEnter` and `onTriggerExit` (colliders), `onContactBegin` and `onContactEnd` (bodies), `onScreenEnter` and `onScreenExit` (screens).
 - **`onDestroy`** is called when the behavior is removed, its actor is destroyed, or the run ends.
 - **A tag** is a behavior name with no class (`Behavior.tag("Bullet")`): no object is made and no warning logged. A name neither registered nor tagged is logged once.
-- **The run takes the world's events** (`wgf_world_take_events`) from the first `register` or `tag` on. A program with behaviors doesn't take them itself. A program with none still can.
+- **The run takes the world's events** (`wgf_world_pop_events`) from the first `register` or `tag` on. A program with behaviors doesn't take them itself. A program with none still can.
 
 ## Minifying
 

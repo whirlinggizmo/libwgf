@@ -67,7 +67,7 @@ static void frame(void *user)
 {
     int i;
     (void)user;
-    time_passed += wgf_loop_get_frame_delta();
+    time_passed += wgf_loop_get_frame_delta_time();
     if (wgf_keyboard_is_pressed(WGF_KEY_ESCAPE) && wgf_app_can_quit()) wgf_app_quit();
     for (i = 0; i < QUADS; i++) {
         const float t = (float)i / QUADS, angle = t * 40.0f + time_passed * 0.6f, radius = 20.0f + 260.0f * t;

@@ -30,12 +30,15 @@ import wgf.impl.Raw;
     - DESTROYED when it is removed, or its actor is destroyed.
     - The triggers of its actor's colliders.
 
-    Your game's binding takes those events and calls its behaviors' create, destroy, trigger
-    enter, and trigger exit. It calls their tick and frame from its own. Nothing in C calls a
-    behavior.
+    Your game's binding pops those events and calls its behaviors' create, destroy, trigger
+    enter, and trigger exit. It calls their tick and frame from its own tick and frame. Nothing
+    in C calls a behavior.
 
-    A behavior on a paused actor (wgf_actor_set_paused, as under a pause screen) gets no tick
-    and no frame until the actor runs again.
+    A behavior whose actor is paused in the tree (wgf_actor_is_paused_in_tree: it, or one above
+    it, paused; or the game suspended and the actor suspendable) gets no tick and no frame until
+    the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
+    actors that aren't suspendable tick while the game is suspended, and skips the game's own
+    tick then (wgf_loop_is_suspended_now).
 
     A behavior is named by its actor and its id. The id is a number from 1 that the actor gives
     it when it is added. The behavior keeps it until it is removed, and the actor never gives it

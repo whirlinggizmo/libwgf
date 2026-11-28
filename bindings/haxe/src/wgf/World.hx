@@ -5,23 +5,24 @@ import wgf.impl.Raw;
 
 class World {
 	/**
-	    Returns how many events wait, or takes the oldest off the queue.
+	    Returns how many events wait, or pops the oldest off the queue.
 
-	    take_events fills `out` with four ints an event (the event, then the three above). It takes
-	    as many whole events as fit in `count` ints, and returns how many ints it filled.
+	    pop_events fills `out` with four ints an event (the event, then the three above). It pops
+	    as many whole events as fit in `count` ints, oldest first, and returns how many ints it
+	    filled; what didn't fit waits for the next call.
 	**/
 	public static inline function getEventCount():Int
 		return Raw.wgf_world_get_event_count();
 
 	/**
-	    Returns how many events wait, or takes the oldest off the queue.
+	    Returns how many events wait, or pops the oldest off the queue.
 
 	    See World.getEventCount for the rest.
 
 	    Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
 	**/
-	public static inline function takeEvents(out:Array<Int>):Int
-		return Raw.wgf_world_take_events(out);
+	public static inline function popEvents(out:Array<Int>):Int
+		return Raw.wgf_world_pop_events(out);
 
 	/**
 	    Destroys every actor with a component or a behavior, with every actor under it, oldest

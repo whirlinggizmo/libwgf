@@ -6027,7 +6027,7 @@ extern fn wgf_sheet_find_clip(sheet: wgf_sheet_t, name: const char*) -> i32;
 ///
 /// `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
 /// from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
-/// event. The sprite playing the clip reads the events (wgf_sprite_take_clip_events).
+/// event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
 ///
 /// The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
 /// an `event` below 0.
@@ -6233,13 +6233,13 @@ extern fn wgf_sprite_set_clip_speed(sprite: wgf_actor_t, speed: f32) -> bool;
 
 extern fn wgf_sprite_get_clip_speed(sprite: wgf_actor_t) -> f32;
 
-/// Takes the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+/// Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
 ///
-/// The events are written into `out`, oldest first, as many as fit in `count`. Taken events
+/// The events are written into `out`, oldest first, as many as fit in `count`. Popped events
 /// are gone, so a second call doesn't return them again. At most the last 16 are kept.
 ///
 /// Returns how many events it wrote, or 0 for a sprite with no sheet.
-extern fn wgf_sprite_take_clip_events(sprite: wgf_actor_t, out: i32*, count: i32) -> i32;
+extern fn wgf_sprite_pop_clip_events(sprite: wgf_actor_t, out: i32*, count: i32) -> i32;
 
 /// Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
 /// or "left".
@@ -8611,7 +8611,7 @@ extern fn wgf_tween_is_suspendable(tween: wgf_tween_t) -> bool;
 /// Each frame, a simulated actor is drawn between its last two ticks' transforms.
 ///
 /// Events are what your game's behaviors are told (wgf_behavior.h). They are queued as they
-/// happen and taken by your game, in order. Each is four ints: the event and three more.
+/// happen and popped by your game, in order. Each is four ints: the event and three more.
 ///
 ///   CREATED          a behavior added: its actor, its id, 0
 ///   DESTROYED        a behavior removed, or its actor destroyed: its actor (stale by then,
@@ -8628,10 +8628,10 @@ extern fn wgf_tween_is_suspendable(tween: wgf_tween_t) -> bool;
 ///
 /// Notes:
 /// - An actor destroyed while it overlaps another raises no TRIGGER_EXIT.
-/// - Events taken in a batch can name an actor your game destroyed while handling an earlier
+/// - Events popped in a batch can name an actor your game destroyed while handling an earlier
 ///   event of the batch. A binding's runtime drops a trigger whose actor or other actor is gone
 ///   by then.
-/// - Nothing is called back. A binding takes the events at its tick's start and calls its
+/// - Nothing is called back. A binding pops the events at its tick's start and calls its
 ///   behaviors itself.
 /// - At most 65536 events wait. Past that the oldest are dropped, with a warning once.
 extern wgf_world_event_t;
@@ -8645,13 +8645,14 @@ extern let WGF_WORLD_EVENT_CONTACT_END: wgf_world_event_t;
 extern let WGF_WORLD_EVENT_SCREEN_ENTER: wgf_world_event_t;
 extern let WGF_WORLD_EVENT_SCREEN_EXIT: wgf_world_event_t;
 
-/// Returns how many events wait, or takes the oldest off the queue.
+/// Returns how many events wait, or pops the oldest off the queue.
 ///
-/// take_events fills `out` with four ints an event (the event, then the three above). It takes
-/// as many whole events as fit in `count` ints, and returns how many ints it filled.
+/// pop_events fills `out` with four ints an event (the event, then the three above). It pops
+/// as many whole events as fit in `count` ints, oldest first, and returns how many ints it
+/// filled; what didn't fit waits for the next call.
 extern fn wgf_world_get_event_count() -> i32;
 
-extern fn wgf_world_take_events(out: i32*, count: i32) -> i32;
+extern fn wgf_world_pop_events(out: i32*, count: i32) -> i32;
 
 /// Returns how many actors have a component or a behavior: the simulated ones. An actor with
 /// neither, such as a text or a sprite that only draws, isn't counted. For the actors a scene
@@ -9128,7 +9129,7 @@ extern fn wgf_vehicle_reset(actor: wgf_actor_t) -> bool;
 
 // ---- wgf_document.h ----
 
-/// What happened to an element, as wgf_document_take_events gives it.
+/// What happened to an element, as wgf_document_pop_events gives it.
 extern wgf_document_event_t;
 extern let WGF_DOCUMENT_EVENT_NONE: wgf_document_event_t;
 extern let WGF_DOCUMENT_EVENT_CLICK: wgf_document_event_t;
@@ -9171,21 +9172,20 @@ extern fn wgf_document_set_focus(document: wgf_document_t, element: wgf_element_
 
 extern fn wgf_document_get_focus(document: wgf_document_t) -> wgf_element_t;
 
-/// Returns how many events of `document` wait, or takes the oldest, since they were last
-/// taken.
+/// Returns how many events of `document` wait, or pops the oldest off its queue.
 ///
-/// take_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
-/// element (a wgf_element_t). It takes as many whole events as fit in `count` ints, oldest
-/// first, and returns how many ints it filled.
+/// pop_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
+/// element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
+/// first, and returns how many ints it filled; what didn't fit waits for the next call.
 ///
 /// An event's element is the one it happened to. If that element has no id, it is the nearest
 /// element around it that has one: a click on a button's label is the button's.
 ///
-/// Events wait while nobody takes them. Past 1024, the oldest are dropped. Returns 0 for a
+/// Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
 /// handle that isn't a document, or no array.
 extern fn wgf_document_get_event_count(document: wgf_document_t) -> i32;
 
-extern fn wgf_document_take_events(document: wgf_document_t, out: i32*, count: i32) -> i32;
+extern fn wgf_document_pop_events(document: wgf_document_t, out: i32*, count: i32) -> i32;
 
 /// Returns the document an element is in, and its id ("" for none). Returns 0 or "" for a
 /// handle that isn't an element.
@@ -10091,9 +10091,9 @@ extern fn wgf_ui_draw_documents() -> bool;
 ///   init      once, when the window is open and core and gfx have started
 ///   tick      0 or more times before each frame, at the fixed tick rate
 ///             (wgf_loop_set_tick_rate). For simulation, with a step of
-///             wgf_loop_get_tick_delta seconds. Never draw here
+///             wgf_loop_get_tick_delta_time seconds. Never draw here
 ///   frame     once per displayed frame. For drawing, and whatever runs at the frame
-///             rate (wgf_loop_get_frame_delta)
+///             rate (wgf_loop_get_frame_delta_time)
 ///   shutdown  once, as the program quits, before gfx and core stop
 ///
 /// Any of them may be NULL.
@@ -10256,7 +10256,7 @@ extern fn wgf_debug_get_recorded_frame_times(out: f32*, count: i32, costs: bool)
 /// - A frame after a stall counts as 0.1 seconds.
 /// - The first frame counts as one display frame.
 /// - It is real time: the time scale doesn't change it.
-extern fn wgf_loop_get_frame_delta() -> f32;
+extern fn wgf_loop_get_frame_delta_time() -> f32;
 
 /// Sets or gets the tick rate, in ticks a second (default: 60). 0 or less turns ticks off.
 /// A new rate takes effect at the next frame, and time not yet ticked is dropped.
@@ -10266,7 +10266,7 @@ extern fn wgf_loop_get_tick_rate() -> i32;
 
 /// Returns the seconds one tick steps the simulation: 1 / the tick rate. Returns 0 with
 /// ticks off.
-extern fn wgf_loop_get_tick_delta() -> f32;
+extern fn wgf_loop_get_tick_delta_time() -> f32;
 
 /// Returns how far the loop is into the next tick, from 0 up to 1.
 ///
@@ -10301,8 +10301,7 @@ extern fn wgf_loop_get_time_scale() -> f32;
 /// - What is set not suspendable runs on: an actor and everything under it
 ///   (wgf_actor_set_suspendable: a pause menu's stage), a number's tween (its fade), a voice
 ///   (its music), and a sound's plays (its clicks). Ticks still count for them: their
-///   components' systems and tweens tick. A Haxe or JS behavior on them gets its onFrame but not
-///   its onTick, as the program's tick carries the behaviors' ticks.
+///   components' systems, tweens, and behaviors tick.
 ///
 /// libwgf suspends the game the same way by itself, leaving this as it is, while a phone is
 /// held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
@@ -10319,6 +10318,21 @@ extern fn wgf_loop_set_suspended(suspended: bool);
 
 extern fn wgf_loop_is_suspended() -> bool;
 
+/// Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
+/// phone held against the game's orientation, or by the window unfocused with
+/// wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
+/// the run, what it set.
+extern fn wgf_loop_is_suspended_now() -> bool;
+
+/// Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+/// (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+/// while the game is suspended, and the runtime skips the game's own tick while
+/// wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+/// registered. A program that sets it runs its tick while suspended, and checks itself.
+extern fn wgf_loop_set_tick_while_suspended(tick: bool);
+
+extern fn wgf_loop_is_tick_while_suspended() -> bool;
+
 /// Returns the seconds the game has run: real time, times the time scale, while the game isn't
 /// suspended (wgf_loop_set_suspended, or by libwgf). It starts at 0 with the run, and stands
 /// still while suspended.
@@ -10327,7 +10341,7 @@ extern fn wgf_loop_get_time() -> f64;
 /// Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
 /// and 0 while the game is suspended. Code in the frame callback that moves the game moves it
 /// by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
-/// wgf_loop_get_frame_delta, which is real time.
+/// wgf_loop_get_frame_delta_time, which is real time.
 extern fn wgf_loop_get_delta_time() -> f32;
 
 /// Sets or gets whether libwgf suspends the game, as wgf_loop_set_suspended does, while the

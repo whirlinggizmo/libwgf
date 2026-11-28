@@ -158,7 +158,7 @@ static void frame(void *user)
     if (wgf_keyboard_is_pressed(WGF_KEY_1)) wgf_actor_set_visible(g.sun, !wgf_actor_is_visible(g.sun));
     if (wgf_keyboard_is_pressed(WGF_KEY_2)) wgf_actor_set_visible(g.lamp, !wgf_actor_is_visible(g.lamp));
 
-    g.time += wgf_loop_get_frame_delta();
+    g.time += wgf_loop_get_frame_delta_time();
     wgf_actor_set_position(g.lamp, cosf(g.time * 0.7f) * 4.0f, 1.4f + sinf(g.time * 0.9f) * 1.2f,
                           sinf(g.time * 0.7f) * 1.5f + 2.0f);
     wgf_actor_set_visible(g.lamp_marker, wgf_actor_is_visible(g.lamp));

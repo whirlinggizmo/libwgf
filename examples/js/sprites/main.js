@@ -78,7 +78,7 @@ function init() {
 
 function frame() {
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
-    const dt = Loop.getFrameDelta();
+    const dt = Loop.getFrameDeltaTime();
     time += dt;
 
     Actor.setRotation(spinner, 0, 0, time); // radians, about its center (the default pivot)

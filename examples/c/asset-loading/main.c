@@ -228,7 +228,7 @@ static void frame(void *user)
         g.loading = false;
         g.load_seconds = now - g.load_started;
     }
-    g.time += wgf_loop_get_frame_delta();
+    g.time += wgf_loop_get_frame_delta_time();
 
     draw_scene(width);
     wgf_draw_rectangle(0, 0, width, 64, g.bar);

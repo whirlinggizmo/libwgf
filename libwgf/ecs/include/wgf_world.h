@@ -26,7 +26,7 @@ extern "C" {
  * Each frame, a simulated actor is drawn between its last two ticks' transforms.
  *
  * Events are what your game's behaviors are told (wgf_behavior.h). They are queued as they
- * happen and taken by your game, in order. Each is four ints: the event and three more.
+ * happen and popped by your game, in order. Each is four ints: the event and three more.
  *
  *   CREATED          a behavior added: its actor, its id, 0
  *   DESTROYED        a behavior removed, or its actor destroyed: its actor (stale by then,
@@ -43,10 +43,10 @@ extern "C" {
  *
  * Notes:
  * - An actor destroyed while it overlaps another raises no TRIGGER_EXIT.
- * - Events taken in a batch can name an actor your game destroyed while handling an earlier
+ * - Events popped in a batch can name an actor your game destroyed while handling an earlier
  *   event of the batch. A binding's runtime drops a trigger whose actor or other actor is gone
  *   by then.
- * - Nothing is called back. A binding takes the events at its tick's start and calls its
+ * - Nothing is called back. A binding pops the events at its tick's start and calls its
  *   behaviors itself.
  * - At most 65536 events wait. Past that the oldest are dropped, with a warning once. */
 typedef enum wgf_world_event_t {
@@ -61,12 +61,13 @@ typedef enum wgf_world_event_t {
     WGF_WORLD_EVENT_SCREEN_EXIT = 8   /* a screen left the top; the other is the one now there */
 } wgf_world_event_t;
 
-/* Returns how many events wait, or takes the oldest off the queue.
+/* Returns how many events wait, or pops the oldest off the queue.
  *
- * take_events fills `out` with four ints an event (the event, then the three above). It takes
- * as many whole events as fit in `count` ints, and returns how many ints it filled. */
+ * pop_events fills `out` with four ints an event (the event, then the three above). It pops
+ * as many whole events as fit in `count` ints, oldest first, and returns how many ints it
+ * filled; what didn't fit waits for the next call. */
 WGF_API int wgf_world_get_event_count(void);
-WGF_API int wgf_world_take_events(int *out, int count);
+WGF_API int wgf_world_pop_events(int *out, int count);
 
 /* Returns how many actors have a component or a behavior: the simulated ones. An actor with
  * neither, such as a text or a sprite that only draws, isn't counted. For the actors a scene

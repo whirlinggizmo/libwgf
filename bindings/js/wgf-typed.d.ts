@@ -220,12 +220,15 @@ export type Actor = raw.wgf_actor_t;
  * - DESTROYED when it is removed, or its actor is destroyed.
  * - The triggers of its actor's colliders.
  *
- * Your game's binding takes those events and calls its behaviors' create, destroy, trigger
- * enter, and trigger exit. It calls their tick and frame from its own. Nothing in C calls a
- * behavior.
+ * Your game's binding pops those events and calls its behaviors' create, destroy, trigger
+ * enter, and trigger exit. It calls their tick and frame from its own tick and frame. Nothing
+ * in C calls a behavior.
  *
- * A behavior on a paused actor (wgf_actor_set_paused, as under a pause screen) gets no tick
- * and no frame until the actor runs again.
+ * A behavior whose actor is paused in the tree (wgf_actor_is_paused_in_tree: it, or one above
+ * it, paused; or the game suspended and the actor suspendable) gets no tick and no frame until
+ * the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
+ * actors that aren't suspendable tick while the game is suspended, and skips the game's own
+ * tick then (wgf_loop_is_suspended_now).
  *
  * A behavior is named by its actor and its id. The id is a number from 1 that the actor gives
  * it when it is added. The behavior keeps it until it is removed, and the actor never gives it
@@ -675,9 +678,9 @@ export declare const App: {
      *   init      once, when the window is open and core and gfx have started
      *   tick      0 or more times before each frame, at the fixed tick rate
      *             (wgf_loop_set_tick_rate). For simulation, with a step of
-     *             wgf_loop_get_tick_delta seconds. Never draw here
+     *             wgf_loop_get_tick_delta_time seconds. Never draw here
      *   frame     once per displayed frame. For drawing, and whatever runs at the frame
-     *             rate (wgf_loop_get_frame_delta)
+     *             rate (wgf_loop_get_frame_delta_time)
      *   shutdown  once, as the program quits, before gfx and core stop
      *
      * Any of them may be NULL.
@@ -2874,7 +2877,7 @@ export type Document = raw.wgf_document_t;
  *
  * A document loads again in place (wgf_asset_reload) when its file is saved, or a style
  * sheet, template, or image it names:
- * - It keeps its handle, its visibility, and its events not yet taken.
+ * - It keeps its handle, its visibility, and its events not yet popped.
  * - An element's handle is kept on the new document's element of the same id. A handle to an
  *   element without an id, or whose id the new file hasn't, is refused from then on.
  * - The changes the program made to elements with an id are made again, in the order made:
@@ -2958,29 +2961,27 @@ export declare const Document: {
      */
     readonly getFocus: typeof raw.wgf_document_get_focus;
     /**
-     * Returns how many events of `document` wait, or takes the oldest, since they were last
-     * taken.
+     * Returns how many events of `document` wait, or pops the oldest off its queue.
      *
-     * take_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
-     * element (a wgf_element_t). It takes as many whole events as fit in `count` ints, oldest
-     * first, and returns how many ints it filled.
+     * pop_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
+     * element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
+     * first, and returns how many ints it filled; what didn't fit waits for the next call.
      *
      * An event's element is the one it happened to. If that element has no id, it is the nearest
      * element around it that has one: a click on a button's label is the button's.
      *
-     * Events wait while nobody takes them. Past 1024, the oldest are dropped. Returns 0 for a
+     * Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
      * handle that isn't a document, or no array.
      */
     readonly getEventCount: typeof raw.wgf_document_get_event_count;
     /**
-     * Returns how many events of `document` wait, or takes the oldest, since they were last
-     * taken.
+     * Returns how many events of `document` wait, or pops the oldest off its queue.
      *
      * See Document.getEventCount for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
      */
-    readonly takeEvents: typeof raw.wgf_document_take_events;
+    readonly popEvents: typeof raw.wgf_document_pop_events;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -6214,7 +6215,7 @@ export declare const Loop: {
      * - The first frame counts as one display frame.
      * - It is real time: the time scale doesn't change it.
      */
-    readonly getFrameDelta: typeof raw.wgf_loop_get_frame_delta;
+    readonly getFrameDeltaTime: typeof raw.wgf_loop_get_frame_delta_time;
     /**
      * Sets or gets the tick rate, in ticks a second (default: 60). 0 or less turns ticks off.
      * A new rate takes effect at the next frame, and time not yet ticked is dropped.
@@ -6229,7 +6230,7 @@ export declare const Loop: {
      * Returns the seconds one tick steps the simulation: 1 / the tick rate. Returns 0 with
      * ticks off.
      */
-    readonly getTickDelta: typeof raw.wgf_loop_get_tick_delta;
+    readonly getTickDeltaTime: typeof raw.wgf_loop_get_tick_delta_time;
     /**
      * Returns how far the loop is into the next tick, from 0 up to 1.
      *
@@ -6271,8 +6272,7 @@ export declare const Loop: {
      * - What is set not suspendable runs on: an actor and everything under it
      *   (wgf_actor_set_suspendable: a pause menu's stage), a number's tween (its fade), a voice
      *   (its music), and a sound's plays (its clicks). Ticks still count for them: their
-     *   components' systems and tweens tick. A Haxe or JS behavior on them gets its onFrame but not
-     *   its onTick, as the program's tick carries the behaviors' ticks.
+     *   components' systems, tweens, and behaviors tick.
      *
      * libwgf suspends the game the same way by itself, leaving this as it is, while a phone is
      * held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
@@ -6296,6 +6296,29 @@ export declare const Loop: {
      */
     readonly isSuspended: typeof raw.wgf_loop_is_suspended;
     /**
+     * Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
+     * phone held against the game's orientation, or by the window unfocused with
+     * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
+     * the run, what it set.
+     */
+    readonly isSuspendedNow: typeof raw.wgf_loop_is_suspended_now;
+    /**
+     * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+     * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+     * while the game is suspended, and the runtime skips the game's own tick while
+     * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+     * registered. A program that sets it runs its tick while suspended, and checks itself.
+     */
+    readonly setTickWhileSuspended: typeof raw.wgf_loop_set_tick_while_suspended;
+    /**
+     * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+     * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+     * while the game is suspended, and the runtime skips the game's own tick while
+     * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+     * registered. A program that sets it runs its tick while suspended, and checks itself.
+     */
+    readonly isTickWhileSuspended: typeof raw.wgf_loop_is_tick_while_suspended;
+    /**
      * Returns the seconds the game has run: real time, times the time scale, while the game isn't
      * suspended (wgf_loop_set_suspended, or by libwgf). It starts at 0 with the run, and stands
      * still while suspended.
@@ -6305,7 +6328,7 @@ export declare const Loop: {
      * Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
      * and 0 while the game is suspended. Code in the frame callback that moves the game moves it
      * by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
-     * wgf_loop_get_frame_delta, which is real time.
+     * wgf_loop_get_frame_delta_time, which is real time.
      */
     readonly getDeltaTime: typeof raw.wgf_loop_get_delta_time;
     /**
@@ -9284,7 +9307,7 @@ export declare const Sheet: {
      *
      * `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
      * from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
-     * event. The sprite playing the clip reads the events (wgf_sprite_take_clip_events).
+     * event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
      *
      * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
      * an `event` below 0.
@@ -9835,16 +9858,16 @@ export declare const Sprite: {
      */
     readonly getClipSpeed: typeof raw.wgf_sprite_get_clip_speed;
     /**
-     * Takes the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+     * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
      *
-     * The events are written into `out`, oldest first, as many as fit in `count`. Taken events
+     * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
      * are gone, so a second call doesn't return them again. At most the last 16 are kept.
      *
      * Returns how many events it wrote, or 0 for a sprite with no sheet.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
      */
-    readonly takeClipEvents: typeof raw.wgf_sprite_take_clip_events;
+    readonly popClipEvents: typeof raw.wgf_sprite_pop_clip_events;
     /**
      * Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
      * or "left".
@@ -13714,20 +13737,21 @@ export declare const Window: {
 };
 export declare const World: {
     /**
-     * Returns how many events wait, or takes the oldest off the queue.
+     * Returns how many events wait, or pops the oldest off the queue.
      *
-     * take_events fills `out` with four ints an event (the event, then the three above). It takes
-     * as many whole events as fit in `count` ints, and returns how many ints it filled.
+     * pop_events fills `out` with four ints an event (the event, then the three above). It pops
+     * as many whole events as fit in `count` ints, oldest first, and returns how many ints it
+     * filled; what didn't fit waits for the next call.
      */
     readonly getEventCount: typeof raw.wgf_world_get_event_count;
     /**
-     * Returns how many events wait, or takes the oldest off the queue.
+     * Returns how many events wait, or pops the oldest off the queue.
      *
      * See World.getEventCount for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
      */
-    readonly takeEvents: typeof raw.wgf_world_take_events;
+    readonly popEvents: typeof raw.wgf_world_pop_events;
     /**
      * Destroys every actor with a component or a behavior, with every actor under it, oldest
      * first.

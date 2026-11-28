@@ -789,7 +789,7 @@ int wgf_document_get_event_count(wgf_document_t document)
     return wgf_ui_priv_rml_event_count(document_ptr->number);
 }
 
-int wgf_document_take_events(wgf_document_t document, int *out, int count)
+int wgf_document_pop_events(wgf_document_t document, int *out, int count)
 {
     const document_t *document_ptr = document_of(document);
     if (document_ptr == NULL || document_ptr->number == 0 || out == NULL || count < 2) return 0;

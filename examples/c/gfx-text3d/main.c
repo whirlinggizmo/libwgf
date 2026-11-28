@@ -134,7 +134,7 @@ static void frame(void *user)
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (wgf_keyboard_is_pressed(WGF_KEY_P)) wgf_actor_set_pickable(g.cube, !wgf_actor_is_pickable(g.cube));
 
-    g.time += wgf_loop_get_frame_delta();
+    g.time += wgf_loop_get_frame_delta_time();
     wgf_actor_set_rotation(g.cube, 0, g.time * 0.7f, 0);
     wgf_actor_set_rotation(g.sign, 0, sinf(g.time * 0.6f) * 0.6f, 0);
 

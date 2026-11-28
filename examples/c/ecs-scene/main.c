@@ -49,7 +49,7 @@ static void init(void *user)
 static void read_events(void)
 {
     int events[4 * 64], n, i;
-    while ((n = wgf_world_take_events(events, 4 * 64)) > 0) {
+    while ((n = wgf_world_pop_events(events, 4 * 64)) > 0) {
         for (i = 0; i < n; i += 4) {
             const wgf_actor_t actor = (wgf_actor_t)events[i + 1];
             if (events[i] == WGF_WORLD_EVENT_TRIGGER_ENTER && wgf_actor_find_behavior(actor, "Rock") != 0) {
@@ -61,7 +61,7 @@ static void read_events(void)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     const wgf_resource_status_t status = wgf_resource_get_status(scene);
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();

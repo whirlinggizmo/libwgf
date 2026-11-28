@@ -229,7 +229,7 @@ static void next_clip(void)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     char line[160];
     int i;
     (void)user;

@@ -129,7 +129,7 @@ class Main {
 	// ---- the loop ------------------------------------------------------------------------
 
 	static function tick() {
-		final dt = Loop.getTickDelta();
+		final dt = Loop.getTickDeltaTime();
 		if (state == State.PLAYING) {
 			if (ship.isNone() && respawnDelay > 0) {
 				respawnDelay -= dt;

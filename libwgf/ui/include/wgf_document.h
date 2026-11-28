@@ -70,7 +70,7 @@ extern "C" {
  *
  * A document loads again in place (wgf_asset_reload) when its file is saved, or a style
  * sheet, template, or image it names:
- * - It keeps its handle, its visibility, and its events not yet taken.
+ * - It keeps its handle, its visibility, and its events not yet popped.
  * - An element's handle is kept on the new document's element of the same id. A handle to an
  *   element without an id, or whose id the new file hasn't, is refused from then on.
  * - The changes the program made to elements with an id are made again, in the order made:
@@ -97,7 +97,7 @@ typedef wgf_handle_t wgf_document_t;
 /* One of a document's elements, an object owned by the document: a handle of kind "ui.element". */
 typedef wgf_handle_t wgf_element_t;
 
-/* What happened to an element, as wgf_document_take_events gives it. */
+/* What happened to an element, as wgf_document_pop_events gives it. */
 typedef enum wgf_document_event_t {
     WGF_DOCUMENT_EVENT_NONE = 0,
     WGF_DOCUMENT_EVENT_CLICK = 1,  /* pressed and released over it, or Enter, Space, or the south button on it */
@@ -140,20 +140,19 @@ WGF_API wgf_element_t wgf_document_find(wgf_document_t document, const char *id)
 WGF_API bool wgf_document_set_focus(wgf_document_t document, wgf_element_t element);
 WGF_API wgf_element_t wgf_document_get_focus(wgf_document_t document);
 
-/* Returns how many events of `document` wait, or takes the oldest, since they were last
- * taken.
+/* Returns how many events of `document` wait, or pops the oldest off its queue.
  *
- * take_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
- * element (a wgf_element_t). It takes as many whole events as fit in `count` ints, oldest
- * first, and returns how many ints it filled.
+ * pop_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
+ * element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
+ * first, and returns how many ints it filled; what didn't fit waits for the next call.
  *
  * An event's element is the one it happened to. If that element has no id, it is the nearest
  * element around it that has one: a click on a button's label is the button's.
  *
- * Events wait while nobody takes them. Past 1024, the oldest are dropped. Returns 0 for a
+ * Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
  * handle that isn't a document, or no array. */
 WGF_API int wgf_document_get_event_count(wgf_document_t document);
-WGF_API int wgf_document_take_events(wgf_document_t document, int *out, int count);
+WGF_API int wgf_document_pop_events(wgf_document_t document, int *out, int count);
 
 /* Returns the document an element is in, and its id ("" for none). Returns 0 or "" for a
  * handle that isn't an element. */

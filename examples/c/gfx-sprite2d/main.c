@@ -128,7 +128,7 @@ static void frame(void *user)
     (void)user;
 
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
-    g.time += wgf_loop_get_frame_delta();
+    g.time += wgf_loop_get_frame_delta_time();
 
     /* sprite sheet: one quadrant of the 256x256 texture per animation frame */
     g.frame = (int)(g.time * 2.0f) % 4;

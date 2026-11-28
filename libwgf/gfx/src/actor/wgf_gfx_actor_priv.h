@@ -206,7 +206,11 @@ typedef struct wgf_gfx_priv_actor_t {
      * kept: it is only read to make this one (64 bytes an actor). */
     wgf_mat4_t world;
     bool paused; /* it and everything under it stopped: drawn, not moved on */
-    bool unsuspendable; /* it and everything under it run on while the world is held (wgf_loop_set_suspended) */
+    bool unsuspendable; /* it and everything under it run on while the game is suspended (wgf_loop_set_suspended) */
+    /* what reaches it, kept as its flags and its parents change (refresh_tree), so asking is
+       two reads: it, or one above it, paused; it, or one above it, not suspendable */
+    bool paused_tree;
+    bool unsuspendable_tree;
     bool pickable; /* hit by a pick (wgf_stage2d_pick, wgf_stage3d_pick); off, a pick passes through it */
     bool from_file; /* made from a glTF file's nodes, under its root: the root's path makes it again */
     wgf_handle_t components; /* the ecs's record of its components and behaviors; 0 for none */

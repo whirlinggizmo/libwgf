@@ -63,8 +63,9 @@ LOCAL = {
 # trimmed for a program that names Behavior must export. Its run's calls always, and each
 # parameter method's only for a program that names the method (behavior_calls).
 BEHAVIOR = 'Behavior'
-BEHAVIOR_CALLS = ['wgf_world_take_events', 'wgf_handle_is_alive', 'wgf_actor_is_paused_in_tree', 'wgf_behavior_get_name',
-                  'wgf_loop_get_tick_delta', 'wgf_loop_get_frame_delta']
+BEHAVIOR_CALLS = ['wgf_world_pop_events', 'wgf_handle_is_alive', 'wgf_actor_is_paused_in_tree',
+                  'wgf_loop_set_tick_while_suspended', 'wgf_loop_is_suspended_now', 'wgf_behavior_get_name',
+                  'wgf_loop_get_tick_delta_time', 'wgf_loop_get_frame_delta_time']
 BEHAVIOR_METHODS = {'getParam': 'wgf_behavior_get_param', 'getParamNumber': 'wgf_behavior_get_param_number',
                     'getParamActor': 'wgf_behavior_get_param_actor', 'hasParam': 'wgf_behavior_has_param'}
 LOCAL_SOURCE = BINDING / 'src' / 'local.js'
@@ -305,7 +306,7 @@ TYPED = 'wgf-typed'
 
 def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
-    one, in the typed Haxe API's names (Actor.setPosition, Prefab.spawnAt, World.takeEvents).
+    one, in the typed Haxe API's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
     Each type is a frozen namespace of the raw binding's own functions -- no wrapper, so
     nothing allocates and nothing costs a call -- taking the handle first where the raw
     call does; each handle kind is also a type, the raw binding's branded one, so an actor

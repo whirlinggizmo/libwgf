@@ -197,8 +197,10 @@ static void settings(void)
 
     music = wgf_ui_checkbox("music", "Music", music);
 
-    if (loading)
-        loaded = loaded + wgf_loop_get_frame_delta() / 4.0f < 1.0f ? loaded + wgf_loop_get_frame_delta() / 4.0f : 1.0f;
+    if (loading) {
+        const float next = loaded + wgf_loop_get_frame_delta_time() / 4.0f;
+        loaded = next < 1.0f ? next : 1.0f;
+    }
     snprintf(percent, sizeof(percent), "%d%%", (int)(loaded * 100.0f + 0.5f));
     row("loading-row", percent, 100);
     wgf_ui_progress(loaded);
@@ -359,7 +361,7 @@ static void frame(void *user)
 {
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
-    shown += wgf_loop_get_frame_delta();
+    shown += wgf_loop_get_frame_delta_time();
     wgf_ui_set_alpha(shown < 0.5f ? shown / 0.5f : 1.0f);
     if (wgf_ui_begin()) {
         panel();

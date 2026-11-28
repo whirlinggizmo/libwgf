@@ -63,7 +63,7 @@ import wgf.impl.Raw;
 
     A document loads again in place (wgf_asset_reload) when its file is saved, or a style
     sheet, template, or image it names:
-    - It keeps its handle, its visibility, and its events not yet taken.
+    - It keeps its handle, its visibility, and its events not yet popped.
     - An element's handle is kept on the new document's element of the same id. A handle to an
       element without an id, or whose id the new file hasn't, is refused from then on.
     - The changes the program made to elements with an id are made again, in the order made:
@@ -169,30 +169,28 @@ abstract Document(Int) from Int to Int to wgf.Handle {
 		return Raw.wgf_document_get_focus(this);
 
 	/**
-	    Returns how many events of `document` wait, or takes the oldest, since they were last
-	    taken.
+	    Returns how many events of `document` wait, or pops the oldest off its queue.
 
-	    take_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
-	    element (a wgf_element_t). It takes as many whole events as fit in `count` ints, oldest
-	    first, and returns how many ints it filled.
+	    pop_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
+	    element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
+	    first, and returns how many ints it filled; what didn't fit waits for the next call.
 
 	    An event's element is the one it happened to. If that element has no id, it is the nearest
 	    element around it that has one: a click on a button's label is the button's.
 
-	    Events wait while nobody takes them. Past 1024, the oldest are dropped. Returns 0 for a
+	    Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
 	    handle that isn't a document, or no array.
 	**/
 	public inline function getEventCount():Int
 		return Raw.wgf_document_get_event_count(this);
 
 	/**
-	    Returns how many events of `document` wait, or takes the oldest, since they were last
-	    taken.
+	    Returns how many events of `document` wait, or pops the oldest off its queue.
 
 	    See Document.getEventCount for the rest.
 
 	    Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
 	**/
-	public inline function takeEvents(out:Array<Int>):Int
-		return Raw.wgf_document_take_events(this, out);
+	public inline function popEvents(out:Array<Int>):Int
+		return Raw.wgf_document_pop_events(this, out);
 }

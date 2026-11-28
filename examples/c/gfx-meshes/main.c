@@ -114,7 +114,7 @@ static void frame(void *user)
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (wgf_keyboard_is_pressed(WGF_KEY_O)) g.orbit = !g.orbit;
-    if (g.orbit) g.angle += wgf_loop_get_frame_delta() * 0.2f;
+    if (g.orbit) g.angle += wgf_loop_get_frame_delta_time() * 0.2f;
     wgf_actor_set_position(g.camera, 9.0f * sinf(g.angle), 3.5f, 9.0f * cosf(g.angle));
     wgf_actor_look_at(g.camera, 0, 0.4f, 0, 0, 1, 0);
 

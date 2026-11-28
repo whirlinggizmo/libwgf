@@ -243,7 +243,7 @@ class Main {
 		Window.isMsaa();
 		Window.getMsaaSamples();
 		Loop.setTickRate(60);
-		expect(Loop.getTickRate() == 60 && near(Loop.getTickDelta(), 1 / 60), "the tick rate");
+		expect(Loop.getTickRate() == 60 && near(Loop.getTickDeltaTime(), 1 / 60), "the tick rate");
 		Loop.setTimeScale(1);
 		expect(Loop.getTimeScale() == 1, "the time scale");
 		Loop.setTargetFps(0);
@@ -255,6 +255,8 @@ class Main {
 		expect(Loop.isSuspended(), "the game suspended");
 		Loop.setSuspended(false);
 		expect(!Loop.isSuspended() && Loop.getTime() >= 0 && Loop.getDeltaTime() >= 0, "resumed; the game's time");
+		expect(!Loop.isSuspendedNow() || !Presentation.isOrientationCorrect(), "not suspended now, but by a turn");
+		expect(Loop.isTickWhileSuspended() == Behavior.running, "ticked while suspended once a behavior is registered");
 		Gamepad.setDeadzone(0.2);
 		expect(near(Gamepad.getDeadzone(), 0.2), "the dead zone");
 		expect(Gamepad.getAxis(0, GamepadAxis.LEFT_X) == 0, "no pad, no axis");
@@ -1218,7 +1220,7 @@ class Main {
 		input();
 		replay();
 		if (frames == 2) {
-			Loop.getFrameDelta();
+			Loop.getFrameDeltaTime();
 			Loop.getTickFraction();
 			Loop.getFps();
 			expect(App.isRunning(), "running");
@@ -1374,7 +1376,7 @@ class Main {
 		expect(menu.setFocus(play) && menu.getFocus() == play, "the focus");
 		final events:Array<Int> = [for (_ in 0...16) 0];
 		menu.getEventCount();
-		expect(menu.takeEvents(events) % 2 == 0, "events, two ints each");
+		expect(menu.popEvents(events) % 2 == 0, "events, two ints each");
 	}
 
 	// Input recorded and played back: two frames recorded, then a replay holding space for three.
@@ -1544,7 +1546,7 @@ class Main {
 			expect(gems.setClipEvent("gem", 0, 5) && gems.getClipEvent("gem", 0) == 5, "an event on its first frame");
 			final gem = Sprite.create(cast 0);
 			final taken:Array<Int> = [0, 0];
-			expect(gem.setSheet(gems) && gem.playClip("gem", true) && gem.takeClipEvents(taken) == 1 && taken[0] == 5,
+			expect(gem.setSheet(gems) && gem.playClip("gem", true) && gem.popClipEvents(taken) == 1 && taken[0] == 5,
 				"played: its first frame's event");
 			expect(gem.setClipFacing("left") && gem.getClipFacing() == "left" && gem.getClip() == "gem", "a facing it has no clip for");
 			gem.destroy(ActorDestroy.DESTROY_CHILDREN);

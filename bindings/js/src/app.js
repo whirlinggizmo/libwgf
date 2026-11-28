@@ -32,7 +32,8 @@ function dispatch(which) {
             else if (which === 3) behaviors.end();
         }
         const handler = handlers[which];
-        if (handler) handler();
+        // ticked while suspended for the behaviors' sake: the program's own tick waits
+        if (handler && !(which === 1 && behaviors !== null && behaviors.suspended())) handler();
     } catch (e) {
         faulted = true;
         console.error(`wgf: uncaught exception in ${NAMES[which]}:`, e);

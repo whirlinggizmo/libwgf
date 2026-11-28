@@ -455,7 +455,6 @@ void wgf_gfx_priv_actor_set_simulated(wgf_gfx_priv_actor_t *actor_ptr, bool simu
 static void unindex(wgf_actor_t actor, const char *name); /* names, below */
 static void names_shutdown(void);
 
-static int paused_count; /* the actors paused: none, and nothing is paused in the tree, asked without a walk up */
 
 static void free_actor(wgf_actor_t actor)
 {
@@ -469,11 +468,53 @@ static void free_actor(wgf_actor_t actor)
     kind = wgf_gfx_priv_actor_get_kind(actor_ptr->type);
     if (kind != NULL && kind->free != NULL) kind->free(actor, actor_ptr);
     unindex(actor, actor_ptr->name);
-    if (actor_ptr->paused) paused_count--;
     free(actor_ptr->name);
     free(actor_ptr->children);
     free(actor_ptr->previous);
     wgf_core_priv_handle_pool_free(&actor_pool, actor);
+}
+
+/* `actor`'s paused_tree and unsuspendable_tree made again from its parent's and its own flags,
+ * and its subtree's after it; a walk stops at an actor whose two came out as they were, as
+ * everything under it is already right. Called as a flag or a parent changes, never per
+ * tick. */
+static void refresh_tree(wgf_actor_t actor)
+{
+    wgf_actor_t stack[64];
+    wgf_actor_t *todo = stack;
+    int count = 0, capacity = 64;
+    bool first = true;
+    todo[count++] = actor;
+    while (count > 0) {
+        wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(todo[--count]);
+        const wgf_gfx_priv_actor_t *parent_ptr;
+        bool paused, unsuspendable;
+        int i;
+        if (actor_ptr == NULL) continue;
+        parent_ptr = wgf_gfx_priv_actor_of(actor_ptr->parent);
+        paused = actor_ptr->paused || (parent_ptr != NULL && parent_ptr->paused_tree);
+        unsuspendable = actor_ptr->unsuspendable || (parent_ptr != NULL && parent_ptr->unsuspendable_tree);
+        if (!first && paused == actor_ptr->paused_tree && unsuspendable == actor_ptr->unsuspendable_tree) continue;
+        first = false;
+        actor_ptr->paused_tree = paused;
+        actor_ptr->unsuspendable_tree = unsuspendable;
+        for (i = 0; i < actor_ptr->child_count; i++) {
+            if (actor_ptr->children[i] == 0) continue;
+            if (count == capacity) {
+                wgf_actor_t *grown = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)capacity * 2);
+                if (grown == NULL) {
+                    wgf_log_error("wgf_gfx_actor: out of memory marking paused actors; some may run on");
+                    break;
+                }
+                memcpy(grown, todo, sizeof(wgf_actor_t) * (size_t)count);
+                if (todo != stack) free(todo);
+                todo = grown;
+                capacity *= 2;
+            }
+            todo[count++] = actor_ptr->children[i];
+        }
+    }
+    if (todo != stack) free(todo);
 }
 
 /* --- the public API ------------------------------------------------------------ */
@@ -514,6 +555,7 @@ void wgf_actor_destroy(wgf_actor_t actor, wgf_actor_destroy_t children)
             child_ptr->parent = 0;
             if (parent != 0 && insert_child(parent, child, index + i)) child_ptr->parent = parent;
             wgf_gfx_priv_actor_transform_changed(child);
+            refresh_tree(child);
         }
         free_actor(actor);
         return;
@@ -569,6 +611,7 @@ bool wgf_actor_set_parent(wgf_actor_t actor, wgf_actor_t parent)
     wgf_gfx_priv_actor_of(actor)->parent = 0;
     if (parent != 0 && insert_child(parent, actor, 1 << 30)) wgf_gfx_priv_actor_of(actor)->parent = parent;
     mark_world_dirty(actor); /* a new parent: a new world */
+    refresh_tree(actor);     /* and what reaches it */
     return wgf_gfx_priv_actor_of(actor)->parent == parent;
 }
 
@@ -958,8 +1001,9 @@ bool wgf_actor_set_paused(wgf_actor_t actor, bool paused)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     if (actor_ptr == NULL) return false;
-    if (actor_ptr->paused != paused) paused_count += paused ? 1 : -1;
+    if (actor_ptr->paused == paused) return true;
     actor_ptr->paused = paused;
+    refresh_tree(actor);
     return true;
 }
 
@@ -973,7 +1017,9 @@ bool wgf_actor_set_suspendable(wgf_actor_t actor, bool suspendable)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     if (actor_ptr == NULL) return false;
+    if (actor_ptr->unsuspendable == !suspendable) return true;
     actor_ptr->unsuspendable = !suspendable;
+    refresh_tree(actor);
     return true;
 }
 
@@ -994,23 +1040,13 @@ bool wgf_actor_is_enabled_in_tree(wgf_actor_t actor)
     return true;
 }
 
-/* Asked of every actor a system moves, every tick: with nothing paused anywhere and the world
- * not held, which is most frames, answered at once; the walk up its parents cost a chain of
- * 32 twice its tick. Paused (it or above it): paused. Suspended: paused unless it or an actor
- * above it isn't suspendable. */
+/* Asked of every actor a system moves, every tick: two reads of what reaches it, kept as flags
+ * and parents change (refresh_tree), and the game's one suspended flag. */
 bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr;
-    const bool held = wgf_core_priv_is_suspended();
-    bool running = false;
-    if (paused_count == 0 && !held) return false;
-    actor_ptr = wgf_gfx_priv_actor_of(actor);
-    while (actor_ptr != NULL) {
-        if (actor_ptr->paused) return true;
-        if (actor_ptr->unsuspendable) running = true;
-        actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
-    }
-    return held && !running;
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    if (actor_ptr == NULL) return false;
+    return actor_ptr->paused_tree || (!actor_ptr->unsuspendable_tree && wgf_core_priv_is_suspended());
 }
 
 bool wgf_actor_is_paused_in_tree(wgf_actor_t actor)

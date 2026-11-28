@@ -140,7 +140,7 @@ int wgf_world_get_event_count(void)
     return ecs.event_count;
 }
 
-int wgf_world_take_events(int *out, int count)
+int wgf_world_pop_events(int *out, int count)
 {
     int taken = 0;
     if (out == NULL || count < EVENT_INTS) return 0;

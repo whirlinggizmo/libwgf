@@ -691,8 +691,8 @@ export const Document = Object.freeze({
     getFocus: raw.wgf_document_get_focus,
     // wgf: call wgf_document_get_event_count
     getEventCount: raw.wgf_document_get_event_count,
-    // wgf: call wgf_document_take_events
-    takeEvents: raw.wgf_document_take_events,
+    // wgf: call wgf_document_pop_events
+    popEvents: raw.wgf_document_pop_events,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -1553,14 +1553,14 @@ export const Log = Object.freeze({
 });
 // wgf: typed Loop
 export const Loop = Object.freeze({
-    // wgf: call wgf_loop_get_frame_delta
-    getFrameDelta: raw.wgf_loop_get_frame_delta,
+    // wgf: call wgf_loop_get_frame_delta_time
+    getFrameDeltaTime: raw.wgf_loop_get_frame_delta_time,
     // wgf: call wgf_loop_set_tick_rate
     setTickRate: raw.wgf_loop_set_tick_rate,
     // wgf: call wgf_loop_get_tick_rate
     getTickRate: raw.wgf_loop_get_tick_rate,
-    // wgf: call wgf_loop_get_tick_delta
-    getTickDelta: raw.wgf_loop_get_tick_delta,
+    // wgf: call wgf_loop_get_tick_delta_time
+    getTickDeltaTime: raw.wgf_loop_get_tick_delta_time,
     // wgf: call wgf_loop_get_tick_fraction
     getTickFraction: raw.wgf_loop_get_tick_fraction,
     // wgf: call wgf_loop_set_time_scale
@@ -1571,6 +1571,12 @@ export const Loop = Object.freeze({
     setSuspended: raw.wgf_loop_set_suspended,
     // wgf: call wgf_loop_is_suspended
     isSuspended: raw.wgf_loop_is_suspended,
+    // wgf: call wgf_loop_is_suspended_now
+    isSuspendedNow: raw.wgf_loop_is_suspended_now,
+    // wgf: call wgf_loop_set_tick_while_suspended
+    setTickWhileSuspended: raw.wgf_loop_set_tick_while_suspended,
+    // wgf: call wgf_loop_is_tick_while_suspended
+    isTickWhileSuspended: raw.wgf_loop_is_tick_while_suspended,
     // wgf: call wgf_loop_get_time
     getTime: raw.wgf_loop_get_time,
     // wgf: call wgf_loop_get_delta_time
@@ -2388,8 +2394,8 @@ export const Sprite = Object.freeze({
     setClipSpeed: raw.wgf_sprite_set_clip_speed,
     // wgf: call wgf_sprite_get_clip_speed
     getClipSpeed: raw.wgf_sprite_get_clip_speed,
-    // wgf: call wgf_sprite_take_clip_events
-    takeClipEvents: raw.wgf_sprite_take_clip_events,
+    // wgf: call wgf_sprite_pop_clip_events
+    popClipEvents: raw.wgf_sprite_pop_clip_events,
     // wgf: call wgf_sprite_set_clip_facing
     setClipFacing: raw.wgf_sprite_set_clip_facing,
     // wgf: call wgf_sprite_get_clip_facing
@@ -3336,8 +3342,8 @@ export const Window = Object.freeze({
 export const World = Object.freeze({
     // wgf: call wgf_world_get_event_count
     getEventCount: raw.wgf_world_get_event_count,
-    // wgf: call wgf_world_take_events
-    takeEvents: raw.wgf_world_take_events,
+    // wgf: call wgf_world_pop_events
+    popEvents: raw.wgf_world_pop_events,
     // wgf: call wgf_world_clear
     clear: raw.wgf_world_clear,
     // wgf: call wgf_world_set_listener

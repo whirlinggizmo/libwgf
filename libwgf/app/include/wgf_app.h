@@ -23,9 +23,9 @@ typedef void (*wgf_app_callback_t)(void *user);
  *   init      once, when the window is open and core and gfx have started
  *   tick      0 or more times before each frame, at the fixed tick rate
  *             (wgf_loop_set_tick_rate). For simulation, with a step of
- *             wgf_loop_get_tick_delta seconds. Never draw here
+ *             wgf_loop_get_tick_delta_time seconds. Never draw here
  *   frame     once per displayed frame. For drawing, and whatever runs at the frame
- *             rate (wgf_loop_get_frame_delta)
+ *             rate (wgf_loop_get_frame_delta_time)
  *   shutdown  once, as the program quits, before gfx and core stop
  *
  * Any of them may be NULL.

@@ -162,7 +162,7 @@ class Main {
 	}
 
 	static function tick() {
-		final dt = Loop.getTickDelta();
+		final dt = Loop.getTickDeltaTime();
 		switch state {
 			case State.LOADING:
 				load();
@@ -251,7 +251,7 @@ class Main {
 		telemetry();
 		#end
 		if (car != null)
-			camera.update(car, Loop.getFrameDelta());
+			camera.update(car, Loop.getFrameDeltaTime());
 		Mirror.draw(stage, MIRROR && (state == State.COUNTDOWN || state == State.RACING)); // into its target, drawn before the screen
 		stage.draw();
 		SpeedEffect.update(car == null ? 0 : car.drive.speed, state == State.RACING);

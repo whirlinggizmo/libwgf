@@ -308,7 +308,7 @@ static void set_paused(bool paused)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     char line[128];
     (void)user;
 

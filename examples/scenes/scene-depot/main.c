@@ -183,7 +183,7 @@ static void loop_at(float t, float *x, float *y, float *z)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     float x, y, z, ax, ay, az;
     char line[64];
     (void)user;

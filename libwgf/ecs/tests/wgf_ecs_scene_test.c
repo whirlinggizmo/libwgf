@@ -276,7 +276,7 @@ int main(void)
     wgf_resource_release(field);
 
     /* instantiated */
-    wgf_world_take_events(NULL, 0);
+    wgf_world_pop_events(NULL, 0);
     expect(wgf_scene_instantiate(field, 12345) == 0, "a parent that isn't an actor is refused");
     expect(wgf_scene_instantiate(field, stage) == 2 && wgf_actor_get_count() == 2, "both made");
     ship = wgf_actor_find(stage, "ship");
@@ -314,7 +314,7 @@ int main(void)
            "the prefab's actor inside it");
     {
         int out[4 * 8];
-        expect(wgf_world_take_events(out, 4 * 8) == 8 && out[0] == WGF_WORLD_EVENT_CREATED &&
+        expect(wgf_world_pop_events(out, 4 * 8) == 8 && out[0] == WGF_WORLD_EVENT_CREATED &&
                    (wgf_actor_t)out[1] == rock &&
                    out[6] == 2,
                "CREATED raised for each behavior");

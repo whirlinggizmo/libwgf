@@ -153,7 +153,7 @@ typedef struct wgf_ecs_priv_part_component_t {
 void wgf_ecs_priv_set_part_component(wgf_component_t component, const wgf_ecs_priv_part_component_t *part);
 const wgf_ecs_priv_part_component_t *wgf_ecs_priv_get_part_component(wgf_component_t component);
 
-/* An event raised: queued for the program to take (wgf_world_take_events). */
+/* An event raised: queued for the program to take (wgf_world_pop_events). */
 void wgf_ecs_priv_raise(wgf_world_event_t event, int a, int b, int c);
 
 /* An actor's collider pairs dropped as it goes, or as its collider does, raising nothing. */

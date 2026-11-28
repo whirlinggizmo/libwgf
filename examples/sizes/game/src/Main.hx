@@ -111,7 +111,7 @@ class Main {
 	}
 
 	static function frame() {
-		final dt = Loop.getFrameDelta();
+		final dt = Loop.getFrameDeltaTime();
 		time += dt;
 		if (load != 0 && load.getStatus() != FsTaskStatus.PENDING) {
 			if (load.getStatus() == FsTaskStatus.DONE)

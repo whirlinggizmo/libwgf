@@ -18,7 +18,7 @@ package wgf;
     Each frame, a simulated actor is drawn between its last two ticks' transforms.
 
     Events are what your game's behaviors are told (wgf_behavior.h). They are queued as they
-    happen and taken by your game, in order. Each is four ints: the event and three more.
+    happen and popped by your game, in order. Each is four ints: the event and three more.
 
       CREATED          a behavior added: its actor, its id, 0
       DESTROYED        a behavior removed, or its actor destroyed: its actor (stale by then,
@@ -35,10 +35,10 @@ package wgf;
 
     Notes:
     - An actor destroyed while it overlaps another raises no TRIGGER_EXIT.
-    - Events taken in a batch can name an actor your game destroyed while handling an earlier
+    - Events popped in a batch can name an actor your game destroyed while handling an earlier
       event of the batch. A binding's runtime drops a trigger whose actor or other actor is gone
       by then.
-    - Nothing is called back. A binding takes the events at its tick's start and calls its
+    - Nothing is called back. A binding pops the events at its tick's start and calls its
       behaviors itself.
     - At most 65536 events wait. Past that the oldest are dropped, with a warning once.
 **/

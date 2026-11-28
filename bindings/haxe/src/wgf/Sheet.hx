@@ -174,7 +174,7 @@ abstract Sheet(Int) from Int to Int to wgf.Handle {
 
 	    `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
 	    from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
-	    event. The sprite playing the clip reads the events (wgf_sprite_take_clip_events).
+	    event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
 
 	    The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
 	    an `event` below 0.

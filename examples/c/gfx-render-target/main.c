@@ -139,7 +139,7 @@ static void draw_panel(wgf_texture_t texture, float x, float y, float w, float h
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     const float gx = cosf(g.time * 0.6f) * 2.5f, gz = sinf(g.time * 0.6f) * 2.5f;
     char line[64];
     (void)user;

@@ -891,7 +891,7 @@ float wgf_sprite_get_clip_speed(wgf_actor_t sprite)
     return p != NULL ? p->speed : 0.0f;
 }
 
-int wgf_sprite_take_clip_events(wgf_actor_t sprite, int *out, int count)
+int wgf_sprite_pop_clip_events(wgf_actor_t sprite, int *out, int count)
 {
     player_t *p = player_of(sprite);
     int n;

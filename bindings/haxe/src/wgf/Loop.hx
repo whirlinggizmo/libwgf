@@ -17,8 +17,8 @@ class Loop {
 	    - The first frame counts as one display frame.
 	    - It is real time: the time scale doesn't change it.
 	**/
-	public static inline function getFrameDelta():Float
-		return Raw.wgf_loop_get_frame_delta();
+	public static inline function getFrameDeltaTime():Float
+		return Raw.wgf_loop_get_frame_delta_time();
 
 	/**
 	    Sets or gets the tick rate, in ticks a second (default: 60). 0 or less turns ticks off.
@@ -38,8 +38,8 @@ class Loop {
 	    Returns the seconds one tick steps the simulation: 1 / the tick rate. Returns 0 with
 	    ticks off.
 	**/
-	public static inline function getTickDelta():Float
-		return Raw.wgf_loop_get_tick_delta();
+	public static inline function getTickDeltaTime():Float
+		return Raw.wgf_loop_get_tick_delta_time();
 
 	/**
 	    Returns how far the loop is into the next tick, from 0 up to 1.
@@ -88,8 +88,7 @@ class Loop {
 	    - What is set not suspendable runs on: an actor and everything under it
 	      (wgf_actor_set_suspendable: a pause menu's stage), a number's tween (its fade), a voice
 	      (its music), and a sound's plays (its clicks). Ticks still count for them: their
-	      components' systems and tweens tick. A Haxe or JS behavior on them gets its onFrame but not
-	      its onTick, as the program's tick carries the behaviors' ticks.
+	      components' systems, tweens, and behaviors tick.
 
 	    libwgf suspends the game the same way by itself, leaving this as it is, while a phone is
 	    held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
@@ -117,6 +116,35 @@ class Loop {
 		return Raw.wgf_loop_is_suspended();
 
 	/**
+	    Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
+	    phone held against the game's orientation, or by the window unfocused with
+	    wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
+	    the run, what it set.
+	**/
+	public static inline function isSuspendedNow():Bool
+		return Raw.wgf_loop_is_suspended_now();
+
+	/**
+	    Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+	    (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+	    while the game is suspended, and the runtime skips the game's own tick while
+	    wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+	    registered. A program that sets it runs its tick while suspended, and checks itself.
+	**/
+	public static inline function setTickWhileSuspended(tick:Bool):Void
+		Raw.wgf_loop_set_tick_while_suspended(tick);
+
+	/**
+	    Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+	    (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
+	    while the game is suspended, and the runtime skips the game's own tick while
+	    wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+	    registered. A program that sets it runs its tick while suspended, and checks itself.
+	**/
+	public static inline function isTickWhileSuspended():Bool
+		return Raw.wgf_loop_is_tick_while_suspended();
+
+	/**
 	    Returns the seconds the game has run: real time, times the time scale, while the game isn't
 	    suspended (wgf_loop_set_suspended, or by libwgf). It starts at 0 with the run, and stands
 	    still while suspended.
@@ -128,7 +156,7 @@ class Loop {
 	    Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
 	    and 0 while the game is suspended. Code in the frame callback that moves the game moves it
 	    by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
-	    wgf_loop_get_frame_delta, which is real time.
+	    wgf_loop_get_frame_delta_time, which is real time.
 	**/
 	public static inline function getDeltaTime():Float
 		return Raw.wgf_loop_get_delta_time();

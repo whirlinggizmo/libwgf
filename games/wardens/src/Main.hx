@@ -279,7 +279,7 @@ class Main {
 	// ---- the loop ---------------------------------------------------------------------------
 
 	static function tick() {
-		final dt = Loop.getTickDelta();
+		final dt = Loop.getTickDeltaTime();
 		game.update();
 		switch state {
 			case State.LOADING:
@@ -325,7 +325,7 @@ class Main {
 	}
 
 	static function frame() {
-		final dt = Loop.getFrameDelta();
+		final dt = Loop.getFrameDeltaTime();
 		frames++;
 		if (maxFrames > 0 && frames >= maxFrames)
 			App.quit();

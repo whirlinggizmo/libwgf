@@ -95,7 +95,7 @@ static void init(void *user)
 
 static void frame(void *user)
 {
-    const float dt = wgf_loop_get_frame_delta();
+    const float dt = wgf_loop_get_frame_delta_time();
     /* loaded: its mesh READY, and with that its nodes made and its animations there */
     const bool loaded = wgf_resource_get_status(wgf_model_get_mesh(g.car)) == WGF_RESOURCE_STATUS_READY;
     int i;
