@@ -154,48 +154,77 @@ wgf_vec4_t wgf_presentation_get_safe_visible(void)
 
 /* ---- the orientation held, and the turn screen ------------------------------------------- */
 
-/* The turn screen, over a turned frame: the visible area darkened, and in it a phone as the
- * device is held, turning a quarter to the game's orientation, again every 2.4 seconds. Drawn
- * with no text, so no font and no language. */
-static void draw_turn(void)
+/* A phone's outline, `across` by `down` from its center (cx, cy) as held (`tall`: upright),
+ * turned by `angle`, with its speaker at its top end so it reads as a phone. */
+static void draw_phone(float cx, float cy, float across, float down, bool tall, float angle, float thickness,
+                       wgf_color_t color)
 {
     static const float corners[8] = {-1.0f, -1.0f, 1.0f, -1.0f, 1.0f, 1.0f, -1.0f, 1.0f};
-    const wgf_color_t ink = wgf_color_make(235, 238, 245, 255);
-    float x, y, width, height, size, t, angle, c, s, across, down, cx, cy;
+    const float c = cosf(angle), s = sinf(angle);
+    const float speaker[4] = {tall ? -0.35f * across : -0.8f * across, tall ? -0.8f * down : -0.35f * down,
+                              tall ? 0.35f * across : -0.8f * across, tall ? -0.8f * down : 0.35f * down};
     float points[8], ends[4];
     int i;
-    if (!wgf_platform_priv_is_turned()) return;
-    wgf_gfx_priv_render_get_visible(&x, &y, &width, &height);
-    wgf_draw_rectangle(x, y, width, height, wgf_color_make(8, 10, 14, 235));
-    size = (width < height ? width : height) * 0.3f;
-    t = fmodf((float)wgf_time_get_seconds(), 2.4f); /* held, turning, then turned */
-    t = t < 0.6f ? 0.0f : (t > 1.4f ? 1.0f : (t - 0.6f) / 0.8f);
-    t = t * t * (3.0f - 2.0f * t);
-    angle = t * 1.5707963f * (presentation.orientation == WGF_WINDOW_ORIENTATION_LANDSCAPE ? -1.0f : 1.0f);
-    c = cosf(angle);
-    s = sinf(angle);
-    /* the phone as held: its long side along the screen's long side */
-    across = height > width ? size * 0.28f : size * 0.5f;
-    down = height > width ? size * 0.5f : size * 0.28f;
-    cx = x + width * 0.5f;
-    cy = y + height * 0.5f;
     for (i = 0; i < 4; i++) {
         const float px = corners[i * 2] * across, py = corners[i * 2 + 1] * down;
         points[i * 2] = cx + px * c - py * s;
         points[i * 2 + 1] = cy + px * s + py * c;
     }
-    wgf_draw_polyline(points, 8, true, size * 0.05f, ink); /* 8 floats: the 4 corners */
-    /* its speaker, at its top end as held (tall: above; wide: the left), so it reads as a phone */
-    {
-        const bool tall = height > width;
-        const float speaker[4] = {tall ? -0.35f * across : -0.8f * across, tall ? -0.8f * down : -0.35f * down,
-                                  tall ? 0.35f * across : -0.8f * across, tall ? -0.8f * down : 0.35f * down};
-        for (i = 0; i < 2; i++) {
-            ends[i * 2] = cx + speaker[i * 2] * c - speaker[i * 2 + 1] * s;
-            ends[i * 2 + 1] = cy + speaker[i * 2] * s + speaker[i * 2 + 1] * c;
-        }
+    for (i = 0; i < 2; i++) {
+        ends[i * 2] = cx + speaker[i * 2] * c - speaker[i * 2 + 1] * s;
+        ends[i * 2 + 1] = cy + speaker[i * 2] * s + speaker[i * 2 + 1] * c;
     }
-    wgf_draw_line(ends[0], ends[1], ends[2], ends[3], size * 0.05f, ink);
+    wgf_draw_polyline(points, 8, true, thickness, color); /* 8 floats: the 4 corners */
+    wgf_draw_line(ends[0], ends[1], ends[2], ends[3], thickness, color);
+}
+
+/* The turn screen, over a turned frame: the visible area darkened, and in it the phone as the
+ * device is held, faint (an onion skin), a curved arrow the way to turn it, and the phone
+ * turning a quarter that way, then held there with a check mark, again every 2.4 seconds.
+ * Drawn, not an image: no file, no font, no language, sharp at any size. */
+static void draw_turn(void)
+{
+    const float quarter = 1.5707963f;
+    float x, y, width, height, size, phase, t, way, across, down, cx, cy, thickness, radius, from, to, head;
+    bool tall;
+    if (!wgf_platform_priv_is_turned()) return;
+    wgf_gfx_priv_render_get_visible(&x, &y, &width, &height);
+    wgf_draw_rectangle(x, y, width, height, wgf_color_make(8, 10, 14, 235));
+    size = (width < height ? width : height) * 0.3f;
+    thickness = size * 0.05f;
+    phase = fmodf((float)wgf_time_get_seconds(), 2.4f); /* held, turning, then turned */
+    t = phase < 0.6f ? 0.0f : (phase > 1.4f ? 1.0f : (phase - 0.6f) / 0.8f);
+    t = t * t * (3.0f - 2.0f * t);
+    way = presentation.orientation == WGF_WINDOW_ORIENTATION_LANDSCAPE ? -1.0f : 1.0f; /* -1: counterclockwise */
+    tall = height > width; /* the phone as held: its long side along the screen's long side */
+    across = tall ? size * 0.28f : size * 0.5f;
+    down = tall ? size * 0.5f : size * 0.28f;
+    cx = x + width * 0.5f;
+    cy = y + height * 0.5f;
+    /* the onion skin: as held now */
+    draw_phone(cx, cy, across, down, tall, 0.0f, thickness, wgf_color_make(235, 238, 245, 60));
+    /* the arrow: a third of a circle around it, above and to the right, its head the way to turn */
+    radius = size * 0.8f;
+    from = -quarter * 0.5f - 1.0f;
+    to = -quarter * 0.5f + 1.0f;
+    wgf_draw_arc(cx, cy, radius, from, to, thickness, wgf_color_make(120, 180, 255, 255));
+    head = way < 0.0f ? from : to;
+    {
+        const float hx = cx + radius * cosf(head), hy = cy + radius * sinf(head);
+        const float dx = -way * sinf(head), dy = way * cosf(head); /* along the circle, the way to turn */
+        const float nx = cosf(head), ny = sinf(head), length = size * 0.16f, half = size * 0.1f;
+        wgf_draw_triangle(hx + dx * length, hy + dy * length, hx + nx * half, hy + ny * half, hx - nx * half,
+                          hy - ny * half, wgf_color_make(120, 180, 255, 255));
+    }
+    /* the phone, turning */
+    draw_phone(cx, cy, across, down, tall, t * quarter * way, thickness, wgf_color_make(235, 238, 245, 255));
+    /* turned: a check mark, fading in */
+    if (phase > 1.45f) {
+        const float fade = phase > 1.75f ? 1.0f : (phase - 1.45f) / 0.3f, k = size * 0.22f;
+        const wgf_color_t green = wgf_color_make(90, 220, 120, (int)(255.0f * fade));
+        wgf_draw_line(cx - k, cy, cx - k * 0.3f, cy + k * 0.7f, thickness * 1.4f, green);
+        wgf_draw_line(cx - k * 0.3f, cy + k * 0.7f, cx + k, cy - k * 0.6f, thickness * 1.4f, green);
+    }
 }
 
 bool wgf_presentation_set_orientation(wgf_window_orientation_t orientation)

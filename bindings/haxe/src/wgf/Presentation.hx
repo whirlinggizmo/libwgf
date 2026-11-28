@@ -138,7 +138,8 @@ class Presentation {
 	      Android's Chrome grants it once the page is in fullscreen.
 	    - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
 	      other way the game is turned (wgf_presentation_is_turned): ticks stop, frames still run, and
-	      a phone turning the right way is drawn over the frame, with no text.
+	      over the frame libwgf draws the phone as held, faint, a curved arrow the way to turn it, and
+	      the phone turning that way to a check mark. It is drawn, not an image, with no text.
 	    - A desktop's window is never turned, whatever its shape.
 	    - A game that draws its own "turn your device" asks for the lock with
 	      wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
