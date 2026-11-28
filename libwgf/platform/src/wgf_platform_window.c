@@ -398,15 +398,25 @@ wgf_window_os_t wgf_window_get_os(void)
 
 /* ---------------------------------------------------------------- the safe area, orientation ---- */
 
-/* One inset, held to the window's size along its axis. */
+/* The insets, top, right, bottom, left, each held to the window's size along its axis: read
+ * once for all four (on the web a read is a call into the page). */
+static void safe_insets(int insets[4])
+{
+    const int width = wgf_window_get_width(), height = wgf_window_get_height();
+    int i;
+    insets[0] = insets[1] = insets[2] = insets[3] = 0;
+    wgf_platform_priv_get_safe_insets(insets);
+    for (i = 0; i < 4; i++) {
+        const int limit = i == 0 || i == 2 ? height : width;
+        insets[i] = insets[i] < 0 ? 0 : (insets[i] > limit ? limit : insets[i]);
+    }
+}
+
 static int safe_inset(int side)
 {
-    int insets[4] = {0, 0, 0, 0};
-    int limit, value;
-    wgf_platform_priv_get_safe_insets(insets);
-    limit = side == 0 || side == 2 ? wgf_window_get_height() : wgf_window_get_width();
-    value = insets[side];
-    return value < 0 ? 0 : (value > limit ? limit : value);
+    int insets[4];
+    safe_insets(insets);
+    return insets[side];
 }
 
 int wgf_window_get_safe_inset_top(void)
@@ -437,10 +447,13 @@ void wgf_platform_priv_get_safe_visible(const wgf_platform_priv_presentation_t *
     const float fh = (float)wgf_platform_priv_get_framebuffer_height();
     const float vx0 = p->visible_x, vy0 = p->visible_y;
     const float vx1 = p->visible_x + p->visible_width, vy1 = p->visible_y + p->visible_height;
-    float x0 = ((float)safe_inset(3) * dpi - p->offset_x) / p->scale_x;
-    float y0 = ((float)safe_inset(0) * dpi - p->offset_y) / p->scale_y;
-    float x1 = (fw - (float)safe_inset(1) * dpi - p->offset_x) / p->scale_x;
-    float y1 = (fh - (float)safe_inset(2) * dpi - p->offset_y) / p->scale_y;
+    float x0, y0, x1, y1;
+    int insets[4];
+    safe_insets(insets);
+    x0 = ((float)insets[3] * dpi - p->offset_x) / p->scale_x;
+    y0 = ((float)insets[0] * dpi - p->offset_y) / p->scale_y;
+    x1 = (fw - (float)insets[1] * dpi - p->offset_x) / p->scale_x;
+    y1 = (fh - (float)insets[2] * dpi - p->offset_y) / p->scale_y;
     x0 = x0 > vx0 ? x0 : vx0;
     y0 = y0 > vy0 ? y0 : vy0;
     x1 = x1 < vx1 ? x1 : vx1;
