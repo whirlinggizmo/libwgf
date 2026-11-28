@@ -212,6 +212,11 @@ bool wgf_platform_priv_set_size(int width, int height)
     return true;
 }
 
+void wgf_platform_priv_set_turned_size(int width, int height)
+{
+    wgf_platform_priv_set_size(width, height);
+}
+
 bool wgf_platform_priv_get_unopened_size(int *width, int *height)
 {
     (void)width, (void)height;

@@ -1898,6 +1898,16 @@ export const Presentation = Object.freeze({
     getVisible: raw.wgf_presentation_get_visible,
     // wgf: call wgf_presentation_get_safe_visible
     getSafeVisible: raw.wgf_presentation_get_safe_visible,
+    // wgf: call wgf_presentation_set_orientation
+    setOrientation: raw.wgf_presentation_set_orientation,
+    // wgf: call wgf_presentation_get_orientation
+    getOrientation: raw.wgf_presentation_get_orientation,
+    // wgf: call wgf_presentation_is_turned
+    isTurned: raw.wgf_presentation_is_turned,
+    // wgf: call wgf_presentation_set_portrait
+    setPortrait: raw.wgf_presentation_set_portrait,
+    // wgf: call wgf_presentation_get_portrait
+    getPortrait: raw.wgf_presentation_get_portrait,
     // wgf: call wgf_presentation_get_scale
     getScale: raw.wgf_presentation_get_scale,
 });
@@ -3285,6 +3295,8 @@ export const Window = Object.freeze({
     canLockOrientation: raw.wgf_window_can_lock_orientation,
     // wgf: call wgf_window_get_orientation
     getOrientation: raw.wgf_window_get_orientation,
+    // wgf: call wgf_window_is_orientation_changed
+    isOrientationChanged: raw.wgf_window_is_orientation_changed,
     // wgf: call wgf_window_has_touch
     hasTouch: raw.wgf_window_has_touch,
     // wgf: call wgf_window_has_fine_pointer

@@ -86,13 +86,15 @@ class Presentation {
 		return Raw.wgf_presentation_get_bar_color();
 
 	/**
-	    Returns the design resolution, or the window's logical size under NONE.
+	    Returns the design resolution in use (the portrait one while the window is taller than wide,
+	    when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
 	**/
 	public static inline function getWidth():Int
 		return Raw.wgf_presentation_get_width();
 
 	/**
-	    Returns the design resolution, or the window's logical size under NONE.
+	    Returns the design resolution in use (the portrait one while the window is taller than wide,
+	    when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
 	**/
 	public static inline function getHeight():Int
 		return Raw.wgf_presentation_get_height();
@@ -126,6 +128,65 @@ class Presentation {
 	**/
 	public static inline function getSafeVisible(?into:wgf.Vec4):wgf.Vec4
 		return Raw.wgf_presentation_get_safe_visible(into);
+
+	/**
+	    Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+	    (the default).
+
+	    A game made for one orientation sets it, and libwgf keeps a phone to it:
+	    - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
+	      Android's Chrome grants it once the page is in fullscreen.
+	    - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
+	      other way the game is turned (wgf_presentation_is_turned): ticks stop, frames still run, and
+	      a phone turning the right way is drawn over the frame, with no text.
+	    - A desktop's window is never turned, whatever its shape.
+	    - A game that draws its own "turn your device" asks for the lock with
+	      wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
+
+	    Returns false for a value that isn't an orientation.
+	**/
+	public static inline function setOrientation(orientation:WindowOrientation):Bool
+		return Raw.wgf_presentation_set_orientation(orientation);
+
+	/**
+	    Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+	    (the default).
+
+	    See Presentation.setOrientation for the rest.
+	**/
+	public static inline function getOrientation():WindowOrientation
+		return Raw.wgf_presentation_get_orientation();
+
+	/**
+	    Returns whether the game is turned: held against its orientation
+	    (wgf_presentation_set_orientation) on a device with touch, its ticks stopped and the turn
+	    screen drawn over it. A menu that runs in the frame callback waits while it is.
+	**/
+	public static inline function isTurned():Bool
+		return Raw.wgf_presentation_is_turned();
+
+	/**
+	    Sets or gets a second design, for portrait, as its width and height: used while the window is
+	    taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+
+	    - The mode is wgf_presentation_set's. As the device turns, the design's size changes, and
+	      wgf_presentation_get_width and _height say which one is in use. A game lays out again when
+	      wgf_window_is_orientation_changed says the window turned.
+	    - Under NONE it is kept, and used once a mode is set.
+
+	    Returns false for a size below 0, or one side 0 and not the other.
+	**/
+	public static inline function setPortrait(width:Int, height:Int):Bool
+		return Raw.wgf_presentation_set_portrait(width, height);
+
+	/**
+	    Sets or gets a second design, for portrait, as its width and height: used while the window is
+	    taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+
+	    See Presentation.setPortrait for the rest.
+	**/
+	public static inline function getPortrait(?into:wgf.Vec2):wgf.Vec2
+		return Raw.wgf_presentation_get_portrait(into);
 
 	/**
 	    Returns how many framebuffer pixels make a logical pixel, across.

@@ -212,7 +212,8 @@ typedef enum wgf_window_orientation_t {
  * and in a browser without screen.orientation.lock (iOS).
  *
  * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
- * is the wrong one. */
+ * is the wrong one, or holds itself to an orientation with wgf_presentation_set_orientation,
+ * which asks for the lock and draws that screen itself. */
 WGF_API bool wgf_window_request_orientation(wgf_window_orientation_t orientation);
 /* Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY with no lock.
  *
@@ -228,6 +229,9 @@ WGF_API bool wgf_window_can_lock_orientation(void);
  *
  * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY. */
 WGF_API wgf_window_orientation_t wgf_window_get_orientation(void);
+/* Returns whether the window turned: whether wgf_window_get_orientation differs from what it
+ * was as the last frame ended. It is true for that one frame, as wgf_window_is_resized is. */
+WGF_API bool wgf_window_is_orientation_changed(void);
 
 /* The device's operating system, and what the device has.
  *

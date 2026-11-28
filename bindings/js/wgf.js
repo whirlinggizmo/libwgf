@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "761d5f58fb553465" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "95e248bb912332cd" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -4933,7 +4933,8 @@ export function wgf_window_get_safe_inset_left() {
  * and in a browser without screen.orientation.lock (iOS).
  *
  * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
- * is the wrong one.
+ * is the wrong one, or holds itself to an orientation with wgf_presentation_set_orientation,
+ * which asks for the lock and draws that screen itself.
  */
 export function wgf_window_request_orientation(orientation) {
     const value = host["_wgf_window_request_orientation"](orientation);
@@ -4973,6 +4974,16 @@ export function wgf_window_can_lock_orientation() {
 export function wgf_window_get_orientation() {
     const value = host["_wgf_window_get_orientation"]();
     return value;
+}
+
+// wgf: call wgf_window_is_orientation_changed
+/**
+ * Returns whether the window turned: whether wgf_window_get_orientation differs from what it
+ * was as the last frame ended. It is true for that one frame, as wgf_window_is_resized is.
+ */
+export function wgf_window_is_orientation_changed() {
+    const value = host["_wgf_window_is_orientation_changed"]();
+    return value !== 0;
 }
 
 // wgf: call wgf_window_has_touch
@@ -13063,7 +13074,8 @@ export function wgf_presentation_get_bar_color() {
 
 // wgf: call wgf_presentation_get_width
 /**
- * Returns the design resolution, or the window's logical size under NONE.
+ * Returns the design resolution in use (the portrait one while the window is taller than wide,
+ * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
  */
 export function wgf_presentation_get_width() {
     const value = host["_wgf_presentation_get_width"]();
@@ -13072,7 +13084,8 @@ export function wgf_presentation_get_width() {
 
 // wgf: call wgf_presentation_get_height
 /**
- * Returns the design resolution, or the window's logical size under NONE.
+ * Returns the design resolution in use (the portrait one while the window is taller than wide,
+ * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
  */
 export function wgf_presentation_get_height() {
     const value = host["_wgf_presentation_get_height"]();
@@ -13115,6 +13128,81 @@ export function wgf_presentation_get_safe_visible(into) {
     const ret = result(16);
     host["_wgf_presentation_get_safe_visible"](ret);
     return vector(ret, 4, into);
+}
+
+// wgf: call wgf_presentation_set_orientation
+/**
+ * Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+ * (the default).
+ *
+ * A game made for one orientation sets it, and libwgf keeps a phone to it:
+ * - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
+ *   Android's Chrome grants it once the page is in fullscreen.
+ * - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
+ *   other way the game is turned (wgf_presentation_is_turned): ticks stop, frames still run, and
+ *   a phone turning the right way is drawn over the frame, with no text.
+ * - A desktop's window is never turned, whatever its shape.
+ * - A game that draws its own "turn your device" asks for the lock with
+ *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
+ *
+ * Returns false for a value that isn't an orientation.
+ */
+export function wgf_presentation_set_orientation(orientation) {
+    const value = host["_wgf_presentation_set_orientation"](orientation);
+    return value !== 0;
+}
+
+// wgf: call wgf_presentation_get_orientation
+/**
+ * Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+ * (the default).
+ *
+ * See wgf_presentation_set_orientation for the rest.
+ */
+export function wgf_presentation_get_orientation() {
+    const value = host["_wgf_presentation_get_orientation"]();
+    return value;
+}
+
+// wgf: call wgf_presentation_is_turned
+/**
+ * Returns whether the game is turned: held against its orientation
+ * (wgf_presentation_set_orientation) on a device with touch, its ticks stopped and the turn
+ * screen drawn over it. A menu that runs in the frame callback waits while it is.
+ */
+export function wgf_presentation_is_turned() {
+    const value = host["_wgf_presentation_is_turned"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_presentation_set_portrait
+/**
+ * Sets or gets a second design, for portrait, as its width and height: used while the window is
+ * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+ *
+ * - The mode is wgf_presentation_set's. As the device turns, the design's size changes, and
+ *   wgf_presentation_get_width and _height say which one is in use. A game lays out again when
+ *   wgf_window_is_orientation_changed says the window turned.
+ * - Under NONE it is kept, and used once a mode is set.
+ *
+ * Returns false for a size below 0, or one side 0 and not the other.
+ */
+export function wgf_presentation_set_portrait(width, height) {
+    const value = host["_wgf_presentation_set_portrait"](width, height);
+    return value !== 0;
+}
+
+// wgf: call wgf_presentation_get_portrait
+/**
+ * Sets or gets a second design, for portrait, as its width and height: used while the window is
+ * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+ *
+ * See wgf_presentation_set_portrait for the rest.
+ */
+export function wgf_presentation_get_portrait(into) {
+    const ret = result(8);
+    host["_wgf_presentation_get_portrait"](ret);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_presentation_get_scale

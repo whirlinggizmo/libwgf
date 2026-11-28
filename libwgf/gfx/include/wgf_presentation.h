@@ -5,7 +5,9 @@
 
 #include "wgf_api.h"
 #include "wgf_color.h"
+#include "wgf_vec2.h"
 #include "wgf_vec4.h"
+#include "wgf_window.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -56,7 +58,8 @@ WGF_API wgf_presentation_mode_t wgf_presentation_get_mode(void);
  * drawn in them. */
 WGF_API void wgf_presentation_set_bar_color(wgf_color_t color);
 WGF_API wgf_color_t wgf_presentation_get_bar_color(void);
-/* Returns the design resolution, or the window's logical size under NONE. */
+/* Returns the design resolution in use (the portrait one while the window is taller than wide,
+ * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE. */
 WGF_API int wgf_presentation_get_width(void);
 WGF_API int wgf_presentation_get_height(void);
 
@@ -83,6 +86,40 @@ WGF_API wgf_vec4_t wgf_presentation_get_visible(void);
  * - It is the visible area where nothing covers the screen: on a desktop, and in a page
  *   outside fullscreen on most phones. */
 WGF_API wgf_vec4_t wgf_presentation_get_safe_visible(void);
+
+/* Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+ * (the default).
+ *
+ * A game made for one orientation sets it, and libwgf keeps a phone to it:
+ * - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
+ *   Android's Chrome grants it once the page is in fullscreen.
+ * - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
+ *   other way the game is turned (wgf_presentation_is_turned): ticks stop, frames still run, and
+ *   a phone turning the right way is drawn over the frame, with no text.
+ * - A desktop's window is never turned, whatever its shape.
+ * - A game that draws its own "turn your device" asks for the lock with
+ *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
+ *
+ * Returns false for a value that isn't an orientation. */
+WGF_API bool wgf_presentation_set_orientation(wgf_window_orientation_t orientation);
+WGF_API wgf_window_orientation_t wgf_presentation_get_orientation(void);
+
+/* Returns whether the game is turned: held against its orientation
+ * (wgf_presentation_set_orientation) on a device with touch, its ticks stopped and the turn
+ * screen drawn over it. A menu that runs in the frame callback waits while it is. */
+WGF_API bool wgf_presentation_is_turned(void);
+
+/* Sets or gets a second design, for portrait, as its width and height: used while the window is
+ * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+ *
+ * - The mode is wgf_presentation_set's. As the device turns, the design's size changes, and
+ *   wgf_presentation_get_width and _height say which one is in use. A game lays out again when
+ *   wgf_window_is_orientation_changed says the window turned.
+ * - Under NONE it is kept, and used once a mode is set.
+ *
+ * Returns false for a size below 0, or one side 0 and not the other. */
+WGF_API bool wgf_presentation_set_portrait(int width, int height);
+WGF_API wgf_vec2_t wgf_presentation_get_portrait(void);
 
 /* Returns how many framebuffer pixels make a logical pixel, across.
  *

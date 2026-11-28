@@ -108,6 +108,39 @@ bool wgf_window_is_resized(void)
     return seen_width >= 0 && (wgf_window_get_width() != seen_width || wgf_window_get_height() != seen_height);
 }
 
+bool wgf_window_is_orientation_changed(void)
+{
+    const bool was_portrait = seen_height > seen_width, portrait = wgf_window_get_height() > wgf_window_get_width();
+    return seen_width >= 0 && was_portrait != portrait;
+}
+
+/* ---- the orientation a presentation holds, and an autopilot's turns ---------------------- */
+
+static int held_orientation; /* 0: none */
+static bool rotated;         /* an autopilot turned the window: the run is a phone's */
+
+void wgf_platform_priv_set_held_orientation(int orientation)
+{
+    held_orientation = orientation;
+}
+
+int wgf_platform_priv_get_held_orientation(void)
+{
+    return held_orientation;
+}
+
+bool wgf_platform_priv_is_turned(void)
+{
+    return held_orientation != 0 && (int)wgf_window_get_orientation() != held_orientation &&
+           (rotated || wgf_platform_priv_has_touch());
+}
+
+void wgf_platform_priv_rotate(void)
+{
+    rotated = true;
+    wgf_platform_priv_set_turned_size(wgf_window_get_height(), wgf_window_get_width());
+}
+
 bool wgf_window_set_icon(const unsigned char *rgba, int size, int width, int height)
 {
     if (rgba == NULL || width <= 0 || height <= 0 || width > 1024 || height > 1024 || size != width * height * 4) {

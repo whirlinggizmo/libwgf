@@ -177,8 +177,10 @@ static double time_frame(void)
 static void run_ticks(double elapsed)
 {
     const unsigned changes = app.tick_rate_changes;
-    /* unfocused, held (but not flown: an autopilot's run has no focus to lose) */
-    const bool held = app.pause_unfocused && !app.flown && !app.recording && !wgf_window_is_focused();
+    /* unfocused, held (but not flown: an autopilot's run has no focus to lose); and held the
+       wrong way up for the presentation's orientation (wgf_presentation_set_orientation) */
+    const bool held = (app.pause_unfocused && !app.flown && !app.recording && !wgf_window_is_focused()) ||
+                      wgf_platform_priv_is_turned();
     const int count = wgf_app_priv_tick_clock_advance(&app.clock, held ? 0.0 : elapsed * (double)app.time_scale,
                                                       WGF_APP_PRIV_MAX_TICKS_PER_FRAME);
     int i;

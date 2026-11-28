@@ -412,7 +412,8 @@ class Window {
 	    and in a browser without screen.orientation.lock (iOS).
 
 	    Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
-	    is the wrong one.
+	    is the wrong one, or holds itself to an orientation with wgf_presentation_set_orientation,
+	    which asks for the lock and draws that screen itself.
 	**/
 	public static inline function requestOrientation(orientation:WindowOrientation):Bool
 		return Raw.wgf_window_request_orientation(orientation);
@@ -442,6 +443,13 @@ class Window {
 	**/
 	public static inline function getOrientation():WindowOrientation
 		return Raw.wgf_window_get_orientation();
+
+	/**
+	    Returns whether the window turned: whether wgf_window_get_orientation differs from what it
+	    was as the last frame ended. It is true for that one frame, as wgf_window_is_resized is.
+	**/
+	public static inline function isOrientationChanged():Bool
+		return Raw.wgf_window_is_orientation_changed();
 
 	/**
 	    The device's operating system, and what the device has.

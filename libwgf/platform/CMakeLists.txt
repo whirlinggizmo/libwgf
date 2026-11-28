@@ -4,7 +4,7 @@
 if(WGF_HEADLESS)
     set(platform_sources src/wgf_platform_system_headless.c)
 elseif(EMSCRIPTEN)
-    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_web.c)
+    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_web.c src/wgf_platform_rotate_web.c)
 else()
     set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_native.c)
 endif()

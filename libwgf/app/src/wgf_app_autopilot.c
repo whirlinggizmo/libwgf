@@ -20,6 +20,7 @@
 #include "wgf_probe.h"
 #include "wgf_random.h"
 #include "wgf_time.h"
+#include "wgf_window.h"
 #include "wgf_core_format_priv.h"
 
 /* An autopilot run (wgf_app_autopilot_priv.h): the autopilot parsed whole first, each line
@@ -46,6 +47,7 @@ typedef enum {
     CMD_TOUCH_DOWN,
     CMD_TOUCH_MOVE,
     CMD_TOUCH_UP,
+    CMD_ROTATE,
     CMD_EXPECT, /* inputs are before this; what follows isn't one */
     CMD_WAIT,
     CMD_LOG,
@@ -506,6 +508,8 @@ static void parse_command(parser_t *parser, long frame, char *at)
         if (command != NULL) command->text = copy_of(parser, text);
     } else if (strcmp(word, "dump") == 0) {
         add(parser, frame, CMD_DUMP);
+    } else if (strcmp(word, "rotate") == 0) {
+        add(parser, frame, CMD_ROTATE);
     } else if (strcmp(word, "end") == 0) {
         if (parser->script->end_frame >= 0) {
             parse_error(parser, "a second end", NULL);
@@ -764,6 +768,7 @@ static void play_input(wgf_app_priv_script_t *script, const command_t *command)
             event.touches[0].changed = true;
             deliver(script, &event);
             break;
+        case CMD_ROTATE: wgf_platform_priv_rotate(); break;
         default:
             break;
     }
@@ -900,6 +905,10 @@ void wgf_app_priv_autopilot_begin_frame(long frame)
 {
     if (!autopilot.running) return;
     play_inputs(&autopilot.script, frame - autopilot.shift); /* the autopilot's frame */
+    /* which way up, for an autopilot to expect on: a rotate's turn, and the presentation's hold */
+    wgf_probe_set_text("window.orientation",
+                       wgf_window_get_orientation() == WGF_WINDOW_ORIENTATION_PORTRAIT ? "portrait" : "landscape");
+    wgf_probe_set_value("window.turned", wgf_platform_priv_is_turned() ? 1.0 : 0.0);
 }
 
 /* Each part's state that has one, as text (wgf_core_part_priv.h's dump), logged a line

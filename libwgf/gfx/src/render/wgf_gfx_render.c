@@ -35,6 +35,7 @@ static int frame_height;
 static float frame_dpi_scale = 1.0f;
 static wgf_platform_priv_presentation_t present; /* the frame's: logical to framebuffer pixels */
 static void (*fill_bars)(void); /* wgf_presentation_set's (wgf_gfx_presentation.c); NULL before a mode is set */
+static void (*overlay)(void);   /* drawn over the frame: wgf_presentation_set_orientation's turn screen */
 static void (*drawing)(int pass); /* the frame's commands' (wgf_gfx_render_commands.c); NULL before any */
 static int viewport_3d[4];      /* immediate mode's 3D viewport (set_3d), in frame viewport_3d_frame */
 static unsigned viewport_3d_frame;
@@ -470,6 +471,7 @@ void wgf_gfx_priv_end_frame(void)
     if (targets != NULL) targets(false); /* a target left open is ended */
     if (clip_depth > 0 || clip_overflow > 0) warn_clips("clips pushed this frame weren't all popped");
     clip_depth = clip_overflow = 0;
+    if (overlay != NULL) overlay(); /* over everything the frame drew, on the screen */
     for (part = wgf_core_priv_part_list(); part != NULL; part = part->next) { /* text's glyphs, to the GPU */
         if (part->flush != NULL) part->flush();
     }
@@ -906,6 +908,11 @@ void wgf_gfx_priv_render_fill_visible(void)
 void wgf_gfx_priv_render_set_bars(void (*fill)(void))
 {
     fill_bars = fill;
+}
+
+void wgf_gfx_priv_render_set_overlay(void (*draw)(void))
+{
+    overlay = draw;
 }
 
 void wgf_gfx_priv_render_get_visible(float *x, float *y, float *width, float *height)

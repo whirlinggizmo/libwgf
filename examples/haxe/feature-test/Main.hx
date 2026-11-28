@@ -647,6 +647,11 @@ class Main {
 		expect(Presentation.getVisible().z >= 320 && Presentation.getScale() > 0, "what it shows, and its scale");
 		final shown = Presentation.getVisible(), safe = Presentation.getSafeVisible();
 		expect(safe.x >= shown.x && safe.y >= shown.y && safe.z <= shown.z && safe.w <= shown.w, "its safe area, inside it");
+		expect(Presentation.setPortrait(240, 320) && Presentation.getPortrait().x == 240 && Presentation.getPortrait().y == 320
+			&& Presentation.setPortrait(0, 0) && Presentation.getPortrait().x == 0, "a portrait design, and none");
+		expect(Presentation.setOrientation(WindowOrientation.LANDSCAPE) && Presentation.getOrientation() == WindowOrientation.LANDSCAPE
+			&& !Presentation.isTurned() && Presentation.setOrientation(WindowOrientation.ANY), "held to landscape, a desktop's never turned, let go");
+		expect(!Window.isOrientationChanged() || Window.isResized(), "a turn is a resize");
 		expect(!Presentation.set(PresentationMode.FIT, 0, 180) && Presentation.set(PresentationMode.NONE, 0, 0),
 			"a design under 1 refused; none again");
 		Presentation.setBarColor(Color.make(1, 2, 3, 255));

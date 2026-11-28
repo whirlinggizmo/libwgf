@@ -211,6 +211,19 @@ void wgf_platform_priv_get_safe_visible(const wgf_platform_priv_presentation_t *
  * request was made (false natively). The lock granted, read at each frame's start (web:
  * wgf_platform_priv_sokol_poll), ANY natively; whether a lock can be asked for. */
 bool wgf_platform_priv_request_orientation(int orientation);
+/* The orientation the presentation holds the game to (wgf_presentation_set_orientation's,
+ * wgf_window_orientation_t's values; 0 for none). */
+void wgf_platform_priv_set_held_orientation(int orientation);
+int wgf_platform_priv_get_held_orientation(void);
+/* Whether the window is held against that orientation: on a device with touch, or in a run an
+ * autopilot rotated (wgf_platform_priv_rotate). The app stops ticks while it is. */
+bool wgf_platform_priv_is_turned(void);
+/* An autopilot's `rotate`: the window's width and height swapped, as a phone turned, and the
+ * run a phone's from then on (wgf_platform_priv_is_turned). Natively and headless as
+ * wgf_window_set_size; on the web the canvas's size on the page, set in its style. */
+void wgf_platform_priv_rotate(void);
+/* The window resized for wgf_platform_priv_rotate, as each platform can. */
+void wgf_platform_priv_set_turned_size(int width, int height);
 int wgf_platform_priv_get_orientation_lock(void);
 bool wgf_platform_priv_can_lock_orientation(void);
 

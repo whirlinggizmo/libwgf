@@ -3545,7 +3545,8 @@ export declare function wgf_window_get_safe_inset_left(): number;
  * and in a browser without screen.orientation.lock (iOS).
  *
  * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
- * is the wrong one.
+ * is the wrong one, or holds itself to an orientation with wgf_presentation_set_orientation,
+ * which asks for the lock and draws that screen itself.
  */
 export declare function wgf_window_request_orientation(orientation: wgf_window_orientation_t): boolean;
 
@@ -3571,6 +3572,12 @@ export declare function wgf_window_can_lock_orientation(): boolean;
  * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY.
  */
 export declare function wgf_window_get_orientation(): wgf_window_orientation_t;
+
+/**
+ * Returns whether the window turned: whether wgf_window_get_orientation differs from what it
+ * was as the last frame ended. It is true for that one frame, as wgf_window_is_resized is.
+ */
+export declare function wgf_window_is_orientation_changed(): boolean;
 
 /**
  * The device's operating system, and what the device has.
@@ -9082,12 +9089,14 @@ export declare function wgf_presentation_set_bar_color(color: wgf_color_t): void
 export declare function wgf_presentation_get_bar_color(): wgf_color_t;
 
 /**
- * Returns the design resolution, or the window's logical size under NONE.
+ * Returns the design resolution in use (the portrait one while the window is taller than wide,
+ * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
  */
 export declare function wgf_presentation_get_width(): number;
 
 /**
- * Returns the design resolution, or the window's logical size under NONE.
+ * Returns the design resolution in use (the portrait one while the window is taller than wide,
+ * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
  */
 export declare function wgf_presentation_get_height(): number;
 
@@ -9120,6 +9129,61 @@ export declare function wgf_presentation_get_visible(into?: wgf_vec4_t | null): 
  */
 export declare function wgf_presentation_get_safe_visible<T extends number[] | Float32Array | Float64Array>(into: T): T;
 export declare function wgf_presentation_get_safe_visible(into?: wgf_vec4_t | null): wgf_vec4_t;
+
+/**
+ * Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+ * (the default).
+ *
+ * A game made for one orientation sets it, and libwgf keeps a phone to it:
+ * - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
+ *   Android's Chrome grants it once the page is in fullscreen.
+ * - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
+ *   other way the game is turned (wgf_presentation_is_turned): ticks stop, frames still run, and
+ *   a phone turning the right way is drawn over the frame, with no text.
+ * - A desktop's window is never turned, whatever its shape.
+ * - A game that draws its own "turn your device" asks for the lock with
+ *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
+ *
+ * Returns false for a value that isn't an orientation.
+ */
+export declare function wgf_presentation_set_orientation(orientation: wgf_window_orientation_t): boolean;
+
+/**
+ * Sets or gets the orientation the game is held to: LANDSCAPE, PORTRAIT, or ANY, either way
+ * (the default).
+ *
+ * See wgf_presentation_set_orientation for the rest.
+ */
+export declare function wgf_presentation_get_orientation(): wgf_window_orientation_t;
+
+/**
+ * Returns whether the game is turned: held against its orientation
+ * (wgf_presentation_set_orientation) on a device with touch, its ticks stopped and the turn
+ * screen drawn over it. A menu that runs in the frame callback waits while it is.
+ */
+export declare function wgf_presentation_is_turned(): boolean;
+
+/**
+ * Sets or gets a second design, for portrait, as its width and height: used while the window is
+ * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+ *
+ * - The mode is wgf_presentation_set's. As the device turns, the design's size changes, and
+ *   wgf_presentation_get_width and _height say which one is in use. A game lays out again when
+ *   wgf_window_is_orientation_changed says the window turned.
+ * - Under NONE it is kept, and used once a mode is set.
+ *
+ * Returns false for a size below 0, or one side 0 and not the other.
+ */
+export declare function wgf_presentation_set_portrait(width: number, height: number): boolean;
+
+/**
+ * Sets or gets a second design, for portrait, as its width and height: used while the window is
+ * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+ *
+ * See wgf_presentation_set_portrait for the rest.
+ */
+export declare function wgf_presentation_get_portrait<T extends number[] | Float32Array | Float64Array>(into: T): T;
+export declare function wgf_presentation_get_portrait(into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Returns how many framebuffer pixels make a logical pixel, across.
