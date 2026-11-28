@@ -90,10 +90,7 @@ static bool quad_in(const wgf_gfx_priv_sprite_t *sprite, int tw, int th, bool pl
     uv[0] = uv[1] = 0.0f;
     uv[2] = uv[3] = 1.0f;
     if (!placeholder && tw > 0 && th > 0) {
-        uv[0] = wgf_gfx_priv_texture_u(at, region[0] / (float)tw);
-        uv[1] = wgf_gfx_priv_texture_v(at, region[1] / (float)th);
-        uv[2] = wgf_gfx_priv_texture_u(at, (region[0] + region[2]) / (float)tw);
-        uv[3] = wgf_gfx_priv_texture_v(at, (region[1] + region[3]) / (float)th);
+        wgf_gfx_priv_texture_region_uv(at, region[0], region[1], region[2], region[3], tw, th, uv);
     }
     pivot[0] = sprite->pivot[0];
     pivot[1] = sprite->pivot[1];

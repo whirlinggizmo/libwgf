@@ -36,15 +36,11 @@ bool wgf_gfx_priv_texture_get_binding(wgf_texture_t texture, sg_view *view, sg_s
 bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
                                            int *height, bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
 
-/* `u` and `v`, 0 to 1 across a texture, mapped into what is bound for it. */
-static inline float wgf_gfx_priv_texture_u(const wgf_gfx_priv_texture_uv_t *uv, float u)
-{
-    return uv->u0 + (uv->u1 - uv->u0) * u;
-}
-static inline float wgf_gfx_priv_texture_v(const wgf_gfx_priv_texture_uv_t *uv, float v)
-{
-    return uv->v0 + (uv->v1 - uv->v0) * v;
-}
+/* The uvs (u0, v0, u1, v1 into `uv`) of the region x, y, width, height of a texture `tw` by
+ * `th` texels, in what is bound for it (`at`, get_view_binding's). One call, not inlined at
+ * each drawing call, so drawing that never shows a view pays a call. */
+void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x, float y, float width, float height,
+                                    int tw, int th, float uv[4]);
 
 /* On while a 2D stage walks its actors, which loads and changes no texture: get_binding
  * gives the binding it gave last again, for the same texture, without its lookups. Off

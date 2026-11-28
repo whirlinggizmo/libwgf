@@ -670,6 +670,12 @@ static void init_texture(void *record)
 static void (*free_target)(texture_t *texture_ptr);
 
 /* What a record holds past the header: its GPU image once it has one. */
+/* A view's parts (wgf_texture_create_view's), reached through these, which it sets, so a
+ * program that makes no view links none of them. */
+static void (*release_view_source)(texture_t *view);
+static bool (*view_binding)(texture_t *view, sg_view *bound, sg_sampler *sampler, int *width, int *height,
+                            bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
+
 static void free_texture(wgf_handle_t texture, void *record)
 {
     texture_t *texture_ptr = (texture_t *)record;
@@ -679,10 +685,7 @@ static void free_texture(wgf_handle_t texture, void *record)
     if (free_target != NULL) free_target(texture_ptr);
     free(texture_ptr->kept);
     texture_ptr->kept = NULL;
-    /* a view's reference to its source; at shutdown the source may have gone first */
-    if (texture_ptr->source != 0 && wgf_resource_get_status(texture_ptr->source) != WGF_RESOURCE_STATUS_NONE)
-        wgf_resource_release(texture_ptr->source);
-    texture_ptr->source = 0;
+    if (texture_ptr->source != 0 && release_view_source != NULL) release_view_source(texture_ptr);
 }
 
 /* Its file side (map, loader) is set by wgf_texture_create, the only way a texture comes
@@ -881,6 +884,46 @@ wgf_texture_t wgf_texture_create_blank(int width, int height)
     return texture;
 }
 
+/* A view's binding: its source's, with its own size and region, its sampler clamped. */
+static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width, int *height,
+                       bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
+
+static bool bind_view(texture_t *texture_ptr, sg_view *view, sg_sampler *sampler, int *width, int *height,
+                      bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv)
+{
+    const texture_t *source_ptr = texture_of(texture_ptr->source);
+    int sw, sh;
+    if (uv == NULL) {
+        if (!texture_ptr->warned)
+            wgf_log_warn("wgf_gfx_texture: a texture view (wgf_texture_create_view) draws only in 2D drawing, "
+                         "sprites, and the UI: here it draws nothing");
+        texture_ptr->warned = true;
+        return false;
+    }
+    if (source_ptr == NULL ||
+        !binding_of(texture_ptr->source, view, sampler, &sw, &sh, is_placeholder, uv))
+        return false;
+    *width = texture_ptr->width;
+    *height = texture_ptr->height;
+    if (!*is_placeholder && sw > 0 && sh > 0) {
+        *sampler = wgf_gfx_priv_texture_sampler(WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
+                                                texture_ptr->filter,
+                                                !source_ptr->target && !source_ptr->blank);
+        uv->u0 = (float)texture_ptr->x / (float)sw;
+        uv->v0 = (float)texture_ptr->y / (float)sh;
+        uv->u1 = (float)(texture_ptr->x + texture_ptr->width) / (float)sw;
+        uv->v1 = (float)(texture_ptr->y + texture_ptr->height) / (float)sh;
+    }
+    return true;
+}
+
+/* A view's reference to its source let go; at shutdown the source may have gone first. */
+static void release_source(texture_t *view)
+{
+    if (wgf_resource_get_status(view->source) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(view->source);
+    view->source = 0;
+}
+
 wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height)
 {
     const texture_t *of = texture_of(texture);
@@ -910,6 +953,8 @@ wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int w
     v = texture_of(view);
     root = texture_of(source); /* resolved again: adding may have moved the records */
     if (v == NULL || root == NULL) return 0;
+    release_view_source = release_source;
+    view_binding = bind_view;
     wgf_core_priv_resource_retain(source);
     v->source = source; /* READY as it was added: made from numbers */
     v->x = x;
@@ -1098,32 +1143,8 @@ static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler
 {
     texture_t *texture_ptr = texture_of(texture);
     if (texture_ptr == NULL || !wgf_gfx_priv_render_is_running()) return false;
-    if (texture_ptr->source != 0) { /* a view: its source's binding, and its region of it */
-        const texture_t *source_ptr = texture_of(texture_ptr->source);
-        int sw, sh;
-        if (uv == NULL) {
-            if (!texture_ptr->warned)
-                wgf_log_warn("wgf_gfx_texture: a texture view (wgf_texture_create_view) draws only in 2D drawing, "
-                             "sprites, and the UI: here it draws nothing");
-            texture_ptr->warned = true;
-            return false;
-        }
-        if (source_ptr == NULL ||
-            !binding_of(texture_ptr->source, view, sampler, &sw, &sh, is_placeholder, uv))
-            return false;
-        *width = texture_ptr->width;
-        *height = texture_ptr->height;
-        if (!*is_placeholder && sw > 0 && sh > 0) {
-            *sampler = wgf_gfx_priv_texture_sampler(WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
-                                                    texture_ptr->filter,
-                                                    !source_ptr->target && !source_ptr->blank);
-            uv->u0 = (float)texture_ptr->x / (float)sw;
-            uv->v0 = (float)texture_ptr->y / (float)sh;
-            uv->u1 = (float)(texture_ptr->x + texture_ptr->width) / (float)sw;
-            uv->v1 = (float)(texture_ptr->y + texture_ptr->height) / (float)sh;
-        }
-        return true;
-    }
+    if (texture_ptr->source != 0) /* a view: its source's binding, and its region of it */
+        return view_binding != NULL && view_binding(texture_ptr, view, sampler, width, height, is_placeholder, uv);
     if (uv != NULL) {
         uv->u0 = uv->v0 = 0.0f;
         uv->u1 = uv->v1 = 1.0f;
@@ -1156,14 +1177,34 @@ static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler
     return true;
 }
 
+/* Never inlined: every drawing call that shows a texture calls these, and the link-time
+ * optimizer would copy them into each (0.4 to 0.7 KB a call; gfx-draw 0.9 KB of gzip). */
+#if defined(__GNUC__) || defined(__clang__)
+#define NOT_INLINED __attribute__((noinline))
+#elif defined(_MSC_VER)
+#define NOT_INLINED __declspec(noinline)
+#else
+#define NOT_INLINED
+#endif
+
+NOT_INLINED void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x, float y, float width,
+                                                float height, int tw, int th, float uv[4])
+{
+    uv[0] = at->u0 + (at->u1 - at->u0) * (x / (float)tw);
+    uv[1] = at->v0 + (at->v1 - at->v0) * (y / (float)th);
+    uv[2] = at->u0 + (at->u1 - at->u0) * ((x + width) / (float)tw);
+    uv[3] = at->v0 + (at->v1 - at->v0) * ((y + height) / (float)th);
+}
+
 bool wgf_gfx_priv_texture_get_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
                                       int *height, bool *is_placeholder)
 {
     return wgf_gfx_priv_texture_get_view_binding(texture, view, sampler, width, height, is_placeholder, NULL);
 }
 
-bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
-                                           int *height, bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv)
+NOT_INLINED bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler,
+                                                       int *width, int *height, bool *is_placeholder,
+                                                       wgf_gfx_priv_texture_uv_t *uv)
 {
     /* held for callers that take a region alike: one that can't is told again (a view refused) */
     if (held.on && texture != 0 && texture == held.texture && (uv == NULL) == held.whole) {

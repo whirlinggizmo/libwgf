@@ -100,10 +100,8 @@ bool wgf_gfx_priv_sprite_quad(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t 
         wgf_gfx_priv_sprite_trimmed(sprite, sprite->source[2], sprite->source[3], quad->size, quad->pivot);
     }
     if (!placeholder && tw > 0 && th > 0 && sprite->source[2] > 0.0f && sprite->source[3] > 0.0f) {
-        quad->uv[0] = wgf_gfx_priv_texture_u(&at, sprite->source[0] / (float)tw);
-        quad->uv[1] = wgf_gfx_priv_texture_v(&at, sprite->source[1] / (float)th);
-        quad->uv[2] = wgf_gfx_priv_texture_u(&at, (sprite->source[0] + sprite->source[2]) / (float)tw);
-        quad->uv[3] = wgf_gfx_priv_texture_v(&at, (sprite->source[1] + sprite->source[3]) / (float)th);
+        wgf_gfx_priv_texture_region_uv(&at, sprite->source[0], sprite->source[1], sprite->source[2], sprite->source[3],
+                                       tw, th, quad->uv);
     }
     if (sprite->facing != WGF_SPRITE_FACING_CAMERA && sprite->facing != WGF_SPRITE_FACING_CAMERA_FIXED_Y) {
         wgf_vec3_t right, up;

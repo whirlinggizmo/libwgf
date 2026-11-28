@@ -347,10 +347,13 @@ void wgf_draw_texture_region(wgf_texture_t texture, float source_x, float source
         u1 = 1.0f;
         v1 = 1.0f;
     } else {
-        u0 = wgf_gfx_priv_texture_u(&at, source_x / (float)texture_width);
-        v0 = wgf_gfx_priv_texture_v(&at, source_y / (float)texture_height);
-        u1 = wgf_gfx_priv_texture_u(&at, (source_x + source_width) / (float)texture_width);
-        v1 = wgf_gfx_priv_texture_v(&at, (source_y + source_height) / (float)texture_height);
+        float uv[4];
+        wgf_gfx_priv_texture_region_uv(&at, source_x, source_y, source_width, source_height, texture_width,
+                                       texture_height, uv);
+        u0 = uv[0];
+        v0 = uv[1];
+        u1 = uv[2];
+        v1 = uv[3];
     }
     sgl_enable_texture();
     sgl_texture(view, sampler);

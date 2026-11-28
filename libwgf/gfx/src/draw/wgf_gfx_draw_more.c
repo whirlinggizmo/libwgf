@@ -140,7 +140,12 @@ void wgf_draw_circle_gradient(float center_x, float center_y, float radius, wgf_
 }
 
 /* The texture's region and its uvs: what wgf_draw_texture_region draws. False when it
- * draws nothing (PENDING, or no texture). */
+ * draws nothing (PENDING, or no texture). Never inlined: five drawing calls share it. */
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((noinline))
+#elif defined(_MSC_VER)
+__declspec(noinline)
+#endif
 static bool region_of(wgf_texture_t texture, float source[4], float uv[4], sg_view *view, sg_sampler *sampler)
 {
     int tw, th;
@@ -155,10 +160,12 @@ static bool region_of(wgf_texture_t texture, float source[4], float uv[4], sg_vi
         source[2] = (float)tw;
         source[3] = (float)th;
     }
-    uv[0] = placeholder ? 0.0f : wgf_gfx_priv_texture_u(&at, source[0] / (float)tw);
-    uv[1] = placeholder ? 0.0f : wgf_gfx_priv_texture_v(&at, source[1] / (float)th);
-    uv[2] = placeholder ? 1.0f : wgf_gfx_priv_texture_u(&at, (source[0] + source[2]) / (float)tw);
-    uv[3] = placeholder ? 1.0f : wgf_gfx_priv_texture_v(&at, (source[1] + source[3]) / (float)th);
+    if (placeholder) {
+        uv[0] = uv[1] = 0.0f;
+        uv[2] = uv[3] = 1.0f;
+    } else {
+        wgf_gfx_priv_texture_region_uv(&at, source[0], source[1], source[2], source[3], tw, th, uv);
+    }
     return true;
 }
 
