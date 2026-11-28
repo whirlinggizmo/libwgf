@@ -2667,3 +2667,7 @@ Rob's, from the suspension's names: a Haxe or JS behavior on a pause menu's acto
 - **Queues are popped:** `wgf_world_pop_events`, `wgf_document_pop_events`, `wgf_sprite_pop_clip_events` (were `take_`). CONVENTIONS: a `get_` call reads and changes nothing; a call that hands over a queue's items and removes them is `pop_`, and `check_api.py` refuses `take_`, `drain_`, and `poll_`. Pop over drain: it pops as many as fit in the caller's array, and drain promises empty.
 - **Deltas named for time:** `wgf_loop_get_frame_delta_time` and `wgf_loop_get_tick_delta_time` (were `_get_frame_delta`, `_get_tick_delta`), beside `wgf_loop_get_delta_time`, as "delta" alone could be a change in anything.
 
+## A queue's items peeked and popped (2026-11-28)
+
+Rob's, on the rule f907e92 wrote: `get_` and `set_` are for values; a queue's items are peeked (read, left) and popped (read, removed), as every queue names them, where the rule had a `get_` stand for reading items. CONVENTIONS says so ("Values are got and set; a queue's items are peeked and popped"); a queue's count stays a value (`get_event_count`). `tools/check_api.py` holds a call that fills an array of events to `peek_` or `pop_`, beside refusing `take_`, `drain_`, and `poll_`. No call renamed; no peek added, as nothing reads a queue's events without taking them.
+

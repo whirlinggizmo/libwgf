@@ -210,8 +210,13 @@ def check_function(fn, errors, callbacks, handles, any_handle):
         errors.append(f'{where}: a private name (_priv_) in a public header')
     for verb in QUEUE_VERBS_REFUSED:
         if f'_{verb}_' in name:
-            errors.append(f'{where}: a call that hands over a queue\'s items and removes them is pop_, '
-                          f'not {verb}_ (CONVENTIONS.md, "Reading never changes anything; popping removes")')
+            errors.append(f'{where}: a queue\'s items are peeked (peek_) or popped (pop_), not {verb}_ '
+                          '(CONVENTIONS.md, "Values are got and set; a queue\'s items are peeked and popped")')
+    fills = any(classify(p.type, p.canonical, handles) == 'array' and not p.canonical.startswith('const ')
+                for p in fn.params)
+    if name.endswith('_events') and fills and '_peek_' not in name and '_pop_' not in name:
+        errors.append(f'{where}: a call that fills an array of a queue\'s events is peek_ (they stay) or pop_ '
+                      '(they go) (CONVENTIONS.md, "Values are got and set; a queue\'s items are peeked and popped")')
     if not fn.exported:
         errors.append(f'{where}: not marked WGF_API, so it is not exported')
     if fn.variadic:
@@ -373,6 +378,8 @@ WGF_API void wgf_bad_struct_pointer(wgf_bad_record_t *record);
 WGF_API wgf_bad_record_t wgf_bad_record(void);
 WGF_API void wgf_bad_callback(wgf_bad_fn fn, void *user);
 WGF_API int wgf_bad_take_events(int *out, int count);
+WGF_API int wgf_bad_get_events(int *out, int count);
+WGF_API int wgf_good_peek_events(int *out, int count);
 WGF_API void wgf_bad_span(const unsigned char *data, unsigned size);
 WGF_API const unsigned char *wgf_bad_bytes(void);
 WGF_API const unsigned char *wgf_bad_lonely_get_data(void);
@@ -410,7 +417,8 @@ static inline void wgf_good_sugar(const char *format, ...) { (void)format; }
 '''
 
 EXPECTED = ['bad_unprefixed: a public function is named', 'wgf_bad_not_exported: not marked WGF_API',
-            'wgf_bad_take_events: a call that hands over a queue',
+            'wgf_bad_take_events: a queue\'s items are peeked',
+            'wgf_bad_get_events: a call that fills an array of a queue\'s events',
             'wgf_bad_printf: takes "..."', 'wgf_bad_struct_pointer: parameter record',
             'wgf_bad_record: returns', 'wgf_bad_callback: parameter fn',
             'wgf_bad_callback: parameter user', 'wgf_bad_span: byte span data',
