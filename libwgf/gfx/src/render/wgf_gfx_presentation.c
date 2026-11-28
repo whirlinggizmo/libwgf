@@ -203,10 +203,10 @@ static void draw_turn(void)
     cy = y + height * 0.5f;
     /* the onion skin: as held now */
     draw_phone(cx, cy, across, down, tall, 0.0f, thickness, wgf_color_make(235, 238, 245, 60));
-    /* the arrow: a third of a circle around it, above and to the right, its head the way to turn */
+    /* the arrow: half a circle over it, side to side, its head the way to turn */
     radius = size * 0.8f;
-    from = -quarter * 0.5f - 1.0f;
-    to = -quarter * 0.5f + 1.0f;
+    from = -2.0f * quarter;
+    to = 0.0f;
     wgf_draw_arc(cx, cy, radius, from, to, thickness, wgf_color_make(120, 180, 255, 255));
     head = way < 0.0f ? from : to;
     {
