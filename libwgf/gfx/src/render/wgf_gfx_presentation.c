@@ -222,8 +222,8 @@ static void draw_turn(void)
     if (phase > 1.45f) {
         const float fade = phase > 1.75f ? 1.0f : (phase - 1.45f) / 0.3f, k = size * 0.22f;
         const wgf_color_t green = wgf_color_make(90, 220, 120, (int)(255.0f * fade));
-        wgf_draw_line(cx - k, cy, cx - k * 0.3f, cy + k * 0.7f, thickness * 1.4f, green);
-        wgf_draw_line(cx - k * 0.3f, cy + k * 0.7f, cx + k, cy - k * 0.6f, thickness * 1.4f, green);
+        const float check[6] = {cx - k, cy, cx - k * 0.3f, cy + k * 0.7f, cx + k, cy - k * 0.6f};
+        wgf_draw_polyline(check, 6, false, thickness * 1.4f, green); /* one stroke: its corner mitred */
     }
 }
 
