@@ -184,7 +184,7 @@ static void draw_turn(void)
         points[i * 2] = cx + px * c - py * s;
         points[i * 2 + 1] = cy + px * s + py * c;
     }
-    wgf_draw_polyline(points, 4, true, size * 0.05f, ink);
+    wgf_draw_polyline(points, 8, true, size * 0.05f, ink); /* 8 floats: the 4 corners */
     /* its speaker, at its top end as held (tall: above; wide: the left), so it reads as a phone */
     {
         const bool tall = height > width;

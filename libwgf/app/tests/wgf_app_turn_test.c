@@ -118,7 +118,9 @@ int main(void)
     wgf_window_set_size(800, 600);
     wgf_app_run(on_init, on_tick, on_frame, NULL, NULL);
     expect(wgf_app_priv_autopilot_has_passed() && wgf_app_priv_autopilot_get_failures() == 0, "the autopilot passes");
-    expect(triangles_turned > triangles_upright, "the turn screen drawn over a turned frame, and not over one upright");
+    /* the veil (2), the phone's four sides (2 each), and its speaker (2): 12 */
+    expect(triangles_turned - triangles_upright >= 12.0,
+           "the turn screen drawn whole over a turned frame (a veil, a phone, its speaker), and not over one upright");
     remove(autopilot_path);
     return failures == 0 ? 0 : 1;
 }
