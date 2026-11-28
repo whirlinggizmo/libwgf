@@ -222,6 +222,10 @@ bool wgf_platform_priv_is_turned(void);
  * run a phone's from then on (wgf_platform_priv_is_turned). Natively and headless as
  * wgf_window_set_size; on the web the canvas's size on the page, set in its style. */
 void wgf_platform_priv_rotate(void);
+/* The run a phone's from now (wgf_platform_priv_rotate's, which is in a file of its own,
+ * wgf_platform_rotate.c: only an autopilot's runner names it, so no other program links it or
+ * the web's script under it). */
+void wgf_platform_priv_set_rotated(void);
 /* The window resized for wgf_platform_priv_rotate, as each platform can. */
 void wgf_platform_priv_set_turned_size(int width, int height);
 int wgf_platform_priv_get_orientation_lock(void);

@@ -3,8 +3,8 @@
 #include "wgf_platform_priv.h"
 
 /* An autopilot's rotate on the web, in a file of its own: an EM_JS's script is kept in every
- * program whose object holds it, so only a program that rotates (an autopilot run) carries
- * this one. */
+ * program whose object is linked, so only a program with the autopilot's runner, which
+ * names wgf_platform_rotate.c, which names this, carries it. */
 
 /* The canvas given the size, in CSS pixels, over the page's layout of it (an autopilot's
  * rotate: a page can't turn the phone it is on). */

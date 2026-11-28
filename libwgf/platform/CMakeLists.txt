@@ -9,6 +9,8 @@ else()
     set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_native.c)
 endif()
 
+list(APPEND platform_sources src/wgf_platform_rotate.c) # an autopilot's rotate, linked with its runner alone
+
 # gamepads: each platform's own way to read them, or none (headless: tests feed their own)
 if(WGF_HEADLESS)
     set(platform_gamepad_source src/wgf_platform_gamepad_none.c)

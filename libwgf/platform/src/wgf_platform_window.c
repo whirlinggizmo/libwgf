@@ -135,10 +135,9 @@ bool wgf_platform_priv_is_turned(void)
            (rotated || wgf_platform_priv_has_touch());
 }
 
-void wgf_platform_priv_rotate(void)
+void wgf_platform_priv_set_rotated(void)
 {
     rotated = true;
-    wgf_platform_priv_set_turned_size(wgf_window_get_height(), wgf_window_get_width());
 }
 
 bool wgf_window_set_icon(const unsigned char *rgba, int size, int width, int height)
