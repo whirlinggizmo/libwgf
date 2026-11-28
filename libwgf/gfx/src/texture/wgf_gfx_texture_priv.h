@@ -17,11 +17,34 @@
 sg_sampler wgf_gfx_priv_texture_sampler(wgf_texture_wrap_t wrap_u, wgf_texture_wrap_t wrap_v,
                                         wgf_texture_filter_t filter, bool mipmaps);
 
+/* Where a texture is in the image bound for it, 0 to 1 across and down: the whole image
+ * for a texture, its region of its source's for a view (wgf_texture_create_view). */
+typedef struct wgf_gfx_priv_texture_uv_t {
+    float u0, v0, u1, v1;
+} wgf_gfx_priv_texture_uv_t;
+
 /* What to bind to draw `texture`: its view, sampler, and size; the placeholder
  * checker's once it has FAILED (*is_placeholder set). False -- draw nothing -- while it
- * is PENDING, for a handle that isn't a texture, or before gfx is set up. */
+ * is PENDING, for a handle that isn't a texture, or before gfx is set up.
+ *
+ * get_binding is for drawing that shows whole textures: it refuses a view (warned once a
+ * view). get_view_binding also gives where the texture is in what is bound (`uv`): a
+ * view's binding is its source's, with the view's size and region, its sampler clamped;
+ * a placeholder's uv is the whole checker. */
 bool wgf_gfx_priv_texture_get_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
                                       int *height, bool *is_placeholder);
+bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
+                                           int *height, bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
+
+/* `u` and `v`, 0 to 1 across a texture, mapped into what is bound for it. */
+static inline float wgf_gfx_priv_texture_u(const wgf_gfx_priv_texture_uv_t *uv, float u)
+{
+    return uv->u0 + (uv->u1 - uv->u0) * u;
+}
+static inline float wgf_gfx_priv_texture_v(const wgf_gfx_priv_texture_uv_t *uv, float v)
+{
+    return uv->v0 + (uv->v1 - uv->v0) * v;
+}
 
 /* On while a 2D stage walks its actors, which loads and changes no texture: get_binding
  * gives the binding it gave last again, for the same texture, without its lookups. Off

@@ -75,9 +75,10 @@ bool wgf_gfx_priv_sprite_quad(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t 
     const wgf_vec3_t position = wgf_mat4_get_translation(world);
     int tw, th;
     bool placeholder;
+    wgf_gfx_priv_texture_uv_t at;
 
     if (sprite->texture == 0 ||
-        !wgf_gfx_priv_texture_get_binding(sprite->texture, view, sampler, &tw, &th, &placeholder)) {
+        !wgf_gfx_priv_texture_get_view_binding(sprite->texture, view, sampler, &tw, &th, &placeholder, &at)) {
         return false;
     }
     memset(quad, 0, sizeof(*quad));
@@ -89,14 +90,20 @@ bool wgf_gfx_priv_sprite_quad(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t 
     quad->pivot[0] = sprite->pivot[0];
     quad->pivot[1] = sprite->pivot[1];
     quad->uv[2] = quad->uv[3] = 1.0f;
+    if (!placeholder) { /* the whole texture: a view's region of what is bound */
+        quad->uv[0] = at.u0;
+        quad->uv[1] = at.v0;
+        quad->uv[2] = at.u1;
+        quad->uv[3] = at.v1;
+    }
     if (!placeholder && sprite->source[2] > 0.0f && sprite->source[3] > 0.0f) {
         wgf_gfx_priv_sprite_trimmed(sprite, sprite->source[2], sprite->source[3], quad->size, quad->pivot);
     }
     if (!placeholder && tw > 0 && th > 0 && sprite->source[2] > 0.0f && sprite->source[3] > 0.0f) {
-        quad->uv[0] = sprite->source[0] / (float)tw;
-        quad->uv[1] = sprite->source[1] / (float)th;
-        quad->uv[2] = (sprite->source[0] + sprite->source[2]) / (float)tw;
-        quad->uv[3] = (sprite->source[1] + sprite->source[3]) / (float)th;
+        quad->uv[0] = wgf_gfx_priv_texture_u(&at, sprite->source[0] / (float)tw);
+        quad->uv[1] = wgf_gfx_priv_texture_v(&at, sprite->source[1] / (float)th);
+        quad->uv[2] = wgf_gfx_priv_texture_u(&at, (sprite->source[0] + sprite->source[2]) / (float)tw);
+        quad->uv[3] = wgf_gfx_priv_texture_v(&at, (sprite->source[1] + sprite->source[3]) / (float)th);
     }
     if (sprite->facing != WGF_SPRITE_FACING_CAMERA && sprite->facing != WGF_SPRITE_FACING_CAMERA_FIXED_Y) {
         wgf_vec3_t right, up;

@@ -277,28 +277,28 @@ class Raw {
 	}
 	public static function wgf_trig_sin(radians:Float):Float {
 		#if wgf_reach
-		Reach.hit(1250);
+		Reach.hit(1253);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_trig_sin((float){0})", radians);
 		return value;
 	}
 	public static function wgf_trig_cos(radians:Float):Float {
 		#if wgf_reach
-		Reach.hit(1248);
+		Reach.hit(1251);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_trig_cos((float){0})", radians);
 		return value;
 	}
 	public static function wgf_trig_tan(radians:Float):Float {
 		#if wgf_reach
-		Reach.hit(1251);
+		Reach.hit(1254);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_trig_tan((float){0})", radians);
 		return value;
 	}
 	public static function wgf_trig_cos_sin(radians:Float, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1249);
+		Reach.hit(1252);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_trig_cos_sin((float){0})", radians);
 		final out = into != null ? into : new wgf.Vec2();
@@ -308,21 +308,21 @@ class Raw {
 	}
 	public static function wgf_trig_atan2(y:Float, x:Float):Float {
 		#if wgf_reach
-		Reach.hit(1247);
+		Reach.hit(1250);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_trig_atan2((float){0}, (float){1})", y, x);
 		return value;
 	}
 	public static function wgf_trig_asin(x:Float):Float {
 		#if wgf_reach
-		Reach.hit(1246);
+		Reach.hit(1249);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_trig_asin((float){0})", x);
 		return value;
 	}
 	public static function wgf_trig_acos(x:Float):Float {
 		#if wgf_reach
-		Reach.hit(1245);
+		Reach.hit(1248);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_trig_acos((float){0})", x);
 		return value;
@@ -777,7 +777,7 @@ class Raw {
 	}
 	public static function wgf_time_get_seconds():Float {
 		#if wgf_reach
-		Reach.hit(1225);
+		Reach.hit(1228);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_time_get_seconds()");
 		return value;
@@ -1266,95 +1266,95 @@ class Raw {
 	}
 	public static function wgf_tilt_request():Bool {
 		#if wgf_reach
-		Reach.hit(1223);
+		Reach.hit(1226);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilt_request()");
 		return value;
 	}
 	public static function wgf_tilt_release():Void {
 		#if wgf_reach
-		Reach.hit(1222);
+		Reach.hit(1225);
 		#end
 		untyped __cpp__("::wgf_tilt_release()");
 	}
 	public static function wgf_tilt_get_status():Int {
 		#if wgf_reach
-		Reach.hit(1217);
+		Reach.hit(1220);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilt_get_status()");
 		return value;
 	}
 	public static function wgf_tilt_is_calibrating():Bool {
 		#if wgf_reach
-		Reach.hit(1220);
+		Reach.hit(1223);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilt_is_calibrating()");
 		return value;
 	}
 	public static function wgf_tilt_is_ready():Bool {
 		#if wgf_reach
-		Reach.hit(1221);
+		Reach.hit(1224);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilt_is_ready()");
 		return value;
 	}
 	public static function wgf_tilt_calibrate():Void {
 		#if wgf_reach
-		Reach.hit(1215);
+		Reach.hit(1218);
 		#end
 		untyped __cpp__("::wgf_tilt_calibrate()");
 	}
 	public static function wgf_tilt_get_x():Float {
 		#if wgf_reach
-		Reach.hit(1218);
+		Reach.hit(1221);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tilt_get_x()");
 		return value;
 	}
 	public static function wgf_tilt_get_y():Float {
 		#if wgf_reach
-		Reach.hit(1219);
+		Reach.hit(1222);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tilt_get_y()");
 		return value;
 	}
 	public static function wgf_tilt_set_range(degrees:Float):Void {
 		#if wgf_reach
-		Reach.hit(1224);
+		Reach.hit(1227);
 		#end
 		untyped __cpp__("::wgf_tilt_set_range((float){0})", degrees);
 	}
 	public static function wgf_tilt_get_range():Float {
 		#if wgf_reach
-		Reach.hit(1216);
+		Reach.hit(1219);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tilt_get_range()");
 		return value;
 	}
 	public static function wgf_touch_get_count():Int {
 		#if wgf_reach
-		Reach.hit(1226);
+		Reach.hit(1229);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_touch_get_count()");
 		return value;
 	}
 	public static function wgf_touch_get_id(index:Int):Int {
 		#if wgf_reach
-		Reach.hit(1232);
+		Reach.hit(1235);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_touch_get_id((int){0})", index);
 		return value;
 	}
 	public static function wgf_touch_get_state(id:Int):Int {
 		#if wgf_reach
-		Reach.hit(1234);
+		Reach.hit(1237);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_touch_get_state((int){0})", id);
 		return value;
 	}
 	public static function wgf_touch_get_position(id:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1233);
+		Reach.hit(1236);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_touch_get_position((int){0})", id);
 		final out = into != null ? into : new wgf.Vec2();
@@ -1364,7 +1364,7 @@ class Raw {
 	}
 	public static function wgf_touch_get_delta(id:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1227);
+		Reach.hit(1230);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_touch_get_delta((int){0})", id);
 		final out = into != null ? into : new wgf.Vec2();
@@ -1374,40 +1374,40 @@ class Raw {
 	}
 	public static function wgf_touch_set_mouse_emulated(emulated:Bool):Void {
 		#if wgf_reach
-		Reach.hit(1244);
+		Reach.hit(1247);
 		#end
 		untyped __cpp__("::wgf_touch_set_mouse_emulated((bool){0})", emulated);
 	}
 	public static function wgf_touch_is_mouse_emulated():Bool {
 		#if wgf_reach
-		Reach.hit(1241);
+		Reach.hit(1244);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_touch_is_mouse_emulated()");
 		return value;
 	}
 	public static function wgf_touch_set_from_mouse(from_mouse:Bool):Void {
 		#if wgf_reach
-		Reach.hit(1243);
+		Reach.hit(1246);
 		#end
 		untyped __cpp__("::wgf_touch_set_from_mouse((bool){0})", from_mouse);
 	}
 	public static function wgf_touch_is_from_mouse():Bool {
 		#if wgf_reach
-		Reach.hit(1238);
+		Reach.hit(1241);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_touch_is_from_mouse()");
 		return value;
 	}
 	public static function wgf_touch_is_gesture():Bool {
 		#if wgf_reach
-		Reach.hit(1239);
+		Reach.hit(1242);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_touch_is_gesture()");
 		return value;
 	}
 	public static function wgf_touch_get_gesture_center(into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1228);
+		Reach.hit(1231);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_touch_get_gesture_center()");
 		final out = into != null ? into : new wgf.Vec2();
@@ -1417,7 +1417,7 @@ class Raw {
 	}
 	public static function wgf_touch_get_gesture_pan(into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1229);
+		Reach.hit(1232);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_touch_get_gesture_pan()");
 		final out = into != null ? into : new wgf.Vec2();
@@ -1427,35 +1427,35 @@ class Raw {
 	}
 	public static function wgf_touch_get_gesture_scale():Float {
 		#if wgf_reach
-		Reach.hit(1231);
+		Reach.hit(1234);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_touch_get_gesture_scale()");
 		return value;
 	}
 	public static function wgf_touch_get_gesture_rotation():Float {
 		#if wgf_reach
-		Reach.hit(1230);
+		Reach.hit(1233);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_touch_get_gesture_rotation()");
 		return value;
 	}
 	public static function wgf_touch_is_tapped():Bool {
 		#if wgf_reach
-		Reach.hit(1242);
+		Reach.hit(1245);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_touch_is_tapped()");
 		return value;
 	}
 	public static function wgf_touch_is_double_tapped():Bool {
 		#if wgf_reach
-		Reach.hit(1237);
+		Reach.hit(1240);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_touch_is_double_tapped()");
 		return value;
 	}
 	public static function wgf_touch_get_tap_position(into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1236);
+		Reach.hit(1239);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_touch_get_tap_position()");
 		final out = into != null ? into : new wgf.Vec2();
@@ -1465,7 +1465,7 @@ class Raw {
 	}
 	public static function wgf_touch_get_swipe(into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1235);
+		Reach.hit(1238);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_touch_get_swipe()");
 		final out = into != null ? into : new wgf.Vec2();
@@ -1475,7 +1475,7 @@ class Raw {
 	}
 	public static function wgf_touch_is_holding():Bool {
 		#if wgf_reach
-		Reach.hit(1240);
+		Reach.hit(1243);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_touch_is_holding()");
 		return value;
@@ -2658,86 +2658,112 @@ class Raw {
 	}
 	public static function wgf_texture_write(texture:Int, data:haxe.io.Bytes):Bool {
 		#if wgf_reach
-		Reach.hit(1141);
+		Reach.hit(1144);
 		#end
 		final arg1 = data == null ? null : data.getData();
 		final arg2 = data == null ? 0 : data.length;
 		final value:Bool = untyped __cpp__("(bool)::wgf_texture_write((wgf_texture_t){0}, ({1}.mPtr ? (const unsigned char *){1}->getBase() : (const unsigned char *)0), (int){2})", texture, arg1, arg2);
 		return value;
 	}
+	public static function wgf_texture_create_view(texture:Int, x:Int, y:Int, width:Int, height:Int):Int {
+		#if wgf_reach
+		Reach.hit(1127);
+		#end
+		final value:Int = untyped __cpp__("(int)::wgf_texture_create_view((wgf_texture_t){0}, (int){1}, (int){2}, (int){3}, (int){4})", texture, x, y, width, height);
+		return value;
+	}
+	public static function wgf_texture_get_source(texture:Int):Int {
+		#if wgf_reach
+		Reach.hit(1131);
+		#end
+		final value:Int = untyped __cpp__("(int)::wgf_texture_get_source((wgf_texture_t){0})", texture);
+		return value;
+	}
+	public static function wgf_texture_get_region(texture:Int, into:Null<wgf.Vec4>):wgf.Vec4 {
+		#if wgf_reach
+		Reach.hit(1130);
+		#end
+		final value:CVec4 = untyped __cpp__("::wgf_texture_get_region((wgf_texture_t){0})", texture);
+		final out = into != null ? into : new wgf.Vec4();
+		out.x = value.x;
+		out.y = value.y;
+		out.z = value.z;
+		out.w = value.w;
+		return out;
+	}
 	public static function wgf_texture_get_width(texture:Int):Int {
 		#if wgf_reach
-		Reach.hit(1129);
+		Reach.hit(1132);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_get_width((wgf_texture_t){0})", texture);
 		return value;
 	}
 	public static function wgf_texture_get_height(texture:Int):Int {
 		#if wgf_reach
-		Reach.hit(1128);
+		Reach.hit(1129);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_get_height((wgf_texture_t){0})", texture);
 		return value;
 	}
 	public static function wgf_texture_set_sampling(texture:Int, wrap_u:Int, wrap_v:Int, filter:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1140);
+		Reach.hit(1143);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_texture_set_sampling((wgf_texture_t){0}, (wgf_texture_wrap_t){1}, (wgf_texture_wrap_t){2}, (wgf_texture_filter_t){3})", texture, wrap_u, wrap_v, filter);
 		return value;
 	}
 	public static function wgf_texture_get_wrap_u(texture:Int):Int {
 		#if wgf_reach
-		Reach.hit(1130);
+		Reach.hit(1133);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_get_wrap_u((wgf_texture_t){0})", texture);
 		return value;
 	}
 	public static function wgf_texture_get_wrap_v(texture:Int):Int {
 		#if wgf_reach
-		Reach.hit(1131);
+		Reach.hit(1134);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_get_wrap_v((wgf_texture_t){0})", texture);
 		return value;
 	}
 	public static function wgf_texture_get_filter(texture:Int):Int {
 		#if wgf_reach
-		Reach.hit(1127);
+		Reach.hit(1128);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_get_filter((wgf_texture_t){0})", texture);
 		return value;
 	}
 	public static function wgf_texture_read(texture:Int):Int {
 		#if wgf_reach
-		Reach.hit(1132);
+		Reach.hit(1135);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_read((wgf_texture_t){0})", texture);
 		return value;
 	}
 	public static function wgf_texture_read_get_status(read:Int):Int {
 		#if wgf_reach
-		Reach.hit(1137);
+		Reach.hit(1140);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_read_get_status((wgf_texture_read_t){0})", read);
 		return value;
 	}
 	public static function wgf_texture_read_get_width(read:Int):Int {
 		#if wgf_reach
-		Reach.hit(1138);
+		Reach.hit(1141);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_read_get_width((wgf_texture_read_t){0})", read);
 		return value;
 	}
 	public static function wgf_texture_read_get_height(read:Int):Int {
 		#if wgf_reach
-		Reach.hit(1135);
+		Reach.hit(1138);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_read_get_height((wgf_texture_read_t){0})", read);
 		return value;
 	}
 	public static function wgf_texture_read_get_data(read:Int):haxe.io.Bytes {
 		#if wgf_reach
-		Reach.hit(1134);
+		Reach.hit(1137);
 		#end
 		final size:Int = untyped __cpp__("::wgf_texture_read_get_size({0})", read);
 		final bytes = haxe.io.Bytes.alloc(size < 0 ? 0 : size);
@@ -2746,21 +2772,21 @@ class Raw {
 	}
 	public static function wgf_texture_read_get_size(read:Int):Int {
 		#if wgf_reach
-		Reach.hit(1136);
+		Reach.hit(1139);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_read_get_size((wgf_texture_read_t){0})", read);
 		return value;
 	}
 	public static function wgf_texture_read_save(read:Int, path:String):Int {
 		#if wgf_reach
-		Reach.hit(1139);
+		Reach.hit(1142);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_texture_read_save((wgf_texture_read_t){0}, ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0))", read, path);
 		return value;
 	}
 	public static function wgf_texture_read_destroy(read:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1133);
+		Reach.hit(1136);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_texture_read_destroy((wgf_texture_read_t){0})", read);
 		return value;
@@ -5464,7 +5490,7 @@ class Raw {
 	}
 	public static function wgf_texture_write_image(texture:Int, image:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1142);
+		Reach.hit(1145);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_texture_write_image((wgf_texture_t){0}, (wgf_image_t){1})", texture, image);
 		return value;
@@ -7060,91 +7086,91 @@ class Raw {
 	}
 	public static function wgf_tilemap_create(path:String):Int {
 		#if wgf_reach
-		Reach.hit(1143);
+		Reach.hit(1146);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_create(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", path);
 		return value;
 	}
 	public static function wgf_tilemap_get_columns(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1150);
+		Reach.hit(1153);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_columns((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_rows(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1179);
+		Reach.hit(1182);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_rows((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_width(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1194);
+		Reach.hit(1197);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tile_width((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_height(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1187);
+		Reach.hit(1190);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tile_height((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_background_color(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1147);
+		Reach.hit(1150);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_background_color((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_orientation(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1168);
+		Reach.hit(1171);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_orientation((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_is_infinite(map:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1201);
+		Reach.hit(1204);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilemap_is_infinite((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_origin_column(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1169);
+		Reach.hit(1172);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_origin_column((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_origin_row(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1170);
+		Reach.hit(1173);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_origin_row((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_pixel_width(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1172);
+		Reach.hit(1175);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_pixel_width((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_pixel_height(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1171);
+		Reach.hit(1174);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_pixel_height((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_cell_middle(map:Int, column:Int, row:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1148);
+		Reach.hit(1151);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_tilemap_get_cell_middle((wgf_tilemap_t){0}, (int){1}, (int){2})", map, column, row);
 		final out = into != null ? into : new wgf.Vec2();
@@ -7154,126 +7180,126 @@ class Raw {
 	}
 	public static function wgf_tilemap_get_column_at(map:Int, x:Float, y:Float):Int {
 		#if wgf_reach
-		Reach.hit(1149);
+		Reach.hit(1152);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_column_at((wgf_tilemap_t){0}, (float){1}, (float){2})", map, x, y);
 		return value;
 	}
 	public static function wgf_tilemap_get_row_at(map:Int, x:Float, y:Float):Int {
 		#if wgf_reach
-		Reach.hit(1178);
+		Reach.hit(1181);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_row_at((wgf_tilemap_t){0}, (float){1}, (float){2})", map, x, y);
 		return value;
 	}
 	public static function wgf_tilemap_get_layer_count(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1151);
+		Reach.hit(1154);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_layer_count((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_layer_name(map:Int, layer:Int):String {
 		#if wgf_reach
-		Reach.hit(1153);
+		Reach.hit(1156);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_layer_name((wgf_tilemap_t){0}, (int){1}))", map, layer);
 		return value;
 	}
 	public static function wgf_tilemap_get_layer_kind(map:Int, layer:Int):Int {
 		#if wgf_reach
-		Reach.hit(1152);
+		Reach.hit(1155);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_layer_kind((wgf_tilemap_t){0}, (int){1})", map, layer);
 		return value;
 	}
 	public static function wgf_tilemap_find_layer(map:Int, name:String):Int {
 		#if wgf_reach
-		Reach.hit(1144);
+		Reach.hit(1147);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_find_layer((wgf_tilemap_t){0}, ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0))", map, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_layer_texture(map:Int, layer:Int):Int {
 		#if wgf_reach
-		Reach.hit(1154);
+		Reach.hit(1157);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_layer_texture((wgf_tilemap_t){0}, (int){1})", map, layer);
 		return value;
 	}
 	public static function wgf_tilemap_get_tileset_count(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1195);
+		Reach.hit(1198);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tileset_count((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_tileset_name(map:Int, tileset:Int):String {
 		#if wgf_reach
-		Reach.hit(1197);
+		Reach.hit(1200);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_tileset_name((wgf_tilemap_t){0}, (int){1}))", map, tileset);
 		return value;
 	}
 	public static function wgf_tilemap_get_tileset_first_gid(map:Int, tileset:Int):Int {
 		#if wgf_reach
-		Reach.hit(1196);
+		Reach.hit(1199);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tileset_first_gid((wgf_tilemap_t){0}, (int){1})", map, tileset);
 		return value;
 	}
 	public static function wgf_tilemap_get_tileset_tile_count(map:Int, tileset:Int):Int {
 		#if wgf_reach
-		Reach.hit(1199);
+		Reach.hit(1202);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tileset_tile_count((wgf_tilemap_t){0}, (int){1})", map, tileset);
 		return value;
 	}
 	public static function wgf_tilemap_get_tileset_texture(map:Int, tileset:Int):Int {
 		#if wgf_reach
-		Reach.hit(1198);
+		Reach.hit(1201);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tileset_texture((wgf_tilemap_t){0}, (int){1})", map, tileset);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_count(map:Int, layer:Int):Int {
 		#if wgf_reach
-		Reach.hit(1156);
+		Reach.hit(1159);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_object_count((wgf_tilemap_t){0}, (int){1})", map, layer);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_id(map:Int, layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1157);
+		Reach.hit(1160);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_object_id((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_name(map:Int, layer:Int, object:Int):String {
 		#if wgf_reach
-		Reach.hit(1159);
+		Reach.hit(1162);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_object_name((wgf_tilemap_t){0}, (int){1}, (int){2}))", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_class(map:Int, layer:Int, object:Int):String {
 		#if wgf_reach
-		Reach.hit(1155);
+		Reach.hit(1158);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_object_class((wgf_tilemap_t){0}, (int){1}, (int){2}))", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_shape(map:Int, layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1164);
+		Reach.hit(1167);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_object_shape((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_position(map:Int, layer:Int, object:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1162);
+		Reach.hit(1165);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_tilemap_get_object_position((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		final out = into != null ? into : new wgf.Vec2();
@@ -7283,7 +7309,7 @@ class Raw {
 	}
 	public static function wgf_tilemap_get_object_size(map:Int, layer:Int, object:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1165);
+		Reach.hit(1168);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_tilemap_get_object_size((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		final out = into != null ? into : new wgf.Vec2();
@@ -7293,35 +7319,35 @@ class Raw {
 	}
 	public static function wgf_tilemap_get_object_rotation(map:Int, layer:Int, object:Int):Float {
 		#if wgf_reach
-		Reach.hit(1163);
+		Reach.hit(1166);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tilemap_get_object_rotation((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_is_object_visible(map:Int, layer:Int, object:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1202);
+		Reach.hit(1205);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilemap_is_object_visible((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_tile(map:Int, layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1166);
+		Reach.hit(1169);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_object_tile((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_tile_flips(map:Int, layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1167);
+		Reach.hit(1170);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_object_tile_flips((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_object_middle(map:Int, layer:Int, object:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1158);
+		Reach.hit(1161);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_tilemap_get_object_middle((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		final out = into != null ? into : new wgf.Vec2();
@@ -7331,7 +7357,7 @@ class Raw {
 	}
 	public static function wgf_tilemap_get_object_points(map:Int, layer:Int, object:Int, out:Array<Float>):Int {
 		#if wgf_reach
-		Reach.hit(1161);
+		Reach.hit(1164);
 		#end
 		final outFloats = Host.floats(out, false);
 		final arg4 = out == null ? 0 : out.length;
@@ -7341,196 +7367,196 @@ class Raw {
 	}
 	public static function wgf_tilemap_get_object_point_count(map:Int, layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1160);
+		Reach.hit(1163);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_object_point_count((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_property_count(map:Int, layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1174);
+		Reach.hit(1177);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_property_count((wgf_tilemap_t){0}, (int){1}, (int){2})", map, layer, object);
 		return value;
 	}
 	public static function wgf_tilemap_get_property_name(map:Int, layer:Int, object:Int, index:Int):String {
 		#if wgf_reach
-		Reach.hit(1175);
+		Reach.hit(1178);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_property_name((wgf_tilemap_t){0}, (int){1}, (int){2}, (int){3}))", map, layer, object, index);
 		return value;
 	}
 	public static function wgf_tilemap_get_property_type(map:Int, layer:Int, object:Int, name:String):Int {
 		#if wgf_reach
-		Reach.hit(1177);
+		Reach.hit(1180);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_property_type((wgf_tilemap_t){0}, (int){1}, (int){2}, ({3}.raw_ptr() ? {3}.utf8_str() : (const char *)0))", map, layer, object, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_property(map:Int, layer:Int, object:Int, name:String):String {
 		#if wgf_reach
-		Reach.hit(1173);
+		Reach.hit(1176);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_property((wgf_tilemap_t){0}, (int){1}, (int){2}, ({3}.raw_ptr() ? {3}.utf8_str() : (const char *)0)))", map, layer, object, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_property_number(map:Int, layer:Int, object:Int, name:String):Float {
 		#if wgf_reach
-		Reach.hit(1176);
+		Reach.hit(1179);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tilemap_get_property_number((wgf_tilemap_t){0}, (int){1}, (int){2}, ({3}.raw_ptr() ? {3}.utf8_str() : (const char *)0))", map, layer, object, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_class(map:Int, gid:Int):String {
 		#if wgf_reach
-		Reach.hit(1186);
+		Reach.hit(1189);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_tile_class((wgf_tilemap_t){0}, (int){1}))", map, gid);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_property_count(map:Int, gid:Int):Int {
 		#if wgf_reach
-		Reach.hit(1189);
+		Reach.hit(1192);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tile_property_count((wgf_tilemap_t){0}, (int){1})", map, gid);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_property_name(map:Int, gid:Int, index:Int):String {
 		#if wgf_reach
-		Reach.hit(1190);
+		Reach.hit(1193);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_tile_property_name((wgf_tilemap_t){0}, (int){1}, (int){2}))", map, gid, index);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_property_type(map:Int, gid:Int, name:String):Int {
 		#if wgf_reach
-		Reach.hit(1192);
+		Reach.hit(1195);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tile_property_type((wgf_tilemap_t){0}, (int){1}, ({2}.raw_ptr() ? {2}.utf8_str() : (const char *)0))", map, gid, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_property(map:Int, gid:Int, name:String):String {
 		#if wgf_reach
-		Reach.hit(1188);
+		Reach.hit(1191);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_tile_property((wgf_tilemap_t){0}, (int){1}, ({2}.raw_ptr() ? {2}.utf8_str() : (const char *)0)))", map, gid, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_property_number(map:Int, gid:Int, name:String):Float {
 		#if wgf_reach
-		Reach.hit(1191);
+		Reach.hit(1194);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tilemap_get_tile_property_number((wgf_tilemap_t){0}, (int){1}, ({2}.raw_ptr() ? {2}.utf8_str() : (const char *)0))", map, gid, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_terrainset_count(map:Int):Int {
 		#if wgf_reach
-		Reach.hit(1182);
+		Reach.hit(1185);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_terrainset_count((wgf_tilemap_t){0})", map);
 		return value;
 	}
 	public static function wgf_tilemap_get_terrainset_name(map:Int, set:Int):String {
 		#if wgf_reach
-		Reach.hit(1184);
+		Reach.hit(1187);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_terrainset_name((wgf_tilemap_t){0}, (int){1}))", map, set);
 		return value;
 	}
 	public static function wgf_tilemap_get_terrainset_kind(map:Int, set:Int):Int {
 		#if wgf_reach
-		Reach.hit(1183);
+		Reach.hit(1186);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_terrainset_kind((wgf_tilemap_t){0}, (int){1})", map, set);
 		return value;
 	}
 	public static function wgf_tilemap_get_terrainset_tileset(map:Int, set:Int):Int {
 		#if wgf_reach
-		Reach.hit(1185);
+		Reach.hit(1188);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_terrainset_tileset((wgf_tilemap_t){0}, (int){1})", map, set);
 		return value;
 	}
 	public static function wgf_tilemap_find_terrainset(map:Int, name:String):Int {
 		#if wgf_reach
-		Reach.hit(1146);
+		Reach.hit(1149);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_find_terrainset((wgf_tilemap_t){0}, ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0))", map, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_terrain_count(map:Int, set:Int):Int {
 		#if wgf_reach
-		Reach.hit(1180);
+		Reach.hit(1183);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_terrain_count((wgf_tilemap_t){0}, (int){1})", map, set);
 		return value;
 	}
 	public static function wgf_tilemap_get_terrain_name(map:Int, set:Int, terrain:Int):String {
 		#if wgf_reach
-		Reach.hit(1181);
+		Reach.hit(1184);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_tilemap_get_terrain_name((wgf_tilemap_t){0}, (int){1}, (int){2}))", map, set, terrain);
 		return value;
 	}
 	public static function wgf_tilemap_find_terrain(map:Int, set:Int, name:String):Int {
 		#if wgf_reach
-		Reach.hit(1145);
+		Reach.hit(1148);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_find_terrain((wgf_tilemap_t){0}, (int){1}, ({2}.raw_ptr() ? {2}.utf8_str() : (const char *)0))", map, set, name);
 		return value;
 	}
 	public static function wgf_tilemap_get_tile_terrain(map:Int, set:Int, gid:Int, place:Int):Int {
 		#if wgf_reach
-		Reach.hit(1193);
+		Reach.hit(1196);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_get_tile_terrain((wgf_tilemap_t){0}, (int){1}, (int){2}, (int){3})", map, set, gid, place);
 		return value;
 	}
 	public static function wgf_tilemap_instantiate(map:Int, parent:Int):Int {
 		#if wgf_reach
-		Reach.hit(1200);
+		Reach.hit(1203);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_instantiate((wgf_tilemap_t){0}, (wgf_actor_t){1})", map, parent);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_map(layer:Int):Int {
 		#if wgf_reach
-		Reach.hit(1209);
+		Reach.hit(1212);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_map((wgf_actor_t){0})", layer);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_index(layer:Int):Int {
 		#if wgf_reach
-		Reach.hit(1208);
+		Reach.hit(1211);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_index((wgf_actor_t){0})", layer);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_cell(layer:Int, column:Int, row:Int):Int {
 		#if wgf_reach
-		Reach.hit(1203);
+		Reach.hit(1206);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_cell((wgf_actor_t){0}, (int){1}, (int){2})", layer, column, row);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_cell_flips(layer:Int, column:Int, row:Int):Int {
 		#if wgf_reach
-		Reach.hit(1204);
+		Reach.hit(1207);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_cell_flips((wgf_actor_t){0}, (int){1}, (int){2})", layer, column, row);
 		return value;
 	}
 	public static function wgf_tilemap_layer_set_cell(layer:Int, column:Int, row:Int, gid:Int, flips:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1213);
+		Reach.hit(1216);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilemap_layer_set_cell((wgf_actor_t){0}, (int){1}, (int){2}, (int){3}, (int){4})", layer, column, row, gid, flips);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_cells(layer:Int, out:Array<Int>):Int {
 		#if wgf_reach
-		Reach.hit(1206);
+		Reach.hit(1209);
 		#end
 		final arg2 = out == null ? 0 : out.length;
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_cells((wgf_actor_t){0}, ({1}.mPtr ? (int *){1}->getBase() : (int *)0), (int){2})", layer, out, arg2);
@@ -7538,7 +7564,7 @@ class Raw {
 	}
 	public static function wgf_tilemap_layer_set_cells(layer:Int, cells:Array<Int>):Bool {
 		#if wgf_reach
-		Reach.hit(1214);
+		Reach.hit(1217);
 		#end
 		final arg2 = cells == null ? 0 : cells.length;
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilemap_layer_set_cells((wgf_actor_t){0}, ({1}.mPtr ? (const int *){1}->getBase() : (const int *)0), (int){2})", layer, cells, arg2);
@@ -7546,21 +7572,21 @@ class Raw {
 	}
 	public static function wgf_tilemap_layer_get_column_at(layer:Int, x:Float, y:Float):Int {
 		#if wgf_reach
-		Reach.hit(1207);
+		Reach.hit(1210);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_column_at((wgf_actor_t){0}, (float){1}, (float){2})", layer, x, y);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_row_at(layer:Int, x:Float, y:Float):Int {
 		#if wgf_reach
-		Reach.hit(1211);
+		Reach.hit(1214);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_row_at((wgf_actor_t){0}, (float){1}, (float){2})", layer, x, y);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_cell_middle(layer:Int, column:Int, row:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1205);
+		Reach.hit(1208);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_tilemap_layer_get_cell_middle((wgf_actor_t){0}, (int){1}, (int){2})", layer, column, row);
 		final out = into != null ? into : new wgf.Vec2();
@@ -7570,14 +7596,14 @@ class Raw {
 	}
 	public static function wgf_tilemap_layer_paint_terrain(layer:Int, column:Int, row:Int, set:Int, terrain:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1212);
+		Reach.hit(1215);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tilemap_layer_paint_terrain((wgf_actor_t){0}, (int){1}, (int){2}, (int){3}, (int){4})", layer, column, row, set, terrain);
 		return value;
 	}
 	public static function wgf_tilemap_layer_get_object_actor(layer:Int, object:Int):Int {
 		#if wgf_reach
-		Reach.hit(1210);
+		Reach.hit(1213);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tilemap_layer_get_object_actor((wgf_actor_t){0}, (int){1})", layer, object);
 		return value;
@@ -8952,97 +8978,97 @@ class Raw {
 	}
 	public static function wgf_tween_create(from:Float, to:Float, seconds:Float, easing:Int):Int {
 		#if wgf_reach
-		Reach.hit(1252);
+		Reach.hit(1255);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tween_create((float){0}, (float){1}, (float){2}, (wgf_easing_t){3})", from, to, seconds, easing);
 		return value;
 	}
 	public static function wgf_tween_move(actor:Int, x:Float, y:Float, z:Float, seconds:Float, easing:Int):Int {
 		#if wgf_reach
-		Reach.hit(1259);
+		Reach.hit(1262);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tween_move((wgf_actor_t){0}, (float){1}, (float){2}, (float){3}, (float){4}, (wgf_easing_t){5})", actor, x, y, z, seconds, easing);
 		return value;
 	}
 	public static function wgf_tween_turn(actor:Int, x:Float, y:Float, z:Float, seconds:Float, easing:Int):Int {
 		#if wgf_reach
-		Reach.hit(1265);
+		Reach.hit(1268);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tween_turn((wgf_actor_t){0}, (float){1}, (float){2}, (float){3}, (float){4}, (wgf_easing_t){5})", actor, x, y, z, seconds, easing);
 		return value;
 	}
 	public static function wgf_tween_scale(actor:Int, x:Float, y:Float, z:Float, seconds:Float, easing:Int):Int {
 		#if wgf_reach
-		Reach.hit(1260);
+		Reach.hit(1263);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tween_scale((wgf_actor_t){0}, (float){1}, (float){2}, (float){3}, (float){4}, (wgf_easing_t){5})", actor, x, y, z, seconds, easing);
 		return value;
 	}
 	public static function wgf_tween_destroy(tween:Int):Void {
 		#if wgf_reach
-		Reach.hit(1253);
+		Reach.hit(1256);
 		#end
 		untyped __cpp__("::wgf_tween_destroy((wgf_tween_t){0})", tween);
 	}
 	public static function wgf_tween_get_value(tween:Int):Float {
 		#if wgf_reach
-		Reach.hit(1256);
+		Reach.hit(1259);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tween_get_value((wgf_tween_t){0})", tween);
 		return value;
 	}
 	public static function wgf_tween_set_delay(tween:Int, seconds:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1261);
+		Reach.hit(1264);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tween_set_delay((wgf_tween_t){0}, (float){1})", tween, seconds);
 		return value;
 	}
 	public static function wgf_tween_get_delay(tween:Int):Float {
 		#if wgf_reach
-		Reach.hit(1254);
+		Reach.hit(1257);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_tween_get_delay((wgf_tween_t){0})", tween);
 		return value;
 	}
 	public static function wgf_tween_set_repeat(tween:Int, count:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1263);
+		Reach.hit(1266);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tween_set_repeat((wgf_tween_t){0}, (int){1})", tween, count);
 		return value;
 	}
 	public static function wgf_tween_get_repeat(tween:Int):Int {
 		#if wgf_reach
-		Reach.hit(1255);
+		Reach.hit(1258);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_tween_get_repeat((wgf_tween_t){0})", tween);
 		return value;
 	}
 	public static function wgf_tween_set_yoyo(tween:Int, yoyo:Bool):Bool {
 		#if wgf_reach
-		Reach.hit(1264);
+		Reach.hit(1267);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tween_set_yoyo((wgf_tween_t){0}, (bool){1})", tween, yoyo);
 		return value;
 	}
 	public static function wgf_tween_is_yoyo(tween:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1258);
+		Reach.hit(1261);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tween_is_yoyo((wgf_tween_t){0})", tween);
 		return value;
 	}
 	public static function wgf_tween_set_paused(tween:Int, paused:Bool):Bool {
 		#if wgf_reach
-		Reach.hit(1262);
+		Reach.hit(1265);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tween_set_paused((wgf_tween_t){0}, (bool){1})", tween, paused);
 		return value;
 	}
 	public static function wgf_tween_is_paused(tween:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1257);
+		Reach.hit(1260);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_tween_is_paused((wgf_tween_t){0})", tween);
 		return value;
@@ -9641,98 +9667,98 @@ class Raw {
 	}
 	public static function wgf_ui_begin():Bool {
 		#if wgf_reach
-		Reach.hit(1266);
+		Reach.hit(1269);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin()");
 		return value;
 	}
 	public static function wgf_ui_end():Bool {
 		#if wgf_reach
-		Reach.hit(1280);
+		Reach.hit(1283);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end()");
 		return value;
 	}
 	public static function wgf_ui_begin_grid(id:String, columns:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1268);
+		Reach.hit(1271);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin_grid(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (int){1})", id, columns);
 		return value;
 	}
 	public static function wgf_ui_end_grid():Bool {
 		#if wgf_reach
-		Reach.hit(1282);
+		Reach.hit(1285);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end_grid()");
 		return value;
 	}
 	public static function wgf_ui_begin_box(id:String, direction:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1267);
+		Reach.hit(1270);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin_box(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_ui_direction_t){1})", id, direction);
 		return value;
 	}
 	public static function wgf_ui_end_box():Bool {
 		#if wgf_reach
-		Reach.hit(1281);
+		Reach.hit(1284);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end_box()");
 		return value;
 	}
 	public static function wgf_ui_begin_panel(id:String):Bool {
 		#if wgf_reach
-		Reach.hit(1271);
+		Reach.hit(1274);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin_panel(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", id);
 		return value;
 	}
 	public static function wgf_ui_end_panel():Bool {
 		#if wgf_reach
-		Reach.hit(1285);
+		Reach.hit(1288);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end_panel()");
 		return value;
 	}
 	public static function wgf_ui_begin_group(id:String, title:String):Bool {
 		#if wgf_reach
-		Reach.hit(1269);
+		Reach.hit(1272);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin_group(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0))", id, title);
 		return value;
 	}
 	public static function wgf_ui_end_group():Bool {
 		#if wgf_reach
-		Reach.hit(1283);
+		Reach.hit(1286);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end_group()");
 		return value;
 	}
 	public static function wgf_ui_begin_scroll(id:String, width:Float, height:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1272);
+		Reach.hit(1275);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin_scroll(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (float){1}, (float){2})", id, width, height);
 		return value;
 	}
 	public static function wgf_ui_end_scroll():Bool {
 		#if wgf_reach
-		Reach.hit(1286);
+		Reach.hit(1289);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end_scroll()");
 		return value;
 	}
 	public static function wgf_ui_set_scroll(id:String, x:Float, y:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1331);
+		Reach.hit(1334);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_scroll(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (float){1}, (float){2})", id, x, y);
 		return value;
 	}
 	public static function wgf_ui_get_scroll(id:String, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1294);
+		Reach.hit(1297);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_ui_get_scroll(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", id);
 		final out = into != null ? into : new wgf.Vec2();
@@ -9749,49 +9775,49 @@ class Raw {
 	}
 	public static function wgf_ui_set_width(sizing:Int, value:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1341);
+		Reach.hit(1344);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_width((wgf_ui_sizing_t){0}, (float){1})", sizing, value);
 		return value;
 	}
 	public static function wgf_ui_set_height(sizing:Int, value:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1328);
+		Reach.hit(1331);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_height((wgf_ui_sizing_t){0}, (float){1})", sizing, value);
 		return value;
 	}
 	public static function wgf_ui_set_padding(x:Float, y:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1330);
+		Reach.hit(1333);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_padding((float){0}, (float){1})", x, y);
 		return value;
 	}
 	public static function wgf_ui_set_gap(gap:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1327);
+		Reach.hit(1330);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_gap((float){0})", gap);
 		return value;
 	}
 	public static function wgf_ui_set_align(x:Int, y:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1319);
+		Reach.hit(1322);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_align((wgf_ui_align_t){0}, (wgf_ui_align_t){1})", x, y);
 		return value;
 	}
 	public static function wgf_ui_set_color(color:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1321);
+		Reach.hit(1324);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_color((wgf_color_t){0})", color);
 		return value;
 	}
 	public static function wgf_ui_label(text:String, size:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1312);
+		Reach.hit(1315);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_label(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (float){1})", text, size);
 		return value;
@@ -9805,49 +9831,28 @@ class Raw {
 	}
 	public static function wgf_ui_separator():Bool {
 		#if wgf_reach
-		Reach.hit(1318);
+		Reach.hit(1321);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_separator()");
 		return value;
 	}
 	public static function wgf_ui_image(texture:Int, width:Float, height:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1306);
+		Reach.hit(1309);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_image((wgf_texture_t){0}, (float){1}, (float){2})", texture, width, height);
 		return value;
 	}
-	public static function wgf_ui_sheet_image(sheet:Int, frame:Int, width:Float, height:Float):Bool {
-		#if wgf_reach
-		Reach.hit(1343);
-		#end
-		final value:Bool = untyped __cpp__("(bool)::wgf_ui_sheet_image((wgf_sheet_t){0}, (int){1}, (float){2}, (float){3})", sheet, frame, width, height);
-		return value;
-	}
-	public static function wgf_ui_sheet_icon_button(id:String, sheet:Int, frame:Int, text:String):Bool {
-		#if wgf_reach
-		Reach.hit(1342);
-		#end
-		final value:Bool = untyped __cpp__("(bool)::wgf_ui_sheet_icon_button(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_sheet_t){1}, (int){2}, ({3}.raw_ptr() ? {3}.utf8_str() : (const char *)0))", id, sheet, frame, text);
-		return value;
-	}
-	public static function wgf_ui_sheet_tile(id:String, sheet:Int, frame:Int, text:String):Bool {
-		#if wgf_reach
-		Reach.hit(1344);
-		#end
-		final value:Bool = untyped __cpp__("(bool)::wgf_ui_sheet_tile(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_sheet_t){1}, (int){2}, ({3}.raw_ptr() ? {3}.utf8_str() : (const char *)0))", id, sheet, frame, text);
-		return value;
-	}
 	public static function wgf_ui_custom(id:String, width:Float, height:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1277);
+		Reach.hit(1280);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_custom(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (float){1}, (float){2})", id, width, height);
 		return value;
 	}
 	public static function wgf_ui_get_bounds(id:String, into:Null<wgf.Vec4>):wgf.Vec4 {
 		#if wgf_reach
-		Reach.hit(1288);
+		Reach.hit(1291);
 		#end
 		final value:CVec4 = untyped __cpp__("::wgf_ui_get_bounds(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", id);
 		final out = into != null ? into : new wgf.Vec4();
@@ -9859,21 +9864,21 @@ class Raw {
 	}
 	public static function wgf_ui_button(id:String, text:String):Bool {
 		#if wgf_reach
-		Reach.hit(1273);
+		Reach.hit(1276);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_button(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0))", id, text);
 		return value;
 	}
 	public static function wgf_ui_icon_button(id:String, icon:Int, text:String):Bool {
 		#if wgf_reach
-		Reach.hit(1305);
+		Reach.hit(1308);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_icon_button(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_texture_t){1}, ({2}.raw_ptr() ? {2}.utf8_str() : (const char *)0))", id, icon, text);
 		return value;
 	}
 	public static function wgf_ui_image_button(id:String, normal:Int, pressed:Int, mask:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1307);
+		Reach.hit(1310);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_image_button(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_texture_t){1}, (wgf_texture_t){2}, (wgf_image_t){3})", id, normal, pressed, mask);
 		return value;
@@ -9887,7 +9892,7 @@ class Raw {
 	}
 	public static function wgf_ui_checkbox(id:String, text:String, on:Bool):Bool {
 		#if wgf_reach
-		Reach.hit(1274);
+		Reach.hit(1277);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_checkbox(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0), (bool){2})", id, text, on);
 		return value;
@@ -9901,7 +9906,7 @@ class Raw {
 	}
 	public static function wgf_ui_number(id:String, value:Float, min:Float, max:Float, step:Float):Float {
 		#if wgf_reach
-		Reach.hit(1314);
+		Reach.hit(1317);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_ui_number(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (float){1}, (float){2}, (float){3}, (float){4})", id, value, min, max, step);
 		return value;
@@ -9915,14 +9920,14 @@ class Raw {
 	}
 	public static function wgf_ui_choice(id:String, labels:String, selected:Int):Int {
 		#if wgf_reach
-		Reach.hit(1275);
+		Reach.hit(1278);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_choice(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0), (int){2})", id, labels, selected);
 		return value;
 	}
 	public static function wgf_ui_combo(id:String, labels:String, selected:Int):Int {
 		#if wgf_reach
-		Reach.hit(1276);
+		Reach.hit(1279);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_combo(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0), (int){2})", id, labels, selected);
 		return value;
@@ -9936,28 +9941,28 @@ class Raw {
 	}
 	public static function wgf_ui_set_disabled(disabled:Bool):Bool {
 		#if wgf_reach
-		Reach.hit(1322);
+		Reach.hit(1325);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_disabled((bool){0})", disabled);
 		return value;
 	}
 	public static function wgf_ui_is_disabled():Bool {
 		#if wgf_reach
-		Reach.hit(1309);
+		Reach.hit(1312);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_is_disabled()");
 		return value;
 	}
 	public static function wgf_ui_is_activated():Bool {
 		#if wgf_reach
-		Reach.hit(1308);
+		Reach.hit(1311);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_is_activated()");
 		return value;
 	}
 	public static function wgf_ui_list(id:String, items:String, selected:Int, rows:Int):Int {
 		#if wgf_reach
-		Reach.hit(1313);
+		Reach.hit(1316);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_list(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0), (int){2}, (int){3})", id, items, selected, rows);
 		return value;
@@ -9971,49 +9976,49 @@ class Raw {
 	}
 	public static function wgf_ui_password_field(id:String, text:Int, placeholder:String, max_length:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1315);
+		Reach.hit(1318);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_password_field(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_text_buffer_t){1}, ({2}.raw_ptr() ? {2}.utf8_str() : (const char *)0), (int){3})", id, text, placeholder, max_length);
 		return value;
 	}
 	public static function wgf_ui_set_invalid(invalid:Bool):Bool {
 		#if wgf_reach
-		Reach.hit(1329);
+		Reach.hit(1332);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_invalid((bool){0})", invalid);
 		return value;
 	}
 	public static function wgf_ui_is_invalid():Bool {
 		#if wgf_reach
-		Reach.hit(1310);
+		Reach.hit(1313);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_is_invalid()");
 		return value;
 	}
 	public static function wgf_ui_dropdown(id:String, labels:String, selected:Int):Int {
 		#if wgf_reach
-		Reach.hit(1279);
+		Reach.hit(1282);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_dropdown(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), ({1}.raw_ptr() ? {1}.utf8_str() : (const char *)0), (int){2})", id, labels, selected);
 		return value;
 	}
 	public static function wgf_ui_begin_modal(id:String):Bool {
 		#if wgf_reach
-		Reach.hit(1270);
+		Reach.hit(1273);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_begin_modal(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", id);
 		return value;
 	}
 	public static function wgf_ui_end_modal():Bool {
 		#if wgf_reach
-		Reach.hit(1284);
+		Reach.hit(1287);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_end_modal()");
 		return value;
 	}
 	public static function wgf_ui_is_modal_cancelled():Bool {
 		#if wgf_reach
-		Reach.hit(1311);
+		Reach.hit(1314);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_is_modal_cancelled()");
 		return value;
@@ -10027,104 +10032,104 @@ class Raw {
 	}
 	public static function wgf_ui_set_alpha(alpha:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1320);
+		Reach.hit(1323);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_alpha((float){0})", alpha);
 		return value;
 	}
 	public static function wgf_ui_get_alpha():Float {
 		#if wgf_reach
-		Reach.hit(1287);
+		Reach.hit(1290);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_ui_get_alpha()");
 		return value;
 	}
 	public static function wgf_ui_progress(value:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1316);
+		Reach.hit(1319);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_progress((float){0})", value);
 		return value;
 	}
 	public static function wgf_ui_set_focus(id:String):Bool {
 		#if wgf_reach
-		Reach.hit(1326);
+		Reach.hit(1329);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_focus(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", id);
 		return value;
 	}
 	public static function wgf_ui_get_focus():String {
 		#if wgf_reach
-		Reach.hit(1293);
+		Reach.hit(1296);
 		#end
 		final value:String = untyped __cpp__("::String(::wgf_ui_get_focus())");
 		return value;
 	}
 	public static function wgf_ui_set_style_color(which:Int, color:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1336);
+		Reach.hit(1339);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_style_color((wgf_ui_color_t){0}, (wgf_color_t){1})", which, color);
 		return value;
 	}
 	public static function wgf_ui_get_style_color(which:Int):Int {
 		#if wgf_reach
-		Reach.hit(1300);
+		Reach.hit(1303);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_style_color((wgf_ui_color_t){0})", which);
 		return value;
 	}
 	public static function wgf_ui_set_style_value(which:Int, value:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1339);
+		Reach.hit(1342);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_style_value((wgf_ui_value_t){0}, (float){1})", which, value);
 		return value;
 	}
 	public static function wgf_ui_get_style_value(which:Int):Float {
 		#if wgf_reach
-		Reach.hit(1303);
+		Reach.hit(1306);
 		#end
 		final value:Float = untyped __cpp__("(double)::wgf_ui_get_style_value((wgf_ui_value_t){0})", which);
 		return value;
 	}
 	public static function wgf_ui_set_style_font(font:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1337);
+		Reach.hit(1340);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_style_font((wgf_font_t){0})", font);
 		return value;
 	}
 	public static function wgf_ui_get_style_font():Int {
 		#if wgf_reach
-		Reach.hit(1301);
+		Reach.hit(1304);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_style_font()");
 		return value;
 	}
 	public static function wgf_ui_reset_style():Void {
 		#if wgf_reach
-		Reach.hit(1317);
+		Reach.hit(1320);
 		#end
 		untyped __cpp__("::wgf_ui_reset_style()");
 	}
 	public static function wgf_ui_set_skin(widget:Int, part:Int, state:Int, texture:Int, source_x:Float, source_y:Float, source_width:Float, source_height:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1332);
+		Reach.hit(1335);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_skin((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2}, (wgf_texture_t){3}, (float){4}, (float){5}, (float){6}, (float){7})", widget, part, state, texture, source_x, source_y, source_width, source_height);
 		return value;
 	}
 	public static function wgf_ui_get_skin(widget:Int, part:Int, state:Int):Int {
 		#if wgf_reach
-		Reach.hit(1295);
+		Reach.hit(1298);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_skin((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2})", widget, part, state);
 		return value;
 	}
 	public static function wgf_ui_get_skin_source(widget:Int, part:Int, state:Int, into:Null<wgf.Vec4>):wgf.Vec4 {
 		#if wgf_reach
-		Reach.hit(1298);
+		Reach.hit(1301);
 		#end
 		final value:CVec4 = untyped __cpp__("::wgf_ui_get_skin_source((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2})", widget, part, state);
 		final out = into != null ? into : new wgf.Vec4();
@@ -10136,14 +10141,14 @@ class Raw {
 	}
 	public static function wgf_ui_set_skin_borders(widget:Int, part:Int, state:Int, left:Float, top:Float, right:Float, bottom:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1333);
+		Reach.hit(1336);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_skin_borders((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2}, (float){3}, (float){4}, (float){5}, (float){6})", widget, part, state, left, top, right, bottom);
 		return value;
 	}
 	public static function wgf_ui_get_skin_borders(widget:Int, part:Int, state:Int, into:Null<wgf.Vec4>):wgf.Vec4 {
 		#if wgf_reach
-		Reach.hit(1296);
+		Reach.hit(1299);
 		#end
 		final value:CVec4 = untyped __cpp__("::wgf_ui_get_skin_borders((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2})", widget, part, state);
 		final out = into != null ? into : new wgf.Vec4();
@@ -10155,42 +10160,42 @@ class Raw {
 	}
 	public static function wgf_ui_set_skin_tint(widget:Int, part:Int, state:Int, tint:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1335);
+		Reach.hit(1338);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_skin_tint((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2}, (wgf_color_t){3})", widget, part, state, tint);
 		return value;
 	}
 	public static function wgf_ui_get_skin_tint(widget:Int, part:Int, state:Int):Int {
 		#if wgf_reach
-		Reach.hit(1299);
+		Reach.hit(1302);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_skin_tint((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2})", widget, part, state);
 		return value;
 	}
 	public static function wgf_ui_set_skin_patch(widget:Int, part:Int, state:Int, patch:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1334);
+		Reach.hit(1337);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_skin_patch((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2}, (wgf_ui_patch_t){3})", widget, part, state, patch);
 		return value;
 	}
 	public static function wgf_ui_get_skin_patch(widget:Int, part:Int, state:Int):Int {
 		#if wgf_reach
-		Reach.hit(1297);
+		Reach.hit(1300);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_skin_patch((wgf_ui_widget_t){0}, (wgf_ui_part_t){1}, (wgf_ui_state_t){2})", widget, part, state);
 		return value;
 	}
 	public static function wgf_ui_set_text_offset(widget:Int, state:Int, x:Float, y:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1340);
+		Reach.hit(1343);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_text_offset((wgf_ui_widget_t){0}, (wgf_ui_state_t){1}, (float){2}, (float){3})", widget, state, x, y);
 		return value;
 	}
 	public static function wgf_ui_get_text_offset(widget:Int, state:Int, into:Null<wgf.Vec2>):wgf.Vec2 {
 		#if wgf_reach
-		Reach.hit(1304);
+		Reach.hit(1307);
 		#end
 		final value:CVec2 = untyped __cpp__("::wgf_ui_get_text_offset((wgf_ui_widget_t){0}, (wgf_ui_state_t){1})", widget, state);
 		final out = into != null ? into : new wgf.Vec2();
@@ -10200,70 +10205,70 @@ class Raw {
 	}
 	public static function wgf_ui_set_fill(widget:Int, fill:Int, from:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1325);
+		Reach.hit(1328);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_fill((wgf_ui_widget_t){0}, (wgf_ui_fill_t){1}, (wgf_ui_from_t){2})", widget, fill, from);
 		return value;
 	}
 	public static function wgf_ui_get_fill(widget:Int):Int {
 		#if wgf_reach
-		Reach.hit(1291);
+		Reach.hit(1294);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_fill((wgf_ui_widget_t){0})", widget);
 		return value;
 	}
 	public static function wgf_ui_get_fill_from(widget:Int):Int {
 		#if wgf_reach
-		Reach.hit(1292);
+		Reach.hit(1295);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_fill_from((wgf_ui_widget_t){0})", widget);
 		return value;
 	}
 	public static function wgf_ui_set_style_texture(which:Int, texture:Int, left:Float, top:Float, right:Float, bottom:Float):Bool {
 		#if wgf_reach
-		Reach.hit(1338);
+		Reach.hit(1341);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_style_texture((wgf_ui_color_t){0}, (wgf_texture_t){1}, (float){2}, (float){3}, (float){4}, (float){5})", which, texture, left, top, right, bottom);
 		return value;
 	}
 	public static function wgf_ui_get_style_texture(which:Int):Int {
 		#if wgf_reach
-		Reach.hit(1302);
+		Reach.hit(1305);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_style_texture((wgf_ui_color_t){0})", which);
 		return value;
 	}
 	public static function wgf_ui_set_document_font(family:String, font:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1323);
+		Reach.hit(1326);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_document_font(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (wgf_font_t){1})", family, font);
 		return value;
 	}
 	public static function wgf_ui_get_document_font(family:String):Int {
 		#if wgf_reach
-		Reach.hit(1289);
+		Reach.hit(1292);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_document_font(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0))", family);
 		return value;
 	}
 	public static function wgf_ui_set_document_font_face(family:String, weight:Int, italic:Bool, font:Int):Bool {
 		#if wgf_reach
-		Reach.hit(1324);
+		Reach.hit(1327);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_set_document_font_face(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (int){1}, (bool){2}, (wgf_font_t){3})", family, weight, italic, font);
 		return value;
 	}
 	public static function wgf_ui_get_document_font_face(family:String, weight:Int, italic:Bool):Int {
 		#if wgf_reach
-		Reach.hit(1290);
+		Reach.hit(1293);
 		#end
 		final value:Int = untyped __cpp__("(int)::wgf_ui_get_document_font_face(({0}.raw_ptr() ? {0}.utf8_str() : (const char *)0), (int){1}, (bool){2})", family, weight, italic);
 		return value;
 	}
 	public static function wgf_ui_draw_documents():Bool {
 		#if wgf_reach
-		Reach.hit(1278);
+		Reach.hit(1281);
 		#end
 		final value:Bool = untyped __cpp__("(bool)::wgf_ui_draw_documents()");
 		return value;

@@ -73,11 +73,12 @@ static void vertex(const wgf_mat4_t *m, float x, float y, float u, float v)
     sgl_v2f_t2f(m->m[0] * x + m->m[4] * y + m->m[12], m->m[1] * x + m->m[5] * y + m->m[13], u, v);
 }
 
-/* Its quad for a texture of `tw` by `th` (`placeholder`: the checker's): `rect` x0, y0, x1,
- * y1 in its own units, `uv` u0, v0, u1, v1, and the region shown; whether it is a
- * nine-slice, drawn as nine quads. */
-static bool quad_in(const wgf_gfx_priv_sprite_t *sprite, int tw, int th, bool placeholder, float rect[4], float uv[4],
-                    float region[4])
+/* Its quad for a texture of `tw` by `th` (`placeholder`: the checker's), `at` where the
+ * texture is in what is bound (a view's region): `rect` x0, y0, x1, y1 in its own units,
+ * `uv` u0, v0, u1, v1, and the region shown; whether it is a nine-slice, drawn as nine
+ * quads. */
+static bool quad_in(const wgf_gfx_priv_sprite_t *sprite, int tw, int th, bool placeholder,
+                    const wgf_gfx_priv_texture_uv_t *at, float rect[4], float uv[4], float region[4])
 {
     float size[2], pivot[2];
     if (placeholder) region_of(sprite, region, size);
@@ -89,10 +90,10 @@ static bool quad_in(const wgf_gfx_priv_sprite_t *sprite, int tw, int th, bool pl
     uv[0] = uv[1] = 0.0f;
     uv[2] = uv[3] = 1.0f;
     if (!placeholder && tw > 0 && th > 0) {
-        uv[0] = region[0] / (float)tw;
-        uv[1] = region[1] / (float)th;
-        uv[2] = (region[0] + region[2]) / (float)tw;
-        uv[3] = (region[1] + region[3]) / (float)th;
+        uv[0] = wgf_gfx_priv_texture_u(at, region[0] / (float)tw);
+        uv[1] = wgf_gfx_priv_texture_v(at, region[1] / (float)th);
+        uv[2] = wgf_gfx_priv_texture_u(at, (region[0] + region[2]) / (float)tw);
+        uv[3] = wgf_gfx_priv_texture_v(at, (region[1] + region[3]) / (float)th);
     }
     pivot[0] = sprite->pivot[0];
     pivot[1] = sprite->pivot[1];
@@ -107,19 +108,21 @@ static bool quad_in(const wgf_gfx_priv_sprite_t *sprite, int tw, int th, bool pl
 
 /* Its quad for a texture of `tw` by `th`: the one kept, or one made and kept (not a
  * placeholder's); whether it is a nine-slice, which is neither. */
-static bool kept_quad_in(const wgf_gfx_priv_actor_t *actor_ptr, int tw, int th, bool placeholder, float rect[4],
-                         float uv[4], float region[4])
+static bool kept_quad_in(const wgf_gfx_priv_actor_t *actor_ptr, int tw, int th, bool placeholder,
+                         const wgf_gfx_priv_texture_uv_t *at, float rect[4], float uv[4], float region[4])
 {
     const wgf_gfx_priv_sprite_t *sprite = &actor_ptr->as.sprite;
     wgf_gfx_priv_kept_quad_t *quad;
-    if (placeholder) return quad_in(sprite, tw, th, placeholder, rect, uv, region);
+    /* a view's quad isn't kept: its region moves in its source's uvs if that loads again at another size */
+    if (placeholder || at->u0 != 0.0f || at->v0 != 0.0f || at->u1 != 1.0f || at->v1 != 1.0f)
+        return quad_in(sprite, tw, th, placeholder, at, rect, uv, region);
     quad = wgf_gfx_priv_sprite_run_quad(wgf_gfx_priv_actor_index_of(actor_ptr), true);
     if (quad != NULL && quad->kept && quad->width == tw && quad->height == th) {
         memcpy(rect, quad->rect, sizeof(quad->rect));
         memcpy(uv, quad->uv, sizeof(quad->uv));
         return false;
     }
-    if (quad_in(sprite, tw, th, placeholder, rect, uv, region)) return true;
+    if (quad_in(sprite, tw, th, placeholder, at, rect, uv, region)) return true;
     if (quad != NULL) {
         memcpy(quad->rect, rect, sizeof(quad->rect));
         memcpy(quad->uv, uv, sizeof(quad->uv));
@@ -147,8 +150,10 @@ static bool add_quad(const wgf_gfx_priv_actor_t *actor_ptr, const float placed[6
     int tw, th;
     bool placeholder;
     float rect[4], uv[4], region[4];
-    if (!wgf_gfx_priv_texture_get_binding(sprite->texture, &image, &sampler, &tw, &th, &placeholder)) return true;
-    if (kept_quad_in(actor_ptr, tw, th, placeholder, rect, uv, region)) return false;
+    wgf_gfx_priv_texture_uv_t at;
+    if (!wgf_gfx_priv_texture_get_view_binding(sprite->texture, &image, &sampler, &tw, &th, &placeholder, &at))
+        return true;
+    if (kept_quad_in(actor_ptr, tw, th, placeholder, &at, rect, uv, region)) return false;
     wgf_gfx_priv_sprite_run_add(placed, rect, uv, sprite->tint, drawn_mode(sprite), image, sampler);
     return true;
 }
@@ -164,12 +169,13 @@ static void draw_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     int tw, th;
     bool placeholder;
     float rect[4], uv[4], region[4], x0, y0, x1, y1, u0, v0, u1, v1;
+    wgf_gfx_priv_texture_uv_t at;
     (void)actor;
     (void)view;
     if (add_quad(actor_ptr, affine)) return;
     /* a nine-slice */
-    if (!wgf_gfx_priv_texture_get_binding(sprite->texture, &image, &sampler, &tw, &th, &placeholder)) return;
-    quad_in(sprite, tw, th, placeholder, rect, uv, region);
+    if (!wgf_gfx_priv_texture_get_view_binding(sprite->texture, &image, &sampler, &tw, &th, &placeholder, &at)) return;
+    quad_in(sprite, tw, th, placeholder, &at, rect, uv, region);
     x0 = rect[0], y0 = rect[1], x1 = rect[2], y1 = rect[3];
     u0 = uv[0], v0 = uv[1], u1 = uv[2], v1 = uv[3];
     sgl_push_pipeline(); /* its own mode, whatever immediate mode's is (MASK drawn as BLEND) */
@@ -208,8 +214,9 @@ bool wgf_gfx_priv_sprite_quad_2d(const wgf_gfx_priv_actor_t *actor_ptr, float qu
     int tw, th;
     bool placeholder;
     float size[2], pivot[2];
+    wgf_gfx_priv_texture_uv_t at;
     if (actor_ptr->type != WGF_ACTOR_KIND_SPRITE ||
-        !wgf_gfx_priv_texture_get_binding(sprite->texture, &image, &sampler, &tw, &th, &placeholder)) {
+        !wgf_gfx_priv_texture_get_view_binding(sprite->texture, &image, &sampler, &tw, &th, &placeholder, &at)) {
         return false;
     }
     region_of(sprite, region, size);

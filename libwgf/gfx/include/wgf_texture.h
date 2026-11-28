@@ -7,6 +7,7 @@
 #include "wgf_fs.h"
 #include "wgf_handle.h"
 #include "wgf_resource.h"
+#include "wgf_vec4.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -98,7 +99,32 @@ WGF_API wgf_texture_t wgf_texture_create_blank(int width, int height);
  * `data`, or a second write in a frame. */
 WGF_API bool wgf_texture_write(wgf_texture_t texture, const unsigned char *data, int size);
 
-/* Returns the texture's size in pixels, or 0 until it is READY. */
+/* Creates a view: a texture that is part of another, the region `width` by `height` texels
+ * at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
+ * an icon of a grid of icons, wherever a whole texture is taken.
+ *
+ * - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
+ *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
+ *   batch, a document, a render target, a read back) it is refused or draws nothing (logged
+ *   once).
+ * - It is made from numbers: READY at once, with no path. Its size is its region's.
+ * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
+ *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
+ * - It samples clamped to its region, with its texture's filter when made. A region
+ *   repeated or mirrored would show its neighbours, so a view takes no other wrap.
+ * - A view of a view is a view of that view's texture, within that view's region.
+ * - It holds a reference to its texture, dropped when it is released.
+ *
+ * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
+ * outside the texture (once that is READY, or within a view's region) (logged). */
+WGF_API wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height);
+/* Returns the texture a view is part of, and its region of it in texels (x, y, width,
+ * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+ * handle that isn't a texture: 0, and all 0. */
+WGF_API wgf_texture_t wgf_texture_get_source(wgf_texture_t texture);
+WGF_API wgf_vec4_t wgf_texture_get_region(wgf_texture_t texture);
+
+/* Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's. */
 WGF_API int wgf_texture_get_width(wgf_texture_t texture);
 WGF_API int wgf_texture_get_height(wgf_texture_t texture);
 
@@ -106,8 +132,8 @@ WGF_API int wgf_texture_get_height(wgf_texture_t texture);
  *
  * Where it is drawn smaller than it is, it samples from its mipmaps, built when it loads.
  *
- * The setter returns false for a handle that isn't a texture, or a wrap or filter that
- * isn't one. */
+ * The setter returns false for a handle that isn't a texture, a wrap or filter that isn't
+ * one, or a view given a wrap other than clamp. */
 WGF_API bool wgf_texture_set_sampling(wgf_texture_t texture, wgf_texture_wrap_t wrap_u, wgf_texture_wrap_t wrap_v,
                                       wgf_texture_filter_t filter);
 WGF_API wgf_texture_wrap_t wgf_texture_get_wrap_u(wgf_texture_t texture);

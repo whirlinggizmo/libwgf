@@ -323,9 +323,10 @@ void wgf_draw_texture_region(wgf_texture_t texture, float source_x, float source
     int texture_width, texture_height;
     bool placeholder;
     float u0, v0, u1, v1;
+    wgf_gfx_priv_texture_uv_t at;
 
-    if (!wgf_gfx_priv_is_in_frame() ||
-        !wgf_gfx_priv_texture_get_binding(texture, &view, &sampler, &texture_width, &texture_height, &placeholder)) {
+    if (!wgf_gfx_priv_is_in_frame() || !wgf_gfx_priv_texture_get_view_binding(texture, &view, &sampler, &texture_width,
+                                                                              &texture_height, &placeholder, &at)) {
         return;
     }
     if (placeholder || source_width <= 0.0f || source_height <= 0.0f) { /* the whole texture */
@@ -346,10 +347,10 @@ void wgf_draw_texture_region(wgf_texture_t texture, float source_x, float source
         u1 = 1.0f;
         v1 = 1.0f;
     } else {
-        u0 = source_x / (float)texture_width;
-        v0 = source_y / (float)texture_height;
-        u1 = (source_x + source_width) / (float)texture_width;
-        v1 = (source_y + source_height) / (float)texture_height;
+        u0 = wgf_gfx_priv_texture_u(&at, source_x / (float)texture_width);
+        v0 = wgf_gfx_priv_texture_v(&at, source_y / (float)texture_height);
+        u1 = wgf_gfx_priv_texture_u(&at, (source_x + source_width) / (float)texture_width);
+        v1 = wgf_gfx_priv_texture_v(&at, (source_y + source_height) / (float)texture_height);
     }
     sgl_enable_texture();
     sgl_texture(view, sampler);

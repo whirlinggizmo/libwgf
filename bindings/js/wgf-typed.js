@@ -2560,6 +2560,12 @@ export const Texture = Object.freeze({
     createBlank: raw.wgf_texture_create_blank,
     // wgf: call wgf_texture_write
     write: raw.wgf_texture_write,
+    // wgf: call wgf_texture_create_view
+    createView: raw.wgf_texture_create_view,
+    // wgf: call wgf_texture_get_source
+    getSource: raw.wgf_texture_get_source,
+    // wgf: call wgf_texture_get_region
+    getRegion: raw.wgf_texture_get_region,
     // wgf: call wgf_texture_get_width
     getWidth: raw.wgf_texture_get_width,
     // wgf: call wgf_texture_get_height
@@ -2925,12 +2931,6 @@ export const Ui = Object.freeze({
     separator: raw.wgf_ui_separator,
     // wgf: call wgf_ui_image
     image: raw.wgf_ui_image,
-    // wgf: call wgf_ui_sheet_image
-    sheetImage: raw.wgf_ui_sheet_image,
-    // wgf: call wgf_ui_sheet_icon_button
-    sheetIconButton: raw.wgf_ui_sheet_icon_button,
-    // wgf: call wgf_ui_sheet_tile
-    sheetTile: raw.wgf_ui_sheet_tile,
     // wgf: call wgf_ui_custom
     custom: raw.wgf_ui_custom,
     // wgf: call wgf_ui_get_bounds

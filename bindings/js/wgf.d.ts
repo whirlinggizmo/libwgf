@@ -4726,12 +4726,49 @@ export declare function wgf_texture_create_blank(width: number, height: number):
 export declare function wgf_texture_write(texture: wgf_texture_t | 0, data: Uint8Array | ArrayBuffer | null): boolean;
 
 /**
- * Returns the texture's size in pixels, or 0 until it is READY.
+ * Creates a view: a texture that is part of another, the region `width` by `height` texels
+ * at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
+ * an icon of a grid of icons, wherever a whole texture is taken.
+ *
+ * - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
+ *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
+ *   batch, a document, a render target, a read back) it is refused or draws nothing (logged
+ *   once).
+ * - It is made from numbers: READY at once, with no path. Its size is its region's.
+ * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
+ *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
+ * - It samples clamped to its region, with its texture's filter when made. A region
+ *   repeated or mirrored would show its neighbours, so a view takes no other wrap.
+ * - A view of a view is a view of that view's texture, within that view's region.
+ * - It holds a reference to its texture, dropped when it is released.
+ *
+ * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
+ * outside the texture (once that is READY, or within a view's region) (logged).
+ */
+export declare function wgf_texture_create_view(texture: wgf_texture_t | 0, x: number, y: number, width: number, height: number): wgf_texture_t;
+
+/**
+ * Returns the texture a view is part of, and its region of it in texels (x, y, width,
+ * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+ * handle that isn't a texture: 0, and all 0.
+ */
+export declare function wgf_texture_get_source(texture: wgf_texture_t | 0): wgf_texture_t;
+
+/**
+ * Returns the texture a view is part of, and its region of it in texels (x, y, width,
+ * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+ * handle that isn't a texture: 0, and all 0.
+ */
+export declare function wgf_texture_get_region<T extends number[] | Float32Array | Float64Array>(texture: wgf_texture_t | 0, into: T): T;
+export declare function wgf_texture_get_region(texture: wgf_texture_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
+
+/**
+ * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
  */
 export declare function wgf_texture_get_width(texture: wgf_texture_t | 0): number;
 
 /**
- * Returns the texture's size in pixels, or 0 until it is READY.
+ * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
  */
 export declare function wgf_texture_get_height(texture: wgf_texture_t | 0): number;
 
@@ -4740,8 +4777,8 @@ export declare function wgf_texture_get_height(texture: wgf_texture_t | 0): numb
  *
  * Where it is drawn smaller than it is, it samples from its mipmaps, built when it loads.
  *
- * The setter returns false for a handle that isn't a texture, or a wrap or filter that
- * isn't one.
+ * The setter returns false for a handle that isn't a texture, a wrap or filter that isn't
+ * one, or a view given a wrap other than clamp.
  */
 export declare function wgf_texture_set_sampling(texture: wgf_texture_t | 0, wrap_u: wgf_texture_wrap_t, wrap_v: wgf_texture_wrap_t, filter: wgf_texture_filter_t): boolean;
 
@@ -13456,44 +13493,11 @@ export declare function wgf_ui_separator(): boolean;
  * 0 or less takes the texture's own size, as it is when called: 0 by 0 until it is READY. The
  * texture is stretched to fill the size, and untinted (dimmed when disabled). Also returns
  * false for a handle that isn't a texture.
+ *
+ * Here and in every widget that shows a texture (an icon, a tile, an image button, a skin),
+ * a view (wgf_texture_create_view) shows one picture of an atlas.
  */
 export declare function wgf_ui_image(texture: wgf_texture_t | 0, width: number, height: number): boolean;
-
-/**
- * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
- * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
- * icons in one texture (wgf_sheet_create_grid).
- *
- * - The frame is the sheet's frame `frame`, by index (wgf_sheet_find_frame finds one by
- *   name).
- * - It is read as the call is made. Until the sheet has that frame (its texture loading, or
- *   an index past its frames), the widget is laid out as it would be, with its picture
- *   empty: 0 by 0 for sheet_image's own size.
- * - sheet_image is wgf_ui_image's, sheet_icon_button wgf_ui_icon_button's (as wide as the
- *   frame's shape keeps), and sheet_tile wgf_ui_tile's.
- *
- * Each also returns false for a handle that isn't a sheet, or a `frame` below 0, and as its
- * texture's call does.
- */
-export declare function wgf_ui_sheet_image(sheet: wgf_sheet_t | 0, frame: number, width: number, height: number): boolean;
-
-/**
- * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
- * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
- * icons in one texture (wgf_sheet_create_grid).
- *
- * See wgf_ui_sheet_image for the rest.
- */
-export declare function wgf_ui_sheet_icon_button(id: string | null, sheet: wgf_sheet_t | 0, frame: number, text: string | null): boolean;
-
-/**
- * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
- * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
- * icons in one texture (wgf_sheet_create_grid).
- *
- * See wgf_ui_sheet_image for the rest.
- */
-export declare function wgf_ui_sheet_tile(id: string | null, sheet: wgf_sheet_t | 0, frame: number, text: string | null): boolean;
 
 /**
  * Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).

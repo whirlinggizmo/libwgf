@@ -145,8 +145,9 @@ static bool region_of(wgf_texture_t texture, float source[4], float uv[4], sg_vi
 {
     int tw, th;
     bool placeholder;
+    wgf_gfx_priv_texture_uv_t at;
     if (!wgf_gfx_priv_is_in_frame() ||
-        !wgf_gfx_priv_texture_get_binding(texture, view, sampler, &tw, &th, &placeholder)) {
+        !wgf_gfx_priv_texture_get_view_binding(texture, view, sampler, &tw, &th, &placeholder, &at)) {
         return false;
     }
     if (placeholder || source[2] <= 0.0f || source[3] <= 0.0f) {
@@ -154,10 +155,10 @@ static bool region_of(wgf_texture_t texture, float source[4], float uv[4], sg_vi
         source[2] = (float)tw;
         source[3] = (float)th;
     }
-    uv[0] = placeholder ? 0.0f : source[0] / (float)tw;
-    uv[1] = placeholder ? 0.0f : source[1] / (float)th;
-    uv[2] = placeholder ? 1.0f : (source[0] + source[2]) / (float)tw;
-    uv[3] = placeholder ? 1.0f : (source[1] + source[3]) / (float)th;
+    uv[0] = placeholder ? 0.0f : wgf_gfx_priv_texture_u(&at, source[0] / (float)tw);
+    uv[1] = placeholder ? 0.0f : wgf_gfx_priv_texture_v(&at, source[1] / (float)th);
+    uv[2] = placeholder ? 1.0f : wgf_gfx_priv_texture_u(&at, (source[0] + source[2]) / (float)tw);
+    uv[3] = placeholder ? 1.0f : wgf_gfx_priv_texture_v(&at, (source[1] + source[3]) / (float)th);
     return true;
 }
 
@@ -313,10 +314,14 @@ bool wgf_draw_texture_polygon(wgf_texture_t texture, const float *points, int co
     sgl_texture(view, sampler);
     sgl_begin_triangles();
     set_color(tint);
-    for (i = 1; i + 1 < n; i++) { /* a fan from its first point */
-        sgl_v2f_t2f(points[0], points[1], uvs[0], uvs[1]);
-        sgl_v2f_t2f(points[2 * i], points[2 * i + 1], uvs[2 * i], uvs[2 * i + 1]);
-        sgl_v2f_t2f(points[2 * i + 2], points[2 * i + 3], uvs[2 * i + 2], uvs[2 * i + 3]);
+    for (i = 1; i + 1 < n; i++) { /* a fan from its first point; its uvs, across the texture, into its region */
+        const int at[3] = {0, i, i + 1};
+        int k;
+        for (k = 0; k < 3; k++) {
+            const float u = uvs[2 * at[k]], v = uvs[2 * at[k] + 1];
+            sgl_v2f_t2f(points[2 * at[k]], points[2 * at[k] + 1], uv[0] + (uv[2] - uv[0]) * u,
+                        uv[1] + (uv[3] - uv[1]) * v);
+        }
     }
     sgl_end();
     sgl_disable_texture();

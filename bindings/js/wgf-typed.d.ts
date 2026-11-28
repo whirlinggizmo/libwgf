@@ -8992,7 +8992,8 @@ export declare const Shape3d: {
 /** A handle of kind wgf_sheet_t: the raw binding's branded type. */
 export type Sheet = raw.wgf_sheet_t;
 /**
- * A sprite sheet: a resource handle of kind "gfx.sheet".
+ * A sprite sheet, or an atlas: a texture cut into named frames, with clips. A resource handle of
+ * kind "gfx.sheet".
  *
  * Sprite sheets and 2D animation: a texture cut into frames, and clips a sprite plays by name.
  *
@@ -10572,11 +10573,44 @@ export declare const Texture: {
      */
     readonly write: typeof raw.wgf_texture_write;
     /**
-     * Returns the texture's size in pixels, or 0 until it is READY.
+     * Creates a view: a texture that is part of another, the region `width` by `height` texels
+     * at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
+     * an icon of a grid of icons, wherever a whole texture is taken.
+     *
+     * - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
+     *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
+     *   batch, a document, a render target, a read back) it is refused or draws nothing (logged
+     *   once).
+     * - It is made from numbers: READY at once, with no path. Its size is its region's.
+     * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
+     *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
+     * - It samples clamped to its region, with its texture's filter when made. A region
+     *   repeated or mirrored would show its neighbours, so a view takes no other wrap.
+     * - A view of a view is a view of that view's texture, within that view's region.
+     * - It holds a reference to its texture, dropped when it is released.
+     *
+     * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
+     * outside the texture (once that is READY, or within a view's region) (logged).
+     */
+    readonly createView: typeof raw.wgf_texture_create_view;
+    /**
+     * Returns the texture a view is part of, and its region of it in texels (x, y, width,
+     * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+     * handle that isn't a texture: 0, and all 0.
+     */
+    readonly getSource: typeof raw.wgf_texture_get_source;
+    /**
+     * Returns the texture a view is part of, and its region of it in texels (x, y, width,
+     * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+     * handle that isn't a texture: 0, and all 0.
+     */
+    readonly getRegion: typeof raw.wgf_texture_get_region;
+    /**
+     * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
      */
     readonly getWidth: typeof raw.wgf_texture_get_width;
     /**
-     * Returns the texture's size in pixels, or 0 until it is READY.
+     * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
      */
     readonly getHeight: typeof raw.wgf_texture_get_height;
     /**
@@ -10584,8 +10618,8 @@ export declare const Texture: {
      *
      * Where it is drawn smaller than it is, it samples from its mipmaps, built when it loads.
      *
-     * The setter returns false for a handle that isn't a texture, or a wrap or filter that
-     * isn't one.
+     * The setter returns false for a handle that isn't a texture, a wrap or filter that isn't
+     * one, or a view given a wrap other than clamp.
      */
     readonly setSampling: typeof raw.wgf_texture_set_sampling;
     /**
@@ -11994,41 +12028,11 @@ export declare const Ui: {
      * 0 or less takes the texture's own size, as it is when called: 0 by 0 until it is READY. The
      * texture is stretched to fill the size, and untinted (dimmed when disabled). Also returns
      * false for a handle that isn't a texture.
+     *
+     * Here and in every widget that shows a texture (an icon, a tile, an image button, a skin),
+     * a view (wgf_texture_create_view) shows one picture of an atlas.
      */
     readonly image: typeof raw.wgf_ui_image;
-    /**
-     * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
-     * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
-     * icons in one texture (wgf_sheet_create_grid).
-     *
-     * - The frame is the sheet's frame `frame`, by index (wgf_sheet_find_frame finds one by
-     *   name).
-     * - It is read as the call is made. Until the sheet has that frame (its texture loading, or
-     *   an index past its frames), the widget is laid out as it would be, with its picture
-     *   empty: 0 by 0 for sheet_image's own size.
-     * - sheet_image is wgf_ui_image's, sheet_icon_button wgf_ui_icon_button's (as wide as the
-     *   frame's shape keeps), and sheet_tile wgf_ui_tile's.
-     *
-     * Each also returns false for a handle that isn't a sheet, or a `frame` below 0, and as its
-     * texture's call does.
-     */
-    readonly sheetImage: typeof raw.wgf_ui_sheet_image;
-    /**
-     * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
-     * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
-     * icons in one texture (wgf_sheet_create_grid).
-     *
-     * See Ui.sheetImage for the rest.
-     */
-    readonly sheetIconButton: typeof raw.wgf_ui_sheet_icon_button;
-    /**
-     * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
-     * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
-     * icons in one texture (wgf_sheet_create_grid).
-     *
-     * See Ui.sheetImage for the rest.
-     */
-    readonly sheetTile: typeof raw.wgf_ui_sheet_tile;
     /**
      * Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).
      * Draw where wgf_ui_get_bounds says it was laid out. Use it for what no widget draws. Also

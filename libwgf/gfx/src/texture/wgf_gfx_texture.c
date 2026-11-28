@@ -45,6 +45,11 @@ typedef struct texture_t {
     uint32_t written; /* the frame it was last written in, + 1 */
     unsigned char *kept; /* its last write, where the GPU's context can be lost (the web): sent again on its return */
     bool compressed;  /* a KTX file's levels, as they are: not read back */
+    /* a view (wgf_texture_create_view): its region of `source`, a texture that isn't a view,
+       at x, y, `width` by `height` texels; no GPU objects of its own */
+    wgf_texture_t source;
+    int x, y;
+    bool warned; /* told once that something that can't draw part of a texture was given it */
 } texture_t;
 
 typedef struct decoded_t {
@@ -253,6 +258,8 @@ static struct {
     sg_view view;
     sg_sampler sampler;
     int width, height;
+    wgf_gfx_priv_texture_uv_t uv;
+    bool whole; /* given to a caller that takes no region: uv not set */
 } held;
 
 static void forget_binding(void)
@@ -672,6 +679,10 @@ static void free_texture(wgf_handle_t texture, void *record)
     if (free_target != NULL) free_target(texture_ptr);
     free(texture_ptr->kept);
     texture_ptr->kept = NULL;
+    /* a view's reference to its source; at shutdown the source may have gone first */
+    if (texture_ptr->source != 0 && wgf_resource_get_status(texture_ptr->source) != WGF_RESOURCE_STATUS_NONE)
+        wgf_resource_release(texture_ptr->source);
+    texture_ptr->source = 0;
 }
 
 /* Its file side (map, loader) is set by wgf_texture_create, the only way a texture comes
@@ -870,6 +881,63 @@ wgf_texture_t wgf_texture_create_blank(int width, int height)
     return texture;
 }
 
+wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height)
+{
+    const texture_t *of = texture_of(texture);
+    const texture_t *root;
+    wgf_texture_t source, view = 0;
+    texture_t *v;
+    int limit_w = 0, limit_h = 0; /* the room it must fit: unknown (0) while a file loads */
+    if (of == NULL || texture == placeholder) return 0;
+    if (of->source != 0) { /* a view of a view: within its region, a view of its source */
+        limit_w = of->width;
+        limit_h = of->height;
+    } else if (of->resource.status == WGF_RESOURCE_STATUS_READY) {
+        limit_w = of->width;
+        limit_h = of->height;
+    }
+    if (x < 0 || y < 0 || width <= 0 || height <= 0 || width > 16384 || height > 16384 ||
+        (limit_w > 0 && (x > limit_w - width || y > limit_h - height))) {
+        wgf_log_warn("wgf_texture_create_view: a region of %dx%d at %d,%d outside the texture", width, height, x, y);
+        return 0;
+    }
+    source = of->source != 0 ? of->source : texture;
+    if (of->source != 0) {
+        x += of->x;
+        y += of->y;
+    }
+    if (ensure_pool()) view = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE);
+    v = texture_of(view);
+    root = texture_of(source); /* resolved again: adding may have moved the records */
+    if (v == NULL || root == NULL) return 0;
+    wgf_core_priv_resource_retain(source);
+    v->source = source; /* READY as it was added: made from numbers */
+    v->x = x;
+    v->y = y;
+    v->width = width;
+    v->height = height;
+    v->filter = root->filter;
+    return view;
+}
+
+wgf_texture_t wgf_texture_get_source(wgf_texture_t texture)
+{
+    const texture_t *texture_ptr = texture_of(texture);
+    return texture_ptr != NULL ? texture_ptr->source : 0;
+}
+
+wgf_vec4_t wgf_texture_get_region(wgf_texture_t texture)
+{
+    const texture_t *texture_ptr = texture_of(texture);
+    wgf_vec4_t region = {0.0f, 0.0f, 0.0f, 0.0f};
+    if (texture_ptr == NULL) return region;
+    region.x = (float)texture_ptr->x;
+    region.y = (float)texture_ptr->y;
+    region.z = (float)texture_ptr->width;
+    region.w = (float)texture_ptr->height;
+    return region;
+}
+
 /* Its last write kept, where the GPU's context can be lost, to send again when it is back. */
 static void keep_write(texture_t *t, const unsigned char *data, int size)
 {
@@ -996,6 +1064,8 @@ bool wgf_texture_set_sampling(wgf_texture_t texture, wgf_texture_wrap_t wrap_u, 
         wrap_v > WGF_TEXTURE_WRAP_MIRROR || (int)filter < 0 || filter > WGF_TEXTURE_FILTER_LINEAR_NO_MIPMAPS) {
         return false;
     }
+    if (texture_ptr->source != 0 && (wrap_u != WGF_TEXTURE_WRAP_CLAMP || wrap_v != WGF_TEXTURE_WRAP_CLAMP))
+        return false; /* a region repeated would show its neighbours */
     forget_binding();
     texture_ptr->wrap_u = wrap_u;
     texture_ptr->wrap_v = wrap_v;
@@ -1024,10 +1094,40 @@ wgf_texture_filter_t wgf_texture_get_filter(wgf_texture_t texture)
 /* --- for gfx's drawing ------------------------------------------------------ */
 
 static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width, int *height,
-                       bool *is_placeholder)
+                       bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv)
 {
-    const texture_t *texture_ptr = texture_of(texture);
+    texture_t *texture_ptr = texture_of(texture);
     if (texture_ptr == NULL || !wgf_gfx_priv_render_is_running()) return false;
+    if (texture_ptr->source != 0) { /* a view: its source's binding, and its region of it */
+        const texture_t *source_ptr = texture_of(texture_ptr->source);
+        int sw, sh;
+        if (uv == NULL) {
+            if (!texture_ptr->warned)
+                wgf_log_warn("wgf_gfx_texture: a texture view (wgf_texture_create_view) draws only in 2D drawing, "
+                             "sprites, and the UI: here it draws nothing");
+            texture_ptr->warned = true;
+            return false;
+        }
+        if (source_ptr == NULL ||
+            !binding_of(texture_ptr->source, view, sampler, &sw, &sh, is_placeholder, uv))
+            return false;
+        *width = texture_ptr->width;
+        *height = texture_ptr->height;
+        if (!*is_placeholder && sw > 0 && sh > 0) {
+            *sampler = wgf_gfx_priv_texture_sampler(WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
+                                                    texture_ptr->filter,
+                                                    !source_ptr->target && !source_ptr->blank);
+            uv->u0 = (float)texture_ptr->x / (float)sw;
+            uv->v0 = (float)texture_ptr->y / (float)sh;
+            uv->u1 = (float)(texture_ptr->x + texture_ptr->width) / (float)sw;
+            uv->v1 = (float)(texture_ptr->y + texture_ptr->height) / (float)sh;
+        }
+        return true;
+    }
+    if (uv != NULL) {
+        uv->u0 = uv->v0 = 0.0f;
+        uv->u1 = uv->v1 = 1.0f;
+    }
     if (texture_ptr->target && texture == wgf_gfx_priv_render_get_target()) {
         static bool warned; /* a pass can't read the target it draws into */
         if (!warned) wgf_log_warn("wgf_gfx_texture: a render target drawn into itself draws nothing");
@@ -1059,18 +1159,27 @@ static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler
 bool wgf_gfx_priv_texture_get_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
                                       int *height, bool *is_placeholder)
 {
-    if (held.on && texture != 0 && texture == held.texture) {
+    return wgf_gfx_priv_texture_get_view_binding(texture, view, sampler, width, height, is_placeholder, NULL);
+}
+
+bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
+                                           int *height, bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv)
+{
+    /* held for callers that take a region alike: one that can't is told again (a view refused) */
+    if (held.on && texture != 0 && texture == held.texture && (uv == NULL) == held.whole) {
         *view = held.view;
         *sampler = held.sampler;
         *width = held.width;
         *height = held.height;
         *is_placeholder = held.placeholder;
+        if (uv != NULL) *uv = held.uv;
         return held.ok;
     }
-    if (!binding_of(texture, view, sampler, width, height, is_placeholder)) {
+    if (!binding_of(texture, view, sampler, width, height, is_placeholder, uv)) {
         if (held.on) {
             held.texture = texture;
             held.ok = false;
+            held.whole = uv == NULL;
         }
         return false;
     }
@@ -1082,6 +1191,8 @@ bool wgf_gfx_priv_texture_get_binding(wgf_texture_t texture, sg_view *view, sg_s
         held.width = *width;
         held.height = *height;
         held.placeholder = *is_placeholder;
+        held.whole = uv == NULL;
+        if (uv != NULL) held.uv = *uv;
     }
     return true;
 }

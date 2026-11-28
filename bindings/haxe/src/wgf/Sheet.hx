@@ -4,7 +4,8 @@ package wgf;
 import wgf.impl.Raw;
 
 /**
-    A sprite sheet: a resource handle of kind "gfx.sheet".
+    A sprite sheet, or an atlas: a texture cut into named frames, with clips. A resource handle of
+    kind "gfx.sheet".
 
     Sprite sheets and 2D animation: a texture cut into frames, and clips a sprite plays by name.
 

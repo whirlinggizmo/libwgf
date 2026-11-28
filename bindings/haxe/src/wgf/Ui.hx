@@ -313,48 +313,12 @@ class Ui {
 	    0 or less takes the texture's own size, as it is when called: 0 by 0 until it is READY. The
 	    texture is stretched to fill the size, and untinted (dimmed when disabled). Also returns
 	    false for a handle that isn't a texture.
+
+	    Here and in every widget that shows a texture (an icon, a tile, an image button, a skin),
+	    a view (wgf_texture_create_view) shows one picture of an atlas.
 	**/
 	public static inline function image(texture:Texture, width:Float, height:Float):Bool
 		return Raw.wgf_ui_image(texture, width, height);
-
-	/**
-	    wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
-	    (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
-	    icons in one texture (wgf_sheet_create_grid).
-
-	    - The frame is the sheet's frame `frame`, by index (wgf_sheet_find_frame finds one by
-	      name).
-	    - It is read as the call is made. Until the sheet has that frame (its texture loading, or
-	      an index past its frames), the widget is laid out as it would be, with its picture
-	      empty: 0 by 0 for sheet_image's own size.
-	    - sheet_image is wgf_ui_image's, sheet_icon_button wgf_ui_icon_button's (as wide as the
-	      frame's shape keeps), and sheet_tile wgf_ui_tile's.
-
-	    Each also returns false for a handle that isn't a sheet, or a `frame` below 0, and as its
-	    texture's call does.
-	**/
-	public static inline function sheetImage(sheet:Sheet, frame:Int, width:Float, height:Float):Bool
-		return Raw.wgf_ui_sheet_image(sheet, frame, width, height);
-
-	/**
-	    wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
-	    (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
-	    icons in one texture (wgf_sheet_create_grid).
-
-	    See Ui.sheetImage for the rest.
-	**/
-	public static inline function sheetIconButton(id:String, sheet:Sheet, frame:Int, text:String):Bool
-		return Raw.wgf_ui_sheet_icon_button(id, sheet, frame, text);
-
-	/**
-	    wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
-	    (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
-	    icons in one texture (wgf_sheet_create_grid).
-
-	    See Ui.sheetImage for the rest.
-	**/
-	public static inline function sheetTile(id:String, sheet:Sheet, frame:Int, text:String):Bool
-		return Raw.wgf_ui_sheet_tile(id, sheet, frame, text);
 
 	/**
 	    Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).

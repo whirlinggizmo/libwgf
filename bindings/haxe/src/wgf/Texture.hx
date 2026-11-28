@@ -99,13 +99,52 @@ abstract Texture(Int) from Int to Int to wgf.Handle {
 		return Raw.wgf_texture_write(this, data);
 
 	/**
-	    Returns the texture's size in pixels, or 0 until it is READY.
+	    Creates a view: a texture that is part of another, the region `width` by `height` texels
+	    at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
+	    an icon of a grid of icons, wherever a whole texture is taken.
+
+	    - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
+	      icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
+	      batch, a document, a render target, a read back) it is refused or draws nothing (logged
+	      once).
+	    - It is made from numbers: READY at once, with no path. Its size is its region's.
+	    - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
+	      FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
+	    - It samples clamped to its region, with its texture's filter when made. A region
+	      repeated or mirrored would show its neighbours, so a view takes no other wrap.
+	    - A view of a view is a view of that view's texture, within that view's region.
+	    - It holds a reference to its texture, dropped when it is released.
+
+	    Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
+	    outside the texture (once that is READY, or within a view's region) (logged).
+	**/
+	public inline function createView(x:Int, y:Int, width:Int, height:Int):Texture
+		return Raw.wgf_texture_create_view(this, x, y, width, height);
+
+	/**
+	    Returns the texture a view is part of, and its region of it in texels (x, y, width,
+	    height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+	    handle that isn't a texture: 0, and all 0.
+	**/
+	public inline function getSource():Texture
+		return Raw.wgf_texture_get_source(this);
+
+	/**
+	    Returns the texture a view is part of, and its region of it in texels (x, y, width,
+	    height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+	    handle that isn't a texture: 0, and all 0.
+	**/
+	public inline function getRegion(?into:wgf.Vec4):wgf.Vec4
+		return Raw.wgf_texture_get_region(this, into);
+
+	/**
+	    Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
 	**/
 	public inline function getWidth():Int
 		return Raw.wgf_texture_get_width(this);
 
 	/**
-	    Returns the texture's size in pixels, or 0 until it is READY.
+	    Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
 	**/
 	public inline function getHeight():Int
 		return Raw.wgf_texture_get_height(this);
@@ -115,8 +154,8 @@ abstract Texture(Int) from Int to Int to wgf.Handle {
 
 	    Where it is drawn smaller than it is, it samples from its mipmaps, built when it loads.
 
-	    The setter returns false for a handle that isn't a texture, or a wrap or filter that
-	    isn't one.
+	    The setter returns false for a handle that isn't a texture, a wrap or filter that isn't
+	    one, or a view given a wrap other than clamp.
 	**/
 	public inline function setSampling(wrap_u:TextureWrap, wrap_v:TextureWrap, filter:TextureFilter):Bool
 		return Raw.wgf_texture_set_sampling(this, wrap_u, wrap_v, filter);

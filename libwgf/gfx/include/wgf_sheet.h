@@ -13,7 +13,8 @@
 extern "C" {
 #endif
 
-/* A sprite sheet: a resource handle of kind "gfx.sheet". */
+/* A sprite sheet, or an atlas: a texture cut into named frames, with clips. A resource handle of
+ * kind "gfx.sheet". */
 typedef wgf_handle_t wgf_sheet_t;
 
 /* Sprite sheets and 2D animation: a texture cut into frames, and clips a sprite plays by name.

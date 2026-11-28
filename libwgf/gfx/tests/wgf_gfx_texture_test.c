@@ -332,6 +332,76 @@ int main(void)
         wgf_gfx_priv_texture_hold_bindings(false);
         wgf_resource_release(b);
     }
+    { /* a view: part of a texture, drawn where a whole one is */
+        const wgf_texture_t strip = wgf_texture_create_blank(32, 16);
+        const wgf_texture_t icon = wgf_texture_create_view(strip, 16, 0, 16, 16);
+        const wgf_texture_t corner = wgf_texture_create_view(icon, 8, 4, 8, 8);
+        wgf_gfx_priv_texture_uv_t uv = {0, 0, 0, 0};
+        wgf_vec4_t region;
+        sg_view view, strip_view;
+        sg_sampler sampler;
+        int w = 0, h = 0, warned = 0, i, vertices;
+        bool placeholder = true;
+        expect(icon != 0 && wgf_resource_get_status(icon) == WGF_RESOURCE_STATUS_READY &&
+                   wgf_texture_get_width(icon) == 16 && wgf_texture_get_height(icon) == 16 &&
+                   wgf_texture_get_source(icon) == strip && wgf_texture_get_source(strip) == 0,
+               "a view: READY at once, its region's size, its texture's");
+        region = wgf_texture_get_region(icon);
+        expect(region.x == 16 && region.y == 0 && region.z == 16 && region.w == 16, "its region");
+        region = wgf_texture_get_region(strip);
+        expect(region.x == 0 && region.y == 0 && region.z == 32 && region.w == 16,
+               "a texture's region: the whole of it");
+        region = wgf_texture_get_region(corner);
+        expect(corner != 0 && wgf_texture_get_source(corner) == strip && region.x == 24 && region.y == 4 &&
+                   region.z == 8,
+               "a view of a view: of its texture, within its region");
+        expect(wgf_gfx_priv_texture_get_binding(strip, &strip_view, &sampler, &w, &h, &placeholder) &&
+                   wgf_gfx_priv_texture_get_view_binding(icon, &view, &sampler, &w, &h, &placeholder, &uv) &&
+                   !placeholder && view.id == strip_view.id && w == 16 && h == 16 && uv.u0 == 0.5f && uv.v0 == 0.0f &&
+                   uv.u1 == 1.0f && uv.v1 == 1.0f,
+               "bound as its texture, its size its own, its region in that texture's uvs");
+        expect(wgf_gfx_priv_texture_get_view_binding(corner, &view, &sampler, &w, &h, &placeholder, &uv) &&
+                   uv.u0 == 0.75f && uv.v0 == 0.25f && uv.u1 == 1.0f && uv.v1 == 0.75f,
+               "a view of a view's uvs");
+        wgf_log_set_history(32);
+        wgf_log_clear_history();
+        wgf_log_set_level(WGF_LOG_LEVEL_WARN); /* its warning kept */
+        expect(!wgf_gfx_priv_texture_get_binding(icon, &view, &sampler, &w, &h, &placeholder) &&
+                   !wgf_gfx_priv_texture_get_binding(icon, &view, &sampler, &w, &h, &placeholder),
+               "drawing that shows whole textures: refused");
+        wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
+        for (i = 0; i < wgf_log_get_history_count(); i++)
+            warned += strstr(wgf_log_get_history_line(i), "texture view") != NULL;
+        expect(warned == 1, "logged once");
+        wgf_gfx_priv_texture_hold_bindings(true);
+        expect(!wgf_gfx_priv_texture_get_binding(icon, &view, &sampler, &w, &h, &placeholder) &&
+                   wgf_gfx_priv_texture_get_view_binding(icon, &view, &sampler, &w, &h, &placeholder, &uv) &&
+                   uv.u0 == 0.5f,
+               "held: a refusal isn't given to drawing that takes a view");
+        wgf_gfx_priv_texture_hold_bindings(false);
+        expect(wgf_texture_create_view(strip, 30, 0, 4, 4) == 0 && wgf_texture_create_view(strip, 0, 0, 0, 4) == 0 &&
+                   wgf_texture_create_view(strip, -1, 0, 4, 4) == 0 &&
+                   wgf_texture_create_view(icon, 10, 0, 8, 8) == 0 &&
+                   wgf_texture_create_view(12345, 0, 0, 4, 4) == 0,
+               "outside the texture, empty, or outside a view's region, or not a texture: refused");
+        expect(!wgf_texture_set_sampling(icon, WGF_TEXTURE_WRAP_REPEAT, WGF_TEXTURE_WRAP_CLAMP,
+                                         WGF_TEXTURE_FILTER_LINEAR) &&
+                   wgf_texture_set_sampling(icon, WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
+                                            WGF_TEXTURE_FILTER_NEAREST) &&
+                   wgf_texture_get_filter(icon) == WGF_TEXTURE_FILTER_NEAREST,
+               "a view clamps: no other wrap; its filter its own");
+        begin_frame();
+        vertices = sgl_num_vertices();
+        wgf_draw_texture(icon, 0, 0, 16, 16, WGF_COLOR_WHITE);
+        expect(sgl_num_vertices() > vertices, "drawn");
+        wgf_gfx_priv_end_frame();
+        expect(wgf_resource_release(strip) && wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_READY,
+               "the views hold their texture");
+        wgf_resource_release(icon);
+        expect(wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_READY, "one view left holds it");
+        wgf_resource_release(corner);
+        expect(wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_NONE, "the last let go: gone with it");
+    }
     { /* released in the frame that draws it: its GPU image kept until the frame is drawn */
         const wgf_texture_t drawn = wgf_texture_create_blank(4, 4);
         int i, errors = 0;

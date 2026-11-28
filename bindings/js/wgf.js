@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "0c9bc9f9a17ef64a" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "c8ce01a563218176" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -6660,9 +6660,58 @@ export function wgf_texture_write(texture, data) {
     return value !== 0;
 }
 
+// wgf: call wgf_texture_create_view
+/**
+ * Creates a view: a texture that is part of another, the region `width` by `height` texels
+ * at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
+ * an icon of a grid of icons, wherever a whole texture is taken.
+ *
+ * - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
+ *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
+ *   batch, a document, a render target, a read back) it is refused or draws nothing (logged
+ *   once).
+ * - It is made from numbers: READY at once, with no path. Its size is its region's.
+ * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
+ *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
+ * - It samples clamped to its region, with its texture's filter when made. A region
+ *   repeated or mirrored would show its neighbours, so a view takes no other wrap.
+ * - A view of a view is a view of that view's texture, within that view's region.
+ * - It holds a reference to its texture, dropped when it is released.
+ *
+ * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
+ * outside the texture (once that is READY, or within a view's region) (logged).
+ */
+export function wgf_texture_create_view(texture, x, y, width, height) {
+    const value = host["_wgf_texture_create_view"](texture, x, y, width, height);
+    return value >>> 0;
+}
+
+// wgf: call wgf_texture_get_source
+/**
+ * Returns the texture a view is part of, and its region of it in texels (x, y, width,
+ * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+ * handle that isn't a texture: 0, and all 0.
+ */
+export function wgf_texture_get_source(texture) {
+    const value = host["_wgf_texture_get_source"](texture);
+    return value >>> 0;
+}
+
+// wgf: call wgf_texture_get_region
+/**
+ * Returns the texture a view is part of, and its region of it in texels (x, y, width,
+ * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
+ * handle that isn't a texture: 0, and all 0.
+ */
+export function wgf_texture_get_region(texture, into) {
+    const ret = result(16);
+    host["_wgf_texture_get_region"](ret, texture);
+    return vector(ret, 4, into);
+}
+
 // wgf: call wgf_texture_get_width
 /**
- * Returns the texture's size in pixels, or 0 until it is READY.
+ * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
  */
 export function wgf_texture_get_width(texture) {
     const value = host["_wgf_texture_get_width"](texture);
@@ -6671,7 +6720,7 @@ export function wgf_texture_get_width(texture) {
 
 // wgf: call wgf_texture_get_height
 /**
- * Returns the texture's size in pixels, or 0 until it is READY.
+ * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
  */
 export function wgf_texture_get_height(texture) {
     const value = host["_wgf_texture_get_height"](texture);
@@ -6684,8 +6733,8 @@ export function wgf_texture_get_height(texture) {
  *
  * Where it is drawn smaller than it is, it samples from its mipmaps, built when it loads.
  *
- * The setter returns false for a handle that isn't a texture, or a wrap or filter that
- * isn't one.
+ * The setter returns false for a handle that isn't a texture, a wrap or filter that isn't
+ * one, or a view given a wrap other than clamp.
  */
 export function wgf_texture_set_sampling(texture, wrap_u, wrap_v, filter) {
     const value = host["_wgf_texture_set_sampling"](texture, wrap_u, wrap_v, filter);
@@ -19488,61 +19537,12 @@ export function wgf_ui_separator() {
  * 0 or less takes the texture's own size, as it is when called: 0 by 0 until it is READY. The
  * texture is stretched to fill the size, and untinted (dimmed when disabled). Also returns
  * false for a handle that isn't a texture.
+ *
+ * Here and in every widget that shows a texture (an icon, a tile, an image button, a skin),
+ * a view (wgf_texture_create_view) shows one picture of an atlas.
  */
 export function wgf_ui_image(texture, width, height) {
     const value = host["_wgf_ui_image"](texture, width, height);
-    return value !== 0;
-}
-
-// wgf: call wgf_ui_sheet_image
-/**
- * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
- * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
- * icons in one texture (wgf_sheet_create_grid).
- *
- * - The frame is the sheet's frame `frame`, by index (wgf_sheet_find_frame finds one by
- *   name).
- * - It is read as the call is made. Until the sheet has that frame (its texture loading, or
- *   an index past its frames), the widget is laid out as it would be, with its picture
- *   empty: 0 by 0 for sheet_image's own size.
- * - sheet_image is wgf_ui_image's, sheet_icon_button wgf_ui_icon_button's (as wide as the
- *   frame's shape keeps), and sheet_tile wgf_ui_tile's.
- *
- * Each also returns false for a handle that isn't a sheet, or a `frame` below 0, and as its
- * texture's call does.
- */
-export function wgf_ui_sheet_image(sheet, frame, width, height) {
-    const value = host["_wgf_ui_sheet_image"](sheet, frame, width, height);
-    return value !== 0;
-}
-
-// wgf: call wgf_ui_sheet_icon_button
-/**
- * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
- * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
- * icons in one texture (wgf_sheet_create_grid).
- *
- * See wgf_ui_sheet_image for the rest.
- */
-export function wgf_ui_sheet_icon_button(id, sheet, frame, text) {
-    const mark = host["stackSave"]();
-    const value = host["_wgf_ui_sheet_icon_button"](cstr(id), sheet, frame, cstr(text));
-    host["stackRestore"](mark);
-    return value !== 0;
-}
-
-// wgf: call wgf_ui_sheet_tile
-/**
- * wgf_ui_image, wgf_ui_icon_button, and wgf_ui_tile, each showing one frame of a sheet
- * (wgf_sheet.h) for its texture: an icon or a picture cut from an atlas, such as a grid of
- * icons in one texture (wgf_sheet_create_grid).
- *
- * See wgf_ui_sheet_image for the rest.
- */
-export function wgf_ui_sheet_tile(id, sheet, frame, text) {
-    const mark = host["stackSave"]();
-    const value = host["_wgf_ui_sheet_tile"](cstr(id), sheet, frame, cstr(text));
-    host["stackRestore"](mark);
     return value !== 0;
 }
 
