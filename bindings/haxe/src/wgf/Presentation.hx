@@ -104,10 +104,28 @@ class Presentation {
 	    - Under FILL, it is less of the design area.
 	    - Under EXPAND, it is more, with x and y below 0 when it grows.
 
-	    A HUD anchored to a corner places itself from this.
+	    The world, a backdrop, or a 2D stage's view fills this; a HUD anchored to a corner places
+	    itself from the safe area (wgf_presentation_get_safe_visible), so a phone's notch doesn't
+	    cover it.
 	**/
 	public static inline function getVisible(?into:wgf.Vec4):wgf.Vec4
 		return Raw.wgf_presentation_get_visible(into);
+
+	/**
+	    Returns the safe area: the visible area less what a phone's notch, rounded corners, and
+	    home indicator cover, in logical coordinates, as x, y, width, height.
+
+	    - The world and backgrounds draw to the visible area, to the screen's edges; a HUD, buttons,
+	      and text go in this, where nothing covers them. The immediate UI lays out in it
+	      (wgf_ui.h).
+	    - It is the window's safe insets (wgf_window_get_safe_inset_top and the rest, in the window's
+	      pixels) mapped into the design's coordinates: under FIT and INTEGER, bars take what
+	      they cover first.
+	    - It is the visible area where nothing covers the screen: on a desktop, and in a page
+	      outside fullscreen on most phones.
+	**/
+	public static inline function getSafeVisible(?into:wgf.Vec4):wgf.Vec4
+		return Raw.wgf_presentation_get_safe_visible(into);
 
 	/**
 	    Returns how many framebuffer pixels make a logical pixel, across.

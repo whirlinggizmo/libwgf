@@ -11,7 +11,8 @@
 
 /* The presentation modes (wgf_presentation.h), with no window (a headless build): each mode's transform and
  * visible area over framebuffers of several sizes and shapes, and the pointer and a touch
- * mapped back into the design's coordinates through it, as the window's events are. */
+ * mapped back into the design's coordinates through it, as the window's events are; and the
+ * safe area, with insets as a phone's notch reports them, through the fitting. */
 
 static int failures;
 
@@ -58,6 +59,7 @@ int main(void)
 {
     wgf_platform_priv_presentation_t p;
     wgf_vec2_t at;
+    wgf_vec4_t safe;
 
     /* none: the window's logical pixels, at its DPI scale */
     expect(wgf_presentation_get_mode() == WGF_PRESENTATION_MODE_NONE, "no mode by default");
@@ -117,6 +119,24 @@ int main(void)
     p = over(800, 1200);
     expect(visible(&p, 0, -300, 800, 1200), "expand, taller: taller than the design");
 
+    /* the safe area: the visible area less what the insets cover, through the fitting */
+    wgf_platform_priv_headless_set_safe_insets(30, 0, 15, 60);
+    p = over(1600, 900);
+    safe = wgf_presentation_get_safe_visible();
+    expect(near(safe.x, -93.33f) && near(safe.y, 20) && near(safe.z, 1026.67f) && near(safe.w, 570),
+           "expand: the insets, a framebuffer's pixels, in the design's coordinates");
+    wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
+    safe = wgf_presentation_get_safe_visible();
+    expect(near(safe.x, 0) && near(safe.y, 20) && near(safe.z, 800) && near(safe.w, 570),
+           "fit: the left bar takes the left inset, the top and bottom cut into the design");
+    wgf_platform_priv_headless_set_safe_insets(600, 0, 600, 0);
+    safe = wgf_presentation_get_safe_visible();
+    expect(near(safe.w, 0) && safe.y >= 0 && safe.y <= 600, "insets that cross leave none, not less than none");
+    wgf_platform_priv_headless_set_safe_insets(0, 0, 0, 0);
+    safe = wgf_presentation_get_safe_visible();
+    expect(near(safe.x, 0) && near(safe.y, 0) && near(safe.z, 800) && near(safe.w, 600),
+           "nothing covering it: the visible area");
+
     /* stretch: each axis its own */
     wgf_presentation_set(WGF_PRESENTATION_MODE_STRETCH, 800, 600);
     p = over(1600, 900);
@@ -139,6 +159,15 @@ int main(void)
            "back to none");
     p = over(640, 480);
     expect(near(p.scale_x, 1) && visible(&p, 0, 0, 640, 480), "none again: the window");
+    wgf_platform_priv_headless_set_dpi_scale(2.0f);
+    wgf_platform_priv_headless_set_safe_insets(30, 0, 15, 60);
+    p = over(1600, 1200);
+    safe = wgf_presentation_get_safe_visible();
+    expect(near(safe.x, 60) && near(safe.y, 30) && near(safe.z, 740) && near(safe.w, 555),
+           "none: the insets as they are, in the window's logical pixels");
+    wgf_platform_priv_headless_set_safe_insets(0, 0, 0, 0);
+    wgf_platform_priv_headless_set_dpi_scale(1.0f);
+    p = over(640, 480);
     expect(wgf_window_get_width() == 320 && wgf_window_get_height() == 180,
            "a window whose size the program set none of opens at the last design's size");
     expect(wgf_window_set_size(1000, 700), "a size of the program's own");

@@ -1896,6 +1896,8 @@ export const Presentation = Object.freeze({
     getHeight: raw.wgf_presentation_get_height,
     // wgf: call wgf_presentation_get_visible
     getVisible: raw.wgf_presentation_get_visible,
+    // wgf: call wgf_presentation_get_safe_visible
+    getSafeVisible: raw.wgf_presentation_get_safe_visible,
     // wgf: call wgf_presentation_get_scale
     getScale: raw.wgf_presentation_get_scale,
 });

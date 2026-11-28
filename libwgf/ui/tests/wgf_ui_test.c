@@ -374,6 +374,29 @@ static void on_frame(void *user)
             wgf_resource_release(icon);
             wgf_resource_release(strip);
         }
+        { /* a phone's notch and corners: the root in the safe area, its modal's panel centered in it */
+            wgf_vec4_t box, panel;
+            wgf_platform_priv_headless_set_safe_insets(40, 10, 20, 30);
+            expect(wgf_ui_begin() && wgf_ui_begin_box("all", WGF_UI_DIRECTION_COLUMN) &&
+                       wgf_ui_set_width(WGF_UI_SIZING_GROW, 0) && wgf_ui_set_height(WGF_UI_SIZING_GROW, 0) &&
+                       wgf_ui_end_box() && wgf_ui_begin_modal("quit") && wgf_ui_label("Quit?", 0) &&
+                       wgf_ui_end_modal() && wgf_ui_end(),
+                   "a box filling the root, and a modal");
+            box = wgf_ui_get_bounds("all");
+            expect(box.x == 30.0f && box.y == 40.0f && box.z == 800.0f - 30.0f - 10.0f &&
+                       box.w == 600.0f - 40.0f - 20.0f,
+                   "the root is the safe area");
+            panel = wgf_ui_get_bounds("quit");
+            expect(fabsf(panel.x + panel.z * 0.5f - (30.0f + 760.0f * 0.5f)) < 0.5f &&
+                       fabsf(panel.y + panel.w * 0.5f - (40.0f + 540.0f * 0.5f)) < 0.5f,
+                   "a modal's panel centered in the safe area");
+            wgf_platform_priv_headless_set_safe_insets(0, 0, 0, 0);
+            expect(wgf_ui_begin() && wgf_ui_begin_box("all", WGF_UI_DIRECTION_COLUMN) &&
+                       wgf_ui_set_width(WGF_UI_SIZING_GROW, 0) && wgf_ui_end_box() && wgf_ui_end(),
+                   "the insets gone");
+            box = wgf_ui_get_bounds("all");
+            expect(box.x == 0.0f && box.z == 800.0f, "the root the whole screen again");
+        }
         wgf_app_quit();
         break;
     default: break;

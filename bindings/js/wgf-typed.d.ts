@@ -7674,9 +7674,25 @@ export declare const Presentation: {
      * - Under FILL, it is less of the design area.
      * - Under EXPAND, it is more, with x and y below 0 when it grows.
      *
-     * A HUD anchored to a corner places itself from this.
+     * The world, a backdrop, or a 2D stage's view fills this; a HUD anchored to a corner places
+     * itself from the safe area (wgf_presentation_get_safe_visible), so a phone's notch doesn't
+     * cover it.
      */
     readonly getVisible: typeof raw.wgf_presentation_get_visible;
+    /**
+     * Returns the safe area: the visible area less what a phone's notch, rounded corners, and
+     * home indicator cover, in logical coordinates, as x, y, width, height.
+     *
+     * - The world and backgrounds draw to the visible area, to the screen's edges; a HUD, buttons,
+     *   and text go in this, where nothing covers them. The immediate UI lays out in it
+     *   (wgf_ui.h).
+     * - It is the window's safe insets (wgf_window_get_safe_inset_top and the rest, in the window's
+     *   pixels) mapped into the design's coordinates: under FIT and INTEGER, bars take what
+     *   they cover first.
+     * - It is the visible area where nothing covers the screen: on a desktop, and in a page
+     *   outside fullscreen on most phones.
+     */
+    readonly getSafeVisible: typeof raw.wgf_presentation_get_safe_visible;
     /**
      * Returns how many framebuffer pixels make a logical pixel, across.
      *
@@ -11774,7 +11790,9 @@ export declare const Tween: {
  * pointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the
  * frame drew before.
  *
- * The screen is the root: a column of every widget given, centered both ways. A box lays its
+ * The screen is the root: a column of every widget given, centered both ways, in the safe area
+ * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners cover none of
+ * it; a modal's dimmed screen covers all of the visible area. A box lays its
  * children out in a column or a row, sized to fit them unless set otherwise. A button's answer
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
@@ -11819,7 +11837,7 @@ export declare const Tween: {
  */
 export declare const Ui: {
     /**
-     * Begins the frame's UI, with the screen at its logical size as the root. Returns false when
+     * Begins the frame's UI, with the screen's safe area at its logical size as the root. Returns false when
      * a UI is already begun, or outside a frame.
      */
     readonly begin: typeof raw.wgf_ui_begin;
@@ -13124,7 +13142,8 @@ export declare const Voice: {
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
- * The program's window. On the web it is the page's canvas, laid out by the page.
+ * The program's window: its size, fullscreen, and the insets a phone's notch covers. On the web
+ * it is the page's canvas, laid out by the page.
  *
  * Set before wgf_app_run, these calls say how the window opens. After it opens, they change it
  * where the platform can. Sizes are in logical pixels: gfx draws at the display's density
@@ -13410,6 +13429,8 @@ export declare const Window: {
      * - Natively they are 0, since nothing covers a desktop's window.
      *
      * They are read as they are now, and change as the device turns or the window is resized.
+     * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
+     * the immediate UI lays out in it.
      */
     readonly getSafeInsetTop: typeof raw.wgf_window_get_safe_inset_top;
     /**

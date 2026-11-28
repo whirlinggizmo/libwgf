@@ -843,6 +843,7 @@ class Reach {
 		"wgf_presentation_get_bar_color",
 		"wgf_presentation_get_height",
 		"wgf_presentation_get_mode",
+		"wgf_presentation_get_safe_visible",
 		"wgf_presentation_get_scale",
 		"wgf_presentation_get_visible",
 		"wgf_presentation_get_width",
@@ -1481,7 +1482,7 @@ class Reach {
 		"wgf_world_take_events",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1472) 0];
+	static final counts:Array<Int> = [for (_ in 0...1473) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

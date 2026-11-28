@@ -161,6 +161,10 @@ void wgf_gfx_priv_render_fill_visible(void);
 /* What the frame shows, in logical pixels (the presentation's visible area,
  * wgf_presentation.h): where a 2D stage centers its view and the UI lays out. */
 void wgf_gfx_priv_render_get_visible(float *x, float *y, float *width, float *height);
+/* The frame's safe area, as wgf_presentation_get_safe_visible: on the screen its visible
+ * area less what a phone's notch and corners cover; in a render target, all of it. Where the
+ * UI lays out. */
+void wgf_gfx_priv_render_get_safe_visible(float *x, float *y, float *width, float *height);
 
 /* The clip drawing is under now (wgf_render_push_clip), in logical pixels; the whole
  * frame when none is pushed, which is when this is false. */

@@ -150,6 +150,7 @@ static struct {
     float pointer_x, pointer_y;
     float origin_x, origin_y; /* the visible area's top left: the UI lays out from it (wgf_presentation.h) */
     float width, height;      /* the visible area's size: the layout's */
+    Clay_Padding safe;        /* what of each edge a phone's notch and corners cover: the root's padding */
     float clock;              /* seconds of the frames the UI was begun in: a tooltip's wait */
     bool pointer_down, pointer_pressed, pointer_released;
     struct {
@@ -2403,11 +2404,13 @@ static void hang(Clay_ElementId anchor, float width, float height, bool centered
     floating->parentId = anchor.id;
     if (data.found) {
         const Clay_BoundingBox box = data.boundingBox;
-        const float below = ui.height - (box.y + box.height);
+        /* on the screen less what its notch and corners cover */
+        const float left = (float)ui.safe.left, right = ui.width - (float)ui.safe.right;
+        const float below = ui.height - (float)ui.safe.bottom - (box.y + box.height);
         const float x = centered ? box.x + (box.width - width) * 0.5f : box.x;
-        above = below < height + gap && box.y > below;
-        if (x + width > ui.width) shift = ui.width - width - x;
-        if (x + shift < 0.0f) shift = -x;
+        above = below < height + gap && box.y - (float)ui.safe.top > below;
+        if (x + width > right) shift = right - width - x;
+        if (x + shift < left) shift = left - x;
     }
     floating->attachPoints.parent =
         above ? (centered ? CLAY_ATTACH_POINT_CENTER_TOP : CLAY_ATTACH_POINT_LEFT_TOP)
@@ -2569,6 +2572,7 @@ bool wgf_ui_begin_modal(const char *id)
     dim_screen.layout.sizing.width.type = dim_screen.layout.sizing.height.type = CLAY__SIZING_TYPE_GROW;
     dim_screen.layout.childAlignment.x = CLAY_ALIGN_X_CENTER;
     dim_screen.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
+    dim_screen.layout.padding = ui.safe; /* the dim over the whole screen, its panel in the safe area */
     dim_screen.backgroundColor = clay_color(ui.colors[WGF_UI_COLOR_DIM]);
     dim_screen.floating.attachTo = CLAY_ATTACH_TO_ROOT; /* capturing the pointer: nothing under it answers */
     dim_screen.floating.zIndex = MODAL_Z;
@@ -2918,6 +2922,29 @@ static void read_input(void)
     ui.keys.page_down = wgf_keyboard_is_repeated(WGF_KEY_PAGE_DOWN);
 }
 
+/* The root's padding: the visible area less the safe area (wgf_presentation_get_safe_visible),
+ * each edge rounded in to a whole logical pixel. */
+static void safe_padding(void)
+{
+    float x, y, width, height;
+    float edges[4];
+    uint16_t *sides[4];
+    int i;
+    wgf_gfx_priv_render_get_safe_visible(&x, &y, &width, &height);
+    edges[0] = x - ui.origin_x;
+    edges[1] = ui.origin_x + ui.width - (x + width);
+    edges[2] = y - ui.origin_y;
+    edges[3] = ui.origin_y + ui.height - (y + height);
+    sides[0] = &ui.safe.left;
+    sides[1] = &ui.safe.right;
+    sides[2] = &ui.safe.top;
+    sides[3] = &ui.safe.bottom;
+    for (i = 0; i < 4; i++) {
+        const float edge = ceilf(edges[i] - 0.01f);
+        *sides[i] = (uint16_t)(edge > 0.0f ? (edge < 65535.0f ? edge : 65535.0f) : 0.0f);
+    }
+}
+
 bool wgf_ui_begin(void)
 {
     level_t *root;
@@ -2944,6 +2971,7 @@ bool wgf_ui_begin(void)
     wgf_gfx_priv_render_get_visible(&ui.origin_x, &ui.origin_y, &dimensions.width, &dimensions.height);
     ui.width = dimensions.width;
     ui.height = dimensions.height;
+    safe_padding();
     read_input();
     Clay_SetLayoutDimensions(dimensions);
     pointer.x = ui.pointer_x;
@@ -2965,6 +2993,7 @@ bool wgf_ui_begin(void)
     root->declaration.layout.childAlignment.x = CLAY_ALIGN_X_CENTER;
     root->declaration.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
     root->declaration.layout.childGap = pixels(ui.values[WGF_UI_VALUE_GAP]);
+    root->declaration.layout.padding = ui.safe; /* widgets in the safe area; a modal's dim over all */
     ui.depth = 1;
     ui.begun = true;
     return true;

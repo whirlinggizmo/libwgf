@@ -917,6 +917,20 @@ void wgf_gfx_priv_render_get_visible(float *x, float *y, float *width, float *he
     *height = frame.height;
 }
 
+void wgf_gfx_priv_render_get_safe_visible(float *x, float *y, float *width, float *height)
+{
+    float safe[4];
+    if (current_pass != 0) { /* a target: nothing covers it */
+        wgf_gfx_priv_render_get_visible(x, y, width, height);
+        return;
+    }
+    wgf_platform_priv_get_safe_visible(&present, safe);
+    *x = safe[0];
+    *y = safe[1];
+    *width = safe[2];
+    *height = safe[3];
+}
+
 int wgf_render_get_width(void)
 {
     return frame_width;

@@ -349,10 +349,22 @@ int wgf_platform_priv_get_os(void)
 #endif
 }
 
-/* Nothing covers a desktop's window, and nothing turns it: its shape is its orientation. */
+/* Nothing covers a desktop's window but what a test sets, and nothing turns it: its shape is
+ * its orientation. */
+static int safe_insets[4];
+
+void wgf_platform_priv_headless_set_safe_insets(int top, int right, int bottom, int left)
+{
+    safe_insets[0] = top;
+    safe_insets[1] = right;
+    safe_insets[2] = bottom;
+    safe_insets[3] = left;
+}
+
 void wgf_platform_priv_get_safe_insets(int insets[4])
 {
-    insets[0] = insets[1] = insets[2] = insets[3] = 0;
+    int i;
+    for (i = 0; i < 4; i++) insets[i] = safe_insets[i];
 }
 
 bool wgf_platform_priv_request_orientation(int orientation)

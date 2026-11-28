@@ -202,6 +202,11 @@ int wgf_platform_priv_get_os(void);
  * they are held to the window's size: on the web the page's CSS safe-area insets less what
  * lies outside the canvas; natively 0. */
 void wgf_platform_priv_get_safe_insets(int insets[4]);
+/* The safe area in `presentation`'s logical coordinates, as x, y, width, height into `out`:
+ * its visible area less what the window's safe insets cover (wgf_window_get_safe_inset_*,
+ * from the framebuffer's edges, through its scale and offset). Never past the visible area,
+ * nor under 0 across or down. */
+void wgf_platform_priv_get_safe_visible(const wgf_platform_priv_presentation_t *presentation, float out[4]);
 /* The screen held one way (wgf_window_orientation_t's values), or let go (0): whether the
  * request was made (false natively). The lock granted, read at each frame's start (web:
  * wgf_platform_priv_sokol_poll), ANY natively; whether a lock can be asked for. */
@@ -211,6 +216,9 @@ bool wgf_platform_priv_can_lock_orientation(void);
 
 /* Headless builds only, for tests: the DPI scale the window reports (1 by default). */
 void wgf_platform_priv_headless_set_dpi_scale(float scale);
+/* Headless builds only, for tests: the safe area's insets the window reports, in logical
+ * pixels, as a phone's page reports its notch's (0 by default). */
+void wgf_platform_priv_headless_set_safe_insets(int top, int right, int bottom, int left);
 /* Headless builds only, for tests: the framebuffer's size, as a resized window's would
  * be, outside a run (a run sets it from the window's size). */
 void wgf_platform_priv_headless_set_framebuffer(int width, int height);

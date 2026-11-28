@@ -645,6 +645,8 @@ class Main {
 		expect(Presentation.set(PresentationMode.EXPAND, 320, 180) && Presentation.getMode() == PresentationMode.EXPAND
 			&& Presentation.getWidth() == 320 && Presentation.getHeight() == 180, "a presentation");
 		expect(Presentation.getVisible().z >= 320 && Presentation.getScale() > 0, "what it shows, and its scale");
+		final shown = Presentation.getVisible(), safe = Presentation.getSafeVisible();
+		expect(safe.x >= shown.x && safe.y >= shown.y && safe.z <= shown.z && safe.w <= shown.w, "its safe area, inside it");
 		expect(!Presentation.set(PresentationMode.FIT, 0, 180) && Presentation.set(PresentationMode.NONE, 0, 0),
 			"a design under 1 refused; none again");
 		Presentation.setBarColor(Color.make(1, 2, 3, 255));

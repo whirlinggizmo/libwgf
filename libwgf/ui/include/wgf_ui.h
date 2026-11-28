@@ -23,7 +23,9 @@ extern "C" {
  * pointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the
  * frame drew before.
  *
- * The screen is the root: a column of every widget given, centered both ways. A box lays its
+ * The screen is the root: a column of every widget given, centered both ways, in the safe area
+ * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners cover none of
+ * it; a modal's dimmed screen covers all of the visible area. A box lays its
  * children out in a column or a row, sized to fit them unless set otherwise. A button's answer
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
@@ -82,7 +84,7 @@ typedef enum wgf_ui_sizing_t {
     WGF_UI_SIZING_PERCENT = 3 /* the value, 0 to 1, of its parent's room, less its padding and gaps */
 } wgf_ui_sizing_t;
 
-/* Begins the frame's UI, with the screen at its logical size as the root. Returns false when
+/* Begins the frame's UI, with the screen's safe area at its logical size as the root. Returns false when
  * a UI is already begun, or outside a frame. */
 WGF_API bool wgf_ui_begin(void);
 

@@ -9,7 +9,8 @@
 extern "C" {
 #endif
 
-/* The program's window. On the web it is the page's canvas, laid out by the page.
+/* The program's window: its size, fullscreen, and the insets a phone's notch covers. On the web
+ * it is the page's canvas, laid out by the page.
  *
  * Set before wgf_app_run, these calls say how the window opens. After it opens, they change it
  * where the platform can. Sizes are in logical pixels: gfx draws at the display's density
@@ -181,7 +182,9 @@ WGF_API bool wgf_window_open_url(const char *url);
  *   page whose viewport meta has viewport-fit=cover, as libwgf's pages do.
  * - Natively they are 0, since nothing covers a desktop's window.
  *
- * They are read as they are now, and change as the device turns or the window is resized. */
+ * They are read as they are now, and change as the device turns or the window is resized.
+ * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
+ * the immediate UI lays out in it. */
 WGF_API int wgf_window_get_safe_inset_top(void);
 WGF_API int wgf_window_get_safe_inset_right(void);
 WGF_API int wgf_window_get_safe_inset_bottom(void);

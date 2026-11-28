@@ -114,6 +114,15 @@ wgf_vec4_t wgf_presentation_get_visible(void)
     return wgf_vec4_make(now.visible_x, now.visible_y, now.visible_width, now.visible_height);
 }
 
+wgf_vec4_t wgf_presentation_get_safe_visible(void)
+{
+    wgf_platform_priv_presentation_t now;
+    float safe[4];
+    wgf_platform_priv_get_presentation(&now);
+    wgf_platform_priv_get_safe_visible(&now, safe);
+    return wgf_vec4_make(safe[0], safe[1], safe[2], safe[3]);
+}
+
 float wgf_presentation_get_scale(void)
 {
     wgf_platform_priv_presentation_t now;

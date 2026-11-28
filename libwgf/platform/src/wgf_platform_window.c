@@ -396,6 +396,28 @@ int wgf_window_get_safe_inset_left(void)
     return safe_inset(3);
 }
 
+void wgf_platform_priv_get_safe_visible(const wgf_platform_priv_presentation_t *p, float out[4])
+{
+    /* each inset in the framebuffer's pixels, from its edge, then into the logical plane */
+    const float dpi = wgf_platform_priv_get_dpi_scale() > 0.0f ? wgf_platform_priv_get_dpi_scale() : 1.0f;
+    const float fw = (float)wgf_platform_priv_get_framebuffer_width();
+    const float fh = (float)wgf_platform_priv_get_framebuffer_height();
+    const float vx0 = p->visible_x, vy0 = p->visible_y;
+    const float vx1 = p->visible_x + p->visible_width, vy1 = p->visible_y + p->visible_height;
+    float x0 = ((float)safe_inset(3) * dpi - p->offset_x) / p->scale_x;
+    float y0 = ((float)safe_inset(0) * dpi - p->offset_y) / p->scale_y;
+    float x1 = (fw - (float)safe_inset(1) * dpi - p->offset_x) / p->scale_x;
+    float y1 = (fh - (float)safe_inset(2) * dpi - p->offset_y) / p->scale_y;
+    x0 = x0 > vx0 ? x0 : vx0;
+    y0 = y0 > vy0 ? y0 : vy0;
+    x1 = x1 < vx1 ? x1 : vx1;
+    y1 = y1 < vy1 ? y1 : vy1;
+    out[0] = x0 < vx1 ? x0 : vx1;
+    out[1] = y0 < vy1 ? y0 : vy1;
+    out[2] = x1 > out[0] ? x1 - out[0] : 0.0f;
+    out[3] = y1 > out[1] ? y1 - out[1] : 0.0f;
+}
+
 bool wgf_window_request_orientation(wgf_window_orientation_t orientation)
 {
     if (orientation != WGF_WINDOW_ORIENTATION_ANY && orientation != WGF_WINDOW_ORIENTATION_LANDSCAPE &&
