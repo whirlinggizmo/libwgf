@@ -7694,6 +7694,18 @@ export declare const Prefab: {
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+/**
+ * Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, a
+ * phone's too, and keep a HUD in the safe area (wgf_presentation_get_safe_visible).
+ *
+ * Without a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of
+ * them, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is
+ * scaled to whatever the screen is. The world draws to the visible area
+ * (wgf_presentation_get_visible), out to the screen's edges; a HUD, buttons, and text go in the
+ * safe area, which leaves out what a phone's notch, rounded corners, and home indicator cover.
+ * The immediate UI lays out there by itself. A game made for one orientation holds the phone to
+ * it (wgf_presentation_set_orientation).
+ */
 export declare const Presentation: {
     /**
      * How a game's design resolution is fitted to the window or the screen.
@@ -12183,6 +12195,9 @@ export declare const Ui: {
      *
      * Your game describes the open box each frame, so nothing keeps it to read back. A color draws
      * its background, and 0 (the default) draws none.
+     *
+     * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
+     * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
      *
      * Returns false after its first child, with none open, for a sizing or alignment that isn't
      * one, or a value below 0 (or above 1 for a percent).

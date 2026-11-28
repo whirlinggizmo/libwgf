@@ -13601,6 +13601,9 @@ export declare function wgf_ui_text_view(id: string | null, text: wgf_text_buffe
  * Your game describes the open box each frame, so nothing keeps it to read back. A color draws
  * its background, and 0 (the default) draws none.
  *
+ * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
+ * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
+ *
  * Returns false after its first child, with none open, for a sizing or alignment that isn't
  * one, or a value below 0 (or above 1 for a percent).
  */

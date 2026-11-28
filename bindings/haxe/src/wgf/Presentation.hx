@@ -3,6 +3,18 @@ package wgf;
 
 import wgf.impl.Raw;
 
+/**
+    Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, a
+    phone's too, and keep a HUD in the safe area (wgf_presentation_get_safe_visible).
+
+    Without a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of
+    them, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is
+    scaled to whatever the screen is. The world draws to the visible area
+    (wgf_presentation_get_visible), out to the screen's edges; a HUD, buttons, and text go in the
+    safe area, which leaves out what a phone's notch, rounded corners, and home indicator cover.
+    The immediate UI lays out there by itself. A game made for one orientation holds the phone to
+    it (wgf_presentation_set_orientation).
+**/
 class Presentation {
 	/**
 	    How a game's design resolution is fitted to the window or the screen.
