@@ -1,0 +1,20 @@
+wgf-autopilot 1
+# A smoke run: paused and resumed, then a phone turned upright and back.
+at 1 wait pause.loaded == 1
+at 30 expect pause.held == 0
+at 60 key tap p                      # pause
+at 62 expect pause.paused == 1
+at 62 expect pause.held == 1
+at 90 expect pause.frozen == 1       # the robot's animation held where it was
+at 90 expect pause.spinning == 1     # the menu's spinner, always running, turned on
+at 90 expect pause.ticks_held == 0   # the game's tick not called
+at 100 key tap p                     # resume
+at 102 expect pause.held == 0
+at 130 rotate                        # held upright: the game held, the turn screen shown
+at 133 expect window.turned == 1
+at 133 expect pause.held == 1
+at 150 expect pause.frozen == 1
+at 160 rotate                        # and back
+at 163 expect pause.held == 0
+at 163 expect pause.turns == 2
+at 180 end
