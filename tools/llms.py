@@ -120,6 +120,40 @@ def index(api, type_link, example_link, root=ROOT):
     return '\n'.join(lines) + '\n'
 
 
+def index_c(api, header_link, example_link, root=ROOT):
+    """The index for C: a line a public header, by layer, its link and what it is for (its
+    overview's first sentence, else its first type's or first call's), then a line a C
+    example. header_link(file name) and example_link(name) give the links."""
+    by_layer, first = {}, {}
+    for header in api.headers:
+        by_layer.setdefault(layer_of(header), []).append(header)
+    for name, (_, header) in api.typedefs.items():  # a kind's typedef says what the header is for
+        if api.type_docs.get(name):
+            first.setdefault(header, api.type_docs[name])
+    for e in api.enums.values():
+        if e.doc:
+            first.setdefault(e.header, e.doc)
+    for f in api.functions.values():
+        if f.doc:
+            first.setdefault(f.header, f.doc)
+    lines = ['# libwgf', '',
+             '> libwgf is a C framework for games, natively and on the web. A program includes the headers it uses '
+             '(`#include "wgf_app.h"`), and starts with `wgf_app_run(init, tick, frame, shutdown, user)`. A handle is '
+             'an integer typed by its kind (`wgf_actor_t`, `wgf_texture_t`); 0 is none.', '',
+             'Each line names a header, links it (every call there with its comment above it), and says what it is '
+             'for. Read the headers a task needs, and the examples for how the calls fit together.', '']
+    for layer in (name for name in layer_order() if name in by_layer):
+        lines += ['', f'## {layer}: {LAYER_ROLES.get(layer, "")}', '']
+        for header in sorted(by_layer[layer], key=lambda h: Path(h).name):
+            name = Path(header).name
+            line = first_sentence(api.overviews.get(header) or first.get(header) or '')
+            lines.append(f'- [{name}]({header_link(name)}): {line}' if line else f'- [{name}]({header_link(name)})')
+    lines += ['', '## examples', '']
+    for example in sorted(p for p in (root / 'examples' / 'c').iterdir() if (p / 'main.c').exists()):
+        lines.append(f'- [{example.name}]({example_link(example.name)}): {first_sentence(example_doc(example / "main.c"))}')
+    return '\n'.join(lines) + '\n'
+
+
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
