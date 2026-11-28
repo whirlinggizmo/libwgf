@@ -48,6 +48,11 @@
  *   wgf_tint        vec4   this placement's tint, linear rgba (wgf_model_set_tint). It
  *                         comes from the placement's record, so models that differ only by
  *                         tint still share one draw
+ *   wgf_instance_value float  this placement's own number (wgf_model_set_instance_value; 0
+ *                         by default), from its record too: what one model of many shows
+ *                         alone. A hit's flash: mix(color, vec3(1.0), wgf_instance_value).
+ *                         A dissolve's amount, a damage glow. The built-in shading flashes
+ *                         toward white by it; a surface shader reads it and does as it likes
  * and functions:
  *   wgf_time()             seconds since the program started
  *   wgf_camera_position()  world space
@@ -152,6 +157,7 @@ layout(location=3) out vec2 wgf_uv0;
 layout(location=4) out vec2 wgf_uv1;
 layout(location=5) out vec4 wgf_color;
 layout(location=6) out vec4 wgf_tint;
+layout(location=7) out float wgf_instance_value;
 
 float wgf_time() { return wgf_object_time.x; }
 
@@ -183,6 +189,7 @@ void main() {
     wgf_uv1 = texcoord1 * vec2(n0.w, n1.w) + extra.zw;
     wgf_color = color0;
     wgf_tint = wgf_instance_texel(record, 6);
+    wgf_instance_value = wgf_instance_texel(record, 5).w;
 }
 @end
 
@@ -228,6 +235,7 @@ void main() {
     wgf_uv1 = texcoord1;
     wgf_color = color0;
     wgf_tint = wgf_instance_texel(record, 6);
+    wgf_instance_value = wgf_instance_texel(record, 5).w;
 }
 @end
 
@@ -312,6 +320,7 @@ layout(location=3) in vec2 wgf_uv0;
 layout(location=4) in vec2 wgf_uv1;
 layout(location=5) in vec4 wgf_color;
 layout(location=6) in vec4 wgf_tint;
+layout(location=7) in float wgf_instance_value;
 out vec4 wgf_frag_color;
 
 float wgf_time() { return wgf_camera_time.w; }

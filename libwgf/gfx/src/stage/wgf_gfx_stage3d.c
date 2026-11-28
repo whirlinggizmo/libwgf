@@ -738,10 +738,12 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_mat4_t skin_world = wgf_mat4_identity();
     float tint[4];
     wgf_color_t tint_color = actor_ptr->as.model.tint;
+    float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
     int count = 0, p, joint_base = -1;
     bool shadow_only = false, skinned = false, has_skin = false;
     wgf_resource_status_t status;
-    if (mesh == 0 || !wgf_gfx_priv_model_file_shown(actor_ptr, &tint_color)) return; /* its file's root hidden */
+    /* its file's root hidden: nothing */
+    if (mesh == 0 || !wgf_gfx_priv_model_file_shown(actor_ptr, &tint_color, &value)) return;
     count = wgf_gfx_priv_mesh_get_drawable(mesh, &status, &lo, &hi);
     if (status == WGF_RESOURCE_STATUS_FAILED) {
         if (!wgf_gfx_priv_model_placeholder(&mesh, &forced)) return; /* the file part's: only a file's mesh fails */
@@ -804,6 +806,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->mesh = mesh;
         item->primitive = p;
         memcpy(item->tint, tint, sizeof(tint));
+        item->value = value;
         item->blended = material->alpha_mode == WGF_ALPHA_MODE_BLEND || tint[3] < 1.0f;
         item->depth =
             wgf_vec3_dot(wgf_vec3_sub(wgf_vec3_scale(wgf_vec3_add(box_lo, box_hi), 0.5f), w->eye), w->forward);
@@ -1658,6 +1661,7 @@ static void write_instance(float *r, const item_t *item)
         r[12 + row * 4 + 3] = 0.0f;
     }
     memcpy(&r[24], item->tint, sizeof(item->tint)); /* linear already */
+    r[23] = item->value; /* texel 5's w, which the normals' matrix leaves free: a shader's to read */
     r[28] = item->skinned ? (float)item->joint_base : 0.0f; /* its skin's first joint matrix */
     r[29] = item->mirrored ? -1.0f : 1.0f;
     /* its part of the textures: the whole, but for a sprite's region (the scale where the

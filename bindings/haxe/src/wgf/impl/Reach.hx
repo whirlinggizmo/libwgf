@@ -782,6 +782,7 @@ class Reach {
 		"wgf_model_get_animations",
 		"wgf_model_get_bounds_max",
 		"wgf_model_get_bounds_min",
+		"wgf_model_get_instance_value",
 		"wgf_model_get_layer_animation",
 		"wgf_model_get_layer_state",
 		"wgf_model_get_layer_weight",
@@ -800,6 +801,7 @@ class Reach {
 		"wgf_model_set_animation_speed",
 		"wgf_model_set_animation_time",
 		"wgf_model_set_animations",
+		"wgf_model_set_instance_value",
 		"wgf_model_set_material",
 		"wgf_model_set_mesh",
 		"wgf_model_set_shadow_casting",
@@ -1504,7 +1506,7 @@ class Reach {
 		"wgf_world_set_listener",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1495) 0];
+	static final counts:Array<Int> = [for (_ in 0...1497) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

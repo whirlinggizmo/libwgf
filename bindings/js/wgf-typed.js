@@ -1722,6 +1722,10 @@ export const Model = Object.freeze({
     setTint: raw.wgf_model_set_tint,
     // wgf: call wgf_model_get_tint
     getTint: raw.wgf_model_get_tint,
+    // wgf: call wgf_model_set_instance_value
+    setInstanceValue: raw.wgf_model_set_instance_value,
+    // wgf: call wgf_model_get_instance_value
+    getInstanceValue: raw.wgf_model_get_instance_value,
     // wgf: call wgf_model_set_material
     setMaterial: raw.wgf_model_set_material,
     // wgf: call wgf_model_get_material

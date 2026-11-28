@@ -2671,3 +2671,11 @@ Rob's, from the suspension's names: a Haxe or JS behavior on a pause menu's acto
 
 Rob's, on the rule f907e92 wrote: `get_` and `set_` are for values; a queue's items are peeked (read, left) and popped (read, removed), as every queue names them, where the rule had a `get_` stand for reading items. CONVENTIONS says so ("Values are got and set; a queue's items are peeked and popped"); a queue's count stays a value (`get_event_count`). `tools/check_api.py` holds a call that fills an array of events to `peek_` or `pop_`, beside refusing `take_`, `drain_`, and `poll_`. No call renamed; no peek added, as nothing reads a queue's events without taking them.
 
+## A model's instance value: one enemy's flash (2026-11-28)
+
+From the Wardens trial: all three libwgf entrants worked around a struck enemy flashing white while the rest don't, each differently (a custom material swapped in for 0.1 s, a material an enemy, the flash carried in the tint's green channel). A tint multiplies, so it can't whiten; a material's values are every model's that uses it. `wgf_model_set_instance_value(model, value)`: one float in the model's placement's record, so models that differ only by it still share a draw. The built-in shading mixes toward white by it (after the display transform, so 1 is white whatever the light); a custom shader reads `wgf_instance_value` (wgf.glsl) and does as it likes: a flash, a dissolve's amount, a glow. A file root's value is added to its nodes', so one call flashes a whole character.
+
+Weighed, with Rob: a four-value parameter (Godot's instance uniforms, Unity's MaterialPropertyBlock) and an additive color beside the tint (Flash's color transform) each cost a texel more an instance, on every instanced model; a white material swapped in costs nothing but is every game's to write. The record had one float free (texel 5's w, which the normals' matrix leaves 0), so one value costs no bytes; the four-value parameter can follow when a game needs more than one number.
+
+Tests: `wgf_gfx_stage3d_window_test` and `_web_test` (a cube white at 1, halfway at a half, the cube beside it as it was; refusals), `wgf_gfx_shader_window_test` and `_web_test` (the tests' flat shader mixing toward blue by it), `wgf_gfx_gltf_test` (a node's value plus its root's); reached in the feature test. The packed example shaders made again from wgf.glsl.
+

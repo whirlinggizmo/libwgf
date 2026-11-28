@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "db76e49ef2d90683" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "c9ec5507d947bd73" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -12460,6 +12460,40 @@ export function wgf_model_set_tint(model, color) {
 export function wgf_model_get_tint(model) {
     const value = host["_wgf_model_get_tint"](model);
     return value >>> 0;
+}
+
+// wgf: call wgf_model_set_instance_value
+/**
+ * Sets or gets the model's instance value: one number of its own that its shader reads
+ * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
+ *
+ * - The built-in shading flashes the model toward white by it: 0 is as it is, 1 is white. A
+ *   hit's flash sets 1, and 0 again a tenth of a second later.
+ * - A custom shader (wgf.glsl) reads it as wgf_instance_value and does as it likes: a flash, a
+ *   dissolve's amount, a glow.
+ * - It goes with the model's placement, as its tint does, so models that differ only by it
+ *   still share one draw. A tint can't flash white, as it multiplies; a material's values are
+ *   every model's that uses it.
+ * - A glTF file's root's value is added to each of its nodes' own, so one call flashes the
+ *   whole file.
+ *
+ * Returns false for a handle that isn't a model, or a value that isn't finite.
+ */
+export function wgf_model_set_instance_value(model, value_) {
+    const value = host["_wgf_model_set_instance_value"](model, value_);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_instance_value
+/**
+ * Sets or gets the model's instance value: one number of its own that its shader reads
+ * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
+ *
+ * See wgf_model_set_instance_value for the rest.
+ */
+export function wgf_model_get_instance_value(model) {
+    const value = host["_wgf_model_get_instance_value"](model);
+    return value;
 }
 
 // wgf: call wgf_model_set_material

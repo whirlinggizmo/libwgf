@@ -269,10 +269,16 @@ int main(void)
                "its root hidden: none of its nodes drawn");
         expect(wgf_actor_set_visible(early_root, true) && drawn(stage) == 2, "shown again: they draw");
         expect(wgf_model_set_tint(node, 0x80FF40FFu) && wgf_model_set_tint(early_root, 0xFF808080u), "tints set");
-        expect(wgf_gfx_priv_model_file_shown(wgf_gfx_priv_actor_of(node), &tint) && tint == 0x80802080u,
-               "a node drawn in its own tint times its root's");
+        {
+            float value = 0.25f; /* the node's own */
+            wgf_model_set_instance_value(early_root, 0.5f);
+            expect(wgf_gfx_priv_model_file_shown(wgf_gfx_priv_actor_of(node), &tint, &value) && tint == 0x80802080u &&
+                       value == 0.75f,
+                   "a node drawn in its own tint times its root's, its instance value plus its root's");
+            wgf_model_set_instance_value(early_root, 0.0f);
+        }
         tint = 0x11223344u;
-        expect(wgf_gfx_priv_model_file_shown(wgf_gfx_priv_actor_of(early_root), &tint) && tint == 0x11223344u,
+        expect(wgf_gfx_priv_model_file_shown(wgf_gfx_priv_actor_of(early_root), &tint, NULL) && tint == 0x11223344u,
                "a model of no file's: its own");
         wgf_model_set_tint(node, WGF_COLOR_WHITE);
         wgf_model_set_tint(early_root, WGF_COLOR_WHITE);

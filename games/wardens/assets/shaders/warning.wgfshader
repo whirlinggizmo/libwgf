@@ -17,7 +17,7 @@ ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
-source vs 2591
+source vs 2755
 #version 410
 
 uniform vec4 wgf_object[5];
@@ -36,6 +36,7 @@ layout(location = 3) in vec2 texcoord1;
 layout(location = 5) out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 layout(location = 6) out vec4 wgf_tint;
+layout(location = 7) out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -93,10 +94,13 @@ void main()
     int param_16 = _70;
     int param_17 = 6;
     wgf_tint = wgf_instance_texel(param_16, param_17);
+    int param_18 = _70;
+    int param_19 = 5;
+    wgf_instance_value = wgf_instance_texel(param_18, param_19).w;
 }
 
 
-source fs 3055
+source fs 3105
 #version 410
 
 uniform vec4 wgf_frame[74];
@@ -109,6 +113,7 @@ layout(location = 2) in vec4 wgf_tangent;
 layout(location = 3) in vec2 wgf_uv0;
 layout(location = 4) in vec2 wgf_uv1;
 layout(location = 5) in vec4 wgf_color;
+layout(location = 7) in float wgf_instance_value;
 
 vec3 wgf_tonemap_neutral(inout vec3 color)
 {
@@ -212,7 +217,7 @@ view 12 vertex wgf_joint_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
-source vs 3849
+source vs 4014
 #version 410
 
 uniform vec4 wgf_object[5];
@@ -234,6 +239,7 @@ layout(location = 3) in vec2 texcoord1;
 layout(location = 5) out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 layout(location = 6) out vec4 wgf_tint;
+layout(location = 7) out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -311,10 +317,13 @@ void main()
     int param_20 = _169;
     int param_21 = 6;
     wgf_tint = wgf_instance_texel(param_20, param_21);
+    int param_22 = _169;
+    int param_23 = 5;
+    wgf_instance_value = wgf_instance_texel(param_22, param_23).w;
 }
 
 
-source fs 3055
+source fs 3105
 #version 410
 
 uniform vec4 wgf_frame[74];
@@ -327,6 +336,7 @@ layout(location = 2) in vec4 wgf_tangent;
 layout(location = 3) in vec2 wgf_uv0;
 layout(location = 4) in vec2 wgf_uv1;
 layout(location = 5) in vec4 wgf_color;
+layout(location = 7) in float wgf_instance_value;
 
 vec3 wgf_tonemap_neutral(inout vec3 color)
 {
@@ -426,7 +436,7 @@ ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
-source vs 2453
+source vs 2596
 #version 300 es
 
 uniform vec4 wgf_object[5];
@@ -445,6 +455,7 @@ layout(location = 3) in vec2 texcoord1;
 out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 out vec4 wgf_tint;
+out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -502,10 +513,13 @@ void main()
     int param_16 = _70;
     int param_17 = 6;
     wgf_tint = wgf_instance_texel(param_16, param_17);
+    int param_18 = _70;
+    int param_19 = 5;
+    wgf_instance_value = wgf_instance_texel(param_18, param_19).w;
 }
 
 
-source fs 3185
+source fs 3220
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -520,6 +534,7 @@ in highp vec4 wgf_tangent;
 in highp vec2 wgf_uv0;
 in highp vec2 wgf_uv1;
 in highp vec4 wgf_color;
+in highp float wgf_instance_value;
 
 highp vec3 wgf_tonemap_neutral(inout highp vec3 color)
 {
@@ -623,7 +638,7 @@ view 12 vertex wgf_joint_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
-source vs 3717
+source vs 3861
 #version 300 es
 
 uniform vec4 wgf_object[5];
@@ -645,6 +660,7 @@ layout(location = 3) in vec2 texcoord1;
 out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 out vec4 wgf_tint;
+out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -722,10 +738,13 @@ void main()
     int param_20 = _169;
     int param_21 = 6;
     wgf_tint = wgf_instance_texel(param_20, param_21);
+    int param_22 = _169;
+    int param_23 = 5;
+    wgf_instance_value = wgf_instance_texel(param_22, param_23).w;
 }
 
 
-source fs 3185
+source fs 3220
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -740,6 +759,7 @@ in highp vec4 wgf_tangent;
 in highp vec2 wgf_uv0;
 in highp vec2 wgf_uv1;
 in highp vec4 wgf_color;
+in highp float wgf_instance_value;
 
 highp vec3 wgf_tonemap_neutral(inout highp vec3 color)
 {

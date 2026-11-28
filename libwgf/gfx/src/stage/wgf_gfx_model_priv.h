@@ -70,6 +70,6 @@ struct wgf_gfx_priv_actor_t;
 /* A glTF file's node (`from_file`) as its file's root says: false while that root (the
  * first file root above it) is hidden; else true, `tint` the node's own times the root's.
  * Any other model: true, its tint as given. */
-bool wgf_gfx_priv_model_file_shown(const struct wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint);
+bool wgf_gfx_priv_model_file_shown(const struct wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint, float *value);
 
 #endif

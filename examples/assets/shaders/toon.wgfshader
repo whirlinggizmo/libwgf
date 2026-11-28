@@ -23,7 +23,7 @@ sampler 0 fragment base_smp filtering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 fragment 0 0 base_tex_base_smp
 pair 2 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
-source vs 2591
+source vs 2755
 #version 410
 
 uniform vec4 wgf_object[5];
@@ -42,6 +42,7 @@ layout(location = 3) in vec2 texcoord1;
 layout(location = 5) out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 layout(location = 6) out vec4 wgf_tint;
+layout(location = 7) out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -99,10 +100,13 @@ void main()
     int param_16 = _70;
     int param_17 = 6;
     wgf_tint = wgf_instance_texel(param_16, param_17);
+    int param_18 = _70;
+    int param_19 = 5;
+    wgf_instance_value = wgf_instance_texel(param_18, param_19).w;
 }
 
 
-source fs 7676
+source fs 7726
 #version 410
 
 uniform vec4 wgf_frame[74];
@@ -118,6 +122,7 @@ layout(location = 1) in vec3 wgf_normal;
 layout(location = 0) in vec3 wgf_world_pos;
 layout(location = 2) in vec4 wgf_tangent;
 layout(location = 4) in vec2 wgf_uv1;
+layout(location = 7) in float wgf_instance_value;
 
 vec3 wgf_srgb_to_linear(vec3 c)
 {
@@ -194,9 +199,9 @@ float wgf_shadow(int i, vec3 pos, vec3 n)
     vec2 uv = (_349 * 0.5) + vec2(0.5);
     if (wgf_frame[73].x > 0.5)
     {
-        vec2 _866 = uv;
-        _866.y = 1.0 - _866.y;
-        uv = _866;
+        vec2 _867 = uv;
+        _867.y = 1.0 - _867.y;
+        uv = _867;
     }
     float _372 = wgf_frame[_285 * 1 + 61].z + (wgf_frame[_285 * 1 + 61].w * _306);
     float _380 = _344.z;
@@ -301,11 +306,11 @@ void main()
     vec4 albedo = _732;
     vec3 param = _732.xyz;
     vec3 _736 = wgf_srgb_to_linear(param);
-    vec4 _857 = albedo;
-    _857.x = _736.x;
-    _857.y = _736.y;
-    _857.z = _736.z;
-    albedo = _857 * (params[0] * wgf_color);
+    vec4 _858 = albedo;
+    _858.x = _736.x;
+    _858.y = _736.y;
+    _858.z = _736.z;
+    albedo = _858 * (params[0] * wgf_color);
     vec3 _762 = normalize(wgf_normal) * (gl_FrontFacing ? 1.0 : (-1.0));
     vec3 light = wgf_ambient();
     vec3 param_3;
@@ -352,7 +357,7 @@ pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
 pair 2 fragment 0 0 base_tex_base_smp
 pair 3 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
-source vs 3849
+source vs 4014
 #version 410
 
 uniform vec4 wgf_object[5];
@@ -374,6 +379,7 @@ layout(location = 3) in vec2 texcoord1;
 layout(location = 5) out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 layout(location = 6) out vec4 wgf_tint;
+layout(location = 7) out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -451,10 +457,13 @@ void main()
     int param_20 = _169;
     int param_21 = 6;
     wgf_tint = wgf_instance_texel(param_20, param_21);
+    int param_22 = _169;
+    int param_23 = 5;
+    wgf_instance_value = wgf_instance_texel(param_22, param_23).w;
 }
 
 
-source fs 7676
+source fs 7726
 #version 410
 
 uniform vec4 wgf_frame[74];
@@ -470,6 +479,7 @@ layout(location = 1) in vec3 wgf_normal;
 layout(location = 0) in vec3 wgf_world_pos;
 layout(location = 2) in vec4 wgf_tangent;
 layout(location = 4) in vec2 wgf_uv1;
+layout(location = 7) in float wgf_instance_value;
 
 vec3 wgf_srgb_to_linear(vec3 c)
 {
@@ -546,9 +556,9 @@ float wgf_shadow(int i, vec3 pos, vec3 n)
     vec2 uv = (_349 * 0.5) + vec2(0.5);
     if (wgf_frame[73].x > 0.5)
     {
-        vec2 _866 = uv;
-        _866.y = 1.0 - _866.y;
-        uv = _866;
+        vec2 _867 = uv;
+        _867.y = 1.0 - _867.y;
+        uv = _867;
     }
     float _372 = wgf_frame[_285 * 1 + 61].z + (wgf_frame[_285 * 1 + 61].w * _306);
     float _380 = _344.z;
@@ -653,11 +663,11 @@ void main()
     vec4 albedo = _732;
     vec3 param = _732.xyz;
     vec3 _736 = wgf_srgb_to_linear(param);
-    vec4 _857 = albedo;
-    _857.x = _736.x;
-    _857.y = _736.y;
-    _857.z = _736.z;
-    albedo = _857 * (params[0] * wgf_color);
+    vec4 _858 = albedo;
+    _858.x = _736.x;
+    _858.y = _736.y;
+    _858.z = _736.z;
+    albedo = _858 * (params[0] * wgf_color);
     vec3 _762 = normalize(wgf_normal) * (gl_FrontFacing ? 1.0 : (-1.0));
     vec3 light = wgf_ambient();
     vec3 param_3;
@@ -700,7 +710,7 @@ sampler 0 fragment base_smp filtering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 fragment 0 0 base_tex_base_smp
 pair 2 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
-source vs 2453
+source vs 2596
 #version 300 es
 
 uniform vec4 wgf_object[5];
@@ -719,6 +729,7 @@ layout(location = 3) in vec2 texcoord1;
 out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 out vec4 wgf_tint;
+out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -776,10 +787,13 @@ void main()
     int param_16 = _70;
     int param_17 = 6;
     wgf_tint = wgf_instance_texel(param_16, param_17);
+    int param_18 = _70;
+    int param_19 = 5;
+    wgf_instance_value = wgf_instance_texel(param_18, param_19).w;
 }
 
 
-source fs 8100
+source fs 8135
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -797,6 +811,7 @@ in highp vec3 wgf_normal;
 in highp vec3 wgf_world_pos;
 in highp vec4 wgf_tangent;
 in highp vec2 wgf_uv1;
+in highp float wgf_instance_value;
 
 highp vec3 wgf_srgb_to_linear(highp vec3 c)
 {
@@ -873,9 +888,9 @@ highp float wgf_shadow(int i, highp vec3 pos, highp vec3 n)
     highp vec2 uv = (_349 * 0.5) + vec2(0.5);
     if (wgf_frame[73].x > 0.5)
     {
-        highp vec2 _866 = uv;
-        _866.y = 1.0 - _866.y;
-        uv = _866;
+        highp vec2 _867 = uv;
+        _867.y = 1.0 - _867.y;
+        uv = _867;
     }
     highp float _372 = wgf_frame[_285 * 1 + 61].z + (wgf_frame[_285 * 1 + 61].w * _306);
     highp float _380 = _344.z;
@@ -980,11 +995,11 @@ void main()
     highp vec4 albedo = _732;
     highp vec3 param = _732.xyz;
     highp vec3 _736 = wgf_srgb_to_linear(param);
-    highp vec4 _857 = albedo;
-    _857.x = _736.x;
-    _857.y = _736.y;
-    _857.z = _736.z;
-    albedo = _857 * (params[0] * wgf_color);
+    highp vec4 _858 = albedo;
+    _858.x = _736.x;
+    _858.y = _736.y;
+    _858.z = _736.z;
+    albedo = _858 * (params[0] * wgf_color);
     highp vec3 _762 = normalize(wgf_normal) * (gl_FrontFacing ? 1.0 : (-1.0));
     highp vec3 light = wgf_ambient();
     highp vec3 param_3;
@@ -1031,7 +1046,7 @@ pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
 pair 2 fragment 0 0 base_tex_base_smp
 pair 3 fragment 10 9 wgf_shadow_tex_wgf_shadow_smp
-source vs 3717
+source vs 3861
 #version 300 es
 
 uniform vec4 wgf_object[5];
@@ -1053,6 +1068,7 @@ layout(location = 3) in vec2 texcoord1;
 out vec4 wgf_color;
 layout(location = 5) in vec4 color0;
 out vec4 wgf_tint;
+out float wgf_instance_value;
 
 vec4 wgf_instance_texel(int record, int texel)
 {
@@ -1130,10 +1146,13 @@ void main()
     int param_20 = _169;
     int param_21 = 6;
     wgf_tint = wgf_instance_texel(param_20, param_21);
+    int param_22 = _169;
+    int param_23 = 5;
+    wgf_instance_value = wgf_instance_texel(param_22, param_23).w;
 }
 
 
-source fs 8100
+source fs 8135
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -1151,6 +1170,7 @@ in highp vec3 wgf_normal;
 in highp vec3 wgf_world_pos;
 in highp vec4 wgf_tangent;
 in highp vec2 wgf_uv1;
+in highp float wgf_instance_value;
 
 highp vec3 wgf_srgb_to_linear(highp vec3 c)
 {
@@ -1227,9 +1247,9 @@ highp float wgf_shadow(int i, highp vec3 pos, highp vec3 n)
     highp vec2 uv = (_349 * 0.5) + vec2(0.5);
     if (wgf_frame[73].x > 0.5)
     {
-        highp vec2 _866 = uv;
-        _866.y = 1.0 - _866.y;
-        uv = _866;
+        highp vec2 _867 = uv;
+        _867.y = 1.0 - _867.y;
+        uv = _867;
     }
     highp float _372 = wgf_frame[_285 * 1 + 61].z + (wgf_frame[_285 * 1 + 61].w * _306);
     highp float _380 = _344.z;
@@ -1334,11 +1354,11 @@ void main()
     highp vec4 albedo = _732;
     highp vec3 param = _732.xyz;
     highp vec3 _736 = wgf_srgb_to_linear(param);
-    highp vec4 _857 = albedo;
-    _857.x = _736.x;
-    _857.y = _736.y;
-    _857.z = _736.z;
-    albedo = _857 * (params[0] * wgf_color);
+    highp vec4 _858 = albedo;
+    _858.x = _736.x;
+    _858.y = _736.y;
+    _858.z = _736.z;
+    albedo = _858 * (params[0] * wgf_color);
     highp vec3 _762 = normalize(wgf_normal) * (gl_FrontFacing ? 1.0 : (-1.0));
     highp vec3 light = wgf_ambient();
     highp vec3 param_3;

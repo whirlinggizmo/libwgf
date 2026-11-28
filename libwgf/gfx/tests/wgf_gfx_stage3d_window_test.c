@@ -29,6 +29,7 @@
 
 static int failures;
 static wgf_actor_t stage, camera, lit, glass, sun;
+static wgf_actor_t unlit; /* the red cube */
 
 static void expect(int ok, const char *what)
 {
@@ -77,6 +78,22 @@ static void on_frame(void *user)
     expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "the clear color past the models");
     expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "a 3D shape on the stage");
 
+    /* one model's instance value: the built-in shading flashes it toward white, it alone */
+    expect(wgf_model_set_instance_value(unlit, 1.0f) && wgf_model_get_instance_value(unlit) == 1.0f &&
+               !wgf_model_set_instance_value(stage, 1.0f) && !wgf_model_set_instance_value(unlit, 1.0f / 0.0f * 0.0f),
+           "an instance value set; not a model, or not finite, refused");
+    draw_frame();
+    expect_pixel(24, 16, WGF_COLOR_WHITE, 0, "an instance value of 1: the cube white");
+    expect_pixel(40, 16, WGF_COLOR_BLACK, 0, "the cube beside it as it was");
+    wgf_model_set_instance_value(unlit, 0.5f);
+    draw_frame();
+    expect_pixel(24, 16,
+                 wgf_color_make((wgf_color_get_red(WGF_COLOR_RED) + 255) / 2,
+                                (wgf_color_get_green(WGF_COLOR_RED) + 255) / 2,
+                                (wgf_color_get_blue(WGF_COLOR_RED) + 255) / 2, 255),
+                 2, "of a half: halfway from its red to white");
+    wgf_model_set_instance_value(unlit, 0.0f);
+
     wgf_actor_set_parent(sun, stage); /* the sun, from behind the camera */
     draw_frame();
     {
@@ -122,6 +139,7 @@ int main(void)
     red = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
     wgf_material_set_color(red, "base_color", WGF_COLOR_RED);
     model = wgf_model_create(cube);
+    unlit = model;
     wgf_model_set_material(model, 0, red);
     wgf_actor_set_position(model, -1.5f, 0.0f, 0.0f);
     wgf_actor_set_parent(model, stage);

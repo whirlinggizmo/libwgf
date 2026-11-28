@@ -474,6 +474,7 @@ class Main {
 		sun.setPosition(0, 5, 0);
 		final cube = Mesh.createCube(1, 1, 1);
 		final model:Model = Model.create(cube);
+		expect(model.setInstanceValue(0.5) && model.getInstanceValue() == 0.5 && model.setInstanceValue(0), "a model's instance value");
 		expect(model.getMesh() == cube && model.setMesh(cube) && model.setTint(Color.get(ColorStock.WHITE))
 			&& model.getTint() == Color.get(ColorStock.WHITE), "a model");
 		final own = Material.create(MaterialShading.UNLIT);

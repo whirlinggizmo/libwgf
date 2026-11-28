@@ -130,6 +130,7 @@ typedef struct wgf_gfx_priv_light_t {
 typedef struct wgf_gfx_priv_model_t {
     wgf_handle_t mesh;         /* referenced; 0 none */
     wgf_color_t tint;
+    float instance_value;      /* wgf_model_set_instance_value: its record's, a shader's to read */
     wgf_handle_t *materials;   /* its own, a slot each, referenced (0: the mesh's); malloc'd, NULL for none */
     bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it draws nothing itself */
     bool shadow_off, receive_off; /* casting and receiving shadows, each on unless set off (wgf_gfx_shadow.c) */

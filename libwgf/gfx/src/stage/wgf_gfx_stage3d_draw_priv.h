@@ -23,6 +23,7 @@ typedef struct wgf_gfx_priv_stage3d_item_t {
     int primitive;
     wgf_material_t material;
     float tint[4];   /* linear */
+    float value;     /* its model's instance value (wgf_model_set_instance_value); 0 for what has none */
     bool blended;    /* drawn after the opaque ones, back to front, depth not written */
     bool additive;   /* an ADD emitter's: after the blended ones */
     int particles;   /* an emitter's draw (the particles part's); -1, a model's part */

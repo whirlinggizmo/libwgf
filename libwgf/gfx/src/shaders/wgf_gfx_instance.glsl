@@ -31,6 +31,8 @@ mat3 instance_normal(int r) {
     return mat3(vec3(n0.x, n1.x, n2.x), vec3(n0.y, n1.y, n2.y), vec3(n0.z, n1.z, n2.z));
 }
 vec4 instance_tint(int r) { return instance_texel(r, 6); } /* linear, alpha as it is */
+/* texel 5's w, free of the normals' matrix: the model's instance value (wgf_model_set_instance_value) */
+float instance_value(int r) { return instance_texel(r, 5).w; }
 /* x: a skinned part's first joint matrix in the frame's joint texture (below); y: the
    tangents' handedness, -1 where the placement mirrors them; zw: its texture coordinates'
    offset (0, 0 but for a sprite's region) */

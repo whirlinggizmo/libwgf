@@ -193,7 +193,8 @@ static void walk(wgf_actor_t top, const ray_t *ray, best_t *best, wgf_actor_t fi
                 wgf_color_t tint = 0;
                 if (file != 0 ? root == file
                               : (root == 0 ||
-                                 (wgf_actor_is_pickable(root) && wgf_gfx_priv_model_file_shown(actor_ptr, &tint)))) {
+                                 (wgf_actor_is_pickable(root) &&
+                                  wgf_gfx_priv_model_file_shown(actor_ptr, &tint, NULL)))) {
                     test_model(next, actor_ptr, ray, best, root != 0 ? root : next);
                 }
                 actor_ptr = wgf_gfx_priv_actor_of_silently(next); /* nothing is made, but read it again all the same */

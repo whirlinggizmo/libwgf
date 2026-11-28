@@ -88,6 +88,34 @@ import wgf.impl.Raw;
 		return Raw.wgf_model_get_tint(this);
 
 	/**
+	    Sets or gets the model's instance value: one number of its own that its shader reads
+	    (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
+
+	    - The built-in shading flashes the model toward white by it: 0 is as it is, 1 is white. A
+	      hit's flash sets 1, and 0 again a tenth of a second later.
+	    - A custom shader (wgf.glsl) reads it as wgf_instance_value and does as it likes: a flash, a
+	      dissolve's amount, a glow.
+	    - It goes with the model's placement, as its tint does, so models that differ only by it
+	      still share one draw. A tint can't flash white, as it multiplies; a material's values are
+	      every model's that uses it.
+	    - A glTF file's root's value is added to each of its nodes' own, so one call flashes the
+	      whole file.
+
+	    Returns false for a handle that isn't a model, or a value that isn't finite.
+	**/
+	public inline function setInstanceValue(value:Float):Bool
+		return Raw.wgf_model_set_instance_value(this, value);
+
+	/**
+	    Sets or gets the model's instance value: one number of its own that its shader reads
+	    (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
+
+	    See Model.setInstanceValue for the rest.
+	**/
+	public inline function getInstanceValue():Float
+		return Raw.wgf_model_get_instance_value(this);
+
+	/**
 	    Sets or gets the material a slot is drawn with, in place of the mesh's.
 
 	    - `slot` is 0..31. A `slot` of -1 sets every slot.

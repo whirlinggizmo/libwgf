@@ -66,6 +66,7 @@ out vec2 v_uv0;
 out vec2 v_uv1;
 out vec4 v_color;
 out vec3 v_world_pos;
+out float v_value;
 void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
@@ -80,6 +81,7 @@ void main() {
     v_uv1 = texcoord1 * vec2(n0.w, n1.w) + extra.zw;
     v_color = color0 * instance_tint(record); /* the placement's tint, already linear */
     v_world_pos = world.xyz;
+    v_value = n2.w; /* the placement's instance value */
 }
 @end
 
@@ -107,6 +109,7 @@ out vec2 v_uv0;
 out vec2 v_uv1;
 out vec4 v_color;
 out vec3 v_world_pos;
+out float v_value;
 void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
@@ -119,6 +122,7 @@ void main() {
     v_uv1 = texcoord1;
     v_color = color0 * instance_tint(record);
     v_world_pos = world.xyz;
+    v_value = instance_value(record);
 }
 @end
 
@@ -174,6 +178,7 @@ in vec2 v_uv0;
 in vec2 v_uv1;
 in vec4 v_color;
 in vec3 v_world_pos;
+in float v_value;
 out vec4 frag_color;
 
 @include_block display
@@ -279,7 +284,8 @@ void main() {
         discard;
     }
     if (u_pbr.w < 0.5) {
-        frag_color = vec4(to_display(base.rgb, u_tonemap), base.a); /* unlit */
+        /* unlit; the placement's instance value flashes it toward white */
+        frag_color = vec4(mix(to_display(base.rgb, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
         return;
     }
 
@@ -371,7 +377,8 @@ void main() {
     }
 
     color += u_emissive.rgb * srgb_to_linear(texture(sampler2D(emissive_tex, emissive_smp), tex_uv(4)).rgb);
-    frag_color = vec4(to_display(color, u_tonemap), base.a);
+    /* the placement's instance value (wgf_model_set_instance_value) flashes it toward white */
+    frag_color = vec4(mix(to_display(color, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
 }
 @end
 

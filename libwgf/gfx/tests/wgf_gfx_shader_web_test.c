@@ -83,6 +83,11 @@ static void on_frame(void *user)
     expect_pixel(32, 16, wgf_color_make(255, 0, 0, 255), 1, "its color, set before it loaded");
     expect_pixel(4, 16, WGF_COLOR_BLACK, 0, "nothing beside it");
 
+    wgf_model_set_instance_value(plane, 1.0f);
+    draw();
+    expect_pixel(32, 16, wgf_color_make(0, 0, 255, 255), 1, "its instance value, read by its shader: blue");
+    wgf_model_set_instance_value(plane, 0.0f);
+
     wgf_model_set_tint(plane, wgf_color_make(0, 255, 255, 255));
     wgf_material_set_color(flat, "color", WGF_COLOR_WHITE);
     draw();

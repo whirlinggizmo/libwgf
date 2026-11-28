@@ -1,5 +1,6 @@
 #include "wgf_model.h"
 
+#include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -230,7 +231,21 @@ bool wgf_model_set_tint(wgf_actor_t model, wgf_color_t color)
     return true;
 }
 
-bool wgf_gfx_priv_model_file_shown(const wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint)
+bool wgf_model_set_instance_value(wgf_actor_t model, float value)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL || !isfinite(value)) return false;
+    actor_ptr->as.model.instance_value = value;
+    return true;
+}
+
+float wgf_model_get_instance_value(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? actor_ptr->as.model.instance_value : 0.0f;
+}
+
+bool wgf_gfx_priv_model_file_shown(const wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint, float *value)
 {
     const wgf_gfx_priv_actor_t *up = actor_ptr;
     int steps = 0;
@@ -247,6 +262,7 @@ bool wgf_gfx_priv_model_file_shown(const wgf_gfx_priv_actor_t *actor_ptr, wgf_co
                 out |= (wgf_color_t)((x * y + 127u) / 255u) << shift;
             }
             *tint = out;
+            if (value != NULL) *value += up->as.model.instance_value; /* the root's, for its whole file */
             return true;
         }
     }
