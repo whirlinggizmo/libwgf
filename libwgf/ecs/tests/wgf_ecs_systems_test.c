@@ -398,6 +398,31 @@ int main(void)
             wgf_actor_set_paused(level, false);
             wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
         }
+        { /* the game held (wgf_loop_set_paused): every actor frozen but those always running and
+             under them; an actor paused under one always running frozen all the same */
+            const wgf_actor_t menu = make(stage), spinner = make(menu), still = make(menu);
+            const float x = wgf_actor_get_position(mover).x;
+            wgf_actor_add_component(spinner, WGF_COMPONENT_MOTION);
+            wgf_motion_set_velocity(spinner, 60, 0, 0);
+            wgf_actor_add_component(still, WGF_COMPONENT_MOTION);
+            wgf_motion_set_velocity(still, 60, 0, 0);
+            wgf_actor_set_paused(still, true);
+            expect(wgf_actor_set_always_running(menu, true) && wgf_actor_is_always_running(menu) &&
+                       !wgf_actor_is_always_running(spinner) && !wgf_actor_set_always_running(0, true),
+                   "always running: its own flag; no actor refused");
+            wgf_core_priv_set_held(true);
+            expect(wgf_actor_is_frozen(mover) && wgf_actor_is_frozen(stage) && !wgf_actor_is_frozen(menu) &&
+                       !wgf_actor_is_frozen(spinner) && wgf_actor_is_frozen(still),
+                   "held: frozen, but what is always running and under it; paused, frozen all the same");
+            for (i = 0; i < 60; i++) step(1.0f / 60.0f);
+            expect(near(wgf_actor_get_position(mover).x, x) && near(wgf_actor_get_position(spinner).x, 60) &&
+                       near(wgf_actor_get_position(still).x, 0),
+                   "held a second: the mover stays, the menu's spinner moves");
+            wgf_core_priv_set_held(false);
+            for (i = 0; i < 60; i++) step(1.0f / 60.0f);
+            expect(near(wgf_actor_get_position(mover).x, x + 60), "let go: the mover moves on");
+            wgf_actor_destroy(menu, WGF_ACTOR_DESTROY_CHILDREN);
+        }
         wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
         step(0.0f);
         count_events(0, 0, 0);

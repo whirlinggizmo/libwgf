@@ -37,7 +37,8 @@ static struct {
     int tick_rate;
     unsigned tick_rate_changes; /* to notice a change made inside a tick */
     float time_scale;
-    bool pause_unfocused; /* no ticks while the window or page isn't focused */
+    bool pause_unfocused; /* held while the window or page isn't focused */
+    bool paused;          /* wgf_loop_set_paused: the world held */
     int target_fps;
     double next_frame; /* when a capped frame is due; 0 before the first */
     double last_frame; /* when the previous frame ran; 0 before the first */
@@ -174,17 +175,25 @@ static double time_frame(void)
     return elapsed;
 }
 
+/* Whether the world is held this frame (wgf_loop_is_held): paused; unfocused with
+ * pause_unfocused (but not flown: an autopilot's run has no focus to lose); or turned against
+ * the presentation's orientation (wgf_presentation_set_orientation). */
+static bool world_held(void)
+{
+    return app.paused || (app.pause_unfocused && !app.flown && !app.recording && !wgf_window_is_focused()) ||
+           wgf_platform_priv_is_turned();
+}
+
+/* The frame's ticks. Held, they run on for what is always running (the parts skip what is
+ * frozen), but the program's tick isn't called. */
 static void run_ticks(double elapsed)
 {
     const unsigned changes = app.tick_rate_changes;
-    /* unfocused, held (but not flown: an autopilot's run has no focus to lose); and held the
-       wrong way up for the presentation's orientation (wgf_presentation_set_orientation) */
-    const bool held = (app.pause_unfocused && !app.flown && !app.recording && !wgf_window_is_focused()) ||
-                      wgf_platform_priv_is_turned();
-    const int count = wgf_app_priv_tick_clock_advance(&app.clock, held ? 0.0 : elapsed * (double)app.time_scale,
+    const bool held = wgf_core_priv_is_held();
+    const int count = wgf_app_priv_tick_clock_advance(&app.clock, elapsed * (double)app.time_scale,
                                                       WGF_APP_PRIV_MAX_TICKS_PER_FRAME);
     int i;
-    if (app.tick == NULL) {
+    if (app.tick == NULL || held) {
         for (i = 0; i < count; i++) {
             wgf_core_priv_part_tick_begin();
             wgf_core_priv_part_tick(wgf_loop_get_tick_delta());
@@ -219,6 +228,7 @@ static void on_frame(void)
     if (app.recording) app.recorder->frame(app.frames);
     if (app.replay != NULL) app.replay->frame();
     wgf_core_priv_part_begin_frame();            /* the parts' reading of the frame's input (the pointer) */
+    wgf_core_priv_set_held(world_held());       /* before the ticks and the parts' updates, which read it */
     run_ticks(time_frame());
     wgf_core_priv_part_set_fraction(wgf_loop_get_tick_fraction()); /* for those drawing ticked state */
     /* the parts' (ecs actors, particles): after the ticks, before the frame */
@@ -252,6 +262,7 @@ static void on_shutdown(void)
         call(app.shutdown);
         app.started = false;
     }
+    wgf_core_priv_set_held(false); /* a run's hold ends with it */
     if (app.autopilot != NULL) app.autopilot->stop(app.frames);
     if (app.recording) app.recorder->stop(app.frames);
     app.recording = false;
@@ -331,6 +342,21 @@ float wgf_loop_get_tick_fraction(void)
 void wgf_loop_set_time_scale(float scale)
 {
     app.time_scale = scale > 0.0f ? scale : 0.0f;
+}
+
+void wgf_loop_set_paused(bool paused)
+{
+    app.paused = paused;
+}
+
+bool wgf_loop_is_paused(void)
+{
+    return app.paused;
+}
+
+bool wgf_loop_is_held(void)
+{
+    return app.started ? wgf_core_priv_is_held() : app.paused;
 }
 
 void wgf_loop_set_pause_unfocused(bool pause)

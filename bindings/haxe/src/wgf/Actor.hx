@@ -341,7 +341,8 @@ abstract Actor(Int) from Int to Int to wgf.Handle {
 	                emitter's particles, a sprite's clip, a model's animation. Use it to hold a
 	                level under a pause menu (wgf_screen.h pauses the screens under the top one).
 	                Its colliders still meet as triggers. is_frozen returns true if the actor or
-	                any actor above it is paused.
+	                any actor above it is paused, or while the game is paused (wgf_loop_set_paused)
+	                unless the actor or one above it is always running.
 	      pickable  off: a pick (wgf_stage2d_pick, wgf_stage3d_pick) and the pointer
 	                (wgf_pointer.h) pass through the actor to what is under it. Its children can
 	                still be hit, as a panel that isn't clickable can hold buttons that are. Only
@@ -386,33 +387,61 @@ abstract Actor(Int) from Int to Int to wgf.Handle {
 		return Raw.wgf_actor_is_frozen(this);
 
 	/**
-	    Sets or gets the four flags that say what an actor takes part in.
+	    Sets or gets whether the actor, and everything under it, runs on while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+	    animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+	    or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+	    every actor that isn't always running.
+	**/
+	public inline function setAlwaysRunning(always_running:Bool):Bool
+		return Raw.wgf_actor_set_always_running(this, always_running);
 
-	    See Actor.setEnabled for the rest.
+	/**
+	    Sets or gets whether the actor, and everything under it, runs on while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+	    animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+	    or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+	    every actor that isn't always running.
+	**/
+	public inline function isAlwaysRunning():Bool
+		return Raw.wgf_actor_is_always_running(this);
+
+	/**
+	    Sets or gets whether the actor, and everything under it, runs on while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+	    animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+	    or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+	    every actor that isn't always running.
 	**/
 	public inline function setVisible(visible:Bool):Bool
 		return Raw.wgf_actor_set_visible(this, visible);
 
 	/**
-	    Sets or gets the four flags that say what an actor takes part in.
-
-	    See Actor.setEnabled for the rest.
+	    Sets or gets whether the actor, and everything under it, runs on while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+	    animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+	    or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+	    every actor that isn't always running.
 	**/
 	public inline function isVisible():Bool
 		return Raw.wgf_actor_is_visible(this);
 
 	/**
-	    Sets or gets the four flags that say what an actor takes part in.
-
-	    See Actor.setEnabled for the rest.
+	    Sets or gets whether the actor, and everything under it, runs on while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+	    animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+	    or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+	    every actor that isn't always running.
 	**/
 	public inline function setPickable(pickable:Bool):Bool
 		return Raw.wgf_actor_set_pickable(this, pickable);
 
 	/**
-	    Sets or gets the four flags that say what an actor takes part in.
-
-	    See Actor.setEnabled for the rest.
+	    Sets or gets whether the actor, and everything under it, runs on while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+	    animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+	    or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+	    every actor that isn't always running.
 	**/
 	public inline function isPickable():Bool
 		return Raw.wgf_actor_is_pickable(this);

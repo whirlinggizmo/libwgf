@@ -115,6 +115,10 @@ export const Actor = Object.freeze({
     isPaused: raw.wgf_actor_is_paused,
     // wgf: call wgf_actor_is_frozen
     isFrozen: raw.wgf_actor_is_frozen,
+    // wgf: call wgf_actor_set_always_running
+    setAlwaysRunning: raw.wgf_actor_set_always_running,
+    // wgf: call wgf_actor_is_always_running
+    isAlwaysRunning: raw.wgf_actor_is_always_running,
     // wgf: call wgf_actor_set_visible
     setVisible: raw.wgf_actor_set_visible,
     // wgf: call wgf_actor_is_visible
@@ -1561,6 +1565,12 @@ export const Loop = Object.freeze({
     setTimeScale: raw.wgf_loop_set_time_scale,
     // wgf: call wgf_loop_get_time_scale
     getTimeScale: raw.wgf_loop_get_time_scale,
+    // wgf: call wgf_loop_set_paused
+    setPaused: raw.wgf_loop_set_paused,
+    // wgf: call wgf_loop_is_paused
+    isPaused: raw.wgf_loop_is_paused,
+    // wgf: call wgf_loop_is_held
+    isHeld: raw.wgf_loop_is_held,
     // wgf: call wgf_loop_set_pause_unfocused
     setPauseUnfocused: raw.wgf_loop_set_pause_unfocused,
     // wgf: call wgf_loop_is_pause_unfocused
@@ -2282,6 +2292,10 @@ export const Sound = Object.freeze({
     setPolyphony: raw.wgf_sound_set_polyphony,
     // wgf: call wgf_sound_get_polyphony
     getPolyphony: raw.wgf_sound_get_polyphony,
+    // wgf: call wgf_sound_set_always_running
+    setAlwaysRunning: raw.wgf_sound_set_always_running,
+    // wgf: call wgf_sound_is_always_running
+    isAlwaysRunning: raw.wgf_sound_is_always_running,
     // wgf: call wgf_sound_set_bus
     setBus: raw.wgf_sound_set_bus,
     // wgf: call wgf_sound_get_bus
@@ -2888,6 +2902,10 @@ export const Tween = Object.freeze({
     setPaused: raw.wgf_tween_set_paused,
     // wgf: call wgf_tween_is_paused
     isPaused: raw.wgf_tween_is_paused,
+    // wgf: call wgf_tween_set_always_running
+    setAlwaysRunning: raw.wgf_tween_set_always_running,
+    // wgf: call wgf_tween_is_always_running
+    isAlwaysRunning: raw.wgf_tween_is_always_running,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -3166,6 +3184,10 @@ export const Voice = Object.freeze({
     setPan: raw.wgf_voice_set_pan,
     // wgf: call wgf_voice_get_pan
     getPan: raw.wgf_voice_get_pan,
+    // wgf: call wgf_voice_set_always_running
+    setAlwaysRunning: raw.wgf_voice_set_always_running,
+    // wgf: call wgf_voice_is_always_running
+    isAlwaysRunning: raw.wgf_voice_is_always_running,
     // wgf: call wgf_voice_set_bus
     setBus: raw.wgf_voice_set_bus,
     // wgf: call wgf_voice_get_bus

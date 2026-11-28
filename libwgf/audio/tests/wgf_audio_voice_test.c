@@ -12,7 +12,7 @@
 /* Voices natively, headless: the mixer pulled by the test (wgf_audio_priv_mix) in place
  * of a device, at 48 kHz, 10 ms at a time, the part's update between, as a frame's. The
  * checks are wgf_audio_voice_checks.c's, the browser's too; and here, what only the
- * mixer shows: the samples it mixes, and its pan. */
+ * mixer shows: the samples it mixes, its pan, and voices held while the game is. */
 
 #define TOLERANCE 0.012f /* a mixing step, and a little */
 #define RATE 48000
@@ -100,6 +100,61 @@ static void check_from_samples(void)
     expect(wgf_resource_release(made) && wgf_resource_release(stereo), "released");
 }
 
+/* Whether the mixer, pulled now, has any sound in it. */
+static bool sounding(void)
+{
+    static float out[64 * 2];
+    bool any = false;
+    wgf_audio_priv_mix(out, 64, 44100);
+    for (int i = 0; i < 64 * 2; i++) any = any || out[i] != 0.0f;
+    return any;
+}
+
+/* The game held (wgf_loop_set_paused): a voice held where it is, still PLAYING to the game; one
+ * always running sounding on; a sound's plays always running too; a voice played or resumed
+ * while held waiting; one paused while held staying paused; all let go of after. */
+static void check_held(void)
+{
+    const wgf_handle_t music = wgf_voice_create(sound), menu = wgf_voice_create(sound);
+    const wgf_handle_t later = wgf_voice_create(sound), stopped = wgf_voice_create(sound);
+    double at;
+    wgf_voice_set_loop(music, true);
+    wgf_voice_play(music);
+    advance(0.1);
+    wgf_core_priv_set_held(true);
+    wgf_core_priv_part_update(0.0f);
+    at = wgf_voice_get_position(music);
+    expect(wgf_voice_get_state(music) == WGF_PLAY_STATE_PLAYING && !sounding(), "held: silent, still PLAYING");
+    advance(0.2);
+    expect(fabs(wgf_voice_get_position(music) - at) < 1e-6, "held where it is");
+    expect(wgf_voice_set_always_running(menu, true) && wgf_voice_is_always_running(menu) &&
+               !wgf_voice_is_always_running(music) && !wgf_voice_set_always_running(0, true),
+           "always running: its own flag; no voice refused");
+    wgf_voice_play(menu);
+    expect(sounding(), "always running: it plays while held");
+    wgf_voice_stop(menu);
+    wgf_voice_play(later);
+    expect(wgf_voice_get_state(later) == WGF_PLAY_STATE_PLAYING && !sounding(), "played while held: it waits");
+    wgf_voice_play(stopped);
+    expect(wgf_voice_pause(stopped) && wgf_voice_get_state(stopped) == WGF_PLAY_STATE_PAUSED,
+           "paused while held: PAUSED");
+    expect(wgf_sound_set_always_running(sound, true) && wgf_sound_is_always_running(sound) &&
+               wgf_sound_play(sound, 1.0f, 1.0f, 0.0f) && sounding(),
+           "a sound always running: its plays sound while held");
+    wgf_sound_set_always_running(sound, false);
+    wgf_core_priv_set_held(false);
+    wgf_core_priv_part_update(0.0f);
+    advance(0.05);
+    expect(wgf_voice_get_position(music) > at + 0.04 && wgf_voice_get_position(later) > 0.04,
+           "let go: the held voice and the one that waited play on");
+    expect(wgf_voice_get_state(stopped) == WGF_PLAY_STATE_PAUSED, "the one paused while held stays paused");
+    wgf_voice_destroy(music);
+    wgf_voice_destroy(menu);
+    wgf_voice_destroy(later);
+    wgf_voice_destroy(stopped);
+    advance(1.1); /* the sound's play let go of */
+}
+
 int main(void)
 {
     static unsigned char wav[44 + 44100 * 2];
@@ -114,6 +169,7 @@ int main(void)
     for (int i = 0; (wait = step(i)) >= 0.0; i++) advance(wait);
     check_samples();
     check_from_samples();
+    check_held();
     wgf_resource_release(sound);
     wgf_resource_release(streamed);
     wgf_core_priv_fs_rmdir("sounds");

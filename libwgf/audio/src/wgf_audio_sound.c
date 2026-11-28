@@ -301,6 +301,27 @@ bool wgf_sound_set_bus(wgf_handle_t sound, wgf_handle_t bus)
     return set;
 }
 
+bool wgf_sound_set_always_running(wgf_handle_t sound, bool always_running)
+{
+    wgf_audio_priv_sound_t *sound_ptr;
+    bool set = false;
+    if (wgf_audio_priv_is_running()) wgf_audio_priv_lock();
+    sound_ptr = wgf_audio_priv_sound_of(sound);
+    if (sound_ptr != NULL && WGF_CORE_PRIV_HANDLE_KIND(sound) == WGF_CORE_PRIV_HANDLE_KIND_AUDIO_SOUND) {
+        sound_ptr->always_running = always_running;
+        set = true;
+    }
+    if (wgf_audio_priv_is_running()) wgf_audio_priv_unlock();
+    return set;
+}
+
+bool wgf_sound_is_always_running(wgf_handle_t sound)
+{
+    const wgf_audio_priv_sound_t *sound_ptr = wgf_audio_priv_sound_of(sound);
+    return sound_ptr != NULL && WGF_CORE_PRIV_HANDLE_KIND(sound) == WGF_CORE_PRIV_HANDLE_KIND_AUDIO_SOUND &&
+           sound_ptr->always_running;
+}
+
 wgf_handle_t wgf_sound_get_bus(wgf_handle_t sound)
 {
     const wgf_audio_priv_sound_t *sound_ptr = wgf_audio_priv_sound_of(sound);

@@ -16,9 +16,9 @@
 
 /* The loop with no window (a headless build): the callbacks in order, core and
  * gfx started and stopped around them, frames of the window's size, ticks at
- * their rate and paused by the time scale, a capped frame rate (below the 60 a
- * second the headless display shows), and the window's settings before and after
- * it opens. */
+ * their rate and paused by the time scale, the game paused (wgf_loop_set_paused),
+ * a capped frame rate (below the 60 a second the headless display shows), and the
+ * window's settings before and after it opens. */
 
 static int failures;
 
@@ -134,6 +134,26 @@ static void on_shutdown(void *user)
     run->ended = wgf_time_get_seconds();
 }
 
+/* The game paused (wgf_loop_set_paused) from frame 5 to frame 10: no program ticks while held,
+ * frames on; held as soon as the next frame begins, and not once let go. */
+static int pause_frames, pause_ticks, ticks_while_paused, held_seen, held_after;
+static void pause_tick(void *user)
+{
+    (void)user;
+    pause_ticks++;
+    if (wgf_loop_is_paused()) ticks_while_paused++;
+}
+static void pause_frame(void *user)
+{
+    (void)user;
+    pause_frames++;
+    if (pause_frames == 5) wgf_loop_set_paused(true);
+    if (pause_frames == 7) held_seen = wgf_loop_is_held() && wgf_loop_is_paused();
+    if (pause_frames == 10) wgf_loop_set_paused(false);
+    if (pause_frames == 12) held_after = wgf_loop_is_held();
+    if (pause_frames == 20) wgf_app_quit();
+}
+
 int main(void)
 {
     run_t run;
@@ -220,6 +240,15 @@ int main(void)
     expect(wgf_app_run(on_init, NULL, on_frame, NULL, &run), "runs with an overlay");
     expect(run.overlays == run.frames && run.overlay_after, "the overlay drawn each frame, after its callback");
     wgf_app_priv_set_overlay(NULL);
+
+    wgf_loop_set_target_fps(0);
+    wgf_loop_set_tick_rate(60);
+    wgf_loop_set_time_scale(1.0f);
+    expect(wgf_app_run(NULL, pause_tick, pause_frame, NULL, NULL), "runs, paused a while");
+    expect(ticks_while_paused == 0 && pause_ticks > 0,
+           "paused: the program's tick not called; before and after, ticked");
+    expect(held_seen && !held_after && !wgf_loop_is_paused(), "held while paused, not once let go");
+    expect(pause_frames == 20, "frames on while paused");
 
     return failures == 0 ? 0 : 1;
 }

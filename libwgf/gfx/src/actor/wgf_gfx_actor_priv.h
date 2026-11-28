@@ -206,6 +206,7 @@ typedef struct wgf_gfx_priv_actor_t {
      * kept: it is only read to make this one (64 bytes an actor). */
     wgf_mat4_t world;
     bool paused; /* it and everything under it frozen: drawn, not moved on */
+    bool always_running; /* it and everything under it run on while the world is held (wgf_loop_set_paused) */
     bool pickable; /* hit by a pick (wgf_stage2d_pick, wgf_stage3d_pick); off, a pick passes through it */
     bool from_file; /* made from a glTF file's nodes, under its root: the root's path makes it again */
     wgf_handle_t components; /* the ecs's record of its components and behaviors; 0 for none */

@@ -206,7 +206,8 @@ WGF_API wgf_actor_t wgf_actor_find(wgf_actor_t actor, const char *path);
  *             emitter's particles, a sprite's clip, a model's animation. Use it to hold a
  *             level under a pause menu (wgf_screen.h pauses the screens under the top one).
  *             Its colliders still meet as triggers. is_frozen returns true if the actor or
- *             any actor above it is paused.
+ *             any actor above it is paused, or while the game is paused (wgf_loop_set_paused)
+ *             unless the actor or one above it is always running.
  *   pickable  off: a pick (wgf_stage2d_pick, wgf_stage3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
  *             still be hit, as a panel that isn't clickable can hold buttons that are. Only
@@ -220,6 +221,13 @@ WGF_API bool wgf_actor_is_enabled(wgf_actor_t actor);
 WGF_API bool wgf_actor_set_paused(wgf_actor_t actor, bool paused);
 WGF_API bool wgf_actor_is_paused(wgf_actor_t actor);
 WGF_API bool wgf_actor_is_frozen(wgf_actor_t actor);
+/* Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running. */
+WGF_API bool wgf_actor_set_always_running(wgf_actor_t actor, bool always_running);
+WGF_API bool wgf_actor_is_always_running(wgf_actor_t actor);
 WGF_API bool wgf_actor_set_visible(wgf_actor_t actor, bool visible);
 WGF_API bool wgf_actor_is_visible(wgf_actor_t actor);
 WGF_API bool wgf_actor_set_pickable(wgf_actor_t actor, bool pickable);

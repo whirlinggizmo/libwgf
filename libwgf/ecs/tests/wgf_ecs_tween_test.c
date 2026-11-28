@@ -12,8 +12,9 @@
 #include "wgf_tween.h"
 
 /* Tweens and easing, headless, the tick stepped by the test: the eases' ends and shapes; a
- * number's tween, its delay, repeats and yoyo, paused; an actor moved, turned, and scaled
- * from where it was; a tween ended let go of, and one whose actor goes; what is refused. */
+ * number's tween, its delay, repeats and yoyo, paused, held with the game and always
+ * running; an actor moved, turned, and scaled from where it was; a tween ended let go of,
+ * and one whose actor goes; what is refused. */
 
 static int failures;
 
@@ -67,6 +68,22 @@ int main(void)
     wgf_tween_destroy(t);
     expect(wgf_log_get_history_count() == 0, "destroying a finished tween logs nothing");
     wgf_log_set_history(0);
+
+    { /* the game held (wgf_loop_set_paused): a number's tween waits, one always running runs on */
+        const wgf_tween_t waits = wgf_tween_create(0, 10, 1, WGF_EASING_LINEAR);
+        const wgf_tween_t fade = wgf_tween_create(0, 10, 1, WGF_EASING_LINEAR);
+        expect(wgf_tween_set_always_running(fade, true) && wgf_tween_is_always_running(fade) &&
+                   !wgf_tween_is_always_running(waits) && !wgf_tween_set_always_running(0, true),
+               "always running: its own flag; no tween refused");
+        wgf_core_priv_set_held(true);
+        ticks(5);
+        expect(near(wgf_tween_get_value(waits), 0) && near(wgf_tween_get_value(fade), 5),
+               "held: the number's tween waits, the fade runs");
+        wgf_core_priv_set_held(false);
+        ticks(5);
+        expect(near(wgf_tween_get_value(waits), 5), "let go: it runs on");
+        wgf_tween_destroy(waits);
+    }
 
     t = wgf_tween_create(0, 1, 1, WGF_EASING_LINEAR);
     expect(wgf_tween_set_delay(t, 0.5f) && near(wgf_tween_get_delay(t), 0.5f) && !wgf_tween_set_delay(t, -1),

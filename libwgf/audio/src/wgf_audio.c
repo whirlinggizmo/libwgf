@@ -41,6 +41,7 @@ static void update(float dt)
        works it out as it mixes) */
     wgf_audio_priv_lock();
     wgf_audio_priv_voice_each(each_spatial, NULL);
+    wgf_audio_priv_voice_hold(); /* the game paused: its voices held where they are */
     wgf_audio_priv_unlock();
     wgf_audio_priv_sound_feed(); /* files arriving: before the voices, so a sound READY now plays */
     wgf_audio_priv_platform_update();

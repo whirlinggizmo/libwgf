@@ -232,13 +232,29 @@ abstract Voice(Int) from Int to Int to wgf.Handle {
 	    play (wgf_sound_play) is on its sound's bus instead. Returns false for a handle that isn't a
 	    voice, or a bus that isn't one.
 	**/
+	public inline function setAlwaysRunning(always_running:Bool):Bool
+		return Raw.wgf_voice_set_always_running(this, always_running);
+
+	/**
+	    Sets or gets the bus the voice is heard through (wgf_bus.h).
+
+	    See Voice.setAlwaysRunning for the rest.
+	**/
+	public inline function isAlwaysRunning():Bool
+		return Raw.wgf_voice_is_always_running(this);
+
+	/**
+	    Sets or gets the bus the voice is heard through (wgf_bus.h).
+
+	    See Voice.setAlwaysRunning for the rest.
+	**/
 	public inline function setBus(bus:Bus):Bool
 		return Raw.wgf_voice_set_bus(this, bus);
 
 	/**
 	    Sets or gets the bus the voice is heard through (wgf_bus.h).
 
-	    See Voice.setBus for the rest.
+	    See Voice.setAlwaysRunning for the rest.
 	**/
 	public inline function getBus():Bus
 		return Raw.wgf_voice_get_bus(this);

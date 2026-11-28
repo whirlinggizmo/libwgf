@@ -969,18 +969,37 @@ bool wgf_actor_is_paused(wgf_actor_t actor)
     return actor_ptr != NULL && actor_ptr->paused;
 }
 
-/* Asked of every actor a system moves, every tick: with nothing paused anywhere, which is
- * most frames, answered at once; the walk up its parents cost a chain of 32 twice its tick. */
+bool wgf_actor_set_always_running(wgf_actor_t actor, bool always_running)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->always_running = always_running;
+    return true;
+}
+
+bool wgf_actor_is_always_running(wgf_actor_t actor)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    return actor_ptr != NULL && actor_ptr->always_running;
+}
+
+/* Asked of every actor a system moves, every tick: with nothing paused anywhere and the world
+ * not held, which is most frames, answered at once; the walk up its parents cost a chain of
+ * 32 twice its tick. Paused (it or above it): frozen. Held: frozen unless it or an actor above
+ * it is always running. */
 bool wgf_gfx_priv_actor_is_frozen(wgf_actor_t actor)
 {
     const wgf_gfx_priv_actor_t *actor_ptr;
-    if (paused_count == 0) return false;
+    const bool held = wgf_core_priv_is_held();
+    bool running = false;
+    if (paused_count == 0 && !held) return false;
     actor_ptr = wgf_gfx_priv_actor_of(actor);
     while (actor_ptr != NULL) {
         if (actor_ptr->paused) return true;
+        if (actor_ptr->always_running) running = true;
         actor_ptr = actor_ptr->parent != 0 ? wgf_gfx_priv_actor_of(actor_ptr->parent) : NULL;
     }
-    return false;
+    return held && !running;
 }
 
 bool wgf_actor_is_frozen(wgf_actor_t actor)

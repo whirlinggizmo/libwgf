@@ -571,6 +571,7 @@ static void tick(float dt)
     wgf_ecs_priv_id_t entity;
     wgf_physics3d_priv_overlap_t overlaps[64];
     int n, i;
+    if (wgf_core_priv_is_held()) return; /* the game paused (wgf_loop_set_paused): the world doesn't step */
     physics.dt = dt;
     /* the world made to match: a body made again, one the program moved put there, a
        kinematic one (or a sensor) taken where its actor is */

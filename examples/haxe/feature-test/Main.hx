@@ -141,6 +141,8 @@ class Main {
 		expect(number.setDelay(0.1) && near(number.getDelay(), 0.1) && number.setRepeat(1) && number.getRepeat() == 1
 			&& number.setYoyo(true) && number.isYoyo() && number.setPaused(true) && number.isPaused() && number.setPaused(false),
 			"a number's tween, its delay, repeat, yoyo, and pause");
+		expect(number.setAlwaysRunning(true) && number.isAlwaysRunning() && number.setAlwaysRunning(false),
+			"a number's tween always running, through a pause");
 		number.getValue();
 		number.destroy();
 		final mover = Actor.create();
@@ -249,6 +251,10 @@ class Main {
 		Loop.setPauseUnfocused(true);
 		expect(Loop.isPauseUnfocused(), "held while unfocused");
 		Loop.setPauseUnfocused(false);
+		Loop.setPaused(true);
+		expect(Loop.isPaused(), "the game paused");
+		Loop.setPaused(false);
+		expect(!Loop.isPaused() && (!Loop.isHeld() || Presentation.isTurned()), "let go: not held");
 		Gamepad.setDeadzone(0.2);
 		expect(near(Gamepad.getDeadzone(), 0.2), "the dead zone");
 		expect(Gamepad.getAxis(0, GamepadAxis.LEFT_X) == 0, "no pad, no axis");
@@ -364,6 +370,9 @@ class Main {
 		expect(ui.setMuted(true) && ui.isMuted() && ui.getHeardVolume() == 0 && ui.setMuted(false), "muted");
 		expect(ui.fade(0, 0.5) && ui.isFading(), "a fade");
 		expect(voice.setBus(ui) && voice.getBus() == ui && click.setBus(ui) && click.getBus() == ui, "a voice's and a sound's bus");
+		expect(voice.setAlwaysRunning(true) && voice.isAlwaysRunning() && voice.setAlwaysRunning(false)
+			&& click.setAlwaysRunning(true) && click.isAlwaysRunning() && click.setAlwaysRunning(false),
+			"a voice and a sound always running, through a pause");
 		ui.destroy();
 		expect(voice.getBus() == effects && click.getBus() == effects, "its bus gone: back to its parent");
 		expect(voice.setSpatial(true) && voice.isSpatial() && voice.setPlace(1, 2, 3) && near(voice.getPlace().z, 3)
@@ -722,6 +731,7 @@ class Main {
 		expect(near(group.getDrawnPosition().x, at.x) && near(group.getDrawnDirection(1, 0, 0).y, heading.y)
 			&& near(heading.x * heading.x + heading.y * heading.y, 1), "where it is, drawn there, and its heading");
 		expect(group.setEnabled(true) && group.isEnabled() && group.setVisible(true) && group.isVisible(), "on and shown");
+		expect(group.setAlwaysRunning(true) && group.isAlwaysRunning() && group.setAlwaysRunning(false), "always running, through a pause");
 		expect(group.setPaused(true) && group.isPaused() && group.isFrozen() && group.setPaused(false) && !group.isFrozen(),
 			"paused and resumed");
 		expect(group.getKind() == ActorKind.PLAIN && group.setIndex(0) && group.getIndex() == 0, "its type and index");

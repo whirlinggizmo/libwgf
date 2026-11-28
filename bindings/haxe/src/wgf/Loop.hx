@@ -56,7 +56,8 @@ class Loop {
 
 	    - 1 is normal speed.
 	    - 0.5 is slow motion.
-	    - 0 is paused: no ticks run, while frames still draw and read input.
+	    - 0 stops ticks, while frames still draw and read input. It stops nothing that moves on
+	      frames (animations, particles, voices): to pause a game, wgf_loop_set_paused.
 	**/
 	public static inline function setTimeScale(scale:Float):Void
 		Raw.wgf_loop_set_time_scale(scale);
@@ -71,17 +72,62 @@ class Loop {
 		return Raw.wgf_loop_get_time_scale();
 
 	/**
-	    Sets or gets whether ticks stop while the window, or the page, isn't focused (default:
-	    off). The game pauses when the player looks away, and frames still draw. A run that an
-	    autopilot flies or records isn't held.
+	    Sets or gets whether the game is paused (default: no). This is the one call that pauses a
+	    game: the world holds while frames still run.
+
+	    - The program's tick isn't called. Frames run and draw, and the frame callback is called,
+	      so a pause menu works. Code there that moves the game checks wgf_loop_is_held.
+	    - Actors hold, as wgf_actor_set_paused holds them: their behaviors, systems, and tweens, and
+	      what moves by itself (a model's animation, an emitter's particles, a sprite's clip, a
+	      tile's animation). An actor set always running (wgf_actor_set_always_running), and
+	      everything under it, runs on: a pause menu's own stage.
+	    - A tween of a value, not of an actor, waits. Physics doesn't step.
+	    - Voices hold where they are, and one played while paused waits to start; a voice set
+	      always running (wgf_voice_set_always_running) plays: a pause menu's music and clicks.
+	      Each still reads PLAYING.
+	    - Ticks still count, so the always running actors' behaviors and tweens tick.
+
+	    The game is held the same way, with this left as it is, while it is turned against its
+	    orientation (wgf_presentation_set_orientation) and, with wgf_loop_set_pause_unfocused,
+	    while the window isn't focused. wgf_loop_is_held says whether it is held now, for any of
+	    these.
+
+	    Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
+	    motion), wgf_actor_set_paused holds one tree (a level under a dialog, as wgf_screen.h's
+	    screens do), and wgf_audio_set_paused silences every voice.
+	**/
+	public static inline function setPaused(paused:Bool):Void
+		Raw.wgf_loop_set_paused(paused);
+
+	/**
+	    Sets or gets whether the game is paused (default: no). This is the one call that pauses a
+	    game: the world holds while frames still run.
+
+	    See Loop.setPaused for the rest.
+	**/
+	public static inline function isPaused():Bool
+		return Raw.wgf_loop_is_paused();
+
+	/**
+	    Returns whether the world is held this frame (wgf_loop_set_paused): the game paused, turned
+	    against its orientation, or unfocused with wgf_loop_set_pause_unfocused. Before the run,
+	    whether the game is paused.
+	**/
+	public static inline function isHeld():Bool
+		return Raw.wgf_loop_is_held();
+
+	/**
+	    Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
+	    or the page, isn't focused (default: off). The game pauses when the player looks away,
+	    and frames still draw. A run that an autopilot flies or records isn't held.
 	**/
 	public static inline function setPauseUnfocused(pause:Bool):Void
 		Raw.wgf_loop_set_pause_unfocused(pause);
 
 	/**
-	    Sets or gets whether ticks stop while the window, or the page, isn't focused (default:
-	    off). The game pauses when the player looks away, and frames still draw. A run that an
-	    autopilot flies or records isn't held.
+	    Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
+	    or the page, isn't focused (default: off). The game pauses when the player looks away,
+	    and frames still draw. A run that an autopilot flies or records isn't held.
 	**/
 	public static inline function isPauseUnfocused():Bool
 		return Raw.wgf_loop_is_pause_unfocused();

@@ -56,6 +56,7 @@ class Reach {
 		"wgf_actor_get_world_direction",
 		"wgf_actor_get_world_position",
 		"wgf_actor_has_component",
+		"wgf_actor_is_always_running",
 		"wgf_actor_is_enabled",
 		"wgf_actor_is_frozen",
 		"wgf_actor_is_paused",
@@ -66,6 +67,7 @@ class Reach {
 		"wgf_actor_move_to_front",
 		"wgf_actor_remove_behavior",
 		"wgf_actor_remove_component",
+		"wgf_actor_set_always_running",
 		"wgf_actor_set_enabled",
 		"wgf_actor_set_index",
 		"wgf_actor_set_name",
@@ -700,8 +702,11 @@ class Reach {
 		"wgf_loop_get_tick_fraction",
 		"wgf_loop_get_tick_rate",
 		"wgf_loop_get_time_scale",
+		"wgf_loop_is_held",
 		"wgf_loop_is_pause_unfocused",
+		"wgf_loop_is_paused",
 		"wgf_loop_set_pause_unfocused",
+		"wgf_loop_set_paused",
 		"wgf_loop_set_target_fps",
 		"wgf_loop_set_tick_rate",
 		"wgf_loop_set_time_scale",
@@ -1014,7 +1019,9 @@ class Reach {
 		"wgf_sound_get_bus",
 		"wgf_sound_get_duration",
 		"wgf_sound_get_polyphony",
+		"wgf_sound_is_always_running",
 		"wgf_sound_play",
+		"wgf_sound_set_always_running",
 		"wgf_sound_set_bus",
 		"wgf_sound_set_polyphony",
 		"wgf_spline_get_point",
@@ -1273,10 +1280,12 @@ class Reach {
 		"wgf_tween_get_delay",
 		"wgf_tween_get_repeat",
 		"wgf_tween_get_value",
+		"wgf_tween_is_always_running",
 		"wgf_tween_is_paused",
 		"wgf_tween_is_yoyo",
 		"wgf_tween_move",
 		"wgf_tween_scale",
+		"wgf_tween_set_always_running",
 		"wgf_tween_set_delay",
 		"wgf_tween_set_paused",
 		"wgf_tween_set_repeat",
@@ -1412,6 +1421,7 @@ class Reach {
 		"wgf_voice_get_state",
 		"wgf_voice_get_underruns",
 		"wgf_voice_get_volume",
+		"wgf_voice_is_always_running",
 		"wgf_voice_is_loop",
 		"wgf_voice_is_spatial",
 		"wgf_voice_pause",
@@ -1419,6 +1429,7 @@ class Reach {
 		"wgf_voice_push",
 		"wgf_voice_push_int16",
 		"wgf_voice_resume",
+		"wgf_voice_set_always_running",
 		"wgf_voice_set_bus",
 		"wgf_voice_set_loop",
 		"wgf_voice_set_pan",
@@ -1488,7 +1499,7 @@ class Reach {
 		"wgf_world_take_events",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1479) 0];
+	static final counts:Array<Int> = [for (_ in 0...1490) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

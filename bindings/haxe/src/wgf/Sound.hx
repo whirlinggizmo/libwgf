@@ -174,6 +174,22 @@ abstract Sound(Int) from Int to Int to wgf.Handle {
 		return Raw.wgf_sound_get_polyphony(this);
 
 	/**
+	    Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
+	    sound's plays then wait, held where they are.
+	**/
+	public inline function setAlwaysRunning(always_running:Bool):Bool
+		return Raw.wgf_sound_set_always_running(this, always_running);
+
+	/**
+	    Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
+	    (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
+	    sound's plays then wait, held where they are.
+	**/
+	public inline function isAlwaysRunning():Bool
+		return Raw.wgf_sound_is_always_running(this);
+
+	/**
 	    Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
 
 	    It is the effects bus until set, and again once the bus set is destroyed. Returns false for

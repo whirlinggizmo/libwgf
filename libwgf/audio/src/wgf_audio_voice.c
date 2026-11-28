@@ -6,6 +6,7 @@
 
 #include "wgf_audio_priv.h"
 #include "wgf_core_handle_priv.h"
+#include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_resource.h"
 #include "wgf_sound.h" /* wgf_sound_play: a play is a voice */
@@ -257,6 +258,41 @@ static void keep_state(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr)
     wgf_audio_priv_platform_apply(voice, voice_ptr);
 }
 
+/* A voice just made PLAYING held at once, where it is, when the game is held and it isn't
+ * always running: PAUSED to the platform, PLAYING to the game. Under the lock. */
+static void held_now(wgf_audio_priv_voice_t *voice_ptr)
+{
+    if (wgf_core_priv_is_held() && !voice_ptr->always_running) {
+        voice_ptr->state = WGF_PLAY_STATE_PAUSED;
+        voice_ptr->held = true;
+    }
+}
+
+static void hold_one(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, void *user)
+{
+    const bool world = *(const bool *)user;
+    if (voice_ptr->dying) return;
+    if (world && !voice_ptr->always_running && voice_ptr->state == WGF_PLAY_STATE_PLAYING) {
+        voice_ptr->position =
+            voice_ptr->fresh ? start_of(voice_ptr) : wgf_audio_priv_platform_position(voice, voice_ptr);
+        voice_ptr->state = WGF_PLAY_STATE_PAUSED;
+        voice_ptr->held = true;
+        voice_ptr->generation++;
+        wgf_audio_priv_platform_apply(voice, voice_ptr);
+    } else if (voice_ptr->held && (!world || voice_ptr->always_running)) {
+        voice_ptr->state = WGF_PLAY_STATE_PLAYING;
+        voice_ptr->held = false;
+        voice_ptr->generation++;
+        wgf_audio_priv_platform_apply(voice, voice_ptr);
+    }
+}
+
+void wgf_audio_priv_voice_hold(void)
+{
+    bool world = wgf_core_priv_is_held();
+    wgf_audio_priv_voice_each(hold_one, &world);
+}
+
 bool wgf_voice_play(wgf_handle_t voice)
 {
     wgf_audio_priv_voice_t *voice_ptr;
@@ -273,6 +309,8 @@ bool wgf_voice_play(wgf_handle_t voice)
             voice_ptr->state = WGF_PLAY_STATE_PLAYING;
             voice_ptr->fresh = !is_ready(voice_ptr);
             voice_ptr->position = start_of(voice_ptr);
+            voice_ptr->held = false;
+            held_now(voice_ptr); /* played while the game is held: it waits at its start */
             voice_ptr->generation++;
             wgf_audio_priv_platform_apply(voice, voice_ptr);
             played = true;
@@ -282,11 +320,15 @@ bool wgf_voice_play(wgf_handle_t voice)
     return played;
 }
 
-/* `voice`'s record when it is one and its state is `from`, or NULL; under the lock. */
+/* `voice`'s record when it is one and its state, as the game sees it (a held voice PLAYING),
+ * is `from`, or NULL; under the lock. */
 static wgf_audio_priv_voice_t *in_state_at(wgf_handle_t voice, wgf_play_state_t from, const char *caller)
 {
     wgf_audio_priv_voice_t *voice_ptr = wgf_audio_priv_voice_of_at(voice, caller);
-    return voice_ptr != NULL && !voice_ptr->dying && voice_ptr->state == from ? voice_ptr : NULL;
+    return voice_ptr != NULL && !voice_ptr->dying &&
+                   (voice_ptr->held ? WGF_PLAY_STATE_PLAYING : voice_ptr->state) == from
+               ? voice_ptr
+               : NULL;
 }
 #define in_state(...) in_state_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
@@ -295,7 +337,9 @@ bool wgf_voice_pause(wgf_handle_t voice)
     wgf_audio_priv_voice_t *voice_ptr;
     wgf_audio_priv_lock();
     voice_ptr = in_state(voice, WGF_PLAY_STATE_PLAYING);
-    if (voice_ptr != NULL) {
+    if (voice_ptr != NULL && voice_ptr->held) {
+        voice_ptr->held = false; /* held already, where it is: now the game's pause */
+    } else if (voice_ptr != NULL) {
         voice_ptr->position =
             voice_ptr->fresh ? start_of(voice_ptr) : wgf_audio_priv_platform_position(voice, voice_ptr);
         voice_ptr->state = WGF_PLAY_STATE_PAUSED;
@@ -313,6 +357,7 @@ bool wgf_voice_resume(wgf_handle_t voice)
     voice_ptr = in_state(voice, WGF_PLAY_STATE_PAUSED);
     if (voice_ptr != NULL) {
         voice_ptr->state = WGF_PLAY_STATE_PLAYING;
+        held_now(voice_ptr); /* resumed while the game is held: it waits where it is */
         voice_ptr->generation++;
         wgf_audio_priv_platform_apply(voice, voice_ptr);
     }
@@ -327,6 +372,7 @@ bool wgf_voice_stop(wgf_handle_t voice)
     voice_ptr = wgf_audio_priv_voice_of(voice);
     if (voice_ptr != NULL && !voice_ptr->dying) {
         voice_ptr->state = WGF_PLAY_STATE_STOPPED;
+        voice_ptr->held = false;
         voice_ptr->fresh = true;
         voice_ptr->position = start_of(voice_ptr);
         voice_ptr->generation++;
@@ -343,7 +389,9 @@ wgf_play_state_t wgf_voice_get_state(wgf_handle_t voice)
     wgf_play_state_t state;
     wgf_audio_priv_lock();
     voice_ptr = wgf_audio_priv_voice_of(voice);
-    state = voice_ptr != NULL && !voice_ptr->dying ? voice_ptr->state : WGF_PLAY_STATE_STOPPED;
+    state = voice_ptr == NULL || voice_ptr->dying ? WGF_PLAY_STATE_STOPPED
+            : voice_ptr->held                     ? WGF_PLAY_STATE_PLAYING
+                                                  : voice_ptr->state;
     wgf_audio_priv_unlock();
     return state;
 }
@@ -392,6 +440,16 @@ bool wgf_voice_set_volume(wgf_handle_t voice, float volume)
 float wgf_voice_get_volume(wgf_handle_t voice)
 {
     GET(voice, float, voice_ptr->volume, 0.0f);
+}
+
+bool wgf_voice_set_always_running(wgf_handle_t voice, bool always_running)
+{
+    SET(voice, voice_ptr->always_running = always_running);
+}
+
+bool wgf_voice_is_always_running(wgf_handle_t voice)
+{
+    GET(voice, bool, voice_ptr->always_running, false);
 }
 
 bool wgf_voice_set_bus(wgf_handle_t voice, wgf_handle_t bus)
@@ -810,6 +868,7 @@ bool wgf_sound_play(wgf_handle_t sound, float volume, float pitch, float pan)
         voice_ptr->played = true;
         voice_ptr->started = ++plays;
         voice_ptr->bus = wgf_audio_priv_bus_is(sound_ptr->bus) ? sound_ptr->bus : 0;
+        voice_ptr->always_running = sound_ptr->always_running;
     }
     wgf_audio_priv_unlock();
     if (!wgf_voice_set_volume(voice, volume) || !wgf_voice_set_pitch(voice, pitch) || !wgf_voice_set_pan(voice, pan) ||

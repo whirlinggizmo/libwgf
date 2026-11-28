@@ -467,7 +467,8 @@ export declare const Actor: {
      *             emitter's particles, a sprite's clip, a model's animation. Use it to hold a
      *             level under a pause menu (wgf_screen.h pauses the screens under the top one).
      *             Its colliders still meet as triggers. is_frozen returns true if the actor or
-     *             any actor above it is paused.
+     *             any actor above it is paused, or while the game is paused (wgf_loop_set_paused)
+     *             unless the actor or one above it is always running.
      *   pickable  off: a pick (wgf_stage2d_pick, wgf_stage3d_pick) and the pointer
      *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
      *             still be hit, as a panel that isn't clickable can hold buttons that are. Only
@@ -502,27 +503,51 @@ export declare const Actor: {
      */
     readonly isFrozen: typeof raw.wgf_actor_is_frozen;
     /**
-     * Sets or gets the four flags that say what an actor takes part in.
-     *
-     * See Actor.setEnabled for the rest.
+     * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+     * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+     * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+     * every actor that isn't always running.
+     */
+    readonly setAlwaysRunning: typeof raw.wgf_actor_set_always_running;
+    /**
+     * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+     * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+     * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+     * every actor that isn't always running.
+     */
+    readonly isAlwaysRunning: typeof raw.wgf_actor_is_always_running;
+    /**
+     * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+     * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+     * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+     * every actor that isn't always running.
      */
     readonly setVisible: typeof raw.wgf_actor_set_visible;
     /**
-     * Sets or gets the four flags that say what an actor takes part in.
-     *
-     * See Actor.setEnabled for the rest.
+     * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+     * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+     * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+     * every actor that isn't always running.
      */
     readonly isVisible: typeof raw.wgf_actor_is_visible;
     /**
-     * Sets or gets the four flags that say what an actor takes part in.
-     *
-     * See Actor.setEnabled for the rest.
+     * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+     * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+     * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+     * every actor that isn't always running.
      */
     readonly setPickable: typeof raw.wgf_actor_set_pickable;
     /**
-     * Sets or gets the four flags that say what an actor takes part in.
-     *
-     * See Actor.setEnabled for the rest.
+     * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+     * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+     * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+     * every actor that isn't always running.
      */
     readonly isPickable: typeof raw.wgf_actor_is_pickable;
     /**
@@ -6212,7 +6237,8 @@ export declare const Loop: {
      *
      * - 1 is normal speed.
      * - 0.5 is slow motion.
-     * - 0 is paused: no ticks run, while frames still draw and read input.
+     * - 0 stops ticks, while frames still draw and read input. It stops nothing that moves on
+     *   frames (animations, particles, voices): to pause a game, wgf_loop_set_paused.
      */
     readonly setTimeScale: typeof raw.wgf_loop_set_time_scale;
     /**
@@ -6223,15 +6249,54 @@ export declare const Loop: {
      */
     readonly getTimeScale: typeof raw.wgf_loop_get_time_scale;
     /**
-     * Sets or gets whether ticks stop while the window, or the page, isn't focused (default:
-     * off). The game pauses when the player looks away, and frames still draw. A run that an
-     * autopilot flies or records isn't held.
+     * Sets or gets whether the game is paused (default: no). This is the one call that pauses a
+     * game: the world holds while frames still run.
+     *
+     * - The program's tick isn't called. Frames run and draw, and the frame callback is called,
+     *   so a pause menu works. Code there that moves the game checks wgf_loop_is_held.
+     * - Actors hold, as wgf_actor_set_paused holds them: their behaviors, systems, and tweens, and
+     *   what moves by itself (a model's animation, an emitter's particles, a sprite's clip, a
+     *   tile's animation). An actor set always running (wgf_actor_set_always_running), and
+     *   everything under it, runs on: a pause menu's own stage.
+     * - A tween of a value, not of an actor, waits. Physics doesn't step.
+     * - Voices hold where they are, and one played while paused waits to start; a voice set
+     *   always running (wgf_voice_set_always_running) plays: a pause menu's music and clicks.
+     *   Each still reads PLAYING.
+     * - Ticks still count, so the always running actors' behaviors and tweens tick.
+     *
+     * The game is held the same way, with this left as it is, while it is turned against its
+     * orientation (wgf_presentation_set_orientation) and, with wgf_loop_set_pause_unfocused,
+     * while the window isn't focused. wgf_loop_is_held says whether it is held now, for any of
+     * these.
+     *
+     * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
+     * motion), wgf_actor_set_paused holds one tree (a level under a dialog, as wgf_screen.h's
+     * screens do), and wgf_audio_set_paused silences every voice.
+     */
+    readonly setPaused: typeof raw.wgf_loop_set_paused;
+    /**
+     * Sets or gets whether the game is paused (default: no). This is the one call that pauses a
+     * game: the world holds while frames still run.
+     *
+     * See Loop.setPaused for the rest.
+     */
+    readonly isPaused: typeof raw.wgf_loop_is_paused;
+    /**
+     * Returns whether the world is held this frame (wgf_loop_set_paused): the game paused, turned
+     * against its orientation, or unfocused with wgf_loop_set_pause_unfocused. Before the run,
+     * whether the game is paused.
+     */
+    readonly isHeld: typeof raw.wgf_loop_is_held;
+    /**
+     * Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
+     * or the page, isn't focused (default: off). The game pauses when the player looks away,
+     * and frames still draw. A run that an autopilot flies or records isn't held.
      */
     readonly setPauseUnfocused: typeof raw.wgf_loop_set_pause_unfocused;
     /**
-     * Sets or gets whether ticks stop while the window, or the page, isn't focused (default:
-     * off). The game pauses when the player looks away, and frames still draw. A run that an
-     * autopilot flies or records isn't held.
+     * Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
+     * or the page, isn't focused (default: off). The game pauses when the player looks away,
+     * and frames still draw. A run that an autopilot flies or records isn't held.
      */
     readonly isPauseUnfocused: typeof raw.wgf_loop_is_pause_unfocused;
     /**
@@ -9360,6 +9425,18 @@ export declare const Sound: {
      */
     readonly getPolyphony: typeof raw.wgf_sound_get_polyphony;
     /**
+     * Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
+     * sound's plays then wait, held where they are.
+     */
+    readonly setAlwaysRunning: typeof raw.wgf_sound_set_always_running;
+    /**
+     * Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
+     * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
+     * sound's plays then wait, held where they are.
+     */
+    readonly isAlwaysRunning: typeof raw.wgf_sound_is_always_running;
+    /**
      * Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
      *
      * It is the effects bus until set, and again once the bus set is destroyed. Returns false for
@@ -11735,9 +11812,11 @@ export declare const Tween: {
      *
      * - An actor's tween starts from where the actor is when the tween begins, after its delay.
      * - It ends with the actor: a tween of a destroyed actor is let go of.
-     * - It waits while its actor is paused (wgf_actor_set_paused), as under a pause screen.
-     * - A number's tween has no actor, so it runs on under a pause. Pause it yourself
-     *   (wgf_tween_set_paused), as in a screen's exit and enter.
+     * - It waits while its actor is paused (wgf_actor_set_paused), as under a pause screen, or
+     *   frozen while the game is paused (wgf_loop_set_paused) and the actor isn't always running.
+     * - A number's tween has no actor, so it runs on under an actor's pause; pause it yourself
+     *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is paused,
+     *   unless it is always running (wgf_tween_set_always_running): a pause menu's fade.
      * - A tween that ends, its repeats done, is let go of too. Its handle is then dead (see
      *   wgf_handle_is_alive), which is how your game knows it ended.
      * - There can be at most 4096 tweens.
@@ -11831,6 +11910,20 @@ export declare const Tween: {
      * only for a handle that isn't a tween.
      */
     readonly isPaused: typeof raw.wgf_tween_is_paused;
+    /**
+     * Sets or gets whether a number's tween runs on while the game is paused (wgf_loop_set_paused)
+     * or otherwise held (default: no): a pause menu's fade. An actor's tween follows its actor
+     * (wgf_actor_set_always_running), and this changes nothing for it. Returns false only for a
+     * handle that isn't a tween.
+     */
+    readonly setAlwaysRunning: typeof raw.wgf_tween_set_always_running;
+    /**
+     * Sets or gets whether a number's tween runs on while the game is paused (wgf_loop_set_paused)
+     * or otherwise held (default: no): a pause menu's fade. An actor's tween follows its actor
+     * (wgf_actor_set_always_running), and this changes nothing for it. Returns false only for a
+     * handle that isn't a tween.
+     */
+    readonly isAlwaysRunning: typeof raw.wgf_tween_is_always_running;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -13046,11 +13139,23 @@ export declare const Voice: {
      * play (wgf_sound_play) is on its sound's bus instead. Returns false for a handle that isn't a
      * voice, or a bus that isn't one.
      */
+    readonly setAlwaysRunning: typeof raw.wgf_voice_set_always_running;
+    /**
+     * Sets or gets the bus the voice is heard through (wgf_bus.h).
+     *
+     * See Voice.setAlwaysRunning for the rest.
+     */
+    readonly isAlwaysRunning: typeof raw.wgf_voice_is_always_running;
+    /**
+     * Sets or gets the bus the voice is heard through (wgf_bus.h).
+     *
+     * See Voice.setAlwaysRunning for the rest.
+     */
     readonly setBus: typeof raw.wgf_voice_set_bus;
     /**
      * Sets or gets the bus the voice is heard through (wgf_bus.h).
      *
-     * See Voice.setBus for the rest.
+     * See Voice.setAlwaysRunning for the rest.
      */
     readonly getBus: typeof raw.wgf_voice_get_bus;
     /**

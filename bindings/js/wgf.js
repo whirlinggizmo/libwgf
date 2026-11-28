@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "95e248bb912332cd" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8974e2efded26370" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -6058,7 +6058,8 @@ export function wgf_actor_find(actor, path) {
  *             emitter's particles, a sprite's clip, a model's animation. Use it to hold a
  *             level under a pause menu (wgf_screen.h pauses the screens under the top one).
  *             Its colliders still meet as triggers. is_frozen returns true if the actor or
- *             any actor above it is paused.
+ *             any actor above it is paused, or while the game is paused (wgf_loop_set_paused)
+ *             unless the actor or one above it is always running.
  *   pickable  off: a pick (wgf_stage2d_pick, wgf_stage3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
  *             still be hit, as a panel that isn't clickable can hold buttons that are. Only
@@ -6116,11 +6117,39 @@ export function wgf_actor_is_frozen(actor) {
     return value !== 0;
 }
 
+// wgf: call wgf_actor_set_always_running
+/**
+ * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running.
+ */
+export function wgf_actor_set_always_running(actor, always_running) {
+    const value = host["_wgf_actor_set_always_running"](actor, (always_running ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_actor_is_always_running
+/**
+ * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running.
+ */
+export function wgf_actor_is_always_running(actor) {
+    const value = host["_wgf_actor_is_always_running"](actor);
+    return value !== 0;
+}
+
 // wgf: call wgf_actor_set_visible
 /**
- * Sets or gets the four flags that say what an actor takes part in.
- *
- * See wgf_actor_set_enabled for the rest.
+ * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running.
  */
 export function wgf_actor_set_visible(actor, visible) {
     const value = host["_wgf_actor_set_visible"](actor, (visible ? 1 : 0));
@@ -6129,9 +6158,11 @@ export function wgf_actor_set_visible(actor, visible) {
 
 // wgf: call wgf_actor_is_visible
 /**
- * Sets or gets the four flags that say what an actor takes part in.
- *
- * See wgf_actor_set_enabled for the rest.
+ * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running.
  */
 export function wgf_actor_is_visible(actor) {
     const value = host["_wgf_actor_is_visible"](actor);
@@ -6140,9 +6171,11 @@ export function wgf_actor_is_visible(actor) {
 
 // wgf: call wgf_actor_set_pickable
 /**
- * Sets or gets the four flags that say what an actor takes part in.
- *
- * See wgf_actor_set_enabled for the rest.
+ * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running.
  */
 export function wgf_actor_set_pickable(actor, pickable) {
     const value = host["_wgf_actor_set_pickable"](actor, (pickable ? 1 : 0));
@@ -6151,9 +6184,11 @@ export function wgf_actor_set_pickable(actor, pickable) {
 
 // wgf: call wgf_actor_is_pickable
 /**
- * Sets or gets the four flags that say what an actor takes part in.
- *
- * See wgf_actor_set_enabled for the rest.
+ * Sets or gets whether the actor, and everything under it, runs on while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's own stage, its
+ * animations, particles, tweens, and behaviors. An actor that is paused (wgf_actor_set_paused),
+ * or under one, is frozen all the same. While the game is held, wgf_actor_is_frozen is true of
+ * every actor that isn't always running.
  */
 export function wgf_actor_is_pickable(actor) {
     const value = host["_wgf_actor_is_pickable"](actor);
@@ -16095,6 +16130,28 @@ export function wgf_sound_get_polyphony(sound) {
     return value;
 }
 
+// wgf: call wgf_sound_set_always_running
+/**
+ * Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
+ * sound's plays then wait, held where they are.
+ */
+export function wgf_sound_set_always_running(sound, always_running) {
+    const value = host["_wgf_sound_set_always_running"](sound, (always_running ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_sound_is_always_running
+/**
+ * Sets or gets whether the sound's plays (wgf_sound_play) sound while the game is paused
+ * (wgf_loop_set_paused) or otherwise held (default: no): a pause menu's clicks. Another
+ * sound's plays then wait, held where they are.
+ */
+export function wgf_sound_is_always_running(sound) {
+    const value = host["_wgf_sound_is_always_running"](sound);
+    return value !== 0;
+}
+
 // wgf: call wgf_sound_set_bus
 /**
  * Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
@@ -16349,13 +16406,35 @@ export function wgf_voice_get_pan(voice) {
     return value;
 }
 
-// wgf: call wgf_voice_set_bus
+// wgf: call wgf_voice_set_always_running
 /**
  * Sets or gets the bus the voice is heard through (wgf_bus.h).
  *
  * It is the effects bus until set. Once the bus set is destroyed, it is that bus's parent. A
  * play (wgf_sound_play) is on its sound's bus instead. Returns false for a handle that isn't a
  * voice, or a bus that isn't one.
+ */
+export function wgf_voice_set_always_running(voice, always_running) {
+    const value = host["_wgf_voice_set_always_running"](voice, (always_running ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_voice_is_always_running
+/**
+ * Sets or gets the bus the voice is heard through (wgf_bus.h).
+ *
+ * See wgf_voice_set_always_running for the rest.
+ */
+export function wgf_voice_is_always_running(voice) {
+    const value = host["_wgf_voice_is_always_running"](voice);
+    return value !== 0;
+}
+
+// wgf: call wgf_voice_set_bus
+/**
+ * Sets or gets the bus the voice is heard through (wgf_bus.h).
+ *
+ * See wgf_voice_set_always_running for the rest.
  */
 export function wgf_voice_set_bus(voice, bus) {
     const value = host["_wgf_voice_set_bus"](voice, bus);
@@ -16366,7 +16445,7 @@ export function wgf_voice_set_bus(voice, bus) {
 /**
  * Sets or gets the bus the voice is heard through (wgf_bus.h).
  *
- * See wgf_voice_set_bus for the rest.
+ * See wgf_voice_set_always_running for the rest.
  */
 export function wgf_voice_get_bus(voice) {
     const value = host["_wgf_voice_get_bus"](voice);
@@ -18097,9 +18176,11 @@ export function wgf_screen_get_load_progress() {
  *
  * - An actor's tween starts from where the actor is when the tween begins, after its delay.
  * - It ends with the actor: a tween of a destroyed actor is let go of.
- * - It waits while its actor is paused (wgf_actor_set_paused), as under a pause screen.
- * - A number's tween has no actor, so it runs on under a pause. Pause it yourself
- *   (wgf_tween_set_paused), as in a screen's exit and enter.
+ * - It waits while its actor is paused (wgf_actor_set_paused), as under a pause screen, or
+ *   frozen while the game is paused (wgf_loop_set_paused) and the actor isn't always running.
+ * - A number's tween has no actor, so it runs on under an actor's pause; pause it yourself
+ *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is paused,
+ *   unless it is always running (wgf_tween_set_always_running): a pause menu's fade.
  * - A tween that ends, its repeats done, is let go of too. Its handle is then dead (see
  *   wgf_handle_is_alive), which is how your game knows it ended.
  * - There can be at most 4096 tweens.
@@ -18258,6 +18339,30 @@ export function wgf_tween_set_paused(tween, paused) {
  */
 export function wgf_tween_is_paused(tween) {
     const value = host["_wgf_tween_is_paused"](tween);
+    return value !== 0;
+}
+
+// wgf: call wgf_tween_set_always_running
+/**
+ * Sets or gets whether a number's tween runs on while the game is paused (wgf_loop_set_paused)
+ * or otherwise held (default: no): a pause menu's fade. An actor's tween follows its actor
+ * (wgf_actor_set_always_running), and this changes nothing for it. Returns false only for a
+ * handle that isn't a tween.
+ */
+export function wgf_tween_set_always_running(tween, always_running) {
+    const value = host["_wgf_tween_set_always_running"](tween, (always_running ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_tween_is_always_running
+/**
+ * Sets or gets whether a number's tween runs on while the game is paused (wgf_loop_set_paused)
+ * or otherwise held (default: no): a pause menu's fade. An actor's tween follows its actor
+ * (wgf_actor_set_always_running), and this changes nothing for it. Returns false only for a
+ * handle that isn't a tween.
+ */
+export function wgf_tween_is_always_running(tween) {
+    const value = host["_wgf_tween_is_always_running"](tween);
     return value !== 0;
 }
 
@@ -21255,7 +21360,8 @@ export function wgf_loop_get_tick_fraction() {
  *
  * - 1 is normal speed.
  * - 0.5 is slow motion.
- * - 0 is paused: no ticks run, while frames still draw and read input.
+ * - 0 stops ticks, while frames still draw and read input. It stops nothing that moves on
+ *   frames (animations, particles, voices): to pause a game, wgf_loop_set_paused.
  */
 export function wgf_loop_set_time_scale(scale) {
     host["_wgf_loop_set_time_scale"](scale);
@@ -21273,11 +21379,64 @@ export function wgf_loop_get_time_scale() {
     return value;
 }
 
+// wgf: call wgf_loop_set_paused
+/**
+ * Sets or gets whether the game is paused (default: no). This is the one call that pauses a
+ * game: the world holds while frames still run.
+ *
+ * - The program's tick isn't called. Frames run and draw, and the frame callback is called,
+ *   so a pause menu works. Code there that moves the game checks wgf_loop_is_held.
+ * - Actors hold, as wgf_actor_set_paused holds them: their behaviors, systems, and tweens, and
+ *   what moves by itself (a model's animation, an emitter's particles, a sprite's clip, a
+ *   tile's animation). An actor set always running (wgf_actor_set_always_running), and
+ *   everything under it, runs on: a pause menu's own stage.
+ * - A tween of a value, not of an actor, waits. Physics doesn't step.
+ * - Voices hold where they are, and one played while paused waits to start; a voice set
+ *   always running (wgf_voice_set_always_running) plays: a pause menu's music and clicks.
+ *   Each still reads PLAYING.
+ * - Ticks still count, so the always running actors' behaviors and tweens tick.
+ *
+ * The game is held the same way, with this left as it is, while it is turned against its
+ * orientation (wgf_presentation_set_orientation) and, with wgf_loop_set_pause_unfocused,
+ * while the window isn't focused. wgf_loop_is_held says whether it is held now, for any of
+ * these.
+ *
+ * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
+ * motion), wgf_actor_set_paused holds one tree (a level under a dialog, as wgf_screen.h's
+ * screens do), and wgf_audio_set_paused silences every voice.
+ */
+export function wgf_loop_set_paused(paused) {
+    host["_wgf_loop_set_paused"]((paused ? 1 : 0));
+}
+
+// wgf: call wgf_loop_is_paused
+/**
+ * Sets or gets whether the game is paused (default: no). This is the one call that pauses a
+ * game: the world holds while frames still run.
+ *
+ * See wgf_loop_set_paused for the rest.
+ */
+export function wgf_loop_is_paused() {
+    const value = host["_wgf_loop_is_paused"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_loop_is_held
+/**
+ * Returns whether the world is held this frame (wgf_loop_set_paused): the game paused, turned
+ * against its orientation, or unfocused with wgf_loop_set_pause_unfocused. Before the run,
+ * whether the game is paused.
+ */
+export function wgf_loop_is_held() {
+    const value = host["_wgf_loop_is_held"]();
+    return value !== 0;
+}
+
 // wgf: call wgf_loop_set_pause_unfocused
 /**
- * Sets or gets whether ticks stop while the window, or the page, isn't focused (default:
- * off). The game pauses when the player looks away, and frames still draw. A run that an
- * autopilot flies or records isn't held.
+ * Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
+ * or the page, isn't focused (default: off). The game pauses when the player looks away,
+ * and frames still draw. A run that an autopilot flies or records isn't held.
  */
 export function wgf_loop_set_pause_unfocused(pause) {
     host["_wgf_loop_set_pause_unfocused"]((pause ? 1 : 0));
@@ -21285,9 +21444,9 @@ export function wgf_loop_set_pause_unfocused(pause) {
 
 // wgf: call wgf_loop_is_pause_unfocused
 /**
- * Sets or gets whether ticks stop while the window, or the page, isn't focused (default:
- * off). The game pauses when the player looks away, and frames still draw. A run that an
- * autopilot flies or records isn't held.
+ * Sets or gets whether the game is held, as paused (wgf_loop_set_paused), while the window,
+ * or the page, isn't focused (default: off). The game pauses when the player looks away,
+ * and frames still draw. A run that an autopilot flies or records isn't held.
  */
 export function wgf_loop_is_pause_unfocused() {
     const value = host["_wgf_loop_is_pause_unfocused"]();
