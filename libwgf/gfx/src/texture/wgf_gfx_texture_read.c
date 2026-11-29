@@ -12,6 +12,25 @@
 #include "wgf_platform_priv.h"
 #include "wgf_render.h"
 
+#if defined(__EMSCRIPTEN__)
+#include <emscripten.h>
+
+/* A screenshot handed to the page's visitor as a download, named `name`, as helix-raylib's
+ * TakeScreenshot does in a page: a program's own files are kept in the browser's store,
+ * where the player can't reach them. */
+EM_JS(void, wgf_gfx_js_offer_download, (const char *name, const unsigned char *bytes, int size), {
+    if (typeof document === "undefined") return; /* node: no page to download from */
+    const blob = new Blob([HEAPU8.slice(bytes, bytes + size)], {type: "image/png"});
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = UTF8ToString(name);
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+})
+#endif
+
 /* Textures read back (render targets, textures made in code, and those of files), new to
  * libwgf: wgrender-c left it open among its targets' follow-ups ("reading pixels back /
  * screenshots"), and libwgt's tests read the screen
@@ -211,6 +230,13 @@ wgf_fs_task_t wgf_texture_read_save(wgf_texture_read_t read, const char *path)
         return 0;
     }
     task = wgf_fs_write(path, png, size); /* copied before it returns */
+#if defined(__EMSCRIPTEN__)
+    if (task != 0 && read_ptr->screen) {
+        const char *slash = strrchr(path, '/'), *colon = strrchr(path, ':');
+        const char *name = slash != NULL ? slash + 1 : colon != NULL ? colon + 1 : path;
+        wgf_gfx_js_offer_download(name, png, size);
+    }
+#endif
     free(png);
     return task;
 }

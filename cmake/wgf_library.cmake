@@ -163,6 +163,19 @@ function(wgf_web_test layer name visits)
     set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 endfunction()
 
+# wgf_test_data_home(<name>) gives a native test a data directory of its own, under the
+# build tree: what it writes ("user:" files, and a plain path's, wgf_fs.h) stays out of
+# the user's, and two presets' runs of the same test don't share one. Natively the data
+# directory is XDG_DATA_HOME's (Linux), APPDATA's (Windows), or under HOME (macOS).
+function(wgf_test_data_home name)
+    set(home "${CMAKE_BINARY_DIR}/test-data/${name}")
+    set(environment "XDG_DATA_HOME=${home}" "APPDATA=${home}")
+    if(APPLE)
+        list(APPEND environment "HOME=${home}")
+    endif()
+    set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ${environment})
+endfunction()
+
 # wgf_window_test(<layer> <name>) builds <layer>/tests/<name>.c natively, with a
 # window, and runs it in one on a private virtual display through
 # tools/run_in_xvfb.py, where it can read its window's pixels back with OpenGL.
@@ -182,6 +195,7 @@ function(wgf_window_test layer name)
     add_test(NAME ${name}
              COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/run_in_xvfb.py" $<TARGET_FILE:${name}>)
     set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    wgf_test_data_home(${name})
 endfunction()
 
 # wgf_test(<layer> <name>) builds <layer>/tests/<name>.c against the library, with
@@ -206,5 +220,8 @@ function(wgf_test layer name)
             "TSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/cmake/tsan_suppressions.txt")
     else()
         add_test(NAME ${name} COMMAND ${name})
+    endif()
+    if(NOT EMSCRIPTEN)
+        wgf_test_data_home(${name})
     endif()
 endfunction()

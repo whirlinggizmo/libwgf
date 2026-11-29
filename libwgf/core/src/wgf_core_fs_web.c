@@ -479,14 +479,25 @@ bool wgf_core_priv_fs_stamp(const char *path, long long *modified, long long *si
 bool wgf_core_priv_fs_is_cached(const char *path)
 {
     char full[1100];
-    wgf_core_priv_fs_resolve(path, full, sizeof(full));
+    wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
     return !fs_transient && full[0] != '\0' && wgf_core_priv_fs_js_has(full);
+}
+
+bool wgf_core_priv_fs_platform_has_file(const char *full)
+{
+    FILE *f;
+    if (full[0] == '\0') return false;
+    if (!fs_transient && wgf_core_priv_fs_js_has(full)) return true;
+    f = fopen(full, "rb");
+    if (f == NULL) return false;
+    fclose(f);
+    return true;
 }
 
 int wgf_core_priv_fs_cache_read_begin(const char *path)
 {
     char full[1100];
-    wgf_core_priv_fs_resolve(path, full, sizeof(full));
+    wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
     return !fs_transient && full[0] != '\0' && wgf_core_priv_fs_js_has(full) ? wgf_core_priv_fs_js_read(full) : 0;
 }
 

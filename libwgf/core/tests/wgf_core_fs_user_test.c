@@ -31,6 +31,27 @@ static wgf_fs_task_status_t settle(wgf_fs_task_t task)
     return wgf_fs_task_get_status(task);
 }
 
+/* A file the program shipped with, made under the root as an installer would. */
+static void put(const char *path, const char *text)
+{
+    FILE *f = fopen(path, "wb");
+    if (f == NULL) return;
+    fputs(text, f);
+    fclose(f);
+}
+
+static bool got(const char *path, const char *text)
+{
+    char buffer[64] = "";
+    FILE *f = fopen(path, "rb");
+    size_t n;
+    if (f == NULL) return false;
+    n = fread(buffer, 1, sizeof(buffer) - 1, f);
+    fclose(f);
+    buffer[n] = '\0';
+    return strcmp(buffer, text) == 0;
+}
+
 int main(void)
 {
     wgf_fs_task_t t;
@@ -63,8 +84,46 @@ int main(void)
     wgf_fs_task_destroy(t);
 
     t = wgf_fs_read("saves/high.txt");
-    expect(settle(t) == WGF_FS_TASK_STATUS_NOT_FOUND, "it isn't under the root");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "12345") == 0,
+           "a plain path reads the program's own copy");
     wgf_fs_task_destroy(t);
+
+    /* a shipped file, under the root, and the program's own by the same path */
+    wgf_core_priv_os_mkdir("fs_user_test_root");
+    wgf_core_priv_os_mkdir("fs_user_test_root/levels");
+    put("fs_user_test_root/config.txt", "shipped");
+    put("fs_user_test_root/levels/a.txt", "a");
+    t = wgf_fs_read("config.txt");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "shipped") == 0,
+           "no copy of its own: the shipped file");
+    wgf_fs_task_destroy(t);
+    t = wgf_fs_write_text("config.txt", "mine");
+    expect(t != 0 && strcmp(wgf_fs_task_get_path(t), "user:config.txt") == 0, "a plain write is the program's own");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "written");
+    wgf_fs_task_destroy(t);
+    expect(got("fs_user_test_root/config.txt", "shipped"), "the shipped file not changed");
+    t = wgf_fs_read("config.txt");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "mine") == 0,
+           "read back: its own copy, before the shipped file");
+    wgf_fs_task_destroy(t);
+    t = wgf_fs_write_text("levels/b.txt", "b");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "its own file beside shipped ones");
+    wgf_fs_task_destroy(t);
+    t = wgf_fs_list("levels");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "a.txt\nb.txt\n") == 0,
+           "a list: the shipped names and its own");
+    wgf_fs_task_destroy(t);
+    t = wgf_fs_remove("config.txt");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "a plain removal: its own copy");
+    wgf_fs_task_destroy(t);
+    expect(got("fs_user_test_root/config.txt", "shipped"), "the shipped file kept");
+    t = wgf_fs_read("config.txt");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "shipped") == 0,
+           "and read: the shipped file again");
+    wgf_fs_task_destroy(t);
+    expect(settle(wgf_fs_remove("levels/a.txt")) == WGF_FS_TASK_STATUS_NOT_FOUND, "a shipped file isn't removed");
+    expect(got("fs_user_test_root/levels/a.txt", "a"), "still there");
+    expect(settle(wgf_fs_remove("levels/b.txt")) == WGF_FS_TASK_STATUS_DONE, "its own removed");
 
 #if !WGF_TEST_BROWSER_FS
     {

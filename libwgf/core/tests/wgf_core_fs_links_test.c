@@ -1,6 +1,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -9,10 +10,13 @@
 #include "wgf.h"
 #include "wgf_fs.h"
 #include "wgf_handle.h"
+#include "wgf_identity.h"
 
-/* The root is a jail for removal too: a symbolic link under it to a directory
- * outside is followed by read, but remove and rmdir take the link, never what it
- * points to. POSIX only (CMake builds it there): it makes links. */
+/* The program's own files are a jail for removal too: a symbolic link among them to a
+ * directory outside is followed by read, but remove and rmdir take the link, never what
+ * it points to. They are in its data directory, where every write and removal goes
+ * (wgf_fs.h), pointed here at a folder in the working directory. POSIX only (CMake
+ * builds it there): it makes links. */
 
 static int failures;
 
@@ -44,6 +48,12 @@ int main(void)
 {
     FILE *f;
     wgf_handle_t t;
+    char outside[1024], data[1024], *cwd = getcwd(NULL, 0);
+    if (cwd == NULL) return 1;
+    snprintf(outside, sizeof(outside), "%s/links_test_outside", cwd);
+    snprintf(data, sizeof(data), "%s/links_test_data", cwd);
+    free(cwd);
+    setenv("XDG_DATA_HOME", data, 1);
 
     /* outside the root: a directory with a file that must survive */
     mkdir("links_test_outside", 0755);
@@ -55,13 +65,15 @@ int main(void)
     fputs("keep", f);
     fclose(f);
 
+    wgf_identity_set_company("wgf");
+    wgf_identity_set_product("links");
     wgf_core_priv_init();
     wgf_fs_set_root("links_test_root");
-    expect(settle(wgf_fs_mkdir("inner")) == WGF_FS_TASK_STATUS_DONE, "mkdir inner");
-    unlink("links_test_root/out");
-    unlink("links_test_root/inner/out");
-    expect(symlink("../links_test_outside", "links_test_root/out") == 0, "link at the top");
-    expect(symlink("../../links_test_outside", "links_test_root/inner/out") == 0, "link inside a directory");
+    expect(settle(wgf_fs_mkdir("inner")) == WGF_FS_TASK_STATUS_DONE, "mkdir inner, in the data directory");
+    unlink("links_test_data/wgf/links/out");
+    unlink("links_test_data/wgf/links/inner/out");
+    expect(symlink(outside, "links_test_data/wgf/links/out") == 0, "link at the top");
+    expect(symlink(outside, "links_test_data/wgf/links/inner/out") == 0, "link inside a directory");
 
     /* read follows a link the user placed */
     t = wgf_fs_read("out/keep.txt");
@@ -85,6 +97,8 @@ int main(void)
     wgf_core_priv_shutdown();
     remove("links_test_outside/keep.txt");
     rmdir("links_test_outside");
-    rmdir("links_test_root");
+    rmdir("links_test_data/wgf/links");
+    rmdir("links_test_data/wgf");
+    rmdir("links_test_data");
     return failures == 0 ? 0 : 1;
 }

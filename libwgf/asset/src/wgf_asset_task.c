@@ -475,7 +475,7 @@ const char *wgf_asset_task_get_path(wgf_asset_task_t task)
     if (task_ptr == NULL || task_ptr->is_group || task_ptr->is_ping || task_ptr->state != WGF_ASSET_PRIV_DONE) {
         return "";
     }
-    wgf_core_priv_fs_resolve(task_ptr->path, local, sizeof(local));
+    wgf_core_priv_fs_resolve_read(task_ptr->path, local, sizeof(local));
     return local;
 }
 

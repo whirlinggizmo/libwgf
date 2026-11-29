@@ -109,6 +109,32 @@ void wgf_core_priv_fs_resolve(const char *path, char *out, size_t out_size)
     }
 }
 
+static bool is_own(const char *path)
+{
+    return strncmp(path, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0;
+}
+
+bool wgf_core_priv_fs_own_path(const char *path, char *out, size_t out_size)
+{
+    return user_root()[0] != '\0' &&
+           wgf_core_priv_format(out, out_size, WGF_CORE_PRIV_FS_USER "%s", path) < (int)out_size;
+}
+
+void wgf_core_priv_fs_resolve_read(const char *path, char *out, size_t out_size)
+{
+    char own[WGF_CORE_PRIV_FS_PATH_MAX], full[1100];
+    /* a plain key (no prefix, not absolute) names the program's own copy where it has one */
+    if (path != NULL && path[0] != '/' && strchr(path, ':') == NULL &&
+        wgf_core_priv_fs_own_path(path, own, sizeof(own))) {
+        wgf_core_priv_fs_resolve(own, full, sizeof(full));
+        if (wgf_core_priv_fs_platform_has_file(full)) {
+            wgf_core_priv_format(out, out_size, "%s", full);
+            return;
+        }
+    }
+    wgf_core_priv_fs_resolve(path, out, out_size);
+}
+
 void wgf_core_priv_fs_make_parents(const char *path)
 {
     char full[1100];
@@ -120,7 +146,7 @@ bool wgf_core_priv_fs_exists(const char *path)
 {
     char full[1100];
     FILE *f;
-    wgf_core_priv_fs_resolve(path, full, sizeof(full));
+    wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
     f = (full[0] != '\0') ? fopen(full, "rb") : NULL;
     if (f == NULL) return false;
     fclose(f);
@@ -177,7 +203,7 @@ bool wgf_core_priv_fs_read(const char *path, unsigned char **out_data, int *out_
     *out_data = NULL;
     *out_size = 0;
 
-    wgf_core_priv_fs_resolve(path, full, sizeof(full));
+    wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
     f = (full[0] != '\0') ? fopen(full, "rb") : NULL;
     if (f == NULL) return false;
     fseek(f, 0, SEEK_END);
@@ -216,7 +242,7 @@ long long wgf_core_priv_fs_read_at(const char *path, unsigned long long offset, 
     size_t got;
     if (out == NULL && max > 0) return -1;
     if (offset > (unsigned long long)LONG_MAX) return -1; /* fseek's reach: 2 GB on Windows */
-    wgf_core_priv_fs_resolve(path, full, sizeof(full));
+    wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
     f = (full[0] != '\0') ? fopen(full, "rb") : NULL;
     if (f == NULL) return -1;
     if (fseek(f, (long)offset, SEEK_SET) != 0) {
@@ -434,6 +460,15 @@ static wgf_handle_t new_task(op_t op, const char *path)
     task_t *task_ptr;
     char normalized[WGF_CORE_PRIV_FS_PATH_MAX];
     if (!fs_running || !wgf_core_priv_fs_normalize_path(path, normalized, sizeof(normalized))) return 0;
+    /* what a program writes is its own, in its data directory: a plain path's write,
+       removal, or directory is the user: one, so a shipped file is never changed */
+    if (!is_own(normalized) && op != OP_READ && op != OP_EXISTS && op != OP_LIST) {
+        char own[sizeof(normalized)];
+        if (wgf_core_priv_format(own, sizeof(own), WGF_CORE_PRIV_FS_USER "%s", normalized) >= (int)sizeof(own)) {
+            return 0;
+        }
+        memcpy(normalized, own, sizeof(normalized));
+    }
     if (strncmp(normalized, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0 && user_root()[0] == '\0') {
         wgf_log_warn("wgf_fs: %s refused: this machine has no user data directory to keep the program's own "
                      "files in", normalized);
@@ -453,9 +488,11 @@ static wgf_handle_t new_task(op_t op, const char *path)
  * on the web a read of a cached file waits for the cache. */
 static void run(task_t *task_ptr)
 {
+    char own[WGF_CORE_PRIV_FS_PATH_MAX];
     const char *path = task_ptr->path;
+    const bool plain = !is_own(path) && wgf_core_priv_fs_own_path(path, own, sizeof(own));
     switch (task_ptr->op) {
-        case OP_READ:
+        case OP_READ: /* a plain path reads the program's own copy first (resolve_read) */
             if (task_ptr->cache_read != 0) {
                 const int state = wgf_core_priv_fs_cache_read_poll(task_ptr->cache_read);
                 if (state == 0) return; /* still reading */
@@ -498,21 +535,28 @@ static void run(task_t *task_ptr)
                                                            : WGF_FS_TASK_STATUS_FAILED;
             return;
         case OP_LIST: {
-            char full[1100];
+            /* a plain path: the shipped directory's names and the program's own, each once */
             wgf_core_priv_names_t names = {NULL, 0, 0};
-            bool real;
-            wgf_core_priv_fs_resolve(path, full, sizeof(full));
-            real = wgf_core_priv_os_is_real_dir(full);
-            if (!real && !wgf_core_priv_fs_platform_has_stored_dir(full)) {
+            bool found = false;
+            int k;
+            for (k = 0; k < (plain ? 2 : 1); k++) {
+                char full[1100];
+                bool real;
+                wgf_core_priv_fs_resolve(k == 0 ? path : own, full, sizeof(full));
+                real = wgf_core_priv_os_is_real_dir(full);
+                if (!real && !wgf_core_priv_fs_platform_has_stored_dir(full)) continue;
+                found = true;
+                if (real && !wgf_core_priv_os_list(full, &names)) {
+                    free(names.text);
+                    task_ptr->status = WGF_FS_TASK_STATUS_FAILED;
+                    return;
+                }
+                wgf_core_priv_fs_platform_list_stored(full, &names);
+            }
+            if (!found) {
                 task_ptr->status = WGF_FS_TASK_STATUS_NOT_FOUND;
                 return;
             }
-            if (real && !wgf_core_priv_os_list(full, &names)) {
-                free(names.text);
-                task_ptr->status = WGF_FS_TASK_STATUS_FAILED;
-                return;
-            }
-            wgf_core_priv_fs_platform_list_stored(full, &names);
             task_ptr->data = sorted_names(&names, &task_ptr->size);
             task_ptr->status = task_ptr->data != NULL ? WGF_FS_TASK_STATUS_DONE : WGF_FS_TASK_STATUS_FAILED;
             return;

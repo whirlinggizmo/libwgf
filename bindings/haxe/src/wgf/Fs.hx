@@ -17,22 +17,33 @@ import wgf.impl.Raw;
     - ".." removes the part before it, so "textures\\..\\models/box.glb" is "models/box.glb".
 
     A path is refused if it is absolute, has a ":" or a control character, climbs above the
-    root, or names nothing. So a path can only name a file under the root. A task's path is
-    the normalized one.
+    root, or names nothing. So a path can only name a file under the root, or in the data
+    directory (below). A task's path is the normalized one, with "user:" before a plain
+    write's, removal's, or directory's.
 
-    A path starting with "user:" names a file of the program's own that must last, such as
-    a save or its settings ("user:highscore.txt"). These files are kept apart from the files
-    the program ships with.
-    - Natively they go under the user's data directory, by the program's identity:
-      <data>/<company>/<product> (see wgf_identity.h). <data> is ~/.local/share on Linux and
-      %APPDATA% on Windows.
-    - On the web they go in the browser's store, beside the root's other files.
-    - The rest of such a path follows the rules above, under that directory.
-    - A "user:" request is refused, with a warning, where no user data directory can be
-      found (no HOME).
+    The files a program ships with are only read, and what it writes is its own, kept
+    apart in its data directory, as Godot's user:// and helix's data directory are. So a
+    shipped file is never changed, and a save or a screenshot lasts where the program's
+    own directory can't be written (an installed game's).
+    - A write, a removal, or a directory made by a plain path ("shots/1.png") is the
+      program's own: it goes to the data directory, never under the root.
+    - A read or exists by a plain path finds the program's own copy first, then the
+      shipped one under the root. So a file written by a path reads back by it, and a
+      texture or a sound loaded by it loads it too. Removing the copy uncovers the shipped
+      file again.
+    - A list by a plain path names both, each once.
+    - A path starting with "user:" names the program's own file alone ("user:save.json"):
+      a read of it never falls back to a shipped one.
+    - Natively the data directory is <data>/<company>/<product>, by the program's identity
+      (see wgf_identity.h). <data> is ~/.local/share on Linux, ~/Library/Application
+      Support on macOS, and %APPDATA% on Windows.
+    - On the web it is in the browser's store, beside the root's other files.
+    - The rest of a path follows the rules above, under that directory.
+    - A write, and a "user:" request, is refused with a warning where no data directory
+      can be found (no HOME).
 
-    A symbolic link you put under the root is followed by read and write. remove and rmdir
-    remove the link itself, never what it points to. Text is UTF-8.
+    A symbolic link you put under the root or in the data directory is followed by read and
+    write. remove and rmdir remove the link itself, never what it points to. Text is UTF-8.
 
     Every request returns a task, a handle of kind "core.fs_task". Poll its status, read its
     result, then destroy it.

@@ -75,8 +75,11 @@ abstract TextureRead(Int) from Int to Int to wgf.Handle {
 
 	    With wgf_render_read_screen, this takes a screenshot.
 
-	    - The path works as for wgf_fs_write: under the root, with its directories made. On the
-	      web, the file is kept in the browser's store.
+	    - The path works as for wgf_fs_write: the file is the program's own, in its data
+	      directory, with its directories made, and a read by the same path finds it. On the
+	      web it is kept in the browser's store.
+	    - On the web a screenshot (a read of wgf_render_read_screen) is also offered to the
+	      player as a download, named by the path's last part.
 	    - The pixels are encoded on the calling thread. That takes a few hundredths of a second
 	      for a 1280 x 720 frame.
 
