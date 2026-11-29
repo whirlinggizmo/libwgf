@@ -20,7 +20,9 @@ extern "C" {
  * 17 significant ones, %g's last of 17 digits may differ from the C library's, but what
  * %.17g writes reads back the same (wgf_core_priv_parse_double). nan and inf as "nan" and
  * "inf". */
-#if defined(__GNUC__) || defined(__clang__)
+#if defined(__MINGW32__) && !defined(__clang__)
+__attribute__((format(gnu_printf, 3, 4))) /* its own, C99's: MinGW's printf checks as msvcrt's, with no %zu */
+#elif defined(__GNUC__) || defined(__clang__)
 __attribute__((format(printf, 3, 4)))
 #endif
 int wgf_core_priv_format(char *out, size_t size, const char *format, ...);
