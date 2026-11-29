@@ -15,8 +15,8 @@ bindings/haxe/src/wgf/:
                      that kind first (a shape is a node); an enum abstract per enum; and
                      the other calls as statics of their header's class
 bindings/js/wgf.js and wgf.d.ts, the JS binding (tools/jsbinding.py); bindings/zenc/wgf.zc,
-the Zen-C binding (tools/zencbinding.py); and hosts/web/exports.json, the full host's
-exports. One name per C call: every exported
+the Zen-C binding (tools/zencbinding.py); bindings/daslang/, the daslang binding
+(tools/dasbinding.py); and hosts/web/exports.json, the full host's exports. One name per C call: every exported
 call is exactly one member of the typed API, or listed in SKIPPED (tools/mapping.py, the model the
 generator writes from) with its reason
 (docs/BINDINGS.md). Every generated file says so at its top; --check writes nothing and
@@ -31,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import binding as places  # noqa: E402
+import dasbinding  # noqa: E402
 import headers  # noqa: E402
 import jsbinding  # noqa: E402
 import zencbinding  # noqa: E402
@@ -328,6 +329,7 @@ def outputs(api):
         '\t/** The calls never made. **/\n\tpublic static function missing():Array<String>\n'
         '\t\treturn [for (i in 0...NAMES.length) if (counts[i] == 0) NAMES[i]];\n}\n')
     files[zencbinding.OUT] = zencbinding.write(binding.api, MARK)
+    files.update(dasbinding.write(binding.api, MARK))
     emitter = jsbinding.Emitter(binding)
     js = ''.join(js_raw(binding, f, emitter) for f in funcs if f.name not in SKIPPED)
     cpp = ''.join(cpp_raw(binding, f) for f in funcs if f.name not in SKIPPED)
@@ -370,7 +372,7 @@ def main():
         return 1
     try:
         files = outputs(api)
-    except (MapError, zencbinding.ZencError) as e:
+    except (MapError, zencbinding.ZencError, dasbinding.DasError) as e:
         print(f'gen_binding: {e}', file=sys.stderr)
         return 1
     stale = []

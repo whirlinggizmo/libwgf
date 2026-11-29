@@ -19,11 +19,19 @@ The steps, in order (docs/BINDINGS.md):
               and run, by the C compiler and by tcc when there is one. Each compiler
               checks every call's prototype zc emits against the header's. Linux only for
               now
-A step that can't run here (no haxe, no hxcpp, no Emscripten, node, or browser) says
+  daslang     the daslang binding (bindings/daslang/): its test host (test/main.cpp) built
+              with the generated module against this machine's staged headless variant and
+              the built daslang tree $DASLANG_DIR names, then its test (test/test.das) run;
+              and examples/daslang/hello built by the daslang host against the same variant,
+              its dev host and its release each run for 30 headless frames.
+              Linux only for now; no daslang toolchain in CI, so CI checks only that the
+              binding is current (generated)
+A step that can't run here (no haxe, no hxcpp, no Emscripten, node, browser, or daslang) says
 `check_binding: SKIPPING <step> (<why>)`, and the last line repeats every skip. Exits 0
 when every step that ran passed. Standard library only.
 """
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -39,7 +47,7 @@ import webhost  # noqa: E402
 
 ROOT = places.ROOT
 BINDING = places.BINDING
-STEPS = ('generated', 'coverage', 'hxcpp', 'node', 'browser', 'zenc')
+STEPS = ('generated', 'coverage', 'hxcpp', 'node', 'browser', 'zenc', 'daslang')
 VERDICT = 'binding test: '
 TEST = BINDING / 'test'
 
@@ -172,6 +180,74 @@ def step_zenc():
     return passed
 
 
+def step_daslang():
+    """The daslang binding's test: its host built with the generated module, and run."""
+    das = os.environ.get('DASLANG_DIR')
+    if not das:
+        return 'no DASLANG_DIR naming a built daslang tree'
+    das = Path(das)
+    libs = [das / 'lib' / 'liblibDaScriptDyn.so', das / 'lib' / 'liblibDaScriptDyn_runtime.so']
+    if not all(lib.exists() for lib in libs):
+        return f'no built daslang in {das} (lib/liblibDaScriptDyn.so)'
+    if not sys.platform.startswith('linux'):
+        return 'Linux only for now'
+    cxx = shutil.which('g++') or shutil.which('c++')
+    if cxx is None:
+        return 'no C++ compiler on PATH'
+    variant = variants.native('debug-headless')
+    examples.prepare(variant)
+    out = variants.out(variant)
+    work = variants.work(variant) / 'daslang_binding'
+    work.mkdir(parents=True, exist_ok=True)
+    folder = ROOT / 'bindings' / 'daslang'
+    program = work / 'test'
+    # the defines and flags daslang's own tree builds its DLL hosts with
+    built = subprocess.run(
+        [cxx, '-std=gnu++17', '-O1', '-fno-rtti', '-fno-strict-aliasing', '-fwrapv', '-Wno-invalid-offsetof',
+         '-Wno-ignored-attributes', '-DDAS_ENABLE_DLL=1', '-DDAS_MOD_EXPORTS', '-DDAS_ENABLE_DYN_INCLUDES=1',
+         '-DDAS_FUSION=2', '-DDAS_NO_ASSERTIONS', '-DSIZE_OF_VOID_P=8',
+         '-I', str(folder), '-I', str(das / 'include'), '-I', str(das / 'build' / 'include'),
+         '-I', str(das / '3rdparty' / 'fmt' / 'include'), '-I', str(out / 'include'),
+         str(folder / 'test' / 'main.cpp'), str(folder / 'module_wgf.cpp'), str(out / 'lib' / 'libwgf.a'),
+         *map(str, libs), f'-Wl,-rpath,{das / "lib"}', '-lpthread', '-ldl', '-lm', '-o', str(program)],
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if built.returncode != 0:
+        return report('daslang (built)', False, built.stdout)
+    ran = subprocess.run([str(program), str(das), str(folder / 'test' / 'test.das')], cwd=work,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+    passed = report(f'daslang ({variant})', ran.returncode == 0 and 'daslang binding test: PASS' in ran.stdout,
+                    ran.stdout.replace('daslang binding test: ', VERDICT))
+    return step_daslang_example(das, out, work) and passed
+
+
+def step_daslang_example(das, out, work):
+    """examples/daslang/hello built by the daslang host (bindings/daslang/host/wgf_daslang.cmake)
+    against the headless variant, and its dev host and release each run for a few frames."""
+    example = ROOT / 'examples' / 'daslang' / 'hello'
+    build = work / 'hello'
+    cmake = shutil.which('cmake')
+    if cmake is None:
+        print('check_binding: SKIPPING the daslang example (no cmake on PATH)')
+        return True
+    for args in ([cmake, '-S', str(example), '-B', str(build), f'-DDASLANG_DIR={das}', f'-DWGF_OUT={out}',
+                  '-DWGF_HEADLESS=ON'] + (['-G', 'Ninja'] if shutil.which('ninja') else []),
+                 [cmake, '--build', str(build)]):
+        done = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if done.returncode != 0:
+            return report('daslang example (built)', False, done.stdout)
+    env = dict(os.environ, LIBWGF_HEADLESS_FRAMES='30')
+    passed = True
+    for name, want in (('hello', 'functions AOT'), ('hello_release', None)):
+        ran = subprocess.run([str(build / name)], cwd=work, env=env, stdout=subprocess.PIPE,
+                             stderr=subprocess.STDOUT, text=True, timeout=120)
+        ok = ran.returncode == 0 and 'exception' not in ran.stdout and (want is None or want in ran.stdout)
+        print(f'check_binding: daslang example {name}: {"PASS" if ok else "FAIL"}')
+        if not ok:
+            print('\n'.join(ran.stdout.strip().splitlines()[-30:]))
+        passed = ok and passed
+    return passed
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--only', help='comma-separated steps: ' + ', '.join(STEPS))
@@ -195,6 +271,8 @@ def main():
             outcome = step_node()
         elif step == 'zenc':
             outcome = step_zenc()
+        elif step == 'daslang':
+            outcome = step_daslang()
         else:
             outcome = step_browser(args.browser)
         if isinstance(outcome, str):
