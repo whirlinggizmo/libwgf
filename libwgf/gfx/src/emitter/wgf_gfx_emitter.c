@@ -300,10 +300,10 @@ static void spawn(wgf_gfx_priv_emitter_t *e, float when, wgf_vec3_t at)
     p->shape[3] = random01(e);
     {
         const wgf_color_t tint = birth_tint(e, p->shape[3]);
-        p->tint[0] = wgf_color_get_red(tint);
-        p->tint[1] = wgf_color_get_green(tint);
-        p->tint[2] = wgf_color_get_blue(tint);
-        p->tint[3] = wgf_color_get_alpha(tint);
+        p->tint[0] = (uint8_t)wgf_color_get_red(tint);
+        p->tint[1] = (uint8_t)wgf_color_get_green(tint);
+        p->tint[2] = (uint8_t)wgf_color_get_blue(tint);
+        p->tint[3] = (uint8_t)wgf_color_get_alpha(tint);
     }
     /* a drawn orbit only for a range, so a seed's particles without one stay as they were */
     p->origin[0] = at.x;
