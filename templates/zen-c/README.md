@@ -16,7 +16,7 @@ It builds against a staged variant of the libwgf `wgf new` made it from: `WGF_RO
 
 `zenc.server.json` tells zc's language server (`zc lsp`) the same paths, so an editor finds `wgf.zc` and libwgf's headers: written for this machine's desktop debug variant; change its second path to the variant you build against.
 
-The web build serves as it is from `build-web/@NAME@/`, from any static server: `tools/serve_web.py` is one (standard library Python, which emsdk needs anyway; `--port` and `--directory` change where), and VS Code's "serve @NAME@-web" task runs it, as "Launch (web)" does before it opens the page in Chrome. A server already on the port is left serving: it serves the new build. Its page is `web/index.html`, written from libwgf's the first time it builds for the web, and the program's to change. `assets/` is copied beside the program at each build, natively and on the web.
+The web build serves as it is from `build-web/@NAME@/`, from any static server: `tools/serve_web.py` is one (standard library Python, which emsdk needs anyway; `--port` and `--directory` change where). It serves on the LAN too, at the address it prints, for a phone or another machine; `--host 127.0.0.1` keeps it to this one. VS Code's "serve @NAME@-web" task runs it, as "Launch (web)" does before it opens the page in Chrome. A server already on the port is left serving: it serves the new build. Its page is `web/index.html`, written from libwgf's the first time it builds for the web, and the program's to change. `assets/` is copied beside the program at each build, natively and on the web.
 
 ## Hot reload
 

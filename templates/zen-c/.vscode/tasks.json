@@ -33,7 +33,7 @@
             "problemMatcher": ["$gcc"]
         },
         {
-            // builds the web build, then serves it at http://localhost:8000 until stopped
+            // builds the web build, then serves it at http://127.0.0.1:8000 until stopped
             // (tools/serve_web.py: a server already there, from the last launch, is used as it is).
             // Ready, for a preLaunchTask, at its "Serving HTTP" line: active from the start, done there.
             "label": "serve @NAME@-web",

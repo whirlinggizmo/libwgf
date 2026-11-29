@@ -16,11 +16,16 @@
             "preLaunchTask": "build @NAME@-hotreload"
         },
         {
-            // the web build in Chrome, served by the "serve @NAME@-web" task (left running)
+            // the web build in Chrome, served by the "serve @NAME@-web" task (left running).
+            // Its own Chrome profile, .chrome-profile/ (not committed): localStorage, IndexedDB,
+            // cookies and the cache kept from one launch to the next; delete it to start clean.
+            // 127.0.0.1, as the server is: an origin's storage is its host's, and localhost's
+            // would be another.
             "name": "Launch (web)",
             "type": "chrome",
             "request": "launch",
-            "url": "http://localhost:8000",
+            "url": "http://127.0.0.1:8000",
+            "userDataDir": "${workspaceFolder}/.chrome-profile",
             "webRoot": "${workspaceFolder}/build-web/@NAME@",
             "preLaunchTask": "serve @NAME@-web"
         },
