@@ -6440,6 +6440,10 @@ export declare function wgf_emitter2d_skip_trail(emitter: wgf_actor_t | 0): bool
  * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
  *   false below 0.
  * - burst emits `count` particles at once, where the actor is. It returns false below 0.
+ * - burst_at emits them around (x, y) instead, a place in the stage (where an actor at the
+ *   stage's top level would be at that position), with the emitter's settings. So one emitter
+ *   makes every kill's sparks, each where it happened, without being moved. It returns false
+ *   below 0, or for a place that isn't finite.
  * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
  * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
  *   the oldest. A new max empties the emitter.
@@ -6463,6 +6467,13 @@ export declare function wgf_emitter2d_get_rate(emitter: wgf_actor_t | 0): number
  * See wgf_emitter2d_set_rate for the rest.
  */
 export declare function wgf_emitter2d_burst(emitter: wgf_actor_t | 0, count: number): boolean;
+
+/**
+ * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+ *
+ * See wgf_emitter2d_set_rate for the rest.
+ */
+export declare function wgf_emitter2d_burst_at(emitter: wgf_actor_t | 0, count: number, x: number, y: number): boolean;
 
 /**
  * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
@@ -7116,6 +7127,10 @@ export declare function wgf_emitter3d_skip_trail(emitter: wgf_actor_t | 0): bool
  * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
  *   false below 0.
  * - burst emits `count` particles at once, where the actor is. It returns false below 0.
+ * - burst_at emits them around (x, y, z) instead, a place in the stage (where an actor at the
+ *   stage's top level would be at that position), with the emitter's settings. So one emitter
+ *   makes every kill's sparks, each where it happened, without being moved. It returns false
+ *   below 0, or for a place that isn't finite.
  * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
  * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
  *   the oldest. A new max empties the emitter.
@@ -7139,6 +7154,13 @@ export declare function wgf_emitter3d_get_rate(emitter: wgf_actor_t | 0): number
  * See wgf_emitter3d_set_rate for the rest.
  */
 export declare function wgf_emitter3d_burst(emitter: wgf_actor_t | 0, count: number): boolean;
+
+/**
+ * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+ *
+ * See wgf_emitter3d_set_rate for the rest.
+ */
+export declare function wgf_emitter3d_burst_at(emitter: wgf_actor_t | 0, count: number, x: number, y: number, z: number): boolean;
 
 /**
  * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
@@ -14007,8 +14029,10 @@ export declare function wgf_ui_dropdown(id: string | null, labels: string | null
  *
  * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
  * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
- * with a modal begun and no dropdown open (the press closes the dropdown instead). Ask it
- * after wgf_ui_begin_modal, and stop giving the modal when it is true.
+ * with a modal begun and no dropdown open (the press closes the dropdown instead). It is false
+ * in the frame the modal first appears, so the press that opened it (Escape pausing a game)
+ * doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when it
+ * is true.
  */
 export declare function wgf_ui_begin_modal(id: string | null): boolean;
 

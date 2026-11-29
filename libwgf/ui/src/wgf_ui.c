@@ -2598,7 +2598,8 @@ bool wgf_ui_end_modal(void)
 
 bool wgf_ui_is_modal_cancelled(void)
 {
-    return ui.begun && ui.popups.modal.seen && ui.keys.cancel && !ui.popups.dropdown.was_open;
+    /* open the frame before too: the press that opened it (Escape pausing a game) doesn't close it */
+    return ui.begun && ui.popups.modal.seen && ui.popups.modal.was && ui.keys.cancel && !ui.popups.dropdown.was_open;
 }
 
 bool wgf_ui_tooltip(const char *text)

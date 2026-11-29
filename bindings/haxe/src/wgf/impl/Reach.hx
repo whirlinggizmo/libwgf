@@ -386,6 +386,7 @@ class Reach {
 		"wgf_emitter2d_add_palette_color",
 		"wgf_emitter2d_add_size_key",
 		"wgf_emitter2d_burst",
+		"wgf_emitter2d_burst_at",
 		"wgf_emitter2d_clear",
 		"wgf_emitter2d_clear_color_keys",
 		"wgf_emitter2d_clear_palette",
@@ -470,6 +471,7 @@ class Reach {
 		"wgf_emitter3d_add_palette_color",
 		"wgf_emitter3d_add_size_key",
 		"wgf_emitter3d_burst",
+		"wgf_emitter3d_burst_at",
 		"wgf_emitter3d_clear",
 		"wgf_emitter3d_clear_color_keys",
 		"wgf_emitter3d_clear_palette",
@@ -1506,7 +1508,7 @@ class Reach {
 		"wgf_world_set_listener",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1497) 0];
+	static final counts:Array<Int> = [for (_ in 0...1499) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

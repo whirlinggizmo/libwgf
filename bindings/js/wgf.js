@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "c9ec5507d947bd73" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "59ee608ef785ed10" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -9198,6 +9198,10 @@ export function wgf_emitter2d_skip_trail(emitter) {
  * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
  *   false below 0.
  * - burst emits `count` particles at once, where the actor is. It returns false below 0.
+ * - burst_at emits them around (x, y) instead, a place in the stage (where an actor at the
+ *   stage's top level would be at that position), with the emitter's settings. So one emitter
+ *   makes every kill's sparks, each where it happened, without being moved. It returns false
+ *   below 0, or for a place that isn't finite.
  * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
  * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
  *   the oldest. A new max empties the emitter.
@@ -9230,6 +9234,17 @@ export function wgf_emitter2d_get_rate(emitter) {
  */
 export function wgf_emitter2d_burst(emitter, count) {
     const value = host["_wgf_emitter2d_burst"](emitter, count);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter2d_burst_at
+/**
+ * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+ *
+ * See wgf_emitter2d_set_rate for the rest.
+ */
+export function wgf_emitter2d_burst_at(emitter, count, x, y) {
+    const value = host["_wgf_emitter2d_burst_at"](emitter, count, x, y);
     return value !== 0;
 }
 
@@ -10210,6 +10225,10 @@ export function wgf_emitter3d_skip_trail(emitter) {
  * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
  *   false below 0.
  * - burst emits `count` particles at once, where the actor is. It returns false below 0.
+ * - burst_at emits them around (x, y, z) instead, a place in the stage (where an actor at the
+ *   stage's top level would be at that position), with the emitter's settings. So one emitter
+ *   makes every kill's sparks, each where it happened, without being moved. It returns false
+ *   below 0, or for a place that isn't finite.
  * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
  * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
  *   the oldest. A new max empties the emitter.
@@ -10242,6 +10261,17 @@ export function wgf_emitter3d_get_rate(emitter) {
  */
 export function wgf_emitter3d_burst(emitter, count) {
     const value = host["_wgf_emitter3d_burst"](emitter, count);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_burst_at
+/**
+ * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+ *
+ * See wgf_emitter3d_set_rate for the rest.
+ */
+export function wgf_emitter3d_burst_at(emitter, count, x, y, z) {
+    const value = host["_wgf_emitter3d_burst_at"](emitter, count, x, y, z);
     return value !== 0;
 }
 
@@ -20263,8 +20293,10 @@ export function wgf_ui_dropdown(id, labels, selected) {
  *
  * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
  * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
- * with a modal begun and no dropdown open (the press closes the dropdown instead). Ask it
- * after wgf_ui_begin_modal, and stop giving the modal when it is true.
+ * with a modal begun and no dropdown open (the press closes the dropdown instead). It is false
+ * in the frame the modal first appears, so the press that opened it (Escape pausing a game)
+ * doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when it
+ * is true.
  */
 export function wgf_ui_begin_modal(id) {
     const mark = host["stackSave"]();

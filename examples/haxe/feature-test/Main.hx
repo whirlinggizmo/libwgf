@@ -451,6 +451,8 @@ class Main {
 		expect(smoke.setEnding(false) && !smoke.isEnding() && smoke.setLingering(true) && smoke.isLingering(), "ending, lingering");
 		expect(smoke.prewarm(0.5) && smoke.burst(8) && smoke.getCount() >= 8, "prewarmed, and a burst");
 		expect(smoke.clear() && smoke.getCount() == 0, "its particles cleared");
+		expect(smoke.burstAt(4, 3, 0, -2) && smoke.getCount() == 4 && !smoke.burstAt(-1, 0, 0, 0), "a burst at a place");
+		smoke.clear();
 		smoke.burst(8);
 		final sign = Sprite.create(tiles); // a 3D stage's sprite: the instanced batch
 		sign.setParent(stage3d);
@@ -865,6 +867,8 @@ class Main {
 		expect(emitter.setEnding(false) && !emitter.isEnding() && emitter.setLingering(true) && emitter.isLingering(), "ending, lingering");
 		expect(emitter.prewarm(0.5) && emitter.burst(8) && emitter.getCount() >= 8, "prewarmed, and a burst");
 		expect(emitter.clear() && emitter.getCount() == 0, "its particles cleared");
+		expect(emitter.burstAt(4, 30, 40) && emitter.getCount() == 4 && !emitter.burstAt(-1, 0, 0), "a burst at a place");
+		emitter.clear();
 		emitter.burst(8);
 
 		final gone = Actor.create();

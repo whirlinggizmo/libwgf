@@ -3669,6 +3669,10 @@ export declare const Emitter2d: {
      * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
      *   false below 0.
      * - burst emits `count` particles at once, where the actor is. It returns false below 0.
+     * - burst_at emits them around (x, y) instead, a place in the stage (where an actor at the
+     *   stage's top level would be at that position), with the emitter's settings. So one emitter
+     *   makes every kill's sparks, each where it happened, without being moved. It returns false
+     *   below 0, or for a place that isn't finite.
      * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
      * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
      *   the oldest. A new max empties the emitter.
@@ -3690,6 +3694,12 @@ export declare const Emitter2d: {
      * See Emitter2d.setRate for the rest.
      */
     readonly burst: typeof raw.wgf_emitter2d_burst;
+    /**
+     * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+     *
+     * See Emitter2d.setRate for the rest.
+     */
+    readonly burstAt: typeof raw.wgf_emitter2d_burst_at;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
@@ -4302,6 +4312,10 @@ export declare const Emitter3d: {
      * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
      *   false below 0.
      * - burst emits `count` particles at once, where the actor is. It returns false below 0.
+     * - burst_at emits them around (x, y, z) instead, a place in the stage (where an actor at the
+     *   stage's top level would be at that position), with the emitter's settings. So one emitter
+     *   makes every kill's sparks, each where it happened, without being moved. It returns false
+     *   below 0, or for a place that isn't finite.
      * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
      * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
      *   the oldest. A new max empties the emitter.
@@ -4323,6 +4337,12 @@ export declare const Emitter3d: {
      * See Emitter3d.setRate for the rest.
      */
     readonly burst: typeof raw.wgf_emitter3d_burst;
+    /**
+     * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+     *
+     * See Emitter3d.setRate for the rest.
+     */
+    readonly burstAt: typeof raw.wgf_emitter3d_burst_at;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
@@ -12567,8 +12587,10 @@ export declare const Ui: {
      *
      * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
      * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
-     * with a modal begun and no dropdown open (the press closes the dropdown instead). Ask it
-     * after wgf_ui_begin_modal, and stop giving the modal when it is true.
+     * with a modal begun and no dropdown open (the press closes the dropdown instead). It is false
+     * in the frame the modal first appears, so the press that opened it (Escape pausing a game)
+     * doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when it
+     * is true.
      */
     readonly beginModal: typeof raw.wgf_ui_begin_modal;
     /**

@@ -6,6 +6,7 @@
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
 #include "wgf_time.h"
+#include "wgf_keyboard.h"
 #include "wgf_ui.h"
 #include "wgf_window.h"
 
@@ -291,6 +292,21 @@ static void on_frame(void *user)
     case 32:
         form();
         expect(cancels == 1 && wgf_ui_get_bounds("modal").z == 0, "and gone");
+        tap(SAPP_KEYCODE_ESCAPE); /* a game's pause: Escape opens the modal */
+        break;
+    case 33:
+        if (wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) modal = true;
+        form();
+        expect(cancels == 1 && modal, "the Escape that opened the modal doesn't cancel it, in the same frame");
+        break;
+    case 34:
+        form();
+        expect(modal, "still open");
+        tap(SAPP_KEYCODE_ESCAPE);
+        break;
+    case 35:
+        form();
+        expect(cancels == 2 && !modal, "Escape again: cancelled");
         wgf_app_quit();
         break;
     default: break;
@@ -301,7 +317,7 @@ int main(void)
 {
     wgf_window_set_size(800, 800);
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
-    expect(frame_number >= 33, "every frame ran");
+    expect(frame_number >= 36, "every frame ran");
     expect(!wgf_ui_tooltip("x") && wgf_ui_dropdown("d", "a", 0) == 0 && !wgf_ui_begin_modal("m") &&
                !wgf_ui_is_modal_cancelled(),
            "outside a begun UI: refused");

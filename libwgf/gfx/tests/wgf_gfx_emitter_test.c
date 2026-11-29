@@ -126,6 +126,22 @@ static void test_particles(void)
                   motion_a[3] <= 2;
     }
     expect(same, "the same seed: the same particles");
+
+    /* a burst somewhere else: around that place, the emitter where it was */
+    {
+        bool there = true;
+        expect(wgf_emitter3d_clear(a) && wgf_emitter3d_burst_at(a, 20, -7, 4, 9), "a burst at a place");
+        for (int i = 0; i < 20; i++) {
+            expect(wgf_gfx_priv_emitter_particle(a, i, born_a, motion_a, shape), "its particle");
+            there = there && fabsf(born_a[0] + 7) <= 0.5f && born_a[1] == 4 && born_a[2] == 9;
+        }
+        expect(there, "born around (-7, 4, 9), in its spawn box");
+        expect(wgf_actor_get_position(a).x == 1, "the emitter not moved");
+        expect(!wgf_emitter3d_burst_at(a, -1, 0, 0, 0) && !wgf_emitter3d_burst_at(a, 1, NAN, 0, 0) &&
+                   !wgf_emitter3d_burst_at(a, 1, 0, INFINITY, 0) && !wgf_emitter3d_burst_at(0, 1, 0, 0, 0),
+               "a negative count, a place not finite, no emitter: refused");
+        expect(wgf_emitter3d_get_count(a) == 20, "nothing more born");
+    }
     expect(in_cone, "within the box, the cone, the speed, and the life");
     expect(!wgf_gfx_priv_emitter_particle(a, 200, born_a, motion_a, shape), "no more than were born");
 
@@ -133,6 +149,11 @@ static void test_particles(void)
     expect(wgf_emitter2d_set_velocity(flat, 100, 0, 0.5f, 0) && wgf_emitter2d_get_velocity(flat).x == 100,
            "2D velocity");
     expect(wgf_emitter2d_burst(flat, 100), "a 2D burst");
+    expect(wgf_emitter2d_clear(flat) && wgf_emitter2d_burst_at(flat, 1, 30, 40) &&
+               wgf_gfx_priv_emitter_particle(flat, 0, born_a, motion_a, shape) && born_a[0] == 30 && born_a[1] == 40 &&
+               born_a[2] == 0 && !wgf_emitter2d_burst_at(flat, 1, NAN, 0),
+           "a 2D burst at a place, flat; not finite: refused");
+    expect(wgf_emitter2d_clear(flat) && wgf_emitter2d_burst(flat, 100), "and as it was");
     for (int i = 0; i < 100; i++) {
         wgf_gfx_priv_emitter_particle(flat, i, born_a, motion_a, shape);
         in_fan = in_fan && motion_a[2] == 0 && fabsf(atan2f(motion_a[1], motion_a[0])) <= 0.5f + 1e-4f;

@@ -82,6 +82,11 @@
  *                         placement's tint, the material's alpha cutoff (MASK), and the
  *                         stage's exposure and tone mapping, then encodes sRGB. Call it
  *                         once, at the end.
+ *   wgf_output_untinted(color, alpha)   the same without the tint, for a shader that
+ *                         applies wgf_tint itself, where it wants: a hit's flash to white
+ *                         on an enemy tinted red is
+ *                         wgf_output_untinted(mix(color * wgf_tint.rgb, vec3(1.0),
+ *                         wgf_instance_value), alpha * wgf_tint.a)
  * Lighting is linear and, as for built-in materials, the framebuffer holds sRGB. Names
  * starting with wgf_ are libwgf's.
  *
@@ -449,9 +454,7 @@ vec3 wgf_tonemap_aces(vec3 color) {
     return clamp((color * (2.51 * color + 0.03)) / (color * (2.43 * color + 0.59) + 0.14), 0.0, 1.0);
 }
 
-void wgf_output(vec3 color, float alpha) {
-    color *= wgf_tint.rgb;
-    alpha *= wgf_tint.a;
+void wgf_output_untinted(vec3 color, float alpha) {
     if (alpha < wgf_output_params.x) {
         discard;
     }
@@ -463,5 +466,8 @@ void wgf_output(vec3 color, float alpha) {
         color = wgf_tonemap_aces(color);
     }
     wgf_frag_color = vec4(wgf_linear_to_srgb(color), alpha);
+}
+void wgf_output(vec3 color, float alpha) {
+    wgf_output_untinted(color * wgf_tint.rgb, alpha * wgf_tint.a);
 }
 @end

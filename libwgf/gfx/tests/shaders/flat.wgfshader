@@ -105,16 +105,16 @@ void main()
 }
 
 
-source fs 3122
+source fs 3114
 #version 410
 
 uniform vec4 wgf_frame[74];
 uniform vec4 params[1];
 uniform sampler2D tex_smp;
 
-layout(location = 6) in vec4 wgf_tint;
 layout(location = 0) out vec4 wgf_frag_color;
 layout(location = 3) in vec2 wgf_uv0;
+layout(location = 6) in vec4 wgf_tint;
 layout(location = 7) in float wgf_instance_value;
 layout(location = 0) in vec3 wgf_world_pos;
 layout(location = 1) in vec3 wgf_normal;
@@ -165,43 +165,41 @@ vec3 wgf_linear_to_srgb(inout vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output(inout vec3 color, inout float alpha)
+void wgf_output_untinted(inout vec3 color, float alpha)
 {
-    color *= wgf_tint.xyz;
-    alpha *= wgf_tint.w;
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _239 = int(wgf_frame[2].y + 0.5);
-    if (_239 == 1)
+    int _227 = int(wgf_frame[2].y + 0.5);
+    if (_227 == 1)
     {
         vec3 param = color;
-        vec3 _247 = wgf_tonemap_neutral(param);
-        color = _247;
+        vec3 _235 = wgf_tonemap_neutral(param);
+        color = _235;
     }
     else
     {
-        if (_239 == 2)
+        if (_227 == 2)
         {
             vec3 param_1 = color;
-            vec3 _255 = wgf_tonemap_aces(param_1);
-            color = _255;
+            vec3 _243 = wgf_tonemap_aces(param_1);
+            color = _243;
         }
     }
     vec3 param_2 = color;
-    vec3 _260 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_260, alpha);
+    vec3 _248 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_248, alpha);
 }
 
 void main()
 {
-    vec4 _282 = texture(tex_smp, wgf_uv0);
-    vec3 param = _282.xyz;
-    vec3 param_1 = mix(params[0].xyz * wgf_srgb_to_linear(param), vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
-    float param_2 = params[0].w * _282.w;
-    wgf_output(param_1, param_2);
+    vec4 _270 = texture(tex_smp, wgf_uv0);
+    vec3 param = _270.xyz;
+    vec3 param_1 = mix((params[0].xyz * wgf_srgb_to_linear(param)) * wgf_tint.xyz, vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
+    float param_2 = (params[0].w * _270.w) * wgf_tint.w;
+    wgf_output_untinted(param_1, param_2);
 }
 
 
@@ -334,16 +332,16 @@ void main()
 }
 
 
-source fs 3122
+source fs 3114
 #version 410
 
 uniform vec4 wgf_frame[74];
 uniform vec4 params[1];
 uniform sampler2D tex_smp;
 
-layout(location = 6) in vec4 wgf_tint;
 layout(location = 0) out vec4 wgf_frag_color;
 layout(location = 3) in vec2 wgf_uv0;
+layout(location = 6) in vec4 wgf_tint;
 layout(location = 7) in float wgf_instance_value;
 layout(location = 0) in vec3 wgf_world_pos;
 layout(location = 1) in vec3 wgf_normal;
@@ -394,43 +392,41 @@ vec3 wgf_linear_to_srgb(inout vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output(inout vec3 color, inout float alpha)
+void wgf_output_untinted(inout vec3 color, float alpha)
 {
-    color *= wgf_tint.xyz;
-    alpha *= wgf_tint.w;
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _239 = int(wgf_frame[2].y + 0.5);
-    if (_239 == 1)
+    int _227 = int(wgf_frame[2].y + 0.5);
+    if (_227 == 1)
     {
         vec3 param = color;
-        vec3 _247 = wgf_tonemap_neutral(param);
-        color = _247;
+        vec3 _235 = wgf_tonemap_neutral(param);
+        color = _235;
     }
     else
     {
-        if (_239 == 2)
+        if (_227 == 2)
         {
             vec3 param_1 = color;
-            vec3 _255 = wgf_tonemap_aces(param_1);
-            color = _255;
+            vec3 _243 = wgf_tonemap_aces(param_1);
+            color = _243;
         }
     }
     vec3 param_2 = color;
-    vec3 _260 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_260, alpha);
+    vec3 _248 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_248, alpha);
 }
 
 void main()
 {
-    vec4 _282 = texture(tex_smp, wgf_uv0);
-    vec3 param = _282.xyz;
-    vec3 param_1 = mix(params[0].xyz * wgf_srgb_to_linear(param), vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
-    float param_2 = params[0].w * _282.w;
-    wgf_output(param_1, param_2);
+    vec4 _270 = texture(tex_smp, wgf_uv0);
+    vec3 param = _270.xyz;
+    vec3 param_1 = mix((params[0].xyz * wgf_srgb_to_linear(param)) * wgf_tint.xyz, vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
+    float param_2 = (params[0].w * _270.w) * wgf_tint.w;
+    wgf_output_untinted(param_1, param_2);
 }
 
 
@@ -536,7 +532,7 @@ void main()
 }
 
 
-source fs 3237
+source fs 3229
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -545,9 +541,9 @@ uniform highp vec4 wgf_frame[74];
 uniform highp vec4 params[1];
 uniform highp sampler2D tex_smp;
 
-in highp vec4 wgf_tint;
 layout(location = 0) out highp vec4 wgf_frag_color;
 in highp vec2 wgf_uv0;
+in highp vec4 wgf_tint;
 in highp float wgf_instance_value;
 in highp vec3 wgf_world_pos;
 in highp vec3 wgf_normal;
@@ -598,43 +594,41 @@ highp vec3 wgf_linear_to_srgb(inout highp vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output(inout highp vec3 color, inout highp float alpha)
+void wgf_output_untinted(inout highp vec3 color, highp float alpha)
 {
-    color *= wgf_tint.xyz;
-    alpha *= wgf_tint.w;
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _239 = int(wgf_frame[2].y + 0.5);
-    if (_239 == 1)
+    int _227 = int(wgf_frame[2].y + 0.5);
+    if (_227 == 1)
     {
         highp vec3 param = color;
-        highp vec3 _247 = wgf_tonemap_neutral(param);
-        color = _247;
+        highp vec3 _235 = wgf_tonemap_neutral(param);
+        color = _235;
     }
     else
     {
-        if (_239 == 2)
+        if (_227 == 2)
         {
             highp vec3 param_1 = color;
-            highp vec3 _255 = wgf_tonemap_aces(param_1);
-            color = _255;
+            highp vec3 _243 = wgf_tonemap_aces(param_1);
+            color = _243;
         }
     }
     highp vec3 param_2 = color;
-    highp vec3 _260 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_260, alpha);
+    highp vec3 _248 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_248, alpha);
 }
 
 void main()
 {
-    highp vec4 _282 = texture(tex_smp, wgf_uv0);
-    highp vec3 param = _282.xyz;
-    highp vec3 param_1 = mix(params[0].xyz * wgf_srgb_to_linear(param), vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
-    highp float param_2 = params[0].w * _282.w;
-    wgf_output(param_1, param_2);
+    highp vec4 _270 = texture(tex_smp, wgf_uv0);
+    highp vec3 param = _270.xyz;
+    highp vec3 param_1 = mix((params[0].xyz * wgf_srgb_to_linear(param)) * wgf_tint.xyz, vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
+    highp float param_2 = (params[0].w * _270.w) * wgf_tint.w;
+    wgf_output_untinted(param_1, param_2);
 }
 
 
@@ -767,7 +761,7 @@ void main()
 }
 
 
-source fs 3237
+source fs 3229
 #version 300 es
 precision mediump float;
 precision highp int;
@@ -776,9 +770,9 @@ uniform highp vec4 wgf_frame[74];
 uniform highp vec4 params[1];
 uniform highp sampler2D tex_smp;
 
-in highp vec4 wgf_tint;
 layout(location = 0) out highp vec4 wgf_frag_color;
 in highp vec2 wgf_uv0;
+in highp vec4 wgf_tint;
 in highp float wgf_instance_value;
 in highp vec3 wgf_world_pos;
 in highp vec3 wgf_normal;
@@ -829,43 +823,41 @@ highp vec3 wgf_linear_to_srgb(inout highp vec3 c)
     return mix(c * 12.9200000762939453125, (pow(max(c, vec3(0.003130800090730190277099609375)), vec3(0.4166666567325592041015625)) * 1.05499994754791259765625) - vec3(0.054999999701976776123046875), step(vec3(0.003130800090730190277099609375), c));
 }
 
-void wgf_output(inout highp vec3 color, inout highp float alpha)
+void wgf_output_untinted(inout highp vec3 color, highp float alpha)
 {
-    color *= wgf_tint.xyz;
-    alpha *= wgf_tint.w;
     if (alpha < wgf_frame[2].x)
     {
         discard;
     }
     color *= wgf_frame[2].z;
-    int _239 = int(wgf_frame[2].y + 0.5);
-    if (_239 == 1)
+    int _227 = int(wgf_frame[2].y + 0.5);
+    if (_227 == 1)
     {
         highp vec3 param = color;
-        highp vec3 _247 = wgf_tonemap_neutral(param);
-        color = _247;
+        highp vec3 _235 = wgf_tonemap_neutral(param);
+        color = _235;
     }
     else
     {
-        if (_239 == 2)
+        if (_227 == 2)
         {
             highp vec3 param_1 = color;
-            highp vec3 _255 = wgf_tonemap_aces(param_1);
-            color = _255;
+            highp vec3 _243 = wgf_tonemap_aces(param_1);
+            color = _243;
         }
     }
     highp vec3 param_2 = color;
-    highp vec3 _260 = wgf_linear_to_srgb(param_2);
-    wgf_frag_color = vec4(_260, alpha);
+    highp vec3 _248 = wgf_linear_to_srgb(param_2);
+    wgf_frag_color = vec4(_248, alpha);
 }
 
 void main()
 {
-    highp vec4 _282 = texture(tex_smp, wgf_uv0);
-    highp vec3 param = _282.xyz;
-    highp vec3 param_1 = mix(params[0].xyz * wgf_srgb_to_linear(param), vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
-    highp float param_2 = params[0].w * _282.w;
-    wgf_output(param_1, param_2);
+    highp vec4 _270 = texture(tex_smp, wgf_uv0);
+    highp vec3 param = _270.xyz;
+    highp vec3 param_1 = mix((params[0].xyz * wgf_srgb_to_linear(param)) * wgf_tint.xyz, vec3(0.0, 0.0, 1.0), vec3(clamp(wgf_instance_value, 0.0, 1.0)));
+    highp float param_2 = (params[0].w * _270.w) * wgf_tint.w;
+    wgf_output_untinted(param_1, param_2);
 }
 
 

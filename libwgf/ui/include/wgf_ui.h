@@ -456,8 +456,10 @@ WGF_API int wgf_ui_dropdown(const char *id, const char *labels, int selected);
  *
  * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
  * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
- * with a modal begun and no dropdown open (the press closes the dropdown instead). Ask it
- * after wgf_ui_begin_modal, and stop giving the modal when it is true. */
+ * with a modal begun and no dropdown open (the press closes the dropdown instead). It is false
+ * in the frame the modal first appears, so the press that opened it (Escape pausing a game)
+ * doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when it
+ * is true. */
 WGF_API bool wgf_ui_begin_modal(const char *id);
 WGF_API bool wgf_ui_end_modal(void);
 WGF_API bool wgf_ui_is_modal_cancelled(void);

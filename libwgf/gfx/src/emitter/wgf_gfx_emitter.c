@@ -715,16 +715,27 @@ bool wgf_gfx_priv_emitter_prewarm(wgf_gfx_priv_emitter_t *e, float seconds)
     return true;
 }
 
-bool wgf_gfx_priv_emitter_burst(wgf_gfx_priv_emitter_t *e, int count)
+bool wgf_gfx_priv_emitter_burst_at(wgf_gfx_priv_emitter_t *e, int count, wgf_vec3_t at)
 {
     int i;
     if (count < 0) {
         wgf_log_warn("wgf_gfx_emitter: burst %d: a count can't be negative", count);
         return false;
     }
+    if (!isfinite(at.x) || !isfinite(at.y) || !isfinite(at.z)) {
+        wgf_log_warn("wgf_gfx_emitter: burst at (%g, %g, %g): a place must be finite", (double)at.x, (double)at.y,
+                     (double)at.z);
+        return false;
+    }
+    if (e->two_d) at.z = 0.0f;
     if (count > e->max) count = e->max;
-    for (i = 0; i < count; i++) spawn(e, e->time, e->position);
+    for (i = 0; i < count; i++) spawn(e, e->time, at);
     return true;
+}
+
+bool wgf_gfx_priv_emitter_burst(wgf_gfx_priv_emitter_t *e, int count)
+{
+    return wgf_gfx_priv_emitter_burst_at(e, count, e->position);
 }
 
 void wgf_gfx_priv_emitter_set_seed(wgf_gfx_priv_emitter_t *e, uint32_t seed)

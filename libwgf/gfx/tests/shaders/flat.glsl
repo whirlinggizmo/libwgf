@@ -21,8 +21,9 @@ layout(binding=0) uniform sampler smp;
 
 void main() {
     vec4 t = texture(sampler2D(tex, smp), wgf_uv0);
-    /* the placement's instance value, this shader's own way: toward blue, not the built-in's white */
-    wgf_output(mix(color.rgb * wgf_srgb_to_linear(t.rgb), vec3(0.0, 0.0, 1.0), clamp(wgf_instance_value, 0.0, 1.0)),
-               color.a * t.a);
+    /* the placement's instance value, this shader's own way: toward blue, not the built-in's white,
+       after the tint it applies itself (wgf_output_untinted), so a tinted surface flashes blue too */
+    vec3 tinted = color.rgb * wgf_srgb_to_linear(t.rgb) * wgf_tint.rgb;
+    wgf_output_untinted(mix(tinted, vec3(0.0, 0.0, 1.0), clamp(wgf_instance_value, 0.0, 1.0)), color.a * t.a * wgf_tint.a);
 }
 @end

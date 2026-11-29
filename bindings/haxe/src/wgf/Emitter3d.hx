@@ -152,6 +152,10 @@ import wgf.impl.Raw;
 	    - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
 	      false below 0.
 	    - burst emits `count` particles at once, where the actor is. It returns false below 0.
+	    - burst_at emits them around (x, y, z) instead, a place in the stage (where an actor at the
+	      stage's top level would be at that position), with the emitter's settings. So one emitter
+	      makes every kill's sparks, each where it happened, without being moved. It returns false
+	      below 0, or for a place that isn't finite.
 	    - set_emitting(false) stops the steady rate. The particles alive finish their lives.
 	    - set_max sets how many particles can be alive at once (default: 1024). New particles replace
 	      the oldest. A new max empties the emitter.
@@ -178,6 +182,14 @@ import wgf.impl.Raw;
 	**/
 	public inline function burst(count:Int):Bool
 		return Raw.wgf_emitter3d_burst(this, count);
+
+	/**
+	    Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
+
+	    See Emitter3d.setRate for the rest.
+	**/
+	public inline function burstAt(count:Int, x:Float, y:Float, z:Float):Bool
+		return Raw.wgf_emitter3d_burst_at(this, count, x, y, z);
 
 	/**
 	    Sets or gets how the emitter emits particles, how many can be alive, and how long they live.

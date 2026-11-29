@@ -879,6 +879,8 @@ export const Emitter2d = Object.freeze({
     getRate: raw.wgf_emitter2d_get_rate,
     // wgf: call wgf_emitter2d_burst
     burst: raw.wgf_emitter2d_burst,
+    // wgf: call wgf_emitter2d_burst_at
+    burstAt: raw.wgf_emitter2d_burst_at,
     // wgf: call wgf_emitter2d_set_emitting
     setEmitting: raw.wgf_emitter2d_set_emitting,
     // wgf: call wgf_emitter2d_is_emitting
@@ -1052,6 +1054,8 @@ export const Emitter3d = Object.freeze({
     getRate: raw.wgf_emitter3d_get_rate,
     // wgf: call wgf_emitter3d_burst
     burst: raw.wgf_emitter3d_burst,
+    // wgf: call wgf_emitter3d_burst_at
+    burstAt: raw.wgf_emitter3d_burst_at,
     // wgf: call wgf_emitter3d_set_emitting
     setEmitting: raw.wgf_emitter3d_set_emitting,
     // wgf: call wgf_emitter3d_is_emitting
