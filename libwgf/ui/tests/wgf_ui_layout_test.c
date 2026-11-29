@@ -58,7 +58,9 @@ static int ui_frame(void)
         wgf_ui_spacer(2);
         wgf_ui_end_box();
     }
-    for (i = 0; i < words && at < (int)sizeof(text) - 16; i++) at += snprintf(text + at, sizeof(text) - (size_t)at, "w%d ", i);
+    for (i = 0; i < words && at < (int)sizeof(text) - 16; i++) {
+        at += snprintf(text + at, sizeof(text) - (size_t)at, "w%d ", i);
+    }
     if (words > 0) wgf_ui_label(text, 0);
     expect(wgf_ui_end(), "ended");
     return sgl_num_vertices() - before;
