@@ -2969,6 +2969,8 @@ export const Ui = Object.freeze({
     setGap: raw.wgf_ui_set_gap,
     // wgf: call wgf_ui_set_align
     setAlign: raw.wgf_ui_set_align,
+    // wgf: call wgf_ui_set_stretch
+    setStretch: raw.wgf_ui_set_stretch,
     // wgf: call wgf_ui_set_color
     setColor: raw.wgf_ui_set_color,
     // wgf: call wgf_ui_label
@@ -3079,8 +3081,10 @@ export const Ui = Object.freeze({
     getTextOffset: raw.wgf_ui_get_text_offset,
     // wgf: call wgf_ui_set_text_align
     setTextAlign: raw.wgf_ui_set_text_align,
-    // wgf: call wgf_ui_get_text_align
-    getTextAlign: raw.wgf_ui_get_text_align,
+    // wgf: call wgf_ui_get_text_align_x
+    getTextAlignX: raw.wgf_ui_get_text_align_x,
+    // wgf: call wgf_ui_get_text_align_y
+    getTextAlignY: raw.wgf_ui_get_text_align_y,
     // wgf: call wgf_ui_set_fill
     setFill: raw.wgf_ui_set_fill,
     // wgf: call wgf_ui_get_fill

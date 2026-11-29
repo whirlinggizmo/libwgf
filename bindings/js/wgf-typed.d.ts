@@ -12295,9 +12295,24 @@ export declare const Ui: {
      */
     readonly setAlign: typeof raw.wgf_ui_set_align;
     /**
-     * Sets the open box's or panel's layout, before its first child.
+     * Sets whether the open box stretches its children across it (default: false), as a Unity
+     * layout group that controls its children's size: a row's to its height, a column's to its
+     * width.
      *
-     * See Ui.setWidth for the rest.
+     * - A child stretches where it would fit its content: a row of tiles, cards whose text
+     *   differs, is as tall as the tallest; a column of buttons as wide as the widest.
+     * - A child sized otherwise (FIXED, a tile's width) keeps its size.
+     * - Where a stretched face's text sits in it is wgf_ui_set_text_align's.
+     *
+     * Returns false after its first child, with none open, or for a grid.
+     */
+    readonly setStretch: typeof raw.wgf_ui_set_stretch;
+    /**
+     * Sets whether the open box stretches its children across it (default: false), as a Unity
+     * layout group that controls its children's size: a row's to its height, a column's to its
+     * width.
+     *
+     * See Ui.setStretch for the rest.
      */
     readonly setColor: typeof raw.wgf_ui_set_color;
     /**
@@ -12788,26 +12803,34 @@ export declare const Ui: {
      */
     readonly getTextOffset: typeof raw.wgf_ui_get_text_offset;
     /**
-     * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
-     * and END right.
+     * Sets or gets where a widget's text sits in its face, across and up and down (default:
+     * CENTER, CENTER). START is left or top, and END right or bottom.
      *
-     * - It lines the text's lines up with each other too: a tile's "Name\nWhat it does" is
-     *   centered line by line, or kept to the left or the right.
+     * - Across, it lines the text's lines up with each other too: a tile's "Name\nWhat it
+     *   does" is centered line by line, or kept to the left or the right.
+     * - Up and down matters in a face taller than its text: one stretched in a row
+     *   (wgf_ui_set_stretch), beside a taller one. A tile's picture moves with its text.
      * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
      *   number's buttons, a dropdown.
-     * - Up and down, the text is centered: a face is as tall as what is in it.
      * - It is the style's, as a color is, and wgf_ui_reset_style puts it back.
      *
      * The setter returns false for a widget or an alignment that isn't one.
      */
     readonly setTextAlign: typeof raw.wgf_ui_set_text_align;
     /**
-     * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
-     * and END right.
+     * Sets or gets where a widget's text sits in its face, across and up and down (default:
+     * CENTER, CENTER). START is left or top, and END right or bottom.
      *
      * See Ui.setTextAlign for the rest.
      */
-    readonly getTextAlign: typeof raw.wgf_ui_get_text_align;
+    readonly getTextAlignX: typeof raw.wgf_ui_get_text_align_x;
+    /**
+     * Sets or gets where a widget's text sits in its face, across and up and down (default:
+     * CENTER, CENTER). START is left or top, and END right or bottom.
+     *
+     * See Ui.setTextAlign for the rest.
+     */
+    readonly getTextAlignY: typeof raw.wgf_ui_get_text_align_y;
     /**
      * Sets or gets how a progress bar's or a slider's fill is drawn, and which end it fills from
      * (default: stretched, from the left). Returns false for a widget other than those two.

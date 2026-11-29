@@ -63,6 +63,7 @@ GETTERS_EXEMPT = {
     'wgf_ui_set_padding': UI_OPEN_BOX,
     'wgf_ui_set_gap': UI_OPEN_BOX,
     'wgf_ui_set_align': UI_OPEN_BOX,
+    'wgf_ui_set_stretch': UI_OPEN_BOX,
     'wgf_ui_set_color': UI_OPEN_BOX,
     'wgf_material_set_color': 'a vec3 or vec4 parameter from an sRGB color, stored linear: read back as one '
                               '(wgf_material_get_vec3, get_vec4)',
@@ -81,6 +82,7 @@ GETTERS_PAIRED = {
     'wgf_actor_set_transform': ('wgf_actor_get_position', 'wgf_actor_get_rotation', 'wgf_actor_get_scale'),
     'wgf_texture_set_sampling': ('wgf_texture_get_wrap_u', 'wgf_texture_get_wrap_v', 'wgf_texture_get_filter'),
     'wgf_text_set_align': ('wgf_text_get_halign', 'wgf_text_get_valign'),
+    'wgf_ui_set_text_align': ('wgf_ui_get_text_align_x', 'wgf_ui_get_text_align_y'),
     'wgf_vehicle_set_wheels': ('wgf_vehicle_get_wheel_count', 'wgf_vehicle_get_wheel'),
     'wgf_vehicle_set_gears': ('wgf_vehicle_get_gear_count', 'wgf_vehicle_get_gear_ratio'),
     'wgf_shape2d_set_rectangle': ('wgf_shape2d_get_kind', 'wgf_shape2d_get_size'),

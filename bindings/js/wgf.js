@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "a615e4a61d8910cb" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "50d6861394f15cae" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -19816,11 +19816,31 @@ export function wgf_ui_set_align(x, y) {
     return value !== 0;
 }
 
+// wgf: call wgf_ui_set_stretch
+/**
+ * Sets whether the open box stretches its children across it (default: false), as a Unity
+ * layout group that controls its children's size: a row's to its height, a column's to its
+ * width.
+ *
+ * - A child stretches where it would fit its content: a row of tiles, cards whose text
+ *   differs, is as tall as the tallest; a column of buttons as wide as the widest.
+ * - A child sized otherwise (FIXED, a tile's width) keeps its size.
+ * - Where a stretched face's text sits in it is wgf_ui_set_text_align's.
+ *
+ * Returns false after its first child, with none open, or for a grid.
+ */
+export function wgf_ui_set_stretch(stretch) {
+    const value = host["_wgf_ui_set_stretch"]((stretch ? 1 : 0));
+    return value !== 0;
+}
+
 // wgf: call wgf_ui_set_color
 /**
- * Sets the open box's or panel's layout, before its first child.
+ * Sets whether the open box stretches its children across it (default: false), as a Unity
+ * layout group that controls its children's size: a row's to its height, a column's to its
+ * width.
  *
- * See wgf_ui_set_width for the rest.
+ * See wgf_ui_set_stretch for the rest.
  */
 export function wgf_ui_set_color(color) {
     const value = host["_wgf_ui_set_color"](color);
@@ -20626,32 +20646,45 @@ export function wgf_ui_get_text_offset(widget, state, into) {
 
 // wgf: call wgf_ui_set_text_align
 /**
- * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
- * and END right.
+ * Sets or gets where a widget's text sits in its face, across and up and down (default:
+ * CENTER, CENTER). START is left or top, and END right or bottom.
  *
- * - It lines the text's lines up with each other too: a tile's "Name\nWhat it does" is
- *   centered line by line, or kept to the left or the right.
+ * - Across, it lines the text's lines up with each other too: a tile's "Name\nWhat it
+ *   does" is centered line by line, or kept to the left or the right.
+ * - Up and down matters in a face taller than its text: one stretched in a row
+ *   (wgf_ui_set_stretch), beside a taller one. A tile's picture moves with its text.
  * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
  *   number's buttons, a dropdown.
- * - Up and down, the text is centered: a face is as tall as what is in it.
  * - It is the style's, as a color is, and wgf_ui_reset_style puts it back.
  *
  * The setter returns false for a widget or an alignment that isn't one.
  */
-export function wgf_ui_set_text_align(widget, align) {
-    const value = host["_wgf_ui_set_text_align"](widget, align);
+export function wgf_ui_set_text_align(widget, x, y) {
+    const value = host["_wgf_ui_set_text_align"](widget, x, y);
     return value !== 0;
 }
 
-// wgf: call wgf_ui_get_text_align
+// wgf: call wgf_ui_get_text_align_x
 /**
- * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
- * and END right.
+ * Sets or gets where a widget's text sits in its face, across and up and down (default:
+ * CENTER, CENTER). START is left or top, and END right or bottom.
  *
  * See wgf_ui_set_text_align for the rest.
  */
-export function wgf_ui_get_text_align(widget) {
-    const value = host["_wgf_ui_get_text_align"](widget);
+export function wgf_ui_get_text_align_x(widget) {
+    const value = host["_wgf_ui_get_text_align_x"](widget);
+    return value;
+}
+
+// wgf: call wgf_ui_get_text_align_y
+/**
+ * Sets or gets where a widget's text sits in its face, across and up and down (default:
+ * CENTER, CENTER). START is left or top, and END right or bottom.
+ *
+ * See wgf_ui_set_text_align for the rest.
+ */
+export function wgf_ui_get_text_align_y(widget) {
+    const value = host["_wgf_ui_get_text_align_y"](widget);
     return value;
 }
 

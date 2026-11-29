@@ -128,6 +128,30 @@ static void one_card(void)
     wgf_ui_tile("card", 0, "Swift boots\n+10%");
 }
 
+static void card_row(void)
+{
+    wgf_ui_begin_box("cards", WGF_UI_DIRECTION_ROW);
+    expect(wgf_ui_set_stretch(true), "a row stretched");
+    wgf_ui_tile("short", 0, "Speed");
+    wgf_ui_tile("long", 0, "Armor\nTakes 10%\nless damage");
+    wgf_ui_label("between", 0); /* text, not a face: stretches nothing, and isn't the next child's */
+    wgf_ui_end_box();
+    wgf_ui_begin_box("plain", WGF_UI_DIRECTION_ROW);
+    wgf_ui_tile("loose", 0, "Speed");
+    wgf_ui_tile("tall", 0, "Armor\nTakes 10%\nless damage");
+    wgf_ui_end_box();
+}
+
+static void button_column(void)
+{
+    wgf_ui_begin_box("menu", WGF_UI_DIRECTION_COLUMN);
+    expect(wgf_ui_set_stretch(true), "a column stretched");
+    wgf_ui_button("narrow", "Go");
+    wgf_ui_button("wide", "Settings and controls");
+    expect(!wgf_ui_set_stretch(false), "after its first child: refused");
+    wgf_ui_end_box();
+}
+
 static void one_disabled_button(void)
 {
     wgf_ui_set_disabled(true);
@@ -377,30 +401,56 @@ static void on_frame(void *user)
                "reset: every skin and offset let go");
         { /* a tile's two lines: centered by default, then kept to either side */
             float x0 = 0, y0 = 0, x1 = 0, y1 = 0, centered;
-            expect(wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER, "text centered by default");
+            expect(wgf_ui_get_text_align_x(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER &&
+                       wgf_ui_get_text_align_y(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER,
+                   "text centered by default");
             drawn(one_card);
             expect(wgf_ui_priv_get_text_line(0, &x0, &y0) && wgf_ui_priv_get_text_line(1, &x1, &y1) && y1 > y0 &&
                        x1 > x0 + 4,
                    "a card's short second line centered under its first");
             centered = x1;
-            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_START) &&
-                       wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_START,
+            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_START, WGF_UI_ALIGN_CENTER) &&
+                       wgf_ui_get_text_align_x(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_START,
                    "a tile's text to the left");
             drawn(one_card);
             expect(wgf_ui_priv_get_text_line(0, &x0, &y0) && wgf_ui_priv_get_text_line(1, &x1, &y1) &&
                        fabsf(x1 - x0) < 0.5f && x1 < centered,
                    "both lines start at the left");
-            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_END), "to the right");
+            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_END, WGF_UI_ALIGN_CENTER), "to the right");
             drawn(one_card);
             expect(wgf_ui_priv_get_text_line(1, &x1, &y1) && x1 > centered, "the short line at the right");
-            expect(!wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, (wgf_ui_align_t)3) &&
-                       !wgf_ui_set_text_align((wgf_ui_widget_t)16, WGF_UI_ALIGN_START) &&
-                       wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_END,
+            expect(!wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, (wgf_ui_align_t)3, WGF_UI_ALIGN_START) &&
+                       !wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_START, (wgf_ui_align_t)-1) &&
+                       !wgf_ui_set_text_align((wgf_ui_widget_t)16, WGF_UI_ALIGN_START, WGF_UI_ALIGN_START) &&
+                       wgf_ui_get_text_align_x(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_END,
                    "an alignment or a widget that isn't one: refused");
             drawn(one_button);
-            expect(wgf_ui_get_text_align(WGF_UI_WIDGET_BUTTON) == WGF_UI_ALIGN_CENTER, "another kind's own");
+            expect(wgf_ui_get_text_align_x(WGF_UI_WIDGET_BUTTON) == WGF_UI_ALIGN_CENTER, "another kind's own");
             wgf_ui_reset_style();
-            expect(wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER, "reset: centered again");
+            expect(wgf_ui_get_text_align_x(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER, "reset: centered again");
+        }
+        { /* a row of cards stretched to the tallest; a column of buttons to the widest */
+            wgf_vec4_t a, b, c, wide, narrow;
+            float y0 = 0, y1 = 0, x = 0, top = 0;
+            drawn(card_row);
+            a = wgf_ui_get_bounds("short");
+            b = wgf_ui_get_bounds("long");
+            c = wgf_ui_get_bounds("loose");
+            expect(a.w > 0 && fabsf(a.w - b.w) < 0.5f, "a stretched row: its cards as tall as the tallest");
+            expect(c.w < b.w - 4, "an unstretched row's card as tall as its own text");
+            expect(wgf_ui_priv_get_text_line(0, &x, &y0) && wgf_ui_priv_get_text_line(1, &x, &top) &&
+                       y0 > a.y + (a.w - 30) * 0.5f - 12,
+                   "the short card's line centered up and down in its stretched face");
+            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_CENTER, WGF_UI_ALIGN_START), "to the top");
+            drawn(card_row);
+            expect(wgf_ui_priv_get_text_line(0, &x, &y1) && y1 < y0 - 4, "its line at the top");
+            wgf_ui_reset_style();
+            drawn(button_column);
+            wide = wgf_ui_get_bounds("wide");
+            narrow = wgf_ui_get_bounds("narrow");
+            expect(wide.z > 0 && fabsf(wide.z - narrow.z) < 0.5f,
+                   "a stretched column: its buttons as wide as the widest");
+            expect(!wgf_ui_set_stretch(true), "no box open: refused");
         }
         wgf_app_quit();
         break;

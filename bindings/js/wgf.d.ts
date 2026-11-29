@@ -13698,9 +13698,25 @@ export declare function wgf_ui_set_gap(gap: number): boolean;
 export declare function wgf_ui_set_align(x: wgf_ui_align_t, y: wgf_ui_align_t): boolean;
 
 /**
- * Sets the open box's or panel's layout, before its first child.
+ * Sets whether the open box stretches its children across it (default: false), as a Unity
+ * layout group that controls its children's size: a row's to its height, a column's to its
+ * width.
  *
- * See wgf_ui_set_width for the rest.
+ * - A child stretches where it would fit its content: a row of tiles, cards whose text
+ *   differs, is as tall as the tallest; a column of buttons as wide as the widest.
+ * - A child sized otherwise (FIXED, a tile's width) keeps its size.
+ * - Where a stretched face's text sits in it is wgf_ui_set_text_align's.
+ *
+ * Returns false after its first child, with none open, or for a grid.
+ */
+export declare function wgf_ui_set_stretch(stretch: boolean): boolean;
+
+/**
+ * Sets whether the open box stretches its children across it (default: false), as a Unity
+ * layout group that controls its children's size: a row's to its height, a column's to its
+ * width.
+ *
+ * See wgf_ui_set_stretch for the rest.
  */
 export declare function wgf_ui_set_color(color: wgf_color_t): boolean;
 
@@ -14249,27 +14265,36 @@ export declare function wgf_ui_get_text_offset<T extends number[] | Float32Array
 export declare function wgf_ui_get_text_offset(widget: wgf_ui_widget_t, state: wgf_ui_state_t, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
- * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
- * and END right.
+ * Sets or gets where a widget's text sits in its face, across and up and down (default:
+ * CENTER, CENTER). START is left or top, and END right or bottom.
  *
- * - It lines the text's lines up with each other too: a tile's "Name\nWhat it does" is
- *   centered line by line, or kept to the left or the right.
+ * - Across, it lines the text's lines up with each other too: a tile's "Name\nWhat it
+ *   does" is centered line by line, or kept to the left or the right.
+ * - Up and down matters in a face taller than its text: one stretched in a row
+ *   (wgf_ui_set_stretch), beside a taller one. A tile's picture moves with its text.
  * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
  *   number's buttons, a dropdown.
- * - Up and down, the text is centered: a face is as tall as what is in it.
  * - It is the style's, as a color is, and wgf_ui_reset_style puts it back.
  *
  * The setter returns false for a widget or an alignment that isn't one.
  */
-export declare function wgf_ui_set_text_align(widget: wgf_ui_widget_t, align: wgf_ui_align_t): boolean;
+export declare function wgf_ui_set_text_align(widget: wgf_ui_widget_t, x: wgf_ui_align_t, y: wgf_ui_align_t): boolean;
 
 /**
- * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
- * and END right.
+ * Sets or gets where a widget's text sits in its face, across and up and down (default:
+ * CENTER, CENTER). START is left or top, and END right or bottom.
  *
  * See wgf_ui_set_text_align for the rest.
  */
-export declare function wgf_ui_get_text_align(widget: wgf_ui_widget_t): wgf_ui_align_t;
+export declare function wgf_ui_get_text_align_x(widget: wgf_ui_widget_t): wgf_ui_align_t;
+
+/**
+ * Sets or gets where a widget's text sits in its face, across and up and down (default:
+ * CENTER, CENTER). START is left or top, and END right or bottom.
+ *
+ * See wgf_ui_set_text_align for the rest.
+ */
+export declare function wgf_ui_get_text_align_y(widget: wgf_ui_widget_t): wgf_ui_align_t;
 
 /**
  * Sets or gets how a progress bar's or a slider's fill is drawn, and which end it fills from

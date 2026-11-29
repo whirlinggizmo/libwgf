@@ -1301,8 +1301,9 @@ class Main {
 			&& Ui.getSkinPatch(UiWidget.SLIDER, UiPart.HANDLE, UiState.NORMAL) == UiPatch.TILED, "its patches tiled");
 		expect(Ui.setTextOffset(UiWidget.BUTTON, UiState.PRESSED, 0, 2) && near(Ui.getTextOffset(UiWidget.BUTTON, UiState.PRESSED).y, 2),
 			"a pressed face's text offset");
-		expect(Ui.setTextAlign(UiWidget.TILE, UiAlign.START) && Ui.getTextAlign(UiWidget.TILE) == UiAlign.START
-			&& Ui.setTextAlign(UiWidget.TILE, UiAlign.CENTER), "a tile's text to the left, and centered again");
+		expect(Ui.setTextAlign(UiWidget.TILE, UiAlign.START, UiAlign.END) && Ui.getTextAlignX(UiWidget.TILE) == UiAlign.START
+			&& Ui.getTextAlignY(UiWidget.TILE) == UiAlign.END && Ui.setTextAlign(UiWidget.TILE, UiAlign.CENTER, UiAlign.CENTER),
+			"a tile's text at the bottom left, and centered again");
 		expect(Ui.setFill(UiWidget.PROGRESS, UiFill.CLIPPED, UiFrom.RIGHT) && Ui.getFill(UiWidget.PROGRESS) == UiFill.CLIPPED
 			&& Ui.getFillFrom(UiWidget.PROGRESS) == UiFrom.RIGHT, "a fill clipped, from the right");
 		if (Ui.begin()) {
@@ -1314,6 +1315,7 @@ class Main {
 			Ui.setHeight(UiSizing.FIT, 0);
 			Ui.setGap(4);
 			Ui.setAlign(UiAlign.CENTER, UiAlign.CENTER);
+			expect(Ui.setStretch(true), "a row stretching its children");
 			Ui.setColor(0);
 			Ui.button("a", "A");
 			Ui.spacer(8);
