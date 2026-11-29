@@ -1,0 +1,6 @@
+{
+    "recommendations": [
+        "vadimcn.vscode-lldb",
+        "robknopf.zenc" // https://github.com/robknopf/vscode-zenc/releases/download/v0.0.4/zenc-0.0.4.vsix
+    ]
+}

@@ -1,0 +1,56 @@
+// @NAME@'s hot reload host: the window and libwgf, with src/app.zc hot reloaded on each save.
+//
+// Built by -DHOT_RELOAD=ON as @NAME@-hotreload (desktop x86-64 only), by zc_reload_host
+// (ZcReload.cmake, installed with zc). It links all of libwgf and exports it (-rdynamic), so
+// the module, compiled by zc's libtcc, calls the host's libwgf. The paths it needs are CMake's,
+// in reload_paths.h (build/zc_reload/@NAME@-hotreload/reload_paths.h).
+
+import "std/reload.zc"
+import "wgf.zc";
+
+include "reload_paths.h"
+
+let code: Reloader;
+let init_fn: fn*() = NULL;
+let frame_fn: fn*() = NULL;
+let loaded: bool = false;
+
+fn look_up() {
+    init_fn = code.symbol("app_init");
+    frame_fn = code.symbol("app_frame");
+}
+
+fn init(_user: void*) {
+    if !loaded {
+        wgf_log_error("app.zc did not build: fix it and save");
+        return;
+    }
+    if !code.call(init_fn) { look_up(); }
+}
+
+fn frame(_user: void*) {
+    // between frames, when none of the module's code is running
+    if code.poll() {
+        if !loaded {
+            loaded = true;
+            look_up();
+            code.call(init_fn); // its first version that built: start it now
+        } else {
+            look_up();
+        }
+    }
+    if loaded && !code.call(frame_fn) { look_up(); }
+}
+
+fn main() -> i32 {
+    code = Reloader::new(ZC_RELOAD_MODULE, ZC_RELOAD_C);
+    code.set_zc(ZC_RELOAD_ZC);
+    code.set_zc_flags(ZC_RELOAD_ZC_FLAGS);
+    loaded = code.build();
+    if loaded { look_up(); }
+    wgf_window_set_title("@NAME@ (hot reload)");
+    wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
+    wgf_app_run(init, NULL, frame, NULL, NULL);
+    code.free();
+    return 0;
+}
