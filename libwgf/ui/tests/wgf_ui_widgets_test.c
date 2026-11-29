@@ -152,6 +152,40 @@ static void button_column(void)
     wgf_ui_end_box();
 }
 
+static void fit_boxes(void)
+{
+    wgf_ui_begin_box("least", WGF_UI_DIRECTION_ROW);
+    expect(wgf_ui_set_width(WGF_UI_SIZING_FIT, 300), "FIT, at least 300");
+    wgf_ui_button("go", "Go");
+    wgf_ui_end_box();
+    wgf_ui_begin_box("grown", WGF_UI_DIRECTION_ROW);
+    wgf_ui_set_width(WGF_UI_SIZING_FIT, 10);
+    wgf_ui_button("settings", "Settings and controls");
+    wgf_ui_end_box();
+}
+
+static void fixed_boxes(void)
+{
+    wgf_ui_begin_box("small", WGF_UI_DIRECTION_ROW);
+    wgf_ui_set_width(WGF_UI_SIZING_FIXED, 40);
+    wgf_ui_set_height(WGF_UI_SIZING_FIXED, 20);
+    wgf_ui_button("big", "Settings and controls");
+    wgf_ui_end_box();
+    wgf_ui_begin_box("roomy", WGF_UI_DIRECTION_ROW);
+    wgf_ui_set_width(WGF_UI_SIZING_FIXED, 400);
+    wgf_ui_set_height(WGF_UI_SIZING_FIXED, 100);
+    wgf_ui_button("fits", "Go");
+    wgf_ui_end_box();
+}
+
+/* How many lines of the log's history name `text`. */
+static int logged(const char *text)
+{
+    int i, count = 0;
+    for (i = 0; i < wgf_log_get_history_count(); i++) count += strstr(wgf_log_get_history_line(i), text) != NULL;
+    return count;
+}
+
 static void one_disabled_button(void)
 {
     wgf_ui_set_disabled(true);
@@ -431,19 +465,19 @@ static void on_frame(void *user)
         }
         { /* a row of cards stretched to the tallest; a column of buttons to the widest */
             wgf_vec4_t a, b, c, wide, narrow;
-            float y0 = 0, y1 = 0, x = 0, top = 0;
+            float y0 = 0, y1 = 0, across = 0, top = 0;
             drawn(card_row);
             a = wgf_ui_get_bounds("short");
             b = wgf_ui_get_bounds("long");
             c = wgf_ui_get_bounds("loose");
             expect(a.w > 0 && fabsf(a.w - b.w) < 0.5f, "a stretched row: its cards as tall as the tallest");
             expect(c.w < b.w - 4, "an unstretched row's card as tall as its own text");
-            expect(wgf_ui_priv_get_text_line(0, &x, &y0) && wgf_ui_priv_get_text_line(1, &x, &top) &&
+            expect(wgf_ui_priv_get_text_line(0, &across, &y0) && wgf_ui_priv_get_text_line(1, &across, &top) &&
                        y0 > a.y + (a.w - 30) * 0.5f - 12,
                    "the short card's line centered up and down in its stretched face");
             expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_CENTER, WGF_UI_ALIGN_START), "to the top");
             drawn(card_row);
-            expect(wgf_ui_priv_get_text_line(0, &x, &y1) && y1 < y0 - 4, "its line at the top");
+            expect(wgf_ui_priv_get_text_line(0, &across, &y1) && y1 < y0 - 4, "its line at the top");
             wgf_ui_reset_style();
             drawn(button_column);
             wide = wgf_ui_get_bounds("wide");
@@ -451,6 +485,26 @@ static void on_frame(void *user)
             expect(wide.z > 0 && fabsf(wide.z - narrow.z) < 0.5f,
                    "a stretched column: its buttons as wide as the widest");
             expect(!wgf_ui_set_stretch(true), "no box open: refused");
+        }
+        { /* FIT at least its value; a FIXED box its children spill past, warned of once */
+            wgf_vec4_t least, go, grown, settings;
+            drawn(fit_boxes);
+            least = wgf_ui_get_bounds("least");
+            go = wgf_ui_get_bounds("go");
+            grown = wgf_ui_get_bounds("grown");
+            settings = wgf_ui_get_bounds("settings");
+            expect(fabsf(least.z - 300) < 0.5f && go.z > 0 && go.z < 290,
+                   "FIT at 300: 300 wide, round a narrower button");
+            expect(grown.z > 10 && fabsf(grown.z - settings.z) < 0.5f, "FIT at 10: as wide as its button");
+            wgf_log_set_history(64);
+            wgf_log_clear_history();
+            drawn(fixed_boxes);
+            drawn(fixed_boxes);
+#ifndef NDEBUG
+            expect(logged("\"small\"") == 1, "a FIXED box its button spills past: warned of once, by its id");
+#endif
+            expect(logged("\"roomy\"") == 0, "one its button fits in: not");
+            wgf_log_set_history(0);
         }
         wgf_app_quit();
         break;

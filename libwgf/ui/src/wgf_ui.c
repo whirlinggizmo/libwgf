@@ -44,6 +44,7 @@
 
 #define ID_MAX 64       /* an id's bytes, with its NUL */
 #define DEPTH_MAX 64    /* boxes inside boxes */
+#define FIXED_MAX 64 /* the FIXED boxes a frame checks, and those warned of (debug builds) */
 #define PLACED_Z 1      /* a box placed at a point (wgf_ui_set_position): over the laid-out boxes */
 #define MODAL_Z 1000
 #define ELEMENTS_FIRST 128 /* a layout's elements at first: grown as a frame outgrows them */
@@ -126,6 +127,7 @@ struct level_t {
     float thumbs[2][2]; /* each bar's share in view and how far its thumb is along, 0 to 1 */
     float offset[2];    /* how far it is scrolled, as it is laid out this frame */
     bool stretch;       /* its children stretched across it: a row's to its height (wgf_ui_set_stretch) */
+    bool fixed;         /* FIXED across or down: its children checked against it (debug builds) */
 };
 
 /* The frame's copies of the text and ids given, which Clay points at until it draws:
@@ -226,6 +228,12 @@ static struct {
     int stretching; /* the next element configured is a stretching box's child: 1 its height, 2 its width */
     float lines[8][2];                          /* the last frame's first lines of text, where drawn (tests) */
     int line_count;
+#ifndef NDEBUG
+    uint32_t fixed_boxes[FIXED_MAX]; /* this frame's FIXED boxes, by Clay id: checked once laid out */
+    int fixed_count;
+    uint32_t spilled[FIXED_MAX]; /* those warned of, once each */
+    int spilled_count;
+#endif
 } ui;
 
 /* The skins' hooks, set by their first call (wgf_ui_skin_priv.h); NULL draws in colors. */
@@ -778,33 +786,45 @@ float wgf_ui_get_alpha(void)
     return 1.0f - ui.fade;
 }
 
-/* The open level's declaration told to Clay, before a child or its close. */
+/* A stretching box's child's own declaration, sized to fill the box across (its height in a
+ * row, its width in a column) where it would fit its content. Set by the first
+ * wgf_ui_set_stretch, so a program that stretches nothing links none of it. */
+static void stretch_child(Clay_ElementDeclaration *declaration)
+{
+    Clay_SizingAxis *axis = ui.stretching == 1 ? &declaration->layout.sizing.height : &declaration->layout.sizing.width;
+    if (axis->type == CLAY__SIZING_TYPE_FIT) {
+        const float least = axis->size.minMax.min;
+        memset(axis, 0, sizeof(*axis));
+        axis->type = CLAY__SIZING_TYPE_GROW;
+        axis->size.minMax.min = least;
+    }
+}
+
+static void (*stretching_hook)(Clay_ElementDeclaration *declaration);
+
 /* The open element told its declaration: the first after a child of a stretching box is that
- * child's own, sized to fill the box across (its height in a row, its width in a column)
- * where it would fit its content. */
-static void configure_element(Clay_ElementDeclaration declaration)
+ * child's own, stretched. */
+static void configure_element(Clay_ElementDeclaration *declaration)
 {
     if (ui.stretching != 0) {
-        Clay_SizingAxis *axis =
-            ui.stretching == 1 ? &declaration.layout.sizing.height : &declaration.layout.sizing.width;
-        if (axis->type == CLAY__SIZING_TYPE_FIT) {
-            const float least = axis->size.minMax.min;
-            memset(axis, 0, sizeof(*axis));
-            axis->type = CLAY__SIZING_TYPE_GROW;
-            axis->size.minMax.min = least;
-        }
+        if (stretching_hook != NULL) stretching_hook(declaration);
         ui.stretching = 0;
     }
-    Clay__ConfigureOpenElement(declaration);
+    Clay__ConfigureOpenElement(*declaration);
 }
+
+/* The open level's declaration told to Clay, before a child or its close. */
 
 static void configure(void)
 {
     level_t *level = &ui.levels[ui.depth - 1];
     if (level->configured) return;
     level->configured = true;
-    configure_element(level->declaration);
+    configure_element(&level->declaration);
     if (level->solid) add_solid(Clay_GetOpenElementId());
+#ifndef NDEBUG
+    if (level->fixed && ui.fixed_count < FIXED_MAX) ui.fixed_boxes[ui.fixed_count++] = Clay_GetOpenElementId();
+#endif
 }
 
 /* A child may go in the open level: false (logged) with no UI begun. A grid puts it in
@@ -841,7 +861,10 @@ static bool sizing(Clay_SizingAxis *axis, wgf_ui_sizing_t how, float value)
     if (!(value >= 0.0f) || !isfinite(value)) return false;
     memset(axis, 0, sizeof(*axis));
     switch (how) {
-    case WGF_UI_SIZING_FIT: axis->type = CLAY__SIZING_TYPE_FIT; break;
+    case WGF_UI_SIZING_FIT:
+        axis->type = CLAY__SIZING_TYPE_FIT;
+        axis->size.minMax.min = value; /* the least it is: Godot's custom_minimum_size */
+        break;
     case WGF_UI_SIZING_GROW: axis->type = CLAY__SIZING_TYPE_GROW; break;
     case WGF_UI_SIZING_FIXED:
         axis->type = CLAY__SIZING_TYPE_FIXED;
@@ -963,7 +986,7 @@ static void grid_cell(level_t *grid)
         row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
         row.layout.childGap = grid->declaration.layout.childGap;
         open_element();
-        configure_element(row);
+        configure_element(&row);
         grid->row_open = true;
     }
     memset(&cell, 0, sizeof(cell));
@@ -975,10 +998,10 @@ static void grid_cell(level_t *grid)
         cell.layout.sizing.width.size.minMax.min = cell.layout.sizing.width.size.minMax.max = width;
     }
     open_element();
-    configure_element(cell);
+    configure_element(&cell);
     memset(&cell, 0, sizeof(cell));
     open_element_with_id(grid_cell_id(grid->grid_id, grid->count));
-    configure_element(cell);
+    configure_element(&cell);
     grid->cell_open = true;
     grid->count++;
     if (grid->grid >= 0) ui.here.grids[grid->grid].count = grid->count;
@@ -1072,6 +1095,7 @@ bool wgf_ui_set_width(wgf_ui_sizing_t how, float value)
     Clay_SizingAxis axis;
     if (level == NULL || level->kind == KIND_SCROLL || !sizing(&axis, how, value)) return false;
     level->declaration.layout.sizing.width = axis;
+    level->fixed = level->fixed || how == WGF_UI_SIZING_FIXED;
     return true;
 }
 
@@ -1081,6 +1105,7 @@ bool wgf_ui_set_height(wgf_ui_sizing_t how, float value)
     Clay_SizingAxis axis;
     if (level == NULL || level->kind == KIND_SCROLL || !sizing(&axis, how, value)) return false;
     level->declaration.layout.sizing.height = axis;
+    level->fixed = level->fixed || how == WGF_UI_SIZING_FIXED;
     return true;
 }
 
@@ -1139,6 +1164,7 @@ bool wgf_ui_set_stretch(bool stretch)
     level_t *level = settable();
     if (level == NULL || level->kind == KIND_GRID) return false;
     level->stretch = stretch;
+    stretching_hook = stretch_child;
     return true;
 }
 
@@ -1239,7 +1265,7 @@ static void room(bool across_it, float size)
     else
         declaration.layout.sizing.height = along;
     open_element();
-    configure_element(declaration);
+    configure_element(&declaration);
     Clay__CloseElement();
 }
 
@@ -1265,7 +1291,7 @@ bool wgf_ui_separator(void)
     }
     declaration.backgroundColor = clay_color(ui.colors[WGF_UI_COLOR_SEPARATOR]);
     open_element();
-    configure_element(declaration);
+    configure_element(&declaration);
     Clay__CloseElement();
     return true;
 }
@@ -1288,7 +1314,7 @@ static void image_element(wgf_texture_t texture, int widget, int state, float wi
     piece = piece_at(declaration.custom.customData);
     if (piece != NULL) piece->texture = texture;
     open_element();
-    configure_element(declaration);
+    configure_element(&declaration);
     Clay__CloseElement();
 }
 
@@ -1327,7 +1353,7 @@ bool wgf_ui_custom(const char *id, float width, float height)
     memset(&declaration, 0, sizeof(declaration));
     fixed(&declaration, width, height);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     Clay__CloseElement();
     return true;
 }
@@ -1455,7 +1481,7 @@ static bool face(const char *what, const char *id, int widget, wgf_texture_t ico
     declaration.custom.customData = piece;
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     add_solid(element.id);
     if (icon != 0 && with_icon != NULL) with_icon(icon, widget, answered.state);
     if (text != NULL && text[0] != '\0')
@@ -1527,7 +1553,7 @@ bool wgf_ui_image_button(const char *id, wgf_texture_t normal, wgf_texture_t pre
     }
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     Clay__CloseElement();
     return ui.last.activated = answered.activated;
 }
@@ -1548,7 +1574,7 @@ bool wgf_ui_checkbox(const char *id, const char *text, bool on)
     row.layout.childGap = pixels(ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.5f);
     row.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
     open_element_with_id(element);
-    configure_element(row);
+    configure_element(&row);
     add_solid(element.id);
     memset(&box, 0, sizeof(box));
     fixed(&box, size, size);
@@ -1558,7 +1584,7 @@ bool wgf_ui_checkbox(const char *id, const char *text, bool on)
     if (piece != NULL) piece->on = on;
     ring(&box, answered.focused);
     open_element();
-    configure_element(box);
+    configure_element(&box);
     Clay__CloseElement();
     if (text != NULL && text[0] != '\0')
         text_element(text, 0.0f, dim(ui.colors[WGF_UI_COLOR_TEXT], answered.state), CLAY_TEXT_WRAP_NONE, NULL);
@@ -1626,7 +1652,7 @@ float wgf_ui_slider(const char *id, float value, float min, float max)
     if (piece != NULL) piece->value = (value - min) / (max - min);
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     add_solid(element.id);
     Clay__CloseElement();
     return value;
@@ -1649,7 +1675,7 @@ bool wgf_ui_progress(float value)
     piece = piece_at(declaration.custom.customData);
     if (piece != NULL) piece->value = value;
     open_element();
-    configure_element(declaration);
+    configure_element(&declaration);
     Clay__CloseElement();
     return true;
 }
@@ -1726,7 +1752,7 @@ static int faces_row(const char *what, const char *id, const char *labels, int s
     row.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     ring(&row, answered.focused);
     open_element_with_id(element);
-    configure_element(row);
+    configure_element(&row);
     add_solid(element.id);
     for (i = 0; i < count; i++) {
         Clay_ElementDeclaration tab;
@@ -1736,7 +1762,7 @@ static int faces_row(const char *what, const char *id, const char *labels, int s
         face_layout(&tab, piece);
         tab.layout.padding.left = tab.layout.padding.right = pixels(ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.5f);
         open_element_with_id(Clay_GetElementIdWithIndex(name, (uint32_t)i));
-        configure_element(tab);
+        configure_element(&tab);
         text_slice(starts[i], lengths[i], 0.0f, dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], state), CLAY_TEXT_WRAP_NONE,
                    piece);
         Clay__CloseElement();
@@ -1779,7 +1805,7 @@ int wgf_ui_combo(const char *id, const char *labels, int selected)
     declaration.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH];
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     add_solid(element.id);
     color = dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], answered.state);
     text_element("<", 0.0f, color, CLAY_TEXT_WRAP_NONE, piece);
@@ -1833,7 +1859,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
     row.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     ring(&row, answered.focused);
     open_element_with_id(element);
-    configure_element(row);
+    configure_element(&row);
     add_solid(element.id);
     for (i = 0; i < 3; i++) {
         if (i == 1) { /* the value, in its box */
@@ -1842,7 +1868,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
             box.layout.sizing.width.type = CLAY__SIZING_TYPE_FIT;
             box.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH] * 0.5f;
             open_element();
-            configure_element(box);
+            configure_element(&box);
             text_element(text, 0.0f, dim(ui.colors[WGF_UI_COLOR_TEXT], answered.state), CLAY_TEXT_WRAP_NONE, NULL);
             Clay__CloseElement();
         } else { /* the minus and the plus, buttons' faces */
@@ -1852,7 +1878,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
             face_layout(&box, piece);
             box.layout.padding.left = box.layout.padding.right = box.layout.padding.top;
             open_element_with_id(which);
-            configure_element(box);
+            configure_element(&box);
             text_element(i == 0 ? "-" : "+", 0.0f, dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], state), CLAY_TEXT_WRAP_NONE,
                          piece);
             Clay__CloseElement();
@@ -1880,7 +1906,7 @@ bool wgf_ui_tile(const char *id, wgf_texture_t picture, const char *text)
     sizing(&declaration.layout.sizing.width, WGF_UI_SIZING_FIXED, size);
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     add_solid(element.id);
     if (picture != 0)
         image_element(picture, WGF_UI_WIDGET_TILE, answered.state, size - padding * 2.0f, size - padding * 2.0f);
@@ -2142,13 +2168,13 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
     outer.custom.customData = look;
     ring(&outer, focused);
     open_element_with_id(element);
-    configure_element(outer);
+    configure_element(&outer);
     add_solid(element.id); /* the wheel over it is the UI's */
     memset(&row, 0, sizeof(row));
     row.layout.sizing.width.type = row.layout.sizing.height.type = CLAY__SIZING_TYPE_GROW;
     row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
     open_element();
-    configure_element(row);
+    configure_element(&row);
     open_element_with_id(window);
     level->kind = KIND_SCROLL;
     level->declaration.layout.sizing.width.type = level->declaration.layout.sizing.height.type =
@@ -2196,7 +2222,7 @@ static void scroll_bar(const level_t *level, int a)
         piece->value = level->thumbs[a][1];
     }
     open_element_with_id(level->bars[a]);
-    configure_element(bar);
+    configure_element(&bar);
     Clay__CloseElement();
 }
 
@@ -2256,14 +2282,14 @@ static void close_scroll(level_t *level)
         row.layout.sizing.width.type = CLAY__SIZING_TYPE_GROW;
         row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
         open_element();
-        configure_element(row);
+        configure_element(&row);
         scroll_bar(level, 0);
         if (level->shown[1]) {
             Clay_ElementDeclaration corner;
             memset(&corner, 0, sizeof(corner));
             fixed(&corner, ui.values[WGF_UI_VALUE_SCROLL_BAR], 0.0f);
             open_element();
-            configure_element(corner);
+            configure_element(&corner);
             Clay__CloseElement();
         }
         Clay__CloseElement();
@@ -2455,7 +2481,7 @@ static void spacer_of(float height)
     sizing(&space.layout.sizing.width, WGF_UI_SIZING_GROW, 0.0f);
     sizing(&space.layout.sizing.height, WGF_UI_SIZING_FIXED, height);
     open_element();
-    configure_element(space);
+    configure_element(&space);
     Clay__CloseElement();
 }
 
@@ -2531,7 +2557,7 @@ bool wgf_ui_text_view(const char *id, wgf_text_buffer_t text, float width, float
         sizing(&row.layout.sizing.width, WGF_UI_SIZING_GROW, 0.0f);
         sizing(&row.layout.sizing.height, WGF_UI_SIZING_FIXED, line);
         open_element();
-        configure_element(row);
+        configure_element(&row);
         if (view->lengths[i] > 0)
             text_slice(chars + view->starts[i], (size_t)view->lengths[i], size, color, CLAY_TEXT_WRAP_NONE, NULL);
         Clay__CloseElement();
@@ -2563,7 +2589,7 @@ static void list_item(const char *text, size_t length, int widget, int state, bo
         open_element_with_id(*id);
     else
         open_element();
-    configure_element(item);
+    configure_element(&item);
     if (length > 0)
         text_slice(text, length, 0.0f, dim(ui.colors[WGF_UI_COLOR_TEXT], state), CLAY_TEXT_WRAP_NONE, look);
     Clay__CloseElement();
@@ -2717,7 +2743,7 @@ static void dropdown_list(Clay_ElementId face, Clay_String name, const char *con
     box.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     box.custom.customData = add_piece(draw_popup, WGF_UI_WIDGET_POPUP, WGF_UI_STATE_NORMAL);
     open_element_with_id(list);
-    configure_element(box);
+    configure_element(&box);
     add_solid(list.id);
     for (i = 0; i < count; i++) {
         const Clay_ElementId item = Clay_GetElementIdWithIndex(name, (uint32_t)i);
@@ -2794,7 +2820,7 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
     declaration.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH];
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     add_solid(element.id);
     text_slice(starts[selected], lengths[selected], 0.0f, dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], answered.state),
                CLAY_TEXT_WRAP_NONE, look);
@@ -2805,7 +2831,7 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
     piece = piece_at(chevron.custom.customData);
     if (piece != NULL) piece->on = open;
     open_element();
-    configure_element(chevron);
+    configure_element(&chevron);
     Clay__CloseElement();
     Clay__CloseElement();
     if (open) dropdown_list(element, name, starts, lengths, count, selected);
@@ -2843,7 +2869,7 @@ bool wgf_ui_begin_modal(const char *id)
     dim_screen.floating.attachTo = CLAY_ATTACH_TO_ROOT; /* capturing the pointer: nothing under it answers */
     dim_screen.floating.zIndex = MODAL_Z;
     open_element_with_id(screen);
-    configure_element(dim_screen);
+    configure_element(&dim_screen);
     add_solid(screen.id);
     open_element_with_id(element);
     level = &ui.levels[ui.depth++];
@@ -2907,7 +2933,7 @@ bool wgf_ui_tooltip(const char *text)
     box.custom.customData = add_piece(draw_popup, WGF_UI_WIDGET_POPUP, WGF_UI_STATE_NORMAL);
     configure();
     open_element_with_id(Clay_GetElementId(CLAY_STRING("wgf-ui-tooltip"))); /* one at a time: a test finds it */
-    configure_element(box);
+    configure_element(&box);
     text_element(text, 0.0f, ui.colors[WGF_UI_COLOR_TEXT], CLAY_TEXT_WRAP_NEWLINES, NULL);
     Clay__CloseElement();
     return true;
@@ -3124,7 +3150,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
     }
     ring(&declaration, answered.focused);
     open_element_with_id(element);
-    configure_element(declaration);
+    configure_element(&declaration);
     add_solid(element.id);
     Clay__CloseElement();
     return submitted;
@@ -3237,6 +3263,9 @@ static bool begin_ui(void (*read)(void))
     Clay_Vector2 pointer;
     if (ui.here.grow_elements > 0 || ui.here.grow_words) grow_layout();
     ui.element_count = 0;
+#ifndef NDEBUG
+    ui.fixed_count = 0;
+#endif
     ui.clay_full = false;
     for (ui.block = ui.blocks; ui.block != NULL; ui.block = ui.block->next) ui.block->used = 0;
     ui.block = ui.blocks;
@@ -3838,6 +3867,33 @@ static void draw(Clay_RenderCommandArray commands)
     }
 }
 
+#ifndef NDEBUG
+/* Each FIXED box whose children, laid out, are bigger than it, warned of once (debug builds):
+ * they spill past it. A box that fits its children (FIT) grows to them instead. */
+static void check_fixed(void)
+{
+    int i, j;
+    for (i = 0; i < ui.fixed_count; i++) {
+        float width, height, need_width, need_height;
+        const char *name;
+        int length;
+        bool warned = false;
+        if (!wgf_ui_priv_clay_children_need(ui.fixed_boxes[i], &width, &height, &need_width, &need_height, &name,
+                                            &length) ||
+            (need_width <= width + 0.5f && need_height <= height + 0.5f)) {
+            continue;
+        }
+        for (j = 0; j < ui.spilled_count; j++) warned = warned || ui.spilled[j] == ui.fixed_boxes[i];
+        if (warned || ui.spilled_count == FIXED_MAX) continue;
+        ui.spilled[ui.spilled_count++] = ui.fixed_boxes[i];
+        wgf_log_warn("wgf_ui: the FIXED box %s%.*s%s is %.0f x %.0f, and its children need %.0f x %.0f: they spill "
+                     "past it (FIT grows to them, at least its value)",
+                     length > 0 ? "\"" : "with no id", length, name, length > 0 ? "\"" : "", width, height,
+                     need_width, need_height);
+    }
+}
+#endif
+
 bool wgf_ui_end(void)
 {
     Clay_RenderCommandArray commands;
@@ -3865,6 +3921,9 @@ bool wgf_ui_end(void)
         /* outgrown: laid out short, so drawn not at all; the next frame's layout fits it */
     } else {
         if (ui.measure_grids != NULL) ui.measure_grids();
+#ifndef NDEBUG
+        check_fixed();
+#endif
         if (ui.fade < 1.0f) draw(commands);
         if (ui.keep_offsets != NULL) ui.keep_offsets();
     }

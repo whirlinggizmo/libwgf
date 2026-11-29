@@ -303,6 +303,11 @@ class Ui {
 	    To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
 	    A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
 
+	    A box that fits its children (WGF_UI_SIZING_FIT) is at least its value, as Godot's minimum
+	    size: a button row FIT at 200 is 200 wide with one short button, and wider with more. A FIXED
+	    box is its value whatever is in it: children bigger than it spill past it, and the UI logs a
+	    warning naming the box, once.
+
 	    Returns false after its first child, with none open, for a sizing or alignment that isn't
 	    one, or a value below 0 (or above 1 for a percent).
 	**/

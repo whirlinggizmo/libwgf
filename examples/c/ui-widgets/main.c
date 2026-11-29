@@ -170,7 +170,8 @@ static void init(void *user)
     set_theme(SKINNED);
 }
 
-/* A row: `label` in a column `width` wide, then what follows. */
+/* A row: `label` in a column at least `width` wide (wider for a longer label), then what
+ * follows. */
 static void row(const char *id, const char *label, float width)
 {
     wgf_ui_begin_box(id, WGF_UI_DIRECTION_ROW);
@@ -178,7 +179,7 @@ static void row(const char *id, const char *label, float width)
     wgf_ui_set_gap(16);
     wgf_ui_set_align(WGF_UI_ALIGN_START, WGF_UI_ALIGN_CENTER);
     wgf_ui_begin_box(NULL, WGF_UI_DIRECTION_COLUMN);
-    wgf_ui_set_width(WGF_UI_SIZING_FIXED, width);
+    wgf_ui_set_width(WGF_UI_SIZING_FIT, width);
     wgf_ui_label(label, 0);
     wgf_ui_end_box();
 }

@@ -2698,3 +2698,10 @@ How: each view is drawn into a target of its own, at the scale of the visible ar
 
 scene-showroom drops its target: its keys and buttons set the 3D scale, and its menu draws on the screen. With the 3D at 50%, a click on the 75% and 100% buttons where they show sets them (an autopilot's sweep down the menu). Tested in `wgf_gfx_stage3d_web_test`: at a half, the cube's color as it is, 2D under and over it, the clear color past it, a 3D shape, the glass blended as unscaled, and under FIT the bars kept; each refusal. Reached in the feature test; the bindings regenerated.
 
+## The UI's sizes: FIT at least its value, a FIXED box's spill warned of (2026-11-29)
+
+- **FIT at least its value.** `wgf_ui_set_width(WGF_UI_SIZING_FIT, value)` ignored its value. It is now the least the box is, as Godot's `custom_minimum_size` (Clay's FIT takes a minimum). So a label column FIT at 100 is 100 wide, and wider for a longer label. ui-widgets' label column was FIXED at 100, and a 111-wide label spilled past it; it is FIT at 100 now.
+- **A FIXED box's spill warned of.** Rob asked for a "resize to children" flag: that is FIT, the default. A FIXED box stays its value, so in a debug build `wgf_ui_end` warns, once a box, of one whose children need more, naming its id and both sizes. A release build links none of it.
+- **The size growth found.** js:ui grew 3.1 KB gzipped since the baseline (57a4eb6), 153.2 to 156.3 KB. Split by commit: the safe area (df2617a) +0.7 KB, a face's text aligned (05611cd) +0.4, a box's children stretched (07803f0) +0.7, the rest under 0.3 each. Stretching is now behind a hook its first call sets, and the layout's declarations go to Clay by pointer: js:ui back down 0.7 KB, to 155.6. The new baseline keeps the rest, each part named here. Text alignment was checked: 0.2 KB is a face's lines centered, which every UI does, and 0.1 KB a record of drawn lines for its test; both stay.
+
+Tested in the widgets test: FIT at 300 is 300 round a narrower button, FIT at 10 as wide as its button (it fails with the value ignored); a FIXED box its button spills past is warned of once by its id over two frames, and one its button fits in isn't.

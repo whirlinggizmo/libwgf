@@ -84,7 +84,7 @@ typedef enum wgf_ui_align_t {
 } wgf_ui_align_t;
 
 typedef enum wgf_ui_sizing_t {
-    WGF_UI_SIZING_FIT = 0,    /* as big as its children (the default) */
+    WGF_UI_SIZING_FIT = 0,    /* as big as its children, and at least the value (the default, 0) */
     WGF_UI_SIZING_GROW = 1,   /* the room its parent has left */
     WGF_UI_SIZING_FIXED = 2,  /* the value, in logical pixels */
     WGF_UI_SIZING_PERCENT = 3 /* the value, 0 to 1, of its parent's room, less its padding and gaps */
@@ -245,6 +245,11 @@ WGF_API bool wgf_ui_text_view(const char *id, wgf_text_buffer_t text, float widt
  *
  * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
  * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
+ *
+ * A box that fits its children (WGF_UI_SIZING_FIT) is at least its value, as Godot's minimum
+ * size: a button row FIT at 200 is 200 wide with one short button, and wider with more. A FIXED
+ * box is its value whatever is in it: children bigger than it spill past it, and the UI logs a
+ * warning naming the box, once.
  *
  * Returns false after its first child, with none open, for a sizing or alignment that isn't
  * one, or a value below 0 (or above 1 for a percent). */
