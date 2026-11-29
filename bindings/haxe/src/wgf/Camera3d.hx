@@ -110,7 +110,8 @@ import wgf.impl.Raw;
 
 	    - world_to_screen returns where a point shows: x and y on the screen, and z its depth. Depth
 	      runs from 0 at the near plane to 1 at the far plane. Below 0 is behind the camera, where a
-	      name tag would be hidden.
+	      name tag would be hidden. A name tag is the UI's box placed there (wgf_ui_set_position),
+	      or 2D drawn there (wgf_draw_text, wgf_draw_texture_nine_slice).
 	    - screen_to_origin and screen_to_direction return the ray under a place on the screen. Its
 	      origin is on the near plane, and its direction is a unit vector. Use it for picking, or
 	      for a click in the world.

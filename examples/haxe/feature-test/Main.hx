@@ -42,6 +42,7 @@ class Main {
 	static var robot:Model = 0; // a skinned, animated glTF file's root
 	static var gems:Sheet = 0; // an atlas, TexturePacker's hash
 	static var uiIcon:Texture = 0; // a view of tiles: one of its cells, the UI's picture
+	static var uiTarget:Texture = 0; // a render target with a UI of its own
 	static var island:Tilemap = 0; // a Tiled map, gfx-tilemap's
 	static var font:Font;
 	static var pixelFont:Font = 0; // a bitmap font, a BMFont's .fnt and its page
@@ -1362,6 +1363,14 @@ class Main {
 			expect(Ui.beginModal("modal") && Ui.label("Sure?", 0) && !Ui.isModalCancelled() && Ui.endModal(), "a modal");
 			expect(Ui.end(), "a UI");
 		}
+		if (uiTarget == 0)
+			uiTarget = Texture.createTarget(96, 64);
+		expect(!Ui.setPointer(Math.NaN, 0) && Ui.setPointer(10, 10) && Ui.beginTarget(uiTarget), "a target's own UI, given a pointer");
+		Ui.beginBox("placed", UiDirection.COLUMN);
+		expect(Ui.setPosition(48, 32, UiAlign.CENTER, UiAlign.CENTER), "a box placed at a point");
+		Ui.label("in the world", 0);
+		Ui.endBox();
+		expect(Ui.end(), "the target's UI");
 		expect(Ui.setFocus("a") && Ui.getFocus() == "a", "the focus");
 		expect(Ui.setAlpha(0.5) && near(Ui.getAlpha(), 0.5) && !Ui.setAlpha(2) && Ui.setAlpha(1), "the whole UI's alpha");
 		expect(near(Ui.getBounds("room").z, 20), "where the room was laid out");

@@ -27,6 +27,7 @@
 #include "wgf_ui_priv.h"
 #include "wgf_ui_scroll_priv.h"
 #include "wgf_ui_skin_priv.h"
+#include "wgf_ui_target_priv.h"
 #include "wgf_ui_text_priv.h"
 #include "wgf_window.h"
 #include "wgf_core_format_priv.h"
@@ -43,6 +44,8 @@
 
 #define ID_MAX 64       /* an id's bytes, with its NUL */
 #define DEPTH_MAX 64    /* boxes inside boxes */
+#define PLACED_Z 1      /* a box placed at a point (wgf_ui_set_position): over the laid-out boxes */
+#define MODAL_Z 1000
 #define ELEMENTS_MAX 2048
 #define WORDS_MAX 8192  /* Clay's cache of measured words */
 #define TEXT_BLOCK 16384
@@ -113,7 +116,7 @@ struct level_t {
     bool row_open;                        /* a grid's row is open in Clay */
     bool cell_open;                       /* a grid's cell is open in Clay: two elements */
     uint32_t grid_id;                     /* a grid's own element, which its cells' ids are made from */
-    int grid;                             /* a grid's record among ui.grids, -1 when it has none */
+    int grid;                             /* a grid's record among ui.here.grids, -1 when it has none */
     void (*close)(level_t *level);        /* a scroll area's or a modal's own close */
     Clay_ElementId window, bars[2];       /* a scroll area's window, and its bars across and down */
     int first_focusable;                  /* a scroll area's: the frame's first widget in it */
@@ -133,15 +136,37 @@ typedef struct text_block_t {
     char bytes[];
 } text_block_t;
 
+/* What a UI keeps from frame to frame: the screen's, and each render target's own
+ * (wgf_ui_begin_target), swapped into ui.here while it is begun. */
+typedef struct surface_t {
+    Clay_Context *clay; /* its layout, and the last frame's */
+    void *memory;       /* Clay's */
+    float clock;        /* seconds of the frames it was begun in: a tooltip's wait */
+    char focus[ID_MAX];
+    bool focus_visible; /* moved by keys or pads: drawn */
+    bool focus_seen;    /* the focused button was given this frame */
+    bool focus_fresh;   /* given by wgf_ui_set_focus since the last end */
+    char pressed[ID_MAX]; /* the button a press of the pointer started on */
+    wgf_ui_priv_popups_t popups; /* the popup layer's: an open dropdown, a modal, a tooltip's wait */
+    wgf_ui_priv_scroll_t scroll;
+    grid_t grids[GRIDS_MAX];
+} surface_t;
+
 static struct {
-    void *memory;
+    surface_t here; /* the UI begun's: the screen's, but while a target's is begun */
+    /* a target's UI begun (wgf_ui_begin_target): its texture, the pointer given it, and what
+       ends it, set by the target's file alone; 0 and NULL for the screen's */
+    wgf_texture_t target;
+    bool target_pointed;
+    float target_x, target_y;
+    void (*target_end)(void);
+    void (*targets_stop)(void); /* the targets' UIs let go of as the UI stops */
     bool started; /* the part installed, Clay's context made */
     bool begun;   /* between wgf_ui_begin and wgf_ui_end */
     bool ended;   /* wgf_ui_end ran this frame */
     bool captured; /* the UI set the captures, to let go of */
     level_t levels[DEPTH_MAX];
     int depth;
-    grid_t grids[GRIDS_MAX];
     void (*measure_grids)(void); /* set by the first grid, so only a program with a grid links it */
     text_view_t *views; /* the text views' lines */
     int view_count, view_capacity;
@@ -152,7 +177,6 @@ static struct {
     float origin_x, origin_y; /* the visible area's top left: the UI lays out from it (wgf_presentation.h) */
     float width, height;      /* the visible area's size: the layout's */
     Clay_Padding safe;        /* what of each edge a phone's notch and corners cover: the root's padding */
-    float clock;              /* seconds of the frames the UI was begun in: a tooltip's wait */
     bool pointer_down, pointer_pressed, pointer_released;
     struct {
         bool activate, cancel, tab_next, tab_previous;
@@ -163,7 +187,6 @@ static struct {
     bool disabled; /* the widgets given now are */
     bool invalid;  /* the text fields given now are */
     bool hovering; /* the pointer is over a widget that answers it (an image button's art) */
-    wgf_ui_priv_scroll_t scroll;
     float fade; /* 1 less the whole UI's alpha (wgf_ui_set_alpha): 0, drawn as given, until set */
 
     struct { /* the widget given last: a tooltip's */
@@ -172,17 +195,11 @@ static struct {
         bool over;
         bool activated; /* this frame: wgf_ui_is_activated's */
     } last;
-    wgf_ui_priv_popups_t popups; /* the popup layer's: an open dropdown, a modal, a tooltip's wait */
     struct { /* a focused text field's: the on-screen keyboard wanted, its caret there */
         bool wanted;
         float x, y, height;
     } typing;
 
-    char focus[ID_MAX];
-    bool focus_visible; /* moved by keys or pads: drawn */
-    bool focus_seen;    /* the focused button was given this frame */
-    bool focus_fresh;   /* given by wgf_ui_set_focus since the last end */
-    char pressed[ID_MAX]; /* the button a press of the pointer started on */
 
     focusable_t *focusables; /* this frame's, in order: the focus moves through them */
     int focusable_count, focusable_capacity;
@@ -381,16 +398,16 @@ bool wgf_ui_set_focus(const char *id)
 {
     if (id == NULL) id = "";
     if (strlen(id) >= ID_MAX) return false;
-    wgf_core_priv_format(ui.focus, sizeof(ui.focus), "%s", id);
-    ui.focus_visible = id[0] != '\0';
-    ui.focus_fresh = true;
-    ui.scroll.reveal_next = true;
+    wgf_core_priv_format(ui.here.focus, sizeof(ui.here.focus), "%s", id);
+    ui.here.focus_visible = id[0] != '\0';
+    ui.here.focus_fresh = true;
+    ui.here.scroll.reveal_next = true;
     return true;
 }
 
 const char *wgf_ui_get_focus(void)
 {
-    return ui.focus;
+    return ui.here.focus;
 }
 
 /* ---- copies for Clay ---------------------------------------------------------------- */
@@ -550,6 +567,7 @@ static void end_frame(void)
         wgf_log_error("wgf_ui: wgf_ui_begin without wgf_ui_end in a frame: the UI wasn't drawn");
         ui.begun = false;
         ui.depth = 0;
+        if (ui.target_end != NULL) ui.target_end(); /* a target's: the screen's UI back */
     }
     if (!ui.ended) {
         let_go();
@@ -563,6 +581,7 @@ static void stop(void)
     text_block_t *block = ui.blocks;
     int i;
     let_go();
+    if (ui.targets_stop != NULL) ui.targets_stop();
     while (block != NULL) {
         text_block_t *next = block->next;
         free(block);
@@ -572,12 +591,12 @@ static void stop(void)
     if (ui.font != 0 && wgf_resource_get_status(ui.font) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(ui.font);
     if (skins != NULL) skins->reset();
     if (text_hooks != NULL) text_hooks->stop();
-    free(ui.memory);
+    free(ui.here.memory);
     free(ui.focusables);
     free(ui.pieces);
     free(ui.solids);
-    free(ui.scroll.areas);
-    free(ui.scroll.before);
+    free(ui.here.scroll.areas);
+    free(ui.here.scroll.before);
     free(ui.scratch);
     for (i = 0; i < ui.view_count; i++) {
         free(ui.views[i].starts);
@@ -604,14 +623,14 @@ static bool start(void)
     Clay_SetMaxElementCount(ELEMENTS_MAX);
     Clay_SetMaxMeasureTextCacheWordCount(WORDS_MAX);
     size = Clay_MinMemorySize();
-    ui.memory = malloc(size);
-    if (ui.memory == NULL) {
+    ui.here.memory = malloc(size);
+    if (ui.here.memory == NULL) {
         wgf_log_error("wgf_ui: out of memory starting (%u bytes for layout)", (unsigned)size);
         return false;
     }
     handler.errorHandlerFunction = on_error;
     handler.userData = NULL;
-    Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(size, ui.memory), dimensions, handler);
+    ui.here.clay = Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(size, ui.here.memory), dimensions, handler);
     Clay_SetMeasureTextFunction(measure, NULL);
     ui.started = true;
     wgf_core_priv_part_install(&part);
@@ -863,8 +882,8 @@ static void grid_cell(level_t *grid)
     memset(&cell, 0, sizeof(cell));
     cell.layout.childAlignment = grid->declaration.layout.childAlignment;
     cell.layout.sizing.height.type = CLAY__SIZING_TYPE_GROW;
-    if (grid->grid >= 0 && ui.grids[grid->grid].measured && column < GRID_COLUMNS_MAX) {
-        const float width = ui.grids[grid->grid].widths[column];
+    if (grid->grid >= 0 && ui.here.grids[grid->grid].measured && column < GRID_COLUMNS_MAX) {
+        const float width = ui.here.grids[grid->grid].widths[column];
         cell.layout.sizing.width.type = CLAY__SIZING_TYPE_FIXED;
         cell.layout.sizing.width.size.minMax.min = cell.layout.sizing.width.size.minMax.max = width;
     }
@@ -875,7 +894,7 @@ static void grid_cell(level_t *grid)
     configure_element(cell);
     grid->cell_open = true;
     grid->count++;
-    if (grid->grid >= 0) ui.grids[grid->grid].count = grid->count;
+    if (grid->grid >= 0) ui.here.grids[grid->grid].count = grid->count;
 }
 
 /* The record of the grid whose element is `id`: last frame's, or a new one. -1 when the
@@ -884,17 +903,18 @@ static int grid_record(uint32_t id, int columns)
 {
     int i, free_at = -1;
     for (i = 0; i < GRIDS_MAX; i++) {
-        if (ui.grids[i].id == id && ui.grids[i].columns == columns && (ui.grids[i].seen || ui.grids[i].measured)) {
-            ui.grids[i].seen = true;
+        grid_t *grid = &ui.here.grids[i];
+        if (grid->id == id && grid->columns == columns && (grid->seen || grid->measured)) {
+            grid->seen = true;
             return i;
         }
-        if (free_at < 0 && !ui.grids[i].seen && !ui.grids[i].measured) free_at = i;
+        if (free_at < 0 && !ui.here.grids[i].seen && !ui.here.grids[i].measured) free_at = i;
     }
     if (free_at < 0) return -1;
-    memset(&ui.grids[free_at], 0, sizeof(ui.grids[free_at]));
-    ui.grids[free_at].id = id;
-    ui.grids[free_at].columns = columns;
-    ui.grids[free_at].seen = true;
+    memset(&ui.here.grids[free_at], 0, sizeof(ui.here.grids[free_at]));
+    ui.here.grids[free_at].id = id;
+    ui.here.grids[free_at].columns = columns;
+    ui.here.grids[free_at].seen = true;
     return free_at;
 }
 
@@ -904,7 +924,7 @@ static void grids_measure(void)
 {
     int i, child, column;
     for (i = 0; i < GRIDS_MAX; i++) {
-        grid_t *grid = &ui.grids[i];
+        grid_t *grid = &ui.here.grids[i];
         if (!grid->seen) {
             grid->measured = false;
             continue;
@@ -1002,6 +1022,28 @@ bool wgf_ui_set_align(wgf_ui_align_t x, wgf_ui_align_t y)
     if (level == NULL || (int)x < 0 || (int)x > 2 || (int)y < 0 || (int)y > 2) return false;
     level->declaration.layout.childAlignment.x = xs[x];
     level->declaration.layout.childAlignment.y = ys[y];
+    return true;
+}
+
+bool wgf_ui_set_position(float x, float y, wgf_ui_align_t x_align, wgf_ui_align_t y_align)
+{
+    static const Clay_FloatingAttachPointType points[3][3] = {
+        {CLAY_ATTACH_POINT_LEFT_TOP, CLAY_ATTACH_POINT_LEFT_CENTER, CLAY_ATTACH_POINT_LEFT_BOTTOM},
+        {CLAY_ATTACH_POINT_CENTER_TOP, CLAY_ATTACH_POINT_CENTER_CENTER, CLAY_ATTACH_POINT_CENTER_BOTTOM},
+        {CLAY_ATTACH_POINT_RIGHT_TOP, CLAY_ATTACH_POINT_RIGHT_CENTER, CLAY_ATTACH_POINT_RIGHT_BOTTOM}};
+    level_t *level = settable();
+    Clay_FloatingElementConfig *floating;
+    if (level == NULL || level->kind == KIND_SCROLL || level->kind == KIND_MODAL || !isfinite(x) || !isfinite(y) ||
+        (int)x_align < 0 || (int)x_align > 2 || (int)y_align < 0 || (int)y_align > 2) {
+        return false;
+    }
+    floating = &level->declaration.floating;
+    floating->attachTo = CLAY_ATTACH_TO_ROOT;
+    floating->attachPoints.parent = CLAY_ATTACH_POINT_LEFT_TOP;
+    floating->attachPoints.element = points[x_align][y_align];
+    floating->offset.x = x - ui.origin_x; /* the layout's coordinates start at the visible area */
+    floating->offset.y = y - ui.origin_y;
+    floating->zIndex = PLACED_Z;
     return true;
 }
 
@@ -1252,21 +1294,21 @@ static void answer(const char *id, Clay_ElementId element, bool over, int arrows
     out->over = over;
     if (over) ui.hovering = true;
     if (ui.pointer_pressed && over) {
-        wgf_core_priv_format(ui.pressed, sizeof(ui.pressed), "%s", id);
-        wgf_core_priv_format(ui.focus, sizeof(ui.focus), "%s", id);
-        ui.focus_visible = false;
-        ui.scroll.press_drags = drags;
+        wgf_core_priv_format(ui.here.pressed, sizeof(ui.here.pressed), "%s", id);
+        wgf_core_priv_format(ui.here.focus, sizeof(ui.here.focus), "%s", id);
+        ui.here.focus_visible = false;
+        ui.here.scroll.press_drags = drags;
     }
-    if (ui.pointer_released && over && strcmp(ui.pressed, id) == 0) out->activated = true;
-    out->focused = strcmp(ui.focus, id) == 0;
+    if (ui.pointer_released && over && strcmp(ui.here.pressed, id) == 0) out->activated = true;
+    out->focused = strcmp(ui.here.focus, id) == 0;
     if (out->focused) {
-        ui.focus_seen = true;
+        ui.here.focus_seen = true;
         if (ui.keys.activate) {
             out->activated = true;
-            ui.focus_visible = true;
+            ui.here.focus_visible = true;
         }
     }
-    out->held = ui.pointer_down && (over || drags) && strcmp(ui.pressed, id) == 0;
+    out->held = ui.pointer_down && (over || drags) && strcmp(ui.here.pressed, id) == 0;
     out->state = out->held ? WGF_UI_STATE_PRESSED : over ? WGF_UI_STATE_HOVERED : WGF_UI_STATE_NORMAL;
     if (!add_focusable(id, element.id, arrows)) wgf_log_error("wgf_ui: out of memory for the frame's widgets");
 }
@@ -1274,7 +1316,7 @@ static void answer(const char *id, Clay_ElementId element, bool over, int arrows
 /* The line around a focused widget, when keys or a pad moved the focus. */
 static void ring(Clay_ElementDeclaration *declaration, bool focused)
 {
-    if (focused && ui.focus_visible) {
+    if (focused && ui.here.focus_visible) {
         const uint16_t width = pixels(ui.values[WGF_UI_VALUE_FOCUS_WIDTH]);
         declaration->border.color = clay_color(ui.colors[WGF_UI_COLOR_FOCUS]);
         declaration->border.width.left = declaration->border.width.right = width;
@@ -1486,7 +1528,7 @@ float wgf_ui_slider(const char *id, float value, float min, float max)
         if (more != less) {
             value += more ? step : -step;
             value = value > min ? (value < max ? value : max) : min;
-            ui.focus_visible = true;
+            ui.here.focus_visible = true;
         }
     }
     memset(&declaration, 0, sizeof(declaration));
@@ -1588,7 +1630,7 @@ static int faces_row(const char *what, const char *id, const char *labels, int s
         if (ui.pointer_pressed && hovered >= 0) selected = hovered;
         if (answered.focused && ui.keys.more_left != ui.keys.more_right) {
             selected = clamp_index(selected + (ui.keys.more_right ? 1 : -1), count);
-            ui.focus_visible = true;
+            ui.here.focus_visible = true;
         }
     }
     memset(&row, 0, sizeof(row));
@@ -1642,7 +1684,7 @@ int wgf_ui_combo(const char *id, const char *labels, int selected)
     if (answered.activated) selected = (selected + 1) % count;
     if (answered.focused && ui.keys.more_left != ui.keys.more_right) {
         selected = (selected + (ui.keys.more_right ? 1 : count - 1)) % count;
-        ui.focus_visible = true;
+        ui.here.focus_visible = true;
     }
     piece = add_piece(draw_face, WGF_UI_WIDGET_COMBO, answered.state);
     face_layout(&declaration, piece);
@@ -1690,7 +1732,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
         if (ui.pointer_pressed && Clay_PointerOver(plus)) value = stepped(value, min, max, step, 1);
         if (answered.focused && ui.keys.more_left != ui.keys.more_right) {
             value = stepped(value, min, max, step, ui.keys.more_right ? 1 : -1);
-            ui.focus_visible = true;
+            ui.here.focus_visible = true;
         }
     }
     while (decimals < 4 &&
@@ -1792,10 +1834,10 @@ static void laid_out(uint32_t window, const float now[2], float out[2])
     int i;
     out[0] = now[0];
     out[1] = now[1];
-    for (i = 0; i < ui.scroll.before_count; i++) {
-        if (ui.scroll.before[i].window == window) {
-            out[0] = ui.scroll.before[i].offset[0];
-            out[1] = ui.scroll.before[i].offset[1];
+    for (i = 0; i < ui.here.scroll.before_count; i++) {
+        if (ui.here.scroll.before[i].window == window) {
+            out[0] = ui.here.scroll.before[i].offset[0];
+            out[1] = ui.here.scroll.before[i].offset[1];
         }
     }
 }
@@ -1822,58 +1864,62 @@ static void scroll_input(uint32_t window, const Clay_ElementId bars[2], const bo
     for (a = 0; a < 2; a++) {
         most[a] = ways[a] ? fmaxf(content[a] - view[a], 0.0f) : 0.0f;
         before[a] = offset[a];
-        if (live && ui.scroll.target == window) offset[a] -= ui.scroll.wheel[a] * row_height();
+        if (live && ui.here.scroll.target == window) offset[a] -= ui.here.scroll.wheel[a] * row_height();
     }
-    if (live && ui.scroll.held == window && ui.pointer_down) {
-        if (!ui.scroll.started) { /* the press: on a thumb it holds, on a track it pages */
-            ui.scroll.started = true;
+    if (live && ui.here.scroll.held == window && ui.pointer_down) {
+        if (!ui.here.scroll.started) { /* the press: on a thumb it holds, on a track it pages */
+            ui.here.scroll.started = true;
             for (a = 0; a < 2; a++) {
                 const Clay_ElementData bar = Clay_GetElementData(bars[a]);
                 const float track = a == 0 ? bar.boundingBox.width : bar.boundingBox.height;
                 const float at = pointer[a] - (a == 0 ? bar.boundingBox.x : bar.boundingBox.y);
                 float start, length;
-                ui.scroll.from[a] = pointer[a];
-                ui.scroll.offset_from[a] = offset[a];
+                ui.here.scroll.from[a] = pointer[a];
+                ui.here.scroll.offset_from[a] = offset[a];
                 if (most[a] <= 0.0f || !bar.found || !Clay_PointerOver(bars[a])) continue;
                 thumb_of(track, view[a] / content[a], offset[a] / most[a], &start, &length);
                 if (at >= start && at < start + length) {
-                    ui.scroll.bar = a;
-                    ui.scroll.grab = at - start;
+                    ui.here.scroll.bar = a;
+                    ui.here.scroll.grab = at - start;
                 } else {
-                    ui.scroll.bar = 2;
+                    ui.here.scroll.bar = 2;
                     offset[a] += at < start ? -view[a] : view[a];
                 }
             }
-        } else if (ui.scroll.bar == 0 || ui.scroll.bar == 1) { /* the thumb dragged */
-            const Clay_ElementData bar = Clay_GetElementData(bars[ui.scroll.bar]);
-            a = ui.scroll.bar;
+        } else if (ui.here.scroll.bar == 0 || ui.here.scroll.bar == 1) { /* the thumb dragged */
+            const Clay_ElementData bar = Clay_GetElementData(bars[ui.here.scroll.bar]);
+            a = ui.here.scroll.bar;
             if (bar.found && most[a] > 0.0f) {
                 const float track = a == 0 ? bar.boundingBox.width : bar.boundingBox.height;
                 const float at = pointer[a] - (a == 0 ? bar.boundingBox.x : bar.boundingBox.y);
                 float start, length;
                 thumb_of(track, view[a] / content[a], 0.0f, &start, &length);
-                if (track > length) offset[a] = (at - ui.scroll.grab) / (track - length) * most[a];
+                if (track > length) offset[a] = (at - ui.here.scroll.grab) / (track - length) * most[a];
             }
-        } else if (ui.scroll.bar < 0 && !ui.scroll.dragging && !ui.scroll.press_drags) {
+        } else if (ui.here.scroll.bar < 0 && !ui.here.scroll.dragging && !ui.here.scroll.press_drags) {
             for (a = 0; a < 2; a++) {
-                if (most[a] > 0.0f && fabsf(pointer[a] - ui.scroll.from[a]) > DRAG_SLOP) ui.scroll.dragging = true;
+                if (most[a] > 0.0f && fabsf(pointer[a] - ui.here.scroll.from[a]) > DRAG_SLOP) {
+                    ui.here.scroll.dragging = true;
+                }
             }
-            if (ui.scroll.dragging) ui.pressed[0] = '\0'; /* the widget it began on is let go */
+            if (ui.here.scroll.dragging) ui.here.pressed[0] = '\0'; /* the widget it began on is let go */
         }
-        if (ui.scroll.dragging) {
+        if (ui.here.scroll.dragging) {
             for (a = 0; a < 2; a++) {
-                offset[a] = ui.scroll.offset_from[a] - (pointer[a] - ui.scroll.from[a]);
-                ui.scroll.velocity[a] = dt > 0.0f ? (clamped(offset[a], most[a]) - before[a]) / dt : 0.0f;
+                offset[a] = ui.here.scroll.offset_from[a] - (pointer[a] - ui.here.scroll.from[a]);
+                ui.here.scroll.velocity[a] = dt > 0.0f ? (clamped(offset[a], most[a]) - before[a]) / dt : 0.0f;
             }
         }
     }
-    if (live && ui.scroll.flung == window) {
+    if (live && ui.here.scroll.flung == window) {
         const float decay = powf(0.05f, dt); /* to a twentieth in a second */
         for (a = 0; a < 2; a++) {
-            offset[a] += ui.scroll.velocity[a] * dt;
-            ui.scroll.velocity[a] *= decay;
+            offset[a] += ui.here.scroll.velocity[a] * dt;
+            ui.here.scroll.velocity[a] *= decay;
         }
-        if (fabsf(ui.scroll.velocity[0]) < 20.0f && fabsf(ui.scroll.velocity[1]) < 20.0f) ui.scroll.flung = 0;
+        if (fabsf(ui.here.scroll.velocity[0]) < 20.0f && fabsf(ui.here.scroll.velocity[1]) < 20.0f) {
+            ui.here.scroll.flung = 0;
+        }
     }
     for (a = 0; a < 2; a++) offset[a] = clamped(offset[a], most[a]);
 }
@@ -1897,13 +1943,13 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
         return false;
     }
     wgf_ui_priv_install_scrolling();
-    if (ui.scroll.area_count == ui.scroll.area_capacity) {
-        const int capacity = ui.scroll.area_capacity > 0 ? ui.scroll.area_capacity * 2 : 8;
+    if (ui.here.scroll.area_count == ui.here.scroll.area_capacity) {
+        const int capacity = ui.here.scroll.area_capacity > 0 ? ui.here.scroll.area_capacity * 2 : 8;
         wgf_ui_priv_area_t *grown =
-            (wgf_ui_priv_area_t *)realloc(ui.scroll.areas, sizeof(wgf_ui_priv_area_t) * (size_t)capacity);
+            (wgf_ui_priv_area_t *)realloc(ui.here.scroll.areas, sizeof(wgf_ui_priv_area_t) * (size_t)capacity);
         if (grown != NULL) {
-            ui.scroll.areas = grown;
-            ui.scroll.area_capacity = capacity;
+            ui.here.scroll.areas = grown;
+            ui.here.scroll.area_capacity = capacity;
         }
     }
     level = &ui.levels[ui.depth];
@@ -1924,9 +1970,10 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
         data.scrollPosition->y = -offset[1];
     }
     level->area = -1;
-    if (ui.scroll.area_count < ui.scroll.area_capacity) { /* for the next frame: under the pointer, laid out */
-        wgf_ui_priv_area_t *area = &ui.scroll.areas[ui.scroll.area_count++];
-        level->area = ui.scroll.area_count - 1;
+    /* for the next frame: under the pointer, laid out */
+    if (ui.here.scroll.area_count < ui.here.scroll.area_capacity) {
+        wgf_ui_priv_area_t *area = &ui.here.scroll.areas[ui.here.scroll.area_count++];
+        level->area = ui.here.scroll.area_count - 1;
         area->bare = false;
         area->element = element.id;
         area->window = window.id;
@@ -1975,7 +2022,7 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
         level->thumbs[a][0] = more ? view[a] / content[a] : 1.0f; /* all in view: the thumb the whole track */
         level->thumbs[a][1] = more ? offset[a] / most : 0.0f;
         level->bar_states[a] = !live || !more                                         ? WGF_UI_STATE_DISABLED
-                               : ui.scroll.held == window.id && ui.scroll.bar == a   ? WGF_UI_STATE_PRESSED
+                               : ui.here.scroll.held == window.id && ui.here.scroll.bar == a   ? WGF_UI_STATE_PRESSED
                                : Clay_PointerOver(level->bars[a])                    ? WGF_UI_STATE_HOVERED
                                                                                      : WGF_UI_STATE_NORMAL;
     }
@@ -2013,9 +2060,9 @@ static void close_scroll(level_t *level)
 {
     const Clay_ScrollContainerData data = Clay_GetScrollContainerData(level->window);
     int i, at = -1;
-    if (level->area >= 0) ui.scroll.areas[level->area].bare = ui.focusable_count == level->first_focusable;
+    if (level->area >= 0) ui.here.scroll.areas[level->area].bare = ui.focusable_count == level->first_focusable;
     for (i = level->first_focusable; i < ui.focusable_count && at < 0; i++) {
-        if (strcmp(ui.focusables[i].id, ui.focus) == 0) at = i;
+        if (strcmp(ui.focusables[i].id, ui.here.focus) == 0) at = i;
     }
     if (at >= 0 && data.found && data.scrollPosition != NULL) {
         const float view[2] = {data.scrollContainerDimensions.width, data.scrollContainerDimensions.height};
@@ -2024,7 +2071,7 @@ static void close_scroll(level_t *level)
         int a;
         offset[0] = level->offset[0];
         offset[1] = level->offset[1];
-        if (ui.scroll.reveal) {
+        if (ui.here.scroll.reveal) {
             Clay_ElementId focused;
             Clay_ElementData widget, window;
             memset(&focused, 0, sizeof(focused));
@@ -2087,8 +2134,8 @@ static bool bare_area(const char *id, Clay_ElementId element, Clay_ElementId win
     float most[2], by[2] = {0.0f, 0.0f};
     bool bare = false;
     int i;
-    for (i = 0; i < ui.scroll.before_count; i++) {
-        if (ui.scroll.before[i].window == window.id) bare = ui.scroll.before[i].bare;
+    for (i = 0; i < ui.here.scroll.before_count; i++) {
+        if (ui.here.scroll.before[i].window == window.id) bare = ui.here.scroll.before[i].bare;
     }
     if (!bare || !data.found || data.scrollPosition == NULL) return false;
     most[0] = data.contentDimensions.width - data.scrollContainerDimensions.width;
@@ -2102,7 +2149,7 @@ static bool bare_area(const char *id, Clay_ElementId element, Clay_ElementId win
     if (ui.keys.page_down != ui.keys.page_up) {
         by[1] = ui.keys.page_down ? data.scrollContainerDimensions.height : -data.scrollContainerDimensions.height;
     }
-    if (by[0] != 0.0f || by[1] != 0.0f) ui.focus_visible = true;
+    if (by[0] != 0.0f || by[1] != 0.0f) ui.here.focus_visible = true;
     data.scrollPosition->x -= by[0]; /* held to its content as it opens */
     data.scrollPosition->y -= by[1];
     return true;
@@ -2145,7 +2192,7 @@ bool wgf_ui_set_scroll(const char *id, float x, float y)
         -clamped(x, fmaxf(data.contentDimensions.width - data.scrollContainerDimensions.width, 0.0f));
     data.scrollPosition->y =
         -clamped(y, fmaxf(data.contentDimensions.height - data.scrollContainerDimensions.height, 0.0f));
-    ui.scroll.flung = 0;
+    ui.here.scroll.flung = 0;
     return true;
 }
 
@@ -2408,11 +2455,11 @@ int wgf_ui_list(const char *id, const char *items, int selected, int rows)
             if (over >= count) over = -1;
         }
         if (ui.pointer_pressed && answered.over) {
-            ui.scroll.item = over;
-            ui.scroll.item_chosen = over >= 0 && over == selected;
+            ui.here.scroll.item = over;
+            ui.here.scroll.item_chosen = over >= 0 && over == selected;
         }
-        if (ui.pointer_released && answered.activated && over >= 0 && over == ui.scroll.item) {
-            ui.last.activated = ui.scroll.item_chosen; /* a press and release on the chosen one again */
+        if (ui.pointer_released && answered.activated && over >= 0 && over == ui.here.scroll.item) {
+            ui.last.activated = ui.here.scroll.item_chosen; /* a press and release on the chosen one again */
             selected = over;
         }
         if (answered.focused && ui.keys.activate && selected >= 0) ui.last.activated = true;
@@ -2420,7 +2467,7 @@ int wgf_ui_list(const char *id, const char *items, int selected, int rows)
         if (answered.focused && ui.keys.page_down != ui.keys.page_up) step = ui.keys.page_down ? rows : -rows;
         if (step != 0 && count > 0) {
             selected = selected < 0 ? 0 : clamp_index(selected + step, count);
-            ui.focus_visible = true;
+            ui.here.focus_visible = true;
             if (data.found && data.scrollPosition != NULL) { /* the chosen one into view */
                 offset = fmaxf(fminf(offset, row * (float)selected), row * (float)(selected + 1) - view);
                 data.scrollPosition->y = -offset;
@@ -2457,7 +2504,6 @@ int wgf_ui_list(const char *id, const char *items, int selected, int rows)
 
 /* ---- the popup layer ---------------------------------------------------------------- */
 
-#define MODAL_Z 1000
 #define POPUP_Z 2000      /* a dropdown's list: over a modal */
 #define TOOLTIP_Z 3000
 #define TOOLTIP_WAIT 0.5f /* seconds the pointer or the focus rests on a widget before its tooltip shows */
@@ -2529,13 +2575,13 @@ static void dropdown_list(Clay_ElementId face, Clay_String name, const char *con
     for (i = 0; i < count; i++) {
         const Clay_ElementId item = Clay_GetElementIdWithIndex(name, (uint32_t)i);
         const int state = i == selected                 ? WGF_UI_STATE_PRESSED
-                          : i == ui.popups.dropdown.hot ? WGF_UI_STATE_HOVERED
+                          : i == ui.here.popups.dropdown.hot ? WGF_UI_STATE_HOVERED
                                                         : WGF_UI_STATE_NORMAL;
         list_item(starts[i], lengths[i], WGF_UI_WIDGET_DROPDOWN, state, i == selected, &item);
     }
     Clay__CloseElement();
-    ui.popups.dropdown.list = list.id;
-    ui.popups.dropdown.face = face.id;
+    ui.here.popups.dropdown.list = list.id;
+    ui.here.popups.dropdown.face = face.id;
 }
 
 int wgf_ui_dropdown(const char *id, const char *labels, int selected)
@@ -2555,7 +2601,7 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
     if (count == 0 || !widget_named(id, "wgf_ui_dropdown", &element, &name)) return selected;
     wgf_ui_priv_install_popups();
     selected = clamp_index(selected, count);
-    was_open = open = strcmp(ui.popups.dropdown.owner, id) == 0;
+    was_open = open = strcmp(ui.here.popups.dropdown.owner, id) == 0;
     for (i = 0; open && i < count && over < 0; i++) {
         if (Clay_PointerOver(Clay_GetElementIdWithIndex(name, (uint32_t)i))) over = i;
     }
@@ -2563,19 +2609,20 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
     if (answered.state == WGF_UI_STATE_DISABLED || !answered.focused) open = false;
     if (open) {
         const bool moved =
-            ui.pointer_x != ui.popups.dropdown.pointer[0] || ui.pointer_y != ui.popups.dropdown.pointer[1];
-        if (over >= 0 && (moved || ui.pointer_pressed)) ui.popups.dropdown.hot = over;
+            ui.pointer_x != ui.here.popups.dropdown.pointer[0] || ui.pointer_y != ui.here.popups.dropdown.pointer[1];
+        if (over >= 0 && (moved || ui.pointer_pressed)) ui.here.popups.dropdown.hot = over;
         if (ui.keys.more_down != ui.keys.more_up) {
-            ui.popups.dropdown.hot = clamp_index(ui.popups.dropdown.hot + (ui.keys.more_down ? 1 : -1), count);
-            ui.focus_visible = true;
+            ui.here.popups.dropdown.hot =
+                clamp_index(ui.here.popups.dropdown.hot + (ui.keys.more_down ? 1 : -1), count);
+            ui.here.focus_visible = true;
         }
-        if (ui.pointer_pressed) ui.popups.dropdown.item = over;
+        if (ui.pointer_pressed) ui.here.popups.dropdown.item = over;
         if (ui.keys.cancel) {
             open = false;
         } else if (ui.keys.activate) { /* the item stepped to */
-            selected = ui.popups.dropdown.hot;
+            selected = ui.here.popups.dropdown.hot;
             open = false;
-        } else if (ui.pointer_released && over >= 0 && over == ui.popups.dropdown.item) {
+        } else if (ui.pointer_released && over >= 0 && over == ui.here.popups.dropdown.item) {
             selected = over;
             open = false;
         } else if (answered.activated) { /* its face pressed and released again */
@@ -2583,16 +2630,16 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
         }
     } else if (answered.activated && !was_open) {
         open = true;
-        ui.popups.dropdown.hot = selected;
-        ui.popups.dropdown.item = -1;
+        ui.here.popups.dropdown.hot = selected;
+        ui.here.popups.dropdown.item = -1;
     }
-    ui.popups.dropdown.pointer[0] = ui.pointer_x;
-    ui.popups.dropdown.pointer[1] = ui.pointer_y;
+    ui.here.popups.dropdown.pointer[0] = ui.pointer_x;
+    ui.here.popups.dropdown.pointer[1] = ui.pointer_y;
     if (open) {
-        wgf_core_priv_format(ui.popups.dropdown.owner, sizeof(ui.popups.dropdown.owner), "%s", id);
-        ui.popups.dropdown.seen = true;
+        wgf_core_priv_format(ui.here.popups.dropdown.owner, sizeof(ui.here.popups.dropdown.owner), "%s", id);
+        ui.here.popups.dropdown.seen = true;
     } else if (was_open) {
-        ui.popups.dropdown.owner[0] = '\0';
+        ui.here.popups.dropdown.owner[0] = '\0';
     }
     look = add_piece(draw_face, WGF_UI_WIDGET_DROPDOWN, answered.state);
     face_layout(&declaration, look);
@@ -2624,7 +2671,7 @@ static void close_modal(level_t *level)
     (void)level;
     Clay__CloseElement();
     Clay__CloseElement();
-    ui.popups.modal.last = ui.focusable_count;
+    ui.here.popups.modal.last = ui.focusable_count;
 }
 
 bool wgf_ui_begin_modal(const char *id)
@@ -2633,7 +2680,7 @@ bool wgf_ui_begin_modal(const char *id)
     Clay_ElementDeclaration dim_screen;
     Clay_String name;
     level_t *level;
-    if (ui.popups.modal.seen || !widget_named(id, "wgf_ui_begin_modal", &element, &name)) return false;
+    if (ui.here.popups.modal.seen || !widget_named(id, "wgf_ui_begin_modal", &element, &name)) return false;
     if (ui.depth == DEPTH_MAX) {
         wgf_log_error("wgf_ui: more than %d boxes inside each other", DEPTH_MAX);
         return false;
@@ -2658,8 +2705,8 @@ bool wgf_ui_begin_modal(const char *id)
     level->declaration.layout.layoutDirection = CLAY_TOP_TO_BOTTOM;
     panel_layout(level, WGF_UI_WIDGET_PANEL, draw_panel);
     level->close = close_modal;
-    ui.popups.modal.seen = true;
-    ui.popups.modal.first = ui.popups.modal.last = ui.focusable_count;
+    ui.here.popups.modal.seen = true;
+    ui.here.popups.modal.first = ui.here.popups.modal.last = ui.focusable_count;
     return true;
 }
 
@@ -2671,7 +2718,8 @@ bool wgf_ui_end_modal(void)
 bool wgf_ui_is_modal_cancelled(void)
 {
     /* open the frame before too: the press that opened it (Escape pausing a game) doesn't close it */
-    return ui.begun && ui.popups.modal.seen && ui.popups.modal.was && ui.keys.cancel && !ui.popups.dropdown.was_open;
+    return ui.begun && ui.here.popups.modal.seen && ui.here.popups.modal.was && ui.keys.cancel &&
+           !ui.here.popups.dropdown.was_open;
 }
 
 bool wgf_ui_tooltip(const char *text)
@@ -2688,15 +2736,15 @@ bool wgf_ui_tooltip(const char *text)
     }
     if (ui.last.id[0] == '\0') return false;
     wgf_ui_priv_install_popups();
-    pointed = (ui.last.over && !ui.pointer_down) || (ui.focus_visible && strcmp(ui.focus, ui.last.id) == 0);
+    pointed = (ui.last.over && !ui.pointer_down) || (ui.here.focus_visible && strcmp(ui.here.focus, ui.last.id) == 0);
     if (!pointed) return true;
-    if (strcmp(ui.popups.tip.id, ui.last.id) != 0) { /* waits from the next frame, unless another is already */
-        if (ui.popups.tip.next[0] == '\0') wgf_core_priv_format(ui.popups.tip.next, sizeof(ui.popups.tip.next), "%s",
-                                                                ui.last.id);
+    if (strcmp(ui.here.popups.tip.id, ui.last.id) != 0) { /* waits from the next frame, unless another is already */
+        char *next = ui.here.popups.tip.next;
+        if (next[0] == '\0') wgf_core_priv_format(next, sizeof(ui.here.popups.tip.next), "%s", ui.last.id);
         return true;
     }
-    ui.popups.tip.seen = true;
-    if (ui.clock - ui.popups.tip.since < TOOLTIP_WAIT) return true;
+    ui.here.popups.tip.seen = true;
+    if (ui.here.clock - ui.here.popups.tip.since < TOOLTIP_WAIT) return true;
     size = wgf_font_measure(ui.font, text, ui.values[WGF_UI_VALUE_TEXT_SIZE]);
     across_pad = ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.5f;
     down_pad = ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.25f;
@@ -2804,22 +2852,22 @@ static void field_keys(wgf_ui_priv_edit_t *edit, int most, bool masked)
 static void field_press(wgf_ui_priv_field_t *field, float x, bool masked, float size)
 {
     const int at = field_at(field, x, masked, size);
-    const bool again = ui.clock - field->click_at <= CLICK_TIME &&
+    const bool again = ui.here.clock - field->click_at <= CLICK_TIME &&
                        fabsf(ui.pointer_x - field->click_x) <= DRAG_SLOP * 2.0f &&
                        fabsf(ui.pointer_y - field->click_y) <= DRAG_SLOP * 2.0f;
     field->clicks = again ? field->clicks % 3 + 1 : 1;
-    field->click_at = ui.clock;
+    field->click_at = ui.here.clock;
     field->click_x = ui.pointer_x;
     field->click_y = ui.pointer_y;
     if (field->clicks == 1) {
         const bool shift = held_either(WGF_KEY_LEFT_SHIFT, WGF_KEY_RIGHT_SHIFT);
-        wgf_ui_priv_field_place(field, at, shift ? field->anchor : at, ui.clock);
+        wgf_ui_priv_field_place(field, at, shift ? field->anchor : at, ui.here.clock);
     } else if (field->clicks == 2 && !masked) {
         int start, end;
         wgf_ui_priv_field_word(field, at, &start, &end);
-        wgf_ui_priv_field_place(field, end, start, ui.clock);
+        wgf_ui_priv_field_place(field, end, start, ui.here.clock);
     } else {
-        wgf_ui_priv_field_place(field, field->length, 0, ui.clock);
+        wgf_ui_priv_field_place(field, field->length, 0, ui.here.clock);
     }
 }
 
@@ -2841,7 +2889,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
     wgf_ui_priv_field_t *field;
     piece_t *piece;
     const float size = ui.values[WGF_UI_VALUE_TEXT_SIZE], padding = ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.5f;
-    const bool visible = ui.focus_visible;
+    const bool visible = ui.here.focus_visible;
     float left = 0.0f, inside = 0.0f, caret;
     bool submitted = false, editable;
     int state, version, length;
@@ -2872,9 +2920,9 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
         inside = fmaxf(laid.boundingBox.width - padding * 2.0f, 0.0f);
     }
     if (answered.focused) {
-        ui.focus_visible = visible; /* Space and Enter type in it, moving no focus */
+        ui.here.focus_visible = visible; /* Space and Enter type in it, moving no focus */
         if (ui.pointer_pressed && !answered.over) { /* a press off it lets the focus go */
-            ui.focus[0] = '\0';
+            ui.here.focus[0] = '\0';
             answered.focused = false;
         }
     }
@@ -2883,13 +2931,15 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
             field_press(field, ui.pointer_x - left + field->scroll, masked, size);
         } else if (answered.held && field->clicks == 1) { /* a drag selects */
             wgf_ui_priv_field_place(field, field_at(field, ui.pointer_x - left + field->scroll, masked, size),
-                                    field->anchor, ui.clock);
+                                    field->anchor, ui.here.clock);
         }
         if (answered.focused && editable) {
             wgf_ui_priv_edit_t edit;
-            if (!field->was_focused && ui.focus_visible) wgf_ui_priv_field_place(field, field->length, 0, ui.clock);
+            if (!field->was_focused && ui.here.focus_visible) {
+                wgf_ui_priv_field_place(field, field->length, 0, ui.here.clock);
+            }
             field_keys(&edit, max_length, masked);
-            if (wgf_ui_priv_field_edit(field, &edit, ui.clock)) written(field, buffer);
+            if (wgf_ui_priv_field_edit(field, &edit, ui.here.clock)) written(field, buffer);
             submitted = wgf_keyboard_is_pressed(WGF_KEY_ENTER) || wgf_keyboard_is_pressed(WGF_KEY_KP_ENTER);
         }
     }
@@ -2966,6 +3016,19 @@ static bool any_pad(wgf_gamepad_button_t button)
     return false;
 }
 
+/* A target's UI's input: the pointer given it, pressed as the mouse's left button is, or
+ * none (far off it); no keys or pads, which stay the screen UI's. */
+static void read_target_input(void)
+{
+    const bool pointed = ui.target_pointed;
+    ui.pointer_x = pointed ? ui.target_x : -1e9f;
+    ui.pointer_y = pointed ? ui.target_y : -1e9f;
+    ui.pointer_down = pointed && wgf_mouse_is_down(WGF_MOUSE_BUTTON_LEFT);
+    ui.pointer_pressed = pointed && wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT);
+    ui.pointer_released = wgf_mouse_is_released(WGF_MOUSE_BUTTON_LEFT); /* a press let go off it too */
+    memset(&ui.keys, 0, sizeof(ui.keys));
+}
+
 static void read_input(void)
 {
     const wgf_vec2_t pointer = wgf_mouse_get_position();
@@ -3018,43 +3081,36 @@ static void safe_padding(void)
     }
 }
 
-bool wgf_ui_begin(void)
+/* The UI begun: the screen's, or a target's whose surface is swapped in (wgf_ui_priv_enter),
+ * its input read by `read` (a target's names read_target_input, so only it links that). */
+static bool begin_ui(void (*read)(void))
 {
     level_t *root;
     Clay_Dimensions dimensions;
     Clay_Vector2 pointer;
-    if (ui.begun) {
-        wgf_log_error("wgf_ui_begin: a UI is already begun");
-        return false;
-    }
-    if (!wgf_gfx_priv_is_in_frame() && !wgf_gfx_priv_render_is_lost()) { /* lost: laid out, drawing nothing */
-        wgf_log_error("wgf_ui_begin: outside a frame (call it in the frame callback)");
-        return false;
-    }
-    if (!start()) return false;
     for (ui.block = ui.blocks; ui.block != NULL; ui.block = ui.block->next) ui.block->used = 0;
     ui.block = ui.blocks;
     ui.focusable_count = ui.solid_count = ui.piece_count = 0;
-    ui.focus_seen = false;
+    ui.here.focus_seen = false;
     ui.disabled = ui.invalid = false;
     ui.typing.wanted = false;
     ui.hovering = false;
     ui.last.id[0] = '\0';
-    ui.clock += (float)wgf_platform_priv_get_frame_duration();
+    ui.here.clock += (float)wgf_platform_priv_get_frame_duration();
     wgf_gfx_priv_render_get_visible(&ui.origin_x, &ui.origin_y, &dimensions.width, &dimensions.height);
     ui.width = dimensions.width;
     ui.height = dimensions.height;
     safe_padding();
-    read_input();
+    read();
     Clay_SetLayoutDimensions(dimensions);
     pointer.x = ui.pointer_x;
     pointer.y = ui.pointer_y;
     Clay_SetPointerState(pointer, ui.pointer_down);
     if (popup_hooks != NULL)
-        popup_hooks->begin(&ui.popups, &ui.pointer_pressed, &ui.pointer_down, &ui.pointer_released);
-    ui.scroll.reveal = ui.scroll.reveal_next;
-    ui.scroll.reveal_next = false;
-    if (scroll_frame != NULL) scroll_frame(&ui.scroll, ui.pointer_pressed, ui.pointer_down);
+        popup_hooks->begin(&ui.here.popups, &ui.pointer_pressed, &ui.pointer_down, &ui.pointer_released);
+    ui.here.scroll.reveal = ui.here.scroll.reveal_next;
+    ui.here.scroll.reveal_next = false;
+    if (scroll_frame != NULL) scroll_frame(&ui.here.scroll, ui.pointer_pressed, ui.pointer_down);
     Clay_BeginLayout();
     Clay__OpenElement();
     root = &ui.levels[0];
@@ -3070,6 +3126,92 @@ bool wgf_ui_begin(void)
     ui.depth = 1;
     ui.begun = true;
     return true;
+}
+
+/* Whether a UI may begin now; `who` names the call refused. */
+static bool may_begin(const char *who)
+{
+    if (ui.begun) {
+        wgf_log_error("%s: a UI is already begun", who);
+        return false;
+    }
+    if (!wgf_gfx_priv_is_in_frame() && !wgf_gfx_priv_render_is_lost()) { /* lost: laid out, drawing nothing */
+        wgf_log_error("%s: outside a frame (call it in the frame callback)", who);
+        return false;
+    }
+    return start();
+}
+
+bool wgf_ui_priv_can_begin(const char *who)
+{
+    return may_begin(who);
+}
+
+bool wgf_ui_begin(void)
+{
+    if (!may_begin("wgf_ui_begin")) return false;
+    return begin_ui(read_input);
+}
+
+size_t wgf_ui_priv_surface_size(void)
+{
+    return sizeof(surface_t);
+}
+
+bool wgf_ui_priv_enter(void *surface, void *screen, wgf_texture_t target, bool pointed, float x, float y,
+                       void (*end)(void))
+{
+    surface_t *own = (surface_t *)surface;
+    if (!may_begin("wgf_ui_begin_target")) return false;
+    if (own->clay == NULL) { /* its first frame: a layout of its own, sized as the screen's */
+        const uint32_t size = Clay_MinMemorySize();
+        Clay_Dimensions dimensions = {1.0f, 1.0f};
+        Clay_ErrorHandler handler;
+        own->memory = malloc(size);
+        if (own->memory == NULL) {
+            wgf_log_error("wgf_ui_begin_target: out of memory (%u bytes for layout)", (unsigned)size);
+            return false;
+        }
+        handler.errorHandlerFunction = on_error;
+        handler.userData = NULL;
+        own->clay = Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(size, own->memory), dimensions, handler);
+        Clay_SetMeasureTextFunction(measure, NULL);
+        Clay_SetCurrentContext(ui.here.clay);
+    }
+    memcpy(screen, &ui.here, sizeof(surface_t));
+    memcpy(&ui.here, own, sizeof(surface_t));
+    Clay_SetCurrentContext(ui.here.clay);
+    ui.target = target;
+    ui.target_pointed = pointed;
+    ui.target_x = x;
+    ui.target_y = y;
+    ui.target_end = end;
+    if (begin_ui(read_target_input)) return true;
+    wgf_ui_priv_leave(surface, screen);
+    return false;
+}
+
+void wgf_ui_priv_leave(void *surface, const void *screen)
+{
+    memcpy(surface, &ui.here, sizeof(surface_t));
+    memcpy(&ui.here, screen, sizeof(surface_t));
+    Clay_SetCurrentContext(ui.here.clay);
+    ui.target = 0;
+    ui.target_end = NULL;
+}
+
+void wgf_ui_priv_free_surface(void *surface)
+{
+    surface_t *own = (surface_t *)surface;
+    free(own->memory);
+    free(own->scroll.areas);
+    free(own->scroll.before);
+    memset(own, 0, sizeof(*own));
+}
+
+void wgf_ui_priv_set_targets_stop(void (*release)(void))
+{
+    ui.targets_stop = release;
 }
 
 /* The focusable nearest the one at `from` the way (dx, dy) points (a unit along an axis), as
@@ -3130,10 +3272,12 @@ static void navigate(void)
     int at, arrows, to, lo = 0, hi = ui.focusable_count;
     float dx = 0.0f, dy = 0.0f;
     bool next, previous;
-    if (!ui.focus_seen && !ui.focus_fresh) ui.focus[0] = '\0';
-    ui.focus_fresh = false;
-    at = ui.focus[0] != '\0' ? wgf_ui_priv_focusable_named(ui.focus) : -1;
-    if (popup_hooks != NULL && popup_hooks->focus(&ui.popups, ui.focus, &at, &lo, &hi)) ui.scroll.reveal_next = true;
+    if (!ui.here.focus_seen && !ui.here.focus_fresh) ui.here.focus[0] = '\0';
+    ui.here.focus_fresh = false;
+    at = ui.here.focus[0] != '\0' ? wgf_ui_priv_focusable_named(ui.here.focus) : -1;
+    if (popup_hooks != NULL && popup_hooks->focus(&ui.here.popups, ui.here.focus, &at, &lo, &hi)) {
+        ui.here.scroll.reveal_next = true;
+    }
     arrows = at >= 0 ? ui.focusables[at].arrows : ARROWS_NONE;
     if (arrows != ARROWS_DOWN && arrows != ARROWS_ALL && ui.keys.down != ui.keys.up) dy = ui.keys.down ? 1.0f : -1.0f;
     else if (arrows != ARROWS_ACROSS && arrows != ARROWS_ALL && ui.keys.right != ui.keys.left)
@@ -3147,14 +3291,14 @@ static void navigate(void)
         to = ui.keys.tab_next || ui.keys.tab_previous ? -1 : nearest(at, dx, dy, lo, hi);
         if (to < 0) to = lo + (at - lo + (next ? 1 : hi - lo - 1)) % (hi - lo);
     }
-    wgf_core_priv_format(ui.focus, sizeof(ui.focus), "%s", ui.focusables[to].id);
-    ui.focus_visible = true;
-    ui.scroll.reveal_next = true;
+    wgf_core_priv_format(ui.here.focus, sizeof(ui.here.focus), "%s", ui.focusables[to].id);
+    ui.here.focus_visible = true;
+    ui.here.scroll.reveal_next = true;
 }
 
 static void capture(void)
 {
-    bool pointer = ((ui.pressed[0] != '\0' || ui.scroll.held != 0) && ui.pointer_down) || ui.hovering;
+    bool pointer = ((ui.here.pressed[0] != '\0' || ui.here.scroll.held != 0) && ui.pointer_down) || ui.hovering;
     int i;
     for (i = 0; i < ui.solid_count && !pointer; i++) {
         Clay_ElementId id;
@@ -3162,9 +3306,9 @@ static void capture(void)
         id.id = ui.solids[i];
         pointer = Clay_PointerOver(id);
     }
-    if (!ui.pointer_down) ui.pressed[0] = '\0';
+    if (!ui.pointer_down) ui.here.pressed[0] = '\0';
     wgf_input_set_pointer_captured(pointer);
-    wgf_input_set_keyboard_captured(ui.focus[0] != '\0');
+    wgf_input_set_keyboard_captured(ui.here.focus[0] != '\0');
     ui.captured = true;
 }
 
@@ -3480,7 +3624,7 @@ static void draw_field(const piece_t *piece, Clay_BoundingBox box)
         wgf_draw_text(ui.font, piece->placeholder, box.x + padding, top, size,
                       faded(wgf_color_with_alpha(text, wgf_color_get_alpha(text) / 2)));
     }
-    if (piece->focused && fmodf(ui.clock - field->since, 1.0f) < 0.5f) {
+    if (piece->focused && fmodf(ui.here.clock - field->since, 1.0f) < 0.5f) {
         Clay_BoundingBox bar;
         bar.x = x + field_width(field, caret, piece->masked, size);
         bar.y = top;
@@ -3568,15 +3712,19 @@ bool wgf_ui_end(void)
         ui.depth--;
     }
     ui.begun = false;
-    ui.ended = true;
     commands = Clay_EndLayout((float)wgf_platform_priv_get_frame_duration());
     if (ui.measure_grids != NULL) ui.measure_grids();
     if (ui.fade < 1.0f) draw(commands);
-    if (popup_hooks != NULL) popup_hooks->end(&ui.popups, ui.clock);
+    if (popup_hooks != NULL) popup_hooks->end(&ui.here.popups, ui.here.clock);
     navigate();
+    if (ui.target_end != NULL) { /* a target's: no captures, no on-screen keyboard; the screen's UI back */
+        ui.target_end();
+        return balanced;
+    }
+    ui.ended = true;
     capture();
     if (text_hooks != NULL) text_hooks->end(ui.typing.wanted, ui.typing.x, ui.typing.y, ui.typing.height);
-    wgf_probe_set_text("ui.focus", ui.focus); /* what an autopilot can expect on: the focused widget's id */
+    wgf_probe_set_text("ui.focus", ui.here.focus); /* what an autopilot can expect on: the focused widget's id */
     return balanced;
 }
 

@@ -64,6 +64,9 @@ GETTERS_EXEMPT = {
     'wgf_ui_set_gap': UI_OPEN_BOX,
     'wgf_ui_set_align': UI_OPEN_BOX,
     'wgf_ui_set_stretch': UI_OPEN_BOX,
+    'wgf_ui_set_position': UI_OPEN_BOX,
+    'wgf_ui_set_pointer': 'a frame\'s input for the next target\'s UI, spent as it begins: what it pointed at is read '
+                          'back from its widgets',
     'wgf_ui_set_color': UI_OPEN_BOX,
     'wgf_material_set_color': 'a vec3 or vec4 parameter from an sRGB color, stored linear: read back as one '
                               '(wgf_material_get_vec3, get_vec4)',

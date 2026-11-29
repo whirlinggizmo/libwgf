@@ -50,6 +50,7 @@ wgf_layer(gfx
         src/sprite/wgf_gfx_sprite.c
         src/sprite/wgf_gfx_sprite3d.c
         src/sprite/wgf_gfx_sprite_material.c
+        src/sprite/wgf_gfx_sprite_nine3d.c
         src/sprite/wgf_gfx_sprite_batch.c
         src/sprite/wgf_gfx_sprite_batch2d.c
         src/sprite/wgf_gfx_sprite_run.c
@@ -184,6 +185,19 @@ if(WGF_TESTS)
     wgf_web_test(gfx wgf_gfx_draw3d_web_test 1)
     wgf_web_test(gfx wgf_gfx_stage3d_web_test 1)
     wgf_web_test(gfx wgf_gfx_shadow_web_test 1)
+    if(TARGET wgf_gfx_shadow_web_test)
+        # a 3D stage whose sprites have no borders and no material links neither's code: its
+        # link map read by tools/check_link_map.py (wasm-ld drops what nothing reaches in any build)
+        target_link_options(wgf_gfx_shadow_web_test PRIVATE
+                            "-Wl,--Map=$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map")
+        find_package(Python3 COMPONENTS Interpreter)
+        if(Python3_FOUND)
+            add_test(NAME wgf_gfx_unlinked_check
+                     COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_link_map.py"
+                             "$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map" --absent
+                             wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c)
+        endif()
+    endif()
     wgf_web_test(gfx wgf_gfx_target_web_test 1)
     wgf_web_test(gfx wgf_gfx_texture_read_web_test 1)
     wgf_web_test(gfx wgf_gfx_sprite_run_web_test 1)

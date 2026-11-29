@@ -126,11 +126,19 @@ static wgf_gfx_priv_environment_hooks_t environment_hooks; /* the environment pa
 /* What makes a sprite with a material an item, wgf_gfx_sprite_material.c's once a sprite is
  * given one: a stage whose sprites have none links none of it. */
 static wgf_gfx_priv_sprite_item_t material_sprite_item;
+/* What cuts a nine-slice sprite into its pieces, wgf_gfx_sprite_nine3d.c's once a sprite is
+ * given borders. */
+static wgf_gfx_priv_sprite_nine_t sprite_nine;
 static wgf_gfx_priv_particle_hooks_t particle_hooks;       /* the particles part's, once installed */
 
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill)
 {
     material_sprite_item = fill;
+}
+
+void wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine_t cut)
+{
+    sprite_nine = cut;
 }
 
 void wgf_gfx_priv_set_particle_hooks(const wgf_gfx_priv_particle_hooks_t *hooks)
@@ -897,36 +905,18 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
     frame.item_count++;
 }
 
-/* A sprite on the stage (wgf_gfx_sprite3d.c), culled by the box its quad can reach, kept:
- * an OPAQUE, MASK, or ADD one for its pass, grouped by texture once the walk is over; a
- * BLEND one an item of its own too, sorted among the see-through parts and recorded after
- * the sort, so alike neighbours share a batch. */
-static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
+/* One quad of a sprite kept: an OPAQUE, MASK, or ADD one for its pass, grouped by texture
+ * once the walk is over; a BLEND one an item of its own too, sorted among the see-through
+ * parts at its sprite's place (`at`), and recorded after the sort, so alike neighbours share
+ * a batch. */
+static void keep_sprite_quad(walk_models_t *w, const wgf_gfx_priv_actor_t *actor_ptr,
+                             const wgf_gfx_priv_sprite_quad_t *quad, sg_view view, sg_sampler sampler, wgf_vec3_t at,
+                             wgf_vec3_t reach)
 {
-    walk_models_t *w = (walk_models_t *)user;
     stage_draw_t *draw = &frame.draws[frame.draw_count];
-    wgf_gfx_priv_sprite_quad_t quad;
-    sg_view view;
-    sg_sampler sampler;
-    wgf_vec3_t at, reach;
-    float r;
     int mode;
-    (void)actor;
-    if (actor_ptr->type != WGF_ACTOR_KIND_SPRITE ||
-        !wgf_gfx_priv_sprite_quad(actor_ptr, *world, &quad, &view, &sampler)) {
-        return;
-    }
-    at = wgf_mat4_get_translation(*world);
-    if (actor_ptr->as.sprite.depth_offset != 0.0f) { /* drawn nearer: over what is at its place */
-        const wgf_vec3_t shift = toward_camera(w, at, actor_ptr->as.sprite.depth_offset);
-        at = wgf_vec3_add(at, shift);
-        quad.position[0] += shift.x, quad.position[1] += shift.y, quad.position[2] += shift.z;
-    }
-    r = wgf_gfx_priv_sprite_radius(actor_ptr, *world);
-    reach = wgf_vec3_make(r, r, r);
-    if (w->culling && outside((const float(*)[4])w->planes, wgf_vec3_sub(at, reach), wgf_vec3_add(at, reach))) return;
     if (actor_ptr->as.sprite.material != 0 && material_sprite_item != NULL) { /* shaded as a model's part is */
-        material_sprite(w, actor_ptr, &quad, view, sampler, at, reach);
+        material_sprite(w, actor_ptr, quad, view, sampler, at, reach);
         return;
     }
     if (w->sprite_camera < 0) {
@@ -938,7 +928,7 @@ static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_pt
     if (!grow((void **)&frame.sprites, &frame.sprite_capacity, frame.sprite_count + 1, sizeof(sprite_record_t))) {
         return;
     }
-    frame.sprites[frame.sprite_count].quad = quad;
+    frame.sprites[frame.sprite_count].quad = *quad;
     frame.sprites[frame.sprite_count].view = view;
     frame.sprites[frame.sprite_count].sampler = sampler;
     frame.sprites[frame.sprite_count].mode = mode;
@@ -956,6 +946,42 @@ static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_pt
         item->group = (uint64_t)item->sprite;
         frame.item_count++;
     }
+}
+
+/* A sprite on the stage (wgf_gfx_sprite3d.c), culled by the box its quad can reach, kept: a
+ * nine-slice as its pieces, each a quad of its own. */
+static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
+{
+    walk_models_t *w = (walk_models_t *)user;
+    const float *nine = actor_ptr->as.sprite.nine;
+    wgf_gfx_priv_sprite_quad_t quad, pieces[9];
+    sg_view view;
+    sg_sampler sampler;
+    wgf_vec3_t at, reach;
+    float r;
+    int count = 0, i;
+    (void)actor;
+    if (actor_ptr->type != WGF_ACTOR_KIND_SPRITE ||
+        !wgf_gfx_priv_sprite_quad(actor_ptr, *world, &quad, &view, &sampler)) {
+        return;
+    }
+    at = wgf_mat4_get_translation(*world);
+    if (actor_ptr->as.sprite.depth_offset != 0.0f) { /* drawn nearer: over what is at its place */
+        const wgf_vec3_t shift = toward_camera(w, at, actor_ptr->as.sprite.depth_offset);
+        at = wgf_vec3_add(at, shift);
+        quad.position[0] += shift.x, quad.position[1] += shift.y, quad.position[2] += shift.z;
+    }
+    r = wgf_gfx_priv_sprite_radius(actor_ptr, *world);
+    reach = wgf_vec3_make(r, r, r);
+    if (w->culling && outside((const float(*)[4])w->planes, wgf_vec3_sub(at, reach), wgf_vec3_add(at, reach))) return;
+    if (sprite_nine != NULL && (nine[0] > 0.0f || nine[1] > 0.0f || nine[2] > 0.0f || nine[3] > 0.0f)) {
+        count = sprite_nine(actor_ptr, *world, &quad, pieces);
+    }
+    if (count == 0) {
+        keep_sprite_quad(w, actor_ptr, &quad, view, sampler, at, reach);
+        return;
+    }
+    for (i = 0; i < count; i++) keep_sprite_quad(w, actor_ptr, &pieces[i], view, sampler, at, reach);
 }
 
 /* The sprites of one pass, OPAQUE and MASK (`additive` false) or ADD, recorded grouped by

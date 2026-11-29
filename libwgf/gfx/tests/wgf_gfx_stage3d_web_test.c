@@ -28,12 +28,13 @@
  * cube beside it, black with no light, then lit by a sun facing it; a see-through blue
  * plane in front of the red, blended over it; two sprites facing the camera at one place, the
  * one's depth offset putting it over the other (a bar's fill over its back), a negative one
- * behind; and 2D drawn before and after the stage,
+ * behind; a nine-slice sprite, its corners kept and its edges and middle stretched; and 2D
+ * drawn before and after the stage,
  * under and over it. Then under a presentation (FIT, 32 by 32 on 64 by 32): the stage
  * fills the design area, between the bars. */
 
 static int failures;
-static wgf_actor_t stage, camera, lit, glass, sun, bar_back, bar_fill;
+static wgf_actor_t stage, camera, lit, glass, sun, bar_back, bar_fill, frame;
 static wgf_actor_t unlit; /* the red cube */
 
 static void expect(int ok, const char *what)
@@ -76,8 +77,19 @@ static void on_frame(void *user)
     (void)user;
     if (++frames == 1) { /* a bar's white, made in code, seen from the next frame */
         const wgf_texture_t white = wgf_texture_create_from_image(wgf_image_create_color(2, 2, WGF_COLOR_WHITE));
+        /* a frame's picture, 12 by 12: corners red inside borders of 4, edges green, middle blue */
+        const wgf_image_t picture = wgf_image_create_color(12, 12, WGF_COLOR_BLUE);
+        int x, y;
+        for (y = 0; y < 12; y++) {
+            for (x = 0; x < 12; x++) {
+                const bool across = x < 4 || x >= 8, down = y < 4 || y >= 8;
+                if (across && down) wgf_image_set_pixel(picture, x, y, WGF_COLOR_RED);
+                else if (across || down) wgf_image_set_pixel(picture, x, y, WGF_COLOR_GREEN);
+            }
+        }
         expect(white != 0 && wgf_sprite_set_texture(bar_back, white) && wgf_sprite_set_texture(bar_fill, white),
                "a white texture made in code");
+        expect(wgf_sprite_set_texture(frame, wgf_texture_create_from_image(picture)), "a frame's picture");
     }
     if (frames != 2) return;
     draw_frame();
@@ -130,6 +142,20 @@ static void on_frame(void *user)
     expect_pixel(24, 15, WGF_COLOR_MAGENTA, 0, "a negative one: drawn behind it");
     wgf_actor_set_visible(bar_back, false);
     wgf_actor_set_visible(bar_fill, false);
+
+    /* the frame 3 by 2 units, 3 from the camera (about 11 pixels a unit): spans x 15 to 49 and
+       y 5 to 27; its corners 4 texels of 0.01 units, scaled by 10: 0.4 units, 4.4 pixels */
+    wgf_actor_set_visible(frame, true);
+    draw_frame();
+    expect_pixel(17, 7, WGF_COLOR_RED, 0, "a nine-slice on a 3D stage: its corner");
+    expect_pixel(24, 7, WGF_COLOR_GREEN, 0, "its top edge, stretched past the corner (drawn whole: the corner)");
+    expect_pixel(17, 16, WGF_COLOR_GREEN, 0, "its left edge");
+    expect_pixel(24, 16, WGF_COLOR_BLUE, 0, "its middle, stretched (drawn whole: the left edge)");
+    expect_pixel(46, 25, WGF_COLOR_RED, 0, "its bottom right corner");
+    wgf_sprite_set_nine_slice(frame, 0.0f, 0.0f, 0.0f, 0.0f);
+    draw_frame();
+    expect_pixel(24, 7, WGF_COLOR_RED, 0, "its borders taken away: drawn whole, the corner stretched");
+    wgf_actor_set_visible(frame, false);
 
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 32, 32);
     draw_frame();
@@ -195,6 +221,15 @@ int main(void)
         wgf_actor_set_visible(bar_fill, false);
     }
     wgf_actor_set_parent(glass, stage);
+
+    frame = wgf_sprite_create(0); /* its picture made once gfx runs */
+    expect(wgf_sprite_set_nine_slice(frame, 4.0f, 4.0f, 4.0f, 4.0f) && wgf_sprite_set_size(frame, 0.3f, 0.2f),
+           "a nine-slice's borders, and its size");
+    wgf_sprite_set_alpha_mode(frame, WGF_ALPHA_MODE_OPAQUE, 0.0f);
+    wgf_actor_set_scale(frame, 10.0f, 10.0f, 10.0f);
+    wgf_actor_set_position(frame, 0.0f, 0.0f, 2.0f);
+    wgf_actor_set_visible(frame, false);
+    wgf_actor_set_parent(frame, stage);
 
     {
         const wgf_actor_t marker = wgf_shape3d_create();

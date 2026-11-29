@@ -34,6 +34,7 @@ wgf_layer(ui
         src/wgf_ui_skin_patch.c
         src/wgf_ui_scroll.c
         src/wgf_ui_popup.c
+        src/wgf_ui_target.c
         src/wgf_ui_text.c
         src/wgf_ui_document.c
         src/wgf_ui_document_draw.c
@@ -51,6 +52,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ui wgf_ui_choices_test)
     wgf_test(ui wgf_ui_scroll_test)
     wgf_test(ui wgf_ui_popup_test)
+    wgf_test(ui wgf_ui_target_test)
     wgf_test(ui wgf_ui_text_test)
     wgf_test(ui wgf_ui_text_view_test)
     if(EMSCRIPTEN)
@@ -73,7 +75,9 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              wgf_ui_popup.c wgf_ui_dropdown dropdown_list draw_chevron draw_popup hang wgf_ui_begin_modal
                              close_modal wgf_ui_tooltip
                              wgf_ui_text.c wgf_ui_text_field wgf_ui_password_field text_field draw_field
-                             field_keys field_press field_at wgf_ui_set_invalid)
+                             field_keys field_press field_at wgf_ui_set_invalid
+                             wgf_ui_target.c wgf_ui_begin_target wgf_ui_set_pointer wgf_ui_priv_enter
+                             wgf_ui_priv_leave wgf_ui_priv_free_surface read_target_input wgf_ui_set_position)
         endif()
     endif()
     wgf_test(ui wgf_ui_document_test)

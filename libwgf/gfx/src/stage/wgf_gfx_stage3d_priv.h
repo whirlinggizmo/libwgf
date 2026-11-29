@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "actor/wgf_gfx_actor_priv.h"
+#include "wgf_mat4.h"
 #include "wgf_vec3.h"
 
 /* Stages, their lights, and their models, for gfx's own code: lighting as libwgt's
@@ -58,6 +59,13 @@ typedef bool (*wgf_gfx_priv_sprite_item_t)(const wgf_gfx_priv_actor_t *sprite,
                                            const wgf_gfx_priv_sprite_view_t *view,
                                            struct wgf_gfx_priv_stage3d_item_t *item);
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill);
+
+/* A nine-slice sprite cut into its pieces (wgf_gfx_priv_sprite_nine3d), into nine at `pieces`: set by the first
+ * sprite given borders, so a stage whose sprites have none links none of it. */
+typedef int (*wgf_gfx_priv_sprite_nine_t)(const wgf_gfx_priv_actor_t *sprite, wgf_mat4_t world,
+                                          const struct wgf_gfx_priv_sprite_quad_t *whole,
+                                          struct wgf_gfx_priv_sprite_quad_t *pieces);
+void wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine_t cut);
 
 typedef struct wgf_gfx_priv_particle_hooks_t {
     int (*record)(wgf_actor_t emitter, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y, int *mode);

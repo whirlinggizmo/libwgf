@@ -86,10 +86,13 @@ WGF_API wgf_vec2_t wgf_sprite_get_pivot(wgf_actor_t sprite);
  * - The edges stretch along their length.
  * - The middle stretches both ways.
  *
- * All 0 means no nine-slice (default), and a border below 0 counts as 0. A nine-slice draws
- * only on a 2D stage. On a 3D stage the sprite draws whole. The getter returns left, top,
- * right, and bottom. The setter returns false for a handle that isn't a sprite, or for
- * numbers that aren't finite. */
+ * On a 3D stage, a texel of the borders is 0.01 units (Godot's pixel size and Unity's 100
+ * pixels a unit), times the actor's scale. So a health bar's frame 2 units wide, from a 32 by
+ * 32 picture with borders of 8, has corners 0.08 units across.
+ *
+ * All 0 means no nine-slice (default), and a border below 0 counts as 0. The getter returns
+ * left, top, right, and bottom. The setter returns false for a handle that isn't a sprite, or
+ * for numbers that aren't finite. */
 WGF_API bool wgf_sprite_set_nine_slice(wgf_actor_t sprite, float left, float top, float right, float bottom);
 WGF_API wgf_vec4_t wgf_sprite_get_nine_slice(wgf_actor_t sprite);
 
@@ -178,6 +181,12 @@ WGF_API wgf_sprite_facing_t wgf_sprite_get_facing(wgf_actor_t sprite);
  * - its back;
  * - its fill, pivoted at its left edge (wgf_sprite_set_pivot(fill, 0, 0.5)) and placed at the
  *   back's left, its width the share left, with an offset of 0.01.
+ *
+ * A bar of art with round ends keeps them at any width as a nine-slice
+ * (wgf_sprite_set_nine_slice). Facing the camera, a bar has no left in the world: a centered
+ * back's fill is placed with it, pivoted half the back's width left of its own
+ * (examples/c/ui-in-world). A bar sharp and one size at any distance, over walls, is the UI's
+ * instead (wgf_ui_set_position).
  *
  * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
  * finite. */

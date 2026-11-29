@@ -28,4 +28,10 @@ void wgf_gfx_priv_facing_axes(int facing, wgf_mat4_t world, const wgf_gfx_priv_s
 /* How far its quad can reach from its position, whichever way it faces: culling's. */
 float wgf_gfx_priv_sprite_radius(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world);
 
+/* A nine-slice sprite's quad `whole` (its sprite at `world`) cut into its pieces, up to nine,
+ * each placed by its own size, pivot, and region (wgf_gfx_sprite_nine3d.c); how many. 0 draws
+ * it whole: its texture isn't READY, or its quad has no size. */
+int wgf_gfx_priv_sprite_nine3d(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world,
+                               const wgf_gfx_priv_sprite_quad_t *whole, wgf_gfx_priv_sprite_quad_t *pieces);
+
 #endif

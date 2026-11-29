@@ -1315,6 +1315,7 @@ class Reach {
 		"wgf_ui_begin_modal",
 		"wgf_ui_begin_panel",
 		"wgf_ui_begin_scroll",
+		"wgf_ui_begin_target",
 		"wgf_ui_button",
 		"wgf_ui_checkbox",
 		"wgf_ui_choice",
@@ -1375,6 +1376,8 @@ class Reach {
 		"wgf_ui_set_height",
 		"wgf_ui_set_invalid",
 		"wgf_ui_set_padding",
+		"wgf_ui_set_pointer",
+		"wgf_ui_set_position",
 		"wgf_ui_set_scroll",
 		"wgf_ui_set_skin",
 		"wgf_ui_set_skin_borders",
@@ -1520,7 +1523,7 @@ class Reach {
 		"wgf_world_set_listener",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1511) 0];
+	static final counts:Array<Int> = [for (_ in 0...1514) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

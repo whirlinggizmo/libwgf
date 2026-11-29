@@ -5,7 +5,9 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "draw/wgf_gfx_nine_slice_priv.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "sprite/wgf_gfx_sprite3d_priv.h"
 #include "sprite/wgf_gfx_sprite_run_priv.h"
+#include "stage/wgf_gfx_stage3d_priv.h"
 #include "sokol_gfx.h" /* sokol_gl needs it first */
 #include "texture/wgf_gfx_texture_priv.h"
 #include "util/sokol_gl.h"
@@ -384,6 +386,9 @@ bool wgf_sprite_set_nine_slice(wgf_actor_t sprite, float left, float top, float 
     sprite_ptr->nine[1] = top > 0.0f ? top : 0.0f;
     sprite_ptr->nine[2] = right > 0.0f ? right : 0.0f;
     sprite_ptr->nine[3] = bottom > 0.0f ? bottom : 0.0f;
+    if (left > 0.0f || top > 0.0f || right > 0.0f || bottom > 0.0f) {
+        wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine3d); /* a 3D stage's way to draw it */
+    }
     forget_quad(sprite);
     return true;
 }

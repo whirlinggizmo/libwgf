@@ -31,6 +31,11 @@ extern "C" {
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
  *
+ * In a 3D world: a name tag or a health bar over a head is a box placed where the head shows
+ * (wgf_ui_set_position, examples/c/ui-pinned), sharp and one size at any distance. A panel in
+ * the world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite
+ * or a model, answering the pointer the game finds on it (examples/c/ui-in-world).
+ *
  * Focus: one widget at a time has it, by its id. A widget that can take it is a button, a
  * toggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,
  * or a text field.
@@ -86,12 +91,51 @@ typedef enum wgf_ui_sizing_t {
 } wgf_ui_sizing_t;
 
 /* Begins the frame's UI, with the screen's safe area at its logical size as the root. Returns false when
- * a UI is already begun, or outside a frame. */
+ * a UI is already begun, or outside a frame.
+ *
+ * Begun inside a render target, it is still the screen's UI, laid out at the target's size:
+ * a game drawn into a target at a lower resolution, then onto the screen. A panel in the world
+ * with a UI of its own is wgf_ui_begin_target's. */
 WGF_API bool wgf_ui_begin(void);
 
 /* Lays out, answers, and draws the frame's UI. Boxes left open are closed, and the call then
  * returns false (logged). Also returns false with no UI begun. */
 WGF_API bool wgf_ui_end(void);
+
+/* Begins a UI of a render target's own (wgf_texture_create_target), drawn into it, as Godot's
+ * SubViewport: a panel in the world, a terminal or a shop sign, shown on a sprite or a model
+ * with the target as its texture. wgf_ui_end ends it.
+ *
+ * - It begins drawing into the target (wgf_render_begin_target), and wgf_ui_end ends that
+ *   too. Call it where wgf_ui_begin would be called, outside any target.
+ * - It is laid out at the target's size, in its pixels, from its top left.
+ * - It is a UI of its own: its focus, its pressed widget, its open dropdown and modal, its
+ *   scrolling, and its last frame's layout are kept for the target from frame to frame, apart
+ *   from the screen's. The style is the one style.
+ * - It answers only the pointer given it (wgf_ui_set_pointer), pressed by the mouse's left
+ *   button. No keys or pads reach it: they stay the screen's UI's.
+ * - It captures no input, and wants no on-screen keyboard.
+ * - The screen's UI is begun before or after it in the frame, as is another target's.
+ * - Each target's UI costs a layout of its own, as the screen's: about 1.5 MB, from its first
+ *   begin until the target is destroyed (its UI let go) or the UI stops.
+ *
+ * wgf_ui_begin inside a render target is the screen's UI, drawn there: this is the target's own.
+ *
+ * Returns false (logged) with a UI begun, outside a frame, inside another target, for a
+ * texture that isn't a target, or out of memory. */
+WGF_API bool wgf_ui_begin_target(wgf_texture_t target);
+
+/* Gives the next wgf_ui_begin_target the pointer, at (x, y) in the target's pixels: where the
+ * player's pointer meets the quad that shows the target. Finding that is the game's, as in
+ * Godot's GUI in 3D demo: the ray under the pointer (wgf_camera3d_screen_to_origin and
+ * _direction), met with the quad's plane, as a point across its width and down its height,
+ * times the target's size.
+ *
+ * Give it each frame the pointer is on the quad. A target's UI begun without it has no
+ * pointer: nothing in it is pointed at. It is that UI's alone, spent as it begins.
+ *
+ * Returns false for a place that isn't finite. */
+WGF_API bool wgf_ui_set_pointer(float x, float y);
 
 /* Begins a grid, closed by wgf_ui_end_grid.
  *
@@ -215,6 +259,24 @@ WGF_API bool wgf_ui_set_align(wgf_ui_align_t x, wgf_ui_align_t y);
  *
  * Returns false after its first child, with none open, or for a grid. */
 WGF_API bool wgf_ui_set_stretch(bool stretch);
+
+/* Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
+ * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
+ * each frame where wgf_camera3d_world_to_screen says the head shows.
+ *
+ * - (x, y) is in the screen's coordinates, as world_to_screen and wgf_mouse_get_position give
+ *   them. In a target's UI (wgf_ui_begin_target), it is in the target's pixels.
+ * - `x_align` and `y_align` say which point of the box is at (x, y): START its left or top,
+ *   CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom
+ *   middle on the point.
+ * - It takes no room in its parent. It is drawn over the boxes laid out, in the order given,
+ *   and under popups and a modal. It isn't clipped to its parent, or kept on the screen.
+ * - Whether it shows is the game's: a head behind the camera has a depth below 0
+ *   (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.
+ *
+ * Returns false after its first child, with none open, for a scroll area or a modal, an
+ * alignment that isn't one, or a place that isn't finite. */
+WGF_API bool wgf_ui_set_position(float x, float y, wgf_ui_align_t x_align, wgf_ui_align_t y_align);
 WGF_API bool wgf_ui_set_color(wgf_color_t color);
 
 /* Shows text, in the style's font and text color, at `size` logical pixels. 0 or less takes

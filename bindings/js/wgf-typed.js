@@ -2949,6 +2949,10 @@ export const Ui = Object.freeze({
     begin: raw.wgf_ui_begin,
     // wgf: call wgf_ui_end
     end: raw.wgf_ui_end,
+    // wgf: call wgf_ui_begin_target
+    beginTarget: raw.wgf_ui_begin_target,
+    // wgf: call wgf_ui_set_pointer
+    setPointer: raw.wgf_ui_set_pointer,
     // wgf: call wgf_ui_begin_grid
     beginGrid: raw.wgf_ui_begin_grid,
     // wgf: call wgf_ui_end_grid
@@ -2987,6 +2991,8 @@ export const Ui = Object.freeze({
     setAlign: raw.wgf_ui_set_align,
     // wgf: call wgf_ui_set_stretch
     setStretch: raw.wgf_ui_set_stretch,
+    // wgf: call wgf_ui_set_position
+    setPosition: raw.wgf_ui_set_position,
     // wgf: call wgf_ui_set_color
     setColor: raw.wgf_ui_set_color,
     // wgf: call wgf_ui_label
