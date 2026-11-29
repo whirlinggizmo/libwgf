@@ -103,7 +103,8 @@ typedef struct kind_t {
         {"size_keys", V_SIZE_KEYS}, {"color_keys", V_COLOR_KEYS}, {"alpha", V_ALPHA}, {"cutoff", V_NUM},               \
         {"seed", V_INT}, {"ending", V_BOOL}, {"lingering", V_BOOL},                                                    \
         {"spawn_shell", V_BOOL}, {"aligned", V_BOOL}, {"wander", V_NUM2}, {"orbit", V_NUM2}, {"pulse", V_NUM2},       \
-        {"local_space", V_BOOL}, {"visible", V_BOOL}, {"pickable", V_BOOL}
+        {"local_space", V_BOOL}, {"palette_blend", V_BOOL}, {"birth_color", V_COLOR}, {"visible", V_BOOL},           \
+        {"pickable", V_BOOL}
 
 static const kind_t kinds[] = {
     {"transform", ROLE_TRANSFORM, 0, {{"position", V_NUM3}, {"rotation", V_NUM3}, {"scale", V_NUM3}}, false},

@@ -238,6 +238,43 @@ static wgf_vec3_t orbit_axis(const wgf_gfx_priv_emitter_t *e)
     return wgf_vec3_normalize(wgf_mat4_transform_direction(e->turn, along));
 }
 
+/* `a` times `b`, a channel at a time, as the shader multiplies colors. */
+static wgf_color_t times(wgf_color_t a, wgf_color_t b)
+{
+    return wgf_color_make((uint8_t)((wgf_color_get_red(a) * wgf_color_get_red(b) + 127) / 255),
+                          (uint8_t)((wgf_color_get_green(a) * wgf_color_get_green(b) + 127) / 255),
+                          (uint8_t)((wgf_color_get_blue(a) * wgf_color_get_blue(b) + 127) / 255),
+                          (uint8_t)((wgf_color_get_alpha(a) * wgf_color_get_alpha(b) + 127) / 255));
+}
+
+static uint8_t between(int a, int b, float f)
+{
+    return (uint8_t)((float)a + ((float)b - (float)a) * f + 0.5f);
+}
+
+/* A particle's color at birth: the birth color, times its palette's, picked by `random`
+ * (0..1): one of the colors, or with blending a point along them, each blended into the
+ * next, evenly spaced. */
+static wgf_color_t birth_tint(const wgf_gfx_priv_emitter_t *e, float random)
+{
+    wgf_color_t pick;
+    if (e->palette_count == 0) return e->birth_color;
+    if (e->palette_blend && e->palette_count > 1) {
+        const float along = random * (float)(e->palette_count - 1);
+        const int i = (int)along < e->palette_count - 1 ? (int)along : e->palette_count - 2;
+        const float f = along - (float)i;
+        const wgf_color_t a = e->palette[i], b = e->palette[i + 1];
+        pick = wgf_color_make(between(wgf_color_get_red(a), wgf_color_get_red(b), f),
+                              between(wgf_color_get_green(a), wgf_color_get_green(b), f),
+                              between(wgf_color_get_blue(a), wgf_color_get_blue(b), f),
+                              between(wgf_color_get_alpha(a), wgf_color_get_alpha(b), f));
+    } else {
+        const int i = (int)(random * (float)e->palette_count);
+        pick = e->palette[i < e->palette_count - 1 ? i : e->palette_count - 1];
+    }
+    return times(e->birth_color, pick);
+}
+
 /* A new particle, born at `when` on the emitter's clock around `at` (replacing the oldest
  * when the ring is full). */
 static void spawn(wgf_gfx_priv_emitter_t *e, float when, wgf_vec3_t at)
@@ -261,6 +298,13 @@ static void spawn(wgf_gfx_priv_emitter_t *e, float when, wgf_vec3_t at)
     p->shape[1] = random_between(e, e->spin_min, e->spin_max);
     p->shape[2] = TAU * random01(e);
     p->shape[3] = random01(e);
+    {
+        const wgf_color_t tint = birth_tint(e, p->shape[3]);
+        p->tint[0] = wgf_color_get_red(tint);
+        p->tint[1] = wgf_color_get_green(tint);
+        p->tint[2] = wgf_color_get_blue(tint);
+        p->tint[3] = wgf_color_get_alpha(tint);
+    }
     /* a drawn orbit only for a range, so a seed's particles without one stay as they were */
     p->origin[0] = at.x;
     p->origin[1] = at.y;
@@ -504,6 +548,7 @@ wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d)
     e->color_times[1] = 1.0f;
     e->color_values[0] = e->color_values[1] = 0xFFFFFFFFu;
     e->color_keys = 2;
+    e->birth_color = 0xFFFFFFFFu;
     e->columns = e->rows = e->frames = 1;
     e->alpha_mode = WGF_ALPHA_MODE_ADD;
     e->alpha_cutoff = 0.5f;
@@ -791,6 +836,21 @@ bool wgf_gfx_priv_emitter_particle(wgf_actor_t actor, int index, float born[4], 
     return true;
 }
 
+wgf_color_t wgf_gfx_priv_emitter_particle_tint(wgf_actor_t actor, int index)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    const wgf_gfx_priv_emitter_t *e;
+    const wgf_gfx_priv_particle_t *p;
+    if (actor_ptr == NULL ||
+        (actor_ptr->type != WGF_ACTOR_KIND_EMITTER2D && actor_ptr->type != WGF_ACTOR_KIND_EMITTER3D)) {
+        return 0;
+    }
+    e = actor_ptr->as.emitter;
+    if (e == NULL || index < 0 || index >= e->live) return 0;
+    p = &e->ring[(oldest(e) + index) % e->max];
+    return wgf_color_make(p->tint[0], p->tint[1], p->tint[2], p->tint[3]);
+}
+
 /* The size curve at `t`, as vs_particle's size_at. */
 static float size_at(const wgf_gfx_priv_emitter_t *e, float t)
 {
@@ -951,6 +1011,8 @@ static void ensure_gpu(void)
     desc.layout.attrs[ATTR_particle_origin].buffer_index = 1;
     desc.layout.attrs[ATTR_particle_axis].format = SG_VERTEXFORMAT_FLOAT4;
     desc.layout.attrs[ATTR_particle_axis].buffer_index = 1;
+    desc.layout.attrs[ATTR_particle_tint].format = SG_VERTEXFORMAT_UBYTE4N; /* 0..255 read as 0..1 */
+    desc.layout.attrs[ATTR_particle_tint].buffer_index = 1;
     desc.label = "wgf-particles";
     memset(&blend, 0, sizeof(blend));
     blend.enabled = true;
@@ -1059,14 +1121,13 @@ int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wg
          e->alpha_mode == WGF_ALPHA_MODE_MASK     ? fmaxf(e->alpha_cutoff, 1e-6f)
          : e->alpha_mode == WGF_ALPHA_MODE_OPAQUE ? -1.0f
                                                   : 0.0f,
-         (float)e->palette_count);
+         0.0f);
     for (i = 0; i < WGF_GFX_PRIV_EMITTER_MAX_KEYS; i++) { /* the curves, 4 keys to a vec4 */
         d->params.size_times[i / 4][i % 4] = e->size_times[i];
         d->params.size_values[i / 4][i % 4] = e->size_values[i];
         d->params.color_times[i / 4][i % 4] = e->color_times[i];
         color4(d->params.color_values[i], e->color_values[i]);
     }
-    for (i = 0; i < e->palette_count; i++) color4(d->params.palette[i], e->palette[i]);
     if (e->texture != 0 && e->source[2] > 0.0f && e->source[3] > 0.0f && !placeholder) {
         set4(d->params.source, e->source[0] / (float)tw, e->source[1] / (float)th,
              (e->source[0] + e->source[2]) / (float)tw, (e->source[1] + e->source[3]) / (float)th);

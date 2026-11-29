@@ -444,6 +444,9 @@ class Main {
 			&& near(smoke.getColorKeyTime(0), 0.5), "a color key");
 		expect(smoke.addPaletteColor(Color.get(ColorStock.WHITE)) && smoke.getPaletteCount() == 1 && smoke.getPaletteColor(0) == Color.get(ColorStock.WHITE)
 			&& smoke.clearPalette(), "its palette");
+		expect(smoke.setPaletteBlend(true) && smoke.isPaletteBlend() && smoke.setPaletteBlend(false), "its palette blended");
+		expect(smoke.setBirthColor(Color.make(255, 0, 0, 255)) && smoke.getBirthColor() == Color.make(255, 0, 0, 255)
+			&& smoke.setBirthColor(Color.get(ColorStock.WHITE)), "its birth color");
 		expect(smoke.setSpin(1, 2) && near(smoke.getSpinMin(), 1) && near(smoke.getSpinMax(), 2), "its spin");
 		expect(smoke.setAlphaMode(AlphaMode.BLEND, 0.25) && smoke.getAlphaMode() == AlphaMode.BLEND
 			&& near(smoke.getAlphaCutoff(), 0.25), "its alpha");
@@ -860,6 +863,9 @@ class Main {
 			&& near(emitter.getColorKeyTime(0), 0.5), "a color key");
 		expect(emitter.addPaletteColor(white) && emitter.getPaletteCount() == 1 && emitter.getPaletteColor(0) == white
 			&& emitter.clearPalette(), "its palette");
+		expect(emitter.setPaletteBlend(true) && emitter.isPaletteBlend() && emitter.setPaletteBlend(false), "its palette blended");
+		expect(emitter.setBirthColor(Color.make(255, 0, 0, 255)) && emitter.getBirthColor() == Color.make(255, 0, 0, 255)
+			&& emitter.setBirthColor(white), "its birth color");
 		expect(emitter.setSpin(1, 2) && near(emitter.getSpinMin(), 1) && near(emitter.getSpinMax(), 2), "its spin");
 		expect(emitter.setAlphaMode(AlphaMode.BLEND, 0.25) && emitter.getAlphaMode() == AlphaMode.BLEND
 			&& near(emitter.getAlphaCutoff(), 0.25), "its alpha");

@@ -205,19 +205,21 @@ static void check_shapes(void)
 }
 
 /* A 2D burst under the world stage's camera (zoomed 2 at (100, 100)): a particle born
- * there shows at the middle of the frame, its 4 units 8 pixels across. */
+ * there shows at the middle of the frame, its 4 units 8 pixels across, its color yellow over
+ * its life times its magenta birth color, red. */
 static void check_particles(void)
 {
     const wgf_handle_t burst = wgf_emitter2d_create();
     wgf_emitter2d_set_size(burst, 4, 4, 0);
-    wgf_emitter2d_set_color(burst, WGF_COLOR_RED, WGF_COLOR_RED);
+    wgf_emitter2d_set_color(burst, wgf_color_make(255, 255, 0, 255), wgf_color_make(255, 255, 0, 255));
+    wgf_emitter2d_set_birth_color(burst, wgf_color_make(255, 0, 255, 255));
     wgf_actor_set_position(burst, 104, 96, 0); /* 4 right of and up from the camera's point */
     wgf_actor_set_parent(burst, world);
     wgf_emitter2d_burst(burst, 1);
     begin_frame();
     wgf_stage2d_draw(world);
     wgf_gfx_priv_end_frame();
-    expect_pixel(40, 24, WGF_COLOR_RED, "a particle where its stage's camera puts it");
+    expect_pixel(40, 24, wgf_color_make(255, 0, 0, 255), "a particle where its camera puts it, colors multiplied");
     expect_pixel(52, 24, WGF_COLOR_BLACK, "and only there");
     wgf_actor_destroy(burst, WGF_ACTOR_DESTROY_CHILDREN);
 }

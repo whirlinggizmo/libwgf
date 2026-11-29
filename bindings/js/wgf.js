@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "50d6861394f15cae" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "c8f978af0a431964" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -9892,6 +9892,12 @@ export function wgf_emitter2d_get_color_key_value(emitter, index) {
  *
  * Each particle picks one color at birth, and it tints the particle's color over its life:
  * confetti from one emitter. add_palette_color returns false for a ninth color.
+ *
+ * With set_palette_blend(true), each particle takes a random point along the palette
+ * instead, blended between neighboring colors: a gradient to start from, as Godot's
+ * color_initial_ramp and Unity's random start color are. A palette of two is a random color
+ * between the two. Its colors are evenly spaced along it; a color added twice takes more
+ * of it.
  */
 export function wgf_emitter2d_add_palette_color(emitter, color) {
     const value = host["_wgf_emitter2d_add_palette_color"](emitter, color);
@@ -9928,6 +9934,52 @@ export function wgf_emitter2d_get_palette_count(emitter) {
  */
 export function wgf_emitter2d_get_palette_color(emitter, index) {
     const value = host["_wgf_emitter2d_get_palette_color"](emitter, index);
+    return value >>> 0;
+}
+
+// wgf: call wgf_emitter2d_set_palette_blend
+/**
+ * Sets or gets a palette of up to 8 colors (default: empty, no tint).
+ *
+ * See wgf_emitter2d_add_palette_color for the rest.
+ */
+export function wgf_emitter2d_set_palette_blend(emitter, blend) {
+    const value = host["_wgf_emitter2d_set_palette_blend"](emitter, (blend ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter2d_is_palette_blend
+/**
+ * Sets or gets a palette of up to 8 colors (default: empty, no tint).
+ *
+ * See wgf_emitter2d_add_palette_color for the rest.
+ */
+export function wgf_emitter2d_is_palette_blend(emitter) {
+    const value = host["_wgf_emitter2d_is_palette_blend"](emitter);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter2d_set_birth_color
+/**
+ * Sets or gets the color particles are born with from now on (default: white).
+ *
+ * It tints a particle for its life, with its palette's color and over its life's colors,
+ * and a particle keeps the one it was born with. So a burst of its own color is this set,
+ * then the burst: each kill's sparks the color of what was killed, from one emitter.
+ */
+export function wgf_emitter2d_set_birth_color(emitter, color) {
+    const value = host["_wgf_emitter2d_set_birth_color"](emitter, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter2d_get_birth_color
+/**
+ * Sets or gets the color particles are born with from now on (default: white).
+ *
+ * See wgf_emitter2d_set_birth_color for the rest.
+ */
+export function wgf_emitter2d_get_birth_color(emitter) {
+    const value = host["_wgf_emitter2d_get_birth_color"](emitter);
     return value >>> 0;
 }
 
@@ -10929,6 +10981,12 @@ export function wgf_emitter3d_get_color_key_value(emitter, index) {
  *
  * Each particle picks one color at birth, and it tints the particle's color over its life:
  * confetti from one emitter. add_palette_color returns false for a ninth color.
+ *
+ * With set_palette_blend(true), each particle takes a random point along the palette
+ * instead, blended between neighboring colors: a gradient to start from, as Godot's
+ * color_initial_ramp and Unity's random start color are. A palette of two is a random color
+ * between the two. Its colors are evenly spaced along it; a color added twice takes more
+ * of it.
  */
 export function wgf_emitter3d_add_palette_color(emitter, color) {
     const value = host["_wgf_emitter3d_add_palette_color"](emitter, color);
@@ -10965,6 +11023,52 @@ export function wgf_emitter3d_get_palette_count(emitter) {
  */
 export function wgf_emitter3d_get_palette_color(emitter, index) {
     const value = host["_wgf_emitter3d_get_palette_color"](emitter, index);
+    return value >>> 0;
+}
+
+// wgf: call wgf_emitter3d_set_palette_blend
+/**
+ * Sets or gets a palette of up to 8 colors (default: empty, no tint).
+ *
+ * See wgf_emitter3d_add_palette_color for the rest.
+ */
+export function wgf_emitter3d_set_palette_blend(emitter, blend) {
+    const value = host["_wgf_emitter3d_set_palette_blend"](emitter, (blend ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_is_palette_blend
+/**
+ * Sets or gets a palette of up to 8 colors (default: empty, no tint).
+ *
+ * See wgf_emitter3d_add_palette_color for the rest.
+ */
+export function wgf_emitter3d_is_palette_blend(emitter) {
+    const value = host["_wgf_emitter3d_is_palette_blend"](emitter);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_set_birth_color
+/**
+ * Sets or gets the color particles are born with from now on (default: white).
+ *
+ * It tints a particle for its life, with its palette's color and over its life's colors,
+ * and a particle keeps the one it was born with. So a burst of its own color is this set,
+ * then the burst: each kill's sparks the color of what was killed, from one emitter.
+ */
+export function wgf_emitter3d_set_birth_color(emitter, color) {
+    const value = host["_wgf_emitter3d_set_birth_color"](emitter, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_emitter3d_get_birth_color
+/**
+ * Sets or gets the color particles are born with from now on (default: white).
+ *
+ * See wgf_emitter3d_set_birth_color for the rest.
+ */
+export function wgf_emitter3d_get_birth_color(emitter) {
+    const value = host["_wgf_emitter3d_get_birth_color"](emitter);
     return value >>> 0;
 }
 

@@ -677,6 +677,12 @@ import wgf.impl.Raw;
 
 	    Each particle picks one color at birth, and it tints the particle's color over its life:
 	    confetti from one emitter. add_palette_color returns false for a ninth color.
+
+	    With set_palette_blend(true), each particle takes a random point along the palette
+	    instead, blended between neighboring colors: a gradient to start from, as Godot's
+	    color_initial_ramp and Unity's random start color are. A palette of two is a random color
+	    between the two. Its colors are evenly spaced along it; a color added twice takes more
+	    of it.
 	**/
 	public inline function addPaletteColor(color:Int):Bool
 		return Raw.wgf_emitter3d_add_palette_color(this, color);
@@ -704,6 +710,40 @@ import wgf.impl.Raw;
 	**/
 	public inline function getPaletteColor(index:Int):Int
 		return Raw.wgf_emitter3d_get_palette_color(this, index);
+
+	/**
+	    Sets or gets a palette of up to 8 colors (default: empty, no tint).
+
+	    See Emitter3d.addPaletteColor for the rest.
+	**/
+	public inline function setPaletteBlend(blend:Bool):Bool
+		return Raw.wgf_emitter3d_set_palette_blend(this, blend);
+
+	/**
+	    Sets or gets a palette of up to 8 colors (default: empty, no tint).
+
+	    See Emitter3d.addPaletteColor for the rest.
+	**/
+	public inline function isPaletteBlend():Bool
+		return Raw.wgf_emitter3d_is_palette_blend(this);
+
+	/**
+	    Sets or gets the color particles are born with from now on (default: white).
+
+	    It tints a particle for its life, with its palette's color and over its life's colors,
+	    and a particle keeps the one it was born with. So a burst of its own color is this set,
+	    then the burst: each kill's sparks the color of what was killed, from one emitter.
+	**/
+	public inline function setBirthColor(color:Int):Bool
+		return Raw.wgf_emitter3d_set_birth_color(this, color);
+
+	/**
+	    Sets or gets the color particles are born with from now on (default: white).
+
+	    See Emitter3d.setBirthColor for the rest.
+	**/
+	public inline function getBirthColor():Int
+		return Raw.wgf_emitter3d_get_birth_color(this);
 
 	/**
 	    Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:

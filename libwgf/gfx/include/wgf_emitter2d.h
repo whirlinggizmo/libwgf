@@ -251,11 +251,27 @@ WGF_API wgf_color_t wgf_emitter2d_get_color_key_value(wgf_actor_t emitter, int i
 /* Sets or gets a palette of up to 8 colors (default: empty, no tint).
  *
  * Each particle picks one color at birth, and it tints the particle's color over its life:
- * confetti from one emitter. add_palette_color returns false for a ninth color. */
+ * confetti from one emitter. add_palette_color returns false for a ninth color.
+ *
+ * With set_palette_blend(true), each particle takes a random point along the palette
+ * instead, blended between neighboring colors: a gradient to start from, as Godot's
+ * color_initial_ramp and Unity's random start color are. A palette of two is a random color
+ * between the two. Its colors are evenly spaced along it; a color added twice takes more
+ * of it. */
 WGF_API bool wgf_emitter2d_add_palette_color(wgf_actor_t emitter, wgf_color_t color);
 WGF_API bool wgf_emitter2d_clear_palette(wgf_actor_t emitter);
 WGF_API int wgf_emitter2d_get_palette_count(wgf_actor_t emitter);
 WGF_API wgf_color_t wgf_emitter2d_get_palette_color(wgf_actor_t emitter, int index); /* 0 past the last */
+WGF_API bool wgf_emitter2d_set_palette_blend(wgf_actor_t emitter, bool blend);
+WGF_API bool wgf_emitter2d_is_palette_blend(wgf_actor_t emitter);
+
+/* Sets or gets the color particles are born with from now on (default: white).
+ *
+ * It tints a particle for its life, with its palette's color and over its life's colors,
+ * and a particle keeps the one it was born with. So a burst of its own color is this set,
+ * then the burst: each kill's sparks the color of what was killed, from one emitter. */
+WGF_API bool wgf_emitter2d_set_birth_color(wgf_actor_t emitter, wgf_color_t color);
+WGF_API wgf_color_t wgf_emitter2d_get_birth_color(wgf_actor_t emitter);
 
 /* Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
  * none). Positive is clockwise on screen. */

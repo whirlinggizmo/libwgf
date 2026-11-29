@@ -394,6 +394,7 @@ class Reach {
 		"wgf_emitter2d_create",
 		"wgf_emitter2d_get_alpha_cutoff",
 		"wgf_emitter2d_get_alpha_mode",
+		"wgf_emitter2d_get_birth_color",
 		"wgf_emitter2d_get_color_key_count",
 		"wgf_emitter2d_get_color_key_time",
 		"wgf_emitter2d_get_color_key_value",
@@ -437,10 +438,12 @@ class Reach {
 		"wgf_emitter2d_is_ending",
 		"wgf_emitter2d_is_lingering",
 		"wgf_emitter2d_is_local_space",
+		"wgf_emitter2d_is_palette_blend",
 		"wgf_emitter2d_is_spawn_shell",
 		"wgf_emitter2d_prewarm",
 		"wgf_emitter2d_set_aligned_to_motion",
 		"wgf_emitter2d_set_alpha_mode",
+		"wgf_emitter2d_set_birth_color",
 		"wgf_emitter2d_set_color",
 		"wgf_emitter2d_set_drag",
 		"wgf_emitter2d_set_emitting",
@@ -453,6 +456,7 @@ class Reach {
 		"wgf_emitter2d_set_local_space",
 		"wgf_emitter2d_set_max",
 		"wgf_emitter2d_set_orbit",
+		"wgf_emitter2d_set_palette_blend",
 		"wgf_emitter2d_set_pulse",
 		"wgf_emitter2d_set_rate",
 		"wgf_emitter2d_set_seed",
@@ -479,6 +483,7 @@ class Reach {
 		"wgf_emitter3d_create",
 		"wgf_emitter3d_get_alpha_cutoff",
 		"wgf_emitter3d_get_alpha_mode",
+		"wgf_emitter3d_get_birth_color",
 		"wgf_emitter3d_get_color_key_count",
 		"wgf_emitter3d_get_color_key_time",
 		"wgf_emitter3d_get_color_key_value",
@@ -522,10 +527,12 @@ class Reach {
 		"wgf_emitter3d_is_ending",
 		"wgf_emitter3d_is_lingering",
 		"wgf_emitter3d_is_local_space",
+		"wgf_emitter3d_is_palette_blend",
 		"wgf_emitter3d_is_spawn_shell",
 		"wgf_emitter3d_prewarm",
 		"wgf_emitter3d_set_aligned_to_motion",
 		"wgf_emitter3d_set_alpha_mode",
+		"wgf_emitter3d_set_birth_color",
 		"wgf_emitter3d_set_color",
 		"wgf_emitter3d_set_drag",
 		"wgf_emitter3d_set_emitting",
@@ -538,6 +545,7 @@ class Reach {
 		"wgf_emitter3d_set_local_space",
 		"wgf_emitter3d_set_max",
 		"wgf_emitter3d_set_orbit",
+		"wgf_emitter3d_set_palette_blend",
 		"wgf_emitter3d_set_pulse",
 		"wgf_emitter3d_set_rate",
 		"wgf_emitter3d_set_seed",
@@ -1512,7 +1520,7 @@ class Reach {
 		"wgf_world_set_listener",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1503) 0];
+	static final counts:Array<Int> = [for (_ in 0...1511) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

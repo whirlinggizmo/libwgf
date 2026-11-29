@@ -488,6 +488,34 @@ wgf_color_t wgf_emitter3d_get_palette_color(wgf_actor_t emitter, int index)
     return e != NULL ? (index >= 0 && index < e->palette_count ? e->palette[index] : 0) : 0;
 }
 
+bool wgf_emitter3d_set_palette_blend(wgf_actor_t emitter, bool blend)
+{
+    wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    if (e == NULL) return false;
+    e->palette_blend = blend;
+    return true;
+}
+
+bool wgf_emitter3d_is_palette_blend(wgf_actor_t emitter)
+{
+    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    return e != NULL && e->palette_blend;
+}
+
+bool wgf_emitter3d_set_birth_color(wgf_actor_t emitter, wgf_color_t color)
+{
+    wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    if (e == NULL) return false;
+    e->birth_color = color;
+    return true;
+}
+
+wgf_color_t wgf_emitter3d_get_birth_color(wgf_actor_t emitter)
+{
+    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
+    return e != NULL ? e->birth_color : 0;
+}
+
 bool wgf_emitter3d_set_spin(wgf_actor_t emitter, float min, float max)
 {
     wgf_gfx_priv_emitter_t *e = EMITTER(emitter);

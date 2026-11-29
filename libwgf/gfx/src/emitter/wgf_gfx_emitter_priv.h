@@ -28,6 +28,7 @@ typedef struct wgf_gfx_priv_particle_t {
     float shape[4];  /* x size scale, y spin (radians / s), z angle at birth, w a random 0..1 */
     float origin[4]; /* xyz where the emitter was at its birth, w its orbit (radians / s) */
     float axis[4];   /* xyz the axis it orbits (2D: +z), w its pulse's phase 0..1 */
+    uint8_t tint[4]; /* rgba, its color at birth: the birth color times its palette's, 4 bytes as Unity's */
 } wgf_gfx_priv_particle_t;
 
 typedef struct wgf_gfx_priv_emitter_t {
@@ -71,6 +72,8 @@ typedef struct wgf_gfx_priv_emitter_t {
     int color_keys;
     wgf_color_t palette[WGF_GFX_PRIV_EMITTER_MAX_PALETTE];
     int palette_count;
+    bool palette_blend;      /* a random point along the palette, not one of its colors */
+    wgf_color_t birth_color; /* the color particles are born with from now on (white) */
     float spin_min, spin_max;
     int columns, rows, frames; /* flipbook: frames < 2 none */
     float frames_per_second;   /* 0: once over the life */
@@ -129,6 +132,8 @@ void wgf_gfx_priv_emitter_draw(int index);
  * window that may be alive, oldest first. */
 int wgf_gfx_priv_emitter_get_draw_count(void);
 bool wgf_gfx_priv_emitter_particle(wgf_actor_t actor, int index, float born[4], float motion[4], float shape[4]);
+/* For tests: particle `index`'s color at birth (its tint), or 0 for no such particle. */
+wgf_color_t wgf_gfx_priv_emitter_particle_tint(wgf_actor_t actor, int index);
 
 /* For tests: particle `index` (as above) now, as vs_particle works it out, the quad's right
  * and up before spin `axis_x` and `axis_y`: where its middle is (xyz), its size, its turn

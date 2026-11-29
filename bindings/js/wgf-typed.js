@@ -993,6 +993,14 @@ export const Emitter2d = Object.freeze({
     getPaletteCount: raw.wgf_emitter2d_get_palette_count,
     // wgf: call wgf_emitter2d_get_palette_color
     getPaletteColor: raw.wgf_emitter2d_get_palette_color,
+    // wgf: call wgf_emitter2d_set_palette_blend
+    setPaletteBlend: raw.wgf_emitter2d_set_palette_blend,
+    // wgf: call wgf_emitter2d_is_palette_blend
+    isPaletteBlend: raw.wgf_emitter2d_is_palette_blend,
+    // wgf: call wgf_emitter2d_set_birth_color
+    setBirthColor: raw.wgf_emitter2d_set_birth_color,
+    // wgf: call wgf_emitter2d_get_birth_color
+    getBirthColor: raw.wgf_emitter2d_get_birth_color,
     // wgf: call wgf_emitter2d_set_spin
     setSpin: raw.wgf_emitter2d_set_spin,
     // wgf: call wgf_emitter2d_get_spin_min
@@ -1168,6 +1176,14 @@ export const Emitter3d = Object.freeze({
     getPaletteCount: raw.wgf_emitter3d_get_palette_count,
     // wgf: call wgf_emitter3d_get_palette_color
     getPaletteColor: raw.wgf_emitter3d_get_palette_color,
+    // wgf: call wgf_emitter3d_set_palette_blend
+    setPaletteBlend: raw.wgf_emitter3d_set_palette_blend,
+    // wgf: call wgf_emitter3d_is_palette_blend
+    isPaletteBlend: raw.wgf_emitter3d_is_palette_blend,
+    // wgf: call wgf_emitter3d_set_birth_color
+    setBirthColor: raw.wgf_emitter3d_set_birth_color,
+    // wgf: call wgf_emitter3d_get_birth_color
+    getBirthColor: raw.wgf_emitter3d_get_birth_color,
     // wgf: call wgf_emitter3d_set_spin
     setSpin: raw.wgf_emitter3d_set_spin,
     // wgf: call wgf_emitter3d_get_spin_min

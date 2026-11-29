@@ -89,6 +89,10 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, int count
     } else if (strcmp(key, "palette") == 0) {
         e->palette_count = 0;
         for (i = 0; i < color_count; i++) wgf_gfx_priv_emitter_add_palette_color(e, colors[i]);
+    } else if (strcmp(key, "palette_blend") == 0) {
+        e->palette_blend = truth;
+    } else if (strcmp(key, "birth_color") == 0) {
+        if (color_count > 0) e->birth_color = colors[0];
     } else if (strcmp(key, "spin") == 0) {
         e->spin_min = (float)n[0];
         e->spin_max = (float)n[1];
@@ -197,6 +201,8 @@ static const char *line(wgf_actor_t actor)
         }
     }
     for (i = 0; i < e->palette_count; i++) put(i == 0 ? " palette=#%08X" : ",#%08X", (unsigned)e->palette[i]);
+    if (e->palette_blend) put(" palette_blend=true");
+    if (e->birth_color != 0xFFFFFFFFu) put(" birth_color=#%08X", (unsigned)e->birth_color);
     put(" spin=%.9g,%.9g alpha=%s cutoff=%.9g seed=%d ending=%s lingering=%s", e->spin_min, e->spin_max,
         alpha[e->alpha_mode], e->alpha_cutoff, (int)e->seed, e->ending ? "true" : "false",
         e->lingering ? "true" : "false");

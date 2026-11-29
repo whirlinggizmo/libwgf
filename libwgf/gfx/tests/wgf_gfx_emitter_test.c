@@ -294,6 +294,69 @@ static void test_curves(void)
     wgf_actor_destroy(e, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* A particle's color at birth: the birth color, times its palette's pick or a point along it,
+ * kept when the birth color changes after. */
+static void test_birth_colors(void)
+{
+    const wgf_actor_t e = wgf_emitter3d_create(), flat = wgf_emitter2d_create();
+    const wgf_color_t red = wgf_color_make(255, 0, 0, 255), blue = wgf_color_make(0, 0, 255, 255);
+    bool white = true, kept = true, picked = true, between = true, spread = false;
+    int i;
+
+    expect(wgf_emitter3d_get_birth_color(e) == WGF_COLOR_WHITE && !wgf_emitter3d_is_palette_blend(e),
+           "white by default, the palette picked from");
+    wgf_emitter3d_burst(e, 10);
+    for (i = 0; i < 10; i++) white = white && wgf_gfx_priv_emitter_particle_tint(e, i) == WGF_COLOR_WHITE;
+    expect(white, "born white");
+
+    /* a burst of its own color, and the next of another: each keeps its own */
+    expect(wgf_emitter3d_clear(e) && wgf_emitter3d_set_birth_color(e, red) && wgf_emitter3d_get_birth_color(e) == red,
+           "a birth color");
+    wgf_emitter3d_burst_at(e, 5, 3, 0, 0);
+    expect(wgf_emitter3d_set_birth_color(e, blue), "another");
+    wgf_emitter3d_burst_at(e, 5, -3, 0, 0);
+    for (i = 0; i < 10; i++) kept = kept && wgf_gfx_priv_emitter_particle_tint(e, i) == (i < 5 ? red : blue);
+    expect(kept, "each burst its own color, the first kept when the color changed");
+
+    /* times the palette's pick: a half-gray palette darkens red to half */
+    expect(wgf_emitter3d_clear(e) && wgf_emitter3d_set_birth_color(e, red) &&
+               wgf_emitter3d_add_palette_color(e, wgf_color_make(128, 128, 128, 255)) &&
+               wgf_emitter3d_add_palette_color(e, WGF_COLOR_WHITE),
+           "a palette of two");
+    wgf_emitter3d_burst(e, 200);
+    for (i = 0; i < 200; i++) {
+        const wgf_color_t c = wgf_gfx_priv_emitter_particle_tint(e, i);
+        picked = picked && (c == red || c == wgf_color_make(128, 0, 0, 255));
+    }
+    expect(picked, "red times one of the palette's two");
+
+    /* blended: a random point between its two, red to blue */
+    expect(wgf_emitter3d_clear(e) && wgf_emitter3d_clear_palette(e) &&
+               wgf_emitter3d_set_birth_color(e, WGF_COLOR_WHITE) && wgf_emitter3d_add_palette_color(e, red) &&
+               wgf_emitter3d_add_palette_color(e, blue) &&
+               wgf_emitter3d_set_palette_blend(e, true) && wgf_emitter3d_is_palette_blend(e),
+           "a palette blended");
+    wgf_emitter3d_burst(e, 200);
+    for (i = 0; i < 200; i++) {
+        const wgf_color_t c = wgf_gfx_priv_emitter_particle_tint(e, i);
+        between = between && wgf_color_get_green(c) == 0 && wgf_color_get_red(c) + wgf_color_get_blue(c) >= 254 &&
+                  wgf_color_get_red(c) + wgf_color_get_blue(c) <= 256;
+        spread = spread || (wgf_color_get_red(c) > 64 && wgf_color_get_blue(c) > 64);
+    }
+    expect(between && spread, "each a point between red and blue, some well between");
+
+    /* 2D the same, and refusals */
+    expect(wgf_emitter2d_set_birth_color(flat, red) && wgf_emitter2d_get_birth_color(flat) == red &&
+               wgf_emitter2d_set_palette_blend(flat, true) && wgf_emitter2d_is_palette_blend(flat) &&
+               wgf_emitter2d_burst(flat, 1) && wgf_gfx_priv_emitter_particle_tint(flat, 0) == red,
+           "2D: born red");
+    expect(!wgf_emitter3d_set_birth_color(0, red) && wgf_emitter3d_get_birth_color(0) == 0 &&
+               !wgf_emitter3d_set_birth_color(flat, red) && !wgf_emitter3d_set_palette_blend(0, true),
+           "no emitter, or the other kind: refused");
+    wgf_actor_destroy(e, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 /* Prewarming, the spawn sphere and circle, flipbook settings. */
 static void test_start(void)
 {
@@ -916,6 +979,7 @@ int main(void)
     test_particles();
     test_motion();
     test_curves();
+    test_birth_colors();
     test_start();
     test_turned();
     test_ending();

@@ -14,7 +14,7 @@ layout(binding=0) uniform particle_params {
     vec4 axis_x;      /* xyz: the quad's right before spin (3D: the camera's right; 2D: +x on screen) */
     vec4 axis_y;      /* xyz: its up (3D: the camera's up; 2D: up the screen) */
     vec4 gravity_now; /* xyz gravity, w the emitter's time now (seconds) */
-    vec4 counts;      /* x size keys, y color keys, z alpha (> 0 the cutoff, < 0 opaque, 0 as it is), w palette colors */
+    vec4 counts;      /* x size keys, y color keys, z alpha (> 0 the cutoff, < 0 opaque, 0 as it is), w unused */
     vec4 source;      /* the texture region: u0, v0, u1, v1 */
     vec4 dynamics;    /* x drag (per second), y stretch (seconds of motion; 0 none), z 1 aligned to motion,
                          w 1 on a 2D stage */
@@ -26,7 +26,6 @@ layout(binding=0) uniform particle_params {
     vec4 size_values[2];
     vec4 color_times[2];
     vec4 color_values[8];
-    vec4 palette[8];     /* each particle's tint, picked at birth */
 };
 in vec2 corner;
 in vec4 born;   /* xyz where, w when */
@@ -34,6 +33,7 @@ in vec4 motion; /* xyz velocity, w life (seconds) */
 in vec4 shape;  /* x size scale, y spin (radians / s), z angle at birth, w a random 0..1 */
 in vec4 origin; /* xyz where the emitter was at its birth, w its orbit (radians / s) */
 in vec4 axis;   /* xyz the axis it orbits (2D: +z), w its pulse's phase 0..1 */
+in vec4 tint;   /* its color at birth (the birth color times its palette's), 0..1 */
 out vec2 uv;
 out vec4 color;
 out float alpha_mode;
@@ -183,11 +183,7 @@ void main() {
         cell.zw = cell.xy + step;
     }
     uv = vec2(mix(cell.x, cell.z, corner.x + 0.5), mix(cell.y, cell.w, 0.5 - corner.y));
-    color = color_at(t);
-    int colors = int(counts.w);
-    if (colors > 0) {
-        color *= palette[min(int(shape.w * float(colors)), colors - 1)];
-    }
+    color = color_at(t) * tint;
     /* the pulse: the alpha down by up to its depth, on the particle's own phase */
     if (wander_pulse.z > 0.0) {
         color.a *= 1.0 - wander_pulse.w * (0.5 + 0.5 * sin(6.28318530718 * fract(wander_pulse.z * age + axis.w)));
