@@ -152,10 +152,14 @@ import wgf.impl.Raw;
 	    - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
 	      false below 0.
 	    - burst emits `count` particles at once, where the actor is. It returns false below 0.
-	    - burst_at emits them around (x, y, z) instead, a place in the stage (where an actor at the
-	      stage's top level would be at that position), with the emitter's settings. So one emitter
-	      makes every kill's sparks, each where it happened, without being moved. It returns false
-	      below 0, or for a place that isn't finite.
+	    - burst_at emits them around (x, y, z) instead, with the emitter's settings, the place in
+	      the space its particles live in, as Godot's emit_particle and Unity's Emit take it:
+	      - by default, a place in the stage (where an actor at the stage's top level would be at
+	        that position). So one emitter makes every kill's sparks, each where it happened,
+	        without being moved.
+	      - with set_local_space, a place in the emitter's own space: moved, turned and scaled
+	        with it, so (0, 0, 0) is where burst emits.
+	      It returns false below 0, or for a place that isn't finite.
 	    - set_emitting(false) stops the steady rate. The particles alive finish their lives.
 	    - set_max sets how many particles can be alive at once (default: 1024). New particles replace
 	      the oldest. A new max empties the emitter.

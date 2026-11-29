@@ -107,8 +107,7 @@ bool wgf_emitter2d_burst(wgf_actor_t emitter, int count)
 
 bool wgf_emitter2d_burst_at(wgf_actor_t emitter, int count, float x, float y)
 {
-    return EMITTER(emitter) != NULL &&
-           wgf_gfx_priv_emitter_burst_at(wgf_gfx_priv_emitter_place(emitter), count, wgf_vec3_make(x, y, 0.0f));
+    return EMITTER(emitter) != NULL && wgf_gfx_priv_emitter_burst_place(emitter, count, wgf_vec3_make(x, y, 0.0f));
 }
 
 bool wgf_emitter2d_set_emitting(wgf_actor_t emitter, bool emitting)

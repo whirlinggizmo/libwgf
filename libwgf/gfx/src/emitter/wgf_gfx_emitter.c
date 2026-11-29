@@ -733,6 +733,18 @@ bool wgf_gfx_priv_emitter_burst_at(wgf_gfx_priv_emitter_t *e, int count, wgf_vec
     return true;
 }
 
+bool wgf_gfx_priv_emitter_burst_place(wgf_actor_t actor, int count, wgf_vec3_t at)
+{
+    wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_place(actor);
+    if (e == NULL) return false;
+    /* a local emitter's place is in its own space, as Godot's emit_particle and Unity's Emit
+       take it: moved, turned, and scaled by the actor, then born there in the stage */
+    if (e->local && isfinite(at.x) && isfinite(at.y) && isfinite(at.z)) {
+        at = wgf_mat4_transform_point(wgf_gfx_priv_actor_get_world_matrix(actor), at);
+    }
+    return wgf_gfx_priv_emitter_burst_at(e, count, at);
+}
+
 bool wgf_gfx_priv_emitter_burst(wgf_gfx_priv_emitter_t *e, int count)
 {
     return wgf_gfx_priv_emitter_burst_at(e, count, e->position);

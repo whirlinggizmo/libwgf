@@ -141,6 +141,22 @@ static void test_particles(void)
                    !wgf_emitter3d_burst_at(a, 1, 0, INFINITY, 0) && !wgf_emitter3d_burst_at(0, 1, 0, 0, 0),
                "a negative count, a place not finite, no emitter: refused");
         expect(wgf_emitter3d_get_count(a) == 20, "nothing more born");
+
+        /* local space: the place is the emitter's own, moved, turned and scaled with it */
+        expect(wgf_emitter3d_set_spawn_box(a, 0, 0, 0) && wgf_emitter3d_set_local_space(a, true) &&
+                   wgf_emitter3d_clear(a),
+               "a local emitter");
+        wgf_actor_set_position(a, 10, 0, 0);
+        wgf_actor_set_rotation(a, 0, 1.5707964f, 0); /* a quarter turn about y: +x turns to -z */
+        wgf_actor_set_scale(a, 2, 2, 2);
+        expect(wgf_emitter3d_burst_at(a, 1, 1, 0, 0) && wgf_gfx_priv_emitter_particle(a, 0, born_a, motion_a, shape),
+               "a local burst at a place");
+        expect(fabsf(born_a[0] - 10) < 1e-4f && fabsf(born_a[1]) < 1e-4f && fabsf(born_a[2] + 2) < 1e-4f,
+               "born at (10, 0, -2): its own (1, 0, 0), turned and scaled by it");
+        wgf_actor_set_rotation(a, 0, 0, 0);
+        wgf_actor_set_scale(a, 1, 1, 1);
+        wgf_actor_set_position(a, 1, 2, 3);
+        expect(wgf_emitter3d_set_local_space(a, false) && wgf_emitter3d_clear(a), "and as it was");
     }
     expect(in_cone, "within the box, the cone, the speed, and the life");
     expect(!wgf_gfx_priv_emitter_particle(a, 200, born_a, motion_a, shape), "no more than were born");
