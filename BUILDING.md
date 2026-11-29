@@ -118,7 +118,7 @@ How the bindings map the C calls is [docs/BINDINGS.md](docs/BINDINGS.md); how to
 `wgf` (at the repository's root) makes and works on a game, run in the game's directory. To run it as `wgf` from anywhere, put the repository on PATH (`export PATH="$PATH:$HOME/path/to/libwgf"`, in your shell's profile to keep it). On Windows `wgf <command>` works the same in cmd and PowerShell: `wgf.cmd` beside it runs it with Python (`py -3` when the Python launcher is there, else `python`), so with the repository on PATH (`setx PATH "%PATH%;C:\path\to\libwgf"`) it is `wgf` everywhere, and without, `<libwgf>\wgf.cmd`. `wgf new` says which to type.
 
 ```sh
-./wgf new ~/games/rocks             # a game from templates/game/
+./wgf new ~/games/rocks             # a game in Haxe, from templates/haxe/
 cd ~/games/rocks
 wgf serve                           # in a browser, rebuilt as its Haxe, a shader, or an asset is saved, and the page loaded again
 wgf serve --hot                     # the same, taken on by the running page, its state kept (needs hotreload-hx, below)
@@ -131,6 +131,8 @@ wgf screenshot --frame 60 [--autopilot FILE]   # the web build at a frame, as a 
 wgf dump --frame 60 [--autopilot FILE]         # the ecs's world, as a scene's text
 wgf export [--autopilot FILE]       # export/web (a trimmed host) and export/desktop, smoke-tested or flown by FILE
 ```
+
+`wgf new <dir> --lang c` and `--lang zen-c` make a program in C or Zen C instead (from `templates/c/` and `templates/zen-c/`): a CMake project whose `wgf_app` (libwgf's `cmake/wgf_app.cmake`) builds it against a staged variant of this libwgf, natively or with `emcmake` for the web, a `.zc` source transpiled by `zc` first. The other commands are a Haxe game's; its README says how to build and run it.
 
 `wgf serve --hot` is hotreload-hx's hot reload (https://github.com/whirlinggizmo/hotreload-hx), which isn't libwgf's nor in this repository: a haxelib the machine has (`haxelib git hotreload-hx https://github.com/whirlinggizmo/hotreload-hx.git`), and without it `--hot` stops, saying so. In it a saved asset is loaded again in place where it can be: a texture, an image, a cubemap, a glTF, a sprite sheet, a Tiled map, an environment, a shader, a sound, a font, a text buffer, a UI document, a scene (what the game made from it changed in place: `wgf_scene.h` says how). The page asks the library (`wgf_asset_can_reload`), so it goes by what the game made from the file, not by the file's name. A save of anything that can't be (a file nothing was made from yet) loads the page again, as `wgf serve` alone does for every save. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by any of the three (`tools/pack_shader.py`, which fetches sokol-shdc the first time).
 

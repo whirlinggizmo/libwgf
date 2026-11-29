@@ -1,6 +1,10 @@
 """The wgf tool: make, build, run, check, serve, and export a libwgf game.
 
-    wgf new <dir> [--name NAME]          a game, from libwgf's template (templates/game/)
+    wgf new <dir> [--name NAME] [--lang haxe|c|zen-c]
+                                         a game, from libwgf's template for its language
+                                         (templates/<lang>/; Haxe by default). The other
+                                         commands are a Haxe game's: a C or Zen C one builds
+                                         with CMake, as its README says
     wgf build [--web|--desktop|--headless] [--release]
                                          the game, into build/<target>/ (default web)
     wgf run [--headless] [--frames N] [--autopilot FILE] [--no-build]
@@ -63,9 +67,11 @@ import game as games  # noqa: E402  (which puts tools/ on the path, for the two 
 import jsbinding  # noqa: E402
 import webhost  # noqa: E402
 import features  # noqa: E402  (beside this file)
+import variants  # noqa: E402
 
 ROOT = games.ROOT
-TEMPLATE = ROOT / 'templates' / 'game'
+TEMPLATES = ROOT / 'templates'
+LANGS = ('haxe', 'c', 'zen-c')  # each a folder of TEMPLATES
 
 
 def say(text):
@@ -92,18 +98,25 @@ def cmd_new(args):
         raise games.GameError(f'"{name}" isn\'t a name of letters, digits, - and _ (--name)')
     if dest.exists() and any(dest.iterdir()):
         raise games.GameError(f'{dest} isn\'t empty: a game starts in a new directory')
-    for path in sorted(TEMPLATE.rglob('*')):
-        target = dest / path.relative_to(TEMPLATE)
+    template = TEMPLATES / args.lang
+    for path in sorted(template.rglob('*')):
+        target = dest / path.relative_to(template)
         if path.is_dir():
             target.mkdir(parents=True, exist_ok=True)
             continue
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             text = path.read_text(encoding='utf-8')
-            target.write_text(text.replace('@NAME@', name), encoding='utf-8')
+            text = text.replace('@NAME@', name).replace('@WGF_ROOT@', ROOT.as_posix())
+            text = text.replace('@WGF_OUT@', variants.out(variants.native('debug')).as_posix())  # zc's LSP's
+            target.write_text(text, encoding='utf-8')
         except UnicodeDecodeError:
             shutil.copyfile(path, target)
-    say(f'{name} made in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
+    if args.lang == 'haxe':
+        say(f'{name} made in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
+    else:
+        say(f'{name} made in {dest}, in {"C" if args.lang == "c" else "Zen C"}: `cd {dest} && cmake -B build && '
+            f'cmake --build build` builds it against this libwgf (its README says more)')
     return 0
 
 
@@ -436,9 +449,10 @@ def cmd_export(args):
 def parser():
     ap = argparse.ArgumentParser(prog='wgf', description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest='command', required=True, metavar='COMMAND')
-    p = sub.add_parser('new', help='a game, from libwgf\'s template')
+    p = sub.add_parser('new', help='a game, from libwgf\'s template for its language')
     p.add_argument('dir')
     p.add_argument('--name', help='its name (default: the directory\'s)')
+    p.add_argument('--lang', choices=LANGS, default='haxe', help='its language (default: haxe)')
     p.set_defaults(run=cmd_new)
     p = sub.add_parser('build', help='the game, into build/<target>/')
     for target in games.TARGETS:

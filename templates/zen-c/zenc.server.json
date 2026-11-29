@@ -1,0 +1,6 @@
+{
+    "include_paths": [
+        "@WGF_ROOT@/bindings/zenc",
+        "@WGF_OUT@/include"
+    ]
+}

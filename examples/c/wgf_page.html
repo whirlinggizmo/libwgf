@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>@WGF_EXAMPLE@</title>
-<!-- This page is @WGF_EXAMPLE@'s own: written once from examples/c/wgf_page.html when the
-     example had none, never overwritten; edit it as you like. It loads the program built
+<!-- This page is @WGF_EXAMPLE@'s own: written once from libwgf's examples/c/wgf_page.html
+     when it had none, never overwritten; edit it as you like. It loads the program built
      beside it, @WGF_EXAMPLE@.js and .wasm, as name?v=<hash> once tools/finish_site.py
      has stamped the versions in (the /*wgf:versions*/ mark below), so a host can keep
-     the code for good and a returning visit fetches none. The program's files are one
-     level up, in ../assets (wgf_asset_set_host("../assets") in main.c). -->
+     the code for good and a returning visit fetches none. The program's files are where
+     its wgf_asset_set_host names: a C example's one level up (../assets), a program made
+     by `wgf new` beside it (assets). -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #101218;
     color: #cdd3de; font: 14px/1.4 system-ui, sans-serif; }

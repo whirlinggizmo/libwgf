@@ -22,28 +22,20 @@ else()
     set(wgf_platform linux-x64)
 endif()
 set(WGF_OUT "${CMAKE_CURRENT_LIST_DIR}/../../out/${wgf_platform}/debug" CACHE PATH "A staged libwgf variant")
-option(WGF_HEADLESS "WGF_OUT is a headless variant: no window or GPU" OFF)
 # For tools/check_web.py alone: exports four of libwgf's private functions from the web
 # build, by name at the link, so the check can ask how many loads are pending and which
 # are stuck, and how many failed and which. The library exports nothing it doesn't declare; a program of one's own
 # leaves this off.
 option(WGF_CHECK_EXPORTS "Export the loader's pending count and log, for tools/check_web.py" OFF)
 set(wgf_example_dir "${CMAKE_CURRENT_LIST_DIR}") # this file's: inside the function, the list dir is the caller's
-
-# MSVC: the static release runtime, as libwgf's own builds use in every configuration
-# (its CMakeLists.txt says why)
-set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+# wgf_link_libwgf: the library and what it needs from the system, as a program of one's own
+# links it (wgf_app); WGF_HEADLESS is its
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/wgf_app.cmake")
 
 function(wgf_example name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "ASSETS" "" "")
-    if(NOT EXISTS "${WGF_OUT}/lib")
-        message(FATAL_ERROR "${name}: no staged libwgf in ${WGF_OUT}; run tools/stage_variant.py first")
-    endif()
     add_executable(${name} ${arg_UNPARSED_ARGUMENTS})
-    set_target_properties(${name} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
-    target_include_directories(${name} PRIVATE "${WGF_OUT}/include")
-    target_link_libraries(${name} PRIVATE "${WGF_OUT}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}wgf${CMAKE_STATIC_LIBRARY_SUFFIX}")
-    # what the library needs from the system
+    wgf_link_libwgf(${name})
     if(EMSCRIPTEN)
         # the program as <name>.js and <name>.wasm in the example's folder of the site, and
         # the example's page beside them
@@ -67,39 +59,13 @@ function(wgf_example name)
                           COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/index.html"
                                   "${wgf_page_dir}/index.html"
                           VERBATIM)
-        # one list: a second EXPORTED_FUNCTIONS would replace the first
-        set(exports _main)
         if(WGF_CHECK_EXPORTS)
-            list(APPEND exports _wgf_core_priv_load_get_pending_count _wgf_core_priv_load_log_pending
-                 _wgf_core_priv_load_get_failed_count _wgf_core_priv_load_log_failed)
-        endif()
-        if(WGF_CHECK_EXPORTS)
+            # one list: a second EXPORTED_FUNCTIONS would replace the first
+            set(exports _main _wgf_core_priv_load_get_pending_count _wgf_core_priv_load_log_pending
+                _wgf_core_priv_load_get_failed_count _wgf_core_priv_load_log_failed)
             list(JOIN exports "\n" exports)
             file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/${name}_exports.txt" "${exports}\n")
             target_link_options(${name} PRIVATE "-sEXPORTED_FUNCTIONS=@${CMAKE_CURRENT_BINARY_DIR}/${name}_exports.txt")
         endif()
-        target_compile_options(${name} PRIVATE -msimd128) # wasm SIMD, as the library is built with
-        target_link_options(${name} PRIVATE -msimd128 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2 -sALLOW_MEMORY_GROWTH=1
-                                            -sSTACK_SIZE=524288) # physics3d's Jolt (libwgf/physics3d/CMakeLists.txt)
-        # a release page, as wgrender's: Closure minifies the JS, and only a browser's
-        # environments (a page, a worker) are kept
-        target_link_options(${name} PRIVATE $<$<CONFIG:Release>:--closure=1 -sENVIRONMENT=web,worker>)
-        # and linked with link-time optimization, as the release library is compiled for
-        target_link_options(${name} PRIVATE $<$<CONFIG:Release>:-flto>)
-    elseif(WGF_HEADLESS)
-        find_package(Threads REQUIRED)
-        target_link_libraries(${name} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} $<$<NOT:$<PLATFORM_ID:Windows>>:m>)
-    elseif(WIN32)
-        # audio's device: WASAPI, which MSVC links by pragma and MinGW through ole32
-        target_link_libraries(${name} PRIVATE kernel32 user32 shell32 gdi32 opengl32 $<$<BOOL:${MINGW}>:ole32>)
-    elseif(APPLE)
-        target_link_libraries(${name} PRIVATE "-framework Cocoa" "-framework QuartzCore" "-framework OpenGL"
-                                              "-framework AudioToolbox")
-    else()
-        find_package(X11 REQUIRED)
-        find_package(OpenGL REQUIRED)
-        find_package(Threads REQUIRED)
-        target_link_libraries(${name} PRIVATE X11::X11 X11::Xi X11::Xcursor X11::Xrandr OpenGL::GL Threads::Threads m
-                                              asound ${CMAKE_DL_LIBS}) # asound: audio's device
     endif()
 endfunction()

@@ -25,6 +25,11 @@ what it said:
   export      export/web (a trimmed host, under the budget, its assets' manifests
               written, none in the game's) and export/desktop, each flown by the
               autopilot --autopilot names (the smoke one, here, by its name alone)
+  langs       `wgf new --lang c` and `--lang zen-c` (Zen C where zc is on PATH): each
+              program's name in it (and its libwgf in zenc.server.json, zc's language
+              server's paths), built with CMake against the headless variant
+              (templates/<lang>/, cmake/wgf_app.cmake), and run 120 frames: its own log
+              line at the last, its assets beside it, no error
 A step that can't run here (no haxe, hxcpp, Emscripten, or browser) says
 `check_cli: SKIPPING <step> (<why>)`, and the last line repeats every skip. Standard
 library only.
@@ -45,13 +50,14 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import binding  # noqa: E402
 import browser  # noqa: E402
+import examples  # noqa: E402
 import usercache  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 WGF = ROOT / 'wgf'
-STEPS = ('new', 'build', 'run', 'autopilot', 'dump', 'screenshot', 'serve', 'export')
+STEPS = ('new', 'build', 'run', 'autopilot', 'dump', 'screenshot', 'serve', 'export', 'langs')
 
 
 def wgf(game_dir, *args, timeout=900):
@@ -602,6 +608,60 @@ def wait(predicate, seconds):
             return True
         time.sleep(0.2)
     return False
+
+
+def step_langs(game):
+    """A C and a Zen C program made by `wgf new --lang`, built with CMake and run headless."""
+    if shutil.which('cmake') is None:
+        return 'no cmake'
+    variant = variants.native('debug-headless')
+    try:
+        examples.prepare(variant)
+    except RuntimeError as e:
+        return str(e)
+    ok, skipped = True, []
+    for lang, source in (('c', 'main.c'), ('zen-c', 'main.zc')):
+        if lang == 'zen-c' and shutil.which('zc') is None:
+            skipped.append('zen-c: no zc on PATH')
+            continue
+        name = f'clitest-{lang}'
+        made = game.parent / name
+        code, out = wgf(game.parent, 'new', str(made), '--lang', lang)
+        if code != 0:
+            ok = problem(f'wgf new --lang {lang} failed', out)
+            continue
+        text = (made / 'src' / source).read_text() + (made / 'CMakeLists.txt').read_text()
+        if lang == 'zen-c':
+            text += (made / 'zenc.server.json').read_text()  # zc's language server's paths
+        if name not in text or '@WGF_' in text or ROOT.as_posix() not in text:
+            ok = problem(f'wgf new --lang {lang}: its name or its libwgf isn\'t in its files')
+            continue
+        build = made / 'build'
+        for command in (['cmake', '-S', str(made), '-B', str(build), '-DWGF_HEADLESS=ON',
+                         f'-DWGF_OUT={variants.out(variant).as_posix()}'], ['cmake', '--build', str(build)]):
+            done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  errors='replace')
+            if done.returncode != 0:
+                ok = problem(f'{lang}: {" ".join(command[:2])} failed', done.stdout)
+                break
+        else:
+            programs = [p for p in build.rglob(name + ('.exe' if os.name == 'nt' else ''))
+                        if p.is_file() and os.access(p, os.X_OK)]
+            if not programs:
+                ok = problem(f'{lang}: no program built')
+                continue
+            ran = subprocess.run([str(programs[0])], cwd=programs[0].parent, stdout=subprocess.PIPE,
+                                 stderr=subprocess.STDOUT, text=True, errors='replace', timeout=120,
+                                 env=dict(os.environ, LIBWGF_HEADLESS_FRAMES='120'))
+            if ran.returncode != 0 or 'hello, frame 120' not in ran.stdout or '[ERROR]' in ran.stdout:
+                ok = problem(f'{lang}: its run didn\'t end well (exit {ran.returncode})', ran.stdout)
+            elif not (programs[0].parent / 'assets' / 'CREDITS.md').is_file():
+                ok = problem(f'{lang}: its assets aren\'t beside it')
+            else:
+                print(f'check_cli: {lang}: made, built, and run', flush=True)
+    if ok and skipped:
+        print(f'check_cli: {"; ".join(skipped)}', flush=True)
+    return ok
 
 
 def main():
