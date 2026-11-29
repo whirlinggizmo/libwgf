@@ -53,6 +53,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ui wgf_ui_scroll_test)
     wgf_test(ui wgf_ui_popup_test)
     wgf_test(ui wgf_ui_target_test)
+    wgf_test(ui wgf_ui_layout_test)
     wgf_test(ui wgf_ui_text_test)
     wgf_test(ui wgf_ui_text_view_test)
     if(EMSCRIPTEN)
@@ -77,7 +78,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              wgf_ui_text.c wgf_ui_text_field wgf_ui_password_field text_field draw_field
                              field_keys field_press field_at wgf_ui_set_invalid
                              wgf_ui_target.c wgf_ui_begin_target wgf_ui_set_pointer wgf_ui_priv_enter
-                             wgf_ui_priv_leave wgf_ui_priv_free_surface read_target_input wgf_ui_set_position)
+                             wgf_ui_priv_leave wgf_ui_priv_free_surface read_target_input wgf_ui_set_position
+                             read_offsets keep_offsets offset_before scroll_data)
         endif()
     endif()
     wgf_test(ui wgf_ui_document_test)

@@ -77,6 +77,11 @@ class Ui {
 	/**
 	    Lays out, answers, and draws the frame's UI. Boxes left open are closed, and the call then
 	    returns false (logged). Also returns false with no UI begun.
+
+	    The layout starts small, 128 elements (a box, a label, a button's face each one or two), and
+	    grows: a frame that outgrows it is answered but not drawn, and the next frame's layout fits
+	    it, at one and a half times what it needed. So a menu bigger than any before is missing for
+	    one frame the first time it shows. Its focus, popups, and scrolling are kept.
 	**/
 	public static inline function end():Bool
 		return Raw.wgf_ui_end();
@@ -96,8 +101,9 @@ class Ui {
 	      button. No keys or pads reach it: they stay the screen's UI's.
 	    - It captures no input, and wants no on-screen keyboard.
 	    - The screen's UI is begun before or after it in the frame, as is another target's.
-	    - Each target's UI costs a layout of its own, as the screen's: about 1.5 MB, from its first
-	      begin until the target is destroyed (its UI let go) or the UI stops.
+	    - Each target's UI has a layout of its own, which starts small and grows as the screen's
+	      does (wgf_ui_end): about 0.16 MB for 128 elements, from its first begin until the target is
+	      destroyed (its UI let go) or the UI stops.
 
 	    wgf_ui_begin inside a render target is the screen's UI, drawn there: this is the target's own.
 

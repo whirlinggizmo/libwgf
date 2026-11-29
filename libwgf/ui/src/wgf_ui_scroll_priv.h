@@ -14,7 +14,8 @@
 typedef struct wgf_ui_priv_area_t {
     uint32_t element, window;
     float offset[2];
-    bool bare; /* nothing in it could be focused: a scroll area takes the focus itself */
+    bool bare;  /* nothing in it could be focused: a scroll area takes the focus itself */
+    bool fresh; /* new to Clay's layout (one grown: its offset the frame before's) */
 } wgf_ui_priv_area_t;
 
 /* The scrolling's state, the ui's. */

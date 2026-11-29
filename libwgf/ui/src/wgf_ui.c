@@ -46,8 +46,8 @@
 #define DEPTH_MAX 64    /* boxes inside boxes */
 #define PLACED_Z 1      /* a box placed at a point (wgf_ui_set_position): over the laid-out boxes */
 #define MODAL_Z 1000
-#define ELEMENTS_MAX 2048
-#define WORDS_MAX 8192  /* Clay's cache of measured words */
+#define ELEMENTS_FIRST 128 /* a layout's elements at first: grown as a frame outgrows them */
+#define WORDS_FIRST 512    /* Clay's cache of measured words at first, likewise */
 #define TEXT_BLOCK 16384
 #define STYLE_COLORS 15 /* wgf_ui_color_t's */
 #define STYLE_VALUES 17 /* wgf_ui_value_t's */
@@ -141,6 +141,9 @@ typedef struct text_block_t {
 typedef struct surface_t {
     Clay_Context *clay; /* its layout, and the last frame's */
     void *memory;       /* Clay's */
+    int elements, words; /* what Clay's arena holds: grown as a frame outgrows it */
+    int grow_elements;   /* above `elements`: remade that big as the next frame begins */
+    bool grow_words;     /* Clay's other capacities ran out: remade twice as big */
     float clock;        /* seconds of the frames it was begun in: a tooltip's wait */
     char focus[ID_MAX];
     bool focus_visible; /* moved by keys or pads: drawn */
@@ -161,6 +164,11 @@ static struct {
     float target_x, target_y;
     void (*target_end)(void);
     void (*targets_stop)(void); /* the targets' UIs let go of as the UI stops */
+    int element_count; /* the elements this frame opened in Clay */
+    /* scrolling's, set by the first scroll area: a layout grown keeps where each was */
+    void (*read_offsets)(void);
+    void (*keep_offsets)(void);
+    bool clay_full;    /* Clay ran out of a capacity this frame */
     bool started; /* the part installed, Clay's context made */
     bool begun;   /* between wgf_ui_begin and wgf_ui_end */
     bool ended;   /* wgf_ui_end ran this frame */
@@ -545,7 +553,97 @@ static Clay_Dimensions measure(Clay_StringSlice text, Clay_TextElementConfig *co
 
 static void on_error(Clay_ErrorData error)
 {
+    if (error.errorType == CLAY_ERROR_TYPE_ELEMENTS_CAPACITY_EXCEEDED ||
+        error.errorType == CLAY_ERROR_TYPE_TEXT_MEASUREMENT_CAPACITY_EXCEEDED ||
+        error.errorType == CLAY_ERROR_TYPE_HASH_MAP_CAPACITY_EXCEEDED) {
+        ui.clay_full = true; /* the frame isn't drawn, and its layout grows: wgf_ui_end */
+        return;
+    }
+    if (ui.clay_full || ui.element_count + 2 > ui.here.elements) return; /* outgrown: what follows from it */
     wgf_log_error("wgf_ui: %.*s", (int)error.errorText.length, error.errorText.chars);
+}
+
+/* Each element the UI opens in Clay, counted, so a frame that outgrows its layout says by how
+ * much. */
+static void open_element(void)
+{
+    ui.element_count++;
+    Clay__OpenElement();
+}
+
+static void open_element_with_id(Clay_ElementId id)
+{
+    ui.element_count++;
+    Clay__OpenElementWithId(id);
+}
+
+static void open_text_element(Clay_String text, Clay_TextElementConfig config)
+{
+    ui.element_count++;
+    Clay__OpenTextElement(text, config);
+}
+
+/* A Clay context for `elements` elements and `words` measured words, in an arena of its own
+ * (`memory`, set); made current. The context current before keeps its own counts. NULL out of
+ * memory, logged as `who`. */
+static Clay_Context *make_layout(int elements, int words, void **memory, const char *who)
+{
+    Clay_Context *was = Clay_GetCurrentContext();
+    const int was_elements = was != NULL ? Clay_GetMaxElementCount() : 0;
+    const int was_words = was != NULL ? Clay_GetMaxMeasureTextCacheWordCount() : 0;
+    Clay_Dimensions dimensions = {1.0f, 1.0f};
+    Clay_ErrorHandler handler;
+    Clay_Context *made;
+    uint32_t size;
+    /* Clay sizes a context by the current one's counts (or its defaults with none) */
+    Clay_SetMaxElementCount(elements);
+    Clay_SetMaxMeasureTextCacheWordCount(words);
+    size = Clay_MinMemorySize();
+    *memory = malloc(size);
+    if (*memory == NULL) {
+        wgf_log_error("%s: out of memory (%u bytes for layout)", who, (unsigned)size);
+        made = NULL;
+    } else {
+        handler.errorHandlerFunction = on_error;
+        handler.userData = NULL;
+        made = Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(size, *memory), dimensions, handler);
+        Clay_SetMeasureTextFunction(measure, NULL);
+    }
+    if (was != NULL) { /* its counts as they were */
+        Clay_SetCurrentContext(was);
+        Clay_SetMaxElementCount(was_elements);
+        Clay_SetMaxMeasureTextCacheWordCount(was_words);
+        if (made != NULL) Clay_SetCurrentContext(made);
+    }
+    return made;
+}
+
+/* The UI begun's layout made as big as its last frame needed, if that was more: a new context,
+ * its last layout gone (what was under the pointer, for a frame), the old one let go of. */
+static void grow_layout(void)
+{
+    surface_t *here = &ui.here;
+    Clay_Context *old = here->clay, *grown;
+    void *old_memory = here->memory, *memory;
+    const int elements = here->grow_elements > here->elements ? here->grow_elements
+                         : here->grow_words                    ? here->elements * 2
+                                                               : here->elements;
+    const int words = here->grow_words ? here->words * 2 : (elements * 4 > here->words ? elements * 4 : here->words);
+    if (elements == here->elements && words == here->words) return;
+    here->grow_elements = 0;
+    here->grow_words = false;
+    if (ui.read_offsets != NULL) ui.read_offsets(); /* from the old layout, as it is let go of */
+    grown = make_layout(elements, words, &memory, "wgf_ui");
+    if (grown == NULL) { /* kept as it is */
+        Clay_SetCurrentContext(old);
+        return;
+    }
+    free(old_memory);
+    here->clay = grown;
+    here->memory = memory;
+    here->elements = elements;
+    here->words = words;
+    wgf_log_info("wgf_ui: its layout grown to %d elements and %d words", elements, words);
 }
 
 /* ---- the part ----------------------------------------------------------------------- */
@@ -615,23 +713,12 @@ static wgf_core_priv_part_t part = {.name = "ui",
 
 static bool start(void)
 {
-    uint32_t size;
-    Clay_ErrorHandler handler;
-    Clay_Dimensions dimensions = {1.0f, 1.0f};
     if (ui.started) return true;
     style_ready();
-    Clay_SetMaxElementCount(ELEMENTS_MAX);
-    Clay_SetMaxMeasureTextCacheWordCount(WORDS_MAX);
-    size = Clay_MinMemorySize();
-    ui.here.memory = malloc(size);
-    if (ui.here.memory == NULL) {
-        wgf_log_error("wgf_ui: out of memory starting (%u bytes for layout)", (unsigned)size);
-        return false;
-    }
-    handler.errorHandlerFunction = on_error;
-    handler.userData = NULL;
-    ui.here.clay = Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(size, ui.here.memory), dimensions, handler);
-    Clay_SetMeasureTextFunction(measure, NULL);
+    ui.here.clay = make_layout(ELEMENTS_FIRST, WORDS_FIRST, &ui.here.memory, "wgf_ui");
+    if (ui.here.clay == NULL) return false;
+    ui.here.elements = ELEMENTS_FIRST;
+    ui.here.words = WORDS_FIRST;
     ui.started = true;
     wgf_core_priv_part_install(&part);
     return true;
@@ -807,9 +894,9 @@ static bool open_level(int kind, const char *id, wgf_ui_direction_t direction, p
     if (id != NULL && id[0] != '\0') {
         Clay_String name;
         if (!clay_string(id, &name)) return false;
-        Clay__OpenElementWithId(Clay_GetElementId(name));
+        open_element_with_id(Clay_GetElementId(name));
     } else {
-        Clay__OpenElement();
+        open_element();
     }
     level = &ui.levels[ui.depth++];
     memset(level, 0, sizeof(*level));
@@ -875,7 +962,7 @@ static void grid_cell(level_t *grid)
         memset(&row, 0, sizeof(row));
         row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
         row.layout.childGap = grid->declaration.layout.childGap;
-        Clay__OpenElement();
+        open_element();
         configure_element(row);
         grid->row_open = true;
     }
@@ -887,10 +974,10 @@ static void grid_cell(level_t *grid)
         cell.layout.sizing.width.type = CLAY__SIZING_TYPE_FIXED;
         cell.layout.sizing.width.size.minMax.min = cell.layout.sizing.width.size.minMax.max = width;
     }
-    Clay__OpenElement();
+    open_element();
     configure_element(cell);
     memset(&cell, 0, sizeof(cell));
-    Clay__OpenElementWithId(grid_cell_id(grid->grid_id, grid->count));
+    open_element_with_id(grid_cell_id(grid->grid_id, grid->count));
     configure_element(cell);
     grid->cell_open = true;
     grid->count++;
@@ -1101,7 +1188,7 @@ static bool text_slice(const char *text, size_t length, float size, wgf_color_t 
                                                     CLAY_TEXT_ALIGN_RIGHT};
         config.textAlignment = lines[ui.align[piece_at(piece)->widget][0]];
     }
-    Clay__OpenTextElement(string, config);
+    open_text_element(string, config);
     return true;
 }
 
@@ -1151,7 +1238,7 @@ static void room(bool across_it, float size)
         declaration.layout.sizing.width = along;
     else
         declaration.layout.sizing.height = along;
-    Clay__OpenElement();
+    open_element();
     configure_element(declaration);
     Clay__CloseElement();
 }
@@ -1177,7 +1264,7 @@ bool wgf_ui_separator(void)
         sizing(&declaration.layout.sizing.height, WGF_UI_SIZING_FIXED, line);
     }
     declaration.backgroundColor = clay_color(ui.colors[WGF_UI_COLOR_SEPARATOR]);
-    Clay__OpenElement();
+    open_element();
     configure_element(declaration);
     Clay__CloseElement();
     return true;
@@ -1200,7 +1287,7 @@ static void image_element(wgf_texture_t texture, int widget, int state, float wi
     declaration.custom.customData = add_piece(draw_image, widget, state);
     piece = piece_at(declaration.custom.customData);
     if (piece != NULL) piece->texture = texture;
-    Clay__OpenElement();
+    open_element();
     configure_element(declaration);
     Clay__CloseElement();
 }
@@ -1239,7 +1326,7 @@ bool wgf_ui_custom(const char *id, float width, float height)
     if (!widget_id(id, "wgf_ui_custom", &element)) return false;
     memset(&declaration, 0, sizeof(declaration));
     fixed(&declaration, width, height);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     Clay__CloseElement();
     return true;
@@ -1367,7 +1454,7 @@ static bool face(const char *what, const char *id, int widget, wgf_texture_t ico
     declaration.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     declaration.custom.customData = piece;
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     add_solid(element.id);
     if (icon != 0 && with_icon != NULL) with_icon(icon, widget, answered.state);
@@ -1439,7 +1526,7 @@ bool wgf_ui_image_button(const char *id, wgf_texture_t normal, wgf_texture_t pre
         piece->pressed = pressed;
     }
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     Clay__CloseElement();
     return ui.last.activated = answered.activated;
@@ -1460,7 +1547,7 @@ bool wgf_ui_checkbox(const char *id, const char *text, bool on)
     row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
     row.layout.childGap = pixels(ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.5f);
     row.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(row);
     add_solid(element.id);
     memset(&box, 0, sizeof(box));
@@ -1470,7 +1557,7 @@ bool wgf_ui_checkbox(const char *id, const char *text, bool on)
     piece = piece_at(box.custom.customData);
     if (piece != NULL) piece->on = on;
     ring(&box, answered.focused);
-    Clay__OpenElement();
+    open_element();
     configure_element(box);
     Clay__CloseElement();
     if (text != NULL && text[0] != '\0')
@@ -1538,7 +1625,7 @@ float wgf_ui_slider(const char *id, float value, float min, float max)
     piece = piece_at(declaration.custom.customData);
     if (piece != NULL) piece->value = (value - min) / (max - min);
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     add_solid(element.id);
     Clay__CloseElement();
@@ -1561,7 +1648,7 @@ bool wgf_ui_progress(float value)
         add_piece(draw_progress, WGF_UI_WIDGET_PROGRESS, ui.disabled ? WGF_UI_STATE_DISABLED : WGF_UI_STATE_NORMAL);
     piece = piece_at(declaration.custom.customData);
     if (piece != NULL) piece->value = value;
-    Clay__OpenElement();
+    open_element();
     configure_element(declaration);
     Clay__CloseElement();
     return true;
@@ -1638,7 +1725,7 @@ static int faces_row(const char *what, const char *id, const char *labels, int s
     row.layout.childGap = pixels(gap);
     row.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     ring(&row, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(row);
     add_solid(element.id);
     for (i = 0; i < count; i++) {
@@ -1648,7 +1735,7 @@ static int faces_row(const char *what, const char *id, const char *labels, int s
         if (piece_at(piece) != NULL) piece_at(piece)->on = i == selected;
         face_layout(&tab, piece);
         tab.layout.padding.left = tab.layout.padding.right = pixels(ui.values[WGF_UI_VALUE_BUTTON_PADDING] * 0.5f);
-        Clay__OpenElementWithId(Clay_GetElementIdWithIndex(name, (uint32_t)i));
+        open_element_with_id(Clay_GetElementIdWithIndex(name, (uint32_t)i));
         configure_element(tab);
         text_slice(starts[i], lengths[i], 0.0f, dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], state), CLAY_TEXT_WRAP_NONE,
                    piece);
@@ -1691,7 +1778,7 @@ int wgf_ui_combo(const char *id, const char *labels, int selected)
     declaration.layout.sizing.width.type = CLAY__SIZING_TYPE_FIT;
     declaration.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH];
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     add_solid(element.id);
     color = dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], answered.state);
@@ -1745,7 +1832,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
     row.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
     row.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     ring(&row, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(row);
     add_solid(element.id);
     for (i = 0; i < 3; i++) {
@@ -1754,7 +1841,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
             face_layout(&box, piece);
             box.layout.sizing.width.type = CLAY__SIZING_TYPE_FIT;
             box.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH] * 0.5f;
-            Clay__OpenElement();
+            open_element();
             configure_element(box);
             text_element(text, 0.0f, dim(ui.colors[WGF_UI_COLOR_TEXT], answered.state), CLAY_TEXT_WRAP_NONE, NULL);
             Clay__CloseElement();
@@ -1764,7 +1851,7 @@ float wgf_ui_number(const char *id, float value, float min, float max, float ste
             void *piece = add_piece(draw_face, WGF_UI_WIDGET_BUTTON, state);
             face_layout(&box, piece);
             box.layout.padding.left = box.layout.padding.right = box.layout.padding.top;
-            Clay__OpenElementWithId(which);
+            open_element_with_id(which);
             configure_element(box);
             text_element(i == 0 ? "-" : "+", 0.0f, dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], state), CLAY_TEXT_WRAP_NONE,
                          piece);
@@ -1792,7 +1879,7 @@ bool wgf_ui_tile(const char *id, wgf_texture_t picture, const char *text)
     declaration.layout.padding.top = declaration.layout.padding.bottom = pixels(padding);
     sizing(&declaration.layout.sizing.width, WGF_UI_SIZING_FIXED, size);
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     add_solid(element.id);
     if (picture != 0)
@@ -1926,6 +2013,61 @@ static void scroll_input(uint32_t window, const Clay_ElementId bars[2], const bo
 
 static void close_scroll(level_t *level);
 
+/* Clay's scroll data for the window `id`. */
+static Clay_ScrollContainerData scroll_data(uint32_t id)
+{
+    Clay_ElementId window;
+    memset(&window, 0, sizeof(window));
+    window.id = id;
+    return Clay_GetScrollContainerData(window);
+}
+
+/* Each of the frame's areas' offsets read again from Clay as its layout is let go of (a reveal
+ * or wgf_ui_set_scroll may have moved one after it was recorded). */
+static void read_offsets(void)
+{
+    int i;
+    for (i = 0; i < ui.here.scroll.area_count; i++) {
+        wgf_ui_priv_area_t *area = &ui.here.scroll.areas[i];
+        const Clay_ScrollContainerData data = scroll_data(area->window);
+        if (data.found && data.scrollPosition != NULL) {
+            area->offset[0] = -data.scrollPosition->x;
+            area->offset[1] = -data.scrollPosition->y;
+        }
+    }
+}
+
+/* Where the window `id` was scrolled the frame before, into `offset`; left as it is if it wasn't
+ * there. */
+static void offset_before(uint32_t id, float offset[2])
+{
+    int i;
+    for (i = 0; i < ui.here.scroll.before_count; i++) {
+        if (ui.here.scroll.before[i].window == id) {
+            offset[0] = ui.here.scroll.before[i].offset[0];
+            offset[1] = ui.here.scroll.before[i].offset[1];
+            return;
+        }
+    }
+}
+
+/* The frame's areas new to Clay given the offsets they were laid out with, which Clay, making
+ * their scroll data now, started at 0. */
+static void keep_offsets(void)
+{
+    int i;
+    for (i = 0; i < ui.here.scroll.area_count; i++) {
+        const wgf_ui_priv_area_t *area = &ui.here.scroll.areas[i];
+        Clay_ScrollContainerData data;
+        if (!area->fresh) continue;
+        data = scroll_data(area->window);
+        if (data.found && data.scrollPosition != NULL) {
+            data.scrollPosition->x = -area->offset[0];
+            data.scrollPosition->y = -area->offset[1];
+        }
+    }
+}
+
 /* A scroll area opened, a list's too: `element` its id's, `name` its id, `width` by `height`
  * (0: the room left, at least `least` wide), padded by `padding`, drawn by `look` (NULL: its
  * content alone), scrolling the ways `ways`; its window the open level, for its content. */
@@ -1956,6 +2098,8 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
     memset(level, 0, sizeof(*level));
     level->bars[0] = Clay_GetElementIdWithIndex(name, 2);
     level->bars[1] = Clay_GetElementIdWithIndex(name, 1);
+    ui.read_offsets = read_offsets;
+    ui.keep_offsets = keep_offsets;
     if (data.found && data.scrollPosition != NULL) {
         view[0] = data.scrollContainerDimensions.width;
         view[1] = data.scrollContainerDimensions.height;
@@ -1965,6 +2109,8 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
         offset[1] = -data.scrollPosition->y;
     }
     scroll_input(window.id, level->bars, ways, view, content, live, offset);
+    /* new to Clay, its size unknown (held to none): where it was, if the layout was made anew */
+    if (!data.found) offset_before(window.id, offset);
     if (data.found && data.scrollPosition != NULL) {
         data.scrollPosition->x = -offset[0];
         data.scrollPosition->y = -offset[1];
@@ -1979,6 +2125,7 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
         area->window = window.id;
         area->offset[0] = offset[0];
         area->offset[1] = offset[1];
+        area->fresh = !data.found;
     }
     memset(&outer, 0, sizeof(outer));
     outer.layout.layoutDirection = CLAY_TOP_TO_BOTTOM;
@@ -1994,15 +2141,15 @@ static bool open_scroll(Clay_ElementId element, Clay_String name, float width, f
     outer.cornerRadius = corners(look != NULL ? ui.values[WGF_UI_VALUE_CORNER_RADIUS] : 0.0f);
     outer.custom.customData = look;
     ring(&outer, focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(outer);
     add_solid(element.id); /* the wheel over it is the UI's */
     memset(&row, 0, sizeof(row));
     row.layout.sizing.width.type = row.layout.sizing.height.type = CLAY__SIZING_TYPE_GROW;
     row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
-    Clay__OpenElement();
+    open_element();
     configure_element(row);
-    Clay__OpenElementWithId(window);
+    open_element_with_id(window);
     level->kind = KIND_SCROLL;
     level->declaration.layout.sizing.width.type = level->declaration.layout.sizing.height.type =
         CLAY__SIZING_TYPE_GROW;
@@ -2048,7 +2195,7 @@ static void scroll_bar(const level_t *level, int a)
         piece->size = level->thumbs[a][0];
         piece->value = level->thumbs[a][1];
     }
-    Clay__OpenElementWithId(level->bars[a]);
+    open_element_with_id(level->bars[a]);
     configure_element(bar);
     Clay__CloseElement();
 }
@@ -2108,14 +2255,14 @@ static void close_scroll(level_t *level)
         memset(&row, 0, sizeof(row));
         row.layout.sizing.width.type = CLAY__SIZING_TYPE_GROW;
         row.layout.layoutDirection = CLAY_LEFT_TO_RIGHT;
-        Clay__OpenElement();
+        open_element();
         configure_element(row);
         scroll_bar(level, 0);
         if (level->shown[1]) {
             Clay_ElementDeclaration corner;
             memset(&corner, 0, sizeof(corner));
             fixed(&corner, ui.values[WGF_UI_VALUE_SCROLL_BAR], 0.0f);
-            Clay__OpenElement();
+            open_element();
             configure_element(corner);
             Clay__CloseElement();
         }
@@ -2307,7 +2454,7 @@ static void spacer_of(float height)
     memset(&space, 0, sizeof(space));
     sizing(&space.layout.sizing.width, WGF_UI_SIZING_GROW, 0.0f);
     sizing(&space.layout.sizing.height, WGF_UI_SIZING_FIXED, height);
-    Clay__OpenElement();
+    open_element();
     configure_element(space);
     Clay__CloseElement();
 }
@@ -2383,7 +2530,7 @@ bool wgf_ui_text_view(const char *id, wgf_text_buffer_t text, float width, float
         memset(&row, 0, sizeof(row));
         sizing(&row.layout.sizing.width, WGF_UI_SIZING_GROW, 0.0f);
         sizing(&row.layout.sizing.height, WGF_UI_SIZING_FIXED, line);
-        Clay__OpenElement();
+        open_element();
         configure_element(row);
         if (view->lengths[i] > 0)
             text_slice(chars + view->starts[i], (size_t)view->lengths[i], size, color, CLAY_TEXT_WRAP_NONE, NULL);
@@ -2413,9 +2560,9 @@ static void list_item(const char *text, size_t length, int widget, int state, bo
     item.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS] * 0.5f);
     item.custom.customData = look;
     if (id != NULL)
-        Clay__OpenElementWithId(*id);
+        open_element_with_id(*id);
     else
-        Clay__OpenElement();
+        open_element();
     configure_element(item);
     if (length > 0)
         text_slice(text, length, 0.0f, dim(ui.colors[WGF_UI_COLOR_TEXT], state), CLAY_TEXT_WRAP_NONE, look);
@@ -2569,7 +2716,7 @@ static void dropdown_list(Clay_ElementId face, Clay_String name, const char *con
     box.floating.zIndex = POPUP_Z;
     box.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     box.custom.customData = add_piece(draw_popup, WGF_UI_WIDGET_POPUP, WGF_UI_STATE_NORMAL);
-    Clay__OpenElementWithId(list);
+    open_element_with_id(list);
     configure_element(box);
     add_solid(list.id);
     for (i = 0; i < count; i++) {
@@ -2646,7 +2793,7 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
     declaration.layout.sizing.width.type = CLAY__SIZING_TYPE_FIT;
     declaration.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH];
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     add_solid(element.id);
     text_slice(starts[selected], lengths[selected], 0.0f, dim(ui.colors[WGF_UI_COLOR_BUTTON_TEXT], answered.state),
@@ -2657,7 +2804,7 @@ int wgf_ui_dropdown(const char *id, const char *labels, int selected)
     chevron.custom.customData = add_piece(draw_chevron, WGF_UI_WIDGET_DROPDOWN, answered.state);
     piece = piece_at(chevron.custom.customData);
     if (piece != NULL) piece->on = open;
-    Clay__OpenElement();
+    open_element();
     configure_element(chevron);
     Clay__CloseElement();
     Clay__CloseElement();
@@ -2695,10 +2842,10 @@ bool wgf_ui_begin_modal(const char *id)
     dim_screen.backgroundColor = clay_color(ui.colors[WGF_UI_COLOR_DIM]);
     dim_screen.floating.attachTo = CLAY_ATTACH_TO_ROOT; /* capturing the pointer: nothing under it answers */
     dim_screen.floating.zIndex = MODAL_Z;
-    Clay__OpenElementWithId(screen);
+    open_element_with_id(screen);
     configure_element(dim_screen);
     add_solid(screen.id);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     level = &ui.levels[ui.depth++];
     memset(level, 0, sizeof(*level));
     level->kind = KIND_MODAL;
@@ -2759,7 +2906,7 @@ bool wgf_ui_tooltip(const char *text)
     box.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS] * 0.5f);
     box.custom.customData = add_piece(draw_popup, WGF_UI_WIDGET_POPUP, WGF_UI_STATE_NORMAL);
     configure();
-    Clay__OpenElementWithId(Clay_GetElementId(CLAY_STRING("wgf-ui-tooltip"))); /* one at a time: a test finds it */
+    open_element_with_id(Clay_GetElementId(CLAY_STRING("wgf-ui-tooltip"))); /* one at a time: a test finds it */
     configure_element(box);
     text_element(text, 0.0f, ui.colors[WGF_UI_COLOR_TEXT], CLAY_TEXT_WRAP_NEWLINES, NULL);
     Clay__CloseElement();
@@ -2976,7 +3123,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
             placeholder != NULL && placeholder[0] != '\0' ? keep(placeholder, strlen(placeholder)) : NULL;
     }
     ring(&declaration, answered.focused);
-    Clay__OpenElementWithId(element);
+    open_element_with_id(element);
     configure_element(declaration);
     add_solid(element.id);
     Clay__CloseElement();
@@ -3088,6 +3235,9 @@ static bool begin_ui(void (*read)(void))
     level_t *root;
     Clay_Dimensions dimensions;
     Clay_Vector2 pointer;
+    if (ui.here.grow_elements > 0 || ui.here.grow_words) grow_layout();
+    ui.element_count = 0;
+    ui.clay_full = false;
     for (ui.block = ui.blocks; ui.block != NULL; ui.block = ui.block->next) ui.block->used = 0;
     ui.block = ui.blocks;
     ui.focusable_count = ui.solid_count = ui.piece_count = 0;
@@ -3112,7 +3262,7 @@ static bool begin_ui(void (*read)(void))
     ui.here.scroll.reveal_next = false;
     if (scroll_frame != NULL) scroll_frame(&ui.here.scroll, ui.pointer_pressed, ui.pointer_down);
     Clay_BeginLayout();
-    Clay__OpenElement();
+    open_element();
     root = &ui.levels[0];
     memset(root, 0, sizeof(*root));
     root->kind = KIND_ROOT;
@@ -3163,20 +3313,12 @@ bool wgf_ui_priv_enter(void *surface, void *screen, wgf_texture_t target, bool p
 {
     surface_t *own = (surface_t *)surface;
     if (!may_begin("wgf_ui_begin_target")) return false;
-    if (own->clay == NULL) { /* its first frame: a layout of its own, sized as the screen's */
-        const uint32_t size = Clay_MinMemorySize();
-        Clay_Dimensions dimensions = {1.0f, 1.0f};
-        Clay_ErrorHandler handler;
-        own->memory = malloc(size);
-        if (own->memory == NULL) {
-            wgf_log_error("wgf_ui_begin_target: out of memory (%u bytes for layout)", (unsigned)size);
-            return false;
-        }
-        handler.errorHandlerFunction = on_error;
-        handler.userData = NULL;
-        own->clay = Clay_Initialize(Clay_CreateArenaWithCapacityAndMemory(size, own->memory), dimensions, handler);
-        Clay_SetMeasureTextFunction(measure, NULL);
+    if (own->clay == NULL) { /* its first frame: a layout of its own, small until it grows */
+        own->clay = make_layout(ELEMENTS_FIRST, WORDS_FIRST, &own->memory, "wgf_ui_begin_target");
         Clay_SetCurrentContext(ui.here.clay);
+        if (own->clay == NULL) return false;
+        own->elements = ELEMENTS_FIRST;
+        own->words = WORDS_FIRST;
     }
     memcpy(screen, &ui.here, sizeof(surface_t));
     memcpy(&ui.here, own, sizeof(surface_t));
@@ -3713,8 +3855,19 @@ bool wgf_ui_end(void)
     }
     ui.begun = false;
     commands = Clay_EndLayout((float)wgf_platform_priv_get_frame_duration());
-    if (ui.measure_grids != NULL) ui.measure_grids();
-    if (ui.fade < 1.0f) draw(commands);
+    /* Clay keeps one element of its own, and refuses the last of its capacity */
+    if (ui.element_count + 2 > ui.here.elements) {
+        ui.here.grow_elements = (ui.element_count + 2) * 3 / 2;
+    } else if (ui.clay_full) {
+        ui.here.grow_words = true; /* its words, or the commands wrapped text draws */
+    }
+    if (ui.here.grow_elements > 0 || ui.here.grow_words) {
+        /* outgrown: laid out short, so drawn not at all; the next frame's layout fits it */
+    } else {
+        if (ui.measure_grids != NULL) ui.measure_grids();
+        if (ui.fade < 1.0f) draw(commands);
+        if (ui.keep_offsets != NULL) ui.keep_offsets();
+    }
     if (popup_hooks != NULL) popup_hooks->end(&ui.here.popups, ui.here.clock);
     navigate();
     if (ui.target_end != NULL) { /* a target's: no captures, no on-screen keyboard; the screen's UI back */
@@ -3726,6 +3879,12 @@ bool wgf_ui_end(void)
     if (text_hooks != NULL) text_hooks->end(ui.typing.wanted, ui.typing.x, ui.typing.y, ui.typing.height);
     wgf_probe_set_text("ui.focus", ui.here.focus); /* what an autopilot can expect on: the focused widget's id */
     return balanced;
+}
+
+void wgf_ui_priv_get_layout_size(int *elements, int *words)
+{
+    *elements = ui.here.elements;
+    *words = ui.here.words;
 }
 
 bool wgf_ui_priv_get_text_line(int line, float *x, float *y)

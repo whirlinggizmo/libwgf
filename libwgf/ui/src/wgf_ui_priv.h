@@ -14,6 +14,10 @@ bool wgf_ui_priv_get_bounds(const char *id, float *x, float *y, float *width, fl
  * logical pixels; false past them. */
 bool wgf_ui_priv_get_text_line(int line, float *x, float *y);
 
+/* How many elements and measured words the layout of the UI begun (else the screen's) holds now:
+ * grown as a frame outgrows it. */
+void wgf_ui_priv_get_layout_size(int *elements, int *words);
+
 /* Where a document's element (a wgf_element_t) was laid out in the last
  * wgf_ui_draw_documents, its border box in logical pixels; false for a handle that isn't
  * an element. */
