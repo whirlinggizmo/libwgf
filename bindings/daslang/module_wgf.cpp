@@ -4786,6 +4786,15 @@ private:
             *this, lib, "wgf_render_get_dpi_scale",
             SideEffects::modifyExternal,
             "wgf_render_get_dpi_scale");
+        addExtern<DAS_BIND_FUN(wgf_render_set_3d_scale)>(
+            *this, lib, "wgf_render_set_3d_scale",
+            SideEffects::modifyExternal,
+            "wgf_render_set_3d_scale")
+            ->args({"scale"});
+        addExtern<DAS_BIND_FUN(wgf_render_get_3d_scale)>(
+            *this, lib, "wgf_render_get_3d_scale",
+            SideEffects::modifyExternal,
+            "wgf_render_get_3d_scale");
         addExtern<DAS_BIND_FUN(wgf_render_get_draw_calls)>(
             *this, lib, "wgf_render_get_draw_calls",
             SideEffects::modifyExternal,

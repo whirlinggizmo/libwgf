@@ -28,22 +28,20 @@
 
 /* A combination scene (step 13): a showroom, as a game's menu over its world would be.
  * The toy car turns on a platform under a sun casting shadows, its exhaust smoking and a
- * grinder's sparks flying beside it, with a menu panel over it -- all drawn into a render
- * target at a render scale (50, 75, or 100% of the screen's pixels, as a game renders
- * below the screen's size to keep its frame rate), drawn back over the whole screen, and
- * shown through a screen effect, a vignette.
+ * grinder's sparks flying beside it, with a menu panel over it. The 3D is drawn at a 3D
+ * scale (50, 75, or 100% of the screen's pixels, as a game draws its world below the
+ * screen's size to keep its frame rate: wgf_render_set_3d_scale), the menu at the screen's,
+ * and all of it shown through a screen effect, a vignette.
  *
  *   1 / 2 / 3    render scale 50 / 75 / 100%   (or the menu's buttons)
  *   E            the vignette on and off
  *   P            the particles on and off
  *   Esc          quit, where quitting means anything
  *
- * It mixes the stage, shadows, particles, the UI, a target, and an effect in one frame,
- * which no example does; what it found is in docs/HISTORY.md ("Milestone 2, step 13").
- * One finding shows here: below 100% the menu, laid out in the target's pixels, is drawn
- * larger than it was laid out, but the pointer is read in the screen's, so a click lands
- * where the button would be at 100% (docs/ROADMAP.md, "From the combination scenes": a
- * render scale in the presentation will fix it); the keys work at every scale. */
+ * It mixes the stage, shadows, particles, the UI, the 3D scale, and an effect in one frame,
+ * which no example does; what it found is in docs/HISTORY.md ("Milestone 2, step 13"). It
+ * drew into a target of its own once, the menu with it, so below 100% a click missed the
+ * button it showed; the 3D scale leaves the menu at the screen's pixels, so it doesn't. */
 
 #define CAR_PATH "models/toy_car.glb"
 #define PARTICLE_PATH "textures/particle.png"
@@ -54,8 +52,6 @@ static const int SCALES[] = {50, 75, 100}; /* percent of the screen's pixels */
 static struct {
     wgf_actor_t stage, camera, platform, car, smoke, sparks;
     wgf_material_t vignette;
-    wgf_texture_t target;
-    int target_width, target_height;
     int scale; /* an index of SCALES */
     bool vignette_on, particles_on;
     float time;
@@ -91,20 +87,6 @@ static void set_particles(void)
 {
     wgf_emitter3d_set_emitting(g.smoke, g.particles_on);
     wgf_emitter3d_set_emitting(g.sparks, g.particles_on);
-}
-
-/* The target at the render scale of the screen's pixels, made again when either changes. */
-static void fit_target(void)
-{
-    const float pixels = wgf_render_get_dpi_scale() * (float)SCALES[g.scale] / 100.0f;
-    const int width = (int)lroundf((float)wgf_render_get_width() * pixels);
-    const int height = (int)lroundf((float)wgf_render_get_height() * pixels);
-    if (g.target != 0 && width == g.target_width && height == g.target_height) return;
-    if (g.target != 0) wgf_resource_release(g.target);
-    g.target = wgf_texture_create_target(width > 0 ? width : 1, height > 0 ? height : 1);
-    wgf_render_set_target_clear_color(g.target, wgf_color_make(18, 20, 26, 255));
-    g.target_width = width;
-    g.target_height = height;
 }
 
 static void init(void *user)
@@ -205,7 +187,9 @@ static void menu(void)
     wgf_ui_set_padding(16, 40);
     wgf_ui_begin_panel("showroom");
     wgf_ui_label("Showroom", 22);
-    snprintf(label, sizeof(label), "%d x %d pixels", g.target_width, g.target_height);
+    snprintf(label, sizeof(label), "3D: %d x %d pixels", /* the screen's pixels at the scale */
+             (int)lroundf((float)wgf_render_get_width() * (float)SCALES[g.scale] / 100.0f),
+             (int)lroundf((float)wgf_render_get_height() * (float)SCALES[g.scale] / 100.0f));
     wgf_ui_label(label, 12);
     for (i = 0; i < 3; i++) {
         char id[16], text[24];
@@ -249,15 +233,10 @@ static void frame(void *user)
     wgf_actor_set_position(g.camera, 6.5f * sinf(g.time * 0.1f), 2.6f, 6.5f);
     wgf_actor_look_at(g.camera, 0, 0.6f, 0, 0, 1, 0);
 
-    fit_target();
+    wgf_render_set_3d_scale((float)SCALES[g.scale] / 100.0f);
     wgf_probe_set_value("showroom.scale", SCALES[g.scale]); /* for an autopilot */
-    if (g.target != 0 && wgf_render_begin_target(g.target)) {
-        wgf_stage3d_draw(g.stage);
-        menu();
-        wgf_render_end_target();
-    }
-    wgf_draw_texture(g.target, 0, 0, (float)wgf_render_get_width(), (float)wgf_render_get_height(),
-                     WGF_COLOR_WHITE);
+    wgf_stage3d_draw(g.stage);
+    menu();
 }
 
 int main(void)

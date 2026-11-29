@@ -51,6 +51,36 @@ class Render {
 		return Raw.wgf_render_get_dpi_scale();
 
 	/**
+	    Sets or gets the 3D scale: the fraction of the screen's pixels a 3D stage's view is drawn at
+	    (default 1), as Godot's scaling_3d_scale and Unity's render scale.
+
+	    - Below 1, the 3D costs less to draw, at the cost of sharpness: at 0.5, a quarter of the
+	      pixels. Above 1, it is drawn larger and scaled down, smoothing its edges.
+	    - Only stages' views on the screen are scaled (wgf_stage3d_draw and _draw_with). 2D, text,
+	      and the UI stay at the screen's pixels, so a HUD stays sharp, and the pointer and the
+	      game's coordinates are as they were. 2D drawn before a view shows where it draws nothing.
+	    - Each view is drawn into a target of its own, at the scale of the visible area, and drawn
+	      back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
+	      view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
+	    - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
+	      unscaled: its size is the program's.
+	    - A program that never sets it links none of this.
+
+	    Returns false, changing nothing, for a scale below 0.25 or above 2.
+	**/
+	public static inline function set3dScale(scale:Float):Bool
+		return Raw.wgf_render_set_3d_scale(scale);
+
+	/**
+	    Sets or gets the 3D scale: the fraction of the screen's pixels a 3D stage's view is drawn at
+	    (default 1), as Godot's scaling_3d_scale and Unity's render scale.
+
+	    See Render.set3dScale for the rest.
+	**/
+	public static inline function get3dScale():Float
+		return Raw.wgf_render_get_3d_scale();
+
+	/**
 	    Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU holds.
 
 	    - Draw calls and triangles count every pass: the stages', the shadows', the render

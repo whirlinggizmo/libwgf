@@ -63,6 +63,7 @@ wgf_layer(gfx
         src/stage/wgf_gfx_environment.c
         src/stage/wgf_gfx_stage3d.c
         src/stage/wgf_gfx_stage3d_custom.c
+        src/stage/wgf_gfx_stage3d_scale.c
         src/stage/wgf_gfx_pick3d.c
         src/text/wgf_gfx_font.c
         src/text/wgf_gfx_font_bitmap.c
@@ -195,7 +196,8 @@ if(WGF_TESTS)
             add_test(NAME wgf_gfx_unlinked_check
                      COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_link_map.py"
                              "$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map" --absent
-                             wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c)
+                             wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c
+                             wgf_gfx_stage3d_scale.c wgf_render_set_3d_scale)
         endif()
     endif()
     wgf_web_test(gfx wgf_gfx_target_web_test 1)

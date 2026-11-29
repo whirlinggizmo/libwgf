@@ -57,7 +57,7 @@ typedef struct wgf_gfx_priv_stage3d_draw_t {
     int first_light, light_count;
     int shapes; /* its 3D shapes' side layer of immediate mode (-1: none), drawn after its opaque models */
     wgf_actor_t stage;
-    int pass;            /* the frame's pass it is drawn in (0 the screen, else a render target) */
+    bool screen;         /* drawn for the screen: in its pass, or in a target the 3D scale draws it into */
     bool flipped;        /* drawn with clip space's y flipped (a render target on GL) */
     wgf_mat4_t view_proj;
     wgf_mat4_t clip_proj; /* what its own drawing sees through: view_proj, flipped when it is */

@@ -70,4 +70,4 @@ it sets it, so a standalone context registers no modules for it.
 
 - `wgf_app_run`: the host runs the loop: it calls wgf_app_run with C callbacks that call the script.
 
-1513 calls bound.
+1515 calls bound.

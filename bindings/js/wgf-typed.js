@@ -2015,6 +2015,10 @@ export const Render = Object.freeze({
     getHeight: raw.wgf_render_get_height,
     // wgf: call wgf_render_get_dpi_scale
     getDpiScale: raw.wgf_render_get_dpi_scale,
+    // wgf: call wgf_render_set_3d_scale
+    set3dScale: raw.wgf_render_set_3d_scale,
+    // wgf: call wgf_render_get_3d_scale
+    get3dScale: raw.wgf_render_get_3d_scale,
     // wgf: call wgf_render_get_draw_calls
     getDrawCalls: raw.wgf_render_get_draw_calls,
     // wgf: call wgf_render_get_triangle_count

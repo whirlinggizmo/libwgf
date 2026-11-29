@@ -2688,5 +2688,13 @@ Three parts of the roadmap's "From the combination scenes" (scene-showroom's), d
 - **A panel placed anywhere**, which the roadmap had as the root's alignment settable after `wgf_ui_begin`: `wgf_ui_set_position(x, y, x_align, y_align)` places the open box at a point, out of its parent's layout (a Clay floating element), so no box the screen's size is needed around it. It also pins a name tag or a bar over a 3D point (examples/c/ui-pinned).
 - **The layout's memory** (461cd13): Clay's arena was sized for 2048 elements and 8192 words, 1.5 MB natively for the screen's UI and as much again for each target's. Now each starts at 128 and 512 (158 KB) and grows when a frame outgrows it, as Godot's and Unity's UIs cost what they hold; that frame isn't drawn.
 
-scene-showroom still calls `wgf_ui_begin` inside its scaled target, so its click still misses below 100%, until the render scale.
+scene-showroom still calls `wgf_ui_begin` inside its scaled target, so its click still misses below 100%, until the render scale (below, "The 3D scale").
+
+## The 3D scale (2026-11-29)
+
+The last of the roadmap's "From the combination scenes": scene-showroom's menu, drawn into its own target at a render scale, missed the pointer below 100%. Rob's direction had a render scale of the whole frame in the presentation. Done instead as Godot's `scaling_3d_scale` and Unity's render scale (Rob's choice): `wgf_render_set_3d_scale(scale)`, 0.25 to 2, scales only stages' views on the screen, so 2D, text, and the UI stay at the screen's pixels, and sharp. The pointer and the game's coordinates are as they were, so the UI needs no call, which was the point of the whole-frame scale too.
+
+How: each view is drawn into a target of its own, at the scale of the visible area's pixels, cleared to nothing, and drawn back `PREMULTIPLIED` where the view was drawn, so 2D under it shows where it drew nothing. Immediate mode's 3D drawn after a scaled view isn't hidden by its models. A view in the program's own target is drawn as it is. Its own file, set as stage3d's hook by the first call; `wgf_gfx_unlinked_check` holds that a stage that sets no scale links none of it.
+
+scene-showroom drops its target: its keys and buttons set the 3D scale, and its menu draws on the screen. With the 3D at 50%, a click on the 75% and 100% buttons where they show sets them (an autopilot's sweep down the menu). Tested in `wgf_gfx_stage3d_web_test`: at a half, the cube's color as it is, 2D under and over it, the clear color past it, a 3D shape, the glass blended as unscaled, and under FIT the bars kept; each refusal. Reached in the feature test; the bindings regenerated.
 

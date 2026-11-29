@@ -30,8 +30,8 @@
  * one's depth offset putting it over the other (a bar's fill over its back), a negative one
  * behind; a nine-slice sprite, its corners kept and its edges and middle stretched; and 2D
  * drawn before and after the stage,
- * under and over it. Then under a presentation (FIT, 32 by 32 on 64 by 32): the stage
- * fills the design area, between the bars. */
+ * under and over it. The same at a 3D scale of a half. Then under a presentation (FIT, 32 by 32 on
+ * 64 by 32): the stage fills the design area, between the bars, scaled too. */
 
 static int failures;
 static wgf_actor_t stage, camera, lit, glass, sun, bar_back, bar_fill, frame;
@@ -157,11 +157,41 @@ static void on_frame(void *user)
     expect_pixel(24, 7, WGF_COLOR_RED, 0, "its borders taken away: drawn whole, the corner stretched");
     wgf_actor_set_visible(frame, false);
 
+    /* the 3D scale: the view drawn at half the pixels into a target of its own, drawn back over
+       the visible area, the 2D at the screen's pixels under and over it */
+    expect(!wgf_render_set_3d_scale(0.2f) && !wgf_render_set_3d_scale(2.5f) &&
+               !wgf_render_set_3d_scale(1.0f / 0.0f * 0.0f) && wgf_render_get_3d_scale() == 1.0f,
+           "a 3D scale below 0.25, above 2, or not a number, refused");
+    {
+        const double before = wgf_render_get_gpu_bytes();
+        expect(wgf_render_set_3d_scale(0.5f) && wgf_render_get_3d_scale() == 0.5f, "a 3D scale of a half");
+        draw_frame();
+        expect(wgf_render_get_gpu_bytes() > before, "scaled: a target made for the view");
+    }
+    expect_pixel(24, 16, WGF_COLOR_RED, 0, "scaled: the unlit cube, its color as it is");
+    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "scaled: 2D drawn before the stage, where it draws nothing");
+    expect_pixel(1, 1, WGF_COLOR_WHITE, 0, "scaled: 2D drawn after it, over it");
+    expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "scaled: the clear color past the models");
+    expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "scaled: a 3D shape on the stage");
+    wgf_actor_set_visible(glass, true);
+    draw_frame();
+    expect_pixel(24, 15,
+                 wgf_color_make((wgf_color_get_red(WGF_COLOR_RED) + wgf_color_get_red(WGF_COLOR_BLUE)) / 2,
+                                (wgf_color_get_green(WGF_COLOR_RED) + wgf_color_get_green(WGF_COLOR_BLUE)) / 2,
+                                (wgf_color_get_blue(WGF_COLOR_RED) + wgf_color_get_blue(WGF_COLOR_BLUE)) / 2, 255),
+                 3, "scaled: the glass blended over the red, as unscaled");
+    wgf_actor_set_visible(glass, false);
+    expect(wgf_render_set_3d_scale(1.0f), "the 3D scale back to 1");
+
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 32, 32);
     draw_frame();
     expect_pixel(4, 16, WGF_COLOR_BLUE, 0, "fit: the bar, nothing of the stage in it");
     expect_pixel(17, 1, WGF_COLOR_WHITE, 0, "fit: 2D at the design's corner");
     expect_pixel(22, 16, WGF_COLOR_RED, 0, "fit: the unlit cube in the design area");
+    wgf_render_set_3d_scale(0.5f);
+    draw_frame();
+    expect_pixel(4, 16, WGF_COLOR_BLUE, 0, "fit, scaled: the bar, nothing of the stage in it");
+    expect_pixel(22, 16, WGF_COLOR_RED, 0, "fit, scaled: the unlit cube in the design area");
     emscripten_force_exit(failures == 0 ? 0 : 1);
 }
 

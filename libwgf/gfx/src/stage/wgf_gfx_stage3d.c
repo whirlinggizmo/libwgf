@@ -129,6 +129,8 @@ static wgf_gfx_priv_sprite_item_t material_sprite_item;
 /* What cuts a nine-slice sprite into its pieces, wgf_gfx_sprite_nine3d.c's once a sprite is
  * given borders. */
 static wgf_gfx_priv_sprite_nine_t sprite_nine;
+/* What draws a view at the 3D scale, wgf_gfx_stage3d_scale.c's once the scale is set. */
+static wgf_gfx_priv_stage3d_scaled_t stage3d_scaled;
 static wgf_gfx_priv_particle_hooks_t particle_hooks;       /* the particles part's, once installed */
 
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill)
@@ -139,6 +141,11 @@ void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill)
 void wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine_t cut)
 {
     sprite_nine = cut;
+}
+
+void wgf_gfx_priv_set_stage3d_scaled(wgf_gfx_priv_stage3d_scaled_t scaled)
+{
+    stage3d_scaled = scaled;
 }
 
 void wgf_gfx_priv_set_particle_hooks(const wgf_gfx_priv_particle_hooks_t *hooks)
@@ -1195,8 +1202,9 @@ static void record_texts(stage_draw_t *draw)
 
 static void replay(int index);
 
-/* `stage` seen through `camera`, recorded for the frame's end. */
-static void draw_through(wgf_actor_t stage, wgf_actor_t camera)
+/* `stage` seen through `camera`, recorded for the frame's end; `screen`: the screen's view,
+ * though drawn into a target (the 3D scale's). */
+static void draw_through(wgf_actor_t stage, wgf_actor_t camera, bool screen)
 {
     const wgf_gfx_priv_actor_t *stage_ptr = stage_of(stage);
     float x, y, width, height, ambient[4];
@@ -1217,7 +1225,7 @@ static void draw_through(wgf_actor_t stage, wgf_actor_t camera)
                                                             &draw->camera_position);
     draw->clip_proj = wgf_gfx_priv_render_clip(draw->view_proj);
     draw->flipped = wgf_gfx_priv_render_is_flipped();
-    draw->pass = wgf_gfx_priv_render_get_pass();
+    draw->screen = screen || wgf_gfx_priv_render_get_pass() == 0;
     draw->stage = stage;
     wgf_gfx_priv_render_get_visible_viewport(draw->viewport);
     stage_ptr = stage_of(stage);
@@ -1287,11 +1295,17 @@ static void draw_through(wgf_actor_t stage, wgf_actor_t camera)
     if (wgf_gfx_priv_render_add_command(replay, frame.draw_count)) frame.draw_count++;
 }
 
+/* A view drawn at the 3D scale where it is set, else as it is. */
+static void draw_view(wgf_actor_t stage, wgf_actor_t camera)
+{
+    if (stage3d_scaled == NULL || !stage3d_scaled(stage, camera, draw_through)) draw_through(stage, camera, false);
+}
+
 void wgf_stage3d_draw(wgf_actor_t stage)
 {
     wgf_gfx_priv_actor_t *stage_ptr;
     const wgf_actor_t camera = wgf_stage3d_get_camera(stage);
-    draw_through(stage, camera);
+    draw_view(stage, camera);
     stage_ptr = wgf_gfx_priv_actor_of_silently(stage);
     if (stage_ptr != NULL && stage_ptr->type == WGF_ACTOR_KIND_STAGE3D && camera != 0) {
         wgf_gfx_priv_render_note_drawn(&stage_ptr->as.stage3d.drawn_frame, &stage_ptr->as.stage3d.drawn_order);
@@ -1300,7 +1314,7 @@ void wgf_stage3d_draw(wgf_actor_t stage)
 
 void wgf_stage3d_draw_with(wgf_actor_t stage, wgf_actor_t camera)
 {
-    draw_through(stage, camera);
+    draw_view(stage, camera);
 }
 
 /* ------------------------------------------------------------ the replay ---- */
@@ -1853,7 +1867,7 @@ bool wgf_gfx_priv_stage3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out)
     for (d = 0; d < frame.draw_count * 2; d++) {
         stage_draw_t *draw = &frame.draws[d % frame.draw_count];
         bool casters = false, receivers = false;
-        if (draw->shadow_count == 0 || (d < frame.draw_count) != (draw->pass == 0)) continue;
+        if (draw->shadow_count == 0 || (d < frame.draw_count) != draw->screen) continue;
         for (i = draw->first; i < draw->first + draw->count && !(casters && receivers); i++) {
             casters = casters || (frame.items[i].casting && !frame.items[i].blended);
             receivers = receivers || (frame.items[i].receiving && !frame.items[i].shadow_only);

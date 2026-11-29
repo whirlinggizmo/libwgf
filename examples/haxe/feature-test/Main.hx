@@ -660,6 +660,8 @@ class Main {
 		expect(Render.getClearColor() == Color.make(10, 12, 20, 255), "the clear color");
 		Render.getWidth();
 		Render.getHeight();
+		expect(Render.set3dScale(0.75) && Render.get3dScale() == 0.75 && !Render.set3dScale(3)
+			&& Render.set3dScale(1), "the 3D scale set, one above 2 refused, and set back");
 		expect(Presentation.set(PresentationMode.EXPAND, 320, 180) && Presentation.getMode() == PresentationMode.EXPAND
 			&& Presentation.getWidth() == 320 && Presentation.getHeight() == 180, "a presentation");
 		expect(Presentation.getVisible().z >= 320 && Presentation.getScale() > 0, "what it shows, and its scale");

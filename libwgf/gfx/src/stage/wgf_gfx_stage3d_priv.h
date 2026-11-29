@@ -67,6 +67,13 @@ typedef int (*wgf_gfx_priv_sprite_nine_t)(const wgf_gfx_priv_actor_t *sprite, wg
                                           struct wgf_gfx_priv_sprite_quad_t *pieces);
 void wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine_t cut);
 
+/* A stage's view drawn at the 3D scale (wgf_gfx_stage3d_scale.c), set by wgf_render_set_3d_scale: given the
+ * stage, its camera, and what draws the view where the frame is now (`screen`: the view is the screen's), it
+ * draws the view scaled and returns true, or returns false to have it drawn as it is. */
+typedef bool (*wgf_gfx_priv_stage3d_scaled_t)(wgf_actor_t stage, wgf_actor_t camera,
+                                              void (*draw)(wgf_actor_t stage, wgf_actor_t camera, bool screen));
+void wgf_gfx_priv_set_stage3d_scaled(wgf_gfx_priv_stage3d_scaled_t scaled);
+
 typedef struct wgf_gfx_priv_particle_hooks_t {
     int (*record)(wgf_actor_t emitter, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y, int *mode);
     void (*draw)(int index);

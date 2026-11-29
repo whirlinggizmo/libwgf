@@ -901,6 +901,7 @@ class Reach {
 		"wgf_render_begin_target",
 		"wgf_render_clear_effects",
 		"wgf_render_end_target",
+		"wgf_render_get_3d_scale",
 		"wgf_render_get_clear_color",
 		"wgf_render_get_dpi_scale",
 		"wgf_render_get_draw_calls",
@@ -915,6 +916,7 @@ class Reach {
 		"wgf_render_pop_clip",
 		"wgf_render_push_clip",
 		"wgf_render_read_screen",
+		"wgf_render_set_3d_scale",
 		"wgf_render_set_clear_color",
 		"wgf_render_set_target_clear_color",
 		"wgf_replay_clear_recording",
@@ -1523,7 +1525,7 @@ class Reach {
 		"wgf_world_set_listener",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1514) 0];
+	static final counts:Array<Int> = [for (_ in 0...1516) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

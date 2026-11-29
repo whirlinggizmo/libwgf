@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f21a27f2ead7f3d7" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "3f51dd511b6ae7e6" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -13526,6 +13526,42 @@ export function wgf_render_get_height() {
  */
 export function wgf_render_get_dpi_scale() {
     const value = host["_wgf_render_get_dpi_scale"]();
+    return value;
+}
+
+// wgf: call wgf_render_set_3d_scale
+/**
+ * Sets or gets the 3D scale: the fraction of the screen's pixels a 3D stage's view is drawn at
+ * (default 1), as Godot's scaling_3d_scale and Unity's render scale.
+ *
+ * - Below 1, the 3D costs less to draw, at the cost of sharpness: at 0.5, a quarter of the
+ *   pixels. Above 1, it is drawn larger and scaled down, smoothing its edges.
+ * - Only stages' views on the screen are scaled (wgf_stage3d_draw and _draw_with). 2D, text,
+ *   and the UI stay at the screen's pixels, so a HUD stays sharp, and the pointer and the
+ *   game's coordinates are as they were. 2D drawn before a view shows where it draws nothing.
+ * - Each view is drawn into a target of its own, at the scale of the visible area, and drawn
+ *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
+ *   view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
+ * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
+ *   unscaled: its size is the program's.
+ * - A program that never sets it links none of this.
+ *
+ * Returns false, changing nothing, for a scale below 0.25 or above 2.
+ */
+export function wgf_render_set_3d_scale(scale) {
+    const value = host["_wgf_render_set_3d_scale"](scale);
+    return value !== 0;
+}
+
+// wgf: call wgf_render_get_3d_scale
+/**
+ * Sets or gets the 3D scale: the fraction of the screen's pixels a 3D stage's view is drawn at
+ * (default 1), as Godot's scaling_3d_scale and Unity's render scale.
+ *
+ * See wgf_render_set_3d_scale for the rest.
+ */
+export function wgf_render_get_3d_scale() {
+    const value = host["_wgf_render_get_3d_scale"]();
     return value;
 }
 
