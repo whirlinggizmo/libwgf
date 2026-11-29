@@ -2679,3 +2679,14 @@ Weighed, with Rob: a four-value parameter (Godot's instance uniforms, Unity's Ma
 
 Tests: `wgf_gfx_stage3d_window_test` and `_web_test` (a cube white at 1, halfway at a half, the cube beside it as it was; refusals), `wgf_gfx_shader_window_test` and `_web_test` (the tests' flat shader mixing toward blue by it), `wgf_gfx_gltf_test` (a node's value plus its root's); reached in the feature test. The packed example shaders made again from wgf.glsl.
 
+## UI in a 3D world, and the UI's layout grown (2026-11-29)
+
+Three parts of the roadmap's "From the combination scenes" (scene-showroom's), done by 23d6edd and 461cd13; the render scale stays there.
+
+- **A UI shown in a texture.** The roadmap had a pointer area (`wgf_ui_set_pointer_area`, the screen pixels where the target is shown). Done instead as Godot's SubViewport: `wgf_ui_begin_target(target)` lays out a UI of the target's own at its size, and `wgf_ui_set_pointer(x, y)` gives it the pointer in the target's pixels. A pointer area knows only a flat rectangle on the screen; a point the game gives also serves a target on a 3D surface, where the game's ray meets its quad (examples/c/ui-in-world).
+- **A UI on a 3D surface**, which waited for picking: the same call, the ray's point on the quad turned into the target's pixels by the game. Beside it, a nine-sliced sprite on a 3D stage, for bars drawn in the world.
+- **A panel placed anywhere**, which the roadmap had as the root's alignment settable after `wgf_ui_begin`: `wgf_ui_set_position(x, y, x_align, y_align)` places the open box at a point, out of its parent's layout (a Clay floating element), so no box the screen's size is needed around it. It also pins a name tag or a bar over a 3D point (examples/c/ui-pinned).
+- **The layout's memory** (461cd13): Clay's arena was sized for 2048 elements and 8192 words, 1.5 MB natively for the screen's UI and as much again for each target's. Now each starts at 128 and 512 (158 KB) and grows when a frame outgrows it, as Godot's and Unity's UIs cost what they hold; that frame isn't drawn.
+
+scene-showroom still calls `wgf_ui_begin` inside its scaled target, so its click still misses below 100%, until the render scale.
+
