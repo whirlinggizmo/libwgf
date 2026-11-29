@@ -16,7 +16,10 @@ wgf_daslang_app(my_app SCRIPTS scripts)
 ```
 
 It builds against a daslang tree (`DASLANG_DIR`) and a staged libwgf (`WGF_OUT`, by default
-this checkout's `out/<platform>/release`). `examples/daslang/hello/` is one.
+this checkout's `out/<platform>/release`). `examples/daslang/hello/` is one. The daslang
+tree is built from the `patched` branch of github.com/robknopf/daScript: upstream, with a
+standalone context registering modules only where it needs them, and the web's size-built
+runtimes.
 
 - **Natively** (`cmake -B build -DDASLANG_DIR=...`): `my_app`, the dev host, compiles the
   scripts at start and reloads them as they change, with each one's AOT C++ compiled in;
@@ -24,7 +27,8 @@ this checkout's `out/<platform>/release`). `examples/daslang/hello/` is one.
 - **For the web** (`emcmake cmake -B build-web ...`): `build-web/web/` is the dev page, which
   fetches its scripts from `tools/serve_daslang.py` (run from the app's folder) and reloads them
   as they change; `build-web/web-release/` is the standalone context, linked with daslang's
-  runtime alone.
+  runtime alone, built for size in bitcode and link-time optimized with libwgf (daslang's
+  web build makes it: its target `libDaScript_runtime_small_lto`).
 
 `main.das` exports what the host calls (`[export] def`): `configure()` before the window opens,
 `init()` once it has (again after each reload), `tick()` at the fixed rate, `frame()` every

@@ -9,7 +9,8 @@
 # and for the web (emcmake), into the build's web/ and web-release/ folders:
 #   <name>          the dev page: the compiler in the wasm, its scripts fetched from
 #                   tools/serve_daslang.py at start, and pushed changes reloaded (WGF_DASLANG_WEB_HOT)
-#   <name>_release  the standalone context, linked with daslang's runtime alone
+#   <name>_release  the standalone context, linked with daslang's runtime alone, as built for
+#                   size in bitcode, and link-time optimized with libwgf
 # <name>_aotgen is the host with nothing generated in it, which writes that C++ at build
 # time; for the web it is built for node, since the C++ must come from a daslang with
 # wasm32's layouts.
@@ -24,6 +25,8 @@
 
 set(wgf_daslang_host "${CMAKE_CURRENT_LIST_DIR}")  # this folder: inside the function, the list dir is the caller's
 get_filename_component(wgf_daslang_root "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+# generated C++ declares what it may not use
+set(wgf_daslang_quiet "-Wno-unused-parameter;-Wno-unused-variable;-Wno-unused-but-set-variable;-Wno-unused-function")
 
 set(DASLANG_DIR "" CACHE PATH "a built daslang tree")
 if(EMSCRIPTEN)
@@ -54,7 +57,7 @@ function(wgf_daslang_settings target)
         set(gen_include "${DASLANG_DIR}/web/cmake_temp/daslang_src/include")
         target_compile_definitions(${target} PRIVATE DAS_ENABLE_EXCEPTIONS SIZE_OF_VOID_P=4)
         target_compile_options(${target} PRIVATE -msimd128 -mnontrapping-fptoint -fwasm-exceptions
-            -sWASM_LEGACY_EXCEPTIONS=0 -flto)  # bitcode, as daslang's and libwgf's archives are
+            -sWASM_LEGACY_EXCEPTIONS=0 -flto)  # bitcode, as libwgf's release and daslang's size-built runtime are
         target_link_options(${target} PRIVATE -msimd128 -mnontrapping-fptoint -fwasm-exceptions
             -sWASM_LEGACY_EXCEPTIONS=0 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
             -sALLOW_MEMORY_GROWTH=1 -sSTACK_SIZE=4MB)
@@ -98,6 +101,34 @@ function(wgf_daslang_compiler_host target)
     endif()
 endfunction()
 
+# a standalone release of app <name>: <target>, linked with the daslang runtime archive
+# <runtime>; on the web, into the build's <dir>/ folder
+function(wgf_daslang_release name target runtime dir)
+    set(ctx "${CMAKE_CURRENT_BINARY_DIR}/standalone")
+    # no module_wgf.cpp: neither module is registered (both are registryFreeAtRuntime), and the
+    # context calls libwgf directly or through wgf_aot.h's inline wrappers
+    add_executable(${target} "${wgf_daslang_host}/release_main.cpp" "${wgf_daslang_host}/module_runtime.cpp"
+        "${ctx}/main.das.cpp")
+    wgf_daslang_settings(${target})
+    target_include_directories(${target} PRIVATE "${ctx}")
+    set_source_files_properties("${ctx}/main.das.cpp" PROPERTIES COMPILE_OPTIONS "${wgf_daslang_quiet}")
+    if(EMSCRIPTEN)
+        target_link_libraries(${target} PRIVATE "${WGF_OUT}/lib/libwgf.a" "${DASLANG_DIR}/web/output/lib/${runtime}")
+        target_link_options(${target} PRIVATE -sEXPORTED_RUNTIME_METHODS=stackSave,stackRestore
+            -Oz --closure=1)  # shipping: the final link for size, the JS loader minified
+        set(release "${CMAKE_CURRENT_BINARY_DIR}/${dir}")
+        set_target_properties(${target} PROPERTIES SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY "${release}")
+        set(WGF_EXAMPLE ${target})
+        configure_file("${wgf_daslang_root}/examples/c/wgf_page.html" "${release}/index.html" @ONLY)
+    else()
+        target_compile_definitions(${target} PRIVATE SIZE_OF_VOID_P=8)  # daslang's static runtime
+        target_link_libraries(${target} PRIVATE "${WGF_OUT}/lib/libwgf.a" "${DASLANG_DIR}/lib/${runtime}")
+        wgf_daslang_system(${target})
+        add_custom_command(TARGET ${target} POST_BUILD COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:${target}>"
+            COMMENT "${name}: strip the release" VERBATIM)
+    endif()
+endfunction()
+
 function(wgf_daslang_app name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "SCRIPTS" "")
     if(NOT DASLANG_DIR)
@@ -105,6 +136,10 @@ function(wgf_daslang_app name)
     endif()
     if(EMSCRIPTEN AND NOT EXISTS "${DASLANG_DIR}/web/output/lib/liblibDaScript.a")
         message(FATAL_ERROR "${name}: no daslang web build in ${DASLANG_DIR}/web/output/lib")
+    elseif(EMSCRIPTEN AND WGF_DASLANG_STANDALONE
+            AND NOT EXISTS "${DASLANG_DIR}/web/output/lib/liblibDaScript_runtime_small_lto.a")
+        message(FATAL_ERROR "${name}: daslang's web build has no size-built runtime "
+            "(liblibDaScript_runtime_small_lto.a): build its target libDaScript_runtime_small_lto")
     elseif(NOT EMSCRIPTEN AND NOT EXISTS "${DASLANG_DIR}/lib/liblibDaScriptDyn.so")
         message(FATAL_ERROR "${name}: no daslang build in ${DASLANG_DIR}/lib")
     endif()
@@ -116,7 +151,6 @@ function(wgf_daslang_app name)
         message(FATAL_ERROR "${name}: no ${scripts}/main.das")
     endif()
     file(GLOB_RECURSE script_files CONFIGURE_DEPENDS "${scripts}/*.das")
-    set(quiet "-Wno-unused-parameter;-Wno-unused-variable;-Wno-unused-but-set-variable;-Wno-unused-function")
     set(page "${wgf_daslang_root}/examples/c/wgf_page.html")
 
     # ---- the dev host ----
@@ -165,7 +199,7 @@ function(wgf_daslang_app name)
             endforeach()
             target_sources(${name} PRIVATE ${aot_outputs})
             target_compile_definitions(${name} PRIVATE WGF_DASLANG_AOT=1)
-            set_source_files_properties(${aot_outputs} PROPERTIES COMPILE_OPTIONS "${quiet}")
+            set_source_files_properties(${aot_outputs} PROPERTIES COMPILE_OPTIONS "${wgf_daslang_quiet}")
         endif()
     endif()
 
@@ -186,32 +220,15 @@ function(wgf_daslang_app name)
     endif()
     set(ctx "${CMAKE_CURRENT_BINARY_DIR}/standalone")
     add_custom_command(OUTPUT "${ctx}/main.das.h" "${ctx}/main.das.cpp"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${ctx}"  # the generator makes no folder (under node)
         COMMAND ${name}_aotgen --tool "${DASLANG_DIR}/utils/aot/main.das" -ctx "${scripts}/main.das" "${ctx}/"
         DEPENDS ${name}_aotgen ${script_files} "${DASLANG_DIR}/utils/aot/main.das"
             "${DASLANG_DIR}/daslib/aot_cpp.das" "${DASLANG_DIR}/daslib/aot_standalone.das"
         COMMENT "${name}: the scripts as a standalone context" VERBATIM)
-    # no module_wgf.cpp: neither module is registered (both are registryFreeAtRuntime), and the
-    # context calls libwgf directly or through wgf_aot.h's inline wrappers
-    add_executable(${name}_release "${wgf_daslang_host}/release_main.cpp" "${wgf_daslang_host}/module_runtime.cpp"
-        "${ctx}/main.das.cpp")
-    wgf_daslang_settings(${name}_release)
-    target_include_directories(${name}_release PRIVATE "${ctx}")
-    set_source_files_properties("${ctx}/main.das.cpp" PROPERTIES COMPILE_OPTIONS "${quiet}")
     if(EMSCRIPTEN)
-        target_link_libraries(${name}_release PRIVATE "${WGF_OUT}/lib/libwgf.a"
-            "${DASLANG_DIR}/web/output/lib/liblibDaScript_runtime.a")
-        target_link_options(${name}_release PRIVATE -sEXPORTED_RUNTIME_METHODS=stackSave,stackRestore
-            -Oz --closure=1)  # shipping: the final link for size, the JS loader minified
-        set(release "${CMAKE_CURRENT_BINARY_DIR}/web-release")
-        set_target_properties(${name}_release PROPERTIES SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY "${release}")
-        set(WGF_EXAMPLE ${name}_release)
-        configure_file("${page}" "${release}/index.html" @ONLY)
+        wgf_daslang_release(${name} ${name}_release liblibDaScript_runtime_small_lto.a web-release)
+        target_link_options(${name}_release PRIVATE -flto)
     else()
-        target_compile_definitions(${name}_release PRIVATE SIZE_OF_VOID_P=8)  # daslang's static runtime
-        target_link_libraries(${name}_release PRIVATE "${WGF_OUT}/lib/libwgf.a"
-            "${DASLANG_DIR}/lib/liblibDaScript_runtime.a")
-        wgf_daslang_system(${name}_release)
-        add_custom_command(TARGET ${name}_release POST_BUILD COMMAND ${CMAKE_STRIP} "$<TARGET_FILE:${name}_release>"
-            COMMENT "${name}: strip the release" VERBATIM)
+        wgf_daslang_release(${name} ${name}_release liblibDaScript_runtime.a "")
     endif()
 endfunction()
