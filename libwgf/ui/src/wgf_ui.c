@@ -196,6 +196,9 @@ static struct {
     float values[STYLE_VALUES];
     wgf_font_t font;
     unsigned char fill[WIDGETS], from[WIDGETS]; /* a progress bar's and slider's wgf_ui_fill_t, wgf_ui_from_t */
+    unsigned char align[WIDGETS];               /* where a face's text sits across: wgf_ui_align_t */
+    float lines[8][2];                          /* the last frame's first lines of text, where drawn (tests) */
+    int line_count;
 } ui;
 
 /* The skins' hooks, set by their first call (wgf_ui_skin_priv.h); NULL draws in colors. */
@@ -248,8 +251,10 @@ static const float default_values[STYLE_VALUES] = {20.0f, 24.0f, 12.0f, 8.0f, 24
 
 static void style_defaults(void)
 {
+    int i;
     memcpy(ui.colors, default_colors, sizeof(ui.colors));
     memcpy(ui.values, default_values, sizeof(ui.values));
+    for (i = 0; i < WIDGETS; i++) ui.align[i] = WGF_UI_ALIGN_CENTER;
 }
 
 static bool style_set;
@@ -337,6 +342,20 @@ wgf_ui_fill_t wgf_ui_get_fill(wgf_ui_widget_t widget)
 wgf_ui_from_t wgf_ui_get_fill_from(wgf_ui_widget_t widget)
 {
     return fills(widget) ? (wgf_ui_from_t)ui.from[widget] : WGF_UI_FROM_LEFT;
+}
+
+bool wgf_ui_set_text_align(wgf_ui_widget_t widget, wgf_ui_align_t align)
+{
+    style_ready();
+    if ((int)widget < 0 || (int)widget >= WIDGETS || (int)align < 0 || (int)align > 2) return false;
+    ui.align[widget] = (unsigned char)align;
+    return true;
+}
+
+wgf_ui_align_t wgf_ui_get_text_align(wgf_ui_widget_t widget)
+{
+    style_ready();
+    return (int)widget >= 0 && (int)widget < WIDGETS ? (wgf_ui_align_t)ui.align[widget] : WGF_UI_ALIGN_CENTER;
 }
 
 /* Whether the widget's track runs across (its fill from the left or right), else up and down. */
@@ -457,6 +476,16 @@ static piece_t *piece_at(void *data)
 {
     const intptr_t index = (intptr_t)data - 1;
     return index >= 0 && index < ui.piece_count ? &ui.pieces[index] : NULL;
+}
+
+/* A face's children placed across as its widget's text sits (wgf_ui_set_text_align), and
+ * centered up and down. */
+static void text_placed(Clay_ElementDeclaration *declaration, void *piece)
+{
+    static const Clay_LayoutAlignmentX xs[3] = {CLAY_ALIGN_X_LEFT, CLAY_ALIGN_X_CENTER, CLAY_ALIGN_X_RIGHT};
+    const piece_t *at = piece_at(piece);
+    declaration->layout.childAlignment.x = xs[at != NULL ? ui.align[at->widget] : WGF_UI_ALIGN_CENTER];
+    declaration->layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
 }
 
 static void add_solid(uint32_t id)
@@ -985,6 +1014,11 @@ static bool text_slice(const char *text, size_t length, float size, wgf_color_t 
     config.wrapMode = wrap;
     config.userData = piece;
     config.fontId = font_key();
+    if (piece_at(piece) != NULL) { /* a face's text: its lines as its widget's text sits */
+        static const Clay_TextAlignment lines[3] = {CLAY_TEXT_ALIGN_LEFT, CLAY_TEXT_ALIGN_CENTER,
+                                                    CLAY_TEXT_ALIGN_RIGHT};
+        config.textAlignment = lines[ui.align[piece_at(piece)->widget]];
+    }
     Clay__OpenTextElement(string, config);
     return true;
 }
@@ -1246,8 +1280,7 @@ static bool face(const char *what, const char *id, int widget, wgf_texture_t ico
     declaration.layout.sizing.width.size.minMax.min = ui.values[WGF_UI_VALUE_BUTTON_WIDTH];
     declaration.layout.padding.left = declaration.layout.padding.right = pixels(padding);
     declaration.layout.padding.top = declaration.layout.padding.bottom = pixels(padding * 0.5f);
-    declaration.layout.childAlignment.x = CLAY_ALIGN_X_CENTER;
-    declaration.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
+    text_placed(&declaration, piece);
     declaration.layout.childGap = pixels(padding * 0.5f);
     declaration.cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     declaration.custom.customData = piece;
@@ -1478,8 +1511,7 @@ static void face_layout(Clay_ElementDeclaration *declaration, void *piece)
     memset(declaration, 0, sizeof(*declaration));
     declaration->layout.padding.left = declaration->layout.padding.right = pixels(padding);
     declaration->layout.padding.top = declaration->layout.padding.bottom = pixels(padding * 0.5f);
-    declaration->layout.childAlignment.x = CLAY_ALIGN_X_CENTER;
-    declaration->layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
+    text_placed(declaration, piece);
     declaration->layout.childGap = pixels(padding * 0.5f);
     declaration->cornerRadius = corners(ui.values[WGF_UI_VALUE_CORNER_RADIUS]);
     declaration->custom.customData = piece;
@@ -3428,6 +3460,7 @@ static void draw(Clay_RenderCommandArray commands)
 {
     float points[8 * (SEGMENTS + 1)];
     int i;
+    ui.line_count = 0;
     for (i = 0; i < commands.length; i++) {
         const Clay_RenderCommand *command = Clay_RenderCommandArray_Get(&commands, i);
         Clay_BoundingBox box = command->boundingBox;
@@ -3466,6 +3499,10 @@ static void draw(Clay_RenderCommandArray commands)
             }
             if (line != NULL)
                 wgf_draw_text(ui.font, line, box.x, box.y, (float)text->fontSize, faded(from_clay(text->textColor)));
+            if (ui.line_count < 8) {
+                ui.lines[ui.line_count][0] = box.x;
+                ui.lines[ui.line_count++][1] = box.y;
+            }
             break;
         }
         case CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: wgf_render_push_clip(box.x, box.y, box.width, box.height); break;
@@ -3501,6 +3538,14 @@ bool wgf_ui_end(void)
     if (text_hooks != NULL) text_hooks->end(ui.typing.wanted, ui.typing.x, ui.typing.y, ui.typing.height);
     wgf_probe_set_text("ui.focus", ui.focus); /* what an autopilot can expect on: the focused widget's id */
     return balanced;
+}
+
+bool wgf_ui_priv_get_text_line(int line, float *x, float *y)
+{
+    if (line < 0 || line >= ui.line_count) return false;
+    *x = ui.lines[line][0];
+    *y = ui.lines[line][1];
+    return true;
 }
 
 bool wgf_ui_priv_get_bounds(const char *id, float *x, float *y, float *width, float *height)

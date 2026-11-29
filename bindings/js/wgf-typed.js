@@ -3077,6 +3077,10 @@ export const Ui = Object.freeze({
     setTextOffset: raw.wgf_ui_set_text_offset,
     // wgf: call wgf_ui_get_text_offset
     getTextOffset: raw.wgf_ui_get_text_offset,
+    // wgf: call wgf_ui_set_text_align
+    setTextAlign: raw.wgf_ui_set_text_align,
+    // wgf: call wgf_ui_get_text_align
+    getTextAlign: raw.wgf_ui_get_text_align,
     // wgf: call wgf_ui_set_fill
     setFill: raw.wgf_ui_set_fill,
     // wgf: call wgf_ui_get_fill

@@ -2,7 +2,8 @@
 package wgf;
 
 /**
-    Game UI, in immediate mode: each frame your game describes the UI as it is now.
+    Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders,
+    and tiles (a level, an item, or a card to choose: wgf_ui_tile).
 
     You describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and
     wgf_ui_end, inside the frame callback. libwgf lays them out, answers what the

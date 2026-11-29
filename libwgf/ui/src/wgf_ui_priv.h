@@ -10,6 +10,10 @@
  * pixels; false for an id it hasn't laid out. */
 bool wgf_ui_priv_get_bounds(const char *id, float *x, float *y, float *width, float *height);
 
+/* Where the last wgf_ui_end drew its `line`th line of text (of the first 8), its top left in
+ * logical pixels; false past them. */
+bool wgf_ui_priv_get_text_line(int line, float *x, float *y);
+
 /* Where a document's element (a wgf_element_t) was laid out in the last
  * wgf_ui_draw_documents, its border box in logical pixels; false for a handle that isn't
  * an element. */

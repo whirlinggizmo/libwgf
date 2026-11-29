@@ -1338,6 +1338,7 @@ class Reach {
 		"wgf_ui_get_style_font",
 		"wgf_ui_get_style_texture",
 		"wgf_ui_get_style_value",
+		"wgf_ui_get_text_align",
 		"wgf_ui_get_text_offset",
 		"wgf_ui_icon_button",
 		"wgf_ui_image",
@@ -1374,6 +1375,7 @@ class Reach {
 		"wgf_ui_set_style_font",
 		"wgf_ui_set_style_texture",
 		"wgf_ui_set_style_value",
+		"wgf_ui_set_text_align",
 		"wgf_ui_set_text_offset",
 		"wgf_ui_set_width",
 		"wgf_ui_slider",
@@ -1508,7 +1510,7 @@ class Reach {
 		"wgf_world_set_listener",
 	];
 
-	static final counts:Array<Int> = [for (_ in 0...1499) 0];
+	static final counts:Array<Int> = [for (_ in 0...1501) 0];
 
 	public static inline function hit(index:Int):Void
 		counts[index]++;

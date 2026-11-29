@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "59ee608ef785ed10" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "a615e4a61d8910cb" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -1607,7 +1607,8 @@ export const WGF_VEHICLE_DRIVE_REAR = 1;
 export const WGF_VEHICLE_DRIVE_ALL = 2;
 
 /**
- * Game UI, in immediate mode: each frame your game describes the UI as it is now.
+ * Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders,
+ * and tiles (a level, an item, or a card to choose: wgf_ui_tile).
  *
  * You describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and
  * wgf_ui_end, inside the frame callback. libwgf lays them out, answers what the
@@ -20075,8 +20076,12 @@ export function wgf_ui_combo(id, labels, selected) {
  * Shows a tile, and returns true in the frame it is activated.
  *
  * A tile is `picture` (a texture, or 0 for none) above `text` (NULL or "" for none). It is the
- * style's tile size wide, with its picture square in it. Use it for a level select's level, or
- * an inventory's item, in a grid.
+ * style's tile size wide, with its picture square in it, and the whole of it is pressed. Use it
+ * for a level select's level, an inventory's item in a grid, or a card to choose ("Speed\n+10%
+ * move speed"), its lines centered by default (wgf_ui_set_text_align).
+ *
+ * A picture from an atlas, one icon of a sheet, is a texture view of it
+ * (wgf_texture_create_view).
  *
  * Also returns false for no id, or a handle that isn't a texture.
  */
@@ -20617,6 +20622,37 @@ export function wgf_ui_get_text_offset(widget, state, into) {
     const ret = result(8);
     host["_wgf_ui_get_text_offset"](ret, widget, state);
     return vector(ret, 2, into);
+}
+
+// wgf: call wgf_ui_set_text_align
+/**
+ * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
+ * and END right.
+ *
+ * - It lines the text's lines up with each other too: a tile's "Name\nWhat it does" is
+ *   centered line by line, or kept to the left or the right.
+ * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
+ *   number's buttons, a dropdown.
+ * - Up and down, the text is centered: a face is as tall as what is in it.
+ * - It is the style's, as a color is, and wgf_ui_reset_style puts it back.
+ *
+ * The setter returns false for a widget or an alignment that isn't one.
+ */
+export function wgf_ui_set_text_align(widget, align) {
+    const value = host["_wgf_ui_set_text_align"](widget, align);
+    return value !== 0;
+}
+
+// wgf: call wgf_ui_get_text_align
+/**
+ * Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
+ * and END right.
+ *
+ * See wgf_ui_set_text_align for the rest.
+ */
+export function wgf_ui_get_text_align(widget) {
+    const value = host["_wgf_ui_get_text_align"](widget);
+    return value;
 }
 
 // wgf: call wgf_ui_set_fill

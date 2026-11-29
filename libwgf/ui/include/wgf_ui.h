@@ -16,7 +16,8 @@
 extern "C" {
 #endif
 
-/* Game UI, in immediate mode: each frame your game describes the UI as it is now.
+/* Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders,
+ * and tiles (a level, an item, or a card to choose: wgf_ui_tile).
  *
  * You describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and
  * wgf_ui_end, inside the frame callback. libwgf lays them out, answers what the
@@ -311,8 +312,12 @@ WGF_API int wgf_ui_combo(const char *id, const char *labels, int selected);
 /* Shows a tile, and returns true in the frame it is activated.
  *
  * A tile is `picture` (a texture, or 0 for none) above `text` (NULL or "" for none). It is the
- * style's tile size wide, with its picture square in it. Use it for a level select's level, or
- * an inventory's item, in a grid.
+ * style's tile size wide, with its picture square in it, and the whole of it is pressed. Use it
+ * for a level select's level, an inventory's item in a grid, or a card to choose ("Speed\n+10%
+ * move speed"), its lines centered by default (wgf_ui_set_text_align).
+ *
+ * A picture from an atlas, one icon of a sheet, is a texture view of it
+ * (wgf_texture_create_view).
  *
  * Also returns false for no id, or a handle that isn't a texture. */
 WGF_API bool wgf_ui_tile(const char *id, wgf_texture_t picture, const char *text);
@@ -691,6 +696,20 @@ WGF_API wgf_ui_patch_t wgf_ui_get_skin_patch(wgf_ui_widget_t widget, wgf_ui_part
 /* Sets or gets a widget's text offset in a state, in logical pixels (default: 0, 0). */
 WGF_API bool wgf_ui_set_text_offset(wgf_ui_widget_t widget, wgf_ui_state_t state, float x, float y);
 WGF_API wgf_vec2_t wgf_ui_get_text_offset(wgf_ui_widget_t widget, wgf_ui_state_t state);
+
+/* Sets or gets where a widget's text sits across its face (default: CENTER). START is left,
+ * and END right.
+ *
+ * - It lines the text's lines up with each other too: a tile's "Name\nWhat it does" is
+ *   centered line by line, or kept to the left or the right.
+ * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
+ *   number's buttons, a dropdown.
+ * - Up and down, the text is centered: a face is as tall as what is in it.
+ * - It is the style's, as a color is, and wgf_ui_reset_style puts it back.
+ *
+ * The setter returns false for a widget or an alignment that isn't one. */
+WGF_API bool wgf_ui_set_text_align(wgf_ui_widget_t widget, wgf_ui_align_t align);
+WGF_API wgf_ui_align_t wgf_ui_get_text_align(wgf_ui_widget_t widget);
 
 /* Sets or gets how a progress bar's or a slider's fill is drawn, and which end it fills from
  * (default: stretched, from the left). Returns false for a widget other than those two. */

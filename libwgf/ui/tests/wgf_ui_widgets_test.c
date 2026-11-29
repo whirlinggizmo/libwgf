@@ -123,6 +123,11 @@ static void one_button(void)
     wgf_ui_button("b", "B");
 }
 
+static void one_card(void)
+{
+    wgf_ui_tile("card", 0, "Swift boots\n+10%");
+}
+
 static void one_disabled_button(void)
 {
     wgf_ui_set_disabled(true);
@@ -370,6 +375,33 @@ static void on_frame(void *user)
                    wgf_ui_get_text_offset(WGF_UI_WIDGET_BUTTON, WGF_UI_STATE_PRESSED).y == 0 &&
                    wgf_resource_get_status(art) == WGF_RESOURCE_STATUS_NONE,
                "reset: every skin and offset let go");
+        { /* a tile's two lines: centered by default, then kept to either side */
+            float x0 = 0, y0 = 0, x1 = 0, y1 = 0, centered;
+            expect(wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER, "text centered by default");
+            drawn(one_card);
+            expect(wgf_ui_priv_get_text_line(0, &x0, &y0) && wgf_ui_priv_get_text_line(1, &x1, &y1) && y1 > y0 &&
+                       x1 > x0 + 4,
+                   "a card's short second line centered under its first");
+            centered = x1;
+            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_START) &&
+                       wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_START,
+                   "a tile's text to the left");
+            drawn(one_card);
+            expect(wgf_ui_priv_get_text_line(0, &x0, &y0) && wgf_ui_priv_get_text_line(1, &x1, &y1) &&
+                       fabsf(x1 - x0) < 0.5f && x1 < centered,
+                   "both lines start at the left");
+            expect(wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, WGF_UI_ALIGN_END), "to the right");
+            drawn(one_card);
+            expect(wgf_ui_priv_get_text_line(1, &x1, &y1) && x1 > centered, "the short line at the right");
+            expect(!wgf_ui_set_text_align(WGF_UI_WIDGET_TILE, (wgf_ui_align_t)3) &&
+                       !wgf_ui_set_text_align((wgf_ui_widget_t)16, WGF_UI_ALIGN_START) &&
+                       wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_END,
+                   "an alignment or a widget that isn't one: refused");
+            drawn(one_button);
+            expect(wgf_ui_get_text_align(WGF_UI_WIDGET_BUTTON) == WGF_UI_ALIGN_CENTER, "another kind's own");
+            wgf_ui_reset_style();
+            expect(wgf_ui_get_text_align(WGF_UI_WIDGET_TILE) == WGF_UI_ALIGN_CENTER, "reset: centered again");
+        }
         wgf_app_quit();
         break;
     default: break;
