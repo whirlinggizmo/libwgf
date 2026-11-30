@@ -193,7 +193,7 @@ def libwgf_examples(only):
 
 def game_dirs():
     """Every program measured as a game's web export is: each game, and the game rung
-    (examples/sizes/game/, helix-raylib's game rung written on libwgf in Haxe)."""
+    (examples/sizes/game/, helix-raylib's game rung written on libwgf; its JS port, js/, when it has one)."""
     found = []
     for parent in (ROOT / 'games', LADDER_DIR):
         found += [wgf_game.port(d) for d in parent.iterdir() if (d / 'wgf.json').exists()] if parent.is_dir() else []

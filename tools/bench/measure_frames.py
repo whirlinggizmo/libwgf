@@ -20,9 +20,9 @@ run with no autopilot until it logs "<name>: done": it marks each case in the tr
 rest" as they end), and each case is the frames between, a frame a mark falls in left
 out. A speed benchmark with --native is built in linux-x64-release instead and run
 in a window on this display, vsync off, as helix's native rows are, each query's options
-its --name=value arguments. bench:bunnymark-hx is the bunnymark in Haxe (HAXE_BENCHES:
-tools/bench/bunnymark/Main.hx), built as a game's web export is, its host trimmed to its
-calls: a page alone. A speed benchmark's page here reads slower than helix's
+its --name=value arguments. bench:bunnymark-js is the bunnymark in JS (JS_BENCHES:
+tools/bench/bunnymark/main.js), built as a JS game's web export is, its host and binding
+trimmed to its calls: a page alone. A speed benchmark's page here reads slower than helix's
 own runner reads it (Xvfb's display and the devtools session: the bunnymark's 200,000
 batched, 8.8 ms against 1.8): the comparison's page rows were taken with helix's
 tools/speed/run_page.cjs (HISTORY.md, "The comparison"). A benchmark is never part of
@@ -70,7 +70,6 @@ import examples  # noqa: E402
 import server  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'wgf'))
-import cli as wgf_cli  # noqa: E402  (the wgf tool's: a host trimmed to a program's calls)
 import game as wgf_game  # noqa: E402  (the wgf tool's: a game's web build)
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,10 +86,10 @@ SPEED_BENCHES = {'bunnymark': ('count=10000', 'count=50000', 'incrementCount=100
                                'batch=1&count=10000', 'batch=1&count=50000', 'batch=1&count=100000',
                                'batch=1&count=150000', 'batch=1&count=200000', 'batch=1&incrementCount=10000'),
                  'robots': ('count=50', 'count=200', 'count=400'),
-                 'bunnymark-hx': ('count=10000', 'count=50000')}
-# A speed benchmark in Haxe: its folder in tools/bench/, whose Main.hx it is, built as a game's
-# web export is (on the JS target, its host trimmed to what it calls), not as C
-HAXE_BENCHES = {'bunnymark-hx': 'bunnymark'}
+                 'bunnymark-js': ('count=10000', 'count=50000')}
+# A speed benchmark in JS: its folder in tools/bench/, whose main.js it is, built as a JS game's
+# web export is (its host and binding trimmed to what it calls), not as C
+JS_BENCHES = {'bunnymark-js': 'bunnymark'}
 SPEED_VIEWPORTS = {'robots': (1280, 720)}  # each program's window as helix's runs it; 800 x 450 otherwise
 NO_ROOM = 'no room for another actor'  # what a sprite past the actor limit logs
 UNCAPPED = ('--disable-gpu-vsync', '--disable-frame-rate-limit')
@@ -141,21 +140,17 @@ def build_bench(name):
     return site
 
 
-def build_haxe_bench(name):
-    """A Haxe benchmark's page, built fresh as `wgf export --web` builds a game's (a release
-    build, then its host and JS binding trimmed to the calls it makes), with the examples'
-    files linked in as assets/; its folder, the site."""
+def build_js_bench(name):
+    """A JS benchmark's page, built fresh as `wgf export --web` builds a JS game's (a release
+    build, its host and JS binding trimmed to the calls it makes), with the examples' files
+    as assets/; its folder, the site."""
     work = ROOT / 'build' / 'frames' / name
     work.mkdir(parents=True, exist_ok=True)
-    (work / 'wgf.json').write_text(json.dumps({'name': HAXE_BENCHES[name], 'main': 'Main',
-                                               'source': str(ROOT / 'tools' / 'bench' / HAXE_BENCHES[name]),
+    (work / 'wgf.json').write_text(json.dumps({'name': JS_BENCHES[name], 'lang': 'js', 'main': 'main.js',
+                                               'source': str(ROOT / 'tools' / 'bench' / JS_BENCHES[name]),
                                                'assets': str(server.ASSETS)}), encoding='utf-8')
-    game = wgf_game.Game(work)
     try:
-        wgf_game.build_web(game, release=True, out=work / 'first')
-        listing = work / 'exports.json'
-        wgf_cli.trimmed_exports(work / 'first' / f'{game.name}.js', listing)
-        return wgf_game.build_web(game, release=True, out=work / 'site', exports=listing)
+        return wgf_game.build_web(wgf_game.Game(work), release=True, out=work / 'site', exports=[])
     except wgf_game.GameError as e:
         raise RuntimeError(str(e))
 
@@ -317,9 +312,9 @@ def run_speed_bench(name, args, found):
     number the runs' median, printed; the exit code. Unthrottled whatever --throttle says,
     as helix's are; recorded nowhere yet."""
     try:
-        if name in HAXE_BENCHES and args.native:
-            raise RuntimeError('a Haxe benchmark runs in a page alone')
-        site = (build_native_bench(name) if args.native else build_haxe_bench(name) if name in HAXE_BENCHES
+        if name in JS_BENCHES and args.native:
+            raise RuntimeError('a JS benchmark runs in a page alone')
+        site = (build_native_bench(name) if args.native else build_js_bench(name) if name in JS_BENCHES
                 else build_bench(name))
         runs, gpu = {q: [] for q in SPEED_BENCHES[name]}, ''
         for _ in range(max(args.runs, 1)):

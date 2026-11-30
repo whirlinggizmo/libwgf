@@ -66,4 +66,4 @@ On the web the JS binding does the crossing, for a JS program and a Haxe one ali
 - **hxcpp**, **node**, **browser:** the Haxe binding's test (`bindings/haxe/test/Main.hx`) on hxcpp against the staged headless archive, under node on the headless web host, and in a browser on the full host in its page, through the JS binding. Verification runs hxcpp on Windows too (MSVC).
 - **types:** the JS binding's declarations under TypeScript `--strict` (`bindings/js/tests/types.ts`): what a program should write compiles, and each mistake marked as one is caught.
 - **examples:** each JS example (`examples/js/<name>/`) in a browser, flown by its autopilot to a PASS: hello and the topics. The games' JS ports (`games/<game>/js/`) are `tools/check_games.py --js`'s.
-- **The cost:** `tools/bench/measure_calls.py` times a call from Haxe and from JS (both through the JS binding), and the size table gives the binding's share of each program (`docs/benchmarks.md`).
+- **The cost:** `tools/bench/measure_calls.py` times a call from JS through the JS binding, and the size table gives the binding's share of each program (`docs/benchmarks.md`).

@@ -42,7 +42,7 @@ A page's code gzipped (the page, its JS, its wasm), as helix counts it, no asset
 | | libwgf | helix-raylib |
 |---|---:|---:|
 | the smallest program (a window cleared) | 70.6 KB (app-skeleton) | 35.5 KB (1-window, main, 2026-11-25) |
-| a game's features, one of each (helix's game rung, the same program on each) | 241.4 KB (game-rung: its wasm 199.3, the host's JS 24.9, the binding 4.2, the program 9.5, the page 3.4) | 142.0 KB (10-game, main) |
+| a game's features, one of each (helix's game rung, the same program on each) | 234.2 KB (game-rung, in JS: its wasm 200.0, the host's JS 24.8, the binding 5.5 (its typed layer 1.4), the program 3.4, the page 0.5) | 142.0 KB (10-game, main) |
 | everything linked | not measured | 363.8 KB (11-everything, main) |
 | Asteroids (2D, UI, sound, particles) | 216.5 KB | not written |
 | Wardens (the same spec on both) | 268.5 KB | **to measure** |

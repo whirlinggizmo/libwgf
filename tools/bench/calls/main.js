@@ -1,5 +1,5 @@
-// What a call from JS into libwgf costs through the JS binding: the same calls Main.hx
-// makes from Haxe (tools/bench/measure_calls.py runs both), on the same release host.
+// What a call from JS into libwgf costs through the JS binding (tools/bench/measure_calls.py
+// runs it), on the full release host.
 // Each shape, the median of REPS runs of N calls, in ns per call; one line each,
 // `calls: <shape> <ns>`, then `calls done: PASS`.
 import createWgfHost from "./wgf-host.js";
@@ -15,8 +15,7 @@ const host = await createWgfHost({
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
 });
 wgf.attach(host);
-// Main.hx adds each result into a static (Main.sink), a property write each call; so does
-// this, or the two would differ by that write and not by the calls (about 4 ns, measured).
+// Each result is added into a static (Main.sink), so the calls' results are used.
 class Main {
     static sink = 0;
 }
