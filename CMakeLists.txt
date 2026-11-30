@@ -138,6 +138,8 @@ install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${CMAKE_INSTALL_DATADIR
 # the public API as JSON (tools/apijson.py), and the page a web program is shown in
 # (@WGF_EXAMPLE@ its name), for a binding or a program made outside libwgf against this variant
 install(FILES bindings/api.json examples/c/wgf_page.html DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf)
+# the CMake a program on libwgf builds with (wgf_app, wgf_link_libwgf), defaulting to this variant
+install(FILES cmake/wgf_app.cmake DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf/cmake)
 
 # The public API's shape (tools/check_api.py), and the checker against a header that
 # breaks every rule; every tool answers --help and does nothing else

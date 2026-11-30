@@ -11,16 +11,29 @@
 #   the app's web/index.html, written once from libwgf's (examples/c/wgf_page.html) when it has
 #   none, and the app's own from then on.
 #
+# It is staged with every variant too, as share/wgf/cmake/wgf_app.cmake, for a program or an
+# add-on built against a variant alone, with no libwgf checkout: from there, WGF_OUT is that
+# variant and the page is the variant's share/wgf/wgf_page.html.
+#
 # Settings:
-#   WGF_OUT       a staged libwgf variant (default: this libwgf's out/<platform>/<debug|release>,
-#                 by the build type; tools/stage_variant.py stages one)
-#   WGF_HEADLESS  WGF_OUT is a headless variant: no window or GPU
+#   WGF_OUT       a staged libwgf variant (default: the variant this file is staged in; from a
+#                 checkout, its out/<platform>/<debug|release>, by the build type;
+#                 tools/stage_variant.py stages one)
+#   WGF_HEADLESS  WGF_OUT is a headless variant: no window or GPU (default: whether the variant
+#                 this file is staged in is one)
 #   WGF_ZC        the zc a .zc source is transpiled by (default: zc on PATH)
 #
 # wgf_link_libwgf(<target>) links a target to WGF_OUT with what libwgf needs from the system:
 # wgf_app's, and every C example's (examples/c/wgf_example.cmake).
 
 get_filename_component(wgf_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../wgf_page.html")  # staged: share/wgf/cmake/ in a variant
+    get_filename_component(wgf_staged "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
+    set(wgf_page "${CMAKE_CURRENT_LIST_DIR}/../wgf_page.html")
+else()
+    set(wgf_staged "")
+    set(wgf_page "${wgf_root}/examples/c/wgf_page.html")
+endif()
 
 if(EMSCRIPTEN)
     set(wgf_platform wasm32)
@@ -31,7 +44,11 @@ elseif(WIN32)
 else()
     set(wgf_platform linux-x64)
 endif()
-option(WGF_HEADLESS "WGF_OUT is a headless variant: no window or GPU" OFF)
+if(wgf_staged MATCHES "-headless$")
+    option(WGF_HEADLESS "WGF_OUT is a headless variant: no window or GPU" ON)
+else()
+    option(WGF_HEADLESS "WGF_OUT is a headless variant: no window or GPU" OFF)
+endif()
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     set(wgf_variant release)
 else()
@@ -40,7 +57,11 @@ endif()
 if(WGF_HEADLESS)
     string(APPEND wgf_variant -headless)
 endif()
-set(WGF_OUT "${wgf_root}/out/${wgf_platform}/${wgf_variant}" CACHE PATH "A staged libwgf variant")
+if(wgf_staged)
+    set(WGF_OUT "${wgf_staged}" CACHE PATH "A staged libwgf variant")
+else()
+    set(WGF_OUT "${wgf_root}/out/${wgf_platform}/${wgf_variant}" CACHE PATH "A staged libwgf variant")
+endif()
 set(WGF_ZC "zc" CACHE FILEPATH "The zc a .zc source is transpiled by")
 
 # MSVC: the static release runtime, as libwgf's own builds use in every configuration (its
@@ -112,7 +133,7 @@ function(wgf_app name)
         set_target_properties(${name} PROPERTIES SUFFIX ".js" RUNTIME_OUTPUT_DIRECTORY "${beside}")
         if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/web/index.html")
             set(WGF_EXAMPLE "${name}")
-            configure_file("${wgf_root}/examples/c/wgf_page.html" "${CMAKE_CURRENT_SOURCE_DIR}/web/index.html" @ONLY)
+            configure_file("${wgf_page}" "${CMAKE_CURRENT_SOURCE_DIR}/web/index.html" @ONLY)
             message(STATUS "${name}: its page written, web/index.html; it is yours from here")
         endif()
         add_custom_target(${name}_page ALL
