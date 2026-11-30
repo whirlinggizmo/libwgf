@@ -86,7 +86,7 @@ class Car extends Behavior {
 	override function onFrame(dt:Float) {
 		actor.getDrawnPosition(drawn);
 		final d = actor.getDrawnDirection(0, 0, 1, ahead);
-		drawnHeading = Math.atan2(d.x, d.z);
+		drawnHeading = Trig.atan2(d.x, d.z);
 	}
 
 	/**

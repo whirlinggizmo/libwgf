@@ -3,7 +3,7 @@
 // gears, springs, tires); this only sets its input each tick and reads back what it does.
 // The driver aids an arcade racer has are here too: steering that narrows with speed, and
 // grass that drags.
-import { Actor, Vehicle } from "./wgf-typed.js";
+import { Actor, Trig, Vehicle } from "./wgf-typed.js";
 import { Track } from "./track.js";
 
 const LOCK_SPEED = 19.0; // m/s: full lock below, less above
@@ -82,6 +82,6 @@ export class Drive {
         this.height = at.y;
         this.upright = Actor.getWorldDirection(this.car, 0, 1, 0, this.up).y;
         const d = Actor.getWorldDirection(this.car, 0, 0, 1, this.ahead);
-        this.heading = Math.atan2(d.x, d.z);
+        this.heading = Trig.atan2(d.x, d.z);
     }
 }

@@ -3,7 +3,7 @@
 // its drawn pieces in sections (assets/track/section_<n>.scene, Stream's to load), and its
 // centerline (TrackData), what the game drives by: the grid, the grass, recovery, and the
 // driver's telemetry.
-import { Actor } from "./wgf-typed.js";
+import { Actor, Trig } from "./wgf-typed.js";
 import { TrackData } from "./track-data.js";
 
 export const Track = {
@@ -49,7 +49,7 @@ export const Track = {
     offset(x, z, i) {
         // the right of heading h is (-cos h, sin h) on x and z
         const h = Track.headings[i];
-        return -(x - Track.xs[i]) * Math.cos(h) + (z - Track.zs[i]) * Math.sin(h);
+        return -(x - Track.xs[i]) * Trig.cos(h) + (z - Track.zs[i]) * Trig.sin(h);
     },
 
     /** The sample checkpoint `index` sits on. */

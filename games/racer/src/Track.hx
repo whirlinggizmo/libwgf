@@ -49,7 +49,7 @@ class Track {
 	public static function offset(x:Float, z:Float, i:Int):Float {
 		// the right of heading h is (-cos h, sin h) on x and z
 		final h = headings[i];
-		return -(x - xs[i]) * Math.cos(h) + (z - zs[i]) * Math.sin(h);
+		return -(x - xs[i]) * Trig.cos(h) + (z - zs[i]) * Trig.sin(h);
 	}
 
 	/** The sample checkpoint `index` sits on. **/

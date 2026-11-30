@@ -4,7 +4,7 @@
 // never falls behind at speed (a spring on its position would trail by twice the speed
 // over its frequency). Per frame, from where the car is drawn (Car's drawn), so it is
 // smooth at any frame rate.
-import { Actor, Camera3d, Stage3d } from "./wgf-typed.js";
+import { Actor, Camera3d, Stage3d, Trig } from "./wgf-typed.js";
 
 const BEHIND = 8.5;
 const ABOVE = 3.4;
@@ -43,9 +43,9 @@ export class ChaseCamera {
 
     place(car) {
         const p = car.drawn;
-        const bx = Math.sin(this.yaw), bz = Math.cos(this.yaw);
+        const bx = Trig.sin(this.yaw), bz = Trig.cos(this.yaw);
         Actor.setPosition(this.camera, p.x - bx * BEHIND, p.y + ABOVE, p.z - bz * BEHIND);
-        const fx = Math.sin(car.drawnHeading), fz = Math.cos(car.drawnHeading);
+        const fx = Trig.sin(car.drawnHeading), fz = Trig.cos(car.drawnHeading);
         Actor.lookAt(this.camera, p.x + fx * AHEAD, p.y + 0.8, p.z + fz * AHEAD, 0, 1, 0);
     }
 }

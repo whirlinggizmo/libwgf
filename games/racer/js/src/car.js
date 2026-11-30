@@ -2,7 +2,7 @@
 // into the drive's intent at the tick rate. How that moves the car is Drive's (the
 // vehicle's) alone.
 import { Action, Actor, Behavior, Color, ColorStock, Emitter3d, Material, MaterialShading, Model, Probe, Resource,
-    Vehicle } from "./wgf-typed.js";
+    Trig, Vehicle } from "./wgf-typed.js";
 import { Drive } from "./drive.js";
 import { Track } from "./track.js";
 import { Main, State } from "./main.js";
@@ -87,7 +87,7 @@ export class Car extends Behavior {
     onFrame(dt) {
         Actor.getDrawnPosition(this.actor, this.drawn);
         const d = Actor.getDrawnDirection(this.actor, 0, 0, 1, this.ahead);
-        this.drawnHeading = Math.atan2(d.x, d.z);
+        this.drawnHeading = Trig.atan2(d.x, d.z);
     }
 
     /**

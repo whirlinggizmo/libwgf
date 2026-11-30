@@ -85,6 +85,6 @@ class Drive {
 		height = at.y;
 		upright = car.getWorldDirection(0, 1, 0, up).y;
 		final d = car.getWorldDirection(0, 0, 1, ahead);
-		heading = Math.atan2(d.x, d.z);
+		heading = Trig.atan2(d.x, d.z);
 	}
 }

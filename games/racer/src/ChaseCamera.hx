@@ -49,9 +49,9 @@ class ChaseCamera {
 
 	function place(car:Car) {
 		final p = car.drawn;
-		final bx = Math.sin(yaw), bz = Math.cos(yaw);
+		final bx = Trig.sin(yaw), bz = Trig.cos(yaw);
 		camera.setPosition(p.x - bx * BEHIND, p.y + ABOVE, p.z - bz * BEHIND);
-		final fx = Math.sin(car.drawnHeading), fz = Math.cos(car.drawnHeading);
+		final fx = Trig.sin(car.drawnHeading), fz = Trig.cos(car.drawnHeading);
 		camera.lookAt(p.x + fx * AHEAD, p.y + 0.8, p.z + fz * AHEAD, 0, 1, 0);
 	}
 }
