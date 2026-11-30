@@ -274,7 +274,7 @@ static void test_read(wgf_tilemap_t m)
 }
 
 /* The quad's values in a batch: its position, size, turn, region, and tint. */
-static void quad(wgf_actor_t batch, int index, float out[10], int *tint)
+static void quad(wgf_actor_t batch, int index, float out[10], wgf_color_t *tint)
 {
     wgf_sprite_batch_get_positions(batch, index, out, 2);
     wgf_sprite_batch_get_sizes(batch, index, out + 2, 2);
@@ -289,7 +289,8 @@ static void test_placed(wgf_tilemap_t m)
     const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
     wgf_actor_t ground, walls, things, tiles, small;
     float q[10];
-    int tint = 0, cells[6];
+    wgf_color_t tint = 0;
+    int cells[6];
     const int six[6] = {2, 0, 2 + (1 << 28), 0, 7 + (4 << 28), 0};
     expect(root != 0 && strcmp(wgf_actor_get_name(root), "map") == 0 && wgf_actor_get_parent(root) == stage &&
                wgf_actor_get_child_count(root) == 5,
@@ -315,7 +316,7 @@ static void test_placed(wgf_tilemap_t m)
            "a quad for each of its cells, in its tileset's batch");
     quad(tiles, 0, q, &tint);
     expect(q[0] == 0.5f && q[1] == 0.5f && q[2] == 1.0f && q[3] == 1.0f && q[5] == 0.0f && q[6] == 0.0f &&
-               (unsigned)tint == 0xffffff80u,
+               tint == 0xffffff80u,
            "a cell's quad: its middle, its tile's size and region, faded by its group");
     quad(tiles, 2, q, &tint);
     expect(q[0] == 2.5f && q[2] == -1.0f && q[3] == 1.0f && near(q[4], 0.0f) && q[5] == 1.0f && q[6] == 0.0f,
@@ -324,7 +325,7 @@ static void test_placed(wgf_tilemap_t m)
     expect(q[0] == 2.5f && q[1] == 1.5f && q[5] == 1.0f && q[6] == 0.0f,
            "an embedded tileset's tile, by its first gid");
     quad(wgf_actor_get_child(walls, 0), 1, q, &tint);
-    expect(q[0] == 0.5f && q[1] == 1.5f && q[2] == -1.0f && near(q[4], -1.5707963f) && (unsigned)tint == 0xffffffffu,
+    expect(q[0] == 0.5f && q[1] == 1.5f && q[2] == -1.0f && near(q[4], -1.5707963f) && tint == 0xffffffffu,
            "flipped across its diagonal: mirrored and turned a quarter");
 
     /* Animation: tile 1 shows itself, then tile 4 (region 1, 1), a tenth of a second each. */

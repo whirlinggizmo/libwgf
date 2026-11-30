@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "3f51dd511b6ae7e6" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "0bf00d2ff1b18ab6" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
@@ -14437,26 +14437,24 @@ export function wgf_sprite_batch_get_regions(batch, first, out) {
 
 // wgf: call wgf_sprite_batch_set_tints
 /**
- * Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
- * (0xRRGGBBAA) as an int.
+ * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
  */
 export function wgf_sprite_batch_set_tints(batch, first, tints) {
-    const tintsPointer = arrayIn(tints, 0, "HEAP32");
+    const tintsPointer = arrayIn(tints, 0, "HEAPU32");
     const value = host["_wgf_sprite_batch_set_tints"](batch, first, tintsPointer, lengthOf(tints));
     return value;
 }
 
 // wgf: call wgf_sprite_batch_get_tints
 /**
- * Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
- * (0xRRGGBBAA) as an int.
+ * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
  *
  * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
  */
 export function wgf_sprite_batch_get_tints(batch, first, out) {
     const outPointer = arrayOut(out, 0);
     const value = host["_wgf_sprite_batch_get_tints"](batch, first, outPointer, lengthOf(out));
-    arrayBack(outPointer, out, "HEAP32");
+    arrayBack(outPointer, out, "HEAPU32");
     return value;
 }
 

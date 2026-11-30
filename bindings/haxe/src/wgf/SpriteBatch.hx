@@ -158,20 +158,18 @@ import wgf.impl.Raw;
 		return Raw.wgf_sprite_batch_get_regions(this, first, out);
 
 	/**
-	    Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
-	    (0xRRGGBBAA) as an int.
+	    Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
 	**/
 	public inline function setTints(first:Int, tints:Array<Int>):Int
-		return Raw.wgf_sprite_batch_set_tints(this, first, tints);
+		return Raw.wgf_sprite_batch_set_tints(this, first, cast tints);
 
 	/**
-	    Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
-	    (0xRRGGBBAA) as an int.
+	    Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
 
 	    Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
 	**/
 	public inline function getTints(first:Int, out:Array<Int>):Int
-		return Raw.wgf_sprite_batch_get_tints(this, first, out);
+		return Raw.wgf_sprite_batch_get_tints(this, first, cast out);
 
 	/**
 	    Sets or gets the pivot of every quad: the point placed at its position, which it turns

@@ -89,7 +89,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 - a `const char *` for a path or text (UTF-8, NUL-terminated);
 - a math value (`wgf_vec2_t`, `wgf_vec3_t`, `wgf_vec4_t`, `wgf_mat3_t`, `wgf_mat4_t`), **as a return value only**; a setter takes its components;
 - a byte span: `const unsigned char *data, int size` in, or a `_get_data` beside a `_get_size` out;
-- a caller-owned array of numbers or handles, followed by its `int count` (`int <name>_count` for a call's second): `const float *` or `const int *` or a handle type's `const wgf_<kind>_t *` read, or the same without `const` filled, within the call.
+- a caller-owned array of 32-bit numbers, followed by its `int count` (`int <name>_count` for a call's second): `float`, `int`, or `unsigned int`, or a typedef of one (a handle type's `wgf_<kind>_t`, `wgf_color_t`), as `const T *` read or `T *` filled, within the call. Every binding passes such an array as it is; `wgf_api.h` asserts the three are 32 bits. Not `bool`, `double`, a 64-bit integer, or single bytes: each would be converted element by element (bytes are a byte span).
 
 No other pointer, no struct, no function pointer, no `void *`, no variadic call. A byte span is opaque: the layer never reads it as a structure. In: copied before the call returns. Out: owned by the task or handle that produced it, valid until that is destroyed. An array is the caller's: the layer reads or fills it during the call and never keeps it, and a call that fills one returns how many it filled. An array may be NULL, with a count of 0, only where its header says what that means; a binding passes a null array so.
 

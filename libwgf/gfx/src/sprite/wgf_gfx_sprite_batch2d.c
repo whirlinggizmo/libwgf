@@ -506,13 +506,13 @@ int wgf_sprite_batch_get_regions(wgf_actor_t batch, int first, float *out, int c
     return quads * 4;
 }
 
-int wgf_sprite_batch_set_tints(wgf_actor_t batch, int first, const int *tints, int count)
+int wgf_sprite_batch_set_tints(wgf_actor_t batch, int first, const wgf_color_t *tints, int count)
 {
     wgf_gfx_priv_sprite_batch_t *b = batch_of(batch);
     const int quads = span(b, first, tints, count, 1);
     int i;
     for (i = 0; i < quads; i++) {
-        const uint32_t c = (uint32_t)tints[i];
+        const uint32_t c = tints[i];
         uint8_t *color = b->quads[first + i].color;
         color[0] = (uint8_t)(c >> 24);
         color[1] = (uint8_t)(c >> 16);
@@ -522,14 +522,14 @@ int wgf_sprite_batch_set_tints(wgf_actor_t batch, int first, const int *tints, i
     return quads;
 }
 
-int wgf_sprite_batch_get_tints(wgf_actor_t batch, int first, int *out, int count)
+int wgf_sprite_batch_get_tints(wgf_actor_t batch, int first, wgf_color_t *out, int count)
 {
     const wgf_gfx_priv_sprite_batch_t *b = batch_of(batch);
     const int quads = span_out(b, first, out, count, 1);
     int i;
     for (i = 0; i < quads; i++) {
         const uint8_t *color = b->quads[first + i].color;
-        out[i] = (int)(((uint32_t)color[0] << 24) | ((uint32_t)color[1] << 16) | ((uint32_t)color[2] << 8) | color[3]);
+        out[i] = ((uint32_t)color[0] << 24) | ((uint32_t)color[1] << 16) | ((uint32_t)color[2] << 8) | color[3];
     }
     return quads;
 }

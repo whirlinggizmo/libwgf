@@ -882,9 +882,8 @@ function gfx() {
         && near(floats[0], 0.5), "its rotations");
     expect(SpriteBatch.setRegions(quads, 0, [0, 0, 16, 16]) === 1 && SpriteBatch.getRegions(quads, 0, floats) === 8
         && near(floats[2], 16), "its regions");
-    // a tint is a wgf_color_t as an int: white reads back as the int -1
-    expect(SpriteBatch.setTints(quads, 0, [white | 0, white | 0]) === 2 && SpriteBatch.getTints(quads, 0, ints) === 2
-        && ints[1] === (white | 0), "its tints");
+    expect(SpriteBatch.setTints(quads, 0, [white, white]) === 2 && SpriteBatch.getTints(quads, 0, ints) === 2
+        && ints[1] === white, "its tints");
     expect(SpriteBatch.setPivot(quads, 0, 0) && near(SpriteBatch.getPivot(quads).y, 0), "its pivot");
     expect(SpriteBatch.setAlphaMode(quads, AlphaMode.ADD, 0.5) && SpriteBatch.getAlphaMode(quads) === AlphaMode.ADD
         && near(SpriteBatch.getAlphaCutoff(quads), 0.5), "its alpha mode");

@@ -10041,18 +10041,16 @@ export declare function wgf_sprite_batch_set_regions(batch: wgf_actor_t | 0, fir
 export declare function wgf_sprite_batch_get_regions(batch: wgf_actor_t | 0, first: number, out: number[] | Float32Array | Float64Array | null): number;
 
 /**
- * Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
- * (0xRRGGBBAA) as an int.
+ * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
  */
-export declare function wgf_sprite_batch_set_tints(batch: wgf_actor_t | 0, first: number, tints: readonly number[] | Int32Array | null): number;
+export declare function wgf_sprite_batch_set_tints(batch: wgf_actor_t | 0, first: number, tints: readonly wgf_color_t[] | Uint32Array | null): number;
 
 /**
- * Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
- * (0xRRGGBBAA) as an int.
+ * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
  *
  * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
  */
-export declare function wgf_sprite_batch_get_tints(batch: wgf_actor_t | 0, first: number, out: number[] | Int32Array | null): number;
+export declare function wgf_sprite_batch_get_tints(batch: wgf_actor_t | 0, first: number, out: wgf_color_t[] | Uint32Array | null): number;
 
 /**
  * Sets or gets the pivot of every quad: the point placed at its position, which it turns

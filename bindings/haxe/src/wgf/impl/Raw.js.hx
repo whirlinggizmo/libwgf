@@ -6580,6 +6580,7 @@ class Raw {
 		Reach.hit(1048);
 		#end
 		final value:Dynamic = Raw.binding["wgf_sprite_batch_get_tints"](batch, first, out);
+		Host.signed(out);
 		return value;
 	}
 	public static function wgf_sprite_batch_set_pivot(batch:Int, x:Float, y:Float):Bool {

@@ -14,8 +14,9 @@ parse (tools/headers.py), and checks each exported function -- the ones a bindin
               handle is its kind's type (a typedef of wgf_handle_t), but in the
               calls ANY_HANDLE lists; a const unsigned char * is a
               byte span: a parameter followed by `int size`, or returned by a
-              _get_data with a _get_size beside it; a pointer to float, int, or a
-              handle type is a caller-owned array: a parameter followed by `int count`
+              _get_data with a _get_size beside it; a pointer to a 32-bit number,
+              float, int, or unsigned int, or a typedef of one (a handle, a color),
+              is a caller-owned array: a parameter followed by `int count`
               (or `int <name>_count`, for a call taking two). No other pointer, struct, function
               pointer, or `...`, but for the callbacks CALLBACKS_ALLOWED lists
   getters     every set_X has a get_X, is_X, or has_X, unless GETTERS_EXEMPT says why;
@@ -196,8 +197,12 @@ def classify(written, canonical, handles):
     if canonical.replace(' ', '') == 'constunsignedchar*':
         return 'span'
     if written.count('*') == 1 and written.endswith('*'):
+        # a 32-bit number, by what the element is through its typedefs (wgf_api.h asserts the widths);
+        # clang gives a pointer's type as written, so the element's typedefs are followed here
         element = written[:-1].replace('const ', '').strip()
-        if element in ('float', 'int') or element in handles:
+        while element in TYPEDEFS:
+            element = TYPEDEFS[element]
+        if element in ('float', 'int', 'unsigned int'):
             return 'array'
     return None
 
@@ -330,6 +335,12 @@ def check_macros(api, errors):
             errors.append(f'{header}: {name}: a public macro is wgf_ or WGF_')
 
 
+# Every typedef the headers declare (name -> what it names), and <stdint.h>'s 32-bit ones,
+# so an array's element is known through them: check_tree sets the headers'.
+TYPEDEFS = {}
+STDINT = {'uint32_t': 'unsigned int', 'int32_t': 'int'}
+
+
 def handle_types(api):
     """Every handle type: a typedef of wgf_handle_t."""
     return {name for name, (spelling, _) in api.typedefs.items() if spelling == 'wgf_handle_t'}
@@ -350,6 +361,9 @@ def check_tree(root, exempt=None, paired=None, callbacks=None, any_handle=None, 
     # static inline functions are C sugar no binding sees
     functions = {name: fn for name, fn in api.functions.items() if not fn.static}
     handles = handle_types(api)
+    TYPEDEFS.clear()
+    TYPEDEFS.update(STDINT)
+    TYPEDEFS.update({name: target for name, (target, _) in api.typedefs.items()})
     for fn in functions.values():
         check_function(fn, errors, callbacks, handles, any_handle)
         check_prefix(fn, errors, handles, made_from)
@@ -407,6 +421,8 @@ WGF_API void wgf_bad_array(const float *values, int n);
 WGF_API void wgf_bad_array_alone(int *values);
 WGF_API float *wgf_bad_array_return(void);
 WGF_API void wgf_bad_double_array(const double *values, int count);
+WGF_API void wgf_bad_bool_array(const bool *flags, int count);
+WGF_API void wgf_bad_byte_array(const signed char *values, int count);
 WGF_API void wgf_good_set_volume(float volume);
 WGF_API void wgf_core_bad_layer_name(void);
 WGF_API float wgf_good_get_volume(void);
@@ -441,6 +457,8 @@ EXPECTED = ['bad_unprefixed: a public function is named', 'wgf_bad_not_exported:
             'wgf_bad_array: array values must be followed by `int count`',
             'wgf_bad_array_alone: array values must be followed', 'wgf_bad_array_return: returns float *',
             'wgf_bad_double_array: parameter values is const double *',
+            'wgf_bad_bool_array: parameter flags is const bool *',
+            'wgf_bad_byte_array: parameter values is const signed char *',
             'wgf_widget_takes_tool: named for widget, it takes wgf_tool_t first',
             'wgf_widget_makes_tool: named for widget, it returns wgf_tool_t first',
             'wgf_bad_gone_made: listed in MADE_FROM, but no public header']

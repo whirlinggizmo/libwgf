@@ -10191,13 +10191,11 @@ export declare const SpriteBatch: {
      */
     readonly getRegions: typeof raw.wgf_sprite_batch_get_regions;
     /**
-     * Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
-     * (0xRRGGBBAA) as an int.
+     * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
      */
     readonly setTints: typeof raw.wgf_sprite_batch_set_tints;
     /**
-     * Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
-     * (0xRRGGBBAA) as an int.
+     * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
      */

@@ -74,7 +74,9 @@ class Binding:
         return None
 
     def element(self, ctype):
-        """An array's element: 'float', 'int', or a handle kind's Haxe type; None if not one."""
+        """An array's element: 'float', 'int', or a handle kind's Haxe type; None if not one. An
+        unsigned 32-bit number's typedef (wgf_color_t) crosses as a handle's does, unsigned, its
+        Haxe type Int; a signed one's as an int."""
         base = ctype.replace('const ', '').replace('*', '').strip()
         if base == 'float':
             return 'float'
@@ -82,6 +84,10 @@ class Binding:
             return 'int'
         if base in self.kinds:
             return self.kinds[base]
+        if base in self.ints:
+            return 'Int' if self.api.typedefs[base][0] in ('uint32_t', 'unsigned int') else 'int'
+        if base in ('uint32_t', 'unsigned int'):
+            return 'Int'
         return None
 
     def params_of(self, f):
@@ -100,7 +106,7 @@ class Binding:
                 if element is None or nxt is None or nxt.type != 'int' or not (
                         nxt.name == 'count' or nxt.name.endswith('_count')):
                     raise MapError(f'{f.name}: parameter {p.name} ({p.type}) is neither text, a byte span, '
-                                   f'nor an array of numbers or handles with its count')
+                                   f'nor an array of numbers, handles, or colors with its count')
                 out.append(('array_in' if p.type.startswith('const ') else 'array_out', p.name, p.type, element))
                 i += 2
                 continue

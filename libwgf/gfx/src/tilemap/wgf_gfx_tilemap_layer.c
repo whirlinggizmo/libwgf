@@ -106,9 +106,9 @@ static bool grow(void **items, int *capacity, int needed, size_t size)
     return true;
 }
 
-static int tint_of(const layer_t *l)
+static wgf_color_t tint_of(const layer_t *l)
 {
-    return (int)(0xffffff00u | (unsigned)l->alpha);
+    return 0xffffff00u | (unsigned)l->alpha;
 }
 
 /* ---- animated cells ------------------------------------------------------------------ */
@@ -185,7 +185,7 @@ static void write_quad(const layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, c
     float box_x = 0.0f, box_y = 0.0f, box_w = 0.0f, box_h = 0.0f, left, top;
     int a = 1, bb = 0, c = 0, dd = 1;
     float position[2], size[2], rotation, region[4];
-    int tint;
+    wgf_color_t tint;
     if (!wgf_handle_is_alive(b->actor)) return;
     wgf_gfx_priv_tilemap_cell_box(d, cell % l->columns, cell / l->columns, &box_x, &box_y, &box_w, &box_h);
     left = box_x + (float)t->offset_x;

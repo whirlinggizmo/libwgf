@@ -6982,7 +6982,7 @@ class Raw {
 		Reach.hit(1057);
 		#end
 		final arg3 = tints == null ? 0 : tints.length;
-		final value:Int = untyped __cpp__("(int)::wgf_sprite_batch_set_tints((wgf_actor_t){0}, (int){1}, ({2}.mPtr ? (const int *){2}->getBase() : (const int *)0), (int){3})", batch, first, tints, arg3);
+		final value:Int = untyped __cpp__("(int)::wgf_sprite_batch_set_tints((wgf_actor_t){0}, (int){1}, ({2}.mPtr ? (const wgf_color_t *){2}->getBase() : (const wgf_color_t *)0), (int){3})", batch, first, tints, arg3);
 		return value;
 	}
 	public static function wgf_sprite_batch_get_tints(batch:Int, first:Int, out:Array<Int>):Int {
@@ -6990,7 +6990,7 @@ class Raw {
 		Reach.hit(1048);
 		#end
 		final arg3 = out == null ? 0 : out.length;
-		final value:Int = untyped __cpp__("(int)::wgf_sprite_batch_get_tints((wgf_actor_t){0}, (int){1}, ({2}.mPtr ? (int *){2}->getBase() : (int *)0), (int){3})", batch, first, out, arg3);
+		final value:Int = untyped __cpp__("(int)::wgf_sprite_batch_get_tints((wgf_actor_t){0}, (int){1}, ({2}.mPtr ? (wgf_color_t *){2}->getBase() : (wgf_color_t *)0), (int){3})", batch, first, out, arg3);
 		return value;
 	}
 	public static function wgf_sprite_batch_set_pivot(batch:Int, x:Float, y:Float):Bool {

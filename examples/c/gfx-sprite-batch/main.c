@@ -28,7 +28,7 @@ static float positions[QUADS * 2], rotations[QUADS], time_passed;
 static void init(void *user)
 {
     static float regions[QUADS * 4], sizes[QUADS * 2], places[BUNNIES * 2];
-    static int tints[QUADS];
+    static wgf_color_t tints[QUADS];
     wgf_actor_t stage, bunnies;
     int i;
     (void)user;
@@ -43,7 +43,7 @@ static void init(void *user)
         regions[4 * i] = (float)((i % 5) * 16), regions[4 * i + 1] = (float)(((i / 5) % 3) * 16);
         regions[4 * i + 2] = 16, regions[4 * i + 3] = 16;
         sizes[2 * i] = sizes[2 * i + 1] = 6.0f + 14.0f * t;
-        tints[i] = (int)wgf_color_make((int)(120 + 135 * t), (int)(200 - 120 * t), 255, 255);
+        tints[i] = wgf_color_make((int)(120 + 135 * t), (int)(200 - 120 * t), 255, 255);
     }
     wgf_sprite_batch_set_regions(spiral, 0, regions, QUADS * 4);
     wgf_sprite_batch_set_sizes(spiral, 0, sizes, QUADS * 2);

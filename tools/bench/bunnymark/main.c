@@ -130,7 +130,8 @@ static void spawn(int n)
     for (i = 0; i < n; i++) {
         bunny_t *bunny = &b.bunnies[b.count];
         wgf_actor_t sprite = 0;
-        int red, green, blue, tint;
+        int red, green, blue;
+        wgf_color_t tint;
         if (!b.batched) {
             if (b.count == MAX_SPRITES || (sprite = wgf_sprite_create(b.texture)) == 0) {
                 b.limit = true;
@@ -142,7 +143,7 @@ static void spawn(int n)
         bunny->vx = (float)rnd(-250, 250) / 60.0f;
         bunny->vy = (float)rnd(-250, 250) / 60.0f;
         red = rnd(50, 240), green = rnd(80, 240), blue = rnd(100, 240);
-        tint = (int)(((uint32_t)red << 24) | ((uint32_t)green << 16) | ((uint32_t)blue << 8) | 0xFFu);
+        tint = ((uint32_t)red << 24) | ((uint32_t)green << 16) | ((uint32_t)blue << 8) | 0xFFu;
         if (b.batched) {
             wgf_sprite_batch_set_tints(b.batch, b.count, &tint, 1);
         } else {

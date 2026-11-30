@@ -63,7 +63,7 @@ int main(void)
     wgf_texture_t texture, missing;
     wgf_fs_task_t write;
     float xy[8] = {1, 2, 3, 4, 5, 6, 7, 8}, out[16] = {0};
-    int tints[2] = {(int)0xFF0000FFu, (int)0x00FF00FFu}, tints_out[4] = {0};
+    wgf_color_t tints[2] = {0xFF0000FFu, 0x00FF00FFu}, tints_out[4] = {0};
     int i, draws = 0;
 
     wgf_core_priv_init();
@@ -86,7 +86,7 @@ int main(void)
            "defaults: centered, blended");
 
     expect(wgf_sprite_batch_set_count(batch, 4) && wgf_sprite_batch_get_count(batch) == 4, "four quads");
-    expect(wgf_sprite_batch_get_tints(batch, 0, tints_out, 4) == 4 && tints_out[3] == (int)WGF_COLOR_WHITE &&
+    expect(wgf_sprite_batch_get_tints(batch, 0, tints_out, 4) == 4 && tints_out[3] == WGF_COLOR_WHITE &&
                wgf_sprite_batch_get_positions(batch, 0, out, 8) == 8 && out[7] == 0.0f,
            "made white, at 0, 0");
     expect(drawn(stage, 0, NULL) == 0, "nothing drawn while the texture is PENDING");
@@ -123,7 +123,7 @@ int main(void)
     }
     expect(wgf_sprite_batch_set_tints(batch, 0, tints, 2) == 2 &&
                wgf_sprite_batch_get_tints(batch, 0, tints_out, 2) == 2 &&
-               tints_out[0] == (int)0xFF0000FFu && tints_out[1] == (int)0x00FF00FFu,
+               tints_out[0] == 0xFF0000FFu && tints_out[1] == 0x00FF00FFu,
            "tints, as packed colors");
     expect(wgf_sprite_batch_set_pivot(batch, 0, 1) && wgf_sprite_batch_get_pivot(batch).y == 1.0f, "a pivot");
     expect(wgf_sprite_batch_set_alpha_mode(batch, WGF_ALPHA_MODE_MASK, 2.0f) &&
@@ -137,7 +137,7 @@ int main(void)
                wgf_sprite_batch_get_tints(batch, 0, tints_out, 4) == 2 && drawn(stage, 0, NULL) == 2,
            "fewer: those past the count dropped");
     expect(wgf_sprite_batch_set_count(batch, 3) && wgf_sprite_batch_get_tints(batch, 2, tints_out, 1) == 1 &&
-               tints_out[0] == (int)WGF_COLOR_WHITE,
+               tints_out[0] == WGF_COLOR_WHITE,
            "more again: made afresh");
     expect(!wgf_sprite_batch_set_count(batch, -1) && !wgf_sprite_batch_set_count(batch, (1 << 24) + 1) &&
                wgf_sprite_batch_get_count(batch) == 3,

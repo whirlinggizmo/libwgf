@@ -5,6 +5,7 @@
 
 #include "wgf_actor.h"
 #include "wgf_api.h"
+#include "wgf_color.h"
 #include "wgf_material.h"
 #include "wgf_texture.h"
 #include "wgf_vec2.h"
@@ -86,10 +87,9 @@ WGF_API int wgf_sprite_batch_get_rotations(wgf_actor_t batch, int first, float *
 WGF_API int wgf_sprite_batch_set_regions(wgf_actor_t batch, int first, const float *regions, int count);
 WGF_API int wgf_sprite_batch_get_regions(wgf_actor_t batch, int first, float *out, int count);
 
-/* Sets or gets the quads' tints, one a quad (`count` quads). Each is a wgf_color_t
- * (0xRRGGBBAA) as an int. */
-WGF_API int wgf_sprite_batch_set_tints(wgf_actor_t batch, int first, const int *tints, int count);
-WGF_API int wgf_sprite_batch_get_tints(wgf_actor_t batch, int first, int *out, int count);
+/* Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA). */
+WGF_API int wgf_sprite_batch_set_tints(wgf_actor_t batch, int first, const wgf_color_t *tints, int count);
+WGF_API int wgf_sprite_batch_get_tints(wgf_actor_t batch, int first, wgf_color_t *out, int count);
 
 /* Sets or gets the pivot of every quad: the point placed at its position, which it turns
  * about. It is a fraction of the quad's size.
