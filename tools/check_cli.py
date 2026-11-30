@@ -25,6 +25,10 @@ what it said:
   export      export/web (a trimmed host, under the budget, its assets' manifests
               written, none in the game's) and export/desktop, each flown by the
               autopilot --autopilot names (the smoke one, here, by its name alone)
+  js          `wgf new --lang js`: built for the web (its page, its modules, the host and the
+              JS binding, its assets, beside each other), its smoke autopilot flown in a
+              browser (a JS program's autopilot is the web's), exported (the host trimmed,
+              smoke-tested), and a native command refused, saying why
   langs       `wgf new --lang c`: the program's name in it, built with CMake against the
               headless variant
               (templates/<lang>/, cmake/wgf_app.cmake), and run 120 frames: its own log
@@ -56,7 +60,7 @@ import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 WGF = ROOT / 'wgf'
-STEPS = ('new', 'build', 'run', 'autopilot', 'dump', 'screenshot', 'serve', 'export', 'langs')
+STEPS = ('new', 'build', 'run', 'autopilot', 'dump', 'screenshot', 'serve', 'export', 'langs', 'js')
 
 
 def wgf(game_dir, *args, timeout=900):
@@ -656,6 +660,47 @@ def step_langs(game):
     if ok and skipped:
         print(f'check_cli: {"; ".join(skipped)}', flush=True)
     return ok
+
+
+def step_js(game):
+    """A JS program made by `wgf new --lang js`: built, flown, and exported for the web."""
+    for find in (webhost.emcc, browser.find_browser):
+        try:
+            find()
+        except RuntimeError as e:
+            return str(e)
+    made = game.parent / 'clitest-js'
+    code, out = wgf(game.parent, 'new', str(made), '--lang', 'js')
+    if code != 0:
+        return problem('wgf new --lang js failed', out)
+    text = ''.join((made / f).read_text() for f in ('src/main.js', 'wgf.json', 'web/index.html'))
+    if 'clitest-js' not in text or '@NAME@' in text or '"lang": "js"' not in text:
+        return problem('wgf new --lang js: its name isn\'t in its files, or its language isn\'t js')
+    code, out = wgf(made, 'build')
+    site = made / 'build' / 'web'
+    missing = [n for n in ('index.html', 'main.js', 'wgf-host.js', 'wgf-host.wasm', 'wgf.js', 'wgf-typed.js',
+                           'assets/CREDITS.md') if not (site / n).exists()]
+    if code != 0 or missing:
+        return problem(f'wgf build (JS): missing {missing}', out)
+    code, out = wgf(made, 'autopilot', 'smoke.autopilot')
+    if code != 0 or 'autopilot smoke.autopilot: PASS' not in out:
+        return problem('wgf autopilot (JS): the smoke autopilot didn\'t pass in a browser', out)
+    code, out = wgf(made, 'export', timeout=1800)
+    full = json.loads((ROOT / 'hosts' / 'web' / 'exports.json').read_text())['exports']
+    calls = [line for line in out.splitlines() if 'calls in its host' in line]
+    if code != 0 or 'web export: smoke PASS' not in out or not (made / 'export' / 'web' / 'wgf-host.wasm').exists():
+        return problem('wgf export (JS): the web export failed', out)
+    if (made / 'export' / 'desktop').exists():
+        return problem('wgf export (JS): a desktop export was made')
+    count = int(calls[0].split('web export: ')[1].split(' calls')[0]) if calls else len(full)
+    if not count < len(full) / 10:
+        return problem(f'wgf export (JS): the host wasn\'t trimmed ({count} of {len(full)} calls)', out)
+    code, out = wgf(made, 'run')
+    if code == 0 or 'runs in a page only' not in out:
+        return problem('wgf run (JS): not refused, or not saying why', out)
+    print(f'check_cli: js: made, built, flown in a browser, exported ({count} of {len(full)} calls in the host), '
+          'and wgf run refused', flush=True)
+    return True
 
 
 def main():

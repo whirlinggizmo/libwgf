@@ -1,0 +1,16 @@
+# @NAME@
+
+A program on [libwgf](https://github.com/whirlinggizmo/libwgf), in JavaScript.
+
+```sh
+wgf serve                   # in a browser, loading again as you save its code or an asset
+wgf build                   # build/web: the page, its modules, libwgf's web host and JS binding, its assets
+wgf autopilot autopilot/smoke.autopilot --web   # an autopilot run in a browser (its format: libwgf's BUILDING.md, "Autopilot files")
+wgf export --web            # export/web: a static folder, the host and binding trimmed to what its modules call, smoke-tested
+```
+
+It runs in a page only: JavaScript has no desktop build. `src/` holds its modules, copied as they are beside libwgf's web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, and its typed layer, `wgf-typed.js`); `src/main.js` is the one the page loads. The binding's types are libwgf's `bindings/js/wgf-typed.d.ts`, for an editor that reads them.
+
+`src/main.js` sets an 800 by 600 design, fitted to the page with bars (`Presentation.set`; libwgf's `wgf_presentation.h` has the other modes): draw in those coordinates whatever the page's size.
+
+`web/index.html` is the program's page, and the program's to change. `wgf.json` is the program's: its name, its title (its page's), its language (`js`), the module the page loads, where its sources, assets, and autopilot files are, and a web size budget if it wants one (`web_budget_kb`, gzipped, which `wgf export` then holds it to).

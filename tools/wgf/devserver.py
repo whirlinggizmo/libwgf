@@ -8,7 +8,8 @@ for the wgf tool (tools/wgf/cli.py). What the page then does is the mode's:
            sound, a scene) loads the page again, as in reload
 
 The first build is on the full web host, which a rebuild never relinks. Each rebuild goes
-through a compilation server (haxe --wait). A failed build is reported here, and the page
+through a compilation server (haxe --wait); a JS program's is its modules copied again, as
+they are (it has no hot mode). A failed build is reported here, and the page
 keeps what it has.
 
 A page that loads again is told to by a script this adds to the served page (not the
@@ -165,11 +166,14 @@ class Server:
         the served page given the script that loads it again, unless it never is."""
         hot = self.mode == 'hot'
         games.build_web(self.game, hot=hot, out=self.out)
-        self.args = [str(a) for a in ['-cp', games.binding.SOURCE.parent, '-cp', self.game.source, *games.binding.MACROS, '--main',
-                                      self.game.main, '--js', self.program, '-D', 'js-es=6',
-                                      *(['-D', 'hotreload', *games.hot_args()] if hot else [])]]
-        for define in self.game.defines:
-            self.args += ['-D', define]
+        if self.game.lang == 'js':
+            self.args = None
+        else:
+            self.args = [str(a) for a in ['-cp', games.binding.SOURCE.parent, '-cp', self.game.source,
+                                          *games.binding.MACROS, '--main', self.game.main, '--js', self.program,
+                                          '-D', 'js-es=6', *(['-D', 'hotreload', *games.hot_args()] if hot else [])]]
+            for define in self.game.defines:
+                self.args += ['-D', define]
         if self.mode != 'none':
             page = self.out / 'index.html'
             text = page.read_text(encoding='utf-8')
@@ -181,6 +185,20 @@ class Server:
         names = ', '.join(Path(p).name for p in changed)
         self.echo(f'wgf serve: building ({names} changed)')
         started = time.monotonic()
+        if self.game.lang == 'js':  # its modules, copied again as they are
+            try:
+                games.place_modules(self.game, self.out)
+            except games.GameError as e:
+                self.echo(str(e))
+                self.echo('wgf serve: the build failed; the page keeps what it has')
+                return False
+            took = round((time.monotonic() - started) * 1000)
+            if self.mode == 'reload':
+                self.reloads.bump()
+                self.echo(f'wgf serve: built in {took} ms; the page loads again')
+            else:
+                self.echo(f'wgf serve: built in {took} ms; load the page again for it')
+            return True
         hot = self.mode == 'hot'
         command = [games.binding.haxe()]
         if self.compile_port is not None:
@@ -291,13 +309,15 @@ class Server:
                 raise KeyboardInterrupt
             signal.signal(signal.SIGTERM, ended)
         self.first_build()
-        self.compile_port = self.start_compilation_server()
+        self.compile_port = self.start_compilation_server() if self.game.lang != 'js' else None
         base, httpd = server.serve(self.out, port=self.port, handler=self.handler())
         does = {'reload': 'loads the page again', 'none': 'rebuilds it: load the page again for it',
                 'hot': 'reloads it in the running page, its state kept'}[self.mode]
-        self.echo(f'wgf serve: {self.game.name} at {base}/ (saving its Haxe, a shader, or an asset {does}; '
+        language = 'JS' if self.game.lang == 'js' else 'Haxe'
+        self.echo(f'wgf serve: {self.game.name} at {base}/ (saving its {language}, a shader, or an asset {does}; '
                   f'Ctrl-C stops)')
-        code = Watch(lambda: sources(self.game.source), self.rebuild)
+        pattern = '*.js' if self.game.lang == 'js' else '*.hx'
+        code = Watch(lambda: sources(self.game.source, pattern), self.rebuild)
         shaders = Watch(lambda: sources(self.game.root / 'shaders', '*.glsl'), self.shaders_saved)
         assets = Watch(lambda: sources(self.game.assets, '*'), self.assets_saved)
         try:

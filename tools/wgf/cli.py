@@ -1,10 +1,11 @@
 """The wgf tool: make, build, run, check, serve, and export a libwgf game.
 
-    wgf new <dir> [--name NAME] [--lang haxe|c]
+    wgf new <dir> [--name NAME] [--lang haxe|js|c]
                                          a game, from libwgf's template for its language
                                          (templates/<lang>/; Haxe by default). The other
-                                         commands are a Haxe game's: a C one builds with
-                                         CMake, as its README says
+                                         commands are a Haxe game's, and a JS one's for
+                                         the web (it runs in a page only); a C one builds
+                                         with CMake, as its README says
     wgf build [--web|--desktop|--headless] [--release]
                                          the game, into build/<target>/ (default web)
     wgf run [--headless] [--frames N] [--autopilot FILE] [--no-build]
@@ -71,7 +72,7 @@ import variants  # noqa: E402
 
 ROOT = games.ROOT
 TEMPLATES = ROOT / 'templates'
-LANGS = ('haxe', 'c')  # each a folder of TEMPLATES
+LANGS = ('haxe', 'js', 'c')  # each a folder of TEMPLATES
 
 
 def say(text):
@@ -111,7 +112,7 @@ def cmd_new(args):
             target.write_text(text, encoding='utf-8')
         except UnicodeDecodeError:
             shutil.copyfile(path, target)
-    if args.lang == 'haxe':
+    if args.lang in ('haxe', 'js'):
         say(f'{name} made in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
     else:
         say(f'{name} made in {dest}, in C: `cd {dest} && cmake -B build && '
@@ -141,6 +142,7 @@ def cmd_build(args):
 
 
 def native_exe(game, target, build):
+    games.no_native(game)
     if build:
         return games.build_native(game, target)
     exe = game.build_dir(target) / (game.name + ('.exe' if os.name == 'nt' else ''))
@@ -224,7 +226,7 @@ def cmd_autopilot(args):
     if args.record:
         return record(game, Path(args.file))
     autopilot = autopilot_file(game, args.file).read_text(encoding='utf-8')
-    if args.web:
+    if args.web or game.lang == 'js':  # a JS program runs in a page only
         site = web_dir(game, not args.no_build)
         shots = Path(args.screenshots).resolve() if args.screenshots else game.root / 'build' / 'screenshots'
         lines = games.run_page(site, 'index.html', autopilot, screenshots=shots,
@@ -302,6 +304,8 @@ def cmd_dump(args):
 
 def cmd_serve(args):
     game = games.find()
+    if args.hot and game.lang == 'js':
+        raise games.GameError('--hot is Haxe\'s (hotreload-hx): a JS program\'s page loads again on a save')
     if args.hot and not games.has_hot():
         raise games.GameError(f'--hot needs hotreload-hx, a haxelib this machine hasn\'t: {games.HOT_INSTALL} '
                               '(without --hot, the page loads again on a save)')
@@ -329,6 +333,51 @@ def trimmed_exports(program_js, out, names=()):
 def smoke_autopilot(game):
     path = game.autopilot / 'smoke.autopilot'
     return path.read_text(encoding='utf-8') if path.exists() else games.frames_autopilot(120)
+
+
+def export_web_js(game, out, autopilot=None, keep_autopilot=False):
+    """A JS program's web export, as export_web's: its modules copied, the host and the JS
+    binding trimmed to what they call (games.js_trim), with the autopilot's runner for the
+    smoke test, the assets copied in with their manifests, smoke-tested in a browser, its host
+    then linked again without the runner unless `keep_autopilot`, and measured against the
+    budget."""
+    if out.exists():
+        shutil.rmtree(out)
+    out.mkdir(parents=True)
+    games.build_web(game, release=True, out=out, exports=game.features + ['autopilot'])
+    copy_assets(game, out)
+    subprocess.run([sys.executable, ROOT / 'tools' / 'gen_manifest.py', out / 'assets', '--quiet'], check=True)
+    for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
+        shutil.copyfile(ROOT / notice, out / f'libwgf-{notice}')
+    flown = autopilot.read_text(encoding='utf-8') if autopilot else smoke_autopilot(game)
+    lines = games.run_page(out, 'index.html', flown, echo=False, timeout=games.autopilot_seconds(flown))
+    smoke = games.judged(lines)
+    for line in lines:
+        if '[ERROR]' in line or 'FAIL' in line:
+            print(line)
+    names = game.features + (['autopilot'] if keep_autopilot else [])
+    listing, constants, typed_used, behaviors = games.js_trim(game, out / 'exports.json', names)
+    if not keep_autopilot:  # what ships: the same modules and assets, its host without the runner
+        try:
+            webhost.build(games.variant_for('web', True), listing, out, constants=constants, typed_used=typed_used,
+                          behaviors=behaviors)
+        except RuntimeError as e:
+            raise games.GameError(str(e))
+    calls = len(json.loads(listing.read_text(encoding='utf-8'))['exports'])
+    listing.unlink()
+    files = [out / 'wgf-host.wasm', out / 'wgf-host.js', out / 'wgf.js', out / 'wgf-typed.js', out / 'index.html']
+    files += [out / m for m in games.js_modules(game)]
+    sizes = {f.relative_to(out).as_posix(): games.gzip_size(f) for f in files}
+    total = sum(sizes.values())
+    say(f'web export: {calls} calls in its host{"" if keep_autopilot else ", no autopilot runner"}; '
+        + ', '.join(f'{name} {size / 1024:.1f} KB' for name, size in sizes.items())
+        + f'; {total / 1024:.1f} KB gzipped in all')
+    ok = True
+    if game.budget_kb is not None and total > game.budget_kb * 1024:
+        say(f'web export: FAIL: {total / 1024:.1f} KB is over the budget of {game.budget_kb} KB (wgf.json)')
+        ok = False
+    say(f'web export: {autopilot.name if autopilot else "smoke"} {"PASS" if smoke else "FAIL"} ({out})')
+    return ok and bool(smoke)
 
 
 def export_web(game, out, autopilot=None, keep_autopilot=False):
@@ -434,10 +483,15 @@ def cmd_export(args):
     game = games.find()
     out = Path(args.out).resolve() if args.out else game.root / 'export'
     both = not args.web and not args.desktop
+    if game.lang == 'js':  # a page only
+        if args.desktop:
+            games.no_native(game)
+        args.web, both = True, False
     ok = True
     autopilot = autopilot_file(game, args.autopilot)
     if args.web or both:
-        ok = export_web(game, out / 'web', autopilot, keep_autopilot=args.keep_autopilot) and ok
+        export = export_web_js if game.lang == 'js' else export_web
+        ok = export(game, out / 'web', autopilot, keep_autopilot=args.keep_autopilot) and ok
     if args.desktop or both:
         ok = export_desktop(game, out / 'desktop', autopilot, keep_autopilot=args.keep_autopilot) and ok
     return 0 if ok else 1

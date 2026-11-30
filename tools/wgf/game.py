@@ -2,7 +2,8 @@
 target, for the wgf tool (tools/wgf/cli.py, devserver.py).
 
 A game's directory:
-  wgf.json        its name, title (its page's), main class, where its sources, assets,
+  wgf.json        its name, title (its page's), language (lang: haxe, the default, or js),
+                  main class (a JS program's: the module its page loads), where its sources, assets,
                   and autopilot are, its web size budget, gzipped (web_budget_kb), and
                   defines for every build of it (defines: names, or name=value, each a -D),
                   the optional parts its data needs (features: features.py's, as "gltf"
@@ -11,13 +12,16 @@ A game's directory:
                   folder, that libwgf's checks fly; playthrough.autopilot by default;
                   its frame times fly autopilot/bench.autopilot when it has one)
   src/ assets/ autopilot/
-  web/index.html  its page: written once from libwgf's (hosts/web/page.html) when it has
-                  none, never overwritten; the game's to change
+  web/index.html  its page: written once from libwgf's (hosts/web/page.html; a JS program's
+                  from templates/js/) when it has none, never overwritten; the game's to change
   build/<target>/ what `wgf build` makes, for web, desktop, and headless: the program,
                   with its assets beside it, as `Asset.setHost("assets")` finds them
   export/         what `wgf export` makes: web/ (a static folder) and desktop/
 
-libwgf is the one this tool is part of: a game names none. Standard library only.
+A JS program runs in a page only: its modules are copied as they are beside the web host and
+the JS binding (whole, or trimmed to what they call for an export); it has no desktop or
+headless build. libwgf is the one this tool is part of: a game names none. Standard library
+only.
 """
 import json
 import os
@@ -35,12 +39,15 @@ import binding  # noqa: E402
 import browser  # noqa: E402
 import examples  # noqa: E402
 import features  # noqa: E402  (tools/wgf/'s own, beside this file)
+import jsbinding  # noqa: E402
 import server  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
 ROOT = TOOLS.parent
 PAGE = ROOT / 'hosts' / 'web' / 'page.html'
+JS_PAGE = ROOT / 'templates' / 'js' / 'web' / 'index.html'
+LANGS = ('haxe', 'js')  # what wgf.json's lang may say: the languages this tool builds
 TARGETS = ('web', 'desktop', 'headless')
 AUTOPILOT_PASS = 'wgf_autopilot: PASS'
 AUTOPILOT_FAIL = 'wgf_autopilot: FAIL'
@@ -67,7 +74,10 @@ class Game:
         if not self.name or not self.name.replace('-', '').replace('_', '').isalnum():
             raise GameError(f'{path}: a name of letters, digits, - and _ is needed ("{self.name}")')
         self.title = data.get('title', self.name)
-        self.main = data.get('main', 'Main')
+        self.lang = data.get('lang', 'haxe')
+        if self.lang not in LANGS:
+            raise GameError(f'{path}: "lang" is one of {", ".join(LANGS)} ("{self.lang}")')
+        self.main = data.get('main', 'main.js' if self.lang == 'js' else 'Main')
         self.source = self.root / data.get('source', 'src')
         self.assets = self.root / data.get('assets', 'assets')
         self.autopilot = self.root / data.get('autopilot', 'autopilot')
@@ -141,7 +151,10 @@ def page(game):
     path = game.root / 'web' / 'index.html'
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(PAGE.read_text(encoding='utf-8').replace('@WGF_PROGRAM@', game.name), encoding='utf-8')
+        if game.lang == 'js':
+            path.write_text(JS_PAGE.read_text(encoding='utf-8').replace('@NAME@', game.name), encoding='utf-8')
+        else:
+            path.write_text(PAGE.read_text(encoding='utf-8').replace('@WGF_PROGRAM@', game.name), encoding='utf-8')
     return path
 
 
@@ -178,11 +191,65 @@ def has_hot():
         return False
 
 
+def js_modules(game):
+    """A JS program's modules: each .js under its source folder, as a path from it."""
+    if not game.source.is_dir():
+        raise GameError(f'no source folder {game.source} (wgf.json\'s "source")')
+    return sorted(p.relative_to(game.source) for p in game.source.rglob('*.js') if p.is_file())
+
+
+def place_modules(game, out):
+    """A JS program's modules copied into `out`, each where it is under its source folder, so
+    their imports (./wgf-typed.js, ./other.js) find each other and the binding."""
+    modules = js_modules(game)
+    if Path(game.main) not in modules:
+        raise GameError(f'no {game.main} in {game.source} (wgf.json\'s "main": the module its page loads)')
+    for module in modules:
+        (out / module).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(game.source / module, out / module)
+    return modules
+
+
+def js_trim(game, out, names=()):
+    """What a JS program's modules call, written as a trimmed host's list in `out`: the raw
+    binding's calls and the typed layer's members its text names, the Behavior class's calls
+    when it extends it, and each feature's in `names`. (The listing, the constants it names,
+    the typed members, whether it has behaviors.)"""
+    text = ''.join((game.source / m).read_text(encoding='utf-8') for m in js_modules(game))
+    calls, constants = jsbinding.names_in(text)
+    typed_used, typed_calls = jsbinding.typed_names_in(
+        text, (jsbinding.BINDING / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8'))
+    behaviors = jsbinding.behavior_calls(text)
+    known = set(json.loads(webhost.FULL.read_text(encoding='utf-8'))['exports'])
+    exports = ({'_' + c for c in calls | typed_calls | behaviors} | features.exports(names)) & known
+    out.write_text(json.dumps({'exports': sorted(exports)}, indent=1) + '\n', encoding='utf-8')
+    return out, constants, typed_used, bool(behaviors)
+
+
 def build_web(game, release=False, hot=False, out=None, exports=None):
     """The game for the web in `out` (build/web): its page, the host (the full one, or a
-    trimmed one from `exports`), the program, and its assets beside them. The directory."""
+    trimmed one from `exports`), the program, and its assets beside them. The directory.
+    A JS program's `exports` are js_trim's names (a list of features), its host and binding
+    trimmed to what its modules call; its modules are copied, not compiled."""
     out = Path(out) if out else game.build_dir('web')
     out.mkdir(parents=True, exist_ok=True)
+    if game.lang == 'js':
+        if hot:
+            raise GameError('--hot is Haxe\'s (hotreload-hx): a JS program\'s page loads again on a save')
+        try:
+            if exports is None:
+                webhost.build(variant_for('web', release), None, out)
+            else:
+                listing, constants, typed_used, behaviors = js_trim(game, out / 'exports.json', exports)
+                webhost.build(variant_for('web', release), listing, out, constants=constants, typed_used=typed_used,
+                              behaviors=behaviors)
+                listing.unlink()
+        except RuntimeError as e:
+            raise GameError(str(e))
+        (out / 'index.html').write_text(titled(page(game).read_text(encoding='utf-8'), game.title), encoding='utf-8')
+        place_modules(game, out)
+        place_assets(game, out)
+        return out
     try:
         webhost.build(variant_for('web', release), exports, out, constants=False)  # Haxe has its own enums
     except RuntimeError as e:
@@ -197,6 +264,12 @@ def build_web(game, release=False, hot=False, out=None, exports=None):
     return out
 
 
+def no_native(game):
+    """Refuses a native build of a JS program, which runs in a page only."""
+    if game.lang == 'js':
+        raise GameError('a JS program runs in a page only: build, run, and fly it for the web (--web)')
+
+
 def build_native(game, target, release=False, out=None, record=False, autopilot=True):
     """The game built by hxcpp against libwgf's staged variant for `target` (desktop or
     headless), its executable in `out` (build/<target>) with its assets beside it; with
@@ -204,6 +277,7 @@ def build_native(game, target, release=False, out=None, record=False, autopilot=
     no other build is; with `autopilot` (every build but a shipped one), able to be flown and
     to load its assets again in place (-D wgf_autopilot, the runner linked; -D wgf_reload).
     The executable's path."""
+    no_native(game)
     variant = variant_for(target, release)
     if not binding.has_hxcpp():
         raise GameError(f'no hxcpp: {binding.hxcpp.ensure()}')
