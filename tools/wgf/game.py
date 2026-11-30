@@ -95,6 +95,13 @@ class Game:
         return self.root / 'build' / target
 
 
+def port(folder):
+    """The program a game's folder ships: its JS port (`<game>/js`, a wgf.json of its own) when it
+    has one, else the folder. Pages, the frame times, and the size table take a game's this way."""
+    folder = Path(folder)
+    return folder / 'js' if (folder / 'js' / 'wgf.json').exists() else folder
+
+
 def find(start=None):
     """The game whose wgf.json is in `start` (the working directory) or above it."""
     here = Path(start or os.getcwd()).resolve()

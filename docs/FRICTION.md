@@ -149,7 +149,7 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 
 ### Asteroids: a voice pool for one-shot sounds; the `voice` component unused
 
-- **Where:** `games/asteroids/src/Sounds.hx` whole, copied in `examples/js/asteroids/sounds.js`; `Ship.hx`'s thrust loop
+- **Where:** `games/asteroids/src/Sounds.hx` whole, copied in `games/asteroids/js/src/sounds.js`; `Ship.hx`'s thrust loop
 - **Missing:** a fire-and-forget sound (`Audio.playOneShot`, a mixer-owned pool with a polyphony limit); and the docs saying the ecs's `voice` component holds a loop that ends with its entity
 - **Workaround:** voices preallocated per sound and rotated; a global thrust voice the ship switches and must stop in `onDestroy`
 - **Cost:** about 40 lines, twice

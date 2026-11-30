@@ -15,7 +15,7 @@ libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, a
 | `tests/types.ts` | what TypeScript must accept, and the mistakes it must catch (`tools/check_js_binding.py`) |
 | `tests/input/` | a page of one UI text field, which the check's `input` step types into in a browser, as a person would |
 
-The examples are `examples/js/`: `hello` (the C `app-hello`, call for call, on the typed layer), `asteroids` (the Haxe game ported, flying the game's own playthrough, on the raw one), and eight topics, each also written in Haxe (`examples/haxe/`).
+The examples are `examples/js/` (the games' JS ports are `games/<game>/js/`): `hello` (the C `app-hello`, call for call, on the typed layer), and eight topics, each also written in Haxe (`examples/haxe/`).
 
 ## Use
 

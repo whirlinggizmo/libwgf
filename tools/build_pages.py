@@ -33,6 +33,9 @@ import examples  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'wgf'))
+import game as wgf_game  # noqa: E402  (the wgf tool's: a game's JS port)
+
 ROOT = Path(__file__).resolve().parents[1]
 GAMES = ROOT / 'games'
 EXAMPLES_VARIANT = 'wasm32-release'
@@ -79,7 +82,7 @@ def build_games(out):
         info = json.loads((game / 'wgf.json').read_text(encoding='utf-8'))
         print(f'== {info["name"]}', flush=True)
         done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--out', str(out / 'export' / info['name'])],
-                              cwd=game, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+                              cwd=wgf_game.port(game), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
         lines = [line for line in done.stdout.splitlines() if line.startswith('wgf: ')]
         print('\n'.join(lines) if done.returncode == 0 else done.stdout, flush=True)
         if done.returncode != 0:

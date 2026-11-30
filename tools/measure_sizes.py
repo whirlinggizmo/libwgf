@@ -6,12 +6,12 @@ baseline.
     tools/measure_sizes.py [--references] [--write] [--check] [--render] [--only NAME[,NAME...] | --shard K/N]
 
 libwgf's programs are built in wasm32-release, as a page ships them: each C example
-(tools/examples.py), each game's web export and the game rung's (examples/sizes/game/,
+(tools/examples.py), each game's web export (its JS port's, `<game>/js`, when it has one) and the game rung's (examples/sizes/game/,
 helix-raylib's 10-game in Haxe) (wgf export --web: its trimmed host, its
 page, its program), and each JS example (examples/js/, its host and JS binding trimmed
 alike: js:<name>). For each, the wasm and the JS, raw, gzip -9, and brotli -q 11 (when
 the brotli tool or module is there); a game's JS is its host's, the JS binding's, and
-its program's, and the binding's share is given too.
+its program's (every module), and the binding's share is given too.
 
   --references  build libwgt's and wgrender-c's release web examples from their
                 checkouts beside this one (../libwgt, ../wgrender-c), read-only: each is
@@ -47,6 +47,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (
 import examples  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'wgf'))
+import game as wgf_game  # noqa: E402  (the wgf tool's: a game's JS port)
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'docs' / 'benchmarks.json'
@@ -130,9 +133,9 @@ def brotli_size(data):
 
 def measure(wasm_files, js_files):
     """One program's sizes, bytes: raw, gzip -9, and brotli, for its wasm and its JS; and
-    of its JS, the JS binding's (wgf.js), when it has one."""
+    of its JS, the JS binding's (wgf.js, and its typed layer, wgf-typed.js), when it has one."""
     out = {}
-    binding = [f for f in js_files if Path(f).name == 'wgf.js']
+    binding = [f for f in js_files if Path(f).name in ('wgf.js', 'wgf-typed.js')]
     for kind, files in (('wasm', wasm_files), ('js', js_files), ('binding', binding)):
         if not files:
             continue
@@ -193,7 +196,7 @@ def game_dirs():
     (examples/sizes/game/, helix-raylib's game rung written on libwgf in Haxe)."""
     found = []
     for parent in (ROOT / 'games', LADDER_DIR):
-        found += [d for d in parent.iterdir() if (d / 'wgf.json').exists()] if parent.is_dir() else []
+        found += [wgf_game.port(d) for d in parent.iterdir() if (d / 'wgf.json').exists()] if parent.is_dir() else []
     return sorted(found)
 
 
@@ -206,8 +209,7 @@ def libwgf_games(only):
         dest = ROOT / 'build' / 'sizes' / name
         run([sys.executable, ROOT / 'wgf', 'export', '--web', '--out', dest], cwd=game, what=f'exporting {name}')
         web = dest / 'web'
-        out[f'game:{name}'] = measure([web / 'wgf-host.wasm'],
-                                      [web / 'wgf-host.js', web / 'wgf.js', web / f'{name}.js'])
+        out[f'game:{name}'] = measure([web / 'wgf-host.wasm'], sorted(p for p in web.rglob('*.js') if p.relative_to(web).parts[0] != 'assets'))
     return out
 
 
@@ -363,10 +365,10 @@ def markdown(baseline):
     bound = sorted((n for n in lib if 'binding' in lib[n]), key=lambda n: total(lib[n]))
     if bound:
         lines += ['', '## The JS binding\'s share', '',
-                  'Every program on the JS binding (`bindings/js/wgf.js`): a game\'s Haxe program reaches the host '
+                  'Every program on the JS binding (`bindings/js/wgf.js`, and its typed layer, `wgf-typed.js`): a game reaches the host '
                   'through it, and a JS example is written on it. Its share is its trimmed copy\'s, the calls the program '
                   'makes; '
-                  'gzip, brotli in brackets. Beside the same program on C (app-hello) or Haxe (the game), it is what '
+                  'gzip, brotli in brackets. Beside the same program on C (app-hello), it is what '
                   'the layer costs.', '',
                   '| program | total | wgf.js | share |', '|---|---:|---:|---:|']
         for name in bound:

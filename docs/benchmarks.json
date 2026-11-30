@@ -736,63 +736,63 @@
  "frames": {
   "game:asteroids": {
    "autopilot": "playthrough.autopilot",
-   "commit": "8afbfab 2026-11-24",
+   "commit": "487d584 2026-11-30",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
-   "frames": 2502,
-   "gc": 7,
-   "gcTotal": 14.85,
-   "gcWorst": 4.12,
+   "frames": 2501,
+   "gc": 9,
+   "gcTotal": 15.74,
+   "gcWorst": 5.25,
    "gpu": "ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA)",
-   "mean": 0.36,
-   "median": 0.15,
+   "mean": 0.35,
+   "median": 0.16,
    "over16": 2,
    "over33": 1,
-   "p95": 0.81,
-   "p99": 1.31,
+   "p95": 0.83,
+   "p99": 1.33,
    "runs": 1,
    "throttle": 4.0,
-   "worst": 128.94
+   "worst": 92.06
   },
   "game:racer": {
    "autopilot": "bench.autopilot",
-   "commit": "8afbfab 2026-11-24",
+   "commit": "487d584 2026-11-30",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
-   "frames": 841,
-   "gc": 6,
-   "gcTotal": 7.81,
-   "gcWorst": 3.13,
+   "frames": 854,
+   "gc": 8,
+   "gcTotal": 10.69,
+   "gcWorst": 3.98,
    "gpu": "ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA)",
-   "mean": 3.75,
-   "median": 2.59,
+   "mean": 3.33,
+   "median": 2.03,
    "over16": 7,
-   "over33": 4,
-   "p95": 6.74,
-   "p99": 13.13,
+   "over33": 3,
+   "p95": 6.73,
+   "p99": 14.84,
    "runs": 1,
    "throttle": 4.0,
-   "worst": 96.66
+   "worst": 103.57
   },
   "game:wardens": {
    "autopilot": "playthrough.autopilot",
-   "commit": "8afbfab 2026-11-24",
+   "commit": "487d584 2026-11-30",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
-   "frames": 1371,
-   "gc": 11,
-   "gcTotal": 16.94,
-   "gcWorst": 4.14,
+   "frames": 1369,
+   "gc": 15,
+   "gcTotal": 22.17,
+   "gcWorst": 3.81,
    "gpu": "ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA)",
-   "mean": 2.96,
-   "median": 2.48,
-   "over16": 6,
-   "over33": 3,
-   "p95": 3.71,
-   "p99": 9.87,
+   "mean": 2.26,
+   "median": 1.86,
+   "over16": 7,
+   "over33": 4,
+   "p95": 2.9,
+   "p99": 8.97,
    "runs": 1,
    "throttle": 4.0,
-   "worst": 155.11
+   "worst": 121.4
   },
   "scene:scene-depot": {
    "autopilot": "frames.autopilot",
@@ -857,7 +857,7 @@
  },
  "libwgf": {
   "budgets": {},
-  "commit": "f0bf59b 2026-11-29",
+  "commit": "487d584 2026-11-30",
   "programs": {
    "app-device": {
     "js": {
@@ -1041,31 +1041,31 @@
    },
    "game:asteroids": {
     "binding": {
-     "br": 3375,
-     "gz": 3845,
-     "raw": 17922
+     "br": 4774,
+     "gz": 5458,
+     "raw": 24071
     },
     "js": {
-     "br": 35449,
-     "gz": 39876,
-     "raw": 135812
+     "br": 32306,
+     "gz": 36471,
+     "raw": 113133
     },
     "wasm": {
-     "br": 152533,
-     "gz": 184411,
-     "raw": 464887
+     "br": 152337,
+     "gz": 184363,
+     "raw": 464806
     }
    },
    "game:game-rung": {
     "binding": {
-     "br": 3836,
-     "gz": 4377,
-     "raw": 22078
+     "br": 3910,
+     "gz": 4455,
+     "raw": 22158
     },
     "js": {
-     "br": 35434,
-     "gz": 39748,
-     "raw": 138687
+     "br": 35504,
+     "gz": 39826,
+     "raw": 138767
     },
     "wasm": {
      "br": 168272,
@@ -1075,36 +1075,36 @@
    },
    "game:racer": {
     "binding": {
-     "br": 4366,
-     "gz": 4956,
-     "raw": 28476
+     "br": 8582,
+     "gz": 9792,
+     "raw": 46230
     },
     "js": {
-     "br": 43635,
-     "gz": 50317,
-     "raw": 186345
+     "br": 51249,
+     "gz": 58931,
+     "raw": 188003
     },
     "wasm": {
-     "br": 415840,
-     "gz": 527337,
-     "raw": 1351168
+     "br": 415889,
+     "gz": 527842,
+     "raw": 1352929
     }
    },
    "game:wardens": {
     "binding": {
-     "br": 6154,
-     "gz": 7070,
-     "raw": 37686
+     "br": 8124,
+     "gz": 9243,
+     "raw": 46196
     },
     "js": {
-     "br": 49103,
-     "gz": 55824,
-     "raw": 222402
+     "br": 51851,
+     "gz": 58670,
+     "raw": 200136
     },
     "wasm": {
-     "br": 173831,
-     "gz": 212219,
-     "raw": 578300
+     "br": 173496,
+     "gz": 211802,
+     "raw": 577845
     }
    },
    "gfx-bitmap-font": {
@@ -1443,31 +1443,14 @@
      "raw": 337273
     }
    },
-   "js:asteroids": {
-    "binding": {
-     "br": 4734,
-     "gz": 5373,
-     "raw": 23962
-    },
-    "js": {
-     "br": 32415,
-     "gz": 36533,
-     "raw": 113313
-    },
-    "wasm": {
-     "br": 157935,
-     "gz": 191032,
-     "raw": 480485
-    }
-   },
    "js:audio": {
     "binding": {
-     "br": 2790,
-     "gz": 3191,
-     "raw": 13502
+     "br": 3658,
+     "gz": 4171,
+     "raw": 16773
     },
     "js": {
-     "br": 28531,
+     "br": 28528,
      "gz": 32132,
      "raw": 95014
     },
@@ -1479,13 +1462,13 @@
    },
    "js:behaviors": {
     "binding": {
-     "br": 4157,
-     "gz": 4712,
-     "raw": 20136
+     "br": 4983,
+     "gz": 5621,
+     "raw": 23321
     },
     "js": {
-     "br": 28475,
-     "gz": 31996,
+     "br": 28473,
+     "gz": 31999,
      "raw": 97174
     },
     "wasm": {
@@ -1496,12 +1479,12 @@
    },
    "js:hello": {
     "binding": {
-     "br": 2362,
-     "gz": 2656,
-     "raw": 9260
+     "br": 2874,
+     "gz": 3199,
+     "raw": 10842
     },
     "js": {
-     "br": 23239,
+     "br": 23241,
      "gz": 26057,
      "raw": 72914
     },
@@ -1513,9 +1496,9 @@
    },
    "js:model": {
     "binding": {
-     "br": 2826,
-     "gz": 3226,
-     "raw": 13609
+     "br": 3656,
+     "gz": 4156,
+     "raw": 16964
     },
     "js": {
      "br": 26504,
@@ -1530,12 +1513,12 @@
    },
    "js:physics": {
     "binding": {
-     "br": 4301,
-     "gz": 4866,
-     "raw": 21132
+     "br": 5240,
+     "gz": 5883,
+     "raw": 24709
     },
     "js": {
-     "br": 28954,
+     "br": 28965,
      "gz": 32527,
      "raw": 98722
     },
@@ -1547,13 +1530,13 @@
    },
    "js:scene": {
     "binding": {
-     "br": 3825,
-     "gz": 4327,
-     "raw": 17743
+     "br": 4442,
+     "gz": 5016,
+     "raw": 20048
     },
     "js": {
-     "br": 28694,
-     "gz": 32183,
+     "br": 28687,
+     "gz": 32184,
      "raw": 95598
     },
     "wasm": {
@@ -1564,12 +1547,12 @@
    },
    "js:screens": {
     "binding": {
-     "br": 4064,
-     "gz": 4623,
-     "raw": 20199
+     "br": 4994,
+     "gz": 5644,
+     "raw": 23697
     },
     "js": {
-     "br": 28152,
+     "br": 28156,
      "gz": 31705,
      "raw": 96123
     },
@@ -1581,12 +1564,12 @@
    },
    "js:sprites": {
     "binding": {
-     "br": 2667,
-     "gz": 3024,
-     "raw": 13064
+     "br": 3461,
+     "gz": 3876,
+     "raw": 15986
     },
     "js": {
-     "br": 26740,
+     "br": 26765,
      "gz": 30189,
      "raw": 87715
     },
@@ -1598,13 +1581,13 @@
    },
    "js:ui": {
     "binding": {
-     "br": 2587,
-     "gz": 2946,
-     "raw": 12667
+     "br": 3165,
+     "gz": 3595,
+     "raw": 14787
     },
     "js": {
-     "br": 25174,
-     "gz": 28418,
+     "br": 25176,
+     "gz": 28419,
      "raw": 83055
     },
     "wasm": {

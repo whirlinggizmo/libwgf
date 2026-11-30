@@ -108,7 +108,7 @@ def games():
 def export(name, game=None):
     """The game's web export, made fresh in build/frames/; (the site, its autopilot's text).
     `game`: its folder, when it isn't libwgf's games/<name>."""
-    game = game or ROOT / 'games' / name
+    game = wgf_game.port(game or ROOT / 'games' / name)
     dest = ROOT / 'build' / 'frames' / name
     done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--keep-autopilot', '--out', str(dest)], cwd=game,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')

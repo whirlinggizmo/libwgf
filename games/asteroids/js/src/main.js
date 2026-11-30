@@ -1,5 +1,5 @@
-// Asteroids in JavaScript: games/asteroids (Haxe) ported call for call to the JS binding,
-// on the game's own assets and flying its own playthrough (tools/check_js_binding.py).
+// Asteroids in JavaScript: the Haxe game (../../src/) ported call for call to the JS binding,
+// on the game's own assets and flying its own playthrough (wgf autopilot).
 //
 // The world is the game's scene file: the ship, three sizes of rock, the bullet, and the
 // explosion, each a prefab with its components. The ecs moves everything, wraps it, ages
@@ -19,7 +19,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (wgf autopilot --web), when one was handed the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 wgf.attach(host);

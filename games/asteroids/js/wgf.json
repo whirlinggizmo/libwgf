@@ -1,0 +1,10 @@
+{
+	"name": "asteroids",
+	"title": "Asteroids",
+	"lang": "js",
+	"main": "main.js",
+	"source": "src",
+	"assets": "../assets",
+	"autopilot": "../autopilot",
+	"features": ["emitters"]
+}
