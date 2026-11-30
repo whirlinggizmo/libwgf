@@ -16,7 +16,8 @@ bindings/haxe/src/wgf/:
                      the other calls as statics of their header's class
 bindings/js/wgf.js and wgf.d.ts, the JS binding (tools/jsbinding.py); bindings/zenc/wgf.zc,
 the Zen-C binding (tools/zencbinding.py); bindings/daslang/, the daslang binding
-(tools/dasbinding.py); and hosts/web/exports.json, the full host's exports. One name per C call: every exported
+(tools/dasbinding.py); bindings/api.json, the API as JSON for a binding made outside libwgf
+(tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name per C call: every exported
 call is exactly one member of the typed API, or listed in SKIPPED (tools/mapping.py, the model the
 generator writes from) with its reason
 (docs/BINDINGS.md). Every generated file says so at its top; --check writes nothing and
@@ -30,6 +31,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
+import apijson  # noqa: E402
 import binding as places  # noqa: E402
 import dasbinding  # noqa: E402
 import headers  # noqa: E402
@@ -328,6 +330,7 @@ def outputs(api):
         '\t\treturn i < 0 ? -1 : counts[i];\n\t}\n\n'
         '\t/** The calls never made. **/\n\tpublic static function missing():Array<String>\n'
         '\t\treturn [for (i in 0...NAMES.length) if (counts[i] == 0) NAMES[i]];\n}\n')
+    files[apijson.OUT] = apijson.write(api, version, stamp, MARK)
     files[zencbinding.OUT] = zencbinding.write(binding.api, MARK)
     files.update(dasbinding.write(binding.api, MARK))
     emitter = jsbinding.Emitter(binding)
