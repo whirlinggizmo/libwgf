@@ -14,7 +14,7 @@ bindings/haxe/src/wgf/:
                      methods; an abstract over a kind for each section whose calls take
                      that kind first (a shape is a node); an enum abstract per enum; and
                      the other calls as statics of their header's class
-bindings/js/wgf.js and wgf.d.ts, the JS binding (tools/jsbinding.py); bindings/api.json, the API as JSON for a binding made outside libwgf
+bindings/js/wgf.js and wgf.d.ts, the JS binding (tools/jsbinding.py); bindings/libwgf-api.json, the API as JSON for a binding made outside libwgf
 (tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name per C call: every exported
 call is exactly one member of the typed API, or listed in SKIPPED (tools/mapping.py, the model the
 generator writes from) with its reason

@@ -1,6 +1,6 @@
 """libwgf's public API as JSON, for a binding made outside libwgf (one for another language,
-in a repository of its own): bindings/api.json, written by tools/gen_binding.py from the headers as
-tools/headers.py reads them, and staged with the library (share/wgf/api.json). It holds what
+in a repository of its own): bindings/libwgf-api.json, written by tools/gen_binding.py from the headers as
+tools/headers.py reads them, and staged with the library (share/wgf/libwgf-api.json). It holds what
 a binding is generated from, and nothing of how libwgf's own bindings place it:
 
   format          this file's layout, raised when a field changes meaning or goes
@@ -33,7 +33,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / 'bindings' / 'api.json'
+OUT = ROOT / 'bindings' / 'libwgf-api.json'
 FORMAT = 1
 
 
@@ -42,7 +42,7 @@ def _type(spelled, canonical):
 
 
 def write(api, version, stamp, mark):
-    """bindings/api.json's text, from the headers' model."""
+    """bindings/libwgf-api.json's text, from the headers' model."""
     doc = {
         'generated': mark,
         'format': FORMAT,
@@ -91,5 +91,5 @@ if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                             epilog='A module tools/gen_binding.py imports: '
-                                   'run it to write bindings/api.json.').parse_args()
-    raise SystemExit('apijson.py: a module tools/gen_binding.py imports: run that to write bindings/api.json')
+                                   'run it to write bindings/libwgf-api.json.').parse_args()
+    raise SystemExit('apijson.py: a module tools/gen_binding.py imports: run that to write bindings/libwgf-api.json')
