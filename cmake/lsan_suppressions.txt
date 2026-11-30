@@ -1,0 +1,8 @@
+# LeakSanitizer reports an address-sanitized build's tests don't fail on (cmake/wgf_library.cmake
+# hands this file to each test). One line a report, with why.
+
+# PipeWire's ALSA plugin, opened by sokol_audio's snd_pcm_open on a desktop with a sound
+# device (a windowed build; headless ones open none): its context's configuration, parsed as
+# it opens, and its own threads' allocations, which it never frees. None of it is libwgf's.
+leak:libpipewire
+leak:libspa

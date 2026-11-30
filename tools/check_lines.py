@@ -20,10 +20,16 @@ SUFFIXES = ('.c', '.h', '.cpp')
 
 
 def tracked():
-    """Every tracked C or C++ file libwgf writes, as a path from the root."""
-    done = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, check=True)
-    return [p for p in done.stdout.splitlines()
-            if p.endswith(SUFFIXES) and not p.startswith('deps/') and not p.endswith('.glsl.h')]
+    """Every tracked C or C++ file libwgf writes, as a path from the root. A copy that isn't a
+    git checkout (tools/run_remote_windows.py's, which holds the working tree's files alone) is
+    walked instead, past what is built there."""
+    if (ROOT / '.git').exists():
+        done = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, check=True)
+        names = done.stdout.splitlines()
+    else:
+        names = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob('*')
+                 if p.is_file() and p.relative_to(ROOT).parts[0] not in ('build', 'out')]
+    return [p for p in names if p.endswith(SUFFIXES) and not p.startswith('deps/') and not p.endswith('.glsl.h')]
 
 
 def problems(path):

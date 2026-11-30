@@ -141,11 +141,13 @@ static wgf_resource_status_t load_status(const char *path, const char *text)
     return status;
 }
 
-/* Update until `map` has loaded again (wgf_asset_reload). */
-static void settle_reload(wgf_tilemap_t map)
+/* Update until `tilemap` has loaded again (wgf_asset_reload). */
+static void settle_reload(wgf_tilemap_t tilemap)
 {
     const double start = wgf_time_get_seconds();
-    while (wgf_core_priv_resource_is_reloading(map) && wgf_time_get_seconds() - start < 30.0) wgf_core_priv_update();
+    while (wgf_core_priv_resource_is_reloading(tilemap) && wgf_time_get_seconds() - start < 30.0) {
+        wgf_core_priv_update();
+    }
 }
 
 /* Loaded again in place: from its file, then from the tileset file it names. */

@@ -1,5 +1,5 @@
 # libwgf's CI on each push and pull request: the builds and tests on Linux, Windows' MSVC
-# debug build, the web's two builds, and every example in a browser and both bindings, each
+# debug builds (windowed and headless), the web's two builds, and every example in a browser and both bindings, each
 # job a check of tools/verify_builds.py's (checks.yml has the jobs); about 8 minutes. A push
 # or pull request of docs alone runs nothing (CONVENTIONS.md, "Verifying"; BUILDING.md,
 # "Continuous integration").
@@ -40,5 +40,7 @@ jobs:
         ]
       windows: |
         [
-          {"name": "MSVC debug", "steps": "windows-x64-msvc-debug"}
+          {"name": "MSVC debug", "steps": "windows-x64-msvc-debug"},
+          {"name": "MSVC debug headless (the tests a windowed build doesn't register)",
+           "steps": "windows-x64-msvc-debug-headless"}
         ]

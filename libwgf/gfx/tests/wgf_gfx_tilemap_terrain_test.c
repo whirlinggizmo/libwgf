@@ -63,20 +63,21 @@ static void write_tilesets(void)
     (void)n;
 }
 
-static char roads[8192];
+static char roads_tileset[8192];
 
 static void write_roads(void)
 {
     int n = 0, i;
-    n += snprintf(roads + n, sizeof(roads) - (size_t)n,
+    n += snprintf(roads_tileset + n, sizeof(roads_tileset) - (size_t)n,
                   "{\"name\": \"roads\", \"image\": \"two.png\", \"tilewidth\": 1, \"tileheight\": 1,"
                   " \"tilecount\": 16, \"columns\": 2, \"wangsets\": [{\"name\": \"paths\", \"type\": \"edge\","
                   " \"colors\": [{\"name\": \"road\"}], \"wangtiles\": [");
     for (i = 1; i < 16; i++) {
-        n += snprintf(roads + n, sizeof(roads) - (size_t)n, "%s{\"tileid\": %d, \"wangid\": [%d,0,%d,0,%d,0,%d,0]}",
-                      i > 1 ? ", " : "", i, (i & 1) ? 1 : 0, (i & 2) ? 1 : 0, (i & 4) ? 1 : 0, (i & 8) ? 1 : 0);
+        n += snprintf(roads_tileset + n, sizeof(roads_tileset) - (size_t)n,
+                      "%s{\"tileid\": %d, \"wangid\": [%d,0,%d,0,%d,0,%d,0]}", i > 1 ? ", " : "", i,
+                      (i & 1) ? 1 : 0, (i & 2) ? 1 : 0, (i & 4) ? 1 : 0, (i & 8) ? 1 : 0);
     }
-    snprintf(roads + n, sizeof(roads) - (size_t)n, "]}]}");
+    snprintf(roads_tileset + n, sizeof(roads_tileset) - (size_t)n, "]}]}");
 }
 
 /* 5 by 4: ground all dirt (gid 1), roads empty; the mixed set's tileset embedded first. */
@@ -226,7 +227,7 @@ int main(void)
     write_roads();
     write_file("terrain_test/two.png", png_2x2, (int)sizeof(png_2x2));
     write_file("terrain_test/ground.tsj", tilesets, (int)strlen(tilesets));
-    write_file("terrain_test/roads.tsj", roads, (int)strlen(roads));
+    write_file("terrain_test/roads.tsj", roads_tileset, (int)strlen(roads_tileset));
     write_file("terrain_test/map.tmj", map, (int)sizeof(map) - 1);
     write_file("terrain_test/staggered.tmj", staggered, (int)sizeof(staggered) - 1);
 

@@ -231,10 +231,10 @@ int main(void)
                "the hat following the arm, half a unit above it, as b placed it; alone in its group, its color left "
                "in its material");
         {
-            const wgf_material_t white = wgf_mesh_get_material(part, 0);
-            const wgf_vec4_t color = wgf_material_get_vec4(white, "base_color");
-            expect(white != 0 && near(color.x, 1) && near(color.y, 1) && near(color.z, 1) && near(color.w, 1) &&
-                       wgf_material_get_alpha_mode(white) == WGF_ALPHA_MODE_OPAQUE &&
+            const wgf_material_t copy = wgf_mesh_get_material(part, 0);
+            const wgf_vec4_t color = wgf_material_get_vec4(copy, "base_color");
+            expect(copy != 0 && near(color.x, 1) && near(color.y, 1) && near(color.z, 1) && near(color.w, 1) &&
+                       wgf_material_get_alpha_mode(copy) == WGF_ALPHA_MODE_OPAQUE &&
                        wgf_material_get_alpha_mode(wgf_mesh_get_material(part, 1)) == WGF_ALPHA_MODE_MASK,
                    "the bodies drawn by a white copy, the hat by its own masking material");
         }

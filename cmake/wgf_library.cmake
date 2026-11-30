@@ -166,12 +166,17 @@ endfunction()
 # wgf_test_data_home(<name>) gives a native test a data directory of its own, under the
 # build tree: what it writes ("user:" files, and a plain path's, wgf_fs.h) stays out of
 # the user's, and two presets' runs of the same test don't share one. Natively the data
-# directory is XDG_DATA_HOME's (Linux), APPDATA's (Windows), or under HOME (macOS).
+# directory is XDG_DATA_HOME's (Linux), APPDATA's (Windows), or under HOME (macOS). In an
+# address-sanitized build it is also given cmake/lsan_suppressions.txt.
 function(wgf_test_data_home name)
     set(home "${CMAKE_BINARY_DIR}/test-data/${name}")
     set(environment "XDG_DATA_HOME=${home}" "APPDATA=${home}")
     if(APPLE)
         list(APPEND environment "HOME=${home}")
+    endif()
+    if(WGF_SANITIZE STREQUAL "address")
+        # the leaks that aren't libwgf's (a desktop's sound server), each with its reason
+        list(APPEND environment "LSAN_OPTIONS=suppressions=${PROJECT_SOURCE_DIR}/cmake/lsan_suppressions.txt")
     endif()
     set_property(TEST ${name} APPEND PROPERTY ENVIRONMENT ${environment})
 endfunction()

@@ -128,7 +128,7 @@ static void form(void)
 
 static const float row = 32.0f; /* the style's text size and half its button padding */
 static int frame_number;
-static float x0, y0, before;
+static float start_x, start_y, before;
 
 static void on_frame(void *user)
 {
@@ -162,25 +162,25 @@ static void on_frame(void *user)
     case 4: /* a press on b0 */
         form();
         box = bounds("b0");
-        x0 = box.x + 10;
-        y0 = box.y + box.w * 0.5f;
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0);
-        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, x0, y0);
+        start_x = box.x + 10;
+        start_y = box.y + box.w * 0.5f;
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y);
+        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, start_x, start_y);
         break;
     case 5:
         form();
         expect(scrolled("area") == 0, "a press: not a drag yet");
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0 - 3);
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y - 3);
         break;
     case 6:
         form();
         expect(scrolled("area") == 0, "within the slop: still not");
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0 - 40);
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y - 40);
         break;
     case 7:
         form();
         expect(scrolled("area") == 40, "past it: the content follows the pointer");
-        mouse(SAPP_EVENTTYPE_MOUSE_UP, x0, y0 - 40);
+        mouse(SAPP_EVENTTYPE_MOUSE_UP, start_x, start_y - 40);
         break;
     case 8:
         form();
@@ -194,38 +194,38 @@ static void on_frame(void *user)
     case 10: /* a press on the slider, then a drag */
         form();
         box = bounds("s");
-        x0 = box.x + box.z * 0.5f;
-        y0 = box.y + box.w * 0.5f;
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0);
-        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, x0, y0);
+        start_x = box.x + box.z * 0.5f;
+        start_y = box.y + box.w * 0.5f;
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y);
+        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, start_x, start_y);
         break;
     case 11:
         form();
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0 - 40);
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y - 40);
         break;
     case 12:
         form();
         expect(scrolled("area") == 0, "a drag from a slider: the slider's");
-        mouse(SAPP_EVENTTYPE_MOUSE_UP, x0, y0 - 40);
+        mouse(SAPP_EVENTTYPE_MOUSE_UP, start_x, start_y - 40);
         break;
     case 13: /* the thumb, at the bar's top */
         form();
         box = bounds("area");
-        x0 = box.x + box.z - 5;
-        y0 = box.y + 10;
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0);
-        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, x0, y0);
+        start_x = box.x + box.z - 5;
+        start_y = box.y + 10;
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y);
+        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, start_x, start_y);
         break;
     case 14:
         form();
         expect(scrolled("area") == 0, "a press on the thumb: no page");
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0 + 30);
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y + 30);
         break;
     case 15:
         form();
         before = scrolled("area");
         expect(before > 30, "the thumb dragged: the content further than the thumb");
-        mouse(SAPP_EVENTTYPE_MOUSE_UP, x0, y0 + 30);
+        mouse(SAPP_EVENTTYPE_MOUSE_UP, start_x, start_y + 30);
         break;
     case 16: /* the track, below the thumb */
         form();
@@ -280,19 +280,19 @@ static void on_frame(void *user)
         expect(chosen == 7 && scrolled("list") == row * 4, "Page Down: a page on, scrolled to");
         expect(wgf_ui_list("x", "A", 0, 0) == 0, "no rows: as given");
         box = bounds("list");
-        x0 = box.x + 20;
-        y0 = box.y + 4 + row * 0.5f;
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0);
-        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, x0, y0);
+        start_x = box.x + 20;
+        start_y = box.y + 4 + row * 0.5f;
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y);
+        mouse(SAPP_EVENTTYPE_MOUSE_DOWN, start_x, start_y);
         break;
     case 27:
         form();
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, x0, y0 + 20);
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, start_x, start_y + 20);
         break;
     case 28:
         form();
         expect(scrolled("list") == row * 4 - 20, "a drag on a list: it scrolls");
-        mouse(SAPP_EVENTTYPE_MOUSE_UP, x0, y0 + 20);
+        mouse(SAPP_EVENTTYPE_MOUSE_UP, start_x, start_y + 20);
         break;
     case 29:
         form();

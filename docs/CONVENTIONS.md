@@ -168,6 +168,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Verifying
 
 - **Before every commit:** `python3 tools/verify_builds.py --quick`: this machine's debug-headless preset and its tests, every example headless (the smoke run), and the release web build. A change to the bindings, the web host, or another platform adds, by `--only`, the steps it touches (`binding`, `features`, `web`, `binding-web`, `js-binding`, a preset). A commit that changes only Markdown runs `tools/check_docs.py` in its place.
+- **Before every push** of a change to C or the build: `python3 tools/verify_builds.py --push --windows HOST`, the quick tier, the sanitizer presets, the size check against `docs/benchmarks.json`, and the MSVC presets on a Windows machine over ssh (HOST, a Host in `~/.ssh/config`). Without a Windows machine, `--push` alone, its MSVC step reported as a skip. A size that grew on purpose is written to the baseline (`tools/measure_sizes.py --write`), with what grew it in HISTORY.md.
 - CI runs the builds and tests on each push; a CI failure is fixed before new work. No check runs daily.
 - A check that can't run here is reported as a skip, never as a pass.
 

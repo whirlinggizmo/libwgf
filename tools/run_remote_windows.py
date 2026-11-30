@@ -15,9 +15,10 @@ files are deleted afterwards, also when a step fails, unless --keep. --then runs
 tool there after the presets, `python <tool and its arguments>` in the copied tree
 (tools/run_smoke.py, say), its failure the run's.
 
-HOST is an ssh destination, as `ssh HOST` takes it (a Host from ~/.ssh/config), whose
-shell is cmd.exe. It needs CMake, Ninja, and Python 3.12 or later (`python` resolving to it first), and for MSVC Visual
-Studio with its C++ tools. MinGW-w64 comes from tools/setup_mingw.py, run by the
+HOST is an ssh destination, as `ssh HOST` takes it (a Host from ~/.ssh/config); its ssh
+shell may be cmd.exe or PowerShell, as the script is run through cmd.exe either way. It
+needs CMake, Ninja, and Python 3.12 or later (`python` resolving to it first), and for MSVC
+Visual Studio with its C++ tools. MinGW-w64 comes from tools/setup_mingw.py, run by the
 toolchain file, which sets up the pinned release in the remote user's cache the first
 time (about 270 MB). --path puts directories at the front of PATH for the run, for tools
 the machine keeps elsewhere, as %USERPROFILE%\\... paths. Exits 0 when every variant
@@ -105,7 +106,7 @@ def main():
         if copied.returncode != 0:
             print('run_remote_windows: copying to the host failed')
             return 1
-    ran = subprocess.run(['ssh', args.host, bat])
+    ran = subprocess.run(['ssh', args.host, 'cmd', '/d', '/c', bat])  # cmd.exe's, whatever ssh's shell is
     if args.keep:
         print(f'run_remote_windows: kept in %USERPROFILE%\\{tag} on {args.host}')
     print('run_remote_windows: ' + ('PASS' if ran.returncode == 0 else 'FAIL'))

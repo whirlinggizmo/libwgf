@@ -3,6 +3,7 @@
 
     tools/verify_builds.py [--web] [--windows HOST] [--only STEP[,STEP...]] [--list]
     tools/verify_builds.py --quick [--only STEP[,STEP...]] [--list]
+    tools/verify_builds.py --push [--windows HOST] [--only STEP[,STEP...]] [--list]
     tools/verify_builds.py ... --wait-quiet [SECONDS]
 
 This machine's own presets, each configured, built, and tested (ctest, which runs the
@@ -63,6 +64,12 @@ machine's debug-headless preset and its tests, every example headless (the smoke
 release web build -- quick_steps below. A change to the bindings, the web host, or another
 platform adds, by --only, the steps it touches. The rest runs when asked, and CI runs the
 builds and tests on each push.
+
+--push is the push tier, run before every push of a change to C or the build
+(CONVENTIONS.md, "Verifying"): the quick tier's steps, the sanitizer presets
+(debug-ubsan, -asan, -tsan), the size check (sizes), and with --windows HOST the MSVC
+presets there (windows-msvc) -- push_steps below; without --windows, windows-msvc is
+reported as a skip. What CI's other jobs would find after the push, found before it.
 
 --only runs the steps named (a preset's name, or a check's); --list prints the steps it
 would run, and runs nothing. Stops at the first step that fails; a PASS names what was
@@ -173,6 +180,11 @@ CHECKS = {
 # that run on them (check_binding's node and browser, check_js_binding), as they need them.
 QUICK_VARIANTS = ('debug-headless',)  # those this machine has
 QUICK_CHECKS = {'smoke'}
+# The push tier (--push), the quick tier's and these: what CI's other jobs would find after the
+# push (its sanitizers, its size check, its MSVC jobs), found before it.
+PUSH_VARIANTS = ('debug-ubsan', 'debug-asan', 'debug-tsan')
+PUSH_CHECKS = {'sizes'}
+PUSH_REMOTE = 'windows-msvc'
 
 
 def quick_steps():
@@ -186,6 +198,14 @@ REMOTE = {'windows-msvc': ['--msvc', '--then', 'tools/run_smoke.py --variant win
                            '--then', 'tools/check_cli.py --only build,run,autopilot,dump',
                            '--then', 'tools/check_games.py --only playthrough,desktop'],
           'windows-mingw': ['--then', 'tools/run_smoke.py --variant windows-x64-mingw-debug-headless']}
+
+
+def push_steps(windows):
+    """The push tier's steps on this machine: the quick tier's, the sanitizer presets, the size
+    check, and with a Windows host the MSVC presets there."""
+    host = names_of_host()
+    return (quick_steps() | {native(v) for v in PUSH_VARIANTS if v in host} | PUSH_CHECKS
+            | ({PUSH_REMOTE} if windows else set()))
 
 
 def names_of_host():
@@ -266,6 +286,9 @@ def main():
     ap.add_argument('--windows', metavar='HOST', help='also build and test on this Windows machine over ssh')
     ap.add_argument('--quick', action='store_true',
                     help='the quick tier: the steps run before every commit (quick_steps); not with --web or --windows')
+    ap.add_argument('--push', action='store_true',
+                    help='the push tier: the quick tier, the sanitizer presets, the size check, and with '
+                         '--windows HOST the MSVC presets there (push_steps)')
     ap.add_argument('--only', help='comma-separated steps to run')
     ap.add_argument('--list', action='store_true', help='print the steps, and run nothing')
     ap.add_argument('--wait-quiet', type=int, nargs='?', const=QUIET_SECONDS, metavar='SECONDS',
@@ -274,8 +297,12 @@ def main():
     args = ap.parse_args()
     only = set(args.only.split(',')) if args.only else None
     if args.quick:
-        if args.web or args.windows:
+        if args.web or args.windows or args.push:
             sys.exit('verify_builds: --quick is a tier of its own; the full tier is --web --windows HOST')
+        args.web = True
+    if args.push:
+        if args.web:
+            sys.exit('verify_builds: --push is a tier of its own; the full tier is --web --windows HOST')
         args.web = True
 
     web_checks = {name for name, (_, needs_web, _) in CHECKS.items() if needs_web}
@@ -286,6 +313,11 @@ def main():
     if args.quick:
         quick = quick_steps()
         plan = [(name, what) for name, what in plan if name in quick]
+    if args.push:
+        push = push_steps(args.windows)
+        plan = [(name, what) for name, what in plan if name in push]
+        if not args.windows:
+            notes.append(f'{PUSH_REMOTE} (no --windows HOST: the MSVC presets, on a Windows machine over ssh)')
     if only:
         unknown = only - {name for name, _ in plan}
         if unknown:
@@ -307,7 +339,7 @@ def main():
         if any('mingw' in name and name not in REMOTE for name, _ in plan) and find_wine():  # run_wine.py's prefix
             stop_server(os.environ.get('WINEPREFIX') or cache_dir('wine'))
     skipped = f'; SKIPPED: {"; ".join(notes)}' if notes else ''
-    tier = 'the quick tier' if args.quick else ('steps ' + ','.join(sorted(only)) if only else
+    tier = 'the quick tier' if args.quick else 'the push tier' if args.push else ('steps ' + ','.join(sorted(only)) if only else
                                                 ('the full tier' if args.web and args.windows else 'this machine\'s'))
     print(f'verify_builds: PASS ({tier}: {len(plan)} steps, {time.monotonic() - start_all:.0f} s{skipped})')
 

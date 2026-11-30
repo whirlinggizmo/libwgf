@@ -98,18 +98,33 @@ def stale_socket(n):
         return True
 
 
+def owns_display(n, pid):
+    """Whether display :n's lock names process pid, and its socket is there: the display is
+    that server's."""
+    try:
+        return int(Path(f'/tmp/.X{n}-lock').read_text().strip()) == pid and Path(f'/tmp/.X11-unix/X{n}').exists()
+    except (OSError, ValueError):
+        return False
+
+
 def start_xvfb(run, extra_args=()):
-    """Xvfb on a free display number: ':<n>' once its socket exists. extra_args go to
-    Xvfb, such as -fbdir to keep the screen in a file."""
+    """Xvfb on a free display number: ':<n>' once the display is its own (its lock names
+    it, and its socket is there). Two runs at once (ctest -j) can pick the same number: the
+    later server finds the display taken and quits, and that run tries the next, rather than
+    drawing on the other's display and losing it when the other ends. extra_args go to Xvfb,
+    such as -fbdir to keep the screen in a file."""
     for n in range(90, 200):
         if display_in_use(n):
             continue
-        run.spawn([find_xvfb(), f':{n}', '-screen', '0', '1280x1024x24', '-nolisten', 'tcp', *extra_args])
+        server = run.spawn([find_xvfb(), f':{n}', '-screen', '0', '1280x1024x24', '-nolisten', 'tcp', *extra_args])
         for _ in range(100):
-            if Path(f'/tmp/.X11-unix/X{n}').exists():
+            if owns_display(n, server.pid):
                 return f':{n}'
+            if server.poll() is not None:
+                break  # another server has it: the next number
             time.sleep(0.05)
-        raise RuntimeError(f'Xvfb :{n} did not start')
+        else:
+            raise RuntimeError(f'Xvfb :{n} did not start')
     raise RuntimeError('no free X display number for Xvfb')
 
 
