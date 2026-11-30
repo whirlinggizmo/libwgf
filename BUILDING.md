@@ -386,8 +386,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | Tool | What it does |
 | --- | --- |
 | `check_api.py` | checks the public API's shape against CONVENTIONS through clang's parse of every public header (`headers.py`); `--self-test` runs it against a header that breaks every rule |
-| `gen_binding.py` | writes the bindings' generated files from the headers, the JS binding's, the Haxe binding's, the Zen-C binding's, and the daslang binding's (`--check`: writes nothing, fails when one is stale) |
-| `serve_daslang.py` | serves a daslang app's web dev page from the app's folder (`bindings/daslang/host/wgf_daslang.cmake`): the page, its scripts, and their changes pushed over a websocket, so the page reloads them as they are saved (`--help`: TLS, ports, roots) |
+| `gen_binding.py` | writes the bindings' generated files from the headers, the JS binding's, the Haxe binding's, and the Zen-C binding's, and `bindings/api.json` (`--check`: writes nothing, fails when one is stale) |
 | `build_host.py` | links the web host a JS or Haxe program runs on, the full one or a trimmed one (`--exports`), with the JS binding beside it, whole or trimmed alike |
 | `measure_sizes.py` | measures every example's (C and JS) and game export's release web size (wasm and JS, raw, gzip, brotli, and the JS binding's share), beside libwgt's and wgrender-c's (`--references`), into `docs/benchmarks.md` (`--write`); `--check` compares each program with the baseline; `--shard K/N` measures a share of the programs |
 | `check_games.py` | checks every game in `games/`: its generated files current, its playthrough headless and in a browser, its web export (within its budget, if it has one), its desktop export; `--examples` checks the Haxe examples (`examples/haxe/`) the same way: smoke run headless and in a browser, and web export |

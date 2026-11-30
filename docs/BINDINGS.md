@@ -1,13 +1,12 @@
 # How a binding maps libwgf
 
-The rules a binding follows to carry libwgf's C calls into another language, stated here only (CONVENTIONS.md, "Bindings"). libwgf has four bindings, all generated from the headers by `tools/gen_binding.py`:
+The rules a binding follows to carry libwgf's C calls into another language, stated here only (CONVENTIONS.md, "Bindings"). libwgf has three bindings, all generated from the headers by `tools/gen_binding.py`:
 
 - **The JS binding** (`bindings/js/`): an ES module, `wgf.js`, with TypeScript's declarations beside it, `wgf.d.ts`. It is the one way JS reaches the wasm host, libwgf linked for the web with no `main` (`hosts/web/`), and a public API of its own, for JS and TypeScript programs.
 - **The Haxe binding** (`bindings/haxe/`, haxelib `wgf`): on the web a Haxe program compiles to JS and calls the JS binding, so every Haxe program, test, and autopilot run exercises it; natively it compiles through hxcpp and links libwgf's staged archive, calling C itself.
 - **The Zen-C binding** (`bindings/zenc/wgf.zc`, written by `tools/zencbinding.py`): the C API declared to `zc`. Zen C compiles to C, so it calls libwgf's C as C does, and most of this file's rules (names, crossings, the runtime) don't apply to it; its README says what it declares and how. `wgf new --lang zen-c` makes a program on it (`templates/zen-c/`), built with CMake by `cmake/wgf_app.cmake`.
-- **The daslang binding** (`bindings/daslang/`, written by `tools/dasbinding.py`): the C API as the daslang module `wgf`, which a daslang host compiles into itself. Like Zen C, daslang calls libwgf's C directly, so most of this file's rules don't apply to it. Handles cross as `uint` and enums as `int`; its README says how each type crosses. Its runtime is the daslang host (`bindings/daslang/host/`): an app's `CMakeLists.txt` calls `wgf_daslang_app` (`host/wgf_daslang.cmake`) for a dev host that hot-reloads the scripts (natively, and on the web through `tools/serve_daslang.py`) and a release, the scripts as a standalone context; the `wgf_runtime` module gives a script the values the host keeps across a reload.
 
-A binding made outside libwgf (an add-on in another language) is generated from `bindings/api.json`, the API as JSON (`tools/apijson.py` says what is in it), written by `tools/gen_binding.py` beside the others and staged with each variant as `share/wgf/api.json`, beside the page a web program is shown in (`share/wgf/wgf_page.html`, from `examples/c/wgf_page.html`). It holds what this file's "What a binding sees" names, and for a binding that compiles C (Zen C) the static inline functions and function-like macros too, each marked; each type as spelled and through every typedef, each doc comment, where each function and enum is in its header, libwgf's version, and the headers' digest; its `format` is raised when a field changes meaning or goes, so an add-on can refuse one it doesn't read.
+The daslang binding is an add-on, [libwgf-daslang](https://github.com/whirlinggizmo/libwgf-daslang), and the Zen-C binding is moving to one, [libwgf-zenc](https://github.com/whirlinggizmo/libwgf-zenc). A binding made outside libwgf (an add-on in another language) is generated from `bindings/api.json`, the API as JSON (`tools/apijson.py` says what is in it), written by `tools/gen_binding.py` beside the others and staged with each variant as `share/wgf/api.json`, beside the page a web program is shown in (`share/wgf/wgf_page.html`, from `examples/c/wgf_page.html`). It holds what this file's "What a binding sees" names, and for a binding that compiles C (Zen C) the static inline functions and function-like macros too, each marked; each type as spelled and through every typedef, each doc comment, where each function and enum is in its header, libwgf's version, and the headers' digest; its `format` is raised when a field changes meaning or goes, so an add-on can refuse one it doesn't read.
 
 How each piece works is ARCHITECTURE.md's ("The bindings"); why, HISTORY.md's.
 
@@ -61,7 +60,7 @@ On the web the JS binding does the crossing, for a JS program and a Haxe one ali
 
 ## Checks
 
-`tools/check_binding.py` (the Haxe binding, and the Zen-C and daslang bindings' steps) and `tools/check_js_binding.py` (the JS binding) run them all, each step skipped, and said so, where this machine can't:
+`tools/check_binding.py` (the Haxe binding, and the Zen-C binding's step) and `tools/check_js_binding.py` (the JS binding) run them all, each step skipped, and said so, where this machine can't:
 
 - **generated:** `tools/gen_binding.py --check` -- nothing generated is stale against the headers.
 - **coverage:** every exported call reached exactly once; no member calls C twice.
@@ -69,5 +68,4 @@ On the web the JS binding does the crossing, for a JS program and a Haxe one ali
 - **types:** the JS binding's declarations under TypeScript `--strict` (`bindings/js/tests/types.ts`): what a program should write compiles, and each mistake marked as one is caught.
 - **examples:** each JS example (`examples/js/<name>/`) in a browser, flown by its autopilot to a PASS: hello, and Asteroids ported from the Haxe game, flying the game's own playthrough.
 - **zenc:** the Zen-C binding's test (`bindings/zenc/test/main.zc`), transpiled by `zc` and built against the staged headless archive by the C compiler and tcc, then run. Each compiler checks every prototype `zc` emits against the header's.
-- **daslang:** the daslang binding's test host (`bindings/daslang/test/main.cpp`), built with the generated module against the staged headless archive and the daslang tree `DASLANG_DIR` names, runs its test (`bindings/daslang/test/test.das`); then `examples/daslang/hello`, built by the daslang host, runs its dev host and its release for 30 headless frames each. There is no daslang toolchain in CI, so CI checks only that the binding is current (**generated**); the step runs where `DASLANG_DIR` is set.
 - **The cost:** `tools/bench/measure_calls.py` times a call from Haxe and from JS (both through the JS binding), and the size table gives the binding's share of each program (`docs/benchmarks.md`).
