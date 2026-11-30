@@ -20,6 +20,6 @@ Each is CONVENTIONS.md's; the words here only find it.
 
 - Before a feature, look at how helix-raylib and helix-legacy did it (`../helix/engines/raylib`, `../helix-legacy`; read-only), and carry what is right. The goal is helix-raylib's feature set as a floor (docs/ROADMAP.md).
 - Before every commit: review the diff against docs/CONVENTIONS.md and run the quick tier, `python3 tools/verify_builds.py --quick` (a commit of docs alone: `python3 tools/check_docs.py`). Report each skip as a skip.
-- Before pushing a change to C or the build: the push tier, `python3 tools/verify_builds.py --push --windows HOST` (CONVENTIONS.md, "Verifying").
+- After every push, watch its CI run to the end; `--push` runs CI's checks here first, for a change likely to fail them (CONVENTIONS.md, "Verifying").
 - Commit small; push each verified commit to `main`, check that CI passes, and fix a CI failure before new work.
 - The skills in `.claude/skills/` are the steps for repeated work: adding a component, a binding call, or an example.

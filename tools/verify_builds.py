@@ -65,8 +65,8 @@ release web build -- quick_steps below. A change to the bindings, the web host, 
 platform adds, by --only, the steps it touches. The rest runs when asked, and CI runs the
 builds and tests on each push.
 
---push is the push tier, run before every push of a change to C or the build
-(CONVENTIONS.md, "Verifying"): the quick tier's steps, the sanitizer presets
+--push is the push tier, for a change likely to fail CI's checks, run before its push
+(CONVENTIONS.md, "Verifying"; not before every push): the quick tier's steps, the sanitizer presets
 (debug-ubsan, -asan, -tsan), the size check (sizes), and with --windows HOST the MSVC
 presets there (windows-msvc) -- push_steps below; without --windows, windows-msvc is
 reported as a skip. What CI's other jobs would find after the push, found before it.
