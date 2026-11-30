@@ -59,7 +59,7 @@ def js_site(out, variant):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    webhost.build(variant, out=out)
+    webhost.full(variant, out)
     for path in sorted(JS_TEST.glob('*.js')) + [JS_TEST / 'index.html']:
         shutil.copyfile(path, out / path.name)
     return out

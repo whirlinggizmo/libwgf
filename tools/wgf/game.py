@@ -245,7 +245,7 @@ def build_web(game, release=False, hot=False, out=None, exports=None):
             raise GameError('--hot is Haxe\'s (hotreload-hx): a JS program\'s page loads again on a save')
         try:
             if exports is None:
-                webhost.build(variant_for('web', release), None, out)
+                webhost.full(variant_for('web', release), out)
             else:
                 listing, constants, typed_used, behaviors = js_trim(game, out / 'exports.json', exports)
                 webhost.build(variant_for('web', release), listing, out, constants=constants, typed_used=typed_used,
@@ -285,7 +285,7 @@ def build_js_headless(game, out=None):
     out = Path(out) if out else game.build_dir('headless')
     out.mkdir(parents=True, exist_ok=True)
     try:
-        webhost.build(variants.web(headless=True), None, out)
+        webhost.full(variants.web(headless=True), out)
     except RuntimeError as e:
         raise GameError(str(e))
     shutil.move(out / 'wgf-host.js', out / 'wgf-host-headless.js')

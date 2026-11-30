@@ -7,6 +7,11 @@ Reads PRESET's build and install directories from CMakePresets.json, empties wha
 `cmake --install` writes in the install directory under out/ (all of it but the
 programs built against it, in bin/ and site/), then runs `cmake --install` into it, so
 a header that was renamed or removed doesn't linger there. Build the preset first.
+
+A web variant also stages what a program written in JS, or compiled to it, runs on, in
+share/wgf/web/: the full web host linked from the staged archive (wgf-host.js and .wasm,
+every call exported), the JS binding (wgf.js) and its typed layer (wgf-typed.js), whole,
+and their declarations (wgf.d.ts, wgf-typed.d.ts). A program's export trims its own.
 Standard library only.
 """
 import argparse
@@ -16,7 +21,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
+import jsbinding  # noqa: E402
 import variants  # noqa: E402
+import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 PROGRAMS = ('bin', 'site', 'assets')  # what programs built against a variant put beside it, kept
@@ -51,6 +58,15 @@ def main():
                              *(['--config', config] if config else [])])
     if result.returncode != 0:
         return result.returncode
+    if variants.is_web(name):
+        web = install / 'share' / 'wgf' / 'web'
+        try:
+            webhost.build(name, out=web, stage=False)
+        except RuntimeError as e:
+            print(f'stage_variant: {e}')
+            return 1
+        for declarations in ('wgf.d.ts', f'{jsbinding.TYPED}.d.ts'):
+            shutil.copyfile(jsbinding.BINDING / declarations, web / declarations)
     print(f'stage_variant: {name} staged in {install.relative_to(ROOT)}')
     return 0
 

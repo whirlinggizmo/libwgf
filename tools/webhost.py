@@ -97,6 +97,30 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
     return out
 
 
+# What a web variant stages in share/wgf/web/ (tools/stage_variant.py) for a program to run on:
+# the full host and the whole binding; the declarations beside them aren't copied into a site.
+RUNS_ON = ('wgf-host.js', 'wgf-host.wasm', 'wgf.js', f'{jsbinding.TYPED}.js')
+
+
+def full(variant, out=None, stage=True):
+    """The full host and the whole JS binding, as the web variant stages them
+    (share/wgf/web/), staged first with `stage`: copied into `out` when given. The directory."""
+    if not variants.is_web(variant):
+        raise RuntimeError(f'{variant} is not a web variant')
+    if stage:
+        examples.prepare(variant)
+    web = variants.out(variant) / 'share' / 'wgf' / 'web'
+    if not (web / 'wgf-host.wasm').exists():
+        raise RuntimeError(f'no web host staged in {web}: run tools/stage_variant.py {variant}')
+    if out is None:
+        return web
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    for name in RUNS_ON:
+        shutil.copyfile(web / name, out / name)
+    return out
+
+
 JS_EXAMPLES = ROOT / 'examples' / 'js'
 
 
@@ -156,7 +180,7 @@ def build_js_example(example, variant, out, trimmed=False):
         build(variant, listing, out, constants=constants, typed_used=typed_used, behaviors=behaviors)
         minify([out / m.name for m in modules] + [out / 'wgf.js', out / f'{jsbinding.TYPED}.js'])
     else:
-        build(variant, None, out)
+        full(variant, out)
     assets, _ = js_example_config(example)
     if assets is not None:
         shutil.copytree(assets, out / 'assets')
