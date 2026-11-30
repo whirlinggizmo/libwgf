@@ -1,0 +1,22 @@
+// A JS program run headless, under node, on the headless web host (`wgf run --headless`,
+// `wgf autopilot`, `wgf dump` for a program whose wgf.json says "lang": "js"):
+//   node node_run.mjs <the build's folder> <main module> [<autopilot file>]
+// The program makes its host itself (createWgfHost from ./wgf-host.js): the build's
+// wgf-host.js is this runner's wrapper (written by the wgf tool), which makes the real host
+// (wgf-host-headless.js) with the program's options and two of its own: before the program
+// starts, its assets are copied into the host's storage at /assets (a headless host's files
+// are the wasm's, so a program's "assets" is /assets, the storage's root its working
+// folder), and the autopilot, if given, is written there and named by LIBWGF_AUTOPILOT, as
+// natively. A page's globals the program may touch (document) are stood in for. The
+// process's exit code is the host's. Standard node only.
+import { pathToFileURL } from "node:url";
+import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+
+const [folder, main, autopilot] = process.argv.slice(2);
+globalThis.wgfNodeRun = {
+    assets: join(resolve(folder), "assets"),
+    autopilot: autopilot ? readFileSync(autopilot, "utf8") : null,
+};
+globalThis.document ??= { getElementById: () => null, querySelector: () => null };
+await import(pathToFileURL(join(resolve(folder), main)).href);

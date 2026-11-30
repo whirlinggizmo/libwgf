@@ -26,9 +26,9 @@ what it said:
               written, none in the game's) and export/desktop, each flown by the
               autopilot --autopilot names (the smoke one, here, by its name alone)
   js          `wgf new --lang js`: built for the web (its page, its modules, the host and the
-              JS binding, its assets, beside each other), its smoke autopilot flown in a
-              browser (a JS program's autopilot is the web's), exported (the host trimmed,
-              smoke-tested), and a native command refused, saying why
+              JS binding, its assets, beside each other), its smoke autopilot flown headless
+              under node (the headless web host) and in a browser, dumped headless, exported
+              (the host trimmed, smoke-tested), and a desktop run refused, saying why
   langs       `wgf new --lang c`: the program's name in it, built with CMake against the
               headless variant
               (templates/<lang>/, cmake/wgf_app.cmake), and run 120 frames: its own log
@@ -682,9 +682,14 @@ def step_js(game):
                            'assets/CREDITS.md') if not (site / n).exists()]
     if code != 0 or missing:
         return problem(f'wgf build (JS): missing {missing}', out)
-    code, out = wgf(made, 'autopilot', 'smoke.autopilot')
-    if code != 0 or 'autopilot smoke.autopilot: PASS' not in out:
-        return problem('wgf autopilot (JS): the smoke autopilot didn\'t pass in a browser', out)
+    for where in ((), ('--web',)):
+        code, out = wgf(made, 'autopilot', 'smoke.autopilot', *where)
+        if code != 0 or 'autopilot smoke.autopilot: PASS' not in out:
+            return problem(f'wgf autopilot (JS{", --web" if where else ", headless"}): the smoke autopilot didn\'t pass',
+                           out)
+    code, out = wgf(made, 'dump', '--frame', '30')
+    if code != 0 or 'actor "ship"' not in out:
+        return problem('wgf dump (JS): the ship isn\'t in the scene dumped headless', out)
     code, out = wgf(made, 'export', timeout=1800)
     full = json.loads((ROOT / 'hosts' / 'web' / 'exports.json').read_text())['exports']
     calls = [line for line in out.splitlines() if 'calls in its host' in line]
@@ -696,10 +701,10 @@ def step_js(game):
     if not count < len(full) / 10:
         return problem(f'wgf export (JS): the host wasn\'t trimmed ({count} of {len(full)} calls)', out)
     code, out = wgf(made, 'run')
-    if code == 0 or 'runs in a page only' not in out:
+    if code == 0 or 'has no desktop build' not in out:
         return problem('wgf run (JS): not refused, or not saying why', out)
-    print(f'check_cli: js: made, built, flown in a browser, exported ({count} of {len(full)} calls in the host), '
-          'and wgf run refused', flush=True)
+    print(f'check_cli: js: made, built, flown headless under node and in a browser, dumped, exported ({count} of '
+          f'{len(full)} calls in the host), and a desktop run refused', flush=True)
     return True
 
 

@@ -3,9 +3,9 @@
     wgf new <dir> [--name NAME] [--lang haxe|js|c]
                                          a game, from libwgf's template for its language
                                          (templates/<lang>/; Haxe by default). The other
-                                         commands are a Haxe game's, and a JS one's for
-                                         the web (it runs in a page only); a C one builds
-                                         with CMake, as its README says
+                                         commands are a Haxe game's, and a JS one's (in a
+                                         page, or headless under node: it has no desktop
+                                         build); a C one builds with CMake, as its README says
     wgf build [--web|--desktop|--headless] [--release]
                                          the game, into build/<target>/ (default web)
     wgf run [--headless] [--frames N] [--autopilot FILE] [--no-build]
@@ -135,10 +135,26 @@ def cmd_build(args):
     if target == 'web':
         out = games.build_web(game, release=args.release)
         say(f'{game.name} for the web in {out} (its page: index.html)')
+    elif target == 'headless' and game.lang == 'js':
+        out = games.build_js_headless(game)
+        say(f'{game.name} headless, for node, in {out}')
     else:
         exe = games.build_native(game, target, release=args.release)
         say(f'{game.name} for {target} in {exe}')
     return 0
+
+
+def run_headless(game, build, autopilot=None, timeout=600, echo=True):
+    """The game run headless, flown by `autopilot` (its text) if given: natively, or a JS
+    program under node on the headless web host. (Exit code, what it printed.)"""
+    if game.lang != 'js':
+        return games.run_native(native_exe(game, 'headless', build), autopilot, timeout=timeout, echo=echo)
+    out = game.build_dir('headless')
+    if build:
+        out = games.build_js_headless(game)
+    elif not (out / 'wgf-host-headless.js').exists():
+        raise games.GameError(f'no headless build ({out}): run without --no-build')
+    return games.run_js_node(out, game, autopilot, timeout=timeout, echo=echo)
 
 
 def native_exe(game, target, build):
@@ -177,14 +193,15 @@ def autopilot_file(game, given):
 def cmd_run(args):
     game = games.find()
     args.autopilot = autopilot_file(game, args.autopilot)
-    target = 'headless' if args.headless else 'desktop'
-    exe = native_exe(game, target, not args.no_build)
     autopilot = None
     if args.autopilot:
         autopilot = Path(args.autopilot).read_text(encoding='utf-8')
     elif args.frames:
         autopilot = games.frames_autopilot(args.frames)
-    code, output = games.run_native(exe, autopilot)
+    if args.headless:
+        code, output = run_headless(game, not args.no_build, autopilot)
+    else:
+        code, output = games.run_native(native_exe(game, 'desktop', not args.no_build), autopilot)
     return code or verdict(output, autopilot is not None)
 
 
@@ -226,15 +243,14 @@ def cmd_autopilot(args):
     if args.record:
         return record(game, Path(args.file))
     autopilot = autopilot_file(game, args.file).read_text(encoding='utf-8')
-    if args.web or game.lang == 'js':  # a JS program runs in a page only
+    if args.web:
         site = web_dir(game, not args.no_build)
         shots = Path(args.screenshots).resolve() if args.screenshots else game.root / 'build' / 'screenshots'
         lines = games.run_page(site, 'index.html', autopilot, screenshots=shots,
                                timeout=args.timeout or games.autopilot_seconds(autopilot))
         result = games.judged(lines)
     else:
-        exe = native_exe(game, 'headless', not args.no_build)
-        code, output = games.run_native(exe, autopilot, timeout=args.timeout or 600)
+        code, output = run_headless(game, not args.no_build, autopilot, timeout=args.timeout or 600)
         lines = output.splitlines()
         result = games.judged(output) if code == 0 else False
     if result:
@@ -289,9 +305,8 @@ def cmd_screenshot(args):
 def cmd_dump(args):
     game = games.find()
     args.autopilot = autopilot_file(game, args.autopilot)
-    exe = native_exe(game, 'headless', not args.no_build)
     autopilot, frame = flown_to(args.autopilot, args.frame, 'dump', 0)
-    code, output = games.run_native(exe, autopilot, echo=False)
+    code, output = run_headless(game, not args.no_build, autopilot, echo=False)
     text = games.dumped(output)
     if code != 0 or 'wgf_autopilot: DUMP ecs BEGIN' not in output:
         if code != 0:

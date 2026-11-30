@@ -265,9 +265,46 @@ def build_web(game, release=False, hot=False, out=None, exports=None):
 
 
 def no_native(game):
-    """Refuses a native build of a JS program, which runs in a page only."""
+    """Refuses a native build of a JS program: it runs in a page, or headless under node."""
     if game.lang == 'js':
-        raise GameError('a JS program runs in a page only: build, run, and fly it for the web (--web)')
+        raise GameError('a JS program has no desktop build: it runs in a page (--web), or headless under node '
+                        '(--headless)')
+
+
+def build_js_headless(game, out=None):
+    """A JS program built to run headless under node (`build/headless`): its modules and assets
+    beside the headless web host (its null adapters: no window, GPU, or audio device), which
+    node_host.mjs wraps as the program's wgf-host.js. The directory."""
+    out = Path(out) if out else game.build_dir('headless')
+    out.mkdir(parents=True, exist_ok=True)
+    try:
+        webhost.build(variants.web(headless=True), None, out)
+    except RuntimeError as e:
+        raise GameError(str(e))
+    shutil.move(out / 'wgf-host.js', out / 'wgf-host-headless.js')
+    shutil.copyfile(TOOLS / 'wgf' / 'node_host.mjs', out / 'wgf-host.js')
+    place_modules(game, out)
+    place_assets(game, out)
+    return out
+
+
+def run_js_node(out, game, autopilot=None, timeout=600, echo=True):
+    """A JS program's headless build in `out`, run under node, flown by `autopilot` (its text) if
+    given: (exit code, what it printed)."""
+    node = shutil.which('node')
+    if node is None:
+        raise GameError('no node on PATH: a JS program runs headless under node')
+    with tempfile.TemporaryDirectory() as scratch:
+        command = [node, str(TOOLS / 'wgf' / 'node_run.mjs'), str(out), game.main]
+        if autopilot is not None:
+            path = Path(scratch) / 'run.autopilot'
+            path.write_text(autopilot, encoding='utf-8')
+            command.append(str(path))
+        done = subprocess.run(command, cwd=out, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                              errors='replace', timeout=timeout)
+    if echo:
+        print(done.stdout, end='')
+    return done.returncode, done.stdout
 
 
 def build_native(game, target, release=False, out=None, record=False, autopilot=True):

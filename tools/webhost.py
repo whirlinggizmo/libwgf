@@ -72,8 +72,9 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
     command = [str(linker), str(archive), '-o', str(out / 'wgf-host.js'), '--no-entry',
                '-sMODULARIZE=1', '-sEXPORT_ES6=1', '-sEXPORT_NAME=createWgfHost',
                f'-sEXPORTED_FUNCTIONS=@{(work / "exports.txt").as_posix()}',
-               # a headless host's storage is the wasm's own: node's runner copies files in (FS)
-               '-sEXPORTED_RUNTIME_METHODS=' + ','.join(RUNTIME + (['FS'] if headless else [])),
+               # a headless host's storage is the wasm's own: node's runner copies files in (FS), and names
+               # an autopilot file in its environment (ENV), as LIBWGF_AUTOPILOT does natively
+               '-sEXPORTED_RUNTIME_METHODS=' + ','.join(RUNTIME + (['FS', 'ENV'] if headless else [])),
                '-sALLOW_TABLE_GROWTH=1', '-sALLOW_MEMORY_GROWTH=1', '-msimd128',  # wasm SIMD, as the library's C
                '-sSTACK_SIZE=524288',  # physics3d's Jolt (libwgf/physics3d/CMakeLists.txt)
                OPTIMIZE if release else '-O0', *(['-flto'] if release else ['-g']), *EXTRA]
