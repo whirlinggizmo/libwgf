@@ -2,6 +2,26 @@
 
 What is left to build, in order. A finished item is deleted from this file, not ticked off, and its record moves to [HISTORY.md](HISTORY.md) in the same commit. What exists now is [ARCHITECTURE.md](ARCHITECTURE.md).
 
+## Haxe becomes a binding
+
+Rob's (2026-11-29): Haxe is a binding like any other, in a repository of its own, and libwgf knows nothing of it. libwgf is the C library, the web host, the JS binding (the web's interface: every language that compiles to JS calls it), and `libwgf-api.json`; its tools build, generate, test, and measure those alone, with C and JS as its only programs. A binding carries a few small tools of its own, as libwgf-zenc and libwgf-daslang do (a generator, a check, a way to start a project), never a build tool: a Haxe program builds with `haxe build.hxml`.
+
+- **Names:** the repository `whirlinggizmo/libwgf-haxe`, public; the haxelib `wgf` (its name now: `-lib wgf`, `import wgf.*`), installed with `haxelib git` or `haxelib dev`.
+- **Who:** libwgf's session does steps 1, 2, 3, and 5; a new session, with Remote Control on, owns libwgf-haxe from step 4, as the Zen-C and daScript sessions own theirs.
+
+1. **libwgf's tests stand without Haxe.** Nothing moves yet.
+   - The feature test (`examples/haxe/feature-test`, which proves every public call is reached) rewritten in JS on the typed binding; `check_features` runs it.
+   - The racer and Wardens ported to JS, each with its playthrough flown as the Haxe one is, its stream and frame checks, and its Pages build. JS Asteroids (`examples/js/asteroids`) already flies Asteroids' playthrough.
+   - The size table's game rung (`examples/sizes/game`) and the call and bunnymark benchmarks (`tools/bench/`) in JS; the `game:*` rows become the JS games', the baseline written again.
+2. **A web variant stages what a program compiled to JS needs,** beside `libwgf-api.json`: the web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, `wgf-typed.js`, and their declarations). Nothing in it is Haxe's.
+3. **libwgf-haxe, split with its history** (git filter-repo, as the other two): `bindings/haxe/`, `templates/haxe/`, `examples/haxe/`, the Haxe games (`games/asteroids`, `games/racer`, `games/wardens`), and the Haxe halves of the tools (`binding.py`; `mapping.py`'s and `gen_binding.py`'s Haxe output; `hxcpp.py`, `setup_hxcpp.py`; `check_binding.py`'s, `check_features.py`'s, and `check_games.py`'s Haxe steps).
+4. **libwgf-haxe stands on its own** (its session): its generator reads its pinned `libwgf-api.json` and compares `api_digest` with the staged one; on the JS target it calls the staged JS binding, natively hxcpp links the staged `libwgf.a` through its `project/Build.xml`; its own check; `haxelib run wgf init`, writing an idiomatic project (`build.hxml` with `-lib wgf`, `src/Main.hx`); a README naming the libwgf it targets. Its games are its showcase and tests.
+5. **Haxe leaves libwgf:**
+   - `gen_binding.py` writes the JS binding, the host's exports, and `libwgf-api.json` alone.
+   - The `wgf` tool keeps its JS and C programs; its hxcpp builds, `--hot` (hotreload-hx), and `wgf.json`'s Haxe fields go.
+   - CI drops hxcpp and the Haxe jobs; Pages serves the JS games; the trial harness's default entrant writes JS, a Haxe trial pointing at the installed haxelib and handing the entrant its `.hxml`.
+   - No doc names Haxe; HISTORY keeps the record.
+
 ## Finishing libwgf: the comparison with helix
 
 Rob's (2026-11-19): libwgf is finished so that a pure C and wasm engine can be compared with helix. Done means three things: **helix-raylib's feature set as a floor** (what a helix-raylib program can do, a libwgf program can, in libwgf's own way: feature parity, not its API, and not only what it does); **helix's benchmarks** (the bunnymark and the animated robots, `../helix/docs/benchmarks.md`) run on libwgf beside helix-raylib's rows, speed and size; and **Wardens** (helix's engine trial) built on libwgf and graded as helix's entrants are. The blocks below are in order; each item has its tests, an example where there is something to see, its calls in the bindings and the feature test, and a look at how helix-raylib and helix-legacy did it (read-only).
