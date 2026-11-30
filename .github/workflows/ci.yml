@@ -35,8 +35,8 @@ jobs:
           {"name": "wasm32 debug (headless and in Chrome)", "key": "debug",
            "run": "python3 tools/verify_builds.py --web --only wasm32-debug-headless,wasm32-debug"},
           {"name": "wasm32 release", "key": "release", "run": "python3 tools/verify_builds.py --web --only wasm32-release"},
-          {"name": "in Chrome and node (every example, both bindings, the JS examples, the wgf tool)", "key": "checks",
-           "run": "python3 tools/verify_builds.py --web --only web,binding-web,features-web,js-binding,cli", "typescript": true}
+          {"name": "in Chrome and node (every example, both bindings, the JS examples, the wgf tool, the JS games)", "key": "checks",
+           "run": "python3 tools/verify_builds.py --web --only web,binding-web,features-web,js-binding,cli,games-js", "typescript": true}
         ]
       windows: |
         [

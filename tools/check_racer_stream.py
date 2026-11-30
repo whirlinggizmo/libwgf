@@ -81,11 +81,17 @@ def why_not(game, browser_path):
         webhost.emcc()
     except RuntimeError:
         return 'no Emscripten'
-    if binding.haxe() is None:
+    if binding.haxe() is None and json.loads((game / 'wgf.json').read_text(encoding='utf-8')).get('lang') != 'js':
         return 'no haxe on PATH'
-    if not (game / 'autopilot' / 'stream.autopilot').is_file():
+    if not stream_autopilot(game).is_file():
         return f'{game.name} has no autopilot/stream.autopilot (the game\'s: its lap, logging "streaming" as it races)'
     return None
+
+
+def stream_autopilot(game):
+    """The game's stream.autopilot, in the folder its wgf.json names ("autopilot")."""
+    data = json.loads((game / 'wgf.json').read_text(encoding='utf-8'))
+    return (game / data.get('autopilot', 'autopilot') / 'stream.autopilot').resolve()
 
 
 def export(game):
@@ -221,7 +227,7 @@ def main():
         say(f'SKIPPING the stream check ({reason})')
         sys.exit(77)
     site = export(game)
-    autopilot = (game / 'autopilot' / 'stream.autopilot').read_text(encoding='utf-8')
+    autopilot = stream_autopilot(game).read_text(encoding='utf-8')
     base, httpd = server.serve(site, assets=None, cache=True)
     processes = browser.RunProcesses('racer_stream')
     processes.install_handlers()

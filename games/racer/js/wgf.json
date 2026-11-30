@@ -1,0 +1,11 @@
+{
+	"name": "racer",
+	"title": "Racer",
+	"lang": "js",
+	"main": "main.js",
+	"source": "src",
+	"assets": "../assets",
+	"autopilot": "../autopilot",
+	"playthrough": "lap.autopilot",
+	"features": ["gltf", "emitters", "vehicles"]
+}
