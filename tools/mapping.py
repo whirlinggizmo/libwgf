@@ -1,20 +1,22 @@
-"""How the bindings map libwgf's C API: each exported call placed on a Haxe and typed-JS type
-as one member, the types its parameters and result cross as, and the doc each takes, from the
-headers as tools/headers.py reads them. The model tools/gen_binding.py writes both bindings
-from, and tools/gen_apidoc.py names each call's binding by. Standard library only."""
+"""How the JS binding maps libwgf's C API: each exported call placed on a type of the typed
+layer as one member, the types its parameters and result cross as, and the doc each takes,
+from the headers as tools/headers.py reads them. The model tools/gen_binding.py writes the
+binding from, and tools/gen_apidoc.py names each call's member by. A type's name here is the
+typed layer's (Actor, Vec3); a number's is Int or Float, a flag's Bool. Standard library
+only."""
 from pathlib import Path
 
-# Exported calls the typed API doesn't make one member of, and why. The runtime's own
-# (hand-written in bindings/haxe/src/wgf/) still reach C exactly once.
+# Exported calls the typed layer doesn't make one member of, and why. The binding's runtime
+# (bindings/js/src/) still reaches each from C exactly once.
 SKIPPED = {
-    'wgf_app_run': 'the runtime: wgf.App.run installs its trampolines once (callbacks are C function pointers)',
+    'wgf_app_run': 'the runtime: the binding\'s run installs its trampolines once (callbacks are C function pointers)',
 }
 
 VECTORS = {'wgf_vec2_t': ('Vec2', 2), 'wgf_vec3_t': ('Vec3', 3), 'wgf_vec4_t': ('Vec4', 4)}
 
-# A section whose Haxe type can't be its own name, and why. `Behavior` is the runtime's
-# base class for a game's behaviors (bindings/haxe/src/wgf/Behavior.hx, SPEC's name);
-# wgf_behavior_*'s calls, on an entity's behavior component, are BehaviorComponent's.
+# A section whose type can't be its own name, and why. `Behavior` is the runtime's base
+# class for a game's behaviors (bindings/js/src/behavior.js, SPEC's name); wgf_behavior_*'s
+# calls, on an entity's behavior component, are BehaviorComponent's.
 TYPE_NAMES = {'behavior': 'BehaviorComponent'}
 # A call whose member takes another name than its C name gives, with why.
 MEMBER_NAMES = {
@@ -46,7 +48,7 @@ class Binding:
 
     def __init__(self, api):
         self.api = api
-        self.kinds = {}  # handle typedef -> Haxe type
+        self.kinds = {}  # handle typedef -> its type's name
         for name, (target, header) in api.typedefs.items():
             if name == 'wgf_handle_t' or target == 'wgf_handle_t':
                 self.kinds[name] = pascal(name[len('wgf_'):-len('_t')])
@@ -58,8 +60,8 @@ class Binding:
     # ---- types ---------------------------------------------------------------------
 
     def scalar(self, ctype):
-        """A parameter or result type that crosses as one value: its Haxe type, its C cast
-        (for hxcpp), and how JS passes it ('int', 'float', 'bool')."""
+        """A parameter or result type that crosses as one value: its type's name, its C type,
+        and how JS passes it ('int', 'float', 'bool')."""
         ctype = spelled(ctype.replace('const ', '').strip() if not ctype.endswith('*') else ctype)
         if ctype in self.kinds:
             return self.kinds[ctype], ctype, 'int'
@@ -74,9 +76,9 @@ class Binding:
         return None
 
     def element(self, ctype):
-        """An array's element: 'float', 'int', or a handle kind's Haxe type; None if not one. An
-        unsigned 32-bit number's typedef (wgf_color_t) crosses as a handle's does, unsigned, its
-        Haxe type Int; a signed one's as an int."""
+        """An array's element: 'float', 'int', or a handle kind's type; None if not one. An
+        unsigned 32-bit number's typedef (wgf_color_t) crosses as a handle's does, unsigned
+        ('Int'); a signed one's as an int."""
         base = ctype.replace('const ', '').replace('*', '').strip()
         if base == 'float':
             return 'float'
@@ -146,13 +148,13 @@ class Binding:
         return 'version' if stem == 'wgf' else stem[len('wgf_'):]
 
     def place(self, f):
-        """(Haxe type, member name, instance?) for a call. A call named for a handle kind
-        goes on that kind's abstract, a method when it takes that kind first, unless its
+        """(type, member name, instance?) for a call. A call named for a handle kind
+        goes on that kind's type, a method when it takes that kind first, unless its
         header's section is longer than the kind's name and the call is named for it (the
         tilemap_layer section's, on a placed map's actors); any other on its section's type,
         a method when its section is over a kind it takes first."""
         first = f.params[0].type if f.params else None
-        for ctype, haxe in sorted(self.kinds.items(), key=lambda kv: -len(kv[0])):
+        for ctype, typed in sorted(self.kinds.items(), key=lambda kv: -len(kv[0])):
             stem = ctype[len('wgf_'):-len('_t')]
             if f.name.startswith(f'wgf_{stem}_'):
                 if stem == 'handle' and self.section_of(f) != 'handle':
@@ -162,7 +164,7 @@ class Binding:
                     break  # a section named longer than the kind (wgf_tilemap_layer_*): its own type
                 member = MEMBER_NAMES.get(f.name, camel(f.name[len(f'wgf_{stem}_'):]))
                 # a kind's create is never a method: wgf_bus_create(parent) is Bus.create(parent)
-                return haxe, member, first == ctype and member != 'create'
+                return typed, member, first == ctype and member != 'create'
         section = self.section_of(f)
         prefix = f'wgf_{section}_'
         if not f.name.startswith(prefix):
@@ -170,23 +172,23 @@ class Binding:
         return TYPE_NAMES.get(section, pascal(section)), MEMBER_NAMES.get(f.name, camel(f.name[len(prefix):])), False
 
     def over(self):
-        """The sections that are over a handle kind: Haxe type -> the kind's Haxe type. A
+        """The sections that are over a handle kind: type -> the kind's type. A
         section is over a kind when every call of it takes that kind first or makes one (a
         shape's create), and isn't the kind's own; any handle (wgf_handle_t) has none."""
         calls = {}
         for f in self.functions:
             if f.name in SKIPPED:
                 continue
-            haxe, _, _ = self.place(f)
-            if haxe not in self.kinds.values():
-                calls.setdefault(haxe, []).append(f)
+            typed, _, _ = self.place(f)
+            if typed not in self.kinds.values():
+                calls.setdefault(typed, []).append(f)
         found = {}
-        for haxe, fs in calls.items():
+        for typed, fs in calls.items():
             firsts = {f.params[0].type for f in fs if f.params and f.params[0].type in self.kinds} - {'wgf_handle_t'}
             fits = [kind for kind in sorted(firsts)
                     if all((f.params and f.params[0].type == kind) or f.returns == kind for f in fs)]
             if len(fits) == 1:  # a sprite's create takes a texture first, and makes a node
-                found[haxe] = self.kinds[fits[0]]
+                found[typed] = self.kinds[fits[0]]
         return found
 
     def class_docs(self):
@@ -194,17 +196,17 @@ class Binding:
         header whose first call it holds (headers.py's: the comments no declaration owns),
         so a program reading the binding reads what the header says of the whole."""
         out, placed = {}, set()
-        for ctype, haxe in self.kinds.items():
+        for ctype, typed in self.kinds.items():
             if self.api.type_docs.get(ctype):
-                out[haxe] = self.api.type_docs[ctype]
+                out[typed] = self.api.type_docs[ctype]
         for f in self.functions:
             if f.header in placed or f.name in SKIPPED:
                 continue
             placed.add(f.header)
             overview = self.api.overviews.get(f.header)
             if overview:
-                haxe = self.place(f)[0]
-                out[haxe] = out[haxe] + '\n\n' + overview if haxe in out and overview not in out[haxe] else overview
+                typed = self.place(f)[0]
+                out[typed] = out[typed] + '\n\n' + overview if typed in out and overview not in out[typed] else overview
         return out
 
     def docs(self):
@@ -253,50 +255,14 @@ class Binding:
                                         f'An empty array is filled with nothing.')
         return out
 
-    def haxe_name(self, cname):
-        """A call's name in the typed API: `Type.member`."""
-        haxe, member = self.place(self.api.functions[cname])[:2]
-        return f'{haxe}.{member}'
-
-
-def haxe_params(binding, f, raw):
-    """The Haxe parameter list: (name, type) each, `into` last for a vector result."""
-    out = []
-    for kind, name, ctype, extra in binding.params_of(f):
-        safe = name + '_' if name in ('in', 'default', 'function', 'var', 'class', 'new', 'this', 'cast') else name
-        if kind == 'scalar':
-            out.append((safe, 'Int' if raw and extra[2] == 'int' else extra[0]))
-        elif kind == 'string':
-            out.append((safe, 'String'))
-        elif kind == 'bytes':
-            out.append((safe, 'haxe.io.Bytes'))
-        elif extra == 'float':
-            out.append((safe, 'Array<Float>'))
-        elif extra == 'int' or raw:
-            out.append((safe, 'Array<Int>'))
-        else:
-            out.append((safe, f'Array<{extra}>'))
-    result, detail = binding.result_of(f)
-    if result == 'vector':
-        out.append(('into', f'Null<wgf.{detail[0]}>'))
-    return out
-
-
-def haxe_result(binding, f, raw):
-    result, detail = binding.result_of(f)
-    if result == 'void':
-        return 'Void'
-    if result == 'string':
-        return 'String'
-    if result == 'bytes':
-        return 'haxe.io.Bytes'
-    if result == 'vector':
-        return f'wgf.{detail[0]}'
-    return 'Int' if raw and detail[2] == 'int' else detail[0]
+    def typed_name(self, cname):
+        """A call's name in the typed layer: `Type.member`."""
+        typed, member = self.place(self.api.functions[cname])[:2]
+        return f'{typed}.{member}'
 
 
 def enum_members(binding, cname):
-    """An enum's values as the typed APIs name them: (short name, value, C name), their
+    """An enum's values as the typed layer names them: (short name, value, C name), their
     shared prefix off (WGF_KEY_0 -> KEY_0: a name can't start with a digit)."""
     enum = binding.api.enums[cname]
     names = list(enum.values)
@@ -312,22 +278,6 @@ def enum_members(binding, cname):
             short = prefix.rstrip('_').split('_')[-1] + '_' + short
         out.append((short, v, n))
     return out
-
-
-def haxe_signature(binding, f, haxe, member, instance, over_kind=None):
-    """A typed member's Haxe signature, as the binding writes it: (its parameters as Haxe
-    text, its result type), the handle off an instance method's, a vector result's `?into`
-    last, and a section's create making one of the section (Shape2d.create() is a Shape2d)."""
-    params = haxe_params(binding, f, raw=False)
-    if instance:
-        params = params[1:]
-    result, _ = binding.result_of(f)
-    if result == 'vector':
-        params = params[:-1] + [('?into', params[-1][1].replace('Null<', '').rstrip('>'))]
-    ret = haxe_result(binding, f, raw=False)
-    if over_kind is not None and ret == over_kind and member.startswith('create'):
-        ret = haxe
-    return ', '.join(f'{n}:{t}' for n, t in params), ret
 
 
 if __name__ == '__main__':

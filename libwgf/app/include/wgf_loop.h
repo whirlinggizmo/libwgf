@@ -85,7 +85,7 @@ WGF_API bool wgf_loop_is_suspended_now(void);
 /* Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
  * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
  * while the game is suspended, and the runtime skips the game's own tick while
- * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+ * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
  * registered. A program that sets it runs its tick while suspended, and checks itself. */
 WGF_API void wgf_loop_set_tick_while_suspended(bool tick);
 WGF_API bool wgf_loop_is_tick_while_suspended(void);

@@ -1,7 +1,7 @@
 // The feature test under node, on the headless web host: node node.js <wgf-host.js> <assets>.
 // The examples' assets are copied into the host's own storage at /assets first (a headless
 // host's files are the wasm's), the host counted (reach.js), and the test run; the process's
-// exit code is the verdict's. tools/check_features.py's js-node step runs it.
+// exit code is the verdict's. tools/check_features.py's node step runs it.
 import { pathToFileURL } from "node:url";
 import { join, relative, resolve } from "node:path";
 import { readdirSync, readFileSync, statSync } from "node:fs";

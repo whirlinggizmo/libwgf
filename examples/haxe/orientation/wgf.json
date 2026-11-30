@@ -1,9 +1,0 @@
-{
-	"name": "orientation",
-	"title": "libwgf orientation and pause (Haxe)",
-	"main": "Main",
-	"source": "src",
-	"assets": "assets",
-	"autopilot": "autopilot",
-	"playthrough": "smoke.autopilot"
-}

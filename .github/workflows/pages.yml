@@ -37,9 +37,6 @@ jobs:
           actions-cache-folder: emsdk-cache
       - name: Ninja
         run: sudo apt-get update && sudo apt-get install -y ninja-build
-      - uses: krdlab/setup-haxe@v1
-        with:
-          haxe-version: 4.3.7
       - name: Every game exported for the web, the examples, and the API reference
         run: python3 tools/build_pages.py --out _site
       - uses: actions/upload-pages-artifact@v3

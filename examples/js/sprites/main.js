@@ -16,7 +16,7 @@
 // - sprites.x, sprites.y: the player's position, in pixels.
 // - sprites.front: 1 while the player is drawn on top.
 //
-// This is the Haxe example `sprites`, written the JS way, on the typed layer (wgf-typed.js).
+// On the typed layer (wgf-typed.js).
 import createWgfHost from "./wgf-host.js";
 import {
     Action, Actor, App, Asset, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Presentation,

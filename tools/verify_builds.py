@@ -23,25 +23,18 @@ then the checks of what is built on them (CHECKS below; each names what it needs
 With --web, also (needs Emscripten; the browser tests need a Chromium-based browser):
   wasm32-debug-headless, wasm32-debug, wasm32-release
                   configured, built, and tested (node, and the browser tests; the
-                  headless one under node alone, as the binding's tests run)
-and the web's check:
+                  headless one under node alone, as the JS programs' headless runs are)
+and the web's checks:
   web             every example in a browser (tools/check_web.py)
-The binding's checks (tools/check_binding.py), when there is a haxe:
-  binding         generated files current, every call reached once, the test on hxcpp
-  binding-web     with --web: the test under node on the headless host, and in a browser
-  features        the feature test, every public call reached, on hxcpp (tools/check_features.py)
-  features-web    with --web: the same under node, and in a browser
-  js-binding      with --web: the JS binding generated, its types under TypeScript (said
-                  skipped without tsc), every JS example in a browser (check_js_binding.py)
+  features        the feature test, every public call reached, under node and in a browser
+                  (tools/check_features.py)
+  js-binding      the JS binding generated, its types under TypeScript (said skipped without
+                  tsc), every JS example in a browser (check_js_binding.py)
   cli             the wgf tool, each command on a game it makes (tools/check_cli.py); its
                   steps needing what this machine hasn't are skipped, and said so
-  games           every game: its playthrough headless and in a browser, its web export
-                  within its budget, its desktop export (tools/check_games.py), as cli skips
-  games-js        with --web: every JS game (a JS port beside a game, games/<name>/js/): its
-                  generated files, its playthrough headless under node, its web export
-                  (tools/check_games.py --js)
-  haxe-examples   every Haxe example (examples/haxe/): its smoke run headless and in a browser, and
-                  its web export (tools/check_games.py --examples)
+  games           every game: its generated files, its playthrough headless under node, its
+                  web export within its budget (tools/check_games.py; its browser step, flying
+                  each in a browser, by itself)
   shaders         gfx's committed shader headers current with their GLSL (tools/gen_shaders.py
                   --check; skipped where sokol-shdc can't be had)
   brdf-lut        the environments' committed BRDF table current (tools/gen_brdf_lut.py --check)
@@ -57,9 +50,7 @@ The binding's checks (tools/check_binding.py), when there is a haxe:
 With --windows HOST, also, on that Windows machine over ssh, the working tree as it is
 (tools/run_remote_windows.py, nothing left there):
   windows-msvc    windows-x64-msvc-debug-headless and -debug, then every example
-                  headless (tools/run_smoke.py), the binding's test and the feature test on
-                  hxcpp, the wgf tool's native commands, and each game's playthrough and
-                  desktop export
+                  headless (tools/run_smoke.py)
   windows-mingw   windows-x64-mingw-debug-headless and -debug, natively, then the same
 
 --quick is the quick tier, run before every commit (CONVENTIONS.md, "Verifying"): this
@@ -163,25 +154,20 @@ CHECKS = {
     'desktop-mingw': (['tools/check_desktop.py', '--variant', 'windows-x64-mingw-debug'], False,
                       ('x86_64-w64-mingw32-gcc', 'no MinGW-w64')),
     'web': (['tools/check_web.py'], True, None),
-    'binding': (['tools/check_binding.py', '--only', 'generated,coverage,hxcpp'], False, ('haxe', 'no haxe')),
-    'binding-web': (['tools/check_binding.py', '--only', 'node,browser'], True, ('haxe', 'no haxe')),
-    'features': (['tools/check_features.py', '--only', 'hxcpp'], False, ('haxe', 'no haxe')),
-    'features-web': (['tools/check_features.py', '--only', 'js-node,js-browser,node,browser'], True, ('haxe', 'no haxe')),
+    'features': (['tools/check_features.py'], True, None),
     'js-binding': (['tools/check_js_binding.py'], True, None),
-    'cli': (['tools/check_cli.py'], False, ('haxe', 'no haxe')),
-    'games': (['tools/check_games.py'], False, ('haxe', 'no haxe')),
-    'games-js': (['tools/check_games.py', '--js', '--only', 'generated,playthrough,web'], True, None),
-    'haxe-examples': (['tools/check_games.py', '--examples'], False, ('haxe', 'no haxe')),
+    'cli': (['tools/check_cli.py'], True, None),
+    'games': (['tools/check_games.py', '--only', 'generated,playthrough,web'], True, None),
     'shaders': (['tools/gen_shaders.py', '--check'], False, None),
     'brdf-lut': (['tools/gen_brdf_lut.py', '--check'], False, None),
     'actors': (['tools/bench/measure_actors.py', '--check'], False,
                ('linux', 'the actor benchmark reads glibc\'s heap: Linux alone')),
-    'sizes': (['tools/measure_sizes.py', '--check'], True, ('haxe', 'no haxe')),
-    'frames': (['tools/bench/measure_frames.py', '--display', 'headless'], True, ('haxe', 'no haxe')),
+    'sizes': (['tools/measure_sizes.py', '--check'], True, None),
+    'frames': (['tools/bench/measure_frames.py', '--display', 'headless'], True, None),
     'stream': (['tools/check_racer_stream.py'], True, ('Xvfb', 'no Xvfb, the virtual X display it measures on')),
 }
 # The quick tier (--quick), by step, run in the full tier's order. wasm32-debug-headless and wasm32-debug are built by the web checks
-# that run on them (check_binding's node and browser, check_js_binding), as they need them.
+# that run on them (check_features, check_js_binding), as they need them.
 QUICK_VARIANTS = ('debug-headless',)  # those this machine has
 QUICK_CHECKS = {'smoke'}
 # The push tier (--push), the quick tier's and these: what CI's other jobs would find after the
@@ -197,10 +183,7 @@ def quick_steps():
     return {native(v) for v in QUICK_VARIANTS if v in host} | {web(debug=False)} | QUICK_CHECKS
 
 
-REMOTE = {'windows-msvc': ['--msvc', '--then', 'tools/run_smoke.py --variant windows-x64-msvc-debug-headless',
-                           '--then', 'tools/setup_hxcpp.py', '--then', 'tools/check_binding.py --only hxcpp', '--then', 'tools/check_features.py --only hxcpp',
-                           '--then', 'tools/check_cli.py --only build,run,autopilot,dump',
-                           '--then', 'tools/check_games.py --only playthrough,desktop'],
+REMOTE = {'windows-msvc': ['--msvc', '--then', 'tools/run_smoke.py --variant windows-x64-msvc-debug-headless'],
           'windows-mingw': ['--then', 'tools/run_smoke.py --variant windows-x64-mingw-debug-headless']}
 
 

@@ -1,7 +1,8 @@
 {
 	"name": "racer",
 	"title": "Racer",
-	"main": "Main",
+	"lang": "js",
+	"main": "main.js",
 	"source": "src",
 	"assets": "assets",
 	"autopilot": "autopilot",

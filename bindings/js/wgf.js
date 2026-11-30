@@ -176,8 +176,8 @@ function bytesOut(pointer, size) {
 // take one back. Each also owns what C can't do for a JS program:
 //
 // - it catches: a throw unwinding into the host's frames freezes the page on an opaque
-//   "Uncaught [object WebAssembly.Exception]". It is logged and ends the run (as the
-//   Haxe binding's does), so it is seen rather than repeated every frame;
+//   "Uncaught [object WebAssembly.Exception]". It is logged and ends the run, so it is seen
+//   rather than repeated every frame;
 // - it runs the behaviors (behavior.js) before the program's tick, frame, and shutdown, once
 //   the program has registered one;
 // - it restores the wasm stack when the callback ends, fault or not, so a call that
@@ -253,8 +253,7 @@ export function wgf_app_run(init, tick, frame, shutdown) {
 }
 
 // wgf: behaviors
-// The JS binding's behaviors: the program's code on an actor, as the Haxe binding's wgf.Behavior
-// is. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
+// The JS binding's behaviors: the program's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
 // keeps it only for a program that names Behavior, and the host each parameter call only for
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
@@ -2336,8 +2335,8 @@ function localNegative(x) {
  *
  * The C library's sinf and cosf don't match. glibc's and Emscripten's (musl's) differ in the
  * last bit for some angles. That is enough for a pile of a thousand physics boxes, each turned
- * as it is made, to come apart within seconds. A binding's own functions (Haxe's Math on hxcpp
- * and on JS) differ in the same way.
+ * as it is made, to come apart within seconds. A language's own functions (JS's Math, say) differ in
+ * the same way.
  *
  * Each result is within an ulp of the C library's, and usually equal to it.
  *
@@ -17880,8 +17879,8 @@ export function wgf_motion_get_max_speed(actor) {
  * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
  *   reload's code where the linker drops what nothing calls (the web).
  * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
- * - Without it, a scene's file saved isn't loaded again in place: under `wgf serve --hot`
- *   the page loads again.
+ * - Without it, a scene's file saved isn't loaded again in place: the program loads it again
+ *   itself, or starts over.
  *
  * Returns true.
  */
@@ -21860,7 +21859,7 @@ export function wgf_loop_is_suspended_now() {
  * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
  * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
  * while the game is suspended, and the runtime skips the game's own tick while
- * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+ * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
  * registered. A program that sets it runs its tick while suspended, and checks itself.
  */
 export function wgf_loop_set_tick_while_suspended(tick) {
@@ -21872,7 +21871,7 @@ export function wgf_loop_set_tick_while_suspended(tick) {
  * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
  * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
  * while the game is suspended, and the runtime skips the game's own tick while
- * wgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first
+ * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
  * registered. A program that sets it runs its tick while suspended, and checks itself.
  */
 export function wgf_loop_is_tick_while_suspended() {

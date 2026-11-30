@@ -1,5 +1,5 @@
-"""libwgf's index for agents, as llms.txt (llmstxt.org; PixiJS's is the model): a line a Haxe
-type of the binding, by layer, and a line a C example, each its link and its doc's first
+"""libwgf's index for agents, as llms.txt (llmstxt.org; PixiJS's is the model): a line a type
+of the JS binding's typed layer (wgf-typed.js), by layer, and a line a C example, each its link and its doc's first
 sentence, from the headers as tools/headers.py reads them and the types as tools/mapping.py
 places them. tools/gen_apidoc.py writes it beside the API reference, linking its pages;
 tools/run_entrant.py into a trial entrant's docs/, linking its copies. Standard library only."""
@@ -28,7 +28,6 @@ LAYER_ROLES = {  # docs/CONVENTIONS.md's layer table, its "Role" column
     'gfx': 'drawing', 'audio': 'sounds and voices', 'ecs': 'components and behaviors on actors, systems, scenes',
     'physics3d': 'bodies, sensors, and wheeled vehicles, on Jolt', 'ui': 'layout and widgets',
     'app': 'the runtime: run, the loop, ticks'}
-HAND_WRITTEN = ('Runtime', 'Behavior', 'Vec2', 'Vec3', 'Vec4')  # the Haxe binding's own classes, not generated
 
 
 def first_sentence(text, most=180):
@@ -53,13 +52,6 @@ def listed(names, most=8):
     return ', '.join(f'`{n}`' for n in names[:most]) + (', ...' if len(names) > most else '')
 
 
-def haxe_doc(path):
-    """A hand-written Haxe file's first doc comment."""
-    text = path.read_text(encoding='utf-8')
-    start = text.find('/**')
-    return text[start + 3:text.find('**/', start)] if start >= 0 else ''
-
-
 def example_doc(path):
     """A C example's own comment: the first block comment in its main.c."""
     text = path.read_text(encoding='utf-8')
@@ -67,53 +59,56 @@ def example_doc(path):
     return text[start + 2:text.find('*/', start)].replace('\n *', '\n') if start >= 0 else ''
 
 
-def index(api, type_link, example_link, root=ROOT):
-    """The index's text for the API `api` (headers.read's): type_link(name) and
-    example_link(name) give the links; `root` is the checkout whose hand-written Haxe files
-    and examples it reads."""
+def index(api, type_link, example_link, readme_link, root=ROOT):
+    """The index's text for the API `api` (headers.read's): type_link(name), example_link(name),
+    and readme_link (the JS binding's README, which says what its runtime gives) are the links;
+    `root` is the checkout whose examples it reads."""
     binding = mapping.Binding(api)
-    members, enum_types = {}, {haxe: cname for cname, haxe in binding.enums.items()}
+    members, enum_types = {}, {typed: cname for cname, typed in binding.enums.items()}
     layers = {}
     for f in binding.functions:
         if f.name in mapping.SKIPPED:
             continue
         try:
-            haxe, member, _ = binding.place(f)
+            typed, member, _ = binding.place(f)
         except mapping.MapError:
             continue
-        if haxe not in members:
-            layers.setdefault(layer_of(f.header), []).append(haxe)
-        members.setdefault(haxe, []).append(member)
-    for haxe, cname in enum_types.items():
-        if haxe not in members:
-            layers.setdefault(layer_of(api.enums[cname].header), []).append(haxe)
+        if typed not in members:
+            layers.setdefault(layer_of(f.header), []).append(typed)
+        members.setdefault(typed, []).append(member)
+    for typed, cname in enum_types.items():
+        if typed not in members:
+            layers.setdefault(layer_of(api.enums[cname].header), []).append(typed)
     class_docs = binding.class_docs()
     lines = ['# libwgf', '',
-             '> libwgf is a C framework for games, natively and on the web. This is its Haxe binding, package `wgf` '
-             '(`import wgf.*;`): each kind of handle is a type with its calls as methods (`Actor`, `Sprite`, `Model`), each '
-             'header\'s other calls a class of statics (`Window.setTitle`, `Keyboard.isDown`), and each enum an enum '
-             'abstract. A program starts with `Runtime.run(init, tick, frame, shutdown)`.', '',
-             'Each line names a type, links its file (every call there with its doc comment), and says what it is for. '
-             'Read the types a task needs, and the C examples for how the calls fit together: the Haxe names are the C '
-             'calls\' own (`wgf_sprite_set_texture` is `sprite.setTexture`).', '',
-             '## runtime (the Haxe binding\'s own)', '']
-    lines += [f'- [{name}]({type_link(name)}): {first_sentence(haxe_doc(root / "bindings/haxe/src/wgf" / (name + ".hx")))}'
-              for name in HAND_WRITTEN]
+             '> libwgf is a C framework for games, natively and on the web. This is its JS binding\'s typed layer, '
+             '`wgf-typed.js` (`import { Actor, Window, attach } from "./wgf-typed.js";`), with TypeScript\'s declarations '
+             'beside it: each kind of handle is an object of its calls, the handle first (`Actor.setPosition(actor, x, y, '
+             'z)`), each header\'s other calls an object of its own (`Window.setTitle`, `Keyboard.isDown`), and each enum '
+             'an object of its values (`KeyboardKey.SPACE`). A program makes the web host (`createWgfHost` from '
+             '`./wgf-host.js`), attaches the binding to it (`attach(host)`), and starts with '
+             '`App.run(init, tick, frame, shutdown)`.', '',
+             'Each line names a type, links its page (every call there with its doc comment), and says what it is for. '
+             'Read the types a task needs, and the C examples for how the calls fit together: the names are the C '
+             'calls\' own (`wgf_sprite_set_texture` is `Sprite.setTexture`).', '',
+             '## runtime (the binding\'s own)', '',
+             f'- [the JS binding]({readme_link}): making the host and attaching to it, `App.run`, a behavior (a class '
+             'extending `Behavior` on an actor), vectors filled in place, and what a release trims.']
     for layer in (name for name in layer_order() if name in layers):
         lines += ['', f'## {layer}: {LAYER_ROLES.get(layer, "")}', '']
         said = set()
-        for haxe in sorted(layers[layer]):
-            if haxe in enum_types:
-                cname = enum_types[haxe]
+        for typed in sorted(layers[layer]):
+            if typed in enum_types:
+                cname = enum_types[typed]
                 line = first_sentence(api.enums[cname].doc or '')
                 values = 'its values ' + listed([short for short, _, _ in mapping.enum_members(binding, cname)])
                 line = f'{line} An enum, {values}.' if line and line not in said else f'An enum, {values}.'
             else:
-                line = first_sentence(class_docs.get(haxe) or '')
-                calls = listed(members.get(haxe, []))
+                line = first_sentence(class_docs.get(typed) or '')
+                calls = listed(members.get(typed, []))
                 line = line if line and line not in said else f'Calls: {calls}.'
             said.add(line)
-            lines.append(f'- [{haxe}]({type_link(haxe)}): {line}')
+            lines.append(f'- [{typed}]({type_link(typed)}): {line}')
     lines += ['', '## examples, in C', '']
     for example in sorted(p for p in (root / 'examples' / 'c').iterdir() if (p / 'main.c').exists()):
         lines.append(f'- [{example.name}]({example_link(example.name)}): {first_sentence(example_doc(example / "main.c"))}')

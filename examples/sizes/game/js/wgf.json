@@ -1,9 +1,0 @@
-{
-	"name": "game-rung",
-	"title": "libwgf game rung",
-	"lang": "js",
-	"main": "main.js",
-	"source": "src",
-	"assets": "../../../assets",
-	"autopilot": "../autopilot"
-}

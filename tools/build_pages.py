@@ -11,10 +11,9 @@ size budget; any that fails fails the site. Each C example and combination scene
 and copied to <out>/examples/ with examples/assets/ beside them, the launcher written for
 them (tools/finish_site.py: a dropdown, each example in a frame, its code versioned); one
 that doesn't build fails the site (the browser check runs them; this doesn't again). The
-Haxe examples (examples/haxe/<name>/, each a small game project) are exported as the games
-are, to <out>/examples/haxe/<name>/, and the JS examples (examples/js/<name>/) built with a
-trimmed host, to <out>/examples/js/<name>/; the launcher's examples.json then lists all
-three by language, and it offers a language beside the example. The API
+JS examples (examples/js/<name>/) are built with a trimmed host, to <out>/examples/js/<name>/;
+the launcher's examples.json then lists both by language, and it offers a language beside
+the example. The API
 reference is tools/gen_apidoc.py's, at <out>/api/. The site (default build/pages/) is the
 games at <out>/<game>/, those, and an index.html linking them, what
 .github/workflows/pages.yml deploys. --no-games, --no-examples, and --no-api leave a part
@@ -33,13 +32,9 @@ import examples  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'wgf'))
-import game as wgf_game  # noqa: E402  (the wgf tool's: a game's JS port)
-
 ROOT = Path(__file__).resolve().parents[1]
 GAMES = ROOT / 'games'
 EXAMPLES_VARIANT = 'wasm32-release'
-HAXE_EXAMPLES = ROOT / 'examples' / 'haxe'
 JS_EXAMPLES = ROOT / 'examples' / 'js'
 
 PAGE = """<!doctype html>
@@ -60,7 +55,7 @@ PAGE = """<!doctype html>
 <body>
 <main>
 <h1>libwgf</h1>
-<p><a href="https://github.com/whirlinggizmo/libwgf">libwgf</a> is a C game framework with games in Haxe, JS, or C. Everything here is built for the web from <code>main</code>.</p>
+<p><a href="https://github.com/whirlinggizmo/libwgf">libwgf</a> is a C game framework with games in JS or C. Everything here is built for the web from <code>main</code>.</p>
 <h2>Games</h2>
 <ul>
 {items}
@@ -82,7 +77,7 @@ def build_games(out):
         info = json.loads((game / 'wgf.json').read_text(encoding='utf-8'))
         print(f'== {info["name"]}', flush=True)
         done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--out', str(out / 'export' / info['name'])],
-                              cwd=wgf_game.port(game), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+                              cwd=game, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
         lines = [line for line in done.stdout.splitlines() if line.startswith('wgf: ')]
         print('\n'.join(lines) if done.returncode == 0 else done.stdout, flush=True)
         if done.returncode != 0:
@@ -122,32 +117,12 @@ def build_examples(out):
         names.append(name)
     shutil.copytree(ROOT / 'examples' / 'assets', site / 'assets')
     subprocess.run([sys.executable, str(ROOT / 'tools' / 'finish_site.py'), '--site', str(site)], check=True)
-    haxe, haxe_failed = build_haxe_examples(site / 'haxe')
     js, js_failed = build_js_examples(site / 'js')
     # the launcher's list, by language (finish_site.py wrote the C examples' alone)
-    (site / 'examples.json').write_text(json.dumps({'c': names, 'haxe': haxe, 'js': js}, separators=(',', ':')) + '\n',
+    (site / 'examples.json').write_text(json.dumps({'c': names, 'js': js}, separators=(',', ':')) + '\n',
                                         encoding='utf-8')
-    print(f'build_pages: {len(names)} C, {len(haxe)} Haxe, and {len(js)} JS example(s)', flush=True)
-    return {'c': names, 'haxe': haxe, 'js': js}, failed + haxe_failed + js_failed
-
-
-def build_haxe_examples(out):
-    """Every Haxe example exported for the web into `out`/<name>/, as a game is: their
-    names, and those that failed."""
-    names, failed = [], []
-    for example in sorted(d for d in HAXE_EXAMPLES.iterdir() if (d / 'wgf.json').exists()):
-        name = example.name
-        work = out / '.export' / name
-        done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--out', str(work)], cwd=example,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-        if done.returncode != 0:
-            print(done.stdout, flush=True)
-            failed.append(f'haxe:{name}')
-            continue
-        shutil.move(str(work / 'web'), str(out / name))
-        names.append(name)
-    shutil.rmtree(out / '.export', ignore_errors=True)
-    return names, failed
+    print(f'build_pages: {len(names)} C and {len(js)} JS example(s)', flush=True)
+    return {'c': names, 'js': js}, failed + js_failed
 
 
 def build_js_examples(out):
@@ -190,15 +165,15 @@ def main():
     api = False if args.no_api else build_api(out)
     if not args.no_api and not api:
         failed.append('the API reference')
-    labels = {'c': 'C', 'haxe': 'Haxe', 'js': 'JS'}
-    examples_text = (f'<a href="examples/">{count} examples</a> in C, Haxe, and JS, each a page of its own, chosen in '
+    labels = {'c': 'C', 'js': 'JS'}
+    examples_text = (f'<a href="examples/">{count} examples</a> in C and JS, each a page of its own, chosen in '
                      'the launcher.</p>' + ''.join(
                          f'<p><b>{labels[lang]}:</b> ' + ', '.join(
                              f'<a href="examples/?lang={lang}&amp;ex={html.escape(n)}">{html.escape(n)}</a>' for n in names)
                          + '</p>' for lang, names in shown.items() if names) + '<p>'
                      if count else 'Not in this build.')
     api_text = ('<a href="api/">The API reference</a>: every public header, from its own doc comments, each call '
-                'beside its name in the Haxe and JS bindings.' if api else 'Not in this build.')
+                'beside its name in the JS binding.' if api else 'Not in this build.')
     (out / 'index.html').write_text(PAGE.format(items='\n'.join(items) or '<li>Not in this build.</li>',
                                                 examples=examples_text, api=api_text), encoding='utf-8')
     (out / '.nojekyll').write_text('')

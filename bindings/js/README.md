@@ -1,13 +1,13 @@
 # libwgf's JS binding
 
-libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, and TypeScript's declarations beside it, `wgf.d.ts`, generated from libwgf's public headers (`tools/gen_binding.py`). It is the one way JS reaches libwgf's wasm host (`hosts/web/`): the Haxe binding's JS target is built on it, so every Haxe game, test, and autopilot run exercises it too. Fifteen calls don't cross at all: the colors' and the trigonometry's are arithmetic on their arguments alone, which a call into wasm costs more than, so `wgf.js` works them itself, to the same bits as libwgf's C (`docs/BINDINGS.md`).
+libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, and TypeScript's declarations beside it, `wgf.d.ts`, generated from libwgf's public headers (`tools/gen_binding.py`). It is the one way JS reaches libwgf's wasm host (`hosts/web/`), for a program written in JS or compiled to it from another language. Fifteen calls don't cross at all: the colors' and the trigonometry's are arithmetic on their arguments alone, which a call into wasm costs more than, so `wgf.js` works them itself, to the same bits as libwgf's C (`docs/BINDINGS.md`).
 
 ## Files
 
 | | |
 |---|---|
 | `wgf.js`, `wgf.d.ts` | every exported C call under its C name, each header comment its JSDoc, and the enums; generated, never edited |
-| `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls in the typed Haxe API's names (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.popEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- no wrappers, so nothing allocates -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `Scene.spawnPrefab`; generated |
+| `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls by type and member (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.popEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- no wrappers, so nothing allocates -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `Scene.spawnPrefab`; generated |
 | `src/runtime.js` | how a call crosses into the host and back; put at the top of `wgf.js` |
 | `src/app.js` | `wgf_app_run` for JS, and the version check; put in `wgf.js` after the runtime |
 | `src/behavior.js` | the `Behavior` class, and its run; put in `wgf.js` after `app.js`, and kept by a release copy only for a program that names `Behavior` |
@@ -15,7 +15,7 @@ libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, a
 | `tests/types.ts` | what TypeScript must accept, and the mistakes it must catch (`tools/check_js_binding.py`) |
 | `tests/input/` | a page of one UI text field, which the check's `input` step types into in a browser, as a person would |
 
-The examples are `examples/js/` (the games' JS ports are `games/<game>/js/`): `hello` (the C `app-hello`, call for call, on the typed layer), and eight topics, each also written in Haxe (`examples/haxe/`).
+The examples are `examples/js/`: `hello` (the C `app-hello`, call for call, on the typed layer), and eight topics. The games (`games/`) are JS too.
 
 ## Use
 
@@ -42,7 +42,7 @@ wgf.wgf_app_run(init, null, frame, null);
 
 How each kind of value crosses -- text, arrays and typed arrays, bytes, vectors filled into the caller's object or array -- is [docs/BINDINGS.md](../../docs/BINDINGS.md)'s, as is how a handle kind is typed in TypeScript.
 
-Or the same through the typed layer, its names the Haxe binding's:
+Or the same through the typed layer:
 
 ```js
 import createWgfHost from "./wgf-host.js";
@@ -63,7 +63,7 @@ Each member is the raw call itself, so it takes what the raw call takes, its han
 
 ## Behaviors
 
-A behavior is the program's code on an actor: a class extending `Behavior`, registered by the name an actor's behavior has (`Actor.addBehavior`, or a scene file's `behavior name=...` line). It is the Haxe binding's `wgf.Behavior`, and `wgf.js` and `wgf-typed.js` both export it.
+A behavior is the program's code on an actor: a class extending `Behavior`, registered by the name an actor's behavior has (`Actor.addBehavior`, or a scene file's `behavior name=...` line). `wgf.js` and `wgf-typed.js` both export it.
 
 ```js
 import { Actor, Behavior, Motion } from "./wgf-typed.js";
@@ -89,4 +89,4 @@ Everything the binding sends across a module boundary is a quoted key (`host["_w
 
 ## Release
 
-A full host and the whole `wgf.js` are for development. A release ships a host trimmed to the calls its program makes, and `wgf.js` trimmed to the same (`tools/jsbinding.py`'s `trim`, which keeps whole sections, each marked `// wgf: `, and drops the comments): a Haxe game's export does it (`wgf export`), and a JS example's release build reads the calls and enums its modules name (`tools/webhost.py`'s `build_js_example`). What the binding costs, in time and in bytes, is measured: `tools/bench/measure_calls.py`, and the binding's share in `docs/benchmarks.md`.
+A full host and the whole `wgf.js` are for development. A release ships a host trimmed to the calls its program makes, and `wgf.js` trimmed to the same (`tools/jsbinding.py`'s `trim`, which keeps whole sections, each marked `// wgf: `, and drops the comments): a game's export does it (`wgf export`), and a JS example's release build reads the calls and enums its modules name (`tools/webhost.py`'s `build_js_example`). What the binding costs, in time and in bytes, is measured: `tools/bench/measure_calls.py`, and the binding's share in `docs/benchmarks.md`.

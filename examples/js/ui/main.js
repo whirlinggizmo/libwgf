@@ -16,8 +16,7 @@
 // the game reads or sets it when it wants. The default style is used, so nothing is loaded.
 //
 // Its probes: ui.volume, ui.sound (1 on), ui.difficulty, ui.lives, ui.clicks (Apply pressed),
-// and ui.modal (1 while the modal is open). libwgf publishes ui.focus. The Haxe example `ui`
-// is the same menu.
+// and ui.modal (1 while the modal is open). libwgf publishes ui.focus.
 import createWgfHost from "./wgf-host.js";
 import {
     App, Color, Keyboard, KeyboardKey, Probe, Render, TextBuffer, Ui, UiAlign, UiDirection, Window, attach,

@@ -14,7 +14,6 @@
 // - Space drops a crate.
 // - Escape quits, where quitting means anything (not in a browser).
 //
-// The Haxe example `scene` is the same program.
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Asset, Behavior, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Motion, Prefab, Presentation,

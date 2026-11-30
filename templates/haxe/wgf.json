@@ -1,8 +1,0 @@
-{
-	"name": "@NAME@",
-	"title": "@NAME@",
-	"main": "Main",
-	"source": "src",
-	"assets": "assets",
-	"autopilot": "autopilot"
-}

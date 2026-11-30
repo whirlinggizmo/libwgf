@@ -16,8 +16,8 @@ extern "C" {
  *
  * The C library's sinf and cosf don't match. glibc's and Emscripten's (musl's) differ in the
  * last bit for some angles. That is enough for a pile of a thousand physics boxes, each turned
- * as it is made, to come apart within seconds. A binding's own functions (Haxe's Math on hxcpp
- * and on JS) differ in the same way.
+ * as it is made, to come apart within seconds. A language's own functions (JS's Math, say) differ in
+ * the same way.
  *
  * Each result is within an ulp of the C library's, and usually equal to it.
  *

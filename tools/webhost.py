@@ -1,5 +1,5 @@
 """Linking libwgf's web host: libwgf for the web with no main, exporting its calls, as
-tools/build_host.py and tools/check_binding.py build it, with the JS binding (wgf.js) every
+tools/build_host.py and tools/stage_variant.py build it, with the JS binding (wgf.js) every
 JS program reaches it through beside it. Standard library only."""
 import json
 import os

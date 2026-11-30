@@ -17,7 +17,6 @@
 // In a browser, sound stays off until the page's first key or click. Until then a voice told
 // to play reads PLAYING, but is silent and its position doesn't move.
 //
-// This is the Haxe example `audio` (examples/haxe/audio), written the JS way.
 import createWgfHost from "./wgf-host.js";
 import {
     App, Asset, Audio, Bus, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Mouse, MouseButton,

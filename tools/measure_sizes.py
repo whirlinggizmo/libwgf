@@ -6,8 +6,8 @@ baseline.
     tools/measure_sizes.py [--references] [--write] [--check] [--render] [--only NAME[,NAME...] | --shard K/N]
 
 libwgf's programs are built in wasm32-release, as a page ships them: each C example
-(tools/examples.py), each game's web export (its JS port's, `<game>/js`, when it has one) and the game rung's (examples/sizes/game/,
-helix-raylib's 10-game in Haxe) (wgf export --web: its trimmed host, its
+(tools/examples.py), each game's web export and the game rung's (examples/sizes/game/,
+helix-raylib's 10-game) (wgf export --web: its trimmed host, its
 page, its program), and each JS example (examples/js/, its host and JS binding trimmed
 alike: js:<name>). For each, the wasm and the JS, raw, gzip -9, and brotli -q 11 (when
 the brotli tool or module is there); a game's JS is its host's, the JS binding's, and
@@ -47,9 +47,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (
 import examples  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
-
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'wgf'))
-import game as wgf_game  # noqa: E402  (the wgf tool's: a game's JS port)
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'docs' / 'benchmarks.json'
@@ -193,10 +190,10 @@ def libwgf_examples(only):
 
 def game_dirs():
     """Every program measured as a game's web export is: each game, and the game rung
-    (examples/sizes/game/, helix-raylib's game rung written on libwgf; its JS port, js/, when it has one)."""
+    (examples/sizes/game/, helix-raylib's game rung written on libwgf)."""
     found = []
     for parent in (ROOT / 'games', LADDER_DIR):
-        found += [wgf_game.port(d) for d in parent.iterdir() if (d / 'wgf.json').exists()] if parent.is_dir() else []
+        found += [d for d in parent.iterdir() if (d / 'wgf.json').exists()] if parent.is_dir() else []
     return sorted(found)
 
 

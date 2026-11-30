@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run one entrant of helix's Wardens trial on libwgf: a fresh `claude -p` building the game
-from helix's spec alone, in Haxe on libwgf's binding, under the conditions helix's entrants
+from helix's spec alone, in JS on libwgf's JS binding, under the conditions helix's entrants
 had (../helix's docs/trials/README.md, "Running one"; its tools/run_entrant.py), so its
 cost and its grade read beside theirs.
 
@@ -19,15 +19,16 @@ into libwgf's user cache, trial-docs/). A three entrant has three.js's sources a
 helix's had.
 
 A libwgf entrant's directory is made, and must not be there yet unless --command is given,
-as a game `wgf new` makes (wgf.json, src/Main.hx), with:
-- brief.md: games/wardens/trial/brief.md, its {DIR} the directory, {NAME} the game's name,
-  and {SHARE} the staged variant's share/wgf/ (wgf.glsl and pack_shader.py, which
+as a game `wgf new` makes (wgf.json, src/main.js, web/index.html: a JS program), with:
+- brief.md: games/wardens/trial/js/brief.md, its {DIR} the directory, {NAME} the game's
+  name, and {SHARE} the staged variant's share/wgf/ (wgf.glsl and pack_shader.py, which
   wgf_shader.h names);
 - spec.md and assets/: helix's docs/trials/templates/wardens/, unchanged (assets/CREDITS.md
   is helix's);
-- docs/api/: the Haxe binding's API, bindings/haxe/src/wgf/*.hx (generated from the
-  headers, each call with its doc comment; not impl/), with its README.md and
-  docs/BINDINGS.md: what helix's entrants had as raylib's headers;
+- docs/api/: the JS binding's API: bindings/js/README.md, and the declarations of the raw
+  binding (wgf.d.ts) and its typed layer (wgf-typed.d.ts), generated from the headers, each
+  call with its doc comment, with docs/BINDINGS.md: what helix's entrants had as raylib's
+  headers;
 - docs/examples/: libwgf's C examples, each example's .c and .h files, as helix's had
   raylib's;
 - docs/llms.txt: an index of the two for agents, a line a type and an example
@@ -36,19 +37,19 @@ A directory inside a git repository is refused, as the entrant would read its co
 
 --engine c is libwgf's too, in C (games/wardens/trial/c/brief.md): a small project of the
 entrant's own (CMakeLists.txt and src/main.c), built in its directory against the
-worktree's staged variant, with libwgf's headers (docs/include/), its C examples, and their
+worktree's staged linux-x64-debug variant, with libwgf's headers (docs/include/), its C examples, and their
 index (docs/llms.txt). They only read the worktree, so they share one.
 
 --libwgf names the worktree of libwgf the entrant builds against, at the commit being
-tried: a checkout of the entrant's own, so nothing changes under it, its linux-x64-debug
-variant built and staged (`wgf build --desktop` in any game does it). Its build/ and out/
+tried: a checkout of the entrant's own, so nothing changes under it, its wasm32-debug
+variant built and staged (`wgf build` in any game does it). Its build/ and out/
 are writable to the entrant, as `wgf build` stages the variant again, fresh, each time:
-two entrants on one worktree would replace each other's libwgf.a as the other links, so
+two entrants on one worktree would replace each other's staged host as the other builds, so
 the worktree is marked with its entrant (.entrant) and refused to another. Its games/ and
 docs/ are hidden, as they hold libwgf's own Wardens and its history.
 
 The entrant runs in a bubblewrap sandbox: an empty home with the Claude Code binary, the
-toolchains, and libwgf's user cache (hxcpp, sokol-shdc) read-only, and only ~/.claude (its
+toolchains (Emscripten, node), and libwgf's user cache (sokol-shdc) read-only, and only ~/.claude (its
 session), the worktree's build/ and out/, its directory, and its saves (.home/<name>
 beside it) writable; ~/.claude.json copied in. /dev's devices, the user's /run sockets
 (PulseAudio, D-Bus) and /tmp are hidden but for a private display's socket: Xvfb, drawn
@@ -77,12 +78,13 @@ import usercache  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 TRIAL = ROOT / 'games' / 'wardens' / 'trial'
-BRIEF = TRIAL / 'brief.md'
+BRIEF = TRIAL / 'js' / 'brief.md'  # the JS entrant's (TRIAL / 'brief.md' is a past trial's)
 PIXI_DOCS = 'https://pixijs.com/llms.txt'
 PLAYWRIGHT_BROWSERS = Path(os.environ.get('PLAYWRIGHT_BROWSERS_PATH', Path.home() / '.cache/ms-playwright'))
-NAME = 'wardens'  # the game's name in wgf.json: its program is build/desktop/wardens
-VARIANT_OUT = Path('out') / 'linux-x64' / 'debug'  # what `wgf build --desktop` builds against
-FREE_GB = 20  # the disk an entrant's run wants free: its builds, hxcpp's, and the variant staged again
+NAME = 'wardens'  # the game's name in wgf.json
+VARIANT_OUT = Path('out') / 'wasm32' / 'debug'  # what `wgf build` builds a JS game's page against
+NATIVE_OUT = Path('out') / 'linux-x64' / 'debug'  # what a C entrant builds against
+FREE_GB = 20  # the disk an entrant's run wants free: its builds, and the variants staged again
 # Claude Code's own session variables, so the entrant starts as a session of its own, not a child of this one (helix's list).
 CLAUDE_VARS = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID',
                'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_BRIDGE_SESSION_ID',
@@ -216,9 +218,8 @@ def make(entrant, libwgf, helix):
     (entrant / 'brief.md').write_text(brief, encoding='utf-8')
     api = entrant / 'docs' / 'api'
     api.mkdir(parents=True)
-    for source in sorted((libwgf / 'bindings' / 'haxe' / 'src' / 'wgf').glob('*.hx')):
-        shutil.copy(source, api / source.name)
-    shutil.copy(libwgf / 'bindings' / 'haxe' / 'README.md', api / 'README.md')
+    for name in ('README.md', 'wgf.d.ts', 'wgf-typed.d.ts'):
+        shutil.copy(libwgf / 'bindings' / 'js' / name, api / name)
     shutil.copy(libwgf / 'docs' / 'BINDINGS.md', api / 'BINDINGS.md')
     for example in sorted(p for p in (libwgf / 'examples' / 'c').iterdir() if p.is_dir()):
         sources = sorted(p for p in example.iterdir() if p.suffix in ('.c', '.h'))
@@ -230,8 +231,8 @@ def make(entrant, libwgf, helix):
     if api_read is None:
         sys.exit('run_entrant: no clang (Emscripten brings one) to read the headers for docs/llms.txt')
     (entrant / 'docs' / 'llms.txt').write_text(
-        llms.index(api_read, lambda name: f'api/{name}.hx',
-                             lambda name: f'examples/{name}/main.c', libwgf), encoding='utf-8')
+        llms.index(api_read, lambda name: 'api/wgf-typed.d.ts', lambda name: f'examples/{name}/main.c',
+                   'api/README.md', libwgf), encoding='utf-8')
 
 
 C_MAIN = """#include <stddef.h>
@@ -282,7 +283,7 @@ def make_native(entrant, engine, libwgf, helix):
     import headers
     import llms
     wardens = helix / 'docs' / 'trials' / 'templates' / 'wardens'
-    out = libwgf / VARIANT_OUT
+    out = libwgf / NATIVE_OUT
     fill = lambda text: text.replace('{NAME}', NAME).replace('{OUT}', str(out)).replace('{LIBWGF}', str(libwgf))  # noqa: E731
     (entrant / 'src').mkdir(parents=True)
     shutil.copytree(wardens / 'assets', entrant / 'assets')
@@ -329,8 +330,8 @@ def environment(entrant, libwgf, display):
     """The entrant's environment: the private display's, with no sound, D-Bus, or parent
     session, `wgf` on its PATH, and saves and a cache of its own (libwgf's user cache
     linked in, read-only)."""
-    env = dict(os.environ, DISPLAY=display, LIBGL_ALWAYS_SOFTWARE='1', XDG_SESSION_TYPE='x11', HXCPP_COMPILE_THREADS='4')
-    for k in ('XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'LIBWGF_HAXELIB', 'HAXELIB_PATH') + CLAUDE_VARS:
+    env = dict(os.environ, DISPLAY=display, LIBGL_ALWAYS_SOFTWARE='1', XDG_SESSION_TYPE='x11')
+    for k in ('XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS') + CLAUDE_VARS:
         env.pop(k, None)
     env['PATH'] = f'{libwgf}{os.pathsep}{env.get("PATH", "")}'
     home = entrant.parent / '.home' / entrant.name
@@ -415,7 +416,10 @@ def main():
         sys.exit('run_entrant: --libwgf names the worktree a libwgf entrant builds against')
     libwgf = args.libwgf.resolve()
     if not (libwgf / VARIANT_OUT / 'lib').is_dir():
-        sys.exit(f'run_entrant: {libwgf} has no staged {VARIANT_OUT.as_posix()}: run `wgf build --desktop` in a game there first')
+        sys.exit(f'run_entrant: {libwgf} has no staged {VARIANT_OUT.as_posix()}: run `wgf build` in a game there first')
+    if not BRIEF.exists():
+        sys.exit(f'run_entrant: no JS entrant\'s brief ({BRIEF.relative_to(ROOT).as_posix()}): one is written before '
+                 'a JS entrant runs')
     if not shutil.which('bwrap') or not browser.find_xvfb():
         sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
     free = shutil.disk_usage(libwgf).free
@@ -439,14 +443,14 @@ def main():
 
 
 def run_native(entrant, args, helix):
-    """A C entrant on libwgf: made, then run as a Haxe one is. It builds in its own
+    """A C entrant on libwgf: made, then run as a JS one is. It builds in its own
     directory against the worktree's staged variant, which it only reads, so entrants share a
     worktree."""
     if args.libwgf is None:
         sys.exit('run_entrant: --libwgf names the worktree a libwgf entrant builds against')
     libwgf = args.libwgf.resolve()
-    if not (libwgf / VARIANT_OUT / 'lib').is_dir():
-        sys.exit(f'run_entrant: {libwgf} has no staged {VARIANT_OUT.as_posix()} (tools/stage_variant.py linux-x64-debug)')
+    if not (libwgf / NATIVE_OUT / 'lib').is_dir():
+        sys.exit(f'run_entrant: {libwgf} has no staged {NATIVE_OUT.as_posix()} (tools/stage_variant.py linux-x64-debug)')
     if not shutil.which('bwrap') or not browser.find_xvfb():
         sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
     probe = entrant if entrant.exists() else entrant.parent

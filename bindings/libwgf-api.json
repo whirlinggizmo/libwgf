@@ -4164,7 +4164,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/math/include/wgf_trig.h",
-   "doc": "Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.\n\nThe results match natively, under Windows, and in a browser. So a simulation started from\nthe same numbers runs the same everywhere. The rotations (wgf_quat.h) and the generated\nmeshes are made with these calls.\n\nThe C library's sinf and cosf don't match. glibc's and Emscripten's (musl's) differ in the\nlast bit for some angles. That is enough for a pile of a thousand physics boxes, each turned\nas it is made, to come apart within seconds. A binding's own functions (Haxe's Math on hxcpp\nand on JS) differ in the same way.\n\nEach result is within an ulp of the C library's, and usually equal to it.\n\nThe results are exact in this way for angles up to about 1.6 million radians. A larger angle\nis first brought within one turn. Its result is always within -1..1, but it loses accuracy\nas the angle grows.\n\nReturns NaN for an infinite or NaN angle, as the C library does. asin and acos also return\nNaN past -1..1."
+   "doc": "Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.\n\nThe results match natively, under Windows, and in a browser. So a simulation started from\nthe same numbers runs the same everywhere. The rotations (wgf_quat.h) and the generated\nmeshes are made with these calls.\n\nThe C library's sinf and cosf don't match. glibc's and Emscripten's (musl's) differ in the\nlast bit for some angles. That is enough for a pile of a thousand physics boxes, each turned\nas it is made, to come apart within seconds. A language's own functions (JS's Math, say) differ in\nthe same way.\n\nEach result is within an ulp of the C library's, and usually equal to it.\n\nThe results are exact in this way for angles up to about 1.6 million radians. A larger angle\nis first brought within one turn. Its result is always within -1..1, but it loses accuracy\nas the angle grows.\n\nReturns NaN for an infinite or NaN angle, as the C library does. asin and acos also return\nNaN past -1..1."
   },
   {
    "name": "wgf_trig_cos",
@@ -32866,7 +32866,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/ecs/include/wgf_scene.h",
-   "doc": "Enables loading scenes again in place, or says whether it is enabled.\n\n- It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload\n  needs: a program that reloads only its other assets calls that alone.\n- The wgf tool's own builds call it; a game's export doesn't, and carries none of scene\n  reload's code where the linker drops what nothing calls (the web).\n- Call it before the scenes' actors are made: what a scene makes is kept from then on.\n- Without it, a scene's file saved isn't loaded again in place: under `wgf serve --hot`\n  the page loads again.\n\nReturns true."
+   "doc": "Enables loading scenes again in place, or says whether it is enabled.\n\n- It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload\n  needs: a program that reloads only its other assets calls that alone.\n- The wgf tool's own builds call it; a game's export doesn't, and carries none of scene\n  reload's code where the linker drops what nothing calls (the web).\n- Call it before the scenes' actors are made: what a scene makes is kept from then on.\n- Without it, a scene's file saved isn't loaded again in place: the program loads it again\n  itself, or starts over.\n\nReturns true."
   },
   {
    "name": "wgf_scene_is_reload_enabled",
@@ -39350,7 +39350,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/app/include/wgf_loop.h",
-   "doc": "Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended\n(default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick\nwhile the game is suspended, and the runtime skips the game's own tick while\nwgf_loop_is_suspended_now is true. The Haxe and JS runtimes set it as a behavior is first\nregistered. A program that sets it runs its tick while suspended, and checks itself."
+   "doc": "Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended\n(default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick\nwhile the game is suspended, and the runtime skips the game's own tick while\nwgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first\nregistered. A program that sets it runs its tick while suspended, and checks itself."
   },
   {
    "name": "wgf_loop_is_tick_while_suspended",

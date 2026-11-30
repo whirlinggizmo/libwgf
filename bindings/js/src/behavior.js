@@ -1,6 +1,5 @@
 // wgf: behaviors
-// The JS binding's behaviors: the program's code on an actor, as the Haxe binding's wgf.Behavior
-// is. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
+// The JS binding's behaviors: the program's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
 // keeps it only for a program that names Behavior, and the host each parameter call only for
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //

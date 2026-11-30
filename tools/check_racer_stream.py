@@ -29,7 +29,7 @@ GPU through ANGLE under Xvfb (--display xvfb) and the CPU throttled 4 times (--t
 the frames aren't held to it, and the run says so.
 
 A game folder other than libwgf's games/racer is --game's (the racer's own repository).
-Exits 77 (ctest's skip) with no browser, Emscripten, or haxe, or with no
+Exits 77 (ctest's skip) with no browser or Emscripten, or with no
 autopilot/stream.autopilot in the game, each said as a skip. Standard library only.
 """
 import argparse
@@ -42,7 +42,6 @@ import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
-import binding  # noqa: E402
 import browser  # noqa: E402
 import server  # noqa: E402
 import webhost  # noqa: E402
@@ -81,8 +80,6 @@ def why_not(game, browser_path):
         webhost.emcc()
     except RuntimeError:
         return 'no Emscripten'
-    if binding.haxe() is None and json.loads((game / 'wgf.json').read_text(encoding='utf-8')).get('lang') != 'js':
-        return 'no haxe on PATH'
     if not stream_autopilot(game).is_file():
         return f'{game.name} has no autopilot/stream.autopilot (the game\'s: its lap, logging "streaming" as it races)'
     return None

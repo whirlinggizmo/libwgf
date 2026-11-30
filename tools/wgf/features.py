@@ -1,6 +1,5 @@
-"""libwgf's optional parts a game links on purpose: what each is, the native build's define
-that links it (bindings/haxe/project/Build.xml, bindings/haxe/src/wgf/Runtime.hx), the web
-host's export that does, and the C call a program makes instead.
+"""libwgf's optional parts a game links on purpose: what each is, the web host's export that
+links it, and the C call a program makes instead.
 
 A part a game's data needs, though its code never names it (a scene's model path=, its emitter
 lines), is a feature it declares in wgf.json ("features"): a fact about the game, the same in
@@ -12,22 +11,22 @@ Standard library only."""
 
 from collections import namedtuple
 
-Feature = namedtuple('Feature', 'define export call what')
+Feature = namedtuple('Feature', 'export call what')
 
 FEATURES = {
-    'gltf': Feature('wgf_gltf', '_wgf_mesh_create', 'wgf_mesh_create',
+    'gltf': Feature('_wgf_mesh_create', 'wgf_mesh_create',
                     "glTF files: a scene's model path= lines"),
-    'emitters': Feature('wgf_emitters', '_wgf_emitter2d_create', 'wgf_emitter2d_create',
+    'emitters': Feature('_wgf_emitter2d_create', 'wgf_emitter2d_create',
                         "particles: a scene's emitter2d and emitter3d lines"),
-    'characters': Feature('wgf_characters', '_wgf_physics3d_enable_characters', 'wgf_physics3d_enable_characters',
+    'characters': Feature('_wgf_physics3d_enable_characters', 'wgf_physics3d_enable_characters',
                           "characters: a body of type character (Jolt's CharacterVirtual), in code or a scene"),
-    'vehicles': Feature('wgf_vehicles', '_wgf_physics3d_enable_vehicles', 'wgf_physics3d_enable_vehicles',
+    'vehicles': Feature('_wgf_physics3d_enable_vehicles', 'wgf_physics3d_enable_vehicles',
                         "vehicles: a vehicle component (Jolt's wheeled vehicle), in code or a scene"),
-    'bitmap_fonts': Feature('wgf_bitmap_fonts', '_wgf_font_enable_bitmaps', 'wgf_font_enable_bitmaps',
+    'bitmap_fonts': Feature('_wgf_font_enable_bitmaps', 'wgf_font_enable_bitmaps',
                             "bitmap fonts: a font made from a .fnt or an image of glyphs"),
-    'autopilot': Feature('wgf_autopilot', '_wgf_app_enable_autopilot', 'wgf_app_enable_autopilot',
+    'autopilot': Feature('_wgf_app_enable_autopilot', 'wgf_app_enable_autopilot',
                          "the autopilot's runner: the build's, not the game's (--keep-autopilot)"),
-    'reload': Feature('wgf_reload', '_wgf_scene_enable_reload', 'wgf_scene_enable_reload',
+    'reload': Feature('_wgf_scene_enable_reload', 'wgf_scene_enable_reload',
                       "loading a saved asset again in place, scenes too (wgf serve): the build's, not the game's"),
 }
 
@@ -46,11 +45,6 @@ def check(names, where):
                 return f'{where}: "{name}" is a build\'s, not a feature a game declares (known: {known})'
             return f'{where}: no feature "{name}" (known: {known})'
     return None
-
-
-def defines(names):
-    """The native build's defines for `names`."""
-    return [FEATURES[n].define for n in names]
 
 
 def exports(names):

@@ -70,8 +70,8 @@ typedef wgf_handle_t wgf_prefab_t;
  * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
  *   reload's code where the linker drops what nothing calls (the web).
  * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
- * - Without it, a scene's file saved isn't loaded again in place: under `wgf serve --hot`
- *   the page loads again.
+ * - Without it, a scene's file saved isn't loaded again in place: the program loads it again
+ *   itself, or starts over.
  *
  * Returns true. */
 WGF_API bool wgf_scene_enable_reload(void);

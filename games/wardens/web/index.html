@@ -4,13 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wardens</title>
-<!-- A Haxe program's page, written from hosts/web/page.html: it loads libwgf's web host,
-     wgf-host.js and .wasm (tools/build_host.py), makes the host on the canvas, attaches
-     the JS binding to it (wgf.js, bindings/js/), and then loads the program,
-     wardens.js, built by Haxe for the JS target, which finds the binding at
-     globalThis.wgfJs: every call it makes goes through it. Files are versioned
-     name?v=<hash> once stamped in (the /*wgf:versions*/ mark below), so a host can keep
-     them for good. -->
+<!-- Wardens' page: main.js makes libwgf's web host
+     (wgf-host.js and .wasm) on the canvas, attaches the JS binding (wgf-typed.js) to it,
+     and runs. `wgf build` puts it beside them in build/web. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #101218;
     color: #cdd3de; font: 14px/1.4 system-ui, sans-serif; }
@@ -52,118 +48,73 @@
   <button id="logbtn" type="button">console</button>
   <pre id="log"></pre>
   <div id="start"><h1 id="starttitle"></h1><p id="starttext">loading…</p></div>
-  <script type="module">
-    const NAME = "wardens";
-    const statusEl = document.getElementById("status");
-
-    // ---- console on the page --------------------------------------------------
-    const logEl = document.getElementById("log");
-    const logBtn = document.getElementById("logbtn");
-    const MAX_LINES = 400;
-    function addLine(text, kind) {
-      const line = document.createElement("span");
-      line.className = kind || "";
-      line.textContent = text + "\n";
-      logEl.appendChild(line);
-      while (logEl.childNodes.length > MAX_LINES) logEl.removeChild(logEl.firstChild);
-      logEl.scrollTop = logEl.scrollHeight;
-      if (kind) logBtn.classList.add("alert");
-      if (kind === "err" && !logEl.classList.contains("on")) logEl.classList.add("on");
-    }
-    logBtn.addEventListener("click", () => {
-      logEl.classList.toggle("on");
-      if (logEl.classList.contains("on")) logBtn.classList.remove("alert");
-    });
-    // libwgf writes every level to stderr, which emscripten sends to printErr, so the
-    // level has to come from the line itself: "[WARN ] wgf_mesh.c:12: ..."
-    const LEVEL = /^\[(TRACE|DEBUG|INFO|WARN|ERROR|FATAL)\s*\]/;
-    function levelKind(text) {
-      const m = LEVEL.exec(text);
-      if (!m) return null;
-      return (m[1] === "ERROR" || m[1] === "FATAL") ? "err" : m[1] === "WARN" ? "warn" : "";
-    }
-    for (const [name, kind] of [["log", ""], ["info", ""], ["warn", "warn"], ["error", "err"]]) {
-      const original = console[name].bind(console);
-      console[name] = (...a) => {
-        original(...a);
-        addLine(a.map(v => (typeof v === "string" ? v : String(v))).join(" "), kind);
-      };
-    }
-    addEventListener("error", e => addLine("error: " + (e.message || e.type), "err"));
-    addEventListener("unhandledrejection", e => addLine("unhandled: " + e.reason, "err"));
-    if (new URLSearchParams(location.search).get("console") === "1" || location.hash === "#console") {
-      logEl.classList.add("on");
-    }
-
-    // ---- tap to start (body data-start="tap") ----------------------------------
-    // Not for an autopilot's run, which no one taps.
-    const startEl = document.getElementById("start");
-    const startText = document.getElementById("starttext");
-    document.getElementById("starttitle").textContent = document.title;
-    const tapToStart = document.body.dataset.start === "tap" && typeof globalThis.wgfAutopilot !== "string";
-    if (!tapToStart) startEl.classList.add("gone");
-    const startReady = () => {
-      if (!tapToStart) return;
-      startText.textContent = matchMedia("(pointer: coarse)").matches ? "Tap to start" : "Click to start";
-      startEl.classList.add("ready");
-    };
-    // the tap's release ends it, so the press under it doesn't reach the program; or a key
-    const start = () => {
-      if (startEl.classList.contains("ready")) startEl.classList.add("gone");
-    };
-    startEl.addEventListener("pointerup", start);
-    addEventListener("keydown", start);
-
-    // ---- the host, then the program ------------------------------------------
-    // Written in by the build: {"host": "<hash>", "wasm": "<hash>", "binding": "<hash>",
-    // "js": "<hash>"}, so
-    // each file is loaded as name?v=<hash>; empty, they are loaded unversioned.
-    const VERSION = /*wgf:versions*/{};
-    const versioned = (file, hash) => (hash ? file + "?v=" + hash : file);
-
-    // What this build needs from the browser, said plainly: a missing WebGL2 is a blank
-    // canvas otherwise.
-    const missing = (() => {
-      if (!window.WebAssembly) return "WebAssembly";
-      const canvas = document.createElement("canvas");
-      if (!canvas.getContext("webgl2")) return "WebGL2";
-      return null;
-    })();
-    if (missing) {
-      statusEl.textContent = "this browser has no " + missing + ", which this program needs";
-      startText.textContent = statusEl.textContent;
-      throw new Error("missing " + missing);
-    }
-
-    // libwgf writes every level to stderr, which arrives here a line at a time
-    const printErr = (...a) => {
-      const text = a.join(" ");
-      const kind = levelKind(text);
-      if (kind === "err") console.error(text);
-      else if (kind === "warn") console.warn(text);
-      else console.log(text);
-    };
-    try {
-      const createWgfHost = (await import(versioned("./wgf-host.js", VERSION.host))).default;
-      const wgf = await import(versioned("./wgf.js", VERSION.binding));
-      const host = await createWgfHost({
-        canvas: document.getElementById("canvas"),
-        print: (...a) => console.log(...a),
-        printErr,
-        locateFile: (path, prefix) => (path.endsWith(".wasm") ? versioned("wgf-host.wasm", VERSION.wasm) : prefix + path),
-        // an autopilot run (the wgf tool's autopilot, a playthrough), when one was handed the page
-        ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
+  <script>
+    // ---- console on the page: before main.js, so it sees all it logs --------------
+    (() => {
+      const logEl = document.getElementById("log");
+      const logBtn = document.getElementById("logbtn");
+      const MAX_LINES = 400;
+      function addLine(text, kind) {
+        const line = document.createElement("span");
+        line.className = kind || "";
+        line.textContent = text + "\n";
+        logEl.appendChild(line);
+        while (logEl.childNodes.length > MAX_LINES) logEl.removeChild(logEl.firstChild);
+        logEl.scrollTop = logEl.scrollHeight;
+        if (kind) logBtn.classList.add("alert");
+        if (kind === "err" && !logEl.classList.contains("on")) logEl.classList.add("on");
+      }
+      logBtn.addEventListener("click", () => {
+        logEl.classList.toggle("on");
+        if (logEl.classList.contains("on")) logBtn.classList.remove("alert");
       });
-      wgf.attach(host);
-      globalThis.wgfJs = wgf;
-      statusEl.textContent = "";
-      await import(versioned("./" + NAME + ".js", VERSION.js));
-      startReady();
-    } catch (err) {
-      statusEl.textContent = "failed to start: " + (err && err.message ? err.message : err);
-      startText.textContent = statusEl.textContent;
-      console.error("page:", err);
-    }
+      for (const [name, kind] of [["log", ""], ["info", ""], ["warn", "warn"], ["error", "err"]]) {
+        const original = console[name].bind(console);
+        console[name] = (...a) => {
+          original(...a);
+          addLine(a.map(v => (typeof v === "string" ? v : String(v))).join(" "), kind);
+        };
+      }
+      addEventListener("error", e => addLine("error: " + (e.message || e.type), "err"));
+      addEventListener("unhandledrejection", e => addLine("unhandled: " + e.reason, "err"));
+      if (new URLSearchParams(location.search).get("console") === "1" || location.hash === "#console") {
+        logEl.classList.add("on");
+      }
+
+      // ---- tap to start (body data-start="tap") ----------------------------------
+      // Not for an autopilot's run, which no one taps. The layer is ready once main.js has
+      // made the host, which it says by emptying #status.
+      const statusEl = document.getElementById("status");
+      const startEl = document.getElementById("start");
+      const startText = document.getElementById("starttext");
+      document.getElementById("starttitle").textContent = document.title;
+      const tapToStart = document.body.dataset.start === "tap" && typeof globalThis.wgfAutopilot !== "string";
+      if (!tapToStart) startEl.classList.add("gone");
+      const startReady = () => {
+        if (!tapToStart) return;
+        startText.textContent = matchMedia("(pointer: coarse)").matches ? "Tap to start" : "Click to start";
+        startEl.classList.add("ready");
+      };
+      new MutationObserver(() => {
+        if (statusEl.textContent === "") startReady();
+      }).observe(statusEl, { childList: true, characterData: true, subtree: true });
+      // the tap's release ends it, so the press under it doesn't reach the program; or a key
+      const start = () => {
+        if (startEl.classList.contains("ready")) startEl.classList.add("gone");
+      };
+      startEl.addEventListener("pointerup", start);
+      addEventListener("keydown", start);
+
+      // What this program needs from the browser, said plainly: a missing WebGL2 is a blank
+      // canvas otherwise.
+      const missing = !window.WebAssembly ? "WebAssembly"
+        : !document.createElement("canvas").getContext("webgl2") ? "WebGL2" : null;
+      if (missing) {
+        statusEl.textContent = "this browser has no " + missing + ", which this program needs";
+        startText.textContent = statusEl.textContent;
+      }
+    })();
   </script>
+  <script type="module" src="./main.js"></script>
 </body>
 </html>

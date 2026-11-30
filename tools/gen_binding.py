@@ -1,23 +1,15 @@
 #!/usr/bin/env python3
-"""Generate the bindings from the public headers: the Haxe binding, and the JS binding it
-is built on for the JS target.
+"""Generate the JS binding, the API as JSON, and the full host's exports from the public
+headers.
 
     tools/gen_binding.py [--check]
 
-Reads every public header through clang (tools/headers.py) and writes, under
-bindings/haxe/src/wgf/:
-  impl/Raw.js.hx     each exported call for the JS target: the JS binding's, by its quoted
-                     key (bindings/js/wgf.js does the crossing; impl/Host.js.hx the rest)
-  impl/Raw.cpp.hx    the same calls for hxcpp: the C call itself, its arguments cast
-  impl/BuiltVersion.hx  the version and the headers' digest the binding was made from
-  <Type>.hx          the typed API: an abstract per handle kind, with its calls as its
-                     methods; an abstract over a kind for each section whose calls take
-                     that kind first (a shape is a node); an enum abstract per enum; and
-                     the other calls as statics of their header's class
-bindings/js/wgf.js and wgf.d.ts, the JS binding (tools/jsbinding.py); bindings/libwgf-api.json, the API as JSON for a binding made outside libwgf
-(tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name per C call: every exported
-call is exactly one member of the typed API, or listed in SKIPPED (tools/mapping.py, the model the
-generator writes from) with its reason
+Reads every public header through clang (tools/headers.py) and writes bindings/js/wgf.js
+and wgf.d.ts, the JS binding, and wgf-typed.js and wgf-typed.d.ts, its typed layer
+(tools/jsbinding.py); bindings/libwgf-api.json, the API as JSON for a binding made outside
+libwgf (tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name
+per C call: every exported call is exactly one member of the typed layer, or listed in
+SKIPPED (tools/mapping.py, the model the generator writes from) with its reason
 (docs/BINDINGS.md). Every generated file says so at its top; --check writes nothing and
 fails when one is stale or missing. A call it can't map stops it, named. Standard library
 only.
@@ -30,34 +22,23 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import apijson  # noqa: E402
-import binding as places  # noqa: E402
 import headers  # noqa: E402
 import jsbinding  # noqa: E402
-from mapping import (MEMBER_NAMES, SKIPPED, TYPE_NAMES, VECTORS, Binding, MapError, camel, enum_members,  # noqa: E402,F401
-                     haxe_params, haxe_result, haxe_signature, pascal, spelled)
+from mapping import SKIPPED, Binding, MapError, enum_members, spelled  # noqa: E402
 
-ROOT = places.ROOT
-OUT = places.SOURCE
-EXPORTS = places.EXPORTS
-MARK = places.MARK
+ROOT = Path(__file__).resolve().parents[1]
+EXPORTS = ROOT / 'hosts' / 'web' / 'exports.json'
+MARK = jsbinding.MARK
 
 # The JS binding's calls into the host besides the API's: kept by every host.
 HOST_EXTRA = jsbinding.LIBRARY
 
-# Members written here rather than generated, a typed type's sugar over its calls: the
-# same in Haxe (HAXE_EXTRAS) and in the typed JS layer (jsbinding's, from JS_EXTRAS).
+# Members written here rather than generated, a typed type's sugar over its calls, in the
+# typed JS layer (jsbinding's, from JS_EXTRAS).
 SPAWN_PREFAB_DOC = (
     'The prefab `name` found (scene.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
     'snapped when a place is given (Prefab.spawnAt), else at the prefab\'s own transform (Prefab.spawn). It looks '
     'the prefab up on every call: a hot path finds it once and keeps the handle. 0 as those calls give it.')
-HAXE_EXTRAS = {
-    'Scene': ('\t/**\n\t\t' + SPAWN_PREFAB_DOC + '\n\t**/\n'
-              '\tpublic inline function spawnPrefab(name:String, parent:Actor, ?x:Float, ?y:Float, ?z:Float, '
-              '?angle:Float):Actor {\n'
-              '\t\tfinal found:Prefab = prefab(name);\n'
-              '\t\treturn x == null ? found.spawn(parent) : found.spawnAt(parent, x, y ?? 0, z ?? 0, angle ?? 0);\n'
-              '\t}\n'),
-}
 JS_EXTRAS = {
     'Scene': ('spawnPrefab', SPAWN_PREFAB_DOC, ('wgf_scene_find_prefab', 'wgf_prefab_spawn', 'wgf_prefab_spawn_at'),
               'spawnPrefab(scene, name, parent, x, y, z, angle) {\n'
@@ -70,230 +51,22 @@ JS_EXTRAS = {
 }
 
 
-# ---- Haxe text ---------------------------------------------------------------------------
-
-def doc_block(text, indent):
-    if not text:
-        return ''
-    lines = text.replace('*/', '* /').split('\n')
-    return indent + '/**\n' + ''.join(f'{indent}    {line}'.rstrip() + '\n' for line in lines) + indent + '**/\n'
-
-
-def js_raw(binding, f, emitter):
-    """One call for the JS target: the JS binding's (bindings/js/wgf.js), by its quoted key.
-    The binding does the crossing; what is left is Haxe's own: a vector read into a Vec,
-    Bytes to and from the binding's bytes, and a uint32_t made an Int (`| 0`) again."""
-    params = haxe_params(binding, f, raw=True)
-    sig = ', '.join(f'{n}:{t}' for n, t in params)
-    result, detail = binding.result_of(f)
-    args, after = [], []
-    for (kind, name, ctype, extra), (safe, _) in zip(binding.params_of(f), params):
-        if kind == 'bytes':
-            args.append(f'Host.bytesIn({safe})')
-        else:
-            args.append(safe)
-            if kind == 'array_out' and extra not in ('float', 'int'):
-                after.append(f'Host.signed({safe});')  # handles back unsigned: Haxe's Ints again
-    key = f'Raw.binding["{f.name}"]'
-    body = []
-    if result == 'vector':
-        body.append(f'{key}({", ".join(args + ["Host.vector"])});')
-        body += after
-        body.append(f'return Host.vec{detail[1]}(into);')
-    elif result == 'void':
-        body.append(f'{key}({", ".join(args)});')
-        body += after
-    else:
-        body.append(f'final value:Dynamic = {key}({", ".join(args)});')
-        body += after
-        if result == 'bytes':
-            body.append('return Host.bytesOut(value);')
-        elif result == 'scalar' and detail[2] == 'int' and emitter.unsigned(f.returns):
-            body.append('return (value : Int) | 0;')
-        else:
-            body.append('return value;')
-    ret = haxe_result(binding, f, raw=True)
-    return raw_function(f, sig, ret, body)
-
-
-def raw_function(f, sig, ret, body):
-    """A Raw function: under -D wgf_reach it first counts its call (wgf.impl.Reach)."""
-    inner = f'#if wgf_reach\n\t\tReach.hit({REACH_INDEX[f.name]});\n\t\t#end\n' + ''.join(f'\t\t{line}\n' for line in body)
-    return f'\tpublic static function {f.name}({sig}):{ret} {{\n\t\t{inner}\t}}\n'
-
-
-REACH_INDEX = {}
-
-
-def cpp_raw(binding, f):
-    """One call for hxcpp: the C call written out, each argument cast to its C type."""
-    params = haxe_params(binding, f, raw=True)
-    sig = ', '.join(f'{n}:{t}' for n, t in params)
-    result, detail = binding.result_of(f)
-    lines, args, after, values = [], [], [], []
-    for (kind, name, ctype, extra), (safe, _) in zip(binding.params_of(f), params):
-        n = len(values)
-        if kind == 'scalar':
-            values.append(safe)
-            args.append(f'({extra[1]}){{{n}}}')
-        elif kind == 'string':
-            values.append(safe)
-            args.append(f'({{{n}}}.raw_ptr() ? {{{n}}}.utf8_str() : (const char *)0)')
-        elif kind == 'bytes':
-            values.append(f'{safe} == null ? null : {safe}.getData()')
-            values.append(f'{safe} == null ? 0 : {safe}.length')
-            args += [f'({{{n}}}.mPtr ? (const unsigned char *){{{n}}}->getBase() : (const unsigned char *)0)',
-                     f'(int){{{n + 1}}}']
-        else:
-            base = ctype.replace('const ', '').replace('*', '').strip()
-            const = 'const ' if kind == 'array_in' else ''
-            if extra == 'float':
-                lines.append(f'final {safe}Floats = Host.floats({safe}, {"true" if kind == "array_in" else "false"});')
-                values.append(f'{safe}Floats')
-                if kind == 'array_out':
-                    after.append(f'Host.floatsBack({safe}Floats, {safe});')
-            else:
-                values.append(safe)  # hxcpp keeps an Array<Int> as ints: passed as it is
-            values.append(f'{safe} == null ? 0 : {safe}.length')
-            args += [f'({{{n}}}.mPtr ? ({const}{base} *){{{n}}}->getBase() : ({const}{base} *)0)', f'(int){{{n + 1}}}']
-    # hxcpp splices each value into the C as it is, unparenthesized: each is a local first
-    named = []
-    for i, v in enumerate(values):
-        if v.isidentifier():
-            named.append(v)
-        else:
-            lines.append(f'final arg{i} = {v};')
-            named.append(f'arg{i}')
-    values = named
-    call = f'::{f.name}({", ".join(args)})'
-    vals = ''.join(f', {v}' for v in values)
-    body = list(lines)
-    if result == 'void':
-        body.append(f'untyped __cpp__("{call}"{vals});')
-    elif result == 'string':
-        body.append(f'final value:String = untyped __cpp__("::String({call})"{vals});')
-    elif result == 'bytes':
-        body.append(f'final size:Int = untyped __cpp__("::{detail}({{0}})", {values[0]});')
-        body.append(f'final bytes = haxe.io.Bytes.alloc(size < 0 ? 0 : size);')
-        body.append(f'if (size > 0) untyped __cpp__("memcpy({{0}}->getBase(), ::{f.name}({{1}}), {{2}})", '
-                    f'bytes.getData(), {values[0]}, size);')
-    elif result == 'vector':
-        haxe_type, count = detail
-        body.append(f'final value:CVec{count} = untyped __cpp__("{call}"{vals});')
-    else:
-        haxe_type, ccast, how = detail
-        cast = {'bool': 'Bool', 'float': 'Float', 'int': 'Int'}[how]
-        conv = {'bool': '(bool)', 'float': '(double)', 'int': '(int)'}[how]
-        body.append(f'final value:{cast} = untyped __cpp__("{conv}{call}"{vals});')
-    body += after
-    if result in ('string', 'scalar'):
-        body.append('return value;')
-    elif result == 'bytes':
-        body.append('return bytes;')
-    elif result == 'vector':
-        fields = 'xyzw'[:detail[1]]
-        body.append(f'final out = into != null ? into : new wgf.{detail[0]}();')
-        body += [f'out.{c} = value.{c};' for c in fields]
-        body.append('return out;')
-    ret = haxe_result(binding, f, raw=True)
-    return raw_function(f, sig, ret, body)
-
-
-def typed_member(binding, f, haxe, member, instance, docs, over_kind=None):
-    params = haxe_params(binding, f, raw=False)
-    args = [n for n, _ in params]
-    if instance:
-        args = ['this'] + args[1:]
-    sig, ret = haxe_signature(binding, f, haxe, member, instance, over_kind)
-    # a kind or an enum crosses Raw as its Int, through its from/to; an array of a kind
-    # is the same array of Ints, but Haxe's arrays don't convert, so it is cast
-    kinds = {safe for (kind, _, _, extra), (safe, _) in zip(binding.params_of(f), haxe_params(binding, f, raw=False))
-             if kind in ('array_in', 'array_out') and extra not in ('float', 'int')}
-    args = [f'cast {a}' if a in kinds else a for a in args]
-    call = f'Raw.{f.name}({", ".join(args)})'
-    if over_kind is not None and ret == haxe:
-        call = f'(({call} : {over_kind}) : {haxe})'  # Int to the kind to the section: one conversion each
-    static = '' if instance else 'static '
-    body = call if ret == 'Void' else f'return {call}'
-    return (doc_block(docs.get(f.name, ''), '\t') +
-            f'\tpublic {static}inline function {member}({sig}):{ret}\n\t\t{body};\n')
-
-
 def typed_layout(binding, with_skipped=False):
-    """The typed APIs' shape, Haxe's and the typed JS layer's alike: each type's members
+    """The typed layer's shape: each type's members
     as (member, C name), in the headers' order; which types are a handle kind's (or over
     one), with that kind's C type; and the enums' members."""
     over = binding.over()
-    kinds = {haxe: ctype for ctype, haxe in binding.kinds.items()}
+    kinds = {typed: ctype for ctype, typed in binding.kinds.items()}
     members = {}
     for f in binding.functions:
         if f.name in SKIPPED and not with_skipped:  # the typed JS layer has them: the raw binding's run carries them
             continue
-        haxe, member, _ = binding.place(f)
-        members.setdefault(haxe, []).append((member, f.name))
-    handle_types = {haxe: kinds[haxe] for haxe in kinds}
-    handle_types.update({haxe: kinds[kind] for haxe, kind in over.items()})
-    enums = {haxe: (cname, enum_members(binding, cname)) for cname, haxe in binding.enums.items()}
+        typed, member, _ = binding.place(f)
+        members.setdefault(typed, []).append((member, f.name))
+    handle_types = {typed: kinds[typed] for typed in kinds}
+    handle_types.update({typed: kinds[kind] for typed, kind in over.items()})
+    enums = {typed: (cname, enum_members(binding, cname)) for cname, typed in binding.enums.items()}
     return members, handle_types, enums
-
-
-def typed_modules(binding):
-    """Haxe module name -> its text."""
-    docs = binding.member_docs(binding.haxe_name)
-    over = binding.over()
-    members = {}
-    seen = {}
-    for f in binding.functions:
-        if f.name in SKIPPED:
-            continue
-        haxe, member, instance = binding.place(f)
-        kind = over.get(haxe)
-        if kind is not None and f.params and binding.kinds.get(f.params[0].type) == kind:
-            instance = True  # a section over a kind: its calls on one are that one's methods
-        key = (haxe, member)
-        if key in seen:
-            raise MapError(f'{f.name} and {seen[key]} would both be {haxe}.{member}')
-        seen[key] = f.name
-        members.setdefault(haxe, []).append(typed_member(binding, f, haxe, member, instance, docs, kind))
-    modules = {}
-    class_docs = binding.class_docs()
-    header = f'// {MARK}\npackage wgf;\n\nimport wgf.impl.Raw;\n\n'
-    for ctype, haxe in binding.kinds.items():
-        doc = binding.api.typedefs[ctype][1]
-        own = class_docs.get(haxe, '')
-        to = '' if haxe == 'Handle' else ' to wgf.Handle'
-        alive = '' if haxe == 'Handle' else (
-            '\t/** Whether this refers to something alive: false for none, and for what was destroyed or released '
-            '(wgf_handle_is_alive). Ask it first where a handle may be dead. **/\n'
-            '\tpublic inline function isAlive():Bool\n\t\treturn (this : Handle).isAlive();\n\n')
-        text = header + (doc_block((own + '\n\n' if own else '') + f'A handle of kind {ctype} ({doc}): 0 is none.', '') +
-                         f'abstract {haxe}(Int) from Int to Int{to} {{\n'
-                         f'\t/** Whether this is no handle (0); right on every target, where `== null` is not. **/\n'
-                         f'\tpublic inline function isNone():Bool\n\t\treturn this == 0;\n\n' + alive +
-                         '\n'.join(members.pop(haxe, []) + ([HAXE_EXTRAS[haxe]] if haxe in HAXE_EXTRAS else [])) + '}\n')
-        modules[haxe] = text
-    for haxe, kind in over.items():
-        own = class_docs.get(haxe, '')
-        text = header + (doc_block((own + '\n\n' if own else '') + f'{haxe}\'s calls, on a {kind}: `var x:{haxe} = handle` '
-                                   f'gives it them, and a {haxe} is still a {kind}; it starts as 0, none, as a {kind} does. '
-                                   f'Another view of a {kind} converts to it too.', '') +
-                         f'@:forward abstract {haxe}({kind}) from {kind} from Int to {kind} {{\n'
-                         # Haxe chains no two conversions, so a view to the kind to this one is made one
-                         f'\t/** Any other view of a {kind}, as a {haxe}. **/\n'
-                         f'\t@:from static inline function ofView<T:{kind}>(view:T):{haxe}\n'
-                         f'\t\treturn cast view;\n\n' +
-                         '\n'.join(members.pop(haxe, [])) + '}\n')
-        modules[haxe] = text
-    for haxe, items in members.items():
-        modules[haxe] = header + doc_block(class_docs.get(haxe, ''), '') + f'class {haxe} {{\n' + '\n'.join(items) + '}\n'
-    for cname, haxe in binding.enums.items():
-        enum = binding.api.enums[cname]
-        body = ''.join(f'\tvar {short} = {v};\n' for short, v, _ in enum_members(binding, cname))
-        if haxe in modules:
-            raise MapError(f'enum {cname} and a section are both wgf.{haxe}')
-        modules[haxe] = (f'// {MARK}\npackage wgf;\n\n' + doc_block(enum.doc, '') +
-                         f'enum abstract {haxe}(Int) from Int to Int {{\n{body}}}\n')
-    return modules
 
 
 def digest(api):
@@ -306,53 +79,11 @@ def digest(api):
 def outputs(api):
     binding = Binding(api)
     version = (ROOT / 'VERSION').read_text().strip()
-    major, minor, patch = version.split('.')
     stamp = digest(api)
-    files = {}
-    funcs = [f for f in binding.functions if f.name not in SKIPPED] + [binding.api.functions[n] for n in SKIPPED]
-    names = sorted(f.name for f in binding.functions)
-    REACH_INDEX.clear()
-    REACH_INDEX.update({name: i for i, name in enumerate(names)})
-    files[OUT / 'impl' / 'Reach.hx'] = (
-        f'// {MARK}\npackage wgf.impl;\n\n'
-        '/**\n\tEvery exported call, and how often a program built with -D wgf_reach called it: what\n'
-        '\tthe feature test (tools/check_features.py) checks reaches the whole API.\n**/\n'
-        'class Reach {\n\tpublic static final NAMES:Array<String> = [\n' +
-        ''.join(f'\t\t"{n}",\n' for n in names) +
-        f'\t];\n\n\tstatic final counts:Array<Int> = [for (_ in 0...{len(names)}) 0];\n\n'
-        '\tpublic static inline function hit(index:Int):Void\n\t\tcounts[index]++;\n\n'
-        '\t/** How often `name` was called; -1 for a name that isn\'t a call. **/\n'
-        '\tpublic static function count(name:String):Int {\n\t\tfinal i = NAMES.indexOf(name);\n'
-        '\t\treturn i < 0 ? -1 : counts[i];\n\t}\n\n'
-        '\t/** The calls never made. **/\n\tpublic static function missing():Array<String>\n'
-        '\t\treturn [for (i in 0...NAMES.length) if (counts[i] == 0) NAMES[i]];\n}\n')
-    files[apijson.OUT] = apijson.write(api, version, stamp, MARK)
-    emitter = jsbinding.Emitter(binding)
-    js = ''.join(js_raw(binding, f, emitter) for f in funcs if f.name not in SKIPPED)
-    cpp = ''.join(cpp_raw(binding, f) for f in funcs if f.name not in SKIPPED)
-    files[OUT / 'impl' / 'Raw.js.hx'] = (
-        f'// {MARK}\npackage wgf.impl;\n\n'
-        '/** Each exported C call for the JS target: the JS binding\'s, by its quoted key. **/\n'
-        'class Raw {\n\t/** The JS binding every call goes through (bindings/js/wgf.js; Host.initial). **/\n'
-        '\tpublic static var binding:haxe.DynamicAccess<Dynamic> = Host.initial();\n\n' + js + '}\n')
-    includes = ''.join(f'#include <{Path(h).name}>\\n' for h in api.headers)
-    cvec = ''.join(f'@:native("wgf_vec{n}_t") @:structAccess @:unreflective extern class CVec{n} {{\n' +
-                   ''.join(f'\tvar {c}:cpp.Float32;\n' for c in 'xyzw'[:n]) + '}\n\n' for n in (2, 3, 4))
-    files[OUT / 'impl' / 'Raw.cpp.hx'] = (
-        f'// {MARK}\npackage wgf.impl;\n\n' + cvec +
-        '/** Each exported C call for hxcpp: the call written out, its arguments cast. **/\n'
-        f'@:cppFileCode("{includes}#include <string.h>\\n")\n'
-        '@:buildXml("<include name=\'${wgf_binding}/project/Build.xml\' if=\'wgf_binding\'/>'
-        '<include name=\'${haxelib:wgf}/project/Build.xml\' unless=\'wgf_binding\'/>")\nclass Raw {\n' + cpp + '}\n')
-    files[OUT / 'impl' / 'BuiltVersion.hx'] = (
-        f'// {MARK}\npackage wgf.impl;\n\n/** The library the binding was generated from. **/\nclass BuiltVersion {{\n'
-        f'\tpublic static inline final MAJOR = {int(major)};\n\tpublic static inline final MINOR = {int(minor)};\n'
-        f'\tpublic static inline final PATCH = {int(patch)};\n\tpublic static inline final HEADERS = "{stamp}";\n}}\n')
-    for name, text in typed_modules(binding).items():
-        files[OUT / f'{name}.hx'] = text
+    files = {apijson.OUT: apijson.write(api, version, stamp, MARK)}
     files.update(jsbinding.outputs(binding, version, stamp, SKIPPED))
     files.update(jsbinding.typed_outputs(*typed_layout(binding, with_skipped=True), JS_EXTRAS,
-                                         binding.member_docs(binding.haxe_name), binding.class_docs()))
+                                         binding.member_docs(binding.typed_name), binding.class_docs()))
     exports = sorted('_' + f.name for f in binding.functions) + HOST_EXTRA
     files[EXPORTS] = json.dumps({'generated': MARK, 'version': version, 'headers': stamp, 'exports': exports},
                                 indent=1) + '\n'
@@ -373,7 +104,6 @@ def main():
         print(f'gen_binding: {e}', file=sys.stderr)
         return 1
     stale = []
-    generated = {p for p in OUT.rglob('*.hx') if MARK in p.read_text(encoding='utf-8')} if OUT.exists() else set()
     for path, text in files.items():
         old = path.read_text(encoding='utf-8') if path.exists() else None
         if old != text:
@@ -381,11 +111,6 @@ def main():
             if not args.check:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(text, encoding='utf-8', newline='\n')
-    gone = sorted(generated - set(files))
-    for path in gone:
-        stale.append(path)
-        if not args.check:
-            path.unlink()
     if args.check:
         if stale:
             for path in stale:

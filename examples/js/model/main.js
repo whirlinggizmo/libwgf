@@ -1,6 +1,6 @@
 // A skinned, animated 3D model, in JS: Quaternius's robot, its clips crossfaded one into the next.
 //
-// This is the C example gfx-skinning made small, and the Haxe example model, on the JS binding's
+// This is the C example gfx-skinning made small, on the JS binding's
 // typed layer (wgf-typed.js). It shows a glTF file loaded without waiting, and played once it is there:
 // - The model is made at once, and draws nothing while its file loads. The text shows the status.
 // - Once the file is READY, its clips are found by name, and the idle clip plays.

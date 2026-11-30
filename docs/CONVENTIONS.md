@@ -17,10 +17,9 @@ libwgf/
       include/    public headers
       src/        implementation and private headers
       tests/
-  hosts/web/      the web host JS and Haxe programs run on
+  hosts/web/      the web host JS programs run on
   bindings/js/    the JS binding (wgf.js, wgf.d.ts), the one way JS reaches the host
-  bindings/haxe/  the Haxe binding (haxelib wgf), built on the JS binding on the web
-  examples/c/<layer>-<name>/ C examples; examples/js/<name>/ and examples/haxe/<name>/
+  examples/c/<layer>-<name>/ C examples; examples/js/<name>/ JS examples
   games/<name>/   the games
   templates/      what `wgf new` copies
   deps/           vendored third-party code
@@ -68,7 +67,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | Source file | `wgf_<layer>_<section>.c`, in the layer's `src/` | `wgf_gfx_actor.c` |
 | Private header | `wgf_<layer>_<section>_priv.h` | `wgf_gfx_actor_priv.h` |
 | Platform source | `wgf_<layer>_<section>_<platform>.c` | `wgf_core_fs_web.c` |
-| Haxe type | `wgf.<Section>` | `wgf.Actor` |
+| Typed layer's type (JS) | `<Section>` | `Actor` |
 | C example dir | `<layer>-<name>` | `gfx-shapes` |
 
 - A name says what it acts on: a call named for a kind of handle (`wgf_prefab_spawn`) takes that kind first among its handles, or, taking none, returns one; a call named for what an actor is or has (`wgf_sprite_*`, `wgf_motion_*`, `wgf_stage2d_*`) takes the actor. A call that takes what it is made from first (`wgf_sprite_create(texture)`) is listed with why; `tools/check_api.py` fails any other, so a call is never named for a part of libwgf (an "ecs") rather than what it acts on: `wgf_actor_find_with_behavior`, `wgf_world_pop_events`.
@@ -125,7 +124,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 - C11, compiled with `-Wall -Wextra -Wpedantic` (`/W4` with MSVC), warnings as errors. C++ is two files, each a module's way into a C++ dependency, its interface C: physics3d's into Jolt (`libwgf/physics3d/src/wgf_physics3d_jolt.cpp`) and ui's into RmlUi (`libwgf/ui/src/wgf_ui_rmlui.cpp`), C++17 without exceptions or RTTI; C++ is in no other file, and in no header.
 - Four spaces, no tabs; lines up to 120 columns (`tools/check_lines.py` checks both, in the tests); a function's opening brace on its own line, a block's on the line of its statement. Comments are `/* */`, sentences, saying what and why, not how, written as "Writing" says.
 - A public header comment says what the call does now, and is changed in the commit that changes the behavior. When a header and the code disagree, the header is the bug.
-- What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (Haxe's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit), and a check holds a pile of physics bodies to one hash on every target (`wgf_physics3d_test`).
+- What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (the JS binding's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit), and a check holds a pile of physics bodies to one hash on every target (`wgf_physics3d_test`).
 - Untrusted input (files, autopilot files, scene text) is checked before it is read: sizes and offsets bounded, numbers parsed with their range checked. A parser refuses rather than guessing.
 
 ## Build
@@ -139,7 +138,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 - Third-party source is copied into `deps/`, pinned, and never fetched at build time. `deps/README.md` lists each with its version, license, and how to update it; `THIRD_PARTY_NOTICES.md` has each license in full and what a binary must ship.
 - An altered vendored file says so at its top and is listed in THIRD_PARTY_NOTICES.md; a change of libwgf's is marked `[libwgf]`, one carried from another project keeps its mark.
-- Haxe dependencies are pinned in `bindings/haxe/haxelib.json`. The JS binding depends on nothing; TypeScript, a tool its type test runs, is pinned in `tools/check_js_binding.py` (`TYPESCRIPT`), which CI installs.
+- The JS binding depends on nothing; TypeScript, a tool its type test runs, is pinned in `tools/check_js_binding.py` (`TYPESCRIPT`), which CI installs.
 
 ## Versioning
 
@@ -154,7 +153,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 - A layer's tests are in `<layer>/tests/`, through its public headers, and its private ones for private pieces. A test that waits on a load gives up after a while and fails.
 - Every example and game runs headless in the smoke run and in a browser in the browser check; a game also ships an autopilot playthrough.
-- A C example's files are under `examples/assets/`; a game's under `games/<name>/assets/`, and a Haxe example's, a small game project, under its own `assets/`. Each asset not made here is credited, with its license, in a `CREDITS.md` beside it.
+- A C example's files are under `examples/assets/`; a game's under `games/<name>/assets/`. Each asset not made here is credited, with its license, in a `CREDITS.md` beside it.
 
 ## Tooling
 
@@ -166,7 +165,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 ## Verifying
 
-- **Before every commit:** `python3 tools/verify_builds.py --quick`: this machine's debug-headless preset and its tests, every example headless (the smoke run), and the release web build. A change to the bindings, the web host, or another platform adds, by `--only`, the steps it touches (`binding`, `features`, `web`, `binding-web`, `js-binding`, a preset). A commit that changes only Markdown runs `tools/check_docs.py` in its place.
+- **Before every commit:** `python3 tools/verify_builds.py --quick`: this machine's debug-headless preset and its tests, every example headless (the smoke run), and the release web build. A change to the bindings, the web host, or another platform adds, by `--only`, the steps it touches (`features`, `web`, `js-binding`, `cli`, `games`, a preset). A commit that changes only Markdown runs `tools/check_docs.py` in its place.
 - **After every push:** its CI run is watched to its end (CI runs what the quick tier doesn't: MSVC windowed and headless, the sanitizers, the size check against `docs/benchmarks.json`), and a failure is fixed before new work. A size that grew on purpose is written to the baseline (`tools/measure_sizes.py --write`), with what grew it in HISTORY.md. `python3 tools/verify_builds.py --push [--windows HOST]` runs CI's checks here first, for a change likely to fail them: the quick tier, the sanitizer presets, the size check, and the MSVC presets on a Windows machine over ssh (HOST, a Host in `~/.ssh/config`); Rob's call, 2026-11-29, it is not run before every push, as it repeated CI's jobs one after another.
 - CI runs the builds and tests on each push; a CI failure is fixed before new work. No check runs daily.
 - A check that can't run here is reported as a skip, never as a pass.
@@ -177,7 +176,7 @@ There are none now: no size, timing, or benchmark baseline is held. `tools/measu
 
 ## Writing
 
-How libwgf's prose reads: public header comments first (they are the API reference in C, Haxe, and JS, and the bindings' docs), then every doc, comment, and commit message. HISTORY.md entries written before this rule stay as they are.
+How libwgf's prose reads: public header comments first (they are the API reference in C and JS, and the bindings' docs), then every doc, comment, and commit message. HISTORY.md entries written before this rule stay as they are.
 
 - **Lead with what it does,** in one plain sentence. Details come after.
 - **One idea a sentence,** usually under about 25 words. No chains of clauses joined by semicolons or colons.

@@ -1,35 +1,34 @@
 #!/usr/bin/env python3
 """Write libwgf's API reference as HTML, one for each language a game is written in: C by its
-headers, Haxe by its types, and JS and TypeScript by the typed layer's objects, each member
-linked to the C call it wraps and each C call to its names in the others.
+headers, and JS and TypeScript by the typed layer's objects, each member linked to the C
+call it wraps and each C call to its names in JS.
 
     tools/gen_apidoc.py [--out DIR]
 
 The headers are read as every tool reads them (tools/headers.py: clang's parse, never their
 text); each exported call is placed as the bindings place it (tools/mapping.py's Binding, which
-tools/gen_binding.py writes them by), its Haxe signature as the Haxe binding writes it
-(mapping.haxe_signature), and its TypeScript one as the JS binding declares it
-(tools/jsbinding.py's Emitter). Every doc is the headers' (a call's own comment, its group's as
+tools/gen_binding.py writes them by), and its TypeScript signature as the JS binding
+declares it (tools/jsbinding.py's Emitter). Every doc is the headers' (a call's own comment, its group's as
 the bindings take it, or, where that is a member's above it on the page, a link to it).
 
   c/<header>.html    a page a public header, grouped by layer: its overview, its documented
-                     types (a handle kind's typedef), enums, structs, and calls in header order, each its C signature and its names in Haxe and
-                     JS, or that it is C's alone (a static inline, or one the bindings skip)
-  haxe/<Type>.html   a page a Haxe type: an abstract over a handle kind (its calls its
-                     methods), one over a kind for a section of calls on it, a class of
-                     statics, or an enum abstract, each member's Haxe signature
-  js/<Type>.html     the same types as the typed JS layer's frozen objects (wgf-typed.js), each
+                     types (a handle kind's typedef), enums, structs, and calls in header order, each its C signature and its names in
+                     JS, or that it is C's alone (a static inline, or one the binding skips)
+  js/<Type>.html     a page a type of the typed JS layer (wgf-typed.js): a handle kind's
+                     calls, a section of calls on a kind, a header's other calls, or an
+                     enum, each a frozen object, each
                      member's TypeScript signature (the handle first, as the raw call takes it)
                      and its raw name (wgf.js), for plain JS and TypeScript alike
 
-llms.txt, at the root, is an index for agents (tools/llms.py's): a line a Haxe type, by
-layer, and a line a C example, each linking its page or its source.
+llms.txt, at the root, is an index for agents (tools/llms.py's): a line a type of the typed
+JS layer, by layer, and a line a C example, each linking its page or its source.
 
-The root's index.html opens the three and searches every one of them by name, in the page,
+The root's index.html opens the two and searches every one of them by name, in the page,
 with no server (api-index.json); each language's index searches its own. The out directory
 (default build/apidoc/) also holds api.css and api.js; tools/build_pages.py puts it in the
-GitHub Pages site at api/. The Haxe runtime's own classes (App, Behavior, Runtime) are
-written by hand in bindings/haxe/src/wgf/ and aren't here. Standard library only.
+GitHub Pages site at api/. The JS runtime's own exports (attach, Behavior) are written by
+hand in bindings/js/src/ and described in bindings/js/README.md, not here. Standard library
+only.
 """
 import argparse
 import html
@@ -47,7 +46,7 @@ from llms import layer_of, layer_order  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 REPOSITORY = 'https://github.com/whirlinggizmo/libwgf'
-LANGUAGES = {'c': 'C', 'haxe': 'Haxe', 'js': 'JS and TypeScript'}
+LANGUAGES = {'c': 'C', 'js': 'JS and TypeScript'}
 
 CSS = """:root { --bg: #0f1115; --panel: #171a21; --line: #2a2f3a; --text: #d3d8e2; --dim: #8b93a3;
   --accent: #7ea2ff; --code: #e6c07b; color-scheme: dark; }
@@ -240,47 +239,47 @@ class Reference:
         self.over = self.binding.over()
         self.index = []
         # each exported call's place: C name -> (type, member, instance); a section over a
-        # kind's calls on one are that one's methods, as the Haxe binding writes them
+        # kind's calls on one are that one's methods
         self.placed, self.members = {}, {}
         for f in self.binding.functions:
             if f.name in mapping.SKIPPED:
                 continue
             try:
-                haxe, member, instance = self.binding.place(f)
+                typed, member, instance = self.binding.place(f)
             except mapping.MapError:
                 continue
-            kind = self.over.get(haxe)
+            kind = self.over.get(typed)
             if kind is not None and f.params and self.binding.kinds.get(f.params[0].type) == kind:
                 instance = True
-            self.placed[f.name] = (haxe, member, instance)
-            self.members.setdefault(haxe, []).append(f)
-        self.enum_types = {haxe: cname for cname, haxe in self.binding.enums.items()}
+            self.placed[f.name] = (typed, member, instance)
+            self.members.setdefault(typed, []).append(f)
+        self.enum_types = {typed: cname for cname, typed in self.binding.enums.items()}
         self.class_docs = self.binding.class_docs()
 
-    def type_layer(self, haxe):
-        fs = self.members.get(haxe)
-        header = fs[0].header if fs else self.api.enums[self.enum_types[haxe]].header
+    def type_layer(self, typed):
+        fs = self.members.get(typed)
+        header = fs[0].header if fs else self.api.enums[self.enum_types[typed]].header
         return layer_of(header)
 
     def type_groups(self):
         names = set(self.members) | set(self.enum_types)
         layers = {}
-        for haxe in names:
-            layers.setdefault(self.type_layer(haxe), []).append(haxe)
+        for typed in names:
+            layers.setdefault(self.type_layer(typed), []).append(typed)
         return [(layer, [(f'{h}.html', h) for h in sorted(layers[layer])]) for layer in layer_order() if layer in layers]
 
-    def kind_of(self, haxe):
+    def kind_of(self, typed):
         """What a type is, said in a line."""
-        if haxe in self.enum_types:
-            return f'an enum abstract over <code>{html.escape(self.enum_types[haxe])}</code>'
+        if typed in self.enum_types:
+            return f'an enum, an object of the values of <code>{html.escape(self.enum_types[typed])}</code>'
         for ctype, kind in self.binding.kinds.items():
-            if kind == haxe:
-                return f'a handle kind, an abstract over <code>{html.escape(ctype)}</code>; 0 is none'
-        if haxe in self.over:
-            kind = self.over[haxe]
-            return (f'an abstract over <a href="{kind}.html"><code>{html.escape(kind)}</code></a>: '
-                    f'a {html.escape(kind)} given these calls')
-        return 'a class of statics'
+            if kind == typed:
+                return f'a handle kind, <code>{html.escape(ctype)}</code>, its calls taking it first; 0 is none'
+        if typed in self.over:
+            kind = self.over[typed]
+            return (f'calls on a <a href="{kind}.html"><code>{html.escape(kind)}</code></a>, '
+                    f'taking it first')
+        return 'a header\'s calls'
 
     def write_c(self, out):
         by_header = {}
@@ -310,9 +309,9 @@ class Reference:
                 if types:
                     body.append('<h2 class="section">Types</h2>')
                     for tname, target in types:
-                        haxe = self.binding.kinds.get(tname)
-                        names = (f'<p class="names">Haxe: <a href="../haxe/{haxe}.html"><code>{haxe}</code></a>; JS: '
-                                 f'<a href="../js/{haxe}.html"><code>{haxe}</code></a></p>' if haxe else '')
+                        typed = self.binding.kinds.get(tname)
+                        names = (f'<p class="names">JS: <a href="../js/{typed}.html"><code>{typed}</code></a></p>'
+                                 if typed else '')
                         body.append(f'<div class="item" id="{html.escape(tname)}"><h3>{html.escape(tname)}</h3>'
                                     f'<pre>typedef {html.escape(target)} {html.escape(tname)};</pre>{names}'
                                     f'{doc_html(self.api.type_docs[tname])}</div>')
@@ -320,10 +319,10 @@ class Reference:
                 if d['e']:
                     body.append('<h2 class="section">Enums</h2>')
                     for e in d['e']:
-                        haxe = self.binding.enums.get(e.name)
+                        typed = self.binding.enums.get(e.name)
                         rows = ''.join(f'<tr><td><code>{html.escape(k)}</code></td><td>{v}</td></tr>' for k, v in e.values.items())
-                        names = (f'<p class="names">Haxe: <a href="../haxe/{haxe}.html"><code>{haxe}</code></a>; JS: '
-                                 f'<a href="../js/{haxe}.html"><code>{haxe}</code></a></p>' if haxe else '')
+                        names = (f'<p class="names">JS: <a href="../js/{typed}.html"><code>{typed}</code></a></p>'
+                                 if typed else '')
                         body.append(f'<div class="item" id="{html.escape(e.name)}"><h3>{html.escape(e.name)}</h3>{names}'
                                     f'{doc_html(e.doc)}<table>{rows}</table></div>')
                         self.index.append({'lang': 'c', 'name': e.name, 'page': f'c/{pg}#{e.name}', 'where': name})
@@ -341,12 +340,11 @@ class Reference:
                     docs = Docs(self.docs)
                     for f in d['f']:
                         if f.name in self.placed:
-                            haxe, member, _ = self.placed[f.name]
-                            names = (f'<p class="names">Haxe: <a href="../haxe/{haxe}.html#{member}"><code>{haxe}.{member}</code></a>; '
-                                     f'JS and TypeScript: <a href="../js/{haxe}.html#{member}"><code>{haxe}.{member}</code></a>, '
-                                     f'raw <code>wgf.{html.escape(f.name)}</code></p>')
+                            typed, member, _ = self.placed[f.name]
+                            names = (f'<p class="names">JS and TypeScript: <a href="../js/{typed}.html#{member}">'
+                                     f'<code>{typed}.{member}</code></a>, raw <code>wgf.{html.escape(f.name)}</code></p>')
                         elif f.exported:
-                            names = '<p class="names">not in the bindings as a member (their runtime reaches it by hand)</p>'
+                            names = '<p class="names">not in the binding as a member (its runtime reaches it by hand)</p>'
                         else:
                             names = '<p class="names">C alone (static inline)</p>'
                         body.append(f'<div class="item" id="{html.escape(f.name)}"><h3>{html.escape(f.name)}</h3>'
@@ -368,60 +366,46 @@ class Reference:
         return len(shown)
 
     def write_types(self, out, lang):
-        """Haxe's or the typed JS layer's pages: a type each."""
+        """The typed JS layer's pages: a type each."""
         groups = self.type_groups()
-        haxe_lang = lang == 'haxe'
         label = LANGUAGES[lang]
         for _, entries in groups:
-            for pg, haxe in entries:
-                body = [f'<h1>{html.escape(haxe)}</h1>',
-                        f'<p class="sub">{html.escape(label)} &middot; {html.escape(self.type_layer(haxe))} &middot; '
-                        f'{self.kind_of(haxe)}</p>']
-                if haxe in self.enum_types:
-                    cname = self.enum_types[haxe]
+            for pg, typed in entries:
+                body = [f'<h1>{html.escape(typed)}</h1>',
+                        f'<p class="sub">{html.escape(label)} &middot; {html.escape(self.type_layer(typed))} &middot; '
+                        f'{self.kind_of(typed)}</p>']
+                if typed in self.enum_types:
+                    cname = self.enum_types[typed]
                     enum = self.api.enums[cname]
                     body.append(doc_html(enum.doc))
-                    rows = ''.join(f'<tr><td><code>{haxe}.{html.escape(short)}</code></td><td>{v}</td>'
+                    rows = ''.join(f'<tr><td><code>{typed}.{html.escape(short)}</code></td><td>{v}</td>'
                                    f'<td><code>{html.escape(c)}</code></td></tr>'
                                    for short, v, c in mapping.enum_members(self.binding, cname))
                     body.append(f'<p class="names">wraps <a href="../c/{c_page(enum.header)}#{cname}"><code>{html.escape(cname)}'
                                 f'</code></a></p><table>{rows}</table>')
-                    self.index.append({'lang': lang, 'name': haxe, 'page': f'{lang}/{pg}', 'where': 'an enum', 'also': cname})
+                    self.index.append({'lang': lang, 'name': typed, 'page': f'{lang}/{pg}', 'where': 'an enum', 'also': cname})
                 else:
-                    body.append(doc_html(self.class_docs.get(haxe, '')))
-                    if haxe_lang and any(kind == haxe for kind in self.binding.kinds.values()):
-                        body.append('<p class="names">Also <code>isNone()</code> (0, none) and <code>isAlive()</code> '
-                                    '(not destroyed or released), on every handle kind.</p>')
+                    body.append(doc_html(self.class_docs.get(typed, '')))
                     body.append('<h2 class="section">Members</h2>')
                     docs = Docs(self.docs)
-                    for f in self.members.get(haxe, []):
-                        _, member, instance = self.placed[f.name]
-                        if haxe_lang:
-                            sig, ret = mapping.haxe_signature(self.binding, f, haxe, member, instance, self.over.get(haxe))
-                            declared = f'public {"" if instance else "static "}function {member}({sig}):{ret}'
-                        else:
-                            params, ret = ts_signature(self.emitter, f)
-                            declared = f'{haxe}.{member}({params}): {ret}'
-                        raw = '' if haxe_lang else f'; raw <code>wgf.{html.escape(f.name)}</code>'
+                    for f in self.members.get(typed, []):
+                        _, member, _ = self.placed[f.name]
+                        params, ret = ts_signature(self.emitter, f)
+                        declared = f'{typed}.{member}({params}): {ret}'
+                        raw = f'; raw <code>wgf.{html.escape(f.name)}</code>'
                         wraps = (f'<p class="names">wraps <a href="../c/{c_page(f.header)}#{f.name}">'
                                  f'<code>{html.escape(f.name)}</code></a>{raw}</p>')
                         body.append(f'<div class="item" id="{html.escape(member)}"><h3>{html.escape(member)}</h3>'
                                     f'<pre>{html.escape(declared)}</pre>{wraps}{docs.html(f, member)}</div>')
-                        self.index.append({'lang': lang, 'name': f'{haxe}.{member}', 'page': f'{lang}/{pg}#{member}',
-                                           'where': haxe, 'also': f.name})
-                (out / pg).write_text(page(f'{haxe}: libwgf {label} API', nav_html(lang, groups, pg), ''.join(body)),
+                        self.index.append({'lang': lang, 'name': f'{typed}.{member}', 'page': f'{lang}/{pg}#{member}',
+                                           'where': typed, 'also': f.name})
+                (out / pg).write_text(page(f'{typed}: libwgf {label} API', nav_html(lang, groups, pg), ''.join(body)),
                                       encoding='utf-8')
-        if haxe_lang:
-            intro = ('<h1>Haxe</h1><p class="sub">The Haxe binding\'s types (<code>import wgf.*;</code>), by layer: each '
-                     'handle kind an abstract with its calls as methods, the other calls statics of their header\'s class, '
-                     'each enum an enum abstract. The runtime\'s own classes (<code>App</code>, <code>Behavior</code>, '
-                     '<code>Runtime</code>) are written by hand in <code>bindings/haxe/src/wgf/</code> and aren\'t here.</p>')
-        else:
-            intro = ('<h1>JS and TypeScript</h1><p class="sub">The typed JS layer (<code>wgf-typed.js</code>), by layer: '
-                     'each type a frozen object of the raw binding\'s own functions, the handle first as the C call takes '
-                     'it, each enum an object of its values. Plain JS runs it as it is; TypeScript checks it through '
-                     '<code>wgf-typed.d.ts</code>, whose signatures these are. The raw layer (<code>wgf.js</code>) is the '
-                     'same calls under their C names.</p>')
+        intro = ('<h1>JS and TypeScript</h1><p class="sub">The typed JS layer (<code>wgf-typed.js</code>), by layer: '
+                 'each type a frozen object of the raw binding\'s own functions, the handle first as the C call takes '
+                 'it, each enum an object of its values. Plain JS runs it as it is; TypeScript checks it through '
+                 '<code>wgf-typed.d.ts</code>, whose signatures these are. The raw layer (<code>wgf.js</code>) is the '
+                 'same calls under their C names.</p>')
         listing = []
         for layer, entries in groups:
             listing.append(f'<h2 class="section">{html.escape(layer)}</h2><p>'
@@ -447,17 +431,15 @@ def main():
         (out / lang).mkdir(parents=True)
     ref = Reference(api)
     header_count = ref.write_c(out / 'c')
-    type_count = ref.write_types(out / 'haxe', 'haxe')
-    ref.write_types(out / 'js', 'js')
+    type_count = ref.write_types(out / 'js', 'js')
     for item in ref.index:
         item['langName'] = LANGUAGES[item['lang']]
     cards = ''.join(f'<a href="{key}/index.html"><b>{html.escape(name)}</b>{text}</a>' for key, name, text in (
         ('c', 'C', f'{header_count} public headers, by layer'),
-        ('haxe', 'Haxe', f'{type_count} types: the handle kinds\' methods, the statics, the enums'),
-        ('js', 'JS and TypeScript', 'the typed layer\'s objects, with their TypeScript signatures')))
+        ('js', 'JS and TypeScript', f'{type_count} types: the typed layer\'s objects, with their TypeScript signatures')))
     body = ('<h1>libwgf API</h1>'
             f'<p class="sub">The API of <a href="{REPOSITORY}">libwgf</a>, a C game framework, in each language a game is '
-            'written in, from the headers\' own doc comments. Each Haxe and JS member links to the C call it wraps.</p>'
+            'written in, from the headers\' own doc comments. Each JS member links to the C call it wraps.</p>'
             f'<div class="cards">{cards}</div>' + search_box('', 'Search every language'))
     nav = '<nav><a href="index.html"><b>libwgf API</b></a><div class="langs">' + ''.join(
         f'<a href="{key}/index.html">{html.escape(name)}</a>' for key, name in LANGUAGES.items()) + '</div></nav>'
@@ -465,12 +447,12 @@ def main():
     (out / 'api-index.json').write_text(json.dumps(ref.index, separators=(',', ':')), encoding='utf-8')
     source = f'{REPOSITORY}/blob/main/'
     (out / 'llms.txt').write_text(llms.index(
-        api, lambda name: (source + f'bindings/haxe/src/wgf/{name}.hx' if name in llms.HAND_WRITTEN else f'haxe/{name}.html'),
-        lambda name: source + f'examples/c/{name}/main.c'), encoding='utf-8')
+        api, lambda name: f'js/{name}.html', lambda name: source + f'examples/c/{name}/main.c',
+        source + 'bindings/js/README.md'), encoding='utf-8')
     (out / 'api.css').write_text(CSS, encoding='utf-8')
     (out / 'api.js').write_text(JS, encoding='utf-8')
     names = sum(1 for i in ref.index if i['lang'] == 'c')
-    print(f'gen_apidoc: C {header_count} header(s), Haxe and JS {type_count} type(s) each, {names} C name(s), in {out}')
+    print(f'gen_apidoc: C {header_count} header(s), JS {type_count} type(s), {names} C name(s), in {out}')
     return 0
 
 

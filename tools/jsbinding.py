@@ -32,14 +32,13 @@ LIBRARY = ['_malloc', '_free']
 RUNTIME = ['addFunction', 'stackSave', 'stackRestore', 'stackAlloc', 'stringToUTF8', 'lengthBytesUTF8',
            'UTF8ToString', 'HEAPU8', 'HEAP32', 'HEAPU32', 'HEAPF32']
 # The calls the binding works itself rather than crossing into the host, and why: arithmetic
-# on their arguments alone, which a crossing into wasm costs more than, for a JS program and
-# Haxe's JS target alike (which reaches C through this binding alone). Each is worked in
+# on their arguments alone, which a crossing into wasm costs more than, for any program on
+# this binding (one compiled to JS from another language too). Each is worked in
 # bindings/js/src/local.js to the same bits as C's, its block put where its call goes in
 # wgf.js, a group's helpers (`// wgf: local <group>`, the call's section: color, trig) kept by
 # a release copy with any call of its group; a trimmed host leaves their C out
 # (local_exports), and the full one keeps it for the binding's test, which holds every one to
-# it (bindings/js/tests/local.mjs). Natively a call into C costs a function call, and hxcpp
-# makes it.
+# it (bindings/js/tests/local.mjs). Natively a call into C costs a function call.
 LOCAL = {
     'wgf_color_get': 'a lookup in a fixed table',
     'wgf_color_make': 'clamps and shifts',
@@ -306,7 +305,7 @@ TYPED = 'wgf-typed'
 
 def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
-    one, in the typed Haxe API's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
+    one, in the typed layer's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
     Each type is a frozen namespace of the raw binding's own functions -- no wrapper, so
     nothing allocates and nothing costs a call -- taking the handle first where the raw
     call does; each handle kind is also a type, the raw binding's branded one, so an actor
@@ -314,40 +313,40 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     member starts with a `// wgf: call` line naming the raw calls it reaches, so a program's
     copy can be trimmed to what it names (trim_typed)."""
     js = [f'// {MARK}\n// libwgf\'s typed JS layer (bindings/js/README.md): the raw binding\'s calls (wgf.js) in the '
-          'typed Haxe API\'s names.\n\nimport * as raw from "./wgf.js";\n'
+          'typed layer\'s names.\n\nimport * as raw from "./wgf.js";\n'
           '/** The host handed over, as the raw binding takes it: a program on this layer imports nothing else. */\n'
           'export { attach, isAttached } from "./wgf.js";\n']
     dts = [f'// {MARK}\n\nimport * as raw from "./wgf.js";\nexport {{ attach, isAttached }} from "./wgf.js";\n']
-    for haxe in sorted(set(members) | set(extras) | set(handle_types)):
-        entries = members.get(haxe, [])
-        js.append(f'{SECTION}typed {haxe}\nexport const {haxe} = Object.freeze({{\n')
-        if haxe in handle_types:
-            dts.append(f'/** A handle of kind {handle_types[haxe]}: the raw binding\'s branded type. */\n'
-                       f'export type {haxe} = raw.{handle_types[haxe]};\n')
-        dts.append(jsdoc((class_docs or {}).get(haxe, '')))
-        dts.append(f'export declare const {haxe}: {{\n')
+    for typed in sorted(set(members) | set(extras) | set(handle_types)):
+        entries = members.get(typed, [])
+        js.append(f'{SECTION}typed {typed}\nexport const {typed} = Object.freeze({{\n')
+        if typed in handle_types:
+            dts.append(f'/** A handle of kind {handle_types[typed]}: the raw binding\'s branded type. */\n'
+                       f'export type {typed} = raw.{handle_types[typed]};\n')
+        dts.append(jsdoc((class_docs or {}).get(typed, '')))
+        dts.append(f'export declare const {typed}: {{\n')
         for member, cname in entries:
             doc = docs.get(cname, '')
             js.append(f'    {SECTION}call {cname}\n    {member}: raw.{cname},\n')
             dts.append(''.join('    ' + line + '\n' for line in jsdoc(doc).splitlines()) if doc else '')
             dts.append(f'    readonly {member}: typeof raw.{cname};\n')
-        if haxe in handle_types and haxe != 'Handle':
+        if typed in handle_types and typed != 'Handle':
             js.append(f'    {SECTION}call wgf_handle_is_alive\n    isAlive: raw.wgf_handle_is_alive,\n')
             dts.append(f'    /** Whether the handle refers to something alive (wgf_handle_is_alive). */\n'
                        f'    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;\n')
-        if haxe in extras:
-            member, doc, calls, body, signature = extras[haxe]
+        if typed in extras:
+            member, doc, calls, body, signature = extras[typed]
             js.append(f'    {SECTION}call {" ".join(calls)}\n    {body},\n')
             dts.append(''.join('    ' + line + '\n' for line in jsdoc(doc).splitlines()) + f'    readonly {member}: {signature};\n')
         js.append('});\n')
         dts.append('};\n')
     js.append(f'{SECTION}class {BEHAVIOR}\nexport {{ {BEHAVIOR} }} from "./wgf.js";\n')
     dts.append(f'export {{ {BEHAVIOR} }} from "./wgf.js";\n')
-    for haxe, (cname, values) in sorted(enums.items()):
-        js.append(f'{SECTION}enum {haxe}\nexport const {haxe} = Object.freeze({{ '
+    for typed, (cname, values) in sorted(enums.items()):
+        js.append(f'{SECTION}enum {typed}\nexport const {typed} = Object.freeze({{ '
                   + ', '.join(f'{short}: {v}' for short, v, _ in values) + ' });\n')
-        dts.append(f'export type {haxe} = raw.{cname};\n'
-                   f'export declare const {haxe}: {{ ' + ' '.join(f'readonly {short}: {haxe};' for short, _, _ in values)
+        dts.append(f'export type {typed} = raw.{cname};\n'
+                   f'export declare const {typed}: {{ ' + ' '.join(f'readonly {short}: {typed};' for short, _, _ in values)
                    + ' };\n')
     return {BINDING / f'{TYPED}.js': ''.join(js), BINDING / f'{TYPED}.d.ts': ''.join(dts)}
 

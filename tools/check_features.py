@@ -4,21 +4,13 @@ isn't reached by it.
 
     tools/check_features.py [--only STEP[,STEP...]] [--browser PATH]
 
-The feature test is one program reaching the whole public API, every component in a scene
-among it, in two languages while Haxe is still libwgf's: in JS (bindings/js/tests/feature-test/),
-its host wrapped so every call into it is counted (reach.js), and in Haxe
-(examples/haxe/feature-test/), built with -D wgf_reach so each of the binding's C calls counts
-itself (wgf.impl.Reach). Either fails naming each call it never made. The steps:
-  js-node     the JS test under node, on the headless web host, the examples' assets copied
-              into its storage
-  js-browser  the JS test on the full web host in its page (index.html), in a headless
-              Chromium-based browser, the examples' assets served beside it
-  hxcpp       built by hxcpp against this machine's staged headless variant, run from a
-              bin/ directory with the examples' assets beside it
-  node        built for the JS target, run under node on the headless web host, the
-              assets copied into its storage
-  browser     on the full web host in its page, in a headless Chromium-based browser,
-              the assets served beside it
+The feature test (bindings/js/tests/feature-test/) is one program reaching the whole public
+API, every component in a scene among it, its host wrapped so every call into it is counted
+(reach.js). It fails naming each call it never made. The steps:
+  node        under node, on the headless web host, the examples' assets copied into its
+              storage
+  browser     on the full web host in its page (index.html), in a headless Chromium-based
+              browser, the examples' assets served beside it
 A step that can't run here says `check_features: SKIPPING <step> (<why>)`, and the last
 line repeats every skip. Exits 0 when every step that ran passed. Standard library only.
 """
@@ -29,22 +21,35 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
-import binding as places  # noqa: E402
 import browser  # noqa: E402
 import server  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
-ROOT = places.ROOT
-PROGRAM = ROOT / 'examples' / 'haxe' / 'feature-test'
+ROOT = Path(__file__).resolve().parents[1]
 JS_TEST = ROOT / 'bindings' / 'js' / 'tests' / 'feature-test'
-STEPS = ('js-node', 'js-browser', 'hxcpp', 'node', 'browser')
+ASSETS = ROOT / 'examples' / 'assets'
+STEPS = ('node', 'browser')
 VERDICT = 'feature test: '
-DEFINES = ['wgf_reach']
+
+
+def verdict(output, mark):
+    """The program's last `mark` line's verdict (PASS, FAIL ...), and its lines of failure."""
+    lines = output.splitlines()
+    found = [line for line in lines if mark in line]
+    fails = [line for line in lines if 'FAIL' in line or '[ERROR]' in line or 'ERROR exception' in line]
+    return (found[-1].split(mark, 1)[1].strip() if found else None), fails
+
+
+def work_dir(name):
+    """A run's scratch, under the headless web variant's build: build/<preset>/features/<name>."""
+    path = Path(variants.work(variants.web(headless=True))) / 'features' / name
+    path.mkdir(parents=True, exist_ok=True)
+    return path
 
 
 def report(target, passed, output):
-    result, fails = places.verdict(output, VERDICT)
+    result, fails = verdict(output, VERDICT)
     for line in fails:
         print(line)
     if result is None:
@@ -65,29 +70,29 @@ def js_site(out, variant):
     return out
 
 
-def step_js(name, browser_option):
+def step(name, browser_option):
     """The JS feature test, under node or in a browser."""
     try:
         webhost.emcc()
     except RuntimeError as e:
         return str(e)
-    if name == 'js-node':
+    if name == 'node':
         node = shutil.which('node')
         if node is None:
             return 'no node on PATH'
         variant = variants.web(headless=True)
-        site = js_site(places.work_dir('feature-test-js-node'), variant)
-        done = subprocess.run([node, str(site / 'node.js'), str(site / 'wgf-host.js'), str(places.ASSETS)], cwd=site,
+        site = js_site(work_dir('node'), variant)
+        done = subprocess.run([node, str(site / 'node.js'), str(site / 'wgf-host.js'), str(ASSETS)], cwd=site,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
                               timeout=300)
-        result, _ = places.verdict(done.stdout, VERDICT)
-        return report(f'js-node ({variant})', done.returncode == 0 and result == 'PASS', done.stdout)
+        result, _ = verdict(done.stdout, VERDICT)
+        return report(f'node ({variant})', done.returncode == 0 and result == 'PASS', done.stdout)
     try:
         browser_path = browser.find_browser(browser_option)
     except RuntimeError as e:
         return str(e)
     variant = variants.web()
-    site = places.work_dir('feature-test-js-browser') / 'site'
+    site = work_dir('browser') / 'site'
     js_site(site / 'feature-test', variant)
     base, httpd = server.serve(site)
     try:
@@ -95,35 +100,8 @@ def step_js(name, browser_option):
     finally:
         httpd.shutdown()
     output = '\n'.join(lines)
-    result, _ = places.verdict(output, VERDICT)
-    return report(f'js-browser ({variant})', result == 'PASS', output)
-
-
-def step(name, browser_option):
-    if name.startswith('js-'):
-        return step_js(name, browser_option)
-    if places.haxe() is None:
-        return 'no haxe on PATH'
-    if name == 'hxcpp':
-        if not places.has_hxcpp():
-            return f'no hxcpp: {places.hxcpp.ensure()}'
-        passed, output = places.run_hxcpp('feature-test', PROGRAM, VERDICT, DEFINES, assets=True)
-        return report(f'hxcpp ({variants.native("debug-headless")})', passed, output)
-    try:
-        webhost.emcc()
-    except RuntimeError as e:
-        return str(e)
-    if name == 'node':
-        if shutil.which('node') is None:
-            return 'no node on PATH'
-        passed, output = places.run_node('feature-test', PROGRAM, VERDICT, DEFINES, assets=True)
-        return report(f'node ({variants.web(headless=True)})', passed, output)
-    try:
-        browser_path = browser.find_browser(browser_option)
-    except RuntimeError as e:
-        return str(e)
-    passed, output = places.run_browser('feature-test', PROGRAM, VERDICT, browser_path, DEFINES)
-    return report(f'browser ({variants.web()})', passed, output)
+    result, _ = verdict(output, VERDICT)
+    return report(f'browser ({variant})', result == 'PASS', output)
 
 
 def main():

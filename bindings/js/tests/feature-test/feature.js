@@ -1,6 +1,6 @@
 // The feature test in JS: one program reaching every call of libwgf's public API through the
-// JS binding's typed layer, every component in a scene with them. It is the Haxe feature test
-// (examples/haxe/feature-test/Main.hx), section by section, with its checks and its messages.
+// JS binding's typed layer, every component in a scene with them, section by section, with its
+// checks and its messages.
 // It runs under node on the headless web host (node.js) and in a page on the full host
 // (main.js). Each section is a group of calls with what it can check where the answer is the
 // same everywhere. A call whose answer is the platform's (a window's position headless, a pad
@@ -58,7 +58,7 @@ class Title extends Behavior {
 let failures = 0;
 let frames = 0;
 let assetsHost = "../assets";
-let behaviorsRunning = false; // whether a behavior was registered: the Haxe binding's Behavior.running
+let behaviorsRunning = false; // whether a behavior was registered
 let world = 0;
 let hud = 0;
 let camera = 0;
@@ -333,7 +333,7 @@ function platform() {
     expect(!Input.isKeyboardCaptured(), "the keyboard the game's");
 }
 
-// The Haxe test's assets(): named apart from the `assets` that run() is handed.
+// The assets section: named apart from the `assets` that run() is handed.
 function assetsSection() {
     expect(Asset.setHost(assetsHost) && Asset.getHost() !== "", "the asset host (beside the program)");
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
@@ -790,7 +790,7 @@ function gfx() {
         "flown free, first person, and stopped; a 2D camera refused");
     Actor.destroy(flier, ActorDestroy.DESTROY_CHILDREN);
 
-    const node = Actor.create(); // the Haxe test's `group`, named apart from the asset group
+    const node = Actor.create(); // named apart from the asset group
     expect(Actor.setParent(node, world) && Actor.getParent(node) === world && Actor.getChildCount(world) === 1
         && Actor.getChild(world, 0) === node, "an actor on a 2D stage");
     expect(Actor.setName(node, "group") && Actor.getName(node) === "group" && Stage2d.find(world, "group") === node
@@ -1099,7 +1099,7 @@ function physics() {
         "its layer and mask");
     expect(Body3d.setOffset(body, 0, 0.5, 0) && near(Body3d.getOffset(body).y, 0.5) && Body3d.setMassOffset(body, 0, -0.2, 0)
         && near(Body3d.getMassOffset(body).y, -0.2), "its offsets");
-    const racer = Actor.create(); // the Haxe test's local `car`, named apart from the glTF file's
+    const racer = Actor.create(); // named apart from the glTF file's car
     Actor.setParent(racer, stage3d);
     Actor.setPosition(racer, 0, 1, 0);
     Actor.addComponent(racer, Component.BODY3D);
@@ -1361,7 +1361,7 @@ function frame() {
         const placed = Prefab.spawnAt(spark, world, 10, 20, 0, 0.5);
         expect(placed !== 0 && near(Actor.getPosition(placed).x, 10) && near(Actor.getRotation(placed).z, 0.5),
             "a prefab spawned at a place, turned");
-        // the Haxe binding's Scene.spawnPrefab is its own: the prefab found, then spawned or spawned at a place
+        // the typed layer's Scene.spawnPrefab: the prefab found, then spawned or spawned at a place
         expect(Prefab.spawn(Scene.prefab(scene, "spark"), world) !== 0
             && near(Actor.getPosition(Prefab.spawnAt(Scene.prefab(scene, "spark"), world, 5, 6, 0, 0)).y, 6),
             "spawned by name, at its own transform or placed");
@@ -1475,7 +1475,7 @@ function ui() {
         "a list scrolled, held to its content");
 }
 
-// The Haxe test's document(): named apart from the page's `document`.
+// The document section: named apart from the page's `document`.
 function documentSection() {
     Ui.drawDocuments();
     if (menuDone || Resource.getStatus(menu) !== ResourceStatus.READY)

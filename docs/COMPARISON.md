@@ -4,7 +4,7 @@ For a game developer choosing between them, and for Rob deciding which to carry 
 
 ## What each is
 
-- **libwgf** is a game framework in C, retained mode: a program makes actors (sprites, models, text, lights, cameras) in trees under stages, and the library keeps them, places them, culls them, and draws them each frame. Games are written in Haxe through its binding (on the JS target in a page, hxcpp natively), in JS or TypeScript, or in C. One wasm module in a page; sokol underneath.
+- **libwgf** is a game framework in C, retained mode: a program makes actors (sprites, models, text, lights, cameras) in trees under stages, and the library keeps them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
 - **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: a program draws what it wants each frame (`DrawTexture`, `DrawModel`) and keeps its own structure. In a page it is JS on WebGL2, no wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
 - **A retained engine on helix** would be a second helix engine beside helix-raylib, over the same libraries and adapters. It doesn't exist. helix-legacy was retained (a `Sprite2D` an object, its bunnymark the slow row), and helix-render, the drawing library such an engine would likely want, is set aside: helix-raylib's rebuild on it failed its size and speed gates. Its column below is what it would need building.
 
@@ -15,7 +15,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 | | libwgf | helix-raylib | a retained engine on helix |
 |---|---|---|---|
 | **Targets** | web (wasm, WebGL2), Linux, Windows (MSVC, MinGW); a headless build for tests | web (JS, WebGL2), native on SDL3 (GL 4.1, or SDL_GPU: Vulkan, D3D12, Metal) | helix-raylib's |
-| **Languages** | Haxe, JS and TypeScript, C | Haxe | Haxe |
+| **Languages** | JS and TypeScript, C | Haxe | Haxe |
 | **Window and display** | title, size, fullscreen, monitors, DPI; a design resolution with five fit modes; safe areas, orientation | raylib's window calls; the Screen extra's Godot-style stretch modes; the Device extra's safe area and orientation lock | helix-raylib's |
 | **Input** | keyboard, mouse, 4 pads (rumble, SDL mappings), touch with gestures, tilt, an on-screen stick; actions bound across keys, pads, axes, and touch | keyboard, mouse, pads (vibration, SDL mappings), touch, raylib's gestures, the VirtualGamepad extra, tilt (web only); actions in helix-services, not raylib's API | helix-services' actions |
 | **2D drawing** | immediate shapes and textures; sprites as actors (size, pivot, tint, alpha modes, nine-slice, trimmed atlas frames); sprite batches; 2D cameras; render targets; clip regions | raylib's shapes, splines, textures, `Camera2D`, render textures, blend modes; the Sprites extra's instanced draw; the Textures extra's fills, tiled draws, nine-patches; a bulk sprite batch in progress | to build |
@@ -32,7 +32,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 | **Tilemaps** | Tiled maps whole: four grids, infinite maps, terrain painting, objects, image layers, reload | none | to build |
 | **Picking** | the topmost actor at a point (2D, texel-accurate), a ray against a 3D stage; the pointer's hover and press on actors | raylib's screen-to-world ray and ray tests; physics queries | to build |
 | **Debug and testing** | a frame-rate overlay; probes; input recorded and replayed; autopilot runs (inputs and expectations, headless or in a browser) | the Debug extra's frame stats and recording, skeleton drawing; raylib's automation events; parity suites against raylib's C | helix-raylib's, plus its own |
-| **Hot reload** | Haxe with hotreload-hx in a page (`wgf serve --hot`) | helix-services' assets and shaders swapped in a page's dev build through hotreload-hx; none in helix-raylib's own API; none natively | as helix-raylib |
+| **Hot reload** | none with state kept: `wgf serve` loads the page again on a save | helix-services' assets and shaders swapped in a page's dev build through hotreload-hx; none in helix-raylib's own API; none natively | as helix-raylib |
 | **Platform layer** | sokol (app, gfx, audio); a new backend is whatever sokol has | adapters: an interface each for graphics, window, events, input, audio, decoders, fonts, http, sockets, files, export, each with a web and a native adapter; a program names one per interface | the same adapters |
 
 ## Size
@@ -76,7 +76,7 @@ helix-raylib's API is raylib 5.5's, which a model already knows; libwgf's is lea
 |---|---:|---:|---:|---:|
 | raylib C | $2.40 | | | 36.7 |
 | helix-raylib | $2.51 | 7.3M | 4 to 5 | 35.0 |
-| libwgf (Haxe) | $2.87 | 11.3M | 1 to 2 | 36 |
+| libwgf (in Haxe, 2026-11-20) | $2.87 | 11.3M | 1 to 2 | 36 |
 
 - **The known API saved reading:** helix-raylib's runs read about a third less and cost about 13% less.
 - **It didn't save mistakes:** its runs failed to build most often and met the fewest items. Where helix-raylib differs from the raylib a model remembers (`...Async` loads, a waiting call refused in a lambda, shaders compiled ahead), what the model knows points the wrong way.
@@ -88,26 +88,26 @@ helix-raylib's API is raylib 5.5's, which a model already knows; libwgf's is lea
 
 ## Worked examples
 
-The same small task on each, in Haxe.
+The same small task on each: libwgf's in JS, on its typed layer; helix-raylib's in Haxe.
 
 ### An actor on a moving platform
 
 **libwgf:** the platform is the rider's parent. Moved, turned, or scaled, the platform carries the rider and everything under it (a held item, a name tag); the world position is the library's to work out, so picking, culling, and collisions see the rider where it is.
 
-```haxe
+```js
 // landing: under the platform, where it was (today worked out by hand,
 // for a platform that doesn't turn or scale; a call for it is on the ROADMAP)
-final at = player.getWorldPosition(), base = platform.getWorldPosition();
-player.setParent(platform);
-player.setPosition(at.x - base.x, at.y - base.y, at.z - base.z);
+const at = Actor.getWorldPosition(player), base = Actor.getWorldPosition(platform);
+Actor.setParent(player, platform);
+Actor.setPosition(player, at.x - base.x, at.y - base.y, at.z - base.z);
 
 // each frame: move only the platform
-platform.setPosition(x, y, 0);
+Actor.setPosition(platform, x, y, 0);
 
 // leaving: back on the stage, where it is
-final now = player.getWorldPosition();
-player.setParent(stage);
-player.setPosition(now.x, now.y, now.z);
+const now = Actor.getWorldPosition(player);
+Actor.setParent(player, stage);
+Actor.setPosition(player, now.x, now.y, now.z);
 ```
 
 **helix-raylib:** no tree, so the game carries its riders itself, each frame.

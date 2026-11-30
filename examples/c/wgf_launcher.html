@@ -8,7 +8,7 @@
      examples/c/wgf_launcher.html, with examples.json beside it): a dropdown of the
      examples built, each loaded in a frame from its own page. examples.json is a list of
      C examples (<name>/index.html), or, on the Pages site, an object of lists by language:
-     "c" (<name>/), "haxe" (haxe/<name>/), and "js" (js/<name>/), chosen in a second
+     "c" (<name>/) and "js" (js/<name>/), chosen in a second
      dropdown. No example depends on this page: each runs on its own. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #15171c;
@@ -40,7 +40,6 @@
     const REPO = "https://github.com/whirlinggizmo/libwgf/blob/main/examples/";
     const LANGUAGES = {
       c: { label: "C", page: "{name}/index.html", source: REPO + "c/{name}/main.c" },
-      haxe: { label: "Haxe", page: "haxe/{name}/index.html", source: REPO + "haxe/{name}/src/Main.hx" },
       js: { label: "JS", page: "js/{name}/index.html", source: REPO + "js/{name}/main.js" },
     };
     const params = new URLSearchParams(location.search);

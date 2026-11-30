@@ -26,7 +26,7 @@ def cache_root():
         # the Store's Python, known by where it is installed: probing a folder for the
         # redirect answered as the folder happened to be, so once another Python had made
         # %LOCALAPPDATA%\libwgf the Store's one looked there for what it had kept in
-        # .cache (sightblinder's MinGW, under CMake's python3, after hxcpp's setup)
+        # .cache (sightblinder's MinGW, under CMake's python3, after another tool's setup)
         if 'WindowsApps' in Path(os.path.realpath(sys.executable)).parts or 'WindowsApps' in Path(sys.prefix).parts:
             base = Path.home() / '.cache'
     elif system == 'Darwin':

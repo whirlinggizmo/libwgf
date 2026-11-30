@@ -1,6 +1,6 @@
 # Example assets
 
-The files the C and Haxe examples, and some tests, load. Each one not made in this repository says where it came from and its license.
+The files the C and JS examples, and some tests, load. Each one not made in this repository says where it came from and its license.
 
 ## Third party
 

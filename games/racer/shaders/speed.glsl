@@ -1,4 +1,4 @@
-/* The racer's speed effect (src/Main.hx's speedEffect): over the finished frame, toward
+/* The racer's speed effect (src/speed-effect.js): over the finished frame, toward
  * its edges, a blur along the line from the middle (the world streaming past), a darkening
  * that closes in, and a little warmth over everything, all from `strength` (0 at rest, 1
  * at the top end). The HUD is drawn before an effect runs, so it would be blurred too:

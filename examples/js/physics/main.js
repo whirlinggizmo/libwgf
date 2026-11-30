@@ -13,7 +13,7 @@
 // - R puts the pile back where it started.
 // - Escape quits, where quitting means anything (not in a browser).
 //
-// This is the Haxe example `physics`, on the typed layer (wgf-typed.js).
+// On the typed layer (wgf-typed.js).
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Behavior, Body3d, Body3dShape, Body3dType, Camera3d, Color, ColorStock, Component, Draw, Keyboard,
