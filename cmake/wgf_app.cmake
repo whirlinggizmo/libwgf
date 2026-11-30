@@ -38,6 +38,8 @@ elseif(WIN32 AND MSVC)
     set(wgf_platform windows-x64-msvc)
 elseif(WIN32)
     set(wgf_platform windows-x64-mingw)
+elseif(APPLE)
+    set(wgf_platform macos-arm64)  # tools/variants.py's HOST for Darwin
 else()
     set(wgf_platform linux-x64)
 endif()
