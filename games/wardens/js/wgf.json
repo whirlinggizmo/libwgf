@@ -1,0 +1,9 @@
+{
+	"name": "wardens",
+	"title": "Wardens",
+	"lang": "js",
+	"main": "main.js",
+	"source": "src",
+	"assets": "../assets",
+	"autopilot": "../autopilot"
+}

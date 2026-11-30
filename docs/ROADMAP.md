@@ -9,8 +9,8 @@ Rob's (2026-11-29): Haxe is a binding like any other, in a repository of its own
 - **Names:** the repository `whirlinggizmo/libwgf-haxe`, public; the haxelib `wgf` (its name now: `-lib wgf`, `import wgf.*`), installed with `haxelib git` or `haxelib dev`.
 - **Who:** libwgf's session does steps 1, 2, 3, and 5; a new session, with Remote Control on, owns libwgf-haxe from step 4, as the Zen-C and daScript sessions own theirs.
 
-1. **libwgf's tests stand without Haxe.** Nothing moves yet. The feature test's and the racer's JS ports are done (HISTORY.md, "The feature test in JS", "The racer in JS").
-   - Wardens ported to JS, as the racer was (`games/racer/js/`): its playthrough flown headless under node, its browser flight and export, its frame check, and its Pages build. JS Asteroids (`examples/js/asteroids`) already flies Asteroids' playthrough. The JS racer's Pages build is still to come.
+1. **libwgf's tests stand without Haxe.** Nothing moves yet. The feature test's, the racer's, and Wardens' JS ports are done (HISTORY.md, "The feature test in JS", "The racer in JS", "Wardens in JS").
+   - The JS games' Pages builds (the racer's, Wardens', and JS Asteroids') and their frame checks (`tools/bench/measure_frames.py`), in place of the Haxe games'.
    - The size table's game rung (`examples/sizes/game`) and the call and bunnymark benchmarks (`tools/bench/`) in JS; the `game:*` rows become the JS games', the baseline written again.
 2. **A web variant stages what a program compiled to JS needs,** beside `libwgf-api.json`: the web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, `wgf-typed.js`, and their declarations). Nothing in it is Haxe's.
 3. **libwgf-haxe, split with its history** (git filter-repo, as the other two): `bindings/haxe/`, `templates/haxe/`, `examples/haxe/`, the Haxe games (`games/asteroids`, `games/racer`, `games/wardens`), and the Haxe halves of the tools (`binding.py`; `mapping.py`'s and `gen_binding.py`'s Haxe output; `hxcpp.py`, `setup_hxcpp.py`; `check_binding.py`'s, `check_features.py`'s, and `check_games.py`'s Haxe steps).
