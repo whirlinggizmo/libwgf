@@ -4,7 +4,7 @@ from helix's spec alone, in Haxe on libwgf's binding, under the conditions helix
 had (../helix's docs/trials/README.md, "Running one"; its tools/run_entrant.py), so its
 cost and its grade read beside theirs.
 
-    tools/run_entrant.py <entrant directory> [--engine libwgf|c|zenc|pixi|three] [--libwgf <worktree>]
+    tools/run_entrant.py <entrant directory> [--engine libwgf|c|pixi|three] [--libwgf <worktree>]
         [--helix <checkout>] [--model sonnet] [--hours 3] [--command CMD]
 
 --engine names what the entrant builds with: libwgf (the default), or a JS engine in a page
@@ -34,13 +34,10 @@ as a game `wgf new` makes (wgf.json, src/Main.hx), with:
   (tools/llms.py's), as PixiJS's llms.txt is its docs'.
 A directory inside a git repository is refused, as the entrant would read its commits.
 
---engine c and zenc are libwgf's too, in C and in Zen C (games/wardens/trial/c/brief.md and
-zenc/brief.md): a small project of the entrant's own (C: CMakeLists.txt and src/main.c; Zen C:
-a Makefile, src/main.zc, and the binding's wgf.zc), built in its directory against the
+--engine c is libwgf's too, in C (games/wardens/trial/c/brief.md): a small project of the
+entrant's own (CMakeLists.txt and src/main.c), built in its directory against the
 worktree's staged variant, with libwgf's headers (docs/include/), its C examples, and their
-index (docs/llms.txt); a Zen C entrant has the language's README and standard library too
-(docs/zenc/, from zc's install and source: LIBWGF_ZENC, LIBWGF_ZENC_SOURCE) and the binding's
-README, the binding from libwgf-zenc's checkout beside libwgf's (LIBWGF_ZENC_ADDON). They only read the worktree, so they share one.
+index (docs/llms.txt). They only read the worktree, so they share one.
 
 --libwgf names the worktree of libwgf the entrant builds against, at the commit being
 tried: a checkout of the entrant's own, so nothing changes under it, its linux-x64-debug
@@ -237,11 +234,6 @@ def make(entrant, libwgf, helix):
                              lambda name: f'examples/{name}/main.c', libwgf), encoding='utf-8')
 
 
-ZENC = Path(os.environ.get('LIBWGF_ZENC', Path.home() / 'toolchains' / 'zenc'))  # zc's install: bin/zc and share/zenc
-ZENC_SOURCE = Path(os.environ.get('LIBWGF_ZENC_SOURCE', Path.home() / 'projects/github/robknopf/zenc'))  # its README
-# the Zen C binding: libwgf-zenc's checkout, beside libwgf's (it left libwgf for its own repository)
-ZENC_ADDON = Path(os.environ.get('LIBWGF_ZENC_ADDON', Path(__file__).resolve().parents[2] / 'libwgf-zenc'))
-
 C_MAIN = """#include <stddef.h>
 
 #include "wgf_app.h"
@@ -283,44 +275,10 @@ include("{LIBWGF}/examples/c/wgf_example.cmake")
 file(GLOB sources CONFIGURE_DEPENDS src/*.c)
 wgf_example({NAME} ${sources})
 """
-ZENC_MAIN = """import "wgf.zc"
-
-// A starting program: a window, cleared, with a line of text. Replace it.
-
-fn init(_user: void*) {
-    wgf_asset_set_host("../assets"); // the game's files: assets/, beside build/ where the program is
-    wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
-}
-
-fn frame(_user: void*) {
-    wgf_draw_text(0, "{NAME}", 12.0f, 12.0f, 20.0f, WGF_COLOR_WHITE);
-}
-
-fn main() {
-    wgf_window_set_title("{NAME}");
-    wgf_window_set_size(1280, 720);
-    wgf_app_run(init, 0, frame, 0, 0);
-}
-"""
-ZENC_MAKEFILE = """# {NAME}, in Zen C on a staged libwgf: zc transpiles src/main.zc (and what it imports) to C,
-# and the C compiler builds that against libwgf's headers and archive.
-WGF = {OUT}
-LIBS = -lstdc++ -lm -ldl -lpthread -lasound -lX11 -lXi -lXcursor -lXrandr -lGL
-
-build/{NAME}: $(wildcard src/*.zc)
-\tmkdir -p build
-\tzc transpile -I$(WGF)/include src/main.zc -o build/main.c -q
-\tcc -O1 -g -Wall -Wno-unused-parameter -Wno-unused-value -I$(WGF)/include build/main.c -o build/{NAME} $(WGF)/lib/libwgf.a $(LIBS)
-
-clean:
-\trm -rf build
-"""
-
-
 def make_native(entrant, engine, libwgf, helix):
-    """A C or Zen C entrant's directory: a small project built against libwgf's staged variant,
+    """A C entrant's directory: a small project built against libwgf's staged variant,
     helix's spec and assets, the brief, and the docs: libwgf's headers, its C examples, and
-    their index; for Zen C, the language's README and standard library, and the binding's."""
+    their index."""
     import headers
     import llms
     wardens = helix / 'docs' / 'trials' / 'templates' / 'wardens'
@@ -346,29 +304,11 @@ def make_native(entrant, engine, libwgf, helix):
     (entrant / 'docs' / 'llms.txt').write_text(
         llms.index_c(api_read, lambda name: f'include/{name}', lambda name: f'examples/{name}/main.c', libwgf),
         encoding='utf-8')
-    if engine == 'c':
-        (entrant / 'CMakeLists.txt').write_text(fill(C_CMAKE), encoding='utf-8')
-        (entrant / 'src' / 'main.c').write_text(fill(C_MAIN), encoding='utf-8')
-        return
-    (entrant / 'Makefile').write_text(fill(ZENC_MAKEFILE), encoding='utf-8')
-    (entrant / 'src' / 'main.zc').write_text(fill(ZENC_MAIN), encoding='utf-8')
-    shutil.copy(ZENC_ADDON / 'bindings' / 'zenc' / 'wgf.zc', entrant / 'src' / 'wgf.zc')
-    (entrant / 'docs' / 'binding').mkdir()
-    shutil.copy(ZENC_ADDON / 'bindings' / 'zenc' / 'README.md', entrant / 'docs' / 'binding' / 'README.md')
-    (entrant / 'docs' / 'zenc').mkdir()
-    shutil.copy(ZENC_SOURCE / 'README.md', entrant / 'docs' / 'zenc' / 'README.md')
-    shutil.copytree(ZENC / 'share' / 'zenc' / 'std', entrant / 'docs' / 'zenc' / 'std')
-
-
-def native_environment(entrant, libwgf, display):
-    """A C or Zen C entrant's environment: the libwgf entrant's, with zc on its PATH."""
-    env = environment(entrant, libwgf, display)
-    env['PATH'] = f'{ZENC / "bin"}{os.pathsep}{env["PATH"]}'
-    return env
-
+    (entrant / 'CMakeLists.txt').write_text(fill(C_CMAKE), encoding='utf-8')
+    (entrant / 'src' / 'main.c').write_text(fill(C_MAIN), encoding='utf-8')
 
 def native_sandbox(entrant, libwgf, claude_json):
-    """bubblewrap's arguments for a C or Zen C entrant: the libwgf entrant's walls, the worktree
+    """bubblewrap's arguments for a C entrant: the libwgf entrant's walls, the worktree
     read-only whole (it builds in its own directory, against the staged variant), its bindings'
     and games' sources and its docs hidden."""
     home = Path.home()
@@ -457,7 +397,7 @@ def sandbox(entrant, libwgf, claude_json):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('entrant', type=Path)
-    parser.add_argument('--engine', choices=('libwgf', 'c', 'zenc', 'pixi', 'three'), default='libwgf')
+    parser.add_argument('--engine', choices=('libwgf', 'c', 'pixi', 'three'), default='libwgf')
     parser.add_argument('--libwgf', type=Path, help='the worktree of libwgf being tried (--engine libwgf)')
     parser.add_argument('--helix', type=Path, default=ROOT.parent / 'helix', help="helix's checkout (its Wardens template)")
     parser.add_argument('--model', default='sonnet')
@@ -469,7 +409,7 @@ def main():
         sys.exit(f"run_entrant: {helix} has no docs/trials/templates/wardens/spec.md (helix's checkout: --helix)")
     if args.engine in ('pixi', 'three'):
         return run_web(entrant, args, helix)
-    if args.engine in ('c', 'zenc'):
+    if args.engine == 'c':
         return run_native(entrant, args, helix)
     if args.libwgf is None:
         sys.exit('run_entrant: --libwgf names the worktree a libwgf entrant builds against')
@@ -499,7 +439,7 @@ def main():
 
 
 def run_native(entrant, args, helix):
-    """A C or Zen C entrant on libwgf: made, then run as a Haxe one is. It builds in its own
+    """A C entrant on libwgf: made, then run as a Haxe one is. It builds in its own
     directory against the worktree's staged variant, which it only reads, so entrants share a
     worktree."""
     if args.libwgf is None:
@@ -507,10 +447,6 @@ def run_native(entrant, args, helix):
     libwgf = args.libwgf.resolve()
     if not (libwgf / VARIANT_OUT / 'lib').is_dir():
         sys.exit(f'run_entrant: {libwgf} has no staged {VARIANT_OUT.as_posix()} (tools/stage_variant.py linux-x64-debug)')
-    if args.engine == 'zenc' and not ((ZENC / 'bin' / 'zc').exists() and (ZENC_SOURCE / 'README.md').exists()
-                                      and (ZENC_ADDON / 'bindings' / 'zenc' / 'wgf.zc').exists()):
-        sys.exit(f'run_entrant: no zc at {ZENC}, no README at {ZENC_SOURCE}, or no libwgf-zenc at {ZENC_ADDON} '
-                 '(LIBWGF_ZENC, LIBWGF_ZENC_SOURCE, LIBWGF_ZENC_ADDON)')
     if not shutil.which('bwrap') or not browser.find_xvfb():
         sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
     probe = entrant if entrant.exists() else entrant.parent
@@ -521,7 +457,7 @@ def run_native(entrant, args, helix):
         make_native(entrant, args.engine, libwgf, helix)
     elif not args.command:
         sys.exit(f'run_entrant: {entrant} is there already; an entrant starts from a directory of its own')
-    return start(entrant, args, lambda display: native_environment(entrant, libwgf, display),
+    return start(entrant, args, lambda display: environment(entrant, libwgf, display),
                  lambda claude_json: native_sandbox(entrant, libwgf, claude_json))
 
 

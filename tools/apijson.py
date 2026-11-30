@@ -1,16 +1,16 @@
-"""libwgf's public API as JSON, for a binding made outside libwgf (an add-on in another
-language): bindings/api.json, written by tools/gen_binding.py from the headers as
+"""libwgf's public API as JSON, for a binding made outside libwgf (one for another language,
+in a repository of its own): bindings/api.json, written by tools/gen_binding.py from the headers as
 tools/headers.py reads them, and staged with the library (share/wgf/api.json). It holds what
 a binding is generated from, and nothing of how libwgf's own bindings place it:
 
   format          this file's layout, raised when a field changes meaning or goes
   version         libwgf's (VERSION); headers_digest, the digest its own bindings stamp (of
                   the exported calls and enums); and api_digest, of everything below but the
-                  doc comments and overviews: what an add-on compares, as any change it could
+                  doc comments and overviews: what such a binding compares, as any change it could
                   bind changes it, and a doc's changing doesn't
   headers         each public header, from the root, with its overview (its first comment)
   functions       each exported call, and each static inline one (C's sugar over them, such
-                  as the matrix helpers: "static" true, "exported" false), in header order:
+                  as the matrix helpers, for a binding that compiles C: "static" true, "exported" false), in header order:
                   its result and parameters, each type as the header spells it and as it is
                   through every typedef, whether it is variadic, its header, where its name
                   is in it (offset, in bytes), and its doc comment
@@ -26,7 +26,7 @@ a binding is generated from, and nothing of how libwgf's own bindings place it:
 An offset orders a header's functions and enums among each other, as a binding that keeps
 the header's order needs; typedefs and macros have none (-1 would be no better). A binding
 that calls libwgf through an export table takes the exported functions alone; one that
-compiles C (Zen C) can declare the static ones too. Standard library only.
+compiles C can declare the static ones too. Standard library only.
 """
 import hashlib
 import json

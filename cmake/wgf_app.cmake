@@ -1,7 +1,7 @@
 # wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): a program on libwgf in C, outside libwgf,
 # built against a staged variant of the libwgf this file belongs to. `wgf new --lang c` makes a
-# project that includes this and calls it once; an add-on in another language (libwgf-zenc)
-# hands it the C it makes.
+# project that includes this and calls it once; a binding for another language, in its own
+# repository, can hand it the C it makes.
 #
 # - ASSETS: the program's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
@@ -9,8 +9,8 @@
 #   the app's web/index.html, written once from libwgf's (examples/c/wgf_page.html) when it has
 #   none, and the app's own from then on.
 #
-# It is staged with every variant too, as share/wgf/cmake/wgf_app.cmake, for a program or an
-# add-on built against a variant alone, with no libwgf checkout: from there, WGF_OUT is that
+# It is staged with every variant too, as share/wgf/cmake/wgf_app.cmake, for a program or a
+# binding built against a variant alone, with no libwgf checkout: from there, WGF_OUT is that
 # variant and the page is the variant's share/wgf/wgf_page.html.
 #
 # Settings:

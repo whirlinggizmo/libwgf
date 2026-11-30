@@ -4,8 +4,7 @@
                                          a game, from libwgf's template for its language
                                          (templates/<lang>/; Haxe by default). The other
                                          commands are a Haxe game's: a C one builds with
-                                         CMake, as its README says (Zen C's add-on,
-                                         libwgf-zenc, makes its own: tools/new.py)
+                                         CMake, as its README says
     wgf build [--web|--desktop|--headless] [--release]
                                          the game, into build/<target>/ (default web)
     wgf run [--headless] [--frames N] [--autopilot FILE] [--no-build]
