@@ -25,9 +25,8 @@ what it said:
   export      export/web (a trimmed host, under the budget, its assets' manifests
               written, none in the game's) and export/desktop, each flown by the
               autopilot --autopilot names (the smoke one, here, by its name alone)
-  langs       `wgf new --lang c` and `--lang zen-c` (Zen C where zc is on PATH): each
-              program's name in it (and its libwgf in zenc.server.json, zc's language
-              server's paths), built with CMake against the headless variant
+  langs       `wgf new --lang c`: the program's name in it, built with CMake against the
+              headless variant
               (templates/<lang>/, cmake/wgf_app.cmake), and run 120 frames: its own log
               line at the last, its assets beside it, no error
 A step that can't run here (no haxe, hxcpp, Emscripten, or browser) says
@@ -611,7 +610,7 @@ def wait(predicate, seconds):
 
 
 def step_langs(game):
-    """A C and a Zen C program made by `wgf new --lang`, built with CMake and run headless."""
+    """A C program made by `wgf new --lang c`, built with CMake and run headless."""
     if shutil.which('cmake') is None:
         return 'no cmake'
     variant = variants.native('debug-headless')
@@ -620,10 +619,7 @@ def step_langs(game):
     except RuntimeError as e:
         return str(e)
     ok, skipped = True, []
-    for lang, source in (('c', 'main.c'), ('zen-c', 'main.zc')):
-        if lang == 'zen-c' and shutil.which('zc') is None:
-            skipped.append('zen-c: no zc on PATH')
-            continue
+    for lang, source in (('c', 'main.c'),):
         name = f'clitest-{lang}'
         made = game.parent / name
         code, out = wgf(game.parent, 'new', str(made), '--lang', lang)
@@ -631,8 +627,6 @@ def step_langs(game):
             ok = problem(f'wgf new --lang {lang} failed', out)
             continue
         text = (made / 'src' / source).read_text() + (made / 'CMakeLists.txt').read_text()
-        if lang == 'zen-c':
-            text += (made / 'zenc.server.json').read_text()  # zc's language server's paths
         if name not in text or '@WGF_' in text or ROOT.as_posix() not in text:
             ok = problem(f'wgf new --lang {lang}: its name or its libwgf isn\'t in its files')
             continue

@@ -15,7 +15,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 | | libwgf | helix-raylib | a retained engine on helix |
 |---|---|---|---|
 | **Targets** | web (wasm, WebGL2), Linux, Windows (MSVC, MinGW); a headless build for tests | web (JS, WebGL2), native on SDL3 (GL 4.1, or SDL_GPU: Vulkan, D3D12, Metal) | helix-raylib's |
-| **Languages** | Haxe, JS and TypeScript, C, Zen-C | Haxe | Haxe |
+| **Languages** | Haxe, JS and TypeScript, C; Zen-C and daslang as add-ons | Haxe | Haxe |
 | **Window and display** | title, size, fullscreen, monitors, DPI; a design resolution with five fit modes; safe areas, orientation | raylib's window calls; the Screen extra's Godot-style stretch modes; the Device extra's safe area and orientation lock | helix-raylib's |
 | **Input** | keyboard, mouse, 4 pads (rumble, SDL mappings), touch with gestures, tilt, an on-screen stick; actions bound across keys, pads, axes, and touch | keyboard, mouse, pads (vibration, SDL mappings), touch, raylib's gestures, the VirtualGamepad extra, tilt (web only); actions in helix-services, not raylib's API | helix-services' actions |
 | **2D drawing** | immediate shapes and textures; sprites as actors (size, pivot, tint, alpha modes, nine-slice, trimmed atlas frames); sprite batches; 2D cameras; render targets; clip regions | raylib's shapes, splines, textures, `Camera2D`, render textures, blend modes; the Sprites extra's instanced draw; the Textures extra's fills, tiled draws, nine-patches; a bulk sprite batch in progress | to build |
@@ -32,7 +32,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 | **Tilemaps** | Tiled maps whole: four grids, infinite maps, terrain painting, objects, image layers, reload | none | to build |
 | **Picking** | the topmost actor at a point (2D, texel-accurate), a ray against a 3D stage; the pointer's hover and press on actors | raylib's screen-to-world ray and ray tests; physics queries | to build |
 | **Debug and testing** | a frame-rate overlay; probes; input recorded and replayed; autopilot runs (inputs and expectations, headless or in a browser) | the Debug extra's frame stats and recording, skeleton drawing; raylib's automation events; parity suites against raylib's C | helix-raylib's, plus its own |
-| **Hot reload** | Haxe with hotreload-hx in a page (`wgf serve --hot`); Zen-C natively through tcc, its heap rule | helix-services' assets and shaders swapped in a page's dev build through hotreload-hx; none in helix-raylib's own API; none natively | as helix-raylib |
+| **Hot reload** | Haxe with hotreload-hx in a page (`wgf serve --hot`); Zen-C natively in its add-on, through zc's reload harness | helix-services' assets and shaders swapped in a page's dev build through hotreload-hx; none in helix-raylib's own API; none natively | as helix-raylib |
 | **Platform layer** | sokol (app, gfx, audio); a new backend is whatever sokol has | adapters: an interface each for graphics, window, events, input, audio, decoders, fonts, http, sockets, files, export, each with a web and a native adapter; a program names one per interface | the same adapters |
 
 ## Size

@@ -1,10 +1,11 @@
 """The wgf tool: make, build, run, check, serve, and export a libwgf game.
 
-    wgf new <dir> [--name NAME] [--lang haxe|c|zen-c]
+    wgf new <dir> [--name NAME] [--lang haxe|c]
                                          a game, from libwgf's template for its language
                                          (templates/<lang>/; Haxe by default). The other
-                                         commands are a Haxe game's: a C or Zen C one builds
-                                         with CMake, as its README says
+                                         commands are a Haxe game's: a C one builds with
+                                         CMake, as its README says (Zen C's add-on,
+                                         libwgf-zenc, makes its own: tools/new.py)
     wgf build [--web|--desktop|--headless] [--release]
                                          the game, into build/<target>/ (default web)
     wgf run [--headless] [--frames N] [--autopilot FILE] [--no-build]
@@ -71,7 +72,7 @@ import variants  # noqa: E402
 
 ROOT = games.ROOT
 TEMPLATES = ROOT / 'templates'
-LANGS = ('haxe', 'c', 'zen-c')  # each a folder of TEMPLATES
+LANGS = ('haxe', 'c')  # each a folder of TEMPLATES
 
 
 def say(text):
@@ -108,14 +109,13 @@ def cmd_new(args):
         try:
             text = path.read_text(encoding='utf-8')
             text = text.replace('@NAME@', name).replace('@WGF_ROOT@', ROOT.as_posix())
-            text = text.replace('@WGF_OUT@', variants.out(variants.native('debug')).as_posix())  # zc's LSP's
             target.write_text(text, encoding='utf-8')
         except UnicodeDecodeError:
             shutil.copyfile(path, target)
     if args.lang == 'haxe':
         say(f'{name} made in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
     else:
-        say(f'{name} made in {dest}, in {"C" if args.lang == "c" else "Zen C"}: `cd {dest} && cmake -B build && '
+        say(f'{name} made in {dest}, in C: `cd {dest} && cmake -B build && '
             f'cmake --build build` builds it against this libwgf (its README says more)')
     return 0
 

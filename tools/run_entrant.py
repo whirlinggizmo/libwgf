@@ -40,7 +40,7 @@ a Makefile, src/main.zc, and the binding's wgf.zc), built in its directory again
 worktree's staged variant, with libwgf's headers (docs/include/), its C examples, and their
 index (docs/llms.txt); a Zen C entrant has the language's README and standard library too
 (docs/zenc/, from zc's install and source: LIBWGF_ZENC, LIBWGF_ZENC_SOURCE) and the binding's
-README. They only read the worktree, so they share one.
+README, the binding from libwgf-zenc's checkout beside libwgf's (LIBWGF_ZENC_ADDON). They only read the worktree, so they share one.
 
 --libwgf names the worktree of libwgf the entrant builds against, at the commit being
 tried: a checkout of the entrant's own, so nothing changes under it, its linux-x64-debug
@@ -239,6 +239,8 @@ def make(entrant, libwgf, helix):
 
 ZENC = Path(os.environ.get('LIBWGF_ZENC', Path.home() / 'toolchains' / 'zenc'))  # zc's install: bin/zc and share/zenc
 ZENC_SOURCE = Path(os.environ.get('LIBWGF_ZENC_SOURCE', Path.home() / 'projects/github/robknopf/zenc'))  # its README
+# the Zen C binding: libwgf-zenc's checkout, beside libwgf's (it left libwgf for its own repository)
+ZENC_ADDON = Path(os.environ.get('LIBWGF_ZENC_ADDON', Path(__file__).resolve().parents[2] / 'libwgf-zenc'))
 
 C_MAIN = """#include <stddef.h>
 
@@ -350,9 +352,9 @@ def make_native(entrant, engine, libwgf, helix):
         return
     (entrant / 'Makefile').write_text(fill(ZENC_MAKEFILE), encoding='utf-8')
     (entrant / 'src' / 'main.zc').write_text(fill(ZENC_MAIN), encoding='utf-8')
-    shutil.copy(libwgf / 'bindings' / 'zenc' / 'wgf.zc', entrant / 'src' / 'wgf.zc')
+    shutil.copy(ZENC_ADDON / 'bindings' / 'zenc' / 'wgf.zc', entrant / 'src' / 'wgf.zc')
     (entrant / 'docs' / 'binding').mkdir()
-    shutil.copy(libwgf / 'bindings' / 'zenc' / 'README.md', entrant / 'docs' / 'binding' / 'README.md')
+    shutil.copy(ZENC_ADDON / 'bindings' / 'zenc' / 'README.md', entrant / 'docs' / 'binding' / 'README.md')
     (entrant / 'docs' / 'zenc').mkdir()
     shutil.copy(ZENC_SOURCE / 'README.md', entrant / 'docs' / 'zenc' / 'README.md')
     shutil.copytree(ZENC / 'share' / 'zenc' / 'std', entrant / 'docs' / 'zenc' / 'std')
@@ -505,8 +507,10 @@ def run_native(entrant, args, helix):
     libwgf = args.libwgf.resolve()
     if not (libwgf / VARIANT_OUT / 'lib').is_dir():
         sys.exit(f'run_entrant: {libwgf} has no staged {VARIANT_OUT.as_posix()} (tools/stage_variant.py linux-x64-debug)')
-    if args.engine == 'zenc' and not ((ZENC / 'bin' / 'zc').exists() and (ZENC_SOURCE / 'README.md').exists()):
-        sys.exit(f'run_entrant: no zc at {ZENC} or no README at {ZENC_SOURCE} (LIBWGF_ZENC, LIBWGF_ZENC_SOURCE)')
+    if args.engine == 'zenc' and not ((ZENC / 'bin' / 'zc').exists() and (ZENC_SOURCE / 'README.md').exists()
+                                      and (ZENC_ADDON / 'bindings' / 'zenc' / 'wgf.zc').exists()):
+        sys.exit(f'run_entrant: no zc at {ZENC}, no README at {ZENC_SOURCE}, or no libwgf-zenc at {ZENC_ADDON} '
+                 '(LIBWGF_ZENC, LIBWGF_ZENC_SOURCE, LIBWGF_ZENC_ADDON)')
     if not shutil.which('bwrap') or not browser.find_xvfb():
         sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
     probe = entrant if entrant.exists() else entrant.parent

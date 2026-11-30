@@ -1,10 +1,8 @@
-# wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): a program on libwgf in C or Zen C, outside
-# libwgf, built against a staged variant of the libwgf this file belongs to. `wgf new --lang c`
-# and `--lang zen-c` make a project that includes this and calls it once.
+# wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): a program on libwgf in C, outside libwgf,
+# built against a staged variant of the libwgf this file belongs to. `wgf new --lang c` makes a
+# project that includes this and calls it once; an add-on in another language (libwgf-zenc)
+# hands it the C it makes.
 #
-# - A .c source is compiled as it is. A .zc source is transpiled to C by zc first (WGF_ZC), with
-#   libwgf's Zen C binding on its import path (`import "wgf.zc";`) and libwgf's headers on its
-#   include path.
 # - ASSETS: the program's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
 # - On the web (emcmake) the program is <build>/<name>/<name>.js and .wasm, beside its page:
@@ -21,7 +19,6 @@
 #                 tools/stage_variant.py stages one)
 #   WGF_HEADLESS  WGF_OUT is a headless variant: no window or GPU (default: whether the variant
 #                 this file is staged in is one)
-#   WGF_ZC        the zc a .zc source is transpiled by (default: zc on PATH)
 #
 # wgf_link_libwgf(<target>) links a target to WGF_OUT with what libwgf needs from the system:
 # wgf_app's, and every C example's (examples/c/wgf_example.cmake).
@@ -62,7 +59,6 @@ if(wgf_staged)
 else()
     set(WGF_OUT "${wgf_root}/out/${wgf_platform}/${wgf_variant}" CACHE PATH "A staged libwgf variant")
 endif()
-set(WGF_ZC "zc" CACHE FILEPATH "The zc a .zc source is transpiled by")
 
 # MSVC: the static release runtime, as libwgf's own builds use in every configuration (its
 # CMakeLists.txt says why)
@@ -110,21 +106,7 @@ function(wgf_app name)
     set(sources)
     foreach(source IN LISTS arg_SOURCES)
         get_filename_component(path "${source}" ABSOLUTE)
-        if(path MATCHES "\\.zc$")
-            get_filename_component(stem "${source}" NAME_WE)
-            set(c "${CMAKE_CURRENT_BINARY_DIR}/zc/${stem}.c")
-            add_custom_command(OUTPUT "${c}"
-                               COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/zc"
-                               COMMAND "${WGF_ZC}" transpile -q -I "${WGF_OUT}/include"
-                                       -I "${wgf_root}/bindings/zenc" "${path}" -o "${c}"
-                               DEPENDS "${path}" "${wgf_root}/bindings/zenc/wgf.zc"
-                               WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-                               COMMENT "zc: ${source}"
-                               VERBATIM)
-            list(APPEND sources "${c}")
-        else()
-            list(APPEND sources "${path}")
-        endif()
+        list(APPEND sources "${path}")
     endforeach()
     add_executable(${name} ${sources})
     wgf_link_libwgf(${name})
