@@ -1,0 +1,24 @@
+// The feature test under node, on the headless web host: node node.js <wgf-host.js> <assets>.
+// The examples' assets are copied into the host's own storage at /assets first (a headless
+// host's files are the wasm's), the host counted (reach.js), and the test run; the process's
+// exit code is the verdict's. tools/check_features.py's js-node step runs it.
+import { pathToFileURL } from "node:url";
+import { join, relative, resolve } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { counting } from "./reach.js";
+import { run } from "./feature.js";
+
+const [hostPath, assets] = process.argv.slice(2);
+const createWgfHost = (await import(pathToFileURL(resolve(hostPath)).href)).default;
+const host = await createWgfHost();
+const copy = (from, to) => {
+    host["FS"].mkdirTree(to);
+    for (const name of readdirSync(from)) {
+        const path = join(from, name);
+        const inside = to + "/" + relative(from, path).split("\\").join("/");
+        if (statSync(path).isDirectory()) copy(path, inside);
+        else host["FS"].writeFile(inside, readFileSync(path));
+    }
+};
+copy(resolve(assets), "/assets");
+run(counting(host), "../assets");

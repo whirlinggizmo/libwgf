@@ -163,7 +163,7 @@ CHECKS = {
     'binding': (['tools/check_binding.py', '--only', 'generated,coverage,hxcpp'], False, ('haxe', 'no haxe')),
     'binding-web': (['tools/check_binding.py', '--only', 'node,browser'], True, ('haxe', 'no haxe')),
     'features': (['tools/check_features.py', '--only', 'hxcpp'], False, ('haxe', 'no haxe')),
-    'features-web': (['tools/check_features.py', '--only', 'node,browser'], True, ('haxe', 'no haxe')),
+    'features-web': (['tools/check_features.py', '--only', 'js-node,js-browser,node,browser'], True, ('haxe', 'no haxe')),
     'js-binding': (['tools/check_js_binding.py'], True, None),
     'cli': (['tools/check_cli.py'], False, ('haxe', 'no haxe')),
     'games': (['tools/check_games.py'], False, ('haxe', 'no haxe')),

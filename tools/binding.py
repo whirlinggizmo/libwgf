@@ -6,7 +6,6 @@ import os
 import shutil
 import subprocess
 import sys
-import threading
 import time
 from pathlib import Path
 
@@ -123,36 +122,9 @@ def run_browser(name, source, mark, browser_path, defines=(), timeout=120, relea
     page = (ROOT / 'hosts' / 'web' / 'page.html').read_text(encoding='utf-8').replace('@WGF_PROGRAM@', name)
     (page_dir / 'index.html').write_text(page, encoding='utf-8')
     base, httpd = server.serve(site)
-    processes = browser.RunProcesses('binding-' + name)
-    processes.install_handlers()
-    lines, done = [], threading.Event()
-
-    def on_event(message):
-        if message.get('method') == 'Runtime.consoleAPICalled':
-            text = ' '.join(str(a.get('value', a.get('description', ''))) for a in message['params']['args'])
-            lines.append(text)
-            if mark in text:
-                done.set()
-        elif message.get('method') == 'Runtime.exceptionThrown':
-            details = message['params']['exceptionDetails']
-            lines.append('ERROR exception: ' +
-                         str(details.get('exception', {}).get('description', details.get('text'))))
-            done.set()
-
     try:
-        debug_base, session = browser.launch_browser(processes, browser_path, 'headless')
-        session.close()
-        page_target = browser.page_target(debug_base)
-        session = browser.open_session(page_target['webSocketDebuggerUrl'])
-        session.on_event(on_event)
-        session.send('Runtime.enable')
-        session.send('Page.enable')
-        session.send('Page.navigate', {'url': f'{base}/{name}/index.html'})
-        if not done.wait(timeout):
-            lines.append(f'ERROR no verdict within {timeout} s')
-        session.close()
+        lines = browser.console_until(f'{base}/{name}/index.html', mark, browser_path, timeout, 'binding-' + name)
     finally:
-        processes.stop()
         httpd.shutdown()
     output = '\n'.join(lines)
     result, _ = verdict(output, mark)

@@ -540,6 +540,43 @@ def distinct_colours(session, png_base64, cap=64):
                                              'returnByValue': True}, 30)['result']['value']
 
 
+def console_until(url, mark, browser_path, timeout=120, name='page'):
+    """`url` loaded in a headless browser of its own, its console's lines (and any exception,
+    as an ERROR line) collected until one holds `mark`, or `timeout` seconds pass (an ERROR
+    line says so). The lines."""
+    lines, done = [], threading.Event()
+
+    def on_event(message):
+        if message.get('method') == 'Runtime.consoleAPICalled':
+            text = ' '.join(str(a.get('value', a.get('description', ''))) for a in message['params']['args'])
+            lines.append(text)
+            if mark in text:
+                done.set()
+        elif message.get('method') == 'Runtime.exceptionThrown':
+            details = message['params']['exceptionDetails']
+            lines.append('ERROR exception: ' +
+                         str(details.get('exception', {}).get('description', details.get('text'))))
+            done.set()
+
+    processes = RunProcesses(name)
+    processes.install_handlers()
+    try:
+        debug_base, session = launch_browser(processes, browser_path, 'headless')
+        session.close()
+        target = page_target(debug_base)
+        session = open_session(target['webSocketDebuggerUrl'])
+        session.on_event(on_event)
+        session.send('Runtime.enable')
+        session.send('Page.enable')
+        session.send('Page.navigate', {'url': url})
+        if not done.wait(timeout):
+            lines.append(f'ERROR no verdict within {timeout} s')
+        session.close()
+    finally:
+        processes.stop()
+    return lines
+
+
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,

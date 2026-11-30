@@ -9,8 +9,7 @@ Rob's (2026-11-29): Haxe is a binding like any other, in a repository of its own
 - **Names:** the repository `whirlinggizmo/libwgf-haxe`, public; the haxelib `wgf` (its name now: `-lib wgf`, `import wgf.*`), installed with `haxelib git` or `haxelib dev`.
 - **Who:** libwgf's session does steps 1, 2, 3, and 5; a new session, with Remote Control on, owns libwgf-haxe from step 4, as the Zen-C and daScript sessions own theirs.
 
-1. **libwgf's tests stand without Haxe.** Nothing moves yet.
-   - The feature test (`examples/haxe/feature-test`, which proves every public call is reached) rewritten in JS on the typed binding; `check_features` runs it.
+1. **libwgf's tests stand without Haxe.** Nothing moves yet. The feature test's JS port is done (HISTORY.md, "The feature test in JS").
    - The racer and Wardens ported to JS, each with its playthrough flown as the Haxe one is, its stream and frame checks, and its Pages build. JS Asteroids (`examples/js/asteroids`) already flies Asteroids' playthrough.
    - The size table's game rung (`examples/sizes/game`) and the call and bunnymark benchmarks (`tools/bench/`) in JS; the `game:*` rows become the JS games', the baseline written again.
 2. **A web variant stages what a program compiled to JS needs,** beside `libwgf-api.json`: the web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, `wgf-typed.js`, and their declarations). Nothing in it is Haxe's.
