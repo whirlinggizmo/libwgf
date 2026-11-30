@@ -100,6 +100,22 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
 JS_EXAMPLES = ROOT / 'examples' / 'js'
 
 
+def minify(files):
+    """Each JS file minified in place, as a release export ships it: its comments and spaces gone,
+    its locals renamed, its exports and the members it names kept (Emscripten's own terser, as
+    a module, beside emcc; node through $EMSDK_NODE, else on PATH). A program written in JS is
+    copied as written, so without this its comments ship."""
+    terser = Path(emcc()).resolve().parent / 'node_modules' / 'terser' / 'bin' / 'terser'
+    node = os.environ.get('EMSDK_NODE') or shutil.which('node')
+    if not terser.exists() or node is None:
+        raise RuntimeError(f'minifying JS needs node and Emscripten\'s terser ({terser})')
+    for file in files:
+        done = subprocess.run([node, str(terser), str(file), '--module', '--compress', '--mangle', '-o', str(file)],
+                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+        if done.returncode != 0:
+            raise RuntimeError(f'minifying {Path(file).name} failed:\n{done.stdout}')
+
+
 def js_example_config(example):
     """A JS example's example.json, if it has one: its assets and its autopilot, each a
     path from the root (default: none of either)."""
@@ -113,8 +129,8 @@ def js_example_config(example):
 def build_js_example(example, variant, out, trimmed=False):
     """A JS example (examples/js/<name>/) as a site in `out`: its page and modules, the
     host and the JS binding beside them (with `trimmed`, both cut to the calls and enums
-    its modules name, as a release export is, and the autopilot's runner, since a check
-    flies it), and its assets copied in, when its example.json names any. The directory."""
+    its modules name, and every JS file minified, as a release export is, and the autopilot's runner, since a
+    check flies it), and its assets copied in, when its example.json names any. The directory."""
     example, out = Path(example), Path(out)
     if out.exists():
         shutil.rmtree(out)
@@ -138,6 +154,7 @@ def build_js_example(example, variant, out, trimmed=False):
         listing.write_text(json.dumps({'exports': sorted({'_' + c for c in calls} & known)}, indent=1) + '\n',
                            encoding='utf-8')
         build(variant, listing, out, constants=constants, typed_used=typed_used, behaviors=behaviors)
+        minify([out / m.name for m in modules] + [out / 'wgf.js', out / f'{jsbinding.TYPED}.js'])
     else:
         build(variant, None, out)
     assets, _ = js_example_config(example)

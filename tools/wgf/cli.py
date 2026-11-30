@@ -352,7 +352,7 @@ def smoke_autopilot(game):
 
 def export_web_js(game, out, autopilot=None, keep_autopilot=False):
     """A JS program's web export, as export_web's: its modules copied, the host and the JS
-    binding trimmed to what they call (games.js_trim), with the autopilot's runner for the
+    binding trimmed to what they call (games.js_trim), every JS file of them minified (webhost.minify), with the autopilot's runner for the
     smoke test, the assets copied in with their manifests, smoke-tested in a browser, its host
     then linked again without the runner unless `keep_autopilot`, and measured against the
     budget."""
@@ -360,6 +360,11 @@ def export_web_js(game, out, autopilot=None, keep_autopilot=False):
         shutil.rmtree(out)
     out.mkdir(parents=True)
     games.build_web(game, release=True, out=out, exports=game.features + ['autopilot'])
+    binding = [out / 'wgf.js', out / 'wgf-typed.js']
+    try:
+        webhost.minify([out / m for m in games.js_modules(game)] + binding)  # what ships is smoke-tested
+    except RuntimeError as e:
+        raise games.GameError(str(e))
     copy_assets(game, out)
     subprocess.run([sys.executable, ROOT / 'tools' / 'gen_manifest.py', out / 'assets', '--quiet'], check=True)
     for notice in ('LICENSE', 'THIRD_PARTY_NOTICES.md'):
@@ -376,6 +381,7 @@ def export_web_js(game, out, autopilot=None, keep_autopilot=False):
         try:
             webhost.build(games.variant_for('web', True), listing, out, constants=constants, typed_used=typed_used,
                           behaviors=behaviors)
+            webhost.minify(binding)
         except RuntimeError as e:
             raise games.GameError(str(e))
     calls = len(json.loads(listing.read_text(encoding='utf-8'))['exports'])
