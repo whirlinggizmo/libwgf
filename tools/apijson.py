@@ -9,13 +9,12 @@ a binding is generated from, and nothing of how libwgf's own bindings place it:
                   doc comments and overviews: what such a binding compares, as any change it could
                   bind changes it, and a doc's changing doesn't
   headers         each public header, from the root, with its overview (its first comment)
+                  and its order: the names of its functions and enums, as the header declares them
   functions       each exported call, and each static inline one (C's sugar over them, such
                   as the matrix helpers, for a binding that compiles C: "static" true, "exported" false), in header order:
                   its result and parameters, each type as the header spells it and as it is
-                  through every typedef, whether it is variadic, its header, where its name
-                  is in it (offset, in bytes), and its doc comment
-  enums           each enum: its values in declaration order, its header, where its typedef's
-                  name is in it (offset), its doc
+                  through every typedef, whether it is variadic, its header, and its doc comment
+  enums           each enum: its values in declaration order, its header, its doc
   structs         each struct: its fields (an array's element type, and its count), its
                   header, its doc
   typedefs        every other typedef: what it names (a handle kind names wgf_handle_t),
@@ -23,8 +22,10 @@ a binding is generated from, and nothing of how libwgf's own bindings place it:
   defines         each object-like #define: its value as written, its header
   macros          each function-like macro (wgf_log_debug): its header
 
-An offset orders a header's functions and enums among each other, as a binding that keeps
-the header's order needs; typedefs and macros have none (-1 would be no better). A binding
+A header's order puts its functions and enums among each other, as a binding that keeps the
+header's order needs; typedefs and macros have none. It is a list on the header, not a position
+on each item, so a change touches one line of it, and a doc comment's growing moves nothing.
+Format 2 (format 1 gave each function and enum its byte offset in its header instead). A binding
 that calls libwgf through an export table takes the exported functions alone; one that
 compiles C can declare the static ones too. Standard library only.
 """
@@ -34,7 +35,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'bindings' / 'libwgf-api.json'
-FORMAT = 1
+FORMAT = 2
 
 
 def _type(spelled, canonical):
@@ -43,12 +44,16 @@ def _type(spelled, canonical):
 
 def write(api, version, stamp, mark):
     """bindings/libwgf-api.json's text, from the headers' model."""
+    declared = [f for f in api.functions.values() if f.exported or f.static] + list(api.enums.values())
+    order = {}
+    for item in sorted(declared, key=lambda item: (item.header, item.offset)):
+        order.setdefault(item.header, []).append(item.name)
     doc = {
         'generated': mark,
         'format': FORMAT,
         'version': version,
         'headers_digest': stamp,
-        'headers': [{'path': h, 'overview': api.overviews.get(h, '')} for h in api.headers],
+        'headers': [{'path': h, 'overview': api.overviews.get(h, ''), 'order': order.get(h, [])} for h in api.headers],
         'functions': [{
             'name': f.name,
             'returns': _type(f.returns, f.returns_canonical),
@@ -57,14 +62,12 @@ def write(api, version, stamp, mark):
             'exported': f.exported,
             'static': f.static,
             'header': f.header,
-            'offset': f.offset,
             'doc': f.doc,
         } for f in api.functions.values() if f.exported or f.static],
         'enums': [{
             'name': e.name,
             'values': [{'name': name, 'value': value} for name, value in e.values.items()],
             'header': e.header,
-            'offset': e.offset,
             'doc': e.doc,
         } for e in api.enums.values()],
         'structs': [{
