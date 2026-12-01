@@ -141,8 +141,9 @@ static const kind_t kinds[] = {
        reads it, so an application without physics doesn't carry any of its keys */
     {"body3d", ROLE_COMPONENT, WGF_COMPONENT_BODY3D, {{NULL, 0}}, true},
     {"vehicle", ROLE_COMPONENT, WGF_COMPONENT_VEHICLE, {{NULL, 0}}, true},
-    /* physics2d's (wgf_body2d.h), the same way */
+    /* physics2d's (wgf_body2d.h, wgf_joint2d.h), the same way */
     {"body2d", ROLE_COMPONENT, WGF_COMPONENT_BODY2D, {{NULL, 0}}, true},
+    {"joint2d", ROLE_COMPONENT, WGF_COMPONENT_JOINT2D, {{NULL, 0}}, true},
     {"shape2d",
      ROLE_KIND,
      WGF_ACTOR_KIND_SHAPE2D,
@@ -846,7 +847,8 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             break;
         case WGF_COMPONENT_BODY3D:
         case WGF_COMPONENT_VEHICLE:
-        case WGF_COMPONENT_BODY2D: { /* through physics' hooks: one wasn't added without them */
+        case WGF_COMPONENT_BODY2D:
+        case WGF_COMPONENT_JOINT2D: { /* through physics' hooks: one wasn't added without them */
             const wgf_ecs_priv_part_component_t *part = wgf_ecs_priv_get_part_component((wgf_component_t)what_of(kind));
             if (part != NULL && wgf_actor_has_component(e, (wgf_component_t)what_of(kind))) {
                 part->set(e, key, v->text);

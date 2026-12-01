@@ -43,6 +43,7 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
+ * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
  * The run consumes the ecs's events itself (wgf_world_pop_events) from the first `register` or
@@ -75,6 +76,8 @@ export declare class Behavior {
     onScreenEnter(from: wgf_actor_t | 0): void;
     /** The actor, a screen, left the top of the stack. `to` is the screen now there, or 0. */
     onScreenExit(to: wgf_actor_t | 0): void;
+    /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 for the world. */
+    onJointBreak(target: wgf_actor_t | 0): void;
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
     onDestroy(): void;
     /** Returns this behavior's parameter `key` as text, or "" if it doesn't have one. */

@@ -139,7 +139,7 @@ wgf_ecs_priv_id_t wgf_ecs_priv_behavior_tag(const char *name, bool make);
  * as a scene's actors are all made: one not found warned. */
 void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor);
 
-/* A component an optional part maintains (physics3d's body and vehicle, physics2d's body), its data a store
+/* A component an optional part maintains (physics3d's body and vehicle, physics2d's body and joint), its data a store
  * component of the part's own: the ecs reaches it through these, set by the part as it
  * starts (NULL as it stops), so an application that never starts the part doesn't link any of it. */
 typedef struct wgf_ecs_priv_part_component_t {
@@ -151,7 +151,7 @@ typedef struct wgf_ecs_priv_part_component_t {
     void (*describe)(wgf_actor_t actor, char *out, size_t size); /* its dump line's " key=value"s */
 } wgf_ecs_priv_part_component_t;
 void wgf_ecs_priv_set_part_component(wgf_component_t component, const wgf_ecs_priv_part_component_t *part);
-/* Whether a component is a part's (a body, a vehicle, a 2D body), and its scene line's word. */
+/* Whether a component is a part's (a body, a vehicle, a 2D body or joint), and its scene line's word. */
 bool wgf_ecs_priv_is_part_component(wgf_component_t component);
 const char *wgf_ecs_priv_part_component_name(wgf_component_t component);
 const wgf_ecs_priv_part_component_t *wgf_ecs_priv_get_part_component(wgf_component_t component);

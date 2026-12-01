@@ -310,9 +310,14 @@ vehicle    wheels=<child>,<child>,... (its children, left and right pairs, front
 body2d     type=static|dynamic|kinematic|sensor  shape=box|circle|capsule|polygon|segment|chain|loop
            size=w,h (a box's)  radius=r  height=h (a capsule's, end to end)
            points=x,y,x,y,... (a polygon's 3 to 8, a segment's 2, a chain's or loop's)
-           offset=x,y  mass=kg (0: its shape's)  friction=f  bounce=b  damping=linear,angular
+           offset=x,y  mass=kg (0: its shape's)  friction=f  bounce=b  rolling_resistance=r
+           damping=linear,angular
            gravity_scale=s  fixed_rotation=true|false  bullet=true|false  layer=bits  mask=bits
            velocity=x,y  spin=radians/s (all in the stage's units: wgf_physics2d_set_units_per_meter)
+joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the stage; none: the world)
+           anchor=x,y (on the actor)  target_anchor=x,y (a distance joint's other end)  axis=x,y
+           length=l  limits=lower,upper  limited=true|false  motor=speed,most  spring=hertz,ratio
+           collide_connected=true|false  break_force=f
 ```
 
 **A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `cast_shadows=false`). They are created once the file has loaded, the scene deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene:
@@ -329,7 +334,7 @@ actor track/ground
 end
 ```
 
-`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`), and `body2d` 2D physics' (`wgf_body2d.h`): each refused until the application has started its physics (`wgf_physics3d_set_gravity`, `wgf_physics2d_set_gravity`), so a game sets the gravity before it loads such a scene. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body created once the files have loaded.
+`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`), and `body2d` and `joint2d` 2D physics' (`wgf_body2d.h`, `wgf_joint2d.h`): each refused until the application has started its physics (`wgf_physics3d_set_gravity`, `wgf_physics2d_set_gravity`), so a game sets the gravity before it loads such a scene. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body created once the files have loaded.
 
 For example, a ship with its flame, a rock prefab and a smaller one from it, and a ship placed:
 

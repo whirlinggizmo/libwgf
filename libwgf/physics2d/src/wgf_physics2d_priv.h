@@ -24,4 +24,18 @@ b2WorldId wgf_physics2d_priv_world(void);
 /* The actor a shape's body is on. */
 wgf_actor_t wgf_physics2d_priv_actor_of(b2ShapeId shape);
 
+/* An actor's body as the world has it: false where it doesn't have one, or it isn't created
+ * yet (or waits to be created again). */
+bool wgf_physics2d_priv_body(wgf_actor_t actor, b2BodyId *id);
+/* A body's place as its actor's: its root's space. */
+b2Transform wgf_physics2d_priv_transform(wgf_actor_t actor);
+
+/* Joints (wgf_physics2d_joint.c), called by physics2d: their component made as physics starts
+ * and released as it stops (after the ecs, whose store has gone); before each step each created
+ * where it changed or its bodies were created again; after it the breaks taken. */
+void wgf_physics2d_priv_joints_start(void);
+void wgf_physics2d_priv_joints_stop(void);
+void wgf_physics2d_priv_joints_before_step(void);
+void wgf_physics2d_priv_joints_after_step(void);
+
 #endif

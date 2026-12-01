@@ -378,6 +378,10 @@ export const Body2d = Object.freeze({
     setBounce: raw.wgf_body2d_set_bounce,
     // wgf: call wgf_body2d_get_bounce
     getBounce: raw.wgf_body2d_get_bounce,
+    // wgf: call wgf_body2d_set_rolling_resistance
+    setRollingResistance: raw.wgf_body2d_set_rolling_resistance,
+    // wgf: call wgf_body2d_get_rolling_resistance
+    getRollingResistance: raw.wgf_body2d_get_rolling_resistance,
     // wgf: call wgf_body2d_set_damping
     setDamping: raw.wgf_body2d_set_damping,
     // wgf: call wgf_body2d_get_damping
@@ -1541,6 +1545,65 @@ export const Input = Object.freeze({
     setClipboard: raw.wgf_input_set_clipboard,
     // wgf: call wgf_input_get_clipboard
     getClipboard: raw.wgf_input_get_clipboard,
+});
+// wgf: typed Joint2d
+export const Joint2d = Object.freeze({
+    // wgf: call wgf_joint2d_set_type
+    setType: raw.wgf_joint2d_set_type,
+    // wgf: call wgf_joint2d_get_type
+    getType: raw.wgf_joint2d_get_type,
+    // wgf: call wgf_joint2d_set_target
+    setTarget: raw.wgf_joint2d_set_target,
+    // wgf: call wgf_joint2d_get_target
+    getTarget: raw.wgf_joint2d_get_target,
+    // wgf: call wgf_joint2d_set_anchor
+    setAnchor: raw.wgf_joint2d_set_anchor,
+    // wgf: call wgf_joint2d_get_anchor
+    getAnchor: raw.wgf_joint2d_get_anchor,
+    // wgf: call wgf_joint2d_set_target_anchor
+    setTargetAnchor: raw.wgf_joint2d_set_target_anchor,
+    // wgf: call wgf_joint2d_get_target_anchor
+    getTargetAnchor: raw.wgf_joint2d_get_target_anchor,
+    // wgf: call wgf_joint2d_set_axis
+    setAxis: raw.wgf_joint2d_set_axis,
+    // wgf: call wgf_joint2d_get_axis
+    getAxis: raw.wgf_joint2d_get_axis,
+    // wgf: call wgf_joint2d_set_length
+    setLength: raw.wgf_joint2d_set_length,
+    // wgf: call wgf_joint2d_get_length
+    getLength: raw.wgf_joint2d_get_length,
+    // wgf: call wgf_joint2d_set_limits
+    setLimits: raw.wgf_joint2d_set_limits,
+    // wgf: call wgf_joint2d_get_limits
+    getLimits: raw.wgf_joint2d_get_limits,
+    // wgf: call wgf_joint2d_set_limited
+    setLimited: raw.wgf_joint2d_set_limited,
+    // wgf: call wgf_joint2d_is_limited
+    isLimited: raw.wgf_joint2d_is_limited,
+    // wgf: call wgf_joint2d_set_motor
+    setMotor: raw.wgf_joint2d_set_motor,
+    // wgf: call wgf_joint2d_get_motor
+    getMotor: raw.wgf_joint2d_get_motor,
+    // wgf: call wgf_joint2d_set_spring
+    setSpring: raw.wgf_joint2d_set_spring,
+    // wgf: call wgf_joint2d_get_spring
+    getSpring: raw.wgf_joint2d_get_spring,
+    // wgf: call wgf_joint2d_set_collide_connected
+    setCollideConnected: raw.wgf_joint2d_set_collide_connected,
+    // wgf: call wgf_joint2d_is_collide_connected
+    isCollideConnected: raw.wgf_joint2d_is_collide_connected,
+    // wgf: call wgf_joint2d_set_break_force
+    setBreakForce: raw.wgf_joint2d_set_break_force,
+    // wgf: call wgf_joint2d_get_break_force
+    getBreakForce: raw.wgf_joint2d_get_break_force,
+    // wgf: call wgf_joint2d_is_broken
+    isBroken: raw.wgf_joint2d_is_broken,
+    // wgf: call wgf_joint2d_get_angle
+    getAngle: raw.wgf_joint2d_get_angle,
+    // wgf: call wgf_joint2d_get_translation
+    getTranslation: raw.wgf_joint2d_get_translation,
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
 });
 // wgf: typed Keyboard
 export const Keyboard = Object.freeze({
@@ -3514,7 +3577,7 @@ export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2
 // wgf: enum ColorStock
 export const ColorStock = Object.freeze({ BLANK: 0, WHITE: 1, BLACK: 2, LIGHTGRAY: 3, GRAY: 4, DARKGRAY: 5, YELLOW: 6, GOLD: 7, ORANGE: 8, PINK: 9, RED: 10, MAROON: 11, GREEN: 12, LIME: 13, DARKGREEN: 14, SKYBLUE: 15, BLUE: 16, DARKBLUE: 17, PURPLE: 18, VIOLET: 19, DARKPURPLE: 20, BEIGE: 21, BROWN: 22, DARKBROWN: 23, MAGENTA: 24, RAYWHITE: 25 });
 // wgf: enum Component
-export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8, BODY2D: 9 });
+export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8, BODY2D: 9, JOINT2D: 10 });
 // wgf: enum CubemapLayout
 export const CubemapLayout = Object.freeze({ AUTO: 0, LINE_VERTICAL: 1, LINE_HORIZONTAL: 2, CROSS_THREE_BY_FOUR: 3, CROSS_FOUR_BY_THREE: 4, FACES: 5 });
 // wgf: enum DocumentEvent
@@ -3541,6 +3604,8 @@ export const GamepadStick = Object.freeze({ LEFT: 0, RIGHT: 1 });
 export const GamepadTrigger = Object.freeze({ LEFT: 0, RIGHT: 1 });
 // wgf: enum InputState
 export const InputState = Object.freeze({ UP: 0, PRESSED: 1, DOWN: 2, RELEASED: 3 });
+// wgf: enum Joint2dType
+export const Joint2dType = Object.freeze({ REVOLUTE: 0, DISTANCE: 1, PRISMATIC: 2, WHEEL: 3, WELD: 4 });
 // wgf: enum KeyboardKey
 export const KeyboardKey = Object.freeze({ NONE: 0, SPACE: 32, APOSTROPHE: 39, COMMA: 44, MINUS: 45, PERIOD: 46, SLASH: 47, KEY_0: 48, KEY_1: 49, KEY_2: 50, KEY_3: 51, KEY_4: 52, KEY_5: 53, KEY_6: 54, KEY_7: 55, KEY_8: 56, KEY_9: 57, SEMICOLON: 59, EQUAL: 61, A: 65, B: 66, C: 67, D: 68, E: 69, F: 70, G: 71, H: 72, I: 73, J: 74, K: 75, L: 76, M: 77, N: 78, O: 79, P: 80, Q: 81, R: 82, S: 83, T: 84, U: 85, V: 86, W: 87, X: 88, Y: 89, Z: 90, LEFT_BRACKET: 91, BACKSLASH: 92, RIGHT_BRACKET: 93, GRAVE_ACCENT: 96, WORLD_1: 161, WORLD_2: 162, ESCAPE: 256, ENTER: 257, TAB: 258, BACKSPACE: 259, INSERT: 260, DELETE: 261, RIGHT: 262, LEFT: 263, DOWN: 264, UP: 265, PAGE_UP: 266, PAGE_DOWN: 267, HOME: 268, END: 269, CAPS_LOCK: 280, SCROLL_LOCK: 281, NUM_LOCK: 282, PRINT_SCREEN: 283, PAUSE: 284, F1: 290, F2: 291, F3: 292, F4: 293, F5: 294, F6: 295, F7: 296, F8: 297, F9: 298, F10: 299, F11: 300, F12: 301, F13: 302, F14: 303, F15: 304, F16: 305, F17: 306, F18: 307, F19: 308, F20: 309, F21: 310, F22: 311, F23: 312, F24: 313, F25: 314, KP_0: 320, KP_1: 321, KP_2: 322, KP_3: 323, KP_4: 324, KP_5: 325, KP_6: 326, KP_7: 327, KP_8: 328, KP_9: 329, KP_DECIMAL: 330, KP_DIVIDE: 331, KP_MULTIPLY: 332, KP_SUBTRACT: 333, KP_ADD: 334, KP_ENTER: 335, KP_EQUAL: 336, LEFT_SHIFT: 340, LEFT_CONTROL: 341, LEFT_ALT: 342, LEFT_SUPER: 343, RIGHT_SHIFT: 344, RIGHT_CONTROL: 345, RIGHT_ALT: 346, RIGHT_SUPER: 347, MENU: 348 });
 // wgf: enum LightType
@@ -3628,4 +3693,4 @@ export const WindowOrientation = Object.freeze({ ANY: 0, LANDSCAPE: 1, PORTRAIT:
 // wgf: enum WindowOs
 export const WindowOs = Object.freeze({ OTHER: 0, LINUX: 1, WINDOWS: 2, MACOS: 3, ANDROID: 5, IOS: 6 });
 // wgf: enum WorldEvent
-export const WorldEvent = Object.freeze({ NONE: 0, CREATED: 1, DESTROYED: 2, TRIGGER_ENTER: 3, TRIGGER_EXIT: 4, CONTACT_BEGIN: 5, CONTACT_END: 6, SCREEN_ENTER: 7, SCREEN_EXIT: 8 });
+export const WorldEvent = Object.freeze({ NONE: 0, CREATED: 1, DESTROYED: 2, TRIGGER_ENTER: 3, TRIGGER_EXIT: 4, CONTACT_BEGIN: 5, CONTACT_END: 6, SCREEN_ENTER: 7, SCREEN_EXIT: 8, JOINT_BREAK: 9 });

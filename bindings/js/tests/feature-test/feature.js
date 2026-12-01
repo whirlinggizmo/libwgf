@@ -15,7 +15,7 @@ const {
     BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
-    FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input,
+    FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, Shape2d,
@@ -1170,6 +1170,7 @@ function physics2d() {
     expect(Body2d.setShape(crate, Body2dShape.BOX, 32, 32) && near(Body2d.getSize(crate).x, 32), "a crate");
     expect(Body2d.setMass(crate, 2) && Body2d.getMass(crate) === 2 && Body2d.setFriction(crate, 0.4)
         && near(Body2d.getFriction(crate), 0.4), "mass, friction");
+    expect(Body2d.setRollingResistance(crate, 0.02) && near(Body2d.getRollingResistance(crate), 0.02), "rolling resistance");
     expect(Body2d.setBounce(crate, 0.2) && near(Body2d.getBounce(crate), 0.2) && Body2d.setDamping(crate, 0.1, 0.3)
         && near(Body2d.getDamping(crate).y, 0.3), "bounce, damping");
     expect(Body2d.setGravityScale(crate, 0.5) && Body2d.getGravityScale(crate) === 0.5
@@ -1185,6 +1186,24 @@ function physics2d() {
     Physics2d.castCircle(0, 0, 8, 0, 1, 500, 0x7FFF, found, hits);
     Physics2d.overlapCircle(0, 300, 20, 0x7FFF, found);
     Physics2d.overlapBox(0, 300, 40, 40, 0x7FFF, found);
+    const door = Actor.create();
+    Actor.setParent(door, world);
+    Actor.setPosition(door, 100, 300, 0);
+    Actor.addComponent(door, Component.BODY2D);
+    expect(Actor.addComponent(door, Component.JOINT2D) && Joint2d.setType(door, Joint2dType.REVOLUTE)
+        && Joint2d.getType(door) === Joint2dType.REVOLUTE, "a 2D joint");
+    expect(Joint2d.setTarget(door, crate) && Joint2d.getTarget(door) === crate && Joint2d.setTarget(door, 0), "its target");
+    expect(Joint2d.setAnchor(door, -16, 0) && Joint2d.getAnchor(door).x === -16 && Joint2d.setTargetAnchor(door, 4, 0)
+        && Joint2d.getTargetAnchor(door).x === 4, "its anchors");
+    expect(Joint2d.setAxis(door, 0, 2) && Joint2d.getAxis(door).y === 1 && Joint2d.setLength(door, 20)
+        && Joint2d.getLength(door) === 20, "its axis, its length");
+    expect(Joint2d.setLimits(door, -1, 1) && Joint2d.getLimits(door).y === 1 && Joint2d.setLimited(door, false)
+        && !Joint2d.isLimited(door), "its limits");
+    expect(Joint2d.setMotor(door, 2, 50) && Joint2d.getMotor(door).y === 50 && Joint2d.setSpring(door, 4, 0.7)
+        && near(Joint2d.getSpring(door).y, 0.7), "its motor, its spring");
+    expect(Joint2d.setCollideConnected(door, true) && Joint2d.isCollideConnected(door) && Joint2d.setBreakForce(door, 1e6)
+        && Joint2d.getBreakForce(door) === 1e6 && !Joint2d.isBroken(door), "colliding, its break force");
+    expect(Joint2d.getAngle(door) === 0 && Joint2d.getTranslation(door) === 0, "not yet created");
 }
 
 let target = 0;

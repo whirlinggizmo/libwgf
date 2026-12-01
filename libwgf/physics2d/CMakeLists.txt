@@ -18,12 +18,19 @@ target_compile_options(wgf_physics2d_box2d PRIVATE
     "$<$<PLATFORM_ID:Emscripten>:-msimd128;-msse2>"
     # for size in a web release, as Jolt is
     "$<$<AND:$<PLATFORM_ID:Emscripten>,$<CONFIG:Release>>:-Oz>")
+# its eight-wide contact solver, which Box2D runs only on a processor with AVX2: MSVC compiles it
+# only with /arch:AVX2, as Box2D's own CMake does (GCC and Clang through its pragmas)
+if(MSVC)
+    set_source_files_properties("${PROJECT_SOURCE_DIR}/deps/box2d/src/contact_solver_w8.c" TARGET_DIRECTORY
+                                wgf_physics2d_box2d PROPERTIES COMPILE_OPTIONS /arch:AVX2)
+endif()
 target_link_libraries(wgf PUBLIC wgf_physics2d_box2d)
 
 # physics2d's C: its public calls, the body component, the tick
 wgf_layer(physics2d
     SOURCES
         src/wgf_physics2d.c
+        src/wgf_physics2d_joint.c
         src/wgf_physics2d_query.c
     DEPS
         math core gfx ecs)

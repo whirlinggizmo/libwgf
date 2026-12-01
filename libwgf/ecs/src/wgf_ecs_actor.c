@@ -15,12 +15,12 @@
 
 #include "wgf_log.h"
 
-static const wgf_ecs_priv_part_component_t *parts[WGF_COMPONENT_BODY2D + 1];
+static const wgf_ecs_priv_part_component_t *parts[WGF_COMPONENT_JOINT2D + 1];
 
 bool wgf_ecs_priv_is_part_component(wgf_component_t component)
 {
     return component == WGF_COMPONENT_BODY3D || component == WGF_COMPONENT_VEHICLE ||
-           component == WGF_COMPONENT_BODY2D;
+           component == WGF_COMPONENT_BODY2D || component == WGF_COMPONENT_JOINT2D;
 }
 
 const char *wgf_ecs_priv_part_component_name(wgf_component_t component)
@@ -28,6 +28,7 @@ const char *wgf_ecs_priv_part_component_name(wgf_component_t component)
     return component == WGF_COMPONENT_BODY3D    ? "body3d"
            : component == WGF_COMPONENT_VEHICLE ? "vehicle"
            : component == WGF_COMPONENT_BODY2D  ? "body2d"
+           : component == WGF_COMPONENT_JOINT2D ? "joint2d"
                                                 : NULL;
 }
 
@@ -72,7 +73,7 @@ bool wgf_actor_has_component(wgf_actor_t actor, wgf_component_t component)
 bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
 {
     wgf_ecs_priv_record_t *record;
-    if ((int)component <= WGF_COMPONENT_NONE || component > WGF_COMPONENT_BODY2D) return false;
+    if ((int)component <= WGF_COMPONENT_NONE || component > WGF_COMPONENT_JOINT2D) return false;
     if (wgf_actor_has_component(actor, component)) return true;
     if (wgf_ecs_priv_is_part_component(component)) {
         static bool told;

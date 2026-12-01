@@ -36,7 +36,7 @@
 typedef struct body_t {
     b2BodyId id; /* Box2D's; b2_nullBodyId until created */
     int type, shape;
-    float size[2], offset[2], mass, friction, bounce, damping[2], gravity_scale;
+    float size[2], offset[2], mass, friction, bounce, rolling, damping[2], gravity_scale;
     int points;      /* a shape of points': its slot in physics.point_sets + 1 (x and y in turn); 0 none */
     int point_count; /* floats */
     int layer, mask;
@@ -193,6 +193,13 @@ static void note_place(body_t *b, wgf_actor_t actor)
     b->placed_rotation = actor_ptr->rotation;
 }
 
+static b2Transform transform_of(wgf_actor_t actor);
+
+b2Transform wgf_physics2d_priv_transform(wgf_actor_t actor)
+{
+    return transform_of(actor);
+}
+
 static b2Transform transform_of(wgf_actor_t actor)
 {
     float p[2], angle;
@@ -324,6 +331,14 @@ static void untouch_all(wgf_actor_t actor)
 wgf_actor_t wgf_physics2d_priv_actor_of(b2ShapeId shape)
 {
     return (wgf_actor_t)(uintptr_t)b2Body_GetUserData(b2Shape_GetBody(shape));
+}
+
+bool wgf_physics2d_priv_body(wgf_actor_t actor, b2BodyId *id)
+{
+    const body_t *b = body_of(actor);
+    if (b == NULL || !made(b)) return false;
+    *id = b->id;
+    return true;
 }
 
 /* ---- creating the world's bodies ----------------------------------------------------------- */
@@ -474,6 +489,7 @@ static void make_body(wgf_actor_t actor, body_t *b)
     sd.density = 1.0f / (upm * upm); /* a kilogram a square meter */
     sd.material.friction = b->friction;
     sd.material.restitution = b->bounce;
+    sd.material.rollingResistance = b->rolling;
     sd.filter.categoryBits = (uint64_t)(uint32_t)b->layer | ((uint64_t)(uint32_t)b->mask << 32);
     sd.filter.maskBits = UINT64_MAX;
     sd.enableCustomFiltering = true;
@@ -554,8 +570,8 @@ static int numbers_of(const char *text, float *n, int most)
     }
 }
 
-static const char *const types[] = {"static", "dynamic", "kinematic", "sensor"};
-static const char *const shapes[] = {"box", "circle", "capsule", "polygon", "segment", "chain", "loop"};
+static const char *const type_words[] = {"static", "dynamic", "kinematic", "sensor"};
+static const char *const shape_words[] = {"box", "circle", "capsule", "polygon", "segment", "chain", "loop"};
 
 static int word_of(const char *text, const char *const *words, int count)
 {
@@ -577,7 +593,7 @@ static const line_key_t body_keys[] = {
     {"type", 0},     {"shape", 0},  {"size", 2},          {"radius", 1},         {"height", 1},
     {"points", -1},  {"offset", 2}, {"mass", 1},          {"friction", 1},       {"bounce", 1},
     {"damping", 2},  {"layer", 1},  {"mask", 1},          {"gravity_scale", 1},  {"fixed_rotation", -2},
-    {"bullet", -2},  {"velocity", 2}, {"spin", 1}};
+    {"bullet", -2},  {"velocity", 2}, {"spin", 1},           {"rolling_resistance", 1}};
 
 /* A scene's body2d line's setting. */
 static void body_set(wgf_actor_t actor, const char *key, const char *text)
@@ -622,10 +638,10 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
         }
     }
     if (strcmp(key, "type") == 0) {
-        if ((w = word_of(text, types, 4)) >= 0) wgf_body2d_set_type(actor, (wgf_body2d_type_t)w);
+        if ((w = word_of(text, type_words, 4)) >= 0) wgf_body2d_set_type(actor, (wgf_body2d_type_t)w);
         else wgf_log_warn("wgf_physics2d: a body's type is static, dynamic, kinematic, or sensor (\"%s\")", text);
     } else if (strcmp(key, "shape") == 0) {
-        if ((w = word_of(text, shapes, 7)) >= 0) {
+        if ((w = word_of(text, shape_words, 7)) >= 0) {
             b->shape = w;
             b->dirty = true;
         } else {
@@ -648,6 +664,7 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
     else if (strcmp(key, "gravity_scale") == 0) wgf_body2d_set_gravity_scale(actor, n[0]);
     else if (strcmp(key, "velocity") == 0) wgf_body2d_set_velocity(actor, n[0], n[1]);
     else if (strcmp(key, "spin") == 0) wgf_body2d_set_spin(actor, n[0]);
+    else if (strcmp(key, "rolling_resistance") == 0) wgf_body2d_set_rolling_resistance(actor, n[0]);
 }
 
 static void put(char *out, size_t size, const char *format, ...)
@@ -665,7 +682,7 @@ static void body_describe(wgf_actor_t actor, char *out, size_t size)
     const body_t *b = body_of(actor);
     int i;
     if (b == NULL) return;
-    put(out, size, " type=%s shape=%s", types[b->type], shapes[b->shape]);
+    put(out, size, " type=%s shape=%s", type_words[b->type], shape_words[b->shape]);
     if (b->shape == WGF_BODY2D_SHAPE_BOX) put(out, size, " size=%.9g,%.9g", b->size[0], b->size[1]);
     if (b->shape == WGF_BODY2D_SHAPE_CIRCLE || b->shape == WGF_BODY2D_SHAPE_CAPSULE)
         put(out, size, " radius=%.9g", b->size[0]);
@@ -677,6 +694,7 @@ static void body_describe(wgf_actor_t actor, char *out, size_t size)
     if (b->offset[0] != 0.0f || b->offset[1] != 0.0f) put(out, size, " offset=%.9g,%.9g", b->offset[0], b->offset[1]);
     put(out, size, " mass=%.9g friction=%.9g bounce=%.9g damping=%.9g,%.9g layer=%d mask=%d", b->mass, b->friction,
         b->bounce, b->damping[0], b->damping[1], b->layer, b->mask);
+    if (b->rolling != 0.0f) put(out, size, " rolling_resistance=%.9g", b->rolling);
     if (b->gravity_scale != 1.0f) put(out, size, " gravity_scale=%.9g", b->gravity_scale);
     if (b->fixed_rotation) put(out, size, " fixed_rotation=true");
     if (b->bullet) put(out, size, " bullet=true");
@@ -753,6 +771,8 @@ static void tick(float dt)
         }
     }
 
+    wgf_physics2d_priv_joints_before_step(); /* each created where it changed, its bodies now made */
+
     b2World_Step(physics.world, dt, SUBSTEPS);
 
     /* the actors set where the world placed them */
@@ -770,6 +790,7 @@ static void tick(float dt)
         note_place(b, actor);
     }
     take_events();
+    wgf_physics2d_priv_joints_after_step(); /* the joints broken */
 }
 
 /* Physics stopped, after the ecs (whose store has gone): the world, and what physics2d allocated. */
@@ -779,6 +800,7 @@ static void stop(void)
     if (!physics.started) return;
     for (i = 0; i < physics.point_set_capacity; i++) free(physics.point_sets[i]);
     free(physics.point_sets);
+    wgf_physics2d_priv_joints_stop();
     wgf_ecs_priv_set_part_component(WGF_COMPONENT_BODY2D, NULL);
     wgf_ecs_priv_store_query_free(physics.bodies);
     b2DestroyWorld(physics.world);
@@ -820,6 +842,7 @@ static bool start(void)
     physics.bodies = wgf_ecs_priv_store_query(terms, 2);
     body_hooks.id = physics.body_id;
     wgf_ecs_priv_set_part_component(WGF_COMPONENT_BODY2D, &body_hooks);
+    wgf_physics2d_priv_joints_start();
     wgf_core_priv_part_install(&part);
     return true;
 }
@@ -976,7 +999,7 @@ static body_t *tuning(wgf_actor_t actor)
     return body_of(actor);
 }
 
-/* Each of the body's shapes given its friction and bounce (a chain's segments each). */
+/* Each of the body's shapes given its friction, bounce, and rolling resistance (a chain created again). */
 static void retune(body_t *b)
 {
     b2ShapeId shapes[8];
@@ -991,8 +1014,11 @@ static void retune(body_t *b)
     }
     n = b2Body_GetShapes(b->id, shapes, 8);
     for (i = 0; i < n; i++) {
-        b2Shape_SetFriction(shapes[i], b->friction);
-        b2Shape_SetRestitution(shapes[i], b->bounce);
+        b2SurfaceMaterial m = b2Shape_GetSurfaceMaterial(shapes[i]);
+        m.friction = b->friction;
+        m.restitution = b->bounce;
+        m.rollingResistance = b->rolling;
+        b2Shape_SetSurfaceMaterial(shapes[i], &m);
     }
 }
 
@@ -1029,6 +1055,21 @@ float wgf_body2d_get_bounce(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     return b != NULL ? b->bounce : 0.0f;
+}
+
+bool wgf_body2d_set_rolling_resistance(wgf_actor_t actor, float resistance)
+{
+    body_t *b;
+    if (!(resistance >= 0.0f) || !isfinite(resistance) || (b = tuning(actor)) == NULL) return false;
+    b->rolling = resistance;
+    retune(b);
+    return true;
+}
+
+float wgf_body2d_get_rolling_resistance(wgf_actor_t actor)
+{
+    const body_t *b = body_of(actor);
+    return b != NULL ? b->rolling : 0.0f;
 }
 
 bool wgf_body2d_set_damping(wgf_actor_t actor, float linear, float angular)

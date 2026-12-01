@@ -10,6 +10,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_fs.h"
+#include "wgf_joint2d.h"
 #include "wgf_log.h"
 #include "wgf_physics2d.h"
 #include "wgf_scene.h"
@@ -104,9 +105,19 @@ static const char *ramp =
     "  transform position=40,0,0\n"
     "  body2d type=static shape=chain points=-4,0,0,1,4,1 friction=0.3 layer=2 mask=3\n"
     "end\n"
+    "actor hinge\n"
+    "  transform position=60,-20,0\n"
+    "  body2d type=static shape=box size=0.2,0.2\n"
+    "end\n"
+    "actor flap\n"
+    "  transform position=61,-20,0\n"
+    "  body2d shape=box size=2,0.2\n"
+    "  joint2d type=revolute target=hinge anchor=-1,0 limits=-0.5,0.5 spring=2,0.5 break_force=1000\n"
+    "end\n"
     "actor crate\n"
     "  transform position=40,-3,0\n"
-    "  body2d shape=polygon points=-0.5,-0.5,0.5,-0.5,0,0.5 mass=3 bounce=0.25 damping=0.1,0.2 gravity_scale=2 "
+    "  body2d shape=polygon points=-0.5,-0.5,0.5,-0.5,0,0.5 mass=3 bounce=0.25 rolling_resistance=0.5 damping=0.1,0.2 "
+    "gravity_scale=2 "
     "fixed_rotation=true bullet=true\n"
     "end\n";
 
@@ -153,7 +164,7 @@ int main(void)
                wgf_body2d_get_size(ball).x == 0.5f && wgf_body2d_get_friction(ball) == 0.6f &&
                wgf_body2d_get_mask(ball) == 0x7FFF && wgf_body2d_get_layer(ball) == 1 &&
                wgf_body2d_get_gravity_scale(ball) == 1.0f && !wgf_body2d_is_fixed_rotation(ball) &&
-               !wgf_body2d_is_bullet(ball),
+               !wgf_body2d_is_bullet(ball) && wgf_body2d_get_rolling_resistance(ball) == 0.0f,
            "its settings, its defaults");
     expect(!wgf_body2d_set_layer(ball, 0) && !wgf_body2d_set_mask(ball, 0x8000) &&
                !wgf_body2d_set_type(ball, (wgf_body2d_type_t)9) && !wgf_body2d_set_mass(ball, -1.0f) &&
@@ -296,7 +307,7 @@ int main(void)
         while (wgf_resource_get_status(scene) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - began < 30.0) {
             wgf_core_priv_update();
         }
-        expect(wgf_scene_instantiate(scene, stage) == 2, "a scene's ramp and crate");
+        expect(wgf_scene_instantiate(scene, stage) == 4, "a scene's ramp, flap and its hinge, and crate");
         ramp_actor = wgf_stage2d_find(stage, "ramp");
         scene_crate = wgf_stage2d_find(stage, "crate");
         expect(wgf_body2d_get_type(ramp_actor) == WGF_BODY2D_TYPE_STATIC &&
@@ -308,17 +319,26 @@ int main(void)
         expect(wgf_body2d_get_shape(scene_crate) == WGF_BODY2D_SHAPE_POLYGON &&
                    wgf_body2d_get_mass(scene_crate) == 3.0f &&
                    wgf_body2d_get_bounce(scene_crate) == 0.25f && wgf_body2d_get_damping(scene_crate).y == 0.2f &&
+                   wgf_body2d_get_rolling_resistance(scene_crate) == 0.5f &&
                    wgf_body2d_get_gravity_scale(scene_crate) == 2.0f && wgf_body2d_is_fixed_rotation(scene_crate) &&
                    wgf_body2d_is_bullet(scene_crate),
                "a polygon from a scene line, every key");
+        step(2);
+        expect(wgf_joint2d_get_target(wgf_stage2d_find(stage, "flap")) == wgf_stage2d_find(stage, "hinge") &&
+                   wgf_joint2d_get_limits(wgf_stage2d_find(stage, "flap")).y == 0.5f,
+               "a joint from a scene line, its target found by name");
         dump = wgf_world_dump();
         if (getenv("WGF_TEST_SHOW")) printf("%s", dump);
         expect(strstr(dump, "body2d type=static shape=chain points=-4,0,0,1,4,1 mass=0 friction=0.300000012") != NULL &&
                    strstr(dump, "layer=2 mask=3") != NULL &&
-                   strstr(dump, "gravity_scale=2 fixed_rotation=true bullet=true") != NULL,
+                   strstr(dump, "rolling_resistance=0.5 gravity_scale=2 fixed_rotation=true bullet=true") != NULL &&
+                   strstr(dump, "joint2d type=revolute target=hinge anchor=-1,0 limits=-0.5,0.5 limited=true "
+                                "spring=2,0.5 break_force=1000") != NULL,
                "the dump writes them back");
         wgf_actor_destroy(ramp_actor, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(scene_crate, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(wgf_stage2d_find(stage, "flap"), WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(wgf_stage2d_find(stage, "hinge"), WGF_ACTOR_DESTROY_CHILDREN);
     }
 
     /* a body destroyed while it touches: the contact ended to the other */
@@ -328,10 +348,146 @@ int main(void)
     take();
     expect(told(WGF_WORLD_EVENT_CONTACT_END, floor_actor, crate), "a crate destroyed on the floor: its contact ended");
 
+    /* joints */
+    {
+        wgf_actor_t bob, door, spinner, hanging, lift, chassis, wheels[2], welded, weak, plank, post;
+        float d;
+        /* a pendulum: held to the world 5 to its left, swinging down */
+        bob = body(stage, 205, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_CIRCLE, 0.5f, 0);
+        expect(!wgf_joint2d_set_type(bob, WGF_JOINT2D_TYPE_WELD), "a joint before the component: refused");
+        expect(wgf_actor_add_component(bob, WGF_COMPONENT_JOINT2D) &&
+                   wgf_joint2d_get_type(bob) == WGF_JOINT2D_TYPE_REVOLUTE && wgf_joint2d_get_target(bob) == 0 &&
+                   !wgf_joint2d_is_limited(bob) && wgf_joint2d_get_motor(bob).y == 0.0f && !wgf_joint2d_is_broken(bob),
+               "a joint, its defaults");
+        expect(wgf_joint2d_set_anchor(bob, -5, 0) && wgf_joint2d_get_anchor(bob).x == -5.0f &&
+                   !wgf_joint2d_set_target(bob, bob) && !wgf_joint2d_set_type(bob, (wgf_joint2d_type_t)5) &&
+                   !wgf_joint2d_set_limits(bob, 1, 0) && !wgf_joint2d_set_motor(bob, 1, -1) &&
+                   !wgf_joint2d_set_spring(bob, -1, 0) && !wgf_joint2d_set_break_force(bob, -1),
+               "its anchor; itself, a type, limits, a motor, a spring, a force that aren't: refused");
+        step(40);
+        at = wgf_vec2_make(wgf_actor_get_position(bob).x, wgf_actor_get_position(bob).y);
+        d = sqrtf((at.x - 200) * (at.x - 200) + (at.y + 30) * (at.y + 30));
+        expect(fabsf(d - 5.0f) < 0.05f && at.y > -28.0f && wgf_joint2d_get_angle(bob) > 0.3f,
+               "a pendulum swinging down on its arm, its angle measured");
+
+        /* a door, limited to a quarter turn */
+        door = body(stage, 220, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 2, 0.2f);
+        wgf_actor_add_component(door, WGF_COMPONENT_JOINT2D);
+        wgf_joint2d_set_anchor(door, -1, 0);
+        expect(wgf_joint2d_set_limits(door, 0, 0.7853982f) && wgf_joint2d_is_limited(door) &&
+                   wgf_joint2d_get_limits(door).y == 0.7853982f,
+               "a door's limits");
+        step(90);
+        expect(wgf_joint2d_get_angle(door) > 0.7f && wgf_joint2d_get_angle(door) < 0.80f, "it swings to its limit");
+
+        /* a motor driving a wheel in the air */
+        spinner = body(stage, 230, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_CIRCLE, 0.5f, 0);
+        wgf_body2d_set_gravity_scale(spinner, 0);
+        wgf_actor_add_component(spinner, WGF_COMPONENT_JOINT2D);
+        expect(wgf_joint2d_set_motor(spinner, 3, 100) && wgf_joint2d_get_motor(spinner).x == 3.0f, "a motor");
+        step(60);
+        expect(fabsf(wgf_body2d_get_spin(spinner) - 3.0f) < 0.05f, "turning at its speed");
+        wgf_joint2d_set_motor(spinner, -2, 100); /* at once, the joint not created again */
+        step(30);
+        expect(fabsf(wgf_body2d_get_spin(spinner) + 2.0f) < 0.05f, "driven the other way at once");
+
+        /* a rope: a distance joint of 3 to a point in the world */
+        hanging = body(stage, 241, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_CIRCLE, 0.3f, 0);
+        wgf_actor_add_component(hanging, WGF_COMPONENT_JOINT2D);
+        expect(wgf_joint2d_set_type(hanging, WGF_JOINT2D_TYPE_DISTANCE) &&
+                   wgf_joint2d_set_target_anchor(hanging, 240, -30) &&
+                   wgf_joint2d_set_length(hanging, 3) && wgf_joint2d_get_length(hanging) == 3.0f &&
+                   wgf_joint2d_get_target_anchor(hanging).x == 240.0f,
+               "a rope");
+        wgf_body2d_set_damping(hanging, 0.5f, 0);
+        step(300);
+        at = wgf_vec2_make(wgf_actor_get_position(hanging).x, wgf_actor_get_position(hanging).y);
+        d = sqrtf((at.x - 240) * (at.x - 240) + (at.y + 30) * (at.y + 30));
+        expect(fabsf(d - 3.0f) < 0.05f && at.y > -27.2f &&
+                   fabsf(wgf_joint2d_get_translation(hanging) - 3.0f) < 0.05f,
+               "swung down, hanging 3 from its point, its length measured");
+
+        /* a lift: prismatic, up its axis at its motor's speed, to its limit */
+        lift = body(stage, 250, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 2, 0.3f);
+        wgf_actor_add_component(lift, WGF_COMPONENT_JOINT2D);
+        expect(wgf_joint2d_set_type(lift, WGF_JOINT2D_TYPE_PRISMATIC) && wgf_joint2d_get_axis(lift).x == 1.0f &&
+                   wgf_joint2d_set_axis(lift, 0, -2) && wgf_joint2d_get_axis(lift).y == -1.0f &&
+                   wgf_joint2d_set_limits(lift, 0, 4) && wgf_joint2d_set_motor(lift, 2, 1000),
+               "a lift, its axis up");
+        step(60);
+        expect(fabsf(wgf_joint2d_get_translation(lift) - 2.0f) < 0.1f &&
+                   fabsf(wgf_actor_get_position(lift).y + 32.0f) < 0.1f &&
+                   fabsf(wgf_actor_get_position(lift).x - 250) < 0.01f,
+               "risen 2 in a second, straight up");
+        step(120);
+        expect(fabsf(wgf_joint2d_get_translation(lift) - 4.0f) < 0.05f, "stopped at its limit");
+
+        /* a car: two wheels on wheel joints, their springs its suspension, driven along the floor */
+        chassis = body(stage, 50, -1.4f, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 3, 0.5f);
+        for (i = 0; i < 2; i++) {
+            wheels[i] = body(stage, i == 0 ? 49.0f : 51.0f, -0.8f, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_CIRCLE,
+                             0.4f, 0);
+            wgf_body2d_set_friction(wheels[i], 1.0f);
+            wgf_actor_add_component(wheels[i], WGF_COMPONENT_JOINT2D);
+            wgf_joint2d_set_type(wheels[i], WGF_JOINT2D_TYPE_WHEEL);
+            wgf_joint2d_set_target(wheels[i], chassis);
+            wgf_joint2d_set_spring(wheels[i], 5, 0.7f);
+            wgf_joint2d_set_motor(wheels[i], 8, 50);
+        }
+        expect(wgf_joint2d_get_target(wheels[0]) == chassis && wgf_joint2d_get_axis(wheels[0]).y == 1.0f &&
+                   wgf_joint2d_get_spring(wheels[0]).x == 5.0f,
+               "a car's wheels, their axis down");
+        step(120);
+        expect(wgf_actor_get_position(chassis).x > 55.0f && wgf_actor_get_position(chassis).y < -0.8f &&
+                   fabsf(wgf_actor_get_position(wheels[0]).y + 0.4f) < 0.1f,
+               "driven right along the floor on its wheels");
+
+        /* a weld: held where it was created */
+        welded = body(stage, 260, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+        wgf_actor_add_component(welded, WGF_COMPONENT_JOINT2D);
+        wgf_joint2d_set_type(welded, WGF_JOINT2D_TYPE_WELD);
+        step(60);
+        expect(fabsf(wgf_actor_get_position(welded).y + 30.0f) < 0.02f, "welded to the world: held up");
+
+        /* a joint pulled past its break force: broken, its event raised, the box falling */
+        weak = body(stage, 270, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+        wgf_actor_add_component(weak, WGF_COMPONENT_JOINT2D);
+        expect(wgf_joint2d_set_type(weak, WGF_JOINT2D_TYPE_WELD) && wgf_joint2d_set_break_force(weak, 20) &&
+                   wgf_joint2d_get_break_force(weak) == 20.0f,
+               "a weld that breaks at 20");
+        wgf_world_pop_events(NULL, 0);
+        step(30);
+        take();
+        expect(!wgf_joint2d_is_broken(weak) && fabsf(wgf_actor_get_position(weak).y + 30.0f) < 0.02f,
+               "its weight under the force: held");
+        wgf_body2d_set_mass(weak, 5);
+        expect(wait_for(WGF_WORLD_EVENT_JOINT_BREAK, weak, 0, 30) && wgf_joint2d_is_broken(weak),
+               "made heavier: broken, raised to it with the world");
+        step(30);
+        expect(wgf_actor_get_position(weak).y > -29.0f, "falling once broken");
+
+        /* a target destroyed: the joint waits */
+        post = body(stage, 280, -30, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 0.2f, 0.2f);
+        plank = body(stage, 281, -30, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 2, 0.2f);
+        wgf_actor_add_component(plank, WGF_COMPONENT_JOINT2D);
+        wgf_joint2d_set_target(plank, post);
+        wgf_joint2d_set_anchor(plank, -1, 0);
+        step(30);
+        at = wgf_vec2_make(wgf_actor_get_position(plank).x, wgf_actor_get_position(plank).y);
+        d = sqrtf((at.x - 280) * (at.x - 280) + (at.y + 30) * (at.y + 30));
+        expect(fabsf(d - 1.0f) < 0.02f && at.y > -29.9f, "a plank swinging down from its post, held at its end");
+        wgf_actor_destroy(post, WGF_ACTOR_DESTROY_CHILDREN);
+        step(30);
+        expect(wgf_actor_get_position(plank).y > -27.0f, "its post destroyed: let go");
+        wgf_actor_destroy(plank, WGF_ACTOR_DESTROY_CHILDREN);
+    }
+
     /* a pile of turned boxes, dropped, and settled, their poses hashed and held to one number on
        every target (Box2D's cross-platform determinism, and libwgf's own trigonometry) */
     {
-        enum { BOXES = 40 }; /* boxes: a circle wedged against one creeps on, and a pile with one never sleeps */
+        /* boxes alone: with balls among them, a box balanced on a ball rocks without end (in Box2D
+           alone too), and keeps the pile awake */
+        enum { BOXES = 40 };
         wgf_actor_t pile_stage = wgf_stage2d_create(), boxes[BOXES], pile_floor;
         uint32_t seed = 12345u, hash = 2166136261u;
         pile_floor = body(pile_stage, 100, 1, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 20, 2);
@@ -362,6 +518,34 @@ int main(void)
         }
         if (getenv("WGF_TEST_SHOW")) printf("pile hash %08x\n", (unsigned)hash);
         expect(hash == 0xA160F9E8u, "a settled pile of turned boxes: the same to the bit on every target");
+    }
+
+    /* the same pile with balls among it: settled with a little rolling resistance on them (without
+       it, a box balanced on a ball rocks on, and the pile stays awake) */
+    {
+        enum { BODIES = 40 };
+        wgf_actor_t pile_stage = wgf_stage2d_create(), bodies[BODIES], pile_floor;
+        uint32_t seed = 12345u;
+        int asleep = 0;
+        pile_floor = body(pile_stage, 300, 1, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 20, 2);
+        body(pile_floor, -10.5f, -11, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 1, 20);
+        body(pile_floor, 10.5f, -11, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 1, 20);
+        for (i = 0; i < BODIES; i++) {
+            float r[3];
+            int k;
+            for (k = 0; k < 3; k++) {
+                seed = seed * 1664525u + 1013904223u;
+                r[k] = (float)(seed >> 8) / 16777216.0f;
+            }
+            bodies[i] = body(pile_stage, 296.0f + 8.0f * r[0], -2.0f - 1.2f * (float)i, WGF_BODY2D_TYPE_DYNAMIC,
+                             i % 3 == 0 ? WGF_BODY2D_SHAPE_CIRCLE : WGF_BODY2D_SHAPE_BOX, 0.4f + 0.4f * r[1], 0.6f);
+            wgf_actor_set_rotation(bodies[i], 0, 0, 3.0f * r[2]);
+            if (i % 3 == 0) expect(wgf_body2d_set_rolling_resistance(bodies[i], 0.1f), "a ball's rolling resistance");
+        }
+        expect(!wgf_body2d_set_rolling_resistance(bodies[0], -1.0f), "a negative one refused");
+        step(600);
+        for (i = 0; i < BODIES; i++) asleep += wgf_body2d_is_sleeping(bodies[i]) ? 1 : 0;
+        expect(asleep == BODIES, "a pile with balls, a little rolling resistance on them: settled, every body asleep");
     }
 
     wgf_gfx_priv_stop();

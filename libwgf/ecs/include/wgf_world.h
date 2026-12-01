@@ -34,12 +34,14 @@ extern "C" {
  *   TRIGGER_ENTER    two colliders starting to overlap, reported to each: the actor, the other,
  *                    and the other's collider layer as they met
  *   TRIGGER_EXIT     two colliders ceasing to overlap, as TRIGGER_ENTER
- *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h), reported to each: the
- *                    actor, the other, and the other's body layer
+ *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h, wgf_body2d.h),
+ *                    reported to each: the actor, the other, and the other's body layer
  *   CONTACT_END      two solid bodies ceasing to touch, as CONTACT_BEGIN
  *   SCREEN_ENTER     a screen coming to the top of the stack (wgf_screen.h): the screen,
  *                    the one it covers or replaced (0 for none)
  *   SCREEN_EXIT      a screen leaving the top: the screen, the one now there (0 for none)
+ *   JOINT_BREAK      a 2D joint pulled past its break force (wgf_joint2d.h): its actor, its
+ *                    target (0 for the world), 0
  *
  * Notes:
  * - An actor destroyed while it overlaps another doesn't raise a TRIGGER_EXIT.
@@ -58,7 +60,8 @@ typedef enum wgf_world_event_t {
     WGF_WORLD_EVENT_CONTACT_BEGIN = 5,
     WGF_WORLD_EVENT_CONTACT_END = 6,
     WGF_WORLD_EVENT_SCREEN_ENTER = 7, /* a screen came to the top; the other is the one it covers or replaced */
-    WGF_WORLD_EVENT_SCREEN_EXIT = 8   /* a screen left the top; the other is the one now there */
+    WGF_WORLD_EVENT_SCREEN_EXIT = 8,  /* a screen left the top; the other is the one now there */
+    WGF_WORLD_EVENT_JOINT_BREAK = 9   /* a 2D joint broke; the other is its target */
 } wgf_world_event_t;
 
 /* Returns how many events wait, or pops the oldest off the queue.

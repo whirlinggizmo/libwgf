@@ -18,11 +18,11 @@ extern "C" {
  * - dynamic
  * - a box of 1 by 1 unit
  * - a mass from its size (1 kilogram a square meter)
- * - friction 0.6, no bounce, and no damping
+ * - friction 0.6, no bounce, no rolling resistance, and no damping
  * - gravity at its full strength, turning freely, not a bullet
  * - layer 1, and a mask of every layer
  *
- * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
  * created again from them, at rest. Set them together, before the first tick, as a scene does.
  *
@@ -107,6 +107,14 @@ WGF_API bool wgf_body2d_set_friction(wgf_actor_t actor, float friction);
 WGF_API float wgf_body2d_get_friction(wgf_actor_t actor);
 WGF_API bool wgf_body2d_set_bounce(wgf_actor_t actor, float bounce);
 WGF_API float wgf_body2d_get_bounce(wgf_actor_t actor);
+
+/* Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
+ * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
+ * balanced on a ball rocks without settling, which keeps a pile awake; a little, such as 0.1,
+ * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
+ * returns false for a negative number, or one that isn't finite. */
+WGF_API bool wgf_body2d_set_rolling_resistance(wgf_actor_t actor, float resistance);
+WGF_API float wgf_body2d_get_rolling_resistance(wgf_actor_t actor);
 
 /* Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
  * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns

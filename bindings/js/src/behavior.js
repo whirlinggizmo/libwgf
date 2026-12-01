@@ -33,6 +33,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
+ * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
  * `actor` is the behavior's actor, `id` its id among that actor's behaviors, and `name` the
@@ -64,6 +65,8 @@ export class Behavior {
     onScreenEnter(from) {}
     /** The actor, a screen, left the top of the stack. `to` is the screen now there, or 0. */
     onScreenExit(to) {}
+    /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 for the world. */
+    onJointBreak(target) {}
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
     onDestroy() {}
 
@@ -173,6 +176,7 @@ function behaviorPoll() {
             else if (kind === 6) behaviorTell(actor, other, true, (b) => b.onContactEnd(other, layer));
             else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onScreenEnter(other));
             else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onScreenExit(other));
+            else if (kind === 9) behaviorTell(actor, other, false, (b) => b.onJointBreak(other));
         }
     }
 }

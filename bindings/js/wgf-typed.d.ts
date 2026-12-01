@@ -1599,11 +1599,11 @@ export declare const Body2d: {
      * - dynamic
      * - a box of 1 by 1 unit
      * - a mass from its size (1 kilogram a square meter)
-     * - friction 0.6, no bounce, and no damping
+     * - friction 0.6, no bounce, no rolling resistance, and no damping
      * - gravity at its full strength, turning freely, not a bullet
      * - layer 1, and a mask of every layer
      *
-     * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+     * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
      * is preserved. Its other settings take effect at the next tick, when the world's body is
      * created again from them, at rest. Set them together, before the first tick, as a scene does.
      *
@@ -1626,11 +1626,11 @@ export declare const Body2d: {
      * - dynamic
      * - a box of 1 by 1 unit
      * - a mass from its size (1 kilogram a square meter)
-     * - friction 0.6, no bounce, and no damping
+     * - friction 0.6, no bounce, no rolling resistance, and no damping
      * - gravity at its full strength, turning freely, not a bullet
      * - layer 1, and a mask of every layer
      *
-     * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+     * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
      * is preserved. Its other settings take effect at the next tick, when the world's body is
      * created again from them, at rest. Set them together, before the first tick, as a scene does.
      *
@@ -1738,6 +1738,22 @@ export declare const Body2d: {
      * See Body2d.setFriction for the rest.
      */
     readonly getBounce: typeof raw.wgf_body2d_get_bounce;
+    /**
+     * Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
+     * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
+     * balanced on a ball rocks without settling, which keeps a pile awake; a little, such as 0.1,
+     * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
+     * returns false for a negative number, or one that isn't finite.
+     */
+    readonly setRollingResistance: typeof raw.wgf_body2d_set_rolling_resistance;
+    /**
+     * Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
+     * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
+     * balanced on a ball rocks without settling, which keeps a pile awake; a little, such as 0.1,
+     * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
+     * returns false for a negative number, or one that isn't finite.
+     */
+    readonly getRollingResistance: typeof raw.wgf_body2d_get_rolling_resistance;
     /**
      * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
      * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
@@ -6273,6 +6289,239 @@ export declare const Input: {
      * See Input.setClipboard for the rest.
      */
     readonly getClipboard: typeof raw.wgf_input_get_clipboard;
+};
+/** A handle of kind wgf_actor_t: the raw binding's branded type. */
+export type Joint2d = raw.wgf_actor_t;
+export declare const Joint2d: {
+    /**
+     * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+     * target's body, or to the world, on Box2D.
+     *
+     * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
+     * on its shaft. Its target is what it is held to. Use a joint on each link of a chain or a
+     * bridge, each targeting the one before it. An actor has one joint, so a plank held at both
+     * ends has a joint, and the next plank's joint holds its other end.
+     *
+     * - The anchor is a point on the actor, in its own space (default: its center). The target is
+     *   held there too: where the anchor is in the world as the joint is created.
+     * - Angles and translations are measured from where the two were as the joint was created.
+     * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
+     *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
+     *   takes effect at once.
+     * - A body created again (wgf_body2d.h) creates its joints again.
+     * - Without a target (0, the default), the actor is held to the world at its anchor.
+     * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
+     *   holding anything, until it has one.
+     *
+     * Defaults: revolute, no target, the anchor at the actor's center, no limits, no motor, no
+     * spring, the two bodies not colliding with each other, and unbreakable.
+     *
+     * Every call returns false (or 0) for an actor without a joint.
+     */
+    readonly setType: typeof raw.wgf_joint2d_set_type;
+    /**
+     * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+     * target's body, or to the world, on Box2D.
+     *
+     * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
+     * on its shaft. Its target is what it is held to. Use a joint on each link of a chain or a
+     * bridge, each targeting the one before it. An actor has one joint, so a plank held at both
+     * ends has a joint, and the next plank's joint holds its other end.
+     *
+     * - The anchor is a point on the actor, in its own space (default: its center). The target is
+     *   held there too: where the anchor is in the world as the joint is created.
+     * - Angles and translations are measured from where the two were as the joint was created.
+     * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
+     *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
+     *   takes effect at once.
+     * - A body created again (wgf_body2d.h) creates its joints again.
+     * - Without a target (0, the default), the actor is held to the world at its anchor.
+     * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
+     *   holding anything, until it has one.
+     *
+     * Defaults: revolute, no target, the anchor at the actor's center, no limits, no motor, no
+     * spring, the two bodies not colliding with each other, and unbreakable.
+     *
+     * Every call returns false (or 0) for an actor without a joint.
+     */
+    readonly getType: typeof raw.wgf_joint2d_get_type;
+    /**
+     * Sets or gets the actor the joint holds this one to (default: 0, the world). The setter
+     * also returns false for the actor itself, or a handle that isn't an actor.
+     */
+    readonly setTarget: typeof raw.wgf_joint2d_set_target;
+    /**
+     * Sets or gets the actor the joint holds this one to (default: 0, the world). The setter
+     * also returns false for the actor itself, or a handle that isn't an actor.
+     */
+    readonly getTarget: typeof raw.wgf_joint2d_get_target;
+    /**
+     * Sets or gets the anchor, in the actor's own space (default: 0, 0).
+     */
+    readonly setAnchor: typeof raw.wgf_joint2d_set_anchor;
+    /**
+     * Sets or gets the anchor, in the actor's own space (default: 0, 0).
+     */
+    readonly getAnchor: typeof raw.wgf_joint2d_get_anchor;
+    /**
+     * Sets or gets a distance joint's other end, in the target's space, or the world's without one
+     * (default: 0, 0). The other types hold the target at the actor's anchor.
+     */
+    readonly setTargetAnchor: typeof raw.wgf_joint2d_set_target_anchor;
+    /**
+     * Sets or gets a distance joint's other end, in the target's space, or the world's without one
+     * (default: 0, 0). The other types hold the target at the actor's anchor.
+     */
+    readonly getTargetAnchor: typeof raw.wgf_joint2d_get_target_anchor;
+    /**
+     * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
+     * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
+     * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
+     * the axis used.
+     */
+    readonly setAxis: typeof raw.wgf_joint2d_set_axis;
+    /**
+     * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
+     * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
+     * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
+     * the axis used.
+     */
+    readonly getAxis: typeof raw.wgf_joint2d_get_axis;
+    /**
+     * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
+     * joint is created). The setter also returns false for a negative length. get_length returns
+     * the length as set.
+     */
+    readonly setLength: typeof raw.wgf_joint2d_set_length;
+    /**
+     * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
+     * joint is created). The setter also returns false for a negative length. get_length returns
+     * the length as set.
+     */
+    readonly getLength: typeof raw.wgf_joint2d_get_length;
+    /**
+     * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+     *
+     * - Revolute: the angles it turns between, in radians, each within a half turn either way.
+     * - Prismatic and wheel: the translations along its axis it slides between, in units.
+     * - Distance: the shortest and longest it stretches to, with a spring.
+     * - Weld: none.
+     *
+     * set_limits turns them on. The setter also returns false for a lower above the upper, or a
+     * number that isn't finite. get_limits returns (lower, upper).
+     */
+    readonly setLimits: typeof raw.wgf_joint2d_set_limits;
+    /**
+     * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+     *
+     * See Joint2d.setLimits for the rest.
+     */
+    readonly getLimits: typeof raw.wgf_joint2d_get_limits;
+    /**
+     * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+     *
+     * See Joint2d.setLimits for the rest.
+     */
+    readonly setLimited: typeof raw.wgf_joint2d_set_limited;
+    /**
+     * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+     *
+     * See Joint2d.setLimits for the rest.
+     */
+    readonly isLimited: typeof raw.wgf_joint2d_is_limited;
+    /**
+     * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
+     * uses to (default: 0, 0, without a motor).
+     *
+     * - Revolute and wheel: radians a second, positive turning as wgf_actor_set_rotation's z does
+     *   (a wheel on the ground rolls right with a positive speed), and a torque.
+     * - Prismatic and distance: units a second along its axis or its length, and a force.
+     * - Weld: none.
+     *
+     * A most of 0 turns the motor off. It takes effect at once, so a game can drive it each tick.
+     * The setter also returns false for a negative most, or a number that isn't finite.
+     * get_motor returns (speed, most).
+     */
+    readonly setMotor: typeof raw.wgf_joint2d_set_motor;
+    /**
+     * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
+     * uses to (default: 0, 0, without a motor).
+     *
+     * See Joint2d.setMotor for the rest.
+     */
+    readonly getMotor: typeof raw.wgf_joint2d_get_motor;
+    /**
+     * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
+     * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
+     *
+     * - Revolute and prismatic: it pulls toward where the joint was created.
+     * - Distance: the length is a spring's, between its limits.
+     * - Wheel: its suspension. A car's is about 4 to 6 cycles a second, with a ratio of 0.7.
+     * - Weld: 0 is stiff, and more is softer.
+     *
+     * A stiffness of 0 is without a spring. The setter also returns false for a negative number,
+     * or one that isn't finite. get_spring returns (stiffness, damping ratio).
+     */
+    readonly setSpring: typeof raw.wgf_joint2d_set_spring;
+    /**
+     * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
+     * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
+     *
+     * See Joint2d.setSpring for the rest.
+     */
+    readonly getSpring: typeof raw.wgf_joint2d_get_spring;
+    /**
+     * Sets or gets whether the actor's body and its target's collide with each other (default:
+     * false).
+     */
+    readonly setCollideConnected: typeof raw.wgf_joint2d_set_collide_connected;
+    /**
+     * Sets or gets whether the actor's body and its target's collide with each other (default:
+     * false).
+     */
+    readonly isCollideConnected: typeof raw.wgf_joint2d_is_collide_connected;
+    /**
+     * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
+     * 0, which never breaks).
+     *
+     * A joint pulled harder than that breaks at the end of the tick: it stops holding, and a
+     * JOINT_BREAK event is raised (wgf_world.h), to the actor, with its target. A behavior hears it
+     * as onJointBreak. A broken joint stays broken until one of its settings changes, which creates
+     * it again. The setter also returns false for a negative force, or one that isn't finite.
+     */
+    readonly setBreakForce: typeof raw.wgf_joint2d_set_break_force;
+    /**
+     * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
+     * 0, which never breaks).
+     *
+     * See Joint2d.setBreakForce for the rest.
+     */
+    readonly getBreakForce: typeof raw.wgf_joint2d_get_break_force;
+    /**
+     * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
+     * 0, which never breaks).
+     *
+     * See Joint2d.setBreakForce for the rest.
+     */
+    readonly isBroken: typeof raw.wgf_joint2d_is_broken;
+    /**
+     * Returns where the joint is now, as of its last tick, measured from where it was created:
+     *
+     * - get_angle: a revolute joint's turn, in radians.
+     * - get_translation: a prismatic or wheel joint's travel along its axis, or a distance joint's
+     *   length, in units.
+     *
+     * Each returns 0 for a joint not yet created, broken, or of another type.
+     */
+    readonly getAngle: typeof raw.wgf_joint2d_get_angle;
+    /**
+     * Returns where the joint is now, as of its last tick, measured from where it was created:
+     *
+     * See Joint2d.getAngle for the rest.
+     */
+    readonly getTranslation: typeof raw.wgf_joint2d_get_translation;
+    /** Whether the handle refers to something alive (wgf_handle_is_alive). */
+    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
  * The keyboard, read inside a tick or a frame.
@@ -14552,7 +14801,7 @@ export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly R
 export type ColorStock = raw.wgf_color_stock_t;
 export declare const ColorStock: { readonly BLANK: ColorStock; readonly WHITE: ColorStock; readonly BLACK: ColorStock; readonly LIGHTGRAY: ColorStock; readonly GRAY: ColorStock; readonly DARKGRAY: ColorStock; readonly YELLOW: ColorStock; readonly GOLD: ColorStock; readonly ORANGE: ColorStock; readonly PINK: ColorStock; readonly RED: ColorStock; readonly MAROON: ColorStock; readonly GREEN: ColorStock; readonly LIME: ColorStock; readonly DARKGREEN: ColorStock; readonly SKYBLUE: ColorStock; readonly BLUE: ColorStock; readonly DARKBLUE: ColorStock; readonly PURPLE: ColorStock; readonly VIOLET: ColorStock; readonly DARKPURPLE: ColorStock; readonly BEIGE: ColorStock; readonly BROWN: ColorStock; readonly DARKBROWN: ColorStock; readonly MAGENTA: ColorStock; readonly RAYWHITE: ColorStock; };
 export type Component = raw.wgf_component_t;
-export declare const Component: { readonly NONE: Component; readonly MOTION: Component; readonly BOUNDS: Component; readonly LIFETIME: Component; readonly COLLIDER: Component; readonly VOICE: Component; readonly BODY3D: Component; readonly VEHICLE: Component; readonly ARCADE2D: Component; readonly BODY2D: Component; };
+export declare const Component: { readonly NONE: Component; readonly MOTION: Component; readonly BOUNDS: Component; readonly LIFETIME: Component; readonly COLLIDER: Component; readonly VOICE: Component; readonly BODY3D: Component; readonly VEHICLE: Component; readonly ARCADE2D: Component; readonly BODY2D: Component; readonly JOINT2D: Component; };
 export type CubemapLayout = raw.wgf_cubemap_layout_t;
 export declare const CubemapLayout: { readonly AUTO: CubemapLayout; readonly LINE_VERTICAL: CubemapLayout; readonly LINE_HORIZONTAL: CubemapLayout; readonly CROSS_THREE_BY_FOUR: CubemapLayout; readonly CROSS_FOUR_BY_THREE: CubemapLayout; readonly FACES: CubemapLayout; };
 export type DocumentEvent = raw.wgf_document_event_t;
@@ -14579,6 +14828,8 @@ export type GamepadTrigger = raw.wgf_gamepad_trigger_t;
 export declare const GamepadTrigger: { readonly LEFT: GamepadTrigger; readonly RIGHT: GamepadTrigger; };
 export type InputState = raw.wgf_input_state_t;
 export declare const InputState: { readonly UP: InputState; readonly PRESSED: InputState; readonly DOWN: InputState; readonly RELEASED: InputState; };
+export type Joint2dType = raw.wgf_joint2d_type_t;
+export declare const Joint2dType: { readonly REVOLUTE: Joint2dType; readonly DISTANCE: Joint2dType; readonly PRISMATIC: Joint2dType; readonly WHEEL: Joint2dType; readonly WELD: Joint2dType; };
 export type KeyboardKey = raw.wgf_keyboard_key_t;
 export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: KeyboardKey; readonly APOSTROPHE: KeyboardKey; readonly COMMA: KeyboardKey; readonly MINUS: KeyboardKey; readonly PERIOD: KeyboardKey; readonly SLASH: KeyboardKey; readonly KEY_0: KeyboardKey; readonly KEY_1: KeyboardKey; readonly KEY_2: KeyboardKey; readonly KEY_3: KeyboardKey; readonly KEY_4: KeyboardKey; readonly KEY_5: KeyboardKey; readonly KEY_6: KeyboardKey; readonly KEY_7: KeyboardKey; readonly KEY_8: KeyboardKey; readonly KEY_9: KeyboardKey; readonly SEMICOLON: KeyboardKey; readonly EQUAL: KeyboardKey; readonly A: KeyboardKey; readonly B: KeyboardKey; readonly C: KeyboardKey; readonly D: KeyboardKey; readonly E: KeyboardKey; readonly F: KeyboardKey; readonly G: KeyboardKey; readonly H: KeyboardKey; readonly I: KeyboardKey; readonly J: KeyboardKey; readonly K: KeyboardKey; readonly L: KeyboardKey; readonly M: KeyboardKey; readonly N: KeyboardKey; readonly O: KeyboardKey; readonly P: KeyboardKey; readonly Q: KeyboardKey; readonly R: KeyboardKey; readonly S: KeyboardKey; readonly T: KeyboardKey; readonly U: KeyboardKey; readonly V: KeyboardKey; readonly W: KeyboardKey; readonly X: KeyboardKey; readonly Y: KeyboardKey; readonly Z: KeyboardKey; readonly LEFT_BRACKET: KeyboardKey; readonly BACKSLASH: KeyboardKey; readonly RIGHT_BRACKET: KeyboardKey; readonly GRAVE_ACCENT: KeyboardKey; readonly WORLD_1: KeyboardKey; readonly WORLD_2: KeyboardKey; readonly ESCAPE: KeyboardKey; readonly ENTER: KeyboardKey; readonly TAB: KeyboardKey; readonly BACKSPACE: KeyboardKey; readonly INSERT: KeyboardKey; readonly DELETE: KeyboardKey; readonly RIGHT: KeyboardKey; readonly LEFT: KeyboardKey; readonly DOWN: KeyboardKey; readonly UP: KeyboardKey; readonly PAGE_UP: KeyboardKey; readonly PAGE_DOWN: KeyboardKey; readonly HOME: KeyboardKey; readonly END: KeyboardKey; readonly CAPS_LOCK: KeyboardKey; readonly SCROLL_LOCK: KeyboardKey; readonly NUM_LOCK: KeyboardKey; readonly PRINT_SCREEN: KeyboardKey; readonly PAUSE: KeyboardKey; readonly F1: KeyboardKey; readonly F2: KeyboardKey; readonly F3: KeyboardKey; readonly F4: KeyboardKey; readonly F5: KeyboardKey; readonly F6: KeyboardKey; readonly F7: KeyboardKey; readonly F8: KeyboardKey; readonly F9: KeyboardKey; readonly F10: KeyboardKey; readonly F11: KeyboardKey; readonly F12: KeyboardKey; readonly F13: KeyboardKey; readonly F14: KeyboardKey; readonly F15: KeyboardKey; readonly F16: KeyboardKey; readonly F17: KeyboardKey; readonly F18: KeyboardKey; readonly F19: KeyboardKey; readonly F20: KeyboardKey; readonly F21: KeyboardKey; readonly F22: KeyboardKey; readonly F23: KeyboardKey; readonly F24: KeyboardKey; readonly F25: KeyboardKey; readonly KP_0: KeyboardKey; readonly KP_1: KeyboardKey; readonly KP_2: KeyboardKey; readonly KP_3: KeyboardKey; readonly KP_4: KeyboardKey; readonly KP_5: KeyboardKey; readonly KP_6: KeyboardKey; readonly KP_7: KeyboardKey; readonly KP_8: KeyboardKey; readonly KP_9: KeyboardKey; readonly KP_DECIMAL: KeyboardKey; readonly KP_DIVIDE: KeyboardKey; readonly KP_MULTIPLY: KeyboardKey; readonly KP_SUBTRACT: KeyboardKey; readonly KP_ADD: KeyboardKey; readonly KP_ENTER: KeyboardKey; readonly KP_EQUAL: KeyboardKey; readonly LEFT_SHIFT: KeyboardKey; readonly LEFT_CONTROL: KeyboardKey; readonly LEFT_ALT: KeyboardKey; readonly LEFT_SUPER: KeyboardKey; readonly RIGHT_SHIFT: KeyboardKey; readonly RIGHT_CONTROL: KeyboardKey; readonly RIGHT_ALT: KeyboardKey; readonly RIGHT_SUPER: KeyboardKey; readonly MENU: KeyboardKey; };
 export type LightType = raw.wgf_light_type_t;
@@ -14666,4 +14917,4 @@ export declare const WindowOrientation: { readonly ANY: WindowOrientation; reado
 export type WindowOs = raw.wgf_window_os_t;
 export declare const WindowOs: { readonly OTHER: WindowOs; readonly LINUX: WindowOs; readonly WINDOWS: WindowOs; readonly MACOS: WindowOs; readonly ANDROID: WindowOs; readonly IOS: WindowOs; };
 export type WorldEvent = raw.wgf_world_event_t;
-export declare const WorldEvent: { readonly NONE: WorldEvent; readonly CREATED: WorldEvent; readonly DESTROYED: WorldEvent; readonly TRIGGER_ENTER: WorldEvent; readonly TRIGGER_EXIT: WorldEvent; readonly CONTACT_BEGIN: WorldEvent; readonly CONTACT_END: WorldEvent; readonly SCREEN_ENTER: WorldEvent; readonly SCREEN_EXIT: WorldEvent; };
+export declare const WorldEvent: { readonly NONE: WorldEvent; readonly CREATED: WorldEvent; readonly DESTROYED: WorldEvent; readonly TRIGGER_ENTER: WorldEvent; readonly TRIGGER_EXIT: WorldEvent; readonly CONTACT_BEGIN: WorldEvent; readonly CONTACT_END: WorldEvent; readonly SCREEN_ENTER: WorldEvent; readonly SCREEN_EXIT: WorldEvent; readonly JOINT_BREAK: WorldEvent; };

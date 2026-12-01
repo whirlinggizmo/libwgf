@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "313118b56c3c1c13" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b4c893b0e384b4a3" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -287,6 +287,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
+ * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
  * `actor` is the behavior's actor, `id` its id among that actor's behaviors, and `name` the
@@ -318,6 +319,8 @@ export class Behavior {
     onScreenEnter(from) {}
     /** The actor, a screen, left the top of the stack. `to` is the screen now there, or 0. */
     onScreenExit(to) {}
+    /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 for the world. */
+    onJointBreak(target) {}
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
     onDestroy() {}
 
@@ -427,6 +430,7 @@ function behaviorPoll() {
             else if (kind === 6) behaviorTell(actor, other, true, (b) => b.onContactEnd(other, layer));
             else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onScreenEnter(other));
             else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onScreenExit(other));
+            else if (kind === 9) behaviorTell(actor, other, false, (b) => b.onJointBreak(other));
         }
     }
 }
@@ -1366,6 +1370,7 @@ export const WGF_COMPONENT_BODY3D = 6;
 export const WGF_COMPONENT_VEHICLE = 7;
 export const WGF_COMPONENT_ARCADE2D = 8;
 export const WGF_COMPONENT_BODY2D = 9;
+export const WGF_COMPONENT_JOINT2D = 10;
 
 /**
  * Bounds (WGF_COMPONENT_BOUNDS): a rectangle that an actor's position is maintained within.
@@ -1504,12 +1509,14 @@ export const WGF_TRANSITION_IRIS = 7;
  *   TRIGGER_ENTER    two colliders starting to overlap, reported to each: the actor, the other,
  *                    and the other's collider layer as they met
  *   TRIGGER_EXIT     two colliders ceasing to overlap, as TRIGGER_ENTER
- *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h), reported to each: the
- *                    actor, the other, and the other's body layer
+ *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h, wgf_body2d.h),
+ *                    reported to each: the actor, the other, and the other's body layer
  *   CONTACT_END      two solid bodies ceasing to touch, as CONTACT_BEGIN
  *   SCREEN_ENTER     a screen coming to the top of the stack (wgf_screen.h): the screen,
  *                    the one it covers or replaced (0 for none)
  *   SCREEN_EXIT      a screen leaving the top: the screen, the one now there (0 for none)
+ *   JOINT_BREAK      a 2D joint pulled past its break force (wgf_joint2d.h): its actor, its
+ *                    target (0 for the world), 0
  *
  * Notes:
  * - An actor destroyed while it overlaps another doesn't raise a TRIGGER_EXIT.
@@ -1529,6 +1536,7 @@ export const WGF_WORLD_EVENT_CONTACT_BEGIN = 5;
 export const WGF_WORLD_EVENT_CONTACT_END = 6;
 export const WGF_WORLD_EVENT_SCREEN_ENTER = 7;
 export const WGF_WORLD_EVENT_SCREEN_EXIT = 8;
+export const WGF_WORLD_EVENT_JOINT_BREAK = 9;
 
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
@@ -1538,11 +1546,11 @@ export const WGF_WORLD_EVENT_SCREEN_EXIT = 8;
  * - dynamic
  * - a box of 1 by 1 unit
  * - a mass from its size (1 kilogram a square meter)
- * - friction 0.6, no bounce, and no damping
+ * - friction 0.6, no bounce, no rolling resistance, and no damping
  * - gravity at its full strength, turning freely, not a bullet
  * - layer 1, and a mask of every layer
  *
- * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
  * created again from them, at rest. Set them together, before the first tick, as a scene does.
  *
@@ -1568,6 +1576,37 @@ export const WGF_BODY2D_SHAPE_POLYGON = 3;
 export const WGF_BODY2D_SHAPE_SEGMENT = 4;
 export const WGF_BODY2D_SHAPE_CHAIN = 5;
 export const WGF_BODY2D_SHAPE_LOOP = 6;
+
+/**
+ * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+ * target's body, or to the world, on Box2D.
+ *
+ * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
+ * on its shaft. Its target is what it is held to. Use a joint on each link of a chain or a
+ * bridge, each targeting the one before it. An actor has one joint, so a plank held at both
+ * ends has a joint, and the next plank's joint holds its other end.
+ *
+ * - The anchor is a point on the actor, in its own space (default: its center). The target is
+ *   held there too: where the anchor is in the world as the joint is created.
+ * - Angles and translations are measured from where the two were as the joint was created.
+ * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
+ *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
+ *   takes effect at once.
+ * - A body created again (wgf_body2d.h) creates its joints again.
+ * - Without a target (0, the default), the actor is held to the world at its anchor.
+ * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
+ *   holding anything, until it has one.
+ *
+ * Defaults: revolute, no target, the anchor at the actor's center, no limits, no motor, no
+ * spring, the two bodies not colliding with each other, and unbreakable.
+ *
+ * Every call returns false (or 0) for an actor without a joint.
+ */
+export const WGF_JOINT2D_TYPE_REVOLUTE = 0;
+export const WGF_JOINT2D_TYPE_DISTANCE = 1;
+export const WGF_JOINT2D_TYPE_PRISMATIC = 2;
+export const WGF_JOINT2D_TYPE_WHEEL = 3;
+export const WGF_JOINT2D_TYPE_WELD = 4;
 
 /**
  * A body (WGF_COMPONENT_BODY3D, wgf_component.h): an actor in the physics world
@@ -18779,11 +18818,11 @@ export function wgf_world_dump() {
  * - dynamic
  * - a box of 1 by 1 unit
  * - a mass from its size (1 kilogram a square meter)
- * - friction 0.6, no bounce, and no damping
+ * - friction 0.6, no bounce, no rolling resistance, and no damping
  * - gravity at its full strength, turning freely, not a bullet
  * - layer 1, and a mask of every layer
  *
- * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
  * created again from them, at rest. Set them together, before the first tick, as a scene does.
  *
@@ -18811,11 +18850,11 @@ export function wgf_body2d_set_type(actor, type) {
  * - dynamic
  * - a box of 1 by 1 unit
  * - a mass from its size (1 kilogram a square meter)
- * - friction 0.6, no bounce, and no damping
+ * - friction 0.6, no bounce, no rolling resistance, and no damping
  * - gravity at its full strength, turning freely, not a bullet
  * - layer 1, and a mask of every layer
  *
- * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
  * created again from them, at rest. Set them together, before the first tick, as a scene does.
  *
@@ -18994,6 +19033,32 @@ export function wgf_body2d_set_bounce(actor, bounce) {
  */
 export function wgf_body2d_get_bounce(actor) {
     const value = host["_wgf_body2d_get_bounce"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_rolling_resistance
+/**
+ * Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
+ * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
+ * balanced on a ball rocks without settling, which keeps a pile awake; a little, such as 0.1,
+ * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
+ * returns false for a negative number, or one that isn't finite.
+ */
+export function wgf_body2d_set_rolling_resistance(actor, resistance) {
+    const value = host["_wgf_body2d_set_rolling_resistance"](actor, resistance);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_rolling_resistance
+/**
+ * Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
+ * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
+ * balanced on a ball rocks without settling, which keeps a pile awake; a little, such as 0.1,
+ * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
+ * returns false for a negative number, or one that isn't finite.
+ */
+export function wgf_body2d_get_rolling_resistance(actor) {
+    const value = host["_wgf_body2d_get_rolling_resistance"](actor);
     return value;
 }
 
@@ -19206,6 +19271,374 @@ export function wgf_body2d_add_impulse(actor, x, y) {
 export function wgf_body2d_is_sleeping(actor) {
     const value = host["_wgf_body2d_is_sleeping"](actor);
     return value !== 0;
+}
+
+// wgf: call wgf_joint2d_set_type
+/**
+ * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+ * target's body, or to the world, on Box2D.
+ *
+ * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
+ * on its shaft. Its target is what it is held to. Use a joint on each link of a chain or a
+ * bridge, each targeting the one before it. An actor has one joint, so a plank held at both
+ * ends has a joint, and the next plank's joint holds its other end.
+ *
+ * - The anchor is a point on the actor, in its own space (default: its center). The target is
+ *   held there too: where the anchor is in the world as the joint is created.
+ * - Angles and translations are measured from where the two were as the joint was created.
+ * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
+ *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
+ *   takes effect at once.
+ * - A body created again (wgf_body2d.h) creates its joints again.
+ * - Without a target (0, the default), the actor is held to the world at its anchor.
+ * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
+ *   holding anything, until it has one.
+ *
+ * Defaults: revolute, no target, the anchor at the actor's center, no limits, no motor, no
+ * spring, the two bodies not colliding with each other, and unbreakable.
+ *
+ * Every call returns false (or 0) for an actor without a joint.
+ */
+export function wgf_joint2d_set_type(actor, type) {
+    const value = host["_wgf_joint2d_set_type"](actor, type);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_type
+/**
+ * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+ * target's body, or to the world, on Box2D.
+ *
+ * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
+ * on its shaft. Its target is what it is held to. Use a joint on each link of a chain or a
+ * bridge, each targeting the one before it. An actor has one joint, so a plank held at both
+ * ends has a joint, and the next plank's joint holds its other end.
+ *
+ * - The anchor is a point on the actor, in its own space (default: its center). The target is
+ *   held there too: where the anchor is in the world as the joint is created.
+ * - Angles and translations are measured from where the two were as the joint was created.
+ * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
+ *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
+ *   takes effect at once.
+ * - A body created again (wgf_body2d.h) creates its joints again.
+ * - Without a target (0, the default), the actor is held to the world at its anchor.
+ * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
+ *   holding anything, until it has one.
+ *
+ * Defaults: revolute, no target, the anchor at the actor's center, no limits, no motor, no
+ * spring, the two bodies not colliding with each other, and unbreakable.
+ *
+ * Every call returns false (or 0) for an actor without a joint.
+ */
+export function wgf_joint2d_get_type(actor) {
+    const value = host["_wgf_joint2d_get_type"](actor);
+    return value;
+}
+
+// wgf: call wgf_joint2d_set_target
+/**
+ * Sets or gets the actor the joint holds this one to (default: 0, the world). The setter
+ * also returns false for the actor itself, or a handle that isn't an actor.
+ */
+export function wgf_joint2d_set_target(actor, target) {
+    const value = host["_wgf_joint2d_set_target"](actor, target);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_target
+/**
+ * Sets or gets the actor the joint holds this one to (default: 0, the world). The setter
+ * also returns false for the actor itself, or a handle that isn't an actor.
+ */
+export function wgf_joint2d_get_target(actor) {
+    const value = host["_wgf_joint2d_get_target"](actor);
+    return value >>> 0;
+}
+
+// wgf: call wgf_joint2d_set_anchor
+/**
+ * Sets or gets the anchor, in the actor's own space (default: 0, 0).
+ */
+export function wgf_joint2d_set_anchor(actor, x, y) {
+    const value = host["_wgf_joint2d_set_anchor"](actor, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_anchor
+/**
+ * Sets or gets the anchor, in the actor's own space (default: 0, 0).
+ */
+export function wgf_joint2d_get_anchor(actor, into) {
+    const ret = result(8);
+    host["_wgf_joint2d_get_anchor"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_joint2d_set_target_anchor
+/**
+ * Sets or gets a distance joint's other end, in the target's space, or the world's without one
+ * (default: 0, 0). The other types hold the target at the actor's anchor.
+ */
+export function wgf_joint2d_set_target_anchor(actor, x, y) {
+    const value = host["_wgf_joint2d_set_target_anchor"](actor, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_target_anchor
+/**
+ * Sets or gets a distance joint's other end, in the target's space, or the world's without one
+ * (default: 0, 0). The other types hold the target at the actor's anchor.
+ */
+export function wgf_joint2d_get_target_anchor(actor, into) {
+    const ret = result(8);
+    host["_wgf_joint2d_get_target_anchor"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_joint2d_set_axis
+/**
+ * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
+ * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
+ * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
+ * the axis used.
+ */
+export function wgf_joint2d_set_axis(actor, x, y) {
+    const value = host["_wgf_joint2d_set_axis"](actor, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_axis
+/**
+ * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
+ * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
+ * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
+ * the axis used.
+ */
+export function wgf_joint2d_get_axis(actor, into) {
+    const ret = result(8);
+    host["_wgf_joint2d_get_axis"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_joint2d_set_length
+/**
+ * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
+ * joint is created). The setter also returns false for a negative length. get_length returns
+ * the length as set.
+ */
+export function wgf_joint2d_set_length(actor, length) {
+    const value = host["_wgf_joint2d_set_length"](actor, length);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_length
+/**
+ * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
+ * joint is created). The setter also returns false for a negative length. get_length returns
+ * the length as set.
+ */
+export function wgf_joint2d_get_length(actor) {
+    const value = host["_wgf_joint2d_get_length"](actor);
+    return value;
+}
+
+// wgf: call wgf_joint2d_set_limits
+/**
+ * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+ *
+ * - Revolute: the angles it turns between, in radians, each within a half turn either way.
+ * - Prismatic and wheel: the translations along its axis it slides between, in units.
+ * - Distance: the shortest and longest it stretches to, with a spring.
+ * - Weld: none.
+ *
+ * set_limits turns them on. The setter also returns false for a lower above the upper, or a
+ * number that isn't finite. get_limits returns (lower, upper).
+ */
+export function wgf_joint2d_set_limits(actor, lower, upper) {
+    const value = host["_wgf_joint2d_set_limits"](actor, lower, upper);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_limits
+/**
+ * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+ *
+ * See wgf_joint2d_set_limits for the rest.
+ */
+export function wgf_joint2d_get_limits(actor, into) {
+    const ret = result(8);
+    host["_wgf_joint2d_get_limits"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_joint2d_set_limited
+/**
+ * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+ *
+ * See wgf_joint2d_set_limits for the rest.
+ */
+export function wgf_joint2d_set_limited(actor, limited) {
+    const value = host["_wgf_joint2d_set_limited"](actor, (limited ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_is_limited
+/**
+ * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
+ *
+ * See wgf_joint2d_set_limits for the rest.
+ */
+export function wgf_joint2d_is_limited(actor) {
+    const value = host["_wgf_joint2d_is_limited"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_set_motor
+/**
+ * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
+ * uses to (default: 0, 0, without a motor).
+ *
+ * - Revolute and wheel: radians a second, positive turning as wgf_actor_set_rotation's z does
+ *   (a wheel on the ground rolls right with a positive speed), and a torque.
+ * - Prismatic and distance: units a second along its axis or its length, and a force.
+ * - Weld: none.
+ *
+ * A most of 0 turns the motor off. It takes effect at once, so a game can drive it each tick.
+ * The setter also returns false for a negative most, or a number that isn't finite.
+ * get_motor returns (speed, most).
+ */
+export function wgf_joint2d_set_motor(actor, speed, most) {
+    const value = host["_wgf_joint2d_set_motor"](actor, speed, most);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_motor
+/**
+ * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
+ * uses to (default: 0, 0, without a motor).
+ *
+ * See wgf_joint2d_set_motor for the rest.
+ */
+export function wgf_joint2d_get_motor(actor, into) {
+    const ret = result(8);
+    host["_wgf_joint2d_get_motor"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_joint2d_set_spring
+/**
+ * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
+ * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
+ *
+ * - Revolute and prismatic: it pulls toward where the joint was created.
+ * - Distance: the length is a spring's, between its limits.
+ * - Wheel: its suspension. A car's is about 4 to 6 cycles a second, with a ratio of 0.7.
+ * - Weld: 0 is stiff, and more is softer.
+ *
+ * A stiffness of 0 is without a spring. The setter also returns false for a negative number,
+ * or one that isn't finite. get_spring returns (stiffness, damping ratio).
+ */
+export function wgf_joint2d_set_spring(actor, hertz, damping_ratio) {
+    const value = host["_wgf_joint2d_set_spring"](actor, hertz, damping_ratio);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_spring
+/**
+ * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
+ * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
+ *
+ * See wgf_joint2d_set_spring for the rest.
+ */
+export function wgf_joint2d_get_spring(actor, into) {
+    const ret = result(8);
+    host["_wgf_joint2d_get_spring"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_joint2d_set_collide_connected
+/**
+ * Sets or gets whether the actor's body and its target's collide with each other (default:
+ * false).
+ */
+export function wgf_joint2d_set_collide_connected(actor, collide) {
+    const value = host["_wgf_joint2d_set_collide_connected"](actor, (collide ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_is_collide_connected
+/**
+ * Sets or gets whether the actor's body and its target's collide with each other (default:
+ * false).
+ */
+export function wgf_joint2d_is_collide_connected(actor) {
+    const value = host["_wgf_joint2d_is_collide_connected"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_set_break_force
+/**
+ * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
+ * 0, which never breaks).
+ *
+ * A joint pulled harder than that breaks at the end of the tick: it stops holding, and a
+ * JOINT_BREAK event is raised (wgf_world.h), to the actor, with its target. A behavior hears it
+ * as onJointBreak. A broken joint stays broken until one of its settings changes, which creates
+ * it again. The setter also returns false for a negative force, or one that isn't finite.
+ */
+export function wgf_joint2d_set_break_force(actor, force) {
+    const value = host["_wgf_joint2d_set_break_force"](actor, force);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_break_force
+/**
+ * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
+ * 0, which never breaks).
+ *
+ * See wgf_joint2d_set_break_force for the rest.
+ */
+export function wgf_joint2d_get_break_force(actor) {
+    const value = host["_wgf_joint2d_get_break_force"](actor);
+    return value;
+}
+
+// wgf: call wgf_joint2d_is_broken
+/**
+ * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
+ * 0, which never breaks).
+ *
+ * See wgf_joint2d_set_break_force for the rest.
+ */
+export function wgf_joint2d_is_broken(actor) {
+    const value = host["_wgf_joint2d_is_broken"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_joint2d_get_angle
+/**
+ * Returns where the joint is now, as of its last tick, measured from where it was created:
+ *
+ * - get_angle: a revolute joint's turn, in radians.
+ * - get_translation: a prismatic or wheel joint's travel along its axis, or a distance joint's
+ *   length, in units.
+ *
+ * Each returns 0 for a joint not yet created, broken, or of another type.
+ */
+export function wgf_joint2d_get_angle(actor) {
+    const value = host["_wgf_joint2d_get_angle"](actor);
+    return value;
+}
+
+// wgf: call wgf_joint2d_get_translation
+/**
+ * Returns where the joint is now, as of its last tick, measured from where it was created:
+ *
+ * See wgf_joint2d_get_angle for the rest.
+ */
+export function wgf_joint2d_get_translation(actor) {
+    const value = host["_wgf_joint2d_get_translation"](actor);
+    return value;
 }
 
 // wgf: call wgf_physics2d_set_units_per_meter
