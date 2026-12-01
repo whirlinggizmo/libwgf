@@ -8,7 +8,6 @@ What moving libwgf's games and tests to JS left without a home (HISTORY.md, "Hax
 
 - **Recording autopilots by hand.** The native recorder (`wgf_app_record_native.c`) was installed only by a binding's record build, now outside libwgf; no public call installs it, so no program of libwgf's can record one now. A C program's opt-in (as `wgf_app_enable_autopilot` is the runner's), and a page's, recording from the browser's input as the native one does from the window's.
 - **The Wardens trial for a JS entrant.** `tools/run_entrant.py`'s default entrant writes JS, but its brief (`games/wardens/trial/brief.md`) is the earlier one, desktop builds and all; it wants `games/wardens/trial/js/brief.md`, and a way to grade a JS entrant's game, which has no desktop program for helix's `take_screenshots.py`.
-- **SPEC.md** (Rob's): it still speaks of games in another language, with a desktop export, hot reload with the game's state kept, and a server built natively from the game's simulation.
 
 ## Finishing libwgf: the comparison with helix
 
@@ -141,6 +140,7 @@ Each starts when something anyone can check is true.
 
 - **Dear ImGui (cimgui), the developer UI**: when a milestone's game needs an in-game inspector (SPEC.md, "Not in v1").
 - **WebGPU behind a build option**, then as the default: libwgt's condition (its ROADMAP, "Later"): Firefox ships WebGPU on Linux, Chrome on Linux covers the common GPUs, and every example passes on WebGPU in CI, with an automatic fall back to WebGL2 and a persisted switch.
+- **A JS game's code reloaded with its state kept** (SPEC.md, "Architecture"): when a game's FRICTION.md has an entry for time lost playing back to where a code change was being tried, which reloading the page from the start costs; how, then (a module swapped in place with its behaviors' state carried over, or the tick state stashed and restored across a reload, as librl's stash did), weighed against `wgf serve`'s reload and autopilots that fly a game to a point.
 - **Native hot reload** (C): when a game's desktop-only bug needs the reload loop to find; the browser is the everyday loop. Not through cppia as it measures now (HISTORY.md, "Native hot reload stays deferred").
 - **A CPU particle mode, beside the GPU emitters**: when a game needs particles that react after they are born (steered, colliding, attracted), which a stateless GPU particle can't be; milestone 1's CPU 2D emitter, retired at milestone 2's step 11, had that mode, which libwgt's TASKS.md wanted.
 - **Text drawn by the browser a string at a time, as an option** (Rob's, 2026-11-27; PixiJS's `Text`): when a page's size matters more to a game than its text laying out as natively. A string filled on a canvas and uploaded as one texture, so a page that takes it links no fontstash and no table reading, about 15 of the game rung's 18 KB of font code (gzip). Its costs: text that changes every frame is redrawn and uploaded each change (bitmap fonts stay for that), and its widths and wraps are the browser's, so they differ a little from the native build's and a screenshot doesn't match across targets. Never the default.

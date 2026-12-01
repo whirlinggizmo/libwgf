@@ -1,6 +1,6 @@
 # libwgf
 
-We're building libwgf: a game framework for the web first and the desktop second, with a C core and games written in Haxe. It is production software, not a demo: stable, tested, measured, and used to ship real games. No hacks, no shortcuts.
+We're building libwgf: a game framework for the web first and the desktop second, with a C core. Games are written in JavaScript or TypeScript on the web, or in C on the web and the desktop; other languages reach it through bindings of their own. It ships as an SDK. It is production software, not a demo: stable, tested, measured, and used to ship real games. No hacks, no shortcuts.
 
 libwgf is a clean start, not a port. Six earlier libraries came before it (below), and they are its north star: the agent reads them, carries over what works, and redesigns what doesn't, recording why. Matching them is never the goal. Shipping the games below is.
 
@@ -58,18 +58,18 @@ In this order. Each milestone leaves everything before it working, and every gam
 
    **Gameplay is behaviors first; ECS is the engine's inside and an escape hatch.** ARPG logic (buffs, procs, abilities, bosses, loot) is varied, rule-heavy and small in count. Writing it as pure ECS bends it out of shape (two poisons become effect entities with relationships and table fragmentation), so it is written as behaviors:
    - **More than one of the same behavior per entity.** Two `Poison`s, each with its own state.
-   - **Typed fields, not string params.** Declared in Haxe or TS, with the layout generated, so scene files (`poison dps=4 remaining=6`), `dump`, autopilot `expect` and co-op replication work for game state with no hand-written code.
+   - **Typed fields, not string params.** Declared in the program's language (JS or TS), with the layout generated, so scene files (`poison dps=4 remaining=6`), `dump`, autopilot `expect` and co-op replication work for game state with no hand-written code.
    - **Event hooks:** `onHit`, `onDamaged`, `onEquipped`, `onTrigger`, and so on. A sword's proc is a behavior on the sword, listening for its wielder's hits.
    - **Effects belong to their target, not their source.** A poison on the player, or a slow on a car, runs until its own duration ends or it's cured, whatever happens to whoever applied it. The source is held as a weak handle (its generation checked, so a dead or reused entity reads as gone) plus a snapshot taken when the effect was applied: damage per tick, team, display name, and who gets kill credit. Players are referred to by a stable player id, never by an entity handle, so dying, respawning or logging out changes nothing.
-   - **Behaviors talk through a typed pub/sub bus, which lives in the Haxe/JS runtime, not in C.**
-     - An event is a typed class (`Hit { @:subject attacker, @:subject target, amount, kind }`). Fields marked `@:subject` are indexed, so `bus.subscribe(Hit, {attacker: wielder}, …)` checks only that entity's subscribers. A predicate filters further (`h -> h.amount > 100`). A subscription with no subject filter is global.
+   - **Behaviors talk through a typed pub/sub bus, which lives in the program's language's runtime (the JS binding's, for JS), not in C.**
+     - An event is a typed class (`Hit { attacker, target, amount, kind }`, its subject fields marked). Subject fields are indexed, so `bus.subscribe(Hit, {attacker: wielder}, …)` checks only that entity's subscribers. A predicate filters further (`h -> h.amount > 100`). A subscription with no subject filter is global.
      - Delivery is queued by default, at phase boundaries, in a deterministic order, so the co-op server matches the browser. Immediate delivery is an opt-in, mainly for UI.
      - A subscription is owned by its subscriber and ends when that behavior or its entity goes away. A publisher dying never cancels anyone's subscription; it just stops publishing.
      - Events have typed fields, so they can be logged, checked by autopilot (`expect event Hit{target: player} count >= 3`), and replicated when co-op needs a game event to reach the server.
      - Engine events (hit, trigger, spawned, destroyed, animation markers, sound ended) still come through C's polled queue, and the runtime publishes them on the bus.
      - Why not in C: wgrender-c removed its C event bus (`wgr_event_on`/`emit`: callbacks across the binding, untyped `void *` payloads, nothing used it). See its HISTORY, "The event bus goes". Its verdict stands for the C core. What's new is game code that needs to talk, and that code all lives in one language.
    - **Phases.** Each tick runs Input (engine), Update (game), Simulate (engine: motion, physics, collision), React (game: hits and triggers), and Finalize (engine: queued spawns and destroys applied, nodes synced). Structural changes inside a phase are queued until it ends.
-   - **The dispatch stays in one language.** The Haxe or JS runtime owns its behavior instances and is entered once per game phase. Inside, it's a Haxe loop calling Haxe methods. C never calls into script code once per entity.
+   - **The dispatch stays in one language.** The program's runtime (the JS binding's, for JS) owns its behavior instances and is entered once per game phase. Inside, it's a loop in that language calling its own methods. C never calls into script code once per entity.
    - **The engine's hot, uniform work stays data-oriented in C:** transforms, motion, collision, particles, physics, animation.
    - **The escape hatch:** batch query systems (components with field layouts, read and written a column at a time through caller-owned arrays) for the rare case of thousands of similar things. A system moves there, or into C, only when a measurement forces it, and HISTORY records the numbers.
    - **Prior art:** `~/projects/github/whirlinggizmo/flecs_wrapper-c` and `~/projects/github/robknopf/flecs_wrapper-hx` (read its `docs/PLAN-component-storage.md`). Keep their runtime components and per-table batching. Avoid what broke them: raw column pointers and callbacks handed to the host language.
@@ -83,7 +83,7 @@ In this order. Each milestone leaves everything before it working, and every gam
 
 The full ARPG is a game, not a framework milestone. The vertical slice is what libwgf must be able to carry.
 
-Each game lives in `games/<name>/`, uses only libwgf's public API, is deployed to GitHub Pages on every push to `main`, and also exports as a desktop build.
+Each game lives in `games/<name>/`, uses only libwgf's public API, and is deployed to GitHub Pages. libwgf's games are JS, so they are web games; a program in C, or in a language whose binding builds natively, builds for the desktop too.
 
 **Games test the framework only if they can't bend it.** Isolated examples prove a feature works; they don't prove it works with other features, over a session's lifetime, under load, or comfortably. A game built by the framework's own author tends to route around gaps quietly. So:
 
@@ -137,8 +137,9 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, is deployed t
 
 - **Core: C (C11).** It gives the tightest wasm, the C ABI that bindings need, and the best tooling (sanitizers, clang checks). Nim and Zig were considered; C won on wasm size, ABI simplicity, and reliability for the agent.
 - **Platform and graphics: sokol** (app, gfx, audio, fetch), vendored. One backend layer, never our own abstraction over several.
-- **Games: Haxe.** JS on the web against a prebuilt wasm host, hxcpp natively and for the server. Haxe never goes into the core.
-- **JS/TS binding: the one way JS reaches the wasm host.** It is generated from the headers: ES modules, `.d.ts` declarations, and each header comment as its JSDoc. It is a public API in its own right, so JS and TypeScript developers can use libwgf without Haxe. Haxe's JS target is built on it, dogfooding it, so every Haxe game, test and autopilot run exercises it. When Haxe needs something the JS binding can't express cheaply, extend the JS binding; never bypass it. Native Haxe still goes through hxcpp to C directly.
+- **Games: JavaScript and TypeScript, and C.** A JS or TS game runs on the web host through the JS binding; a C program builds against the library natively or for the web (`wgf_app`). The `wgf` tool makes, runs, serves, and exports a JS game. No other language goes into the core.
+- **Other languages are bindings, in repositories of their own.** Each is generated from `libwgf-api.json`, the public API as JSON, and builds against the SDK; libwgf knows nothing of any of them. A language that compiles to JS reaches the host through the JS binding, and libwgf's staged trim step links it a host of only its calls.
+- **JS/TS binding: the one way JS reaches the wasm host.** It is generated from the headers: ES modules, `.d.ts` declarations, and each header comment as its JSDoc. It is the public API JS and TypeScript games are written against, and a language that compiles to JS goes through it too. When one needs something the JS binding can't express cheaply, extend the JS binding; never bypass it.
   - Source: wgrender-c's `bindings/js` (generator, runtime, guest, type tests, examples), proven there and not yet carried into libwgt. Its runtime rules carry over: records through one fixed slot, strings released per call, getters that fill a caller's object or array, quoted keys.
   - Checked by: a TypeScript type test, JS examples in the browser checks, the JS-to-wasm call benchmark, and the binding's size in the size table. Its cost was about 3% of download in wgrender; it stays measured, not assumed.
   - Versioned like the C API, with the version stamps checked at startup.
@@ -175,15 +176,16 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, is deployed t
   It is immediate-mode, drawn by libwgf, and small enough for the web budget. Each widget is added when a milestone needs it, starting with Asteroids' menus.
 - **Developer UI: Dear ImGui through cimgui**, as an optional module linked only into development builds. Use it for inspectors and debugging; it never ships in a game.
 - **Assets:** cgltf, stb, dr_libs and fontstash, as in the references. Fetch over HTTP on the web, and a fetch hook on the desktop.
-- **Networking: an optional module.** WebSocket client (browser and desktop) plus a native headless server: the same Haxe simulation, built with hxcpp, linked against libwgf with no window or GPU. The server is authoritative, clients predict their own player, and everything else is interpolated.
+- **Networking: an optional module.** WebSocket client (browser and desktop) plus a headless server running the game's own simulation with no window or GPU: a JS game's under node on the headless web host (as `wgf run` runs one), a C program's natively on a headless variant. The server is authoritative, clients predict their own player, and everything else is interpolated.
+- **Distribution: an SDK.** libwgf ships as one tree a program builds against, found by `WGF_HOME`: the headers, the library by platform and configuration, the web host, the JS binding, the CMake, the tools, and the API file, staged in a checkout's `dist/` and released as one archive per developer's system. libwgf is under the zlib license; a program ships the vendored code's notices, which libwgf's tools put beside it.
 
 ## Architecture
 
 - **Layers with dependencies pointing down:** core, platform, gfx, audio, asset, then the optional modules (ecs, physics2d, physics3d, ui, net), then app. Each is listed in `docs/ARCHITECTURE.md`.
 - **Scenes as data:** a text scene format (diffable) holding entities, components and prefabs. Prefabs get spawned at runtime.
-- **Behavior in Haxe**, attached to entities. Lifecycle: create, tick (fixed rate), frame (interpolated), destroy, trigger enter and exit.
-- **Hot reload is the everyday loop:** save Haxe or an asset, and the running browser page picks it up with its state kept.
-- **Export:** one command builds a game for the web (a static folder) and for the desktop, then smoke-tests the result.
+- **Behavior in the program's language** (JS or TS for libwgf's games), attached to actors. Lifecycle: create, tick (fixed rate), frame (interpolated), destroy, trigger enter and exit.
+- **The browser is the everyday loop:** `wgf serve` serves a game, and saving a module, an asset, or a shader's source takes effect in the running page: an asset in place, code by loading the page again. Keeping the game's state across a code change is a later step, with its condition in ROADMAP (native hot reload stays deferred, HISTORY says why).
+- **Export:** one command (`wgf export`) builds a JS game for the web, a static folder with its host trimmed to the calls it makes, then smoke-tests the result. A C program builds natively with CMake.
 
 ## Agent-drivable
 
@@ -196,4 +198,4 @@ An agent must be able to build and check a game with no human looking:
 ## Not in v1
 
 - **No editor GUI.** Scenes are text, and the CLI plus hot reload are the authoring loop. Build an in-game inspector on the Dear ImGui module when a milestone needs one. A web editor comes after milestone 3, designed from what the ARPG slice needed.
-- Also out: consoles, native mobile, a scripting language other than Haxe, our own abstraction over multiple render backends, and accounts, matchmaking or persistence on the server.
+- Also out: consoles, native mobile, a scripting language built into libwgf (another language is a binding of its own), our own abstraction over multiple render backends, and accounts, matchmaking or persistence on the server.
