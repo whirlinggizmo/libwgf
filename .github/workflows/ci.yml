@@ -1,7 +1,7 @@
 # libwgf's CI on each push and pull request: the builds and tests on Linux, Windows' MSVC
 # debug builds (windowed and headless), the web's two builds, and every example in a browser and the JS binding, each
-# job a check of tools/verify_builds.py's (checks.yml has the jobs), the web's checks in three
-# jobs side by side; about 11 minutes. A push
+# job a check of tools/verify_builds.py's (checks.yml has the jobs), the web's checks in four
+# jobs side by side; about 12 minutes. A push
 # or pull request of docs alone runs nothing (CONVENTIONS.md, "Verifying"; BUILDING.md,
 # "Continuous integration").
 name: ci
@@ -38,8 +38,10 @@ jobs:
           {"name": "wasm32 release", "key": "release", "run": "python3 tools/verify_builds.py --web --only wasm32-release"},
           {"name": "every example in Chrome, and the feature test under node and in Chrome",
            "key": "examples", "run": "python3 tools/verify_builds.py --web --only web,features"},
-          {"name": "the JS binding (types, examples) and the wgf tool",
-           "key": "binding", "run": "python3 tools/verify_builds.py --web --only js-binding,cli", "typescript": true},
+          {"name": "the JS binding (types, local calls, examples, input)",
+           "key": "binding", "run": "python3 tools/verify_builds.py --web --only js-binding", "typescript": true},
+          {"name": "the wgf tool (new, build, run, autopilot, dump, screenshot, serve, export, langs)",
+           "key": "cli", "run": "python3 tools/verify_builds.py --web --only cli"},
           {"name": "the games (generated files, playthroughs under node, web exports)",
            "key": "games", "run": "python3 tools/verify_builds.py --web --only games"}
         ]
