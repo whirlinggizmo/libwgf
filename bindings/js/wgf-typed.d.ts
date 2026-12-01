@@ -1577,15 +1577,15 @@ export type Body2d = raw.wgf_actor_t;
 /**
  * Contacts and sensors raise world events (wgf_world.h), as 3D bodies' do (wgf_body3d.h).
  *
- * A contact is reported for two solid bodies that begin to touch, one of them moving: dynamic
- * or kinematic.
+ * A contact is reported for two solid bodies that begin to touch, one of them moving: dynamic,
+ * kinematic, or a character.
  * - CONTACT_BEGIN is reported to each, with the other's layer.
  * - CONTACT_END is reported when they stop touching, or one is destroyed or created again.
  * - A behavior hears it as onContactBegin.
  *
  * A sensor reports overlaps, as a collider does (wgf_collider.h).
- * - TRIGGER_ENTER is reported when a dynamic or kinematic body it may meet begins to overlap
- *   it.
+ * - TRIGGER_ENTER is reported when a dynamic, kinematic, or character body it may meet begins
+ *   to overlap it.
  * - TRIGGER_EXIT is reported when it stops overlapping, or one is destroyed or created again.
  * - Each is reported to both, with the other's layer.
  * - A behavior hears it as onTriggerEnter.
@@ -1593,7 +1593,7 @@ export type Body2d = raw.wgf_actor_t;
 export declare const Body2d: {
     /**
      * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
-     * (wgf_physics2d.h), as a rigid shape.
+     * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
      *
      * Defaults:
      * - dynamic
@@ -1620,7 +1620,7 @@ export declare const Body2d: {
     readonly setType: typeof raw.wgf_body2d_set_type;
     /**
      * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
-     * (wgf_physics2d.h), as a rigid shape.
+     * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
      *
      * Defaults:
      * - dynamic
@@ -1870,9 +1870,65 @@ export declare const Body2d: {
      * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
      *
      * Use it to determine whether things have settled, in place of testing each velocity. Returns false
-     * for a body not yet created in the world, and for a static or kinematic body, or a sensor.
+     * for a body not yet created in the world, and for a static, kinematic, or character body, or a
+     * sensor.
      */
     readonly isSleeping: typeof raw.wgf_body2d_is_sleeping;
+    /**
+     * Returns whether a character is standing on ground.
+     *
+     * A character is moved by its velocity each tick, by Box2D's mover. Use it for a player, or an
+     * enemy that walks.
+     * - It slides along walls and slopes.
+     * - It climbs steps up to its step height, and remains on the floor going down them.
+     * - It stands on ground no steeper than its max slope, and is carried by ground that moves, such
+     *   as a lift.
+     * - It pushes dynamic bodies, and its weight presses on one it stands on.
+     *
+     * Its velocity is its own. What you set stays, as for a walk. Its y part falls under the world's
+     * gravity (by its gravity scale) whenever it isn't standing, and is 0 on the ground and when it
+     * meets a ceiling. A jump sets it upward (negative y) once. add_impulse changes it by its mass.
+     *
+     * Its shape is a capsule, upright whatever its actor's turn: its shape's, a circle as tall as it is
+     * wide, or one as wide and tall as its box (a shape of points is a box of 1 by 1). A body whose
+     * shape isn't set becomes a person's capsule as it becomes a character: 0.6 of a meter wide and
+     * 1.8 tall. Its center is
+     * at the actor, moved by its offset. A transform your game sets places it there.
+     *
+     * It meets the bodies whose layer is in its mask, and passes through sensors. Its contacts are
+     * reported as any body's, with static bodies too. Rays, sensors, and queries find it as a body of
+     * its shape.
+     */
+    readonly isGrounded: typeof raw.wgf_body2d_is_grounded;
+    /**
+     * Returns the normal of the ground a character stands on, pointing up from it (negative y).
+     * Returns 0, 0 when it isn't standing, or isn't a character.
+     */
+    readonly getGroundNormal: typeof raw.wgf_body2d_get_ground_normal;
+    /**
+     * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
+     * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
+     * setter also returns false for a negative height, or one that isn't finite.
+     */
+    readonly setStepHeight: typeof raw.wgf_body2d_set_step_height;
+    /**
+     * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
+     * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
+     * setter also returns false for a negative height, or one that isn't finite.
+     */
+    readonly getStepHeight: typeof raw.wgf_body2d_get_step_height;
+    /**
+     * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
+     * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
+     * returns false for a slope outside 0 to a right angle.
+     */
+    readonly setMaxSlope: typeof raw.wgf_body2d_set_max_slope;
+    /**
+     * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
+     * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
+     * returns false for a slope outside 0 to a right angle.
+     */
+    readonly getMaxSlope: typeof raw.wgf_body2d_get_max_slope;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -14789,7 +14845,7 @@ export declare const AssetTaskStatus: { readonly NONE: AssetTaskStatus; readonly
 export type Body2dShape = raw.wgf_body2d_shape_t;
 export declare const Body2dShape: { readonly BOX: Body2dShape; readonly CIRCLE: Body2dShape; readonly CAPSULE: Body2dShape; readonly POLYGON: Body2dShape; readonly SEGMENT: Body2dShape; readonly CHAIN: Body2dShape; readonly LOOP: Body2dShape; };
 export type Body2dType = raw.wgf_body2d_type_t;
-export declare const Body2dType: { readonly STATIC: Body2dType; readonly DYNAMIC: Body2dType; readonly KINEMATIC: Body2dType; readonly SENSOR: Body2dType; };
+export declare const Body2dType: { readonly STATIC: Body2dType; readonly DYNAMIC: Body2dType; readonly KINEMATIC: Body2dType; readonly SENSOR: Body2dType; readonly CHARACTER: Body2dType; };
 export type Body3dShape = raw.wgf_body3d_shape_t;
 export declare const Body3dShape: { readonly BOX: Body3dShape; readonly SPHERE: Body3dShape; readonly CAPSULE: Body3dShape; readonly CONVEX: Body3dShape; readonly MESH: Body3dShape; };
 export type Body3dType = raw.wgf_body3d_type_t;

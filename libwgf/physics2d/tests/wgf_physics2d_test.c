@@ -24,7 +24,7 @@
  * to rest, its actor set where the world placed it; asleep; placed somewhere new and pushed; a
  * sensor notifying both of an overlap; layers and masks; a kinematic body pushing a dynamic one;
  * a chain's one side; the queries; contacts; a scene's body2d line and the dump writing it back;
- * and a pile of turned boxes the same to the bit on every target. */
+ * joints; a character; and a pile of turned boxes the same to the bit on every target. */
 
 static int failures;
 
@@ -60,6 +60,15 @@ static wgf_actor_t body(wgf_actor_t parent, float x, float y, wgf_body2d_type_t 
     wgf_body2d_set_type(actor, type);
     wgf_body2d_set_shape(actor, shape, sx, sy);
     return actor;
+}
+
+static void show(const char *what, wgf_actor_t a)
+{
+    if (getenv("WGF_TEST_SHOW")) {
+        const wgf_vec3_t p = wgf_actor_get_position(a);
+        const wgf_vec2_t v = wgf_body2d_get_velocity(a);
+        printf("%s: %.3f, %.3f v %.3f, %.3f grounded %d\n", what, p.x, p.y, v.x, v.y, wgf_body2d_is_grounded(a));
+    }
 }
 
 static int events[4 * 512];
@@ -546,6 +555,158 @@ int main(void)
         step(600);
         for (i = 0; i < BODIES; i++) asleep += wgf_body2d_is_sleeping(bodies[i]) ? 1 : 0;
         expect(asleep == BODIES, "a pile with balls, a little rolling resistance on them: settled, every body asleep");
+    }
+
+    /* a character: landing, walking, up a step and down it, stopped by a wall, jumping, stopped
+       by a ceiling, up a slope and down one too steep, pushing a crate, riding a lift, through a
+       sensor and a layer it doesn't meet, found by a ray, pushed by an impulse, and its dump */
+    {
+        wgf_actor_t level = wgf_stage2d_create(), ground_actor, hero, wall, ramp_actor, box, lift, goal, ghost;
+        const float slope[] = {-5, 0, 5, 0, 5, -5.7735027f}; /* 30 degrees */
+        const char *dump;
+        ground_actor = body(level, 450, 0.5f, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 200, 1);
+        hero = body(level, 400, -3, WGF_BODY2D_TYPE_CHARACTER, WGF_BODY2D_SHAPE_CAPSULE, 0.3f, 1.8f);
+        expect(wgf_body2d_get_type(hero) == WGF_BODY2D_TYPE_CHARACTER && wgf_body2d_get_step_height(hero) == 0.3f &&
+                   fabsf(wgf_body2d_get_max_slope(hero) - 0.8726646f) < 1e-6f && !wgf_body2d_is_grounded(hero) &&
+                   wgf_body2d_get_ground_normal(hero).y == 0.0f,
+               "a character, its defaults, not yet standing");
+        {
+            const wgf_actor_t person = put(level, 380, -3);
+            wgf_actor_add_component(person, WGF_COMPONENT_BODY2D);
+            expect(wgf_body2d_set_type(person, WGF_BODY2D_TYPE_CHARACTER) &&
+                       wgf_body2d_get_shape(person) == WGF_BODY2D_SHAPE_CAPSULE &&
+                       fabsf(wgf_body2d_get_size(person).x - 0.3f) < 1e-6f &&
+                       fabsf(wgf_body2d_get_size(person).y - 1.8f) < 1e-6f &&
+                       wgf_body2d_get_size(hero).y == 1.8f &&
+                       wgf_body2d_get_shape(ground_actor) == WGF_BODY2D_SHAPE_BOX,
+                   "a character without a shape set: a person's capsule; one set kept");
+            wgf_actor_destroy(person, WGF_ACTOR_DESTROY_CHILDREN);
+        }
+        expect(!wgf_body2d_set_step_height(hero, -1) && !wgf_body2d_set_step_height(hero, NAN) &&
+                   !wgf_body2d_set_max_slope(hero, 2) && !wgf_body2d_set_max_slope(hero, -0.1f) &&
+                   !wgf_body2d_is_grounded(ground_actor),
+               "a step height and a slope that aren't: refused; a static body doesn't stand");
+        wgf_world_pop_events(NULL, 0);
+        expect(wait_for(WGF_WORLD_EVENT_CONTACT_BEGIN, hero, ground_actor, 90) &&
+                   told(WGF_WORLD_EVENT_CONTACT_BEGIN, ground_actor, hero),
+               "landing on the ground: a contact, reported to both");
+        step(30);
+        expect(wgf_body2d_is_grounded(hero) && fabsf(wgf_actor_get_position(hero).y + 0.9f) < 0.03f &&
+                   wgf_body2d_get_ground_normal(hero).y < -0.99f && wgf_body2d_get_velocity(hero).y == 0.0f &&
+                   !wgf_body2d_is_sleeping(hero),
+               "standing on the ground, its feet on it, its up part 0");
+
+        /* walking right, up a step of 0.2 and down it, to a wall */
+        body(level, 409, -0.1f, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 2, 0.2f);
+        wall = body(level, 414, -1, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 1, 2);
+        expect(wgf_body2d_set_velocity(hero, 4, 0) && wgf_body2d_get_velocity(hero).x == 4.0f, "a walk");
+        step(60);
+        expect(fabsf(wgf_actor_get_position(hero).x - 404.0f) < 0.15f && wgf_body2d_is_grounded(hero) &&
+                   fabsf(wgf_actor_get_position(hero).y + 0.9f) < 0.03f,
+               "walked 4 in a second, on the ground");
+        step(75);
+        show("up the step", hero);
+        expect(fabsf(wgf_actor_get_position(hero).y + 1.1f) < 0.03f && wgf_body2d_is_grounded(hero), "up the step");
+        step(120);
+        show("down it, and stopped by the wall, its walk as set", hero);
+        expect(fabsf(wgf_actor_get_position(hero).x - 413.2f) < 0.05f && wgf_body2d_is_grounded(hero) &&
+                   fabsf(wgf_actor_get_position(hero).y + 0.9f) < 0.03f && wgf_body2d_get_velocity(hero).x == 4.0f,
+               "down it, and stopped by the wall, its walk as set");
+
+        /* a jump, and landing */
+        wgf_body2d_set_velocity(hero, 0, -6);
+        step(5);
+        expect(!wgf_body2d_is_grounded(hero) && wgf_actor_get_position(hero).y < -1.2f, "a jump");
+        step(90);
+        show("landed", hero);
+        expect(wgf_body2d_is_grounded(hero) && fabsf(wgf_actor_get_position(hero).y + 0.9f) < 0.03f, "landed");
+
+        /* a ceiling stops it rising */
+        body(level, 420, -2.6f, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 4, 0.4f);
+        wgf_actor_set_position(hero, 420, -0.9f, 0);
+        step(2);
+        wgf_body2d_set_velocity(hero, 0, -8);
+        step(8);
+        expect(wgf_body2d_get_velocity(hero).y >= 0.0f && wgf_actor_get_position(hero).y > -1.55f,
+               "a jump into a ceiling: stopped, falling");
+        step(60);
+        expect(wgf_body2d_is_grounded(hero), "and down again");
+
+        /* up a slope of 30 degrees; on it, with a max slope under that, sliding off */
+        ramp_actor = body(level, 435, 0, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_POLYGON, 1, 1);
+        wgf_body2d_set_points(ramp_actor, slope, 6);
+        wgf_actor_set_position(hero, 428, -0.9f, 0);
+        wgf_body2d_set_velocity(hero, 3, 0);
+        step(100);
+        show("walked up the slope, standing on it", hero);
+        expect(wgf_body2d_is_grounded(hero) && wgf_actor_get_position(hero).y < -2.0f &&
+                   wgf_body2d_get_ground_normal(hero).x < -0.45f,
+               "walked up the slope, standing on it");
+        wgf_body2d_set_velocity(hero, 0, 0);
+        expect(wgf_body2d_set_max_slope(hero, 0.4f) && wgf_body2d_get_max_slope(hero) == 0.4f, "a max slope");
+        step(30);
+        expect(!wgf_body2d_is_grounded(hero), "on a slope steeper than its max: not standing");
+        step(90);
+        show("slid down it", hero);
+        expect(wgf_actor_get_position(hero).x < 430.0f, "slid down it");
+        wgf_body2d_set_max_slope(hero, 0.8726646f);
+
+        /* pushing a crate */
+        box = body(level, 462, -0.5f, WGF_BODY2D_TYPE_DYNAMIC, WGF_BODY2D_SHAPE_BOX, 1, 1);
+        wgf_actor_set_position(hero, 459, -0.9f, 0);
+        wgf_body2d_set_velocity(hero, 3, 0);
+        wgf_world_pop_events(NULL, 0);
+        expect(wait_for(WGF_WORLD_EVENT_CONTACT_BEGIN, hero, box, 90), "reaching a crate: a contact");
+        step(60);
+        show("pushed it along", hero);
+        expect(wgf_actor_get_position(box).x > 463.5f &&
+                   wgf_actor_get_position(hero).x < wgf_actor_get_position(box).x - 0.75f &&
+                   wgf_body2d_is_grounded(hero),
+               "pushed it along");
+
+        /* riding a lift */
+        lift = body(level, 480, -0.25f, WGF_BODY2D_TYPE_KINEMATIC, WGF_BODY2D_SHAPE_BOX, 4, 0.5f);
+        wgf_body2d_set_velocity(hero, 0, 0);
+        wgf_actor_set_position(hero, 480, -1.5f, 0);
+        step(30);
+        expect(wgf_body2d_is_grounded(hero), "on the lift");
+        for (i = 0; i < 60; i++) {
+            wgf_actor_set_position(lift, 480, -0.25f - 2.0f * (float)(i + 1) / 60.0f, 0);
+            step(1);
+        }
+        step(1);
+        expect(wgf_body2d_is_grounded(hero) && fabsf(wgf_actor_get_position(hero).y + 3.4f) < 0.06f,
+               "carried up 2 on it");
+
+        /* through a sensor, which reports it, and a wall of a layer it doesn't meet */
+        goal = body(level, 492, -1, WGF_BODY2D_TYPE_SENSOR, WGF_BODY2D_SHAPE_BOX, 2, 2);
+        ghost = body(level, 496, -1, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 1, 2);
+        wgf_body2d_set_layer(ghost, 4);
+        wgf_body2d_set_mask(ghost, 4);
+        expect(wgf_body2d_set_mask(hero, 0x7FFF & ~4) && wgf_body2d_set_layer(hero, 2), "its layer and mask");
+        wgf_actor_set_position(hero, 488, -0.9f, 0);
+        wgf_body2d_set_velocity(hero, 4, 0);
+        wgf_world_pop_events(NULL, 0);
+        expect(wait_for(WGF_WORLD_EVENT_TRIGGER_ENTER, goal, hero, 90), "a sensor reports it");
+        step(120);
+        show("through the sensor, and the wall it doesn't meet", hero);
+        expect(wgf_actor_get_position(hero).x > 498.0f, "through the sensor, and the wall it doesn't meet");
+        expect(wgf_physics2d_cast_ray(wgf_actor_get_position(hero).x, -5, 0, 1, 10, 0x7FFF, found, 8, hits, 10) >= 1 &&
+                   found[0] == hero && fabsf(hits[1] + 1.8f) < 0.03f,
+               "a ray finds it, its capsule's top");
+
+        /* an impulse changes its velocity by its mass */
+        wgf_body2d_set_velocity(hero, 0, 0);
+        expect(wgf_body2d_set_mass(hero, 2) && wgf_body2d_add_impulse(hero, 3, 0) &&
+                   fabsf(wgf_body2d_get_velocity(hero).x - 1.5f) < 1e-5f && wgf_body2d_get_spin(hero) == 0.0f,
+               "an impulse of 3 on 2 kilograms: 1.5 a second");
+        wgf_body2d_set_step_height(hero, 0.5f);
+        dump = wgf_world_dump();
+        expect(strstr(dump, "type=character shape=capsule radius=0.300000012 height=1.79999995") != NULL &&
+                   strstr(dump, "step_height=0.5 max_slope=0.872664571") != NULL,
+               "the dump writes a character's keys");
+        (void)wall;
+        wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
     }
 
     wgf_gfx_priv_stop();

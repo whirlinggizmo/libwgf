@@ -1180,6 +1180,15 @@ function physics2d() {
         "its layer and mask");
     expect(Body2d.setVelocity(crate, 10, 0) && near(Body2d.getVelocity(crate).x, 10) && Body2d.setSpin(crate, 1)
         && near(Body2d.getSpin(crate), 1) && Body2d.addImpulse(crate, 0, -5) && !Body2d.isSleeping(crate), "moving");
+    const hero = Actor.create();
+    Actor.setParent(hero, world);
+    Actor.setPosition(hero, -100, 300, 0);
+    Actor.addComponent(hero, Component.BODY2D);
+    expect(Body2d.setType(hero, Body2dType.CHARACTER) && Body2d.setShape(hero, Body2dShape.CAPSULE, 10, 48)
+        && Body2d.getType(hero) === Body2dType.CHARACTER, "a 2D character");
+    expect(Body2d.setStepHeight(hero, 8) && Body2d.getStepHeight(hero) === 8 && Body2d.setMaxSlope(hero, 0.7)
+        && near(Body2d.getMaxSlope(hero), 0.7), "its step and slope");
+    expect(!Body2d.isGrounded(hero) && Body2d.getGroundNormal(hero).y === 0, "not yet standing");
     const found = zeros(4);
     const hits = zeros(20);
     Physics2d.castRay(0, 0, 0, 1, 500, 0x7FFF, found, hits);

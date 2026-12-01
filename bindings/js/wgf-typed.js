@@ -418,6 +418,18 @@ export const Body2d = Object.freeze({
     addImpulse: raw.wgf_body2d_add_impulse,
     // wgf: call wgf_body2d_is_sleeping
     isSleeping: raw.wgf_body2d_is_sleeping,
+    // wgf: call wgf_body2d_is_grounded
+    isGrounded: raw.wgf_body2d_is_grounded,
+    // wgf: call wgf_body2d_get_ground_normal
+    getGroundNormal: raw.wgf_body2d_get_ground_normal,
+    // wgf: call wgf_body2d_set_step_height
+    setStepHeight: raw.wgf_body2d_set_step_height,
+    // wgf: call wgf_body2d_get_step_height
+    getStepHeight: raw.wgf_body2d_get_step_height,
+    // wgf: call wgf_body2d_set_max_slope
+    setMaxSlope: raw.wgf_body2d_set_max_slope,
+    // wgf: call wgf_body2d_get_max_slope
+    getMaxSlope: raw.wgf_body2d_get_max_slope,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -3565,7 +3577,7 @@ export const AssetTaskStatus = Object.freeze({ NONE: 0, PENDING: 1, DONE: 2, FAI
 // wgf: enum Body2dShape
 export const Body2dShape = Object.freeze({ BOX: 0, CIRCLE: 1, CAPSULE: 2, POLYGON: 3, SEGMENT: 4, CHAIN: 5, LOOP: 6 });
 // wgf: enum Body2dType
-export const Body2dType = Object.freeze({ STATIC: 0, DYNAMIC: 1, KINEMATIC: 2, SENSOR: 3 });
+export const Body2dType = Object.freeze({ STATIC: 0, DYNAMIC: 1, KINEMATIC: 2, SENSOR: 3, CHARACTER: 4 });
 // wgf: enum Body3dShape
 export const Body3dShape = Object.freeze({ BOX: 0, SPHERE: 1, CAPSULE: 2, CONVEX: 3, MESH: 4 });
 // wgf: enum Body3dType

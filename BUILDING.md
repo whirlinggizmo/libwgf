@@ -307,11 +307,11 @@ vehicle    wheels=<child>,<child>,... (its children, left and right pairs, front
            radius=m  width=m  suspension=m (travel)  stiffness=Hz  damping=d (1 just enough)
            steering=radians  grip=g (1 a road tire's)  anti_roll=N/m  engine_torque=Nm
            max_rpm=rpm  gears=<ratio>,... (forward, lowest first)  drive=front|rear|all
-body2d     type=static|dynamic|kinematic|sensor  shape=box|circle|capsule|polygon|segment|chain|loop
+body2d     type=static|dynamic|kinematic|sensor|character  shape=box|circle|capsule|polygon|segment|chain|loop
            size=w,h (a box's)  radius=r  height=h (a capsule's, end to end)
            points=x,y,x,y,... (a polygon's 3 to 8, a segment's 2, a chain's or loop's)
            offset=x,y  mass=kg (0: its shape's)  friction=f  bounce=b  rolling_resistance=r
-           damping=linear,angular
+           damping=linear,angular  step_height=h  max_slope=radians (a character's)
            gravity_scale=s  fixed_rotation=true|false  bullet=true|false  layer=bits  mask=bits
            velocity=x,y  spin=radians/s (all in the stage's units: wgf_physics2d_set_units_per_meter)
 joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the stage; none: the world)

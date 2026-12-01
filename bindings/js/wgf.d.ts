@@ -1282,7 +1282,7 @@ export type wgf_world_event_t = typeof WGF_WORLD_EVENT_NONE | typeof WGF_WORLD_E
 
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
- * (wgf_physics2d.h), as a rigid shape.
+ * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
  *
  * Defaults:
  * - dynamic
@@ -1310,7 +1310,8 @@ export declare const WGF_BODY2D_TYPE_STATIC: 0;
 export declare const WGF_BODY2D_TYPE_DYNAMIC: 1;
 export declare const WGF_BODY2D_TYPE_KINEMATIC: 2;
 export declare const WGF_BODY2D_TYPE_SENSOR: 3;
-export type wgf_body2d_type_t = typeof WGF_BODY2D_TYPE_STATIC | typeof WGF_BODY2D_TYPE_DYNAMIC | typeof WGF_BODY2D_TYPE_KINEMATIC | typeof WGF_BODY2D_TYPE_SENSOR;
+export declare const WGF_BODY2D_TYPE_CHARACTER: 4;
+export type wgf_body2d_type_t = typeof WGF_BODY2D_TYPE_STATIC | typeof WGF_BODY2D_TYPE_DYNAMIC | typeof WGF_BODY2D_TYPE_KINEMATIC | typeof WGF_BODY2D_TYPE_SENSOR | typeof WGF_BODY2D_TYPE_CHARACTER;
 
 export declare const WGF_BODY2D_SHAPE_BOX: 0;
 export declare const WGF_BODY2D_SHAPE_CIRCLE: 1;
@@ -13044,7 +13045,7 @@ export declare function wgf_world_dump(): string;
 
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
- * (wgf_physics2d.h), as a rigid shape.
+ * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
  *
  * Defaults:
  * - dynamic
@@ -13072,7 +13073,7 @@ export declare function wgf_body2d_set_type(actor: wgf_actor_t | 0, type: wgf_bo
 
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
- * (wgf_physics2d.h), as a rigid shape.
+ * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
  *
  * Defaults:
  * - dynamic
@@ -13359,9 +13360,72 @@ export declare function wgf_body2d_add_impulse(actor: wgf_actor_t | 0, x: number
  * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
  *
  * Use it to determine whether things have settled, in place of testing each velocity. Returns false
- * for a body not yet created in the world, and for a static or kinematic body, or a sensor.
+ * for a body not yet created in the world, and for a static, kinematic, or character body, or a
+ * sensor.
  */
 export declare function wgf_body2d_is_sleeping(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Returns whether a character is standing on ground.
+ *
+ * A character is moved by its velocity each tick, by Box2D's mover. Use it for a player, or an
+ * enemy that walks.
+ * - It slides along walls and slopes.
+ * - It climbs steps up to its step height, and remains on the floor going down them.
+ * - It stands on ground no steeper than its max slope, and is carried by ground that moves, such
+ *   as a lift.
+ * - It pushes dynamic bodies, and its weight presses on one it stands on.
+ *
+ * Its velocity is its own. What you set stays, as for a walk. Its y part falls under the world's
+ * gravity (by its gravity scale) whenever it isn't standing, and is 0 on the ground and when it
+ * meets a ceiling. A jump sets it upward (negative y) once. add_impulse changes it by its mass.
+ *
+ * Its shape is a capsule, upright whatever its actor's turn: its shape's, a circle as tall as it is
+ * wide, or one as wide and tall as its box (a shape of points is a box of 1 by 1). A body whose
+ * shape isn't set becomes a person's capsule as it becomes a character: 0.6 of a meter wide and
+ * 1.8 tall. Its center is
+ * at the actor, moved by its offset. A transform your game sets places it there.
+ *
+ * It meets the bodies whose layer is in its mask, and passes through sensors. Its contacts are
+ * reported as any body's, with static bodies too. Rays, sensors, and queries find it as a body of
+ * its shape.
+ */
+export declare function wgf_body2d_is_grounded(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Returns the normal of the ground a character stands on, pointing up from it (negative y).
+ * Returns 0, 0 when it isn't standing, or isn't a character.
+ */
+export declare function wgf_body2d_get_ground_normal<T extends number[] | Float32Array | Float64Array>(actor: wgf_actor_t | 0, into: T): T;
+export declare function wgf_body2d_get_ground_normal(actor: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
+
+/**
+ * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
+ * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
+ * setter also returns false for a negative height, or one that isn't finite.
+ */
+export declare function wgf_body2d_set_step_height(actor: wgf_actor_t | 0, height: number): boolean;
+
+/**
+ * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
+ * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
+ * setter also returns false for a negative height, or one that isn't finite.
+ */
+export declare function wgf_body2d_get_step_height(actor: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
+ * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
+ * returns false for a slope outside 0 to a right angle.
+ */
+export declare function wgf_body2d_set_max_slope(actor: wgf_actor_t | 0, radians: number): boolean;
+
+/**
+ * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
+ * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
+ * returns false for a slope outside 0 to a right angle.
+ */
+export declare function wgf_body2d_get_max_slope(actor: wgf_actor_t | 0): number;
 
 /**
  * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its

@@ -1,6 +1,7 @@
 #include "wgf_body2d.h"
 #include "wgf_physics2d.h"
 
+#include <float.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdint.h>
@@ -32,6 +33,7 @@
 
 #define GRAVITY_METERS 9.81f
 #define SUBSTEPS 4
+#define TOUCHES 8 /* the most bodies a character's contacts count at once */
 
 typedef struct body_t {
     b2BodyId id; /* Box2D's; b2_nullBodyId until created */
@@ -41,11 +43,20 @@ typedef struct body_t {
     int point_count; /* floats */
     int layer, mask;
     bool fixed_rotation, bullet;
+    bool shape_set; /* its shape set, so a character doesn't receive a person's */
     bool dirty; /* created again at the next tick */
     float velocity[2], spin, impulse[2];
     bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created */
     wgf_vec3_t placed;            /* its actor's position and rotation as physics last left them */
     wgf_quat_t placed_rotation;
+    /* a character's: the steps it climbs, the steepest ground it stands on; as its last tick
+       left it, whether it stands, the ground's normal and its velocity where it stands, and the
+       bodies it touches (its contacts, its own: Box2D's are filtered out) */
+    float step, max_slope;
+    bool grounded;
+    float ground[2], ground_velocity[2];
+    wgf_actor_t touching[TOUCHES];
+    int touching_count;
 } body_t;
 
 /* A pair of actors touching (a contact) or overlapping (a sensor and what it found), counted by
@@ -350,6 +361,8 @@ static void unmake_body(wgf_actor_t actor, body_t *b)
         b2DestroyBody(b->id);
     }
     b->id = b2_nullBodyId;
+    b->touching_count = 0;
+    b->grounded = false;
 }
 
 static b2Vec2 point_at(const body_t *b, int i)
@@ -462,18 +475,39 @@ static bool make_shape(const body_t *b, const b2ShapeDef *sd)
     return true;
 }
 
+/* A character's capsule: its shape's, a circle as tall as it is wide, or one as wide and tall as
+ * its box (a shape of points: a box of 1 by 1); its radius, and half its segment's length. */
+static void character_size(const body_t *b, float *radius, float *half)
+{
+    float r = 0.5f, h = 1.0f;
+    if (b->shape == WGF_BODY2D_SHAPE_CAPSULE) {
+        r = b->size[0];
+        h = b->size[1];
+    } else if (b->shape == WGF_BODY2D_SHAPE_CIRCLE) {
+        r = b->size[0];
+        h = 2.0f * r;
+    } else if (b->shape == WGF_BODY2D_SHAPE_BOX) {
+        r = 0.5f * b->size[0];
+        h = b->size[1];
+    }
+    if (r < 0.02f * units_per_meter()) r = 0.02f * units_per_meter(); /* Box2D's mover requires 0.01 m */
+    *radius = r;
+    *half = h * 0.5f - r > 0.0f ? h * 0.5f - r : 0.0f;
+}
+
 static void make_body(wgf_actor_t actor, body_t *b)
 {
     const float upm = units_per_meter();
+    const bool character = b->type == WGF_BODY2D_TYPE_CHARACTER;
     b2BodyDef bd = b2DefaultBodyDef();
     b2ShapeDef sd = b2DefaultShapeDef();
     const b2Transform t = transform_of(actor);
     unmake_body(actor, b);
     bd.type = b->type == WGF_BODY2D_TYPE_DYNAMIC ? b2_dynamicBody
               : b->type == WGF_BODY2D_TYPE_STATIC ? b2_staticBody
-                                                  : b2_kinematicBody; /* a sensor is moved as a kinematic body */
+                                                  : b2_kinematicBody; /* a sensor or a character as a kinematic body */
     bd.position = t.p;
-    bd.rotation = t.q;
+    bd.rotation = character ? b2Rot_identity : t.q; /* a character's capsule stays upright */
     bd.linearDamping = b->damping[0];
     bd.angularDamping = b->damping[1];
     bd.gravityScale = b->gravity_scale;
@@ -490,14 +524,25 @@ static void make_body(wgf_actor_t actor, body_t *b)
     sd.material.friction = b->friction;
     sd.material.restitution = b->bounce;
     sd.material.rollingResistance = b->rolling;
-    sd.filter.categoryBits = (uint64_t)(uint32_t)b->layer | ((uint64_t)(uint32_t)b->mask << 32);
-    sd.filter.maskBits = UINT64_MAX;
-    sd.enableCustomFiltering = true;
+    sd.filter.categoryBits = (uint64_t)(uint32_t)b->layer | ((uint64_t)(uint32_t)b->mask << 32) |
+                             (character ? WGF_PHYSICS2D_PRIV_CHARACTER : 0u);
     sd.isSensor = b->type == WGF_BODY2D_TYPE_SENSOR;
+    sd.filter.maskBits = sd.isSensor ? ~WGF_PHYSICS2D_PRIV_MOVER : UINT64_MAX; /* a mover passes a sensor */
+    sd.enableCustomFiltering = true;
     sd.enableSensorEvents = true;
-    sd.enableContactEvents = !sd.isSensor;
+    sd.enableContactEvents = !sd.isSensor && !character;
     sd.userData = (void *)(uintptr_t)actor;
-    make_shape(b, &sd);
+    if (character) { /* its capsule, as its mover's */
+        body_t capsule = *b;
+        float r, half;
+        character_size(b, &r, &half);
+        capsule.shape = WGF_BODY2D_SHAPE_CAPSULE;
+        capsule.size[0] = r;
+        capsule.size[1] = 2.0f * (half + r);
+        make_shape(&capsule, &sd);
+    } else {
+        make_shape(b, &sd);
+    }
 
     if (b->type == WGF_BODY2D_TYPE_DYNAMIC && b->mass > 0.0f) { /* its mass as set, its shape's inertia scaled */
         b2MassData m = b2Body_GetMassData(b->id);
@@ -508,18 +553,20 @@ static void make_body(wgf_actor_t actor, body_t *b)
             b2Body_SetMassData(b->id, m);
         }
     }
-    if (b->impulse_set) b2Body_ApplyLinearImpulseToCenter(b->id, vec(b->impulse[0], b->impulse[1]), true);
+    if (b->impulse_set && !character) b2Body_ApplyLinearImpulseToCenter(b->id, vec(b->impulse[0], b->impulse[1]), true);
     b->moving_set = b->impulse_set = false;
     b->impulse[0] = b->impulse[1] = 0.0f;
     b->dirty = false;
     note_place(b, actor);
 }
 
-/* libwgf's rule for two shapes (wgf_physics2d_priv.h): either one's mask has the other's layer. */
+/* libwgf's rule for two shapes (wgf_physics2d_priv.h): either one's mask has the other's layer. A
+ * character's contacts are its mover's, so Box2D's are left out; a sensor still finds it. */
 static bool either_mask(b2ShapeId a, b2ShapeId b, void *context)
 {
     const uint64_t fa = b2Shape_GetFilter(a).categoryBits, fb = b2Shape_GetFilter(b).categoryBits;
     (void)context;
+    if (((fa | fb) & WGF_PHYSICS2D_PRIV_CHARACTER) != 0 && !b2Shape_IsSensor(a) && !b2Shape_IsSensor(b)) return false;
     return (WGF_PHYSICS2D_PRIV_MASK(fa) & WGF_PHYSICS2D_PRIV_LAYER(fb)) != 0 ||
            (WGF_PHYSICS2D_PRIV_MASK(fb) & WGF_PHYSICS2D_PRIV_LAYER(fa)) != 0;
 }
@@ -540,6 +587,8 @@ static void body_add(wgf_actor_t actor)
     b.gravity_scale = 1.0f;
     b.layer = 1;
     b.mask = 0x7FFF;
+    b.step = 0.3f * units_per_meter();
+    b.max_slope = 0.8726646f; /* 50 degrees */
     b.dirty = true;
     wgf_ecs_priv_store_set(record->id, physics.body_id, &b);
 }
@@ -570,7 +619,7 @@ static int numbers_of(const char *text, float *n, int most)
     }
 }
 
-static const char *const type_words[] = {"static", "dynamic", "kinematic", "sensor"};
+static const char *const type_words[] = {"static", "dynamic", "kinematic", "sensor", "character"};
 static const char *const shape_words[] = {"box", "circle", "capsule", "polygon", "segment", "chain", "loop"};
 
 static int word_of(const char *text, const char *const *words, int count)
@@ -593,7 +642,8 @@ static const line_key_t body_keys[] = {
     {"type", 0},     {"shape", 0},  {"size", 2},          {"radius", 1},         {"height", 1},
     {"points", -1},  {"offset", 2}, {"mass", 1},          {"friction", 1},       {"bounce", 1},
     {"damping", 2},  {"layer", 1},  {"mask", 1},          {"gravity_scale", 1},  {"fixed_rotation", -2},
-    {"bullet", -2},  {"velocity", 2}, {"spin", 1},           {"rolling_resistance", 1}};
+    {"bullet", -2},  {"velocity", 2}, {"spin", 1},           {"rolling_resistance", 1}, {"step_height", 1},
+    {"max_slope", 1}};
 
 /* A scene's body2d line's setting. */
 static void body_set(wgf_actor_t actor, const char *key, const char *text)
@@ -638,11 +688,16 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
         }
     }
     if (strcmp(key, "type") == 0) {
-        if ((w = word_of(text, type_words, 4)) >= 0) wgf_body2d_set_type(actor, (wgf_body2d_type_t)w);
-        else wgf_log_warn("wgf_physics2d: a body's type is static, dynamic, kinematic, or sensor (\"%s\")", text);
+        if ((w = word_of(text, type_words, 5)) >= 0) {
+            wgf_body2d_set_type(actor, (wgf_body2d_type_t)w);
+        } else {
+            wgf_log_warn("wgf_physics2d: a body's type is static, dynamic, kinematic, sensor, or character (\"%s\")",
+                         text);
+        }
     } else if (strcmp(key, "shape") == 0) {
         if ((w = word_of(text, shape_words, 7)) >= 0) {
             b->shape = w;
+            b->shape_set = true;
             b->dirty = true;
         } else {
             wgf_log_warn("wgf_physics2d: a body's shape is box, circle, capsule, polygon, segment, chain, or loop "
@@ -665,6 +720,11 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
     else if (strcmp(key, "velocity") == 0) wgf_body2d_set_velocity(actor, n[0], n[1]);
     else if (strcmp(key, "spin") == 0) wgf_body2d_set_spin(actor, n[0]);
     else if (strcmp(key, "rolling_resistance") == 0) wgf_body2d_set_rolling_resistance(actor, n[0]);
+    else if (strcmp(key, "step_height") == 0) {
+        if (!wgf_body2d_set_step_height(actor, n[0])) wgf_log_warn("wgf_physics2d: a step height is 0 or more");
+    } else if (strcmp(key, "max_slope") == 0) {
+        if (!wgf_body2d_set_max_slope(actor, n[0])) wgf_log_warn("wgf_physics2d: a max slope is 0 to 1.5708 radians");
+    }
 }
 
 static void put(char *out, size_t size, const char *format, ...)
@@ -698,6 +758,7 @@ static void body_describe(wgf_actor_t actor, char *out, size_t size)
     if (b->gravity_scale != 1.0f) put(out, size, " gravity_scale=%.9g", b->gravity_scale);
     if (b->fixed_rotation) put(out, size, " fixed_rotation=true");
     if (b->bullet) put(out, size, " bullet=true");
+    if (b->type == WGF_BODY2D_TYPE_CHARACTER) put(out, size, " step_height=%.9g max_slope=%.9g", b->step, b->max_slope);
 }
 
 /* the component's hooks, its store id filled as physics starts */
@@ -743,6 +804,291 @@ static void take_events(void)
     }
 }
 
+/* ---- characters --------------------------------------------------------------------------- */
+
+/* A character is moved by Box2D's mover, as its sample's geometric mover is: the planes of what
+ * its capsule touches solved for where it goes, then a cast there, a few times over. Its capsule
+ * is shortened from below by its step height, and a probe below it, the capsule's lower circle
+ * cast down, places it on the ground: so it climbs a step lower than that, and remains on the
+ * floor going down one. Its own body is kinematic, placed where it goes, for sensors and queries
+ * to find; it pushes dynamic bodies with impulses, as the sample does. */
+
+#define MOVER_PLANES 8
+#define MOVER_ITERATIONS 5
+
+typedef struct mover_t {
+    b2BodyId self;
+    b2Vec2 origin;
+    b2CollisionPlane planes[MOVER_PLANES];
+    b2ShapeId shapes[MOVER_PLANES];
+    b2Vec2 points[MOVER_PLANES]; /* on the shape, in the world */
+    int count;
+} mover_t;
+
+static bool gather_plane(b2ShapeId shape, const b2PlaneResult *result, void *context)
+{
+    mover_t *m = (mover_t *)context;
+    if (B2_ID_EQUALS(b2Shape_GetBody(shape), m->self) || m->count == MOVER_PLANES) return true;
+    m->planes[m->count].plane = result->plane;
+    m->planes[m->count].pushLimit = FLT_MAX;
+    m->planes[m->count].push = 0.0f;
+    m->planes[m->count].clipVelocity = true;
+    m->shapes[m->count] = shape;
+    m->points[m->count] = vec(m->origin.x + result->point.x, m->origin.y + result->point.y);
+    m->count++;
+    return true;
+}
+
+static void collide(mover_t *m, b2Vec2 position, const b2Capsule *capsule, b2QueryFilter filter)
+{
+    m->origin = position;
+    m->count = 0;
+    b2World_CollideMover(physics.world, position, capsule, filter, gather_plane, m);
+}
+
+/* The mover's capsule, relative to its body: shortened from below by its step, which it
+ * returns. A step longer than the segment shrinks the capsule to a circle at its top, down to
+ * half its radius, and the step to what that leaves. */
+static float mover_capsule(const body_t *b, b2Capsule *c)
+{
+    const float least = 0.02f * units_per_meter();
+    float r, half, step, smallest;
+    character_size(b, &r, &half);
+    smallest = 0.5f * r > least ? 0.5f * r : least;
+    step = b->step < 2.0f * (half + r - smallest) ? b->step : 2.0f * (half + r - smallest);
+    if (step < 0.0f) step = 0.0f;
+    if (step <= 2.0f * half) {
+        c->center1 = vec(b->offset[0], b->offset[1] - half);
+        c->center2 = vec(b->offset[0], b->offset[1] + half - step);
+        c->radius = r;
+    } else { /* its top where the body's is */
+        c->radius = half + r - 0.5f * step;
+        c->center1 = vec(b->offset[0], b->offset[1] - half - r + c->radius);
+        c->center2 = vec(c->center1.x, c->center1.y + 0.001f * units_per_meter());
+    }
+    return step;
+}
+
+typedef struct probe_t {
+    b2BodyId self;
+    b2ShapeId shape;
+    b2Vec2 point, normal;
+    float fraction;
+    bool hit;
+} probe_t;
+
+static float probe_hit(b2ShapeId shape, b2Vec2 point, b2Vec2 normal, float fraction, void *context)
+{
+    probe_t *p = (probe_t *)context;
+    if (B2_ID_EQUALS(b2Shape_GetBody(shape), p->self) || fraction <= 0.0f) return -1.0f; /* itself, or overlapped */
+    p->shape = shape;
+    p->point = point;
+    p->normal = normal;
+    p->fraction = fraction;
+    p->hit = true;
+    return fraction;
+}
+
+static float character_mass(const body_t *b)
+{
+    const float upm = units_per_meter();
+    float r, half;
+    if (b->mass > 0.0f) return b->mass;
+    character_size(b, &r, &half);
+    return (3.14159265f * r * r + 4.0f * r * half) / (upm * upm);
+}
+
+/* Each actor the character touches: its contacts begun and ended against what it touched. */
+static bool pair_is(wgf_actor_t a, wgf_actor_t b)
+{
+    int i;
+    if (physics.pair_capacity == 0) return false;
+    if (a > b) {
+        const wgf_actor_t t = a;
+        a = b;
+        b = t;
+    }
+    i = pair_slot(a, b, false);
+    return physics.pairs[i].count > 0;
+}
+
+static void character_touches(wgf_actor_t actor, body_t *b, const wgf_actor_t *now, int count)
+{
+    int i, j;
+    for (i = 0; i < b->touching_count; i++) {
+        for (j = 0; j < count && now[j] != b->touching[i]; j++) {
+        }
+        if (j == count && pair_is(actor, b->touching[i])) touch(false, actor, b->touching[i], false);
+    }
+    for (i = 0; i < count; i++) {
+        if (!pair_is(actor, now[i])) touch(false, actor, now[i], true);
+    }
+    memcpy(b->touching, now, sizeof(wgf_actor_t) * (size_t)count);
+    b->touching_count = count;
+}
+
+/* The dynamic bodies it moves into pushed out of its way: each plane's normal constraint solved
+ * with the character's mass infinite, so the impulse is all the body's (the sample's). */
+static void push_bodies(const mover_t *m, b2Vec2 v)
+{
+    int i;
+    for (i = 0; i < m->count; i++) {
+        const b2BodyId body = b2Shape_GetBody(m->shapes[i]);
+        const b2Vec2 n = vec(-m->planes[i].plane.normal.x, -m->planes[i].plane.normal.y); /* into the body */
+        b2Vec2 center, r, vb;
+        float mass, inertia, inv_mass, inv_inertia, rn, k, vn;
+        if (b2Body_GetType(body) != b2_dynamicBody) continue;
+        mass = b2Body_GetMass(body);
+        inertia = b2Body_GetRotationalInertia(body);
+        inv_mass = mass > 0.0f ? 1.0f / mass : 0.0f;
+        inv_inertia = inertia > 0.0f && !b2Body_GetMotionLocks(body).angularZ ? 1.0f / inertia : 0.0f;
+        center = b2Body_GetWorldCenter(body);
+        r = vec(m->points[i].x - center.x, m->points[i].y - center.y);
+        rn = r.x * n.y - r.y * n.x;
+        k = inv_mass + inv_inertia * rn * rn;
+        vb = b2Body_GetWorldPointVelocity(body, m->points[i]);
+        vn = (vb.x - v.x) * n.x + (vb.y - v.y) * n.y;
+        if (k > 0.0f && vn < 0.0f) {
+            const float impulse = -vn / k;
+            b2Body_ApplyLinearImpulse(body, vec(impulse * n.x, impulse * n.y), m->points[i], true);
+        }
+    }
+}
+
+/* A character's tick, before the world's step: placed where its actor was moved to, if it was;
+ * moved by its velocity (falling while it isn't standing, carried by what it stands on); placed
+ * on the ground it finds below; its up part 0 on the ground and stopped by a ceiling; the bodies
+ * it moves into pushed, and its weight on what it stands on; its contacts taken; its body and
+ * its actor set where it went, the actor's turn preserved. */
+static void step_character(wgf_actor_t actor, body_t *b, float dt)
+{
+    const float upm = units_per_meter();
+    const float margin = 0.02f * upm, tolerance = 0.01f * upm;
+    const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
+    const b2QueryFilter filter = {WGF_PHYSICS2D_PRIV_MOVER, (uint64_t)(uint32_t)b->mask};
+    const float gravity = physics.gravity[1] * b->gravity_scale;
+    const bool was_grounded = b->grounded;
+    b2Capsule capsule, whole;
+    b2Vec2 position, v, target;
+    mover_t m;
+    probe_t probe;
+    wgf_actor_t now[TOUCHES];
+    float step, r, half, reach, rest, p[2], angle;
+    int i, count = 0;
+    if (actor_ptr == NULL) return;
+    if (!same_place(b, actor_ptr)) { /* the game moved it: there */
+        b2Body_SetTransform(b->id, transform_of(actor).p, b2Rot_identity);
+        b->grounded = false;
+    }
+    position = b2Body_GetPosition(b->id);
+    step = mover_capsule(b, &capsule);
+    m.self = b->id;
+
+    /* its velocity: its own; falling unless it stands */
+    if (b->grounded && b->velocity[1] > 0.0f) b->velocity[1] = 0.0f;
+    if (!b->grounded) b->velocity[1] += gravity * dt;
+    v = vec(b->velocity[0], b->velocity[1]);
+
+    /* moved: planes solved, then cast, carried by the ground it stood on */
+    target = vec(position.x + (v.x + (b->grounded ? b->ground_velocity[0] : 0.0f)) * dt,
+                 position.y + (v.y + (b->grounded ? b->ground_velocity[1] : 0.0f)) * dt);
+    for (i = 0; i < MOVER_ITERATIONS; i++) {
+        b2PlaneSolverResult solved;
+        float fraction;
+        collide(&m, position, &capsule, filter);
+        solved = b2SolvePlanes(vec(target.x - position.x, target.y - position.y), m.planes, m.count);
+        fraction = b2World_CastMover(physics.world, position, &capsule, solved.delta, filter);
+        position = vec(position.x + fraction * solved.delta.x, position.y + fraction * solved.delta.y);
+        if (fraction * fraction * (solved.delta.x * solved.delta.x + solved.delta.y * solved.delta.y) <
+            tolerance * tolerance) {
+            break;
+        }
+    }
+
+    /* the ground: the capsule's lower circle cast down from a little above it, far enough to find
+       the ground at its feet, and further while it stood (to remain on the floor going down) */
+    b->grounded = false;
+    rest = step + margin;
+    reach = rest + margin + (was_grounded ? (step > 0.1f * upm ? step : 0.1f * upm) : 0.0f);
+    memset(&probe, 0, sizeof(probe));
+    probe.self = b->id;
+    if (v.y >= 0.0f) { /* rising, it doesn't land */
+        const b2Vec2 lower = vec(capsule.center2.x, capsule.center2.y - margin);
+        const b2ShapeProxy circle = b2MakeProxy(&lower, 1, capsule.radius);
+        b2World_CastShape(physics.world, position, &circle, vec(0.0f, reach), filter, probe_hit, &probe);
+    }
+    if (probe.hit && -probe.normal.y < cosf(b->max_slope) - 1e-6f && -probe.normal.y > 0.25f) {
+        /* a corner's normal is between its faces: the face under it, from a ray just inside it
+           (not one the circle only grazes from the side, as beside a wall) */
+        probe_t face;
+        const b2Vec2 from = vec(probe.point.x - probe.normal.x * tolerance, probe.point.y - margin);
+        memset(&face, 0, sizeof(face));
+        face.self = b->id;
+        b2World_CastRay(physics.world, from, vec(0.0f, 2.0f * margin), filter, probe_hit, &face);
+        if (face.hit && B2_ID_EQUALS(face.shape, probe.shape)) probe.normal = face.normal;
+    }
+    if (probe.hit && -probe.normal.y >= cosf(b->max_slope) - 1e-6f) {
+        const float move = probe.fraction * reach - rest; /* down, or up a step */
+        const b2BodyId ground = b2Shape_GetBody(probe.shape);
+        if (move > 0.0f) {
+            position.y += move;
+        } else if (move < 0.0f) {
+            position.y += move * b2World_CastMover(physics.world, position, &capsule, vec(0.0f, move), filter);
+        }
+        b->grounded = true;
+        b->ground[0] = probe.normal.x;
+        b->ground[1] = probe.normal.y;
+        b->velocity[1] = 0.0f;
+        if (b2Body_GetType(ground) != b2_staticBody) {
+            const b2Vec2 gv = b2Body_GetWorldPointVelocity(ground, probe.point);
+            b->ground_velocity[0] = gv.x;
+            b->ground_velocity[1] = gv.y;
+        } else {
+            b->ground_velocity[0] = b->ground_velocity[1] = 0.0f;
+        }
+        if (b2Body_GetType(ground) == b2_dynamicBody) { /* its weight on what it stands on */
+            b2Body_ApplyForce(ground, vec(0.0f, character_mass(b) * gravity), probe.point, true);
+        }
+        now[count++] = wgf_physics2d_priv_actor_of(probe.shape);
+    } else {
+        b->ground[0] = b->ground[1] = 0.0f;
+        if (probe.hit && probe.fraction * reach < rest) {
+            /* its feet in a slope too steep to stand on: out along its normal, so it slides */
+            const float out = (rest - probe.fraction * reach) * -probe.normal.y;
+            const b2Vec2 delta = vec(probe.normal.x * out, probe.normal.y * out);
+            const float fraction = b2World_CastMover(physics.world, position, &capsule, delta, filter);
+            position = vec(position.x + fraction * delta.x, position.y + fraction * delta.y);
+        }
+    }
+
+    /* what its whole capsule touches, a little wider: its contacts, the bodies it pushes, and a
+       ceiling (or a slope) that stops its up part */
+    character_size(b, &r, &half);
+    whole.center1 = vec(b->offset[0], b->offset[1] - half);
+    whole.center2 = vec(b->offset[0], b->offset[1] + half);
+    whole.radius = r + margin;
+    collide(&m, position, &whole, filter);
+    push_bodies(&m, v);
+    for (i = 0; i < m.count; i++) {
+        const wgf_actor_t other = wgf_physics2d_priv_actor_of(m.shapes[i]);
+        const b2Vec2 n = m.planes[i].plane.normal; /* toward the character */
+        const float into = b->velocity[1] * n.y; /* its up part, its walk as set */
+        int j;
+        if (!b->grounded && into < 0.0f && n.y > 0.0f) b->velocity[1] -= into * n.y; /* a ceiling */
+        for (j = 0; j < count && now[j] != other; j++) {
+        }
+        if (j == count && count < TOUCHES) now[count++] = other;
+    }
+    character_touches(actor, b, now, count);
+
+    b2Body_SetTransform(b->id, position, b2Rot_identity);
+    world_pose(actor, p, &angle);
+    p[0] = position.x;
+    p[1] = position.y;
+    put_actor(actor, p, angle);
+    note_place(b, actor);
+}
+
 static void tick(float dt)
 {
     void *fields[2];
@@ -760,6 +1106,7 @@ static void tick(float dt)
             make_body(actor, b);
             continue;
         }
+        if (b->type == WGF_BODY2D_TYPE_CHARACTER) continue; /* below, once every body is in place */
         if (b->type == WGF_BODY2D_TYPE_KINEMATIC || b->type == WGF_BODY2D_TYPE_SENSOR) {
             b2Body_SetTargetTransform(b->id, transform_of(actor), dt, true);
             note_place(b, actor);
@@ -768,6 +1115,14 @@ static void tick(float dt)
             b2Body_SetTransform(b->id, t.p, t.q);
             b2Body_SetAwake(b->id, true);
             note_place(b, actor);
+        }
+    }
+
+    wgf_ecs_priv_store_walk(physics.bodies);
+    while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
+        body_t *b = (body_t *)fields[0];
+        if (b->type == WGF_BODY2D_TYPE_CHARACTER && made(b)) {
+            step_character(((const wgf_ecs_priv_ref_t *)fields[1])->actor, b, dt);
         }
     }
 
@@ -893,9 +1248,14 @@ wgf_vec2_t wgf_physics2d_get_gravity(void)
 bool wgf_body2d_set_type(wgf_actor_t actor, wgf_body2d_type_t type)
 {
     body_t *b;
-    if ((int)type < WGF_BODY2D_TYPE_STATIC || type > WGF_BODY2D_TYPE_SENSOR) return false;
+    if ((int)type < WGF_BODY2D_TYPE_STATIC || type > WGF_BODY2D_TYPE_CHARACTER) return false;
     if ((b = changing(actor)) == NULL) return false;
     b->type = type;
+    if (type == WGF_BODY2D_TYPE_CHARACTER && !b->shape_set) { /* a person's capsule, until its shape is set */
+        b->shape = WGF_BODY2D_SHAPE_CAPSULE;
+        b->size[0] = 0.3f * units_per_meter();
+        b->size[1] = 1.8f * units_per_meter();
+    }
     return true;
 }
 
@@ -922,6 +1282,7 @@ bool wgf_body2d_set_shape(wgf_actor_t actor, wgf_body2d_shape_t shape, float x, 
     b->shape = shape;
     b->size[0] = least_size(x);
     b->size[1] = least_size(y);
+    b->shape_set = true;
     return true;
 }
 
@@ -1165,6 +1526,10 @@ static bool set_moving(wgf_actor_t actor, const float *linear, const float *angu
 {
     body_t *b;
     if (!start() || (b = body_of(actor)) == NULL) return false;
+    if (b->type == WGF_BODY2D_TYPE_CHARACTER) { /* its own, which its ticks move it by */
+        if (linear != NULL) memcpy(b->velocity, linear, sizeof(b->velocity));
+        return true;
+    }
     if (made(b)) {
         if (linear != NULL) b2Body_SetLinearVelocity(b->id, vec(linear[0], linear[1]));
         if (angular != NULL) b2Body_SetAngularVelocity(b->id, *angular);
@@ -1190,6 +1555,7 @@ wgf_vec2_t wgf_body2d_get_velocity(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     if (b == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    if (b->type == WGF_BODY2D_TYPE_CHARACTER) return wgf_vec2_make(b->velocity[0], b->velocity[1]);
     if (made(b)) {
         const b2Vec2 v = b2Body_GetLinearVelocity(b->id);
         return wgf_vec2_make(v.x, v.y);
@@ -1206,7 +1572,7 @@ bool wgf_body2d_set_spin(wgf_actor_t actor, float radians)
 float wgf_body2d_get_spin(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
-    if (b == NULL) return 0.0f;
+    if (b == NULL || b->type == WGF_BODY2D_TYPE_CHARACTER) return 0.0f;
     if (made(b)) return b2Body_GetAngularVelocity(b->id);
     return b->moving_set ? b->spin : 0.0f;
 }
@@ -1215,6 +1581,12 @@ bool wgf_body2d_add_impulse(wgf_actor_t actor, float x, float y)
 {
     body_t *b;
     if (!isfinite(x) || !isfinite(y) || !start() || (b = body_of(actor)) == NULL) return false;
+    if (b->type == WGF_BODY2D_TYPE_CHARACTER) { /* its velocity changed by it, for its mass */
+        const float mass = character_mass(b);
+        b->velocity[0] += x / mass;
+        b->velocity[1] += y / mass;
+        return true;
+    }
     if (made(b)) {
         b2Body_ApplyLinearImpulseToCenter(b->id, vec(x, y), true);
         return true;
@@ -1229,6 +1601,49 @@ bool wgf_body2d_is_sleeping(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     return b != NULL && b->type == WGF_BODY2D_TYPE_DYNAMIC && made(b) && !b2Body_IsAwake(b->id);
+}
+
+bool wgf_body2d_is_grounded(wgf_actor_t actor)
+{
+    const body_t *b = body_of(actor);
+    return b != NULL && b->type == WGF_BODY2D_TYPE_CHARACTER && made(b) && b->grounded;
+}
+
+wgf_vec2_t wgf_body2d_get_ground_normal(wgf_actor_t actor)
+{
+    const body_t *b = body_of(actor);
+    if (!wgf_body2d_is_grounded(actor)) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(b->ground[0], b->ground[1]);
+}
+
+bool wgf_body2d_set_step_height(wgf_actor_t actor, float height)
+{
+    body_t *b;
+    if (!isfinite(height) || height < 0.0f || !start() || (b = body_of(actor)) == NULL) return false;
+    b->step = height;
+    return true;
+}
+
+float wgf_body2d_get_step_height(wgf_actor_t actor)
+{
+    const body_t *b = body_of(actor);
+    return b != NULL ? b->step : 0.0f;
+}
+
+bool wgf_body2d_set_max_slope(wgf_actor_t actor, float radians)
+{
+    body_t *b;
+    if (!isfinite(radians) || radians < 0.0f || radians > 1.5707964f || !start() || (b = body_of(actor)) == NULL) {
+        return false;
+    }
+    b->max_slope = radians;
+    return true;
+}
+
+float wgf_body2d_get_max_slope(wgf_actor_t actor)
+{
+    const body_t *b = body_of(actor);
+    return b != NULL ? b->max_slope : 0.0f;
 }
 
 /* ---- the debug view ---------------------------------------------------------------------- */

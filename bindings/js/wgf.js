@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b4c893b0e384b4a3" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f60a50a276e49e5d" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1540,7 +1540,7 @@ export const WGF_WORLD_EVENT_JOINT_BREAK = 9;
 
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
- * (wgf_physics2d.h), as a rigid shape.
+ * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
  *
  * Defaults:
  * - dynamic
@@ -1568,6 +1568,7 @@ export const WGF_BODY2D_TYPE_STATIC = 0;
 export const WGF_BODY2D_TYPE_DYNAMIC = 1;
 export const WGF_BODY2D_TYPE_KINEMATIC = 2;
 export const WGF_BODY2D_TYPE_SENSOR = 3;
+export const WGF_BODY2D_TYPE_CHARACTER = 4;
 
 export const WGF_BODY2D_SHAPE_BOX = 0;
 export const WGF_BODY2D_SHAPE_CIRCLE = 1;
@@ -18812,7 +18813,7 @@ export function wgf_world_dump() {
 // wgf: call wgf_body2d_set_type
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
- * (wgf_physics2d.h), as a rigid shape.
+ * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
  *
  * Defaults:
  * - dynamic
@@ -18844,7 +18845,7 @@ export function wgf_body2d_set_type(actor, type) {
 // wgf: call wgf_body2d_get_type
 /**
  * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
- * (wgf_physics2d.h), as a rigid shape.
+ * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
  *
  * Defaults:
  * - dynamic
@@ -19266,11 +19267,98 @@ export function wgf_body2d_add_impulse(actor, x, y) {
  * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
  *
  * Use it to determine whether things have settled, in place of testing each velocity. Returns false
- * for a body not yet created in the world, and for a static or kinematic body, or a sensor.
+ * for a body not yet created in the world, and for a static, kinematic, or character body, or a
+ * sensor.
  */
 export function wgf_body2d_is_sleeping(actor) {
     const value = host["_wgf_body2d_is_sleeping"](actor);
     return value !== 0;
+}
+
+// wgf: call wgf_body2d_is_grounded
+/**
+ * Returns whether a character is standing on ground.
+ *
+ * A character is moved by its velocity each tick, by Box2D's mover. Use it for a player, or an
+ * enemy that walks.
+ * - It slides along walls and slopes.
+ * - It climbs steps up to its step height, and remains on the floor going down them.
+ * - It stands on ground no steeper than its max slope, and is carried by ground that moves, such
+ *   as a lift.
+ * - It pushes dynamic bodies, and its weight presses on one it stands on.
+ *
+ * Its velocity is its own. What you set stays, as for a walk. Its y part falls under the world's
+ * gravity (by its gravity scale) whenever it isn't standing, and is 0 on the ground and when it
+ * meets a ceiling. A jump sets it upward (negative y) once. add_impulse changes it by its mass.
+ *
+ * Its shape is a capsule, upright whatever its actor's turn: its shape's, a circle as tall as it is
+ * wide, or one as wide and tall as its box (a shape of points is a box of 1 by 1). A body whose
+ * shape isn't set becomes a person's capsule as it becomes a character: 0.6 of a meter wide and
+ * 1.8 tall. Its center is
+ * at the actor, moved by its offset. A transform your game sets places it there.
+ *
+ * It meets the bodies whose layer is in its mask, and passes through sensors. Its contacts are
+ * reported as any body's, with static bodies too. Rays, sensors, and queries find it as a body of
+ * its shape.
+ */
+export function wgf_body2d_is_grounded(actor) {
+    const value = host["_wgf_body2d_is_grounded"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_ground_normal
+/**
+ * Returns the normal of the ground a character stands on, pointing up from it (negative y).
+ * Returns 0, 0 when it isn't standing, or isn't a character.
+ */
+export function wgf_body2d_get_ground_normal(actor, into) {
+    const ret = result(8);
+    host["_wgf_body2d_get_ground_normal"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_body2d_set_step_height
+/**
+ * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
+ * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
+ * setter also returns false for a negative height, or one that isn't finite.
+ */
+export function wgf_body2d_set_step_height(actor, height) {
+    const value = host["_wgf_body2d_set_step_height"](actor, height);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_step_height
+/**
+ * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
+ * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
+ * setter also returns false for a negative height, or one that isn't finite.
+ */
+export function wgf_body2d_get_step_height(actor) {
+    const value = host["_wgf_body2d_get_step_height"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_max_slope
+/**
+ * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
+ * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
+ * returns false for a slope outside 0 to a right angle.
+ */
+export function wgf_body2d_set_max_slope(actor, radians) {
+    const value = host["_wgf_body2d_set_max_slope"](actor, radians);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_max_slope
+/**
+ * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
+ * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
+ * returns false for a slope outside 0 to a right angle.
+ */
+export function wgf_body2d_get_max_slope(actor) {
+    const value = host["_wgf_body2d_get_max_slope"](actor);
+    return value;
 }
 
 // wgf: call wgf_joint2d_set_type

@@ -20,6 +20,11 @@ b2WorldId wgf_physics2d_priv_world(void);
 
 #define WGF_PHYSICS2D_PRIV_LAYER(category) ((int)((category) & 0xFFFFu))
 #define WGF_PHYSICS2D_PRIV_MASK(category) ((int)(((category) >> 32) & 0xFFFFu))
+/* A character's shape has this bit in its category, so the custom filter leaves its contacts to
+ * its mover. A mover's queries have the other in theirs, which a sensor's Box2D mask doesn't
+ * have, so a mover passes through sensors. */
+#define WGF_PHYSICS2D_PRIV_CHARACTER (1ull << 62)
+#define WGF_PHYSICS2D_PRIV_MOVER (1ull << 63)
 
 /* The actor a shape's body is on. */
 wgf_actor_t wgf_physics2d_priv_actor_of(b2ShapeId shape);
