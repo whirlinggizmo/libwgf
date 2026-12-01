@@ -150,18 +150,31 @@ static void text_put(text_t *text, const char *string)
     text_add(text, string, strlen(string));
 }
 
+#if defined(__MINGW32__)
+__attribute__((format(__MINGW_PRINTF_FORMAT, 2, 3))) /* MinGW's own printf, which knows %zu */
+#elif defined(__GNUC__)
+__attribute__((format(printf, 2, 3)))
+#endif
 static void text_printf(text_t *text, const char *format, ...)
 {
+    char line[512]; /* most lines fit; a longer one is made again at its length */
     va_list args;
     va_start(args, format);
-    int length = vsnprintf(NULL, 0, format, args);
+    int length = vsnprintf(line, sizeof line, format, args);
     va_end(args);
-    char *line = grow(NULL, (size_t)length + 1);
+    if (length < 0) {
+        fail("can't format a line");
+    }
+    if ((size_t)length < sizeof line) {
+        text_add(text, line, (size_t)length);
+        return;
+    }
+    char *longer = grow(NULL, (size_t)length + 1);
     va_start(args, format);
-    vsnprintf(line, (size_t)length + 1, format, args);
+    vsnprintf(longer, (size_t)length + 1, format, args);
     va_end(args);
-    text_add(text, line, (size_t)length);
-    free(line);
+    text_add(text, longer, (size_t)length);
+    free(longer);
 }
 
 static bool starts_with(const char *text, const char *prefix)
@@ -1299,7 +1312,8 @@ static void pack(const char *source, const char *out_path)
     }
     text_t generated = {0};
     if (screen) {
-        text_put(&generated, "\n@vs wgf_vs_screen\n@include_block wgf_vs_screen_main\n@end\n\n@program screen wgf_vs_screen fs\n");
+        text_put(&generated, "\n@vs wgf_vs_screen\n@include_block wgf_vs_screen_main\n@end\n\n"
+                             "@program screen wgf_vs_screen fs\n");
     } else {
         const char *names[] = {"model", "model_skinned"};
         for (int i = 0; i < 2; i++) {
@@ -1363,10 +1377,12 @@ static void pack(const char *source, const char *out_path)
     text_t packed = {0};
     text_printf(&packed, "wgfshader %d\nkind %s\n", FORMAT_VERSION, screen ? "screen" : "surface");
     for (int i = 0; i < fs.count; i++) {
-        text_printf(&packed, "param %s %s fs %u\n", fs.members[i].name, fs.members[i].type, (unsigned)fs.members[i].offset);
+        text_printf(&packed, "param %s %s fs %u\n", fs.members[i].name, fs.members[i].type,
+                    (unsigned)fs.members[i].offset);
     }
     for (int i = 0; i < vs.count; i++) {
-        text_printf(&packed, "param %s %s vs %u\n", vs.members[i].name, vs.members[i].type, (unsigned)vs.members[i].offset);
+        text_printf(&packed, "param %s %s vs %u\n", vs.members[i].name, vs.members[i].type,
+                    (unsigned)vs.members[i].offset);
     }
     int texture_count = -1;
     const node_t *shaders = get(reflection, "shaders");
