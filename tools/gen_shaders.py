@@ -15,14 +15,13 @@ network, no binary for this machine), the check says SKIPPING and passes, as che
 (CONVENTIONS.md, "Tooling").
 
 The custom shaders too (wgf_shader.h): each examples/shaders/*.glsl packed by the staged
-wgf-pack-shader (out/bin/<os>-<cpu>/; this machine's debug-headless variant is built and staged
-first where none is, with the sokol-shdc fetched here beside it) into
+wgf-pack-shader (out/bin/<os>-<cpu>/, made ready by examples.pack_shader: this machine's
+debug-headless variant staged first where none is, sokol-shdc beside it) into
 examples/assets/shaders/*.wgfshader, and the tests' beside their sources
 (libwgf/gfx/tests/shaders/), committed, and held current by --check the same way, as libwgt's
 gen_shaders.py --examples does. Standard library only.
 """
 import argparse
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -30,7 +29,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import examples  # noqa: E402
-import variants  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 SHADERS = [ROOT / 'libwgf' / 'gfx' / 'src' / 'shaders', ROOT / 'libwgf' / 'ui' / 'src' / 'shaders']
@@ -51,12 +49,11 @@ def main():
             return 0
         return found.returncode
     shdc = found.stdout.strip()
-    packer = variants.pack_shader()
-    if not packer.exists():
-        print(f'gen_shaders: staging {variants.native("debug-headless")} for its wgf-pack-shader')
-        examples.prepare(variants.native('debug-headless'))
-    if not (packer.parent / Path(shdc).name).exists():
-        shutil.copy2(shdc, packer.parent / Path(shdc).name)
+    try:
+        packer = examples.pack_shader()
+    except RuntimeError as e:
+        print(f'gen_shaders: no wgf-pack-shader: {e}')
+        return 1
     stale = []
     with tempfile.TemporaryDirectory() as scratch:
         for source in sorted(source for folder in SHADERS for source in folder.glob('*.glsl')):

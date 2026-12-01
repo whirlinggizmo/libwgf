@@ -70,6 +70,23 @@ def environment():
     return dict(os.environ, WGF_HOME=str(variants.home()))
 
 
+def pack_shader():
+    """The staged wgf-pack-shader for this machine (out/bin/<os>-<cpu>/), ready to run: this
+    machine's debug-headless variant staged first where none is, and the pinned sokol-shdc
+    fetched (tools/shdc.py) and put beside it where it isn't, as the tools that pack a shader
+    did before it was C. A RuntimeError, saying why, where either can't be had."""
+    import shdc
+    packer = variants.pack_shader()
+    if not packer.exists():
+        prepare(variants.native('debug-headless'))
+    compiler = shdc.fetch(packer.parent.name)
+    if compiler is None:
+        raise RuntimeError('no sokol-shdc to be had (tools/setup_shdc.py says why)')
+    if not (packer.parent / compiler.name).exists():
+        shutil.copy2(compiler, packer.parent / compiler.name)
+    return packer
+
+
 def finish(variant):
     """Finish a web variant's site after its examples are built (tools/finish_site.py):
     the versions stamped into the pages, examples.json, and the launcher."""

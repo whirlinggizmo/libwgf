@@ -28,6 +28,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import examples  # noqa: E402
 import game as games  # noqa: E402
 import server  # noqa: E402
 
@@ -122,7 +123,7 @@ class Server:
             packed = self.game.assets / 'shaders' / (source.stem + '.wgfshader')
             packed.parent.mkdir(parents=True, exist_ok=True)
             try:
-                packer = games.pack_shader()
+                packer = examples.pack_shader()
             except RuntimeError as e:
                 self.echo(f'wgf serve: {source.name} didn\'t pack: no wgf-pack-shader ({e})')
                 continue

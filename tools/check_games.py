@@ -32,6 +32,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
+import examples  # noqa: E402
 import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,9 +101,14 @@ def run_step(name, step, folder=GAMES):
         command = GENERATORS.get(name)
         if command is None:
             return True, 'nothing generated'
-        # a game's own tool finds the libwgf it runs against by LIBWGF (the racer's), else where its author keeps it
+        if 'pack_shaders.py' in command[0]:  # it runs the staged wgf-pack-shader: made ready first
+            try:
+                examples.pack_shader()
+            except RuntimeError as e:
+                return False, f'no wgf-pack-shader: {e}'
+        # a game's own tool finds the libwgf it runs against by WGF_HOME, this checkout's out/
         done = subprocess.run([sys.executable, *command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              text=True, env={**os.environ, 'LIBWGF': str(ROOT)})
+                              text=True, env=examples.environment())
         return done.returncode == 0, done.stdout.strip()
     if step == 'playthrough':
         code, out = wgf(game_dir, 'autopilot', playthrough(game_dir))
