@@ -52,7 +52,7 @@ Physics weighs differently: libwgf links Jolt into its one module (about 264 KB 
 
 ## Speed
 
-On coinspinner (i9-13900HX, RTX 4080 laptop), pages with helix's `run_page.cjs`, frame to frame in ms. The bunnymark rows were taken in one session on 2026-11-27, round-robin, the median of 3 runs: libwgf at 9378f49, helix-raylib on its robots-perf branch at 9bf08391, not yet pushed (its bulk sprite batch, `SetSpriteBatchPositions` and one `DrawSpriteBatch` a frame); the load 1.1 to 1.4, helix and other sessions holding their work (a first run, under another session's tests at a load of 3.4 to 4.1, came within 10% of it).
+On coinspinner (i9-13900HX, RTX 4080 laptop), pages with helix's `run_page.cjs`, frame to frame in ms. The bunnymark rows were taken in one session on 2026-11-27, round-robin, the median of 3 runs: libwgf at e85f661, helix-raylib on its robots-perf branch at 9bf08391, not yet pushed (its bulk sprite batch, `SetSpriteBatchPositions` and one `DrawSpriteBatch` a frame); the load 1.1 to 1.4, helix and other sessions holding their work (a first run, under another session's tests at a load of 3.4 to 4.1, came within 10% of it).
 
 | | libwgf | helix-raylib |
 |---|---:|---:|

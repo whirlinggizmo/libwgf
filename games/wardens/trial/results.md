@@ -4,7 +4,7 @@ What an agent pays to build Wardens with libwgf, beside what helix's entrants pa
 `docs/trials/2026-11-15-wardens-baseline/results.md`). Three fresh Sonnet agents built helix's Wardens (its `docs/trials/templates/wardens/spec.md`)
 natively from the spec alone, in Haxe on libwgf's binding, 3 hours each at most, under the conditions helix's entrants had:
 `tools/run_entrant.py` (a bubblewrap sandbox, a private display drawn on the CPU, no sound, an empty home, a worktree of libwgf at
-`8d20ceb` of its own each), the brief [brief.md](brief.md) (helix's native brief in libwgf's words: the binding's API files with their
+`ace57b4` of its own each), the brief [brief.md](brief.md) (helix's native brief in libwgf's words: the binding's API files with their
 doc comments and libwgf's C examples in place of raylib's headers and examples, `wgf build --desktop` in place of `haxe build.hxml`,
 and where the shader packer is). Graded as helix grades: helix's `take_screenshots.py` on each program, then a fresh agent each with
 helix's `review-brief.md` unchanged, from the program's source and its screenshots, reading no notes.
@@ -53,10 +53,10 @@ least output (85k against 106k). An agent knows raylib's API from training; libw
 
 - **No `user:` in the binding's docs.** All three saved with `Fs.write` to a plain path, which lands in the program's folder beside
   its assets: the header's overview, which says `user:` is a save's, never reached the Haxe files, and nor did any header's overview
-  or any handle's own comment (`Shader.hx` didn't say how a shader is packed; the brief did). Fixed after the trial (`2e2799e`):
+  or any handle's own comment (`Shader.hx` didn't say how a shader is packed; the brief did). Fixed after the trial (`5ed66d2`):
   each type's doc is now its typedef's comment and its header's overview.
 - **A comment on the wrong call.** A call with no comment of its own after an enum took the comment of the call before the enum
-  (`textureFill` the nine-slice's, the device's queries the orientation's). Fixed before the runs (`8d20ceb`), found reading the
+  (`textureFill` the nine-slice's, the device's queries the orientation's). Fixed before the runs (`ace57b4`), found reading the
   binding as an entrant would.
 - **A file root's tint and visibility stop at the root.** Two of three tinted each model under an enemy's parts, and 004 hid each
   of the off weapon's meshes, as libwgf's own Wardens did (its NOTES.md).
@@ -72,4 +72,4 @@ least output (85k against 106k). An agent knows raylib's API from training; libw
 A first round (`libwgf.001` to `.003`, 14:51 to 15:17, at the same commit) isn't counted. The three shared one worktree, which
 `wgf build` stages again, fresh, each time, so one's staging replaced `libwgf.a` as another linked, and the machine's disk filled
 (build output of finished work), failing `.003`'s builds with link errors and "No space left on device". `run_entrant.py` now gives
-each entrant a worktree of its own and refuses a nearly full disk (`d0d1e85`). Those runs cost $1.83, $3.49 and $2.57.
+each entrant a worktree of its own and refuses a nearly full disk (`3a8b548`). Those runs cost $1.83, $3.49 and $2.57.

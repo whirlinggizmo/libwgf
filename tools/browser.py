@@ -482,7 +482,7 @@ def launch_browser(run, browser_path, display, profile=None, window_size='1024,9
             if attempt == 2:
                 raise RuntimeError(f'{e}, twice; its last output:\n{output or "(nothing)"}') from e
             # CI's Chrome has said "DevTools listening" and then never answered its
-            # /json/version (2e2c0b6, f920d2f, f59863c: the first start of a fresh runner): that
+            # /json/version (837b542, 60b7c16, 7fbfec6: the first start of a fresh runner): that
             # browser stopped, and one more started
             print(f'browser: {e}; started again on a fresh port', file=sys.stderr)
             _stop(child)

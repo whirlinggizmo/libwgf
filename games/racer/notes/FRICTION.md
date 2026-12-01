@@ -860,7 +860,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 
 # Part 8: a rear-view mirror and a speed effect (render targets, custom shaders, screen effects)
 
-2026-10-12, about 4 hours, against libwgf at `f87f0fe` (`29a9d3b` after it changes only CI; render targets in `688843d`, their read-back in `7b35885`). Read as a user would:
+2026-10-12, about 4 hours, against libwgf at `38c5dec` (`54d4ecb` after it changes only CI; render targets in `688843d`, their read-back in `de8a65e`). Read as a user would:
 - the headers: `wgf_render.h` (targets, effects), `wgf_texture.h` (`create_target`, `read`), `wgf_stage3d.h` (`draw_with`), `wgf_shader.h`, `wgf_material.h`'s custom materials, `wgf_sprite.h`, `wgf_stage2d.h`, `wgf_camera3d.h`, `wgf_draw.h`;
 - `wgf.glsl` (the staged copy, `share/wgf/shaders/`), BUILDING's "Shaders" and its scene table's `emitter3d`, and `pack_shader.py --help`;
 - the Haxe binding's `Render`, `Texture`, `TextureRead`, `Shader`, `Material`, and `Sprite`;

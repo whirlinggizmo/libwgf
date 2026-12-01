@@ -54,7 +54,7 @@
    "runs": 3,
    "variant": "linux-x64-release-headless"
   },
-  "commit": "334e9c2 2026-11-22",
+  "commit": "189a913 2026-11-22",
   "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
   "flecs": {
    "commit": "8f3a822 2026-10-07",
@@ -736,7 +736,7 @@
  "frames": {
   "game:asteroids": {
    "autopilot": "playthrough.autopilot",
-   "commit": "487d584 2026-11-30",
+   "commit": "5069277 2026-11-30",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
    "frames": 2501,
@@ -756,7 +756,7 @@
   },
   "game:racer": {
    "autopilot": "bench.autopilot",
-   "commit": "487d584 2026-11-30",
+   "commit": "5069277 2026-11-30",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
    "frames": 854,
@@ -776,7 +776,7 @@
   },
   "game:wardens": {
    "autopilot": "playthrough.autopilot",
-   "commit": "487d584 2026-11-30",
+   "commit": "5069277 2026-11-30",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
    "frames": 1369,
@@ -796,7 +796,7 @@
   },
   "scene:scene-depot": {
    "autopilot": "frames.autopilot",
-   "commit": "99f609d 2026-10-12",
+   "commit": "d80367b 2026-10-12",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
    "frames": 901,
@@ -816,7 +816,7 @@
   },
   "scene:scene-showroom": {
    "autopilot": "frames.autopilot",
-   "commit": "99f609d 2026-10-12",
+   "commit": "d80367b 2026-10-12",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
    "frames": 601,
@@ -836,7 +836,7 @@
   },
   "scene:scene-stream": {
    "autopilot": "frames.autopilot",
-   "commit": "99f609d 2026-10-12",
+   "commit": "d80367b 2026-10-12",
    "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
    "display": "xvfb",
    "frames": 959,
@@ -857,7 +857,7 @@
  },
  "libwgf": {
   "budgets": {},
-  "commit": "09aba9e 2026-11-30",
+  "commit": "71b1227 2026-11-30",
   "programs": {
    "app-device": {
     "js": {
