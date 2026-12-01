@@ -10,33 +10,18 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import examples  # noqa: E402
+import hostlink  # noqa: E402
 import jsbinding  # noqa: E402
 import variants  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 FULL = ROOT / 'hosts' / 'web' / 'exports.json'
 
-# A release host's optimization, and whether Closure minifies its JS (docs/HISTORY.md,
-# "The web host's release flags"): measured on Asteroids' trimmed host.
-OPTIMIZE = '-O2'
-CLOSURE = True
-EXTRA = []  # more link flags, for an audit (--profiling-funcs, -Wl,--Map)
-
-# What the JS binding reaches in the module besides the calls: never trimmed.
+# Linking a host and minifying JS are hostlink's, which the staged trim step shares
+# (tools/trim_host.py); these are its, for the tools that call them here.
+emcc = hostlink.emcc
+minify = hostlink.minify
 RUNTIME = jsbinding.RUNTIME
-
-
-def emcc():
-    """Emscripten's emcc, found as the build finds it: through $EMSDK, else on PATH."""
-    if os.environ.get('EMSDK'):
-        for name in ('emcc', 'emcc.bat'):
-            candidate = Path(os.environ['EMSDK']) / 'upstream' / 'emscripten' / name
-            if candidate.exists():
-                return str(candidate)
-    found = shutil.which('emcc') or shutil.which('emcc.bat')
-    if not found:
-        raise RuntimeError('the web host needs Emscripten: no EMSDK, and no emcc on PATH')
-    return found
 
 
 def build(variant, exports_file=None, out=None, stage=True, constants=True, typed_used=None, behaviors=False):
@@ -54,40 +39,11 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
         raise RuntimeError(f'no staged libwgf in {staged}: run tools/stage_variant.py {variant}')
     whole = (jsbinding.BINDING / 'wgf.js').read_text(encoding='utf-8')
     listed = json.loads(Path(exports_file or FULL).read_text(encoding='utf-8'))['exports']
-    if exports_file is not None:  # with the host calls the listed calls' binding makes (FRICTION.md, racer part 8)
-        listed = jsbinding.host_calls(whole, listed)
-    linked = listed if exports_file is None else jsbinding.local_exports(listed)  # the full host keeps every call's C
-    exports = sorted(set(linked) | set(jsbinding.LIBRARY) | set(jsbinding.RUN_CALLS))
+    listed, exports = hostlink.host_exports(whole, listed, trimmed=exports_file is not None)
     out = Path(out) if out else Path(variants.work(variant)) / 'host-out'
-    out.mkdir(parents=True, exist_ok=True)
-    work = Path(variants.work(variant)) / 'host'
-    work.mkdir(parents=True, exist_ok=True)
-    (work / 'exports.txt').write_text('\n'.join(exports) + '\n', encoding='utf-8')
-    headless = variants.is_headless(variant)
     release = variants.cache_variable(variant, 'CMAKE_BUILD_TYPE') == 'Release'
-    # C++'s runtime, linked only for a host with physics in it (Jolt): em++ costs a host
-    # without it 2 KB gzip of the runtime's own
-    physics = any(e.lstrip('_').startswith(('wgf_physics3d_', 'wgf_body3d_', 'wgf_vehicle_')) for e in exports)
-    linker = Path(emcc()).with_name('em++' + Path(emcc()).suffix) if physics else Path(emcc())
-    command = [str(linker), str(archive), '-o', str(out / 'wgf-host.js'), '--no-entry',
-               '-sMODULARIZE=1', '-sEXPORT_ES6=1', '-sEXPORT_NAME=createWgfHost',
-               f'-sEXPORTED_FUNCTIONS=@{(work / "exports.txt").as_posix()}',
-               # a headless host's storage is the wasm's own: node's runner copies files in (FS), and names
-               # an autopilot file in its environment (ENV), as LIBWGF_AUTOPILOT does natively
-               '-sEXPORTED_RUNTIME_METHODS=' + ','.join(RUNTIME + (['FS', 'ENV'] if headless else [])),
-               '-sALLOW_TABLE_GROWTH=1', '-sALLOW_MEMORY_GROWTH=1', '-msimd128',  # wasm SIMD, as the library's C
-               '-sSTACK_SIZE=524288',  # physics3d's Jolt (libwgf/physics3d/CMakeLists.txt)
-               OPTIMIZE if release else '-O0', *(['-flto'] if release else ['-g']), *EXTRA]
-    if headless:
-        command += ['-sENVIRONMENT=node']
-    else:
-        command += ['-sMIN_WEBGL_VERSION=2', '-sMAX_WEBGL_VERSION=2', '-sENVIRONMENT=web,worker']
-        if release and CLOSURE:
-            command += ['--closure=1']  # the examples' release pages' flags (examples/c/wgf_example.cmake)
-    done = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                          errors='replace')
-    if done.returncode != 0:
-        raise RuntimeError('linking the host failed:\n' + '\n'.join(done.stdout.strip().splitlines()[-30:]))
+    hostlink.link(archive, exports, out, Path(variants.work(variant)) / 'host', release=release,
+                  headless=variants.is_headless(variant))
     binding = whole if exports_file is None else jsbinding.trim(whole, listed, constants, behaviors)
     (out / 'wgf.js').write_text(binding, encoding='utf-8', newline='\n')
     typed = (jsbinding.BINDING / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8')
@@ -125,22 +81,6 @@ def full(variant, out, stage=True):
 
 
 JS_EXAMPLES = ROOT / 'examples' / 'js'
-
-
-def minify(files):
-    """Each JS file minified in place, as a release export ships it: its comments and spaces gone,
-    its locals renamed, its exports and the members it names kept (Emscripten's own terser, as
-    a module, beside emcc; node through $EMSDK_NODE, else on PATH). A program written in JS is
-    copied as written, so without this its comments ship."""
-    terser = Path(emcc()).resolve().parent / 'node_modules' / 'terser' / 'bin' / 'terser'
-    node = os.environ.get('EMSDK_NODE') or shutil.which('node')
-    if not terser.exists() or node is None:
-        raise RuntimeError(f'minifying JS needs node and Emscripten\'s terser ({terser})')
-    for file in files:
-        done = subprocess.run([node, str(terser), str(file), '--module', '--compress', '--mangle', '-o', str(file)],
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
-        if done.returncode != 0:
-            raise RuntimeError(f'minifying {Path(file).name} failed:\n{done.stdout}')
 
 
 def js_example_config(example):

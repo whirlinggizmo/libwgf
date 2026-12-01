@@ -58,7 +58,10 @@ out/                       ($WGF_HOME)
   js/                      the JS binding (wgf.js), its typed layer (wgf-typed.js), their
                            declarations (wgf.d.ts, wgf-typed.d.ts)
   shaders/wgf.glsl         what a custom shader is written against
-  cmake/wgf_app.cmake      the CMake a C program builds with
+  cmake/wgf_app.cmake      the CMake a C program builds with (and emscripten-version.txt, the
+                           Emscripten libwgf is built with)
+  tools/trim_host.py       the trim step for a program compiled to JS from another language,
+                           with the two modules it imports (hostlink.py, jsbinding.py)
   web/page.html            the page a web program is shown in
   libwgf-api.json          the API as JSON, for a binding's generator
   VERSION  LICENSE  THIRD_PARTY_NOTICES.md
@@ -430,6 +433,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `check_lines.py` | checks no line of libwgf's C and C++ is over 120 columns and none has a tab (not `deps/`, nor the generated shader headers) |
 | `check_tools.py` | checks every tool is named for what it does, imports no command, answers `--help` and does nothing else, and refuses an argument it doesn't take |
 | `stage_variant.py` | stages a built preset into `out/`, fresh |
+| `trim_host.py` | links a web host trimmed to the calls a program compiled to JS from another language makes, and `wgf.js` trimmed to them, from the staged tree alone (run as `$WGF_HOME/tools/trim_host.py`; docs/BINDINGS.md, "A language that compiles to JS") |
 | `verify_builds.py` | every build and check this machine can run, in one command (the full tier with `--web --windows HOST`), or the quick tier's (`--quick`) |
 | `run_in_browser.py` | runs a wasm test in a real browser, over several visits (ctest uses it) |
 | `run_in_xvfb.py` | runs a native test in a real window on a virtual display (ctest uses it) |
@@ -451,4 +455,4 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `setup_mingw.py` | sets up the pinned MinGW-w64 on Windows |
 | `setup_system_packages.py` | checks for, or installs, the packages a Linux desktop build links |
 
-Modules the tools share, with nothing to run: `examples.py` (building the examples against a staged variant), `gltf.py` (writing glTF files: meshes, materials, an image, nodes, lights), `headers.py` (the public API as clang reads it, in one parse), `jsbinding.py` (the JS binding's text, and its trimming for an export), `apijson.py` (the API as JSON, `bindings/libwgf-api.json`, for a binding made outside libwgf), `webhost.py` (linking the web host, the JS binding beside it, and a JS example's site), `browser.py` (finding and driving a Chromium-based browser over the DevTools protocol), `server.py` (serving a site as a static host would), `variants.py` (the presets, read from `CMakePresets.json`), `wine.py` (finding Wine), and `usercache.py` (the per-user cache).
+Modules the tools share, with nothing to run: `examples.py` (building the examples against a staged variant), `gltf.py` (writing glTF files: meshes, materials, an image, nodes, lights), `hostlink.py` (linking a web host and minifying JS, for webhost.py and the staged trim step), `headers.py` (the public API as clang reads it, in one parse), `jsbinding.py` (the JS binding's text, and its trimming for an export), `apijson.py` (the API as JSON, `bindings/libwgf-api.json`, for a binding made outside libwgf), `webhost.py` (linking the web host, the JS binding beside it, and a JS example's site), `browser.py` (finding and driving a Chromium-based browser over the DevTools protocol), `server.py` (serving a site as a static host would), `variants.py` (the presets, read from `CMakePresets.json`), `wine.py` (finding Wine), and `usercache.py` (the per-user cache).

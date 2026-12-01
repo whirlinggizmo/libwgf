@@ -142,7 +142,10 @@ install(FILES LICENSE THIRD_PARTY_NOTICES.md VERSION bindings/libwgf-api.json DE
 # the page a web program is shown in (@WGF_EXAMPLE@ its name)
 install(FILES examples/c/wgf_page.html DESTINATION web RENAME page.html)
 # the CMake a C program on libwgf builds with (wgf_app, wgf_link_libwgf)
-install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake DESTINATION cmake)
+install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake cmake/emscripten-version.txt DESTINATION cmake)
+# the trim step for a program compiled to JS from another language (tools/trim_host.py), with
+# the two modules it imports: what libwgf's own export does, from the staged tree alone
+install(FILES tools/trim_host.py tools/hostlink.py tools/jsbinding.py DESTINATION tools)
 # the JS binding, whole, and its typed layer, with their declarations; a web variant stages the
 # full host it runs on in its lib/ (tools/stage_variant.py)
 install(FILES bindings/js/wgf.js bindings/js/wgf-typed.js bindings/js/wgf.d.ts bindings/js/wgf-typed.d.ts

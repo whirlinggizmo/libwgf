@@ -6,7 +6,7 @@ staging makes"), fresh.
 
 Reads PRESET's build directory from CMakePresets.json and runs `cmake --install` into
 out/. Every variant is staged into the one tree: what is the same for all of them (include/,
-js/, shaders/, cmake/, web/, and libwgf-api.json, VERSION, and the licenses at its
+js/, shaders/, cmake/, web/, tools/, and libwgf-api.json, VERSION, and the licenses at its
 top) is emptied first and written again, so a header that was renamed or removed doesn't
 linger there; of what differs by variant, only this one's, lib/<platform>/<variant>/. Other
 variants' libraries, and the programs built against them (out/programs/), are kept. Build
@@ -33,7 +33,7 @@ import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # what every variant stages alike, emptied and written again by each
-SHARED = ('include', 'js', 'shaders', 'cmake', 'web',
+SHARED = ('include', 'js', 'shaders', 'cmake', 'web', 'tools',
           'LICENSE', 'THIRD_PARTY_NOTICES.md', 'VERSION', 'libwgf-api.json')
 
 
