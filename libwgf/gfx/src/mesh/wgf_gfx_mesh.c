@@ -686,10 +686,12 @@ static int read_corners(const primitive_t *primitive, int offset, float *out, in
     return corners * per;
 }
 
-/* One of a part's attributes, `per` a corner from `offset`, copied out (NULL out of memory). */
+/* One of a part's attributes, `per` a corner from `offset`, copied out (NULL out of memory).
+ * Zeroed first, so every float is set though read_corners fills it (GCC's -O3 for MinGW can't
+ * see that it does, and warns). */
 static float *copy_out(const primitive_t *primitive, int offset, int per)
 {
-    float *out = (float *)malloc(sizeof(float) * (size_t)per * (size_t)primitive->vertex_count);
+    float *out = (float *)calloc((size_t)per * (size_t)primitive->vertex_count, sizeof(float));
     if (out != NULL) read_corners(primitive, offset, out, per * primitive->vertex_count, per);
     return out;
 }
