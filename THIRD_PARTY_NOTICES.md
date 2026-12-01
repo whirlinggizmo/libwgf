@@ -64,7 +64,8 @@ freely, subject to the following restrictions:
 
 - **Jolt Physics** (`deps/jolt/`): Copyright 2021 Jorrit Rouwe; in an application that creates a
   physics body (physics3d), and in the web host that has every call
-- **Box2D** (`deps/box2d/`): Copyright (c) 2022 Erin Catto; not in an application yet (physics2d, to come)
+- **Box2D** (`deps/box2d/`): Copyright (c) 2022 Erin Catto; in an application that creates a 2D
+  physics body (physics2d), and in the web host that has every call
 - **RmlUi** (`deps/rmlui/`): Copyright (c) 2008-2014 CodePoint Ltd, Shift Technology Ltd,
   and contributors; Copyright (c) 2019-2026 The RmlUi Team, and contributors; in an application
   that creates a document (wgf_document_create), and in the web host that has every call

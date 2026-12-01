@@ -346,6 +346,77 @@ export const BehaviorComponent = Object.freeze({
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
+// wgf: typed Body2d
+export const Body2d = Object.freeze({
+    // wgf: call wgf_body2d_set_type
+    setType: raw.wgf_body2d_set_type,
+    // wgf: call wgf_body2d_get_type
+    getType: raw.wgf_body2d_get_type,
+    // wgf: call wgf_body2d_set_shape
+    setShape: raw.wgf_body2d_set_shape,
+    // wgf: call wgf_body2d_get_shape
+    getShape: raw.wgf_body2d_get_shape,
+    // wgf: call wgf_body2d_get_size
+    getSize: raw.wgf_body2d_get_size,
+    // wgf: call wgf_body2d_set_points
+    setPoints: raw.wgf_body2d_set_points,
+    // wgf: call wgf_body2d_get_points
+    getPoints: raw.wgf_body2d_get_points,
+    // wgf: call wgf_body2d_set_offset
+    setOffset: raw.wgf_body2d_set_offset,
+    // wgf: call wgf_body2d_get_offset
+    getOffset: raw.wgf_body2d_get_offset,
+    // wgf: call wgf_body2d_set_mass
+    setMass: raw.wgf_body2d_set_mass,
+    // wgf: call wgf_body2d_get_mass
+    getMass: raw.wgf_body2d_get_mass,
+    // wgf: call wgf_body2d_set_friction
+    setFriction: raw.wgf_body2d_set_friction,
+    // wgf: call wgf_body2d_get_friction
+    getFriction: raw.wgf_body2d_get_friction,
+    // wgf: call wgf_body2d_set_bounce
+    setBounce: raw.wgf_body2d_set_bounce,
+    // wgf: call wgf_body2d_get_bounce
+    getBounce: raw.wgf_body2d_get_bounce,
+    // wgf: call wgf_body2d_set_damping
+    setDamping: raw.wgf_body2d_set_damping,
+    // wgf: call wgf_body2d_get_damping
+    getDamping: raw.wgf_body2d_get_damping,
+    // wgf: call wgf_body2d_set_gravity_scale
+    setGravityScale: raw.wgf_body2d_set_gravity_scale,
+    // wgf: call wgf_body2d_get_gravity_scale
+    getGravityScale: raw.wgf_body2d_get_gravity_scale,
+    // wgf: call wgf_body2d_set_fixed_rotation
+    setFixedRotation: raw.wgf_body2d_set_fixed_rotation,
+    // wgf: call wgf_body2d_is_fixed_rotation
+    isFixedRotation: raw.wgf_body2d_is_fixed_rotation,
+    // wgf: call wgf_body2d_set_bullet
+    setBullet: raw.wgf_body2d_set_bullet,
+    // wgf: call wgf_body2d_is_bullet
+    isBullet: raw.wgf_body2d_is_bullet,
+    // wgf: call wgf_body2d_set_layer
+    setLayer: raw.wgf_body2d_set_layer,
+    // wgf: call wgf_body2d_get_layer
+    getLayer: raw.wgf_body2d_get_layer,
+    // wgf: call wgf_body2d_set_mask
+    setMask: raw.wgf_body2d_set_mask,
+    // wgf: call wgf_body2d_get_mask
+    getMask: raw.wgf_body2d_get_mask,
+    // wgf: call wgf_body2d_set_velocity
+    setVelocity: raw.wgf_body2d_set_velocity,
+    // wgf: call wgf_body2d_get_velocity
+    getVelocity: raw.wgf_body2d_get_velocity,
+    // wgf: call wgf_body2d_set_spin
+    setSpin: raw.wgf_body2d_set_spin,
+    // wgf: call wgf_body2d_get_spin
+    getSpin: raw.wgf_body2d_get_spin,
+    // wgf: call wgf_body2d_add_impulse
+    addImpulse: raw.wgf_body2d_add_impulse,
+    // wgf: call wgf_body2d_is_sleeping
+    isSleeping: raw.wgf_body2d_is_sleeping,
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
+});
 // wgf: typed Body3d
 export const Body3d = Object.freeze({
     // wgf: call wgf_body3d_set_type
@@ -1870,6 +1941,27 @@ export const Mouse = Object.freeze({
     setCursor: raw.wgf_mouse_set_cursor,
     // wgf: call wgf_mouse_get_cursor
     getCursor: raw.wgf_mouse_get_cursor,
+});
+// wgf: typed Physics2d
+export const Physics2d = Object.freeze({
+    // wgf: call wgf_physics2d_set_units_per_meter
+    setUnitsPerMeter: raw.wgf_physics2d_set_units_per_meter,
+    // wgf: call wgf_physics2d_get_units_per_meter
+    getUnitsPerMeter: raw.wgf_physics2d_get_units_per_meter,
+    // wgf: call wgf_physics2d_set_gravity
+    setGravity: raw.wgf_physics2d_set_gravity,
+    // wgf: call wgf_physics2d_get_gravity
+    getGravity: raw.wgf_physics2d_get_gravity,
+    // wgf: call wgf_physics2d_draw_bodies
+    drawBodies: raw.wgf_physics2d_draw_bodies,
+    // wgf: call wgf_physics2d_cast_ray
+    castRay: raw.wgf_physics2d_cast_ray,
+    // wgf: call wgf_physics2d_cast_circle
+    castCircle: raw.wgf_physics2d_cast_circle,
+    // wgf: call wgf_physics2d_overlap_circle
+    overlapCircle: raw.wgf_physics2d_overlap_circle,
+    // wgf: call wgf_physics2d_overlap_box
+    overlapBox: raw.wgf_physics2d_overlap_box,
 });
 // wgf: typed Physics3d
 export const Physics3d = Object.freeze({
@@ -3407,6 +3499,10 @@ export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, M
 export const AssetCacheMode = Object.freeze({ REVALIDATE: 0, TRUST: 1, OFF: 2 });
 // wgf: enum AssetTaskStatus
 export const AssetTaskStatus = Object.freeze({ NONE: 0, PENDING: 1, DONE: 2, FAILED: 3 });
+// wgf: enum Body2dShape
+export const Body2dShape = Object.freeze({ BOX: 0, CIRCLE: 1, CAPSULE: 2, POLYGON: 3, SEGMENT: 4, CHAIN: 5, LOOP: 6 });
+// wgf: enum Body2dType
+export const Body2dType = Object.freeze({ STATIC: 0, DYNAMIC: 1, KINEMATIC: 2, SENSOR: 3 });
 // wgf: enum Body3dShape
 export const Body3dShape = Object.freeze({ BOX: 0, SPHERE: 1, CAPSULE: 2, CONVEX: 3, MESH: 4 });
 // wgf: enum Body3dType
@@ -3418,7 +3514,7 @@ export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2
 // wgf: enum ColorStock
 export const ColorStock = Object.freeze({ BLANK: 0, WHITE: 1, BLACK: 2, LIGHTGRAY: 3, GRAY: 4, DARKGRAY: 5, YELLOW: 6, GOLD: 7, ORANGE: 8, PINK: 9, RED: 10, MAROON: 11, GREEN: 12, LIME: 13, DARKGREEN: 14, SKYBLUE: 15, BLUE: 16, DARKBLUE: 17, PURPLE: 18, VIOLET: 19, DARKPURPLE: 20, BEIGE: 21, BROWN: 22, DARKBROWN: 23, MAGENTA: 24, RAYWHITE: 25 });
 // wgf: enum Component
-export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8 });
+export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8, BODY2D: 9 });
 // wgf: enum CubemapLayout
 export const CubemapLayout = Object.freeze({ AUTO: 0, LINE_VERTICAL: 1, LINE_HORIZONTAL: 2, CROSS_THREE_BY_FOUR: 3, CROSS_FOUR_BY_THREE: 4, FACES: 5 });
 // wgf: enum DocumentEvent

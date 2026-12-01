@@ -37,7 +37,8 @@ typedef enum wgf_component_t {
     WGF_COMPONENT_VOICE = 5,    /* a voice without a sound yet (wgf_voice.h), destroyed with the actor, ending a loop */
     WGF_COMPONENT_BODY3D = 6,     /* a rigid body in the physics world (wgf_body3d.h); start physics first */
     WGF_COMPONENT_VEHICLE = 7,  /* wheels, an engine, and a gearbox on a body (wgf_vehicle.h); start physics first */
-    WGF_COMPONENT_ARCADE2D = 8    /* the arcade body: a box that moves and slides against solids (wgf_arcade2d.h) */
+    WGF_COMPONENT_ARCADE2D = 8,   /* the arcade body: a box that moves and slides against solids (wgf_arcade2d.h) */
+    WGF_COMPONENT_BODY2D = 9      /* a rigid body in the 2D physics world (wgf_body2d.h); start 2D physics first */
 } wgf_component_t;
 
 /* Adds, removes, or checks for a component on an actor.
@@ -49,8 +50,8 @@ typedef enum wgf_component_t {
  * Returns false for a handle that isn't an actor, or a component that isn't one.
  * remove_component also returns false for a component the actor doesn't have.
  *
- * A body or a vehicle belongs to physics (wgf_physics3d.h), an optional part. Adding one
- * before physics has started is refused (logged once). */
+ * A body or a vehicle belongs to physics (wgf_physics3d.h, wgf_physics2d.h), an optional part.
+ * Adding one before its physics has started is refused (logged once). */
 WGF_API bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component);
 WGF_API bool wgf_actor_remove_component(wgf_actor_t actor, wgf_component_t component);
 WGF_API bool wgf_actor_has_component(wgf_actor_t actor, wgf_component_t component);

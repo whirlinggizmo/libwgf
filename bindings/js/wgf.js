@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "0bf00d2ff1b18ab6" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "313118b56c3c1c13" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1365,6 +1365,7 @@ export const WGF_COMPONENT_VOICE = 5;
 export const WGF_COMPONENT_BODY3D = 6;
 export const WGF_COMPONENT_VEHICLE = 7;
 export const WGF_COMPONENT_ARCADE2D = 8;
+export const WGF_COMPONENT_BODY2D = 9;
 
 /**
  * Bounds (WGF_COMPONENT_BOUNDS): a rectangle that an actor's position is maintained within.
@@ -1528,6 +1529,45 @@ export const WGF_WORLD_EVENT_CONTACT_BEGIN = 5;
 export const WGF_WORLD_EVENT_CONTACT_END = 6;
 export const WGF_WORLD_EVENT_SCREEN_ENTER = 7;
 export const WGF_WORLD_EVENT_SCREEN_EXIT = 8;
+
+/**
+ * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
+ * (wgf_physics2d.h), as a rigid shape.
+ *
+ * Defaults:
+ * - dynamic
+ * - a box of 1 by 1 unit
+ * - a mass from its size (1 kilogram a square meter)
+ * - friction 0.6, no bounce, and no damping
+ * - gravity at its full strength, turning freely, not a bullet
+ * - layer 1, and a mask of every layer
+ *
+ * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * is preserved. Its other settings take effect at the next tick, when the world's body is
+ * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ *
+ * The actor's transform is the body's: its position's x and y, and its rotation about z.
+ * - Each tick, the actor is set to where the world moved a dynamic body.
+ * - A transform your game sets places the body there. A static or dynamic body jumps there. A
+ *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+ *
+ * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
+ * the actor may be anywhere in the stage's tree.
+ *
+ * The calls return false (or 0) for an actor without a body.
+ */
+export const WGF_BODY2D_TYPE_STATIC = 0;
+export const WGF_BODY2D_TYPE_DYNAMIC = 1;
+export const WGF_BODY2D_TYPE_KINEMATIC = 2;
+export const WGF_BODY2D_TYPE_SENSOR = 3;
+
+export const WGF_BODY2D_SHAPE_BOX = 0;
+export const WGF_BODY2D_SHAPE_CIRCLE = 1;
+export const WGF_BODY2D_SHAPE_CAPSULE = 2;
+export const WGF_BODY2D_SHAPE_POLYGON = 3;
+export const WGF_BODY2D_SHAPE_SEGMENT = 4;
+export const WGF_BODY2D_SHAPE_CHAIN = 5;
+export const WGF_BODY2D_SHAPE_LOOP = 6;
 
 /**
  * A body (WGF_COMPONENT_BODY3D, wgf_component.h): an actor in the physics world
@@ -16956,8 +16996,8 @@ export function wgf_voice_get_underruns(voice) {
  * Returns false for a handle that isn't an actor, or a component that isn't one.
  * remove_component also returns false for a component the actor doesn't have.
  *
- * A body or a vehicle belongs to physics (wgf_physics3d.h), an optional part. Adding one
- * before physics has started is refused (logged once).
+ * A body or a vehicle belongs to physics (wgf_physics3d.h, wgf_physics2d.h), an optional part.
+ * Adding one before its physics has started is refused (logged once).
  */
 export function wgf_actor_add_component(actor, component) {
     const value = host["_wgf_actor_add_component"](actor, component);
@@ -18728,6 +18768,596 @@ export function wgf_world_get_listener() {
 export function wgf_world_dump() {
     const value = host["_wgf_world_dump"]();
     return str(value);
+}
+
+// wgf: call wgf_body2d_set_type
+/**
+ * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
+ * (wgf_physics2d.h), as a rigid shape.
+ *
+ * Defaults:
+ * - dynamic
+ * - a box of 1 by 1 unit
+ * - a mass from its size (1 kilogram a square meter)
+ * - friction 0.6, no bounce, and no damping
+ * - gravity at its full strength, turning freely, not a bullet
+ * - layer 1, and a mask of every layer
+ *
+ * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * is preserved. Its other settings take effect at the next tick, when the world's body is
+ * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ *
+ * The actor's transform is the body's: its position's x and y, and its rotation about z.
+ * - Each tick, the actor is set to where the world moved a dynamic body.
+ * - A transform your game sets places the body there. A static or dynamic body jumps there. A
+ *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+ *
+ * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
+ * the actor may be anywhere in the stage's tree.
+ *
+ * The calls return false (or 0) for an actor without a body.
+ */
+export function wgf_body2d_set_type(actor, type) {
+    const value = host["_wgf_body2d_set_type"](actor, type);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_type
+/**
+ * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
+ * (wgf_physics2d.h), as a rigid shape.
+ *
+ * Defaults:
+ * - dynamic
+ * - a box of 1 by 1 unit
+ * - a mass from its size (1 kilogram a square meter)
+ * - friction 0.6, no bounce, and no damping
+ * - gravity at its full strength, turning freely, not a bullet
+ * - layer 1, and a mask of every layer
+ *
+ * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+ * is preserved. Its other settings take effect at the next tick, when the world's body is
+ * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ *
+ * The actor's transform is the body's: its position's x and y, and its rotation about z.
+ * - Each tick, the actor is set to where the world moved a dynamic body.
+ * - A transform your game sets places the body there. A static or dynamic body jumps there. A
+ *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+ *
+ * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
+ * the actor may be anywhere in the stage's tree.
+ *
+ * The calls return false (or 0) for an actor without a body.
+ */
+export function wgf_body2d_get_type(actor) {
+    const value = host["_wgf_body2d_get_type"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_shape
+/**
+ * Sets or gets the body's shape (default: a box of 1 by 1).
+ *
+ * - `x` and `y` mean what the shape specifies (see wgf_body2d_shape_t). Each is at least 0.001
+ *   of a meter. A shape of points ignores them.
+ * - A box, a circle, or a capsule is centered on the actor, moved by its offset.
+ * - A polygon, a segment, a chain, or a loop is its points, in the actor's space, moved by its
+ *   offset. Until its points are set, it is a box of 1 by 1.
+ *
+ * get_size returns `x` and `y` as set.
+ */
+export function wgf_body2d_set_shape(actor, shape, x, y) {
+    const value = host["_wgf_body2d_set_shape"](actor, shape, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_shape
+/**
+ * Sets or gets the body's shape (default: a box of 1 by 1).
+ *
+ * See wgf_body2d_set_shape for the rest.
+ */
+export function wgf_body2d_get_shape(actor) {
+    const value = host["_wgf_body2d_get_shape"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_get_size
+/**
+ * Sets or gets the body's shape (default: a box of 1 by 1).
+ *
+ * See wgf_body2d_set_shape for the rest.
+ */
+export function wgf_body2d_get_size(actor, into) {
+    const ret = result(8);
+    host["_wgf_body2d_get_size"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_body2d_set_points
+/**
+ * Sets or gets the points of a polygon, a segment, a chain, or a loop.
+ *
+ * `points` contains x and y in turn: `count` floats. A polygon accepts 3 to
+ * WGF_BODY2D_POLYGON_MAX points, and is their convex hull. A segment accepts 2. A chain or a
+ * loop accepts 2 (a loop, 3) to WGF_BODY2D_POINTS_MAX.
+ *
+ * A chain is one-sided, for ground and terrain: listed left to right, its top is solid, and a
+ * body passes up through it from below. A loop is solid from outside, its points listed
+ * clockwise as the stage shows them (y down). Neither has mass, so each is for a static or
+ * kinematic body.
+ *
+ * The setter also returns false for an odd `count`, too few or too many points, or a number
+ * that isn't finite. It doesn't change the shape: set that with set_shape. get_points fills
+ * `out` with x and y in turn, as many as fit in `count` floats, and returns how many floats
+ * there are.
+ */
+export function wgf_body2d_set_points(actor, points) {
+    const pointsPointer = arrayIn(points, 0, "HEAPF32");
+    const value = host["_wgf_body2d_set_points"](actor, pointsPointer, lengthOf(points));
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_points
+/**
+ * Sets or gets the points of a polygon, a segment, a chain, or a loop.
+ *
+ * See wgf_body2d_set_points for the rest.
+ *
+ * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_body2d_get_points(actor, out) {
+    const outPointer = arrayOut(out, 0);
+    const value = host["_wgf_body2d_get_points"](actor, outPointer, lengthOf(out));
+    arrayBack(outPointer, out, "HEAPF32");
+    return value;
+}
+
+// wgf: call wgf_body2d_set_offset
+/**
+ * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
+ */
+export function wgf_body2d_set_offset(actor, x, y) {
+    const value = host["_wgf_body2d_set_offset"](actor, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_offset
+/**
+ * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
+ */
+export function wgf_body2d_get_offset(actor, into) {
+    const ret = result(8);
+    host["_wgf_body2d_get_offset"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_body2d_set_mass
+/**
+ * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
+ * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
+ */
+export function wgf_body2d_set_mass(actor, kilograms) {
+    const value = host["_wgf_body2d_set_mass"](actor, kilograms);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_mass
+/**
+ * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
+ * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
+ */
+export function wgf_body2d_get_mass(actor) {
+    const value = host["_wgf_body2d_get_mass"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_friction
+/**
+ * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+ *
+ * - friction: 0 is ice and 1 is rubber (default: 0.6). It is clamped to 0 or more.
+ * - bounce: 0 is none and 1 is all of it (default: 0). It is clamped to 0 to 1.
+ */
+export function wgf_body2d_set_friction(actor, friction) {
+    const value = host["_wgf_body2d_set_friction"](actor, friction);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_friction
+/**
+ * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+ *
+ * See wgf_body2d_set_friction for the rest.
+ */
+export function wgf_body2d_get_friction(actor) {
+    const value = host["_wgf_body2d_get_friction"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_bounce
+/**
+ * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+ *
+ * See wgf_body2d_set_friction for the rest.
+ */
+export function wgf_body2d_set_bounce(actor, bounce) {
+    const value = host["_wgf_body2d_set_bounce"](actor, bounce);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_bounce
+/**
+ * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+ *
+ * See wgf_body2d_set_friction for the rest.
+ */
+export function wgf_body2d_get_bounce(actor) {
+    const value = host["_wgf_body2d_get_bounce"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_damping
+/**
+ * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
+ * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
+ * (linear, angular).
+ */
+export function wgf_body2d_set_damping(actor, linear, angular) {
+    const value = host["_wgf_body2d_set_damping"](actor, linear, angular);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_damping
+/**
+ * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
+ * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
+ * (linear, angular).
+ */
+export function wgf_body2d_get_damping(actor, into) {
+    const ret = result(8);
+    host["_wgf_body2d_get_damping"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_body2d_set_gravity_scale
+/**
+ * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
+ * rises.
+ */
+export function wgf_body2d_set_gravity_scale(actor, scale) {
+    const value = host["_wgf_body2d_set_gravity_scale"](actor, scale);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_gravity_scale
+/**
+ * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
+ * rises.
+ */
+export function wgf_body2d_get_gravity_scale(actor) {
+    const value = host["_wgf_body2d_get_gravity_scale"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_fixed_rotation
+/**
+ * Sets or gets whether the body never turns (default: false), such as a character's box that
+ * stays upright.
+ */
+export function wgf_body2d_set_fixed_rotation(actor, fixed) {
+    const value = host["_wgf_body2d_set_fixed_rotation"](actor, (fixed ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_is_fixed_rotation
+/**
+ * Sets or gets whether the body never turns (default: false), such as a character's box that
+ * stays upright.
+ */
+export function wgf_body2d_is_fixed_rotation(actor) {
+    const value = host["_wgf_body2d_is_fixed_rotation"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_set_bullet
+/**
+ * Sets or gets whether a dynamic body is a bullet (default: false): a fast body checked
+ * against moving bodies along its path, so it doesn't pass through them between ticks. Every
+ * body is already checked against static ones. Use it sparingly, as for a pinball.
+ */
+export function wgf_body2d_set_bullet(actor, bullet) {
+    const value = host["_wgf_body2d_set_bullet"](actor, (bullet ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_is_bullet
+/**
+ * Sets or gets whether a dynamic body is a bullet (default: false): a fast body checked
+ * against moving bodies along its path, so it doesn't pass through them between ticks. Every
+ * body is already checked against static ones. Use it sparingly, as for a pinball.
+ */
+export function wgf_body2d_is_bullet(actor) {
+    const value = host["_wgf_body2d_is_bullet"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_set_layer
+/**
+ * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+ *
+ * Two bodies meet when either one's mask has a bit of the other's layer, as two colliders do
+ * (wgf_collider.h). Meeting means they collide, or a sensor reports the other.
+ *
+ * - Each is 15 bits (1 to 0x7FFF).
+ * - Put the mask on the body that cares: a bullet whose mask has the enemies' layer meets
+ *   them, whatever their masks are.
+ * - To make two bodies pass through each other, leave each one's layer out of the other's
+ *   mask. That goes for a moving body and a static one too.
+ * - Two static bodies never meet.
+ */
+export function wgf_body2d_set_layer(actor, layer) {
+    const value = host["_wgf_body2d_set_layer"](actor, layer);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_layer
+/**
+ * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+ *
+ * See wgf_body2d_set_layer for the rest.
+ */
+export function wgf_body2d_get_layer(actor) {
+    const value = host["_wgf_body2d_get_layer"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_mask
+/**
+ * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+ *
+ * See wgf_body2d_set_layer for the rest.
+ */
+export function wgf_body2d_set_mask(actor, mask) {
+    const value = host["_wgf_body2d_set_mask"](actor, mask);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_mask
+/**
+ * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+ *
+ * See wgf_body2d_set_layer for the rest.
+ */
+export function wgf_body2d_get_mask(actor) {
+    const value = host["_wgf_body2d_get_mask"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_set_velocity
+/**
+ * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+ *
+ * - The velocity is in units a second.
+ * - The spin is in radians a second, positive turning as wgf_actor_set_rotation's z does.
+ * - add_impulse pushes it through its center, in kilogram units a second.
+ *
+ * A body not yet created in the world (before its first tick) reads 0, and receives them when it
+ * is created.
+ */
+export function wgf_body2d_set_velocity(actor, x, y) {
+    const value = host["_wgf_body2d_set_velocity"](actor, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_velocity
+/**
+ * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+ *
+ * See wgf_body2d_set_velocity for the rest.
+ */
+export function wgf_body2d_get_velocity(actor, into) {
+    const ret = result(8);
+    host["_wgf_body2d_get_velocity"](ret, actor);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_body2d_set_spin
+/**
+ * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+ *
+ * See wgf_body2d_set_velocity for the rest.
+ */
+export function wgf_body2d_set_spin(actor, radians) {
+    const value = host["_wgf_body2d_set_spin"](actor, radians);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_get_spin
+/**
+ * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+ *
+ * See wgf_body2d_set_velocity for the rest.
+ */
+export function wgf_body2d_get_spin(actor) {
+    const value = host["_wgf_body2d_get_spin"](actor);
+    return value;
+}
+
+// wgf: call wgf_body2d_add_impulse
+/**
+ * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+ *
+ * See wgf_body2d_set_velocity for the rest.
+ */
+export function wgf_body2d_add_impulse(actor, x, y) {
+    const value = host["_wgf_body2d_add_impulse"](actor, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_body2d_is_sleeping
+/**
+ * Returns whether a dynamic body is asleep: the world stopped simulating it because it has
+ * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
+ *
+ * Use it to determine whether things have settled, in place of testing each velocity. Returns false
+ * for a body not yet created in the world, and for a static or kinematic body, or a sensor.
+ */
+export function wgf_body2d_is_sleeping(actor) {
+    const value = host["_wgf_body2d_is_sleeping"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_physics2d_set_units_per_meter
+/**
+ * Sets or gets how many of a stage's units are a meter (default: 1). A game in pixels sets
+ * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
+ *
+ * It is set before physics starts. The setter returns false once physics has started, and for
+ * a number not above 0, or one that isn't finite.
+ */
+export function wgf_physics2d_set_units_per_meter(units) {
+    const value = host["_wgf_physics2d_set_units_per_meter"](units);
+    return value !== 0;
+}
+
+// wgf: call wgf_physics2d_get_units_per_meter
+/**
+ * Sets or gets how many of a stage's units are a meter (default: 1). A game in pixels sets
+ * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
+ *
+ * See wgf_physics2d_set_units_per_meter for the rest.
+ */
+export function wgf_physics2d_get_units_per_meter() {
+    const value = host["_wgf_physics2d_get_units_per_meter"]();
+    return value;
+}
+
+// wgf: call wgf_physics2d_set_gravity
+/**
+ * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
+ * meters a second squared down, which is 9.81 times the units a meter). y points down, so
+ * positive y pulls down. Setting it starts physics. The setter returns false only when physics
+ * couldn't start (logged), or for a number that isn't finite.
+ */
+export function wgf_physics2d_set_gravity(x, y) {
+    const value = host["_wgf_physics2d_set_gravity"](x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_physics2d_get_gravity
+/**
+ * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
+ * meters a second squared down, which is 9.81 times the units a meter). y points down, so
+ * positive y pulls down. Setting it starts physics. The setter returns false only when physics
+ * couldn't start (logged), or for a number that isn't finite.
+ */
+export function wgf_physics2d_get_gravity(into) {
+    const ret = result(8);
+    host["_wgf_physics2d_get_gravity"](ret);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_physics2d_draw_bodies
+/**
+ * Draws the shape of every body on `stage` outlined in `color`, as a debug view.
+ *
+ * - A sensor is outlined at half the color's alpha.
+ * - It draws through the stage's camera, as the stage draws (wgf_stage2d.h), so call it after
+ *   drawing the stage, in the same frame.
+ * - It doesn't draw anything outside a frame, or before physics starts.
+ */
+export function wgf_physics2d_draw_bodies(stage, color) {
+    host["_wgf_physics2d_draw_bodies"](stage, color);
+}
+
+// wgf: call wgf_physics2d_cast_ray
+/**
+ * Casts a ray or a circle through the world, and returns what it hits.
+ *
+ * The queries in this header see the bodies as they are now (as of their last tick), in their
+ * 2D stage's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+ * never a sensor. Each starts physics.
+ *
+ * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may
+ *   be any length: it is normalized.
+ * - cast_circle sweeps a circle of `radius` the same way.
+ * - Hits come nearest first, each body once (its nearest hit), as many as fit in `count`.
+ * - Each hit's actor goes into `actors`.
+ * - If `hits` is given, each hit also fills 5 floats of it, as many as fit in `hits_count`:
+ *   the point, the surface's normal there, and the distance along the ray.
+ *
+ * A circle that starts overlapping a body hits it at a distance of 0, with a normal of 0, 0.
+ *
+ * Returns how many hits. Returns 0 for nothing hit, a direction without length, a distance or
+ * radius not above 0, or no array.
+ *
+ * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+ *
+ * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_physics2d_cast_ray(x, y, dx, dy, distance, mask, actors, hits) {
+    const actorsPointer = arrayOut(actors, 0);
+    const hitsPointer = arrayOut(hits, 1);
+    const value = host["_wgf_physics2d_cast_ray"](x, y, dx, dy, distance, mask, actorsPointer, lengthOf(actors), hitsPointer, lengthOf(hits));
+    arrayBack(actorsPointer, actors, "HEAPU32");
+    arrayBack(hitsPointer, hits, "HEAPF32");
+    return value;
+}
+
+// wgf: call wgf_physics2d_cast_circle
+/**
+ * Casts a ray or a circle through the world, and returns what it hits.
+ *
+ * See wgf_physics2d_cast_ray for the rest.
+ *
+ * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+ *
+ * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_physics2d_cast_circle(x, y, radius, dx, dy, distance, mask, actors, hits) {
+    const actorsPointer = arrayOut(actors, 0);
+    const hitsPointer = arrayOut(hits, 1);
+    const value = host["_wgf_physics2d_cast_circle"](x, y, radius, dx, dy, distance, mask, actorsPointer, lengthOf(actors), hitsPointer, lengthOf(hits));
+    arrayBack(actorsPointer, actors, "HEAPU32");
+    arrayBack(hitsPointer, hits, "HEAPF32");
+    return value;
+}
+
+// wgf: call wgf_physics2d_overlap_circle
+/**
+ * Finds the bodies overlapping a circle or a box, and returns how many.
+ *
+ * - overlap_circle: a circle of `radius` at `x`, `y`.
+ * - overlap_box: a box `width` by `height`, centered there, with the world's axes.
+ *
+ * The bodies go into `actors` in the order of their actors' handles, as many as fit in
+ * `count`. Like the casts, these see the bodies as of their last tick, meet only those whose
+ * layer is in `mask` and never a sensor, and start physics. Returns 0 for none, a size not
+ * above 0, or no array.
+ *
+ * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_physics2d_overlap_circle(x, y, radius, mask, actors) {
+    const actorsPointer = arrayOut(actors, 0);
+    const value = host["_wgf_physics2d_overlap_circle"](x, y, radius, mask, actorsPointer, lengthOf(actors));
+    arrayBack(actorsPointer, actors, "HEAPU32");
+    return value;
+}
+
+// wgf: call wgf_physics2d_overlap_box
+/**
+ * Finds the bodies overlapping a circle or a box, and returns how many.
+ *
+ * See wgf_physics2d_overlap_circle for the rest.
+ *
+ * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_physics2d_overlap_box(x, y, width, height, mask, actors) {
+    const actorsPointer = arrayOut(actors, 0);
+    const value = host["_wgf_physics2d_overlap_box"](x, y, width, height, mask, actorsPointer, lengthOf(actors));
+    arrayBack(actorsPointer, actors, "HEAPU32");
+    return value;
 }
 
 // wgf: call wgf_body3d_set_type

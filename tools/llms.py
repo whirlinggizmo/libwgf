@@ -26,6 +26,7 @@ LAYER_ROLES = {  # docs/CONVENTIONS.md's layer table, its "Role" column
     'core': 'handles, logging, time, files, loading, resources, probes, random numbers',
     'platform': 'the window, its events, input, an autopilot\'s input', 'asset': 'where a resource\'s file comes from',
     'gfx': 'drawing', 'audio': 'sounds and voices', 'ecs': 'components and behaviors on actors, systems, scenes',
+    'physics2d': 'bodies and sensors in 2D, on Box2D',
     'physics3d': 'bodies, sensors, and wheeled vehicles, on Jolt', 'ui': 'layout and widgets',
     'app': 'the runtime: run, the loop, ticks'}
 

@@ -570,8 +570,8 @@ export declare const Actor: {
      * Returns false for a handle that isn't an actor, or a component that isn't one.
      * remove_component also returns false for a component the actor doesn't have.
      *
-     * A body or a vehicle belongs to physics (wgf_physics3d.h), an optional part. Adding one
-     * before physics has started is refused (logged once).
+     * A body or a vehicle belongs to physics (wgf_physics3d.h, wgf_physics2d.h), an optional part.
+     * Adding one before its physics has started is refused (logged once).
      */
     readonly addComponent: typeof raw.wgf_actor_add_component;
     /**
@@ -1569,6 +1569,294 @@ export declare const BehaviorComponent: {
      * how many there are, and get_param_key returns each one's key, or "" past the end.
      */
     readonly getParamKey: typeof raw.wgf_behavior_get_param_key;
+    /** Whether the handle refers to something alive (wgf_handle_is_alive). */
+    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
+};
+/** A handle of kind wgf_actor_t: the raw binding's branded type. */
+export type Body2d = raw.wgf_actor_t;
+/**
+ * Contacts and sensors raise world events (wgf_world.h), as 3D bodies' do (wgf_body3d.h).
+ *
+ * A contact is reported for two solid bodies that begin to touch, one of them moving: dynamic
+ * or kinematic.
+ * - CONTACT_BEGIN is reported to each, with the other's layer.
+ * - CONTACT_END is reported when they stop touching, or one is destroyed or created again.
+ * - A behavior hears it as onContactBegin.
+ *
+ * A sensor reports overlaps, as a collider does (wgf_collider.h).
+ * - TRIGGER_ENTER is reported when a dynamic or kinematic body it may meet begins to overlap
+ *   it.
+ * - TRIGGER_EXIT is reported when it stops overlapping, or one is destroyed or created again.
+ * - Each is reported to both, with the other's layer.
+ * - A behavior hears it as onTriggerEnter.
+ */
+export declare const Body2d: {
+    /**
+     * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
+     * (wgf_physics2d.h), as a rigid shape.
+     *
+     * Defaults:
+     * - dynamic
+     * - a box of 1 by 1 unit
+     * - a mass from its size (1 kilogram a square meter)
+     * - friction 0.6, no bounce, and no damping
+     * - gravity at its full strength, turning freely, not a bullet
+     * - layer 1, and a mask of every layer
+     *
+     * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+     * is preserved. Its other settings take effect at the next tick, when the world's body is
+     * created again from them, at rest. Set them together, before the first tick, as a scene does.
+     *
+     * The actor's transform is the body's: its position's x and y, and its rotation about z.
+     * - Each tick, the actor is set to where the world moved a dynamic body.
+     * - A transform your game sets places the body there. A static or dynamic body jumps there. A
+     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+     *
+     * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
+     * the actor may be anywhere in the stage's tree.
+     *
+     * The calls return false (or 0) for an actor without a body.
+     */
+    readonly setType: typeof raw.wgf_body2d_set_type;
+    /**
+     * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
+     * (wgf_physics2d.h), as a rigid shape.
+     *
+     * Defaults:
+     * - dynamic
+     * - a box of 1 by 1 unit
+     * - a mass from its size (1 kilogram a square meter)
+     * - friction 0.6, no bounce, and no damping
+     * - gravity at its full strength, turning freely, not a bullet
+     * - layer 1, and a mask of every layer
+     *
+     * Friction, bounce, damping, and the gravity scale take effect at once, and the body's motion
+     * is preserved. Its other settings take effect at the next tick, when the world's body is
+     * created again from them, at rest. Set them together, before the first tick, as a scene does.
+     *
+     * The actor's transform is the body's: its position's x and y, and its rotation about z.
+     * - Each tick, the actor is set to where the world moved a dynamic body.
+     * - A transform your game sets places the body there. A static or dynamic body jumps there. A
+     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+     *
+     * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
+     * the actor may be anywhere in the stage's tree.
+     *
+     * The calls return false (or 0) for an actor without a body.
+     */
+    readonly getType: typeof raw.wgf_body2d_get_type;
+    /**
+     * Sets or gets the body's shape (default: a box of 1 by 1).
+     *
+     * - `x` and `y` mean what the shape specifies (see wgf_body2d_shape_t). Each is at least 0.001
+     *   of a meter. A shape of points ignores them.
+     * - A box, a circle, or a capsule is centered on the actor, moved by its offset.
+     * - A polygon, a segment, a chain, or a loop is its points, in the actor's space, moved by its
+     *   offset. Until its points are set, it is a box of 1 by 1.
+     *
+     * get_size returns `x` and `y` as set.
+     */
+    readonly setShape: typeof raw.wgf_body2d_set_shape;
+    /**
+     * Sets or gets the body's shape (default: a box of 1 by 1).
+     *
+     * See Body2d.setShape for the rest.
+     */
+    readonly getShape: typeof raw.wgf_body2d_get_shape;
+    /**
+     * Sets or gets the body's shape (default: a box of 1 by 1).
+     *
+     * See Body2d.setShape for the rest.
+     */
+    readonly getSize: typeof raw.wgf_body2d_get_size;
+    /**
+     * Sets or gets the points of a polygon, a segment, a chain, or a loop.
+     *
+     * `points` contains x and y in turn: `count` floats. A polygon accepts 3 to
+     * WGF_BODY2D_POLYGON_MAX points, and is their convex hull. A segment accepts 2. A chain or a
+     * loop accepts 2 (a loop, 3) to WGF_BODY2D_POINTS_MAX.
+     *
+     * A chain is one-sided, for ground and terrain: listed left to right, its top is solid, and a
+     * body passes up through it from below. A loop is solid from outside, its points listed
+     * clockwise as the stage shows them (y down). Neither has mass, so each is for a static or
+     * kinematic body.
+     *
+     * The setter also returns false for an odd `count`, too few or too many points, or a number
+     * that isn't finite. It doesn't change the shape: set that with set_shape. get_points fills
+     * `out` with x and y in turn, as many as fit in `count` floats, and returns how many floats
+     * there are.
+     */
+    readonly setPoints: typeof raw.wgf_body2d_set_points;
+    /**
+     * Sets or gets the points of a polygon, a segment, a chain, or a loop.
+     *
+     * See Body2d.setPoints for the rest.
+     *
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly getPoints: typeof raw.wgf_body2d_get_points;
+    /**
+     * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
+     */
+    readonly setOffset: typeof raw.wgf_body2d_set_offset;
+    /**
+     * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
+     */
+    readonly getOffset: typeof raw.wgf_body2d_get_offset;
+    /**
+     * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
+     * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
+     */
+    readonly setMass: typeof raw.wgf_body2d_set_mass;
+    /**
+     * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
+     * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
+     */
+    readonly getMass: typeof raw.wgf_body2d_get_mass;
+    /**
+     * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+     *
+     * - friction: 0 is ice and 1 is rubber (default: 0.6). It is clamped to 0 or more.
+     * - bounce: 0 is none and 1 is all of it (default: 0). It is clamped to 0 to 1.
+     */
+    readonly setFriction: typeof raw.wgf_body2d_set_friction;
+    /**
+     * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+     *
+     * See Body2d.setFriction for the rest.
+     */
+    readonly getFriction: typeof raw.wgf_body2d_get_friction;
+    /**
+     * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+     *
+     * See Body2d.setFriction for the rest.
+     */
+    readonly setBounce: typeof raw.wgf_body2d_set_bounce;
+    /**
+     * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
+     *
+     * See Body2d.setFriction for the rest.
+     */
+    readonly getBounce: typeof raw.wgf_body2d_get_bounce;
+    /**
+     * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
+     * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
+     * (linear, angular).
+     */
+    readonly setDamping: typeof raw.wgf_body2d_set_damping;
+    /**
+     * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
+     * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
+     * (linear, angular).
+     */
+    readonly getDamping: typeof raw.wgf_body2d_get_damping;
+    /**
+     * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
+     * rises.
+     */
+    readonly setGravityScale: typeof raw.wgf_body2d_set_gravity_scale;
+    /**
+     * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
+     * rises.
+     */
+    readonly getGravityScale: typeof raw.wgf_body2d_get_gravity_scale;
+    /**
+     * Sets or gets whether the body never turns (default: false), such as a character's box that
+     * stays upright.
+     */
+    readonly setFixedRotation: typeof raw.wgf_body2d_set_fixed_rotation;
+    /**
+     * Sets or gets whether the body never turns (default: false), such as a character's box that
+     * stays upright.
+     */
+    readonly isFixedRotation: typeof raw.wgf_body2d_is_fixed_rotation;
+    /**
+     * Sets or gets whether a dynamic body is a bullet (default: false): a fast body checked
+     * against moving bodies along its path, so it doesn't pass through them between ticks. Every
+     * body is already checked against static ones. Use it sparingly, as for a pinball.
+     */
+    readonly setBullet: typeof raw.wgf_body2d_set_bullet;
+    /**
+     * Sets or gets whether a dynamic body is a bullet (default: false): a fast body checked
+     * against moving bodies along its path, so it doesn't pass through them between ticks. Every
+     * body is already checked against static ones. Use it sparingly, as for a pinball.
+     */
+    readonly isBullet: typeof raw.wgf_body2d_is_bullet;
+    /**
+     * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+     *
+     * Two bodies meet when either one's mask has a bit of the other's layer, as two colliders do
+     * (wgf_collider.h). Meeting means they collide, or a sensor reports the other.
+     *
+     * - Each is 15 bits (1 to 0x7FFF).
+     * - Put the mask on the body that cares: a bullet whose mask has the enemies' layer meets
+     *   them, whatever their masks are.
+     * - To make two bodies pass through each other, leave each one's layer out of the other's
+     *   mask. That goes for a moving body and a static one too.
+     * - Two static bodies never meet.
+     */
+    readonly setLayer: typeof raw.wgf_body2d_set_layer;
+    /**
+     * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+     *
+     * See Body2d.setLayer for the rest.
+     */
+    readonly getLayer: typeof raw.wgf_body2d_get_layer;
+    /**
+     * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+     *
+     * See Body2d.setLayer for the rest.
+     */
+    readonly setMask: typeof raw.wgf_body2d_set_mask;
+    /**
+     * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
+     *
+     * See Body2d.setLayer for the rest.
+     */
+    readonly getMask: typeof raw.wgf_body2d_get_mask;
+    /**
+     * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+     *
+     * - The velocity is in units a second.
+     * - The spin is in radians a second, positive turning as wgf_actor_set_rotation's z does.
+     * - add_impulse pushes it through its center, in kilogram units a second.
+     *
+     * A body not yet created in the world (before its first tick) reads 0, and receives them when it
+     * is created.
+     */
+    readonly setVelocity: typeof raw.wgf_body2d_set_velocity;
+    /**
+     * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+     *
+     * See Body2d.setVelocity for the rest.
+     */
+    readonly getVelocity: typeof raw.wgf_body2d_get_velocity;
+    /**
+     * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+     *
+     * See Body2d.setVelocity for the rest.
+     */
+    readonly setSpin: typeof raw.wgf_body2d_set_spin;
+    /**
+     * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+     *
+     * See Body2d.setVelocity for the rest.
+     */
+    readonly getSpin: typeof raw.wgf_body2d_get_spin;
+    /**
+     * Sets or gets the body's velocity and spin, in its stage's space, or gives it a push.
+     *
+     * See Body2d.setVelocity for the rest.
+     */
+    readonly addImpulse: typeof raw.wgf_body2d_add_impulse;
+    /**
+     * Returns whether a dynamic body is asleep: the world stopped simulating it because it has
+     * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
+     *
+     * Use it to determine whether things have settled, in place of testing each velocity. Returns false
+     * for a body not yet created in the world, and for a static or kinematic body, or a sensor.
+     */
+    readonly isSleeping: typeof raw.wgf_body2d_is_sleeping;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -7603,6 +7891,125 @@ export declare const Mouse: {
      * returns false for a value that isn't a cursor.
      */
     readonly getCursor: typeof raw.wgf_mouse_get_cursor;
+};
+/**
+ * Physics in 2D: rigid bodies on actors (wgf_body2d.h), on Box2D.
+ *
+ * Physics is simulated in the tick, after your game's tick and the ecs's systems.
+ * - There is one world for every 2D stage, and its gravity is set here.
+ * - A body's actor moves where the world moves it. It is drawn between ticks, as any
+ *   simulated actor is (wgf_actor.h).
+ * - The same steps yield the same world, to the bit, on every target.
+ *
+ * Use it for what pushes, stacks, rolls, and bounces. For what only moves and stops against
+ * walls, such as a platformer's player on a tilemap, the arcade body (wgf_arcade2d.h) is
+ * smaller and simpler. The two don't meet: an arcade body doesn't collide with a body here.
+ *
+ * Sizes, places, and speeds are in a 2D stage's units, with y down. Box2D is tuned for
+ * objects from about 0.1 to 10 meters, so a game in pixels sets how many units a meter is
+ * (wgf_physics2d_set_units_per_meter) before anything else.
+ *
+ * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with
+ * the first call in this header but set_units_per_meter, or in wgf_body2d.h. Until then, a body
+ * component is refused (logged once), whether it is added or is a scene's line. A game whose
+ * scene has bodies sets the gravity before it loads the scene.
+ */
+export declare const Physics2d: {
+    /**
+     * Sets or gets how many of a stage's units are a meter (default: 1). A game in pixels sets
+     * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
+     *
+     * It is set before physics starts. The setter returns false once physics has started, and for
+     * a number not above 0, or one that isn't finite.
+     */
+    readonly setUnitsPerMeter: typeof raw.wgf_physics2d_set_units_per_meter;
+    /**
+     * Sets or gets how many of a stage's units are a meter (default: 1). A game in pixels sets
+     * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
+     *
+     * See Physics2d.setUnitsPerMeter for the rest.
+     */
+    readonly getUnitsPerMeter: typeof raw.wgf_physics2d_get_units_per_meter;
+    /**
+     * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
+     * meters a second squared down, which is 9.81 times the units a meter). y points down, so
+     * positive y pulls down. Setting it starts physics. The setter returns false only when physics
+     * couldn't start (logged), or for a number that isn't finite.
+     */
+    readonly setGravity: typeof raw.wgf_physics2d_set_gravity;
+    /**
+     * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
+     * meters a second squared down, which is 9.81 times the units a meter). y points down, so
+     * positive y pulls down. Setting it starts physics. The setter returns false only when physics
+     * couldn't start (logged), or for a number that isn't finite.
+     */
+    readonly getGravity: typeof raw.wgf_physics2d_get_gravity;
+    /**
+     * Draws the shape of every body on `stage` outlined in `color`, as a debug view.
+     *
+     * - A sensor is outlined at half the color's alpha.
+     * - It draws through the stage's camera, as the stage draws (wgf_stage2d.h), so call it after
+     *   drawing the stage, in the same frame.
+     * - It doesn't draw anything outside a frame, or before physics starts.
+     */
+    readonly drawBodies: typeof raw.wgf_physics2d_draw_bodies;
+    /**
+     * Casts a ray or a circle through the world, and returns what it hits.
+     *
+     * The queries in this header see the bodies as they are now (as of their last tick), in their
+     * 2D stage's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+     * never a sensor. Each starts physics.
+     *
+     * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may
+     *   be any length: it is normalized.
+     * - cast_circle sweeps a circle of `radius` the same way.
+     * - Hits come nearest first, each body once (its nearest hit), as many as fit in `count`.
+     * - Each hit's actor goes into `actors`.
+     * - If `hits` is given, each hit also fills 5 floats of it, as many as fit in `hits_count`:
+     *   the point, the surface's normal there, and the distance along the ray.
+     *
+     * A circle that starts overlapping a body hits it at a distance of 0, with a normal of 0, 0.
+     *
+     * Returns how many hits. Returns 0 for nothing hit, a direction without length, a distance or
+     * radius not above 0, or no array.
+     *
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+     *
+     * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly castRay: typeof raw.wgf_physics2d_cast_ray;
+    /**
+     * Casts a ray or a circle through the world, and returns what it hits.
+     *
+     * See Physics2d.castRay for the rest.
+     *
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+     *
+     * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly castCircle: typeof raw.wgf_physics2d_cast_circle;
+    /**
+     * Finds the bodies overlapping a circle or a box, and returns how many.
+     *
+     * - overlap_circle: a circle of `radius` at `x`, `y`.
+     * - overlap_box: a box `width` by `height`, centered there, with the world's axes.
+     *
+     * The bodies go into `actors` in the order of their actors' handles, as many as fit in
+     * `count`. Like the casts, these see the bodies as of their last tick, meet only those whose
+     * layer is in `mask` and never a sensor, and start physics. Returns 0 for none, a size not
+     * above 0, or no array.
+     *
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly overlapCircle: typeof raw.wgf_physics2d_overlap_circle;
+    /**
+     * Finds the bodies overlapping a circle or a box, and returns how many.
+     *
+     * See Physics2d.overlapCircle for the rest.
+     *
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly overlapBox: typeof raw.wgf_physics2d_overlap_box;
 };
 /**
  * Physics in 3D: rigid bodies on actors (wgf_body3d.h), and wheeled vehicles (wgf_vehicle.h).
@@ -14130,6 +14537,10 @@ export type AssetCacheMode = raw.wgf_asset_cache_mode_t;
 export declare const AssetCacheMode: { readonly REVALIDATE: AssetCacheMode; readonly TRUST: AssetCacheMode; readonly OFF: AssetCacheMode; };
 export type AssetTaskStatus = raw.wgf_asset_task_status_t;
 export declare const AssetTaskStatus: { readonly NONE: AssetTaskStatus; readonly PENDING: AssetTaskStatus; readonly DONE: AssetTaskStatus; readonly FAILED: AssetTaskStatus; };
+export type Body2dShape = raw.wgf_body2d_shape_t;
+export declare const Body2dShape: { readonly BOX: Body2dShape; readonly CIRCLE: Body2dShape; readonly CAPSULE: Body2dShape; readonly POLYGON: Body2dShape; readonly SEGMENT: Body2dShape; readonly CHAIN: Body2dShape; readonly LOOP: Body2dShape; };
+export type Body2dType = raw.wgf_body2d_type_t;
+export declare const Body2dType: { readonly STATIC: Body2dType; readonly DYNAMIC: Body2dType; readonly KINEMATIC: Body2dType; readonly SENSOR: Body2dType; };
 export type Body3dShape = raw.wgf_body3d_shape_t;
 export declare const Body3dShape: { readonly BOX: Body3dShape; readonly SPHERE: Body3dShape; readonly CAPSULE: Body3dShape; readonly CONVEX: Body3dShape; readonly MESH: Body3dShape; };
 export type Body3dType = raw.wgf_body3d_type_t;
@@ -14141,7 +14552,7 @@ export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly R
 export type ColorStock = raw.wgf_color_stock_t;
 export declare const ColorStock: { readonly BLANK: ColorStock; readonly WHITE: ColorStock; readonly BLACK: ColorStock; readonly LIGHTGRAY: ColorStock; readonly GRAY: ColorStock; readonly DARKGRAY: ColorStock; readonly YELLOW: ColorStock; readonly GOLD: ColorStock; readonly ORANGE: ColorStock; readonly PINK: ColorStock; readonly RED: ColorStock; readonly MAROON: ColorStock; readonly GREEN: ColorStock; readonly LIME: ColorStock; readonly DARKGREEN: ColorStock; readonly SKYBLUE: ColorStock; readonly BLUE: ColorStock; readonly DARKBLUE: ColorStock; readonly PURPLE: ColorStock; readonly VIOLET: ColorStock; readonly DARKPURPLE: ColorStock; readonly BEIGE: ColorStock; readonly BROWN: ColorStock; readonly DARKBROWN: ColorStock; readonly MAGENTA: ColorStock; readonly RAYWHITE: ColorStock; };
 export type Component = raw.wgf_component_t;
-export declare const Component: { readonly NONE: Component; readonly MOTION: Component; readonly BOUNDS: Component; readonly LIFETIME: Component; readonly COLLIDER: Component; readonly VOICE: Component; readonly BODY3D: Component; readonly VEHICLE: Component; readonly ARCADE2D: Component; };
+export declare const Component: { readonly NONE: Component; readonly MOTION: Component; readonly BOUNDS: Component; readonly LIFETIME: Component; readonly COLLIDER: Component; readonly VOICE: Component; readonly BODY3D: Component; readonly VEHICLE: Component; readonly ARCADE2D: Component; readonly BODY2D: Component; };
 export type CubemapLayout = raw.wgf_cubemap_layout_t;
 export declare const CubemapLayout: { readonly AUTO: CubemapLayout; readonly LINE_VERTICAL: CubemapLayout; readonly LINE_HORIZONTAL: CubemapLayout; readonly CROSS_THREE_BY_FOUR: CubemapLayout; readonly CROSS_FOUR_BY_THREE: CubemapLayout; readonly FACES: CubemapLayout; };
 export type DocumentEvent = raw.wgf_document_event_t;

@@ -12,7 +12,7 @@ libwgf/
   include/        wgf_api.h, the export macro every public header uses
   libwgf/         the library, a directory a layer:
     math/ core/ platform/ asset/ gfx/ audio/    the layers
-    ecs/ physics3d/ ui/                         the optional modules
+    ecs/ physics2d/ physics3d/ ui/              the optional modules
     app/                                        the runtime
       include/    public headers
       src/        implementation and private headers
@@ -43,6 +43,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | gfx | drawing | platform, asset, core, math |
 | audio | sounds and voices | platform, asset, core, math |
 | ecs (module) | components and behaviors on actors, systems, scenes | gfx, audio, platform, asset, core, math |
+| physics2d (module) | bodies and sensors in 2D, on Box2D | ecs, gfx, core, math |
 | physics3d (module) | bodies, sensors, and wheeled vehicles, on Jolt | ecs, gfx, core, math |
 | ui (module) | layout and widgets | gfx, platform, asset, core, math |
 | app | the runtime: run, the loop, ticks | any other |
@@ -124,7 +125,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 - C11, compiled with `-Wall -Wextra -Wpedantic` (`/W4` with MSVC), warnings as errors. C++ is two files, each a module's way into a C++ dependency, its interface C: physics3d's into Jolt (`libwgf/physics3d/src/wgf_physics3d_jolt.cpp`) and ui's into RmlUi (`libwgf/ui/src/wgf_ui_rmlui.cpp`), C++17 without exceptions or RTTI; C++ isn't in any other file, or in a header.
 - Four spaces, no tabs; lines up to 120 columns (`tools/check_lines.py` checks both, in the tests); a function's opening brace on its own line, a block's on the line of its statement. Comments are `/* */`, sentences, stating what and why, not how, written as "Writing" specifies.
 - A public header comment states what the call does now, and is changed in the commit that changes the behavior. When a header and the code disagree, the header is the bug.
-- What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (the JS binding's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit), and a check compares a pile of physics bodies with one hash on every target (`wgf_physics3d_test`).
+- What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (the JS binding's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit), and a check compares a pile of physics bodies with one hash on every target (`wgf_physics3d_test`, and in 2D `wgf_physics2d_test`).
 - Untrusted input (files, autopilot files, scene text) is checked before it is read: sizes and offsets bounded, numbers parsed with their range checked. A parser refuses rather than guessing.
 
 ## Build

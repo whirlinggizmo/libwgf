@@ -12,12 +12,12 @@ import { counted, missing } from "./reach.js";
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
 const {
     Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Asset, AssetCacheMode, AssetTask, Audio, Behavior,
-    BehaviorComponent, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
+    BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
-    Model, Motion, Mouse, MouseButton, MouseCursor, Physics3d, PlayState, Pointer, Prefab, Presentation,
+    Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
     SpriteFacing, Stage2d, Stage3d, Stage3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
@@ -136,6 +136,7 @@ function init() {
     images();
     ecs();
     physics();
+    physics2d();
 }
 
 function collide2d() {
@@ -1151,6 +1152,41 @@ function physics() {
     expect(!Body3d.isGrounded(character) && Body3d.getGroundNormal(character).y === 0, "not yet standing");
 }
 
+function physics2d() {
+    expect(Physics2d.setUnitsPerMeter(32) && Physics2d.getUnitsPerMeter() === 32, "2D physics in pixels: 32 a meter");
+    expect(Physics2d.setGravity(0, 314) && near(Physics2d.getGravity().y, 314), "2D physics started, its gravity");
+    const ground = Actor.create();
+    Actor.setParent(ground, world);
+    Actor.setPosition(ground, 0, 400, 0);
+    expect(Actor.addComponent(ground, Component.BODY2D) && Actor.hasComponent(ground, Component.BODY2D), "a 2D body");
+    expect(Body2d.setType(ground, Body2dType.STATIC) && Body2d.getType(ground) === Body2dType.STATIC, "static");
+    expect(Body2d.setPoints(ground, [-300, 0, 300, 0]) && Body2d.getPoints(ground, zeros(4)) === 4
+        && Body2d.setShape(ground, Body2dShape.CHAIN, 0, 0) && Body2d.getShape(ground) === Body2dShape.CHAIN, "a chain");
+    expect(Body2d.setOffset(ground, 0, 2) && near(Body2d.getOffset(ground).y, 2), "its offset");
+    const crate = Actor.create();
+    Actor.setParent(crate, world);
+    Actor.setPosition(crate, 0, 300, 0);
+    Actor.addComponent(crate, Component.BODY2D);
+    expect(Body2d.setShape(crate, Body2dShape.BOX, 32, 32) && near(Body2d.getSize(crate).x, 32), "a crate");
+    expect(Body2d.setMass(crate, 2) && Body2d.getMass(crate) === 2 && Body2d.setFriction(crate, 0.4)
+        && near(Body2d.getFriction(crate), 0.4), "mass, friction");
+    expect(Body2d.setBounce(crate, 0.2) && near(Body2d.getBounce(crate), 0.2) && Body2d.setDamping(crate, 0.1, 0.3)
+        && near(Body2d.getDamping(crate).y, 0.3), "bounce, damping");
+    expect(Body2d.setGravityScale(crate, 0.5) && Body2d.getGravityScale(crate) === 0.5
+        && Body2d.setFixedRotation(crate, true) && Body2d.isFixedRotation(crate)
+        && Body2d.setBullet(crate, true) && Body2d.isBullet(crate), "gravity scale, fixed rotation, a bullet");
+    expect(Body2d.setLayer(crate, 2) && Body2d.getLayer(crate) === 2 && Body2d.setMask(crate, 3) && Body2d.getMask(crate) === 3,
+        "its layer and mask");
+    expect(Body2d.setVelocity(crate, 10, 0) && near(Body2d.getVelocity(crate).x, 10) && Body2d.setSpin(crate, 1)
+        && near(Body2d.getSpin(crate), 1) && Body2d.addImpulse(crate, 0, -5) && !Body2d.isSleeping(crate), "moving");
+    const found = zeros(4);
+    const hits = zeros(20);
+    Physics2d.castRay(0, 0, 0, 1, 500, 0x7FFF, found, hits);
+    Physics2d.castCircle(0, 0, 8, 0, 1, 500, 0x7FFF, found, hits);
+    Physics2d.overlapCircle(0, 300, 20, 0x7FFF, found);
+    Physics2d.overlapBox(0, 300, 40, 40, 0x7FFF, found);
+}
+
 let target = 0;
 let targetRead = 0;
 let screenRead = 0;
@@ -1285,6 +1321,7 @@ function frame() {
     frames++;
     Physics3d.drawBodies(Color.get(ColorStock.YELLOW)); // outside a 3D drawing: nothing, but reached
     Stage2d.draw(world);
+    Physics2d.drawBodies(world, Color.get(ColorStock.YELLOW));
     Stage2d.draw(hud);
     Draw.rectangle(4, 4, 20, 10, Color.get(ColorStock.RED));
     Draw.rectangleLines(4, 20, 20, 10, 1, Color.get(ColorStock.GREEN));
