@@ -48,8 +48,9 @@ WGF_API wgf_voice_t wgf_voice_create(wgf_sound_t sound);
  * a voice. */
 WGF_API void wgf_voice_destroy(wgf_voice_t voice);
 
-/* Sets the sound the voice plays instead (0 for none), keeping its state (see CONVENTIONS.md,
- * "choosing what to play keeps the state").
+/* Sets the sound the voice plays instead (0 for none), keeping its state (see
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "choosing what to play
+ * keeps the state").
  *
  * - PLAYING: it plays the new sound from its start (from its end, with a negative pitch).
  * - PAUSED: it waits there.
@@ -177,9 +178,9 @@ WGF_API float wgf_voice_get_position(wgf_voice_t voice);
 /* Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
  * sound. Pass "" for the whole sound again.
  *
- * The segment plays from its start (its end, with a negative pitch), loops within it, is
- * COMPLETE at its end, and has its position relative to it (see CONVENTIONS.md, "a named
- * segment").
+ * The segment plays from its start (its end, with a negative pitch), loops within it, is COMPLETE
+ * at its end, and has its position relative to it (see
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "a named segment").
  *
  * The voice's state is kept, as wgf_voice_set_sound keeps it:
  * - PLAYING plays the segment from its start.

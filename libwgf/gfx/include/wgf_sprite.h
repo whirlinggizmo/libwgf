@@ -182,11 +182,11 @@ WGF_API wgf_sprite_facing_t wgf_sprite_get_facing(wgf_actor_t sprite);
  * - its fill, pivoted at its left edge (wgf_sprite_set_pivot(fill, 0, 0.5)) and placed at the
  *   back's left, its width the share left, with an offset of 0.01.
  *
- * A bar of art with round ends keeps them at any width as a nine-slice
- * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
- * centered back's fill is placed with it, pivoted half the back's width left of its own
- * (examples/c/ui-in-world). A bar sharp and one size at any distance, over walls, is the UI's
- * instead (wgf_ui_set_position).
+ * A bar of art with round ends keeps them at any width as a nine-slice (wgf_sprite_set_nine_slice).
+ * Facing the camera, a bar doesn't have a left in the world: a centered back's fill is placed with
+ * it, pivoted half the back's width left of its own, as
+ * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does. A bar sharp and
+ * one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
  *
  * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
  * finite. */

@@ -10,6 +10,11 @@ link in them goes somewhere.
             link outside it resolves only on a machine with that checkout beside it)
   headers   every public header (libwgf/<layer>/include/wgf_*.h) is named in
             docs/ARCHITECTURE.md, which describes each section
+  cited     every file of the repository a public header's comment cites is a full URL
+            (https://github.com/whirlinggizmo/libwgf/blob/main/...) that names a file or a
+            directory that exists, never a bare path such as docs/CONVENTIONS.md, which a
+            binding or the SDK can't follow (CONVENTIONS.md, "Writing"); the comments are
+            read from bindings/libwgf-api.json, where clang put them
   tools     every tool a person runs (tools/ and tools/wgf/, check_tools' commands) is
             named in BUILDING.md, which says what each does
   presets   every configure preset in CMakePresets.json is named in BUILDING.md
@@ -74,6 +79,36 @@ def check_headers():
     return problems
 
 
+REPO_URL = 'https://github.com/whirlinggizmo/libwgf/'
+CITED_URL = re.compile(r'https://github\.com/whirlinggizmo/libwgf/(?:blob|tree)/main/([\w./-]+)')
+BARE_PATH = re.compile(r'(?<![\w/.-])((?:docs/)?[A-Z][A-Z_]*\.md|tools/[\w/]+\.py|examples/[\w./-]+)')
+
+
+def texts(value):
+    """Every string inside a JSON value."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for item in value.values():
+            yield from texts(item)
+    elif isinstance(value, list):
+        for item in value:
+            yield from texts(item)
+
+
+def check_cited():
+    api = json.loads((ROOT / 'bindings' / 'libwgf-api.json').read_text(encoding='utf-8'))
+    problems = set()
+    for text in texts({k: v for k, v in api.items() if k != 'generated'}):  # not the file's own stamp
+        for path in CITED_URL.findall(text):
+            if not (ROOT / path.rstrip('.')).exists():
+                problems.add(f'a public header cites {REPO_URL}.../{path.rstrip(".")}, which doesn\'t exist')
+        for path in BARE_PATH.findall(CITED_URL.sub('', text)):
+            problems.add(f'a public header cites {path.rstrip(".")} by its path: give its full URL '
+                         f'({REPO_URL}blob/main/...)')
+    return sorted(problems)
+
+
 def check_tools_named():
     text = (ROOT / 'BUILDING.md').read_text(encoding='utf-8')
     return [f'BUILDING.md doesn\'t say what {tool} does' for tool in tools.commands()
@@ -108,7 +143,7 @@ def check_deps():
 
 def main():
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter).parse_args()
-    checks = {'links': check_links, 'headers': check_headers, 'tools': check_tools_named, 'presets': check_presets,
+    checks = {'links': check_links, 'headers': check_headers, 'cited': check_cited, 'tools': check_tools_named, 'presets': check_presets,
               'docs': check_docs_linked, 'deps': check_deps}
     problems = []
     for name, check in checks.items():

@@ -13,8 +13,9 @@ extern "C" {
 /* Input that the application records and plays back itself, as it runs: a demo, an attract
  * mode, a ghost, or a bug report's steps.
  *
- * A recording is text, in the form of an autopilot (BUILDING.md, "Autopilot files"). It
- * holds every input as it reached the application, frame by frame:
+ * A recording is text, in the form of an autopilot
+ * (https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files"). It holds
+ * every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel
  * - fingers

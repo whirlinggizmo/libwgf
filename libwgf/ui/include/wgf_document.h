@@ -80,10 +80,11 @@ extern "C" {
  * - A file that isn't a document, as wgf_document_create says (one saved half-written, for
  *   one), keeps it as it was, with one error logged.
  *
- * Tabs are RmlUi's `<tabset>`. Its `<tabs>`' `<tab>`s choose among its `<panels>`' `<panel>`s,
- * and the chosen tab and panel are `:selected` (wgf_element_get_number reads which). A tooltip
- * is an element shown by its parent's `:hover` (`.hint:hover .tip { display: block; }`), so it
- * shows while the pointer is over its parent. examples/assets/ui/options.rml has both.
+ * Tabs are RmlUi's `<tabset>`. Its `<tabs>`' `<tab>`s choose among its `<panels>`' `<panel>`s, and
+ * the chosen tab and panel are `:selected` (wgf_element_get_number reads which). A tooltip is an
+ * element shown by its parent's `:hover` (`.hint:hover .tip { display: block; }`), so it shows
+ * while the pointer is over its parent. libwgf's options example has both:
+ * https://github.com/whirlinggizmo/libwgf/blob/main/examples/assets/ui/options.rml.
  *
  * These RCSS features are drawn: gradients (linear, radial, conic, repeating), `box-shadow`,
  * `filter` (blur, drop-shadow, opacity, and the color filters), `backdrop-filter` (over what

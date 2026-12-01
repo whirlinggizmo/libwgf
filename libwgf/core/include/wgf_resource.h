@@ -13,9 +13,9 @@ extern "C" {
 /* Resources: the shared, reference-counted data that objects use, such as a texture, mesh,
  * material, font, environment, or shader.
  *
- * This header holds what every resource has in common. Each kind's own calls are in its
- * own header (wgf_texture.h, and so on). See docs/ARCHITECTURE.md, "Resources and
- * objects".
+ * This header holds what every resource has in common. Each kind's own calls are in its own header
+ * (wgf_texture.h, and so on). See
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "Resources and objects".
  *
  * A resource loads when it is created:
  * - wgf_<kind>_create(path) takes a path under fs's root, and returns the handle at once,
@@ -77,8 +77,7 @@ WGF_API bool wgf_resource_release(wgf_handle_t resource);
  *
  * The smaller the budget, the longer loading takes, and more so where frames are slow. A
  * loading screen, with nothing else to draw, can raise it (to 16 ms, say) and set it back
- * once loaded. A measurement of every frame of a run, such as tools/bench/measure_frames.py,
- * counts those as slow frames too.
+ * once loaded. A measurement of every frame of a run counts those as slow frames too.
  *
  * The setter returns false, and doesn't change anything, for a negative or non-finite value. */
 WGF_API bool wgf_resource_set_load_budget(float milliseconds);

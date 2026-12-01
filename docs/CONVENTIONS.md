@@ -190,6 +190,7 @@ How libwgf's prose reads: public header comments first (they are the API referen
 - **Plain words, active voice, and the parameter's name.** "You" is fine. A short example where use isn't obvious.
 - **Cross-references in the sentence,** as "see wgf_resource_release", rather than a call's name in brackets every few words.
 - **No lineage in public comments.** Where a design came from (libwgt, wgrender, helix) is HISTORY.md's or ARCHITECTURE.md's.
+- **A repository file cited in a public comment is a full URL** (`https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md`, with the section named): a public comment reaches the SDK and every binding's generated docs, where a path such as `docs/CONVENTIONS.md` points at the wrong file or at none.
 - **Name the specific thing.** Not "something" or "thing": use the nouns below, or list the types it applies to ("a sprite, model, or emitter").
 
 The nouns, each with one meaning:

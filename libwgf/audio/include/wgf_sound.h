@@ -96,10 +96,11 @@ WGF_API wgf_sound_t wgf_sound_create_from_samples(const float *samples, int coun
 
 /* Adds a named segment of a decoded sound, from `start` to `end` seconds.
  *
- * A voice selects a segment by name (wgf_voice_set_segment) and plays it as the whole sound.
- * It plays from the segment's start, loops within it, is COMPLETE at its end, and has its
- * position relative to it (see CONVENTIONS.md, "a named segment"). Many voices may play one
- * segment at once. Segments are for one file holding many effects.
+ * A voice selects a segment by name (wgf_voice_set_segment) and plays it as the whole sound. It
+ * plays from the segment's start, loops within it, is COMPLETE at its end, and has its position
+ * relative to it (see https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "a
+ * named segment"). Many voices may play one segment at once. Segments are for one file holding many
+ * effects.
  *
  * - Times are given in seconds, and kept as the nearest of the sound's own frames.
  * - The end is clamped to the sound's length.

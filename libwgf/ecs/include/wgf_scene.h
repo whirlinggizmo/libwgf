@@ -25,7 +25,8 @@ extern "C" {
  * The file is text, a line per fact, so a scene diffs and merges. wgf_world_dump writes the
  * simulated actors in the same format.
  *
- * The format, `wgf-scene 2`, is described in BUILDING.md ("Scene files"):
+ * The format, `wgf-scene 2`, is described in "Scene files" of
+ * https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,
@@ -56,7 +57,8 @@ extern "C" {
  * - a value of the wrong shape
  * - a path without a parent above it
  * - a block inside another
- * - a file at version 1 (tools/update_scene.py updates one) */
+ * - a file at version 1 (https://github.com/whirlinggizmo/libwgf/blob/main/tools/update_scene.py
+ *   updates one) */
 typedef wgf_handle_t wgf_scene_t;
 
 /* One of a scene's prefabs, found once by its name (wgf_scene_find_prefab) and kept. You spawn

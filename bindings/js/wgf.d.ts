@@ -244,7 +244,8 @@ export type wgf_log_level_t = typeof WGF_LOG_LEVEL_TRACE | typeof WGF_LOG_LEVEL_
 
 /**
  * The state of whatever plays over time: for now, an audio voice and a model's animation.
- * See docs/CONVENTIONS.md, "What plays over time has one state and four calls".
+ * See "What plays over time has one state and four calls" in
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md.
  *
  * Each of these has play, pause, resume, and stop, with the same transitions:
  *
@@ -271,9 +272,9 @@ export type wgf_play_state_t = typeof WGF_PLAY_STATE_STOPPED | typeof WGF_PLAY_S
  * Resources: the shared, reference-counted data that objects use, such as a texture, mesh,
  * material, font, environment, or shader.
  *
- * This header holds what every resource has in common. Each kind's own calls are in its
- * own header (wgf_texture.h, and so on). See docs/ARCHITECTURE.md, "Resources and
- * objects".
+ * This header holds what every resource has in common. Each kind's own calls are in its own header
+ * (wgf_texture.h, and so on). See
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "Resources and objects".
  *
  * A resource loads when it is created:
  * - wgf_<kind>_create(path) takes a path under fs's root, and returns the handle at once,
@@ -1079,9 +1080,9 @@ export type wgf_tilemap_property_type_t = typeof WGF_TILEMAP_PROPERTY_TYPE_NONE 
  * Components: the simulation's data on an actor, run each tick by libwgf's systems
  * (wgf_world.h).
  *
- * Any actor of any kind can carry components, a 2D stage's UI actors and cameras included.
- * libwgf has one kind of object, the actor (SPEC.md), arranged like Godot's tree and given
- * components like Unity's:
+ * Any actor of any kind can carry components, a 2D stage's UI actors and cameras included. libwgf
+ * has one kind of object, the actor, arranged like Godot's tree and given components like Unity's
+ * (https://github.com/whirlinggizmo/libwgf/blob/main/SPEC.md):
  * - What an actor draws is its kind: a shape, a sprite, a model.
  * - What moves it, bounds it, ages it, and finds what it overlaps are its components.
  * - What your game does with it are its behaviors (wgf_behavior.h), several to an actor.
@@ -1369,9 +1370,11 @@ export type wgf_vehicle_drive_t = typeof WGF_VEHICLE_DRIVE_FRONT | typeof WGF_VE
  * that moves under the pointer is answered where it was.
  *
  * In a 3D world: a name tag or a health bar over a head is a box placed where the head shows
- * (wgf_ui_set_position, examples/c/ui-pinned), sharp and one size at any distance. A panel in
- * the world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite
- * or a model, answering the pointer the game finds on it (examples/c/ui-in-world).
+ * (wgf_ui_set_position), sharp and one size at any distance, as
+ * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the
+ * world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a
+ * model, answering the pointer the game finds on it, as
+ * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.
  *
  * Focus: one widget at a time has it, by its id. A widget that can take it is a button, a
  * toggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,
@@ -2418,8 +2421,7 @@ export declare function wgf_resource_release(resource: wgf_handle_t | 0): boolea
  *
  * The smaller the budget, the longer loading takes, and more so where frames are slow. A
  * loading screen, with nothing else to draw, can raise it (to 16 ms, say) and set it back
- * once loaded. A measurement of every frame of a run, such as tools/bench/measure_frames.py,
- * counts those as slow frames too.
+ * once loaded. A measurement of every frame of a run counts those as slow frames too.
  *
  * The setter returns false, and doesn't change anything, for a negative or non-finite value.
  */
@@ -3858,9 +3860,10 @@ export declare function wgf_asset_get_cache_mode(): wgf_asset_cache_mode_t;
 /**
  * Sets the asset manifest, which holds a hash of each file's contents.
  *
- * With a manifest, a cached copy whose hash still matches is used without a request, and a
- * file that changed is fetched once. tools/gen_manifest.py writes manifests, and `wgf
- * export` writes them into a game's web export.
+ * With a manifest, a cached copy whose hash still matches is used without a request, and a file
+ * that changed is fetched once.
+ * https://github.com/whirlinggizmo/libwgf/blob/main/tools/gen_manifest.py writes manifests, and
+ * `wgf export` writes them into a game's web export.
  *
  * - `path` is the root manifest's path, under the host ("manifest.json").
  * - A manifest lists the files beside it. For each directory it lists the hash of that
@@ -4716,8 +4719,8 @@ export declare function wgf_cubemap_get_layout(cubemap: wgf_cubemap_t | 0): wgf_
  * Creates a texture from an image file: PNG, JPEG, BMP, TGA, or GIF (its first frame), or a
  * compressed one.
  *
- * "name.ktx" names a texture compressed for GPUs. tools/compress_textures.py writes these
- * beside name.png.
+ * "name.ktx" names a texture compressed for GPUs. libwgf's compress_textures.py tool writes these
+ * beside name.png (https://github.com/whirlinggizmo/libwgf/blob/main/tools/compress_textures.py).
  * - The first of these that this GPU can sample is loaded: name.bc7.ktx (desktops),
  *   name.astc.ktx (phones), then name.etc2.ktx (older phones).
  * - It is loaded as it is, without decoding, in a quarter of the memory.
@@ -5629,11 +5632,11 @@ export declare function wgf_sprite_get_facing(sprite: wgf_actor_t | 0): wgf_spri
  * - its fill, pivoted at its left edge (wgf_sprite_set_pivot(fill, 0, 0.5)) and placed at the
  *   back's left, its width the share left, with an offset of 0.01.
  *
- * A bar of art with round ends keeps them at any width as a nine-slice
- * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
- * centered back's fill is placed with it, pivoted half the back's width left of its own
- * (examples/c/ui-in-world). A bar sharp and one size at any distance, over walls, is the UI's
- * instead (wgf_ui_set_position).
+ * A bar of art with round ends keeps them at any width as a nine-slice (wgf_sprite_set_nine_slice).
+ * Facing the camera, a bar doesn't have a left in the world: a centered back's fill is placed with
+ * it, pivoted half the back's width left of its own, as
+ * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does. A bar sharp and
+ * one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
  *
  * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
  * finite.
@@ -11347,10 +11350,11 @@ export declare function wgf_sound_create_from_samples(samples: readonly number[]
 /**
  * Adds a named segment of a decoded sound, from `start` to `end` seconds.
  *
- * A voice selects a segment by name (wgf_voice_set_segment) and plays it as the whole sound.
- * It plays from the segment's start, loops within it, is COMPLETE at its end, and has its
- * position relative to it (see CONVENTIONS.md, "a named segment"). Many voices may play one
- * segment at once. Segments are for one file holding many effects.
+ * A voice selects a segment by name (wgf_voice_set_segment) and plays it as the whole sound. It
+ * plays from the segment's start, loops within it, is COMPLETE at its end, and has its position
+ * relative to it (see https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "a
+ * named segment"). Many voices may play one segment at once. Segments are for one file holding many
+ * effects.
  *
  * - Times are given in seconds, and kept as the nearest of the sound's own frames.
  * - The end is clamped to the sound's length.
@@ -11469,8 +11473,9 @@ export declare function wgf_voice_create(sound: wgf_sound_t | 0): wgf_voice_t;
 export declare function wgf_voice_destroy(voice: wgf_voice_t | 0): void;
 
 /**
- * Sets the sound the voice plays instead (0 for none), keeping its state (see CONVENTIONS.md,
- * "choosing what to play keeps the state").
+ * Sets the sound the voice plays instead (0 for none), keeping its state (see
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "choosing what to play
+ * keeps the state").
  *
  * - PLAYING: it plays the new sound from its start (from its end, with a negative pitch).
  * - PAUSED: it waits there.
@@ -11709,9 +11714,9 @@ export declare function wgf_voice_get_position(voice: wgf_voice_t | 0): number;
  * Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
  * sound. Pass "" for the whole sound again.
  *
- * The segment plays from its start (its end, with a negative pitch), loops within it, is
- * COMPLETE at its end, and has its position relative to it (see CONVENTIONS.md, "a named
- * segment").
+ * The segment plays from its start (its end, with a negative pitch), loops within it, is COMPLETE
+ * at its end, and has its position relative to it (see
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "a named segment").
  *
  * The voice's state is kept, as wgf_voice_set_sound keeps it:
  * - PLAYING plays the segment from its start.
@@ -14849,7 +14854,7 @@ export declare function wgf_element_is_disabled(element: wgf_element_t | 0): boo
  *
  * - Natively the autopilot is the file LIBWGF_AUTOPILOT names.
  * - On the web it is the one the page gives the module.
- * - See BUILDING.md, "Autopilot files".
+ * - See https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files".
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as
  * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such
