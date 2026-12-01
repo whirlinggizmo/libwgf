@@ -2,13 +2,20 @@
 <platform>-<config>[-<feature>]. For the tools that build or stage one, so none spells
 a preset or a directory itself.
 
-    from variants import native, web, out, programs, work, preset_of
+    from variants import native, web, home, lib, programs, work
     native('debug-headless')      # 'linux-x64-debug-headless' on Linux
     web(debug=False)              # 'wasm32-release'
     web(headless=True)            # 'wasm32-debug-headless'
-    out('wasm32-debug')           # what it makes: the preset's installDir
-    programs('wasm32-debug')      # its programs: out/wasm32/debug/site
+    home()                        # where every variant is staged: out/, a checkout's WGF_HOME
+    lib('wasm32-debug')           # what differs by variant: out/lib/wasm32/debug
+    programs('wasm32-debug')      # its programs: out/programs/wasm32/debug/site
     work('wasm32-debug')          # its work: the preset's binaryDir
+
+Every variant is staged into one tree, out/, laid out as a release of libwgf is (BUILDING.md,
+"What staging makes"): what is the same for all of them once (include/, js/, shaders/,
+cmake/, web/, libwgf-api.json), the library by variant (lib/<platform>/<variant>/), and the
+tools for a machine by its system (bin/<os>-<cpu>/). The programs built against a variant
+(the examples, the benchmarks) are kept apart, in out/programs/, and are no part of it.
 
 A preset's fields follow its `inherits` chain, with ${sourceDir} and ${presetName}
 filled in; a name these compose is refused unless the presets define it. Standard
@@ -64,6 +71,12 @@ def cache_variable(name, variable):
 
 # this machine's platform, as the presets name it (MSVC's on Windows)
 HOST = {'Linux': 'linux-x64', 'Darwin': 'macos-arm64', 'Windows': 'windows-x64-msvc'}.get(platform.system(), 'linux-x64')
+# the platforms a preset's name starts with, the longest first
+PLATFORMS = ('windows-x64-mingw', 'windows-x64-msvc', 'macos-arm64', 'linux-x64', 'wasm32')
+# a platform's tools' folder, bin/<os>-<cpu>/: a system, never its compiler (the web has none)
+TOOLS = {'linux-x64': 'linux-x64', 'macos-arm64': 'macos-arm64', 'windows-x64-mingw': 'windows-x64',
+         'windows-x64-msvc': 'windows-x64'}
+HOME = ROOT / 'out'  # where staging puts every variant: a checkout's WGF_HOME
 
 
 def _defined(name):
@@ -82,32 +95,54 @@ def web(debug=True, headless=False):
     return _defined('wasm32-' + ('debug' if debug else 'release') + ('-headless' if headless else ''))
 
 
-def out(name):
-    """What a variant makes, staged: its installDir, out/<platform>/<variant>/."""
-    return Path(field(_defined(name), 'installDir'))
+def split(name):
+    """A preset's platform and variant: ('wasm32', 'debug-headless')."""
+    for platform_name in PLATFORMS:
+        if name.startswith(platform_name + '-'):
+            return platform_name, name[len(platform_name) + 1:]
+    raise ValueError(f'{name}: not <platform>-<variant>')
+
+
+def home():
+    """Where every variant is staged (out/): the WGF_HOME a checkout's tools give what they run."""
+    return HOME
+
+
+def lib(name):
+    """What a variant makes that differs by variant, staged: out/lib/<platform>/<variant>/ (the
+    library; on the web the full host too)."""
+    return HOME.joinpath('lib', *split(_defined(name)))
+
+
+def tools(name=None):
+    """The tools staged for a variant's system (this machine's, with no name):
+    out/bin/<os>-<cpu>/; None for the web, which runs none."""
+    platform_name = split(_defined(name))[0] if name else HOST
+    return HOME / 'bin' / TOOLS[platform_name] if platform_name in TOOLS else None
+
+
+def pack_shader(name=None):
+    """The staged wgf-pack-shader for a variant's system (this machine's, with no name), in
+    out/bin/<os>-<cpu>/, beside the sokol-shdc it runs (tools/stage_variant.py)."""
+    folder = tools(name)
+    return folder / ('wgf-pack-shader.exe' if folder.name.startswith('windows') else 'wgf-pack-shader')
+
+
+def programs_root(name):
+    """Where the programs built against a variant are kept: out/programs/<platform>/<variant>/,
+    with their assets beside bin/ or site/."""
+    return HOME.joinpath('programs', *split(_defined(name)))
 
 
 def programs(name):
-    """Where the programs built against a variant go: out/<platform>/<variant>/bin, or for
-    the web its site, out/wasm32/<variant>/site."""
-    return out(name) / ('site' if is_web(name) else 'bin')
+    """Where the programs built against a variant go: out/programs/<platform>/<variant>/bin, or
+    for the web its site, out/programs/wasm32/<variant>/site."""
+    return programs_root(name) / ('site' if is_web(name) else 'bin')
 
 
 def work(name):
     """A variant's work, CMake's cache and objects: its binaryDir, build/<preset>/."""
     return Path(field(_defined(name), 'binaryDir'))
-
-
-def preset_of(path):
-    """The variant whose out() or work() a directory is, or is under; None for none."""
-    path = Path(path).resolve()
-    if path.name in ('bin', 'site', 'lib', 'include'):
-        path = path.parent
-    for name in names():
-        for where in (field(name, 'installDir'), field(name, 'binaryDir')):
-            if where and (path == Path(where).resolve() or Path(where).resolve() in path.parents):
-                return name
-    return None
 
 
 def configuration(name):

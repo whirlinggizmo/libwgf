@@ -1,7 +1,7 @@
 /* Vignette (examples/c/gfx-postprocess): the finished frame darkened toward the corners,
  * with a little warmth left in the middle. A screen effect: it includes wgf_screen, so
- * pack_shader makes one program that draws over the frame. libwgt's
- * examples/shaders/vignette.glsl. Packed by tools/pack_shader.py (tools/gen_shaders.py). */
+ * wgf-pack-shader makes one program that draws over the frame. libwgt's
+ * examples/shaders/vignette.glsl. Packed by wgf-pack-shader (tools/gen_shaders.py). */
 @fs fs
 @include_block wgf_screen
 layout(binding=2) uniform params {

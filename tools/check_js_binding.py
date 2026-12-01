@@ -193,7 +193,8 @@ def step(name, browser_option, wanted=()):
     if name == 'local':
         if shutil.which('node') is None:
             return 'no node on PATH'
-        host = webhost.full(variants.web(headless=True))  # the staged full host: every call's C, to compare with
+        # the staged full host, every call's C, to compare with
+        host = webhost.full(variants.web(headless=True), Path(variants.work(variants.web(headless=True))) / 'local')
         done = subprocess.run(['node', str(jsbinding.BINDING / 'tests' / 'local.mjs'), str(host)])
         return done.returncode == 0
     try:

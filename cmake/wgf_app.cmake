@@ -1,53 +1,26 @@
 # wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): a program on libwgf in C, outside libwgf,
-# built against a staged variant of the libwgf this file belongs to. `wgf new --lang c` makes a
-# project that includes this and calls it once; a binding for another language, in its own
-# repository, can hand it the C it makes.
+# built against the libwgf this file is staged in, $WGF_HOME/cmake/: an unpacked release of
+# libwgf, or a checkout's out/ (tools/stage_variant.py stages it). A project includes it once
+# and calls wgf_app; `wgf new --lang c` makes one (templates/c/CMakeLists.txt, which reads
+# WGF_HOME). A binding for another language, in its own repository, can hand it the C it makes.
 #
 # - ASSETS: the program's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
 # - On the web (emcmake) the program is <build>/<name>/<name>.js and .wasm, beside its page:
-#   the app's web/index.html, written once from libwgf's (examples/c/wgf_page.html) when it has
-#   none, and the app's own from then on.
+#   the app's web/index.html, written once from libwgf's (web/page.html) when it has none, and
+#   the app's own from then on.
 #
-# It is staged with every variant too, as share/wgf/cmake/wgf_app.cmake, for a program or a
-# binding built against a variant alone, with no libwgf checkout: from there, WGF_OUT is that
-# variant and the page is the variant's share/wgf/wgf_page.html.
+# The variant is the build's own, in lib/<platform>/<variant>/: the compiler picks the platform
+# (native, or the web under emcmake), CMAKE_BUILD_TYPE the configuration (release for Release,
+# else debug), and WGF_HEADLESS (no window or GPU) adds -headless.
 #
-# Settings:
-#   WGF_OUT       a staged libwgf variant (default: the variant this file is staged in; from a
-#                 checkout, its out/<platform>/<debug|release>, by the build type;
-#                 tools/stage_variant.py stages one)
-#   WGF_HEADLESS  WGF_OUT is a headless variant: no window or GPU (default: whether the variant
-#                 this file is staged in is one)
-#
-# wgf_link_libwgf(<target>) links a target to WGF_OUT with what libwgf needs from the system:
-# wgf_app's, and every C example's (examples/c/wgf_example.cmake).
+# wgf_link_libwgf(<target>) links a target to that variant with what libwgf needs from the
+# system: wgf_app's, and every C example's (examples/c/wgf_example.cmake).
 
-get_filename_component(wgf_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../wgf_page.html")  # staged: share/wgf/cmake/ in a variant
-    get_filename_component(wgf_staged "${CMAKE_CURRENT_LIST_DIR}/../../.." ABSOLUTE)
-    set(wgf_page "${CMAKE_CURRENT_LIST_DIR}/../wgf_page.html")
-else()
-    set(wgf_staged "")
-    set(wgf_page "${wgf_root}/examples/c/wgf_page.html")
-endif()
-
-if(EMSCRIPTEN)
-    set(wgf_platform wasm32)
-elseif(WIN32 AND MSVC)
-    set(wgf_platform windows-x64-msvc)
-elseif(WIN32)
-    set(wgf_platform windows-x64-mingw)
-elseif(APPLE)
-    set(wgf_platform macos-arm64)  # tools/variants.py's HOST for Darwin
-else()
-    set(wgf_platform linux-x64)
-endif()
-if(wgf_staged MATCHES "-headless$")
-    option(WGF_HEADLESS "WGF_OUT is a headless variant: no window or GPU" ON)
-else()
-    option(WGF_HEADLESS "WGF_OUT is a headless variant: no window or GPU" OFF)
-endif()
+get_filename_component(wgf_home "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
+set(wgf_page "${wgf_home}/web/page.html")
+include("${CMAKE_CURRENT_LIST_DIR}/wgf_variant.cmake")
+option(WGF_HEADLESS "Link the headless variant: no window or GPU" OFF)
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     set(wgf_variant release)
 else()
@@ -56,23 +29,21 @@ endif()
 if(WGF_HEADLESS)
     string(APPEND wgf_variant -headless)
 endif()
-if(wgf_staged)
-    set(WGF_OUT "${wgf_staged}" CACHE PATH "A staged libwgf variant")
-else()
-    set(WGF_OUT "${wgf_root}/out/${wgf_platform}/${wgf_variant}" CACHE PATH "A staged libwgf variant")
-endif()
+set(wgf_lib "${wgf_home}/lib/${wgf_platform}/${wgf_variant}")
 
 # MSVC: the static release runtime, as libwgf's own builds use in every configuration (its
 # CMakeLists.txt says why)
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 
 function(wgf_link_libwgf target)
-    if(NOT EXISTS "${WGF_OUT}/lib")
-        message(FATAL_ERROR "${target}: no staged libwgf in ${WGF_OUT}; run tools/stage_variant.py first")
+    set(archive "${wgf_lib}/${CMAKE_STATIC_LIBRARY_PREFIX}wgf${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    if(NOT EXISTS "${archive}")
+        message(FATAL_ERROR "${target}: no libwgf ${wgf_platform}-${wgf_variant} in ${wgf_home} (no ${archive}); "
+                            "from a checkout, tools/stage_variant.py ${wgf_platform}-${wgf_variant} stages it")
     endif()
     set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
-    target_include_directories(${target} PRIVATE "${WGF_OUT}/include")
-    target_link_libraries(${target} PRIVATE "${WGF_OUT}/lib/${CMAKE_STATIC_LIBRARY_PREFIX}wgf${CMAKE_STATIC_LIBRARY_SUFFIX}")
+    target_include_directories(${target} PRIVATE "${wgf_home}/include")
+    target_link_libraries(${target} PRIVATE "${archive}")
     if(EMSCRIPTEN)
         target_compile_options(${target} PRIVATE -msimd128) # wasm SIMD, as the library is built with
         target_link_options(${target} PRIVATE -msimd128 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2

@@ -1,108 +1,32 @@
 #!/usr/bin/env python3
-"""Set up the pinned sokol-shdc, the shader compiler gfx's shaders are generated with,
-and print its path.
+"""Set up the pinned sokol-shdc, the shader compiler gfx's shaders are generated with and
+custom shaders packed with (wgf-pack-shader), and print its path.
 
-    tools/setup_shdc.py
+    tools/setup_shdc.py [--for SYSTEM]
 
-sokol-shdc turns a shader written once in GLSL into the sources and reflection each
-graphics backend needs (tools/gen_shaders.py runs it). It is downloaded once, from
-floooh/sokol-tools-bin at the commit deps/sokol/VERSION records, or from the mirror
-(whirlinggizmo/sokol-tools-bin, a fork that keeps the pin tagged) when floooh's can't give
-it; checked against its SHA-256 below, wherever it came from; and kept in the per-user
-cache (tools/usercache.py: ~/.cache/libwgf/sokol-shdc/<commit>/). It prints the
-program's path on stdout; progress goes to stderr. Run again, it checks the cached
-copy's SHA-256 and prints; a copy that doesn't match is downloaded again. Building
-libwgf needs none of this: the generated shaders are committed. Standard library only.
-To move to a newer commit, change the pin in deps/sokol/VERSION, HASHES_PIN, and the
-hashes together, and tag the new pin in the mirror (pin-<first 12 characters>).
-As libwgt's.
+It is downloaded once into the per-user cache and checked against its SHA-256
+(tools/shdc.py says from where, and how the pin moves); run again, it checks the cached copy
+and prints. Progress goes to stderr. Building libwgf needs none of this: the generated
+shaders are committed. --for names another system's (linux-x64, windows-x64, macos-arm64;
+this machine's by default), as staging a variant for it puts beside its wgf-pack-shader in
+bin/<os>-<cpu>/ (tools/stage_variant.py, which takes it from the cache and never fetches).
+Standard library only.
 """
 import argparse
-import hashlib
-import os
-import platform
-import stat
 import sys
-import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
-from usercache import cache_dir  # noqa: E402
-
-ROOT = Path(__file__).resolve().parents[1]
-SOURCES = ('floooh/sokol-tools-bin', 'whirlinggizmo/sokol-tools-bin')  # tried in order
-HASHES_PIN = 'b893e838089db3d36ae1090655ccf0b25d788c87'  # the sokol-tools-bin commit the hashes are for
-BINARIES = {  # (system, machine): (path in the repository, SHA-256)
-    ('Linux', 'x86_64'): ('linux/sokol-shdc', 'f1a5b91e55696d4e4f615b5d1cf524ac2636fc9a052dac6d568d448e2af86b39'),
-    ('Linux', 'aarch64'): ('linux_arm64/sokol-shdc', 'df5241ba3140afc30e816e0bff1309eaa25b6e3e022166d3297d056770f6f686'),
-    ('Darwin', 'x86_64'): ('osx/sokol-shdc', 'b27a6cf91b95774829e72896bd824307efd1ad7c7ea92fd1a347f30c0f176d2e'),
-    ('Darwin', 'arm64'): ('osx_arm64/sokol-shdc', 'fb4491a0386db41944544075061e35f5dfdd960155f10ebd0a84059803ddb770'),
-    ('Windows', 'AMD64'): ('win32/sokol-shdc.exe', '5faecfe8dd5efcc6e8453d2ae631aeb389e37fb0c4dcb70e5dc9178b8e20f5d9'),
-}
-
-
-def say(text):
-    print(f'setup_shdc: {text}', file=sys.stderr, flush=True)
-
-
-def pinned_commit():
-    """The sokol-tools-bin commit deps/sokol/VERSION pins: its `sokol-tools-bin <commit>` line.
-    In a staged variant (share/wgf/tools/, beside pack_shader.py), where there is no deps/,
-    the one the hashes are for, as libwgt's."""
-    version = ROOT / 'deps' / 'sokol' / 'VERSION'
-    if not version.exists():
-        return HASHES_PIN
-    for line in version.read_text().splitlines():
-        words = line.split()
-        if len(words) == 2 and words[0] == 'sokol-tools-bin':
-            return words[1]
-    return None
-
-
-def download(path, sha256, commit):
-    """The program's bytes from the first source that gives the pinned one; None if none does."""
-    failures = []
-    for source in SOURCES:
-        url = f'https://github.com/{source}/raw/{commit}/bin/{path}'
-        say(f'downloading {url}')
-        try:
-            with urllib.request.urlopen(url, timeout=120) as response:
-                data = response.read()
-        except OSError as error:  # unreachable, or gone: the next source
-            failures.append(f'{url}: {error}')
-            continue
-        digest = hashlib.sha256(data).hexdigest()
-        if digest != sha256:  # never used, wherever it came from
-            failures.append(f'{url}: SHA-256 {digest}, not the pinned {sha256}')
-            continue
-        return data
-    say('no source gave the pinned sokol-shdc:\n  ' + '\n  '.join(failures))
-    return None
+import shdc  # noqa: E402
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.parse_args()
-    key = (platform.system(), platform.machine())
-    if key not in BINARIES:
-        say(f'no sokol-shdc for {key[0]} {key[1]}')
+    parser.add_argument('--for', dest='system', choices=sorted(shdc.BINARIES),
+                        help="the system whose sokol-shdc (default: this machine's)")
+    program = shdc.fetch(parser.parse_args().system)
+    if program is None:
         return 1
-    commit = pinned_commit()
-    if commit != HASHES_PIN:
-        say(f'deps/sokol/VERSION pins sokol-tools-bin {commit}, but the hashes here are for {HASHES_PIN}; '
-            'change them together')
-        return 1
-    path, sha256 = BINARIES[key]
-    program = cache_dir('sokol-shdc', commit[:12]) / Path(path).name
-    if not program.exists() or hashlib.sha256(program.read_bytes()).hexdigest() != sha256:
-        data = download(path, sha256, commit)  # a cached copy that doesn't match is replaced
-        if data is None:
-            return 1
-        partial = program.with_name(program.name + '.part')
-        partial.write_bytes(data)
-        if os.name != 'nt':
-            partial.chmod(partial.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-        partial.replace(program)
     print(program)
     return 0
 

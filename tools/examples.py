@@ -3,11 +3,11 @@ examples/scenes/scene-<name>/ (examples mixing features, run and measured as the
 are), built against a staged variant, for the tools that run them.
 
 Each example is its own CMake project, built against out/ as a program outside libwgf
-would be: the variant is built (cmake --build --preset), staged
+would be, with WGF_HOME naming it: the variant is built (cmake --build --preset), staged
 (tools/stage_variant.py), then each example is configured and built, its work in
 build/examples/<example>-<variant>/ and the program in the variant's programs
-directory beside what it was built against: out/<platform>/<variant>/bin/, or on the
-web out/wasm32/<variant>/site/ (the page, its script and wasm, and its bundled files).
+directory: out/programs/<platform>/<variant>/bin/, or on the web
+out/programs/wasm32/<variant>/site/ (the page, its script and wasm, and its bundled files).
 Standard library only.
 """
 import os
@@ -57,10 +57,17 @@ def emscripten_toolchain():
 
 
 def _run(command, what):
-    done = subprocess.run([str(c) for c in command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    done = subprocess.run([str(c) for c in command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                          env=environment())
     if done.returncode != 0:
         output = '\n'.join(done.stdout.decode(errors='replace').strip().splitlines()[-20:])
         raise RuntimeError(f'{what} failed:\n{output}')
+
+
+def environment():
+    """This process's environment, with WGF_HOME the checkout's staged libwgf (out/), as a
+    program built against it is configured."""
+    return dict(os.environ, WGF_HOME=str(variants.home()))
 
 
 def finish(variant):
@@ -96,7 +103,8 @@ def prepare(variant):
         _run(['cmake', '--preset', variant], f'configuring {variant}')
     _run(['cmake', '--build', '--preset', variant], f'building {variant}')
     _run([sys.executable, ROOT / 'tools' / 'stage_variant.py', variant], f'staging {variant}')
-    link_assets(Path(variants.field(variant, 'installDir')) / 'assets')
+    variants.programs_root(variant).mkdir(parents=True, exist_ok=True)
+    link_assets(variants.programs_root(variant) / 'assets')
     # programs of examples that are gone (renamed, removed): never run or published again
     programs = variants.programs(variant)
     for path in programs.iterdir() if programs.is_dir() else ():
@@ -126,13 +134,19 @@ def build_at(variant, example, source, defines=None, into=None):
     config = variants.configuration(variant) or variants.cache_variable(variant, 'CMAKE_BUILD_TYPE') or 'Debug'
     msvc = '-msvc-' in variant  # Visual Studio's generator, as the variant's: a configuration per build
     configure = ['cmake', '-S', source, '-B', build_dir, f'-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={programs}',
-                 f'-DWGF_OUT={variants.field(variant, "installDir")}',
                  f'-DWGF_HEADLESS={"ON" if variants.is_headless(variant) else "OFF"}',
                  f'-DCMAKE_BUILD_TYPE={config}']
-    if msvc:  # a generator of several configurations puts each in a folder of its own, unless told
-        configure += [f'-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_{config.upper()}={programs}', '-A', 'x64', f'-DCMAKE_MSVC_RUNTIME_LIBRARY={variants.cache_variable(variant, "CMAKE_MSVC_RUNTIME_LIBRARY")}']
-    elif shutil.which('ninja'):
-        configure += ['-G', 'Ninja']
+    # a generator of several configurations puts each in a folder of its own, unless told; any
+    # other leaves a configuration's own unset (a web example's folder of the site is its
+    # target's), so one a cache kept from before is dropped
+    per_config = f'CMAKE_RUNTIME_OUTPUT_DIRECTORY_{config.upper()}'
+    if msvc:
+        configure += [f'-D{per_config}={programs}', '-A', 'x64',
+                      f'-DCMAKE_MSVC_RUNTIME_LIBRARY={variants.cache_variable(variant, "CMAKE_MSVC_RUNTIME_LIBRARY")}']
+    else:
+        configure.append(f'-U{per_config}')
+        if shutil.which('ninja'):
+            configure += ['-G', 'Ninja']
     if variants.is_web(variant):
         configure.append(f'-DCMAKE_TOOLCHAIN_FILE={emscripten_toolchain()}')
     elif variants.field(variant, 'toolchainFile'):  # a cross build: MinGW-w64 on Linux, say

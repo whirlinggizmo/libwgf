@@ -334,7 +334,7 @@ static void test_loading(void)
     wgf_resource_release(cross);
 }
 
-/* A surface shader's file as tools/pack_shader.py writes one (tests/shaders/cube.glsl's
+/* A surface shader's file as wgf-pack-shader writes one (tests/shaders/cube.glsl's
  * shape: a textureCube `sky` and a texture2D `tint_tex`), its sources stand-ins. */
 static int surface_file(char *out, size_t size)
 {

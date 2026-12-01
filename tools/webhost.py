@@ -48,8 +48,8 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
         raise RuntimeError(f'{variant} is not a web variant')
     if stage:
         examples.prepare(variant)
-    staged = variants.out(variant)
-    archive = staged / 'lib' / 'libwgf.a'
+    staged = variants.lib(variant)
+    archive = staged / 'libwgf.a'
     if not archive.exists():
         raise RuntimeError(f'no staged libwgf in {staged}: run tools/stage_variant.py {variant}')
     whole = (jsbinding.BINDING / 'wgf.js').read_text(encoding='utf-8')
@@ -58,7 +58,7 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
         listed = jsbinding.host_calls(whole, listed)
     linked = listed if exports_file is None else jsbinding.local_exports(listed)  # the full host keeps every call's C
     exports = sorted(set(linked) | set(jsbinding.LIBRARY) | set(jsbinding.RUN_CALLS))
-    out = Path(out) if out else staged / 'host'
+    out = Path(out) if out else Path(variants.work(variant)) / 'host-out'
     out.mkdir(parents=True, exist_ok=True)
     work = Path(variants.work(variant)) / 'host'
     work.mkdir(parents=True, exist_ok=True)
@@ -97,27 +97,30 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
     return out
 
 
-# What a web variant stages in share/wgf/web/ (tools/stage_variant.py) for a program to run on:
-# the full host and the whole binding; the declarations beside them aren't copied into a site.
-RUNS_ON = ('wgf-host.js', 'wgf-host.wasm', 'wgf.js', f'{jsbinding.TYPED}.js')
+# What a program runs on, as a web variant stages it (tools/stage_variant.py): the full host, in
+# its lib/wasm32/<variant>/, and the whole binding, in js/; the declarations beside the binding
+# aren't copied into a site.
+HOST_FILES = ('wgf-host.js', 'wgf-host.wasm')
+BINDING_FILES = ('wgf.js', f'{jsbinding.TYPED}.js')
+RUNS_ON = HOST_FILES + BINDING_FILES
 
 
-def full(variant, out=None, stage=True):
-    """The full host and the whole JS binding, as the web variant stages them
-    (share/wgf/web/), staged first with `stage`: copied into `out` when given. The directory."""
+def full(variant, out, stage=True):
+    """The full host and the whole JS binding, as the web variant stages them, staged first
+    with `stage`, copied into `out`. The directory."""
     if not variants.is_web(variant):
         raise RuntimeError(f'{variant} is not a web variant')
     if stage:
         examples.prepare(variant)
-    web = variants.out(variant) / 'share' / 'wgf' / 'web'
-    if not (web / 'wgf-host.wasm').exists():
-        raise RuntimeError(f'no web host staged in {web}: run tools/stage_variant.py {variant}')
-    if out is None:
-        return web
+    host, js = variants.lib(variant), variants.home() / 'js'
+    if not (host / 'wgf-host.wasm').exists():
+        raise RuntimeError(f'no web host staged in {host}: run tools/stage_variant.py {variant}')
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
-    for name in RUNS_ON:
-        shutil.copyfile(web / name, out / name)
+    for name in HOST_FILES:
+        shutil.copyfile(host / name, out / name)
+    for name in BINDING_FILES:
+        shutil.copyfile(js / name, out / name)
     return out
 
 

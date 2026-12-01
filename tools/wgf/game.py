@@ -35,6 +35,7 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
+import examples  # noqa: E402
 import features  # noqa: E402  (tools/wgf/'s own, beside this file)
 import jsbinding  # noqa: E402
 import server  # noqa: E402
@@ -95,6 +96,15 @@ def find(start=None):
         if (directory / 'wgf.json').exists():
             return Game(directory)
     raise GameError(f'no wgf.json in {here} or above: run this in a game made by `wgf new`')
+
+
+def pack_shader():
+    """libwgf's staged wgf-pack-shader for this machine (out/bin/<os>-<cpu>/), staging this
+    machine's debug-headless variant first where none is (a RuntimeError where that fails)."""
+    packer = variants.pack_shader()
+    if not packer.exists():
+        examples.prepare(variants.native('debug-headless'))
+    return packer
 
 
 def variant_for(target, release=False):

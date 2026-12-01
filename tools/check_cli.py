@@ -21,7 +21,7 @@ what it said:
   serve       the page reached in a browser, its module edited while it runs: the page
               loads again, the new code saying so, its frame count from the start; then a
               texture, a glTF, a sound, two fonts, an image, a cubemap, a packed shader,
-              and (where sokol-shdc is cached) a shader's source saved changed: the page
+              and (where the staged packer has sokol-shdc) a shader's source saved changed: the page
               loads again with the new ones
   export      export/web: a trimmed host, its assets' manifests written (none in the
               game's), no link in it, flown by the autopilot --autopilot names (the smoke
@@ -50,7 +50,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
 import examples  # noqa: E402
-import usercache  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
@@ -306,15 +305,12 @@ def car_gltf(x):
                        'min': [0, 0, 0], 'max': [1, 1, 0]}]})
 
 
-def shdc_cached():
-    """Whether the pinned sokol-shdc is in the user cache already (tools/setup_shdc.py puts
-    it there): what `wgf serve` packs a shader's source with. Looked for, never fetched."""
-    version = (ROOT / 'deps' / 'sokol' / 'VERSION').read_text().split()
-    if 'sokol-tools-bin' not in version or version.index('sokol-tools-bin') + 1 >= len(version):
-        return False
-    commit = version[version.index('sokol-tools-bin') + 1]
-    name = 'sokol-shdc.exe' if os.name == 'nt' else 'sokol-shdc'
-    return (usercache.cache_dir('sokol-shdc', commit[:12]) / name).is_file()
+def packer_ready():
+    """Whether libwgf's staged wgf-pack-shader has sokol-shdc beside it (tools/stage_variant.py
+    copies it from the user cache): what `wgf serve` packs a shader's source with. Looked for,
+    never fetched."""
+    packer = variants.pack_shader()
+    return packer.exists() and any((packer.parent / n).is_file() for n in ('sokol-shdc', 'sokol-shdc.exe'))
 
 
 # What the serve step's game imports from the typed layer beside the template's own.
@@ -398,18 +394,19 @@ def write_assets(game, assets, which):
 def step_serve(game):
     """The page in a browser, its program loading one asset of each kind served_assets lists
     (a texture, a glTF, a sound, a TrueType font, an image, a bitmap font, a cubemap, a
-    custom shader, and, where sokol-shdc is cached, a shader's source that the server
+    custom shader, and, where the packer has sokol-shdc, a shader's source that the server
     packs). Under `wgf serve`: src/main.js edited while it runs, and the page loads again
     with the new code's line, its frame count from the start; then every asset saved
     changed, and it loads again with them."""
     why = needs(browser_too=True)
     if why:
         return why
-    packs = shdc_cached()
+    examples.prepare(variants.native('debug-headless'))  # its wgf-pack-shader, staged
+    packs = packer_ready()
     assets = served_assets(packs)
     if not packs:
-        print('check_cli: serve: a shader\'s source SKIPPED: no sokol-shdc in the user cache (tools/setup_shdc.py '
-              'fetches it)')
+        print('check_cli: serve: a shader\'s source SKIPPED: no sokol-shdc beside the staged wgf-pack-shader '
+              '(tools/setup_shdc.py fetches it into the cache, and staging a native variant puts it there)')
     write_assets(game, assets, 'first')
     (game / 'assets' / 'tiny.png').write_bytes(png(8))  # the bitmap font's page
     main = game / 'src' / 'main.js'
@@ -550,12 +547,13 @@ def step_langs(game):
     if code != 0:
         return problem('wgf new --lang c failed', out)
     text = (made / 'src' / 'main.c').read_text() + (made / 'CMakeLists.txt').read_text()
-    if name not in text or '@WGF_' in text or ROOT.as_posix() not in text:
-        return problem('wgf new --lang c: its name or its libwgf isn\'t in its files')
+    if name not in text or '@NAME@' in text:
+        return problem('wgf new --lang c: its name isn\'t in its files')
     build = made / 'build'
-    for command in (['cmake', '-S', str(made), '-B', str(build), '-DWGF_HEADLESS=ON',
-                     f'-DWGF_OUT={variants.out(variant).as_posix()}'], ['cmake', '--build', str(build)]):
-        done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
+    for command in (['cmake', '-S', str(made), '-B', str(build), '-DWGF_HEADLESS=ON'],
+                    ['cmake', '--build', str(build)]):
+        done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
+                              env=examples.environment())
         if done.returncode != 0:
             return problem(f'c: {" ".join(command[:2])} failed', done.stdout)
     programs = [p for p in build.rglob(name + ('.exe' if os.name == 'nt' else ''))

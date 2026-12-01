@@ -1,6 +1,6 @@
 """libwgf's public API as JSON, for a binding made outside libwgf (one for another language,
 in a repository of its own): bindings/libwgf-api.json, written by tools/gen_binding.py from the headers as
-tools/headers.py reads them, and staged with the library (share/wgf/libwgf-api.json). It holds what
+tools/headers.py reads them, and staged with the library (libwgf-api.json at the top of the staged tree). It holds what
 a binding is generated from, and nothing of how libwgf's own bindings place it:
 
   format          this file's layout, raised when a field changes meaning or goes

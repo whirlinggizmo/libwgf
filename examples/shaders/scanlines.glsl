@@ -1,6 +1,6 @@
 /* CRT scanlines (examples/c/gfx-postprocess): dark lines across the frame, a slight color
  * shift left and right, and a slow flicker; a second screen effect, to show a chain.
- * libwgt's examples/shaders/scanlines.glsl. Packed by tools/pack_shader.py
+ * libwgt's examples/shaders/scanlines.glsl. Packed by wgf-pack-shader
  * (tools/gen_shaders.py). */
 @fs fs
 @include_block wgf_screen

@@ -63,6 +63,7 @@ endif()
 
 include(GNUInstallDirs)
 include(cmake/wgf_library.cmake)
+include(cmake/wgf_variant.cmake) # the variant's names: where staging puts what it makes
 
 if(WGF_TESTS)
     enable_testing()
@@ -130,16 +131,22 @@ add_subdirectory(libwgf/physics3d)
 add_subdirectory(libwgf/ui)
 add_subdirectory(libwgf/app)
 wgf_compile_for_size(core platform asset gfx audio ecs physics3d ui app)
-install(TARGETS wgf ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+# Staged into one tree, as a release of libwgf is laid out (BUILDING.md, "What staging makes"):
+# the library by variant, lib/<platform>/<variant>/; everything else the same for every variant.
+install(TARGETS wgf ARCHIVE DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")
 install(FILES include/wgf_api.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-# libwgf's license and the vendored code's, staged with the variant: a program built
-# with it ships THIRD_PARTY_NOTICES.md (it says why).
-install(FILES LICENSE THIRD_PARTY_NOTICES.md DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf)
-# the public API as JSON (tools/apijson.py), and the page a web program is shown in
-# (@WGF_EXAMPLE@ its name), for a binding or a program made outside libwgf against this variant
-install(FILES bindings/libwgf-api.json examples/c/wgf_page.html DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf)
-# the CMake a program on libwgf builds with (wgf_app, wgf_link_libwgf), defaulting to this variant
-install(FILES cmake/wgf_app.cmake DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf/cmake)
+# libwgf's license and the vendored code's (a program built with it ships
+# THIRD_PARTY_NOTICES.md, which says why), its version, and the public API as JSON
+# (tools/apijson.py), for a binding's generator
+install(FILES LICENSE THIRD_PARTY_NOTICES.md VERSION bindings/libwgf-api.json DESTINATION .)
+# the page a web program is shown in (@WGF_EXAMPLE@ its name)
+install(FILES examples/c/wgf_page.html DESTINATION web RENAME page.html)
+# the CMake a C program on libwgf builds with (wgf_app, wgf_link_libwgf)
+install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake DESTINATION cmake)
+# the JS binding, whole, and its typed layer, with their declarations; a web variant stages the
+# full host it runs on in its lib/ (tools/stage_variant.py)
+install(FILES bindings/js/wgf.js bindings/js/wgf-typed.js bindings/js/wgf.d.ts bindings/js/wgf-typed.d.ts
+        DESTINATION js)
 
 # The public API's shape (tools/check_api.py), and the checker against a header that
 # breaks every rule; every tool answers --help and does nothing else

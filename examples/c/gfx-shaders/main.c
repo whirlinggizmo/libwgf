@@ -33,7 +33,7 @@
  *     reflecting the stage's environment
  *
  * The shaders are the .glsl files in examples/shaders, packed for every graphics
- * backend by tools/pack_shader.py into the .wgfshader files in examples/assets/shaders
+ * backend by wgf-pack-shader into the .wgfshader files in examples/assets/shaders
  * (tools/gen_shaders.py). Each loads as any file does, and its material is made at
  * once: the values set on it are kept until the shader has loaded. A sun, a point light
  * circling in front, and an environment (a sunset, lighting only) light the stage.

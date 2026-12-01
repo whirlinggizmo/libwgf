@@ -21,8 +21,8 @@ helix's had.
 A libwgf entrant's directory is made, and must not be there yet unless --command is given,
 as a game `wgf new` makes (wgf.json, src/main.js, web/index.html: a JS program), with:
 - brief.md: games/wardens/trial/js/brief.md, its {DIR} the directory, {NAME} the game's
-  name, and {SHARE} the staged variant's share/wgf/ (wgf.glsl and pack_shader.py, which
-  wgf_shader.h names);
+  name, and {HOME} the staged libwgf, out/ (shaders/wgf.glsl and bin/<os>-<cpu>/wgf-pack-shader,
+  which wgf_shader.h names);
 - spec.md and assets/: helix's docs/trials/templates/wardens/, unchanged (assets/CREDITS.md
   is helix's);
 - docs/api/: the JS binding's API: bindings/js/README.md, and the declarations of the raw
@@ -82,8 +82,9 @@ BRIEF = TRIAL / 'js' / 'brief.md'  # the JS entrant's (TRIAL / 'brief.md' is a p
 PIXI_DOCS = 'https://pixijs.com/llms.txt'
 PLAYWRIGHT_BROWSERS = Path(os.environ.get('PLAYWRIGHT_BROWSERS_PATH', Path.home() / '.cache/ms-playwright'))
 NAME = 'wardens'  # the game's name in wgf.json
-VARIANT_OUT = Path('out') / 'wasm32' / 'debug'  # what `wgf build` builds a JS game's page against
-NATIVE_OUT = Path('out') / 'linux-x64' / 'debug'  # what a C entrant builds against
+HOME = Path('out')  # the worktree's staged libwgf, its WGF_HOME
+VARIANT_OUT = HOME / 'lib' / 'wasm32' / 'debug'  # what `wgf build` builds a JS game's page against
+NATIVE_OUT = HOME / 'lib' / 'linux-x64' / 'debug'  # what a C entrant builds against
 FREE_GB = 20  # the disk an entrant's run wants free: its builds, and the variants staged again
 # Claude Code's own session variables, so the entrant starts as a session of its own, not a child of this one (helix's list).
 CLAUDE_VARS = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID',
@@ -213,7 +214,7 @@ def make(entrant, libwgf, helix):
     shutil.copytree(wardens / 'assets', entrant / 'assets')
     shutil.copy(wardens / 'spec.md', entrant / 'spec.md')
     brief = BRIEF.read_text(encoding='utf-8')
-    for key, value in (('{DIR}', entrant), ('{NAME}', NAME), ('{SHARE}', libwgf / VARIANT_OUT / 'share' / 'wgf')):
+    for key, value in (('{DIR}', entrant), ('{NAME}', NAME), ('{HOME}', libwgf / HOME)):
         brief = brief.replace(key, str(value))
     (entrant / 'brief.md').write_text(brief, encoding='utf-8')
     api = entrant / 'docs' / 'api'
@@ -271,7 +272,7 @@ int main(int argc, char **argv)
 C_CMAKE = """# {NAME}, built against a staged libwgf: every .c file in src/.
 cmake_minimum_required(VERSION 3.21)
 project({NAME} LANGUAGES C)
-set(WGF_OUT "{OUT}" CACHE PATH "A staged libwgf variant")
+set(WGF_HOME_USED "{HOME}" CACHE INTERNAL "The libwgf this build was configured with")
 include("{LIBWGF}/examples/c/wgf_example.cmake")
 file(GLOB sources CONFIGURE_DEPENDS src/*.c)
 wgf_example({NAME} ${sources})
@@ -283,16 +284,16 @@ def make_native(entrant, engine, libwgf, helix):
     import headers
     import llms
     wardens = helix / 'docs' / 'trials' / 'templates' / 'wardens'
-    out = libwgf / NATIVE_OUT
-    fill = lambda text: text.replace('{NAME}', NAME).replace('{OUT}', str(out)).replace('{LIBWGF}', str(libwgf))  # noqa: E731
+    home = libwgf / HOME
+    fill = lambda text: text.replace('{NAME}', NAME).replace('{HOME}', home.as_posix()).replace('{LIBWGF}', str(libwgf))  # noqa: E731
     (entrant / 'src').mkdir(parents=True)
     shutil.copytree(wardens / 'assets', entrant / 'assets')
     shutil.copy(wardens / 'spec.md', entrant / 'spec.md')
     brief = (TRIAL / engine / 'brief.md').read_text(encoding='utf-8')
-    for key, value in (('{DIR}', entrant), ('{NAME}', NAME), ('{SHARE}', out / 'share' / 'wgf')):
+    for key, value in (('{DIR}', entrant), ('{NAME}', NAME), ('{HOME}', home)):
         brief = brief.replace(key, str(value))
     (entrant / 'brief.md').write_text(brief, encoding='utf-8')
-    shutil.copytree(out / 'include', entrant / 'docs' / 'include')
+    shutil.copytree(home / 'include', entrant / 'docs' / 'include')
     for example in sorted(p for p in (libwgf / 'examples' / 'c').iterdir() if p.is_dir()):
         sources = sorted(p for p in example.iterdir() if p.suffix in ('.c', '.h'))
         if sources:

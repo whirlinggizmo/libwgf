@@ -16,7 +16,7 @@
 #include "wgf_core_format_priv.h"
 
 /* Custom shaders, libwgt's wgt_gfx_shader.c (wgrender's wgr_shader): .wgfshader files from
- * tools/pack_shader.py (the format is written there), through core's load pipeline.
+ * wgf-pack-shader (libwgf/gfx/pack_shader/, where the format is written), through core's load pipeline.
  * Preparing reads the file on a worker; finishing picks the running backend's sources and
  * makes its program: a surface shader's model one, or a screen effect's. Loaded again in
  * place, the new program is made first, and the old one and its pipelines destroyed only
@@ -96,7 +96,7 @@ static sg_shader_stage stage_of(const char *s)
     return strcmp(s, "vertex") == 0 ? SG_SHADERSTAGE_VERTEX : SG_SHADERSTAGE_FRAGMENT;
 }
 
-/* The name pack_shader.py gives this backend's sources; NULL when there are none. */
+/* The name wgf-pack-shader gives this backend's sources; NULL when there are none. */
 static const char *backend_slang(void)
 {
     switch (sg_query_backend()) {
@@ -239,7 +239,7 @@ static bool parse(const unsigned char *bytes, size_t size, const char *slang, wg
         return false;
     }
     if (version != FORMAT_VERSION) {
-        *error = "made by another version of tools/pack_shader.py (pack it again)";
+        *error = "made by another version of wgf-pack-shader (pack it again)";
         return false;
     }
     while (next_line(&r, line, sizeof(line))) {

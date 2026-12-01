@@ -10,7 +10,8 @@
       "name": "base",
       "hidden": true,
       "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/${presetName}"
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/out"
     },
     {
       "name": "linux-x64",
@@ -26,7 +27,6 @@
       "name": "linux-x64-debug",
       "displayName": "Linux x64, debug",
       "inherits": "linux-x64",
-      "installDir": "${sourceDir}/out/linux-x64/debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
@@ -36,7 +36,6 @@
       "name": "wasm32-debug",
       "displayName": "Web (wasm32), debug; tests run under node",
       "inherits": "base",
-      "installDir": "${sourceDir}/out/wasm32/debug",
       "cacheVariables": {
         "WGF_WEB": "ON",
         "CMAKE_BUILD_TYPE": "Debug"
@@ -46,7 +45,6 @@
       "name": "wasm32-debug-headless",
       "displayName": "Web (wasm32), debug, headless: no canvas or GPU, so gfx's tests and the binding's run under node",
       "inherits": "base",
-      "installDir": "${sourceDir}/out/wasm32/debug-headless",
       "cacheVariables": {
         "WGF_WEB": "ON",
         "CMAKE_BUILD_TYPE": "Debug",
@@ -57,7 +55,6 @@
       "name": "linux-x64-release",
       "displayName": "Linux x64, release: optimized, for benchmarks and a game's desktop export",
       "inherits": "linux-x64",
-      "installDir": "${sourceDir}/out/linux-x64/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -66,7 +63,6 @@
       "name": "linux-x64-release-headless",
       "displayName": "Linux x64, release, headless: optimized with no window or GPU, for the actor benchmark and a native server",
       "inherits": "linux-x64",
-      "installDir": "${sourceDir}/out/linux-x64/release-headless",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "WGF_HEADLESS": "ON"
@@ -76,7 +72,6 @@
       "name": "wasm32-release",
       "displayName": "Web (wasm32), release: optimized, the host a game ships on",
       "inherits": "base",
-      "installDir": "${sourceDir}/out/wasm32/release",
       "cacheVariables": {
         "WGF_WEB": "ON",
         "CMAKE_BUILD_TYPE": "Release"
@@ -116,7 +111,6 @@
       "name": "linux-x64-debug-headless",
       "displayName": "Linux x64, debug, headless: no window or GPU (sokol's dummy backend), so gfx's tests run anywhere",
       "inherits": "linux-x64",
-      "installDir": "${sourceDir}/out/linux-x64/debug-headless",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "WGF_HEADLESS": "ON",
@@ -133,7 +127,6 @@
       "name": "windows-x64-mingw-debug",
       "displayName": "Windows x64, MinGW-w64, debug; tests run under Wine when built on Linux or macOS",
       "inherits": "windows-x64-mingw",
-      "installDir": "${sourceDir}/out/windows-x64-mingw/debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug"
       }
@@ -142,7 +135,6 @@
       "name": "windows-x64-mingw-debug-headless",
       "displayName": "Windows x64, MinGW-w64, debug, headless: no window or GPU; tests run under Wine when built on Linux or macOS",
       "inherits": "windows-x64-mingw",
-      "installDir": "${sourceDir}/out/windows-x64-mingw/debug-headless",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "WGF_HEADLESS": "ON"
@@ -152,7 +144,6 @@
       "name": "windows-x64-mingw-release",
       "displayName": "Windows x64, MinGW-w64, release: optimized, for a game's desktop export",
       "inherits": "windows-x64-mingw",
-      "installDir": "${sourceDir}/out/windows-x64-mingw/release",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -169,6 +160,7 @@
         "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
       },
       "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/out",
       "architecture": {
         "value": "x64",
         "strategy": "set"
@@ -177,14 +169,12 @@
     {
       "name": "windows-x64-msvc-debug",
       "displayName": "Windows x64, MSVC, debug; Visual Studio's generator, which finds the compiler: no developer prompt",
-      "inherits": "windows-x64-msvc",
-      "installDir": "${sourceDir}/out/windows-x64-msvc/debug"
+      "inherits": "windows-x64-msvc"
     },
     {
       "name": "windows-x64-msvc-debug-headless",
       "displayName": "Windows x64, MSVC, debug, headless: no window or GPU; Visual Studio's generator, which finds the compiler: no developer prompt",
       "inherits": "windows-x64-msvc",
-      "installDir": "${sourceDir}/out/windows-x64-msvc/debug-headless",
       "cacheVariables": {
         "WGF_HEADLESS": "ON"
       }
@@ -192,8 +182,7 @@
     {
       "name": "windows-x64-msvc-release",
       "displayName": "Windows x64, MSVC, release: optimized, for a game's desktop export",
-      "inherits": "windows-x64-msvc",
-      "installDir": "${sourceDir}/out/windows-x64-msvc/release"
+      "inherits": "windows-x64-msvc"
     }
   ],
   "buildPresets": [

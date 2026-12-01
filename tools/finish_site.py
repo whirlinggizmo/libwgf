@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Finish a web build's site (out/wasm32/<variant>/site): the versions, the list, and the
+"""Finish a web build's site (out/programs/wasm32/<variant>/site): the versions, the list, and the
 launcher, for a site of one page per example.
 
     tools/finish_site.py [--site DIR] [--launcher FILE]

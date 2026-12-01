@@ -11,9 +11,9 @@ it has.
 A page that loads again is told to by a script this adds to the served page (not the
 game's own web/index.html), which asks /__wgf_reload?since=<n> (a long poll).
 
-The game's shaders/*.glsl are watched as well: one saved is packed again
-(tools/pack_shader.py, which needs sokol-shdc: tools/setup_shdc.py) into
-assets/shaders/<name>.wgfshader, which is then an asset saved; one that doesn't compile
+The game's shaders/*.glsl are watched as well: one saved is packed again by libwgf's staged
+wgf-pack-shader (out/bin/<os>-<cpu>/, with sokol-shdc beside it: tools/stage_variant.py of a
+native variant, and tools/setup_shdc.py) into assets/shaders/<name>.wgfshader, which is then an asset saved; one that doesn't compile
 says why here, and the packed file stays as it was. Standard library only.
 """
 import json
@@ -121,7 +121,12 @@ class Server:
                 continue
             packed = self.game.assets / 'shaders' / (source.stem + '.wgfshader')
             packed.parent.mkdir(parents=True, exist_ok=True)
-            done = subprocess.run([sys.executable, str(games.TOOLS / 'pack_shader.py'), str(source), '-o', str(packed)],
+            try:
+                packer = games.pack_shader()
+            except RuntimeError as e:
+                self.echo(f'wgf serve: {source.name} didn\'t pack: no wgf-pack-shader ({e})')
+                continue
+            done = subprocess.run([str(packer), str(source), '-o', str(packed)],
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
             if done.returncode != 0:
                 self.echo(done.stdout.strip())

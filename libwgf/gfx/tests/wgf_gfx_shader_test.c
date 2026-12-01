@@ -41,7 +41,7 @@ static void check(int ok, const char *what, int line)
 }
 #define CHECK(c) check((c) ? 1 : 0, #c, __LINE__)
 
-/* A surface shader's file as tools/pack_shader.py writes one (examples/shaders/wave.glsl's
+/* A surface shader's file as wgf-pack-shader writes one (examples/shaders/wave.glsl's
  * shape), for `slang`, under format `version`. */
 static int surface_file(char *out, size_t size, int version, const char *slang)
 {

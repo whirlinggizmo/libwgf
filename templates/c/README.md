@@ -7,7 +7,7 @@ cmake -B build && cmake --build build && ./build/@NAME@          # on the deskto
 emcmake cmake -B build-web && cmake --build build-web             # for the web: build-web/@NAME@/, a static folder
 ```
 
-It builds against a staged variant of the libwgf `wgf new` made it from: `WGF_ROOT` in `CMakeLists.txt`, and its `out/<platform>/<debug|release>`, by the build type (`-DCMAKE_BUILD_TYPE=Release`). Stage one there first with `tools/stage_variant.py <preset>` (`linux-x64-debug`, `wasm32-release`, ...), or name another with `-DWGF_OUT=<path>`. libwgf's `cmake/wgf_app.cmake` says what else can be set.
+It builds against the libwgf the `WGF_HOME` environment variable names: an unpacked release of libwgf, or a libwgf checkout's `out/` (`tools/stage_variant.py <preset>` stages a variant there: `linux-x64-debug`, `wasm32-release`, ...). A build folder keeps the one it was first configured with. The variant is the build's: its compiler (native, or `emcmake` for the web) and its build type (`-DCMAKE_BUILD_TYPE=Release`). libwgf's `cmake/wgf_app.cmake` says what else can be set.
 
 `src/main.c` sets an 800 by 600 design, fitted to any window or screen with bars (`wgf_presentation_set`; libwgf's `wgf_presentation.h` has the other modes): draw in those coordinates whatever the window's size.
 

@@ -223,10 +223,18 @@ if(WGF_TESTS)
     wgf_web_test(gfx wgf_gfx_gltf_web_test 1)
 endif()
 
-# Custom shaders' tool and interface (wgf_shader.h), staged with the variant as libwgt's are: a
-# program outside libwgf packs its shaders with share/wgf/tools/pack_shader.py, which finds
-# share/wgf/shaders/wgf.glsl beside it.
-install(FILES "${PROJECT_SOURCE_DIR}/tools/pack_shader.py" "${PROJECT_SOURCE_DIR}/tools/spirv.py"
-              "${PROJECT_SOURCE_DIR}/tools/setup_shdc.py" "${PROJECT_SOURCE_DIR}/tools/usercache.py"
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf/tools)
-install(FILES shaders/wgf.glsl DESTINATION ${CMAKE_INSTALL_DATADIR}/wgf/shaders)
+# Custom shaders' tool and interface (wgf_shader.h), staged as libwgt's are: a program outside
+# libwgf packs its shaders with wgf-pack-shader, a native variant's, staged in bin/<os>-<cpu>/
+# (beside sokol-shdc, which tools/stage_variant.py puts there), and it finds shaders/wgf.glsl
+# from there. The web builds no tools.
+if(NOT EMSCRIPTEN)
+    add_executable(wgf_pack_shader pack_shader/wgf_pack_shader.c)
+    set_target_properties(wgf_pack_shader PROPERTIES OUTPUT_NAME wgf-pack-shader)
+    wgf_target_defaults(wgf_pack_shader)
+    target_compile_definitions(wgf_pack_shader PRIVATE WGF_PACK_SHADER_VERSION="${PROJECT_VERSION}")
+    if(MINGW)
+        target_link_options(wgf_pack_shader PRIVATE -static) # no MinGW runtime DLLs to carry beside it
+    endif()
+    install(TARGETS wgf_pack_shader RUNTIME DESTINATION bin/${wgf_tools_platform})
+endif()
+install(FILES shaders/wgf.glsl DESTINATION shaders)

@@ -130,7 +130,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Build
 
 - CMake, with every variant defined once in `CMakePresets.json`, named `<platform>-<config>[-<feature>]`: platforms `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `wasm32`; configs `debug`, `release`; features `headless` (no window or GPU), `asan`, `ubsan`, `tsan`.
-- `build/<preset>/` holds scratch trees: delete freely. `out/<platform>/<config>[-<feature>]/{include,lib,share}` holds staged artifacts, written by `tools/stage_variant.py <preset>` after a successful build. Bindings, examples, and games read `out/`, never `build/`.
+- `build/<preset>/` holds scratch trees: delete freely. `out/` holds the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Programs built against it go to `out/programs/`. Bindings, examples, and games read `out/`, never `build/`, and find it by `WGF_HOME` alone.
 - The web uses exactly the Emscripten in `cmake/emscripten-version.txt`.
 - MSVC builds use the static C runtime (`/MT`, `/MTd`).
 
@@ -158,6 +158,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Tooling
 
 - Tools are Python 3.12 or newer, standard library only, and run on Linux, macOS, and Windows. Nothing shell-only. The one exception is `wgf.cmd`, Windows' launcher for `wgf`, whose only job is finding Python (`py -3`, else `python`) and running `wgf` with every argument, returning its exit code.
+- A tool libwgf ships for a program's own work, which a program in any language runs, is C, built and staged with every native variant in `bin/<os>-<cpu>/`, so a release needs no Python: `wgf-pack-shader` (`libwgf/gfx/pack_shader/`). It answers `--help` and `--version`, and finds what it needs beside it in the staged tree. The tools that work on libwgf itself stay Python.
 - Every tool answers `--help` with its usage, from its docstring, and does nothing else; it refuses an argument it doesn't take. `tools/check_tools.py` checks every one.
 - A tool you run is named `<verb>_<noun>.py`, its verb from check_tools' `VERBS`; a module that tools import is one word, listed in `MODULES`. No file imports a command.
 - A check that can't run here (no compiler, browser, Wine, Xvfb) says `<tool>: SKIPPING <what> (<why>)` before running anything, and a driver of checks repeats every skip in its last line. A skipped check is reported as skipped, never as passed.

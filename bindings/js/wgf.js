@@ -7123,7 +7123,7 @@ export function wgf_font_measure(font, text, size, into) {
  *
  * Returns 0 only if there is no room for another shader. A shader that can't be loaded
  * FAILED (logged once, saying why). The reasons are:
- * - a file made by another version of pack_shader.py;
+ * - a file made by another version of wgf-pack-shader;
  * - a file with no program for this graphics backend;
  * - a file the graphics backend refused.
  */

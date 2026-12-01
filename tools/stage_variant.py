@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
-"""Stage a built variant: its headers and archives, into out/, fresh.
+"""Stage a built variant into out/, the tree a release of libwgf is (BUILDING.md, "What
+staging makes"), fresh.
 
     tools/stage_variant.py PRESET
 
-Reads PRESET's build and install directories from CMakePresets.json, empties what
-`cmake --install` writes in the install directory under out/ (all of it but the
-programs built against it, in bin/ and site/), then runs `cmake --install` into it, so
-a header that was renamed or removed doesn't linger there. Build the preset first.
+Reads PRESET's build directory from CMakePresets.json and runs `cmake --install` into
+out/. Every variant is staged into the one tree: what is the same for all of them (include/,
+js/, shaders/, cmake/, web/, and libwgf-api.json, VERSION, and the licenses at its
+top) is emptied first and written again, so a header that was renamed or removed doesn't
+linger there; of what differs by variant, only this one's, lib/<platform>/<variant>/. Other
+variants' libraries, and the programs built against them (out/programs/), are kept. Build
+the preset first.
 
-A web variant also stages what a program written in JS, or compiled to it, runs on, in
-share/wgf/web/: the full web host linked from the staged archive (wgf-host.js and .wasm,
-every call exported), the JS binding (wgf.js) and its typed layer (wgf-typed.js), whole,
-and their declarations (wgf.d.ts, wgf-typed.d.ts). A program's export trims its own.
-Standard library only.
+A native variant also stages the tools for its system in bin/<os>-<cpu>/: wgf-pack-shader,
+which CMake builds and installs, and beside it the pinned sokol-shdc it runs, copied from
+the per-user cache (tools/setup_shdc.py --for <os>-<cpu> puts it there; staging never fetches
+it, and says so where it isn't there). A web variant also stages, in its lib/wasm32/<variant>/,
+the full web host linked from its archive (wgf-host.js and .wasm, every call exported), which
+the JS binding in js/ runs on. A program's export trims its own. Standard library only.
 """
 import argparse
 import shutil
@@ -22,11 +27,21 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import jsbinding  # noqa: E402
+import shdc  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-PROGRAMS = ('bin', 'site', 'assets')  # what programs built against a variant put beside it, kept
+# what every variant stages alike, emptied and written again by each
+SHARED = ('include', 'js', 'shaders', 'cmake', 'web',
+          'LICENSE', 'THIRD_PARTY_NOTICES.md', 'VERSION', 'libwgf-api.json')
+
+
+def remove(path):
+    if path.is_dir() and not path.is_symlink():
+        shutil.rmtree(path)
+    elif path.exists() or path.is_symlink():
+        path.unlink()
 
 
 def main():
@@ -36,38 +51,42 @@ def main():
     if name not in variants.names():
         sys.exit(f'stage_variant: no preset "{name}" in CMakePresets.json')
     build = variants.field(name, 'binaryDir')
-    install = variants.field(name, 'installDir')
-    if build is None or install is None:
-        sys.exit(f'stage_variant: preset "{name}" has no binaryDir or no installDir')
-    build, install = Path(build).resolve(), Path(install).resolve()
-    out = (ROOT / 'out').resolve()
-    if out not in install.parents:
-        sys.exit(f'stage_variant: {install} is not under {out}; not emptying it')
+    if build is None:
+        sys.exit(f'stage_variant: preset "{name}" has no binaryDir')
+    build, home = Path(build).resolve(), variants.home()
     if not (build / 'CMakeCache.txt').exists():
         sys.exit(f'stage_variant: {build} isn\'t built; run cmake --preset {name} and build it first')
 
-    for entry in install.iterdir() if install.is_dir() else ():
-        if entry.name in PROGRAMS:
-            continue  # the examples', built against the staged variant (tools/examples.py)
-        if entry.is_dir() and not entry.is_symlink():
-            shutil.rmtree(entry)
-        else:
-            entry.unlink()
+    lib = variants.lib(name)
+    for entry in (*SHARED, lib.relative_to(home)):
+        remove(home / entry)
     config = variants.configuration(name)  # Visual Studio's builds several configurations: say which
-    result = subprocess.run(['cmake', '--install', str(build), '--prefix', str(install),
+    result = subprocess.run(['cmake', '--install', str(build), '--prefix', str(home),
                              *(['--config', config] if config else [])])
     if result.returncode != 0:
         return result.returncode
+    archive = lib / ('wgf.lib' if '-msvc-' in name else 'libwgf.a')
+    if not archive.exists():  # cmake/wgf_variant.cmake and tools/variants.py name variants alike
+        print(f'stage_variant: no {archive.relative_to(home).as_posix()} after the install: '
+              'cmake/wgf_variant.cmake named this variant otherwise')
+        return 1
     if variants.is_web(name):
-        web = install / 'share' / 'wgf' / 'web'
         try:
-            webhost.build(name, out=web, stage=False)
+            webhost.build(name, out=lib, stage=False)
         except RuntimeError as e:
             print(f'stage_variant: {e}')
             return 1
-        for declarations in ('wgf.d.ts', f'{jsbinding.TYPED}.d.ts'):
-            shutil.copyfile(jsbinding.BINDING / declarations, web / declarations)
-    print(f'stage_variant: {name} staged in {install.relative_to(ROOT)}')
+        for binding in ('wgf.js', f'{jsbinding.TYPED}.js'):  # the whole binding, which js/ has
+            (lib / binding).unlink()
+    else:
+        tools = variants.tools(name)
+        compiler = shdc.cached(tools.name)
+        if compiler is None:
+            print(f'stage_variant: no sokol-shdc for {tools.name} in the cache, so none beside wgf-pack-shader: '
+                  f'tools/setup_shdc.py --for {tools.name} fetches it')
+        else:
+            shutil.copy2(compiler, tools / compiler.name)
+    print(f'stage_variant: {name} staged in {home.relative_to(ROOT)} ({lib.relative_to(home).as_posix()})')
     return 0
 
 

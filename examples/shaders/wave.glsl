@@ -1,7 +1,7 @@
 /* Water (examples/c/gfx-shaders): a vertex hook moves the surface along its normals in
  * travelling waves; the fragment shader colors it by height and reflects the stage's
  * environment, most at grazing angles. libwgt's examples/shaders/wave.glsl. Packed by
- * tools/pack_shader.py (tools/gen_shaders.py). */
+ * wgf-pack-shader (tools/gen_shaders.py). */
 @block vertex
 layout(binding=3) uniform wave_params {
     float amplitude;  /* object-space units */

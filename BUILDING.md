@@ -24,7 +24,7 @@ Required: CMake 3.21 or newer, Python 3.12 or newer, and Visual Studio with the 
 
 ### Set up by the tools
 
-Nothing is fetched at build time. What the tools set up the first time it is needed is downloaded, checked against its SHA-256, and kept in a per-user cache shared by every checkout -- `~/.cache/libwgf` on Linux, `%LOCALAPPDATA%\libwgf` on Windows, or `$LIBWGF_CACHE_DIR` -- and is safe to delete: on Windows the pinned MinGW-w64 (`tools/setup_mingw.py`), and on Linux the Wine prefix the MinGW presets' tests run in (`tools/run_wine.py`).
+Nothing is fetched at build time. What the tools set up the first time it is needed is downloaded, checked against its SHA-256, and kept in a per-user cache shared by every checkout -- `~/.cache/libwgf` on Linux, `%LOCALAPPDATA%\libwgf` on Windows, or `$LIBWGF_CACHE_DIR` -- and is safe to delete: on Windows the pinned MinGW-w64 (`tools/setup_mingw.py`), on Linux the Wine prefix the MinGW presets' tests run in (`tools/run_wine.py`), and the pinned sokol-shdc for each system (`tools/setup_shdc.py`), which staging a native variant copies beside `wgf-pack-shader` when it is there.
 
 ## Presets
 
@@ -42,7 +42,30 @@ Every build is a preset in `CMakePresets.json`, named `<platform>-<config>[-<fea
 | Linux, Windows | `wasm32-debug`, `wasm32-release` | the web, WebGL2 and wasm SIMD (a browser of 2023 or later: Safari 16.4, Chrome 91, Firefox 89); tests under node, and in a browser where they need one |
 | Linux, Windows | `wasm32-debug-headless` | the web with no canvas, Web Audio, or fetch: the native mixer (no device), asset layer, and file storage, in the wasm's own file system; every headless test, the binding's, and the feature test, under node |
 
-A preset's CMake work goes to `build/<preset>/`. What it makes for others goes to `out/<platform>/<config>[-<feature>]/` when it is staged (`python3 tools/stage_variant.py <preset>`): the public headers in `include/`, the archive in `lib/` (`libwgf.a`; MSVC's `wgf.lib`), and libwgf's LICENSE and THIRD_PARTY_NOTICES.md in `share/wgf/`, with the API as JSON (`libwgf-api.json`), the page a web program is shown in (`wgf_page.html`), and the CMake a program builds with (`cmake/wgf_app.cmake`: `include()` it from there and `WGF_OUT` is that variant), so a program or a binding needs no libwgf checkout. A web variant also stages, in `share/wgf/web/`, what a program written in JS or compiled to it runs on: the full web host (`wgf-host.js` and `.wasm`, every call exported, linked from the staged archive), the JS binding (`wgf.js`) and its typed layer (`wgf-typed.js`), and their declarations (`wgf.d.ts`, `wgf-typed.d.ts`); libwgf's own tools copy the host from there rather than link it again. A program builds against `out/`, never `build/`.
+A preset's CMake work goes to `build/<preset>/`. What it makes for others goes to `out/` when it is staged (`python3 tools/stage_variant.py <preset>`), so a program or a binding needs no libwgf checkout.
+
+### What staging makes
+
+Every variant is staged into the one tree, `out/`, laid out as a release of libwgf is, so a checkout's `out/` and an unpacked release are used alike: the `WGF_HOME` environment variable names one or the other, and is the one setting a program or a binding reads.
+
+```
+out/                       ($WGF_HOME)
+  bin/<os>-<cpu>/          the tools for a machine (linux-x64, windows-x64, macos-arm64):
+                           wgf-pack-shader, and the sokol-shdc it runs
+  include/                 the public headers, the same for every variant
+  lib/<platform>/<variant>/  the archive (libwgf.a; MSVC's wgf.lib); a web variant's full host
+                           beside it (wgf-host.js and .wasm, every call exported)
+  js/                      the JS binding (wgf.js), its typed layer (wgf-typed.js), their
+                           declarations (wgf.d.ts, wgf-typed.d.ts)
+  shaders/wgf.glsl         what a custom shader is written against
+  cmake/wgf_app.cmake      the CMake a C program builds with
+  web/page.html            the page a web program is shown in
+  libwgf-api.json          the API as JSON, for a binding's generator
+  VERSION  LICENSE  THIRD_PARTY_NOTICES.md
+  programs/                the examples and benchmarks built against a variant: no part of it
+```
+
+Only `lib/` is by variant: `<platform>` is `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `macos-arm64`, or `wasm32` (a library is its compiler's, so MSVC's and MinGW's apart), and `<variant>` the rest of the preset's name (`debug`, `release-headless`). `bin/` is by system alone, since a tool runs the same whatever compiled the library. Staging a variant writes the shared folders again and its own `lib/`, and keeps the others'. libwgf's own tools copy the web host from there rather than link it again, and set `WGF_HOME` to `out/` for what they build. A program builds against `out/`, never `build/`.
 
 Every preset treats warnings as errors. A project that builds libwgf as part of its own doesn't, so a newer compiler's new warning can't break it; `-DWGF_WERROR=ON` or `OFF` decides either way.
 
@@ -89,13 +112,13 @@ The tests run under node; the ones that need a real browser (IndexedDB, WebGL2's
 
 gfx's and the ui's shaders (`libwgf/gfx/src/shaders/*.glsl`, `libwgf/ui/src/shaders/*.glsl`) are written once in sokol-shdc's annotated GLSL and compiled into headers for GL 4.1 and WebGL2 by `gen_shaders.py`, which are committed: building never runs the compiler, the pinned sokol-shdc that `setup_shdc.py` downloads.
 
-Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders/wgf.glsl` and packed into a `.wgfshader` file by `pack_shader.py`; a staged variant carries both, as `share/wgf/tools/pack_shader.py` and `share/wgf/shaders/wgf.glsl`, so a program outside libwgf packs its own. The examples' (`examples/shaders/*.glsl`) are packed into `examples/assets/shaders/` by `gen_shaders.py` and committed.
+Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders/wgf.glsl` and packed into a `.wgfshader` file by `wgf-pack-shader`, a program in C (`libwgf/gfx/pack_shader/`) that every native variant builds and stages in `bin/<os>-<cpu>/`, with the pinned sokol-shdc it runs copied beside it from the per-user cache (staging never fetches it: `setup_shdc.py --for <os>-<cpu>` does). The staged tree carries both, as `bin/<os>-<cpu>/wgf-pack-shader` and `shaders/wgf.glsl`, so a program outside libwgf, in any language, packs its own with no Python: it runs from there, finding them beside it. The examples' (`examples/shaders/*.glsl`) are packed into `examples/assets/shaders/` by `gen_shaders.py` and committed.
 
 ```sh
 python3 tools/gen_shaders.py           # every shader's header, and the examples' packed shaders, again (--check: fail if stale)
-python3 tools/pack_shader.py name.glsl # a custom shader packed into name.wgfshader (-o: elsewhere)
+out/bin/linux-x64/wgf-pack-shader name.glsl  # a custom shader packed into name.wgfshader (-o: elsewhere)
 python3 tools/gen_brdf_lut.py          # the environments' BRDF table header again (--check: fail if stale)
-python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once into the per-user cache; prints its path
+python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once into the per-user cache; prints its path (--for: another system's)
 ```
 
 ## The bindings
@@ -128,7 +151,7 @@ wgf dump --frame 60 [--autopilot FILE]         # the ecs's world, as a scene's t
 wgf export [--autopilot FILE]       # export/web (a trimmed host and binding, minified), smoke-tested or flown by FILE
 ```
 
-A game is JavaScript: its modules in `src/`, its page in `web/`, and `wgf.json` saying `"lang": "js"`. Its modules are copied beside the web host and the JS binding rather than compiled, and an export trims both to what its modules call and minifies every JS file. Headless (`run`, `autopilot`, `dump`) it runs under node on the headless web host, whose null adapters (no window, GPU, or audio device) let it run at full speed: `tools/wgf/node_run.mjs` runs it, and `node_host.mjs`, its `wgf-host.js` in `build/headless`, makes that host with its assets in the host's storage and its autopilot named by `LIBWGF_AUTOPILOT`. It has no desktop build. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by `wgf serve` (`tools/pack_shader.py`, which fetches sokol-shdc the first time). `wgf new <dir> --lang c` makes a program in C (from `templates/c/`): a CMake project whose `wgf_app` (libwgf's `cmake/wgf_app.cmake`) builds it against a staged variant of this libwgf, natively or with `emcmake` for the web. The other commands are a JS game's; its README says how to build and run it.
+A game is JavaScript: its modules in `src/`, its page in `web/`, and `wgf.json` saying `"lang": "js"`. Its modules are copied beside the web host and the JS binding rather than compiled, and an export trims both to what its modules call and minifies every JS file. Headless (`run`, `autopilot`, `dump`) it runs under node on the headless web host, whose null adapters (no window, GPU, or audio device) let it run at full speed: `tools/wgf/node_run.mjs` runs it, and `node_host.mjs`, its `wgf-host.js` in `build/headless`, makes that host with its assets in the host's storage and its autopilot named by `LIBWGF_AUTOPILOT`. It has no desktop build. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by `wgf serve` (the staged `wgf-pack-shader`, staging this machine's debug-headless variant the first time it is needed). `wgf new <dir> --lang c` makes a program in C (from `templates/c/`): a CMake project whose `wgf_app` (`cmake/wgf_app.cmake` in the staged tree) builds it against the libwgf `WGF_HOME` names (this checkout's `out/`, or a release), natively or with `emcmake` for the web. The other commands are a JS game's; its README says how to build and run it.
 
 `wgf --help`, and each command's, says the rest. An autopilot FILE is a path, or a file in the game's autopilot folder by its name (`wgf autopilot lap.autopilot`). The web export writes its assets' manifests (`tools/gen_manifest.py`) over what it exports, so a game that sets the root one (`wgf_asset_set_manifest("manifest.json")`) keeps none in its `assets/`; under `wgf serve` it has none, and its files are cached as the cache mode says. `wgf screenshot` and `wgf dump` with `--autopilot` leave out the file's own screenshot and dump lines, and say so, so the one asked for is the one made. A game names no libwgf: it is built against the libwgf whose `wgf` runs, from its staged variants.
 
@@ -394,7 +417,6 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `gen_noise.py` | writes the dissolve shader's noise texture (`examples/assets/textures/noise.png`): tileable value noise from a fixed seed, made once and committed |
 | `gen_ui_skin.py` | writes the ui-document example's sprite sheet (`examples/assets/ui/skin.png`): rounded nine-patch panels, a button in each state, check boxes, a slider, and tabs, antialiased from their shapes, made once and committed |
 | `pack_sprite_sheet.py` | packs a folder of PNG frames into a sprite sheet, `name.png` and its atlas `name.json` (TexturePacker's JSON hash, as `wgf_sheet_create` reads it): each frame trimmed, packed in rows, never turned, an optional duration for every frame; frames named alike but for a number are a clip when read; standard library only |
-| `pack_shader.py` | packs a custom material shader (`name.glsl`, written against `libwgf/gfx/shaders/wgf.glsl`) into a `.wgfshader` file for every backend: `wgf_shader_create` loads it |
 | `gen_brdf_lut.py` | writes the environments' split-sum BRDF table (`libwgf/gfx/src/data/wgf_gfx_brdf_lut.h`, RG8), committed so building never computes it (`--check`: fails when stale; verify's `brdf-lut` step) |
 | `compress_textures.py` | writes each PNG's GPU-compressed variants beside it (`name.bc7.ktx`, `name.astc.ktx`, `name.etc2.ktx`, with their mipmaps), which a program loads as `name.ktx`; `--gltf model.gltf` does a model's textures and writes `model.ktx.gltf` naming them; encodes with Basis Universal, built once from its pinned commit into the per-user cache (needs git, CMake, and a C++ compiler; only to make the files) |
 | `gen_sounds.py` | writes Asteroids' sounds (`games/asteroids/assets/sounds/`) from their synthesis, the same bytes every time (`--check`) |

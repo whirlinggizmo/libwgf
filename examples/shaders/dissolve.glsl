@@ -1,6 +1,6 @@
 /* Dissolve (examples/c/gfx-shaders): the surface burns away and back where a noise texture
  * is below a moving threshold, with a glowing edge. libwgt's
- * examples/shaders/dissolve.glsl. Packed by tools/pack_shader.py (tools/gen_shaders.py). */
+ * examples/shaders/dissolve.glsl. Packed by wgf-pack-shader (tools/gen_shaders.py). */
 @fs fs
 @include_block wgf_surface
 layout(binding=2) uniform params {

@@ -99,7 +99,7 @@ def cmd_new(args):
         target.parent.mkdir(parents=True, exist_ok=True)
         try:
             text = path.read_text(encoding='utf-8')
-            text = text.replace('@NAME@', name).replace('@WGF_ROOT@', ROOT.as_posix())
+            text = text.replace('@NAME@', name)
             target.write_text(text, encoding='utf-8')
         except UnicodeDecodeError:
             shutil.copyfile(path, target)
@@ -107,7 +107,7 @@ def cmd_new(args):
         say(f'{name} made in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
     else:
         say(f'{name} made in {dest}, in C: `cd {dest} && cmake -B build && '
-            f'cmake --build build` builds it against this libwgf (its README says more)')
+            f'cmake --build build` builds it against the libwgf WGF_HOME names (its README says more)')
     return 0
 
 

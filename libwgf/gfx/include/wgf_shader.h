@@ -13,11 +13,10 @@ extern "C" {
  *
  * - Write a fragment shader against wgf.glsl, and a vertex hook if you like. wgf.glsl says
  *   what libwgf gives the shader: the surface, its lights, the environment, shadows, and time.
- * - Pack it for every graphics backend with tools/pack_shader.py name.glsl, which writes
+ * - Pack it for every graphics backend with wgf-pack-shader name.glsl, which writes
  *   name.wgfshader.
- * - wgf.glsl and pack_shader.py come with libwgf. They are in its checkout
- *   (libwgf/gfx/shaders/, tools/), and in each staged variant (share/wgf/shaders/,
- *   share/wgf/tools/).
+ * - wgf.glsl and wgf-pack-shader come with libwgf, in a release of it or a checkout's staged
+ *   out/ (the folder WGF_HOME names): shaders/wgf.glsl, and bin/<os>-<cpu>/wgf-pack-shader.
  * - Load the .wgfshader file here, and draw with it through wgf_material_create_custom
  *   (wgf_material.h). The material's parameters and textures are the shader's. Set them by
  *   their names with the wgf_material_set_* calls.
@@ -38,7 +37,7 @@ typedef wgf_handle_t wgf_shader_t;
  *
  * Returns 0 only if there is no room for another shader. A shader that can't be loaded
  * FAILED (logged once, saying why). The reasons are:
- * - a file made by another version of pack_shader.py;
+ * - a file made by another version of wgf-pack-shader;
  * - a file with no program for this graphics backend;
  * - a file the graphics backend refused. */
 WGF_API wgf_shader_t wgf_shader_create(const char *path);

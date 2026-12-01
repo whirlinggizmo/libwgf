@@ -6,7 +6,7 @@ exporting its calls.
 
 The variant (default wasm32-release; wasm32-debug, or wasm32-debug-headless for node) is
 built and staged (as tools/examples.py stages one), unless --no-stage, then linked from
-its archive, out/wasm32/<variant>/lib/libwgf.a, as any program outside libwgf links it:
+its archive, out/lib/wasm32/<variant>/libwgf.a, as any program outside libwgf links it:
 
   <out>/wgf-host.js and wgf-host.wasm   an ES module whose default export,
                                         createWgfHost(options), resolves to the host
@@ -15,7 +15,7 @@ The full host (the default) exports every call in hosts/web/exports.json, which
 tools/gen_binding.py writes from the headers: a program may call anything, as hot
 reload needs. --exports names a trimmed list (a JSON file of {"exports": [...]}) for a
 game's export, which keeps only what its program calls. Out defaults to the variant's
-out/wasm32/<variant>/host/. A headless variant's host is for node: no canvas, its
+work, build/<preset>/host-out/. A headless variant's host is for node: no canvas, its
 module built for node alone. Standard library only.
 """
 import argparse
@@ -33,7 +33,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--variant', default=None, help='a web variant (default wasm32-release)')
     ap.add_argument('--exports', help='a trimmed export list, {"exports": [...]} (default: every call)')
-    ap.add_argument('--out', help='where to write wgf-host.js and .wasm (default out/wasm32/<variant>/host)')
+    ap.add_argument('--out', help='where to write wgf-host.js and .wasm (default build/<preset>/host-out)')
     ap.add_argument('--no-stage', action='store_true', help='link what is staged, without building it first')
     args = ap.parse_args()
     variant = args.variant or variants.web(debug=False)

@@ -27,7 +27,7 @@
  *
  * The frame is an ordinary lit stage: a walking character on a floor, generated shapes, a circling
  * point light. The effects are custom materials whose shaders are screen effects
- * (examples/shaders/vignette.glsl and scanlines.glsl, packed by tools/pack_shader.py;
+ * (examples/shaders/vignette.glsl and scanlines.glsl, packed by wgf-pack-shader;
  * tools/gen_shaders.py):
  *
  *   - the vignette darkens the corners and warms the middle

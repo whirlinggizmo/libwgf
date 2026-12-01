@@ -7,7 +7,7 @@
 #include "wgf_material.h"
 #include "wgf_shader.h"
 
-/* A custom shader (.wgfshader, written by tools/pack_shader.py), libwgt's
+/* A custom shader (.wgfshader, written by wgf-pack-shader), libwgt's
  * wgt_gfx_shader_priv.h: the running backend's programs, and its parameters and textures
  * by name. A surface shader has the model programs (static and skinned) and draws through a stage
  * (stage/wgf_gfx_stage3d_custom.c); a screen effect's (its fragment shader includes

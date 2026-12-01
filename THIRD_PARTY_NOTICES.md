@@ -7,8 +7,8 @@ built with libwgf contains some of it, so **ship this file (or the notices in it
 binary**: the MIT and BSD licenses ask that their notice go with copies, and the SIL Open Font
 License that its text go with the font, which the library embeds as its default. The
 zlib licenses ask nothing of a binary, and the public-domain code nothing at all; they
-are listed for credit, and because their notices must stay in the sources. Each staged
-variant has this file in `share/wgf/`, beside libwgf's LICENSE.
+are listed for credit, and because their notices must stay in the sources. libwgf's staged
+tree, and a release of it, has this file at its top, beside libwgf's LICENSE.
 
 Assets of the examples and games that are not libwgf's own are credited, with their
 licenses, in a `CREDITS.md` beside them; they are not part of the library.
