@@ -1,8 +1,8 @@
-/* libwgf's custom shaders: what libwgf gives a material's shader (wgf_shader.h), libwgt's
+/* libwgf's custom shaders: what libwgf provides a material's shader (wgf_shader.h), libwgt's
  * wgt.glsl (wgrender's wgr.glsl) with libwgt's names wgf_ for wgt_, trimmed to what libwgf
  * draws: models, skinned ones too (a skinned part is posed by its joints after the vertex
  * hook). A sprite given a custom material is drawn as a model's quad is, by the same
- * programs, over its region of its texture (wgf_sprite.h). wgf-pack-shader puts
+ * programs, over its region of its texture (wgf_sprite.h). wgf-pack-shader places
  * this file in front of yours, adds libwgf's vertex shader, and compiles the result for
  * every backend libwgf runs on into a .wgfshader file (wgf_shader_create).
  *
@@ -87,7 +87,7 @@
  *                         on an enemy tinted red is
  *                         wgf_output_untinted(mix(color * wgf_tint.rgb, vec3(1.0),
  *                         wgf_instance_value), alpha * wgf_tint.a)
- * Lighting is linear and, as for built-in materials, the framebuffer holds sRGB. Names
+ * Lighting is linear and, as for built-in materials, the framebuffer stores sRGB. Names
  * starting with wgf_ are libwgf's.
  *
  * SCREEN EFFECTS (wgf_render_add_effect): a fragment shader that includes wgf_screen
@@ -138,7 +138,7 @@ void wgf_vertex(inout vec3 position, inout vec3 normal) {
 /* The model vertex shader's uniforms and inputs, before the hook (which may call
  * wgf_time()). Each placement's matrices and tint are its record in the frame's instance
  * texture, as the built-in shading's are (libwgf/gfx/src/shaders/wgf_gfx_instance.glsl):
- * the draw says where its first record is, and gl_InstanceIndex counts from there. */
+ * the draw specifies where its first record is, and gl_InstanceIndex counts from there. */
 @block wgf_vs_model_uniforms
 layout(binding=0) uniform wgf_object {
     mat4 wgf_view_proj;
@@ -201,7 +201,7 @@ void main() {
 /* A skinned part's (glTF's skins): its vertex, after the hook, posed by its joints (four,
  * weighted) from the frame's joint matrices, then placed by its record, its file root's
  * placement (the built-in shading's, libwgf/gfx/src/shaders/wgf_gfx_model.glsl). Joints are
- * rigid and uniformly scaled, so mat3 of the skin keeps normals perpendicular. */
+ * rigid and uniformly scaled, so mat3 of the skin preserves normals perpendicular. */
 @block wgf_vs_model_skinned_main
 layout(binding=12) uniform texture2D wgf_joint_tex;
 @image_sample_type wgf_joint_tex unfilterable_float
@@ -307,7 +307,7 @@ layout(binding=1) uniform wgf_frame {
      * wgf_light_spot[i].z (-1: none); the rest is per slot */
     mat4 wgf_shadow_mat[4];       /* world -> that light's clip space */
     vec4 wgf_shadow_params[4];    /* x 1/map size, y a texel in world units, z/w bias constant, slope */
-    vec4 wgf_shadow_tint[4];      /* rgb what a shadow keeps (linear), w bias texels -> depth */
+    vec4 wgf_shadow_tint[4];      /* rgb what a shadow retains (linear), w bias texels -> depth */
     vec4 wgf_shadow_extra[4];     /* x strength; a perspective (spot) map: y/z its near and far, w 1 */
     vec4 wgf_shadow_map;          /* x 1 = the map's first row is its top */
 };

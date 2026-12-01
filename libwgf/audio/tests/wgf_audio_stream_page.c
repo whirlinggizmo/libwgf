@@ -11,7 +11,7 @@
 #include "wgf_window.h"
 
 /* The page tools/check_stream.py visits: a streamed sound from beside the page, a mod's
- * redirect asked first, which hasn't the file (404). Its file is played from a copy here
+ * redirect queried first, which hasn't the file (404). Its file is played from a copy here
  * when there is one, else fetched by its <audio> element as it plays. With "?ensure" the
  * page ensures the file first and makes the sound once it is local. It plays at once and
  * logs, four times a second, the sound's status and length and the voice's state and

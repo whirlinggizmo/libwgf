@@ -1,6 +1,6 @@
 /* A sound's load, natively, ported from wgrender's wgr_audio.c: the file read and its
  * format found by its content on a worker; a decoded sound decoded whole into float
- * samples there, a streamed one kept as its file's bytes (wgf_audio_priv_reader_t) for
+ * samples there, a streamed one stored as its file's bytes (wgf_audio_priv_reader_t) for
  * the mixer to decode as it plays; then published into the record under the lock. The
  * decoders are dr_wav, dr_mp3, and Xiph's vorbisfile (wgf_audio_decoders_impl.c). */
 #include <stdio.h>
@@ -75,8 +75,8 @@ static bool ends_with(const char *s, const char *suffix)
     return true;
 }
 
-/* The format of `data` by its content, trying first what its name says, with its
- * channels, rate, and length; NONE when a decoder doesn't take it. */
+/* The format of `data` by its content, trying first what its name indicates, with its
+ * channels, rate, and length; NONE when a decoder doesn't accept it. */
 static wgf_audio_priv_format_t probe(const unsigned char *data, size_t size, const char *path, prepared_t *out)
 {
     const wgf_audio_priv_format_t first = ends_with(path, ".ogg")   ? WGF_AUDIO_PRIV_FORMAT_OGG
@@ -176,7 +176,7 @@ static void free_pcm(wgf_audio_priv_format_t format, float *pcm)
 /* A streamed sound's file still arriving (core's arrival; ROADMAP.md, phase 3): read a
  * piece an update on the main thread, by fs's rule for a file read while it arrives
  * (wgf_core_fs_priv.h), into blocks the mixer reads from. READY once its start decodes,
- * with its length when the file says it (WAV's header, an MP3's Xing or Info frame),
+ * with its length when the file states it (WAV's header, an MP3's Xing or Info frame),
  * else 0 until the file is whole; FAILED if the file is. */
 
 #define FEED_MOST (1024 * 1024) /* read in an update, at most, a sound */
@@ -270,7 +270,7 @@ static wgf_audio_priv_format_t probe_reader(const wgf_audio_priv_reader_t *reade
             if (!drmp3_init(&mp3, cursor_read, cursor_mp3_seek, cursor_mp3_tell, NULL, &cursor, NULL)) continue;
             out->channels = (int)mp3.channels;
             out->sample_rate = (int)mp3.sampleRate;
-            if (reader->whole || mp3.totalPCMFrameCount != DRMP3_UINT64_MAX) { /* whole, or its Xing frame says */
+            if (reader->whole || mp3.totalPCMFrameCount != DRMP3_UINT64_MAX) { /* whole, or its Xing frame states */
                 out->frames = drmp3_get_pcm_frame_count(&mp3);
                 *length_known = true;
             }
@@ -425,7 +425,7 @@ static bool feed_one(wgf_handle_t sound, wgf_audio_priv_sound_t *record)
         all.available = all.size = available;
         all.whole = true;
         if (probe_reader(&all, arriving->path, &found, &length_known) == WGF_AUDIO_PRIV_FORMAT_NONE) {
-            found.frames = record->frames; /* what it said while it arrived */
+            found.frames = record->frames; /* what it reported while it arrived */
             length_known = record->length_known;
         }
         if (wgf_core_priv_load_hooks.arrival_end != NULL) wgf_core_priv_load_hooks.arrival_end(arriving->arrival);
@@ -502,7 +502,7 @@ wgf_core_priv_load_step_t wgf_audio_priv_sound_finish(void *data, wgf_handle_t s
     prepared_t *prepared = (prepared_t *)data;
     wgf_audio_priv_lock();
     if (record->pcm != NULL || record->reader.bytes != NULL || record->reader.blocks != NULL ||
-        record->arriving != NULL) { /* loaded again: what it held let go of, once the mixer doesn't read it */
+        record->arriving != NULL) { /* loaded again: what it contained released, once the mixer doesn't read it */
         if (!wgf_audio_priv_mix_let_go(sound)) {
             wgf_audio_priv_unlock();
             return WGF_CORE_PRIV_LOAD_MORE;

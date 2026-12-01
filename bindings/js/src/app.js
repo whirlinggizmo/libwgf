@@ -1,11 +1,11 @@
-// The JS binding's run: wgf_app_run for JS, the one call that takes callbacks. Written by
-// hand; tools/gen_binding.py puts it in wgf.js after the runtime, so it is never loaded
+// The JS binding's run: wgf_app_run for JS, the one call that accepts callbacks. Written by
+// hand; tools/gen_binding.py places it in wgf.js after the runtime, so it is never loaded
 // on its own.
 //
-// C takes four function pointers, so four trampolines enter the wasm table, once: each
+// C accepts four function pointers, so four trampolines enter the wasm table, once: each
 // reads its handler when it fires, so a handler changed by a later wgf_app_run (a hot
 // reload's) is the one that runs, and a second function doesn't enter the table, which can't
-// take one back. Each also owns what C can't do for a JS application:
+// remove one. Each also owns what C can't do for a JS application:
 //
 // - it catches: a throw unwinding into the host's frames freezes the page on an opaque
 //   "Uncaught [object WebAssembly.Exception]". It is logged and ends the run, so it is seen
@@ -45,14 +45,14 @@ function dispatch(which) {
 /**
  * Whether the host is the libwgf this binding was generated from, major and minor; a
  * patch apart is compatible. A page fetches and caches the host and the binding apart,
- * so it can pair an old one with a new one: this says so, rather than calls landing on
+ * so it can pair an old one with a new one: this reports it, rather than calls landing on
  * the wrong functions.
  */
 export function matchesHost() {
     const major = host["_wgf_version_get_major"](), minor = host["_wgf_version_get_minor"]();
     if (major === BUILT_VERSION["major"] && minor === BUILT_VERSION["minor"]) return true;
     console.error(`wgf: the JS binding is for libwgf ${BUILT_VERSION["major"]}.${BUILT_VERSION["minor"]}, `
-        + `the host is ${major}.${minor}: load the host the binding was made with (or regenerate it, `
+        + `the host is ${major}.${minor}: load the host the binding was generated with (or regenerate it, `
         + `tools/gen_binding.py)`);
     return false;
 }
@@ -60,7 +60,7 @@ export function matchesHost() {
 /**
  * Open the window and run, calling `init` once, `tick` at the tick rate (wgf_loop.h),
  * `frame` every frame, and `shutdown` after the last; any may be null. False when the
- * host is another major or minor version than the binding (said on the console), or C
+ * host is another major or minor version than the binding (reported on the console), or C
  * refuses (a run already going). On the web it returns at once and the browser runs
  * the frames. C's `user` pointer doesn't have a use in JS, where a closure carries its state.
  */
@@ -74,11 +74,11 @@ export function wgf_app_run(init, tick, frame, shutdown) {
         trampolines = [0, 1, 2, 3].map((which) => host["addFunction"](() => dispatch(which), "vi"));
     }
     faulted = false;
-    // a host with the autopilot's runner lets an autopilot fly the run; a game's web export
+    // a host with the autopilot's runner allows an autopilot to fly the run; a game's web export
     // leaves it out (`wgf export`), so its host doesn't have one
     if (typeof host["_wgf_app_enable_autopilot"] === "function") host["_wgf_app_enable_autopilot"]();
-    // a host that can load assets again in place keeps what a reload needs; a game's web
-    // export leaves the call out (`wgf export`), so its host doesn't keep anything for one
+    // a host that can load assets again in place retains what a reload requires; a game's web
+    // export leaves the call out (`wgf export`), so its host doesn't retain anything for one
     if (typeof host["_wgf_scene_enable_reload"] === "function") host["_wgf_scene_enable_reload"]();
     else if (typeof host["_wgf_asset_enable_reload"] === "function") host["_wgf_asset_enable_reload"]();
     return host["_wgf_app_run"](trampolines[0], trampolines[1], trampolines[2], trampolines[3], 0) !== 0;

@@ -146,13 +146,13 @@ static inline wgf_vec3_t wgf_vec3_max(wgf_vec3_t a, wgf_vec3_t b)
     return wgf_vec3_make(a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y, a.z > b.z ? a.z : b.z);
 }
 
-/* Returns each part of `v` held within the same part of `lo` and of `hi`. */
+/* Returns each part of `v` clamped to the same part of `lo` and of `hi`. */
 static inline wgf_vec3_t wgf_vec3_clamp(wgf_vec3_t v, wgf_vec3_t lo, wgf_vec3_t hi)
 {
     return wgf_vec3_max(wgf_vec3_min(v, hi), lo);
 }
 
-/* Returns `v` with its length held within `lo`..`hi` and its direction kept.
+/* Returns `v` with its length clamped to `lo`..`hi` and its direction preserved.
  *
  * A zero vector stays zero. */
 static inline wgf_vec3_t wgf_vec3_clamp_length(wgf_vec3_t v, float lo, float hi)

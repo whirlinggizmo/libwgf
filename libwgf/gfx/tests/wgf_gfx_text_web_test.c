@@ -23,8 +23,8 @@
 /* Text, in a browser (tools/run_in_browser.py), in the built-in font on a 64 by 64
  * WebGL2 stage: where glyphs light pixels and where they don't, a centered and a
  * right-aligned block landing on the right sides (an actor's, and immediate text aligned
- * the same way), wrapping making more lines, and a
- * shape drawn after text keeping its exact color. Glyph shapes aren't compared:
+ * the same way), wrapping producing more lines, and a
+ * shape drawn after text retaining its exact color. Glyph shapes aren't compared:
  * only where ink is. */
 
 static int failures;
@@ -104,7 +104,7 @@ static void run_test(void)
     {
         unsigned char rgba[4];
         glReadPixels(52, 63 - 52, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, rgba);
-        expect(rgba[0] == 10 && rgba[1] == 200 && rgba[2] == 30, "a shape drawn after text keeps its exact color");
+        expect(rgba[0] == 10 && rgba[1] == 200 && rgba[2] == 30, "a shape drawn after text retains its exact color");
     }
 
     /* each glyph's corner on a pixel: text a fraction of a pixel along lights the same
@@ -163,7 +163,7 @@ static void run_test(void)
     expect(lit(30, 2, 61, 22) > 20 && lit(0, 0, 24, 64) == 0 && lit(62, 0, 64, 64) == 0,
            "draw_text_aligned, right: ink just left of its point, none far left or right of it");
 
-    /* wrapping: the same string, then wrapped narrow, makes more lines */
+    /* wrapping: the same string, then wrapped narrow, produces more lines */
     wgf_actor_set_visible(right, false);
     wrapped = wgf_text_create(0);
     wgf_text_set_string(wrapped, "MM MM MM");

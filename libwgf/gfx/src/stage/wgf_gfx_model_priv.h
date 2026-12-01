@@ -13,7 +13,7 @@ struct wgf_gfx_priv_animation_t;
 struct wgf_gfx_priv_mesh_skin_t;
 
 /* A file's mesh done loading (READY or FAILED), or loaded again, from glTF's loader: the
- * models of it make their trees now, or make them again in place (or, failed, stay empty,
+ * models of it create their trees now, or create them again in place (or, failed, stay empty,
  * drawn as the placeholder). */
 void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh);
 
@@ -24,7 +24,7 @@ void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh);
  * application that never calls wgf_mesh_create doesn't link any of glTF (27.8 KB of gzip on
  * gfx-meshes, and the placeholder's 1 KB). */
 typedef struct wgf_gfx_priv_model_file_t {
-    /* a root kept: its tree made as its mesh loads; false out of memory */
+    /* a root retained: its tree made as its mesh loads; false out of memory */
     bool (*add)(wgf_actor_t root);
     void (*forget)(wgf_actor_t root);                /* as it goes */
     void (*build)(wgf_actor_t root, wgf_mesh_t mesh); /* its tree, its mesh READY: made, or made again in place */
@@ -34,9 +34,9 @@ typedef struct wgf_gfx_priv_model_file_t {
 void wgf_gfx_priv_model_set_file(const wgf_gfx_priv_model_file_t *part);
 void wgf_gfx_priv_model_file_install(void);
 
-/* A file root's tree (the file part's build makes it): each of its file's nodes' actor, by
+/* A file root's tree (the file part's build creates it): each of its file's nodes' actor, by
  * the node's index (0: one not made, or destroyed since), and, a skin at a time, where the
- * stage last put its joint matrices among the frame's (`serial` the frame's number, `base`
+ * stage last placed its joint matrices among the frame's (`serial` the frame's number, `base`
  * the first matrix) and the box around its posed vertices in the root's space. */
 typedef struct wgf_gfx_priv_model_tree_t {
     wgf_actor_t *nodes;
@@ -56,7 +56,7 @@ wgf_mat4_t wgf_gfx_priv_model_joint_matrix(const wgf_gfx_priv_model_tree_t *tree
                                            const struct wgf_gfx_priv_mesh_skin_t *skin, int joint,
                                            const wgf_mat4_t *to_root);
 
-/* A file root's tree let go of (its model's free), and its animation player, through the
+/* A file root's tree released (its model's free), and its animation player, through the
  * animation part's hook (set as it installs; NULL before, when there isn't one). */
 void wgf_gfx_priv_model_tree_free(wgf_gfx_priv_model_tree_t *tree);
 void wgf_gfx_priv_model_set_animation_free(void (*free_animation)(struct wgf_gfx_priv_animation_t *animation));
@@ -67,7 +67,7 @@ bool wgf_gfx_priv_model_placeholder(wgf_mesh_t *mesh, wgf_material_t *material);
 
 struct wgf_gfx_priv_actor_t;
 
-/* A glTF file's node (`from_file`) as its file's root says: false while that root (the
+/* A glTF file's node (`from_file`) as its file's root specifies: false while that root (the
  * first file root above it) is hidden; else true, `tint` the node's own times the root's.
  * Any other model: true, its tint as given. */
 bool wgf_gfx_priv_model_file_shown(const struct wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint, float *value);

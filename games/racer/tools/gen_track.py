@@ -26,7 +26,7 @@ From it:
     assets/signs/signs.png           the signs' atlas, and the smoke's particle: images drawn
     assets/fx/puff.png               here, compared by their pixels (zlib's bytes may differ)
 
-The asset manifests, which let a returning browser read every file from its cache, are
+The asset manifests, which allow a returning browser to read every file from its cache, are
 the web export's (`wgf export` runs libwgf's gen_manifest.py over what it exports).
 
 A section's files are its scene and the kit pieces first placed in it, so each piece's
@@ -183,7 +183,7 @@ STANDS = 8  # grandstands along the start straight's left, beyond its barrier
 STAND_SCALE = 10.0
 STAND_OFFSET = BARRIER_OFFSET + 3.0  # their front edge
 
-# the signs: sprites of one atlas (assets/signs/signs.png) and text, facing as each needs
+# the signs: sprites of one atlas (assets/signs/signs.png) and text, facing as each requires
 ATLAS = (256, 128)
 CHEVRON_L, CHEVRON_R, BOARD, DISC = (0, 0, 128, 64), (128, 0, 128, 64), (0, 64, 128, 64), (128, 64, 64, 64)
 RACE_NAME = 'WHIRLING GIZMO GRAND PRIX'

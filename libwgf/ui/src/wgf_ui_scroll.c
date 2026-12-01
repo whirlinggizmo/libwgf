@@ -18,7 +18,7 @@ static void frame(wgf_ui_priv_scroll_t *scroll, bool pressed, bool down)
     int32_t i;
     int j;
     Clay_UpdateScrollContainers(false, none, 0.0f);
-    scroll->before = scroll->areas; /* last frame's: what the pointer and the layout saw */
+    scroll->before = scroll->areas; /* last frame's: what the pointer and the layout observed */
     scroll->before_count = scroll->area_count;
     scroll->before_capacity = scroll->area_capacity;
     scroll->areas = swap;

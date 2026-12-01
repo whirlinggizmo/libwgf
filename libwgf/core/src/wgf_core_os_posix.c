@@ -136,7 +136,7 @@ bool wgf_core_priv_os_user_data_dir(char *out, size_t out_size)
 #if defined(WGF_PRIV_BROWSER)
     (void)out;
     (void)out_size;
-    return false; /* the browser keeps a site's files */
+    return false; /* the browser stores a site's files */
 #elif defined(__APPLE__)
     const char *home = getenv("HOME");
     return home != NULL && home[0] != '\0' &&
@@ -149,7 +149,7 @@ bool wgf_core_priv_os_user_data_dir(char *out, size_t out_size)
 #endif
 }
 
-/* The executable's path into `path`; false where it can't be told. */
+/* The executable's path into `path`; false where it can't be determined. */
 static bool executable_path(char *path, size_t size)
 {
 #if defined(__EMSCRIPTEN__)

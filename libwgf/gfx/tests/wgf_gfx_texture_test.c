@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "texture/wgf_gfx_texture_priv.h"
 #include "util/sokol_gl.h"
 #include "wgf_asset.h"
@@ -17,13 +17,13 @@
 #include "wgf_texture.h"
 #include "wgf_time.h"
 
-/* Textures on sokol's dummy backend (a headless build): one made before there is a GPU
+/* Textures on sokol's dummy backend (a headless build): one created before there is a GPU
  * waits for it; a file is decoded, uploaded, and READY at its size; the same path is
  * the same texture; the last reference frees it; a missing or broken file FAILED;
  * sampling reads back and refuses what isn't one; and drawing: a READY texture draws,
  * a PENDING one doesn't draw anything, a FAILED one draws the placeholder. Loaded again
  * (wgf_asset_reload): the same handle, READY all the while, at the new file's size once
- * it is in; a broken file keeps what it had; a FAILED one whose file is there now is READY.
+ * it is in; a broken file retains what it had; a FAILED one whose file is there now is READY.
  * Compressed: "name.ktx" is this GPU's variant, or the PNG beside it where it doesn't have one,
  * the variant is missing, or it can't be used; a variant named outright doesn't have a fallback.
  * Pixels: wgf_gfx_texture_web_test. */
@@ -152,7 +152,7 @@ static void compressed(void)
     wgf_resource_release(texture);
     expect(load("images/stone.ktx", &texture) == WGF_RESOURCE_STATUS_READY &&
                strcmp(wgf_resource_get_path(texture), "images/stone.png") == 0,
-           "its variant there but not one the GPU takes (the dummy doesn't sample any): the PNG");
+           "its variant there but not one the GPU accepts (the dummy doesn't sample any): the PNG");
     wgf_resource_release(texture);
     wgf_gfx_priv_texture_set_ktx_support(-1);
     expect(load("images/stone.bc7.ktx", &texture) == WGF_RESOURCE_STATUS_FAILED,
@@ -207,7 +207,7 @@ int main(void)
     expect(again == early, "and the same path written another way");
     wgf_resource_release(again);
     wgf_resource_release(rock);
-    expect(wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_READY, "still held once");
+    expect(wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_READY, "still retained once");
     wgf_resource_release(early);
     expect(wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_NONE && wgf_texture_get_width(early) == 0,
            "the last reference frees it, and its handle goes stale");
@@ -274,7 +274,7 @@ int main(void)
         while (wgf_core_priv_resource_is_reloading(rock) && wgf_time_get_seconds() - start < 30.0)
             wgf_core_priv_update();
         expect(wgf_resource_get_status(rock) == WGF_RESOURCE_STATUS_READY && wgf_texture_get_width(rock) == 4,
-               "keeps what it had (one error logged)");
+               "retains what it had (one error logged)");
         write_file("images/missing.png", rock_png, (int)sizeof(rock_png));
         expect(wgf_asset_reload("images/missing.png") == 1, "a FAILED texture whose file is there now, loading again");
         while (wgf_core_priv_resource_is_reloading(missing) && wgf_time_get_seconds() - start < 30.0)
@@ -286,7 +286,7 @@ int main(void)
 
     compressed();
 
-    { /* a texture made in code, written */
+    { /* a texture created in code, written */
         static unsigned char pixels[4 * 2 * 4];
         const wgf_texture_t blank = wgf_texture_create_blank(4, 2);
         sg_view view;
@@ -301,7 +301,7 @@ int main(void)
                "drawable");
         expect(!wgf_texture_write(blank, pixels, 4) && !wgf_texture_write(blank, NULL, 32) &&
                    !wgf_texture_write(rock, pixels, 32),
-               "a size that isn't its, NULL, a texture not made blank: refused");
+               "a size that isn't its, NULL, a texture not created blank: refused");
         expect(wgf_texture_write(blank, pixels, 32) && !wgf_texture_write(blank, pixels, 32), "written; once a frame");
         wgf_gfx_priv_begin_frame();
         wgf_gfx_priv_end_frame();
@@ -310,7 +310,7 @@ int main(void)
                "a size of 0 or too large");
         wgf_resource_release(blank);
     }
-    { /* held while a 2D stage walks: the same answer given again, and never a stale one */
+    { /* held while a 2D stage walks: the same answer returned again, and never a stale one */
         const wgf_texture_t a = wgf_texture_create_blank(4, 2), b = wgf_texture_create_blank(8, 8);
         sg_view view;
         sg_sampler linear, nearest, other;
@@ -377,7 +377,7 @@ int main(void)
         expect(!wgf_gfx_priv_texture_get_binding(icon, &view, &sampler, &w, &h, &placeholder) &&
                    wgf_gfx_priv_texture_get_view_binding(icon, &view, &sampler, &w, &h, &placeholder, &uv) &&
                    uv.u0 == 0.5f,
-               "held: a refusal isn't given to drawing that takes a view");
+               "held: a refusal isn't passed to drawing that accepts a view");
         wgf_gfx_priv_texture_hold_bindings(false);
         expect(wgf_texture_create_view(strip, 30, 0, 4, 4) == 0 && wgf_texture_create_view(strip, 0, 0, 0, 4) == 0 &&
                    wgf_texture_create_view(strip, -1, 0, 4, 4) == 0 &&
@@ -396,13 +396,13 @@ int main(void)
         expect(sgl_num_vertices() > vertices, "drawn");
         wgf_gfx_priv_end_frame();
         expect(wgf_resource_release(strip) && wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_READY,
-               "the views hold their texture");
+               "the views retain their texture");
         wgf_resource_release(icon);
-        expect(wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_READY, "one view left holds it");
+        expect(wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_READY, "one view left retains it");
         wgf_resource_release(corner);
-        expect(wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_NONE, "the last let go: gone with it");
+        expect(wgf_resource_get_status(strip) == WGF_RESOURCE_STATUS_NONE, "the last released: gone with it");
     }
-    { /* released in the frame that draws it: its GPU image kept until the frame is drawn */
+    { /* released in the frame that draws it: its GPU image retained until the frame is drawn */
         const wgf_texture_t drawn = wgf_texture_create_blank(4, 4);
         int i, errors = 0;
         wgf_log_set_history(32);

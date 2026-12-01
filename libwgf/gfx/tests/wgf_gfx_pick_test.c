@@ -29,14 +29,14 @@
 
 /* Picking and the pointer, headless. 3D: the screen's middle ray along the camera's forward;
  * a cube model's hit (point, normal, distance) from the screen and from any ray; the nearest
- * of several, what lets a ray through (not visible, not pickable, not enabled); a 3D shape's
+ * of several, what allows a ray through (not visible, not pickable, not enabled); a 3D shape's
  * sphere; a skinned glTF file hit where its animation has it, reported as its file's root;
  * a miss. 2D: sprites by their quads (the topmost of two), turned and scaled, and by their
  * texels' alpha once the texture's file is read; a rounded rectangle's corner. The pointer,
  * frame by frame as the loop runs it, with mouse and touch events fed as the window's: hover
  * entered and left, the HUD over the world, a press on a 3D actor that doesn't capture and
  * a click, a press on a 2D actor that does, dragged off and let go (no click), the UI's
- * capture, a stage not drawn last frame, a click by touch, and edges a tick sees once. */
+ * capture, a stage not drawn last frame, a click by touch, and edges a tick observes once. */
 
 static int failures;
 
@@ -356,7 +356,7 @@ static void picking_2d(void)
            "a rounded rectangle: its corner's outside missed, inside hit");
     wgf_shape2d_set_corner_radius(round, 0);
     expect(wgf_stage2d_pick(stage, 301, 301, NULL, 0) == round, "square: its corner hit");
-    wgf_shape2d_set_pivot(round, 0.5f, 0.5f); /* as a rectangle is made: 250 to 350 across, 270 to 330 down */
+    wgf_shape2d_set_pivot(round, 0.5f, 0.5f); /* as a rectangle is created: 250 to 350 across, 270 to 330 down */
     expect(wgf_stage2d_pick(stage, 255, 275, NULL, 0) == round && wgf_stage2d_pick(stage, 345, 325, NULL, 0) == round &&
                wgf_stage2d_pick(stage, 355, 300, NULL, 0) == 0 && wgf_stage2d_pick(stage, 300, 335, NULL, 0) == 0,
            "centered: hit about its actor's position");
@@ -463,7 +463,7 @@ static void pointer(void)
     begin();
     expect(wgf_pointer_get_hovered() == cover && wgf_pointer_get_hover_state(button) == WGF_INPUT_STATE_RELEASED &&
                wgf_pointer_get_hover_state(cover) == WGF_INPUT_STATE_PRESSED,
-           "the HUD drawn over the world takes the pointer; the button left");
+           "the HUD drawn over the world receives the pointer; the button left");
     end();
     wgf_actor_set_pickable(cover, false);
     frame();
@@ -551,7 +551,7 @@ static void pointer(void)
     end();
     frame();
 
-    /* a tick sees a click once, a frame sees it too */
+    /* a tick observes a click once, a frame observes it too */
     mouse(SAPP_EVENTTYPE_MOUSE_DOWN, 75, 75);
     frame();
     mouse(SAPP_EVENTTYPE_MOUSE_UP, 75, 75);

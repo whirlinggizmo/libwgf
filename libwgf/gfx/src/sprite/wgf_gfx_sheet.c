@@ -1,9 +1,9 @@
 /* Sprite sheets and 2D animation (wgf_sheet.h): helix-legacy's SpriteSheet2D and
- * SpriteAnimator2D. Sheets are resources: a grid made from numbers (READY at once), an atlas
+ * SpriteAnimator2D. Sheets are resources: a grid created from numbers (READY at once), an atlas
  * loaded from its JSON file (read and parsed on a worker, its image made a texture as it
- * finishes; loaded again in place, what the application added kept and its players going on).
+ * finishes; loaded again in place, what the application added retained and its players going on).
  * What each sprite plays is a record in a table of its own (the sprite's record
- * doesn't keep anything of it but a trim, wgf_gfx_priv_sprite_set_trim), stepped once a frame by a
+ * doesn't retain anything of it but a trim, wgf_gfx_priv_sprite_set_trim), stepped once a frame by a
  * part installed by the first sheet, which sets the sprite's region (wgf_sprite_set_source) as
  * its frames go by. */
 #include "wgf_sheet.h"
@@ -15,7 +15,7 @@
 #include <string.h>
 
 #include "actor/wgf_gfx_actor_priv.h"
-#include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
+#include "wgf_asset_priv.h" /* a resource created from a path: the asset part locates it */
 #include "wgf_core_fs_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_core_json_priv.h"
@@ -47,7 +47,7 @@ typedef struct clip_t {
     float seconds; /* each frame's; 0: the frames' own */
     int direction;
     int *events; /* by place: raised as it shows, 0 none; NULL for none at all */
-    bool added;  /* the application's (wgf_sheet_add_clip), not its file's: kept when the file loads again */
+    bool added;  /* the application's (wgf_sheet_add_clip), not its file's: retained when the file loads again */
 } clip_t;
 
 typedef struct sheet_t {
@@ -441,7 +441,7 @@ static int resolve(sheet_t *s, const player_t *p, const char *name);
 static bool start(player_t *p, sheet_t *s, int i, int step, float elapsed);
 
 /* What the application set on the sheet carried into the atlas read again: a clip it added (in
- * place of the file's of that name, while there is room), and the events it put on the
+ * place of the file's of that name, while there is room), and the events it placed on the
  * file's clips, by place. */
 static void keep(sheet_t *s, atlas_t *a)
 {
@@ -495,7 +495,7 @@ static void replay(wgf_sheet_t sheet, sheet_t *s)
     }
 }
 
-/* The atlas made the sheet's, READY: in place of what it held, when it loads again. */
+/* The atlas made the sheet's, READY: in place of what it contained, when it loads again. */
 static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
 {
     atlas_t *a = (atlas_t *)prepared;
@@ -503,10 +503,10 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
     wgf_texture_t texture, old;
     int i;
     if (s == NULL) return WGF_CORE_PRIV_LOAD_FAILED;
-    /* its image, beside it: loading, drawn once READY. Made before the old one is let go of,
+    /* its image, beside it: loading, drawn once READY. Created before the old one is let go of,
      * so the same image stays loaded */
     texture = wgf_texture_create(a->image);
-    s = sheet_of(resource); /* a texture made: sheets don't move, but be sure */
+    s = sheet_of(resource); /* a texture created: sheets don't move, but be sure */
     if (s == NULL) {
         wgf_resource_release(texture);
         return WGF_CORE_PRIV_LOAD_FAILED;

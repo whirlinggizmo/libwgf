@@ -90,10 +90,10 @@ WGF_API float wgf_touch_get_gesture_rotation(void);
 
 /* Returns one finger's gestures. Each is made by a finger that was alone while it was down.
  *
- * - A tap: lifted within 0.3 seconds, having moved under 12 logical pixels. is_tapped says
+ * - A tap: lifted within 0.3 seconds, having moved under 12 logical pixels. is_tapped reports
  *   whether one happened in this frame (in a tick, in that tick).
  * - A double tap: a second tap within 0.35 seconds of the last, near it. is_double_tapped
- *   says whether one happened.
+ *   reports whether one happened.
  * - get_tap_position returns where the tap or double tap was.
  * - A swipe: lifted within 0.5 seconds, having gone 50 logical pixels or more. get_swipe
  *   returns how far it went, or 0, 0 for none.

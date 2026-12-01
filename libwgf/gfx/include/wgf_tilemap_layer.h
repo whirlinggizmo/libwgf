@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-/* A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), made by wgf_tilemap_instantiate.
+/* A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_instantiate.
  *
  * A layer is an actor named for its layer, in the map's pixels from the map's top-left, y
  * down. Place, show, and parent it with the actor calls. Once placed, a tile layer's cells
@@ -49,7 +49,7 @@ WGF_API bool wgf_tilemap_layer_set_cell(wgf_actor_t layer, int column, int row, 
  *
  * The cells are written into `out`, as many as fit in `count`. Returns how many it filled. */
 WGF_API int wgf_tilemap_layer_get_cells(wgf_actor_t layer, int *out, int count);
-/* Sets every cell at once, in the form get_cells gives them. Returns false, and doesn't
+/* Sets every cell at once, in the form get_cells returns them. Returns false, and doesn't
  * change anything, for a `count` other than the map's columns times its rows, or a cell set_cell
  * refuses. */
 WGF_API bool wgf_tilemap_layer_set_cells(wgf_actor_t layer, const int *cells, int count);
@@ -71,9 +71,9 @@ WGF_API wgf_vec2_t wgf_tilemap_layer_get_cell_middle(wgf_actor_t layer, int colu
  * brush paints it. Sets and terrains are wgf_tilemap.h's. Terrains are numbered from 1, and 0
  * is none.
  *
- * - A corner set's cell takes the terrain at its four corners.
- * - An edge set's cell takes it at its four edges.
- * - The cell, and the neighbors sharing those corners or edges, take the set's tile that fits
+ * - A corner set's cell receives the terrain at its four corners.
+ * - An edge set's cell receives it at its four edges.
+ * - The cell, and the neighbors sharing those corners or edges, receive the set's tile that fits
  *   what is around them. That is the first such tile in the set's order. Flips are never
  *   chosen.
  * - Where the set doesn't have a tile that fits, a cell is left as it was.
@@ -81,7 +81,7 @@ WGF_API wgf_vec2_t wgf_tilemap_layer_get_cell_middle(wgf_actor_t layer, int colu
  *   emptied.
  *
  * The terrains around a cell are read from the layer's cells the first time a set is painted.
- * They are kept as painted until a cell is set another way (set_cell or set_cells), and then
+ * They are retained as painted until a cell is set another way (set_cell or set_cells), and then
  * read again.
  *
  * Returns false, and doesn't paint anything, for a cell outside the layer, a set or terrain the map

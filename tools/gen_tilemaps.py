@@ -9,7 +9,7 @@ Writes, under examples/assets/:
   textures/hex_tiles.png   28 by 32 hexagons (pointed tops, sides of 16): grass, sand, water,
                            a hill
   textures/terrain.png     a corner terrain set of a dirt trail over transparency: tile i has
-                           dirt at its corners where i's bits say (1 top-left, 2 top-right,
+                           dirt at its corners where i's bits specify (1 top-left, 2 top-right,
                            4 bottom-right, 8 bottom-left), drawn over gfx-tilemap's ground
   textures/clouds.png      soft clouds over transparency, gfx-tilemap's image layer
   maps/iso_tiles.tsj, maps/hex_tiles.tsj, maps/terrain.tsj (its corner set, "trail")
@@ -18,7 +18,7 @@ Writes, under examples/assets/:
                            map (in chunks, over maps/tiles.tsj), with tall tiles drawn in
                            Tiled's order and tile objects
 The maps are Tiled's JSON as Tiled writes it; the drawing is the same every time (the PNGs'
-bytes may differ with zlib's version, so there isn't a --check: they are made once and
+bytes may differ with zlib's version, so there isn't a --check: they are generated once and
 committed). Standard library only.
 """
 import argparse

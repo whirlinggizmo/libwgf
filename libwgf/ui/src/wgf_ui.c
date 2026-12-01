@@ -38,8 +38,8 @@
  * the first wgf_ui_begin and freed at gfx's stop.
  *
  * A widget's look is a piece: a record of the frame's that its Clay element carries (as
- * its custom data), drawn by the function the widget gave it, so drawing calls only what
- * the application's widgets need. Its parts are drawn from their skins when the application set
+ * its custom data), drawn by the function the widget provided it, so drawing calls only what
+ * the application's widgets require. Its parts are drawn from their skins when the application set
  * any (wgf_ui_skin.c, reached through its hooks), else in the style's colors. */
 
 #define ID_MAX 64       /* an id's bytes, with its NUL */
@@ -57,7 +57,7 @@
 
 enum { KIND_ROOT, KIND_BOX, KIND_PANEL, KIND_GROUP, KIND_GRID, KIND_SCROLL, KIND_MODAL };
 
-/* The arrows a focused widget keeps for itself, not the focus's. */
+/* The arrows a focused widget retains for itself, not the focus's. */
 enum { ARROWS_NONE, ARROWS_ACROSS, ARROWS_DOWN, ARROWS_ALL };
 
 /* A widget's look this frame (see the top). widget is -1 for an image's, which a skin or
@@ -82,18 +82,18 @@ typedef struct focusable_t {
     int arrows;
 } focusable_t;
 
-/* A grid's columns, kept from one frame's layout for the next frame's cells. */
+/* A grid's columns, retained from one frame's layout for the next frame's cells. */
 enum { GRIDS_MAX = 16, GRID_COLUMNS_MAX = 8 };
 typedef struct grid_t {
     uint32_t id;      /* the grid's element */
     int columns;
     int count;        /* its children this frame */
     bool seen;        /* begun this frame */
-    bool measured;    /* widths holds the last layout's */
+    bool measured;    /* widths contains the last layout's */
     float widths[GRID_COLUMNS_MAX]; /* each column's widest child */
 } grid_t;
 
-/* A text view's lines, as its buffer was last broken into them: kept until the buffer's version,
+/* A text view's lines, as its buffer was last broken into them: retained until the buffer's version,
  * the width it wraps to, its text's size, or the font changes, and the view until the UI stops. */
 typedef struct text_view_t {
     char id[64];
@@ -109,7 +109,7 @@ typedef struct text_view_t {
 typedef struct level_t level_t;
 struct level_t {
     int kind;
-    bool configured; /* Clay told its declaration: no more changes to it */
+    bool configured; /* Clay informed of its declaration: no more changes to it */
     bool solid;      /* drawn: the pointer over it is the UI's */
     Clay_ElementDeclaration declaration;
     void (*before_child)(level_t *level); /* a grid's: the row its next child goes in */
@@ -131,19 +131,19 @@ struct level_t {
 };
 
 /* The frame's copies of the text and ids given, which Clay points at until it draws:
- * blocks that never move, kept for the next frame and reused. */
+ * blocks that never move, retained for the next frame and reused. */
 typedef struct text_block_t {
     struct text_block_t *next;
     size_t size, used;
     char bytes[];
 } text_block_t;
 
-/* What a UI keeps from frame to frame: the screen's, and each render target's own
+/* What a UI retains from frame to frame: the screen's, and each render target's own
  * (wgf_ui_begin_target), swapped into ui.here while it is begun. */
 typedef struct surface_t {
     Clay_Context *clay; /* its layout, and the last frame's */
     void *memory;       /* Clay's */
-    int elements, words; /* what Clay's arena holds: grown as a frame outgrows it */
+    int elements, words; /* what Clay's arena contains: grown as a frame outgrows it */
     int grow_elements;   /* above `elements`: remade that big as the next frame begins */
     bool grow_words;     /* Clay's other capacities ran out: remade twice as big */
     float clock;        /* seconds of the frames it was begun in: a tooltip's wait */
@@ -167,7 +167,7 @@ static struct {
     void (*target_end)(void);
     void (*targets_stop)(void); /* the targets' UIs let go of as the UI stops */
     int element_count; /* the elements this frame opened in Clay */
-    /* scrolling's, set by the first scroll area: a layout grown keeps where each was */
+    /* scrolling's, set by the first scroll area: a layout grown preserves where each was */
     void (*read_offsets)(void);
     void (*keep_offsets)(void);
     bool clay_full;    /* Clay ran out of a capacity this frame */
@@ -428,7 +428,7 @@ const char *wgf_ui_get_focus(void)
 
 /* ---- copies for Clay ---------------------------------------------------------------- */
 
-/* `text`'s first `length` bytes kept until the next frame's begin, NUL after them. */
+/* `text`'s first `length` bytes retained until the next frame's begin, NUL after them. */
 static const char *keep(const char *text, size_t length)
 {
     text_block_t *block = ui.block;
@@ -571,7 +571,7 @@ static void on_error(Clay_ErrorData error)
     wgf_log_error("wgf_ui: %.*s", (int)error.errorText.length, error.errorText.chars);
 }
 
-/* Each element the UI opens in Clay, counted, so a frame that outgrows its layout says by how
+/* Each element the UI opens in Clay, counted, so a frame that outgrows its layout reports by how
  * much. */
 static void open_element(void)
 {
@@ -592,7 +592,7 @@ static void open_text_element(Clay_String text, Clay_TextElementConfig config)
 }
 
 /* A Clay context for `elements` elements and `words` measured words, in an arena of its own
- * (`memory`, set); made current. The context current before keeps its own counts. NULL out of
+ * (`memory`, set); made current. The context current before retains its own counts. NULL out of
  * memory, logged as `who`. */
 static Clay_Context *make_layout(int elements, int words, void **memory, const char *who)
 {
@@ -626,7 +626,7 @@ static Clay_Context *make_layout(int elements, int words, void **memory, const c
     return made;
 }
 
-/* The UI begun's layout made as big as its last frame needed, if that was more: a new context,
+/* The UI begun's layout made as big as its last frame required, if that was more: a new context,
  * its last layout gone (what was under the pointer, for a frame), the old one let go of. */
 static void grow_layout(void)
 {
@@ -642,7 +642,7 @@ static void grow_layout(void)
     here->grow_words = false;
     if (ui.read_offsets != NULL) ui.read_offsets(); /* from the old layout, as it is let go of */
     grown = make_layout(elements, words, &memory, "wgf_ui");
-    if (grown == NULL) { /* kept as it is */
+    if (grown == NULL) { /* retained as it is */
         Clay_SetCurrentContext(old);
         return;
     }
@@ -665,8 +665,8 @@ static void let_go(void)
     }
 }
 
-/* After each frame: a frame that didn't describe a UI lets the pointer and keyboard go, and
- * one that began without ending is told so. */
+/* After each frame: a frame that didn't describe a UI releases the pointer and keyboard, and
+ * one that began without ending is reported. */
 static void end_frame(void)
 {
     if (ui.begun) {
@@ -802,7 +802,7 @@ static void stretch_child(Clay_ElementDeclaration *declaration)
 
 static void (*stretching_hook)(Clay_ElementDeclaration *declaration);
 
-/* The open element told its declaration: the first after a child of a stretching box is that
+/* The open element's declaration passed to Clay: the first after a child of a stretching box is that
  * child's own, stretched. */
 static void configure_element(Clay_ElementDeclaration *declaration)
 {
@@ -813,7 +813,7 @@ static void configure_element(Clay_ElementDeclaration *declaration)
     Clay__ConfigureOpenElement(*declaration);
 }
 
-/* The open level's declaration told to Clay, before a child or its close. */
+/* The open level's declaration passed to Clay, before a child or its close. */
 
 static void configure(void)
 {
@@ -827,7 +827,7 @@ static void configure(void)
 #endif
 }
 
-/* A child may go in the open level: false (logged) with no UI begun. A grid puts it in
+/* A child may go in the open level: false (logged) with no UI begun. A grid places it in
  * its row. */
 static bool child(const char *what)
 {
@@ -975,7 +975,7 @@ static void grid_close(level_t *grid, bool row)
  *
  * A cell is two elements. The outer one is as wide as its column was in the last layout, and
  * as tall as its row, and places the child by the grid's alignment. The inner one hugs the
- * child, so the layout says how wide the child is by itself (grids_measure). */
+ * child, so the layout reports how wide the child is by itself (grids_measure). */
 static void grid_cell(level_t *grid)
 {
     Clay_ElementDeclaration row, cell;
@@ -1080,7 +1080,7 @@ bool wgf_ui_end_panel(void)
     return close_level(KIND_PANEL);
 }
 
-/* The open level, still to be told to Clay: one of the application's, not the screen. */
+/* The open level, still to be passed to Clay: one of the application's, not the screen. */
 static level_t *settable(void)
 {
     level_t *level;
@@ -1179,7 +1179,7 @@ bool wgf_ui_set_color(wgf_color_t color)
 
 /* What Clay's cache of measured words knows the style's font by: its handle, whether it is
  * READY (before, it measures as the built-in font), and how many fonts have loaded again
- * in place (one that has keeps its handle), so a word measured in one font is measured
+ * in place (one that has retains its handle), so a word measured in one font is measured
  * again in another. */
 static uint16_t font_key(void)
 {
@@ -1390,7 +1390,7 @@ typedef struct answer_t {
     int state; /* wgf_ui_state_t */
 } answer_t;
 
-/* A widget's answer, `over` whether the pointer is over it, `arrows` those it keeps when
+/* A widget's answer, `over` whether the pointer is over it, `arrows` those it retains when
  * focused, `drags` whether a press on it holds it wherever the pointer goes (a slider's).
  * A disabled widget doesn't answer anything and isn't focusable. */
 static void answer(const char *id, Clay_ElementId element, bool over, int arrows, bool drags, answer_t *out)
@@ -2077,7 +2077,7 @@ static void offset_before(uint32_t id, float offset[2])
     }
 }
 
-/* The frame's areas new to Clay given the offsets they were laid out with, which Clay, making
+/* The frame's areas new to Clay passed the offsets they were laid out with, which Clay, making
  * their scroll data now, started at 0. */
 static void keep_offsets(void)
 {
@@ -3074,7 +3074,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
     }
     /* the buffer's text taken when it changed outside the field: set, added to, loaded, or another buffer */
     version = wgf_text_buffer_get_version(buffer);
-    editable = version != 0; /* READY: a buffer loading, failed, or released shows "" and doesn't take anything */
+    editable = version != 0; /* READY: a buffer loading, failed, or released shows "" and doesn't accept anything */
     if (field->buffer != buffer || field->version != version) {
         if (!wgf_ui_priv_field_take(field, wgf_text_buffer_get_text(buffer))) {
             wgf_log_error("wgf_ui: out of memory for a text field");
@@ -3094,7 +3094,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
     }
     if (answered.focused) {
         ui.here.focus_visible = visible; /* Space and Enter type in it, not moving the focus */
-        if (ui.pointer_pressed && !answered.over) { /* a press off it lets the focus go */
+        if (ui.pointer_pressed && !answered.over) { /* a press off it releases the focus */
             ui.here.focus[0] = '\0';
             answered.focused = false;
         }
@@ -3433,10 +3433,10 @@ int wgf_ui_priv_focusable_named(const char *id)
     return -1;
 }
 
-/* The focus moved: by an arrow the focused widget doesn't keep, to the nearest widget that
+/* The focus moved: by an arrow the focused widget doesn't retain, to the nearest widget that
  * way, else through the frame's widgets in order (Down and Right the next, Up and Left the
- * one before), wrapping; by Tab and Shift+Tab, in order. The first press puts it on the
- * first or the last. While a modal is given, its widgets alone: the focus put on its first
+ * one before), wrapping; by Tab and Shift+Tab, in order. The first press places it on the
+ * first or the last. While a modal is given, its widgets alone: the focus placed on its first
  * as it opens, and given back as it closes. */
 static void navigate(void)
 {
@@ -3563,7 +3563,7 @@ static void draw_group(const piece_t *piece, Clay_BoundingBox box)
                       line, faded(ui.colors[WGF_UI_COLOR_SEPARATOR]));
 }
 
-/* A face: a toggle that is on, and the chosen tab or choice, in the fill's color, so it is told
+/* A face: a toggle that is on, and the chosen tab or choice, in the fill's color, so it is distinguished
  * from the rest at a glance (a skin draws each state). */
 static void draw_face(const piece_t *piece, Clay_BoundingBox box)
 {
@@ -3862,7 +3862,7 @@ static void draw(Clay_RenderCommandArray commands)
         }
         case CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: wgf_render_push_clip(box.x, box.y, box.width, box.height); break;
         case CLAY_RENDER_COMMAND_TYPE_SCISSOR_END: wgf_render_pop_clip(); break;
-        default: break; /* images and overlays: libwgf's UI doesn't make any */
+        default: break; /* images and overlays: libwgf's UI doesn't create any */
         }
     }
 }
@@ -3886,7 +3886,7 @@ static void check_fixed(void)
         for (j = 0; j < ui.spilled_count; j++) warned = warned || ui.spilled[j] == ui.fixed_boxes[i];
         if (warned || ui.spilled_count == FIXED_MAX) continue;
         ui.spilled[ui.spilled_count++] = ui.fixed_boxes[i];
-        wgf_log_warn("wgf_ui: the FIXED box %s%.*s%s is %.0f x %.0f, and its children need %.0f x %.0f: they spill "
+        wgf_log_warn("wgf_ui: the FIXED box %s%.*s%s is %.0f x %.0f, and its children require %.0f x %.0f: they spill "
                      "past it (FIT grows to them, at least its value)",
                      length > 0 ? "\"" : "with no id", length, name, length > 0 ? "\"" : "", width, height,
                      need_width, need_height);
@@ -3911,7 +3911,7 @@ bool wgf_ui_end(void)
     }
     ui.begun = false;
     commands = Clay_EndLayout((float)wgf_platform_priv_get_frame_duration());
-    /* Clay keeps one element of its own, and refuses the last of its capacity */
+    /* Clay reserves one element of its own, and refuses the last of its capacity */
     if (ui.element_count + 2 > ui.here.elements) {
         ui.here.grow_elements = (ui.element_count + 2) * 3 / 2;
     } else if (ui.clay_full) {

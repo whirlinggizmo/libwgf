@@ -11,7 +11,7 @@
 #include "wgf_time.h"
 
 /* The pipeline with a stand-in loader: a "thing" is a file's text, finished in as
- * many steps as its first digit says. Things are handles from a pool of the test's
+ * many steps as its first digit specifies. Things are handles from a pool of the test's
  * own, as a layer's resources are. Runs with workers where there are threads, and
  * again with none. A second loader prepares in steps (prepare_step): 6 of them, the
  * third failing for "unpreparable"; with no workers they spread over updates, and one
@@ -121,7 +121,7 @@ static wgf_handle_t make_with(const wgf_core_priv_loader_t *with, const char *pa
 {
     wgf_handle_t handle = wgf_core_priv_handle_pool_alloc(&thing_pool);
     memset(thing(handle), 0, sizeof(thing_t));
-    expect(wgf_core_priv_load_request(with, path, handle), "a request is held");
+    expect(wgf_core_priv_load_request(with, path, handle), "a request is accepted");
     return handle;
 }
 
@@ -150,7 +150,7 @@ static void run(const char *label, int workers)
     printf("%s\n", label);
     wgf_core_priv_load_set_worker_count(workers);
     expect(wgf_core_priv_load_get_worker_count() == (workers < 0 ? wgf_core_priv_load_get_worker_count() : workers),
-           "the worker count asked for");
+           "the worker count requested");
 
     a = make("things/a.txt");
     b = make("things\\b.txt"); /* normalized like any request path */
@@ -222,7 +222,7 @@ static void run(const char *label, int workers)
             after = make("things/b.txt");
             while (thing(after)->status == 0 && guard++ < 100) wgf_core_priv_update();
             expect(thing(after)->status == 1 && thing(stepped)->status == 0,
-                   "a whole load asked for after one in steps finishes first");
+                   "a whole load requested after one in steps finishes first");
             settle();
             expect(thing(stepped)->status == 1, "and the one in steps after it");
             wgf_core_priv_handle_pool_free(&thing_pool, stepped);
@@ -276,7 +276,7 @@ int main(void)
     run("with no workers: prepares on the main thread", 0);
     expect(wgf_core_priv_load_get_budget() == 0.0f, "budget reads back");
 
-    /* a finish waiting on something outside the frame: asked once an update, however
+    /* a finish waiting on something outside the frame: queried once an update, however
        big the budget, and the others finish meanwhile */
     {
         wgf_handle_t waits, after;
@@ -292,7 +292,7 @@ int main(void)
         expect(thing(after)->status == 1 && thing(waits)->status == 0, "one finishes while another waits");
         settle();
         expect(thing(waits)->status == 1 && thing(waits)->finish_calls == 3,
-               "a waiting finish is asked once an update, not again in the same one");
+               "a waiting finish is queried once an update, not again in the same one");
         wgf_core_priv_load_set_budget(0.0f);
         wgf_core_priv_handle_pool_free(&thing_pool, waits);
         wgf_core_priv_handle_pool_free(&thing_pool, after);

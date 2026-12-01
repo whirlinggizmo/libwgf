@@ -152,7 +152,7 @@ static void setup(void)
     }
     for (i = 0; !shared && i < count; i++) {
         const float hue = (float)i / (float)count;
-        /* a mix of shapes, so the depth pass sees a range of triangle counts */
+        /* a mix of shapes, so the depth pass receives a range of triangle counts */
         const wgf_mesh_t mesh = (i % 3 == 0)   ? wgf_mesh_create_sphere(0.55f, 16, 32)
                                 : (i % 3 == 1) ? wgf_mesh_create_cube(0.9f, 1.2f, 0.9f)
                                                : wgf_mesh_create_torus(0.5f, 0.18f, 32, 16);

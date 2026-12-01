@@ -3,7 +3,7 @@
 
     from wine import find_wine, stop_server
     wine = find_wine()    # a path, or None
-    stop_server(prefix)   # its server, and the services it keeps, gone
+    stop_server(prefix)   # its server, and the services it runs, gone
 
 $WINE if set, else wine64 or wine on PATH, else the newest Proton in a Steam library
 (its files/bin/wine; Proton is Valve's Wine, installed from Steam's Library > Tools).
@@ -38,7 +38,7 @@ def find_wine():
 
 
 def stop_server(prefix):
-    """The Wine server of `prefix` stopped, with the services and desktop it keeps running
+    """The Wine server of `prefix` stopped, with the services and desktop it leaves running
     (wineserver -k): Wine stops it a few seconds after its last process, but not always (one
     stayed a week, its services using about 2% of a core, after a run of the MinGW tests).
     It doesn't do anything when there isn't a Wine or a server."""

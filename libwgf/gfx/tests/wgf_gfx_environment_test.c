@@ -130,7 +130,7 @@ static void test_mapping(void)
     CHECK(wgf_gfx_priv_environment_cube_dir(0, 1.0f, 0.5f).z < -0.5f);
     CHECK(wgf_gfx_priv_environment_cube_dir(0, 0.5f, 1.0f).y < -0.5f);
 
-    /* a cubemap made from an image samples as the image does */
+    /* a cubemap created from an image samples as the image does */
     image = make_image(128, 64, smooth);
     CHECK(wgf_gfx_priv_environment_cube_from_equirect(&image, 32, &cube));
     CHECK(cube.mip_count == 6);
@@ -187,7 +187,7 @@ static void test_prefilter(void)
     wgf_gfx_priv_environment_cube_free(&filtered);
     free(image.rgb);
 
-    /* blurring keeps the average: each mip's mean is the source's */
+    /* blurring preserves the average: each mip's mean is the source's */
     image = make_image(128, 64, sky);
     CHECK(wgf_gfx_priv_environment_cube_from_equirect(&image, 32, &source));
     CHECK(wgf_gfx_priv_environment_prefilter(&source, 16, 4, 64, &filtered));
@@ -216,7 +216,7 @@ static float lut(int i)
     return (float)wgf_gfx_brdf_lut[i] / 255.0f;
 }
 
-/* The baked table (tools/gen_brdf_lut.py) has what the split sum is known to give. */
+/* The baked table (tools/gen_brdf_lut.py) has what the split sum is known to produce. */
 static void test_brdf_lut(void)
 {
     enum { N = WGF_GFX_BRDF_LUT_SIZE };
@@ -386,7 +386,7 @@ static void test_api(void)
     CHECK(!wgf_stage3d_set_background(stage, missing, 0.0f));      /* gone */
     CHECK(!wgf_stage3d_set_environment(env, env, 1.0f, 0.0f));     /* not a stage */
     CHECK(wgf_stage3d_set_environment(stage, env, -1.0f, 0.0f) && wgf_stage3d_get_environment_intensity(stage) == 0.0f);
-    wgf_resource_release(env); /* the stage still holds it, twice */
+    wgf_resource_release(env); /* the stage still retains it, twice */
     CHECK(wgf_resource_get_status(env) == WGF_RESOURCE_STATUS_READY);
     CHECK(wgf_stage3d_set_background(stage, 0, 0.5f) && wgf_stage3d_get_background(stage) == 0 &&
           wgf_stage3d_get_background_blur(stage) == 0.0f);

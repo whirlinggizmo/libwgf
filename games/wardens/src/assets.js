@@ -1,5 +1,5 @@
-// Every file the game uses, asked for once at the start and held for the run, so a part put
-// on, an enemy made, or a sound played later finds its file already loaded. The loading
+// Every file the game uses, requested once at the start and retained for the run, so a part put
+// on, an enemy created, or a sound played later finds its file already loaded. The loading
 // screen waits for all of them (`progress`).
 import { Font, Mesh, Resource, ResourceStatus, Shader, Sound, Texture } from "./wgf-typed.js";
 

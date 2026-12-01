@@ -9,7 +9,7 @@
 #include "wgf_window.h"
 
 /* The UI's scroll areas and lists, headless, frame by frame through the runtime: an area
- * scrolled by the wheel (the innermost under the pointer), by a drag that lets go of the
+ * scrolled by the wheel (the innermost under the pointer), by a drag that releases the
  * button it began on (but not of a slider), with a fling after, by its thumb dragged and its
  * track pressed, by Page Down with the focus in it, and to the widget the focus moves to;
  * set and read back, held to its content; and a list chosen by a press and release, stepped
@@ -104,7 +104,7 @@ static void form(void)
         snprintf(id, sizeof(id), "b%d", i);
         if (wgf_ui_button(id, id)) {
             activated = i;
-            expect(wgf_ui_is_activated(), "a button activated: said after it too");
+            expect(wgf_ui_is_activated(), "a button activated: reported after it too");
         } else {
             expect(!wgf_ui_is_activated(), "a button not activated");
         }
@@ -335,7 +335,7 @@ static void on_frame(void *user)
         break;
     case 37:
         form();
-        expect(strcmp(wgf_ui_get_focus(), "page") == 0, "an area of text alone keeps the focus");
+        expect(strcmp(wgf_ui_get_focus(), "page") == 0, "an area of text alone retains the focus");
         tap(SAPP_KEYCODE_DOWN);
         break;
     case 38:

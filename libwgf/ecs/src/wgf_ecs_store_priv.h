@@ -5,7 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-/* The components' store: what the ecs keeps its plain data in, behind one interface so
+/* The components' store: what the ecs stores its plain data in, behind one interface so
  * the storage could be chosen by measurement: plain sparse sets (wgf_ecs_store.c), which
  * replaced flecs (docs/HISTORY.md, "flecs or sparse sets, measured"). An entity is a row of
  * components; a component is a size (0: a tag, not carrying anything); a query walks the
@@ -30,7 +30,7 @@ wgf_ecs_priv_id_t wgf_ecs_priv_store_new(void);
 void wgf_ecs_priv_store_delete(wgf_ecs_priv_id_t entity);
 
 /* `component` set on `entity` from `data` (its size; NULL zeroes it, and a tag ignores
- * it), added the first time; its data, NULL for a tag or when out of memory. And asked
+ * it), added the first time; its data, NULL for a tag or when out of memory. And queried
  * about, read for writing (NULL when it hasn't it, or for a tag), and removed. */
 void *wgf_ecs_priv_store_set(wgf_ecs_priv_id_t entity, wgf_ecs_priv_id_t component, const void *data);
 bool wgf_ecs_priv_store_has(wgf_ecs_priv_id_t entity, wgf_ecs_priv_id_t component);

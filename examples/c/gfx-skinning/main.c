@@ -49,7 +49,7 @@
 
 static const char *const clips[ROBOTS] = {"Robot_Idle", "Robot_Dance", "Robot_Walking", "Robot_Running", "Robot_Wave"};
 
-/* A modular character: four part models on one skeleton, each given the clips of a file of
+/* A modular character: four part models on one skeleton, each assigned the clips of a file of
  * animations alone and played alike, so they move as one; and the same four merged. */
 #define CLIPS_PATH "models/characters/Animations.glb"
 #define PARTS 4
@@ -108,7 +108,7 @@ static void init(void *user)
             wgf_actor_set_position(g.robots[i], -7.5f + 5.0f * (float)(i - 1), 0.0f, -3.0f);
         }
     }
-    wgf_resource_release(mesh); /* each robot holds its own reference */
+    wgf_resource_release(mesh); /* each robot retains its own reference */
 
     g.character = wgf_actor_create();
     wgf_actor_set_parent(g.character, g.stage);
@@ -126,7 +126,7 @@ static void init(void *user)
         wgf_mesh_t pieces[PARTS], merged;
         for (i = 0; i < PARTS; i++) pieces[i] = wgf_mesh_create(part_paths[i]);
         merged = wgf_mesh_create_merged(pieces, PARTS, pieces[0]);
-        for (i = 0; i < PARTS; i++) wgf_resource_release(pieces[i]); /* the merge holds them until it is made */
+        for (i = 0; i < PARTS; i++) wgf_resource_release(pieces[i]); /* the merge retains them until it is made */
         g.merged = wgf_model_create(merged);
         wgf_resource_release(merged);
         wgf_model_set_animations(g.merged, mesh);
@@ -134,7 +134,7 @@ static void init(void *user)
         wgf_actor_set_position(g.merged, -5.0f, 0.0f, 3.0f);
         wgf_actor_set_scale(g.merged, 2.0f, 2.0f, 2.0f);
     }
-    wgf_resource_release(mesh); /* each part holds the clips */
+    wgf_resource_release(mesh); /* each part retains the clips */
 }
 
 /* Once the clips and the parts are READY: every part plays the same clip from the same time. */
@@ -153,7 +153,7 @@ static void dress(void)
 }
 
 /* `material` in every slot of every model under `actor`: a file's models are its tree's
- * actors, made once it has loaded, each with its own slots. */
+ * actors, created once it has loaded, each with its own slots. */
 static void set_below(wgf_actor_t actor, wgf_material_t material)
 {
     int i;
@@ -164,7 +164,7 @@ static void set_below(wgf_actor_t actor, wgf_material_t material)
     }
 }
 
-/* Every model under `actor` shown or hidden (a file's tree, made once it has loaded). */
+/* Every model under `actor` shown or hidden (a file's tree, created once it has loaded). */
 static void show_below(wgf_actor_t actor, bool visible)
 {
     int i;
@@ -192,12 +192,12 @@ static void start(void)
     { /* the waving robot drawn by a custom shader of its own, posed as the others */
         const wgf_shader_t shader = wgf_shader_create("shaders/toon.wgfshader");
         const wgf_material_t toon = wgf_material_create_custom(shader);
-        wgf_resource_release(shader); /* the material holds it */
+        wgf_resource_release(shader); /* the material retains it */
         wgf_material_set_color(toon, "color", wgf_color_make(120, 200, 255, 255));
         wgf_material_set_float(toon, "bands", 3.0f);
         wgf_material_set_float(toon, "rim", 0.35f);
         set_below(g.robots[4], toon);
-        wgf_resource_release(toon); /* its models hold it */
+        wgf_resource_release(toon); /* its models retain it */
     }
     g.clip = wgf_model_get_animation(g.robots[0]);
     g.started = true;

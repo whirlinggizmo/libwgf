@@ -28,7 +28,7 @@ static void set_params(wgf_tilemap_t map, int layer, int object, wgf_actor_t act
             const char *name = wgf_tilemap_get_property_name(map, layer, object, p);
             if (!wgf_behavior_set_param(actor, id, name, wgf_tilemap_get_property(map, layer, object, name))) {
                 wgf_log_warn("wgf_scene_spawn_objects: object %d's property %s isn't a parameter its behavior %s "
-                             "can take (a key of 1 to 63 bytes, text under 256, 32 at most)",
+                             "can accept (a key of 1 to 63 bytes, text under 256, 32 at most)",
                              wgf_tilemap_get_object_id(map, layer, object), name,
                              wgf_behavior_get_name(actor, id));
             }

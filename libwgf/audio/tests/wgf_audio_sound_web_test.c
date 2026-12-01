@@ -20,7 +20,7 @@
  * wgf_audio_sound_test's, natively: READY with the length the file has, a streamed
  * sound's length a decoded one's (within what the browser's MP3 decoder trims), a path
  * made both ways two sounds, a missing or undecodable file FAILED, a released sound gone;
- * a sound made from samples, an AudioBuffer holding them a channel apart, played; and a
+ * a sound made from samples, an AudioBuffer containing them a channel apart, played; and a
  * sound loaded again in place, from the page's server, under a voice playing it.
  * A frame loop, since the browser decodes between frames. */
 
@@ -108,7 +108,7 @@ static void check_from_samples(void)
     /* near, not exact: Chromium's buffer, read back, differed from what was given by about 2e-4 near its start */
     expect(fabs(buffer_sample((int)made, 0, 1000) - samples[2000]) < 0.01 &&
                fabs(buffer_sample((int)made, 1, 1000) + 0.25) < 0.01,
-           "its buffer holds them, a channel apart");
+           "its buffer contains them, a channel apart");
     voice = wgf_voice_create(made);
     expect(voice != 0 && wgf_voice_play(voice) && wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "and plays");
     wgf_voice_destroy(voice);
@@ -121,7 +121,7 @@ static void check(void)
     check_from_samples();
     /* the click is 10.02 ms natively (442 frames at 44.1 kHz); Chromium decodes it as
        8.7 ms and its <audio> reads 12.9 ms, each decoder treating a file's edges its own
-       way: a few milliseconds, which the header says */
+       way: a few milliseconds, which the header states */
     static const float least[3] = {2000.0f / 44100.0f - 0.002f, 85.0f, 0.005f};
     static const float most[3] = {2000.0f / 44100.0f + 0.002f, 95.0f, 0.02f};
     static const float alike[3] = {0.002f, 0.1f, 0.006f}; /* streamed against decoded */

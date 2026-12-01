@@ -6,8 +6,8 @@
 #include "wgf_texture.h"
 
 /* A nine-slice on a 3D stage: the sprite's quad cut into up to nine, each its own instance,
- * placed by its pivot (the shader puts a quad's pivot on its position, so a piece's pivot
- * says how far from the sprite's position it sits). Its borders are texels, a texel
+ * placed by its pivot (the shader places a quad's pivot on its position, so a piece's pivot
+ * specifies how far from the sprite's position it sits). Its borders are texels, a texel
  * WGF_GFX_PRIV_NINE_TEXEL units, times its actor's scale: Godot's pixel_size and Unity's
  * pixels per unit, by default. Set by the first sprite given borders
  * (wgf_sprite_set_nine_slice), so a stage whose sprites don't have one doesn't link any of it. */

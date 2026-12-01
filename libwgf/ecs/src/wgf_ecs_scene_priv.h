@@ -18,7 +18,7 @@ void wgf_ecs_priv_scene_data_free(wgf_ecs_priv_scene_data_t *data);
 void wgf_ecs_priv_scene_shutdown(void);
 
 /* ---- the parsed file, and what the scene's reload reaches -------------------------------
- * The scene file (wgf_ecs_scene.c) parses and makes; loading a scene again in place
+ * The scene file (wgf_ecs_scene.c) parses and creates; loading a scene again in place
  * (wgf_ecs_scene_reload.c, linked only by wgf_scene_enable_reload) compares a file's blocks
  * with what they were and changes what the scene made, through these. */
 
@@ -71,22 +71,22 @@ int wgf_ecs_priv_scene_find_path(const wgf_ecs_priv_scene_data_t *data, const ch
 /* A block's kind line's kind, its own or its prefab's; -1 none. */
 int wgf_ecs_priv_scene_kind_of(const wgf_ecs_priv_scene_data_t *data, int thing);
 /* One setting of a line of `kind` applied to `actor` (a behavior's parameter to `behavior`),
- * and a voice line's sound, as making an actor applies them. */
+ * and a voice line's sound, as creating an actor applies them. */
 void wgf_ecs_priv_scene_apply(wgf_actor_t actor, int kind, const wgf_ecs_priv_scene_setting_t *setting,
                               int behavior);
 void wgf_ecs_priv_scene_apply_sound(wgf_actor_t actor, const wgf_ecs_priv_scene_line_t *line);
-/* Block `thing`'s actor made under `parent` with its children, as instantiate makes it. */
+/* Block `thing`'s actor created under `parent` with its children, as instantiate creates it. */
 wgf_actor_t wgf_ecs_priv_scene_make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t parent,
                                     int depth);
 /* The references in the behaviors of `actor` and everything under it found. */
 void wgf_ecs_priv_scene_resolve(wgf_actor_t actor);
 /* The scene whose blocks are being made, set: the one before. */
 wgf_scene_t wgf_ecs_priv_scene_set_making(wgf_scene_t scene);
-/* Scene reload's side (wgf_ecs_scene_reload.c), handed to the scene file by
- * wgf_scene_enable_reload: until then scenes don't load again, it doesn't keep anything, and
+/* Scene reload's side (wgf_ecs_scene_reload.c), passed to the scene file by
+ * wgf_scene_enable_reload: until then scenes don't load again, it doesn't retain anything, and
  * it isn't linked. `again`: a scene's file loaded again, what it made changed to the
  * new file. `remember`: an actor made from block `thing` of `scene` (a glTF file's node:
- * `node`). `remember_parent`: a parent an instantiate of `scene` put its top actors under.
+ * `node`). `remember_parent`: a parent an instantiate of `scene` placed its top actors under.
  * `forget`: a scene let go of. `shutdown`: the records freed. */
 typedef struct wgf_ecs_priv_scene_reload_t {
     void (*again)(wgf_scene_t scene, const wgf_ecs_priv_scene_data_t *was, const wgf_ecs_priv_scene_data_t *now);

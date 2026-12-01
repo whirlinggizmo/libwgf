@@ -1,4 +1,4 @@
-"""The pinned sokol-shdc, for the tools that need it: tools/setup_shdc.py fetches it,
+"""The pinned sokol-shdc, for the tools that require it: tools/setup_shdc.py fetches it,
 tools/stage_variant.py copies it from the cache beside wgf-pack-shader, tools/gen_shaders.py
 generates gfx's shaders with it.
 
@@ -7,8 +7,8 @@ generates gfx's shaders with it.
     shdc.cached('windows-x64')  # another system's, only where the cache has it: a path, or None
 
 It is downloaded from floooh/sokol-tools-bin at the commit deps/sokol/VERSION records, or from
-the mirror (whirlinggizmo/sokol-tools-bin, a fork that keeps the pin tagged) when floooh's can't
-give it; checked against its SHA-256 below, wherever it came from; and kept in the per-user
+the mirror (whirlinggizmo/sokol-tools-bin, a fork that preserves the pin's tag) when floooh's can't
+provide it; checked against its SHA-256 below, wherever it came from; and stored in the per-user
 cache (tools/usercache.py: ~/.cache/libwgf/sokol-shdc/<commit>/<system>/), a system named as
 bin/<os>-<cpu>/ names it. A cached copy that doesn't match is downloaded again. To move to a
 newer commit, change the pin in deps/sokol/VERSION, HASHES_PIN, and the hashes together, and
@@ -57,7 +57,7 @@ def pinned_commit():
 
 
 def download(path, sha256, commit):
-    """The tool's bytes from the first source that gives the pinned one; None if the sources don't."""
+    """The tool's bytes from the first source that provides the pinned one; None if the sources don't."""
     failures = []
     for source in SOURCES:
         url = f'https://github.com/{source}/raw/{commit}/bin/{path}'
@@ -73,7 +73,7 @@ def download(path, sha256, commit):
             failures.append(f'{url}: SHA-256 {digest}, not the pinned {sha256}')
             continue
         return data
-    say('the sources didn\'t give the pinned sokol-shdc:\n  ' + '\n  '.join(failures))
+    say('the sources didn\'t provide the pinned sokol-shdc:\n  ' + '\n  '.join(failures))
     return None
 
 
@@ -92,7 +92,7 @@ def cached(system=None):
 
 def fetch(system=None):
     """The pinned sokol-shdc for a system (this machine's by default), downloaded into the cache
-    where it isn't there; None, said why, where it can't be had."""
+    where it isn't there; None, reported why, where it can't be had."""
     system = system or HOST
     if system not in BINARIES:
         say(f'no sokol-shdc for {system or platform.system() + " " + platform.machine()}')

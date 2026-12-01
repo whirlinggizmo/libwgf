@@ -31,7 +31,7 @@ typedef wgf_gfx_priv_mesh_skin_t skin_t;
 enum { VERTEX = WGF_GFX_PRIV_MESH_VERTEX_FLOATS, SKIN = WGF_GFX_PRIV_MESH_SKIN_FLOATS };
 enum { MAX_PIECES = 64 };
 
-/* A merge waiting for its pieces: each held (a reference) until it is made. */
+/* A merge waiting for its pieces: each retained (a reference) until it is made. */
 typedef struct pending_t {
     wgf_mesh_t merged;
     wgf_mesh_t pieces[MAX_PIECES];
@@ -44,7 +44,7 @@ static int pending_count, pending_capacity;
 
 /* What one material draws, the merged mesh's one primitive: its slot's material (a white copy
  * when its members' base colors differ, the colors then in the vertices), skinned or placed
- * where the file put it, and its triangles as they are appended. */
+ * where the file placed it, and its triangles as they are appended. */
 typedef struct group_t {
     wgf_material_t material; /* its first member's; the slot's is `slot_material` */
     wgf_material_t slot_material;
@@ -487,7 +487,7 @@ static void measure_skin(skin_t *skin, const primitive_t *primitives, int count)
 }
 
 /* A piece's primitives, a node at a time, planned into groups: how each is brought in. The
- * joint maps and rebinds made are kept in `owned` to free. False out of memory. */
+ * joint maps and rebinds made are stored in `owned` to free. False out of memory. */
 static bool plan_piece(wgf_mesh_t piece, const mesh_t *skeleton, group_t **groups, int *group_count,
                        int *group_capacity, bring_t **brings, int *bring_count, int *bring_capacity, void ***owned,
                        int *owned_count)
@@ -605,7 +605,7 @@ static bool plan_piece(wgf_mesh_t piece, const mesh_t *skeleton, group_t **group
                 b->how = BRING_RIGID;
                 b->joint = rigid_joint;
                 b->place = rigid_place;
-            } else { /* placed where its file put it; a skinned one with no skeleton at its bind pose */
+            } else { /* placed where its file placed it; a skinned one with no skeleton at its bind pose */
                 b->how = BRING_PLACED;
                 b->place = prim->skin != NULL && node->skin >= 0 ? wgf_mat4_identity() : worlds[n];
             }
@@ -614,7 +614,7 @@ static bool plan_piece(wgf_mesh_t piece, const mesh_t *skeleton, group_t **group
     ok = true;
 done:
     free(worlds);
-    if (maps != NULL) { /* kept until the merge is made: the brings point into them */
+    if (maps != NULL) { /* retained until the merge is made: the brings point into them */
         void **more = (void **)realloc(*owned, sizeof(void *) * (size_t)(*owned_count + 2 * file->skin_count + 2));
         if (more != NULL) {
             *owned = more;
@@ -678,7 +678,7 @@ static bool make(const pending_t *job)
     placed = primitives_of(groups, group_count, false, &placed_count);
     if (skinned_count < 0 || placed_count < 0) goto done;
 
-    if (wgf_gfx_priv_mesh_record(job->merged) == NULL) goto done; /* let go of while it was made */
+    if (wgf_gfx_priv_mesh_record(job->merged) == NULL) goto done; /* released while it was made */
     if (skeleton != NULL) { /* a file's: the skeleton's tree, and a node a kind of part at its top */
         if (!copy_skeleton(skeleton, (skinned_count > 0) + (placed_count > 0), &built)) goto done;
         measure_skin(&built.skins[0], skinned, skinned_count);
@@ -724,7 +724,7 @@ static bool make(const pending_t *job)
         }
         if (built.primitive_count == 0) built.bounds_min = built.bounds_max = wgf_vec3_make(0.0f, 0.0f, 0.0f);
     }
-    built.materials = materials; /* the record holds them: the parts hold their own */
+    built.materials = materials; /* the record retains them: the parts retain their own */
     built.material_count = group_count;
     materials = NULL;
     record = wgf_gfx_priv_mesh_record(job->merged); /* resolved again: the parts' adds may have moved the pool */
@@ -792,7 +792,7 @@ static void let_go(pending_t *job)
     if (job->skeleton != 0) wgf_resource_release(job->skeleton);
 }
 
-/* Each merge waiting: made once every piece is READY, FAILED once one is; one let go of
+/* Each merge waiting: made once every piece is READY, FAILED once one is; one released
  * meanwhile forgotten. */
 static void update(float dt)
 {

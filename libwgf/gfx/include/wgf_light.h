@@ -82,7 +82,7 @@ WGF_API float wgf_light_get_spot_outer_angle(wgf_actor_t light);
  *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast
  *   anything.
  * - Directional and spot lights cast. A point light doesn't: turning it on is refused (returns
- *   false, warned), since it would need six maps, one each way.
+ *   false, warned), since it would require six maps, one each way.
  * - Up to 4 lights cast at once: the first ones a stage's draw finds in its tree. Past that, a
  *   light lights the stage without shadowing it.
  * - Shadows fall on the frame's first stage drawn with a casting light. A stage drawn after it
@@ -94,7 +94,7 @@ WGF_API bool wgf_light_is_shadow_casting(wgf_actor_t light);
 /* Sets or gets how far the light's shadows reach, in units (default: 50).
  *
  * - A directional light covers that much of what the camera sees. It uses one map, fitted
- *   around the view and snapped to its texels (no cascades). So a shorter distance gives a
+ *   around the view and snapped to its texels (no cascades). So a shorter distance yields a
  *   sharper shadow.
  * - A spot light covers its cone out to this distance or its range, whichever is nearer.
  *
@@ -105,8 +105,8 @@ WGF_API float wgf_light_get_shadow_distance(wgf_actor_t light);
 /* Sets or gets the size of the light's shadow map, in pixels each way (default: 2048).
  *
  * The size is clamped to 256..4096 and rounded down to a power of two. Bigger is sharper and
- * slower. The casting lights share one map, so they all get the largest size any of them asked
- * for. get_shadow_map_size returns the size the GPU gets.
+ * slower. The casting lights share one map, so they all receive the largest size any of them
+ * requested. get_shadow_map_size returns the size the GPU allocates.
  *
  * set_shadow_map_size returns false for a size below 1. */
 WGF_API bool wgf_light_set_shadow_map_size(wgf_actor_t light, int size);

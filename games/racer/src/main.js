@@ -11,7 +11,7 @@
 // The race starts on the throttle, not when loading ends: loading takes real time, which
 // differs between runs, and an autopilot's inputs are counted in frames, so a start the
 // player makes is one a recorded lap replays at the same point. The track streams in from
-// then on (Stream): the loading screen holds only what the grid needs, and the game doesn't load anything
+// then on (Stream): the loading screen contains only what the grid requires, and the game doesn't load anything
 // between it and the start, so a recording's count, which starts where the loads end, starts
 // before the grid's frames on every run.
 //
@@ -80,7 +80,7 @@ let sky = 0;
 let track = 0;
 let recoveries = 0;
 let storage = 0;
-let failed = false; // a scene didn't load: said on the loading screen, which stays
+let failed = false; // a scene didn't load: reported on the loading screen, which stays
 let gantry = 0; // the start gantry's lap board (section 0's), once it is placed
 let gantrySays = "";
 
@@ -90,7 +90,7 @@ const GRID = (Track.checkpointSample(0) - 6 + Track.xs.length) % Track.xs.length
 function init() {
     Asset.setHost("assets");
     // the browser's file store, open (and cleared of an older build's files) before the
-    // manifest and the start's files are asked for: a request waits for it (wgf_fs.h)
+    // manifest and the start's files are requested: a request waits for it (wgf_fs.h)
     storage = Fs.exists("manifest.json");
     Render.setClearColor(Color.make(150, 196, 236, 255)); // behind the sky until it has loaded
     Loop.setTickRate(60); // the car's intent and the ecs, at a fixed rate
@@ -143,7 +143,7 @@ function bindControls() {
     Action.bindPadButton("restart", GamepadButton.START);
 }
 
-/** The car's behavior is made: the race can start. */
+/** The car's behavior is created: the race can start. */
 function carReady(c) {
     Main.car = c;
     Mirror.create(c.actor);
@@ -227,7 +227,7 @@ function gantryBoard() {
 
 /**
  * The start: once its files are local, the sky, the scenes (the car's, and the track's
- * collision and checkpoints, made once its file has loaded), and the grid's sections;
+ * collision and checkpoints, created once its file has loaded), and the grid's sections;
  * then the car on the grid once all of them are in, the sky prepared on a worker (or
  * failed), so the start a player makes is after every load a recording counts from.
  */
@@ -362,7 +362,7 @@ const host = await createWgfHost({
         const kind = level ? level[1] : "";
         (kind === "ERROR" || kind === "FATAL" ? console.error : kind === "WARN" ? console.warn : console.log)(text);
     },
-    // an autopilot run (wgf autopilot --web), when one was handed the page
+    // an autopilot run (wgf autopilot --web), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);

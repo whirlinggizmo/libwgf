@@ -20,11 +20,11 @@
 
 /* A lost GPU context's bookkeeping on sokol's dummy backend (a headless build), the loss a
  * test's (wgf_platform_priv_headless_set_gpu_lost): while lost a frame doesn't begin, so a draw,
- * a stage's draw, and a target begun don't do anything; a target or blank texture made meanwhile
- * is READY with no GPU objects, and a blank texture's writes are taken; given back, the
+ * a stage's draw, and a target begun don't do anything; a target or blank texture created meanwhile
+ * is READY with no GPU objects, and a blank texture's writes are accepted; restored, the
  * parts' restores run once, before the frame, which is_context_restored marks alone; a
  * mesh's buffers are dropped and sent again by its next draw, and the target's objects
- * made; a loss and its return between two frames are seen by the count of restores. The
+ * created; a loss and its return between two frames are observed by the count of restores. The
  * pixels coming back are checked in a browser (wgf_gfx_context_web_test). */
 
 static int failures;
@@ -56,7 +56,7 @@ static bool has_target_objects(wgf_texture_t texture)
            attachments.colors[0].id != SG_INVALID_ID && attachments.depth_stencil.id != SG_INVALID_ID;
 }
 
-/* The frame app's runtime runs, as far as gfx goes: the context asked first. */
+/* The frame app's runtime runs, as far as gfx goes: the context queried first. */
 static void frame(wgf_actor_t stage)
 {
     wgf_gfx_priv_render_update_context();
@@ -97,18 +97,18 @@ int main(void)
     frame(stage);
     record = wgf_gfx_priv_mesh_record(mesh);
     expect(record != NULL && record->primitive_count == 1 && record->primitives[0].vertex_buffer.id != SG_INVALID_ID,
-           "a drawn mesh's buffers made");
-    expect(has_target_objects(target), "a target's objects made");
+           "a drawn mesh's buffers created");
+    expect(has_target_objects(target), "a target's objects created");
 
-    /* lost: no frame, nothing drawn, nothing said */
+    /* lost: no frame, nothing drawn, nothing reported */
     wgf_platform_priv_headless_set_gpu_lost(true);
     frame_before = wgf_gfx_priv_render_get_frame();
     wgf_gfx_priv_render_update_context();
-    expect(wgf_render_is_context_lost() && wgf_gfx_priv_render_is_lost(), "lost, once asked");
+    expect(wgf_render_is_context_lost() && wgf_gfx_priv_render_is_lost(), "lost, once queried");
     wgf_gfx_priv_begin_frame();
     expect(!wgf_gfx_priv_is_in_frame(), "a frame doesn't begin while lost");
     expect(!wgf_render_begin_target(target), "a target isn't begun while lost");
-    wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED); /* nothing, and nothing said */
+    wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED); /* nothing, and nothing reported */
     wgf_render_push_clip(0, 0, 4, 4);
     wgf_render_pop_clip();
     wgf_stage3d_draw(stage);
@@ -117,25 +117,25 @@ int main(void)
     expect(wgf_gfx_priv_render_get_frame() == frame_before, "no frame counted while lost");
     made_lost = wgf_texture_create_target(8, 8);
     expect(made_lost != 0 && wgf_resource_get_status(made_lost) == WGF_RESOURCE_STATUS_READY,
-           "a target made while lost: READY");
-    expect(!has_target_objects(made_lost), "a target made while lost: no GPU objects yet");
+           "a target created while lost: READY");
+    expect(!has_target_objects(made_lost), "a target created while lost: no GPU objects yet");
     expect(wgf_texture_write(blank, pixels, (int)sizeof(pixels)) &&
                wgf_texture_write(blank, pixels, (int)sizeof(pixels)),
            "a blank texture's writes taken while lost, every one");
     expect(restores_run == 0, "no restore while lost");
 
-    /* given back: the restores run once, before the frame, which is marked */
+    /* restored: the restores run once, before the frame, which is marked */
     wgf_platform_priv_headless_set_gpu_lost(false);
     wgf_gfx_priv_render_update_context();
     expect(!wgf_render_is_context_lost() && wgf_render_is_context_restored(), "back, and restored this frame");
     expect(restores_run == 1, "the parts' restores ran once");
-    expect(has_target_objects(made_lost), "the target made while lost: its objects made");
+    expect(has_target_objects(made_lost), "the target created while lost: its objects created");
     record = wgf_gfx_priv_mesh_record(mesh);
     expect(record->primitives[0].vertex_buffer.id == SG_INVALID_ID, "the mesh's buffers dropped, to send again");
     wgf_gfx_priv_begin_frame();
     expect(wgf_gfx_priv_is_in_frame(), "a frame begins once back");
     expect(!wgf_texture_write(blank, pixels, (int)sizeof(pixels)) || !wgf_gfx_priv_render_can_be_lost(),
-           "the frame it is back in doesn't take a write where the last was kept");
+           "the frame it is back in doesn't accept a write where the last was retained");
     wgf_stage3d_draw(stage);
     wgf_gfx_priv_end_frame();
     record = wgf_gfx_priv_mesh_record(mesh);
@@ -144,7 +144,7 @@ int main(void)
     expect(!wgf_render_is_context_restored(), "restored for one frame alone");
     expect(restores_run == 1, "no restore without a loss");
 
-    /* lost and given back between two frames: seen by the count of restores */
+    /* lost and restored between two frames: observed by the count of restores */
     wgf_platform_priv_headless_set_gpu_lost(true);
     wgf_platform_priv_headless_set_gpu_lost(false);
     wgf_gfx_priv_render_update_context();

@@ -44,8 +44,8 @@
     ((uint8_t)(((handle) >> WGF_CORE_PRIV_HANDLE_KIND_SHIFT) & WGF_CORE_PRIV_HANDLE_KIND_MASK))
 
 /* Every kind of handle libwgf has, one list for the whole library, as wgrender's
- * wgr_handle.h did: a kind keeps its number in every application and run. The numbers are
- * private; wgf_handle_get_kind_name gives each one's name, "<layer>.<type>".
+ * wgr_handle.h did: a kind retains its number in every application and run. The numbers are
+ * private; wgf_handle_get_kind_name returns each one's name, "<layer>.<type>".
  * Kinds fit in 6 bits, and 0 is "none". Each layer has a block of numbers. */
 typedef enum wgf_core_priv_handle_kind_t {
     WGF_CORE_PRIV_HANDLE_KIND_NONE = 0,
@@ -93,7 +93,7 @@ typedef enum wgf_core_priv_handle_kind_t {
 
 /* Handles into a pool of slots, one pool per kind, which starts small and doubles
  * as needed. Index 0 is reserved, so a zero handle is never valid. Freeing a slot
- * bumps its generation, so handles to what it held stop resolving. Freed slots
+ * bumps its generation, so handles to what it contained stop resolving. Freed slots
  * are reused oldest first: churn spreads over all of them, and a stale handle only
  * resolves again after its slot's generation wraps (1023 reuses of that slot). */
 typedef struct wgf_core_priv_handle_pool_t {
@@ -118,7 +118,7 @@ typedef struct wgf_core_priv_handle_pool_t {
 /* A pool of handles of `kind`. It allocates its bookkeeping and the owner's item
  * array (*items, item_size bytes per slot), starting at `initial` slots and doubling
  * when full, up to `max` (at most WGF_CORE_PRIV_HANDLE_POOL_MAX_SLOTS). New slots are
- * zeroed. Growing moves *items, so a pointer into it must not be held across an
+ * zeroed. Growing moves *items, so a pointer into it must not be retained across an
  * alloc. False, and nothing allocated, for a kind that isn't one, or when memory
  * runs out. wgf_core_priv_handle_pool_destroy frees it all. */
 bool wgf_core_priv_handle_pool_init(wgf_core_priv_handle_pool_t *pool, wgf_core_priv_handle_kind_t kind, void **items,

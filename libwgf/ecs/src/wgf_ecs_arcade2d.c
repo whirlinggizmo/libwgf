@@ -32,7 +32,7 @@ typedef struct solid_t {
 static struct {
     grid_t *grids;
     int grid_count, grid_capacity;
-    solid_t *solids; /* kept between ticks, made again each */
+    solid_t *solids; /* retained between ticks, created again each */
     int solid_capacity;
     float *rects; /* a body's rectangles near its way, four floats each */
     int rect_capacity;

@@ -28,17 +28,17 @@ typedef wgf_handle_t wgf_voice_t;
  * frame doesn't stop the sound.
  *
  * A voice's state is wgf_play_state_t (wgf_play_state.h), with play, pause, resume, and stop
- * as that header says.
+ * as that header describes.
  * - COMPLETE: a non-looping voice ran to its end and holds there.
- * - A voice told to play a sound still loading is PLAYING. It starts from the start when the
+ * - A voice played while its sound is still loading is PLAYING. It starts from the start when the
  *   sound is READY. If the sound fails, the voice is COMPLETE.
- * - On the web the browser keeps sound off until the page's first input. Until then a PLAYING
+ * - On the web the browser blocks sound until the page's first input. Until then a PLAYING
  *   voice is silent and its position doesn't move. So a one-shot played before the first
  *   click doesn't become COMPLETE until after it. */
 
 /* Creates a voice of `sound`, STOPPED, at volume 1, pitch 1, and pan 0, not looping.
  *
- * Pass 0 for no sound yet, and set one later with wgf_voice_set_sound. The voice holds a
+ * Pass 0 for no sound yet, and set one later with wgf_voice_set_sound. The voice retains a
  * reference to the sound.
  *
  * Returns 0 for a handle that isn't a sound, or if there isn't room for another voice. */
@@ -48,22 +48,20 @@ WGF_API wgf_voice_t wgf_voice_create(wgf_sound_t sound);
  * a voice. */
 WGF_API void wgf_voice_destroy(wgf_voice_t voice);
 
-/* Sets the sound the voice plays instead (0 for none), keeping its state (see
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "choosing what to play
- * keeps the state").
+/* Sets the sound the voice plays instead (0 for none), preserving its state.
  *
  * - PLAYING: it plays the new sound from its start (from its end, with a negative pitch).
  * - PAUSED: it waits there.
  * - STOPPED or COMPLETE: it is STOPPED there.
  * - With nothing it can play (0, a sound that FAILED, or a streamed sound another voice
- *   holds), it is STOPPED.
+ *   uses), it is STOPPED.
  * - Any segment is cleared.
  *
  * Returns false for a handle that isn't a voice, a `sound` that isn't a sound, or a pushed
  * voice (see wgf_voice_create_pushed). */
 WGF_API bool wgf_voice_set_sound(wgf_voice_t voice, wgf_sound_t sound);
-/* Returns the voice's sound. The voice holds the reference, so don't release what this
- * returns: that would let go of the voice's own. Returns 0 for none, and for a handle that
+/* Returns the voice's sound. The voice retains the reference, so don't release what this
+ * returns: that would release the voice's own. Returns 0 for none, and for a handle that
  * isn't a voice. */
 WGF_API wgf_sound_t wgf_voice_get_sound(wgf_voice_t voice);
 
@@ -179,10 +177,9 @@ WGF_API float wgf_voice_get_position(wgf_voice_t voice);
  * sound. Pass "" for the whole sound again.
  *
  * The segment plays from its start (its end, with a negative pitch), loops within it, is COMPLETE
- * at its end, and has its position relative to it (see
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md, "a named segment").
+ * at its end, and has its position relative to it.
  *
- * The voice's state is kept, as wgf_voice_set_sound keeps it:
+ * The voice's state is preserved, as wgf_voice_set_sound preserves it:
  * - PLAYING plays the segment from its start.
  * - PAUSED waits there.
  * - STOPPED or COMPLETE is STOPPED there.
@@ -194,11 +191,11 @@ WGF_API bool wgf_voice_set_segment(wgf_voice_t voice, const char *name);
  * voice. The string is valid while the voice plays that segment of that sound. */
 WGF_API const char *wgf_voice_get_segment(wgf_voice_t voice);
 
-/* Pushed voices: a pushed voice plays samples the game makes as it goes.
+/* Pushed voices: a pushed voice plays samples the game generates as it goes.
  *
  * Use one for a synth, a tracker, an emulator, procedural sound, or a voice chat. The game
  * pushes samples into the voice's queue, and the voice plays from it. There isn't a callback for
- * more: each frame the game asks how much room the queue has (wgf_voice_get_room) and fills it.
+ * more: each frame the game queries how much room the queue has (wgf_voice_get_room) and fills it.
  *
  * - Samples are at the voice's own rate, any rate, played at the mixer's rate. They are
  *   resampled with linear interpolation, by pitch too.
@@ -210,17 +207,17 @@ WGF_API const char *wgf_voice_get_segment(wgf_voice_t voice);
  * - It doesn't have a sound (set_sound refuses), segments, or a position to set.
  * - Its position is the seconds it has played since its last play or stop.
  * - Looping doesn't mean anything to it.
- * - PLAYING, it takes what is queued as the mixer needs it. When the queue runs out it plays
+ * - PLAYING, it consumes what is queued as the mixer requires it. When the queue runs out it plays
  *   silence, still PLAYING, and goes on once more is pushed.
  * - Each time the queue ran out, after having had samples to play, is an underrun
  *   (wgf_voice_get_underruns).
- * - Paused, or with audio paused, it doesn't take anything and the queue waits.
+ * - Paused, or with audio paused, it doesn't consume anything and the queue waits.
  * - Stop empties the queue. Play from STOPPED plays what was pushed meanwhile, so a queue
  *   filled before play starts without a gap.
  *
- * Natively libwgf's mixer takes from the queue on its own thread. On the web a
+ * Natively libwgf's mixer consumes from the queue on its own thread. On the web a
  * ScriptProcessorNode on the page's own thread does, so a long frame there can starve it. Keep
- * a tenth of a second or more queued. On the web, too, it doesn't take anything before the
+ * a tenth of a second or more queued. On the web, too, it doesn't consume anything before the
  * page's first input (see the top of this header). */
 
 /* Creates a pushed voice, STOPPED, with its queue empty, at volume 1, pitch 1, and pan 0.
@@ -239,12 +236,12 @@ WGF_API wgf_voice_t wgf_voice_create_pushed(int sample_rate, int channels, int c
  *
  * Samples are interleaved, -1 to 1 full scale, and `count` is a whole number of frames.
  *
- * Returns how many frames it took. Returns 0 for a voice that isn't a pushed one, or a count
+ * Returns how many frames it accepted. Returns 0 for a voice that isn't a pushed one, or a count
  * below 0 or not a whole number of frames. */
 WGF_API int wgf_voice_push(wgf_voice_t voice, const float *samples, int count);
 /* Queues 16-bit samples, as wgf_voice_push does: -32768 to 32767 (clamped), one to an int.
  *
- * Returns how many frames it took. */
+ * Returns how many frames it accepted. */
 WGF_API int wgf_voice_push_int16(wgf_voice_t voice, const int *samples, int count);
 /* Returns the frames the queue has room for now (get_room), and the frames queued and not yet
  * played (get_queued). Each returns 0 for a voice that isn't a pushed one. */

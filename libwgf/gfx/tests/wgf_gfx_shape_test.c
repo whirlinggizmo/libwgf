@@ -3,7 +3,7 @@
 
 #include "actor/wgf_gfx_actor_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_stage2d.h"
 #include "wgf_core_priv.h"
@@ -24,7 +24,7 @@ static void expect(int ok, const char *what)
     }
 }
 
-/* The vertices a 2D stage holding only `shape` records. */
+/* The vertices a 2D stage containing only `shape` records. */
 static int drawn(wgf_actor_t stage)
 {
     int before;
@@ -59,7 +59,7 @@ int main(void)
                wgf_shape2d_get_size(shape).x == 40 && wgf_shape2d_get_size(shape).y == 20,
            "a rectangle");
     expect(wgf_shape2d_get_pivot(shape).x == 0.5f && wgf_shape2d_get_pivot(shape).y == 0.5f,
-           "centered on its actor as made");
+           "centered on its actor as created");
     expect(drawn(stage) == 6, "filled: two triangles");
     expect(wgf_shape2d_set_outline(shape, 2) && wgf_shape2d_get_outline(shape) == 2 && drawn(stage) == 24,
            "outlined: four sides of two triangles");
@@ -80,7 +80,7 @@ int main(void)
     {
         const int small = drawn(stage);
         wgf_shape2d_set_circle(shape, 200);
-        expect(small > 0 && drawn(stage) > small, "a larger circle gets more segments");
+        expect(small > 0 && drawn(stage) > small, "a larger circle receives more segments");
         wgf_actor_set_scale(shape, 0.05f, 0.05f, 1);
         expect(drawn(stage) < small * 2, "and fewer again when its actor scales it down");
         wgf_actor_set_scale(shape, 1, 1, 1);
@@ -104,7 +104,7 @@ int main(void)
     expect(!wgf_shape2d_set_polygon(shape, rock, 4) && !wgf_shape2d_set_polygon(shape, rock, 9) &&
                !wgf_shape2d_set_polygon(shape, NULL, 10),
            "a polygon refuses fewer than three points, an odd count, and NULL");
-    expect(wgf_shape2d_get_point_count(shape) == 5, "and keeps what it had");
+    expect(wgf_shape2d_get_point_count(shape) == 5, "and retains what it had");
     wgf_shape2d_set_circle(shape, 3);
     expect(wgf_shape2d_get_point_count(shape) == 0 && wgf_shape2d_get_points(shape, out, 10) == 0,
            "another kind drops the points");

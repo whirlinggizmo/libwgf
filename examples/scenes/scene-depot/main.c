@@ -157,11 +157,11 @@ static void init(void *user)
     for (row = 0; row < ROWS; row++) {
         for (column = 0; column < STACKS; column++) stack(crate, barrel, wood, steel, font, row, column);
     }
-    wgf_resource_release(crate); /* the models hold them */
+    wgf_resource_release(crate); /* the models retain them */
     wgf_resource_release(barrel);
     wgf_resource_release(wood);
     wgf_resource_release(steel);
-    wgf_resource_release(font); /* the labels hold it */
+    wgf_resource_release(font); /* the labels retain it */
 }
 
 /* The camera's loop: down the middle aisle at head height, then up over the stacks,

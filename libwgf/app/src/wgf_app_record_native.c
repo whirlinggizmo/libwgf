@@ -13,7 +13,7 @@
 /* Recording an autopilot, natively (wgf_app_autopilot_priv.h; BUILDING.md, "Autopilot
  * files"), in an application built to record alone: the window's events written as an
  * autopilot is (wgf_app_record.c), each frame's lines going to the file as the frame
- * starts, so a crash keeps what was played; the end and the probes' last values are
+ * starts, so a crash preserves what was played; the end and the probes' last values are
  * written as it stops.
  *
  * An application whose loads are in flight as recording starts (its init's) is recorded from
@@ -87,7 +87,7 @@ static void record_frame(long frame)
     if (rec.waits && rec.start < 0 && wgf_core_priv_load_get_pending_count() == 0) rec.start = frame;
     wgf_app_priv_writer_frame(&rec.writer, at(frame));
     write_out();
-    fflush(rec.file); /* a crash keeps what was played */
+    fflush(rec.file); /* a crash preserves what was played */
 }
 
 static void record_stop(long frames)

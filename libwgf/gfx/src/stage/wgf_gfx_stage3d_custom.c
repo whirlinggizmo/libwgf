@@ -14,7 +14,7 @@
  * libwgf's vertex shader, which reads the placements from the frame's instance records as
  * the built-in shading does, and the
  * blocks wgf.glsl declares -- the camera and time, the frame's lights, environment, and
- * shadows as the built-in shading gets them, and the material's parameters -- with its
+ * shadows as the built-in shading receives them, and the material's parameters -- with its
  * textures and libwgf's bound by the slots its program has them at. The custom material's
  * hooks reach it, so an application without one doesn't link any of it. */
 
@@ -44,7 +44,7 @@ typedef struct frame_block_t {
 
 /* The pipeline for `shader` drawing see-through or not, double sided or not, its winding
  * turned or not, skinned or not: the built-in shading's (wgf_gfx_stage3d.c's pipeline), made
- * the first time it's needed. A skinned part's joints and weights are its primitive's second
+ * the first time it's required. A skinned part's joints and weights are its primitive's second
  * buffer, at wgf.glsl's locations 6 and 7. */
 static sg_pipeline pipeline_of(wgf_gfx_priv_shader_t *shader, bool blended, bool double_sided, bool mirrored,
                                bool skinned)

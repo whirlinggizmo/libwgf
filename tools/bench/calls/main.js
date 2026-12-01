@@ -7,7 +7,7 @@ import * as wgf from "./wgf.js";
 
 const N = 200000, REPS = 7;
 // The chat: a scroll area of LINES lines of 80 characters, as a chat or a log shows them,
-// given again each frame, timed over FRAMES frames after WARM.
+// passed again each frame, timed over FRAMES frames after WARM.
 const LINES = 200, WARM = 30, FRAMES = 31;
 const LINE = "player_42: has anyone found the key to the north gate? I looked behind the inn.!";
 const host = await createWgfHost({
@@ -56,7 +56,7 @@ function init() {
 const frames = [], viewFrames = [];
 let history = 0; // the chat's lines in a text buffer, for the text view
 
-// One UI frame a frame: the chat's lines given as labels, laid out, and drawn at wgf_ui_end;
+// One UI frame a frame: the chat's lines passed as labels, laid out, and drawn at wgf_ui_end;
 // then as many frames of the same lines in a text buffer, shown by a text view.
 function frame() {
     if (frames.length < WARM + FRAMES) {

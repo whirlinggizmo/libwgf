@@ -63,7 +63,7 @@ static void init(void *user)
 
     tiles = wgf_texture_create("textures/tiles.png");
     sprite = wgf_sprite_create(tiles);
-    wgf_resource_release(tiles); /* the sprite holds its own */
+    wgf_resource_release(tiles); /* the sprite retains its own */
     wgf_sprite_set_size(sprite, 64, 64);
     wgf_actor_set_position(sprite, 0, 110, 0);
     wgf_actor_set_parent(sprite, world);
@@ -86,7 +86,7 @@ static void init(void *user)
     { /* the label's panel: a sprite drawn as a nine-slice of ui-document's skin */
         const wgf_texture_t skin = wgf_texture_create("ui/skin.png");
         const wgf_actor_t panel = wgf_sprite_create(skin);
-        wgf_resource_release(skin); /* the sprite holds its own */
+        wgf_resource_release(skin); /* the sprite retains its own */
         wgf_sprite_set_source(panel, 0, 48, 64, 64);
         wgf_sprite_set_nine_slice(panel, 18, 18, 18, 18);
         wgf_sprite_set_size(panel, 250, 44);

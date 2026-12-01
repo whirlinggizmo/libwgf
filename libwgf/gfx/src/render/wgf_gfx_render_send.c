@@ -4,8 +4,8 @@
 #include <string.h>
 
 /* Writes that outlast their frame (wgf_gfx_render_priv.h, wgf_gfx_priv_render_send_buffer):
- * a blank texture's pixels, a changed mesh's vertices. sokol takes one through a staging
- * buffer, which it keeps two of on the GPU, so each is kept only while it is in use. */
+ * a blank texture's pixels, a changed mesh's vertices. sokol accepts one through a staging
+ * buffer, which it retains two of on the GPU, so each is retained only while it is in use. */
 
 #define IDLE_FRAMES 30 /* frames one wasn't sent through before it goes */
 
@@ -36,8 +36,8 @@ static void frame(bool stop)
     }
 }
 
-/* `data` written to the staging buffer of `to`, made the first time; NULL in a pass, when
- * it was sent to already this frame, or when the buffer wasn't made. */
+/* `data` written to the staging buffer of `to`, created the first time; NULL in a pass, when
+ * it was sent to already this frame, or when the buffer wasn't created. */
 static const staging_t *stage(uint32_t to, bool image, const void *data, size_t size)
 {
     const unsigned now = wgf_gfx_priv_render_get_last_frame() + 1; /* the frames ended: one send between two */

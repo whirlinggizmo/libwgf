@@ -1,4 +1,4 @@
-// The calls the JS binding works itself (bindings/js/src/local.js) held to the host's C, to
+// The calls the JS binding works itself (bindings/js/src/local.js) checked against the host's C, to
 // the bit, under node on the full headless host (tools/check_js_binding.py, "local"):
 //   node local.mjs <the host's folder: wgf-host.js and wgf.js>
 // Every stock color, colors made and lerped over a grid (C's float arithmetic included),

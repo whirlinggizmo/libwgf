@@ -6,7 +6,7 @@
 
 #include "material/wgf_gfx_shader_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
+#include "wgf_asset_priv.h" /* a resource created from a path: the asset part locates it */
 #include "wgf_core_fs_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_core_load_priv.h"
@@ -18,10 +18,10 @@
 /* Custom shaders, libwgt's wgt_gfx_shader.c (wgrender's wgr_shader): .wgfshader files from
  * wgf-pack-shader (libwgf/gfx/pack_shader/, where the format is written), through core's load pipeline.
  * Preparing reads the file on a worker; finishing picks the running backend's sources and
- * makes its program: a surface shader's model one, or a screen effect's. Loaded again in
- * place, the new program is made first, and the old one and its pipelines destroyed only
+ * creates its program: a surface shader's model one, or a screen effect's. Loaded again in
+ * place, the new program is created first, and the old one and its pipelines destroyed only
  * then; the materials drawn by it check their values against it again (its `loads`). A part, installed
- * by the first shader made; its stop, after the materials that hold shaders, frees them. */
+ * by the first shader created; its stop, after the materials that retain shaders, frees them. */
 
 #define FORMAT_VERSION 2 /* 2: a surface's skinned program beside its static one */
 #define GLSL_NAME_MAX 128 /* a texture-sampler pair joins two names: longer than the parameters' */
@@ -96,7 +96,7 @@ static sg_shader_stage stage_of(const char *s)
     return strcmp(s, "vertex") == 0 ? SG_SHADERSTAGE_VERTEX : SG_SHADERSTAGE_FRAGMENT;
 }
 
-/* The name wgf-pack-shader gives this backend's sources; NULL when there aren't any. */
+/* The name wgf-pack-shader assigns this backend's sources; NULL when there aren't any. */
 static const char *backend_slang(void)
 {
     switch (sg_query_backend()) {
@@ -239,7 +239,7 @@ static bool parse(const unsigned char *bytes, size_t size, const char *slang, wg
         return false;
     }
     if (version != FORMAT_VERSION) {
-        *error = "made by another version of wgf-pack-shader (pack it again)";
+        *error = "written by another version of wgf-pack-shader (pack it again)";
         return false;
     }
     while (next_line(&r, line, sizeof(line))) {
@@ -425,7 +425,7 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
         p->desc.label = labels[i];
         memcpy(program->has_block, p->has_block, sizeof(program->has_block));
         find_slots(&shader, p, program);
-        if (i == wanted_program(&shader)) { /* which of its textures are cubes: its views say */
+        if (i == wanted_program(&shader)) { /* which of its textures are cubes: its views specify */
             int t;
             for (t = 0; t < shader.texture_count; t++) {
                 shader.texture_cube[t] = program->view_slot[t] >= 0 &&
@@ -434,7 +434,7 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
         }
         program->shader = sg_make_shader(&p->desc);
         if (sg_query_shader_state(program->shader) != SG_RESOURCESTATE_VALID) {
-            error = "the graphics backend refused it (the error above says why)";
+            error = "the graphics backend refused it (the error above reports why)";
             ok = false;
         }
     }
@@ -444,7 +444,7 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
     }
     free(programs);
     if (ok && shader_ptr->resource.status == WGF_RESOURCE_STATUS_READY && shader.screen != shader_ptr->shader.screen) {
-        error = "loaded again as the other kind (a surface shader, a screen effect): what it was is kept";
+        error = "loaded again as the other kind (a surface shader, a screen effect): what it was is retained";
         ok = false;
     }
     if (!ok) {

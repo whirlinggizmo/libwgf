@@ -14,7 +14,7 @@ extern "C" {
  * language.
  *
  * An actor can have any number of behaviors, several with the same name too, each with its
- * own parameters. libwgf keeps each behavior's name and parameters, from a scene file or set
+ * own parameters. libwgf stores each behavior's name and parameters, from a scene file or set
  * in code. It raises the behavior's lifecycle as events (wgf_world.h):
  * - CREATED when the behavior is added.
  * - DESTROYED when it is removed, or its actor is destroyed.
@@ -25,13 +25,13 @@ extern "C" {
  * in C doesn't call a behavior.
  *
  * A behavior whose actor is paused in the tree (wgf_actor_is_paused_in_tree: it, or one above
- * it, paused; or the game suspended and the actor suspendable) doesn't get a tick or a frame until
- * the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
+ * it, paused; or the game suspended and the actor suspendable) doesn't receive a tick or a frame
+ * until the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
  * actors that aren't suspendable tick while the game is suspended, and skips the game's own
  * tick then (wgf_loop_is_suspended_now).
  *
- * A behavior is named by its actor and its id. The id is a number from 1 that the actor gives
- * it when it is added. The behavior keeps it until it is removed, and the actor never gives it
+ * A behavior is named by its actor and its id. The id is a number from 1 that the actor assigns
+ * it when it is added. The behavior retains it until it is removed, and the actor never assigns it
  * to another of its behaviors.
  *
  * Limits:
@@ -71,7 +71,7 @@ WGF_API const char *wgf_behavior_get_name(wgf_actor_t actor, int behavior);
  *   doesn't have, or one that isn't a number.
  *
  * A value starting with '@' refers to another actor. The actor is found once, when the value
- * is set, and again when all of a scene's actors are made. It is then kept, so
+ * is set, and again when all of a scene's actors are created. It is then stored, so
  * get_param_actor returns it without a search.
  * - "@start_gate" is the one actor with that name on this actor's stage (wgf_stage2d_find).
  * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).

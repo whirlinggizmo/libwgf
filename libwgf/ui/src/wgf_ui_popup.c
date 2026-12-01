@@ -33,7 +33,7 @@ static void begin(wgf_ui_priv_popups_t *popups, bool *pressed, bool *down, bool 
 static void end(wgf_ui_priv_popups_t *popups, float clock)
 {
     if (!popups->dropdown.seen) popups->dropdown.owner[0] = '\0'; /* its dropdown not given */
-    if (!popups->tip.seen) { /* the tooltip pointed at is let go of: the next one waits */
+    if (!popups->tip.seen) { /* the tooltip pointed at is released: the next one waits */
         wgf_core_priv_format(popups->tip.id, sizeof(popups->tip.id), "%s", popups->tip.next);
         popups->tip.since = clock;
     }

@@ -21,7 +21,7 @@
 
 /* What sokol_fontstash renders with, for drawing glyph quads with another pipeline
  * (text in 3D: depth tested). The atlas view changes when fontstash grows the atlas,
- * so ask again for every draw. libwgt's (wgrender's wgri_fontstash_render_state). */
+ * so query again for every draw. libwgt's (wgrender's wgri_fontstash_render_state). */
 bool wgf_gfx_priv_fontstash_render_state(struct FONScontext *context, sg_view *atlas, sg_sampler *sampler,
                                          sg_shader *shader)
 {
@@ -54,7 +54,7 @@ void wgf_gfx_priv_fontstash_restore(struct FONScontext *context)
 }
 
 /* Snapping glyphs to the framebuffer's pixels (wgf_gfx_font_priv.h): sokol_fontstash's draw,
- * wrapped. fontstash hands over six vertices a glyph, two triangles of its quad. */
+ * wrapped. fontstash passes six vertices a glyph, two triangles of its quad. */
 static struct {
     bool on;
     float ax, bx, ay, by;

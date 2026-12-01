@@ -13,7 +13,7 @@ extern "C" {
 
 /* A 2D stage: the root of a 2D tree, in logical pixels from the top-left, with y down.
  *
- * It draws when asked. It draws its actors depth first: a parent before its children, and
+ * It draws when requested. It draws its actors depth first: a parent before its children, and
  * children in order, so later ones draw over earlier ones. The game composes a frame by
  * drawing its stages in the order it wants: a backdrop, then the world, then a HUD.
  *
@@ -67,7 +67,7 @@ WGF_API wgf_vec2_t wgf_stage2d_screen_to_world(wgf_actor_t stage, float x, float
  * - A text, by its block.
  *
  * An actor that isn't enabled isn't hit, and neither is any actor under it. An actor that
- * isn't visible, or isn't pickable (wgf_actor_set_pickable), lets the point through. Its
+ * isn't visible, or isn't pickable (wgf_actor_set_pickable), allows the point through. Its
  * children can still be hit.
  *
  * Where it hit goes into `hit`, your array, as many values as fit in `hit_count`. Pass NULL

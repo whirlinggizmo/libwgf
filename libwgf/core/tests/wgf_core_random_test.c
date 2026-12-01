@@ -12,7 +12,7 @@
 #define GOLDEN_3 33612
 
 /* The application's random numbers: a seed's sequence is the same on every platform (the
- * golden values below, which every preset's run checks), and the ranges are kept. */
+ * golden values below, which every preset's run checks), and the ranges are respected. */
 
 static int failures;
 
@@ -36,7 +36,7 @@ int main(void)
     for (i = 0; i < 4; i++) a[i] = wgf_random_get_float();
     wgf_random_set_seed(42);
     for (i = 0; i < 4; i++) b[i] = wgf_random_get_float();
-    expect(a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3], "a seed gives the same sequence again");
+    expect(a[0] == b[0] && a[1] == b[1] && a[2] == b[2] && a[3] == b[3], "a seed produces the same sequence again");
     wgf_random_set_seed(42);
     {
         const int golden[4] = {GOLDEN_0, GOLDEN_1, GOLDEN_2, GOLDEN_3};
@@ -63,7 +63,7 @@ int main(void)
     for (i = 0; i < 7; i++) expect(seen[i] > 13000 && seen[i] < 15600, "get_int reaches every number, about evenly");
     expect(seen[0] + seen[1] + seen[2] + seen[3] + seen[4] + seen[5] + seen[6] == 100000, "and nothing outside");
     expect(sum / 100000.0 > 0.49 && sum / 100000.0 < 0.51, "get_float's mean is about one half");
-    expect(wgf_random_get_range(2.0f, 2.0f) == 2.0f, "an empty range gives its min");
+    expect(wgf_random_get_range(2.0f, 2.0f) == 2.0f, "an empty range returns its min");
     {
         const float r = wgf_random_get_range(5.0f, 1.0f);
         expect(r >= 1.0f && r < 5.0f, "a range given backwards is swapped");

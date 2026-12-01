@@ -21,7 +21,7 @@
  * desktop session can read and write its own joysticks (logind grants it); without
  * that, a pad isn't found. A device is opened for writing where it can be, else for
  * reading alone: rumble (force feedback's FF_RUMBLE, an effect uploaded once and played
- * again with each rumble's motors and length) needs writing, so a pad opened read-only
+ * again with each rumble's motors and length) requires write access, so a pad opened read-only
  * reads as one without motors. A pad whose GUID (SDL's, from its bus, vendor, product, and
  * version) a mapping has (wgf_gamepad_add_mappings) is read raw, in SDL's order, through it;
  * the rest by the codes below. Cribbed from wgrender's wgr_gamepad. */

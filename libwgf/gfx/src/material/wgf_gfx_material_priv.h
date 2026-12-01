@@ -9,7 +9,7 @@
 
 /* Materials, for the stage's drawing: libwgt's material record. See wgf_material.h. */
 
-/* What a parameter is, as its setter takes it. COLOR is a custom material's value set by
+/* What a parameter is, as its setter accepts it. COLOR is a custom material's value set by
  * wgf_material_set_color, linear rgba, for its shader's vec3 or vec4. */
 typedef enum wgf_gfx_priv_material_kind_t {
     WGF_GFX_PRIV_MATERIAL_INT,
@@ -60,10 +60,10 @@ struct wgf_gfx_priv_shadow_binding_t;
 struct wgf_gfx_priv_env_lighting_t;
 
 /* A custom material's calls, the custom part's (material/wgf_gfx_material_custom.c), set
- * by wgf_material_create_custom on the material it makes: the setters and the stage reach
+ * by wgf_material_create_custom on the material it creates: the setters and the stage reach
  * them through the material, so an application without a custom material doesn't link any. */
 typedef struct wgf_gfx_priv_material_custom_hooks_t {
-    /* The 4 floats value `name` of `kind` is kept in (an int's bits in the first), made
+    /* The 4 floats value `name` of `kind` is stored in (an int's bits in the first), made
      * when `make` (a setter's: refused, logged, when the shader is READY and doesn't have a
      * parameter of that name and type); NULL when there isn't one. A getter's (not `make`)
      * of VEC3 or VEC4 finds a COLOR too. */

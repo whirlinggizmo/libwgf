@@ -68,7 +68,7 @@ static void frame(void *user)
     if (status == WGF_RESOURCE_STATUS_READY && !made) {
         made = true;
         wgf_scene_instantiate(scene, world);
-        ship = wgf_stage2d_find(world, "ship"); /* found once, its handle kept */
+        ship = wgf_stage2d_find(world, "ship"); /* found once, its handle retained */
         spark_prefab = wgf_scene_find_prefab(scene, "spark"); /* and the prefab it sparks */
     } else if (status == WGF_RESOURCE_STATUS_FAILED && !made) {
         made = true;

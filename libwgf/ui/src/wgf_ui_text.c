@@ -7,7 +7,7 @@
 #include "wgf_ui.h"
 #include "wgf_ui_text_priv.h"
 
-/* The Clay UI's text fields' texts, kept by id, and their editing (wgf_ui_text_priv.h): the
+/* The Clay UI's text fields' texts, stored by id, and their editing (wgf_ui_text_priv.h): the
  * caret and the selection moved, text typed and pasted over the selection, words, undo and
  * redo, and the on-screen keyboard. */
 
@@ -155,7 +155,7 @@ void wgf_ui_priv_field_limit(wgf_ui_priv_field_t *field, int most)
     if (field->anchor > at) field->anchor = at;
 }
 
-/* Bytes `from` to `to` taken out, `text`'s first `length` put in their place, the caret
+/* Bytes `from` to `to` taken out, `text`'s first `length` inserted in their place, the caret
  * after it. */
 static bool splice(wgf_ui_priv_field_t *field, int from, int to, const char *text, int length)
 {
@@ -190,7 +190,7 @@ static void push(wgf_ui_priv_snapshot_t *steps, int *count, const wgf_ui_priv_fi
     if (snapshot(field, &steps[*count])) (*count)++;
 }
 
-/* Before an edit of `kind`: the text as it was kept as a step, but in a run of the same
+/* Before an edit of `kind`: the text as it was stored as a step, but in a run of the same
  * typing or deleting, which is one step. */
 static void record(wgf_ui_priv_field_t *field, int kind)
 {
@@ -201,7 +201,7 @@ static void record(wgf_ui_priv_field_t *field, int kind)
     field->last = kind;
 }
 
-/* The text put back as the last step `from` holds, the text now kept on `to`. */
+/* The text restored as the last step `from` contains, the text now stored on `to`. */
 static bool step_back(wgf_ui_priv_field_t *field, wgf_ui_priv_snapshot_t *from, int *from_count,
                       wgf_ui_priv_snapshot_t *to, int *to_count)
 {
@@ -262,8 +262,8 @@ void wgf_ui_priv_field_word(const wgf_ui_priv_field_t *field, int at, int *start
         *end_at = wgf_ui_priv_field_step(text, field->length, *end_at, 1);
 }
 
-/* `text` put in place of the selection, its control characters (newlines among them)
- * stripped and cut to what the field may still hold: whether anything changed. */
+/* `text` inserted in place of the selection, its control characters (newlines among them)
+ * stripped and cut to what the field may still contain: whether anything changed. */
 static bool insert(wgf_ui_priv_field_t *field, const char *text, int most, int kind)
 {
     const int lo = field->caret < field->anchor ? field->caret : field->anchor;

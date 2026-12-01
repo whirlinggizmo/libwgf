@@ -26,11 +26,11 @@ of latency, as DevTools sets it):
 The reference machine's settings are the default, as tools/bench/measure_frames.py's: the
 GPU through ANGLE under Xvfb (--display xvfb) and the CPU throttled 4 times (--throttle 4).
 --display headless draws on SwiftShader, whose frames don't measure the budget: there
-the frames aren't held to it, and the run says so.
+the frames aren't checked against it, and the run reports so.
 
 A game folder other than libwgf's games/racer is --game's (the racer's own repository).
 Exits 77 (ctest's skip) without a browser or Emscripten, or without
-autopilot/stream.autopilot in the game, each said as a skip. Standard library only.
+autopilot/stream.autopilot in the game, each reported as a skip. Standard library only.
 """
 import argparse
 import json
@@ -93,7 +93,7 @@ def stream_autopilot(game):
 
 
 def export(game):
-    """The game's web export, made fresh in build/racer_stream/: its site."""
+    """The game's web export, created fresh in build/racer_stream/: its site."""
     dest = ROOT / 'build' / 'racer_stream'
     done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--keep-autopilot', '--out', str(dest)], cwd=game,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
@@ -182,7 +182,7 @@ def streaming_frames(v):
 
 
 def judge(name, v, hold_frames, downloads_allowed):
-    """The visit's problems, said; its lines for --verbose."""
+    """The visit's problems, reported; its lines for --verbose."""
     problems = []
     failed = [line for line in v['console'] if FAIL in line or '[ERROR]' in line or '[FATAL]' in line]
     if not v['finished']:
@@ -196,7 +196,7 @@ def judge(name, v, hold_frames, downloads_allowed):
         over = [f for f in frames if f > WORST_FRAME_MS]
         worst = max(frames, default=0.0)
         say(f'{name}: {len(frames)} frames from the race\'s start, the worst {worst:.1f} ms, '
-            f'{len(over)} over {WORST_FRAME_MS:.0f}' + ('' if hold_frames else ' (not held: SwiftShader)'))
+            f'{len(over)} over {WORST_FRAME_MS:.0f}' + ('' if hold_frames else ' (not checked: SwiftShader)'))
         if hold_frames and over:
             problems.append(f'{len(over)} frame(s) over {WORST_FRAME_MS:.0f} ms once the race started '
                             f'(the worst {worst:.1f})')

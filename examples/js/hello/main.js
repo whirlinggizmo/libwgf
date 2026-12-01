@@ -1,7 +1,7 @@
 // libwgf from JavaScript: the C app-hello (examples/c/app-hello) through the JS binding's
 // typed layer (wgf-typed.js: Draw.circle, Keyboard.isPressed, ...), call for call. A window with
 // 2D shapes, text, and input: a marker follows the mouse,
-// typing shows what was typed (Backspace takes the last character back), and Escape
+// typing shows what was typed (Backspace removes the last character), and Escape
 // quits where quitting means anything. The frame rate is drawn at the top.
 //
 // Its differences from the C: the colors are wgf_color_get's of the stock ones (C's
@@ -16,7 +16,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);

@@ -14,7 +14,7 @@ extern "C" {
 /* Actors: everything placed in a scene tree.
  *
  * A plain actor is only a transform, used as a group or a pivot. The other kinds are actors
- * with content: 2D stages, sprites, shapes, text, particle emitters, and cameras. Each is made
+ * with content: 2D stages, sprites, shapes, text, particle emitters, and cameras. Each is created
  * by its own create call, and every actor call below works on any of them.
  *
  * - An actor's transform is relative to its parent, so moving a parent moves every actor
@@ -52,7 +52,7 @@ typedef enum wgf_actor_kind_t {
 typedef enum wgf_actor_destroy_t {
     WGF_ACTOR_DESTROY_CHILDREN = 0, /* destroys the actor and every actor under it */
     WGF_ACTOR_KEEP_CHILDREN = 1     /* destroys the actor alone. Its children move up to its parent, in its
-                                         place, and keep their world transform. If it doesn't have a parent, they
+                                         place, and retain their world transform. If it doesn't have a parent, they
                                          are left without one. */
 } wgf_actor_destroy_t;
 
@@ -63,18 +63,18 @@ WGF_API wgf_actor_t wgf_actor_create(void);
 
 /* Destroys an actor of any kind, at once.
  *
- * The resources it held are released, never destroyed. For example, a sprite drops its
+ * The resources it referenced are released, never destroyed. For example, a sprite drops its
  * reference to its texture. */
 WGF_API void wgf_actor_destroy(wgf_actor_t actor, wgf_actor_destroy_t children);
 
-/* Returns the actor's kind (a sprite, a model, a stage), which says which calls it takes.
+/* Returns the actor's kind (a sprite, a model, a stage), which determines which calls accept it.
  *
  * Returns NONE if `actor` isn't an actor, or is gone. */
 WGF_API wgf_actor_kind_t wgf_actor_get_kind(wgf_actor_t actor);
 
 /* Sets or gets the actor's parent, and reads its children.
  *
- * set_parent puts `actor` under `parent`, last among its children. The actor keeps its own
+ * set_parent places `actor` under `parent`, last among its children. The actor retains its own
  * transform, so it moves to where that transform places it relative to the new parent.
  * A `parent` of 0 detaches it, and a detached actor is not drawn.
  *
@@ -106,7 +106,7 @@ WGF_API bool wgf_actor_move_to_back(wgf_actor_t actor);
 /* Sets or gets the actor's transform, relative to its parent.
  *
  * - Rotation is three angles in radians, about x, then y, then z (see wgf_quat_from_euler).
- *   It is kept as the rotation those angles make. get_rotation returns angles for the same
+ *   It is stored as the rotation those angles make. get_rotation returns angles for the same
  *   rotation, which may not be the ones given (past a half turn, for example).
  * - Scale 1 is the actor's own size. */
 WGF_API bool wgf_actor_set_position(wgf_actor_t actor, float x, float y, float z);
@@ -126,7 +126,7 @@ WGF_API bool wgf_actor_set_transform(wgf_actor_t actor, float position_x, float 
  * wgf_component.h) moves at the tick rate. Its transform is the simulation's. Each frame it is
  * drawn between its last two ticks' transforms, at the frame's tick fraction, so it moves
  * smoothly at any frame rate. A change made in a tick is smoothed into the frames after it.
- * Snap ends that smoothing: an actor put somewhere new isn't seen sweeping there.
+ * Snap ends that smoothing: an actor placed somewhere new isn't seen sweeping there.
  *
  * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
  * isn't simulated. */
@@ -146,7 +146,7 @@ WGF_API wgf_vec3_t wgf_actor_get_drawn_position(wgf_actor_t actor);
 
 /* Turns a direction in the actor's own space into its tree's root's space, at unit length.
  *
- * For example, (0, 0, -1) gives the actor's heading in the world, without angles to read back
+ * For example, (0, 0, -1) yields the actor's heading in the world, without angles to read back
  * (get_rotation's angles may not be the ones set). The world direction is the simulation's,
  * and the drawn direction is this frame's, as with the positions above.
  *
@@ -181,7 +181,7 @@ WGF_API const char *wgf_actor_get_name(wgf_actor_t actor);
  *
  * A path is child names joined by '/'. So "wheel_rl/smoke" is the child "smoke" of the child
  * "wheel_rl". Each step looks only among one actor's children, never through the tree, and
- * takes the first child so named, in order.
+ * selects the first child so named, in order.
  *
  * Returns 0 if an actor isn't found, if a step is empty ("a//b"), or if `path` is empty or
  * NULL. */
@@ -194,11 +194,11 @@ WGF_API wgf_actor_t wgf_actor_find(wgf_actor_t actor, const char *path);
  *   enabled   off: the actor and every actor under it are skipped altogether, by drawing and
  *             by every update, as if they weren't in the tree. An emitter under it isn't
  *             moved on. Use it to switch off a part of the game for now. Their own flags are
- *             kept, so enabling the actor again brings each back as it was set.
+ *             retained, so enabling the actor again restores each as it was set.
  *   visible   off: the actor's own output is off. A sprite, shape, text, or emitter isn't
  *             drawn. The actor is still placed, and its children are as they are. A glTF
  *             file's root (wgf_model.h) doesn't draw anything itself, and stands for its file:
- *             hidden, its file's nodes aren't drawn or picked either. Actors a game put under
+ *             hidden, its file's nodes aren't drawn or picked either. Actors a game placed under
  *             those nodes are as they are. To hide a whole tree, turn enabled off.
  *   paused    on: the actor and every actor under it are stopped, but still drawn. Their
  *             behaviors don't tick. Their components' systems (motion, arcade bodies, bounds,
@@ -208,7 +208,7 @@ WGF_API wgf_actor_t wgf_actor_find(wgf_actor_t actor, const char *path);
  *             colliders still meet as triggers.
  *   pickable  off: a pick (wgf_stage2d_pick, wgf_stage3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
- *             still be hit, as a panel that isn't clickable can hold buttons that are. Only
+ *             still be hit, as a panel that isn't clickable can contain buttons that are. Only
  *             actors with a surface to hit are ever picked: a sprite, a 2D shape, a text, a
  *             model, or a 3D shape. For any other kind this flag doesn't change anything.
  *
@@ -225,7 +225,7 @@ WGF_API bool wgf_actor_is_paused(wgf_actor_t actor);
  * - wgf_actor_is_enabled_in_tree: the actor and every actor above it are enabled.
  * - wgf_actor_is_paused_in_tree: the actor is stopped. It, or an actor above it, is paused;
  *   or the game is suspended (wgf_loop_set_suspended, or by libwgf) and the actor is
- *   suspendable. A behavior doesn't get a tick or frame while this is true.
+ *   suspendable. A behavior doesn't receive a tick or frame while this is true.
  *
  * Both return false for a handle that isn't an actor. */
 WGF_API bool wgf_actor_is_enabled_in_tree(wgf_actor_t actor);

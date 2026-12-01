@@ -9,10 +9,10 @@
  * stood in for by ones that answer as a phone's browser does: the canvas's requestFullscreen
  * refused outside a tap's event and granted inside one (document.fullscreenElement and
  * fullscreenchange as the browser sets them), screen.orientation.lock refused outside
- * fullscreen and granted in it. Fullscreen asked before the window opens, and an
- * orientation asked at start, are held: no warning, nothing granted, until a tap; the tap
+ * fullscreen and granted in it. Fullscreen requested before the window opens, and an
+ * orientation requested at start, are held: no warning, nothing granted, until a tap; the tap
  * (a pointer up on the window) is answered inside its own event, and the lock follows as
- * fullscreen begins. Leaving needs no tap, a request let go of is no longer held, and nor is
+ * fullscreen begins. Leaving doesn't require a tap, a request let go of is no longer held, and nor is
  * one granted: a player who leaves fullscreen isn't taken back by the next tap. */
 
 static int failures;
@@ -102,11 +102,11 @@ static void on_frame(void *user)
         return;
     }
     switch (phase) {
-        case 0: /* asked before the window opened: refused (no tap), held */
+        case 0: /* requested before the window opened: refused (no tap), held */
             expect(js("Module.fullLog.asked >= 1 && Module.fullLog.granted === 0"),
-                   "asked as the window opened, refused outside a tap");
+                   "requested as the window opened, refused outside a tap");
             expect(!wgf_window_is_fullscreen(), "not fullscreen before a tap");
-            expect(wgf_window_request_orientation(WGF_WINDOW_ORIENTATION_LANDSCAPE), "an orientation asked for");
+            expect(wgf_window_request_orientation(WGF_WINDOW_ORIENTATION_LANDSCAPE), "an orientation requested");
             since = now;
             phase = 1;
             break;
@@ -114,30 +114,30 @@ static void on_frame(void *user)
             if (now - since > 0.2) {
                 expect(!wgf_window_is_fullscreen(), "still not fullscreen with no tap");
                 expect(wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_ANY, "no lock outside fullscreen");
-                expect(js("Module.fullLog.refusedLocks === 1"), "the lock asked once, refused");
+                expect(js("Module.fullLog.refusedLocks === 1"), "the lock requested once, refused");
                 js("Module.tap()");
                 expect(js("Module.fullLog.granted === 1"), "granted inside the tap's own event");
                 since = now;
                 phase = 2;
             }
             break;
-        case 2: /* fullscreen read at a frame's start, and the lock asked again as it began */
+        case 2: /* fullscreen read at a frame's start, and the lock requested again as it began */
             if (wgf_window_is_fullscreen() && wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_LANDSCAPE) {
                 expect(js("Module.fullLog.locks.length === 1 && Module.fullLog.locks[0] === 'landscape'"),
-                       "the held lock asked as fullscreen began");
-                expect(wgf_window_request_fullscreen(false), "leaving asked for");
-                expect(js("Module.fullLog.exits === 1"), "left at once, not needing a tap");
+                       "the held lock requested as fullscreen began");
+                expect(wgf_window_request_fullscreen(false), "leaving requested");
+                expect(js("Module.fullLog.exits === 1"), "left at once, not requiring a tap");
                 since = now;
                 phase = 3;
             }
             break;
-        case 3: /* out, and a tap now doesn't ask for anything: let go of, it isn't held */
+        case 3: /* out, and a tap now doesn't request anything: let go of, it isn't held */
             if (!wgf_window_is_fullscreen()) {
                 expect(wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_ANY,
                        "the lock gone with fullscreen");
                 js("Module.before = Module.fullLog.asked; Module.tap()");
-                expect(js("Module.fullLog.asked === Module.before"), "a tap doesn't ask for anything let go of");
-                expect(wgf_window_request_fullscreen(true), "asked again, at once");
+                expect(js("Module.fullLog.asked === Module.before"), "a tap doesn't request anything let go of");
+                expect(wgf_window_request_fullscreen(true), "requested again, at once");
                 js("Module.tap()");
                 expect(js("Module.fullLog.granted === 2"), "granted by the next tap");
                 since = now;
@@ -155,7 +155,7 @@ static void on_frame(void *user)
             if (!wgf_window_is_fullscreen()) {
                 js("Module.before = Module.fullLog.asked; Module.tap()");
                 expect(js("Module.fullLog.asked === Module.before"),
-                       "left by the player: a tap doesn't ask for anything");
+                       "left by the player: a tap doesn't request anything");
                 done();
             }
             break;

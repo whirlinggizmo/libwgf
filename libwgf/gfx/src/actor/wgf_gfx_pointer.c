@@ -15,7 +15,7 @@
 /* The pointer over the interactive stages' actors: libwgt's pointer (wgt_gfx_pointer.c),
  * over libwgf's stages, which stack by the order they were drawn on the screen in the last
  * frame. A part of its own, installed by the first stage made interactive: picked at the
- * pointer as a frame begins, before its ticks (begin_frame), its edges kept for the frame and
+ * pointer as a frame begins, before its ticks (begin_frame), its edges stored for the frame and
  * for the ticks, each set cleared as input's are (end_frame, and after each tick). */
 
 #define MAX_EDGE_ACTORS 8 /* entered or left in one read; past that, dropped */
@@ -62,7 +62,7 @@ static int drawn_order(wgf_actor_t stage)
 }
 
 /* What is under (x, y), among the interactive stages drawn last frame, the last drawn
- * first; `*in_2d` says whether it was a 2D stage's. Stages gone leave the list. */
+ * first; `*in_2d` reports whether it was a 2D stage's. Stages gone leave the list. */
 static wgf_actor_t pick(float x, float y, bool *in_2d)
 {
     int i = 0, best_order;

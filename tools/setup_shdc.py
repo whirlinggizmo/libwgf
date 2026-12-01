@@ -5,11 +5,11 @@ custom shaders packed with (wgf-pack-shader), and print its path.
     tools/setup_shdc.py [--for SYSTEM]
 
 It is downloaded once into the per-user cache and checked against its SHA-256
-(tools/shdc.py says from where, and how the pin moves); run again, it checks the cached copy
-and prints. Progress goes to stderr. Building libwgf doesn't need any of this: the generated
+(tools/shdc.py states from where, and how the pin moves); run again, it checks the cached copy
+and prints. Progress goes to stderr. Building libwgf doesn't require any of this: the generated
 shaders are committed. --for names another system's (linux-x64, windows-x64, macos-arm64;
-this machine's by default), as staging a variant for it puts beside its wgf-pack-shader in
-bin/<os>-<cpu>/ (tools/stage_variant.py, which takes it from the cache and never fetches).
+this machine's by default), as staging a variant for it places beside its wgf-pack-shader in
+bin/<os>-<cpu>/ (tools/stage_variant.py, which copies it from the cache and never fetches).
 Standard library only.
 """
 import argparse

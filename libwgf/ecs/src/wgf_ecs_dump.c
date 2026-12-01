@@ -243,7 +243,7 @@ static bool shadows_changed(wgf_actor_t model)
 }
 
 /* `e`'s lines, a level in from its block's: its kind's (for a glTF file's node, which its
- * file makes, only its shadows, visibility, and pickability where they aren't the default), then its
+ * file creates, only its shadows, visibility, and pickability where they aren't the default), then its
  * transform, components, and behaviors. */
 static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
 {
@@ -251,7 +251,7 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
     int i, b;
     if (from_file(e) && wgf_actor_get_kind(e) == WGF_ACTOR_KIND_MODEL &&
         (shadows_changed(e) || !wgf_actor_is_visible(e) || !wgf_actor_is_pickable(e))) {
-        /* a file's node's own kind line: only what the file doesn't give it */
+        /* a file's node's own kind line: only what the file doesn't provide it */
         const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
         put(out, "%s    model cast_shadows=%s receive_shadows=%s", pad, hooks->get_shadows(e, true) ? "true" : "false",
             hooks->get_shadows(e, false) ? "true" : "false");
@@ -269,7 +269,7 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
                 dump_model(out, e);
             }
             break;
-        default: break; /* a plain actor, or a kind scenes don't make: its transform and the rest alone */
+        default: break; /* a plain actor, or a kind scenes don't create: its transform and the rest alone */
     }
     put(out, "%s    transform position=%.9g,%.9g,%.9g rotation=%.9g,%.9g,%.9g scale=%.9g,%.9g,%.9g\n", pad, p.x, p.y,
         p.z, r.x, r.y, r.z, s.x, s.y, s.z);
@@ -347,8 +347,8 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
 }
 
 /* Whether a glTF file's node is written: it, or something under it, has more than its file
- * gives it (components or behaviors, shadows not the default, or an actor the file didn't
- * make). */
+ * provides it (components or behaviors, shadows not the default, or an actor the file didn't
+ * create). */
 static bool node_written(wgf_actor_t node, int depth)
 {
     int i;
@@ -363,7 +363,7 @@ static bool node_written(wgf_actor_t node, int depth)
  * actor under it, a block of its own naming `e` as its parent by path: an unnamed one is
  * given the name `_<index>` among its siblings, so its block has a path. A glTF file's node
  * is written only for what it has more than its file (node_written): its file's root's path
- * makes it again, and the scene's block for it is applied to it then. */
+ * creates it again, and the scene's block for it is applied to it then. */
 static void dump_actor(out_t *out, wgf_actor_t e, const char *path)
 {
     int i;
@@ -391,7 +391,7 @@ static void dump_actor(out_t *out, wgf_actor_t e, const char *path)
 }
 
 /* What `actor` is written with: the glTF file's root above it when it is, or is under, one
- * of the file's nodes (the root's block makes them); itself otherwise. */
+ * of the file's nodes (the root's block creates them); itself otherwise. */
 static wgf_actor_t anchor_of(wgf_actor_t actor)
 {
     wgf_actor_t up = actor, anchor = actor;
@@ -436,7 +436,7 @@ const char *wgf_world_dump(void)
         if (j < top_count) continue;
         tops[top_count++] = top;
         if (wgf_actor_get_name(top)[0] == '\0' && wgf_actor_get_child_count(top) > 0) {
-            wgf_core_priv_format(path, sizeof(path), "_%d", i); /* its parts need a path to name it by */
+            wgf_core_priv_format(path, sizeof(path), "_%d", i); /* its parts require a path to name it by */
             wgf_actor_set_name(top, path);
         }
         wgf_core_priv_format(path, sizeof(path), "%s", wgf_actor_get_name(top));

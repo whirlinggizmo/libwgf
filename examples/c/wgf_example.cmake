@@ -4,7 +4,7 @@
 # its own that includes this.
 #
 # ASSETS: it loads files from examples/assets/, which sits one level above every
-# application: natively build/applications/<platform>/<variant>/assets, a link to it beside bin/ (made by
+# application: natively build/applications/<platform>/<variant>/assets, a link to it beside bin/ (created by
 # tools/examples.py); on the web /assets/ at the site's root (tools/server.py mounts it;
 # tools/build_site.py copies it). Each application names it, wgf_asset_set_host("../assets"),
 # and its files plainly ("fonts/..."), so a copied example works after editing that line.
@@ -17,15 +17,15 @@
 # tools/run_smoke.py, check_desktop.py, and check_web.py stage a variant and build
 # every example against it.
 # For tools/check_web.py alone: exports four of libwgf's private functions from the web
-# build, by name at the link, so the check can ask how many loads are pending and which
+# build, by name at the link, so the check can query how many loads are pending and which
 # are stuck, and how many failed and which. The library doesn't export anything it doesn't
 # declare; an application of one's own leaves this off.
 option(WGF_CHECK_EXPORTS "Export the loader's pending count and log, for tools/check_web.py" OFF)
 set(wgf_example_dir "${CMAKE_CURRENT_LIST_DIR}") # this file's: inside the function, the list dir is the caller's
-# wgf_link_libwgf: the library and what it needs from the system, as an application of one's own
+# wgf_link_libwgf: the library and what it requires from the system, as an application of one's own
 # links it (wgf_app); WGF_HEADLESS is its
-# WGF_HOME, an environment variable, names the libwgf: read at the first configure and kept in
-# the cache, so a build folder stays on the libwgf it was made with
+# WGF_HOME, an environment variable, names the libwgf: read at the first configure and stored in
+# the cache, so a build folder stays on the libwgf it was built with
 if(DEFINED ENV{WGF_HOME} AND NOT "$ENV{WGF_HOME}" STREQUAL "")
     file(TO_CMAKE_PATH "$ENV{WGF_HOME}" wgf_home_set)
     set(WGF_HOME_USED "${wgf_home_set}" CACHE INTERNAL "The libwgf this build was configured with")
@@ -51,7 +51,7 @@ function(wgf_example name)
         endif()
         # the page copied beside the application at every build, as it is in the source (a
         # step after the link would run only when the application relinks, and a copy kept
-        # by its date would keep one tools/finish_site.py has stamped, which is newer,
+        # by its date would retain one tools/finish_site.py has stamped, which is newer,
         # over an edited source); the stamping comes after the build, by the tools
         if(CMAKE_RUNTIME_OUTPUT_DIRECTORY)
             set(wgf_page_dir "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/${name}")

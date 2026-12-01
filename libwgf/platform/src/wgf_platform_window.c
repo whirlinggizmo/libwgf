@@ -21,7 +21,7 @@ static struct {
     bool transparent;
     bool high_dpi;
     bool vsync;
-    bool mouse_locked; /* asked for before the window opened */
+    bool mouse_locked; /* requested before the window opened */
     bool size_set;     /* by the application, not the default */
     bool msaa;
 } window = {false, "libwgf", 1024, 768, false, true, true, true, false, true, true, false, false, false};
@@ -84,7 +84,7 @@ void wgf_platform_priv_window_set_open(bool open)
     if (open && window.mouse_locked) wgf_platform_priv_lock_mouse(true);
     if (open && !wgf_mouse_is_cursor_visible()) wgf_platform_priv_show_mouse(false);
 #ifdef __EMSCRIPTEN__
-    /* the web doesn't open a window filling the screen: asked before, it is held for the first tap */
+    /* the web doesn't open a window filling the screen: requested before, it is held for the first tap */
     if (open && window.fullscreen && wgf_platform_priv_has_fullscreen()) wgf_platform_priv_set_fullscreen(true);
 #endif
 }

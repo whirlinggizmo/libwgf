@@ -37,9 +37,9 @@ static const unsigned char png_2x2[] = {
     0x34, 0x18, 0x00, 0x00, 0x49, 0xc8, 0x09, 0xf7, 0xf9, 0xab, 0xb6, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x49,
     0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82};
 
-/* The ground tileset (gids 1 to 16): tile i's corners grass (2) where its bits say -- 1 its
+/* The ground tileset (gids 1 to 16): tile i's corners grass (2) where its bits specify -- 1 its
  * top-left, 2 its top-right, 4 its bottom-right, 8 its bottom-left -- and dirt (1) elsewhere.
- * The roads tileset (gids 17 to 32): tile i's edges road (1) where its bits say -- 1 its top,
+ * The roads tileset (gids 17 to 32): tile i's edges road (1) where its bits specify -- 1 its top,
  * 2 its right, 4 its bottom, 8 its left -- and none elsewhere (tile 0 doesn't take part). */
 static char tilesets[8192];
 
@@ -130,9 +130,9 @@ static int cells_are(wgf_actor_t layer, const int *expected, int count)
     return 1;
 }
 
-/* The ground tile (gid) whose corners are grass where `bits` say. */
+/* The ground tile (gid) whose corners are grass where `bits` specify. */
 #define G(bits) (1 + (bits))
-/* The road tile (gid) whose edges are road where `bits` say. */
+/* The road tile (gid) whose edges are road where `bits` specify. */
 #define R(bits) (17 + (bits))
 
 static void test_read(wgf_tilemap_t m)
@@ -161,7 +161,7 @@ static void test_read(wgf_tilemap_t m)
                wgf_tilemap_get_tile_terrain(m, 0, G(2), 0) == 0 && wgf_tilemap_get_tile_terrain(m, 2, R(1), 0) == 1 &&
                wgf_tilemap_get_tile_terrain(m, 2, R(1), 2) == 0 && wgf_tilemap_get_tile_terrain(m, 2, R(0), 0) == 0 &&
                wgf_tilemap_get_tile_terrain(m, 0, R(1), 0) == 0 && wgf_tilemap_get_tile_terrain(m, 0, G(2), 8) == 0,
-           "a tile's terrain at each place; 0 for a tile the set doesn't hold, or a place past 7");
+           "a tile's terrain at each place; 0 for a tile the set doesn't contain, or a place past 7");
     expect(wgf_tilemap_get_tile_terrain(m, 1, 1, 1) == 0 && wgf_tilemap_get_tile_terrain(m, 1, 2, 1) == 0 &&
                wgf_tilemap_get_tile_terrain(m, 1, 3, 1) == 1,
            "a tile naming a terrain the set hasn't, one it hasn't, or with too few places: left out");
@@ -191,7 +191,7 @@ static void test_corners(wgf_actor_t ground)
     expect(wgf_tilemap_layer_paint_terrain(ground, 1, 3, 0, 2) && wgf_tilemap_layer_get_cell(ground, 1, 3) == G(15) &&
                wgf_tilemap_layer_get_cell(ground, 0, 3) == G(15) && wgf_tilemap_layer_get_cell(ground, 0, 2) == G(12) &&
                wgf_tilemap_layer_get_cell(ground, 2, 3) == G(9),
-           "painted after: the set cell's grass read from it, kept");
+           "painted after: the set cell's grass read from it, retained");
 
     /* None painted: where all of a cell's corners are none it is emptied; where some are,
      * no tile fits and it is left. */

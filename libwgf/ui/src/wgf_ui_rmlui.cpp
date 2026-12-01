@@ -1,7 +1,7 @@
 /* The ui module's way into RmlUi (deps/rmlui), the C side's interface
  * (wgf_ui_rmlui_priv.h) in C++: RmlUi's one context, the documents in it, the elements the
- * application holds, and the interfaces RmlUi asks for -- system, files, rendering, and fonts --
- * each passing what it is asked to the C side (wgf_ui_document.c), which does it through
+ * application retains, and the interfaces RmlUi requires -- system, files, rendering, and fonts --
+ * each passing its requests to the C side (wgf_ui_document.c), which does it through
  * libwgf. C++17 without exceptions or RTTI (RmlUi's own type ids serve its casts). */
 
 #include <RmlUi/Core.h>
@@ -30,7 +30,7 @@ constexpr int EVENTS_MAX = 2048; /* ints: two an event, 1024 events (wgf_documen
 /* ---- the system: time, logs, the clipboard, the cursor ------------------------------ */
 
 /* RmlUi's XML parser's complaints, counted while a document is read (-1: none is): it logs a
- * malformed file and makes a document of it all the same, a tag left open, a stray close tag,
+ * malformed file and creates a document of it all the same, a tag left open, a stray close tag,
  * a mismatched one, or bad data, each its message below (BaseXMLParser.cpp, XMLParser.cpp, in
  * deps/rmlui). Its other messages, such as an image it can't find, aren't the file's form. */
 int parse_complaints = -1;
@@ -123,7 +123,7 @@ public:
     size_t Length(Rml::FileHandle handle) override { return ((OpenFile *)handle)->size; }
 };
 
-/* ---- rendering: geometry kept here, drawn by the C side ------------------------------ */
+/* ---- rendering: geometry stored here, drawn by the C side ------------------------------ */
 
 struct Geometry {
     std::vector<wgf_ui_priv_vertex_t> vertices;
@@ -350,7 +350,7 @@ public:
         for (const Rml::ColorStop &stop : list) {
             if (stops.size() == 16 * 5) break;
             stops.push_back(stop.position.number);
-            stops.push_back(stop.color.red / 255.0f); /* premultiplied, as RmlUi gives them */
+            stops.push_back(stop.color.red / 255.0f); /* premultiplied, as RmlUi provides them */
             stops.push_back(stop.color.green / 255.0f);
             stops.push_back(stop.color.blue / 255.0f);
             stops.push_back(stop.color.alpha / 255.0f);
@@ -495,7 +495,7 @@ private:
     }
 
     /* a page's texture: the atlas for 0, else a bitmap font's page, shared with the C side as
-       it is first drawn (a reference held until RmlUi lets go of it) */
+       it is first drawn (a reference retained until RmlUi releases it) */
     Rml::Texture page_texture(Rml::RenderManager &render_manager, uint32_t page)
     {
         if (page == 0) return atlas.GetTexture(render_manager);
@@ -520,7 +520,7 @@ private:
     std::vector<float> quads;
 };
 
-/* ---- documents, their events, and the elements the application holds --------------------- */
+/* ---- documents, their events, and the elements the application retains --------------------- */
 
 struct Document;
 
@@ -755,7 +755,7 @@ bool wgf_ui_priv_rml_start(void)
     }
     state->context = Rml::CreateContext("wgf", Rml::Vector2i(1, 1), &state->render);
     if (state->context == nullptr) {
-        wgf_ui_priv_doc_log(3, "wgf_document: RmlUi didn't make a context");
+        wgf_ui_priv_doc_log(3, "wgf_document: RmlUi didn't create a context");
         Rml::Shutdown();
         delete state;
         state = nullptr;
@@ -780,7 +780,7 @@ void wgf_ui_priv_rml_stop(void)
     state = nullptr;
 }
 
-/* `rml` read as a document of the context: nullptr when RmlUi didn't make one, or its parser
+/* `rml` read as a document of the context: nullptr when RmlUi didn't create one, or its parser
  * complained (the one it made closed). */
 Rml::ElementDocument *parse(const char *rml, int size, const char *path)
 {
@@ -833,7 +833,7 @@ bool wgf_ui_priv_rml_reload(int number, const char *rml, int size, const char *p
         old->RemoveEventListener(id, document->listener.get(), true);
         fresh->AddEventListener(id, document->listener.get(), true);
     }
-    for (size_t i = 0; i < state->slots.size(); i++) { /* each element held: the new one of its id, or gone */
+    for (size_t i = 0; i < state->slots.size(); i++) { /* each element retained: the new one of its id, or gone */
         Slot &s = state->slots[i];
         if (s.handle == 0 || s.document != number) continue;
         Rml::Element *was = s.element.get();
@@ -989,7 +989,7 @@ bool wgf_ui_priv_rml_set_text(int slot, wgf_ui_priv_rml_text_t which, const char
     switch (which) {
     case WGF_UI_PRIV_RML_TEXT:
         element->SetInnerRML(Rml::StringUtilities::EncodeRml(text));
-        sweep(0); /* the elements it held are gone, and their handles with them */
+        sweep(0); /* the elements it contained are gone, and their handles with them */
         return true;
     case WGF_UI_PRIV_RML_RML:
         element->SetInnerRML(text);

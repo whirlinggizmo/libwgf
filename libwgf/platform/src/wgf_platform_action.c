@@ -9,9 +9,9 @@
 #include "wgf_core_format_priv.h"
 
 /* Input actions (wgf_action.h): a table of names, each with its bindings, read through
- * the public input calls when asked. What a discrete binding can't say -- whether an
+ * the public input calls when queried. What a discrete binding can't report -- whether an
  * axis past its threshold, or a finger in a region, was down as the last tick or frame
- * ended -- is kept per action as each one ends (the input layer's edges hook, set by the
+ * ended -- is stored per action as each one ends (the input layer's edges hook, set by the
  * first binding). */
 
 #define ACTIONS_MAX 64
@@ -37,7 +37,7 @@ typedef struct action_t {
     bool was_down[2]; /* as the last frame (0) and tick (1) ended */
 } action_t;
 
-/* An on-screen stick: where a finger may land to make it, how far it pulls, and the finger
+/* An on-screen stick: where a finger may land to create it, how far it pulls, and the finger
  * holding it now (-1 none) with where it landed. */
 #define STICKS_MAX 4
 typedef struct stick_t {
@@ -390,7 +390,7 @@ static bool stick_bound(int index)
     return false;
 }
 
-/* The slot a stick for `action_x` takes: the free one that was its own (cleared and bound
+/* The slot a stick for `action_x` occupies: the free one that was its own (cleared and bound
  * again, as a game does as the screen changes: a finger holding it keeps it), else any free
  * one, else a new one; -1 when all are bound. */
 static int stick_slot(const char *action_x)

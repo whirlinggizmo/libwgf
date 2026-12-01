@@ -13,7 +13,7 @@
 #include "wgf_core_handle_priv.h"
 
 #define MAX_BUSES 64
-#define FLOOR_DB -60.0f /* a silent end, as helix's Fade takes it */
+#define FLOOR_DB -60.0f /* a silent end, as helix's Fade treats it */
 
 typedef struct bus_t {
     wgf_handle_t parent;
@@ -88,7 +88,7 @@ float wgf_audio_priv_bus_heard(wgf_handle_t bus)
     float heard = 1.0f;
     int depth = 0;
     uint16_t index;
-    if (!bp.ready) return 1.0f; /* the mixer's thread: never makes the table */
+    if (!bp.ready) return 1.0f; /* the mixer's thread: never creates the table */
     if (bus == 0 || !wgf_core_priv_handle_pool_resolve(&bp.pool, bus, &index)) bus = bp.effects;
     while (bus != 0 && depth++ < MAX_BUSES && wgf_core_priv_handle_pool_resolve(&bp.pool, bus, &index)) {
         const bus_t *b = &bp.buses[index];

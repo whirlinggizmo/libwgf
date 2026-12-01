@@ -31,13 +31,13 @@
 
 /* A lost WebGL context, in a browser (tools/run_in_browser.py): a scene of every part it is
  * practical to show -- a texture from a file and the same image as a glTF file's, each over
- * 16 KB (so sokol's restore doesn't keep either), a blank texture written in code, a mesh
- * made from numbers, lit by a directional light whose shadow a cube casts on a plane, a
+ * 16 KB (so sokol's restore doesn't retain either), a blank texture written in code, a mesh
+ * created from numbers, lit by a directional light whose shadow a cube casts on a plane, a
  * custom shader's material (shaders/flat.wgfshader) with the file's texture, text, a sprite
  * batch, particles, and a render target drawn once -- read whole, then the context lost
  * (WEBGL_lose_context) from outside a frame. While lost: frames and ticks go on, a frame doesn't
- * draw anything, a target and a blank texture made then are READY, and a texture loading then waits.
- * Given back: the frame it is back in redraws the target (wgf_render_is_context_restored),
+ * draw anything, a target and a blank texture created then are READY, and a texture loading then waits.
+ * Restored: the frame it is back in redraws the target (wgf_render_is_context_restored),
  * the texture that waited loads, and once every load is done the canvas reads as before,
  * every pixel, with no GL error. */
 
@@ -52,7 +52,7 @@ static wgf_mesh_t square_file;
 static wgf_material_t flat;
 static wgf_actor_t stage3d, stage2d;
 static unsigned char before[WIDTH * HEIGHT * 4], after[WIDTH * HEIGHT * 4];
-static unsigned char code_pixels[128 * 64 * 4]; /* 32 KB: more than sokol's restore keeps */
+static unsigned char code_pixels[128 * 64 * 4]; /* 32 KB: more than sokol's restore retains */
 
 static void expect(int ok, const char *what)
 {
@@ -62,7 +62,7 @@ static void expect(int ok, const char *what)
     }
 }
 
-/* The context lost, and given back, by the extension the browser has for it, each from a
+/* The context lost, and restored, by the extension the browser has for it, each from a
  * task of its own: outside any frame, as a real loss arrives. */
 EM_JS(int, lose_context, (void), {
     var ext = GLctx.getExtension("WEBGL_lose_context");
@@ -143,7 +143,7 @@ static void make_stage3d(void)
 
     shader = wgf_shader_create("shaders/flat.wgfshader");
     flat = wgf_material_create_custom(shader);
-    wgf_resource_release(shader); /* the material holds it */
+    wgf_resource_release(shader); /* the material retains it */
     wgf_material_set_vec4(flat, "color", 1.0f, 1.0f, 0.5f, 1.0f);
     wgf_material_set_texture(flat, "tex", checked);
     model = wgf_model_create(wgf_mesh_create_plane(1.0f, 1.0f, 0));
@@ -181,7 +181,7 @@ static void make_stage2d(void)
     wgf_emitter2d_burst(emitter, 1);
 }
 
-/* The target: yellow with a green square, drawn when asked (once, and again when the
+/* The target: yellow with a green square, drawn when requested (once, and again when the
  * context is back), shown every frame. */
 static void draw_target(void)
 {
@@ -325,12 +325,12 @@ static void on_frame(void *user)
         lost_target = wgf_texture_create_target(8, 8);
         lost_blank = wgf_texture_create_blank(4, 4);
         lost_load = wgf_texture_create("ctx/later.png");
-        expect(wgf_resource_get_status(lost_target) == WGF_RESOURCE_STATUS_READY, "a target made while lost: READY");
-        expect(wgf_resource_get_status(lost_blank) == WGF_RESOURCE_STATUS_READY, "a blank made while lost: READY");
+        expect(wgf_resource_get_status(lost_target) == WGF_RESOURCE_STATUS_READY, "a target created while lost: READY");
+        expect(wgf_resource_get_status(lost_blank) == WGF_RESOURCE_STATUS_READY, "a blank created while lost: READY");
         expect(wgf_texture_write(written, code_pixels, (int)sizeof(code_pixels)), "a write while lost: taken");
         step++;
         return;
-    case 5: /* frames go on, lost, for a while; then it is given back */
+    case 5: /* frames go on, lost, for a while; then it is restored */
         draw(true);
         expect(wgf_render_is_context_lost(), "still lost");
         if (frames - lost_frames < 30) return;

@@ -15,7 +15,7 @@
  * and takes one step when the step before it is finished.
  *
  *   1. writes files, one with metadata, and a directory; waits until stored
- *   2. a fresh page, whose memory doesn't hold any of them: the store's list says they
+ *   2. a fresh page, whose memory doesn't contain any of them: the store's list says they
  *      are there, a read brings one in, the metadata came back, and rmdir removes
  *      a directory known only to the store
  *   3. the removed directory stayed removed; clears the store */
@@ -126,7 +126,7 @@ static void visit_2(void)
             step++;
             break;
         case 5:
-            if (!settled(WGF_FS_TASK_STATUS_DONE, "a user: file kept between visits")) return;
+            if (!settled(WGF_FS_TASK_STATUS_DONE, "a user: file retained between visits")) return;
             expect(strcmp(wgf_fs_task_get_text(task), "999") == 0, "its bytes");
             wgf_fs_task_destroy(task);
             step++;

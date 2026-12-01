@@ -11,8 +11,9 @@ extern "C" {
 
 /* A custom shader: a shader of your own that draws a material.
  *
- * - Write a fragment shader against wgf.glsl, and a vertex hook if you like. wgf.glsl says
- *   what libwgf gives the shader: the surface, its lights, the environment, shadows, and time.
+ * - Write a fragment shader against wgf.glsl, and a vertex hook if you like. wgf.glsl describes
+ *   what libwgf provides to the shader: the surface, its lights, the environment, shadows, and
+ *   time.
  * - Pack it for every graphics backend with wgf-pack-shader name.glsl, which writes
  *   name.wgfshader.
  * - wgf.glsl and wgf-pack-shader come with libwgf, in a release of it or a checkout's staged
@@ -25,11 +26,11 @@ extern "C" {
  * - A screen effect redraws the finished frame (wgf_render_add_effect, wgf_render.h).
  * - A shader is a resource (wgf_resource.h): shared by its path, reference counted, and
  *   loaded on create. It is PENDING at once, and READY or FAILED in a later update.
- * - Materials hold their own references to it.
+ * - Materials retain their own references to it.
  * - A shader loads again in place (wgf_asset_reload) when its .wgfshader file is saved. Each
- *   material drawn by it keeps the values and textures the new shader still has, by name
+ *   material drawn by it retains the values and textures the new shader still has, by name
  *   and type. One it no longer has is dropped (logged). A file that can't be loaded, or one
- *   of the other kind (a surface shader, a screen effect), keeps the shader as it was, with
+ *   of the other kind (a surface shader, a screen effect), preserves the shader as it was, with
  *   one error logged. */
 typedef wgf_handle_t wgf_shader_t;
 
@@ -37,7 +38,7 @@ typedef wgf_handle_t wgf_shader_t;
  *
  * Returns 0 only if there isn't room for another shader. A shader that can't be loaded
  * FAILED (logged once, saying why). The reasons are:
- * - a file made by another version of wgf-pack-shader;
+ * - a file produced by another version of wgf-pack-shader;
  * - a file without a program for this graphics backend;
  * - a file the graphics backend refused. */
 WGF_API wgf_shader_t wgf_shader_create(const char *path);

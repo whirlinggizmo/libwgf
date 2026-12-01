@@ -1,8 +1,8 @@
 // A JS application run headless, under node, on the headless web host (`wgf run --headless`,
-// `wgf autopilot`, `wgf dump` for an application whose wgf.json says "lang": "js"):
+// `wgf autopilot`, `wgf dump` for an application whose wgf.json specifies "lang": "js"):
 //   node node_run.mjs <the build's folder> <main module> [<autopilot file>]
-// The application makes its host itself (createWgfHost from ./wgf-host.js): the build's
-// wgf-host.js is this runner's wrapper (written by the wgf tool), which makes the real host
+// The application creates its host itself (createWgfHost from ./wgf-host.js): the build's
+// wgf-host.js is this runner's wrapper (written by the wgf tool), which creates the real host
 // (wgf-host-headless.js) with the application's options and two of its own: before the application
 // starts, its assets are copied into the host's storage at /assets (a headless host's files
 // are the wasm's, so an application's "assets" is /assets, the storage's root its working

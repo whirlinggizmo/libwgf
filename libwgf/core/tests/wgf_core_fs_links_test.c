@@ -13,10 +13,10 @@
 #include "wgf_identity.h"
 
 /* The application's own files are a jail for removal too: a symbolic link among them to a
- * directory outside is followed by read, but remove and rmdir take the link, never what
+ * directory outside is followed by read, but remove and rmdir affect the link, never what
  * it points to. They are in its data directory, where every write and removal goes
  * (wgf_fs.h), pointed here at a folder in the working directory. POSIX only (CMake
- * builds it there): it makes links. */
+ * builds it there): it creates links. */
 
 static int failures;
 
@@ -59,7 +59,7 @@ int main(void)
     mkdir("links_test_outside", 0755);
     f = fopen("links_test_outside/keep.txt", "w");
     if (f == NULL) {
-        printf("FAIL: couldn't make the outside file\n");
+        printf("FAIL: couldn't create the outside file\n");
         return 1;
     }
     fputs("keep", f);
@@ -86,8 +86,8 @@ int main(void)
     expect(settle(wgf_fs_rmdir("out")) == WGF_FS_TASK_STATUS_NOT_FOUND, "rmdir of a link is NOT_FOUND");
     expect(outside_exists(), "the outside file survives rmdir of the link");
 
-    /* rmdir of a directory holding a link: the link goes, its target stays */
-    expect(settle(wgf_fs_rmdir("inner")) == WGF_FS_TASK_STATUS_DONE, "rmdir of a directory holding a link");
+    /* rmdir of a directory containing a link: the link goes, its target stays */
+    expect(settle(wgf_fs_rmdir("inner")) == WGF_FS_TASK_STATUS_DONE, "rmdir of a directory containing a link");
     expect(outside_exists(), "the outside file survives rmdir of the directory");
 
     /* remove of the link: the link goes, its target stays */

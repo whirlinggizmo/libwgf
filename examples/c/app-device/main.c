@@ -16,7 +16,7 @@
  * NORTH both, each for half a second; WEST stops it. The safe area (a phone's notch,
  * rounded corners, home indicator) is drawn as a frame inset by it, the window's edge
  * outside it; on a desktop it is the whole window. Orientation: the window's shape, and the
- * lock held; L asks for landscape, P for portrait, A lets go, F asks for fullscreen (a
+ * lock held; L requests landscape, P portrait, A releases the lock, F requests fullscreen (a
  * browser locks only there, and only on a phone). Escape quits where quitting means
  * anything. */
 
@@ -29,14 +29,14 @@ static const char *orientation_name(wgf_window_orientation_t orientation)
     }
 }
 
-static const char *asked = "nothing asked yet";
+static const char *asked = "nothing requested yet";
 
 static void ask_orientation(wgf_window_orientation_t orientation)
 {
     if (wgf_window_request_orientation(orientation)) {
-        asked = orientation == WGF_WINDOW_ORIENTATION_LANDSCAPE  ? "asked for landscape"
-                : orientation == WGF_WINDOW_ORIENTATION_PORTRAIT ? "asked for portrait"
-                                                                 : "let go";
+        asked = orientation == WGF_WINDOW_ORIENTATION_LANDSCAPE  ? "requested landscape"
+                : orientation == WGF_WINDOW_ORIENTATION_PORTRAIT ? "requested portrait"
+                                                                 : "released";
     } else {
         asked = "refused: the screen doesn't lock here";
     }
@@ -98,10 +98,10 @@ static void frame(void *user)
     wgf_draw_text(0, line, x, y, 16, WGF_COLOR_LIGHTGRAY);
     y += 24.0f;
     snprintf(line, sizeof(line), "lock held: %s; %s; %s", orientation_name(wgf_window_get_orientation_lock()),
-             wgf_window_can_lock_orientation() ? "a lock can be asked for" : "it doesn't lock here", asked);
+             wgf_window_can_lock_orientation() ? "a lock can be requested" : "it doesn't lock here", asked);
     wgf_draw_text(0, line, x, y, 16, WGF_COLOR_LIGHTGRAY);
     y += 24.0f;
-    wgf_draw_text(0, "L landscape, P portrait, A let go, F fullscreen", x, y, 16, WGF_COLOR_GRAY);
+    wgf_draw_text(0, "L landscape, P portrait, A release, F fullscreen", x, y, 16, WGF_COLOR_GRAY);
     y += 36.0f;
     wgf_draw_text(0, "pad: SOUTH low motor, EAST high, NORTH both, WEST stops", x, y, 16, WGF_COLOR_GRAY);
     y += 24.0f;

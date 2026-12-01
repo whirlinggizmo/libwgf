@@ -6,7 +6,7 @@
 #include "wgf_platform_priv.h"
 #include "actor/wgf_gfx_actor_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf.h"
 #include "wgf_fs.h"
@@ -22,7 +22,7 @@
 #include "wgf_texture.h"
 
 /* Actors on sokol's dummy backend (a headless build): the tree, transforms, both
- * ways of destroying, what a sprite holds and lets go of, a camera's fallback, and
+ * ways of destroying, what a sprite retains and releases, a camera's fallback, and
  * what a 2D stage draws. Pixels: wgf_gfx_stage2d_web_test. */
 
 static const unsigned char png_2x2[] = {
@@ -133,7 +133,7 @@ static void test_transforms(void)
                near3(wgf_actor_get_scale(child), 4, 5, 6),
            "set_transform sets all three");
     {
-        /* kept as a rotation, read back as angles: past a half turn, other angles for
+        /* stored as a rotation, read back as angles: past a half turn, other angles for
            the same rotation */
         wgf_quat_t given, read;
         wgf_actor_set_rotation(child, 0.5f, 4.0f, -0.25f);
@@ -190,8 +190,8 @@ static void test_unturned(void)
     wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* World matrices are kept between reads: whatever moves, every read below must
- * see it, however deep, and however the move was made. */
+/* World matrices are retained between reads: whatever moves, every read below must
+ * observe it, however deep, and however the move was made. */
 static void test_cached_transforms(void)
 {
     const float quarter = 1.57079632679f;
@@ -200,11 +200,11 @@ static void test_cached_transforms(void)
     wgf_actor_set_parent(b, a);
     wgf_actor_set_parent(c, b);
     wgf_actor_set_position(c, 1, 0, 0);
-    expect(near3(wgf_actor_get_world_position(c), 1, 0, 0), "read once: now kept");
+    expect(near3(wgf_actor_get_world_position(c), 1, 0, 0), "read once: now retained");
     wgf_actor_set_position(a, 10, 0, 0);
     expect(near3(wgf_actor_get_world_position(c), 11, 0, 0),
            "a grandparent moved after a read: the grandchild follows");
-    expect(near3(wgf_actor_get_world_position(c), 11, 0, 0), "and again, from what is kept");
+    expect(near3(wgf_actor_get_world_position(c), 11, 0, 0), "and again, from what is retained");
     wgf_actor_set_rotation(b, 0, 0, quarter);
     expect(near3(wgf_actor_get_world_position(c), 10, 1, 0), "a parent turned");
     wgf_actor_set_scale(a, 3, 3, 3);
@@ -276,16 +276,16 @@ static void test_sprites_and_references(void)
     twin = wgf_sprite_create(texture);
     expect(wgf_actor_get_kind(sprite) == WGF_ACTOR_KIND_SPRITE && wgf_sprite_get_texture(sprite) == texture, "sprites");
     expect(wgf_sprite_create(12345) == 0, "a sprite of something that isn't a texture is refused");
-    wgf_resource_release(texture); /* ours: the sprites hold their own */
+    wgf_resource_release(texture); /* ours: the sprites retain their own */
     expect(wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY, "the sprites keep it alive");
     wgf_actor_destroy(sprite, WGF_ACTOR_DESTROY_CHILDREN);
     expect(wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY, "destroying one sprite doesn't free it");
 
     other = wgf_texture_create("node_test/rgbw.png"); /* the same file: the same texture, one more reference */
     expect(other == texture, "the same texture");
-    expect(wgf_sprite_set_texture(twin, 0) && wgf_sprite_get_texture(twin) == 0, "a sprite let go of its texture");
-    expect(wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY, "ours is still held");
-    expect(wgf_sprite_set_texture(twin, texture), "and took it back");
+    expect(wgf_sprite_set_texture(twin, 0) && wgf_sprite_get_texture(twin) == 0, "a sprite released its texture");
+    expect(wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY, "ours is still retained");
+    expect(wgf_sprite_set_texture(twin, texture), "and accepted it again");
     wgf_resource_release(other);
     wgf_actor_destroy(twin, WGF_ACTOR_DESTROY_CHILDREN);
     expect(wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_NONE,
@@ -392,7 +392,7 @@ static void test_many_children(void)
             count--;
         }
         if (wgf_actor_get_child_count(parent) != count) mismatches++;
-        for (int k = 0; k < 20; k++) { /* join: appended, or put in at an index */
+        for (int k = 0; k < 20; k++) { /* join: appended, or inserted at an index */
             const wgf_handle_t n = wgf_actor_create();
             seed = seed * 1664525u + 1013904223u;
             if (k % 2 == 0) {
@@ -423,7 +423,7 @@ static void test_many_children(void)
             if (wgf_actor_get_child(parent, i) != model[i]) mismatches++;
         }
     }
-    expect(mismatches == 0, "many children leaving and joining: order, counts, and indices kept");
+    expect(mismatches == 0, "many children leaving and joining: order, counts, and indices preserved");
     expect(wgf_actor_get_child(parent, count) == 0 && wgf_actor_get_child_count(other) > 0, "past the end: none");
     {
         /* keep-children destroy in the middle of a holey parent: its children in its place */
@@ -441,7 +441,7 @@ static void test_many_children(void)
         /* a parent never read whole (never drawn): a child among 100 siblings leaving, a
            hole where it was, and another joining at the end, 10,000 times; the children
            aren't read, so only the joining closes the holes: its array stays within
-           twice its children, where without that it would hold every one ever added */
+           twice its children, where without that it would contain every one ever added */
         const wgf_handle_t idle = wgf_actor_create();
         wgf_handle_t kids[100];
         for (int i = 0; i < 100; i++) {
@@ -455,7 +455,7 @@ static void test_many_children(void)
             wgf_actor_set_parent(kids[k], idle);
         }
         expect(wgf_actor_get_child_count(idle) == 100 && wgf_gfx_priv_actor_of(idle)->child_capacity <= 256,
-               "a parent never drawn keeps a bounded array");
+               "a parent never drawn maintains a bounded array");
         wgf_actor_destroy(idle, WGF_ACTOR_DESTROY_CHILDREN);
     }
 }
@@ -525,7 +525,7 @@ int main(void)
     test_many_children();
     test_finding();
     {
-        /* gfx shutting down with actors still alive releases what they hold */
+        /* gfx shutting down with actors still alive releases what they retain */
         const wgf_handle_t stage = wgf_stage2d_create();
         wgf_actor_set_parent(wgf_actor_create(), stage);
         wgf_gfx_priv_stop();

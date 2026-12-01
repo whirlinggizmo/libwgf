@@ -1,4 +1,4 @@
-// The best time survived and the volume, kept between runs in `user:wardens.save` (natively
+// The best time survived and the volume, stored between runs in `user:wardens.save` (natively
 // under the user's data directory, by the application's identity; on the web in the browser's
 // store), as two lines of text: `best=<seconds>` and `volume=<0 to 1>`.
 import { Fs, FsTask, FsTaskStatus } from "./wgf-typed.js";
@@ -35,7 +35,7 @@ export const Save = {
         reading = Fs.read(PATH);
     },
 
-    /** Once a frame: a read that has finished is taken in, writes that have finished are let go. */
+    /** Once a frame: a read that has finished is taken in, writes that have finished are released. */
     update() {
         if (reading !== 0) {
             const status = FsTask.getStatus(reading);

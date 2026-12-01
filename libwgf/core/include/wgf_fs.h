@@ -16,7 +16,7 @@ extern "C" {
  * - Natively, files live under the root. By default the root is the application's own
  *   directory, where its executable is, wherever it was started from. So a double-clicked
  *   application finds its files. The root is never the working directory.
- * - On the web, files are kept in the browser between visits.
+ * - On the web, files are stored in the browser between visits.
  *
  * Paths are relative to the root, and are normalized:
  * - "\\" is read as "/".
@@ -28,11 +28,11 @@ extern "C" {
  * directory (below). A task's path is the normalized one, with "user:" before a plain
  * write's, removal's, or directory's.
  *
- * The files an application ships with are only read, and what it writes is its own, kept
+ * The files an application ships with are only read, and what it writes is its own, stored
  * apart in its data directory, as Godot's user:// and helix's data directory are. So a
  * shipped file is never changed, and a save or a screenshot lasts where the application's
  * own directory can't be written (an installed game's).
- * - A write, a removal, or a directory made by a plain path ("shots/1.png") is the
+ * - A write, a removal, or a directory created by a plain path ("shots/1.png") is the
  *   application's own: it goes to the data directory, never under the root.
  * - A read or exists by a plain path finds the application's own copy first, then the
  *   shipped one under the root. So a file written by a path reads back by it, and a
@@ -57,7 +57,7 @@ extern "C" {
  * - A task's status changes only during the runtime's update at the start of a frame,
  *   never inside the call that made the request.
  * - A request made before storage is ready waits for it.
- * - Destroying a task that is still pending lets it finish and discards its result, so a
+ * - Destroying a task that is still pending allows it to finish and discards its result, so a
  *   write is never lost. */
 
 /* The task a request returns: a handle of kind "core.fs_task". */
@@ -75,7 +75,7 @@ typedef enum wgf_fs_task_status_t {
  *
  * - Natively the root is a directory, absolute or relative to the working directory. The
  *   default is the application's own directory, where its executable is. Where that can't be
- *   told, the default is the working directory.
+ *   determined, the default is the working directory.
  * - On the web the default is "/wgf". Another root is another browser store, and requests
  *   wait while it opens.
  *
@@ -91,7 +91,7 @@ WGF_API wgf_fs_task_t wgf_fs_read(const char *path); /* DONE with the data, NOT_
 /* Writes `data` to `path`, making the parent directories.
  *
  * `data` is copied before the call returns. The task is DONE once the file is written, so
- * a read of the path then gives the new bytes. On the web, the copy kept between visits is
+ * a read of the path then returns the new bytes. On the web, the copy stored between visits is
  * stored in the background after that. */
 WGF_API wgf_fs_task_t wgf_fs_write(const char *path, const unsigned char *data, int size);
 WGF_API wgf_fs_task_t wgf_fs_exists(const char *path); /* DONE if it exists, else NOT_FOUND */
@@ -108,11 +108,11 @@ WGF_API wgf_fs_task_t wgf_fs_mkdir(const char *path);
  *   link instead.
  * - FAILED if a file or directory in it couldn't be removed. */
 WGF_API wgf_fs_task_t wgf_fs_rmdir(const char *path);
-/* Lists what a directory holds.
+/* Lists what a directory contains.
  *
- * When DONE, the task's text holds the names, sorted, one a line. A directory's name has
- * a slash after it: "levels/\nsave.json\n". An empty directory gives "". On the web the
- * list also includes the files kept only in the browser's store.
+ * When DONE, the task's text contains the names, sorted, one a line. A directory's name has
+ * a slash after it: "levels/\nsave.json\n". An empty directory yields "". On the web the
+ * list also includes the files stored only in the browser's store.
  *
  * The task is NOT_FOUND if the directory doesn't exist. */
 WGF_API wgf_fs_task_t wgf_fs_list(const char *path);
@@ -128,7 +128,7 @@ WGF_API const char *wgf_fs_task_get_path(wgf_fs_task_t task);
 /* Returns a DONE read's bytes, or a list's text, and their size.
  *
  * The bytes end in a NUL, so they also read as text. They are valid until the task is
- * destroyed. Any other task gives NULL, 0, and "". */
+ * destroyed. Any other task returns NULL, 0, and "". */
 WGF_API const unsigned char *wgf_fs_task_get_data(wgf_fs_task_t task);
 WGF_API int wgf_fs_task_get_size(wgf_fs_task_t task);
 WGF_API const char *wgf_fs_task_get_text(wgf_fs_task_t task);

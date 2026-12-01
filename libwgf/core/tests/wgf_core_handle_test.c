@@ -41,7 +41,7 @@ int main(void)
     a = wgf_core_priv_handle_pool_alloc(&textures);
     b = wgf_core_priv_handle_pool_alloc(&textures);
     model = wgf_core_priv_handle_pool_alloc(&models);
-    expect(a != 0 && b != 0 && a != b, "allocs give distinct non-zero handles");
+    expect(a != 0 && b != 0 && a != b, "allocs return distinct non-zero handles");
     expect(strcmp(wgf_handle_get_kind_name(a), "test.a") == 0, "a handle names its kind");
     expect(strcmp(wgf_handle_get_kind_name(model), "test.b") == 0, "and another kind its own");
     expect(strcmp(wgf_handle_get_kind_name(WGF_CORE_PRIV_HANDLE_MAKE(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE, 1, 1)),
@@ -82,7 +82,7 @@ int main(void)
     expect(wgf_core_priv_handle_pool_resolve(&textures, b, &index), "b survives growth");
     expect(!wgf_core_priv_handle_pool_resolve(&textures, a, NULL), "a stays stale after its slot is reused");
 
-    /* a kind keeps its number across a destroy and a new pool */
+    /* a kind retains its number across a destroy and a new pool */
     wgf_core_priv_handle_pool_destroy(&textures);
     expect(texture_items == NULL, "destroy frees the items");
     expect(wgf_core_priv_handle_pool_init(&again, WGF_CORE_PRIV_HANDLE_KIND_TEST_A, (void **)&again_items,
@@ -91,7 +91,7 @@ int main(void)
     expect(!wgf_core_priv_handle_pool_resolve(&again, b, NULL), "an old handle doesn't resolve in a new pool");
     for (uint16_t generation = 0; generation < 3; generation++) {
         /* a slot never used doesn't resolve a handle, generation 0 included: a binding or a JS
-           guest can hand back any integer */
+           guest can return any integer */
         expect(!wgf_core_priv_handle_pool_resolve(
                    &again, WGF_CORE_PRIV_HANDLE_MAKE(WGF_CORE_PRIV_HANDLE_KIND_TEST_A, 1, generation), NULL),
                "a never-used slot doesn't resolve a handle, whatever its generation");

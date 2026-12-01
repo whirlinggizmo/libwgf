@@ -47,7 +47,7 @@ static wgf_material_t custom(const char *path, wgf_cubemap_t cubemap)
 {
     const wgf_shader_t shader = wgf_shader_create(path);
     const wgf_material_t material = wgf_material_create_custom(shader);
-    wgf_resource_release(shader); /* the material holds its own reference */
+    wgf_resource_release(shader); /* the material retains its own reference */
     wgf_material_set_cubemap(material, "sky", cubemap); /* white until it loads */
     return material;
 }
@@ -58,7 +58,7 @@ static wgf_actor_t mirror(wgf_mesh_t mesh, wgf_cubemap_t cubemap, float x, float
 {
     const wgf_actor_t model = wgf_model_create(mesh);
     const wgf_material_t material = custom("shaders/mirror.wgfshader", cubemap);
-    wgf_resource_release(mesh); /* the model holds it */
+    wgf_resource_release(mesh); /* the model retains it */
     wgf_material_set_color(material, "tint", tint);
     wgf_material_set_float(material, "reflectance", reflectance);
     wgf_model_set_material(model, 0, material);
@@ -96,7 +96,7 @@ static void init(void *user)
                      0.1f); /* blue glass */
     g.cube = mirror(wgf_mesh_create_cube(0.9f, 0.9f, 0.9f), cubemap, 0, 2.2f, 0, wgf_color_make(255, 190, 80, 255),
                     0.3f); /* gold */
-    wgf_resource_release(cubemap); /* the materials hold their own references */
+    wgf_resource_release(cubemap); /* the materials retain their own references */
 }
 
 static void frame(void *user)

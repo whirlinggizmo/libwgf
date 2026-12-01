@@ -7,23 +7,23 @@ JS game (`wgf export`), from libwgf's staged tree alone.
 
 calls.json is {"exports": ["wgf_actor_create", ...]}: the C names of the calls the application
 makes (a leading _ is allowed), as hosts/web/exports.json lists them; a binding finds them in
-its application. It may also hold "constants": ["WGF_KEY_UP", ...], the enums the application reads
-from wgf.js; without it, the trimmed wgf.js keeps every enum.
+its application. It may also contain "constants": ["WGF_KEY_UP", ...], the enums the application reads
+from wgf.js; without it, the trimmed wgf.js retains every enum.
 
-DIR gets wgf-host.js and wgf-host.wasm, linked from lib/wasm32/<variant>/libwgf.a with only
-those calls and what the binding always needs (malloc and free, the run's calls, the host
-calls the kept calls' binding makes), and wgf.js, trimmed to the same calls, minified in a
+DIR receives wgf-host.js and wgf-host.wasm, linked from lib/wasm32/<variant>/libwgf.a with only
+those calls and what the binding always requires (malloc and free, the run's calls, the host
+calls the retained calls' binding makes), and wgf.js, trimmed to the same calls, minified in a
 release. A release host is linked as libwgf's own release exports are (-O2, Closure,
 link-time optimization). The typed layer isn't written.
 
 It runs where it is staged, $WGF_HOME/tools/, and reads the tree around it: lib/, js/, and
-the pinned Emscripten in cmake/emscripten-version.txt, which it needs (found through $EMSDK,
+the pinned Emscripten in cmake/emscripten-version.txt, which it requires (found through $EMSDK,
 else emcc on PATH): a release archive is LLVM bitcode, which only that version links.
 
 Exit codes: 0 written; 3 no Emscripten here, or not the pinned one, or no node beside it (an
 application then ships the full host, lib/wasm32/<variant>/, and js/wgf.js whole); 1 anything
-else (a call that isn't libwgf's, a failed link), said on stderr; 2 a usage error. Standard
-library only, and it doesn't need a libwgf checkout.
+else (a call that isn't libwgf's, a failed link), reported on stderr; 2 a usage error. Standard
+library only, and it doesn't require a libwgf checkout.
 """
 import argparse
 import json
@@ -67,7 +67,7 @@ def main():
     binding = HOME / 'js' / 'wgf.js'
     pin = HOME / 'cmake' / 'emscripten-version.txt'
     if not archive.is_file() or not binding.is_file() or not pin.is_file():
-        say(f'no staged libwgf around this tool ({HOME}): it runs from $WGF_HOME/tools/, and needs '
+        say(f'no staged libwgf around this tool ({HOME}): it runs from $WGF_HOME/tools/, and requires '
             f'lib/wasm32/{args.variant}/libwgf.a, js/wgf.js, and cmake/emscripten-version.txt')
         return 1
     try:

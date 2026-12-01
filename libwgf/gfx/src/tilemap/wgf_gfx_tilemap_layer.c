@@ -175,7 +175,7 @@ static void region_of(const wgf_gfx_priv_tilemap_tileset_t *t, int tile, float r
 }
 
 /* Quad `quad` of batch `b` showing `cell` as tile `shown` of its tileset: Tiled's place for it,
- * its bottom-left on its cell's box's, turned and mirrored about its middle as its flips say
+ * its bottom-left on its cell's box's, turned and mirrored about its middle as its flips specify
  * (the diagonal first, then across, then down: helix-legacy's orient). */
 static void write_quad(const layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, const batch_t *b, int quad, int cell,
                        int shown)
@@ -231,7 +231,7 @@ static bool reaches_out(const wgf_gfx_priv_tilemap_data_t *d, int tileset)
 
 /* ---- a loose layer: a batch a tileset -------------------------------------------------- */
 
-/* The batch of `tileset` under the layer, made after the others when it doesn't have one; -1 when
+/* The batch of `tileset` under the layer, created after the others when it doesn't have one; -1 when
  * it can't be. */
 static int batch_for(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, int tileset)
 {
@@ -305,7 +305,7 @@ static wgf_actor_t actor_before(const layer_t *l, int row)
 }
 
 /* Draw row `row` built again from its cells: its runs of a tileset's tiles, each a batch (its
- * batches kept where they can be, new ones placed after the one before them), its quads in
+ * batches retained where they can be, new ones placed after the one before them), its quads in
  * Tiled's order. `appending`: every row after it is empty, so a new batch goes last. */
 static void build_row(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, int row, bool appending)
 {
@@ -326,7 +326,7 @@ static void build_row(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, int row,
         if (wgf_handle_is_alive(gone->actor)) wgf_actor_destroy(gone->actor, WGF_ACTOR_DESTROY_CHILDREN);
         free(gone->cells);
     }
-    if (runs > dr->run_count) { /* more: each made after the one before */
+    if (runs > dr->run_count) { /* more: each created after the one before */
         batch_t *grown = (batch_t *)realloc(dr->runs, sizeof(batch_t) * (size_t)runs);
         if (grown == NULL) return;
         dr->runs = grown;
@@ -453,7 +453,7 @@ static void free_rows(layer_t *l, bool destroy)
     l->draw_row_count = 0;
 }
 
-/* The actors it made under it, and what drew its tiles, let go of. */
+/* The actors it created under it, and what drew its tiles, let go of. */
 static void clear_drawn(layer_t *l)
 {
     int i;
@@ -567,7 +567,7 @@ static void draw_objects(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d,
     free(order);
 }
 
-/* The layer's record and what it draws made from layer `index` of `d`: its name, place, and
+/* The layer's record and what it draws created from layer `index` of `d`: its name, place, and
  * look, and its cells, tile objects, or image. False for no memory. */
 static bool fill_layer(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, int index)
 {
@@ -669,7 +669,7 @@ static void free_layer(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
         if (l->next != NULL) l->next->prev = l->prev;
     }
     wgf_gfx_priv_tilemap_release(l->map);
-    /* What it made under it goes as its children do: only what it holds here is freed. */
+    /* What it created under it goes as its children do: only what it retains here is freed. */
     for (i = 0; i < l->batch_count; i++) free(l->batches[i].cells);
     free(l->batches);
     free_rows(l, false);
@@ -686,8 +686,8 @@ static void free_layer(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
 
 static const wgf_gfx_priv_actor_kind_t kind = {free_layer, NULL, NULL, NULL, NULL};
 
-/* Layer `index` of the map placed under `root`: its actor and its record, what it draws made.
- * Its actor, 0 when it can't be made. */
+/* Layer `index` of the map placed under `root`: its actor and its record, what it draws created.
+ * Its actor, 0 when it can't be created. */
 static wgf_actor_t place_layer(wgf_tilemap_t map, const wgf_gfx_priv_tilemap_data_t *d, int index, wgf_actor_t root)
 {
     const wgf_actor_t actor = wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_TILEMAP_LAYER);
@@ -715,7 +715,7 @@ static wgf_actor_t place_layer(wgf_tilemap_t map, const wgf_gfx_priv_tilemap_dat
     return actor;
 }
 
-/* `root`'s layers of `map` built again from its new data: each kept by name and kind, made
+/* `root`'s layers of `map` built again from its new data: each retained by name and kind, created
  * anew, or destroyed (wgf_tilemap.h). */
 static void rebuild(wgf_tilemap_t map, wgf_actor_t root)
 {
@@ -725,7 +725,7 @@ static void rebuild(wgf_tilemap_t map, wgf_actor_t root)
     for (l = tl.layers; l != NULL; l = l->next) old_count += l->root == root && l->map == map;
     if (old_count > 0 && (old = (layer_t **)malloc(sizeof(layer_t *) * (size_t)old_count)) == NULL) return;
     old_count = 0;
-    for (l = tl.layers; l != NULL; l = l->next) { /* listed newest first: put back in their order */
+    for (l = tl.layers; l != NULL; l = l->next) { /* listed newest first: restored to their order */
         if (l->root == root && l->map == map) old[old_count++] = l;
     }
     for (k = 0, n = old_count - 1; k < n; k++, n--) {
@@ -740,7 +740,7 @@ static void rebuild(wgf_tilemap_t map, wgf_actor_t root)
             const char *name = old[n] != NULL ? wgf_actor_get_name(old[n]->actor) : NULL;
             if (name != NULL && old[n]->kind == d->layers[k].kind && strcmp(name, d->layers[k].name) == 0) break;
         }
-        if (n < old_count) { /* kept: shown as the new file has it */
+        if (n < old_count) { /* retained: shown as the new file has it */
             l = old[n];
             old[n] = NULL;
             actor = l->actor;
@@ -859,7 +859,7 @@ int wgf_tilemap_layer_get_cell_flips(wgf_actor_t layer, int column, int row)
 }
 
 /* Whether gid and flips make a cell of the map's: an empty one, or a tile one of its
- * tilesets holds, flipped by the three bits at most. */
+ * tilesets contains, flipped by the three bits at most. */
 static bool is_cell(const wgf_gfx_priv_tilemap_data_t *d, int gid, int flips)
 {
     if (flips < 0 || flips > 7 || gid < 0 || gid > (int)WGF_GFX_PRIV_TILEMAP_GID_MASK) return false;
@@ -988,7 +988,7 @@ wgf_actor_t wgf_tilemap_layer_get_object_actor(wgf_actor_t layer, int object)
 
 /* ---- terrain ------------------------------------------------------------------------- */
 
-/* Set `set`'s grid as painted, made from the layer's cells when it isn't yet: a corner set's
+/* Set `set`'s grid as painted, created from the layer's cells when it isn't yet: a corner set's
  * (columns + 1) by (rows + 1) corners; an edge set's horizontal edges ((rows + 1) by columns)
  * then its vertical ones (rows by (columns + 1)). NULL for no memory. */
 static int *grid_of(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, int set)

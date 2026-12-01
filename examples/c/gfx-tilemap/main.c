@@ -25,16 +25,16 @@
  * embedded one of animated water (textures/water.png), and maps/terrain.tsj, a terrain (Wang)
  * set of a dirt trail; Tiled's JSON written by hand.
  *   - its tile layers drawn as sprite batches (one for each tileset a layer uses), the water
- *     animated as its tileset says, the props layer's rocks flipped and turned by Tiled's
+ *     animated as its tileset specifies, the props layer's rocks flipped and turned by Tiled's
  *     flip bits
- *   - its object layer made actors: each object whose class is a prefab of
+ *   - its object layer created actors: each object whose class is a prefab of
  *     scenes/island.scene (trees, a flag, coins, the hero) spawned there, its custom
  *     properties (a coin's value, the hero's speed) its behaviors' parameters; a tile object
  *     (a boulder, mirrored) drawn as its tile
  *   - an image layer (textures/clouds.png) drawn over it all, drifting: a layer is an actor
  *   - the hero a 2D body sliding against the props layer's cells (its solid grid), wearing a
  *     trail: dirt painted into the trail layer at each cell it enters, as Tiled's Terrain
- *     brush paints, the cells around taking the tiles that fit
+ *     brush paints, the cells around receiving the tiles that fit
  *   - a coin taken turns the path under it to sand: a cell set, found from a point
  *
  *   arrows or WASD   walk (left alone, the hero walks the path by itself)
@@ -81,7 +81,7 @@ static double coin_value(wgf_actor_t coin)
     return wgf_behavior_get_param_number(coin, wgf_actor_find_behavior(coin, "Coin"), "value");
 }
 
-/* Once the map and the scene are READY: the map placed, its objects spawned, the hero given
+/* Once the map and the scene are READY: the map placed, its objects spawned, the hero assigned
  * the props layer as its walls. */
 static void place(void)
 {
@@ -221,7 +221,7 @@ static void frame(void *user)
 
 int main(void)
 {
-    /* No MSAA: tiles are quads that meet edge to edge, and multisampled edges let the
+    /* No MSAA: tiles are quads that meet edge to edge, and multisampled edges allow the
      * background through as a hairline seam between them. */
     wgf_window_set_title("libwgf tilemap");
     wgf_window_set_size(960, 600);

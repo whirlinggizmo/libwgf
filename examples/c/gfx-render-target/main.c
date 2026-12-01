@@ -36,7 +36,7 @@
  * Escape quits, where quitting means anything.
  *
  * libwgt's gfx-render-target (wgrender's), the same application for the size table: "libwgt"
- * reads "libwgf", its scene is a stage3d, the minimap's camera is given to the draw
+ * reads "libwgf", its scene is a stage3d, the minimap's camera is passed to the draw
  * (wgf_stage3d_draw_with) where libwgt sets the scene's camera and back, and the frame rate
  * is libwgf's overlay. */
 
@@ -61,7 +61,7 @@ static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float scale
                          wgf_material_t material)
 {
     const wgf_actor_t model = wgf_model_create(mesh);
-    wgf_resource_release(mesh); /* the model holds it */
+    wgf_resource_release(mesh); /* the model retains it */
     wgf_actor_set_position(model, x, y, z);
     wgf_actor_set_scale(model, scale, scale_y, scale);
     if (material != 0) {

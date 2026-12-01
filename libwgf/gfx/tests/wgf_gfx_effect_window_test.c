@@ -116,7 +116,7 @@ static void init(void *user)
         invert[i] = wgf_material_create_custom(shader);
         wgf_material_set_float(invert[i], "amount", 1.0f);
     }
-    wgf_resource_release(shader); /* the materials hold it */
+    wgf_resource_release(shader); /* the materials retain it */
     expect(wgf_render_add_effect(invert[0]), "an effect added while its shader loads");
     expect(!wgf_render_add_effect(0), "not a material");
 }

@@ -103,7 +103,7 @@ int main(void)
         wgf_core_priv_mutex_lock(&mutex);
         finished = written_all;
         wgf_core_priv_mutex_unlock(&mutex);
-        ok = read_on(partial, &at, &got); /* after `finished` was seen: all of it, then */
+        ok = read_on(partial, &at, &got); /* after `finished` was observed: all of it, then */
         reads++;
         done = finished;
         if (!done) wgf_core_priv_os_sleep(0.0005);

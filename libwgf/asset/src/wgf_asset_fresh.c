@@ -3,7 +3,7 @@
 #include <ctype.h>
 #include <string.h>
 
-/* How long a cached copy stays fresh, from what its response said (wgf_asset.h,
+/* How long a cached copy stays fresh, from what its response stated (wgf_asset.h,
  * REVALIDATE), wgrender's wgri_asset_fresh_until. */
 
 /* A year: how long an immutable response without a max-age stays fresh. */
@@ -57,7 +57,7 @@ double wgf_asset_priv_fresh_until(const char *cache_control, const char *age, do
     if (max_age < 0.0) return immutable ? now + IMMUTABLE_SECONDS : 0.0;
     if (age != NULL && age[0] != '\0') {
         double value;
-        if (delta_seconds(age, &value) && value > 0.0) already = value; /* how long a shared cache held it */
+        if (delta_seconds(age, &value) && value > 0.0) already = value; /* how long a shared cache retained it */
     }
     return max_age > already ? now + (max_age - already) : 0.0;
 }

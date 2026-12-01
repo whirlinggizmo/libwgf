@@ -115,7 +115,7 @@ static void switch_screen(const known_t *k, bool enabled, bool paused)
     }
 }
 
-/* Every known screen switched on and paused as the stack says: on it, on, paused under one
+/* Every known screen switched on and paused as the stack specifies: on it, on, paused under one
  * that pauses; off it, off and paused. Screens gone are forgotten. */
 static void refresh(void)
 {
@@ -168,8 +168,8 @@ static bool ready(void)
     return !k->wait_loads || wgf_core_priv_load_get_pending_count() == 0;
 }
 
-/* The change made: the stack as it says, every screen switched as it then says, and the top's
- * change told. */
+/* The change made: the stack as it specifies, every screen switched as it then specifies, and the top's
+ * change reported. */
 static void apply(void)
 {
     const wgf_actor_t before = sc.count > 0 ? sc.stack[sc.count - 1] : 0;
@@ -188,7 +188,7 @@ static void apply(void)
     }
 }
 
-/* Asked for: the change starts covering, or, at once, is made now when its target is ready
+/* Requested: the change starts covering, or, at once, is made now when its target is ready
  * (else it waits, uncovered, with the loading screen over everything). */
 static bool request(int op, wgf_actor_t target)
 {

@@ -8,7 +8,7 @@
 #include <string.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "text/wgf_gfx_font_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "util/sokol_gl.h"
@@ -35,12 +35,12 @@
 #include "wgf_core_format_priv.h"
 
 /* Documents (wgf_document.h): RmlUi's documents as libwgf's resources, their elements as
- * handles, and what RmlUi asks of libwgf (wgf_ui_rmlui_priv.h's C side): files read through
+ * handles, and what RmlUi requires of libwgf (wgf_ui_rmlui_priv.h's C side): files read through
  * fs, textures made by gfx, glyphs laid out by fontstash, and the frame's input; drawing is
  * wgf_ui_document_draw.c's. A part, installed by the first document created, so an application that doesn't make
  * one doesn't link any of RmlUi (whose C++ is wgf_ui_rmlui.cpp alone). Loaded again in place
- * (wgf_asset_reload), the new file takes the old document's place, its elements' handles kept
- * by their ids, and the changes the application made to them made again (kept as they are made,
+ * (wgf_asset_reload), the new file takes the old document's place, its elements' handles retained
+ * by their ids, and the changes the application made to them made again (retained as they are made,
  * where reload is enabled). */
 
 #define DOCUMENTS_MAX 4096
@@ -73,20 +73,20 @@ typedef struct family_t {
     wgf_font_t font;
 } family_t;
 
-/* A face RmlUi asked for: the families it names, at a size, weight, and style. */
+/* A face RmlUi requested: the families it names, at a size, weight, and style. */
 typedef struct face_t {
-    char family[FAMILY_MAX]; /* as RmlUi asked, lowercase */
+    char family[FAMILY_MAX]; /* as RmlUi requested, lowercase */
     int size;
     int weight;
     bool italic;
 } face_t;
 
-/* A texture RmlUi holds: one of libwgf's (a reference), or an image of its own (RmlUi's
+/* A texture RmlUi retains: one of libwgf's (a reference), or an image of its own (RmlUi's
  * generated ones). */
 /* A change to an element held until the images it names are local (on the web, a file a
  * document's files didn't name isn't, and RmlUi reads images synchronously): RML, an
  * attribute, or a property, with a texture loading each image (its load makes the file
- * local, and RmlUi then takes the texture READY at the path). */
+ * local, and RmlUi then receives the texture READY at the path). */
 enum { HELD_RML, HELD_ATTRIBUTE, HELD_PROPERTY };
 #define HELD_IMAGES 8
 typedef struct held_t {
@@ -97,7 +97,7 @@ typedef struct held_t {
     int image_count;
 } held_t;
 
-/* A change the application made to an element with an id, kept to make again when its document
+/* A change the application made to an element with an id, retained to make again when its document
  * loads again in place, where reload is enabled: the last of each (element, kind, name), in
  * the order made. */
 enum { KEPT_TEXT, KEPT_RML, KEPT_VALUE, KEPT_ATTRIBUTE, KEPT_PROPERTY, KEPT_CLASS, KEPT_NUMBER, KEPT_CHECKED,
@@ -154,7 +154,7 @@ static struct {
     unsigned input_frame;
     int cursor;
     char *clipboard;
-    bool keyboard; /* an on-screen keyboard asked for */
+    bool keyboard; /* an on-screen keyboard requested */
     bool touched[8]; /* a finger RmlUi has as a touch, and where it was last */
     float touch_x[8], touch_y[8];
 } doc;
@@ -243,8 +243,8 @@ static bool fonts_loading(void)
 
 static void replay(wgf_document_t document, int number);
 
-/* Whether `bytes` have an <rml> element (any case): RmlUi makes a document of any text, and
- * doesn't say anything of one without it, so a file that isn't RML would be an empty document. */
+/* Whether `bytes` have an <rml> element (any case): RmlUi creates a document of any text, and
+ * doesn't report anything of one without it, so a file that isn't RML would be an empty document. */
 static bool has_rml(const unsigned char *bytes, int size)
 {
     int i;
@@ -365,7 +365,7 @@ static bool is_path_char(char c)
 /* Every run of a path's characters ending in a file's extension the documents read --
  * a style sheet, a template, an image -- whether in an attribute (`href="menu.rcss"`,
  * `src="logo.png"`) or RCSS (`src: skin.png;`, `image(icon.png)`), each named once, none
- * required: RmlUi says what it can't find. Read by its bytes, with no parser to trust. */
+ * required: RmlUi reports what it can't find. Read by its bytes, with no parser to trust. */
 static void list_document_files(const unsigned char *data, int size, wgf_core_priv_load_add_fn add, void *context)
 {
     int i = 0;
@@ -528,7 +528,7 @@ static bool change(wgf_element_t element, int slot, int what, const char *name, 
     return true;
 }
 
-/* ---- the application's changes, kept for a document loaded again -------------------------- */
+/* ---- the application's changes, retained for a document loaded again -------------------------- */
 
 static void free_kept(kept_t *k)
 {
@@ -537,7 +537,7 @@ static void free_kept(kept_t *k)
     free(k->value);
 }
 
-/* A change the application made to `element` (slot `slot`), kept where reload is enabled and the
+/* A change the application made to `element` (slot `slot`), retained where reload is enabled and the
  * element has an id (one without is never found again): in place of the last of its kind and
  * name, at the end. */
 static void keep(wgf_element_t element, int slot, int what, const char *name, const char *value, bool on,
@@ -559,7 +559,7 @@ static void keep(wgf_element_t element, int slot, int what, const char *name, co
     k.number = number;
     if (k.id == NULL || (name != NULL && k.name == NULL) || (value != NULL && k.value == NULL)) {
         free_kept(&k);
-        wgf_log_error("wgf_document: out of memory keeping a change for a reload");
+        wgf_log_error("wgf_document: out of memory retaining a change for a reload");
         return;
     }
     for (i = 0; i < doc.kept_count; i++) { /* the last of its kind and name, superseded */
@@ -577,7 +577,7 @@ static void keep(wgf_element_t element, int slot, int what, const char *name, co
         kept_t *grown = (kept_t *)realloc(doc.kept, sizeof(kept_t) * (size_t)capacity);
         if (grown == NULL) {
             free_kept(&k);
-            wgf_log_error("wgf_document: out of memory keeping a change for a reload");
+            wgf_log_error("wgf_document: out of memory retaining a change for a reload");
             return;
         }
         doc.kept = grown;
@@ -586,9 +586,9 @@ static void keep(wgf_element_t element, int slot, int what, const char *name, co
     doc.kept[doc.kept_count++] = k;
 }
 
-/* The changes kept for `document` made again, in the order made, on its elements of their
+/* The changes retained for `document` made again, in the order made, on its elements of their
  * ids now that it has loaded again (number `number`); one whose element the new file hasn't
- * is kept, for a file that has it. */
+ * is retained, for a file that has it. */
 static void replay(wgf_document_t document, int number)
 {
     int i;
@@ -611,7 +611,7 @@ static void replay(wgf_document_t document, int number)
     }
 }
 
-/* The changes kept for `document` let go of (0: every document's). */
+/* The changes retained for `document` released (0: every document's). */
 static void forget(wgf_document_t document)
 {
     int i, kept = 0;
@@ -622,7 +622,7 @@ static void forget(wgf_document_t document)
     doc.kept_count = kept;
 }
 
-/* Each update: a change whose images have all settled (READY, or FAILED: RmlUi says what
+/* Each update: a change whose images have all settled (READY, or FAILED: RmlUi reports what
  * it can't find) made, in the order made; one whose element went is dropped. */
 static void free_texture(texture_t *t);
 
@@ -697,7 +697,7 @@ static void stop(void)
     memset(&doc, 0, sizeof(doc));
 }
 
-/* The GPU's context given back: every texture RmlUi holds let go of, so it asks for each
+/* The GPU's context restored: every texture RmlUi retains released, so it requests each
  * again as it next draws (a file's read again, a generated one made again, a saved layer
  * drawn again), and the gradients' triangles sent again as they are next drawn. */
 static void restore(void)
@@ -1067,7 +1067,7 @@ wgf_font_t wgf_ui_get_document_font(const char *family)
 }
 
 /* The font a face draws in: the first family of its list that has a face set, its face
- * nearest the one asked for; else the default. */
+ * nearest the one requested; else the default. */
 static wgf_font_t face_font(int face)
 {
     const char *family, *comma;
@@ -1291,7 +1291,7 @@ uintptr_t wgf_ui_priv_doc_texture_load(const char *path, int *width, int *height
             wgf_log_warn("wgf_document: %s: no such image", normalized);
             return 0;
         }
-        decoded = wgf_gfx_priv_texture_decode_now(data, size, normalized); /* RmlUi asks for it now */
+        decoded = wgf_gfx_priv_texture_decode_now(data, size, normalized); /* RmlUi requests it now */
         wgf_core_priv_fs_read_free(data);
         if (decoded == NULL) return 0;
         t.texture = wgf_gfx_priv_texture_create_decoded(decoded);

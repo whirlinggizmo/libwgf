@@ -18,7 +18,7 @@ extern "C" {
  * - There is one world for every 3D stage, and its gravity is set here.
  * - A body's actor moves where the world moves it. It is drawn between ticks, as any
  *   simulated actor is (wgf_actor.h).
- * - The same steps make the same world, to the bit, on every target. An autopilot's lap is
+ * - The same steps yield the same world, to the bit, on every target. An autopilot's lap is
  *   the same on the desktop and in a browser.
  *
  * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with

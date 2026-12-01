@@ -27,7 +27,7 @@ const {
     UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Window, WindowFlag, WindowOrientation, World, attach,
 } = counted(layer);
 
-// The scene's rocks: counted as made, and as they meet a collider.
+// The scene's rocks: counted as created, and as they meet a collider.
 let rocksMade = 0;
 let rockHits = 0;
 
@@ -106,7 +106,7 @@ function zeros(n) {
     return new Array(n).fill(0);
 }
 
-/** Whether two byte arrays hold the same bytes. */
+/** Whether two byte arrays contain the same bytes. */
 function sameBytes(a, b) {
     if (a.length !== b.length) return false;
     for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
@@ -123,7 +123,7 @@ export function run(host, assets) {
         Log.message(LogLevel.ERROR, "feature test: the run was refused");
 }
 
-// ---- init: everything that doesn't need a frame ------------------------------------------
+// ---- init: everything that doesn't require a frame ------------------------------------------
 
 function init() {
     core();
@@ -204,10 +204,10 @@ function core() {
         "the version");
     Log.setLevel(LogLevel.INFO);
     expect(Log.getLevel() === LogLevel.INFO, "the log level");
-    expect(Log.setHistory(4) && Log.getHistory() === 4, "log lines kept");
+    expect(Log.setHistory(4) && Log.getHistory() === 4, "log lines retained");
     Log.message(LogLevel.WARN, "kept for the game");
     expect(Log.getHistoryCount() === 1 && Log.getHistoryLine(0) === "kept for the game"
-        && Log.getHistoryLevel(0) === LogLevel.WARN, "a line kept, read back");
+        && Log.getHistoryLevel(0) === LogLevel.WARN, "a line retained, read back");
     Log.clearHistory();
     Log.setHistory(0);
     Log.message(LogLevel.INFO, "feature-test begins");
@@ -237,7 +237,7 @@ function core() {
     expect(Probe.getCount() >= 1 && Probe.getName(0) !== "", "the probes listed");
     expect(Probe.setText("feature.screen", "title") && Probe.getText("feature.screen") === "title"
         && Probe.getText("feature.answer") === "", "a text probe");
-    // the root is the application's directory, or "" (the working directory) where that can't be told
+    // the root is the application's directory, or "" (the working directory) where that can't be determined
     expect(Fs.setRoot(Fs.getRoot()), "the storage's root, set to itself");
     tasks.push(Fs.mkdir("feature"));
     tasks.push(Fs.list("feature"));
@@ -316,7 +316,7 @@ function platform() {
     Touch.setFromMouse(false);
     const tilted = Tilt.request();
     expect(tilted ? Tilt.getStatus() !== TiltStatus.OFF : Tilt.getStatus() === TiltStatus.UNAVAILABLE
-        || Tilt.getStatus() === TiltStatus.NEEDS_HTTPS, "the tilt asked for");
+        || Tilt.getStatus() === TiltStatus.NEEDS_HTTPS, "the tilt requested");
     Tilt.setRange(45);
     expect(Tilt.getRange() === 45 && Tilt.getX() === 0 && Tilt.getY() === 0 && !Tilt.isReady() && !Tilt.isCalibrating(),
         "no reading yet, a range");
@@ -333,7 +333,7 @@ function platform() {
     expect(!Input.isKeyboardCaptured(), "the keyboard the game's");
 }
 
-// The assets section: named apart from the `assets` that run() is handed.
+// The assets section: named apart from the `assets` that run() is passed.
 function assetsSection() {
     expect(Asset.setHost(assetsHost) && Asset.getHost() !== "", "the asset host (beside the application)");
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
@@ -345,7 +345,7 @@ function assetsSection() {
     Asset.getCacheDir();
     Asset.setFetching(false);
     expect(!Asset.isFetching(), "fetching off");
-    // the web's fetch doesn't have a timeout of its own: there the call doesn't store anything, and says so
+    // the web's fetch doesn't have a timeout of its own: there the call doesn't store anything, and reports it
     const timed = Asset.setFetchTimeout(10);
     expect(timed ? near(Asset.getFetchTimeout(), 10) : Asset.getFetchTimeout() >= 0, "the fetch timeout");
     Asset.setCacheMode(AssetCacheMode.REVALIDATE);
@@ -358,14 +358,14 @@ function assetsSection() {
     group = Asset.groupCreate();
     expect(Asset.groupAdd(group, Asset.ensure("sounds/click_004.ogg", null, 0)), "a group");
     ping = Asset.pingHost(assetsHost, 1000);
-    const request = Asset.fetchNext(); // an application that didn't ask doesn't fetch anything natively
+    const request = Asset.fetchNext(); // an application that didn't request it doesn't fetch anything natively
     Asset.fetchGetUrl(request);
     Asset.fetchGetDest(request);
     Asset.fetchIsPing(request);
     Asset.fetchDone(request, false);
     Asset.evict("nothing/here.png");
     Asset.clearCache();
-    // a text buffer: made in code, and loaded from a file (read as text, whatever it holds)
+    // a text buffer: made in code, and loaded from a file (read as text, whatever it contains)
     const chat = TextBuffer.createText("hello");
     const version = TextBuffer.getVersion(chat);
     expect(TextBuffer.append(chat, ", world") && TextBuffer.getText(chat) === "hello, world" && TextBuffer.getLength(chat) === 12
@@ -450,7 +450,7 @@ function makeStage() {
         && Stage3d.getEnvironmentIntensity(stage3d) === 0.5 && Stage3d.getEnvironmentRotation(stage3d) === 1, "its environment");
     expect(Stage3d.setBackground(stage3d, sky, 0.25) && Stage3d.getBackground(stage3d) === sky
         && Stage3d.getBackgroundBlur(stage3d) === 0.25, "its background");
-    Resource.release(sky); // the stage holds its own
+    Resource.release(sky); // the stage retains its own
     const smoke = Emitter3d.create();
     Actor.setParent(smoke, stage3d);
     expect(Emitter3d.setTexture(smoke, tiles) && Emitter3d.getTexture(smoke) === tiles && Emitter3d.setTexture(smoke, 0),
@@ -513,7 +513,7 @@ function makeStage() {
     Actor.setParent(sign, stage3d);
     Actor.setPosition(sign, 0, 2, 0);
     expect(Sprite.setFacing(sign, SpriteFacing.CAMERA_FIXED_Y) && Sprite.setSize(sign, 1, 1), "a sprite on the 3D stage");
-    const banner = Text.create(0); // a 3D stage's text: a block facing as it is told
+    const banner = Text.create(0); // a 3D stage's text: a block facing as specified
     Actor.setParent(banner, stage3d);
     Actor.setPosition(banner, 0, 3, 0);
     expect(Text.setString(banner, "START") && Text.getFontSize(banner) === 1, "text on the 3D stage, a unit a line");
@@ -596,15 +596,15 @@ function meshes() {
     for (let i = 0; i < 6; i++)
         flat[i * 3 + 1] = 0.5;
     expect(Mesh.setPositions(land, flat) && near(Mesh.getBoundsMax(land).y, 0.5) && Mesh.setNormals(land, []) && Mesh.setUvs(land, [])
-        && Mesh.getNormals(land, corners) === 18 && near(corners[1], 1), "changed in place: flattened, its normals made again");
+        && Mesh.getNormals(land, corners) === 18 && near(corners[1], 1), "changed in place: flattened, its normals recomputed");
     expect(Mesh.setColors(land, Array.from({ length: 24 }, (_, i) => (i % 4 === 1 ? 0.5 : 1.0))) && Mesh.getColors(land, corners) === 24
         && Math.abs(corners[1] - 0.5) < 1e-3 && !Mesh.setColors(land, [1.0, 0, 0, 1]),
         "its corners colored; a count that isn't its corners': refused");
-    expect(Resource.release(land), "a heightmap let go of");
+    expect(Resource.release(land), "a heightmap released");
     const pieces = [Mesh.createCube(1, 1, 1), Mesh.createSphere(1, 8, 16)];
     const merged = Mesh.createMerged(pieces, 0);
     expect(merged !== 0 && Resource.getStatus(merged) === ResourceStatus.PENDING,
-        "meshes merged: PENDING until made in the parts' update");
+        "meshes merged: PENDING until created in the parts' update");
     for (const piece of pieces)
         Resource.release(piece);
     Resource.release(merged);
@@ -636,14 +636,14 @@ function meshes() {
         && Material.getTextureWrapU(own, "base_color_texture") === TextureWrap.CLAMP
         && Material.getTextureWrapV(own, "base_color_texture") === TextureWrap.MIRROR
         && Material.getTextureFilter(own, "base_color_texture") === TextureFilter.NEAREST, "its sampling");
-    expect(Resource.release(own), "a material let go of");
-    // a custom shader's material (wgf_shader.h): its values kept by the shader's names while it loads
+    expect(Resource.release(own), "a material released");
+    // a custom shader's material (wgf_shader.h): its values stored by the shader's names while it loads
     const shader = Shader.create("shaders/toon.wgfshader");
     const toon = Material.createCustom(shader);
     expect(shader !== 0 && Material.getShader(toon) === shader && Material.getShading(toon) === MaterialShading.CUSTOM
-        && Resource.release(shader), "a custom material, holding its shader");
+        && Resource.release(shader), "a custom material, retaining its shader");
     expect(Material.setFloat(toon, "bands", 3) && Material.getFloat(toon, "bands") === 3, "a custom material's value");
-    expect(Resource.release(toon), "a custom material let go of");
+    expect(Resource.release(toon), "a custom material released");
     // a cubemap (wgf_cubemap.h): six faces from one image in a layout or six files, sampled by a custom shader
     const skybox = Cubemap.create("textures/skybox.png", CubemapLayout.AUTO);
     const faces = Cubemap.createFaces("textures/particle.png", "textures/particle.png", "textures/particle.png",
@@ -655,7 +655,7 @@ function meshes() {
     Resource.release(skyShader);
     expect(Material.setCubemap(skyMaterial, "sky", skybox) && Material.getCubemap(skyMaterial, "sky") === skybox
         && !Material.setCubemap(skyMaterial, "sky", tiles), "a custom material's cubemap, and a texture refused");
-    expect(Resource.release(skyMaterial) && Resource.release(skybox) && Resource.release(faces), "cubemaps let go of");
+    expect(Resource.release(skyMaterial) && Resource.release(skybox) && Resource.release(faces), "cubemaps released");
     // a screen effect (wgf_render_add_effect): a custom material over the finished frame
     const vignette = Shader.create("shaders/vignette.wgfshader");
     const effect = Material.createCustom(vignette);
@@ -825,7 +825,7 @@ function gfx() {
     const points = zeros(6);
     expect(Shape2d.getPoints(shape, points) === 6 && near(points[2], 10), "its points");
     expect(near(Shape2d.getPivot(shape).x, 0.5) && Shape2d.setPivot(shape, 0, 1) && near(Shape2d.getPivot(shape).y, 1)
-        && Shape2d.setPivot(shape, 0.5, 0.5), "centered as made, and a pivot");
+        && Shape2d.setPivot(shape, 0.5, 0.5), "centered as created, and a pivot");
     expect(Shape2d.setOutline(shape, 2) && near(Shape2d.getOutline(shape), 2), "an outline");
     expect(Shape2d.setCornerRadius(shape, 3) && near(Shape2d.getCornerRadius(shape), 3) && Shape2d.setCornerRadius(shape, 0),
         "a corner radius");
@@ -1252,7 +1252,7 @@ function picking() {
     const hit = zeros(8);
     const cube = Mesh.createCube(1, 1, 1);
     const box = Model.create(cube);
-    Resource.release(cube); // the model holds its own
+    Resource.release(cube); // the model retains its own
     Actor.setParent(box, stage3d);
     Actor.setPosition(box, 100, 0, 0);
     expect(Stage3d.pickRay(stage3d, 100, 0, 10, 0, 0, -1, hit) === box && near(hit[2], 1) && near(hit[6], 0.5)
@@ -1303,7 +1303,7 @@ function frame() {
     expect(Draw.setBlendMode(AlphaMode.MULTIPLY) && Draw.getBlendMode() === AlphaMode.MULTIPLY && Draw.setBlendMode(AlphaMode.BLEND),
         "immediate mode's blend mode");
     expect(Render.getDrawCalls() >= 0 && Render.getTriangleCount() >= 0 && Render.getGpuBytes() >= 0, "frame stats");
-    expect(!Render.isContextLost() && !Render.isContextRestored(), "the GPU's context not lost or given back");
+    expect(!Render.isContextLost() && !Render.isContextRestored(), "the GPU's context not lost or restored");
     expect(Draw.polygon([100, 100, 120, 100, 110, 115], Color.get(ColorStock.WHITE)), "a polygon drawn");
     Render.pushClip(0, 0, 200, 200);
     Draw.text(font, "feature-test", 4, 120, 14, Color.get(ColorStock.WHITE));
@@ -1337,7 +1337,7 @@ function frame() {
         expect(!Debug.isFpsShown(), "the frame-rate overlay off by default");
         Debug.showFps(0, 8, 8, 14, Color.get(ColorStock.LIME));
         expect(Debug.isFpsShown(), "and shown");
-        expect(Debug.getFrameStat(FrameStat.FRAMES) === 0, "frames counted from the first ask");
+        expect(Debug.getFrameStat(FrameStat.FRAMES) === 0, "frames counted from the first query");
         Debug.startFrameRecording();
         expect(Debug.isFrameRecording(), "the frames recorded");
     }
@@ -1356,7 +1356,7 @@ function frame() {
         instantiated = true;
         expect(Scene.getActorCount(scene) === 4 && Scene.getPrefabCount(scene) === 2 && Scene.getPrefabName(scene, 0) === "rock"
             && Scene.hasPrefab(scene, "spark"), "the scene file");
-        expect(Scene.instantiate(scene, world) === 4, "the scene's actors made");
+        expect(Scene.instantiate(scene, world) === 4, "the scene's actors created");
         const spark = Scene.prefab(scene, "spark");
         expect(spark !== 0 && Prefab.isAlive(spark) && Prefab.spawn(spark, world) !== 0, "a prefab found once, spawned");
         const placed = Prefab.spawnAt(spark, world, 10, 20, 0, 0.5);
@@ -1463,7 +1463,7 @@ function ui() {
     }
     if (uiTarget === 0)
         uiTarget = Texture.createTarget(96, 64);
-    expect(!Ui.setPointer(NaN, 0) && Ui.setPointer(10, 10) && Ui.beginTarget(uiTarget), "a target's own UI, given a pointer");
+    expect(!Ui.setPointer(NaN, 0) && Ui.setPointer(10, 10) && Ui.beginTarget(uiTarget), "a target's own UI, passed a pointer");
     Ui.beginBox("placed", UiDirection.COLUMN);
     expect(Ui.setPosition(48, 32, UiAlign.CENTER, UiAlign.CENTER), "a box placed at a point");
     Ui.label("in the world", 0);
@@ -1513,14 +1513,14 @@ function replay() {
             expect(Replay.stopRecording() && !Replay.isRecording() && Replay.getRecordingFrameCount() === 2
                 && Replay.getRecording().startsWith("wgf-autopilot 1"), "two frames recorded, as an autopilot");
             Replay.clearRecording();
-            expect(Replay.getRecording() === "" && Replay.getRecordingFrameCount() === 0, "the recording let go of");
+            expect(Replay.getRecording() === "" && Replay.getRecordingFrameCount() === 0, "the recording released");
             expect(!Replay.play("not an autopilot"), "a replay that isn't an autopilot refused");
             expect(Replay.play("wgf-autopilot 1\nat 0 key down space\nat 2 end\n") && Replay.getState() === PlayState.PLAYING
                 && Replay.getFrameCount() === 3 && Replay.getFrame() === 0, "a replay played");
             break;
         case 7:
             expect(Keyboard.isDown(KeyboardKey.SPACE) && Replay.getFrame() === 1 && !Replay.hasRealPress(),
-                "the replay's key down, the real input held back");
+                "the replay's key down, the real input suppressed");
             expect(Replay.pause() && Replay.getState() === PlayState.PAUSED && Replay.resume(), "a replay paused and resumed");
             break;
         case 10:
@@ -1595,7 +1595,7 @@ function input() {
     expect(Window.getOrientationLock() === WindowOrientation.ANY, "no orientation locked");
 }
 
-/** The storage's tasks, a stage at a time: each stage's done before the next is asked. */
+/** The storage's tasks, a stage at a time: each stage's done before the next is requested. */
 let stage = 0;
 
 function waitOnTasks() {
@@ -1608,7 +1608,7 @@ function waitOnTasks() {
         const status = FsTask.getStatus(task);
         switch (stage) {
             case 0: // mkdir, write
-                expect(status === FsTaskStatus.DONE, `made and written: ${FsTask.getPath(task)}`);
+                expect(status === FsTaskStatus.DONE, `created and written: ${FsTask.getPath(task)}`);
                 break;
             case 1: // read, exists
                 expect(status === FsTaskStatus.DONE, `read and found: ${FsTask.getPath(task)}`);
@@ -1659,8 +1659,8 @@ function skinning() {
 
 function finish() {
     reported = true;
-    expect(rocksMade === 3, `the scene's rocks given their behaviors (${rocksMade})`);
-    expect(titleEntered === 1 && titleExited === 1, `a screen's behavior told it came and went (${titleEntered}, ${titleExited})`);
+    expect(rocksMade === 3, `the scene's rocks assigned their behaviors (${rocksMade})`);
+    expect(titleEntered === 1 && titleExited === 1, `a screen's behavior notified it came and went (${titleEntered}, ${titleExited})`);
     expect(tiles !== 0 && Texture.getWidth(tiles) > 0 && Texture.getHeight(tiles) > 0, "a texture loaded");
     expect(Resource.getPath(tiles) === "textures/tiles.png" && Resource.getStatus(tiles) === ResourceStatus.READY, "a resource");
     expect(Handle.getKindName(tiles) === "gfx.texture", "its kind");
@@ -1698,7 +1698,7 @@ function finish() {
     World.clear();
     expect(Actor.getCount() === 0, "the world cleared");
     expect(Resource.release(scene) && Resource.release(music), "resources released");
-    // the run ends after this frame, which finishes first: the verdict is still given
+    // the run ends after this frame, which finishes first: the verdict is still reported
     App.canQuit();
     App.quit();
     const unreached = missing();

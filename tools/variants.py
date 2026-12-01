@@ -76,7 +76,7 @@ PLATFORMS = ('windows-x64-mingw', 'windows-x64-msvc', 'macos-arm64', 'linux-x64'
 # a platform's tools' folder, bin/<os>-<cpu>/: a system, never its compiler (the web doesn't have one)
 TOOLS = {'linux-x64': 'linux-x64', 'macos-arm64': 'macos-arm64', 'windows-x64-mingw': 'windows-x64',
          'windows-x64-msvc': 'windows-x64'}
-HOME = ROOT / 'dist'  # where staging puts every variant, libwgf's SDK: a checkout's WGF_HOME
+HOME = ROOT / 'dist'  # where staging places every variant, libwgf's SDK: a checkout's WGF_HOME
 
 
 def _defined(name):
@@ -104,12 +104,12 @@ def split(name):
 
 
 def home():
-    """Where every variant is staged (dist/): the WGF_HOME a checkout's tools give what they run."""
+    """Where every variant is staged (dist/): the WGF_HOME a checkout's tools pass to what they run."""
     return HOME
 
 
 def lib(name):
-    """What a variant makes that differs by variant, staged: dist/lib/<platform>/<variant>/ (the
+    """What a variant produces that differs by variant, staged: dist/lib/<platform>/<variant>/ (the
     library; on the web the full host too)."""
     return HOME.joinpath('lib', *split(_defined(name)))
 
@@ -129,7 +129,7 @@ def pack_shader(name=None):
 
 
 def applications_root(name):
-    """Where the applications built against a variant are kept:
+    """Where the applications built against a variant are stored:
     build/applications/<platform>/<variant>/, with their assets beside bin/ or site/."""
     return ROOT.joinpath('build', 'applications', *split(_defined(name)))
 

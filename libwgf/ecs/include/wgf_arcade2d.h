@@ -14,7 +14,7 @@ extern "C" {
 /* The arcade body (WGF_COMPONENT_ARCADE2D): an arcade box that moves its actor each tick by
  * its velocity and gravity.
  *
- * It slides along what is solid, and its velocity stops against it. It keeps what it touches:
+ * It slides along what is solid, and its velocity stops against it. It records what it touches:
  * the ground under it, a wall on either side, and a ceiling. Use it for a platformer's player
  * or enemy, or, without gravity, for a top-down character. It works on a 2D stage, where y
  * points down: positive gravity pulls down, and the ground is under it.
@@ -90,7 +90,7 @@ WGF_API float wgf_arcade2d_get_air_time(wgf_actor_t actor);
 
 /* Sets the grid of solid cells that the arcade bodies under `parent` slide against.
  *
- * - `cells` holds `count` cells, row by row from the top, `columns` to a row. They are
+ * - `cells` contains `count` cells, row by row from the top, `columns` to a row. They are
  *   copied. A nonzero cell is solid.
  * - Cell 0's top-left corner is at `x`, `y` in the parent's space. Each cell is a square
  *   `size` wide.

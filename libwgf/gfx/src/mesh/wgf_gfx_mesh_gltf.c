@@ -34,7 +34,7 @@
  * doesn't link any of cgltf (libwgt's design; its HISTORY, "The glTF leak"). libwgt's
  * wgt_gfx_mesh_gltf.c, with every skin (libwgt read the first) and the file's animations,
  * and with the file's lights (KHR_lights_punctual), which libwgt didn't read. The file's
- * node tree is kept in the mesh, for a model to make actors of, and each of the file's
+ * node tree is stored in the mesh, for a model to make actors of, and each of the file's
  * meshes is a mesh of its own, shared by the nodes showing it. */
 
 typedef wgf_gfx_priv_mesh_record_primitive_t primitive_t;
@@ -42,7 +42,7 @@ typedef wgf_gfx_priv_mesh_record_t mesh_t;
 
 /* An image of the file being loaded: decoded while preparing (in a page, its decode started, and
  * waited for as it is uploaded), uploaded as a texture while
- * finishing. The loader holds one reference to each texture; materials add their own. */
+ * finishing. The loader retains one reference to each texture; materials add their own. */
 typedef struct gltf_image_t {
     void *decoded;        /* freed once uploaded */
     void *ktx_file;       /* or a compressed file, read while preparing (ktx points into it) */
@@ -154,11 +154,11 @@ static void decode_image(prepared_t *prepared, const cgltf_image *img)
     if (read != NULL) wgf_core_priv_fs_read_free(read);
 }
 
-/* Compressed textures: tools/compress_textures.py --gltf gives a texture the
+/* Compressed textures: tools/compress_textures.py --gltf assigns a texture the
  * WGR_texture_ktx extension, {"source": <image>}, an image named "name.ktx" beside its
  * own. The variant this GPU can sample (name.bc7.ktx, ...) is loaded instead of decoding
  * the texture's own image; without one, or if it can't be read, the texture's own image
- * is. libwgt's (wgrender's); the extension keeps wgrender's name, so the files its tool
+ * is. libwgt's (wgrender's); the extension retains wgrender's name, so the files its tool
  * wrote load as they are. */
 #define KTX_EXTENSION "WGR_texture_ktx"
 
@@ -215,10 +215,10 @@ static wgf_texture_wrap_t gltf_wrap(cgltf_wrap_mode mode)
     }
 }
 
-/* Give material parameter `name` a glTF texture, with its texture coordinate set,
+/* Sets material parameter `name` to a glTF texture, with its texture coordinate set,
  * KHR_texture_transform, and sampler. An image that couldn't be loaded leaves a data
  * texture (normal, metallic-roughness, occlusion) unset, where a checker would only distort
- * the lighting, and gives a color one the placeholder texture, so the problem shows. */
+ * the lighting, and sets a color one to the placeholder texture, so the problem shows. */
 static void set_texture(prepared_t *prepared, wgf_material_t material, const char *name,
                         const cgltf_texture_view *view)
 {
@@ -280,7 +280,7 @@ static void set_texture(prepared_t *prepared, wgf_material_t material, const cha
     }
 }
 
-/* A material from a glTF material; NULL gives glTF's default material. */
+/* A material from a glTF material; NULL returns glTF's default material. */
 static wgf_material_t create_gltf_material(prepared_t *prepared, const cgltf_material *src)
 {
     const wgf_material_t material =
@@ -425,7 +425,7 @@ static bool build_primitive(const cgltf_data *g, const cgltf_primitive *prim, in
             memcpy(&tangents[i * 4], t, sizeof(t));
         }
     } else {
-        /* from texture coordinate set 0: normal maps using set 1 need tangents in the file */
+        /* from texture coordinate set 0: normal maps using set 1 require tangents in the file */
         wgf_gfx_priv_mesh_generate_tangents(positions, normals, uvs[0], (int)vcount, indices, (int)icount, tangents);
     }
     for (i = 0; i < vcount; i++) {
@@ -452,7 +452,7 @@ static bool build_primitive(const cgltf_data *g, const cgltf_primitive *prim, in
                 k[j] = (float)joints[j];
                 if (!(k[4 + j] > 0.0f)) k[4 + j] = 0.0f; /* NaN and negatives don't weigh anything */
             }
-            /* glTF asks the weights to sum to 1, and exported files often miss: a vertex
+            /* glTF requires the weights to sum to 1, and exported files often miss: a vertex
                would be drawn pulled toward the origin (libwgt's) */
             sum = k[4] + k[5] + k[6] + k[7];
             if (sum > 0.0f) {
@@ -547,7 +547,7 @@ static void add_node(mesh_t *mesh, const cgltf_data *g, const cgltf_node *n, int
 }
 
 /* The file's lights (KHR_lights_punctual): their type, linear color, intensity, range, and
- * cone, as the extension gives them (its defaults where it doesn't give one: a cone of 0 to a
+ * cone, as the extension specifies them (its defaults where it doesn't specify one: a cone of 0 to a
  * quarter turn's half). */
 static bool parse_lights(mesh_t *mesh, const cgltf_data *g)
 {
@@ -644,7 +644,7 @@ static bool parse_skins(prepared_t *prepared, const cgltf_data *g, const int *bu
  * translation, rotation, or scale (morph weights aren't read), its keys' times and values,
  * a cubic spline's with their tangents. A channel whose keys are missing or out of order is
  * left out, warned; an animation's length is its last key's time. Which nodes any of them
- * moves is kept, a node at a time. */
+ * moves is stored, a node at a time. */
 static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const int *built)
 {
     mesh_t *mesh = &prepared->mesh;
@@ -751,7 +751,7 @@ static void merge_bounds(mesh_t *mesh)
 
 /* A glTF file parsed into a mesh's primitives, tree, and lights (any thread): the default
  * scene's nodes (or, with no scene, every node without a parent), depth first. A file whose
- * nodes don't show a mesh gets a node for each of its meshes instead. On success the parsed file
+ * nodes don't show a mesh receives a node for each of its meshes instead. On success the parsed file
  * stays, for its images and materials. */
 static bool parse_model(prepared_t *prepared, int size)
 {
@@ -853,7 +853,7 @@ static void discard(void *data)
         for (i = 0; i < prepared->gltf->images_count; i++) {
             wgf_gfx_priv_texture_decoded_free(prepared->images[i].decoded);
             wgf_gfx_priv_texture_ktx_free(prepared->images[i].ktx_file);
-            /* materials hold theirs */
+            /* materials retain theirs */
             if (prepared->images[i].texture != 0) wgf_resource_release(prepared->images[i].texture);
         }
     }
@@ -900,14 +900,14 @@ static void *prepare(const char *path)
 }
 
 /* The buffers, then a texture a step, then the materials, and the mesh is ready, and the
- * models waiting for it make their trees. */
+ * models waiting for it create their trees. */
 /* Each glTF mesh made a mesh of its own, its primitives moved into it, drawn with the
  * file's materials: the file's meshes, which the nodes showing them share (Rob's decision
- * over a copy a node: the toy car's four wheels are one mesh). The skin a node gives with
- * its mesh is the file's, kept by the node, never in the mesh, so a skinned mesh is shared
+ * over a copy a node: the toy car's four wheels are one mesh). The skin a node specifies with
+ * its mesh is the file's, retained by the node, never in the mesh, so a skinned mesh is shared
  * too: its primitives carry their joints and weights, the skin's joints place them. Made
  * before the file's record is resolved again: each is a resource added, and the pool may
- * move. Into `out`, of `out_count`; false (the parts made let go of) out of memory. */
+ * move. Into `out`, of `out_count`; false (the parts made released) out of memory. */
 static bool make_parts(prepared_t *prepared, wgf_mesh_t **out, int *out_count)
 {
     const int count = (int)prepared->gltf->meshes_count;
@@ -941,9 +941,9 @@ static bool make_parts(prepared_t *prepared, wgf_mesh_t **out, int *out_count)
     return true;
 }
 
-/* A file's mesh loaded again (wgf_asset_reload): each of its meshes keeps its handle, which
- * the models of its nodes hold, given the new one's triangles and materials (the new handle
- * let go of with the old ones); one the file no longer has is let go of (its models keep it
+/* A file's mesh loaded again (wgf_asset_reload): each of its meshes retains its handle, which
+ * the models of its nodes retain, given the new one's triangles and materials (the new handle
+ * released with the old ones); one the file no longer has is released (its models retain it
  * until their tree is made again), and a new one is the new handle. The old tree, lights,
  * and materials freed. `parts` taken. */
 static void reload_into(mesh_t *mesh_ptr, wgf_mesh_t *parts, int part_count)
@@ -967,7 +967,7 @@ static void reload_into(mesh_t *mesh_ptr, wgf_mesh_t *parts, int part_count)
     for (m = 0; m < part_count && m < old.part_count; m++) {
         if (parts[m] == 0 || old.parts[m] == 0) continue;
         wgf_gfx_priv_mesh_swap(old.parts[m], parts[m]);
-        { /* the handle swapped: the new holds what the old drew, freed with it */
+        { /* the handle swapped: the new contains what the old drew, freed with it */
             const wgf_mesh_t kept = old.parts[m];
             old.parts[m] = parts[m];
             parts[m] = kept;
@@ -975,7 +975,7 @@ static void reload_into(mesh_t *mesh_ptr, wgf_mesh_t *parts, int part_count)
     }
     mesh_ptr->parts = parts;
     mesh_ptr->part_count = part_count;
-    wgf_gfx_priv_mesh_free_data(&old); /* releases a mesh the models no longer hold */
+    wgf_gfx_priv_mesh_free_data(&old); /* releases a mesh the models no longer retain */
 }
 
 static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
@@ -1063,9 +1063,9 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
     return WGF_CORE_PRIV_LOAD_DONE;
 }
 
-/* The GPU's context given back: the file read again (as this run has it) and only its
+/* The GPU's context restored: the file read again (as this run has it) and only its
  * images made again, each into the texture it made before (its handle, which its materials
- * hold), one a step; its triangles, kept on the CPU, are the meshes' part's to send again. */
+ * retain), one a step; its triangles, retained on the CPU, are the meshes' part's to send again. */
 static wgf_core_priv_load_step_t finish_images(void *data, wgf_handle_t resource)
 {
     prepared_t *prepared = (prepared_t *)data;
@@ -1090,7 +1090,7 @@ static wgf_core_priv_load_step_t finish_images(void *data, wgf_handle_t resource
                 prepared->next_image--;
                 return WGF_CORE_PRIV_LOAD_WAIT;
             }
-            if (state == WGF_GFX_PRIV_DECODE_FAILED) { /* warned: the old image kept */
+            if (state == WGF_GFX_PRIV_DECODE_FAILED) { /* warned: the old image retained */
                 wgf_gfx_priv_texture_decoded_free(image->decoded);
                 image->decoded = NULL;
                 return WGF_CORE_PRIV_LOAD_MORE;
@@ -1106,14 +1106,14 @@ static wgf_core_priv_load_step_t finish_images(void *data, wgf_handle_t resource
 
 static void fail_images(wgf_handle_t resource)
 {
-    wgf_core_priv_resource_failed(resource); /* loading again: kept as it was, logged */
+    wgf_core_priv_resource_failed(resource); /* loading again: retained as it was, logged */
 }
 
 static void fail(wgf_handle_t resource)
 {
     const bool reloading = wgf_core_priv_resource_is_reloading(resource);
     if (wgf_gfx_priv_mesh_record(resource) == NULL) return;
-    wgf_core_priv_resource_failed(resource); /* loading again: kept as it was, and its trees with it */
+    wgf_core_priv_resource_failed(resource); /* loading again: retained as it was, and its trees with it */
     if (!reloading) wgf_gfx_priv_model_mesh_done(resource);
 }
 
@@ -1132,7 +1132,7 @@ static bool is_file_uri(const cgltf_image *img)
 }
 
 /* The files a glTF names, for the asset part to make local with it (core's lister,
- * wgf_core_load_priv.h): its buffers, required; its images, optional (a missing one gets the
+ * wgf_core_load_priv.h): its buffers, required; its images, optional (a missing one receives the
  * placeholder), and for a texture with a compressed file this GPU can use, that file
  * instead of its own image, which is its fallback. libwgt's. */
 static void list_gltf_dependencies(const unsigned char *data, int size, wgf_core_priv_load_add_fn add, void *context)

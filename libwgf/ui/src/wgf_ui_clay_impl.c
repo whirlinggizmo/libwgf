@@ -6,7 +6,7 @@
 #ifndef NDEBUG
 #include "wgf_ui_priv.h"
 
-/* libwgf's own, not Clay's: what a laid out element's children need, read from Clay's tree,
+/* libwgf's own, not Clay's: what a laid out element's children require, read from Clay's tree,
  * here where its types are (wgf_ui_priv.h). */
 bool wgf_ui_priv_clay_children_need(uint32_t id, float *width, float *height, float *need_width, float *need_height,
                                     const char **name, int *name_length)

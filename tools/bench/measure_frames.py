@@ -7,8 +7,8 @@ the sizes; and a benchmark's cases, the same way.
                                   [--write] [--browser PATH] [application ...]
 
 An application is game:<name> (default: every game in games/), or a game's folder anywhere (one
-with a wgf.json: a game outside libwgf measured as libwgf's are): its web export, made as
-`wgf export --web` makes it (a release build, its host and JS binding trimmed), flown by
+with a wgf.json: a game outside libwgf measured as libwgf's are): its web export, created as
+`wgf export --web` creates it (a release build, its host and JS binding trimmed), flown by
 the game's autopilot/bench.autopilot, else its playthrough (wgf.json's "playthrough",
 playthrough.autopilot by default). A game's frame budget (HISTORY.md, "Milestone 2's
 plan"): a median of 6 ms and a 95th percentile of 10 ms of main-thread work on the
@@ -38,7 +38,7 @@ device. --display headless draws on SwiftShader, a CPU renderer: CI's, which has
 
 The run is traced (Chrome's devtools.timeline category, as wgrender-c's pages.py traced
 its collections). Each FireAnimationFrame event is one frame's main-thread work: the JS
-and wasm the frame ran, which is what libwgf's frame budget holds (the GPU's own time
+and wasm the frame ran, which is what libwgf's frame budget limits (the GPU's own time
 can't be read reliably through WebGL2). MinorGC and MajorGC events are the collections.
 Reported, in milliseconds: the frames' mean, median, 95th and 99th percentiles, and the
 worst;
@@ -105,7 +105,7 @@ def games():
 
 
 def export(name, game=None):
-    """The game's web export, made fresh in build/frames/; (the site, its autopilot's text).
+    """The game's web export, created fresh in build/frames/; (the site, its autopilot's text).
     `game`: its folder, when it isn't libwgf's games/<name>."""
     game = game or ROOT / 'games' / name
     dest = ROOT / 'build' / 'frames' / name
@@ -265,7 +265,7 @@ def run(site, flown, display, throttle, browser_path, timeout=600, bench=None, a
         raise RuntimeError(f'the autopilot didn\'t end within {timeout} s' if bench is None
                            else f'it didn\'t log "{bench}: done" within {timeout} s')
     failed = [line for line in lines if FAIL in line or '[ERROR]' in line or '[FATAL]' in line]
-    if query is not None and any('"limit":true' in line for line in lines):  # the application said it met the actor limit
+    if query is not None and any('"limit":true' in line for line in lines):  # the application reported it met the actor limit
         failed = [line for line in failed if NO_ROOM not in line]
     if failed:
         raise RuntimeError('the run failed, so its numbers mean nothing:\n  ' + '\n  '.join(failed[:5]))
@@ -309,7 +309,7 @@ def commit():
 def run_speed_bench(name, args, found):
     """bench:<name> of SPEED_BENCHES: built, each query run --runs times, round-robin (as
     helix's gen_speed.py takes them, so a drift in the machine spreads over all), each
-    number the runs' median, printed; the exit code. Unthrottled whatever --throttle says,
+    number the runs' median, printed; the exit code. Unthrottled whatever --throttle specifies,
     as helix's are; recorded nowhere yet."""
     try:
         if name in JS_BENCHES and args.native:
@@ -347,7 +347,7 @@ def run_speed_bench(name, args, found):
 
 
 def run_bench(name, args, found, results):
-    """bench:<name>: built, run, its cases printed, and put in `results`; the exit code."""
+    """bench:<name>: built, run, its cases printed, and stored in `results`; the exit code."""
     if name in SPEED_BENCHES:
         return run_speed_bench(name, args, found)
     if name not in BENCHES:

@@ -13,8 +13,8 @@ its archive, dist/lib/wasm32/<variant>/libwgf.a, as any application outside libw
 
 The full host (the default) exports every call in hosts/web/exports.json, which
 tools/gen_binding.py writes from the headers: an application may call anything, as hot
-reload needs. --exports names a trimmed list (a JSON file of {"exports": [...]}) for a
-game's export, which keeps only what its application calls. Out defaults to the variant's
+reload requires. --exports names a trimmed list (a JSON file of {"exports": [...]}) for a
+game's export, which retains only what its application calls. Out defaults to the variant's
 work, build/<preset>/host-out/. A headless variant's host is for node: no canvas, its
 module built for node alone. Standard library only.
 """

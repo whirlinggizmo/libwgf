@@ -11,19 +11,19 @@
 extern "C" {
 #endif
 
-/* A text buffer: text in memory, UTF-8, which libwgf holds so it isn't passed in each time.
+/* A text buffer: text in memory, UTF-8, which libwgf stores so it isn't passed in each time.
  *
- * - Load one from a file (credits, help, dialogue, data a game parses), or make one in code
+ * - Load one from a file (credits, help, dialogue, data a game parses), or create one in code
  *   (a chat's history, a log).
  * - Read it, set it whole, or add to its end. Its version changes each time its text does,
- *   so whatever shows it knows when to lay it out again.
+ *   so whatever shows it detects when to lay it out again.
  *
  * A text buffer is a resource (wgf_resource.h), a handle of kind "asset.text_buffer".
  * - One loaded from a path is shared, reference counted, and loaded on create. It is PENDING
- *   at once, and READY or FAILED in a later update. Creating the same path again gives the
+ *   at once, and READY or FAILED in a later update. Creating the same path again returns the
  *   same buffer, so a change to its text is seen through every handle of it.
  * - wgf_asset_reload loads it again in place, replacing its text, changes and all.
- * - One made in code is the application's own, and READY at once.
+ * - One created in code is the application's own, and READY at once.
  * - Release it with wgf_resource_release.
  * - A buffer that isn't READY, and the handle 0, read as "". */
 typedef wgf_handle_t wgf_text_buffer_t;
@@ -32,7 +32,7 @@ typedef wgf_handle_t wgf_text_buffer_t;
  * dropped).
  *
  * Returns 0 only if there isn't room for another buffer. A path or file that can't be loaded
- * gives a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails. */
+ * returns a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails. */
 WGF_API wgf_text_buffer_t wgf_text_buffer_create(const char *path);
 
 /* Creates a text buffer holding `text` (NULL is ""), READY at once.

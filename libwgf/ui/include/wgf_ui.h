@@ -38,7 +38,7 @@ extern "C" {
  * model, answering the pointer the game finds on it, as
  * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.
  *
- * Focus: one widget at a time has it, by its id. A widget that can take it is a button, a
+ * Focus: one widget at a time has it, by its id. A widget that can accept it is a button, a
  * toggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,
  * or a text field.
  * - The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as
@@ -46,32 +46,32 @@ extern "C" {
  * - Without a widget that way, they move it through the frame's widgets in the order they were
  *   given: Down and Right to the next, Up and Left to the one before, wrapping.
  * - Tab and Shift+Tab always go in that order.
- * - The first press of one puts the focus on the first or the last widget.
- * - A focused widget keeps the arrows it uses. A slider, a number, tabs, a choice, a combo,
- *   and a text field keep left and right. A slider that fills up or down, and a list, keep up
- *   and down. An open dropdown keeps all four.
+ * - The first press of one places the focus on the first or the last widget.
+ * - A focused widget retains the arrows it uses. A slider, a number, tabs, a choice, a combo,
+ *   and a text field retain left and right. A slider that fills up or down, and a list, retain up
+ *   and down. An open dropdown retains all four.
  * - Enter, Space, or a pad's south button activates the focused widget.
- * - The pointer activates the widget it is pressed and released over, and gives it the focus.
- * - A focus moved by keys or pads is drawn. One given by the pointer isn't.
+ * - The pointer activates the widget it is pressed and released over, and assigns it the focus.
+ * - A focus moved by keys or pads is drawn. One assigned by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
  * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
  *   never focused.
  *
- * The UI says when it has the pointer and the keyboard:
+ * The UI reports when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
  *   with a color, or while a press on a button is held.
  * - The keyboard (wgf_input_set_keyboard_captured), while a button has the focus.
- * - A frame without wgf_ui_end lets both go.
+ * - A frame without wgf_ui_end releases both.
  *
  * Ids name boxes, panels, groups, and widgets, and are unique in a frame. A second
- * one is refused (logged). A box, panel, or group doesn't need an id (NULL or ""). Text is copied,
- * so it may change or go after the call.
+ * one is refused (logged). A box, panel, or group doesn't require an id (NULL or ""). Text is
+ * copied, so it may change or go after the call.
  *
  * Outside a begun UI, every call but the style's and the skins' returns false, and a widget's
  * call returns its value as given.
  *
- * A widget with a value takes it and returns it as the user left it. Your game keeps the
- * value, and the call shows it and answers what was done to it this frame:
+ * A widget with a value accepts it and returns it as the user left it. Your game stores the
+ * value, and the call shows it and reports what was done to it this frame:
  * `volume = wgf_ui_slider("volume", volume, 0, 10)`. */
 
 typedef enum wgf_ui_direction_t {
@@ -105,8 +105,8 @@ WGF_API bool wgf_ui_begin(void);
  *
  * The layout starts small, 128 elements (a box, a label, a button's face each one or two), and
  * grows: a frame that outgrows it is answered but not drawn, and the next frame's layout fits
- * it, at one and a half times what it needed. So a menu bigger than any before is missing for
- * one frame the first time it shows. Its focus, popups, and scrolling are kept. */
+ * it, at one and a half times what it required. So a menu bigger than any before is missing for
+ * one frame the first time it shows. Its focus, popups, and scrolling are retained. */
 WGF_API bool wgf_ui_end(void);
 
 /* Begins a UI of a render target's own (wgf_texture_create_target), drawn into it, as Godot's
@@ -117,15 +117,15 @@ WGF_API bool wgf_ui_end(void);
  *   too. Call it where wgf_ui_begin would be called, outside any target.
  * - It is laid out at the target's size, in its pixels, from its top left.
  * - It is a UI of its own: its focus, its pressed widget, its open dropdown and modal, its
- *   scrolling, and its last frame's layout are kept for the target from frame to frame, apart
+ *   scrolling, and its last frame's layout are retained for the target from frame to frame, apart
  *   from the screen's. The style is the one style.
  * - It answers only the pointer given it (wgf_ui_set_pointer), pressed by the mouse's left
  *   button. Keys and pads don't reach it: they stay the screen's UI's.
- * - It doesn't capture input, or want an on-screen keyboard.
+ * - It doesn't capture input, or request an on-screen keyboard.
  * - The screen's UI is begun before or after it in the frame, as is another target's.
  * - Each target's UI has a layout of its own, which starts small and grows as the screen's
  *   does (wgf_ui_end): about 0.16 MB for 128 elements, from its first begin until the target is
- *   destroyed (its UI let go) or the UI stops.
+ *   destroyed (its UI released) or the UI stops.
  *
  * wgf_ui_begin inside a render target is the screen's UI, drawn there: this is the target's own.
  *
@@ -148,7 +148,7 @@ WGF_API bool wgf_ui_set_pointer(float x, float y);
 /* Begins a grid, closed by wgf_ui_end_grid.
  *
  * Its children are laid out in rows of `columns`, left to right, then top to bottom. They are
- * gapped by the style's gap both ways. A row doesn't wrap otherwise: the grid makes them. Also
+ * gapped by the style's gap both ways. A row doesn't wrap otherwise: the grid forms them. Also
  * returns false for fewer than 1 column.
  *
  * - The columns line up. Each is as wide as its widest child, and each row as tall as its
@@ -156,7 +156,7 @@ WGF_API bool wgf_ui_set_pointer(float x, float y);
  * - wgf_ui_set_align on the grid places each child in its cell. By default it is at the top left.
  * - A column's width comes from the last frame's layout, so a grid's first frame, or the frame
  *   after a child changes size, is laid out with each child at its own width.
- * - A child sized to grow doesn't grow in a grid: it takes its smallest size.
+ * - A child sized to grow doesn't grow in a grid: it assumes its smallest size.
  * - Columns past the 8th, and grids past the 16th in a frame, don't line up. */
 WGF_API bool wgf_ui_begin_grid(const char *id, int columns);
 WGF_API bool wgf_ui_end_grid(void);
@@ -180,7 +180,7 @@ WGF_API bool wgf_ui_end_group(void);
 
 /* Begins a scroll area, closed by wgf_ui_end_scroll.
  *
- * A scroll area is a window onto its children, `width` by `height` logical pixels. 0 takes the
+ * A scroll area is a window onto its children, `width` by `height` logical pixels. 0 occupies the
  * room its parent has left that way. Its children are a column, clipped to the window, and
  * scrolled when they are longer or wider than it.
  *
@@ -202,7 +202,7 @@ WGF_API bool wgf_ui_end_group(void);
  *   arrows scroll it a row at a time, and the page keys a page.
  *
  * The layout calls (padding, gap, alignment, color) apply to its content. Its size is the
- * call's, so wgf_ui_set_width and wgf_ui_set_height refuse it. Its scroll is kept while it is
+ * call's, so wgf_ui_set_width and wgf_ui_set_height refuse it. Its scroll is retained while it is
  * given each frame. What it scrolls to shows from the next frame.
  *
  * Also returns false for no id, or a size below 0. */
@@ -212,7 +212,7 @@ WGF_API bool wgf_ui_end_scroll(void);
 /* Sets or gets how far the scroll area or list `id` is scrolled, in logical pixels.
  *
  * x is across and y is down, from its content's top left. get_scroll returns 0, 0 for one not
- * laid out. set_scroll scrolls it there, shown from its next layout, and held to its content
+ * laid out. set_scroll scrolls it there, shown from its next layout, and clamped to its content
  * as last laid out. Use it to keep a chat log at its end.
  *
  * The setter returns false for an id that isn't a scroll area or list laid out in the frame
@@ -223,11 +223,11 @@ WGF_API wgf_vec2_t wgf_ui_get_scroll(const char *id);
 /* Shows a text buffer's text (wgf_text_buffer.h), wrapped and scrolled: a chat, a log, credits,
  * help. Read-only.
  *
- * It is a scroll area `width` by `height` (0 takes its parent's room that way), down only,
- * scrolled as wgf_ui_begin_scroll says, by its id. Its text is in the style's text size and
+ * It is a scroll area `width` by `height` (0 occupies its parent's room that way), down only,
+ * scrolled as wgf_ui_begin_scroll describes, by its id. Its text is in the style's text size and
  * color, broken at each newline and before a word that would pass its width.
  *
- * A frame doesn't pass text: libwgf holds the buffer, and the view keeps its lines.
+ * A frame doesn't pass text: libwgf stores the buffer, and the view retains its lines.
  * - The text is broken into lines again only when the buffer's version, the view's width, or
  *   the style's size or font changes.
  * - Only the lines in view are laid out and drawn, so a long text costs what its visible
@@ -242,10 +242,10 @@ WGF_API bool wgf_ui_text_view(const char *id, wgf_text_buffer_t text, float widt
 
 /* Sets the open box's or panel's layout, before its first child.
  *
- * Your game describes the open box each frame, so libwgf doesn't keep it to read back. A color
+ * Your game describes the open box each frame, so libwgf doesn't store it to read back. A color
  * draws its background, and 0 (the default) doesn't draw one.
  *
- * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
+ * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it occupies the root's room, the safe area.
  * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
  *
  * A box that fits its children (WGF_UI_SIZING_FIT) is at least its value, as Godot's minimum
@@ -267,7 +267,7 @@ WGF_API bool wgf_ui_set_align(wgf_ui_align_t x, wgf_ui_align_t y);
  *
  * - A child stretches where it would fit its content: a row of tiles, cards whose text
  *   differs, is as tall as the tallest; a column of buttons as wide as the widest.
- * - A child sized otherwise (FIXED, a tile's width) keeps its size.
+ * - A child sized otherwise (FIXED, a tile's width) retains its size.
  * - Where a stretched face's text sits in it is wgf_ui_set_text_align's.
  *
  * Returns false after its first child, with none open, or for a grid. */
@@ -275,15 +275,15 @@ WGF_API bool wgf_ui_set_stretch(bool stretch);
 
 /* Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
  * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
- * each frame where wgf_camera3d_world_to_screen says the head shows.
+ * each frame where wgf_camera3d_world_to_screen reports the head shows.
  *
- * - (x, y) is in the screen's coordinates, as world_to_screen and wgf_mouse_get_position give
+ * - (x, y) is in the screen's coordinates, as world_to_screen and wgf_mouse_get_position return
  *   them. In a target's UI (wgf_ui_begin_target), it is in the target's pixels.
- * - `x_align` and `y_align` say which point of the box is at (x, y): START its left or top,
+ * - `x_align` and `y_align` specify which point of the box is at (x, y): START its left or top,
  *   CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom
  *   middle on the point.
- * - It doesn't take room in its parent. It is drawn over the boxes laid out, in the order given,
- *   and under popups and a modal. It isn't clipped to its parent, or kept on the screen.
+ * - It doesn't occupy room in its parent. It is drawn over the boxes laid out, in the order given,
+ *   and under popups and a modal. It isn't clipped to its parent, or constrained to the screen.
  * - Whether it shows is the game's: a head behind the camera has a depth below 0
  *   (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.
  *
@@ -292,7 +292,7 @@ WGF_API bool wgf_ui_set_stretch(bool stretch);
 WGF_API bool wgf_ui_set_position(float x, float y, wgf_ui_align_t x_align, wgf_ui_align_t y_align);
 WGF_API bool wgf_ui_set_color(wgf_color_t color);
 
-/* Shows text, in the style's font and text color, at `size` logical pixels. 0 or less takes
+/* Shows text, in the style's font and text color, at `size` logical pixels. 0 or less uses
  * the style's text size. Each newline starts a line. Also returns false for no text. */
 WGF_API bool wgf_ui_label(const char *text, float size);
 
@@ -305,7 +305,7 @@ WGF_API bool wgf_ui_separator(void);
 
 /* Shows a texture placed by the layout, `width` by `height` logical pixels.
  *
- * 0 or less takes the texture's own size, as it is when called: 0 by 0 until it is READY. The
+ * 0 or less uses the texture's own size, as it is when called: 0 by 0 until it is READY. The
  * texture is stretched to fill the size, and untinted (dimmed when disabled). Also returns
  * false for a handle that isn't a texture.
  *
@@ -314,7 +314,7 @@ WGF_API bool wgf_ui_separator(void);
 WGF_API bool wgf_ui_image(wgf_texture_t texture, float width, float height);
 
 /* Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).
- * Draw where wgf_ui_get_bounds says it was laid out. Use it for what a widget doesn't draw. Also
+ * Draw where wgf_ui_get_bounds reports it was laid out. Use it for what a widget doesn't draw. Also
  * returns false for no id, or a size below 0. */
 WGF_API bool wgf_ui_custom(const char *id, float width, float height);
 
@@ -329,7 +329,7 @@ WGF_API wgf_vec4_t wgf_ui_get_bounds(const char *id);
  * false for no id.
  *
  * An icon button shows `icon` (a texture, or 0 for none) before its text. The icon is as tall
- * as the text, and as wide as its shape keeps. With `text` NULL or "", it shows the icon
+ * as the text, and its width preserves its shape. With `text` NULL or "", it shows the icon
  * alone. */
 WGF_API bool wgf_ui_button(const char *id, const char *text);
 WGF_API bool wgf_ui_icon_button(const char *id, wgf_texture_t icon, const char *text);
@@ -381,7 +381,7 @@ WGF_API float wgf_ui_number(const char *id, float value, float min, float max, f
 
 /* Shows tabs, a choice, or a combo among `labels`, and returns the one chosen.
  *
- * `labels` holds one label a line, up to 32 ("Easy\nNormal\nHard").
+ * `labels` contains one label a line, up to 32 ("Easy\nNormal\nHard").
  * - Tabs are a row of the labels, with the chosen one pressed. Your game draws its panel
  *   below.
  * - A choice is the same, drawn as toggles.
@@ -428,7 +428,7 @@ WGF_API bool wgf_ui_is_activated(void);
 
 /* Shows a list of `items`, and returns the one chosen.
  *
- * - `items` holds one item a line, any number ("" or NULL for none).
+ * - `items` contains one item a line, any number ("" or NULL for none).
  * - The list is `rows` items tall, and as wide as its parent's room (at least the style's
  *   button width).
  * - `selected` is the chosen item (-1 for none).
@@ -441,9 +441,9 @@ WGF_API bool wgf_ui_is_activated(void);
  * It scrolls as a scroll area does, down only. Only the items in view are laid out, so a long
  * list costs only its rows.
  *
- * Its chosen item is activated (ask wgf_ui_is_activated after the call) by:
+ * Its chosen item is activated (query wgf_ui_is_activated after the call) by:
  * - Enter, Space, or a pad's south button, while the list is focused.
- * - A press and release on the item already chosen. On an item not yet chosen, that takes a
+ * - A press and release on the item already chosen. On an item not yet chosen, that requires a
  *   double press.
  *
  * Returns `selected` as given (clamped to the items), or as the user chose this frame. Returns
@@ -453,21 +453,22 @@ WGF_API int wgf_ui_list(const char *id, const char *items, int selected, int row
 /* Shows a text field: a line of text typed in, the text of a text buffer (wgf_text_buffer.h).
  * Returns true in the frame Enter is pressed in it.
  *
- * Its text is the buffer's, held by libwgf, so it isn't given each frame: make the buffer
- * once, give it to the field each frame, and read or set it when the game wants.
+ * Its text is the buffer's, stored by libwgf, so it isn't passed each frame: create the buffer
+ * once, pass it to the field each frame, and read or set it when the game wants.
  * - What is typed is written to the buffer as it is typed. Read it with
  *   wgf_text_buffer_get_text, at Enter or any time.
  * - A text set on the buffer (or added, or loaded again) is shown at the field's next call,
  *   its caret at the end and its undo forgotten.
- * - A buffer that isn't READY (loading, failed, released) shows "" and doesn't take anything typed.
- * - The field holds 4095 bytes of a line. A longer text in the buffer is cut, in the buffer
+ * - A buffer that isn't READY (loading, failed, released) shows "" and doesn't accept anything
+ *   typed.
+ * - The field accepts 4095 bytes of a line. A longer text in the buffer is cut, in the buffer
  *   too, as is one longer than `max_length`.
  *
- * The UI keeps the field's caret, selection, and undo by its id until the UI stops.
+ * The UI retains the field's caret, selection, and undo by its id until the UI stops.
  *
  * It is as wide as its parent's room, at least the style's button width.
  *
- * Focused, it takes what is typed (wgf_input_get_chars) in place of the selection, and the
+ * Focused, it accepts what is typed (wgf_input_get_chars) in place of the selection, and the
  * keys:
  *
  *   Left, Right         move the caret a character; with Ctrl (Alt on macOS) a word
@@ -487,13 +488,13 @@ WGF_API int wgf_ui_list(const char *id, const char *items, int selected, int row
  * - By touch, the same taps work.
  *
  * Its caret blinks, and the text scrolls to keep it in view. Focus moved to it by keys or a
- * pad selects the whole text. A press off it lets the focus go.
+ * pad selects the whole text. A press off it releases the focus.
  *
  * While it is focused, the platform's on-screen keyboard is shown. That is a phone's, and on
  * the web, the page's hidden input that a phone's keyboard types into.
  *
  * - `placeholder` (NULL or "" for none) is shown, dimmed, while the field is empty.
- * - It holds at most `max_length` characters (0 or less: 4095 bytes' worth). A longer text is
+ * - It accepts at most `max_length` characters (0 or less: 4095 bytes' worth). A longer text is
  *   cut to it.
  * - A password field is the same, drawn as dots. Its words are the whole of it, and it is
  *   never copied or cut.
@@ -514,7 +515,7 @@ WGF_API bool wgf_ui_is_invalid(void);
 /* The popup layer: widgets drawn over every other widget, not clipped by any, and placed by the
  * layer.
  *
- * A dropdown shows the chosen one of `labels`, and returns the one chosen. `labels` holds one
+ * A dropdown shows the chosen one of `labels`, and returns the one chosen. `labels` contains one
  * label a line, up to 32.
  * - When activated, it opens a list of the labels over everything. The list hangs below it, or
  *   above when the screen doesn't have room below and has more above. It is moved in to stay
@@ -522,7 +523,7 @@ WGF_API bool wgf_ui_is_invalid(void);
  * - A press and release on a label chooses it.
  * - When focused, Up and Down (a pad's too) step through the labels. Enter, Space, or a pad's
  *   south button chooses the one stepped to.
- * - It keeps every arrow while open.
+ * - It retains every arrow while open.
  * - A press anywhere off it closes it, and doesn't do anything else.
  * - Escape and a pad's east button close it. So does the dropdown losing the focus, being
  *   disabled, or not being given in a frame.
@@ -538,7 +539,7 @@ WGF_API int wgf_ui_dropdown(const char *id, const char *labels, int selected);
  * - Its layout, its skin, and its children are a panel's.
  * - It is drawn over the screen, dimmed in the style's dim color. Widgets under it don't answer
  *   the pointer.
- * - While it is given, the focus moves among its own widgets alone. The focus is put on its
+ * - While it is given, the focus moves among its own widgets alone. The focus is placed on its
  *   first widget when it opens.
  * - When it closes (is no longer given), the focus goes back to the widget that had it.
  * - A dropdown in it opens over it.
@@ -550,7 +551,7 @@ WGF_API int wgf_ui_dropdown(const char *id, const char *labels, int selected);
  * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
  * with a modal begun and without a dropdown open (the press closes the dropdown instead). It is
  * false in the frame the modal first appears, so the press that opened it (Escape pausing a
- * game) doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when
+ * game) doesn't close it again. Query it after wgf_ui_begin_modal, and stop giving the modal when
  * it is true. */
 WGF_API bool wgf_ui_begin_modal(const char *id);
 WGF_API bool wgf_ui_end_modal(void);
@@ -589,7 +590,7 @@ WGF_API bool wgf_ui_progress(float value);
 
 /* Sets or gets the focused widget.
  *
- * - set_focus gives the focus to the widget `id` (NULL or "" for none). It is drawn as a key
+ * - set_focus assigns the focus to the widget `id` (NULL or "" for none). It is drawn as a key
  *   or pad would draw it. It returns false for an id of 64 bytes or more.
  * - get_focus returns the focused widget's id, or "" for none. The string is valid until the
  *   focus changes.
@@ -600,7 +601,7 @@ WGF_API bool wgf_ui_set_focus(const char *id);
 WGF_API const char *wgf_ui_get_focus(void);
 
 /* The style: your game's own colors, sizes in logical pixels, and font (0 for the default
- * font), kept until changed. wgf_ui_reset_style restores libwgf's. */
+ * font), retained until changed. wgf_ui_reset_style restores libwgf's. */
 typedef enum wgf_ui_color_t {
     WGF_UI_COLOR_TEXT = 0,
     WGF_UI_COLOR_PANEL = 1,
@@ -653,7 +654,7 @@ WGF_API void wgf_ui_reset_style(void);
 /* Skins: a widget's parts drawn from your game's art, in place of the style's colors.
  *
  * A skin is a widget's part in a state:
- * - A texture's region. A source width or height of 0 or less takes the whole texture.
+ * - A texture's region. A source width or height of 0 or less uses the whole texture.
  * - Nine-sliced by its borders (wgf_draw_texture_nine_slice). Borders of 0 top and bottom
  *   make a bar with caps at its ends. Borders of 0 left and right make one up and down.
  * - Multiplied by its tint (white until set).
@@ -692,7 +693,7 @@ WGF_API void wgf_ui_reset_style(void);
  * button's, a toggle's) moves by its state's text offset, so a face that sinks when pressed
  * takes its text with it.
  *
- * The style holds a reference to each texture, and wgf_ui_reset_style lets them go.
+ * The style retains a reference to each texture, and wgf_ui_reset_style releases them.
  *
  * The skin calls return false for a widget, part, or state that isn't one, a handle that isn't
  * a texture, or a value that isn't finite (or a border below 0). */
@@ -793,7 +794,7 @@ WGF_API wgf_vec2_t wgf_ui_get_text_offset(wgf_ui_widget_t widget, wgf_ui_state_t
  *   (wgf_ui_set_stretch), beside a taller one. A tile's picture moves with its text.
  * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
  *   number's buttons, a dropdown.
- * - It is the style's, as a color is, and wgf_ui_reset_style puts it back.
+ * - It is the style's, as a color is, and wgf_ui_reset_style restores it.
  *
  * The setter returns false for a widget or an alignment that isn't one. */
 WGF_API bool wgf_ui_set_text_align(wgf_ui_widget_t widget, wgf_ui_align_t x, wgf_ui_align_t y);
@@ -827,7 +828,7 @@ WGF_API wgf_texture_t wgf_ui_get_style_texture(wgf_ui_color_t which);
 /* Sets or gets the font that RCSS's `font-family: <family>` means in every document.
  *
  * The family's name is matched without case. 0 unsets it, so the family draws in the default
- * font. The UI holds a reference to `font`. Returns false for no family, or a handle that
+ * font. The UI retains a reference to `font`. Returns false for no family, or a handle that
  * isn't a font. */
 WGF_API bool wgf_ui_set_document_font(const char *family, wgf_font_t font);
 WGF_API wgf_font_t wgf_ui_get_document_font(const char *family);
@@ -837,14 +838,14 @@ WGF_API wgf_font_t wgf_ui_get_document_font(const char *family);
  * A face is the font that `font-family: <family>` draws in at `font-weight: <weight>`, and, if
  * `italic`, at `font-style: italic`. `weight` is 1 to 1000: 400 is normal, and 700 bold.
  *
- * Text draws in the family's face nearest the one it asks for:
+ * Text draws in the family's face nearest the one it requests:
  * - A face of its style, when the family has one of that style. Otherwise, one of the other
  *   style.
  * - The nearest weight. A tie goes to the heavier above 400, and to the lighter at or below.
  * - The family's font (wgf_ui_set_document_font) is its face at 400, upright.
  *
- * A face that a font isn't set for is never made up: a bold isn't drawn from a regular. 0 unsets a
- * face. The UI holds a reference to `font`.
+ * A face that a font isn't set for is never synthesized: a bold isn't drawn from a regular. 0
+ * unsets a face. The UI retains a reference to `font`.
  *
  * Returns false for no family, a weight outside 1 to 1000, or a handle that isn't a font. */
 WGF_API bool wgf_ui_set_document_font_face(const char *family, int weight, bool italic, wgf_font_t font);

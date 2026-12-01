@@ -58,12 +58,12 @@ typedef struct wgf_gfx_priv_tilemap_tileset_t {
     int first_gid, tile_count, columns, tile_width, tile_height, margin, spacing, offset_x, offset_y;
     int alignment;         /* a tile object's anchor: ALIGN_*, the map's default resolved */
     char *image;           /* its path, from the root */
-    wgf_texture_t texture; /* made as the map finishes */
+    wgf_texture_t texture; /* created as the map finishes */
     wgf_gfx_priv_tilemap_tile_t **tiles; /* tile_count of them, NULL for a tile with nothing */
 } wgf_gfx_priv_tilemap_tileset_t;
 
 /* A tile object's anchor, as a fraction of its size across and down (Tiled's
- * objectalignment): the place Tiled gives is that point of its image. */
+ * objectalignment): the place Tiled specifies is that point of its image. */
 enum {
     WGF_GFX_PRIV_TILEMAP_ALIGN_BOTTOM_LEFT = 0,
     WGF_GFX_PRIV_TILEMAP_ALIGN_BOTTOM,
@@ -97,7 +97,7 @@ typedef struct wgf_gfx_priv_tilemap_layer_data_t {
     int object_count;
     bool topdown;          /* an object layer's objects drawn by their y, not their order */
     char *image;           /* an image layer's path, from the root; NULL none */
-    wgf_texture_t texture; /* made as the map finishes */
+    wgf_texture_t texture; /* created as the map finishes */
     wgf_gfx_priv_tilemap_properties_t properties;
 } wgf_gfx_priv_tilemap_layer_data_t;
 
@@ -110,7 +110,7 @@ typedef struct wgf_gfx_priv_tilemap_data_t {
     int hex_side;              /* a hexagonal map's side length (0 for any other) */
     bool infinite;
     int origin_column, origin_row; /* Tiled's column and row of cell 0, 0: an infinite map's chunks' top-left */
-    int file_rows;             /* the height the file gives: an isometric map's middle (Tiled's originX) */
+    int file_rows;             /* the height the file specifies: an isometric map's middle (Tiled's originX) */
     wgf_color_t background;
     wgf_gfx_priv_tilemap_layer_data_t *layers;
     int layer_count;
@@ -125,7 +125,7 @@ typedef struct wgf_gfx_priv_tilemap_data_t {
 const wgf_gfx_priv_tilemap_data_t *wgf_gfx_priv_tilemap_data(wgf_tilemap_t map);
 
 /* The tileset gid's tile (its flips apart) is in, and the tile's index there; -1 for 0 or a
- * gid the tilesets don't hold. */
+ * gid the tilesets don't contain. */
 int wgf_gfx_priv_tilemap_find_tileset(const wgf_gfx_priv_tilemap_data_t *data, uint32_t gid, int *tile);
 
 /* Cell `column`, `row`'s box (its tile's bottom-left is the box's): its top-left in the
@@ -134,7 +134,7 @@ int wgf_gfx_priv_tilemap_find_tileset(const wgf_gfx_priv_tilemap_data_t *data, u
 void wgf_gfx_priv_tilemap_cell_box(const wgf_gfx_priv_tilemap_data_t *data, int column, int row, float *x, float *y,
                                    float *w, float *h);
 
-/* The cell whose shape (a rectangle, a diamond, a hexagon) holds the point x, y of the map's
+/* The cell whose shape (a rectangle, a diamond, a hexagon) contains the point x, y of the map's
  * pixels, outside the map too. */
 void wgf_gfx_priv_tilemap_cell_at(const wgf_gfx_priv_tilemap_data_t *data, float x, float y, int *column, int *row);
 
@@ -145,7 +145,7 @@ void wgf_gfx_priv_tilemap_draw_slot(const wgf_gfx_priv_tilemap_data_t *data, int
                                     int *place);
 int wgf_gfx_priv_tilemap_draw_row_count(const wgf_gfx_priv_tilemap_data_t *data);
 
-/* A point an object layer gives (for an isometric map, along its axes in tile heights) in the
+/* A point an object layer specifies (for an isometric map, along its axes in tile heights) in the
  * map's pixels: Tiled's pixelToScreenCoords; the point itself for any other orientation. */
 void wgf_gfx_priv_tilemap_project(const wgf_gfx_priv_tilemap_data_t *data, float x, float y, float *out_x,
                                   float *out_y);
@@ -154,7 +154,7 @@ void wgf_gfx_priv_tilemap_project(const wgf_gfx_priv_tilemap_data_t *data, float
 void wgf_gfx_priv_tilemap_object_middle(const wgf_gfx_priv_tilemap_data_t *data,
                                         const wgf_gfx_priv_tilemap_object_t *object, float *x, float *y);
 
-/* Told when a map has loaded again in place (wgf_asset_reload), its new data in: the placed
+/* Notified when a map has loaded again in place (wgf_asset_reload), its new data in: the placed
  * layers' part sets it as the first map is placed, so an application not placing one doesn't link any. */
 extern void (*wgf_gfx_priv_tilemap_reloaded)(wgf_tilemap_t map);
 

@@ -46,7 +46,7 @@ static bool silent(int from, int frames)
     return true;
 }
 
-/* `frames` frames of a constant, `channels` of them, pushed: how many it took. */
+/* `frames` frames of a constant, `channels` of them, pushed: how many it accepted. */
 static int push_constant(wgf_voice_t voice, int channels, int frames, float left, float right)
 {
     static float samples[8192 * 2];

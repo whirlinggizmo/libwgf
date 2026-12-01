@@ -33,7 +33,7 @@ endif()
 if(WGF_TESTS AND WGF_BROWSER)
     # the web asset cache, end to end: a page fetching its one file from beside it,
     # visited again and again by tools/check_asset_cache.py (headless on WebGL2; WebGPU's
-    # needs the GPU, so verify_builds runs that one)
+    # requires the GPU, so verify_builds runs that one)
     add_executable(wgf_asset_cache_page tests/wgf_asset_cache_page.c)
     set_target_properties(wgf_asset_cache_page PROPERTIES WGF_TEST ON)
     target_link_libraries(wgf_asset_cache_page PRIVATE wgf)

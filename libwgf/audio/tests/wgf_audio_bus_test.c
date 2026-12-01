@@ -16,7 +16,7 @@
 
 /* Buses natively, headless, the mixer pulled by the test: the three that always exist and
  * their tree, a game's own, volumes and mutes heard through the tree (in the samples the
- * mixer makes), a fade even in decibels over the part's updates, a bus destroyed moving
+ * mixer produces), a fade even in decibels over the part's updates, a bus destroyed moving
  * its voices and buses to its parent, a voice's bus and a sound's plays' bus, and what is
  * refused. */
 
@@ -55,7 +55,7 @@ static int make_wav(unsigned char *wav)
     return 44 + data;
 }
 
-/* What the mixer makes now, on the left, from what is playing. */
+/* What the mixer produces now, on the left, from what is playing. */
 static float level(void)
 {
     static float out[64 * 2];
@@ -99,7 +99,7 @@ int main(void)
            "and the master at a half: its parents' too");
     expect(wgf_bus_set_muted(master, true) && wgf_bus_is_muted(master) && level() == 0.0f &&
                wgf_bus_get_heard_volume(effects) == 0.0f && near(wgf_bus_get_volume(master), 0.5f),
-           "the master muted: silent, its volume kept");
+           "the master muted: silent, its volume retained");
     wgf_bus_set_muted(master, false);
     wgf_bus_set_volume(master, 1.0f);
     expect(wgf_voice_set_bus(voice, music) && wgf_voice_get_bus(voice) == music && near(level(), 0.5f),

@@ -82,7 +82,7 @@ static void test_spawning(void)
     expect(wgf_emitter3d_get_count(e) == 10, "enabled again: ticked");
     wgf_actor_set_paused(e, true);
     update(0.5f);
-    expect(wgf_emitter3d_get_count(e) == 10, "paused: held, its particles kept");
+    expect(wgf_emitter3d_get_count(e) == 10, "paused: held, its particles retained");
     wgf_actor_set_paused(e, false);
 
     /* refused */
@@ -177,7 +177,7 @@ static void test_particles(void)
     expect(in_fan, "a fan, in the plane");
     expect(!wgf_emitter3d_set_rate(flat, 10), "a 2D emitter isn't a 3D one");
 
-    /* the clock rebases (the shader's time is a float): particles keep their ages */
+    /* the clock rebases (the shader's time is a float): particles retain their ages */
     expect(wgf_emitter3d_set_life(b, 8000, 8000) && wgf_emitter3d_clear(b) && wgf_emitter3d_burst(b, 3), "long lives");
     update(3000.0f);
     update(3000.0f); /* past 4096: rebased, 6000 s old of 8000 */
@@ -248,7 +248,7 @@ static void test_motion(void)
     wgf_actor_destroy(parent, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* Curves over life: keys kept in order, bounded; the palette's pick spread. */
+/* Curves over life: keys maintained in order, bounded; the palette's pick spread. */
 static void test_curves(void)
 {
     float born[4], motion[4], shape[4];
@@ -259,7 +259,7 @@ static void test_curves(void)
                wgf_emitter3d_get_size_key_time(e, 1) == 1 && wgf_emitter3d_get_size_key_value(e, 1) == 5,
            "two keys");
 
-    /* added out of order: kept in order; the same time twice is a step, in added order */
+    /* added out of order: maintained in order; the same time twice is a step, in added order */
     expect(wgf_emitter3d_clear_size_keys(e) && wgf_emitter3d_get_size_key_count(e) == 0, "cleared");
     expect(wgf_emitter3d_add_size_key(e, 1, 0) && wgf_emitter3d_add_size_key(e, 0, 1) &&
                wgf_emitter3d_add_size_key(e, 0.5f, 3) && wgf_emitter3d_add_size_key(e, 0.5f, 4),
@@ -295,7 +295,7 @@ static void test_curves(void)
 }
 
 /* A particle's color at birth: the birth color, times its palette's pick or a point along it,
- * kept when the birth color changes after. */
+ * retained when the birth color changes after. */
 static void test_birth_colors(void)
 {
     const wgf_actor_t e = wgf_emitter3d_create(), flat = wgf_emitter2d_create();
@@ -309,14 +309,14 @@ static void test_birth_colors(void)
     for (i = 0; i < 10; i++) white = white && wgf_gfx_priv_emitter_particle_tint(e, i) == WGF_COLOR_WHITE;
     expect(white, "born white");
 
-    /* a burst of its own color, and the next of another: each keeps its own */
+    /* a burst of its own color, and the next of another: each retains its own */
     expect(wgf_emitter3d_clear(e) && wgf_emitter3d_set_birth_color(e, red) && wgf_emitter3d_get_birth_color(e) == red,
            "a birth color");
     wgf_emitter3d_burst_at(e, 5, 3, 0, 0);
     expect(wgf_emitter3d_set_birth_color(e, blue), "another");
     wgf_emitter3d_burst_at(e, 5, -3, 0, 0);
     for (i = 0; i < 10; i++) kept = kept && wgf_gfx_priv_emitter_particle_tint(e, i) == (i < 5 ? red : blue);
-    expect(kept, "each burst its own color, the first kept when the color changed");
+    expect(kept, "each burst its own color, the first retained when the color changed");
 
     /* times the palette's pick: a half-gray palette darkens red to half */
     expect(wgf_emitter3d_clear(e) && wgf_emitter3d_set_birth_color(e, red) &&
@@ -631,7 +631,7 @@ static void test_wander(void)
     wgf_actor_destroy(c, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* Orbit: the distance from the axis kept, the angle advancing at its speed: on a 2D stage
+/* Orbit: the distance from the axis preserved, the angle advancing at its speed: on a 2D stage
  * clockwise on screen about where the emitter was; in 3D about its velocity's line (up,
  * with none), counterclockwise seen from above. */
 static void test_orbit(void)
@@ -672,7 +672,7 @@ static void test_orbit(void)
             advanced = advanced && fabsf(wrapped(a1 - a0 - 0.5f * age)) < 1e-3f;
         }
     }
-    expect(kept, "the distance from the axis kept");
+    expect(kept, "the distance from the axis preserved");
     expect(advanced, "the angle advancing at its speed");
 
     /* a range: each particle's speed within it */

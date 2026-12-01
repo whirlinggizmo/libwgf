@@ -7,13 +7,13 @@
 #include "wgf_window.h"
 
 /* The device in a browser (tools/run_in_browser.py), its APIs stood in for by ones that
- * record what libwgf asks: three pads from navigator.getGamepads, one with a vibration
+ * record what libwgf requests: three pads from navigator.getGamepads, one with a vibration
  * actuator, one with none, one with only a haptic actuator, rumbled and stopped (by a call,
  * and once its time is up), the actuators' calls checked; the safe area's insets as the
- * page's CSS gives them (window.getComputedStyle answering for libwgf's probe element as
+ * page's CSS provides them (window.getComputedStyle answering for libwgf's probe element as
  * env(safe-area-inset-*) would), less what lies outside the canvas, and held to the
  * window's size; screen.orientation.lock granting landscape and refusing portrait, the lock
- * read at the next frame, kept through a refusal, let go outside fullscreen and by ANY.
+ * read at the next frame, retained through a refusal, released outside fullscreen and by ANY.
  * wgf_platform_gamepad_test and wgf_platform_window_test are the logic's. */
 
 static int failures;
@@ -135,11 +135,11 @@ static void on_frame(void *user)
             expect(wgf_window_can_lock_orientation(), "a lock offered: a lock function, and touch");
             expect(!wgf_window_request_orientation((wgf_window_orientation_t)9) &&
                        js("Module.deviceLog.locks.length === 0"),
-                   "a value that isn't one refused, nothing asked");
+                   "a value that isn't one refused, nothing requested");
             js("Module.fullscreen = true");
             expect(wgf_window_request_orientation(WGF_WINDOW_ORIENTATION_LANDSCAPE) &&
                        js("Module.deviceLog.locks[0] === 'landscape'"),
-                   "landscape asked of the browser");
+                   "landscape requested of the browser");
             expect(wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_ANY, "not held before a frame's start");
             phase = 1;
             since = now;
@@ -148,16 +148,16 @@ static void on_frame(void *user)
             if (wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_LANDSCAPE) {
                 expect(wgf_window_request_orientation(WGF_WINDOW_ORIENTATION_PORTRAIT) &&
                            js("Module.deviceLog.locks[1] === 'portrait'"),
-                       "portrait asked of the browser");
+                       "portrait requested of the browser");
                 phase = 2;
                 since = now;
             }
             break;
-        case 2: /* refused: warned of, the lock kept */
+        case 2: /* refused: warned of, the lock retained */
             if (now - since > 0.1 &&
                 js("Module.wgfOrientation.refused === '' && Module.deviceLog.locks.length === 2")) {
                 expect(wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_LANDSCAPE,
-                       "a refusal keeps the lock held");
+                       "a refusal retains the lock");
                 js("Module.fullscreen = false");
                 phase = 3;
                 since = now;

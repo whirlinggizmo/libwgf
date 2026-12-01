@@ -6,10 +6,10 @@
 #include "wgf_voice.h"
 #include "wgf_window.h"
 
-/* A pushed voice in a browser (tools/run_in_browser.py, which lets a page play sound
+/* A pushed voice in a browser (tools/run_in_browser.py, which allows a page to play sound
  * without an input): its queue taken from by its ScriptProcessorNode as the page's clock
  * runs, nothing taken while paused, twice as fast at pitch 2, running out an underrun,
- * and stop emptying it. The processor takes 2048 frames of the context's at a time, so
+ * and stop emptying it. The processor consumes 2048 frames of the context's at a time, so
  * the amounts are checked loosely; the exact ones are wgf_audio_pushed_test's, natively. */
 
 static int failures, frames, stage;

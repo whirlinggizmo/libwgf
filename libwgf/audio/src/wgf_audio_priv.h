@@ -32,7 +32,7 @@ typedef enum wgf_audio_priv_format_t {
 } wgf_audio_priv_format_t;
 
 /* A streamed sound's file, natively: its bytes, and how many have arrived. A file that
- * is local has them all, held at once (bytes); one still arriving (core's arrival) is
+ * is local has them all, stored at once (bytes); one still arriving (core's arrival) is
  * read into blocks as it comes, behind a table made once, so what the mixer reads
  * never moves. Copied under the lock; the bytes below `available` never change. */
 #define WGF_AUDIO_PRIV_BLOCK (256 * 1024)
@@ -57,11 +57,11 @@ bool wgf_audio_priv_cursor_seek(wgf_audio_priv_cursor_t *cursor, long long offse
 
 /* A named segment of a decoded sound (CONVENTIONS.md: a named segment is added to the
  * resource and selected by name on the object). Each allocated on its own and never
- * moved until its sound is freed, so a voice may point at it and its name be handed out;
+ * moved until its sound is freed, so a voice may point at it and its name be returned;
  * adding the same name again changes its range in place. */
 typedef struct wgf_audio_priv_segment_t {
     char name[32];
-    double start, end; /* seconds, as asked; the end clamped to the sound's length when used */
+    double start, end; /* seconds, as requested; the end clamped to the sound's length when used */
 } wgf_audio_priv_segment_t;
 
 typedef struct wgf_audio_priv_sound_t {
@@ -72,7 +72,7 @@ typedef struct wgf_audio_priv_sound_t {
     int sample_rate; /* natively; on the web the browser's */
     uint64_t frames; /* natively: sample frames, a channel's samples */
     float duration;  /* seconds */
-    bool length_known; /* frames and duration: false for a file arriving that doesn't say it */
+    bool length_known; /* frames and duration: false for a file arriving that doesn't state it */
     float *pcm;      /* natively, decoded: interleaved */
     wgf_audio_priv_reader_t reader; /* natively, streamed */
     struct wgf_audio_priv_arriving_t *arriving; /* natively, its file arriving: the main thread's */
@@ -97,7 +97,7 @@ wgf_audio_priv_sound_t *wgf_audio_priv_sound_of_at(wgf_handle_t sound, const cha
 
 /* Each platform's half of a sound's load and life: prepare on any thread (the file at
  * `path`), finish on the main thread, discard what was prepared, free what a record
- * holds. finish publishes into the record under the lock. */
+ * contains. finish publishes into the record under the lock. */
 void *wgf_audio_priv_sound_prepare(const char *path, bool streamed);
 /* Natively, a streamed sound's file still arriving (the loader's arrive, core's
  * arrival): read as it comes, READY once its start decodes, its length set once known.
@@ -110,7 +110,7 @@ wgf_core_priv_load_step_t wgf_audio_priv_sound_finish(void *prepared, wgf_handle
 void wgf_audio_priv_sound_discard(void *prepared);
 void wgf_audio_priv_sound_free(wgf_handle_t sound, wgf_audio_priv_sound_t *record);
 /* A sound loads again in place (wgf_asset_reload): finish, called for one that is READY,
- * lets go of what the record held as it takes the new. Natively it returns
+ * releases what the record contained as it takes the new. Natively it returns
  * WGF_CORE_PRIV_LOAD_MORE while the mixer is working on a voice, which may be reading the
  * old samples; on the web the new sound is decoded apart, and takes the old one's place
  * only once it is ready. A voice playing it then starts again
@@ -120,7 +120,7 @@ void wgf_audio_priv_sound_free(wgf_handle_t sound, wgf_audio_priv_sound_t *recor
  * with its rate, channels, and length. False without the memory. On the main thread. */
 bool wgf_audio_priv_sound_from_samples(wgf_handle_t sound, wgf_audio_priv_sound_t *record, const float *samples,
                                        int frames, int channels, int sample_rate);
-/* At audio's stop, after every sound is freed: what the platform holds for them all. */
+/* At audio's stop, after every sound is freed: what the platform retains for them all. */
 void wgf_audio_priv_sound_stop(void);
 
 /* ------------------------------------------------------------------ voices ---- */
@@ -130,7 +130,7 @@ struct wgf_audio_priv_decoder_t; /* natively, a streamed sound's decoder (wgf_au
 /* A voice's record: the game thread sets it under the lock; natively the mixer reads it
  * under the lock, and works on a copy outside it. */
 typedef struct wgf_audio_priv_voice_t {
-    wgf_handle_t sound; /* a reference held; 0 none */
+    wgf_handle_t sound; /* a reference retained; 0 none */
     const wgf_audio_priv_segment_t *segment; /* its sound's, played as the whole; NULL the whole sound */
     wgf_play_state_t state;
     bool loop;
@@ -192,8 +192,8 @@ bool wgf_audio_priv_is_paused(void);
  *   start      audio's install: the device (natively), the context (the web)
  *   stop       audio's stop, every voice already freed
  *   apply      after any change to `voice_ptr`: the web carries it into its nodes
- *   position   where it is now, in seconds (the web asks the audio clock)
- *   free_voice its platform state let go of (the lock not held; never while busy)
+ *   position   where it is now, in seconds (the web queries the audio clock)
+ *   free_voice its platform state released (the lock not held; never while busy)
  *   update     once a frame (the part's update): the web's ended voices to COMPLETE */
 void wgf_audio_priv_platform_start(void);
 void wgf_audio_priv_platform_stop(void);

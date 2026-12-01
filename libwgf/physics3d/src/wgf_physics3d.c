@@ -25,22 +25,22 @@
 
 /* physics3d (wgf_physics3d.h): the body and vehicle components, the ecs's through its hooks
  * for a part's components (wgf_ecs_priv.h), their data the store's; each tick, after the
- * ecs's systems, the world made to match them (a body or vehicle whose settings changed made
- * again, one the application moved put where it is), stepped, and the actors set where it put
+ * ecs's systems, the world made to match them (a body or vehicle whose settings changed created
+ * again, one the application moved placed where it is), stepped, and the actors set where it placed
  * them; then the sensors' overlaps raised as the ecs's triggers. A part (wgf_core_part_priv.h):
- * installed by the first call that starts physics, so an application that doesn't make a body doesn't link
+ * installed by the first call that starts physics, so an application that doesn't create a body doesn't link
  * any of it, Jolt included. */
 
 #define GRAVITY_DEFAULT -9.81f
 
 typedef struct body_t {
-    uint32_t id; /* Jolt's; WGF_PHYSICS3D_PRIV_NO_BODY until made */
+    uint32_t id; /* Jolt's; WGF_PHYSICS3D_PRIV_NO_BODY until created */
     int type, shape;
     float size[3], offset[3], mass_offset[3], mass, friction, bounce, damping[2];
     int layer, mask;
-    bool dirty; /* made again at the next tick */
+    bool dirty; /* created again at the next tick */
     float velocity[3], spin[3], impulse[3];
-    bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be made */
+    bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created */
     wgf_vec3_t placed;            /* its actor's position and rotation as physics last left them */
     wgf_quat_t placed_rotation;
     float *edges; /* a convex or mesh body's triangles, for the debug view: 9 floats each, malloc'd */
@@ -60,7 +60,7 @@ static struct {
     const wgf_physics3d_priv_characters_t *characters; /* NULL until linked (wgf_physics3d_enable_characters) */
 } physics;
 
-/* Vehicles' hooks, set as their file is linked (wgf_physics3d_enable_vehicles): kept apart from
+/* Vehicles' hooks, set as their file is linked (wgf_physics3d_enable_vehicles): stored apart from
  * `physics`, which a stop clears, since they outlive a world. */
 static const wgf_physics3d_priv_vehicles_t *vehicles;
 
@@ -96,7 +96,7 @@ static body_t *body_of(wgf_actor_t actor)
     return (body_t *)wgf_ecs_priv_get(actor, physics.body_id);
 }
 
-/* A setter's body: physics started, the actor's body, its settings to be made again. */
+/* A setter's body: physics started, the actor's body, its settings to be created again. */
 static body_t *changing(wgf_actor_t actor)
 {
     body_t *b;
@@ -123,7 +123,7 @@ static void world_pose(wgf_actor_t actor, float position[3], float rotation[4])
     rotation[3] = q.w;
 }
 
-/* The actor put at a pose in its root's space, as its own transform under its parent. */
+/* The actor placed at a pose in its root's space, as its own transform under its parent. */
 static void put_actor(wgf_actor_t actor, const float position[3], const float rotation[4])
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
@@ -228,7 +228,7 @@ static void gather(wgf_actor_t root, wgf_mat4_t root_inverse, wgf_actor_t actor,
     for (i = 0; i < n; i++) gather(root, root_inverse, wgf_actor_get_child(actor, i), soup, depth + 1);
 }
 
-/* ---- making the world's parts ----------------------------------------------------------- */
+/* ---- creating the world's parts --------------------------------------------------------- */
 
 static void forget_edges(body_t *b)
 {
@@ -239,7 +239,7 @@ static void forget_edges(body_t *b)
 
 static void unmake_body(wgf_actor_t actor, body_t *b)
 {
-    if (vehicles != NULL) vehicles->body_unmade(actor); /* its vehicle is made again on the new body */
+    if (vehicles != NULL) vehicles->body_unmade(actor); /* its vehicle is created again on the new body */
     if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY) wgf_physics3d_priv_jolt_body_destroy(b->id);
     b->id = WGF_PHYSICS3D_PRIV_NO_BODY;
     if (b->character > 0 && physics.characters != NULL) physics.characters->destroy(b->character - 1);
@@ -274,13 +274,13 @@ static void make_body(wgf_actor_t actor, body_t *b)
             if (d.size[1] < 0.01f) d.size[1] = 0.01f;
             break;
         default: {
-            /* the triangles in the body's space: its place and turn, which the body takes,
-               but not its scale, which they keep (a kit's piece scaled up is its size) */
+            /* the triangles in the body's space: its place and turn, which the body accepts,
+               but not its scale, which they retain (a kit's piece scaled up is its size) */
             const wgf_mat4_t world = wgf_gfx_priv_actor_get_simulated_world(actor);
             const wgf_mat4_t inverse = wgf_mat4_invert(wgf_mat4_from_trs(
                 wgf_mat4_get_translation(world), wgf_mat4_get_rotation(world), wgf_vec3_make(1, 1, 1)));
             gather(actor, inverse, actor, &soup, 0);
-            if (soup.pending) { /* made at a tick after its models' files have loaded */
+            if (soup.pending) { /* created at a tick after its models' files have loaded */
                 free(soup.points);
                 free(soup.indices);
                 b->dirty = true;
@@ -310,7 +310,8 @@ static void make_body(wgf_actor_t actor, body_t *b)
     if (b->type == WGF_BODY3D_TYPE_CHARACTER) {
         b->character = physics.characters != NULL ? physics.characters->create(&d, b->max_slope) + 1 : 0;
         b->dirty = false;
-        if (b->character == 0) wgf_log_warn("wgf_physics3d: a character couldn't be made (more than 256, or no shape)");
+        if (b->character == 0) wgf_log_warn("wgf_physics3d: a character couldn't be created "
+                                            "(more than 256, or no shape)");
         free(soup.points);
         free(soup.indices);
         note_place(b, actor);
@@ -319,12 +320,12 @@ static void make_body(wgf_actor_t actor, body_t *b)
     b->id = wgf_physics3d_priv_jolt_body_create(&d);
     b->dirty = false;
     if (b->id == WGF_PHYSICS3D_PRIV_NO_BODY) {
-        wgf_log_warn("wgf_physics3d: a body couldn't be made (a convex or mesh shape with no model ready under it, or "
-                     "too many bodies); it is made again when its settings change");
+        wgf_log_warn("wgf_physics3d: a body couldn't be created (a convex or mesh shape with no model ready under it, "
+                     "or too many bodies); it is created again when its settings change");
     } else {
         if (b->moving_set) wgf_physics3d_priv_jolt_body_set_velocity(b->id, b->velocity, b->spin);
         if (b->impulse_set) wgf_physics3d_priv_jolt_body_add_impulse(b->id, b->impulse);
-        if (soup.index_count >= 3) { /* kept for the debug view */
+        if (soup.index_count >= 3) { /* retained for the debug view */
             b->edges = (float *)malloc(sizeof(float) * 9 * (size_t)(soup.index_count / 3));
             if (b->edges != NULL) {
                 int t, k;
@@ -399,15 +400,15 @@ static int word_of(const char *text, const char *const *words, int count)
     return -1;
 }
 
-/* What a scene's line said, as the keys it can have (the words' keys first). */
+/* What a scene's line specified, as the keys it can have (the words' keys first). */
 typedef wgf_physics3d_priv_line_key_t line_key_t; /* wgf_physics3d_priv.h's, the vehicles' lines' too */
 
 static const line_key_t body_keys[] = {{"type", 0},     {"shape", 0},    {"size", 3},    {"radius", 1}, {"height", 1},
                                        {"mass", 1},     {"friction", 1}, {"bounce", 1},  {"damping", 2}, {"layer", 1},
                                        {"mask", 1},     {"velocity", 3}, {"spin", 3},
                                        {"offset", 3},   {"mass_offset", 3}};
-/* `value`'s numbers as `key` takes them, into n: how many; -1, warned, for a key the line
- * hasn't or a value it can't take. */
+/* `value`'s numbers as `key` accepts them, into n: how many; -1, warned, for a key the line
+ * hasn't or a value it can't accept. */
 static int read_value(const char *line, const line_key_t *keys, int key_count, const char *key, const char *value,
                       double *n)
 {
@@ -421,7 +422,7 @@ static int read_value(const char *line, const line_key_t *keys, int key_count, c
     if (keys[i].count == 0) return 0;
     count = numbers_of(value, n, 8);
     if (count < 1 || (keys[i].count > 0 && count != keys[i].count)) {
-        wgf_log_warn("wgf_physics3d: a %s line's %s takes %d number(s) (\"%s\")", line, key,
+        wgf_log_warn("wgf_physics3d: a %s line's %s accepts %d number(s) (\"%s\")", line, key,
                      keys[i].count > 0 ? keys[i].count : 8, value);
         return -1;
     }
@@ -521,8 +522,8 @@ static bool at_or_above(wgf_actor_t a, wgf_actor_t b)
     return false;
 }
 
-/* A glTF file's tree made, or made again (the file loaded again: wgf_asset_reload): each
- * convex or mesh body over it -- on its root, above it, or under it -- made again at the next
+/* A glTF file's tree created, or created again (the file loaded again: wgf_asset_reload): each
+ * convex or mesh body over it -- on its root, above it, or under it -- created again at the next
  * tick, from the triangles the tree has now. */
 static void tree_built(wgf_actor_t root)
 {
@@ -540,9 +541,9 @@ static void tree_built(wgf_actor_t root)
     }
 }
 
-/* A character's step, before the world's: put where its actor was moved to, if it was;
+/* A character's step, before the world's: placed where its actor was moved to, if it was;
  * moved by its velocity (falling while unsupported, the up part taken from where it went:
- * stopped on a ceiling, 0 on the ground); its actor set where it went, its turn kept. */
+ * stopped on a ceiling, 0 on the ground); its actor set where it went, its turn preserved. */
 static void step_character(wgf_actor_t actor, body_t *b, float dt)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
@@ -573,7 +574,7 @@ static void tick(float dt)
     int n, i;
     if (wgf_core_priv_is_suspended()) return; /* the game paused (wgf_loop_set_suspended): the world doesn't step */
     physics.dt = dt;
-    /* the world made to match: a body made again, one the application moved put there, a
+    /* the world made to match: a body created again, one the application moved placed there, a
        kinematic one (or a sensor) taken where its actor is */
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
@@ -601,11 +602,11 @@ static void tick(float dt)
             note_place(b, actor);
         }
     }
-    if (vehicles != NULL) vehicles->before_step(); /* each made where it changed, and its driver's input given */
+    if (vehicles != NULL) vehicles->before_step(); /* each created where it changed, and its driver's input given */
 
     wgf_physics3d_priv_jolt_step(dt);
 
-    /* the actors set where the world put them */
+    /* the actors set where the world placed them */
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
         body_t *b = (body_t *)fields[0];
@@ -618,7 +619,7 @@ static void tick(float dt)
     }
     if (vehicles != NULL) vehicles->after_step(); /* their wheels set where the world turned them */
 
-    /* the sensors' overlaps, told to both as the ecs's triggers */
+    /* the sensors' overlaps, reported to both as the ecs's triggers */
     while ((n = wgf_physics3d_priv_jolt_take_overlaps(overlaps, 64)) > 0) {
         for (i = 0; i < n; i++) {
             const wgf_actor_t sensor = (wgf_actor_t)overlaps[i].sensor, other = (wgf_actor_t)overlaps[i].other;
@@ -752,7 +753,7 @@ float wgf_body3d_get_mass(wgf_actor_t actor)
     return b != NULL ? b->mass : 0.0f;
 }
 
-/* A setting a made body takes in place, its motion kept; one not yet made takes it when it is. */
+/* A setting a created body accepts in place, its motion preserved; one not yet created accepts it when it is. */
 static body_t *tuning(wgf_actor_t actor)
 {
     if (!start()) return NULL;
@@ -880,7 +881,7 @@ int wgf_body3d_get_mask(wgf_actor_t actor)
     return b != NULL ? b->mask : 0;
 }
 
-/* A velocity or spin: the world's body's when it is made, else kept for when it is. */
+/* A velocity or spin: the world's body's when it is created, else retained for when it is. */
 static bool set_moving(wgf_actor_t actor, const float *linear, const float *angular)
 {
     body_t *b;
@@ -964,7 +965,7 @@ bool wgf_body3d_add_impulse(wgf_actor_t actor, float x, float y, float z)
     return true;
 }
 
-/* ---- what the vehicles take (wgf_physics3d_priv.h) ------------------------------------------ */
+/* ---- what the vehicles obtain (wgf_physics3d_priv.h) ---------------------------------------- */
 
 bool wgf_physics3d_priv_start(void)
 {
@@ -1035,7 +1036,7 @@ void wgf_physics3d_draw_bodies(wgf_color_t color)
         m = wgf_mat4_mul(wgf_mat4_from_trs(wgf_vec3_make(p[0], p[1], p[2]), wgf_quat_make(q[0], q[1], q[2], q[3]),
                                            wgf_vec3_make(1, 1, 1)),
                          wgf_mat4_from_trs(wgf_vec3_make(b->offset[0], b->offset[1], b->offset[2]), wgf_quat_identity(),
-                                           wgf_vec3_make(1, 1, 1))); /* its shape where the offset puts it */
+                                           wgf_vec3_make(1, 1, 1))); /* its shape where the offset places it */
         if (b->shape == WGF_BODY3D_SHAPE_BOX) {
             const float x = b->size[0] * 0.5f, y = b->size[1] * 0.5f, z = b->size[2] * 0.5f;
             for (i = 0; i < 4; i++) {

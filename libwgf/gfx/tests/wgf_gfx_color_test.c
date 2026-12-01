@@ -18,10 +18,10 @@ int main(void)
     const wgf_color_t c = wgf_color_make(10, 20, 30, 40);
 
     expect(wgf_color_get(WGF_COLOR_STOCK_SKYBLUE) == 0x66BFFFFFu, "a stock color");
-    expect(WGF_COLOR_RAYWHITE == 0xF5F5F5FFu, "sugar gives the color itself");
+    expect(WGF_COLOR_RAYWHITE == 0xF5F5F5FFu, "sugar returns the color itself");
     expect(wgf_color_get(WGF_COLOR_STOCK_BLANK) == 0, "blank is 0, transparent");
     expect(wgf_color_get((wgf_color_stock_t)99) == 0 && wgf_color_get((wgf_color_stock_t)-1) == 0,
-           "a value that doesn't name a color gives 0");
+           "a value that doesn't name a color returns 0");
     expect(c == 0x0A141E28u, "make packs RRGGBBAA");
     expect(wgf_color_get_red(c) == 10 && wgf_color_get_green(c) == 20 && wgf_color_get_blue(c) == 30 &&
                wgf_color_get_alpha(c) == 40,
@@ -42,7 +42,7 @@ int main(void)
     expect(wgf_color_brighten(0x000000FFu, 1.0f) == 0xFFFFFFFFu &&
                wgf_color_brighten(0xFFFFFF80u, -1.0f) == 0x00000080u &&
                wgf_color_brighten(0x804020FFu, 0.0f) == 0x804020FFu,
-           "brightened and darkened, its alpha kept");
+           "brightened and darkened, its alpha preserved");
     expect(wgf_color_multiply(0xFF8000FFu, 0x80FFFF80u) == 0x80800080u, "two colors multiplied");
 
     return failures == 0 ? 0 : 1;

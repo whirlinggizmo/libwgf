@@ -1,15 +1,15 @@
 """The JS binding's text, from the binding's model of the headers (tools/mapping.py's
 Binding, which tools/gen_binding.py passes it), and its trimming for a release export. Standard library only.
 
-wgf.js is one ES module: the version it was made from, the runtime and the run written
-by hand (bindings/js/src/runtime.js and app.js, put in whole), the enums, and every call
+wgf.js is one ES module: the version it was generated from, the runtime and the run written
+by hand (bindings/js/src/runtime.js and app.js, included whole), the enums, and every call
 under its C name, each header comment its JSDoc. wgf.d.ts declares the same for
 TypeScript: each handle kind its own branded type (a texture is not a node, and a plain
 number isn't either; 0, none, is any), each enum the union of its values. Every section
-after the hand-written head starts with a `// wgf: ` line, so trim() can keep the calls an
+after the hand-written head starts with a `// wgf: ` line, so trim() can retain the calls an
 application makes without reading the JS.
 
-How each C type crosses (bindings/js/README.md says it for the binding's users):
+How each C type crosses (bindings/js/README.md states it for the binding's users):
   numbers, enums           as they are; a uint32_t (a handle, a color) back unsigned
   bool                     true and false, both ways
   const char *             on the wasm stack for the call alone in; copied out
@@ -34,10 +34,10 @@ RUNTIME = ['addFunction', 'stackSave', 'stackRestore', 'stackAlloc', 'stringToUT
 # The calls the binding works itself rather than crossing into the host, and why: arithmetic
 # on their arguments alone, which a crossing into wasm costs more than, for any application on
 # this binding (one compiled to JS from another language too). Each is worked in
-# bindings/js/src/local.js to the same bits as C's, its block put where its call goes in
-# wgf.js, a group's helpers (`// wgf: local <group>`, the call's section: color, trig) kept by
+# bindings/js/src/local.js to the same bits as C's, its block placed where its call goes in
+# wgf.js, a group's helpers (`// wgf: local <group>`, the call's section: color, trig) retained by
 # a release copy with any call of its group; a trimmed host leaves their C out
-# (local_exports), and the full one keeps it for the binding's test, which holds every one to
+# (local_exports), and the full one retains it for the binding's test, which compares every one with
 # it (bindings/js/tests/local.mjs). Natively a call into C costs a function call.
 LOCAL = {
     'wgf_color_get': 'a lookup in a fixed table',
@@ -91,7 +91,7 @@ def local_exports(exports):
     return [e for e in exports if e.lstrip('_') not in LOCAL]
 
 
-# The calls the run makes itself (app.js), so every host keeps them, trimmed or not.
+# The calls the run makes itself (app.js), so every host retains them, trimmed or not.
 RUN_CALLS = ['_wgf_app_run', '_wgf_app_quit', '_wgf_version_get_major', '_wgf_version_get_minor']
 
 # Names a parameter can't have: JS's reserved words, and the names the generated code
@@ -307,14 +307,14 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
     one, in the typed layer's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
     Each type is a frozen namespace of the raw binding's own functions -- without a wrapper,
-    so it doesn't allocate anything or cost a call -- taking the handle first where the raw
+    so it doesn't allocate anything or cost a call -- accepting the handle first where the raw
     call does; each handle kind is also a type, the raw binding's branded one, so an actor
     can't go where a prefab does; each enum an object of its values, literal numbers. Every
     member starts with a `// wgf: call` line naming the raw calls it reaches, so an application's
     copy can be trimmed to what it names (trim_typed)."""
     js = [f'// {MARK}\n// libwgf\'s typed JS layer (bindings/js/README.md): the raw binding\'s calls (wgf.js) in the '
           'typed layer\'s names.\n\nimport * as raw from "./wgf.js";\n'
-          '/** The host handed over, as the raw binding takes it: an application on this layer doesn\'t import anything else. */\n'
+          '/** The host passed in, as the raw binding accepts it: an application on this layer doesn\'t import anything else. */\n'
           'export { attach, isAttached } from "./wgf.js";\n']
     dts = [f'// {MARK}\n\nimport * as raw from "./wgf.js";\nexport {{ attach, isAttached }} from "./wgf.js";\n']
     for typed in sorted(set(members) | set(extras) | set(handle_types)):
@@ -390,7 +390,7 @@ def typed_names_in(application, typed):
         if sep == '.' and a in layout and b in layout[a]:
             used.add((a, b))
             calls.update(layout[a][b])
-    if behavior_calls(application):  # the class, which isn't a namespace of calls: kept whole
+    if behavior_calls(application):  # the class, which isn't a namespace of calls: retained whole
         used.add((BEHAVIOR, ''))
         calls.update(behavior_calls(application))
     return used, calls
@@ -414,7 +414,7 @@ def behavior_calls(application):
 
 def trim_typed(typed, used):
     """wgf-typed.js with only the members `used` names ((type, member), as typed_names_in
-    gives them): the types not holding any of them left out, and each enum cut to the values
+    returns them): the types not containing any of them left out, and each enum cut to the values
     named."""
     keep_types = {a for a, _ in used}
     out, keep_type, in_head = [], False, True
@@ -533,7 +533,7 @@ def host_calls(text, names):
 
 def names_in(application):
     """The calls and the enums a JS application names (`wgf.wgf_draw_text`, `wgf.WGF_KEY_UP`),
-    read from its text: identifiers, which an application can't make at run time; a name that
+    read from its text: identifiers, which an application can't construct at run time; a name that
     isn't the binding's is ignored by whatever reads these."""
     calls, constants, word = set(), set(), []
     for ch in application + ' ':

@@ -22,11 +22,11 @@
 /* Gamepads with test pads in place of the platform's, read frame by frame as the loop
  * reads them: connecting, slots, edges per frame and per tick, the triggers as
  * buttons, a pad unplugged while a button is held, the round dead zone, and values
- * clamped; and rumble, what the test pads were asked recorded in place of the platform:
+ * clamped; and rumble, what was requested of the test pads recorded in place of the platform:
  * refused for a pad without motors, a bad length, or none connected; motors and length
  * clamped; stopped, by a call, once its time is up, and as the pads close; forgotten,
  * nothing sent, for a pad unplugged. And mappings, SDL's lines read and applied to a raw
- * pad: this platform's kept, others' and comments left out, a broken line skipped, a GUID
+ * pad: this platform's retained, others' and comments left out, a broken line skipped, a GUID
  * found without its name check or its version, and every kind of source and half. */
 
 static int failures;
@@ -77,18 +77,18 @@ static void buttons(void)
     expect(wgf_gamepad_get_button_state(1, WGF_GAMEPAD_BUTTON_SOUTH) == WGF_INPUT_STATE_PRESSED, "pressed");
     expect(wgf_gamepad_is_down(1, WGF_GAMEPAD_BUTTON_SOUTH), "and down");
 
-    /* a tick reads its own edges: one tick sees the press, the next doesn't */
+    /* a tick reads its own edges: one tick observes the press, the next doesn't */
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_TICK);
-    expect(wgf_gamepad_is_pressed(1, WGF_GAMEPAD_BUTTON_SOUTH), "the tick sees the press");
+    expect(wgf_gamepad_is_pressed(1, WGF_GAMEPAD_BUTTON_SOUTH), "the tick observes the press");
     expect(wgf_gamepad_get_last_pressed(1) == WGF_GAMEPAD_BUTTON_SOUTH &&
                wgf_gamepad_get_last_pressed(0) == WGF_GAMEPAD_BUTTON_NONE &&
                wgf_gamepad_get_last_pressed(99) == WGF_GAMEPAD_BUTTON_NONE,
            "the last pressed: its button; none on another pad, or one out of range");
     wgf_platform_priv_gamepad_end_tick();
     expect(!wgf_gamepad_is_pressed(1, WGF_GAMEPAD_BUTTON_SOUTH) && wgf_gamepad_is_down(1, WGF_GAMEPAD_BUTTON_SOUTH),
-           "the next tick sees it held");
+           "the next tick observes it held");
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_FRAME);
-    expect(wgf_gamepad_is_pressed(1, WGF_GAMEPAD_BUTTON_SOUTH), "while the frame still sees the press");
+    expect(wgf_gamepad_is_pressed(1, WGF_GAMEPAD_BUTTON_SOUTH), "while the frame still observes the press");
 
     next_frame();
     expect(wgf_gamepad_get_button_state(1, WGF_GAMEPAD_BUTTON_SOUTH) == WGF_INPUT_STATE_DOWN, "then held");
@@ -165,7 +165,7 @@ static void sticks(void)
            "a trigger or pad that isn't one");
 }
 
-/* What test pad `pad` was last asked: its count of asks, and low, high, and seconds. */
+/* What test pad `pad` was last requested: its count of asks, and low, high, and seconds. */
 static int asked(int pad, float *low, float *high, float *seconds)
 {
     float out[3] = {0.0f, 0.0f, 0.0f};
@@ -193,12 +193,12 @@ static void rumble(void)
            "a pad with motors can rumble; one without, none there, or none at all can't");
     expect(!wgf_gamepad_rumble(1, 1.0f, 1.0f, 0.5f) && asked(1, &low, &high, &seconds) == 0 &&
                !wgf_gamepad_is_rumbling(1),
-           "a pad without motors is refused, nothing asked");
+           "a pad without motors is refused, nothing requested");
     expect(!wgf_gamepad_rumble(2, 1.0f, 1.0f, 0.5f) && !wgf_gamepad_rumble(99, 1.0f, 1.0f, 0.5f),
            "no pad there, or out of range: refused");
     expect(!wgf_gamepad_rumble(0, 1.0f, 1.0f, 0.0f) && !wgf_gamepad_rumble(0, 1.0f, 1.0f, -1.0f) &&
                !wgf_gamepad_rumble(0, 1.0f, 1.0f, nanf("")) && asked(0, &low, &high, &seconds) == 0,
-           "no length, a negative one, or NaN: refused, nothing asked");
+           "no length, a negative one, or NaN: refused, nothing requested");
     expect(!wgf_gamepad_is_rumbling(0) && !wgf_gamepad_stop_rumble(0), "not rumbling: nothing to stop");
 
     expect(wgf_gamepad_rumble(0, -0.5f, 2.0f, 5.0f) && wgf_gamepad_is_rumbling(0), "rumbling");
@@ -209,13 +209,13 @@ static void rumble(void)
     expect(wgf_gamepad_is_rumbling(0) && asked(0, &low, &high, &seconds) == 1, "still rumbling a frame on");
     expect(wgf_gamepad_stop_rumble(0) && !wgf_gamepad_is_rumbling(0), "stopped");
     count = asked(0, &low, &high, &seconds);
-    expect(count == 2 && seconds == 0.0f && low == 0.0f && high == 0.0f, "a stop asked");
+    expect(count == 2 && seconds == 0.0f && low == 0.0f && high == 0.0f, "a stop requested");
     expect(!wgf_gamepad_stop_rumble(0) && asked(0, &low, &high, &seconds) == 2, "stopped twice: refused");
 
     /* its time up: stopped at the next frame's read */
     expect(wgf_gamepad_rumble(0, 0.25f, 0.75f, 0.05f), "a short rumble");
     count = asked(0, &low, &high, &seconds);
-    expect(count == 3 && low == 0.25f && high == 0.75f && seconds == 0.05f, "its motors and length asked");
+    expect(count == 3 && low == 0.25f && high == 0.75f && seconds == 0.05f, "its motors and length requested");
     until = wgf_time_get_seconds() + 0.06;
     while (wgf_time_get_seconds() < until) {
     }
@@ -262,12 +262,13 @@ static void mappings(void)
     wgf_platform_priv_gamepad_raw_t raw;
     wgf_platform_priv_gamepad_t pad;
     const unsigned before = wgf_platform_priv_gamepad_mapping_generation();
-    expect(wgf_gamepad_add_mappings(text) == 3, "this platform's lines and those with none kept; the rest left out");
+    expect(wgf_gamepad_add_mappings(text) == 3,
+           "this platform's lines and those with none retained; the rest left out");
     expect(wgf_platform_priv_gamepad_mapping_generation() != before, "the mappings changed");
     expect(wgf_gamepad_add_mappings(NULL) == 0 && wgf_gamepad_add_mappings("") == 0, "nothing to add");
     map = wgf_platform_priv_gamepad_find_mapping(pad_guid);
     expect(map != NULL, "found by its GUID, its name check left out");
-    expect(wgf_platform_priv_gamepad_find_mapping(unknown) != NULL, "a line with no platform kept");
+    expect(wgf_platform_priv_gamepad_find_mapping(unknown) != NULL, "a line with no platform retained");
     memset(&raw, 0, sizeof(raw));
     raw.button_count = 10;
     raw.axis_count = 6;
@@ -333,7 +334,7 @@ static void mappings(void)
     next_frame();
     expect(strcmp(wgf_gamepad_get_guid(2), "") == 0 && !wgf_gamepad_is_mapped(2) &&
                strcmp(wgf_gamepad_get_guid(9), "") == 0,
-           "none where the platform doesn't make any, or no such pad");
+           "none where the platform doesn't provide any, or no such pad");
     wgf_platform_priv_gamepad_set_test_pad(2, NULL);
 }
 

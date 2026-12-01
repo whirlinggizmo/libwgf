@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <string.h>
 
-/* SHA-256 as FIPS 180-4 gives it, one message at a time: the files it hashes are
+/* SHA-256 as FIPS 180-4 specifies it, one message at a time: the files it hashes are
  * whole in memory already (a download, or a cached file read to be checked). wgrender's
  * wgr_sha256.c, ported, its one call split into begin, feed, and end, so a large file can
  * be hashed a slice an update. */

@@ -20,7 +20,7 @@ extern "C" {
  * (wgf_physics3d.h). It faces its actor's +z, with +y up.
  *
  * Its wheels are actors under it, given in left and right pairs, front first.
- * - Where each wheel is when the vehicle is made is where it attaches, with its spring at
+ * - Where each wheel is when the vehicle is created is where it attaches, with its spring at
  *   rest.
  * - Each tick, the wheel's actor is set where the wheel is: steered, sprung, and turning about
  *   its own x axis. A model under it with its axle along x shows the wheel.
@@ -36,9 +36,9 @@ extern "C" {
  * - 0.5 radians of steering
  * - grip 1
  *
- * Its settings take effect at the next tick, when it is made again from them, at rest, as a
+ * Its settings take effect at the next tick, when it is created again from them, at rest, as a
  * body's are. A change to its anti-roll bars is the exception: it takes effect at once.
- * wgf_vehicle_reset puts it at rest where it is.
+ * wgf_vehicle_reset places it at rest where it is.
  *
  * The calls return false (or 0) for an actor without a vehicle. */
 typedef enum wgf_vehicle_drive_t {
@@ -101,7 +101,7 @@ WGF_API int wgf_vehicle_get_gear_count(wgf_actor_t actor);
 WGF_API float wgf_vehicle_get_gear_ratio(wgf_actor_t actor, int index);
 WGF_API wgf_vehicle_drive_t wgf_vehicle_get_drive(wgf_actor_t actor);
 
-/* Sets the driver's intent, which holds until it is set again. Set it each tick from the input
+/* Sets the driver's intent, which persists until it is set again. Set it each tick from the input
  * (wgf_action.h). Each value is clamped.
  *
  * - `throttle`: 0 to 1. Below 0 is reverse.
@@ -122,7 +122,7 @@ WGF_API bool wgf_vehicle_set_input(wgf_actor_t actor, float throttle, float brak
  * - Below 1, the tire grips. A free-rolling wheel reads a little above 0, from its small slip
  *   angle.
  * - 1 is at the limit.
- * - Above 1 it is sliding or spinning, up to 10. Traction control keeps it near 1, and tire
+ * - Above 1 it is sliding or spinning, up to 10. Traction control maintains it near 1, and tire
  *   smoke shows above about 1.5.
  * - It is 0 for a wheel the vehicle doesn't have, or a wheel in the air. */
 WGF_API float wgf_vehicle_get_speed(wgf_actor_t actor);

@@ -26,10 +26,10 @@
  * yellow square at its top-left and a green
  * one at its bottom-right: a read is PENDING in its frame and DONE in the next, its rows
  * the top first; a read of another target released in its frame still reads it, the read
- * holding it; and one destroyed while PENDING is gone. The screen read (wgf_render_read_screen)
+ * retaining it; and one destroyed while PENDING is gone. The screen read (wgf_render_read_screen)
  * as its frame ends, a red square at its top-left, and saved (wgf_texture_read_save), the
- * file written. Images (wgf_image.h): a texture made from one reads back as its pixels, an
- * image made from that read is them again, and the image saved as a PNG and loaded as a
+ * file written. Images (wgf_image.h): a texture created from one reads back as its pixels, an
+ * image created from that read is them again, and the image saved as a PNG and loaded as a
  * texture from the file reads back as them too. */
 
 #define WIDTH 32
@@ -41,7 +41,7 @@ static wgf_texture_t target, blue;
 static wgf_texture_read_t read, blue_read, screen;
 static wgf_fs_task_t saved;
 static wgf_image_t image;                    /* checks, 16 by 8, one color half see-through, its last pixel lime */
-static wgf_texture_t from_image, from_file;  /* made from it; loaded from its PNG */
+static wgf_texture_t from_image, from_file;  /* created from it; loaded from its PNG */
 static wgf_texture_read_t image_read, file_read;
 static wgf_fs_task_t image_saved;
 static bool file_checked;
@@ -111,7 +111,7 @@ static void on_frame(void *user)
         expect(wgf_texture_read_get_data(read) == NULL && wgf_texture_read_get_width(read) == 0,
                "no pixels while PENDING");
         blue_read = wgf_texture_read(blue);
-        wgf_resource_release(blue); /* the read holds it */
+        wgf_resource_release(blue); /* the read retains it */
         dropped = wgf_texture_read(target);
         expect(wgf_texture_read_destroy(dropped), "one destroyed PENDING");
         image_read = wgf_texture_read(from_image);
@@ -130,7 +130,7 @@ static void on_frame(void *user)
         if (wgf_texture_read_get_data(blue_read) != NULL) {
             expect_pixel(blue_read, 4, 4, WGF_COLOR_BLUE, "what it was cleared to");
         }
-        expect(!wgf_handle_is_alive(blue), "and let go of once read");
+        expect(!wgf_handle_is_alive(blue), "and released once read");
         expect(wgf_texture_read_destroy(read) && wgf_texture_read_destroy(blue_read), "destroyed");
         expect(wgf_texture_read_get_status(screen) == WGF_TEXTURE_READ_STATUS_DONE &&
                    wgf_texture_read_get_width(screen) == 64 &&
@@ -140,14 +140,14 @@ static void on_frame(void *user)
             expect_pixel(screen, 2, 2, WGF_COLOR_RED, "the square at the screen's top-left, in the first rows");
             expect_pixel(screen, 60, 28, wgf_render_get_clear_color(), "the clear color at its bottom-right");
         }
-        expect(read_is_image(image_read), "a texture made from an image reads back as its pixels");
+        expect(read_is_image(image_read), "a texture created from an image reads back as its pixels");
         {
             const wgf_image_t copy = wgf_image_create_from_read(image_read);
             expect(copy != 0 && wgf_image_get_width(copy) == 16 &&
                        wgf_image_get_size(copy) == wgf_image_get_size(image) &&
                        memcmp(wgf_image_get_data(copy), wgf_image_get_data(image),
                               (size_t)wgf_image_get_size(image)) == 0,
-                   "and an image made from the read is them again");
+                   "and an image created from the read is them again");
             wgf_resource_release(copy);
         }
         wgf_texture_read_destroy(image_read);

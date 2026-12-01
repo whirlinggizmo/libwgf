@@ -9,7 +9,7 @@
 /* The window system, under gfx and app, as wgrender's wgr_platform: sokol_app
  * (wgf_platform_system_sokol.c, with _native.c or _web.c for what differs), or none
  * in a headless build (wgf_platform_system_headless.c), whose frames run as fast as
- * asked with no window. Sizes here are framebuffer pixels unless named logical. */
+ * requested with no window. Sizes here are framebuffer pixels unless named logical. */
 
 typedef struct wgf_platform_priv_desc_t {
     void (*init)(void);
@@ -25,7 +25,7 @@ typedef struct wgf_platform_priv_desc_t {
     bool resizable;
     bool decorated;
     bool visible;
-    bool msaa; /* ask for 4 samples a pixel */
+    bool msaa; /* request 4 samples a pixel */
 } wgf_platform_priv_desc_t;
 
 /* Open the window and run: returns once the application has quit (desktop,
@@ -62,13 +62,13 @@ void wgf_platform_priv_set_fitting(wgf_platform_priv_fitting_t fitting, int desi
 /* Whether a mode is set: input maps through the presentation then, else through the
  * DPI scale it is given. */
 bool wgf_platform_priv_is_presented(void);
-/* Samples a pixel the window's framebuffer has: 1, or what MSAA got. */
+/* Samples a pixel the window's framebuffer has: 1, or what MSAA obtained. */
 int wgf_platform_priv_get_sample_count(void);
 /* Whether quitting means anything: false on the web, where the page stays. */
 bool wgf_platform_priv_can_quit(void);
-/* What gfx draws with and into, as sokol_glue gives sokol_gfx them: the device, as
+/* What gfx draws with and into, as sokol_glue provides them to sokol_gfx: the device, as
  * sokol's environment, once the window exists, and the frame's swapchain, each
- * frame. A headless build gives the dummy backend's, at the window's size. As
+ * frame. A headless build provides the dummy backend's, at the window's size. As
  * wgrender's wgri_platform_environment and _swapchain. */
 sg_environment wgf_platform_priv_get_environment(void);
 sg_swapchain wgf_platform_priv_get_swapchain(void);
@@ -86,11 +86,11 @@ bool wgf_platform_priv_read_screen(int width, int height, unsigned char *rgba);
 double wgf_platform_priv_get_frame_duration(void);
 
 /* The GPU's context, which the web's WebGL loses (a phone backgrounding the page, a GPU
- * reset) and the browser may give back: sokol_app cancels the loss's event (its listener
+ * reset) and the browser may restore: sokol_app cancels the loss's event (its listener
  * returns true to Emscripten, which calls preventDefault), so the browser restores it; it
- * also sends SUSPENDED and RESUMED, which aren't needed, since the canvas's context is asked
+ * also sends SUSPENDED and RESUMED, which aren't needed, since the canvas's context is queried
  * here directly (the loss shows there before its event). Natively there isn't a loss (false
- * and 0 always); a headless build is lost when a test says so
+ * and 0 always); a headless build is lost when a test specifies so
  * (wgf_platform_priv_headless_set_gpu_lost). */
 bool wgf_platform_priv_gpu_is_lost(void);
 /* How many times the context has come back since the application started: a loss and its
@@ -103,21 +103,21 @@ void wgf_platform_priv_gpu_reset(void);
 /* sokol_gfx's objects on a context lost, then given back (WebGL2 only; elsewhere these do
  * nothing, and restore returns true): `lost` reads the context's one lost error, so a
  * sokol check doesn't trip on it (the GPU isn't called after it until restore); `restore`
- * makes every live buffer, image, sampler, shader, and view again under its own id, so
- * every handle gfx, sokol_gl, and sokol_fontstash hold stays good: sokol's own objects,
- * every shader from what was kept of its description, and every buffer and image empty but
+ * creates every live buffer, image, sampler, shader, and view again under its own id, so
+ * every handle gfx, sokol_gl, and sokol_fontstash store stays good: sokol's own objects,
+ * every shader from what was retained of its description, and every buffer and image empty but
  * those made with at most 16 KB of data, sent again as they were made (a white texture, a
  * quad, a table, the placeholder checker); what is bigger, its owner sends again. False
- * when something couldn't be made. Here, since only the file compiling sokol sees its
+ * when something couldn't be created. Here, since only the file compiling sokol sees its
  * objects. */
 void wgf_platform_priv_gpu_lost(void);
 bool wgf_platform_priv_gpu_restore(void);
-/* What restore needs, kept from sokol_gfx's creates from now on (true, at gfx's start, on
+/* What restore requires, retained from sokol_gfx's creates from now on (true, at gfx's start, on
  * sokol's trace hooks, calling on to those installed before), or let go of (false, at its
- * stop). WebGL2 only: elsewhere it doesn't keep anything. */
+ * stop). WebGL2 only: elsewhere it doesn't retain anything. */
 void wgf_platform_priv_gpu_keep(bool keep);
 
-/* sokol_app only: keep the application alive while the loop runs (true), and let it
+/* sokol_app only: maintain the application while the loop runs (true), and allow it to
  * end (false). On the web, main returns while the browser runs the frames, which
  * would otherwise end the application before the first; natively, nothing to do. */
 void wgf_platform_priv_sokol_hold(bool hold);
@@ -128,7 +128,7 @@ void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event));
 
 /* Frame pacing, for a target fps: the next frame is due in `wait` seconds (0 or
  * less: now). Natively this sleeps until then and says to run the frame; on the
- * web, where the browser offers frames, it says whether to run this one. */
+ * web, where the browser offers frames, it reports whether to run this one. */
 bool wgf_platform_priv_pace(double wait);
 
 /* Whether frames wait for a display: true at start. A headless build runs unpaced as
@@ -138,9 +138,9 @@ void wgf_platform_priv_set_paced(bool paced);
 
 void wgf_platform_priv_set_title(const char *title);
 /* The window's icon from RGBA pixels, `width` by `height` (`size` bytes, width x height x 4):
- * false where there isn't one to set (headless doesn't keep anything). */
+ * false where there isn't one to set (headless doesn't store anything). */
 bool wgf_platform_priv_set_icon(const unsigned char *rgba, int size, int width, int height);
-/* Each frame's end: the window's size kept, for wgf_window_is_resized. */
+/* Each frame's end: the window's size stored, for wgf_window_is_resized. */
 void wgf_platform_priv_window_end_frame(void);
 /* On the web the page sizes the canvas, so this doesn't change anything and returns true. */
 bool wgf_platform_priv_set_size(int width, int height); /* logical */
@@ -151,11 +151,11 @@ bool wgf_platform_priv_has_fullscreen(void);
 void wgf_platform_priv_set_fullscreen(bool fullscreen);
 bool wgf_platform_priv_is_fullscreen(void);
 #ifdef __EMSCRIPTEN__
-/* The web's fullscreen: asked at once, and when the browser refuses (it grants it only
- * inside a tap, a click, or a key press), asked again inside the next one, until granted or
- * no longer wanted. Leaving needs no tap. */
+/* The web's fullscreen: requested at once, and when the browser refuses (it grants it only
+ * inside a tap, a click, or a key press), requested again inside the next one, until granted or
+ * no longer wanted. Leaving doesn't require a tap. */
 void wgf_platform_priv_web_request_fullscreen(bool fullscreen);
-/* Whether the page is in fullscreen now, as the browser says (document.fullscreenElement),
+/* Whether the page is in fullscreen now, as the browser reports (document.fullscreenElement),
  * not as sokol_app last set it. */
 bool wgf_platform_priv_web_is_fullscreen(void);
 #endif
@@ -187,12 +187,12 @@ void wgf_platform_priv_set_cursor(int cursor);
 void wgf_platform_priv_set_clipboard(const char *text);
 const char *wgf_platform_priv_get_clipboard(void);
 bool wgf_platform_priv_open_url(const char *url);
-/* An on-screen keyboard, for a text field being typed into (the ui's documents ask, as
+/* An on-screen keyboard, for a text field being typed into (the ui's documents request it, as
  * RmlUi does), shown or hidden, the caret at x, y (logical) on a line `height` tall: on the
  * web a hidden input element of the page's, focused there so a phone shows its keyboard,
  * what is typed into it delivered as the window's typed characters, Backspace, and Enter
  * (wgf_platform_priv_sokol_poll); natively sokol_app's (a phone's; nothing on a desktop);
- * headless, only kept, for a test. Shown: whether it was last asked for. */
+ * headless, only stored, for a test. Shown: whether it was last requested. */
 void wgf_platform_priv_show_keyboard(bool shown, float x, float y, float height);
 bool wgf_platform_priv_is_keyboard_shown(void);
 bool wgf_platform_priv_has_touch(void);
@@ -209,7 +209,7 @@ void wgf_platform_priv_get_safe_insets(int insets[4]);
 void wgf_platform_priv_get_safe_visible(const wgf_platform_priv_presentation_t *presentation, float out[4]);
 /* The screen held one way (wgf_window_orientation_t's values), or let go (0): whether the
  * request was made (false natively). The lock granted, read at each frame's start (web:
- * wgf_platform_priv_sokol_poll), ANY natively; whether a lock can be asked for. */
+ * wgf_platform_priv_sokol_poll), ANY natively; whether a lock can be requested. */
 bool wgf_platform_priv_request_orientation(int orientation);
 /* The orientation the presentation holds the game to (wgf_presentation_set_orientation's,
  * wgf_window_orientation_t's values; 0 for none). */

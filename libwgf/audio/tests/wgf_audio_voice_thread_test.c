@@ -15,7 +15,7 @@
 /* Voices with the mixer on a thread of its own, as a device's: while it mixes without
  * a break, the game's thread creates and destroys voices, plays, pauses, stops, moves,
  * and retargets them between a decoded sound and a streamed one, and sweeps, as wgrender's
- * concurrency test; and pushes into pushed voices, asks about their queues, and makes and
+ * concurrency test; and pushes into pushed voices, queries their queues, and creates and
  * destroys them, while the mixer takes from them. It may not crash, and under the tsan preset it may not race; the
  * longest a game call took (waiting on the lock, behind the mixer's copy or write-back,
  * never its mixing) is printed. The examples' music is the streamed sound, so the mixer

@@ -21,11 +21,11 @@
 #include "wgf_time.h"
 #include "wgf_window.h"
 
-/* Many models that share a mesh and a material. This application doesn't ask for instancing: it is
+/* Many models that share a mesh and a material. This application doesn't request instancing: it is
  * what a stage does when models agree on everything but where they stand and their tint.
  * A field of cubes shares one mesh and one material, so it is one draw; six walkers share
  * one file, each at its own point in the walk; a few cubes are see-through, and
- * those keep their back-to-front order. SPACE gives every cube its own material instead,
+ * those retain their back-to-front order. SPACE assigns every cube its own material instead,
  * the same picture drawn a cube at a time. The sun casts, so the same batching happens
  * again into its shadow map, and every shadow lands under its own model.
  *
@@ -66,7 +66,7 @@ static void set_materials(bool own)
             const wgf_material_t material = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
             wgf_material_set_float(material, "roughness", 0.5f);
             wgf_model_set_material(cubes[i], -1, material);
-            wgf_resource_release(material); /* the model keeps its reference */
+            wgf_resource_release(material); /* the model retains its reference */
         } else {
             wgf_model_set_material(cubes[i], -1, shared_material);
         }

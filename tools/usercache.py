@@ -1,6 +1,6 @@
-r"""Where this machine keeps what the tools set up once and every build shares, such as
+r"""Where this machine stores what the tools set up once and every build shares, such as
 the Wine prefix: not a build's result or its work, so not in dist/ or build/, and
-not per checkout. One copy per user, safe to delete, made again on first use.
+not per checkout. One copy per user, safe to delete, created again on first use.
 
     from usercache import cache_dir
     prefix = cache_dir('wine')
@@ -24,8 +24,8 @@ def cache_root():
     if system == 'Windows':
         base = Path(os.environ.get('LOCALAPPDATA') or Path.home() / 'AppData' / 'Local')
         # the Store's Python, known by where it is installed: probing a folder for the
-        # redirect answered as the folder happened to be, so once another Python had made
-        # %LOCALAPPDATA%\libwgf the Store's one looked there for what it had kept in
+        # redirect answered as the folder happened to be, so once another Python had created
+        # %LOCALAPPDATA%\libwgf the Store's one looked there for what it had stored in
         # .cache (sightblinder's MinGW, under CMake's python3, after another tool's setup)
         if 'WindowsApps' in Path(os.path.realpath(sys.executable)).parts or 'WindowsApps' in Path(sys.prefix).parts:
             base = Path.home() / '.cache'
@@ -37,7 +37,7 @@ def cache_root():
 
 
 def cache_dir(*parts):
-    """A directory in the cache, made if it isn't there."""
+    """A directory in the cache, created if it isn't there."""
     path = cache_root().joinpath(*parts)
     path.mkdir(parents=True, exist_ok=True)
     return path

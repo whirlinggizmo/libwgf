@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Take the screenshots helix's Wardens grading names of a page entrant's game (a pixi or
 three entrant of tools/run_entrant.py): the shots and the input helix's take_screenshots.py
-gives a native application, in a browser.
+provides a native application, in a browser.
 
     tools/create_grading_shots.py <entrant> [--click X,Y] [--enemies 10]
 

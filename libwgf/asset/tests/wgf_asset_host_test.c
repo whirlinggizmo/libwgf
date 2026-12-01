@@ -8,7 +8,7 @@
 
 /* The asset host natively, with the working directory elsewhere (Rob, 2026-10-04): the
  * default host is the application's own directory, where its executable is, and a relative
- * host resolves against it, never against the working directory; "" puts the default
+ * host resolves against it, never against the working directory; "" restores the default
  * back. Native only (CMake builds it there). Files land beside the test's executable,
  * under host_test_assets/, and go when it ends. */
 
@@ -39,7 +39,7 @@ int main(void)
 {
     char exe_dir[1024], elsewhere[1100];
     if (!wgf_core_priv_os_executable_dir(exe_dir, sizeof(exe_dir))) {
-        printf("wgf_asset_host_test: SKIPPING (the executable's directory can't be told here)\n");
+        printf("wgf_asset_host_test: SKIPPING (the executable's directory can't be determined here)\n");
         return 77;
     }
     wgf_core_priv_init(); /* fs's root: the executable's directory */
@@ -67,7 +67,7 @@ int main(void)
     expect(wgf_asset_set_host("host_test_assets/../host_test_assets/sub"), "a relative host with dots set");
     expect(ensured("note.txt"), "resolved as a path under the executable's directory");
 
-    expect(wgf_asset_set_host(""), "\"\" puts the default back");
+    expect(wgf_asset_set_host(""), "\"\" restores the default");
     expect(strcmp(wgf_asset_get_host(), exe_dir) == 0, "the default host again");
     expect(ensured("beside_the_program.txt"), "and the executable's files again");
 

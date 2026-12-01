@@ -19,7 +19,7 @@
 
 /* gfx's start and stop, run by app's runtime once the window exists: sokol_gfx on the
  * window's device (wgf_platform_priv_get_environment). Stopping frees everything gfx
- * holds: its actors, textures, and fonts. False when sokol_gfx couldn't start. */
+ * retains: its actors, textures, and fonts. False when sokol_gfx couldn't start. */
 bool wgf_gfx_priv_start(void);
 void wgf_gfx_priv_stop(void);
 
@@ -40,16 +40,16 @@ void wgf_gfx_priv_render_get_presentation(float *offset_x, float *offset_y, floa
  * inside a frame, so a draw outside one can't land in the next. */
 bool wgf_gfx_priv_render_is_running(void);
 
-/* The GPU's context (wgf_render.h's is_context_lost), asked of the platform by app's runtime
+/* The GPU's context (wgf_render.h's is_context_lost), queried from the platform by app's runtime
  * at a frame's start, before anything (a load's finish) can reach the GPU: lost, a call
  * doesn't reach it until it is back, and a frame begun doesn't draw anything (in_frame stays false); back,
  * sokol's objects are made again in place, then every part's restore and the textures' run,
- * before that frame. While lost, a load that would make GPU objects waits
- * (WGF_CORE_PRIV_LOAD_WAIT), and a call that would make them now leaves them to the restore. */
+ * before that frame. While lost, a load that would create GPU objects waits
+ * (WGF_CORE_PRIV_LOAD_WAIT), and a call that would create them now leaves them to the restore. */
 void wgf_gfx_priv_render_update_context(void);
 bool wgf_gfx_priv_render_is_lost(void);
-/* Whether the context can be lost here at all (the web): what a part keeps only for a
- * restore (a blank texture's last write) is kept only where it can. */
+/* Whether the context can be lost here at all (the web): what a part retains only for a
+ * restore (a blank texture's last write) is retained only where it can. */
 bool wgf_gfx_priv_render_can_be_lost(void);
 
 /* A white cube, a texel a face, and a view of it: what a custom shader's textureCube samples
@@ -76,12 +76,12 @@ void wgf_gfx_priv_render_end_3d(void);
 
 /* The frame's commands (wgf_gfx_render_commands.c): `replay(index)` draws with
  * sokol_gfx at this point among the frame's immediate mode, when the frame is drawn,
- * under the clip it was made under, in the open pass. False outside a frame, or out of
+ * under the clip it was created under, in the open pass. False outside a frame, or out of
  * memory. */
 bool wgf_gfx_priv_render_add_command(void (*replay)(int index), int index);
 /* Whether a draw can join command `replay(index)`: it is the frame's last, and immediate
  * mode wasn't recorded since, so the pass, clip, viewport, and 2D projection are the ones it was
- * made under. Drawn by that command, the draw lands where a command of its own would. */
+ * created under. Drawn by that command, the draw lands where a command of its own would. */
 bool wgf_gfx_priv_render_is_last_command(void (*replay)(int index), int index);
 /* A target's pass, its layers and commands, into the open sokol pass (the targets'
  * drawing; the screen's is the frame's own). */
@@ -147,7 +147,7 @@ void wgf_gfx_priv_render_set_drawing_into(wgf_handle_t texture);
 bool wgf_gfx_priv_render_is_flipped(void);
 wgf_mat4_t wgf_gfx_priv_render_clip(wgf_mat4_t m);
 
-/* What immediate mode keeps between frames (its scratch), freed at gfx's stop. */
+/* What immediate mode retains between frames (its scratch), freed at gfx's stop. */
 void wgf_gfx_priv_draw_shutdown(void);
 /* Immediate mode's scratch, grown to hold `count` floats: the caller's until its draw call
  * returns; NULL out of memory. */
@@ -184,31 +184,31 @@ int wgf_gfx_priv_render_get_command_capacity(void);
 unsigned wgf_gfx_priv_render_get_frame(void);
 unsigned wgf_gfx_priv_render_get_last_frame(void);
 
-/* The most mipmap levels an image is made with: a 32768 wide one's, and sokol's own limit
+/* The most mipmap levels an image is created with: a 32768 wide one's, and sokol's own limit
  * while it had one. */
 #define WGF_GFX_PRIV_MAX_MIPMAPS 16
 
-/* An image made of `desc` (its data unset) with its levels' bytes, `desc->num_mipmaps` of
+/* An image created from `desc` (its data unset) with its levels' bytes, `desc->num_mipmaps` of
  * them (1 for 0), each whole and tightly packed (a cube's six faces one after another):
- * made unsealed, each level written, then sealed, as sokol takes levels that aren't one
- * block. The image, to ask its state of. */
+ * made unsealed, each level written, then sealed, as sokol accepts levels that aren't one
+ * block. The image, to query its state of. */
 sg_image wgf_gfx_priv_render_make_image(const sg_image_desc *desc, const void *const *levels, const size_t *sizes);
 
-/* Bytes sent to a buffer or an image that keeps them (one made with usage.copy_dst), the
- * way sokol takes a write that outlasts its frame: written to a staging buffer and copied
+/* Bytes sent to a buffer or an image that retains them (one created with usage.copy_dst), the
+ * way sokol accepts a write that outlasts its frame: written to a staging buffer and copied
  * from it (wgf_gfx_render_send.c, linked by what sends). The staging buffer is this file's,
- * one for each thing sent to, made at its first send and let go of once it hasn't been
- * sent to for half a second of frames: what is written once doesn't keep one, and what
- * is written every frame doesn't make one every frame. `size` is the same every time for
+ * one for each thing sent to, created at its first send and let go of once it hasn't been
+ * sent to for half a second of frames: what is written once doesn't retain one, and what
+ * is written every frame doesn't create one every frame. `size` is the same every time for
  * the same buffer or image. One send a frame for each, and none while a pass is open,
- * where sokol can't copy: false then, with nothing sent. A buffer takes `size` bytes at its
+ * where sokol can't copy: false then, with nothing sent. A buffer accepts `size` bytes at its
  * start; an image, its whole first level. */
 bool wgf_gfx_priv_render_send_buffer(sg_buffer buffer, const void *data, size_t size);
 bool wgf_gfx_priv_render_send_image(sg_image image, const void *data, size_t size);
 /* The staging buffers' hook, set by the first send: called as each frame ends (false) and
  * as gfx stops (true). */
 void wgf_gfx_priv_render_set_staging(void (*hook)(bool stop));
-int wgf_gfx_priv_render_get_staging_count(void); /* the staging buffers held now, for tests */
+int wgf_gfx_priv_render_get_staging_count(void); /* the staging buffers retained now, for tests */
 
 /* A stage drawn on the screen: the frame it was drawn in and its place among the stages
  * drawn in it (1 first), into `frame` and `order`, the stage's own; nothing outside a frame,

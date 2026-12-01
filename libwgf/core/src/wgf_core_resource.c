@@ -56,7 +56,7 @@ static void unlock(const wgf_core_priv_resource_kind_t *kind)
     if (kind->unlock != NULL) kind->unlock();
 }
 
-/* Free the record of `resource`: what it holds, its loads, its slot. */
+/* Free the record of `resource`: what it contains, its loads, its slot. */
 static void free_record(wgf_core_priv_handle_pool_t *pool, wgf_handle_t resource, wgf_core_priv_resource_t *record)
 {
     const wgf_core_priv_resource_kind_t *kind = kinds[pool->kind].kind;
@@ -198,9 +198,9 @@ void wgf_core_priv_resource_failed(wgf_handle_t resource)
 {
     wgf_core_priv_resource_t *record_ptr = wgf_core_priv_resource_get(resource);
     if (record_ptr == NULL) return;
-    if (record_ptr->reloading) { /* what it had is kept */
+    if (record_ptr->reloading) { /* what it had is retained */
         record_ptr->reloading = false;
-        wgf_log_error("wgf_core: %s didn't load again: what was loaded is kept",
+        wgf_log_error("wgf_core: %s didn't load again: what was loaded is retained",
                       record_ptr->path[0] != '\0' ? record_ptr->path : record_ptr->found);
         return;
     }

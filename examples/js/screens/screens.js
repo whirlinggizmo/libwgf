@@ -11,7 +11,7 @@ export const WIDTH = 800;
 export const HEIGHT = 450;
 const CX = WIDTH / 2;
 
-// A screen's behavior: it makes the screen's 2D stage, and puts shapes and text on it.
+// A screen's behavior: it creates the screen's 2D stage, and places shapes and text on it.
 class ScreenBehavior extends Behavior {
     constructor(screen, ...rest) {
         super(screen, ...rest);
@@ -52,7 +52,7 @@ class ScreenBehavior extends Behavior {
     }
 }
 
-// Lets go of a tween that may have ended already.
+// Releases a tween that may have ended already.
 const stop = (tween) => {
     if (Tween.isAlive(tween)) Tween.destroy(tween);
 };

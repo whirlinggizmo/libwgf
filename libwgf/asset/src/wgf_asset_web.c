@@ -11,12 +11,12 @@
 #include "wgf_core_format_priv.h"
 
 /* On the web: a file in this visit's store is local; one in the cache (IndexedDB) is
- * read into it once the cache mode says it is current, else the host is asked first;
- * one not in either is fetched, and kept with what its response said (wgf_asset.h).
+ * read into it once the cache mode states it is current, else the host is queried first;
+ * one not in either is fetched, and stored with what its response stated (wgf_asset.h).
  * Ported from wgrender's wgr_asset.c, but polled: its JS called back into C, which had
  * to be exported (EMSCRIPTEN_KEEPALIVE) and so was linked into every application, loading
- * files or not. Here a fetch's answer waits in JS until the task's step asks for it.
- * The JS keeps its state under quoted keys of Module (Module["wgf_asset_fetches"]), so
+ * files or not. Here a fetch's answer waits in JS until the task's step requests it.
+ * The JS stores its state under quoted keys of Module (Module["wgf_asset_fetches"]), so
  * a minifier renaming properties leaves them alone. */
 
 #define MAX_FETCHES 256 /* downloads at once; more tasks wait */
@@ -40,16 +40,16 @@ void wgf_asset_priv_platform_default_host(char *out, size_t out_size)
 }
 
 /* Fetch `url` for the task whose handle is `id` (a reused slot's generation differs, so
- * a late answer doesn't find a task), keeping what comes back under Module["wgf_asset_fetches"]
- * until the task's step takes it (wgf_asset_js_fetch_poll): JS never calls into C, so
+ * a late answer doesn't find a task), storing what comes back under Module["wgf_asset_fetches"]
+ * until the task's step retrieves it (wgf_asset_js_fetch_poll): JS never calls into C, so
  * C doesn't export anything, and an application that doesn't load a file doesn't link any of this.
  *
  * `mode` FETCH_PLAIN: a GET the browser's cache may answer. FETCH_REVALIDATE: a cached
- * copy exists, so this asks whether it is still current: on the page's own origin a
+ * copy exists, so this queries whether it is still current: on the page's own origin a
  * conditional GET with the copy's validators, past the browser's cache (a 304 is the
- * server's); on another origin the conditional headers would need a CORS preflight the
- * host may refuse, so there the browser revalidates its own cache (no-cache) and hands
- * back a 200 either way. FETCH_CURRENT: what the host has now (no-cache).
+ * server's); on another origin the conditional headers would require a CORS preflight the
+ * host may refuse, so there the browser revalidates its own cache (no-cache) and returns
+ * a 200 either way. FETCH_CURRENT: what the host has now (no-cache).
  * `headers_only`: a 2xx is dropped at its headers, its body never read (a streamed
  * sound's element fetches that file itself), done with no bytes. */
 EM_JS(void, wgf_asset_js_fetch, (int id, const char *url_c, int mode, const char *etag_c, const char *modified_c,
@@ -148,14 +148,14 @@ EM_JS(void, wgf_asset_js_fetch_header, (int id, int which, char *out, int out_si
     stringToUTF8(lengthBytesUTF8(text) < out_size ? text : "", out, out_size);
 })
 
-/* Fetch `id` forgotten: taken, or its task gone. One still running keeps running, and
+/* Fetch `id` forgotten: retrieved, or its task gone. One still running keeps running, and
  * what it brings is dropped. */
 EM_JS(void, wgf_asset_js_fetch_forget, (int id), {
     const fetches = Module["wgf_asset_fetches"];
     if (fetches) fetches.delete(id);
 })
 
-/* What the response said about the file, for keeping with it. */
+/* What the response stated about the file, for storing with it. */
 static wgf_core_priv_fs_meta_t response_meta(int id)
 {
     wgf_core_priv_fs_meta_t meta;
@@ -182,12 +182,12 @@ typedef struct wgf_asset_priv_hashing_t {
 #define HASH_SLICE_MS 2.0     /* of an update, at the most, hashing one download */
 #define HASH_SLICE (64 * 1024) /* bytes fed at a time between looks at the clock */
 
-/* A listed download's bytes, their hash known: kept, or refused when it isn't the
- * manifest's. Takes `data`. */
+/* A listed download's bytes, their hash known: stored, or refused when it isn't the
+ * manifest's. Consumes `data`. */
 static void keep_listed(wgf_asset_priv_task_t *task_ptr, unsigned char *data, int size, wgf_core_priv_fs_meta_t *meta)
 {
     if (strcmp(meta->hash, task_ptr->expect_hash) != 0) {
-        wgf_log_warn("wgf_asset: %s isn't what the manifest lists (%.19s..., not %.19s...); not kept", task_ptr->path,
+        wgf_log_warn("wgf_asset: %s isn't what the manifest lists (%.19s..., not %.19s...); not stored", task_ptr->path,
                      meta->hash, task_ptr->expect_hash);
         task_ptr->fetch_result = WGF_ASSET_PRIV_FETCH_FAILED;
     } else {
@@ -198,7 +198,7 @@ static void keep_listed(wgf_asset_priv_task_t *task_ptr, unsigned char *data, in
     free(data);
 }
 
-/* One update's slice of a download being hashed; kept or refused once it is all hashed. */
+/* One update's slice of a download being hashed; stored or refused once it is all hashed. */
 static void hash_slice(wgf_asset_priv_task_t *task_ptr)
 {
     hashing_t *job = task_ptr->hashing;
@@ -229,7 +229,7 @@ static void fetch_finished(wgf_asset_priv_task_t *task_ptr, int id, int status, 
     wgf_asset_js_fetch_forget(id);
     if (fetching > 0) fetching--;
     if (data != NULL && status / 100 == 2 && task_ptr->expect_hash[0] != '\0') {
-        /* hashed before it is kept: a copy's hash is always that of the bytes it holds */
+        /* hashed before it is stored: a copy's hash is always that of the bytes it contains */
         hashing_t *job;
         if (meta.hash[0] != '\0') { /* the browser's */
             keep_listed(task_ptr, data, size, &meta);
@@ -296,9 +296,9 @@ void wgf_asset_priv_platform_task_freed(wgf_asset_priv_task_t *task_ptr, wgf_han
 
 enum { FETCH_PLAIN = 0, FETCH_REVALIDATE, FETCH_CURRENT }; /* wgf_asset_js_fetch's modes */
 
-/* Download the task's file; `cached` (or NULL) is the metadata of a cached copy this asks
+/* Download the task's file; `cached` (or NULL) is the metadata of a cached copy this inquires
  * about. A file the manifest lists, and the root manifest, come from the host as it is
- * now. A streamed sound's is asked about only (headers_only): a 2xx is its element's to
+ * now. A streamed sound's is queried only (headers_only): a 2xx is its element's to
  * fetch. */
 static void start_fetch(uint16_t slot, const wgf_core_priv_fs_meta_t *cached)
 {
@@ -340,7 +340,7 @@ static bool later_local(const wgf_asset_priv_task_t *task_ptr)
 /* A file with no usable copy here, to be downloaded. A streamed sound's is its
  * <audio> element's to fetch, as it plays, the only download (Rob's: streaming is for a
  * big file), never entering the cache, not checked by a manifest; at once when nothing
- * after it could be local, else asked about first (headers only), so a redirect's file
+ * after it could be local, else queried first (headers only), so a redirect's file
  * missing falls through to a copy here, which wins. */
 static void download(uint16_t slot)
 {
@@ -358,8 +358,8 @@ void wgf_asset_priv_platform_step(uint16_t slot)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
     if (task_ptr == NULL || task_ptr->streaming) return; /* its loader's element fetches it */
-    /* The cache isn't asked anything or added to before the store has opened: on a new
-       build's first visit it clears an older build's files as it opens, a file kept
+    /* The cache isn't queried or added to before the store has opened: on a new
+       build's first visit it clears an older build's files as it opens, a file stored
        before then with them (the root manifest, fetched at the first update). */
     if (!wgf_core_priv_fs_is_ready()) return;
     if (task_ptr->cache_read != 0) {
@@ -411,7 +411,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
     /* FORCE_FETCH downloads again. Otherwise a file already in this visit's store is
        used. A cached one the manifest lists is used if its hash is the listed one, and
        fetched if not; any other is used if the mode trusts it or it is still fresh, and
-       asked about if not (wgf_asset.h). The root manifest is always asked about. */
+       queried if not (wgf_asset.h). The root manifest is always queried. */
     if (!(task_ptr->flags & WGF_ASSET_ENSURE_FORCE_FETCH) && !task_ptr->manifest_root &&
         wgf_core_priv_fs_exists(task_ptr->path)) {
         wgf_asset_priv_task_resolved(slot, true);
@@ -442,7 +442,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
     download(slot);                      /* a miss, or forced: downloaded, cached, resolved in a later step */
 }
 
-/* A HEAD request to `url`, timed; any response counts (no-cors: a CDN doesn't need CORS
+/* A HEAD request to `url`, timed; any response counts (no-cors: a CDN doesn't require CORS
  * headers for this). An id for wgf_asset_js_ping_poll. */
 EM_JS(int, wgf_asset_js_ping_begin, (const char *url_c, int timeout_ms), {
     if (!Module["wgf_asset_pings"]) {

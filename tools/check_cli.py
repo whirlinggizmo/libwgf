@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Check the wgf tool: each of its commands, on a game it makes from the template.
+"""Check the wgf tool: each of its commands, on a game it creates from the template.
 
     tools/check_cli.py [--only STEP[,STEP...]] [--keep]
 
-In a scratch directory (under this machine's headless build), `wgf new` makes a JS game,
-then each command is run on it as a developer would, and judged by what it made and
-what it said:
+In a scratch directory (under this machine's headless build), `wgf new` creates a JS game,
+then each command is run on it as a developer would, and judged by what it created and
+what it printed:
   new         the game's files, its name in them, its language js; a second new into it
               refused
   build       --headless (the headless web host for node, its modules, its assets) and
@@ -29,8 +29,8 @@ what it said:
   langs       `wgf new --lang c`: the application's name in it, built with CMake against the
               headless variant (templates/c/, cmake/wgf_app.cmake), and run 120 frames: its
               own log line at the last, its assets beside it, no error; and a language the
-              tool doesn't make refused
-A step that can't run here (no Emscripten, node, browser, or cmake) says
+              tool doesn't generate refused
+A step that can't run here (no Emscripten, node, browser, or cmake) prints
 `check_cli: SKIPPING <step> (<why>)`, and the last line repeats every skip. Standard
 library only.
 """
@@ -117,8 +117,8 @@ def step_new(base, game):
                 if done.returncode != wanted or (wanted == 0 and 'usage: wgf' not in done.stdout):
                     return problem(f'wgf.cmd in {shell}: {" ".join(args)} exited {done.returncode}, not {wanted}',
                                    done.stdout)
-        shells = '; wgf.cmd from cmd and PowerShell, its exit codes kept'
-    print(f'check_cli: new: made, named, in JS, its message naming the wgf to run; and a second new into it '
+        shells = '; wgf.cmd from cmd and PowerShell, its exit codes preserved'
+    print(f'check_cli: new: created, named, in JS, its message naming the wgf to run; and a second new into it '
           f'refused{shells}')
     return True
 
@@ -179,10 +179,10 @@ def step_autopilot(game):
         return problem('wgf autopilot: a failing one passed', out)
     if not any(line.startswith('wgf: autopilot') and 'frames' in line and 'FAIL' not in line[-6:]
                for line in out.splitlines()):
-        return problem('wgf autopilot: a failing one didn\'t say why under its FAIL', out)
+        return problem('wgf autopilot: a failing one didn\'t state why under its FAIL', out)
     verdict = [line for line in out.splitlines() if line.startswith('wgf: autopilot')][-1]
     if ': FAIL: ' not in verdict or 'frames' not in verdict:
-        return problem('wgf autopilot: a failing one\'s last line didn\'t keep its reason with its FAIL', out)
+        return problem('wgf autopilot: a failing one\'s last line didn\'t retain its reason with its FAIL', out)
     code, out = wgf(game, 'autopilot', 'smoke.autopilot', '--no-build')
     if code != 0 or 'autopilot smoke.autopilot: PASS' not in out:
         return problem('wgf autopilot: one named without its folder wasn\'t found in the game\'s autopilot folder', out)
@@ -258,13 +258,13 @@ def step_screenshot(game):
     code, out = wgf(game, 'screenshot', '--autopilot', 'autopilot/own.autopilot', '--frame', '60', '--out',
                     str(flown), '--no-build')
     if code != 0 or 'frame 60 saved' not in out or 'left out' not in out:
-        return problem('wgf screenshot --frame: the autopilot\'s own screenshot line won, or wasn\'t said', out)
+        return problem('wgf screenshot --frame: the autopilot\'s own screenshot line won, or wasn\'t reported', out)
     code, out = wgf(game, 'screenshot', '--frame', '100000', '--timeout', '3', '--out', str(flown), '--no-build')
     if code == 0 or 'within 3 s' not in out or '--timeout' not in out:
-        return problem('wgf screenshot --timeout: a frame past the time given wasn\'t said to have run out of time', out)
+        return problem('wgf screenshot --timeout: a frame past the time given wasn\'t reported to have run out of time', out)
     print(f'check_cli: screenshot: frame 30, {shot.stat().st_size} bytes of PNG; frame 90, flown there, a failed '
-          'expectation on the way or not; frame 60 over the autopilot\'s own screenshot line, said; and a frame past '
-          '--timeout said to have run out of time')
+          'expectation on the way or not; frame 60 over the autopilot\'s own screenshot line, reported; and a frame past '
+          '--timeout reported to have run out of time')
     return True
 
 
@@ -319,10 +319,10 @@ SERVE_IMPORTS = ('Cubemap', 'CubemapLayout', 'Font', 'Image', 'Material', 'Mesh'
 
 
 def served_assets(packs):
-    """What the serve step's game loads, one of each kind a page takes on differently (the
+    """What the serve step's game loads, one of each kind a page handles differently (the
     browser decodes it, or the web has code of its own for it). Each: the word its value
-    follows in the page's log, its file (in `dir` of the game: its assets' unless it says),
-    the JS that declares, makes, and says it, its file's bytes first and saved changed,
+    follows in the page's log, its file (in `dir` of the game: its assets' unless it specifies),
+    the JS that declares, creates, and prints it, its file's bytes first and saved changed,
     whether a value is the first file's, or (given the first's) the changed one's, and a file
     of the assets' written with the first (`packed`, its path and bytes). With `packs`
     (sokol-shdc cached), a shader's source too, which `wgf serve` packs into the assets as it
@@ -406,7 +406,7 @@ def step_serve(game):
     assets = served_assets(packs)
     if not packs:
         print('check_cli: serve: a shader\'s source SKIPPED: no sokol-shdc beside the staged wgf-pack-shader '
-              '(tools/setup_shdc.py fetches it into the cache, and staging a native variant puts it there)')
+              '(tools/setup_shdc.py fetches it into the cache, and staging a native variant places it there)')
     write_assets(game, assets, 'first')
     (game / 'assets' / 'tiny.png').write_bytes(png(8))  # the bitmap font's page
     main = game / 'src' / 'main.js'
@@ -432,7 +432,7 @@ def step_serve(game):
     kinds = ', '.join(a['file'] for a in assets)
     try:
         if not wait(lambda: any(' at http://' in line for line in served), 600):
-            return problem('wgf serve: never said where it serves', ''.join(served))
+            return problem('wgf serve: never reported where it serves', ''.join(served))
         # the steps, each begun by a line of the page's: code edited, then assets saved
         state = {'step': 'code', 'before': 0, 'first': {}, 'last': {}}
         said = re.compile(r'(hello|reloaded), frame (\d+); (.*)')
@@ -477,7 +477,7 @@ def step_serve(game):
         if state['step'] == 'assets':
             return problem(f'wgf serve: the saved assets never all showed in the page; first {state["first"]}, last '
                            f'{state["last"]}', log)
-        print(f'check_cli: serve: edited at frame {state["before"]}; the page loaded again and the new code said so '
+        print(f'check_cli: serve: edited at frame {state["before"]}; the page loaded again and the new code reported so '
               f'at frame {state["after"]}; {len(assets)} assets saved ({kinds}), and it loaded again with them')
         return True
     finally:
@@ -508,7 +508,7 @@ def step_export(game):
     if not (site / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
         return problem('wgf export: libwgf\'s third-party notices aren\'t in the export', out)
     if (game / 'export' / 'desktop').exists():
-        return problem('wgf export: a desktop export was made')
+        return problem('wgf export: a desktop export was created')
     if any(path.is_symlink() for path in game.joinpath('export').rglob('*')):
         return problem('wgf export: a link in the export, which a copy elsewhere would break')
     sizes = [line for line in out.splitlines() if 'KB gzipped in all' in line]
@@ -531,11 +531,11 @@ def wait(predicate, seconds):
 
 
 def step_langs(game):
-    """A C application made by `wgf new --lang c`, built with CMake and run headless; a language
-    the tool doesn't make refused."""
+    """A C application created by `wgf new --lang c`, built with CMake and run headless; a language
+    the tool doesn't generate refused."""
     code, out = wgf(game.parent, 'new', str(game.parent / 'clitest-none'), '--lang', 'cobol')
     if code == 0 or (game.parent / 'clitest-none').exists():
-        return problem('wgf new --lang cobol: a language the tool doesn\'t make wasn\'t refused', out)
+        return problem('wgf new --lang cobol: a language the tool doesn\'t generate wasn\'t refused', out)
     if shutil.which('cmake') is None:
         return 'no cmake'
     variant = variants.native('debug-headless')
@@ -571,14 +571,15 @@ def step_langs(game):
         return problem('c: its assets aren\'t beside it')
     if not (applications[0].parent / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
         return problem('c: libwgf\'s third-party notices aren\'t beside it')
-    print('check_cli: langs: C made, built with CMake, and run; a language the tool doesn\'t make refused', flush=True)
+    print('check_cli: langs: C created, built with CMake, and run; a language the tool doesn\'t generate refused',
+          flush=True)
     return True
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--only', help='comma-separated steps: ' + ', '.join(STEPS) + ' (new always runs first)')
-    ap.add_argument('--keep', action='store_true', help='keep the game made, to look at')
+    ap.add_argument('--keep', action='store_true', help='keep the game created, to look at')
     args = ap.parse_args()
     chosen = args.only.split(',') if args.only else list(STEPS)
     for name in chosen:

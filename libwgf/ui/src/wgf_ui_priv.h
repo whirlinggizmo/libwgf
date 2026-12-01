@@ -14,13 +14,13 @@ bool wgf_ui_priv_get_bounds(const char *id, float *x, float *y, float *width, fl
  * logical pixels; false past them. */
 bool wgf_ui_priv_get_text_line(int line, float *x, float *y);
 
-/* What the laid out element `id` (Clay's) is, and what its children need, across and down,
+/* What the laid out element `id` (Clay's) is, and what its children require, across and down,
  * with its padding and gaps; its id's text, not terminated. False for no element, text, or
  * one with no children. Debug builds only: wgf_ui_clay_impl.c, where Clay's tree is. */
 bool wgf_ui_priv_clay_children_need(uint32_t id, float *width, float *height, float *need_width, float *need_height,
                                     const char **name, int *name_length);
 
-/* How many elements and measured words the layout of the UI begun (else the screen's) holds now:
+/* How many elements and measured words the layout of the UI begun (else the screen's) contains now:
  * grown as a frame outgrows it. */
 void wgf_ui_priv_get_layout_size(int *elements, int *words);
 

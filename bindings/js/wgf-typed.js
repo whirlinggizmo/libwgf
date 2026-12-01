@@ -2,7 +2,7 @@
 // libwgf's typed JS layer (bindings/js/README.md): the raw binding's calls (wgf.js) in the typed layer's names.
 
 import * as raw from "./wgf.js";
-/** The host handed over, as the raw binding takes it: an application on this layer doesn't import anything else. */
+/** The host passed in, as the raw binding accepts it: an application on this layer doesn't import anything else. */
 export { attach, isAttached } from "./wgf.js";
 // wgf: typed Action
 export const Action = Object.freeze({

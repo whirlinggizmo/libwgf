@@ -16,7 +16,7 @@
 
 /* The sprites' quad: one unit across in x and y about its middle, facing +z, its texture
  * coordinates 0, 0 at its top left and 1, 1 at its bottom right, as a sprite's region runs.
- * Made the first time one is drawn, and again after gfx has stopped and started. */
+ * Created the first time one is drawn, and again after gfx has stopped and started. */
 static wgf_mesh_t quad;
 
 static wgf_mesh_t quad_mesh(void)

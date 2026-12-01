@@ -102,7 +102,7 @@ static wgf_mat4_t trs(wgf_vec3_t p, wgf_quat_t q, wgf_vec3_t k)
 
 /* `parent` (a world matrix) times the actor's local matrix. Unturned, as most 2D actors
  * are, the local matrix only scales and moves, so the product is the parent's first three
- * columns scaled and its fourth moved: what wgf_mat4_mul gives, in its order, for a third
+ * columns scaled and its fourth moved: what wgf_mat4_mul returns, in its order, for a third
  * of the work. */
 static wgf_mat4_t placed_in(const wgf_mat4_t *parent, const wgf_gfx_priv_actor_t *actor_ptr)
 {
@@ -122,7 +122,7 @@ static wgf_mat4_t placed_in(const wgf_mat4_t *parent, const wgf_gfx_priv_actor_t
     return r;
 }
 
-/* Worked each time, not kept: it is read as the world matrix is made again, which is kept. */
+/* Worked each time, not retained: it is read as the world matrix is made again, which is retained. */
 wgf_mat4_t wgf_gfx_priv_actor_get_local_matrix(const wgf_gfx_priv_actor_t *actor_ptr)
 {
     wgf_vec3_t p, k;
@@ -261,7 +261,7 @@ wgf_mat4_t wgf_gfx_priv_actor_get_world_matrix(wgf_actor_t actor)
 
 /* --- the tree ------------------------------------------------------------------ */
 
-/* Close the holes children left, in order, each moved child told its new slot. */
+/* Close the holes children left, in order, each moved child informed of its new slot. */
 static void compact(wgf_gfx_priv_actor_t *parent_ptr)
 {
     int kept = 0;
@@ -310,7 +310,7 @@ static void remove_child(wgf_actor_t parent, wgf_actor_t child)
     }
 }
 
-/* Put `child` among `parent`'s children at `index` (clamped); false out of memory.
+/* Place `child` among `parent`'s children at `index` (clamped); false out of memory.
  * Appending is constant; anywhere else closes the holes and shifts what follows. */
 static bool insert_child(wgf_actor_t parent, wgf_actor_t child, int index)
 {
@@ -318,7 +318,7 @@ static bool insert_child(wgf_actor_t parent, wgf_actor_t child, int index)
     if (parent_ptr == NULL) return false;
     if (index < 0) index = 0;
     /* into the middle; or out of room with holes to close first, so a parent never read
-       whole (disabled, detached, headless) keeps at most twice its live children */
+       whole (disabled, detached, headless) retains at most twice its live children */
     if (index < parent_ptr->live_children ||
         (parent_ptr->child_holes && parent_ptr->child_count == parent_ptr->child_capacity)) {
         compact(parent_ptr);
@@ -796,7 +796,7 @@ wgf_vec3_t wgf_actor_get_drawn_direction(wgf_actor_t actor, float x, float y, fl
 /* ---- names, indexed --------------------------------------------------------------- */
 
 /* Every named actor, in buckets by its name's hash: a stage's find looks in one bucket,
- * never walks a tree. A bucket holds the actors whose names hash there, any stage's. */
+ * never walks a tree. A bucket contains the actors whose names hash there, any stage's. */
 static struct {
     wgf_actor_t **buckets; /* each an array of its counts[] actors, room for capacities[] */
     int *counts, *capacities;
@@ -827,8 +827,8 @@ static void unindex(wgf_actor_t actor, const char *name)
 
 static bool insert_name(wgf_actor_t actor, const char *name);
 
-/* The buckets made `count` of them, every name in the old ones put in again: grown as the
- * names do, so a bucket holds about two. */
+/* The buckets made `count` of them, every name in the old ones inserted again: grown as the
+ * names do, so a bucket contains about two. */
 static bool rehash(int count)
 {
     wgf_actor_t **old_buckets = names.buckets;
@@ -842,7 +842,7 @@ static bool rehash(int count)
         free(names.buckets);
         free(names.counts);
         free(names.capacities);
-        names.buckets = old_buckets; /* kept as they were */
+        names.buckets = old_buckets; /* retained as they were */
         names.counts = old_counts;
         names.capacities = old_capacities;
         return false;
@@ -1040,7 +1040,7 @@ bool wgf_actor_is_enabled_in_tree(wgf_actor_t actor)
     return true;
 }
 
-/* Asked of every actor a system moves, every tick: two reads of what reaches it, kept as flags
+/* Asked of every actor a system moves, every tick: two reads of what reaches it, stored as flags
  * and parents change (refresh_tree), and the game's one suspended flag. */
 bool wgf_gfx_priv_actor_is_paused_in_tree(wgf_actor_t actor)
 {

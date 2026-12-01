@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Measure this game's frame times as libwgf measures its own games: the web export flown by
 autopilot/bench.autopilot in a browser, each frame's main-thread work traced by Chrome
-(libwgf's tools/bench/measure_frames.py, whose run() this calls: it takes only the games in
-libwgf's own games/, by name). Prints the numbers and holds them to a game's frame budget
-as libwgf's BUILDING.md gives it: a median of 6 ms and a 95th percentile of 10 ms of
+(libwgf's tools/bench/measure_frames.py, whose run() this calls: it accepts only the games in
+libwgf's own games/, by name). Prints the numbers and checks them against a game's frame budget
+as libwgf's BUILDING.md states it: a median of 6 ms and a 95th percentile of 10 ms of
 main-thread work.
 
     python3 tools/frames.py [--autopilot NAME] [--display xvfb|headless] [--throttle N] [--runs N] [--out FILE]

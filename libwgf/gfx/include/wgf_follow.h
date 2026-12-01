@@ -21,7 +21,7 @@ extern "C" {
  * A 2D camera centers the view on a point that follows the target.
  * - The target moves freely inside a dead zone around the point. When it leaves, the point
  *   catches up, smoothed.
- * - The view is kept inside the camera's bounds, when it has them. What must fit is the
+ * - The view is constrained to the camera's bounds, when it has them. What must fit is the
  *   presentation's visible area, divided by the camera's zoom.
  *
  * A 3D camera sits at its offset from a point that follows the target the same way, and looks
@@ -65,12 +65,12 @@ WGF_API wgf_vec2_t wgf_follow_get_dead_zone(wgf_actor_t camera);
 /* 2D: sets or gets the part of the world the view stays inside: left, top, right, bottom.
  *
  * - If the bounds are smaller than the view, the view is centered on them.
- * - A right that isn't above the left lets the view go anywhere (the default). */
+ * - A right that isn't above the left allows the view to go anywhere (the default). */
 WGF_API bool wgf_follow_set_bounds(wgf_actor_t camera, float left, float top, float right, float bottom);
 WGF_API wgf_vec4_t wgf_follow_get_bounds(wgf_actor_t camera);
 
 /* 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
- * facing -z, and up), and the mode that says how (see wgf_follow_mode_t). */
+ * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t). */
 WGF_API bool wgf_follow_set_offset(wgf_actor_t camera, float x, float y, float z);
 WGF_API wgf_vec3_t wgf_follow_get_offset(wgf_actor_t camera);
 WGF_API bool wgf_follow_set_mode(wgf_actor_t camera, wgf_follow_mode_t mode);
@@ -85,7 +85,7 @@ WGF_API wgf_follow_mode_t wgf_follow_get_mode(wgf_actor_t camera);
 WGF_API bool wgf_follow_set_orbit(wgf_actor_t camera, float yaw, float pitch, float distance);
 WGF_API wgf_vec3_t wgf_follow_get_orbit(wgf_actor_t camera);
 
-/* Adds trauma to the camera's shake, held to 1. Gets the trauma now.
+/* Adds trauma to the camera's shake, clamped to 1. Gets the trauma now.
  *
  * For example, 0.3 for a bump, and 1 for an explosion. Trauma is lost at 1.5 a second. */
 WGF_API bool wgf_follow_shake(wgf_actor_t camera, float amount);

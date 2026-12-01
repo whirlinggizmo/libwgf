@@ -83,8 +83,8 @@ WGF_API wgf_color_t wgf_color_get(wgf_color_stock_t stock);
 
 /* Makes a color from components, clamped.
  *
- * - make takes components from 0 to 255.
- * - make_float takes components from 0 to 1, and rounds to the nearest 8-bit step.
+ * - make accepts components from 0 to 255.
+ * - make_float accepts components from 0 to 1, and rounds to the nearest 8-bit step.
  * - Out-of-range components saturate. They never spill into the next channel. */
 WGF_API wgf_color_t wgf_color_make(int r, int g, int b, int a);
 WGF_API wgf_color_t wgf_color_make_float(float r, float g, float b, float a);
@@ -115,7 +115,7 @@ WGF_API float wgf_color_get_value(wgf_color_t color);
 /* Brightens or multiplies a color.
  *
  * - brighten makes `color` lighter toward white by `amount` (0..1), or darker toward black
- *   by a negative `amount`. Its alpha is kept.
+ *   by a negative `amount`. Its alpha is preserved.
  * - multiply multiplies two colors channel by channel, as a tint is applied. */
 WGF_API wgf_color_t wgf_color_brighten(wgf_color_t color, float amount);
 WGF_API wgf_color_t wgf_color_multiply(wgf_color_t color, wgf_color_t by);

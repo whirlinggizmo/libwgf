@@ -81,7 +81,7 @@ static bool percent_decode(const char *text, size_t len, char *out, size_t out_s
 }
 
 /* RFC 3986's remove_dot_segments over `path`, appended to `out` at `*pos`. An absolute
- * path stops ".." at its root; a relative one keeps what climbs above it. */
+ * path stops ".." at its root; a relative one retains what climbs above it. */
 static bool remove_dots(const char *path, size_t len, char *out, size_t out_size, size_t *pos)
 {
     const bool absolute = len > 0 && path[0] == '/';
@@ -233,7 +233,7 @@ bool wgf_asset_priv_url_key(const char *url, char *key, size_t key_size)
         return false; /* no file name, or one that isn't a name */
     }
     wgf_asset_priv_sha256_text((const unsigned char *)url, strlen(url), hash);
-    /* "sha256:" + hex: the first 16 hex digits tell URLs apart; the name keeps the
+    /* "sha256:" + hex: the first 16 hex digits distinguish URLs; the name retains the
        extension a loader is chosen by */
     return wgf_core_priv_format(key, key_size, ".url/%.16s/%s", hash + 7, name) < (int)key_size;
 }
@@ -318,7 +318,7 @@ bool wgf_asset_add_redirect(const char *prefix, const char *target)
     bool url;
     wgf_asset_priv_install();
     if (prefix == NULL || target == NULL || prefix[0] == '\0' || target[0] == '\0') {
-        wgf_log_warn("wgf_asset_add_redirect: needs a prefix and a target");
+        wgf_log_warn("wgf_asset_add_redirect: requires a prefix and a target");
         return false;
     }
     if (redirect_count >= MAX_REDIRECTS || strlen(prefix) >= sizeof(redirects[0].prefix) ||

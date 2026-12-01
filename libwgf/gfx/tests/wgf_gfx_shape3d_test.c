@@ -2,7 +2,7 @@
 #include <stdio.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_camera3d.h"
 #include "wgf_platform_priv.h"
@@ -59,7 +59,7 @@ int main(void)
                near(wgf_shape3d_get_size(shape).z, 3) && wgf_shape3d_get_radius(shape) == 0.0f,
            "a cube");
     expect(!wgf_shape3d_set_sphere(shape, -1) && wgf_shape3d_get_kind(shape) == WGF_SHAPE3D_KIND_CUBE,
-           "a size below 0: refused, the shape kept");
+           "a size below 0: refused, the shape retained");
     expect(wgf_shape3d_set_sphere(shape, 2) && near(wgf_shape3d_get_radius(shape), 2) &&
                near(wgf_shape3d_get_size(shape).x, 0),
            "a sphere");

@@ -27,7 +27,7 @@
  * `dir`, unlit). Each face of the images written here is four quadrants -- its own color at
  * the top left, white at the top right, black at the bottom left, grey at the bottom right
  * -- so a face read from the wrong place, turned, or mirrored shows. Every face's three
- * quadrants are sampled along the directions the environment's cubes are made by
+ * quadrants are sampled along the directions the environment's cubes are created by
  * (wgf_gfx_priv_environment_cube_dir, GL's convention), for a 4 by 3 cross found by its
  * shape, a 3 by 4 one given, and six files; white with no cubemap set, and a magenta and
  * black checker for one that FAILED. */
@@ -195,7 +195,7 @@ static void on_frame(void *user)
         {
             const wgf_shader_t shader = wgf_shader_create("cubes/cube.wgfshader");
             material = wgf_material_create_custom(shader);
-            wgf_resource_release(shader); /* the material holds it */
+            wgf_resource_release(shader); /* the material retains it */
         }
         wgf_material_set_texture_sampling(material, "sky", WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
                                           WGF_TEXTURE_FILTER_NEAREST); /* a texel each, no blending */

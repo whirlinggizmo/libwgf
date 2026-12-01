@@ -34,15 +34,15 @@ extern "C" {
  * with wgf_srgb_to_linear in the shader.
  *
  * A cubemap loads again in place (wgf_asset_reload) when its file is saved, or any of its six:
- * - It keeps its handle, and is shown as it was until the new file is in.
+ * - It retains its handle, and is shown as it was until the new file is in.
  * - One image's layout is read again from its shape, as AUTO reads it.
- * - Six files are all read again, and made a cube once they are all in.
- * - A file that doesn't load, or faces of two sizes, keep what it had, with one error logged. */
+ * - Six files are all read again, and assembled into a cube once they are all in.
+ * - A file that doesn't load, or faces of two sizes, retain what it had, with one error logged. */
 typedef wgf_handle_t wgf_cubemap_t;
 
-/* How one image holds the six faces. A face is a square of `size` pixels. */
+/* How one image arranges the six faces. A face is a square of `size` pixels. */
 typedef enum wgf_cubemap_layout_t {
-    WGF_CUBEMAP_LAYOUT_AUTO = 0,                /* told by the image's shape: 1 by 6, 6 by 1, 3 by 4, 4 by 3 */
+    WGF_CUBEMAP_LAYOUT_AUTO = 0,                /* determined by the image's shape: 1 by 6, 6 by 1, 3 by 4, 4 by 3 */
     WGF_CUBEMAP_LAYOUT_LINE_VERTICAL = 1,       /* a column, +X, -X, +Y, -Y, +Z, -Z from the top */
     WGF_CUBEMAP_LAYOUT_LINE_HORIZONTAL = 2,     /* a row, in that order from the left */
     WGF_CUBEMAP_LAYOUT_CROSS_THREE_BY_FOUR = 3, /* 3 wide, 4 high: +Y, +X, -Y, -X down the middle column, +Z left of
@@ -55,8 +55,8 @@ typedef enum wgf_cubemap_layout_t {
 /* Creates a cubemap from the image file at `path`: PNG, JPEG, BMP, TGA, or GIF's first frame.
  *
  * - The faces are laid out by `layout`. With AUTO, they are laid out by the image's shape.
- * - Creating the same path again gives the same cubemap, with one more reference. It keeps
- *   the layout the first create gave. Another layout is warned about.
+ * - Creating the same path again returns the same cubemap, with one more reference. It retains
+ *   the layout the first create specified. Another layout is warned about.
  * - An image whose shape isn't exactly the layout's (such as a 6 by 1 row of square faces)
  *   FAILS.
  * - AUTO also FAILS for a shape that isn't any of the layouts.
@@ -69,8 +69,8 @@ WGF_API wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t 
  *
  * - The faces must be square and all the same size, or the cubemap FAILS (logged, naming
  *   the face).
- * - Each call makes a new cubemap, never shared.
- * - wgf_resource_get_path gives +X's file.
+ * - Each call creates a new cubemap, never shared.
+ * - wgf_resource_get_path returns +X's file.
  *
  * Returns 0 for a NULL path, or if there isn't room for another cubemap. */
 WGF_API wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negative_x,

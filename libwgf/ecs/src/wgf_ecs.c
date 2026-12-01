@@ -36,7 +36,7 @@
 
 typedef struct pair_t {
     wgf_actor_t a, b;          /* a < b */
-    int32_t a_layer, b_layer; /* their colliders' layers as they met: what a trigger tells the other */
+    int32_t a_layer, b_layer; /* their colliders' layers as they met: what a trigger reports to the other */
     float push_x, push_y;     /* the least move of a that parts them (b's: its opposite) */
 } pair_t;
 
@@ -395,7 +395,7 @@ static bool meet(const body_t *a, const body_t *b, const float *pool, float *px,
 }
 
 /* Every collider's bounds, sorted by parent and left edge, swept for overlaps tested by
- * shape: the new pairs against the last tick's, raising enter and exit, each told to both. */
+ * shape: the new pairs against the last tick's, raising enter and exit, each reported to both. */
 static void collide(void)
 {
     body_t *bodies = NULL;
@@ -599,7 +599,7 @@ static void bound(void)
     wgf_actor_t *doomed = NULL;
     int count = 0, capacity = 0;
     bool seen = false;
-    wgf_vec4_t seen_area = wgf_vec4_make(0, 0, 0, 0); /* the visible area, read once a tick when one asks */
+    wgf_vec4_t seen_area = wgf_vec4_make(0, 0, 0, 0); /* the visible area, read once a tick when one requests it */
     void *fields[2];
     wgf_ecs_priv_id_t entity;
     wgf_ecs_priv_store_walk(ecs.q_bounds);
@@ -704,7 +704,7 @@ static void update(float dt)
         if (wgf_core_priv_handle_pool_handle_from_index(&ecs.pool, i) == 0) continue;
         wgf_gfx_priv_actor_transform_changed(ecs.records[i].actor);
     }
-    /* spatial voices put at their actors, and the listener at its, where they are drawn */
+    /* spatial voices placed at their actors, and the listener at its, where they are drawn */
     for (i = 1; i < ecs.pool.capacity; i++) {
         const wgf_voice_t voice = ecs.records[i].voice;
         if (wgf_core_priv_handle_pool_handle_from_index(&ecs.pool, i) == 0 || voice == 0) continue;
@@ -925,7 +925,7 @@ wgf_ecs_priv_id_t wgf_ecs_priv_behavior_tag(const char *name, bool make)
 }
 
 /* The actors whose entities have `id`, oldest first, into `out` as many as fit in
- * `count`: the store's set of the id gives them, never a look at every record. */
+ * `count`: the store's set of the id provides them, never a look at every record. */
 static int find_id(wgf_ecs_priv_id_t id, wgf_actor_t *out, int count)
 {
     wgf_actor_t *all;

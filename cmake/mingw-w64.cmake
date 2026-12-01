@@ -4,10 +4,10 @@
 # WinLibs GCC that tools/setup_mingw.py sets up in the per-user cache the first time,
 # never whichever gcc is on PATH, run as it is. From wgrender's.
 if(CMAKE_HOST_WIN32)
-    # The MinGW bin: $LIBWGF_MINGW_BIN when set (another MinGW, on purpose, said at every
+    # The MinGW bin: $LIBWGF_MINGW_BIN when set (another MinGW, on purpose, reported at every
     # configure), else the pinned one tools/setup_mingw.py sets up. Once per configure;
-    # CMake reads a toolchain file again for each try_compile, which gets the answer from
-    # this cache entry or, in a try_compile's own project, asks again (setup_mingw.py only
+    # CMake reads a toolchain file again for each try_compile, which obtains the answer from
+    # this cache entry or, in a try_compile's own project, queries again (setup_mingw.py only
     # prints once the compiler is there). Changing the variable takes effect: the cached
     # entry remembers where it came from.
     set(wgf_mingw_from "$ENV{LIBWGF_MINGW_BIN}")

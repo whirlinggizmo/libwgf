@@ -85,7 +85,7 @@ typedef struct frame_t {
     wgf_mat4_t placed;
 } frame_t;
 
-/* Kept from draw to draw, as a frame's stages walk the same trees. */
+/* Retained from draw to draw, as a frame's stages walk the same trees. */
 static frame_t *frames;
 static int frame_capacity;
 
@@ -100,7 +100,7 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
     int dense_count;
     wgf_mat4_t world_of_stage, placed;
     const wgf_mat4_t *world;
-    /* kept from the last draw unless something moved: top down, a dirty actor's parent
+    /* retained from the last draw unless something moved: top down, a dirty actor's parent
        was just made clean, so this rebuilds one matrix at most. A hidden actor still
        carries its children. */
     if (parent_ptr != NULL) {

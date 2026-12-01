@@ -12,7 +12,7 @@
 /* Native storage: files are files under the root, by default the application's own
  * directory (the executable's; Rob, 2026-10-04: a double-clicked application finds its
  * files, wherever it was started from), never the working directory; "" where the
- * executable's directory can't be told, so paths resolve as-is. There isn't a cache to
+ * executable's directory can't be determined, so paths resolve as-is. There isn't a cache to
  * read from, so a file is never "cached"; a file's metadata is a sidecar under the
  * root's ".meta/". */
 
@@ -129,7 +129,7 @@ void wgf_core_priv_fs_platform_after_write(const char *path, const char *full, c
     (void)size;
     if (meta != NULL && !meta_write(path, meta)) {
         /* the bytes landed; without their metadata they are only fetched once more */
-        wgf_log_warn("wgf_core_fs: couldn't keep the metadata of %s", path);
+        wgf_log_warn("wgf_core_fs: couldn't store the metadata of %s", path);
     }
 }
 

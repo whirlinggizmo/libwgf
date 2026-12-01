@@ -5,8 +5,8 @@
 
 #include "wgf_platform_priv.h"
 
-/* The window's settings, kept from before it opens, and whether it is open: set
- * before, they say how it opens; after, they change it. */
+/* The window's settings, stored from before it opens, and whether it is open: set
+ * before, they specify how it opens; after, they change it. */
 
 /* Fill in the window's part of what the platform opens. */
 void wgf_platform_priv_window_describe(wgf_platform_priv_desc_t *desc);

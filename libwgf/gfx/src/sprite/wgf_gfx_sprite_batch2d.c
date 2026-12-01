@@ -16,18 +16,18 @@
 #include "wgf_resource.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
 #include "shaders/wgf_gfx_quads.glsl.h"
 
-/* Sprite batches on a 2D stage: an actor holding many quads as 32-byte records, the
+/* Sprite batches on a 2D stage: an actor containing many quads as 32-byte records, the
  * application's to write in bulk, drawn as one instanced draw among the frame's immediate mode
  * (a command, as 2D particles are). A batch owns a GPU buffer its records go up to in the
  * frame it is first drawn, written once that frame however many stages draw it; each draw
  * binds it from its start, so a base instance isn't needed (WebGL2). The part is installed by
- * the first batch made. */
+ * the first batch created. */
 
 #define MAX_QUADS (1 << 24)
 #define DRAWS_INITIAL 16
@@ -104,7 +104,7 @@ static sg_backend shader_backend(void)
     return backend == SG_BACKEND_DUMMY ? SG_BACKEND_GLCORE : backend;
 }
 
-/* The shader, pipelines, and corners, made with the first batch drawn. */
+/* The shader, pipelines, and corners, created with the first batch drawn. */
 static void ensure_gpu(void)
 {
     static const float corners[12] = {0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1};

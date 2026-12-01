@@ -18,10 +18,10 @@
 /* A glTF file's models (libwgt's build_tree, its nodes made actors): a model of a file's
  * mesh is the file's root, and once the mesh is READY its node tree is made actors under it,
  * each named and placed as in the file: a model of the node's part of the mesh, a plain
- * actor for a node with none, and a light under a node that carries one. Every root is kept
+ * actor for a node with none, and a light under a node that carries one. Every root is stored
  * on a list (the loader's mesh_done goes through it), so a root made while its mesh loads
- * gets its tree when it loads, and a mesh loaded again (wgf_asset_reload) has its roots'
- * trees made again in place: each node's actor kept, found by its path, moved and given its
+ * receives its tree when it loads, and a mesh loaded again (wgf_asset_reload) has its roots'
+ * trees made again in place: each node's actor retained, found by its path, moved and given its
  * new mesh, so the game's handles, components, and children on it stay; a node the file no
  * longer has goes with its actor; a new one is made. And what a model of a FAILED mesh
  * draws, since only a file's mesh can fail. Linked with glTF's file alone, which installs
@@ -39,7 +39,7 @@ static void forget(wgf_actor_t root)
     }
 }
 
-/* `root` kept, its tree made as its mesh loads; false out of memory. */
+/* `root` retained, its tree made as its mesh loads; false out of memory. */
 static bool add(wgf_actor_t root)
 {
     int i;
@@ -146,9 +146,9 @@ static wgf_gfx_priv_model_tree_t *make_tree(int node_count, int skin_count)
 }
 
 /* `root`'s tree, made from its file's mesh's nodes, each under its parent's actor: the
- * actor already there for a node kept (found by its name under its parent's, of the kind
- * the node makes), placed and given its mesh again, and its lights made again. The actors
- * are kept by the root, a node at a time (what an animation moves and a skin's joints are),
+ * actor already there for a node retained (found by its name under its parent's, of the kind
+ * the node creates), placed and given its mesh again, and its lights made again. The actors
+ * are retained by the root, a node at a time (what an animation moves and a skin's joints are),
  * and a node showing a skinned mesh is placed by its root's skin. */
 static void build(wgf_actor_t root, wgf_mesh_t mesh)
 {
@@ -163,7 +163,7 @@ static void build(wgf_actor_t root, wgf_mesh_t mesh)
     if (built == NULL || taken == NULL) {
         free(built);
         free(taken);
-        wgf_log_error("wgf_model: out of memory making a file's tree");
+        wgf_log_error("wgf_model: out of memory creating a file's tree");
         return;
     }
     for (i = 0; i < record->node_count; i++) {
@@ -219,7 +219,7 @@ static void build(wgf_actor_t root, wgf_mesh_t mesh)
     tree = make_tree(record->node_count, record->skin_count);
     root_ptr = wgf_gfx_priv_actor_of(root);
     if (tree == NULL || root_ptr == NULL) {
-        if (tree == NULL) wgf_log_error("wgf_model: out of memory keeping a file's tree");
+        if (tree == NULL) wgf_log_error("wgf_model: out of memory retaining a file's tree");
         wgf_gfx_priv_model_tree_free(tree);
         free(built);
         return;
@@ -240,7 +240,7 @@ void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh)
         if (wgf_resource_get_status(mesh) == WGF_RESOURCE_STATUS_READY) build(root, mesh);
         wgf_gfx_priv_model_built(root); /* what a scene put under it, made now (the list may grow) */
     }
-    for (i = 0; i < root_count; i++) { /* the other files' roots: one may take its clips from this file */
+    for (i = 0; i < root_count; i++) { /* the other files' roots: one may obtain its clips from this file */
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(roots[i]);
         if (actor_ptr != NULL && actor_ptr->type == WGF_ACTOR_KIND_MODEL && actor_ptr->as.model.mesh != mesh) {
             wgf_gfx_priv_model_clips_loaded(roots[i], mesh);
@@ -249,7 +249,7 @@ void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh)
 }
 
 /* What a failed model draws: a unit cube of the placeholder checker, unlit, made the first
- * time one is drawn and let go of with every mesh and material at gfx's stop (made again
+ * time one is drawn and released with every mesh and material at gfx's stop (made again
  * after). */
 static wgf_mesh_t placeholder_mesh;
 static wgf_material_t placeholder_material;

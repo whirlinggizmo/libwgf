@@ -47,8 +47,8 @@ static void on_shutdown(void)
 }
 
 /* A window's event. A button pressed or let go where the pointer wasn't last told to be (a
- * click on a page that loaded under a still pointer, which never moved over it) is told as a
- * move there first: the input keeps the pointer's place from its moves alone, and sokol_app's
+ * click on a page that loaded under a still pointer, which never moved over it) is reported as a
+ * move there first: the input maintains the pointer's place from its moves alone, and sokol_app's
  * button events carry theirs. */
 static void on_event(const sapp_event *event)
 {
@@ -90,7 +90,7 @@ void wgf_platform_priv_run(const wgf_platform_priv_desc_t *desc)
     app.window_title = desc->title;
     app.fullscreen = desc->fullscreen;
     app.high_dpi = desc->high_dpi;
-    app.sample_count = desc->msaa ? 4 : 1; /* a hint: the platform may give fewer */
+    app.sample_count = desc->msaa ? 4 : 1; /* a hint: the platform may provide fewer */
     app.swap_interval = 1;
     app.disable_vsync = !desc->vsync;
     app.depth_format = SAPP_PIXELFORMAT_DEPTH_STENCIL; /* a stencil: documents clip to rounded corners by it */

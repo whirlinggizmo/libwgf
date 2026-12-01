@@ -7,11 +7,11 @@
 #include "wgf_handle.h"
 
 /* The load pipeline behind a resource's load on create: gfx's textures and
- * meshes, audio's clips. The layer makes the resource's handle at once, PENDING,
- * and asks for it to be loaded. During wgf_update the pipeline then
+ * meshes, audio's clips. The layer creates the resource's handle at once, PENDING,
+ * and requests its load. During wgf_update the pipeline then
  *
  *   1. makes the file local: natively it is there or it isn't; on the web a file
- *      kept only in IndexedDB is read into memory first;
+ *      stored only in IndexedDB is read into memory first;
  *   2. prepares it on a worker thread: the loader reads and decodes it, touching
  *      nothing shared. With no threads (the web build without them) one prepare
  *      runs on the main thread per update;
@@ -45,14 +45,14 @@ typedef struct wgf_core_priv_loader_t {
     /* Main thread: the load failed; mark `resource` FAILED, or request another load of
        it (a fallback: a compressed texture's own image). */
     void (*fail)(wgf_handle_t resource);
-    /* Main thread, optional: take a file still arriving (a streamed sound, natively),
-       which will be at `path` once whole; `arrival` tells how it goes (the hooks'
+    /* Main thread, optional: accept a file still arriving (a streamed sound, natively),
+       which will be at `path` once whole; `arrival` reports how it goes (the hooks'
        arrival, below) until the loader ends it (arrival_end). The request is over:
        the loader fills in `resource` from here, and fails it if the file does. NULL
        for a loader that reads only whole files, which is every other. */
     void (*arrive)(wgf_handle_t resource, const char *path, wgf_handle_t arrival);
     /* Whether its finish can fill a resource that is READY again, in place
-       (wgf_core_priv_resource_reload): what it held freed only once the new is made. */
+       (wgf_core_priv_resource_reload): what it contained freed only once the new is created. */
     bool reloads;
     /* Optional: the rest of a preparation, a step at a time, after prepare returned its
        start: MORE while steps remain, DONE once `prepared` is whole, FAILED (logged why;
@@ -75,7 +75,7 @@ void wgf_core_priv_load_enable_steps(void);
  * path that isn't one under the root fails. */
 typedef enum wgf_core_priv_locate_t {
     WGF_CORE_PRIV_LOCATE_LOCAL = 0,   /* fs has it, at the path (which may have been changed) */
-    WGF_CORE_PRIV_LOCATE_PENDING = 1, /* ask again in a later update */
+    WGF_CORE_PRIV_LOCATE_PENDING = 1, /* query again in a later update */
     WGF_CORE_PRIV_LOCATE_FAILED = 2,  /* it can't be had (logged why) */
     WGF_CORE_PRIV_LOCATE_ARRIVING = 3 /* it is arriving, to be at the path: the loader's arrive */
 } wgf_core_priv_locate_t;
@@ -94,40 +94,40 @@ typedef struct wgf_core_priv_load_hooks_t {
     /* Make request `request`'s file local: its `path` on entry, and where fs has it on
        LOCAL (a redirect's, a URL's key), the request then reading that. Called each
        update until it isn't PENDING. `arrival` is NULL unless the request's loader
-       takes a file still arriving: then a file being downloaded may answer ARRIVING,
+       accepts a file still arriving: then a file being downloaded may answer ARRIVING,
        `path` where it will be and `*arrival` set. */
     wgf_core_priv_locate_t (*locate)(wgf_handle_t request, char *path, size_t path_size, wgf_handle_t *arrival);
-    /* The request ended (done, failed, or cancelled) while asked about. */
+    /* The request ended (done, failed, or cancelled) while queried about. */
     void (*forget)(wgf_handle_t request);
     /* Its file was local but failed to load: true when a cached copy was dropped and
        the request should locate again, once (a bad copy rather than a bad file). */
     bool (*refetch)(const char *path);
-    /* A path that is a URL: the key it is kept and found under, true; false for one it
-       can't take. Asked when a path isn't one under the root. */
+    /* A path that is a URL: the key it is stored and found under, true; false for one it
+       can't accept. Queried when a path isn't one under the root. */
     bool (*url_key)(const char *url, char *key, size_t key_size);
     /* A file arriving (locate's ARRIVING): how it goes. Its bytes so far are read by
        fs's rule for a file read while it arrives (wgf_core_fs_priv.h): from its
        partial path while that is there, then from its path. */
     wgf_core_priv_arrival_t (*arrival)(wgf_handle_t arrival);
-    /* The loader is done with it: not told anything more, and let go of. */
+    /* The loader is done with it: not informed of anything more, and released. */
     void (*arrival_end)(wgf_handle_t arrival);
     /* The `index`th URL it may come from into `url`, false past the last: its own, then
        the redirects' still to try. On the web the loader fetches a file arriving itself
        (a streamed sound's <audio> element), trying the next when one fails, and arrival
-       says ARRIVING until it is ended. */
+       returns ARRIVING until it is ended. */
     bool (*arrival_source)(wgf_handle_t arrival, int index, char *url, size_t url_size);
 } wgf_core_priv_load_hooks_t;
 extern wgf_core_priv_load_hooks_t wgf_core_priv_load_hooks;
 
 /* Files that name other files (a .gltf its buffers and images): each format's lister,
- * which the layer that reads the format registers and the asset part asks, so a file is
+ * which the layer that reads the format registers and the asset part queries, so a file is
  * made local with what it names (wgf_asset_ensure) without asset knowing the format. `add`
  * is called for each URI as the file writes it: `fallback_uri` (or NULL) a file to look
  * for when `uri` is missing, `required` whether the file isn't any good without it. */
 typedef void (*wgf_core_priv_load_add_fn)(const char *uri, const char *fallback_uri, bool required, void *context);
 typedef void (*wgf_core_priv_load_lister_fn)(const unsigned char *data, int size, wgf_core_priv_load_add_fn add,
                                              void *context);
-/* `extension` with its dot (".gltf"), matched without case; up to 16, kept across runs.
+/* `extension` with its dot (".gltf"), matched without case; up to 16, retained across runs.
  * False when full. */
 bool wgf_core_priv_load_set_lister(const char *extension, wgf_core_priv_load_lister_fn list);
 /* The lister for the file at `path`, by its extension, or NULL. */
@@ -153,12 +153,12 @@ wgf_core_priv_load_lister_fn wgf_core_priv_load_lister(const char *path);
 
 /* Load the file at `path` into `resource` with `loader`. The path is a request's,
  * normalized and jailed as fs's public paths are. False only when the request
- * can't be held (memory); everything else, a bad path included, is told through
+ * can't be stored (memory); everything else, a bad path included, is reported through
  * the loader in a later update. `loader` must outlive the request. */
 bool wgf_core_priv_load_request(const wgf_core_priv_loader_t *loader, const char *path, wgf_handle_t resource);
 
 /* The same, loading a resource's file again (wgf_core_priv_resource_reload): its file
- * fetched anew rather than taken from what this run has (the locate hook asks
+ * fetched anew rather than taken from what this run has (the locate hook queries
  * is_reload). */
 bool wgf_core_priv_load_request_reload(const wgf_core_priv_loader_t *loader, const char *path, wgf_handle_t resource);
 bool wgf_core_priv_load_is_reload(wgf_handle_t request);

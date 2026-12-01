@@ -33,7 +33,7 @@ typedef struct wgf_gfx_priv_env_image_t {
     int height;
 } wgf_gfx_priv_env_image_t;
 
-/* A cubemap with a mip chain: mips[m] holds 6 faces of (size >> m)^2 RGB texels. */
+/* A cubemap with a mip chain: mips[m] contains 6 faces of (size >> m)^2 RGB texels. */
 typedef struct wgf_gfx_priv_env_cube_t {
     int size;
     int mip_count;

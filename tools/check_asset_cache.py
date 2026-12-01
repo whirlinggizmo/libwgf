@@ -12,30 +12,30 @@ from visit to visit as a returning visitor's does. Between visits the file chang
 each visit is judged by every request it made for the file (and its HTTP status), what
 libwgf logged, and what the screen shows: the replacement sheet, solid cyan, or, for a
 load that fails, the placeholder, libwgf's magenta checker. Without a manifest (the page
-asks for manifest.json, and gets a 404), each cached copy is asked about (the server
-says no-store, so a copy is never fresh):
+requests manifest.json, and receives a 404), each cached copy is revalidated (the server
+sends no-store, so a copy is never fresh):
 
   first          downloaded (200), the real sheet on screen
-  unchanged      asked about and kept (304)
+  unchanged      revalidated and retained (304)
   offline        the file blocked: the cached copy used, no error
   changed        the sheet replaced on disk: downloaded again (200), cyan on screen
-  again          the new copy kept (304), still cyan
+  again          the new copy retained (304), still cyan
   cleared        wgf_asset_clear_cache() called in the page first: downloaded again (200)
   gone           the file deleted: 404, the cached copy forgotten, the load fails: the
                  placeholder on screen
   gone, offline  the file blocked: nothing cached any more, so it fails again
 
 --manifest writes the manifests (tools/gen_manifest.py) after each change, and only the
-root manifest is asked about:
+root manifest is revalidated:
 
   first          the root, textures/manifest.json and the sheet downloaded
-  unchanged      the root asked about (304), nothing else requested
+  unchanged      the root revalidated (304), nothing else requested
   offline        the root blocked: the cached one used, and the cached sheet
   changed        the root, the directory's manifest and the sheet downloaded; cyan
-  again          the root asked about (304), still cyan, nothing else requested
+  again          the root revalidated (304), still cyan, nothing else requested
   cleared        wgf_asset_clear_cache() called in the page first: all three downloaded
   stale host     the manifests list a green sheet, the host serves cyan: downloaded, not
-                 kept, the load fails: the placeholder on screen
+                 retained, the load fails: the placeholder on screen
   caught up      the host serves the green sheet: only it is downloaded
 
 --no-subtle hides crypto.subtle from the page, as a page that isn't a secure context
@@ -120,7 +120,7 @@ NO_SUBTLE = 'Object.defineProperty(Crypto.prototype, "subtle", {get: () => undef
 
 def serve(directory, script, no_subtle=False):
     """Serve `directory` on a free port, in a thread, no-store (every copy stale, so every
-    visit asks), with the page at /: its base URL, and the server. Last-Modified and
+    visit revalidates), with the page at /: its base URL, and the server. Last-Modified and
     If-Modified-Since are http.server's own: a 304 when the file hasn't changed."""
 
     class Handler(http.server.SimpleHTTPRequestHandler):
@@ -143,7 +143,7 @@ def serve(directory, script, no_subtle=False):
 
         def end_headers(self):
             self.send_header('Cache-Control', 'no-store')
-            # cross-origin isolation, as tools/server.py sends: a threaded build's page needs it
+            # cross-origin isolation, as tools/server.py sends: a threaded build's page requires it
             self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
             self.send_header('Cross-Origin-Embedder-Policy', 'require-corp')
             super().end_headers()
@@ -215,7 +215,7 @@ class Visitor:
                 v['inflight'].discard(params['requestId'])
                 v['activity'] = now
                 # a 304's body is never read, and DevTools calls that a failed load: only
-                # a request that didn't get an answer at all failed
+                # a request that didn't receive an answer at all failed
                 if method == 'Network.loadingFailed' and params['requestId'] not in v['answered']:
                     url = v['urls'].get(params['requestId'], '')
                     v['status'].setdefault(urllib.parse.urlsplit(url).path, []).append('failed')

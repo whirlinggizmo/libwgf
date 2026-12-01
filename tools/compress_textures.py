@@ -11,7 +11,7 @@ picks the file this GPU can sample, falling back to name.png: keep the PNG.
     tools/compress_textures.py [--linear] image.png...
     tools/compress_textures.py --gltf model.gltf
 
---linear: the images hold data, not colors (normal maps, roughness): no sRGB weighting
+--linear: the images contain data, not colors (normal maps, roughness): no sRGB weighting
 when compressing, and mipmaps averaged as they are.
 
 --gltf: a model's textures. Every image its textures use is compressed as above (data
@@ -26,8 +26,8 @@ buffer view) is left uncompressed, with a note.
 
 Encodes with Basis Universal (UASTC, level 2, then transcoded to each format), built the
 first time from the pinned commit (BASISU_COMMIT, its 1.16.4 release) into the per-user
-cache (tools/usercache.py: ~/.cache/libwgf/basisu-<commit>/ on Linux); that needs git,
-CMake, and a C++ compiler. Only making the files needs it, never a build or an application.
+cache (tools/usercache.py: ~/.cache/libwgf/basisu-<commit>/ on Linux); that requires git,
+CMake, and a C++ compiler. Only creating the files requires it, never a build or an application.
 wgrender's tools/compress_textures.py and compress_model_textures.py, as one tool.
 """
 import argparse
@@ -76,7 +76,7 @@ def basisu():
         return built()
     for tool in ('git', 'cmake'):
         if shutil.which(tool) is None:
-            sys.exit(f'compress_textures: building basisu needs {tool}, which isn\'t on the PATH')
+            sys.exit(f'compress_textures: building basisu requires {tool}, which isn\'t on the PATH')
     say(f'building basisu {BASISU_COMMIT[:12]} (once) into {root}')
     for folder in (source, build):
         if folder.is_dir():
@@ -137,7 +137,7 @@ def texture_uses(gltf):
 def compress_gltf(tool, path):
     """Compress a .gltf's textures' images and write model.ktx.gltf beside it."""
     if path.suffix.lower() != '.gltf':
-        sys.exit(f'compress_textures: {path}: not a .gltf (a .glb holds its images inside: not yet)')
+        sys.exit(f'compress_textures: {path}: not a .gltf (a .glb contains its images inside: not yet)')
     gltf = json.loads(path.read_text(encoding='utf-8'))
     textures, images = gltf.get('textures', []), gltf.get('images', [])
     uses = texture_uses(gltf)
@@ -175,12 +175,12 @@ def compress_gltf(tool, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--linear', action='store_true', help='the images hold data, not colors')
+    parser.add_argument('--linear', action='store_true', help='the images contain data, not colors')
     parser.add_argument('--gltf', metavar='MODEL', type=Path, help="a .gltf's textures, and model.ktx.gltf")
     parser.add_argument('images', nargs='*', type=Path, help='PNG or JPEG images')
     args = parser.parse_args()
     if args.gltf is not None and (args.images or args.linear):
-        parser.error('--gltf takes the model alone (its materials say which images are data)')
+        parser.error('--gltf accepts the model alone (its materials specify which images are data)')
     if args.gltf is None and not args.images:
         parser.error('give images, or --gltf and a model')
     tool = basisu()

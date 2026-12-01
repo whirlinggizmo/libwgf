@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_app.h"
 #include "wgf_color.h"
@@ -12,9 +12,9 @@
 #include "wgf_window.h"
 
 /* The UI's layout, which starts small and grows, headless, frame by frame: a UI of a few boxes
- * kept in its first 128 elements; one of 300 outgrows it, isn't drawn that frame, and doesn't log an
+ * contained in its first 128 elements; one of 300 outgrows it, isn't drawn that frame, and doesn't log an
  * error; the next frame's layout fits it, drawn whole, a scroll area in it scrolled where it
- * was; text of more words than Clay's cache holds grows that too; a render target's own UI
+ * was; text of more words than Clay's cache contains grows that too; a render target's own UI
  * starts small, apart from the screen's. */
 
 static int failures;
@@ -109,7 +109,7 @@ static void on_frame(void *user)
         expect(elements >= 330 && held_words >= elements * 4, "its layout grown to fit, its words with it");
         expect(wgf_ui_get_bounds("box299").z > 0.0f && wgf_ui_get_bounds("row19").w > 0.0f, "every box laid out");
         expect(wgf_ui_get_scroll("area").y > 100.0f, "the area scrolled where it was");
-        words = elements * 4 + 200; /* more words than its cache holds */
+        words = elements * 4 + 200; /* more words than its cache contains */
         break;
     case 4:
         wgf_log_clear_history();
@@ -121,7 +121,7 @@ static void on_frame(void *user)
         wgf_ui_priv_get_layout_size(&elements, &before_words);
         expect(ui_frame() > 0, "drawn once its cache grows");
         wgf_ui_priv_get_layout_size(&elements, &after);
-        expect(after >= before_words, "its words held");
+        expect(after >= before_words, "its words retained");
         expect(wgf_ui_begin_target(target), "a target's UI");
         wgf_ui_priv_get_layout_size(&elements, &held_words);
         expect(elements == 128, "a target's layout small, apart from the screen's");

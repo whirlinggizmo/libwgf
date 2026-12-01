@@ -20,7 +20,7 @@
  * triangles as they are drawn -- a skinned part in its pose this frame, posed on the CPU as
  * immediate mode's model draws pose it (wgf_gfx_priv_draw_model_pose), with no box first --
  * and 3D shapes' cubes and spheres by their own math. A hit is wgf_collide3d.h's ray hit,
- * the nearest kept. Its own file, so an application that never picks doesn't link any of it. */
+ * the nearest retained. Its own file, so an application that never picks doesn't link any of it. */
 
 #define HIT_FLOATS 8 /* wgf_collide3d.h's hit: normal, depth, point, time */
 
@@ -197,7 +197,7 @@ static void walk(wgf_actor_t top, const ray_t *ray, best_t *best, wgf_actor_t fi
                                   wgf_gfx_priv_model_file_shown(actor_ptr, &tint, NULL)))) {
                     test_model(next, actor_ptr, ray, best, root != 0 ? root : next);
                 }
-                /* picking doesn't make anything, but read it again all the same */
+                /* picking doesn't create anything, but read it again all the same */
                 actor_ptr = wgf_gfx_priv_actor_of_silently(next);
                 if (actor_ptr == NULL) continue;
             } else if (actor_ptr->type == WGF_ACTOR_KIND_SHAPE3D && file == 0) {

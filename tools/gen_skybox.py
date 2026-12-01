@@ -4,12 +4,12 @@
     tools/gen_skybox.py
 
 A sky over a checkered plain, worked out along each texel's direction (OpenGL's cube
-faces, as wgf_cubemap.h says them): a gradient from the horizon's haze to the zenith's blue,
+faces, as wgf_cubemap.h specifies them): a gradient from the horizon's haze to the zenith's blue,
 a sun with its glow, bands of cloud, and the plain's squares fading into the haze, so the
 seams between faces meet and the cube shows which way is which. Faces of 256 pixels laid
 out as raylib's CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE (+Y above +Z; -X, +Z, +X, -Z across; -Y
 below), the rest transparent: gfx-cubemap's sky and reflections. Its output is the same
-every time (the PNG's bytes may differ with zlib's version, so there isn't a --check: it is made
+every time (the PNG's bytes may differ with zlib's version, so there isn't a --check: it is generated
 once and committed). Standard library only.
 """
 import argparse

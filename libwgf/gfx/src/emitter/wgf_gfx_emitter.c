@@ -15,7 +15,7 @@
 #include "wgf_random.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
@@ -34,7 +34,7 @@
  * 1's 2D emitter's, a ship's exhaust leaving its back); its default seed is drawn from
  * wgf_random, so an autopilot run's particles are its seed's; with no texture it draws
  * white squares; and an emitter can end its actor once it doesn't have anything left to show, and
- * let its particles finish when it is destroyed (FRICTION.md: Asteroids' explosions). The
+ * allow its particles to finish when it is destroyed (FRICTION.md: Asteroids' explosions). The
  * part is installed by the first emitter, so an application with none doesn't link any of it. */
 
 #define DEFAULT_MAX 1024
@@ -178,7 +178,7 @@ static wgf_vec3_t birth_velocity(wgf_gfx_priv_emitter_t *e)
 }
 
 /* A point on the box's surface (the rectangle's outline in 2D), from `inside` within it: a
- * face picked by its area (an edge by its length; a line's ends alike), put on it, either
+ * face picked by its area (an edge by its length; a line's ends alike), placed on it, either
  * side (helix-raylib's). Only the half sizes above 0 are the shape's own dimensions. */
 static wgf_vec3_t on_box(wgf_gfx_priv_emitter_t *e, wgf_vec3_t inside)
 {
@@ -464,7 +464,7 @@ static void emitter_free(wgf_gfx_priv_emitter_t *e)
 }
 
 /* An emitter actor let go of: its emitter freed, or, lingering with particles alive on a
- * stage, kept for the next update to give an actor of its own. */
+ * stage, retained for the next update to provide an actor of its own. */
 static void free_actor(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
 {
     wgf_gfx_priv_emitter_t *e = actor_ptr->as.emitter;
@@ -526,7 +526,7 @@ wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d)
         return 0;
     }
     install();
-    /* the shader and pipelines made now, where an emitter is made (behind a loading screen,
+    /* the shader and pipelines created now, where an emitter is created (behind a loading screen,
        as a game's are), not at its first particles: compiling them there cost the racer a
        frame of about 25 ms mid-race (its FRICTION, part 7's R4) */
     if (wgf_gfx_priv_render_is_running()) ensure_gpu();
@@ -783,7 +783,7 @@ bool wgf_gfx_priv_emitter_burst_place(wgf_actor_t actor, int count, wgf_vec3_t a
     wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_place(actor);
     if (e == NULL) return false;
     /* a local emitter's place is in its own space, as Godot's emit_particle and Unity's Emit
-       take it: moved, turned, and scaled by the actor, then born there in the stage */
+       accept it: moved, turned, and scaled by the actor, then born there in the stage */
     if (e->local && isfinite(at.x) && isfinite(at.y) && isfinite(at.z)) {
         at = wgf_mat4_transform_point(wgf_gfx_priv_actor_get_world_matrix(actor), at);
     }
@@ -983,7 +983,7 @@ static sg_backend shader_backend(void)
     return backend == SG_BACKEND_DUMMY ? SG_BACKEND_GLCORE : backend;
 }
 
-/* The shader, pipelines, quad, and white texture, made with the first emitter (or, made
+/* The shader, pipelines, quad, and white texture, created with the first emitter (or, created
  * before gfx runs, its first draw) rather than at startup: an application without particles
  * doesn't compile them, as wgrender's. */
 static void ensure_gpu(void)
@@ -1065,7 +1065,7 @@ static void set4(float out[4], float a, float b, float c, float d)
     out[0] = a, out[1] = b, out[2] = c, out[3] = d;
 }
 
-/* A color as the shader takes it: sRGB values 0..1, like immediate mode's. */
+/* A color as the shader expects it: sRGB values 0..1, like immediate mode's. */
 static void color4(float out[4], wgf_color_t color)
 {
     set4(out, (float)wgf_color_get_red(color) / 255.0f, (float)wgf_color_get_green(color) / 255.0f,
@@ -1248,7 +1248,7 @@ static void draw_2d(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, co
 }
 
 /* On a 3D stage, through its hook: the particles recorded, and their alpha mode, which
- * says where among the stage's parts they are drawn. */
+ * specifies where among the stage's parts they are drawn. */
 static int record_3d(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y, int *mode)
 {
     const wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_of_at(actor, false, NULL);

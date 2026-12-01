@@ -14,10 +14,10 @@
 #include "wgf_core_format_priv.h"
 
 /* Workers never touch the request table: they see only two rings, jobs in and
- * results out, under one lock, and a job carries copies of what a prepare needs.
+ * results out, under one lock, and a job carries copies of what a prepare requires.
  * The main thread owns everything else, so the table can grow under them.
  *
- * As wgrender's asset tasks, a request has at most one job, and keeps its slot
+ * As wgrender's asset tasks, a request has at most one job, and retains its slot
  * until that job is back, even when cancelled; the rings grow with the table, so
  * they always have room for every job and a push never fails. */
 
@@ -42,8 +42,8 @@ typedef struct request_t {
     void *prepared;          /* STATE_FINISHING */
     unsigned long order;     /* prepared order: the oldest finishes first */
     bool finish_started;     /* a finish in progress goes on before any other */
-    unsigned long waiting;   /* the update its finish said to WAIT in (updates counts from 1); 0 none */
-    bool asked;              /* the locate hook was asked about it: told when it ends */
+    unsigned long waiting;   /* the update its finish returned WAIT in (updates counts from 1); 0 none */
+    bool asked;              /* the locate hook was queried about it: notified when it ends */
     bool refetched;          /* its file failed once and was located again */
     bool reload;             /* a resource's file loaded again: fetched anew */
 } request_t;
@@ -69,7 +69,7 @@ typedef struct ring_t {
 static bool running;
 
 /* Loads that ended FAILED since core started, and the last few's paths: what a check of the
- * examples (tools/check_web.py) asks, a failed load being a warning, not an error. */
+ * examples (tools/check_web.py) queries, a failed load being a warning, not an error. */
 #define FAILED_KEPT 16
 static struct {
     int count;
@@ -100,7 +100,7 @@ static void ring_push(ring_t *ring, const job_t *job)
     ring->count++;
 }
 
-/* Grow a ring to `capacity` jobs, keeping their order. Ported from wgrender's
+/* Grow a ring to `capacity` jobs, preserving their order. Ported from wgrender's
  * wgr_asset. */
 static bool ring_grow(ring_t *ring, int capacity)
 {
@@ -512,7 +512,7 @@ static void worker_steps(job_t *job)
 
 /* With no workers, prepare_here's place: each update one preparation taken from the queue,
  * as prepare_here takes one -- a whole one prepared, or a stepped one begun -- while one is
- * stepping, the stepped ones waiting their turn behind the rest, the others keeping their
+ * stepping, the stepped ones waiting their turn behind the rest, the others preserving their
  * order; and the stepping one's steps within the budget, at least one, so a long
  * preparation doesn't hold another load back. One begun here is ended here, should workers start
  * meanwhile. */
@@ -621,7 +621,7 @@ static uint16_t next_finishing(void)
             request_ptr->state != STATE_FINISHING) {
             continue;
         }
-        if (request_ptr->waiting == updates) continue; /* asked again next update */
+        if (request_ptr->waiting == updates) continue; /* queried again next update */
         if (request_ptr->finish_started) return i;
         if (next == 0 || request_ptr->order < requests[next].order) next = i;
     }

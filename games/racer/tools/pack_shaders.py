@@ -9,7 +9,7 @@ assets gen_track.py writes are: building and exporting never run this.
 
 libwgf's wgf-pack-shader is the staged one, in bin/<os>-<cpu>/ of the libwgf WGF_HOME names
 (an unpacked release, or a checkout's dist/), else of this checkout's dist/, where staging a
-native variant puts it (tools/stage_variant.py). The same source packs to the same bytes on
+native variant places it (tools/stage_variant.py). The same source packs to the same bytes on
 every system, so --check holds against a given libwgf.
 """
 import argparse

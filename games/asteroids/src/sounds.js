@@ -11,7 +11,7 @@ function voices(name, count, volume) {
         wgf.wgf_voice_set_volume(voice, volume);
         pool.push(voice);
     }
-    wgf.wgf_resource_release(sound); // each voice holds its own
+    wgf.wgf_resource_release(sound); // each voice retains its own
     return { voices: pool, next: 0 };
 }
 

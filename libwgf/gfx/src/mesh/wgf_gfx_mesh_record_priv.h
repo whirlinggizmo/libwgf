@@ -28,29 +28,29 @@ typedef struct wgf_gfx_priv_mesh_record_primitive_t {
     sg_buffer vertex_buffer, index_buffer; /* SG_INVALID_ID until uploaded */
     /* a skinned one's (glTF's JOINTS_0 and WEIGHTS_0): WGF_GFX_PRIV_MESH_SKIN_FLOATS a vertex,
        its 4 joints and their 4 weights, a buffer of their own beside the vertices, so every
-       other reader of the vertices sees one layout; NULL for a primitive with none */
+       other reader of the vertices receives one layout; NULL for a primitive with none */
     float *skin;
     sg_buffer skin_buffer;
     /* a mesh made from numbers changed in place (wgf_mesh_set_positions, ...): its vertices
        changed since they were last sent, its tangents to make again before they are, and
        its vertex buffer one the GPU expects to change (made so by its first change), last
-       written in frame `written` (the GPU takes one write a frame) */
+       written in frame `written` (the GPU accepts one write a frame) */
     bool changed, tangents_stale, dynamic;
     unsigned written;
 } wgf_gfx_priv_mesh_record_primitive_t;
 
-/* A light a file's node carries (KHR_lights_punctual): what a model's tree makes a light
- * actor of. */
+/* A light a file's node carries (KHR_lights_punctual): what a model's tree creates a light
+ * actor from. */
 typedef struct wgf_gfx_priv_mesh_light_t {
     int type;        /* wgf_light_type_t */
     float color[3];  /* linear */
-    float intensity; /* as the file gives it */
+    float intensity; /* as the file specifies it */
     float range;     /* 0: none */
     float inner, outer; /* a spot's cone, radians */
 } wgf_gfx_priv_mesh_light_t;
 
 /* A file's node, its tree depth first, each node's parent before it: what a model of the
- * file makes an actor of (wgf_model.h). */
+ * file creates an actor from (wgf_model.h). */
 typedef struct wgf_gfx_priv_mesh_node_t {
     char *name;
     int parent; /* -1: the file's top */
@@ -123,7 +123,7 @@ typedef struct wgf_gfx_priv_mesh_record_t {
     int animation_count;
     unsigned char *animated; /* a node at a time, whether any animation moves it; NULL with none */
     /* A file's images, made textures, by their place in the file (0 for one not made), not
-     * referenced (its materials hold them): what a GPU context given back reads again. */
+     * referenced (its materials retain them): what a GPU context restored reads again. */
     wgf_texture_t *images;
     int image_count;
     bool from_file; /* made by wgf_mesh_create: a model of it is its file's tree */
@@ -135,20 +135,20 @@ bool wgf_gfx_priv_mesh_ensure_pool(void);
 /* A mesh's record, without logging; NULL for a handle that isn't a mesh. */
 wgf_gfx_priv_mesh_record_t *wgf_gfx_priv_mesh_record(wgf_mesh_t mesh);
 /* What a mesh from a path loads through, set by glTF's file (its only reference), and
- * what sends a file's images again when the GPU's context is given back (its file's images
+ * what sends a file's images again when the GPU's context is restored (its file's images
  * read again: `load_again`, for each file mesh READY with images). */
 void wgf_gfx_priv_mesh_set_loader(const wgf_core_priv_loader_t *loader, void (*load_again)(wgf_mesh_t file));
-/* A primitive's buffers made on the GPU: false when it didn't take them. */
+/* A primitive's buffers made on the GPU: false when it didn't accept them. */
 bool wgf_gfx_priv_mesh_upload(wgf_gfx_priv_mesh_record_primitive_t *primitive);
-/* A READY mesh of `count` primitives (the array and what it holds taken) drawn with
+/* A READY mesh of `count` primitives (the array and what it contains taken) drawn with
  * `materials` (each referenced), not shared by a key: one of a file's meshes. 0 (logged) out
  * of memory or room, the primitives freed. */
 wgf_mesh_t wgf_gfx_priv_mesh_create_from(wgf_gfx_priv_mesh_record_primitive_t *primitives, int count,
                                          const wgf_material_t *materials, int material_count);
 /* What two meshes draw, traded: their primitives, materials, and bounds (a file's mesh
- * loaded again keeps each of its meshes' handles, given the new one's triangles). */
+ * loaded again retains each of its meshes' handles, given the new one's triangles). */
 void wgf_gfx_priv_mesh_swap(wgf_mesh_t a, wgf_mesh_t b);
-/* Everything a record (or a load's record, not yet the mesh's) holds, let go of. */
+/* Everything a record (or a load's record, not yet the mesh's) contains, released. */
 void wgf_gfx_priv_mesh_free_data(wgf_gfx_priv_mesh_record_t *record);
 
 #endif

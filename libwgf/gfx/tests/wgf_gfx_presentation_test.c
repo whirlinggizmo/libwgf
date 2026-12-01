@@ -128,7 +128,7 @@ int main(void)
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
     safe = wgf_presentation_get_safe_visible();
     expect(near(safe.x, 0) && near(safe.y, 20) && near(safe.z, 800) && near(safe.w, 570),
-           "fit: the left bar takes the left inset, the top and bottom cut into the design");
+           "fit: the left bar occupies the left inset, the top and bottom cut into the design");
     wgf_platform_priv_headless_set_safe_insets(600, 0, 600, 0);
     safe = wgf_presentation_get_safe_visible();
     expect(near(safe.w, 0) && safe.y >= 0 && safe.y <= 600, "insets that cross don't leave any, not less than none");

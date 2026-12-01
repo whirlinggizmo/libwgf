@@ -54,7 +54,7 @@ typedef struct wgf_ecs_priv_collider_t {
     int32_t point_count; /* a polygon's points, or a segment's 2 */
     float points[WGF_COLLIDER_POLYGON_MAX * 2];
     int32_t layer, mask;
-    bool enabled; /* off: it doesn't meet anything, its settings kept */
+    bool enabled; /* off: it doesn't meet anything, its settings retained */
 } wgf_ecs_priv_collider_t;
 
 typedef struct wgf_ecs_priv_arcade2d_t {
@@ -101,7 +101,7 @@ typedef struct wgf_ecs_priv_record_t {
     wgf_voice_t voice; /* 0: no voice component */
     wgf_ecs_priv_behavior_t **behaviors; /* each malloc'd, in the order added */
     int behavior_count, behavior_capacity;
-    int next_behavior; /* the id the next one added gets */
+    int next_behavior; /* the id the next one added receives */
 } wgf_ecs_priv_record_t;
 
 /* The world, made with the first record, and the component ids; NULL before. */
@@ -139,7 +139,7 @@ wgf_ecs_priv_id_t wgf_ecs_priv_behavior_tag(const char *name, bool make);
  * as a scene's actors are all made: one not found warned. */
 void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor);
 
-/* A component an optional part keeps (physics3d's body and vehicle), its data a store
+/* A component an optional part maintains (physics3d's body and vehicle), its data a store
  * component of the part's own: the ecs reaches it through these, set by the part as it
  * starts (NULL as it stops), so an application that never starts the part doesn't link any of it. */
 typedef struct wgf_ecs_priv_part_component_t {

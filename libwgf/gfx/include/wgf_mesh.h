@@ -11,20 +11,20 @@
 extern "C" {
 #endif
 
-/* A mesh: a shape's triangles on the GPU, drawn by the models made from it (wgf_model.h).
+/* A mesh: a shape's triangles on the GPU, drawn by the models created from it (wgf_model.h).
  *
  * Each corner has a normal, texture coordinates, and a tangent, so any shading can light it.
  * Each of its parts is drawn with one of its material slots. A mesh is a resource
- * (wgf_resource.h): shared, reference counted, and held by its models.
+ * (wgf_resource.h): shared, reference counted, and referenced by its models.
  *
- * Generated meshes are shapes made in code.
+ * Generated meshes are shapes created in code.
  *
  * - They are ready at once, even before gfx starts, since they go to the GPU the first time
  *   they are drawn.
  * - They are centered on the origin, with y up, in units.
- * - They are shared by their parameters. The same shape asked for again is the same mesh, with
+ * - They are shared by their parameters. The same shape requested again is the same mesh, with
  *   one more reference.
- * - A generated mesh never changes once made. To size a model differently, scale it, or make
+ * - A generated mesh never changes once created. To size a model differently, scale it, or create
  *   another mesh.
  * - Each has one material slot: white, not metallic, roughness 0.5. To draw a model of it with
  *   another material, see wgf_model_set_material.
@@ -34,7 +34,7 @@ extern "C" {
  * Other meshes:
  *
  * - A mesh from a file is a glTF file's (wgf_mesh_create, below).
- * - A mesh made from numbers is its own, never shared, and can be changed in place. That is an
+ * - A mesh created from numbers is its own, never shared, and can be changed in place. That is an
  *   application's own triangles (wgf_mesh_create_triangles) or heights
  *   (wgf_mesh_create_heightmap).
  *
@@ -45,7 +45,7 @@ extern "C" {
  *             v pole to pole
  *   cylinder  capped. segments 3..512 around
  *   cone      tip up, its base capped
- *   capsule   height from end to end (at least 2 x radius; less makes a sphere). rings
+ *   capsule   height from end to end (at least 2 x radius; less yields a sphere). rings
  *             run across both round ends
  *   torus     around y. radius is to the middle of the tube, thickness is the tube's
  *             radius. rings run around the ring, segments around the tube (3..512) */
@@ -64,7 +64,7 @@ WGF_API wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int ring
  *
  * - `positions`: the corners' positions, x, y, z each. `position_count` floats, a multiple
  *   of 3.
- * - `normals`: as many as the positions. With none, smooth normals are made from the
+ * - `normals`: as many as the positions. With none, smooth normals are generated from the
  *   triangles.
  * - `uvs`: texture coordinates, u, v each. With none, they are 0, 0.
  * - `indices`: the triangles, as indices into the corners, three each, counterclockwise seen
@@ -79,18 +79,18 @@ WGF_API wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int positio
                                              int normal_count, const float *uvs, int uv_count, const int *indices,
                                              int index_count);
 
-/* Creates a terrain from a grid of heights, filled from any array a game makes.
+/* Creates a terrain from a grid of heights, filled from any array a game creates.
  *
- * - Each row holds `columns` heights along x. The rows run along z, and there are
+ * - Each row contains `columns` heights along x. The rows run along z, and there are
  *   `height_count` / `columns` of them.
  * - Each height is a corner. Its y is the height times `height`.
  * - The grid spans `width` in x and `length` in z, centered on the origin in both.
  * - Each cell is two triangles facing up (counterclockwise seen from +y). The corners are
  *   shared.
- * - Normals are smooth, made from the triangles as wgf_mesh_create_triangles makes them.
+ * - Normals are smooth, generated from the triangles as wgf_mesh_create_triangles generates them.
  * - Texture coordinates span the grid once: u along x, v along z.
  *
- * It is a mesh made from numbers, as wgf_mesh_create_triangles's is. It is its own, ready at
+ * It is a mesh created from numbers, as wgf_mesh_create_triangles's is. It is its own, ready at
  * once, and can be changed in place by the calls below.
  *
  * Returns 0 (logged) if:
@@ -100,37 +100,37 @@ WGF_API wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int positio
 WGF_API wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_count, int columns, float width,
                                              float height, float length);
 
-/* Changes a mesh made from numbers in place (wgf_mesh_create_triangles,
+/* Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
  * wgf_mesh_create_heightmap).
  *
  * Each call replaces the corners' positions, normals, texture coordinates, or colors from your
  * array, as many as the mesh has corners. The change goes to the GPU when the mesh is next
- * drawn. Its triangles stay as they are. Use it for a deformed terrain, water, or geometry made
- * each frame.
+ * drawn. Its triangles stay as they are. Use it for a deformed terrain, water, or geometry
+ * generated each frame.
  *
  * - The first change makes the mesh's vertices a buffer the GPU expects to change. A mesh
- *   never changed keeps a buffer that isn't.
- * - The GPU takes one change a frame. Of several changes in a frame, it draws the last, the
+ *   never changed retains a buffer that isn't.
+ * - The GPU accepts one change a frame. Of several changes in a frame, it draws the last, the
  *   next frame.
  *
  * Each call returns true when it changed the mesh. It returns false, and doesn't change anything:
- * - For a mesh not made from numbers. A generated shape is shared by its parameters, and a
+ * - For a mesh not created from numbers. A generated shape is shared by its parameters, and a
  *   file's mesh is its file's.
  * - For a count that isn't the mesh's corners times 3 (positions and normals), 2 (texture
- *   coordinates), or 4 (colors). A count of 0 is allowed, and gives the default its create
- *   call gives (except for positions, below).
+ *   coordinates), or 4 (colors). A count of 0 is allowed, and yields the default its create
+ *   call provides (except for positions, below).
  *
- *   positions  x, y, z each. The mesh's box (wgf_mesh_get_bounds_min, _max) is made
+ *   positions  x, y, z each. The mesh's box (wgf_mesh_get_bounds_min, _max) is computed
  *              again. A count of 0 is refused. Its normals stay as they were: set them,
  *              or make them smooth again with a count of 0
- *   normals    x, y, z each, unit length. 0: smooth, made from the triangles as they are
+ *   normals    x, y, z each, unit length. 0: smooth, generated from the triangles as they are
  *   uvs        u, v each (both texture coordinate sets). 0: all 0, 0
  *   colors     red, green, blue, alpha each, 0..1 (clamped), as a wgf_color_t's channels
  *              are (sRGB, stored linear). The built-in shadings multiply the material's
  *              color by them, and a custom shader reads them as wgf_color. 0: white
  *
- * The tangents follow. A physics body made from the mesh (wgf_body3d.h) keeps the shape it was
- * made with: make it again to collide with the new shape. */
+ * The tangents follow. A physics body created from the mesh (wgf_body3d.h) retains the shape it was
+ * created with: create it again to collide with the new shape. */
 WGF_API bool wgf_mesh_set_positions(wgf_mesh_t mesh, const float *positions, int position_count);
 WGF_API bool wgf_mesh_set_normals(wgf_mesh_t mesh, const float *normals, int normal_count);
 WGF_API bool wgf_mesh_set_uvs(wgf_mesh_t mesh, const float *uvs, int uv_count);
@@ -144,7 +144,7 @@ WGF_API bool wgf_mesh_set_colors(wgf_mesh_t mesh, const float *colors, int color
  *   READY mesh, and for a mesh of several parts or none, as a file's own mesh is.
  * - The others copy the corners' positions, normals, texture coordinates (set 0), or colors
  *   into your array, as many whole corners as fit. Colors are sRGB, as wgf_mesh_set_colors
- *   takes them: a file's COLOR_0, or white where it doesn't have one.
+ *   accepts them: a file's COLOR_0, or white where it doesn't have one.
  *
  * Each copy returns how many numbers it filled. */
 WGF_API int wgf_mesh_get_vertex_count(wgf_mesh_t mesh);
@@ -163,17 +163,17 @@ WGF_API int wgf_mesh_get_colors(wgf_mesh_t mesh, float *colors, int color_count)
  *   primitives has a material slot, with glTF's metallic-roughness material. Their textures
  *   load with it.
  * - Their names and places.
- * - The lights KHR_lights_punctual gives them.
+ * - The lights KHR_lights_punctual provides.
  *
  * A model of it (wgf_model_set_mesh) is the file's root. Once the mesh is READY, the file's
- * node tree is made the model's children:
+ * node tree becomes the model's children:
  * - A model of the mesh each node shows (wgf_model_get_mesh). Nodes sharing one mesh share
  *   one handle.
  * - A plain actor for a node without a mesh.
  * - Each named and placed as in the file, and found as any actor is (wgf_actor_find).
  * - A light under a node that carries one.
  *
- * The file's own mesh holds the tree and the materials, but not triangles. A model of a
+ * The file's own mesh contains the tree and the materials, but not triangles. A model of a
  * PENDING mesh doesn't draw anything. A model of a FAILED one draws the placeholder checker on
  * a unit cube.
  *
@@ -189,16 +189,16 @@ WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
  * For example, a character's head, body, legs, and feet as one mesh, posed once and drawn as
  * few primitives.
  *
- * `meshes`, `count` of them (1 to 64), are glTF files' meshes or meshes made in code. Each is
- * held until the merged mesh is made, so you may let go of them at once. The merged mesh is
- * PENDING until every one of them, and `skeleton`, is READY. Then it is made. It is FAILED if
+ * `meshes`, `count` of them (1 to 64), are glTF files' meshes or meshes created in code. Each is
+ * retained until the merged mesh is created, so you may release them at once. The merged mesh is
+ * PENDING until every one of them, and `skeleton`, is READY. Then it is created. It is FAILED if
  * one of them FAILED, or if the skeleton doesn't have a skin.
  *
  * Merging materials:
  * - Primitives whose materials differ only in base color become one primitive. Each color is
  *   multiplied into its vertices' colors, and drawn by a copy of the first material, made
  *   white.
- * - Any other difference keeps them apart: shading, alpha, double sided, metal, roughness,
+ * - Any other difference separates them: shading, alpha, double sided, metal, roughness,
  *   emission, or a texture or its sampling.
  * - A custom material merges only with itself.
  *
@@ -206,7 +206,7 @@ WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
  * skin, usually one of `meshes`.
  * - Its tree is the skeleton's nodes, with their names, places, and animations. A model of it
  *   is the file's root (wgf_model.h): its joints are actors, wgf_model_find_node finds a
- *   socket, and wgf_model_set_animations gives it clips.
+ *   socket, and wgf_model_set_animations assigns it clips.
  * - The skeleton's own meshes are not drawn, except as pieces.
  * - Each piece's skinned primitives are bound to the skeleton's first skin, by their joints'
  *   names. A joint the skeleton hasn't follows its nearest ancestor the skeleton has. A vertex
@@ -215,11 +215,11 @@ WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
  * - A piece's primitive that isn't skinned follows the joint its node, or its nearest
  *   ancestor, is named as (a helmet under "Head"). It is placed as its file placed it under
  *   that node.
- * - A primitive that isn't under such a node, and a mesh made in code, stays where it is, under the
- *   root.
+ * - A primitive that isn't under such a node, and a mesh created in code, stays where it is, under
+ *   the root.
  *
  * With a `skeleton` of 0, the merged mesh is a plain one, without a tree. Every primitive is
- * placed where its file put it at rest, and a skinned one at its bind pose.
+ * placed where its file placed it at rest, and a skinned one at its bind pose.
  *
  * Lights, and a piece's own animations, aren't carried. A piece loaded again
  * (wgf_asset_reload) doesn't change the merged mesh.

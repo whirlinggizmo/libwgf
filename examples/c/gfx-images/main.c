@@ -31,7 +31,7 @@ static wgf_image_t loaded;
 static int seed = 1;
 static int offset;
 
-/* The generated images, made textures; each image let go of once its texture has it. */
+/* The generated images, made textures; each image released once its texture has it. */
 static void generate(void)
 {
     wgf_image_t images[COUNT];

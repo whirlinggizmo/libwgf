@@ -1,7 +1,7 @@
 // Sprites and input actions, in JS: textured sprites on a 2D stage, and one the player moves.
 //
 // It shows:
-// - sprites made from two textures, each sized and placed, one turned, one scaled, one tinted
+// - sprites created from two textures, each sized and placed, one turned, one scaled, one tinted
 // - draw order: a 2D stage draws its children in order, so a later one is drawn on top
 // - input actions (player.js): "move_x", "move_y", and "fire", each bound to keys and to a pad
 // - a help line made from the actions' own bindings, as a remap screen would list them
@@ -32,7 +32,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -45,7 +45,7 @@ let time = 0;
 
 // A sprite of `texture`, `size` pixels square, centered on (x, y) on the stage.
 function addSprite(texture, x, y, size) {
-    const sprite = Sprite.create(texture); // it holds its own reference to the texture
+    const sprite = Sprite.create(texture); // it retains its own reference to the texture
     Sprite.setSize(sprite, size, size);
     Actor.setPosition(sprite, x, y, 0);
     Actor.setParent(sprite, stage);

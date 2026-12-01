@@ -1,9 +1,9 @@
 #ifndef WGF_PHYSICS3D_JOLT_WORLD_PRIV_H
 #define WGF_PHYSICS3D_JOLT_WORLD_PRIV_H
 
-/* What the Jolt layer's other C++ files (wgf_physics3d_jolt_character.cpp) take from its
+/* What the Jolt layer's other C++ files (wgf_physics3d_jolt_character.cpp) obtain from its
  * world (wgf_physics3d_jolt.cpp), C++ alone: the system and its scratch, a body's shape and
- * layer made as a body's are, and a hook for the world's end, so a part an application may never
+ * layer created as a body's are, and a hook for the world's end, so a part an application may never
  * use is a file of its own that other files don't name (characters: Jolt's CharacterVirtual;
  * vehicles: its VehicleConstraint). */
 
@@ -22,12 +22,12 @@ namespace wgf_jolt {
 JPH::PhysicsSystem *System();
 JPH::TempAllocator *Temp();
 /* A body's shape for `d`, placed and its mass offset as a body's (nullptr when it can't be
- * made), and its object layer. */
+ * created), and its object layer. */
 JPH::RefConst<JPH::Shape> PlacedShape(const wgf_physics3d_priv_body_desc_t &d);
 JPH::ObjectLayer LayerOf(const wgf_physics3d_priv_body_desc_t &d);
 JPH::Vec3 V(const float v[3]);
 JPH::Quat Q(const float q[4]);
-/* A part's own (characters, vehicles), each set as the part first makes something: called as
+/* A part's own (characters, vehicles), each set as the part first creates something: called as
  * the world stops, before it goes (two at most), and as each step begins. */
 void AddOnStop(void (*stop)());
 void SetBeforeStep(void (*step)());

@@ -8,9 +8,9 @@
 #include "wgf_core_format_priv.h"
 
 /* The manifest tree (wgf_asset_set_manifest), wgrender's: a manifest.json in a
- * directory gives the hash of every file beside it and of each subdirectory's own
+ * directory provides the hash of every file beside it and of each subdirectory's own
  * manifest, so a cached copy whose hash still matches is used with no request, and only
- * the root is asked about, once a run. One record per directory whose manifest was
+ * the root is queried, once a run. One record per directory whose manifest was
  * wanted this run, read or not. */
 
 enum { MANIFEST_LOADING = 0, MANIFEST_READY, MANIFEST_FAILED };
@@ -149,18 +149,19 @@ void wgf_asset_priv_manifest_loaded(const wgf_asset_priv_task_t *task_ptr, bool 
     record = &dirs[task_ptr->manifest_dir - 1];
     record->state = MANIFEST_FAILED;
     if (!ok && task_ptr->manifest_root) { /* a host without one */
-        wgf_log_info("wgf_asset: no manifest at %s; files are cached as the cache mode says", task_ptr->path);
+        wgf_log_info("wgf_asset: no manifest at %s; files are cached as the cache mode specifies", task_ptr->path);
         return;
     }
     if (!ok) {
-        wgf_log_warn("wgf_asset: no manifest %s; what it would list is cached as the cache mode says", task_ptr->path);
+        wgf_log_warn("wgf_asset: no manifest %s; what it would list is cached as the cache mode specifies",
+                     task_ptr->path);
         return;
     }
     if (wgf_core_priv_fs_read(task_ptr->path, &data, &size) &&
         wgf_asset_priv_manifest_parse((const char *)data, (size_t)size, &record->manifest)) {
         record->state = MANIFEST_READY;
     } else {
-        wgf_log_warn("wgf_asset: %s isn't a manifest; what it would list is cached as the cache mode says",
+        wgf_log_warn("wgf_asset: %s isn't a manifest; what it would list is cached as the cache mode specifies",
                      task_ptr->path);
     }
     wgf_core_priv_fs_read_free(data);

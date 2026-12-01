@@ -40,7 +40,7 @@ WGF_API wgf_vec2_t wgf_mouse_get_delta(void);
 
 /* Returns the scrolling since the previous tick or frame.
  *
- * y is vertical (up is positive) and x horizontal. A wheel notch is about 1, and trackpads give
+ * y is vertical (up is positive) and x horizontal. A wheel notch is about 1, and trackpads report
  * fractions. */
 WGF_API wgf_vec2_t wgf_mouse_get_wheel(void);
 
@@ -53,7 +53,7 @@ WGF_API bool wgf_mouse_is_released(wgf_mouse_button_t button);
 /* Sets or gets whether the pointer is locked to the window and hidden, for mouse look
  * (default: off).
  *
- * While locked, the position stays put and the delta keeps coming. On the web the browser
+ * While locked, the position stays put and the delta continues to arrive. On the web the browser
  * grants the lock only during a click or key press, and the user can end it (Escape). */
 WGF_API void wgf_mouse_set_locked(bool locked);
 WGF_API bool wgf_mouse_is_locked(void);

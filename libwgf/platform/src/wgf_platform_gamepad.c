@@ -24,8 +24,8 @@ typedef struct edges_t {
 
 static struct {
     bool open;
-    wgf_platform_priv_gamepad_t raw[WGF_PLATFORM_PRIV_GAMEPADS];  /* as the platform keeps them */
-    wgf_platform_priv_gamepad_t pads[WGF_PLATFORM_PRIV_GAMEPADS]; /* as the application sees them */
+    wgf_platform_priv_gamepad_t raw[WGF_PLATFORM_PRIV_GAMEPADS];  /* as the platform stores them */
+    wgf_platform_priv_gamepad_t pads[WGF_PLATFORM_PRIV_GAMEPADS]; /* as the application observes them */
     edges_t frame[WGF_PLATFORM_PRIV_GAMEPADS];
     edges_t tick[WGF_PLATFORM_PRIV_GAMEPADS];
     bool testing;
@@ -163,7 +163,7 @@ void wgf_platform_priv_gamepad_begin_frame(void)
                 pad->axes[a] = clamp(pad->axes[a], a >= WGF_PLATFORM_PRIV_GAMEPAD_LEFT_TRIGGER ? 0.0f : -1.0f, 1.0f);
             }
             pad->name[WGF_PLATFORM_PRIV_GAMEPAD_NAME_SIZE - 1] = '\0';
-            /* the triggers are buttons too, past halfway, whatever the platform said */
+            /* the triggers are buttons too, past halfway, whatever the platform reported */
             pad->buttons[WGF_GAMEPAD_BUTTON_LEFT_TRIGGER] |= pad->axes[WGF_PLATFORM_PRIV_GAMEPAD_LEFT_TRIGGER] > 0.5f;
             pad->buttons[WGF_GAMEPAD_BUTTON_RIGHT_TRIGGER] |=
                 pad->axes[WGF_PLATFORM_PRIV_GAMEPAD_RIGHT_TRIGGER] > 0.5f;

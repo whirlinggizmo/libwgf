@@ -56,7 +56,7 @@ WGF_API float wgf_bus_get_volume(wgf_bus_t bus);
 /* Sets or gets whether the bus is muted.
  *
  * While muted, its heard volume is 0, and so is everything heard through it or a bus under it.
- * Its volume is kept for unmuting. Returns false only for a handle that isn't a bus. */
+ * Its volume is retained for unmuting. Returns false only for a handle that isn't a bus. */
 WGF_API bool wgf_bus_set_muted(wgf_bus_t bus, bool muted);
 WGF_API bool wgf_bus_is_muted(wgf_bus_t bus);
 /* Returns the volume the bus is heard at now: its volume times its parents'. It is 0 when the

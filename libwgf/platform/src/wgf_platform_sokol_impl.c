@@ -42,7 +42,7 @@ bool wgf_platform_priv_read_screen(int width, int height, unsigned char *rgba)
 /* wgf_platform_priv_read_image (wgf_platform_priv.h, not included: it would include
  * sokol's headers again, here where they are implemented, and sokol_app's headless): GL's
  * own read, the image's texture on a framebuffer of its own, read, and let go of, the
- * framebuffer bound before it bound again and sokol told its state has changed. */
+ * framebuffer bound before it bound again and sokol informed that its state has changed. */
 bool wgf_platform_priv_read_image(sg_image image, int width, int height, unsigned char *rgba)
 {
 #if defined(SOKOL_GLCORE) || defined(SOKOL_GLES3)
@@ -72,13 +72,13 @@ bool wgf_platform_priv_read_image(sg_image image, int width, int height, unsigne
  *
  * WebGL2 alone loses its context. sokol_gfx doesn't have anything for it, so its objects are made
  * again here in place, under their ids, by the GL backend's own creates on the slots sokol
- * keeps: the ids gfx, sokol_gl, and sokol_fontstash hold stay good, and a pipeline (on GL
- * only state, its shader's program found again by name) doesn't need anything. What a create needs
- * that sokol doesn't keep is kept from the creates, on sokol's trace hooks: every shader's
+ * retains: the ids gfx, sokol_gl, and sokol_fontstash store stay good, and a pipeline (on GL
+ * only state, its shader's program found again by name) doesn't require anything. What a create requires
+ * that sokol doesn't retain is retained from the creates, on sokol's trace hooks: every shader's
  * description, its strings copied (a custom shader frees its sources once made), and the
  * data an immutable buffer or image was made with when it is small; everything else comes
  * back empty for its owner to fill. Natively, and on the web's other backends, it doesn't
- * keep or do anything. */
+ * retain or do anything. */
 #if defined(SOKOL_GLES3)
 #include <stdlib.h>
 

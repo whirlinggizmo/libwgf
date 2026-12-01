@@ -12,7 +12,7 @@
 /* Textures, for gfx's own drawing code. */
 
 /* The sampler for a wrap on each axis, a filter, and whether to sample the mipmaps a
- * texture has (else its base level only), made the first time it's asked for and
+ * texture has (else its base level only), made the first time it's requested and
  * shared. */
 sg_sampler wgf_gfx_priv_texture_sampler(wgf_texture_wrap_t wrap_u, wgf_texture_wrap_t wrap_v,
                                         wgf_texture_filter_t filter, bool mipmaps);
@@ -28,7 +28,7 @@ typedef struct wgf_gfx_priv_texture_uv_t {
  * is PENDING, for a handle that isn't a texture, or before gfx is set up.
  *
  * get_binding is for drawing that shows whole textures: it refuses a view (warned once a
- * view). get_view_binding also gives where the texture is in what is bound (`uv`): a
+ * view). get_view_binding also returns where the texture is in what is bound (`uv`): a
  * view's binding is its source's, with the view's size and region, its sampler clamped;
  * a placeholder's uv is the whole checker. */
 bool wgf_gfx_priv_texture_get_binding(wgf_texture_t texture, sg_view *view, sg_sampler *sampler, int *width,
@@ -38,18 +38,18 @@ bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view,
 
 /* The uvs (u0, v0, u1, v1 into `uv`) of the region x, y, width, height of a texture `tw` by
  * `th` texels, in what is bound for it (`at`, get_view_binding's). One call, not inlined at
- * each drawing call, so drawing that never shows a view pays a call. */
+ * each drawing call, so drawing that never shows a view incurs a call. */
 void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x, float y, float width, float height,
                                     int tw, int th, float uv[4]);
 
 /* On while a 2D stage walks its actors, which doesn't load or change a texture: get_binding
- * gives the binding it gave last again, for the same texture, without its lookups. Off
+ * returns the binding it returned last again, for the same texture, without its lookups. Off
  * again when the walk ends. */
 void wgf_gfx_priv_texture_hold_bindings(bool on);
 
 /* A render target's (wgf_texture_create_target): what a pass into it draws into, and its
  * size; false for a texture that isn't one. And what a pass into it starts cleared to
- * (wgf_render_set_target_clear_color), kept with it: transparent black unset, and read
+ * (wgf_render_set_target_clear_color), stored with it: transparent black unset, and read
  * back for a texture that isn't one. */
 bool wgf_gfx_priv_texture_get_target(wgf_texture_t texture, sg_attachments *attachments, int *width, int *height);
 /* Whether `texture` is a live texture (a stale handle warned, as any call's). */
@@ -61,15 +61,15 @@ bool wgf_gfx_priv_texture_get_readable_image(wgf_texture_t texture, sg_image *im
 bool wgf_gfx_priv_texture_set_clear_color(wgf_texture_t texture, wgf_color_t color);
 wgf_color_t wgf_gfx_priv_texture_get_clear_color(wgf_texture_t texture);
 
-/* One more reference to `texture`, as a sprite takes on the texture it shows; dropped
+/* One more reference to `texture`, as a sprite retains on the texture it shows; dropped
  * with wgf_resource_release. Nothing for a handle that isn't a texture. */
 void wgf_gfx_priv_texture_retain(wgf_texture_t texture);
 
 /* An image in memory (a glTF's), decoded to RGBA with its mipmaps (wgf_gfx_decode_priv.h):
  * natively on any thread, done at once; in a page the browser's, pending until decoded_wait
- * says DONE, which a caller asks on the main thread (in its finish, or a step) before it
+ * reports DONE, which a caller queries on the main thread (in its finish, or a step) before it
  * reads it. NULL (warned, naming `what`) when it isn't an image the decoder reads, natively,
- * or for memory; one that FAILED in a page is told by decoded_wait (warned), and freed by its
+ * or for memory; one that FAILED in a page is reported by decoded_wait (warned), and freed by its
  * caller. Freed with decoded_free, or made a texture, READY, on the main thread with
  * create_decoded, which takes it (0 when the GPU didn't). */
 void *wgf_gfx_priv_texture_decode(const unsigned char *bytes, int size, const char *what);
@@ -81,7 +81,7 @@ unsigned char *wgf_gfx_priv_texture_decoded_base(void *decoded, int *width, int 
 bool wgf_gfx_priv_texture_decoded_build_mipmaps(void *decoded);
 void wgf_gfx_priv_texture_decoded_free(void *decoded);
 /* The same, decoded now on every target by stb_image, for a caller that can't wait for one
- * (RmlUi asks for a document's images as it lays out): what keeps stb_image's decoders in a page,
+ * (RmlUi requests a document's images as it lays out): what retains stb_image's decoders in a page,
  * so only an application with documents links them there. */
 void *wgf_gfx_priv_texture_decode_now(const unsigned char *bytes, int size, const char *what);
 /* Whether a decode is done (its pixels and, unless it is a decode_base's, its mipmaps in),
@@ -97,11 +97,11 @@ struct wgf_gfx_priv_ktx_t; /* texture/wgf_gfx_ktx_priv.h */
  * GPU's variant (name.bc7.ktx, name.astc.ktx, name.etc2.ktx, the first it can sample),
  * or name.png when it can't sample any; a variant named outright is itself. False for a
  * path that isn't a .ktx, or too long for `out`. Before gfx runs: name.png. The main
- * thread asks the GPU the first time; a worker may call it only after the main thread
+ * thread queries the GPU the first time; a worker may call it only after the main thread
  * has, once gfx runs (a glTF's prepare, after its lister). */
 bool wgf_gfx_priv_texture_ktx_path(const char *path, char *out, size_t out_size);
-/* The variants this GPU is taken to sample in place of asking it, bit i the i-th above
- * (0: none, so the PNG); -1 asks it again. For tests. */
+/* The variants this GPU is assumed to sample in place of querying it, bit i the i-th above
+ * (0: none, so the PNG); -1 queries it again. For tests. */
 void wgf_gfx_priv_texture_set_ktx_support(int mask);
 /* A KTX file at `path` read and parsed, on any thread: the file, which *ktx points into,
  * freed with ktx_free; NULL (warned) when it can't be read or isn't one gfx can use. */
@@ -112,7 +112,7 @@ void wgf_gfx_priv_texture_ktx_free(void *file);
 wgf_texture_t wgf_gfx_priv_texture_create_ktx(const struct wgf_gfx_priv_ktx_t *ktx, const char *what);
 
 /* The placeholder checker, gfx's own (0 before gfx is set up): what a color texture a file
- * names but couldn't give is drawn with. */
+ * names but couldn't provide is drawn with. */
 wgf_texture_t wgf_gfx_priv_texture_get_placeholder(void);
 
 /* With the surface: the placeholder made at setup; every texture's GPU objects freed
@@ -120,19 +120,19 @@ wgf_texture_t wgf_gfx_priv_texture_get_placeholder(void);
 void wgf_gfx_priv_texture_setup(void);
 void wgf_gfx_priv_texture_shutdown(void);
 
-/* A view and its image let go of (either may be invalid): destroyed at once outside a frame,
+/* A view and its image released (either may be invalid): destroyed at once outside a frame,
  * and inside one once the frame is drawn (wgf_gfx_priv_texture_frame_drawn, after its
  * commit), as the frame's immediate draws and its stages' layers may still sample them. */
 void wgf_gfx_priv_destroy_later(sg_view view, sg_image image);
 void wgf_gfx_priv_texture_frame_drawn(void);
 
-/* The GPU's context given back (wgf_gfx_priv_render_update_context): every texture's own
- * sent again, as wgf_render.h says (a file's read again, a blank texture's last write, a
+/* The GPU's context restored (wgf_gfx_priv_render_update_context): every texture's own
+ * sent again, as wgf_render.h states (a file's read again, a blank texture's last write, a
  * target's or blank texture's objects made while lost). */
 void wgf_gfx_priv_texture_restore(void);
 /* A texture of another file's (a glTF's image, a bitmap font's page) made again in place
  * from what that file's part decoded again: refill_decoded takes the image, as
- * create_decoded does. False (the texture left as it was) when the GPU didn't take it. */
+ * create_decoded does. False (the texture left as it was) when the GPU didn't accept it. */
 bool wgf_gfx_priv_texture_refill_decoded(wgf_texture_t texture, void *decoded);
 bool wgf_gfx_priv_texture_refill_ktx(wgf_texture_t texture, const struct wgf_gfx_priv_ktx_t *ktx, const char *what);
 

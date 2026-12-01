@@ -285,7 +285,7 @@ static void init(void *user)
     make_fireflies(particle);
     make_vortex(particle);
     make_aura(particle);
-    wgf_resource_release(particle); /* each emitter holds its own reference */
+    wgf_resource_release(particle); /* each emitter retains its own reference */
     flame = wgf_texture_create(FLAME_PATH);
     make_flame(flame);
     wgf_resource_release(flame);

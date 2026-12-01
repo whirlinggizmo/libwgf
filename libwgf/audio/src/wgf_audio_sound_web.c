@@ -1,8 +1,8 @@
 /* A sound's load, on the web, where the browser does all audio (docs/ROADMAP.md, phase
- * 2): the file's bytes read through fs; a decoded sound handed to decodeAudioData, its
- * AudioBuffer kept in a JS table by the sound's handle; a streamed one made a blob URL,
+ * 2): the file's bytes read through fs; a decoded sound passed to decodeAudioData, its
+ * AudioBuffer stored in a JS table by the sound's handle; a streamed one made a blob URL,
  * which an <audio> element plays (the same element reads its length now). The browser
- * works outside the frame, so finish asks in each update until it's done
+ * works outside the frame, so finish queries in each update until it's done
  * (WGF_CORE_PRIV_LOAD_WAIT). The wasm doesn't have a decoder. A streamed sound whose file
  * isn't in the cache (core's arrival, phase 3) is fetched by its element alone, from
  * its URL, playing as it arrives: the redirects' URLs tried in turn while one fails
@@ -27,7 +27,7 @@
 EM_JS(void, wgf_audio_js_sound_start, (int handle, int streamed, const unsigned char *bytes, int size, int type), {
     var audio = Module.wgf_audio || (Module.wgf_audio = {context: null, sounds: new Map()});
     var entry = {state: 0, buffer: null, url: null, element: null, duration: 0};
-    var data = HEAPU8.slice(bytes, bytes + size); /* a copy: decodeAudioData takes it over */
+    var data = HEAPU8.slice(bytes, bytes + size); /* a copy: decodeAudioData detaches it */
     (audio.loading || (audio.loading = new Map())).set(handle, entry);
     if (!audio.context) audio.context = new (window.AudioContext || window.webkitAudioContext)();
     if (streamed) {
@@ -54,7 +54,7 @@ EM_JS(void, wgf_audio_js_sound_start, (int handle, int streamed, const unsigned 
 
 /* A streamed sound from the network: `urls`, one a line, tried in turn while the
  * element fails before its metadata; crossOrigin so createMediaElementSource hears a
- * file from another origin (which must allow it, as asset's fetch needs too). */
+ * file from another origin (which must allow it, as asset's fetch requires too). */
 EM_JS(void, wgf_audio_js_sound_stream, (int handle, const char *urls_c), {
     var audio = Module.wgf_audio || (Module.wgf_audio = {context: null, sounds: new Map()});
     var urls = UTF8ToString(urls_c).split("\n");
@@ -77,7 +77,7 @@ EM_JS(void, wgf_audio_js_sound_stream, (int handle, const char *urls_c), {
 })
 
 /* A sound from samples: an AudioBuffer of `frames` frames of `channels`, interleaved at `samples`,
- * READY at once. False where the browser doesn't make a buffer of that rate. */
+ * READY at once. False where the browser doesn't create a buffer of that rate. */
 EM_JS(int, wgf_audio_js_sound_from_samples, (int handle, const float *samples, int frames, int channels, int rate), {
     var audio = Module.wgf_audio || (Module.wgf_audio = {context: null, sounds: new Map()});
     var buffer, c, i, data;
@@ -153,7 +153,7 @@ typedef struct prepared_t {
     int size;
     wgf_audio_priv_format_t type; /* by the name, for a streamed sound's blob */
     bool started;
-    wgf_handle_t loading; /* the sound the browser is making this for, until it takes its place; 0 none */
+    wgf_handle_t loading; /* the sound the browser is creating this for, until it takes its place; 0 none */
     char path[WGF_CORE_PRIV_FS_PATH_MAX];
 } prepared_t;
 
@@ -202,7 +202,7 @@ wgf_core_priv_load_step_t wgf_audio_priv_sound_finish(void *data, wgf_handle_t s
     if (state == 0) return WGF_CORE_PRIV_LOAD_WAIT;
     if (state != 1) {
         wgf_log_warn("wgf_sound: %s: this browser can't play it", prepared->path);
-        return WGF_CORE_PRIV_LOAD_FAILED; /* discard lets go of what was loading */
+        return WGF_CORE_PRIV_LOAD_FAILED; /* discard releases what was loading */
     }
     wgf_audio_js_sound_end((int)sound, 2); /* in place of what it had, if it had one */
     prepared->loading = 0;
@@ -217,7 +217,7 @@ wgf_core_priv_load_step_t wgf_audio_priv_sound_finish(void *data, wgf_handle_t s
 }
 
 /* Streamed sounds whose elements fetch their files: READY at their metadata, their
- * lengths as the browser learns them, FAILED on an error, asked each update. */
+ * lengths as the browser learns them, FAILED on an error, queried each update. */
 static wgf_handle_t *streaming;
 static int streaming_count, streaming_capacity;
 

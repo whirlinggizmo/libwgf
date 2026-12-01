@@ -15,7 +15,7 @@
 #include "wgf_texture.h"
 
 /* Sprites drawn with a material (wgf_sprite_set_material), on sokol's dummy backend: the
- * material held and given back; on a 3D stage, a sprite with one a part the stage shades (not
+ * material retained and released; on a 3D stage, a sprite with one a part the stage shades (not
  * a quad of the sprites' batch), lit by the lights that reach it when its material is PBR and
  * by none when UNLIT; sprites alike in texture and material one draw whatever their regions;
  * and on a 2D stage, drawn as without one. Pixels: the gfx-lights example. */
@@ -33,7 +33,7 @@ static void expect(int ok, const char *what)
 static int most_lights; /* the most lights any of the last frame's parts was lit by */
 
 /* One frame drawing `stage`: how many of its parts are lit by a light, the draws its parts
- * took, and the sprites its batch drew. */
+ * required, and the sprites its batch drew. */
 static int drawn(wgf_actor_t stage, int *draws, int *batched)
 {
     int lit = 0, i;
@@ -106,12 +106,12 @@ int main(void)
     expect(wgf_sprite_set_material(sprites[2], unlit) && drawn(stage, &draws, &batched) == 2 && draws == 3,
            "an UNLIT material: a draw of its own, no lights chosen for it");
     expect(wgf_resource_release(lit) && wgf_resource_get_status(lit) != WGF_RESOURCE_STATUS_NONE,
-           "the sprites hold the material");
+           "the sprites retain the material");
     expect(wgf_sprite_set_material(sprites[0], 0) && wgf_sprite_get_material(sprites[0]) == 0 &&
                drawn(stage, &draws, &batched) == 1 && draws == 2 && batched == 1,
            "0: back to its texture and tint, in the batch");
     wgf_actor_destroy(sprites[1], WGF_ACTOR_DESTROY_CHILDREN);
-    expect(!wgf_handle_is_alive(lit), "the last sprite holding it gone: let go");
+    expect(!wgf_handle_is_alive(lit), "the last sprite retaining it gone: released");
 
     /* a 2D stage doesn't have lights: drawn as without one */
     flat = wgf_stage2d_create();

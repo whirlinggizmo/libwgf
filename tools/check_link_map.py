@@ -5,7 +5,7 @@
     tools/check_link_map.py MAP --absent NAME [NAME ...]
 
 Each NAME is an object file's source (`wgf_ui_skin.c`: its `.c.o` in any archive) or a
-function (`wgf_ui_slider`), and fails the check when the map's code holds it: a part of
+function (`wgf_ui_slider`), and fails the check when the map's code contains it: a part of
 libwgf that an application reaches only by calling it (CONVENTIONS.md, "Layers and
 dependencies") reached anyway, by shared code that names it. wasm-ld drops every function
 the code doesn't reach in any build, so a debug link answers as a release one does. Standard

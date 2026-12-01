@@ -12,7 +12,7 @@
  * steps after, with its header's fields made nonsense, and with bytes flipped through
  * it, each either fails to open or decodes what it can. Run under the sanitizer
  * presets, a decoder may not read past a file or overflow: the test passing elsewhere only
- * says it didn't crash. The MP3 and Ogg are the examples' (examples/assets/, CC0); Ogg
+ * indicates it didn't crash. The MP3 and Ogg are the examples' (examples/assets/, CC0); Ogg
  * through Xiph's vorbisfile. */
 
 static int failures;

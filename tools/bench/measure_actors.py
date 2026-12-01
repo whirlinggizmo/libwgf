@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Measure what an actor costs, in bytes and in time (SPEC.md, "An actor benchmark"), and
-hold it to the baseline.
+compare it with the baseline.
 
     tools/bench/measure_actors.py [--runs N] [--write [--as before|flecs]] [--check]
                                   [--application PATH] [row ...]
 
-The application (tools/bench/actors/main.c, whose header says what each row and number is)
+The application (tools/bench/actors/main.c, whose header states what each row and number is)
 is built against linux-x64-release-headless, staged, and run once a row (default: every
 row it lists), flown by an autopilot so each frame is one tick and none waits for a
 display. Its rows: 10k and 50k actors static and moving, in flat and deep trees, with and
@@ -13,16 +13,16 @@ without behaviors, 1,000 spawned and destroyed a second, every actor gaining and
 component each frame, and finding by name, path, and component. Each row's bytes an actor
 is the first run's (the heap's growth is the same every run); its nanoseconds the median
 of --runs (default 3). Beside them, the ecs's store measured on its own (the store-
-rows: ecs/bench/wgf_ecs_store_bench.c, built with the variant, whose header says what
+rows: ecs/bench/wgf_ecs_store_bench.c, built with the variant, whose header states what
 each is), each storage's worst case among them. Every run is pinned to one core, so a
 CPU of fast and slow cores doesn't mix them.
 
 --write records the rows, the machine, and the commit in docs/benchmarks.json ("actors")
 and renders docs/benchmarks.md again (tools/measure_sizes.py --render); --as before
 records them as the measurement from before actors (the nodes and entities they
-replaced), kept beside the current one, with --application naming that build of the
+replaced), retained beside the current one, with --application naming that build of the
 application (and no store- rows); --as flecs as the store on flecs, which step 3b measured
-against sparse sets before removing it (kept for the record). --check fails a row past
+against sparse sets before removing it (retained for the record). --check fails a row past
 its baseline: its bytes by more than BYTES_TOLERANCE, exactly as on any machine; its time
 by more than ROW_TOLERANCE times this machine's own speed against the baseline's (the
 median of the rows' ratios), so a row slower than the rest fails on a runner of any
@@ -66,7 +66,7 @@ def build():
 
 
 def run(application, row):
-    """One row's numbers: {"<row>": {"bytes": .., "ns": ..}, ...} (a lookup row gives
+    """One row's numbers: {"<row>": {"bytes": .., "ns": ..}, ...} (a lookup row provides
     several)."""
     WORK.mkdir(parents=True, exist_ok=True)
     autopilot = WORK / 'bench.autopilot'

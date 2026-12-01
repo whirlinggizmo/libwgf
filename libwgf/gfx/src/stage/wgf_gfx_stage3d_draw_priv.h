@@ -36,12 +36,12 @@ typedef struct wgf_gfx_priv_stage3d_item_t {
     bool skinned;    /* posed by its skin's joints (`world` its file root's placement) */
     int joint_base;  /* a skinned one's first joint matrix among the frame's */
     float depth;     /* along the camera's view, for the sort */
-    int order;       /* as found, so equal depths keep it */
+    int order;       /* as found, so equal depths preserve it */
     uint64_t group;  /* its group key's hash: alike opaque ones sorted together */
     int lights[WGF_GFX_PRIV_MAX_DRAW_LIGHTS]; /* into the draw's lights */
     int light_count;
     bool casting, receiving; /* shadows: its model's */
-    bool shadow_only;        /* out of view, kept for its shadow: drawn into the shadow map alone */
+    bool shadow_only;        /* out of view, retained for its shadow: drawn into the shadow map alone */
     wgf_vec3_t box_lo, box_hi; /* its model's box in the stage */
     /* a sprite drawn with a material: a quad shaded as a model's part is, seen from both sides,
        its texture the material's base color texture, over its region of it */

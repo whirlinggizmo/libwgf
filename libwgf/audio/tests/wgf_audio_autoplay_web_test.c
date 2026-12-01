@@ -14,7 +14,7 @@
  * (NotAllowedError) outside a tap's event. A voice played at the title, before any tap,
  * isn't an unhandled rejection: it is played again inside the next tap's own event; one
  * stopped before that tap stays stopped. And whether sound is held back
- * (wgf_audio_is_blocked): the browser that runs the tests lets sound start untapped, so the
+ * (wgf_audio_is_blocked): the browser that runs the tests allows sound to start untapped, so the
  * audio context's state and the page's user activation are stood in for too, suspended and
  * none until the first tap, which is held back until then, and not after. */
 

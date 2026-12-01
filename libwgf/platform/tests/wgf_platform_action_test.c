@@ -188,7 +188,7 @@ static void touch(void)
     expect(!wgf_action_is_down("jump"), "lifted");
 }
 
-/* An on-screen stick: made where a finger lands in its region, its pull read as two axes, held
+/* An on-screen stick: created where a finger lands in its region, its pull read as two axes, held
  * within its circle, ended when the finger lifts. */
 static void stick(void)
 {

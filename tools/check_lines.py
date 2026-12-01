@@ -4,7 +4,7 @@
     tools/check_lines.py [file ...]
 
 CONVENTIONS.md, "Code": four spaces, no tabs, lines up to 120 columns. Checked in every
-tracked .c, .h, and .cpp file outside deps/ (third-party code, kept as it comes), but for
+tracked .c, .h, and .cpp file outside deps/ (third-party code, retained as it comes), but for
 the generated shader headers (*.glsl.h, sokol-shdc's output). With files named, only those
 are checked. Each line over is printed as path:line: its length. Exit 1 when any is.
 Standard library only.
@@ -21,7 +21,7 @@ SUFFIXES = ('.c', '.h', '.cpp')
 
 def tracked():
     """Every tracked C or C++ file libwgf writes, as a path from the root. A copy that isn't a
-    git checkout (tools/run_remote_windows.py's, which holds the working tree's files alone) is
+    git checkout (tools/run_remote_windows.py's, which contains the working tree's files alone) is
     walked instead, past what is built there."""
     if (ROOT / '.git').exists():
         done = subprocess.run(['git', 'ls-files'], cwd=ROOT, capture_output=True, text=True, check=True)

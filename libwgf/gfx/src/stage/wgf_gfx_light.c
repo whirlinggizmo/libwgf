@@ -167,7 +167,7 @@ static float clampf(float v, float lo, float hi)
     return v < lo ? lo : (v > hi ? hi : v);
 }
 
-/* What `light` is estimated to give a model in the box [bmin, bmax]; 0: it can't reach it. */
+/* What `light` is estimated to contribute to a model in the box [bmin, bmax]; 0: it can't reach it. */
 static float score_light(const wgf_gfx_priv_stage3d_light_t *light, wgf_vec3_t bmin, wgf_vec3_t bmax)
 {
     float score = 0.2126f * light->radiance.x + 0.7152f * light->radiance.y + 0.0722f * light->radiance.z;
@@ -208,7 +208,7 @@ int wgf_gfx_priv_light_select(const wgf_gfx_priv_stage3d_light_t *lights, int co
         const float score = score_light(&lights[i], world_min, world_max);
         int at = chosen;
         if (score <= 0.0f) continue;
-        /* into a list highest first; equal scores keep the lights' order */
+        /* into a list highest first; equal scores preserve the lights' order */
         while (at > 0 && scores[at - 1] < score) at--;
         if (at >= max_out) continue;
         if (chosen < max_out) chosen++;

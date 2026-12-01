@@ -77,7 +77,7 @@ int main(void)
     wgf_vec3_t lo, hi;
     int count;
 
-    /* meshes, before gfx has started: made at once, uploaded when first drawn */
+    /* meshes, before gfx has started: created at once, uploaded when first drawn */
     cube = wgf_mesh_create_cube(2.0f, 1.0f, 4.0f);
     expect(cube != 0 && wgf_resource_get_status(cube) == WGF_RESOURCE_STATUS_READY, "a cube, ready at once");
     expect(wgf_gfx_priv_mesh_get_bounds(cube, &lo, &hi) && near(lo.x, -1.0f) && near(hi.y, 0.5f) && near(hi.z, 2.0f),
@@ -86,8 +86,8 @@ int main(void)
     expect(count == 24, "a cube's 24 corners: each face its own");
     expect_shape(cube, "cube");
     expect(wgf_mesh_create_cube(2.0f, 1.0f, 4.0f) == cube, "the same cube again: the same mesh");
-    expect(wgf_resource_release(cube), "one reference let go");
-    expect(wgf_resource_get_status(cube) == WGF_RESOURCE_STATUS_READY, "the other kept it");
+    expect(wgf_resource_release(cube), "one reference released");
+    expect(wgf_resource_get_status(cube) == WGF_RESOURCE_STATUS_READY, "the other retained it");
     expect(wgf_mesh_create_cube(2.0f, 1.0f, 4.5f) != cube, "another size: another mesh");
     expect(wgf_mesh_create_cube(0.0f, 1.0f, 1.0f) == 0, "a size of 0: none (logged)");
 
@@ -265,7 +265,7 @@ int main(void)
            "alpha mode: the cutoff clamped, a mode that isn't one refused");
     expect(!wgf_material_set_texture(own, "normal_texture", cube) &&
                wgf_material_get_texture(own, "normal_texture") == 0,
-           "a texture parameter takes only a texture");
+           "a texture parameter accepts only a texture");
     expect(wgf_material_set_texture_sampling(own, "base_color_texture", WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_MIRROR,
                                              WGF_TEXTURE_FILTER_NEAREST) &&
                wgf_material_get_texture_wrap_v(own, "base_color_texture") == WGF_TEXTURE_WRAP_MIRROR &&
@@ -281,16 +281,16 @@ int main(void)
     }
     expect(wgf_material_get_float(cube, "metallic") == 0.0f && !wgf_material_set_float(cube, "metallic", 1.0f),
            "a mesh isn't a material");
-    expect(wgf_resource_release(own), "a material let go of");
+    expect(wgf_resource_release(own), "a material released");
 
-    /* with gfx: a primitive's buffers, uploaded when asked for, and every mesh freed at its stop */
+    /* with gfx: a primitive's buffers, uploaded when requested, and every mesh freed at its stop */
     expect(wgf_gfx_priv_start(), "gfx starts");
     {
         wgf_gfx_priv_mesh_primitive_t primitive;
         expect(wgf_gfx_priv_mesh_get_primitive_count(cube) == 1 &&
                    wgf_gfx_priv_mesh_get_primitive(cube, 0, &primitive) &&
                    primitive.index_count == 36 && primitive.vertices.id != SG_INVALID_ID,
-               "the primitive uploaded when asked for");
+               "the primitive uploaded when requested");
         expect(!wgf_gfx_priv_mesh_get_primitive(cube, 1, &primitive), "no second primitive");
     }
     { /* a mesh changed in place after it was sent: its vertices sent again, in a buffer that changes */
@@ -301,7 +301,7 @@ int main(void)
         uint32_t first;
         expect(wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) && record != NULL &&
                    !record->primitives[0].dynamic,
-               "sent as made: a buffer that doesn't change");
+               "sent as created: a buffer that doesn't change");
         first = primitive.vertices.id;
         expect(wgf_mesh_set_positions(land, lifted, 12) && record->primitives[0].changed &&
                    record->primitives[0].tangents_stale,
@@ -319,24 +319,24 @@ int main(void)
                "a frame on: written into the same buffer");
         expect(wgf_mesh_set_colors(land, NULL, 0) && wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) &&
                    record->primitives[0].changed,
-               "a second change in the frame: kept for the next");
+               "a second change in the frame: retained for the next");
         wgf_gfx_priv_begin_frame();
         wgf_gfx_priv_end_frame();
         expect(wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) && !record->primitives[0].changed,
                "and written then");
-        { /* what its writes go through is held while it changes, and let go of once it has stopped */
+        { /* what its writes go through is retained while it changes, and released once it has stopped */
             int i;
             expect(wgf_gfx_priv_render_get_staging_count() == 1, "one staging buffer, for the one mesh changed");
             for (i = 0; i < 28; i++) {
                 wgf_gfx_priv_begin_frame();
                 wgf_gfx_priv_end_frame();
             }
-            expect(wgf_gfx_priv_render_get_staging_count() == 1, "kept while its last write is recent");
+            expect(wgf_gfx_priv_render_get_staging_count() == 1, "retained while its last write is recent");
             for (i = 0; i < 4; i++) {
                 wgf_gfx_priv_begin_frame();
                 wgf_gfx_priv_end_frame();
             }
-            expect(wgf_gfx_priv_render_get_staging_count() == 0, "let go of half a second of frames after it");
+            expect(wgf_gfx_priv_render_get_staging_count() == 0, "released half a second of frames after it");
             expect(wgf_mesh_set_colors(land, NULL, 0) && wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) &&
                        primitive.vertices.id == first && !record->primitives[0].changed &&
                        wgf_gfx_priv_render_get_staging_count() == 1,

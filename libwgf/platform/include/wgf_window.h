@@ -12,7 +12,7 @@ extern "C" {
 /* The application's window: its size, fullscreen, and the insets a phone's notch covers. On the web
  * it is the page's canvas, laid out by the page.
  *
- * Set before wgf_app_run, these calls say how the window opens. After it opens, they change it
+ * Set before wgf_app_run, these calls specify how the window opens. After it opens, they change it
  * where the platform can. Sizes are in logical pixels: gfx draws at the display's density
  * inside them (wgf_render_get_dpi_scale). */
 
@@ -30,7 +30,7 @@ WGF_API const char *wgf_window_get_title(void);
  *
  * - Setting the size doesn't change anything there, and returns true.
  * - The getters return the canvas's size on the page, before the run and during it.
- * - A page that wants a fixed size gives the canvas one in its CSS.
+ * - A page that wants a fixed size specifies one for the canvas in its CSS.
  *
  * A game written for one size sets a presentation (wgf_presentation.h). That fits the game to
  * whatever size the window is. Natively, it also opens the window at that size when this size
@@ -47,14 +47,14 @@ WGF_API int wgf_window_get_height(void);
  *   desktop, the switch has not happened yet when this returns.
  *
  * On the web the browser grants it only inside a tap, a click, or a key press, and a frame
- * comes after those. So a refused request is held, and asked again inside the next one.
+ * comes after those. So a refused request is retained, and repeated inside the next one.
  * - Asked as Play is pressed, it is granted by that tap's release or the next.
  * - Asked at start, it is granted by the player's first tap anywhere.
- * - Once granted, it is no longer held. A player who leaves fullscreen stays out until it is
- *   asked again.
+ * - Once granted, it is no longer retained. A player who leaves fullscreen stays out until it is
+ *   requested again.
  *
  * Asked before the window opens, the window opens filling the screen. On the web the request
- * is held for the first tap.
+ * is deferred to the first tap.
  *
  * The call is named request_ because the platform may refuse it, as every such call is. */
 WGF_API bool wgf_window_request_fullscreen(bool fullscreen);
@@ -62,7 +62,7 @@ WGF_API bool wgf_window_is_fullscreen(void);
 
 /* Returns whether the window can fill the screen at all.
  *
- * It is true on the desktop. On the web it is what the browser says: false in a frame that
+ * It is true on the desktop. On the web it is what the browser reports: false in a frame that
  * doesn't allow it. Ask before offering a fullscreen key. */
 WGF_API bool wgf_window_can_fullscreen(void);
 
@@ -81,7 +81,7 @@ WGF_API int wgf_window_get_y(void);
  * - Moving the window to another monitor returns false where applications don't place their
  *   windows.
  * - A monitor's size is in logical pixels, and its position in the desktop's coordinates.
- * - A monitor that isn't there gives 0 and "".
+ * - A monitor that isn't there returns 0 and "".
  *
  * These work only once the window is open. */
 WGF_API int wgf_window_get_monitor_count(void);
@@ -119,7 +119,7 @@ WGF_API bool wgf_window_is_resized(void);
 
 /* Sets the window's icon (on the web, the page's) from RGBA pixels, `width` by `height`.
  *
- * `rgba` holds `size` bytes: width x height x 4, row by row from the top.
+ * `rgba` contains `size` bytes: width x height x 4, row by row from the top.
  *
  * Returns false for no pixels, a width or height of 0 or over 1024, or a byte count that
  * doesn't fit them. */
@@ -140,8 +140,8 @@ typedef enum wgf_window_flag_t {
  *
  *   TRANSPARENT  Desktop: where the window system allows it. Web: the page under the canvas
  *                shows.
- *   MSAA         A request. A platform may give fewer samples, and gfx draws with what the
- *                window got (wgf_window_get_msaa_samples).
+ *   MSAA         A request. A platform may provide fewer samples, and gfx draws with what the
+ *                window obtained (wgf_window_get_msaa_samples).
  *   VSYNC_OFF    Frames run as fast as they can, or at the target fps. The web is always in
  *                step with the display.
  *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
@@ -153,7 +153,7 @@ WGF_API bool wgf_window_set_flags(int flags);
 WGF_API int wgf_window_get_flags(void);
 
 /* Returns each open flag's answer: transparent, drawing at full density, in step with the
- * display, and MSAA asked for. */
+ * display, and MSAA requested. */
 WGF_API bool wgf_window_is_transparent(void);
 WGF_API bool wgf_window_is_high_dpi(void);
 WGF_API bool wgf_window_is_vsync(void);
@@ -161,8 +161,8 @@ WGF_API bool wgf_window_is_msaa(void);
 
 /* Returns how many samples a pixel the window draws with: 1 without MSAA.
  *
- * Before the window opens, it is what was asked for (4 with WGF_WINDOW_FLAG_MSAA). Once open,
- * it is what the window got, which may be fewer. */
+ * Before the window opens, it is what was requested (4 with WGF_WINDOW_FLAG_MSAA). Once open,
+ * it is what the window obtained, which may be fewer. */
 WGF_API int wgf_window_get_msaa_samples(void);
 
 /* Opens `url` in the system's browser, such as a store page or the credits' links.
@@ -173,7 +173,7 @@ WGF_API int wgf_window_get_msaa_samples(void);
 WGF_API bool wgf_window_open_url(const char *url);
 
 /* Returns the safe area's insets: how far in from each edge of the window the display covers
- * or keeps for itself, in logical pixels.
+ * or reserves for itself, in logical pixels.
  *
  * That covered area is a phone's notch, rounded corners, and home indicator, where a HUD and
  * buttons shouldn't go.
@@ -197,14 +197,14 @@ typedef enum wgf_window_orientation_t {
     WGF_WINDOW_ORIENTATION_PORTRAIT = 2   /* taller than wide */
 } wgf_window_orientation_t;
 
-/* Asks for the screen to be held LANDSCAPE or PORTRAIT whichever way the device turns, or to
- * let go (ANY).
+/* Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the
+ * lock released (ANY).
  *
  * The answer is wgf_window_get_orientation_lock, a frame or more later, not the return value.
  *
  * On the web this is the browser's screen.orientation.lock. Most browsers grant it only to a
  * page in fullscreen on a phone (Android's Chrome).
- * - Asked outside fullscreen, the request is held, and asked again as the page goes fullscreen
+ * - Asked outside fullscreen, the request is retained, and repeated as the page goes fullscreen
  *   (wgf_window_request_fullscreen).
  * - A refusal in fullscreen is warned about at the next frame, with the browser's reason.
  *
@@ -212,15 +212,15 @@ typedef enum wgf_window_orientation_t {
  * and in a browser without screen.orientation.lock (iOS).
  *
  * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
- * is the wrong one, or holds itself to an orientation with wgf_presentation_set_orientation,
- * which asks for the lock and draws that screen itself. */
+ * is the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,
+ * which requests the lock and draws that screen itself. */
 WGF_API bool wgf_window_request_orientation(wgf_window_orientation_t orientation);
 /* Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.
  *
- * The browser lets go of the lock as the page leaves fullscreen, so outside fullscreen it reads
+ * The browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads
  * ANY. It changes only at a frame's start. */
 WGF_API wgf_window_orientation_t wgf_window_get_orientation_lock(void);
-/* Returns whether an orientation lock can be asked for at all.
+/* Returns whether an orientation lock can be requested at all.
  *
  * On the web it is true in a browser with screen.orientation.lock on a device with touch. A
  * desktop browser's lock is always refused. Natively it is false. Ask before offering a lock. */

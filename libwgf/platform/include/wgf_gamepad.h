@@ -16,7 +16,7 @@ extern "C" {
  * A read reports what changed since the previous tick, or the previous frame.
  *
  * - Up to 4 pads at once, numbered 0 to 3.
- * - A pad keeps its number while it is connected. A new pad takes the lowest free number, so
+ * - A pad retains its number while it is connected. A new pad receives the lowest free number, so
  *   pad 0 stays player one until it is unplugged.
  * - Pads are read once a frame, before its ticks. Reading starts with the first call that
  *   reaches the pads: any call here, a pad binding, or the UI's. An application that never makes
@@ -63,7 +63,7 @@ typedef enum wgf_gamepad_trigger_t {
 
 /* Every axis of a pad, each read as one number.
  *
- * - A stick's axes read as wgf_gamepad_get_stick gives them: -1 to 1, y down, past the dead
+ * - A stick's axes read as wgf_gamepad_get_stick returns them: -1 to 1, y down, past the dead
  *   zone.
  * - A trigger reads 0 to 1.
  *
@@ -110,7 +110,7 @@ WGF_API wgf_vec2_t wgf_gamepad_get_stick(int pad, wgf_gamepad_stick_t stick);
 /* Returns how far a trigger is pulled, 0 to 1. */
 WGF_API float wgf_gamepad_get_trigger(int pad, wgf_gamepad_trigger_t trigger);
 
-/* Returns one axis, as get_stick and get_trigger give it. Returns 0 for a pad or axis that
+/* Returns one axis, as get_stick and get_trigger return it. Returns 0 for a pad or axis that
  * isn't one. */
 WGF_API float wgf_gamepad_get_axis(int pad, wgf_gamepad_axis_t axis);
 
@@ -147,29 +147,30 @@ WGF_API bool wgf_gamepad_is_rumbling(int pad);
  * rumble setting. */
 WGF_API bool wgf_gamepad_can_rumble(int pad);
 
-/* Adds mappings for pads libwgf doesn't know, in the format of SDL's game controller database.
+/* Adds mappings for pads libwgf doesn't recognize, in the format of SDL's game controller database.
  *
- * `text` holds one mapping a line, such as `GUID,name,a:b0,b:b1,leftx:a0,...,platform:Linux,`.
+ * `text` contains one mapping a line, such as `GUID,name,a:b0,b:b1,leftx:a0,...,platform:Linux,`.
  * - Buttons, axes (`+a2`, `-a2`, `a2~`), and hats (`h0.4`) use SDL's numbering. A target's
  *   halves (`+leftx:b3`) are read too.
  * - A line for another platform and a comment (`#`) are left out.
  * - A target libwgf doesn't have a place for (misc1, the paddles, the touchpad) is left out.
- * - A line that isn't a mapping is skipped, with a warning giving its line number.
+ * - A line that isn't a mapping is skipped, with a warning naming its line number.
  * - A GUID given again replaces its mapping.
  *
  * From the next frame, a pad whose GUID has a mapping is read through it, in place of libwgf's
  * own reading. So SDL's community database (gamecontrollerdb.txt, read with wgf_fs) maps the
- * pads it knows.
+ * pads it recognizes.
  *
- * Returns how many of this call's mappings were kept. Only this platform's mappings are kept.
+ * Returns how many of this call's mappings were retained. Only this platform's mappings
+ * are retained.
  *
  * Mappings apply on Linux, where pads are read raw. Windows' pads are XInput's, and the web's
- * use the browser's standard mapping, both already in libwgf's order. There a mapping is kept
+ * use the browser's standard mapping, both already in libwgf's order. There a mapping is retained
  * but doesn't drive a pad. */
 WGF_API int wgf_gamepad_add_mappings(const char *text);
 /* Returns pad `pad`'s GUID as SDL writes it, 32 hex digits, for writing a mapping of its own.
  *
- * Returns "" if there isn't a pad, and where the platform doesn't make a GUID (Windows, the
+ * Returns "" if there isn't a pad, and where the platform doesn't provide a GUID (Windows, the
  * web). */
 WGF_API const char *wgf_gamepad_get_guid(int pad);
 /* Returns whether a mapping drives pad `pad`. */

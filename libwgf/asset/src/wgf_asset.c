@@ -14,7 +14,7 @@
 
 /* The asset part: installed by the first resource made from a path or the first
  * wgf_asset_* call, it sets core's load hooks, so every load's file is made local here
- * (ROADMAP.md, phase 3). The host and the cache's settings, and what core asks. */
+ * (ROADMAP.md, phase 3). The host and the cache's settings, and what core requests. */
 
 static struct {
     char host[512]; /* set with wgf_asset_set_host; "" = the default */
@@ -24,7 +24,7 @@ static struct {
 /* ------------------------------------------------------------------- hooks ---- */
 
 /* Core's locate hook: request `request`'s file local, its task made the first time it
- * is asked, and moved on at once (a file on disk is local in the same update). */
+ * is queried, and moved on at once (a file on disk is local in the same update). */
 static wgf_core_priv_locate_t locate(wgf_handle_t request, char *path, size_t path_size, wgf_handle_t *arrival)
 {
     uint16_t slot = wgf_asset_priv_task_of_request(request);
@@ -32,7 +32,7 @@ static wgf_core_priv_locate_t locate(wgf_handle_t request, char *path, size_t pa
     /* a file loaded again is fetched anew, with what it names, never taken from this run's store */
     const unsigned int flags = wgf_core_priv_load_is_reload(request) ? WGF_ASSET_ENSURE_FORCE_FETCH : 0;
     if (slot == 0) {
-        if (wgf_asset_priv_has_scheme(path)) { /* a URL: kept under its key, fetched from it */
+        if (wgf_asset_priv_has_scheme(path)) { /* a URL: stored under its key, fetched from it */
             char key[WGF_ASSET_PRIV_PATH_MAX];
             if (!wgf_asset_priv_url_key(path, key, sizeof(key))) {
                 wgf_log_warn("wgf_asset: %s: a URL not naming a file", path);
@@ -120,7 +120,7 @@ static void forget(wgf_handle_t request)
 }
 
 /* A file that won't load may be a bad copy rather than a bad file: a host that
- * compresses once served gzip bytes under a file's name, and a cache keeps what it was
+ * compresses once served gzip bytes under a file's name, and a cache retains what it was
  * given. Forget a cached copy and fetch once more before calling it a failure, as
  * wgrender's refetch_once; natively the file is the application's, and it isn't fetched
  * again. */
@@ -175,7 +175,7 @@ void wgf_asset_priv_note_named(const char *file, const char *named)
 #define WATCH_SECONDS 0.25 /* between looks at the files */
 #define WATCH_LOADS_MAX 64 /* files loaded again a look, at the most: the rest at the next */
 
-/* A file watched: what it was when last seen, and what it changed to, waiting a look to be
+/* A file watched: what it was when last observed, and what it changed to, waiting a look to be
  * sure its save is done (an editor writes a file in more than one step). */
 typedef struct watched_t {
     char path[WGF_ASSET_PRIV_PATH_MAX];  /* the file read */
@@ -193,7 +193,7 @@ static struct {
     int load_count;
 } watch;
 
-/* One file loaded, looked at: seen for the first time, the same, changed (waiting a look), or
+/* One file loaded, looked at: observed for the first time, the same, changed (waiting a look), or
  * changed and settled (to load again). */
 static void look(const char *load, const char *path, void *user)
 {
@@ -435,5 +435,5 @@ void wgf_asset_clear_cache(void)
     wgf_asset_priv_install();
     wgf_core_priv_fs_clear();
     wgf_asset_priv_platform_clear(); /* natively, what libwgf downloaded, by its list */
-    wgf_asset_priv_manifests_forget(); /* the root is asked about again, and the rest as needed */
+    wgf_asset_priv_manifests_forget(); /* the root is queried again, and the rest as needed */
 }

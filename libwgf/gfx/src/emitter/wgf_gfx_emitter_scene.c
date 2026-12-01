@@ -12,7 +12,7 @@
 /* An emitter's scene line (BUILDING.md, "Scene files": emitter2d, emitter3d): its keys
  * applied and its line written, on the emitter core's own record, reached by the scene
  * through the hooks this file sets as it is linked (wgf_gfx_actor_priv.h), so an application
- * loading scenes doesn't link particles unless it makes an emitter. The rules are the public
+ * loading scenes doesn't link particles unless it creates an emitter. The rules are the public
  * calls' (wgf_emitter2d.h): a value they would refuse doesn't change anything. */
 
 static wgf_gfx_priv_emitter_t *emitter_of(wgf_actor_t actor)
@@ -40,7 +40,7 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, int count
     if (strcmp(key, "texture") == 0) {
         const wgf_texture_t texture = text[0] != '\0' ? wgf_texture_create(text) : 0;
         wgf_gfx_priv_emitter_set_texture(e, texture);
-        if (texture != 0) wgf_resource_release(texture); /* the emitter holds its own */
+        if (texture != 0) wgf_resource_release(texture); /* the emitter retains its own */
     } else if (strcmp(key, "source") == 0) {
         const bool whole = !(n[2] > 0.0) || !(n[3] > 0.0);
         for (i = 0; i < 4; i++) e->source[i] = whole ? 0.0f : (float)n[i];

@@ -3,7 +3,7 @@
 #include "wgf_core_thread_priv.h"
 
 /* Threads where there are any: workers adding under a mutex reach the exact total,
- * and a condition variable hands work over. Where there aren't any (the web build
+ * and a condition variable passes work over. Where there aren't any (the web build
  * without threads), create refuses and the locks are harmless. */
 
 #define WORKERS 4
@@ -67,7 +67,7 @@ int main(void)
         while (done < started) wgf_core_priv_cond_wait(&cond, &mutex); /* the workers finishing */
         wgf_core_priv_mutex_unlock(&mutex);
         for (i = 0; i < started; i++) wgf_core_priv_thread_join(&threads[i]);
-        expect(total == (long)started * ADDS, "the mutex kept every add");
+        expect(total == (long)started * ADDS, "the mutex preserved every add");
     }
 
     wgf_core_priv_cond_destroy(&cond);

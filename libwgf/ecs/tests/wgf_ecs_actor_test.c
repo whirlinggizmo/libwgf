@@ -68,7 +68,7 @@ int main(void)
            "still, undamped, unlimited");
     wgf_motion_set_velocity(ship, 5, 0, 0);
     expect(wgf_actor_add_component(ship, WGF_COMPONENT_MOTION) && near3(wgf_motion_get_velocity(ship), 5, 0, 0),
-           "added again: kept as it is");
+           "added again: retained as it is");
     expect(wgf_actor_add_component(ship, WGF_COMPONENT_BOUNDS) && wgf_bounds_get_rect(ship).z == 800 &&
                wgf_bounds_get_mode(ship) == WGF_BOUNDS_MODE_WRAP,
            "bounds: 800 by 600, wrapping");
@@ -108,7 +108,7 @@ int main(void)
                !wgf_lifetime_set_seconds(ship, 3) && !wgf_actor_remove_component(ship, WGF_COMPONENT_LIFETIME),
            "removed: its calls refuse, and removing it again is refused");
 
-    /* on an actor of a kind: a shape is what it draws, and it moves as its components say */
+    /* on an actor of a kind: a shape is what it draws, and it moves as its components specify */
     shape = wgf_shape2d_create();
     wgf_actor_set_parent(shape, stage);
     expect(wgf_actor_add_component(shape, WGF_COMPONENT_MOTION) && wgf_motion_set_velocity(shape, 0, 10, 0),
@@ -130,7 +130,7 @@ int main(void)
         expect(near3(wgf_actor_get_world_position(shape), 0, 5, 0) &&
                    near3(wgf_actor_get_drawn_position(shape), 0, 2.5f, 0),
                "its world position the simulation's, its drawn one between the ticks");
-        wgf_core_priv_part_tick_begin(); /* a tick's read, the drawn matrix kept from the frame before */
+        wgf_core_priv_part_tick_begin(); /* a tick's read, the drawn matrix retained from the frame before */
         expect(near3(wgf_actor_get_world_position(shape), 0, 5, 0), "in a tick too, the simulation's");
         wgf_actor_set_rotation(shape, 0, 0, 1.5707964f);
         expect(near3(wgf_actor_get_world_direction(shape, 2, 0, 0), 0, 1, 0) &&
@@ -170,7 +170,7 @@ int main(void)
            "an empty or overlong name, a handle that isn't an actor, an id it hasn't: refused");
     expect(wgf_actor_remove_behavior(ship, shield) && wgf_actor_get_behavior_count(ship) == 2 &&
                wgf_actor_get_behavior(ship, 1) == second && !wgf_actor_remove_behavior(ship, shield),
-           "one removed, the others' ids kept");
+           "one removed, the others' ids retained");
     expect(take(events, 64) == 1 && events[0] == WGF_WORLD_EVENT_DESTROYED && events[2] == shield,
            "DESTROYED for it");
     expect(wgf_actor_add_behavior(ship, "Shield") == 4, "an id is never given again on the actor");

@@ -8,33 +8,33 @@ parse (tools/headers.py), and checks each exported function -- the ones a bindin
 
   name        wgf_<section>_<action>, and is marked WGF_API (exported). A layer
               (math, core, platform, gfx, app...) isn't a section: only the runtime's
-              calls in wgf_app.h keep their layer's name. A _priv_ name isn't public
+              calls in wgf_app.h retain their layer's name. A _priv_ name isn't public
   types       parameters and the return are void, bool, numbers, enums, handles,
-              math values (returned by value, never taken), or const char *; a
+              math values (returned by value, never accepted), or const char *; a
               handle is its kind's type (a typedef of wgf_handle_t), but in the
               calls ANY_HANDLE lists; a const unsigned char * is a
               byte span: a parameter followed by `int size`, or returned by a
               _get_data with a _get_size beside it; a pointer to a 32-bit number,
               float, int, or unsigned int, or a typedef of one (a handle, a color),
               is a caller-owned array: a parameter followed by `int count`
-              (or `int <name>_count`, for a call taking two). No other pointer, struct, function
+              (or `int <name>_count`, for a call accepting two). No other pointer, struct, function
               pointer, or `...`, but for the callbacks CALLBACKS_ALLOWED lists
-  getters     every set_X has a get_X, is_X, or has_X, unless GETTERS_EXEMPT says why;
+  getters     every set_X has a get_X, is_X, or has_X, unless GETTERS_EXEMPT states why;
               a setter of several values has the getters GETTERS_PAIRED lists;
-              a resource created from a file (wgf_X_create taking `path`) has
+              a resource created from a file (wgf_X_create accepting `path`) has
               wgf_X_get_path, or wgf_resource_get_path serves it
   predicates  is_, has_, and can_ return bool
   prefixes    a call named for a kind of handle (wgf_<kind>_*), or for one of ACTOR_FACETS
-              (a kind of actor, or a component or behavior an actor has), takes that
-              kind first among its handles -- an actor, for a facet -- or, if it doesn't take
-              one, returns one; MADE_FROM lists the calls that take what they are made from
-              (a sprite's texture). A name says what it acts on (CONVENTIONS.md,
+              (a kind of actor, or a component or behavior an actor has), accepts that
+              kind first among its handles -- an actor, for a facet -- or, if it doesn't accept
+              one, returns one; MADE_FROM lists the calls that accept what they are made from
+              (a sprite's texture). A name states what it acts on (CONVENTIONS.md,
               "Naming")
   lists       an entry in GETTERS_EXEMPT, GETTERS_PAIRED, CALLBACKS_ALLOWED, ANY_HANDLE, or MADE_FROM that
               doesn't name a public call fails, and so does an exempt setter with a getter,
               so the lists can't go stale
   macros      every macro a public header defines is WGF_ (or wgf_, for the log
-              calls'): every application that includes the header gets the name
+              calls'): every application that includes the header receives the name
 
 static inline functions are C conveniences a binding doesn't see (math's operations are
 among them), so they aren't checked. clang comes with Emscripten:
@@ -55,10 +55,10 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP = 77
 
 # Setters without a getter on purpose, and why. A decision, not a backlog.
-UI_OPEN_BOX = 'immediate mode: it describes the open box for this frame alone, and it isn\'t kept to read back'
+UI_OPEN_BOX = 'immediate mode: it describes the open box for this frame alone, and it isn\'t retained to read back'
 GETTERS_EXEMPT = {
     'wgf_vehicle_set_input': 'the driver\'s intent, a tick\'s: what it did is read back (speed, rpm, gear, slip)',
-    'wgf_window_set_icon': 'pixels handed to the window or page, which doesn\'t keep them for reading back',
+    'wgf_window_set_icon': 'pixels passed to the window or page, which doesn\'t retain them for reading back',
     'wgf_ui_set_width': UI_OPEN_BOX,
     'wgf_ui_set_height': UI_OPEN_BOX,
     'wgf_ui_set_padding': UI_OPEN_BOX,
@@ -73,13 +73,13 @@ GETTERS_EXEMPT = {
                               '(wgf_material_get_vec3, get_vec4)',
 }
 
-# The only functions that may take callbacks, with the callback type and why: each
-# may also take the `void *user` passed back to them. A decision, not a backlog.
+# The only functions that may accept callbacks, with the callback type and why: each
+# may also accept the `void *user` passed back to them. A decision, not a backlog.
 CALLBACKS_ALLOWED = {
     'wgf_app_run': ('wgf_app_callback_t', 'sokol_app owns the frame loop: on the web the browser runs it'),
 }
 
-# Setters that take several values, and the one getter per value each pairs with.
+# Setters that accept several values, and the one getter per value each pairs with.
 GETTERS_PAIRED = {
     'wgf_window_set_size': ('wgf_window_get_width', 'wgf_window_get_height'),
     'wgf_window_set_position': ('wgf_window_get_x', 'wgf_window_get_y'),
@@ -134,23 +134,23 @@ GETTERS_PAIRED = {
                                           'wgf_material_get_texture_filter'),
 }
 
-# Calls that take or return a handle of any kind, as bare wgf_handle_t, and why; every
+# Calls that accept or return a handle of any kind, as bare wgf_handle_t, and why; every
 # other handle is its kind's type (wgf_texture_t). A decision, not a backlog.
 ANY_HANDLE = {
     'wgf_handle_get_kind_name': 'names the kind of any handle',
-    'wgf_handle_is_alive': 'tells whether any handle is alive',
+    'wgf_handle_is_alive': 'reports whether any handle is alive',
     'wgf_resource_get_status': 'every resource kind shares it',
     'wgf_resource_get_path': 'every resource kind shares it',
     'wgf_resource_release': 'every resource kind shares it',
 }
 
-# Sections named for what an actor is, or has, whose calls take the actor: wgf_sprite_*
+# Sections named for what an actor is, or has, whose calls accept the actor: wgf_sprite_*
 # on a sprite, wgf_motion_* on an actor with motion, wgf_stage2d_* on a 2D stage.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
                 'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'stage2d', 'stage3d', 'body', 'vehicle',
                 'tilemap_layer')
 
-# The calls that take what they are made from, before what they act on: their first handle
+# The calls that accept what they are made from, before what they act on: their first handle
 # isn't their prefix's kind. A new one is listed here with what it is made from.
 MADE_FROM = {
     'wgf_sprite_create': 'a sprite is made from its texture',
@@ -168,7 +168,7 @@ MADE_FROM = {
 }
 
 # Math values a public call may return by value: their layout can never change. None is
-# ever a parameter: a setter takes its components (docs/HISTORY.md, "Math values are
+# ever a parameter: a setter accepts its components (docs/HISTORY.md, "Math values are
 # returned, never taken").
 # Verbs a queue's call is not named with: it pops (CONVENTIONS.md, "Shape of calls").
 QUEUE_VERBS_REFUSED = ('take', 'drain', 'poll')
@@ -198,7 +198,7 @@ def classify(written, canonical, handles):
         return 'span'
     if written.count('*') == 1 and written.endswith('*'):
         # a 32-bit number, by what the element is through its typedefs (wgf_api.h asserts the widths);
-        # clang gives a pointer's type as written, so the element's typedefs are followed here
+        # clang reports a pointer's type as written, so the element's typedefs are followed here
         element = written[:-1].replace('const ', '').strip()
         while element in TYPEDEFS:
             element = TYPEDEFS[element]
@@ -230,14 +230,14 @@ def check_function(fn, errors, callbacks, handles, any_handle):
     if not fn.exported:
         errors.append(f'{where}: not marked WGF_API, so it is not exported')
     if fn.variadic:
-        errors.append(f'{where}: takes "...": a binding can\'t pass it; take finished text')
+        errors.append(f'{where}: takes "...": a binding can\'t pass it; accept finished text')
     if fn.returns_canonical is None:
         errors.append(f'{where}: returns a function pointer')
     else:
         kind = classify(fn.returns, fn.returns_canonical, handles)
         if kind == 'any-handle' and name not in any_handle:
             errors.append(f'{where}: returns wgf_handle_t: a handle is its kind\'s type (wgf_<kind>_t), '
-                          'unless ANY_HANDLE says why')
+                          'unless ANY_HANDLE states why')
         if kind is None or kind == 'array':
             errors.append(f'{where}: returns {fn.returns}, which the hard rule doesn\'t allow')
         elif kind == 'span' and not name.endswith('_get_data'):
@@ -249,10 +249,10 @@ def check_function(fn, errors, callbacks, handles, any_handle):
             continue
         if kind == 'math':
             errors.append(f'{where}: parameter {pname} is {param.type}: a math value is only returned; '
-                          'take its components')
+                          'accept its components')
         elif kind == 'any-handle' and name not in any_handle:
             errors.append(f'{where}: parameter {pname} is wgf_handle_t: a handle is its kind\'s type '
-                          '(wgf_<kind>_t), unless ANY_HANDLE says why')
+                          '(wgf_<kind>_t), unless ANY_HANDLE states why')
         if kind is None:
             errors.append(f'{where}: parameter {pname} is {param.type}, which the hard rule doesn\'t allow')
         elif kind == 'span':
@@ -285,8 +285,8 @@ def check_prefix(fn, errors, handles, made_from, facets=ACTOR_FACETS):
     if found is None or found == 'handle' or found == prefix or (prefix in facets and found == 'actor'):
         return
     expected = 'an actor (wgf_actor_t)' if prefix in facets else f'wgf_{prefix}_t'
-    errors.append(f'{fn.header}: {fn.name}: named for {prefix}, it {what} wgf_{found}_t first: a call takes what '
-                  f'its name says, {expected}; rename it for what it acts on, or list it in MADE_FROM with why')
+    errors.append(f'{fn.header}: {fn.name}: named for {prefix}, it {what} wgf_{found}_t first: a call accepts what '
+                  f'its name states, {expected}; rename it for what it acts on, or list it in MADE_FROM with why')
 
 
 def check_functions(functions, errors, exempt, paired):
@@ -326,7 +326,7 @@ def check_lists(functions, errors, exempt, paired, callbacks, any_handle, made_f
 
 def check_macros(api, errors):
     """Every macro a public header defines is a libwgf name: every application that includes
-    the header gets it."""
+    the header receives it."""
     for name, (_, header) in sorted(api.defines.items()):
         if not name.startswith('WGF_'):
             errors.append(f'{header}: {name}: a public macro is WGF_<SECTION>_*')
@@ -473,7 +473,7 @@ SELF_TEST_MADE = {'wgf_good_make': 'a good is made from a tool', 'wgf_bad_gone_m
 
 def self_test():
     """The checker against a header that breaks every rule: each break is caught, and
-    what keeps the rules isn't."""
+    what conforms to the rules isn't."""
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp)
         (tree / 'libwgf' / 'core' / 'include').mkdir(parents=True)
@@ -512,7 +512,7 @@ def main():
     if errors:
         print(f'check_api: {len(errors)} broken rule(s) in {len(functions)} public functions')
         return 1
-    print(f'check_api: {len(functions)} public functions keep the rules')
+    print(f'check_api: {len(functions)} public functions conform to the rules')
     return 0
 
 

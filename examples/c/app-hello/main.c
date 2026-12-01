@@ -13,12 +13,12 @@
 #include "wgf_window.h"
 
 /* A window with 2D shapes, text, and input: a marker follows the mouse, typing shows
- * what was typed (Backspace takes the last character back), and Escape quits where
+ * what was typed (Backspace removes the last character), and Escape quits where
  * quitting means anything. The frame rate is drawn at the top.
  *
  * libwgt's app-hello (wgrender's hello) done 1:1 for the size table. The differences:
  *   - the title and the big text say libwgf where libwgt's say libwgt;
- *   - outlines and the line take a thickness here, 1 logical pixel: libwgt's are GL
+ *   - outlines and the line accept a thickness here, 1 logical pixel: libwgt's are GL
  *     lines of one pixel;
  *   - The readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
  *     wgt_loop_draw_fps: the same place, font, size, and color, with the frame's

@@ -66,7 +66,7 @@ export const Track = {
     },
 
     /**
-     * Whether the collision file's nodes are made, and with them the track's bodies (its
+     * Whether the collision file's nodes are created, and with them the track's bodies (its
      * scene hides the road and walls: visible=false).
      */
     collisionPlaced(stage) {

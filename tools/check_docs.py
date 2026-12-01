@@ -14,9 +14,9 @@ link in them goes somewhere.
             (https://github.com/whirlinggizmo/libwgf/blob/main/...) that names a file or a
             directory that exists, never a bare path such as docs/CONVENTIONS.md, which a
             binding or the SDK can't follow (CONVENTIONS.md, "Writing"); the comments are
-            read from bindings/libwgf-api.json, where clang put them
+            read from bindings/libwgf-api.json, where clang placed them
   tools     every tool a person runs (tools/ and tools/wgf/, check_tools' commands) is
-            named in BUILDING.md, which says what each does
+            named in BUILDING.md, which states what each does
   presets   every configure preset in CMakePresets.json is named in BUILDING.md
   docs      every doc in docs/ is linked from README.md, where a reader starts
   deps      every directory in deps/ is named in deps/README.md
@@ -81,6 +81,8 @@ def check_headers():
 
 REPO_URL = 'https://github.com/whirlinggizmo/libwgf/'
 CITED_URL = re.compile(r'https://github\.com/whirlinggizmo/libwgf/(?:blob|tree)/main/([\w./-]+)')
+SECTION_AFTER = re.compile(r'https://github\.com/whirlinggizmo/libwgf/blob/main/([\w./-]+?\.md),?\s+"([^"]+)"')
+SECTION_BEFORE = re.compile(r'"([^"]+)"\s+(?:in|of)\s+https://github\.com/whirlinggizmo/libwgf/blob/main/([\w./-]+?\.md)')
 BARE_PATH = re.compile(r'(?<![\w/.-])((?:docs/)?[A-Z][A-Z_]*\.md|tools/[\w/]+\.py|examples/[\w./-]+)')
 
 
@@ -103,6 +105,12 @@ def check_cited():
         for path in CITED_URL.findall(text):
             if not (ROOT / path.rstrip('.')).exists():
                 problems.add(f'a public header cites {REPO_URL}.../{path.rstrip(".")}, which doesn\'t exist')
+        flat = ' '.join(text.split())
+        cited = [(f, t) for f, t in SECTION_AFTER.findall(flat)] + [(f, t) for t, f in SECTION_BEFORE.findall(flat)]
+        for path, title in cited:
+            target = ROOT / path
+            if target.is_file() and title.lower() not in target.read_text(encoding='utf-8').lower():
+                problems.add(f'a public header cites "{title}" in {path}, which {path} doesn\'t contain')
         for path in BARE_PATH.findall(CITED_URL.sub('', text)):
             problems.add(f'a public header cites {path.rstrip(".")} by its path: give its full URL '
                          f'({REPO_URL}blob/main/...)')
@@ -111,7 +119,7 @@ def check_cited():
 
 def check_tools_named():
     text = (ROOT / 'BUILDING.md').read_text(encoding='utf-8')
-    return [f'BUILDING.md doesn\'t say what {tool} does' for tool in tools.commands()
+    return [f'BUILDING.md doesn\'t state what {tool} does' for tool in tools.commands()
             if f'`{Path(tool).name}`' not in text]
 
 
@@ -154,7 +162,7 @@ def main():
     if problems:
         print(f'check_docs: FAIL, {len(problems)} problem(s)')
         return 1
-    print(f'check_docs: the docs name what they say they do ({", ".join(checks)}), and every link resolves')
+    print(f'check_docs: the docs name what they state they do ({", ".join(checks)}), and every link resolves')
     return 0
 
 

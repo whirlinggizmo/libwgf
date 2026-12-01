@@ -8,10 +8,10 @@ libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, a
 |---|---|
 | `wgf.js`, `wgf.d.ts` | every exported C call under its C name, each header comment its JSDoc, and the enums; generated, never edited |
 | `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls by type and member (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.popEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- without wrappers, so a call doesn't allocate -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `Scene.spawnPrefab`; generated |
-| `src/runtime.js` | how a call crosses into the host and back; put at the top of `wgf.js` |
-| `src/app.js` | `wgf_app_run` for JS, and the version check; put in `wgf.js` after the runtime |
-| `src/behavior.js` | the `Behavior` class, and its run; put in `wgf.js` after `app.js`, and kept by a release copy only for an application that names `Behavior` |
-| `src/wgf.d.ts` | the declarations of what `src/` writes by hand; put in `wgf.d.ts` |
+| `src/runtime.js` | how a call crosses into the host and back; placed at the top of `wgf.js` |
+| `src/app.js` | `wgf_app_run` for JS, and the version check; placed in `wgf.js` after the runtime |
+| `src/behavior.js` | the `Behavior` class, and its run; placed in `wgf.js` after `app.js`, and retained by a release copy only for an application that names `Behavior` |
+| `src/wgf.d.ts` | the declarations of what `src/` writes by hand; placed in `wgf.d.ts` |
 | `tests/types.ts` | what TypeScript must accept, and the mistakes it must catch (`tools/check_js_binding.py`) |
 | `tests/input/` | a page of one UI text field, which the check's `input` step types into in a browser, as a person would |
 
@@ -38,7 +38,7 @@ wgf.wgf_window_set_title("hello");
 wgf.wgf_app_run(init, null, frame, null);
 ```
 
-`attach` comes first: a call before it throws, naming the call. `wgf_app_run(init, tick, frame, shutdown)` takes JS functions, any of them null; it checks the host is the libwgf the binding was made from (`BUILT_VERSION`, major and minor) and refuses another, saying so. A throw out of a callback is logged and ends the run.
+`attach` comes first: a call before it throws, naming the call. `wgf_app_run(init, tick, frame, shutdown)` accepts JS functions, any of them null; it checks the host is the libwgf the binding was generated from (`BUILT_VERSION`, major and minor) and refuses another, reporting why. A throw out of a callback is logged and ends the run.
 
 How each kind of value crosses -- text, arrays and typed arrays, bytes, vectors filled into the caller's object or array -- is [docs/BINDINGS.md](../../docs/BINDINGS.md)'s, as is how a handle kind is typed in TypeScript.
 
@@ -59,7 +59,7 @@ Window.setTitle("hello");
 App.run(init, null, frame, null);
 ```
 
-Each member is the raw call itself, so it takes what the raw call takes, its handle first (`Actor.setPosition(actor, 1, 2, 3)`), and costs what it costs. In TypeScript an `Actor` can't go where a `Prefab` does. `Scene.spawnPrefab(scene, name, parent, x?, y?, z?, angle?)` finds the prefab and spawns it, placed when a place is given: it looks the prefab up on every call, so a hot path finds it once (`Scene.prefab`) and keeps the handle. A trimmed export keeps the members an application names (`Type.member`), and the calls they reach.
+Each member is the raw call itself, so it accepts what the raw call accepts, its handle first (`Actor.setPosition(actor, 1, 2, 3)`), and costs what it costs. In TypeScript an `Actor` can't go where a `Prefab` does. `Scene.spawnPrefab(scene, name, parent, x?, y?, z?, angle?)` finds the prefab and spawns it, placed when a place is given: it looks the prefab up on every call, so a hot path finds it once (`Scene.prefab`) and keeps the handle. A trimmed export retains the members an application names (`Type.member`), and the calls they reach.
 
 ## Behaviors
 
@@ -76,12 +76,12 @@ class Patrol extends Behavior {
 Behavior.register("Patrol", Patrol);
 ```
 
-- **The run makes one object for each behavior**, before the next tick or frame, and calls `onCreate`. It is never made inside the call that added it, so `Behavior.of(actor, "Patrol")` is null until then.
+- **The run creates one object for each behavior**, before the next tick or frame, and calls `onCreate`. It is never created inside the call that added it, so `Behavior.of(actor, "Patrol")` is null until then.
 - **Each tick and frame** it calls `onTick(dt)` and `onFrame(dt)` before the application's own, skipping a behavior whose actor is frozen (a screen under the top one).
 - **Events reach the actor's behaviors:** `onTriggerEnter` and `onTriggerExit` (colliders), `onContactBegin` and `onContactEnd` (bodies), `onScreenEnter` and `onScreenExit` (screens).
 - **`onDestroy`** is called when the behavior is removed, its actor is destroyed, or the run ends.
-- **A tag** is a behavior name without a class (`Behavior.tag("Bullet")`): an object isn't made and a warning isn't logged. A name that isn't registered or tagged is logged once.
-- **The run takes the world's events** (`wgf_world_pop_events`) from the first `register` or `tag` on. An application with behaviors doesn't take them itself. An application without any still can.
+- **A tag** is a behavior name without a class (`Behavior.tag("Bullet")`): an object isn't created and a warning isn't logged. A name that isn't registered or tagged is logged once.
+- **The run consumes the world's events** (`wgf_world_pop_events`) from the first `register` or `tag` on. An application with behaviors doesn't consume them itself. An application without any still can.
 
 ## Minifying
 
@@ -89,4 +89,4 @@ Everything the binding sends across a module boundary is a quoted key (`host["_w
 
 ## Release
 
-A full host and the whole `wgf.js` are for development. A release ships a host trimmed to the calls its application makes, and `wgf.js` trimmed to the same (`tools/jsbinding.py`'s `trim`, which keeps whole sections, each marked `// wgf: `, and drops the comments): a game's export does it (`wgf export`), and a JS example's release build reads the calls and enums its modules name (`tools/webhost.py`'s `build_js_example`). What the binding costs, in time and in bytes, is measured: `tools/bench/measure_calls.py`, and the binding's share in `docs/benchmarks.md`.
+A full host and the whole `wgf.js` are for development. A release ships a host trimmed to the calls its application makes, and `wgf.js` trimmed to the same (`tools/jsbinding.py`'s `trim`, which retains whole sections, each marked `// wgf: `, and drops the comments): a game's export does it (`wgf export`), and a JS example's release build reads the calls and enums its modules name (`tools/webhost.py`'s `build_js_example`). What the binding costs, in time and in bytes, is measured: `tools/bench/measure_calls.py`, and the binding's share in `docs/benchmarks.md`.

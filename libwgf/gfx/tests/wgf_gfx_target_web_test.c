@@ -23,7 +23,7 @@
  * (an unlit red plane above the middle, one-sided, facing the camera) and a yellow square
  * at its top-left, drawn at the screen's left, the right half blue: the square at the top,
  * as drawn (a GL target is drawn flipped, so stored top-down), and the plane seen (its
- * winding turned with the flip, else culled). A target begun twice in a frame keeps the
+ * winding turned with the flip, else culled). A target begun twice in a frame preserves the
  * first pass's drawing; a clip inside a target clips there, and the screen's doesn't; a
  * target drawn into itself doesn't draw anything; and the stage through another camera (looking
  * away) doesn't show any of the plane, its own camera left as it was. */
@@ -101,7 +101,7 @@ static void on_frame(void *user)
     wgf_draw_texture(target, 0, 0, 32, 32, WGF_COLOR_WHITE); /* itself: nothing */
     wgf_render_end_target();
     show_target();
-    expect_pixel(2, 2, WGF_COLOR_YELLOW, 0, "begun again: the first pass's drawing kept");
+    expect_pixel(2, 2, WGF_COLOR_YELLOW, 0, "begun again: the first pass's drawing preserved");
     expect_pixel(28, 28, WGF_COLOR_GREEN, 0, "and the second's over it");
     expect_pixel(16, 16, WGF_COLOR_DARKGRAY, 0, "a target drawn into itself doesn't draw anything");
 

@@ -17,7 +17,7 @@
 #include "wgf_window.h"
 
 /* Looping music and a one-shot click. The music is streamed (decoded as it plays), the
- * click decoded as it loads; the voices playing them are made at once, and one told to
+ * click decoded as it loads; the voices playing them are created at once, and one told to
  * play a sound still loading starts when it has. The sound plays off the frame's thread
  * on both platforms (natively libwgf's mixer, on the web the browser's), so it plays on
  * through a slow frame: press S to stall one for 300 ms and hear it not care. SPACE
@@ -39,7 +39,7 @@
 
 static wgf_voice_t music, click;
 
-/* A voice of `sound`, which holds the sound's reference: the application's own is let go of. */
+/* A voice of `sound`, which retains the sound's reference: the application's own is released. */
 static wgf_voice_t voice_of(wgf_sound_t sound)
 {
     const wgf_voice_t voice = wgf_voice_create(sound);

@@ -30,7 +30,7 @@ if(NOT WGF_BROWSER)
                          "${xiph}/vorbis/lib")
     target_include_directories(wgf_audio SYSTEM PRIVATE ${decoder_includes} "${PROJECT_SOURCE_DIR}/deps/sokol")
     # sokol_audio's device: ALSA on Linux, WASAPI on Windows (MSVC links it by pragma;
-    # MinGW needs ole32), AudioToolbox on macOS
+    # MinGW requires ole32), AudioToolbox on macOS
     if(NOT WGF_HEADLESS)
         if(APPLE)
             target_link_libraries(wgf_audio PUBLIC "-framework AudioToolbox")
@@ -47,7 +47,7 @@ if(NOT WGF_BROWSER)
                                "${xiph}/vorbis/include")
     # vendored code is compiled as it comes: its warnings are not ours to fix
     set_source_files_properties(${audio_decoders} PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
-    # what Xiph's configure would find: alloca.h where there is one (os.h takes Windows' own)
+    # what Xiph's configure would find: alloca.h where there is one (os.h selects Windows' own)
     set_source_files_properties(${audio_decoders} PROPERTIES COMPILE_DEFINITIONS
                                 "$<$<NOT:$<PLATFORM_ID:Windows>>:HAVE_ALLOCA_H>;$<$<C_COMPILER_ID:MSVC>:_CRT_SECURE_NO_WARNINGS>")
 endif()
@@ -68,7 +68,7 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
     # voices, the mixer pulled in place of a device: wgf_audio_voice_checks.c's steps
     if(WGF_HEADLESS)
         wgf_test(audio wgf_audio_voice_test)
-        # buses: volumes, mutes, and fades heard in what the mixer makes
+        # buses: volumes, mutes, and fades heard in what the mixer produces
         wgf_test(audio wgf_audio_bus_test)
         # MP3's encoder delay: markers at known times, with the delay written and without
         wgf_test(audio wgf_audio_markers_test)

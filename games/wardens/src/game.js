@@ -161,7 +161,7 @@ export class Game {
         const adventurer = Assets.ADVENTURER;
         this.warden = new Character(this.world, [adventurer, adventurer, adventurer, adventurer], Color.get(ColorStock.WHITE));
         this.warden.onBodySwap = (old, now) => this.socket(now);
-        // the weapons: each file holds the skeleton with the weapon under Middle1.R, placed in the
+        // the weapons: each file contains the skeleton with the weapon under Middle1.R, placed in the
         // bind pose's hand. The weapon's node is moved to the warden's own Middle1.R (a socket), so
         // it keeps that place in her hand and follows it through every clip
         this.swordRoot = Model.create(Assets.sword);
@@ -169,7 +169,7 @@ export class Game {
         Fx.create(this.world);
     }
 
-    /** Once a frame, before the play's tick: trees made, clips found, weapons held. */
+    /** Once a frame, before the play's tick: trees created, clips found, weapons held. */
     update() {
         this.warden.update();
         if (!this.armed && this.warden.isReady() && Actor.getChildCount(this.swordRoot) > 0

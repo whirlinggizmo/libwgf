@@ -14,7 +14,7 @@ extern "C" {
  * - Shapes are tested against each other: rectangles, circles, segments, and polygons.
  * - Rays are cast, and moving shapes swept.
  * - A box is moved and slid against solid rectangles, or against a grid of solid cells, as a
- *   platformer or a top-down game needs.
+ *   platformer or a top-down game requires.
  *
  * y runs down, as it does on a 2D stage. A rectangle is its top-left x and y, then its width
  * and its height. A polygon is its points, x and y in turn, `count` floats in all.
@@ -65,14 +65,14 @@ WGF_API bool wgf_collide2d_point_in_polygon(float px, float py, const float *poi
 
 /* Tests whether segment a crosses segment b.
  *
- * Only a true crossing counts: touching, or lying along b, doesn't. The hit holds the time
+ * Only a true crossing counts: touching, or lying along b, doesn't. The hit contains the time
  * along a, the point, and b's normal, facing a's start. */
 WGF_API bool wgf_collide2d_segment_segment(float ax0, float ay0, float ax1, float ay1, float bx0, float by0, float bx1,
                                            float by1, float *hit, int hit_count);
 
 /* Casts a ray from ox, oy along dx, dy against a rectangle or a circle.
  *
- * The ray is dx, dy long: time 1 is its end. The hit holds the time, the point, and the
+ * The ray is dx, dy long: time 1 is its end. The hit contains the time, the point, and the
  * normal. */
 WGF_API bool wgf_collide2d_ray_rect(float ox, float oy, float dx, float dy, float rx, float ry, float rw, float rh,
                                     float *hit, int hit_count);
@@ -81,7 +81,7 @@ WGF_API bool wgf_collide2d_ray_circle(float ox, float oy, float dx, float dy, fl
 
 /* Sweeps a rectangle, or a circle, by dx, dy, and tests whether it meets another on the way.
  *
- * The hit holds the time, the moving shape's top-left (for a circle, its center) at that
+ * The hit contains the time, the moving shape's top-left (for a circle, its center) at that
  * time, and the normal. If they already overlap, the time is 0 and there isn't a normal. */
 WGF_API bool wgf_collide2d_sweep_rect_rect(float ax, float ay, float aw, float ah, float dx, float dy, float bx,
                                            float by, float bw, float bh, float *hit, int hit_count);

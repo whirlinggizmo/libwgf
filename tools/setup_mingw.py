@@ -4,7 +4,7 @@
     tools/setup_mingw.py
 
 On Windows, the windows-x64-mingw presets build with the gcc this sets up, never
-whichever gcc another tool put on PATH: configuring them runs it (cmake/mingw-w64.cmake).
+whichever gcc another tool placed on PATH: configuring them runs it (cmake/mingw-w64.cmake).
 It sets up the one libwgf is tested with: a
 WinLibs release (standalone GCC and MinGW-w64, no installer), downloaded once, checked
 against its SHA-256, and unpacked into the per-user cache

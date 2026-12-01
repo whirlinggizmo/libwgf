@@ -4,7 +4,7 @@
 #include "wgf_app.h"
 #include "wgf_app_priv.h"
 
-/* The application's options, from a page's query as a test gives it: present or not, with a
+/* The application's options, from a page's query as a test provides it: present or not, with a
  * value or without, numbers or not, decoded, the last of a name winning; and NULL. */
 
 static int failures;

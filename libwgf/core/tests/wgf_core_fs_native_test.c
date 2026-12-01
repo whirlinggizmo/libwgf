@@ -43,7 +43,7 @@ int main(void)
     expect(wgf_core_priv_fs_write("cache:x/y.bin", (const unsigned char *)"z", 1), "plain write over it");
     expect(!wgf_core_priv_fs_meta_get("cache:x/y.bin", &got), "a plain write drops the old meta");
 
-    /* a removed cache directory takes its metadata sidecars with it */
+    /* a removed cache directory removes its metadata sidecars with it */
     expect(wgf_core_priv_fs_write_meta("cache:d/e.bin", (const unsigned char *)"e", 1, &meta), "write with meta in d/");
     expect(wgf_core_priv_fs_is_dir("cache:d") && wgf_core_priv_fs_is_dir("cache:.meta/d"), "d/ and its sidecar dir");
     expect(wgf_core_priv_fs_rmdir("cache:d"), "rmdir d/");

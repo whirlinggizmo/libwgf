@@ -4,22 +4,22 @@
  *     wgf-pack-shader name.glsl [-o name.wgfshader]
  *
  * Your file has a fragment shader `@fs fs` and may have a vertex hook `@block vertex`;
- * wgf.glsl (shaders/wgf.glsl in libwgf's staged tree, libwgf/gfx/shaders/ in a checkout) says
- * what libwgf gives them. This puts wgf.glsl in front of your file, adds libwgf's model vertex
+ * wgf.glsl (shaders/wgf.glsl in libwgf's staged tree, libwgf/gfx/shaders/ in a checkout) states
+ * what libwgf provides them. This places wgf.glsl in front of your file, adds libwgf's model vertex
  * shader, compiles the result for every backend libwgf runs on (GL 4.1 and WebGL2) with
  * sokol-shdc, and writes one .wgfshader file: each backend's sources, what sokol needs to know
- * about them, and the parameters by name. Load it with wgf_shader_create(path). Only needed to
- * make the file, never at run time.
+ * about them, and the parameters by name. Load it with wgf_shader_create(path). Only required to
+ * create the file, never at run time.
  *
  * It runs from libwgf's staged tree, $WGF_HOME/bin/<os>-<cpu>/, where staging builds it, and
- * finds what it needs from there: sokol-shdc beside it, and wgf.glsl in $WGF_HOME/shaders/.
+ * finds what it requires there: sokol-shdc beside it, and wgf.glsl in $WGF_HOME/shaders/.
  * The parameters are read from the compiled SPIR-V, not from the source.
  *
  * Its textures are texture2D, set with wgf_material_set_texture, or textureCube, a cubemap set
  * with wgf_material_set_cubemap.
  *
  * A fragment shader that includes wgf_screen instead of wgf_surface is a screen effect
- * (wgf_render_add_effect): it gets one program, drawn over the finished frame.
+ * (wgf_render_add_effect): it receives one program, drawn over the finished frame.
  *
  * libwgt's tools/pack_shader.py (wgrender's), in C so an application on libwgf in any language packs
  * its shaders with no Python: a surface shader's static and skinned model programs, where
@@ -72,7 +72,7 @@ extern char **environ;
 static const char *const USAGE =
     "usage: " TOOL " name.glsl [-o name.wgfshader]\n"
     "\n"
-    "Pack a custom material shader into a .wgfshader file (wgf_shader.h): wgf.glsl put in front\n"
+    "Pack a custom material shader into a .wgfshader file (wgf_shader.h): wgf.glsl placed in front\n"
     "of it, libwgf's model vertex shader added, compiled for GL 4.1 and WebGL2 by sokol-shdc,\n"
     "and written as one file to load with wgf_shader_create(path).\n"
     "\n"
@@ -452,7 +452,7 @@ static char *make_temp_dir(const char *prefix)
     }
 #endif
     if (!made) {
-        fail("can't make a temporary folder");
+        fail("can't create a temporary folder");
     }
     temp_dirs[temp_dir_count++] = made;
     return made;
@@ -470,7 +470,7 @@ static void drop_temp_dir(const char *dir)
     }
 }
 
-/* ---- running sokol-shdc, its output and errors kept in files ---- */
+/* ---- running sokol-shdc, its output and errors stored in files ---- */
 
 #if defined(_WIN32)
 static void quote_argument(text_t *line, const char *argument)
@@ -788,7 +788,7 @@ static bool spirv_block(const unsigned char *bytes, size_t size, uint32_t bindin
     if (words[0] != SPIRV_MAGIC) {
         fail("a module from sokol-shdc isn't SPIR-V: wrong magic number");
     }
-    /* each kept as a record: names (target), member names (target, index), scalars (target,
+    /* each stored as a record: names (target), member names (target, index), scalars (target,
      * value: 0 float, 1 int, 2 uint), vectors (target, index the component, value the count),
      * structs (target, then its member types by index), pointers (target, value the pointee,
      * index the storage), variables (target the pointer type, value the variable, index the
@@ -1127,7 +1127,7 @@ static void structure(const char *shdc, const char *path, const char *work, cons
                 }
                 current = index;
             } else if (current >= 0 && starts_with(text, "name: ")) {
-                /* its name isn't needed: the maps name it */
+                /* its name isn't required: the maps name it */
             } else if (current >= 0 && paren && all_digits(text, (size_t)(paren - text))) {
                 lines_add(&snippets[current], atoi(paren + 1));
             }
@@ -1269,7 +1269,7 @@ static void pack(const char *source, const char *out_path)
              interface_path);
     }
     if (!is_file(shdc)) {
-        fail("no sokol-shdc beside this tool (%s): a release of libwgf has it; in a checkout, staging puts it "
+        fail("no sokol-shdc beside this tool (%s): a release of libwgf has it; in a checkout, staging places it "
              "there (tools/stage_variant.py, which fetches it with tools/setup_shdc.py)",
              shdc);
     }
@@ -1281,12 +1281,12 @@ static void pack(const char *source, const char *out_path)
     if (!interface) {
         fail("can't read %s", interface_path);
     }
-    int first = 2; /* the user's line 1 in the files made here */
+    int first = 2; /* the user's line 1 in the files created here */
     for (const char *at = interface; *at; at++) {
         first += *at == '\n';
     }
 
-    /* what the file holds, as sokol-shdc parses it: whether it has a vertex hook, and whether
+    /* what the file contains, as sokol-shdc parses it: whether it has a vertex hook, and whether
      * its fragment shader includes wgf_screen (a screen effect, not a surface) */
     line_map_t blocks = {0}, fragments = {0};
     char *parse_dir = make_temp_dir(TOOL "-parse");
@@ -1303,7 +1303,7 @@ static void pack(const char *source, const char *out_path)
 
     const lines_t *fs_lines = map_get(&fragments, "fs");
     if (!fs_lines) {
-        fail("%s: needs a fragment shader `@fs fs` (see wgf.glsl)", source);
+        fail("%s: requires a fragment shader `@fs fs` (see wgf.glsl)", source);
     }
     bool vertex_hook = map_get(&blocks, "vertex") != NULL;
     bool screen = own_lines_meet(&blocks, "wgf_screen", fs_lines);
@@ -1446,11 +1446,11 @@ int main(int argc, char **argv)
             return 0;
         } else if (!strcmp(argv[i], "-o")) {
             if (++i == argc) {
-                fail("-o needs a file");
+                fail("-o requires a file");
             }
             out = argv[i];
         } else if (argv[i][0] == '-' && argv[i][1]) {
-            fail("no option %s (--help says what it takes)", argv[i]);
+            fail("no option %s (--help states what it accepts)", argv[i]);
         } else if (source) {
             fail("one shader at a time (%s, then %s)", source, argv[i]);
         } else {

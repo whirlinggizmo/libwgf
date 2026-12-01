@@ -17,7 +17,7 @@ extern "C" {
  * It is lit by its lights (wgf_light.h) and its ambient light. It isn't called a scene,
  * since a scene is the ecs's data file (wgf_scene.h).
  *
- * It draws when asked, in order with the frame's other draws. For example: a backdrop 2D
+ * It draws when requested, in order with the frame's other draws. For example: a backdrop 2D
  * stage, then this stage, then a HUD 2D stage over it. It draws into the presentation's
  * visible area (wgf_presentation.h), under the clip.
  *
@@ -34,7 +34,7 @@ extern "C" {
  * clipping them. */
 typedef enum wgf_stage3d_tonemap_t {
     WGF_STAGE3D_TONEMAP_NONE = 0,    /* clips */
-    WGF_STAGE3D_TONEMAP_NEUTRAL = 1, /* Khronos PBR Neutral: keeps colors until highlights roll off (the default) */
+    WGF_STAGE3D_TONEMAP_NEUTRAL = 1, /* Khronos PBR Neutral: preserves colors until highlights roll off (the default) */
     WGF_STAGE3D_TONEMAP_ACES = 2     /* filmic: more contrast, and highlights shift toward white */
 } wgf_stage3d_tonemap_t;
 
@@ -89,7 +89,7 @@ WGF_API wgf_actor_t wgf_stage3d_find(wgf_actor_t stage, const char *name);
 /* Returns the nearest actor on this stage that a ray meets.
  *
  * - pick casts the ray from the screen's point (x, y), in logical pixels (where the pointer
- *   is, wgf_mouse.h), through the stage's camera. It makes the ray as
+ *   is, wgf_mouse.h), through the stage's camera. It constructs the ray as
  *   wgf_camera3d_screen_to_origin and wgf_camera3d_screen_to_direction do.
  * - pick_ray casts any ray, from its origin along its direction. The direction need not be a
  *   unit vector.
@@ -98,11 +98,11 @@ WGF_API wgf_actor_t wgf_stage3d_find(wgf_actor_t stage, const char *name);
  * - A model, by its triangles as it is drawn now. Its box is tested first. A skinned model is
  *   tested in its pose this frame, without a box test first.
  * - A glTF file's node, which is reported as its file's root (the model wgf_model_create
- *   made).
+ *   created).
  * - A 3D shape's cube or sphere.
  *
  * An actor that isn't enabled isn't hit, and neither is any actor under it. An actor that
- * isn't visible, or isn't pickable (wgf_actor_set_pickable), lets the ray through. Its
+ * isn't visible, or isn't pickable (wgf_actor_set_pickable), allows the ray through. Its
  * children can still be hit. A MASK or BLEND part is hit wherever it is drawn at all,
  * including its see-through texels.
  *
@@ -148,7 +148,7 @@ WGF_API float wgf_stage3d_get_exposure(wgf_actor_t stage);
 /* Sets or gets an environment (wgf_environment.h) that lights the stage's PBR models (default:
  * none).
  *
- * It lights them as well as the stage's lights and ambient light. It gives soft light from all
+ * It lights them as well as the stage's lights and ambient light. It provides soft light from all
  * around, and reflections that are sharp or blurred by each surface's roughness, darkened by
  * its occlusion.
  *
@@ -156,7 +156,7 @@ WGF_API float wgf_stage3d_get_exposure(wgf_actor_t stage);
  * - `rotation` turns it about +y, in radians.
  * - An `environment` of 0 removes it.
  *
- * The stage holds a reference of its own. An environment that isn't READY doesn't light
+ * The stage retains a reference of its own. An environment that isn't READY doesn't light
  * anything until it is.
  *
  * set_environment returns false if `environment` isn't an environment. */
@@ -177,7 +177,7 @@ WGF_API float wgf_stage3d_get_environment_rotation(wgf_actor_t stage);
  * - `blur` runs from 0, sharp, to 1, fully blurred (clamped).
  * - An `environment` of 0 removes it.
  *
- * The stage holds a reference of its own. An environment that isn't READY doesn't draw anything
+ * The stage retains a reference of its own. An environment that isn't READY doesn't draw anything
  * until it is.
  *
  * set_background returns false if `environment` isn't an environment. */

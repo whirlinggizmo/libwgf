@@ -5,7 +5,7 @@
 #include "draw/wgf_gfx_draw3d_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_actor.h"
 #include "wgf_camera3d.h"
@@ -24,7 +24,7 @@
  * generated cube's wires (6 vertices a triangle) and points (one a vertex), placed by its
  * actor; a glTF file of two joints ("hip", and "arm" a unit above it) and a triangle the
  * arm's joint weights, played: its wires and points posed on the CPU where its animation
- * has the arm at two times (as wgf_gfx_skin_test's joint matrices say), a hidden node not
+ * has the arm at two times (as wgf_gfx_skin_test's joint matrices state), a hidden node not
  * drawn, and its skeleton (the hip a cross, with nothing above it; the arm a line from the
  * hip), from its root or its node; and refusals: outside 3D, a handle that isn't a model,
  * a destroyed one, a file not yet loaded. Pixels: wgf_gfx_draw3d_window_test. */
@@ -140,7 +140,7 @@ static void write_glb(const char *path)
     write_file(path, glb, (int)total);
 }
 
-/* What a model's pose gave: its parts, vertices, and triangles' indices, its first two
+/* What a model's pose returned: its parts, vertices, and triangles' indices, its first two
  * vertices' places, and its lowest x. */
 typedef struct posed_t {
     int parts, vertices, indices;

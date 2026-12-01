@@ -9,7 +9,7 @@
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
 
-/* The application's identity for what libwgf keeps for it on the desktop (wgf.h): the
+/* The application's identity for what libwgf stores for it on the desktop (wgf.h): the
  * company and the app, each one safe path component, and the directory they name under
  * the user's cache. Ported from wgrender's wgr.c (wgri_app_clean_name, wgri_app_join,
  * wgri_app_cache_dir); its setters returned void and warned, libwgf's refuse with false
@@ -126,7 +126,7 @@ bool wgf_core_priv_app_cache_dir(char *out, size_t out_size)
 #endif
     if (n < 0 || n >= (int)out_size) return false;
     for (char *c = out; *c != '\0'; c++) {
-        if (*c == '\\') *c = '/'; /* Windows takes either, and fs makes directories at "/" */
+        if (*c == '\\') *c = '/'; /* Windows accepts either, and fs creates directories at "/" */
     }
     return true;
 }
@@ -139,7 +139,7 @@ bool wgf_core_priv_app_data_dir(char *out, size_t out_size)
     n = wgf_core_priv_format(out, out_size, "%s/%s/%s", base, wgf_identity_get_company(), wgf_identity_get_product());
     if (n < 0 || n >= (int)out_size) return false;
     for (char *c = out; *c != '\0'; c++) {
-        if (*c == '\\') *c = '/'; /* Windows takes either, and fs makes directories at "/" */
+        if (*c == '\\') *c = '/'; /* Windows accepts either, and fs creates directories at "/" */
     }
     return true;
 }

@@ -6,11 +6,11 @@
 
 /* The frames' stats (wgf_debug.h): helix-raylib's Debug extra's GetFrameStats and its
  * recording, as stats read one at a time. The loop calls frame_counted at each frame's end
- * once a call here has set it, so an application that never asks doesn't link any of this. */
+ * once a call here has set it, so an application that never queries them doesn't link any of this. */
 
 #define WINDOW 0.5          /* seconds: the last half second's frames */
-#define WINDOW_MAX 4096     /* frames the window holds: its latest, at above 8,000 a second */
-#define RECORDING_MAX 65536 /* frames a recording keeps: its latest */
+#define WINDOW_MAX 4096     /* frames the window contains: its latest, at above 8,000 a second */
+#define RECORDING_MAX 65536 /* frames a recording retains: its latest */
 #define STATS (WGF_FRAME_STAT_COST_SLOWEST + 1)
 
 static struct {
@@ -28,8 +28,8 @@ static struct {
     bool recording;
     bool rec_begun; /* the frame the start was called in has ended: the first recorded is the next */
     float *rec_times, *rec_costs; /* rings while recording; oldest first once stopped */
-    long rec_count;               /* frames recorded, more than kept past RECORDING_MAX */
-    int rec_held;                 /* kept once stopped */
+    long rec_count;               /* frames recorded, more than retained past RECORDING_MAX */
+    int rec_held;                 /* retained once stopped */
     float rec_stats[STATS];
 } fs = {.computed = -1};
 

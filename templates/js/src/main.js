@@ -1,6 +1,6 @@
 // @NAME@, a libwgf application in JavaScript: a ship that the ecs turns, its turn reversed by Space.
-// `wgf serve` runs it in a browser and reloads it as you save; `wgf export` makes its web folder.
-// It calls libwgf through the JS binding's typed layer (wgf-typed.js), which the build puts
+// `wgf serve` runs it in a browser and reloads it as you save; `wgf export` creates its web folder.
+// It calls libwgf through the JS binding's typed layer (wgf-typed.js), which the build places
 // beside it with libwgf's web host (wgf-host.js and .wasm).
 import createWgfHost from "./wgf-host.js";
 import { Actor, App, Asset, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Log, LogLevel, Motion,
@@ -10,7 +10,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (wgf autopilot --web), when one was handed the page
+    // an autopilot run (wgf autopilot --web), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);

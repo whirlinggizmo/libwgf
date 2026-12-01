@@ -4,9 +4,9 @@
 #include <stdint.h>
 #include <string.h>
 
-/* libwgf's own formatting and reading of text (wgf_core_format_priv.h says why). */
+/* libwgf's own formatting and reading of text (wgf_core_format_priv.h explains why). */
 
-/* Powers of ten a double holds exactly. */
+/* Powers of ten a double represents exactly. */
 static const double exact_tens[] = {1e0,  1e1,  1e2,  1e3,  1e4,  1e5,  1e6,  1e7,  1e8,  1e9,  1e10, 1e11,
                                     1e12, 1e13, 1e14, 1e15, 1e16, 1e17, 1e18, 1e19, 1e20, 1e21, 1e22};
 #define EXACT_TENS 22
@@ -27,7 +27,7 @@ static double ten_to(int n)
 }
 
 /* Double-doubles: hi + lo, lo the part hi rounded away, so a power of ten applied in steps
- * keeps what a double alone would lose (Dekker's products, Knuth's sums, without fma). */
+ * retains what a double alone would lose (Dekker's products, Knuth's sums, without fma). */
 static void two_sum(double a, double b, double *hi, double *lo)
 {
     const double s = a + b, v = s - a;
@@ -131,7 +131,7 @@ typedef struct spec_t {
     int precision; /* -1: none */
 } spec_t;
 
-/* `body` (`n` bytes) with its sign (or none) and padding as `spec` says; `zeros`, whether a
+/* `body` (`n` bytes) with its sign (or none) and padding as `spec` specifies; `zeros`, whether a
  * 0 flag pads with zeros between the sign and the body (numbers but not nan or inf). */
 static void put_field(writer_t *w, const spec_t *spec, char sign, const char *body, size_t n, bool zeros)
 {
@@ -227,7 +227,7 @@ static int fixed(double x, int precision, bool alternate, char *body, int room)
             part /= 10;
         }
         return n + precision;
-    } else { /* past what a uint64 holds: 17 significant digits, then zeros */
+    } else { /* past what a uint64 represents: 17 significant digits, then zeros */
         char digits[17];
         const int e = x > 0.0 ? significant(x, 17, digits) : 0;
         for (i = 0; i <= e && n < room - precision - 2; i++) body[n++] = i < 17 ? digits[i] : '0';

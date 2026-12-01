@@ -21,8 +21,8 @@ extern "C" {
  * stage as a billboard facing the camera.
  *
  * Sprites are actors (wgf_actor.h): place, turn, scale, parent, and destroy them with the
- * actor calls. A sprite holds a reference to its texture. It drops that reference when it is
- * given another texture or is destroyed.
+ * actor calls. A sprite retains a reference to its texture. It drops that reference when it is
+ * assigned another texture or is destroyed.
  *
  * - While its texture is PENDING, a sprite doesn't draw anything.
  * - Once its texture has FAILED, it draws the placeholder checker.
@@ -30,7 +30,7 @@ extern "C" {
  * On a 2D stage, a sprite is drawn in the stage's units through immediate mode.
  *
  * On a 3D stage, a sprite is a quad in the stage's units. Its size defaults to 1 by 1 (a size
- * of 0, the default). It faces as its facing says, by default the camera (a billboard: a
+ * of 0, the default). It faces as its facing specifies, by default the camera (a billboard: a
  * coin, a glow, a health bar over a head), and is scaled by its actor. It is culled
  * by the box its quad can reach. Sprites are drawn instanced:
  * - OPAQUE and MASK sprites are drawn with the opaque models. Sprites that are alike go up
@@ -81,7 +81,7 @@ WGF_API wgf_vec2_t wgf_sprite_get_pivot(wgf_actor_t sprite);
 /* Sets or gets the sprite's nine-slice borders, in texels in from the region's edges. A
  * nine-slice draws a panel or a health bar's frame at any size from one small image.
  *
- * - The corners, inside `left`, `top`, `right`, and `bottom`, keep their size, one texel a
+ * - The corners, inside `left`, `top`, `right`, and `bottom`, retain their size, one texel a
  *   unit. If the sprite is smaller than its borders, they are scaled down together.
  * - The edges stretch along their length.
  * - The middle stretches both ways.
@@ -124,20 +124,20 @@ WGF_API float wgf_sprite_get_alpha_cutoff(wgf_actor_t sprite);
  *
  * How the sprite and the material combine:
  * - The sprite's texture is the material's base color texture. The material's own base color
- *   texture isn't used, but a custom shader samples the textures its material was given.
+ *   texture isn't used, but a custom shader samples the textures its material was assigned.
  * - The sprite's tint is the placement's tint.
  * - Every map of the material is read over the sprite's region of the texture. So a normal
  *   map laid out like the sprite's sheet lights each frame of it.
  * - The quad is lit from the side it is seen from, so normal maps work on billboards.
- * - The sprite's own alpha mode still says how it draws. ADD draws as BLEND, and MASK uses
+ * - The sprite's own alpha mode still determines how it draws. ADD draws as BLEND, and MASK uses
  *   the sprite's cutoff.
- * - The sprite's facing, size, pivot, and depth offset still say where it draws.
+ * - The sprite's facing, size, pivot, and depth offset still determine where it draws.
  *
  * A sprite with a material doesn't cast a shadow, and is drawn whole (no nine-slice). Sprites with
  * the same texture, material, and lights go up as one draw. A 2D stage doesn't have lights, so
  * there the material isn't used and the sprite draws as it would without one.
  *
- * The sprite holds a reference to the material. The setter returns false for a handle that
+ * The sprite retains a reference to the material. The setter returns false for a handle that
  * isn't a sprite, or a `material` that isn't a material. */
 WGF_API bool wgf_sprite_set_material(wgf_actor_t sprite, wgf_material_t material);
 WGF_API wgf_material_t wgf_sprite_get_material(wgf_actor_t sprite);
@@ -149,8 +149,8 @@ WGF_API wgf_material_t wgf_sprite_get_material(wgf_actor_t sprite);
  * `threshold` is 0..1. At 0 (the default), the whole quad is hit.
  *
  * The texture's texels are read from its file on the CPU the first time a pick tests the
- * sprite, and kept while the texture is. The whole quad is hit until they arrive, and always
- * for a texture made in code, a nine-slice, or the placeholder.
+ * sprite, and retained while the texture is. The whole quad is hit until they arrive, and always
+ * for a texture created in code, a nine-slice, or the placeholder.
  *
  * The setter returns false for a handle that isn't a sprite, or a `threshold` outside 0..1. */
 WGF_API bool wgf_sprite_set_pick_alpha(wgf_actor_t sprite, float threshold);
@@ -182,9 +182,9 @@ WGF_API wgf_sprite_facing_t wgf_sprite_get_facing(wgf_actor_t sprite);
  * - its fill, pivoted at its left edge (wgf_sprite_set_pivot(fill, 0, 0.5)) and placed at the
  *   back's left, its width the share left, with an offset of 0.01.
  *
- * A bar of art with round ends keeps them at any width as a nine-slice (wgf_sprite_set_nine_slice).
- * Facing the camera, a bar doesn't have a left in the world: a centered back's fill is placed with
- * it, pivoted half the back's width left of its own, as
+ * A bar of art with round ends preserves them at any width as a nine-slice
+ * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
+ * centered back's fill is placed with it, pivoted half the back's width left of its own, as
  * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does. A bar sharp and
  * one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
  *
@@ -226,7 +226,7 @@ WGF_API float wgf_sprite_get_clip_speed(wgf_actor_t sprite);
 /* Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
  *
  * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
- * are gone, so a second call doesn't return them again. At most the last 16 are kept.
+ * are gone, so a second call doesn't return them again. At most the last 16 are retained.
  *
  * Returns how many events it wrote, or 0 for a sprite without a sheet. */
 WGF_API int wgf_sprite_pop_clip_events(wgf_actor_t sprite, int *out, int count);

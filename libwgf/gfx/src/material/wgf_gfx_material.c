@@ -12,11 +12,11 @@
 #include "wgf_log.h"
 #include "wgf_math_draw_trig_priv.h"
 
-/* Materials, libwgt's (wgrender's wgr_material): a resource made from numbers, its
+/* Materials, libwgt's (wgrender's wgr_material): a resource created from numbers, its
  * parameters set by name from a table; a custom material's, by its shader's names, are the
  * custom part's (wgf_gfx_material_custom.c), reached through the material's hooks. A part, installed by the
- * first material made, so an application that doesn't make one doesn't link any of it; its stop at
- * gfx's frees every material, after the meshes holding theirs. */
+ * first material created, so an application that doesn't create one doesn't link any of it; its stop at
+ * gfx's frees every material, after the meshes retaining theirs. */
 
 #define MATERIALS_INITIAL 64 /* slots to start with; the pool doubles as needed */
 
@@ -93,7 +93,7 @@ static const param_t *lookup(const wgf_gfx_priv_material_t *material_ptr, const 
 }
 
 /* The values of parameter `name` (`kind`), found when a setter's (`log`) or a getter's;
- * a custom material's from its custom part, made by a setter. */
+ * a custom material's from its custom part, created by a setter. */
 static float *lookup_values(wgf_material_t material, const char *name, param_kind_t kind, bool log)
 {
     wgf_gfx_priv_material_t *material_ptr = resolve(material);
@@ -123,7 +123,7 @@ static wgf_gfx_priv_material_texture_t *lookup_texture(wgf_material_t material, 
     return param_ptr != NULL ? &material_ptr->textures[param_ptr->offset] : NULL;
 }
 
-/* What a material holds past the header: its textures, and a custom one's values. */
+/* What a material contains past the header: its textures, and a custom one's values. */
 static void clear(wgf_handle_t material, void *record)
 {
     wgf_gfx_priv_material_t *material_ptr = (wgf_gfx_priv_material_t *)record;
@@ -295,7 +295,7 @@ bool wgf_material_set_int(wgf_material_t material, const char *name, int value)
 {
     wgf_gfx_priv_material_t *material_ptr = resolve(material);
     const param_t *param_ptr;
-    if (material_ptr != NULL && material_ptr->custom != NULL) { /* its shader's int, kept in a float's bits */
+    if (material_ptr != NULL && material_ptr->custom != NULL) { /* its shader's int, stored in a float's bits */
         float *values = material_ptr->custom->value(material_ptr, name, PARAM_INT, true);
         if (values != NULL) memcpy(values, &value, sizeof(value));
         return values != NULL;
@@ -414,7 +414,7 @@ bool wgf_material_set_texture(wgf_material_t material, const char *name, wgf_tex
     if (slot_ptr == NULL) return false;
     if (texture != 0 && (WGF_CORE_PRIV_HANDLE_KIND(texture) != WGF_CORE_PRIV_HANDLE_KIND_TEXTURE ||
                          wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_NONE)) {
-        wgf_log_warn("wgf_gfx_material: '%s' takes a texture", name);
+        wgf_log_warn("wgf_gfx_material: '%s' accepts a texture", name);
         return false;
     }
     if (slot_ptr->texture != texture) {
@@ -437,7 +437,7 @@ bool wgf_material_set_cubemap(wgf_material_t material, const char *name, wgf_cub
     wgf_gfx_priv_material_texture_t *slot_ptr;
     if (cubemap != 0 && (WGF_CORE_PRIV_HANDLE_KIND(cubemap) != WGF_CORE_PRIV_HANDLE_KIND_CUBEMAP ||
                          wgf_resource_get_status(cubemap) == WGF_RESOURCE_STATUS_NONE)) {
-        wgf_log_warn("wgf_material_set_cubemap: '%s' takes a cubemap (wgf_cubemap_create)", name != NULL ? name : "");
+        wgf_log_warn("wgf_material_set_cubemap: '%s' accepts a cubemap (wgf_cubemap_create)", name != NULL ? name : "");
         return false;
     }
     slot_ptr = lookup_texture(material, name, true, WGF_GFX_PRIV_MATERIAL_WANT_CUBE);

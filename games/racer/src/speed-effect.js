@@ -4,7 +4,7 @@
 // from none below FROM to all of it at FULL, set from the car's speed every frame.
 //
 // An effect redraws everything drawn, the HUD too, so the HUD's panels and the mirror are
-// given to it as rectangles it leaves as they are (`keep0`..`keep2`, in the frame's 0..1).
+// passed to it as rectangles it leaves as they are (`keep0`..`keep2`, in the frame's 0..1).
 //
 // Probe: racer.effect, its strength (0..1).
 import { Material, Probe, Render, Resource, Shader } from "./wgf-typed.js";
@@ -29,7 +29,7 @@ export const SpeedEffect = {
     create() {
         const shader = Shader.create("shaders/speed.wgfshader");
         material = Material.createCustom(shader);
-        Resource.release(shader); // the material holds its own
+        Resource.release(shader); // the material retains its own
         Material.setFloat(material, "radius", RADIUS);
         Material.setFloat(material, "blur", BLUR);
         Material.setFloat(material, "dark", DARK);

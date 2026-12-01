@@ -5,7 +5,7 @@
 
 /* Glyphs drawn by the browser (wgf_gfx_glyph_priv.h), in a page: a font's bytes a FontFace, in
  * the page's fonts under a family of its own once loaded, and a glyph its text filled on a
- * canvas kept for it, read back for its alpha. helix's CanvasFontRasterizerAdapter. */
+ * canvas retained for it, read back for its alpha. helix's CanvasFontRasterizerAdapter. */
 
 EM_JS(void, wgf_gfx_js_face_open, (const unsigned char *bytes, int size), {
     const faces = Module.wgfFaces || (Module.wgfFaces = new Map());
@@ -99,7 +99,7 @@ EM_JS(void, wgf_gfx_js_glyph_draw,
           }
       })
 
-/* A glyph was asked for while its face was PENDING, and made blank. */
+/* A glyph was requested while its face was PENDING, and made blank. */
 static bool missed;
 
 wgf_gfx_priv_face_state_t wgf_gfx_priv_face_wait(const unsigned char *bytes, int size)

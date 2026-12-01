@@ -14,7 +14,7 @@
 #include "wgf_core_handle_priv.h"
 #include "wgf_log.h"
 
-/* Models: actors showing a mesh, holding references to it and to their own materials,
+/* Models: actors showing a mesh, retaining references to it and to their own materials,
  * libwgt's. A model of a file's mesh (wgf_mesh_create) is the file's root, its tree made by
  * the file part (wgf_gfx_model_file.c), reached through its hooks, set as glTF's file links:
  * an application without glTF doesn't link any of it. */
@@ -73,7 +73,7 @@ void wgf_gfx_priv_model_tree_free(wgf_gfx_priv_model_tree_t *tree)
     free(tree);
 }
 
-/* A model let go of: its mesh, its own materials, and a file root's tree and player. */
+/* A model released: its mesh, its own materials, and a file root's tree and player. */
 static void model_free(wgf_actor_t model, wgf_gfx_priv_actor_t *actor_ptr)
 {
     int slot;
@@ -117,7 +117,7 @@ static wgf_actor_t create_empty(void)
     return wgf_model_create(0);
 }
 
-/* The generated mesh `shape` names, made with `params` as its create call takes them. */
+/* The generated mesh `shape` names, made with `params` as its create call accepts them. */
 static bool set_shape(wgf_actor_t model, const char *shape, const float *params, int count)
 {
     wgf_mesh_t mesh = 0;
@@ -138,7 +138,7 @@ static bool set_shape(wgf_actor_t model, const char *shape, const float *params,
         return false;
     }
     done = wgf_model_set_mesh(model, mesh);
-    if (mesh != 0) wgf_resource_release(mesh); /* the model holds its own */
+    if (mesh != 0) wgf_resource_release(mesh); /* the model retains its own */
     return done && mesh != 0;
 }
 
@@ -158,7 +158,7 @@ static bool set_path(wgf_actor_t model, const char *path)
     }
     mesh = file_part->create(path);
     const bool done = mesh != 0 && wgf_model_set_mesh(model, mesh);
-    if (mesh != 0) wgf_resource_release(mesh); /* the model holds its own */
+    if (mesh != 0) wgf_resource_release(mesh); /* the model retains its own */
     return done;
 }
 

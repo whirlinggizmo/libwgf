@@ -312,7 +312,7 @@ int main(void)
            "complete: the key it held let go of");
     expect(replayed.seen[recorded_frames].mouse_x != 250.0f, "a real move held back is not caught up later");
     expect(wgf_replay_get_state() == WGF_PLAY_STATE_STOPPED && wgf_replay_get_recording()[0] == '\0',
-           "the application's end lets go of the replay and the recording");
+           "the application's end releases the replay and the recording");
 
     memset(&paused, 0, sizeof(paused));
     paused.complete_frame = -1;

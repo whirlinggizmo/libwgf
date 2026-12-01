@@ -43,13 +43,13 @@ typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_IMAGES,    /* images on the CPU (libwgf/gfx/src/texture/wgf_gfx_image.c) */
     WGF_CORE_PRIV_PART_SCALE3D,   /* the 3D scale's targets (libwgf/gfx/src/stage/wgf_gfx_stage3d_scale.c) */
     WGF_CORE_PRIV_PART_EFFECTS,   /* screen effects (libwgf/gfx/src/render/wgf_gfx_render_effect.c), before the
-                                     materials they hold */
+                                     materials they reference */
     WGF_CORE_PRIV_PART_MESH_MERGES, /* meshes merged (libwgf/gfx/src/mesh/wgf_gfx_mesh_merge.c), before the meshes
                                        they wait for */
-    WGF_CORE_PRIV_PART_MESHES,    /* meshes (libwgf/gfx/src/mesh/), stopped before the materials they hold */
+    WGF_CORE_PRIV_PART_MESHES,    /* meshes (libwgf/gfx/src/mesh/), stopped before the materials they reference */
     WGF_CORE_PRIV_PART_MATERIALS, /* materials (libwgf/gfx/src/material/) */
     WGF_CORE_PRIV_PART_SHADERS,   /* custom shaders (libwgf/gfx/src/material/wgf_gfx_shader.c), after the materials
-                                     holding them */
+                                     referencing them */
     WGF_CORE_PRIV_PART_CUBEMAPS,  /* cubemaps (libwgf/gfx/src/texture/wgf_gfx_cubemap.c), after the materials */
     WGF_CORE_PRIV_PART_SPRITES,   /* a 3D stage's instanced sprites (libwgf/gfx/src/sprite/wgf_gfx_sprite_batch.c) */
     WGF_CORE_PRIV_PART_SHEETS,    /* sprites playing sheets' clips (libwgf/gfx/src/sprite/wgf_gfx_sheet.c) */
@@ -84,11 +84,11 @@ typedef struct wgf_core_priv_part_t {
     void (*tick)(float dt);
     void (*flush)(void);     /* gfx's frame end, before any pass: the frame's records to the GPU */
     void (*end_frame)(void); /* after gfx's frame is submitted */
-    /* the GPU's context given back after a loss (the web's WebGL): what the part keeps on the
+    /* the GPU's context restored after a loss (the web's WebGL): what the part retains on the
        GPU sent again, before the frame the context is back in (gfx's; sokol's objects are made
        again under their ids first, empty but for small ones, wgf_platform_priv.h) */
     void (*restore)(void);
-    void (*stop)(void);      /* when its layer stops: what it holds let go of */
+    void (*stop)(void);      /* when its layer stops: what it retains released */
     /* the part's state as text, for an autopilot run's dump (ecs: the world as a scene); its
        to keep until its next dump */
     const char *(*dump)(void);
@@ -96,7 +96,7 @@ typedef struct wgf_core_priv_part_t {
     struct wgf_core_priv_part_t *next;
 } wgf_core_priv_part_t;
 
-/* Put `part` (a static) on the list, in its order; nothing when it is already there. */
+/* Place `part` (a static) on the list, in its order; nothing when it is already there. */
 void wgf_core_priv_part_install(wgf_core_priv_part_t *part);
 
 /* Every part's update, in order. */

@@ -69,7 +69,7 @@ static void put_utf8(char *out, size_t *pos, uint32_t c)
 
 /* A string, decoded into a malloc'd copy (`out` NULL: only checked and skipped).
  * UTF-8 is never longer than the escapes it comes from, so the raw length is room
- * enough. A NUL, escaped or not, is refused: nothing a name may hold. */
+ * enough. A NUL, escaped or not, is refused: nothing a name may contain. */
 static bool string(reader_t *r, char **out)
 {
     size_t start, end, pos = 0;
@@ -144,7 +144,7 @@ static void digits(reader_t *r)
     while (r->i < r->n && r->s[r->i] >= '0' && r->s[r->i] <= '9') r->i++;
 }
 
-/* A JSON number, checked and skipped; `one` (or NULL) says whether it was exactly 1. */
+/* A JSON number, checked and skipped; `one` (or NULL) reports whether it was exactly 1. */
 static bool number(reader_t *r, bool *one)
 {
     size_t start, mark;

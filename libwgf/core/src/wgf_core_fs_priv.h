@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 /* Local file storage, no network. Native: real files via stdio, relative to the
- * working dir. Web: files in MEMFS under a root dir, kept between visits in
+ * working dir. Web: files in MEMFS under a root dir, retained between visits in
  * IndexedDB, one record per file. Init reads only the cache's list of files; a
  * cached file is read into MEMFS when it's needed (wgf_core_priv_fs_cache_read_begin),
  * so startup doesn't grow with the cache. A cached file can carry metadata
@@ -28,14 +28,14 @@ void wgf_core_priv_fs_set_root(const char *root);
 const char *wgf_core_priv_fs_root(void);
 
 /* Native: a path starting with WGF_CORE_PRIV_FS_CACHE names a file under the cache
- * root rather than the root -- a download kept apart from a local host, which is
+ * root rather than the root -- a download stored apart from a local host, which is
  * only ever read. A key doesn't have a ":", so the prefix can't be one's own. Unused on
  * the web, whose root is the cache. */
 #define WGF_CORE_PRIV_FS_CACHE "cache:"
 
 /* A public path starting with WGF_CORE_PRIV_FS_USER names the application's own file that
  * lasts (wgf_fs.h): natively under its data directory (wgf_core_priv_app_data_dir),
- * found the first time one is asked for; on the web under the root's ".user/". */
+ * found the first time one is requested; on the web under the root's ".user/". */
 #define WGF_CORE_PRIV_FS_USER "user:"
 /* A plain path's own copy, WGF_CORE_PRIV_FS_USER and the path, into `out`: what the application
  * wrote by that path, read before the shipped file. False where there isn't a data
@@ -46,9 +46,9 @@ bool wgf_core_priv_fs_platform_user_root(const char *root, char *out, size_t out
 void wgf_core_priv_fs_set_cache_root(const char *root);
 
 /* `path` as a key under the root, into `out`: "\\" read as "/", "." and empty
- * parts dropped, ".." taking back the part before it. False when it is absolute,
+ * parts dropped, ".." removing the part before it. False when it is absolute,
  * has a ":" (a drive, or the cache prefix) but for a leading WGF_CORE_PRIV_FS_USER,
- * which is kept, has a control character, climbs above the root, doesn't name anything, or
+ * which is allowed, has a control character, climbs above the root, doesn't name anything, or
  * doesn't fit. What is true can only name something
  * under the root. Cribbed from wgrender's wgri_asset_normalize_path. */
 bool wgf_core_priv_fs_normalize_path(const char *path, char *out, size_t out_size);
@@ -74,7 +74,7 @@ bool wgf_core_priv_fs_is_settled(void);
 bool wgf_core_priv_fs_exists(const char *path);
 
 /* Directories. is_dir follows a link; is_real_dir doesn't, so a link to a
- * directory isn't one. mkdir makes the parents too and is true when the directory
+ * directory isn't one. mkdir creates the parents too and is true when the directory
  * exists after; rmdir removes everything under it, never following a link out
  * of it, and is false when there isn't a real directory there or something
  * couldn't go. */
@@ -88,10 +88,10 @@ bool wgf_core_priv_fs_rmdir(const char *path);
 bool wgf_core_priv_fs_read(const char *path, unsigned char **out_data, int *out_size);
 void wgf_core_priv_fs_read_free(unsigned char *data);
 
-/* What is known about where a cached file came from, kept beside it: the
- * response's validators, how long it may be used without asking, and the hash of
+/* What is known about where a cached file came from, stored beside it: the
+ * response's validators, how long it may be used without querying, and the hash of
  * the bytes stored. An empty string is "none". A value too long for its field is
- * dropped, never cut: a cut ETag would ask the server about some other version. */
+ * dropped, never cut: a cut ETag would query the server about some other version. */
 typedef struct wgf_core_priv_fs_meta_t {
     char etag[128];
     char last_modified[64];
@@ -100,11 +100,11 @@ typedef struct wgf_core_priv_fs_meta_t {
     char source[1024];  /* native: the URL a download came from ("" = the host's own) */
 } wgf_core_priv_fs_meta_t;
 
-/* Write a file (creating parent dirs); on the web also keep it in the cache. Any
+/* Write a file (creating parent dirs); on the web also store it in the cache. Any
  * metadata the old file had is dropped: it described other bytes. */
 bool wgf_core_priv_fs_write(const char *path, const unsigned char *data, int size);
 
-/* The same, with the new bytes' metadata kept with them: on the web in one
+/* The same, with the new bytes' metadata stored with them: on the web in one
  * transaction, so a failed store never leaves one without the other; native, the
  * old metadata goes before the file is written and the new comes after, so an
  * interruption leaves it missing rather than wrong. */
@@ -132,10 +132,10 @@ void wgf_core_priv_fs_clear(void);
  *
  * A file there may be read while it arrives, by this rule: its writer only appends,
  * then closes it, then it is moved into place (wgf_core_priv_fs_replace); a reader
- * reads up to the size it sees, never past it, so what it has read is always the
+ * reads up to the size it observes, never past it, so what it has read is always the
  * start of the whole file, and once the file is gone from ".part/" it reads on from
  * the same offset under the final path. A reader doesn't hold a file open between reads
- * (wgf_core_priv_fs_read_at), and reads on the thread that makes the move: Windows
+ * (wgf_core_priv_fs_read_at), and reads on the thread that performs the move: Windows
  * can't move a file another handle has open. */
 bool wgf_core_priv_fs_partial_path(const char *path, char *out, size_t out_size);
 
@@ -152,7 +152,7 @@ bool wgf_core_priv_fs_replace(const char *from, const char *to);
  * download -- can open it for writing. */
 void wgf_core_priv_fs_make_parents(const char *path);
 
-/* Web: keep written files between visits (the default). Off, writes stay in MEMFS
+/* Web: retain written files between visits (the default). Off, writes stay in MEMFS
  * for this visit and the cache is left as it is: a file isn't added, and what is in
  * it doesn't count as cached. Native: files are files; ignored. */
 void wgf_core_priv_fs_set_persistent(bool persistent);
@@ -176,11 +176,11 @@ const char *wgf_core_priv_fs_platform_default_root(void);
 void wgf_core_priv_fs_platform_init(const char *root);
 /* The root was changed after init. */
 void wgf_core_priv_fs_platform_root_changed(const char *root);
-/* Does the store hold files under the directory `full`, whether or not it is in
+/* Does the store contain files under the directory `full`, whether or not it is in
  * memory? Web: a returning visit's files are only in IndexedDB until read. Native:
  * never. */
 bool wgf_core_priv_fs_platform_has_stored_dir(const char *full);
-/* The names directly under `full` that only the web's store holds (none natively), added to
+/* The names directly under `full` that only the web's store contains (none natively), added to
  * `names`. */
 struct wgf_core_priv_names_t;
 void wgf_core_priv_fs_platform_list_stored(const char *full, struct wgf_core_priv_names_t *names);

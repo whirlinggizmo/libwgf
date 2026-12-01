@@ -34,12 +34,12 @@ def emcc():
                 return str(candidate)
     found = shutil.which('emcc') or shutil.which('emcc.bat')
     if not found:
-        raise RuntimeError('the web host needs Emscripten: no EMSDK, and no emcc on PATH')
+        raise RuntimeError('the web host requires Emscripten: no EMSDK, and no emcc on PATH')
     return found
 
 
 def emscripten_version(compiler=None):
-    """The version an emcc says it is ('4.0.10'); None where it doesn't say."""
+    """The version an emcc reports ('4.0.10'); None where it doesn't report one."""
     done = subprocess.run([compiler or emcc(), '--version'], stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                           text=True, errors='replace')
     first = done.stdout.splitlines()[0] if done.returncode == 0 and done.stdout else ''
@@ -48,11 +48,11 @@ def emscripten_version(compiler=None):
 
 
 def host_exports(whole, listed, trimmed):
-    """What a host links: (the calls a trimmed binding keeps, the host's exports). `whole` is
+    """What a host links: (the calls a trimmed binding retains, the host's exports). `whole` is
     wgf.js's text and `listed` the application's calls, with their leading _. A trimmed host adds
     the host calls the listed calls' binding makes (FRICTION.md, racer part 8) and leaves out
-    the C of the calls the binding works itself; the full host keeps every call's C. Every host
-    keeps what the binding's run needs."""
+    the C of the calls the binding works itself; the full host retains every call's C. Every host
+    retains what the binding's run requires."""
     if trimmed:
         listed = jsbinding.host_calls(whole, listed)
     linked = jsbinding.local_exports(listed) if trimmed else listed
@@ -61,7 +61,7 @@ def host_exports(whole, listed, trimmed):
 
 def link(archive, exports, out, work, release, headless):
     """Link the host from `archive` (a staged libwgf.a) into `out` (wgf-host.js and .wasm),
-    exporting `exports`; `work` holds the list the linker reads. A RuntimeError, with the
+    exporting `exports`; `work` contains the list the linker reads. A RuntimeError, with the
     linker's last lines, where it fails."""
     out, work = Path(out), Path(work)
     out.mkdir(parents=True, exist_ok=True)
@@ -95,7 +95,7 @@ def link(archive, exports, out, work, release, headless):
 
 def minify(files):
     """Each JS file minified in place, as a release export ships it: its comments and spaces gone,
-    its locals renamed, its exports and the members it names kept (Emscripten's own terser, as
+    its locals renamed, its exports and the members it names retained (Emscripten's own terser, as
     a module, beside emcc; node through $EMSDK_NODE, else on PATH). An application written in JS is
     copied as written, so without this its comments ship."""
     terser = Path(emcc()).resolve().parent / 'node_modules' / 'terser' / 'bin' / 'terser'

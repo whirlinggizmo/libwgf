@@ -55,7 +55,7 @@ static void frame(void *user)
     }
     if (wgf_keyboard_is_pressed(WGF_KEY_F)) { /* a request: is_fullscreen answers on a later frame */
         const bool asked = wgf_window_request_fullscreen(!wgf_window_is_fullscreen());
-        snprintf(g.status, sizeof(g.status), "fullscreen: %s", asked ? "asked for" : "not supported here");
+        snprintf(g.status, sizeof(g.status), "fullscreen: %s", asked ? "requested" : "not supported here");
     }
     if (wgf_keyboard_is_pressed(WGF_KEY_H)) {
         wgf_window_set_visible(false);

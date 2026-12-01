@@ -1,11 +1,11 @@
 """libwgf's optional parts a game links on purpose: what each is, the web host's export that
 links it, and the C call an application makes instead.
 
-A part a game's data needs, though its code never names it (a scene's model path=, its emitter
+A part a game's data requires, though its code never names it (a scene's model path=, its emitter
 lines), is a feature it declares in wgf.json ("features"): a fact about the game, the same in
 every build. The autopilot's runner and reload are the build's instead: the tool's own builds
 have them, and an export doesn't (the runner unless --keep-autopilot). The tool doesn't read a game's files to guess: an
-application that reaches a part it didn't declare says so, naming the feature, and an export's
+application that reaches a part it didn't declare reports so, naming the feature, and an export's
 smoke run and playthrough fly the trimmed build, so a miss fails there, before it ships.
 Standard library only."""
 
@@ -23,7 +23,7 @@ FEATURES = {
     'vehicles': Feature('_wgf_physics3d_enable_vehicles', 'wgf_physics3d_enable_vehicles',
                         "vehicles: a vehicle component (Jolt's wheeled vehicle), in code or a scene"),
     'bitmap_fonts': Feature('_wgf_font_enable_bitmaps', 'wgf_font_enable_bitmaps',
-                            "bitmap fonts: a font made from a .fnt or an image of glyphs"),
+                            "bitmap fonts: a font created from a .fnt or an image of glyphs"),
     'autopilot': Feature('_wgf_app_enable_autopilot', 'wgf_app_enable_autopilot',
                          "the autopilot's runner: the build's, not the game's (--keep-autopilot)"),
     'reload': Feature('_wgf_scene_enable_reload', 'wgf_scene_enable_reload',

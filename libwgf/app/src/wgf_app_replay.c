@@ -18,7 +18,7 @@ static struct {
     wgf_app_priv_writer_t writer;
     long recorded; /* frames whose input is recorded */
     wgf_play_state_t state;
-    wgf_app_priv_script_t *script; /* the replay, kept until stopped or replaced */
+    wgf_app_priv_script_t *script; /* the replay, retained until stopped or replaced */
     long played, length;
     bool pending_press; /* a real press held back, for the next frame */
     bool real_press;    /* for this frame */

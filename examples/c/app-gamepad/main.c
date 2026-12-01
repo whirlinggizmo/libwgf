@@ -14,12 +14,12 @@
  * reach), the triggers as bars, and the buttons laid out as on an Xbox-style pad, lit
  * while held and flashed the frame they're pressed. SOUTH on a pad cycles the dead
  * zone; Escape quits where quitting means anything. In a browser, press a button on
- * the pad first: a page sees gamepads only after that.
+ * the pad first: a page detects gamepads only after that.
  *
  * libwgt's app-gamepad (wgrender's gamepad) done 1:1 for the size table. The
  * differences:
  *   - the title and the heading say libwgf where libwgt's say libwgt;
- *   - outlines take a thickness here, 1 logical pixel: libwgt's are GL lines of one
+ *   - outlines accept a thickness here, 1 logical pixel: libwgt's are GL lines of one
  *     pixel;
  *   - circles get enough segments for their size, where libwgt's have 36. */
 

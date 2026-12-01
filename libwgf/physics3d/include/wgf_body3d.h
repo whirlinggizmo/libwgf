@@ -22,14 +22,14 @@ extern "C" {
  * - friction 0.5, no bounce, and damping of 0.05
  * - layer 1, and a mask of every layer
  *
- * Friction, bounce, and damping take effect at once, and the body's motion is kept. A car's
+ * Friction, bounce, and damping take effect at once, and the body's motion is preserved. A car's
  * drag on grass can be set as it goes. Its other settings take effect at the next tick, when
- * the world's body is made again from them, at rest. Set them together, before the first
+ * the world's body is created again from them, at rest. Set them together, before the first
  * tick, as a scene does.
  *
  * The actor's transform is the body's:
  * - Each tick, the actor is set to where the world moved a dynamic body.
- * - A transform your game sets puts the body there. A static or dynamic body jumps there. A
+ * - A transform your game sets places the body there. A static or dynamic body jumps there. A
  *   kinematic body is moved there over the tick, pushing the bodies it meets.
  *
  * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
@@ -44,7 +44,7 @@ typedef enum wgf_body3d_type_t {
     WGF_BODY3D_TYPE_STATIC = 0,    /* never moves, such as the track or the ground */
     WGF_BODY3D_TYPE_DYNAMIC = 1,   /* moved by the world: falling, pushed, a car */
     WGF_BODY3D_TYPE_KINEMATIC = 2, /* moved by your game, pushing dynamic bodies aside */
-    WGF_BODY3D_TYPE_SENSOR = 3,    /* doesn't meet a body, but tells of overlaps, such as a checkpoint (see below) */
+    WGF_BODY3D_TYPE_SENSOR = 3,    /* doesn't meet a body, but reports overlaps, such as a checkpoint (see below) */
     WGF_BODY3D_TYPE_CHARACTER = 4  /* moved by its velocity, sliding and climbing, such as a player (see below) */
 } wgf_body3d_type_t;
 
@@ -61,9 +61,9 @@ WGF_API wgf_body3d_type_t wgf_body3d_get_type(wgf_actor_t actor);
 
 /* Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
  *
- * - `x`, `y`, `z` mean what the shape says (see wgf_body3d_shape_t). Each is at least 0.01.
- * - CONVEX and MESH don't take a size. Their models' meshes are read when the body is made, and
- *   a model not yet loaded is left out.
+ * - `x`, `y`, `z` mean what the shape specifies (see wgf_body3d_shape_t). Each is at least 0.01.
+ * - CONVEX and MESH don't accept a size. Their models' meshes are read when the body is created,
+ *   and a model not yet loaded is left out.
  * - A mesh can only be static. On another type it is its convex hull.
  *
  * get_size returns `x`, `y`, `z` as set. */
@@ -105,7 +105,7 @@ WGF_API wgf_vec2_t wgf_body3d_get_damping(wgf_actor_t actor);
 /* Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
  * Two bodies meet when either one's mask has a bit of the other's layer, as two colliders do
- * (wgf_collider.h). Meeting means they collide, or a sensor tells of the other.
+ * (wgf_collider.h). Meeting means they collide, or a sensor reports the other.
  *
  * - Each is 15 bits (1 to 0x7FFF).
  * - Put the mask on the body that cares: a bullet whose mask has the enemies' layer meets
@@ -124,8 +124,8 @@ WGF_API int wgf_body3d_get_mask(wgf_actor_t actor);
  * - The spin is in radians a second about each axis.
  * - add_impulse pushes it through its center, in kilogram units a second.
  *
- * A body not yet made in the world (before its first tick) reads 0, and takes them when it
- * is made. */
+ * A body not yet created in the world (before its first tick) reads 0, and receives them when it
+ * is created. */
 WGF_API bool wgf_body3d_set_velocity(wgf_actor_t actor, float x, float y, float z);
 WGF_API wgf_vec3_t wgf_body3d_get_velocity(wgf_actor_t actor);
 WGF_API bool wgf_body3d_set_spin(wgf_actor_t actor, float x, float y, float z);
@@ -134,8 +134,8 @@ WGF_API bool wgf_body3d_add_impulse(wgf_actor_t actor, float x, float y, float z
 /* Returns whether a dynamic body is asleep: the world stopped simulating it because it has
  * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
  *
- * Use it to ask whether things have settled, in place of testing each velocity. Returns false
- * for a body not yet made in the world, and for a static, kinematic, or character body. */
+ * Use it to determine whether things have settled, in place of testing each velocity. Returns false
+ * for a body not yet created in the world, and for a static, kinematic, or character body. */
 WGF_API bool wgf_body3d_is_sleeping(wgf_actor_t actor);
 
 /* Returns whether a character is standing on ground.
@@ -143,7 +143,7 @@ WGF_API bool wgf_body3d_is_sleeping(wgf_actor_t actor);
  * A character (Jolt's CharacterVirtual) is moved by its velocity each tick. Use it for a
  * player, or an enemy that walks.
  * - It slides along walls and slopes.
- * - It climbs steps up to its step height, and is kept on the floor going down them.
+ * - It climbs steps up to its step height, and remains on the floor going down them.
  * - It pushes dynamic bodies.
  * - It stands on ground no steeper than its max slope.
  *
@@ -151,7 +151,7 @@ WGF_API bool wgf_body3d_is_sleeping(wgf_actor_t actor);
  * world's gravity whenever it isn't standing, and is 0 on the ground. A jump sets it upward
  * once.
  *
- * Its turn is its actor's. A transform your game sets puts it there. Rays, sensors, and
+ * Its turn is its actor's. A transform your game sets places it there. Rays, sensors, and
  * queries find it as a body of its shape. A capsule is its usual shape, with its center at the
  * actor. */
 WGF_API bool wgf_body3d_is_grounded(wgf_actor_t actor);
@@ -170,16 +170,16 @@ WGF_API float wgf_body3d_get_max_slope(wgf_actor_t actor);
 
 /* Contacts and sensors raise world events (wgf_world.h).
  *
- * A contact is told for two solid bodies that begin to touch, one of them moving: dynamic,
+ * A contact is reported for two solid bodies that begin to touch, one of them moving: dynamic,
  * kinematic, or a character.
- * - CONTACT_BEGIN is told to each, with the other's layer.
- * - CONTACT_END is told when they stop touching, or one is destroyed.
+ * - CONTACT_BEGIN is reported to each, with the other's layer.
+ * - CONTACT_END is reported when they stop touching, or one is destroyed.
  * - A behavior hears it as onContactBegin.
  *
- * A sensor tells of overlaps, as a collider does (wgf_collider.h).
- * - TRIGGER_ENTER is told when a moving body it may meet begins to overlap it.
- * - TRIGGER_EXIT is told when it stops overlapping, or is destroyed.
- * - Each is told to both, with the other's layer.
+ * A sensor reports overlaps, as a collider does (wgf_collider.h).
+ * - TRIGGER_ENTER is reported when a moving body it may meet begins to overlap it.
+ * - TRIGGER_EXIT is reported when it stops overlapping, or is destroyed.
+ * - Each is reported to both, with the other's layer.
  * - A behavior hears it as onTriggerEnter. */
 
 #ifdef __cplusplus

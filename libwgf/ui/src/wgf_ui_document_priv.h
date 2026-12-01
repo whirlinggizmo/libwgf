@@ -24,7 +24,7 @@ void wgf_ui_priv_doc_draw_stop(void);
  * next drawn from RmlUi's copy. */
 void wgf_ui_priv_doc_draw_restore(void);
 
-/* A texture RmlUi holds (wgf_ui_priv_doc_texture_load and _generate, or a layer saved):
+/* A texture RmlUi retains (wgf_ui_priv_doc_texture_load and _generate, or a layer saved):
  * what to bind to draw it, and whether its colors are premultiplied (a layer's are);
  * false for none. */
 bool wgf_ui_priv_doc_texture_binding(uintptr_t texture, sg_view *view, sg_sampler *sampler, bool *premultiplied);

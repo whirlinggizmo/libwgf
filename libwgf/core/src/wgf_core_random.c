@@ -10,7 +10,7 @@
 /* The application's random numbers (wgf_random.h): PCG32 (M. E. O'Neill, "PCG: A Family of
  * Simple Fast Space-Efficient Statistically Good Algorithms for Random Number
  * Generation", 2014; pcg32_random_r and pcg32_srandom_r of its minimal C version), with
- * one fixed stream, so a seed alone says the sequence. The application's generator and each
+ * one fixed stream, so a seed alone determines the sequence. The application's generator and each
  * of a game's own (wgf_random_create) are the same steps on a state of their own. */
 
 #define INCREMENT 1442695040888963407ull /* the stream: an odd constant, PCG's own default */

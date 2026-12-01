@@ -5,9 +5,9 @@
 
 #include "wgf_log.h"
 
-/* An autopilot, on the web: the text the page hands the module, Module["wgfAutopilot"] (a
+/* An autopilot, on the web: the text the page passes the module, Module["wgfAutopilot"] (a
  * page fetches it before starting the module, as `wgf autopilot` and the browser check do),
- * read by its quoted key, so a minified page keeps it. C allocates and JS copies in,
+ * read by its quoted key, so a minified page preserves it. C allocates and JS copies in,
  * so the page doesn't need an exported allocator. */
 
 EM_JS(int, wgf_app_priv_autopilot_web_size, (void), {

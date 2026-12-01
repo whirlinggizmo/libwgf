@@ -1,12 +1,12 @@
 // The calls the JS binding works itself rather than crossing into the host (LOCAL in
 // tools/jsbinding.py): arithmetic on their arguments alone, which a crossing into wasm
 // costs more than, for any application on this binding, worked here to the same
-// bits C gives -- the colors' (libwgf/gfx/src/color/wgf_gfx_color.c) and the trigonometry's
+// bits C produces -- the colors' (libwgf/gfx/src/color/wgf_gfx_color.c) and the trigonometry's
 // (libwgf/math/src/wgf_math_trig.c). Each step rounds where C's does: to a 32-bit float after every
 // float operation (Math.fround: a double operation on floats, then rounded, is the float
-// operation's result), and nowhere else. tools/gen_binding.py puts each block where its call
-// goes in wgf.js, and a release copy keeps a group's helpers only with a call of its group;
-// the binding's test (bindings/js/tests/local.mjs) holds every one to the host's C.
+// operation's result), and nowhere else. tools/gen_binding.py places each block where its call
+// goes in wgf.js, and a release copy retains a group's helpers only with a call of its group;
+// the binding's test (bindings/js/tests/local.mjs) checks every one against the host's C.
 
 // wgf: local color
 const LOCAL_STOCK = [
@@ -110,7 +110,7 @@ function localCosReduced(r) {
 
 // sin (cosine false) or cos of x, in double.
 function localSinOrCos(x, cosine) {
-    if (x === 0) return cosine ? 1 : x; // a zero's sine keeps its sign, as C's
+    if (x === 0) return cosine ? 1 : x; // a zero's sine preserves its sign, as C's
     // past 1.6e6, x brought within a turn first, as C's fmod (% is exact too)
     let v = x * 0.63661977236758134308;
     if (!(v > -1048576 && v < 1048576)) {
@@ -123,7 +123,7 @@ function localSinOrCos(x, cosine) {
     let r = x - k * 1.57079632673412561417e+00;
     r = r - k * 6.07710050630396597660e-11;
     r = r - k * 2.02226624879595063154e-21;
-    const q = (quadrant + (cosine ? 1 : 0)) & 3; // the one polynomial its quadrant needs
+    const q = (quadrant + (cosine ? 1 : 0)) & 3; // the one polynomial its quadrant requires
     const value = (q & 1) ? localCosReduced(r) : localSinReduced(r);
     return (q & 2) ? -value : value;
 }

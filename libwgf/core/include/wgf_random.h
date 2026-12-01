@@ -12,7 +12,7 @@ extern "C" {
 
 /* Random numbers from one seeded generator for the whole application, so a run can be repeated.
  *
- * The same seed gives the same numbers in the same order on every platform. The generator
+ * The same seed yields the same numbers in the same order on every platform. The generator
  * is PCG32, O'Neill's permuted congruential generator.
  *
  * Core seeds it from the clock when it starts, unless an autopilot run sets the seed with
@@ -46,7 +46,7 @@ typedef wgf_handle_t wgf_generator_t;
  *
  * Use one where a part of the game should draw its own numbers, such as a world's layout.
  * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
- * takes the same steps as the application's, so a seed gives the same numbers everywhere.
+ * takes the same steps as the application's, so a seed yields the same numbers everywhere.
  *
  * Returns 0 if there are already 4096 generators. */
 WGF_API wgf_generator_t wgf_random_create(int seed);

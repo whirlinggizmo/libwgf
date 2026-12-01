@@ -58,7 +58,7 @@ static struct {
     int blur;        /* an index into BLURS; BLUR_COUNT: no background */
     wgf_stage3d_tonemap_t tonemap;
     float exposure, rotation, time;
-    float load_budget; /* the default, given back once loading stops */
+    float load_budget; /* the default, restored once loading stops */
 } g;
 
 static void apply_environment(void)
@@ -80,7 +80,7 @@ static wgf_actor_t create_sphere(wgf_mesh_t mesh, float x, float y, float r, flo
     wgf_material_set_float(material, "roughness", roughness);
     wgf_actor_set_position(model, x, y, 0);
     wgf_model_set_material(model, 0, material);
-    wgf_resource_release(material); /* the model holds it */
+    wgf_resource_release(material); /* the model retains it */
     wgf_actor_set_parent(model, g.stage);
     return model;
 }

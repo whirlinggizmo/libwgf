@@ -15,12 +15,12 @@ header checks, tools/check_api.py, and tools/check_tools.py too), fastest first:
   windows-x64-mingw-debug-headless, -debug
                   on Linux, when MinGW-w64 is installed: built, and tested under Wine
                   when there is one (tools/wine.py)
-then the checks of what is built on them (CHECKS below; each names what it needs):
+then the checks of what is built on them (CHECKS below; each names what it requires):
   smoke           every example headless (tools/run_smoke.py)
   smoke-mingw     the same built with MinGW-w64, under Wine
   desktop         every example in a window on a virtual display (tools/check_desktop.py)
   desktop-mingw   the same built with MinGW-w64, under Wine, on the virtual display
-With --web, also (needs Emscripten; the browser tests need a Chromium-based browser):
+With --web, also (requires Emscripten; the browser tests require a Chromium-based browser):
   wasm32-debug-headless, wasm32-debug, wasm32-release
                   configured, built, and tested (node, and the browser tests; the
                   headless one under node alone, as the JS applications' headless runs are)
@@ -28,10 +28,10 @@ and the web's checks:
   web             every example in a browser (tools/check_web.py)
   features        the feature test, every public call reached, under node and in a browser
                   (tools/check_features.py)
-  js-binding      the JS binding generated, its types under TypeScript (said skipped without
+  js-binding      the JS binding generated, its types under TypeScript (reported skipped without
                   tsc), every JS example in a browser (check_js_binding.py)
-  cli             the wgf tool, each command on a game it makes (tools/check_cli.py); its
-                  steps needing what this machine hasn't are skipped, and said so
+  cli             the wgf tool, each command on a game it creates (tools/check_cli.py); its
+                  steps requiring what this machine hasn't are skipped, and reported so
   games           every game: its generated files, its playthrough headless under node, its
                   web export within its budget (tools/check_games.py; its browser step, flying
                   each in a browser, by itself)
@@ -130,7 +130,7 @@ def wait_quiet(seconds):
                f'the load over {QUIET_LOAD}' if load >= QUIET_LOAD else None)
         now = time.monotonic()
         quiet_since = None if why else (quiet_since or now)
-        if why and why != said:  # said once each time the reason changes
+        if why and why != said:  # reported once each time the reason changes
             print(f'verify_builds: waiting for a quiet machine: {why} (load {load:.2f})', flush=True)
         said = why
         if quiet_since is not None and now - quiet_since >= seconds:
@@ -144,8 +144,8 @@ def wait_quiet(seconds):
 NATIVE = ['debug-headless', 'debug', 'release', 'release-headless', 'debug-ubsan', 'debug-asan', 'debug-tsan']
 MINGW = ['windows-x64-mingw-debug-headless', 'windows-x64-mingw-debug']
 WEB = [web(headless=True), web(), web(debug=False)]
-# The checks after the presets: name -> (command, needs the web, what else it needs:
-# None, or (a tool on PATH, or a platform prefix such as 'linux', and why it's needed)).
+# The checks after the presets: name -> (command, requires the web, what else it requires:
+# None, or (a tool on PATH, or a platform prefix such as 'linux', and why it's required)).
 CHECKS = {
     'smoke': (['tools/run_smoke.py'], False, None),
     'smoke-mingw': (['tools/run_smoke.py', '--variant', 'windows-x64-mingw-debug-headless'], False,
@@ -167,7 +167,7 @@ CHECKS = {
     'stream': (['tools/check_racer_stream.py'], True, ('Xvfb', 'no Xvfb, the virtual X display it measures on')),
 }
 # The quick tier (--quick), by step, run in the full tier's order. wasm32-debug-headless and wasm32-debug are built by the web checks
-# that run on them (check_features, check_js_binding), as they need them.
+# that run on them (check_features, check_js_binding), as they require them.
 QUICK_VARIANTS = ('debug-headless',)  # those this machine has
 QUICK_CHECKS = {'smoke'}
 # The push tier (--push), the quick tier's and these: what CI's other jobs would find after the
@@ -251,7 +251,7 @@ def why_skipped(preset, tests):
 
 def run(*cmd, skipped=None):
     """Run a command, its output shown as it comes; True when it succeeds. `skipped`, a
-    list, collects the tests ctest says it skipped (exit 77: a tool missing)."""
+    list, collects the tests ctest reports it skipped (exit 77: a tool missing)."""
     print('$ ' + ' '.join(cmd), flush=True)
     if skipped is None:
         return subprocess.run(cmd, cwd=ROOT).returncode == 0
@@ -267,7 +267,7 @@ def run(*cmd, skipped=None):
 
 def main():
     if sys.version_info < (3, 12):
-        sys.exit(f'verify_builds: needs Python 3.12 or newer (BUILDING.md); this is {sys.version.split()[0]}')
+        sys.exit(f'verify_builds: requires Python 3.12 or newer (BUILDING.md); this is {sys.version.split()[0]}')
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--web', action='store_true', help='the web presets too, and the web checks')
     ap.add_argument('--windows', metavar='HOST', help='also build and test on this Windows machine over ssh')
@@ -295,7 +295,7 @@ def main():
     web_checks = {name for name, (_, needs_web, _) in CHECKS.items() if needs_web}
     with_web = args.web or bool(only and only & (set(WEB) | web_checks))
     if only and only & set(REMOTE) and not args.windows:
-        sys.exit('verify_builds: the windows-msvc and windows-mingw steps need --windows HOST')
+        sys.exit('verify_builds: the windows-msvc and windows-mingw steps require --windows HOST')
     plan, notes = steps(with_web, args.windows)
     if args.quick:
         quick = quick_steps()

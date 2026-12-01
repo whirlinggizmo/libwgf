@@ -50,7 +50,7 @@
 
 enum { SIZE_COUNT = 4, TINT_COUNT = 3 };
 static const int MAP_SIZES[SIZE_COUNT] = {512, 1024, 2048, 4096};
-/* what a shadow keeps of the light: nothing (physical), then two stylized tints */
+/* what a shadow retains of the light: nothing (physical), then two stylized tints */
 static const wgf_color_t TINTS[TINT_COUNT] = {0x000000FFu, 0x1E3C64FFu, 0x64321EFFu};
 static const char *TINT_NAMES[TINT_COUNT] = {"none", "cool", "warm"};
 
@@ -68,7 +68,7 @@ static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float r, fl
 {
     const wgf_actor_t model = wgf_model_create(mesh);
     const wgf_material_t material = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
-    wgf_resource_release(mesh); /* the model holds it */
+    wgf_resource_release(mesh); /* the model retains it */
     wgf_actor_set_position(model, x, y, z);
     wgf_material_set_vec4(material, "base_color", r, gr, b, 1.0f);
     wgf_material_set_float(material, "metallic", 0.0f);

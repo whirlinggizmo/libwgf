@@ -8,11 +8,11 @@
 
 /* Pads' mappings (wgf_gamepad_add_mappings): SDL's game controller database's lines,
  * raylib's SetGamepadMappings, read into a table a platform that reads its pads raw (Linux's
- * evdev) asks by a pad's GUID, and applied to the raw buttons, axes, and hats it reports, in
+ * evdev) queries by a pad's GUID, and applied to the raw buttons, axes, and hats it reports, in
  * SDL's order, so a line from SDL's community database (gamecontrollerdb.txt) maps a pad
  * here as SDL maps it. Read by hand: no regular expressions, one field at a time. */
 
-#define BINDINGS 40 /* a line's bindings kept: SDL's 26 targets, some split by halves */
+#define BINDINGS 40 /* a line's bindings stored: SDL's 26 targets, some split by halves */
 
 typedef enum source_kind_t { SOURCE_NONE = 0, SOURCE_BUTTON, SOURCE_AXIS, SOURCE_HAT } source_kind_t;
 
@@ -176,7 +176,7 @@ static mapping_t *find_exact(const unsigned char guid[16])
     return NULL;
 }
 
-/* One line, `length` long: kept and true when it is a mapping for this platform. */
+/* One line, `length` long: stored and true when it is a mapping for this platform. */
 static bool read_line(const char *line, size_t length, int number)
 {
     const char *end = line + length, *at = line, *comma;
@@ -189,7 +189,7 @@ static bool read_line(const char *line, size_t length, int number)
         return false;
     }
     at = comma + 1;
-    comma = memchr(at, ',', (size_t)(end - at)); /* the name: not kept, a pad's own is shown */
+    comma = memchr(at, ',', (size_t)(end - at)); /* the name: not stored, a pad's own is shown */
     if (comma == NULL) {
         wgf_log_warn("wgf_gamepad_add_mappings: line %d: no name after its GUID: skipped", number);
         return false;

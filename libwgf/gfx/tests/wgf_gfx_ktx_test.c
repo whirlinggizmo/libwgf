@@ -115,7 +115,7 @@ int main(void)
     refused(size - 16 - 4, "truncated (mipmap level size)"); /* the second level's size cut off */
     refused(size - 1, "truncated (mipmap data)");
     size = make(0x8E8C, 8, 8, 1, 0);
-    put32(64, 16); /* says one block where there are four */
+    put32(64, 16); /* specifies one block where there are four */
     refused(size, "doesn't match its dimensions");
     expect(!wgf_gfx_priv_ktx_parse(NULL, 0, &ktx, &error), "no bytes");
     return failures == 0 ? 0 : 1;

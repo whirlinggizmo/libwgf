@@ -7,8 +7,8 @@
 #include "wgf_log.h"
 
 /* Each kind's name, by number; "" for a number that kinds don't have. Read in a release build only
- * by wgf_handle_get_kind_name, so an application that never asks doesn't carry a kind's name, as it
- * doesn't carry a call's (WGF_CORE_PRIV_CALLER): a pool says its kind by number there. */
+ * by wgf_handle_get_kind_name, so an application that never queries it doesn't carry a kind's name, as it
+ * doesn't carry a call's (WGF_CORE_PRIV_CALLER): a pool states its kind by number there. */
 static const char *const kind_names[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1] = {
     [WGF_CORE_PRIV_HANDLE_KIND_FS_TASK] = "core.fs_task",
     [WGF_CORE_PRIV_HANDLE_KIND_LOAD_REQUEST] = "core.load_request",
@@ -41,7 +41,7 @@ static const char *const kind_names[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1] = {
     [WGF_CORE_PRIV_HANDLE_KIND_TEST_B] = "test.b",
 };
 
-/* Each kind's pool, as its init registered it: how a handle of any kind is told alive. */
+/* Each kind's pool, as its init registered it: how a handle of any kind is determined alive. */
 static const wgf_core_priv_handle_pool_t *pools[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1];
 
 bool wgf_core_priv_handle_is_alive(wgf_handle_t handle)
@@ -69,8 +69,8 @@ void wgf_core_priv_handle_stale(wgf_handle_t handle, const char *caller)
         if (warned[i] == caller) return;
     }
     if (warned_count < STALE_CALLERS_MAX) warned[warned_count++] = caller;
-    wgf_log_warn("%s: handle %u (%s) is dead: destroyed, released, or gone with what owned it. Ask is_alive first "
-                 "where that is expected (said once a call, in debug builds)",
+    wgf_log_warn("%s: handle %u (%s) is dead: destroyed, released, or gone with what owned it. Query is_alive first "
+                 "where that is expected (reported once a call, in debug builds)",
                  caller, (unsigned)handle, wgf_handle_get_kind_name(handle));
 #else
     (void)handle;
@@ -84,7 +84,7 @@ const char *wgf_handle_get_kind_name(wgf_handle_t handle)
     return name != NULL ? name : "";
 }
 
-/* A pool's kind in its logs, and whether a kind number is one a pool may take: by name
+/* A pool's kind in its logs, and whether a kind number is one a pool may accept: by name
  * in a debug build; in a release one by number, any number but none's taken. */
 #ifdef NDEBUG
 #define POOL_FORMAT "handle kind %u"

@@ -21,7 +21,7 @@ char *wgf_core_priv_os_getcwd(void);
  * junction); is_real_dir doesn't, so a link to a directory isn't one. */
 bool wgf_core_priv_os_is_dir(const char *path);
 /* When the file at `path` was last written (nanoseconds, from the platform's epoch), and its
- * size: what tells a file saved again; false for no such file. */
+ * size: what identifies a file saved again; false for no such file. */
 bool wgf_core_priv_os_file_stamp(const char *path, long long *modified, long long *size);
 bool wgf_core_priv_os_is_real_dir(const char *path);
 
@@ -50,19 +50,19 @@ bool wgf_core_priv_os_rmdir(const char *path);
  * ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows. False where there isn't one (the
  * web, or no home). */
 bool wgf_core_priv_os_user_cache_dir(char *out, size_t out_size);
-/* The user's own data directory, where an application keeps what must last (saves,
+/* The user's own data directory, where an application stores what must last (saves,
  * settings): $XDG_DATA_HOME or ~/.local/share on Linux, ~/Library/Application Support
  * on macOS, %APPDATA% on Windows; false where there isn't one (the web). */
 bool wgf_core_priv_os_user_data_dir(char *out, size_t out_size);
 
 /* The running application's executable's name, without its directory or extension
- * ("game" for /opt/game/bin/game, C:\game\game.exe); false when it can't be told. */
+ * ("game" for /opt/game/bin/game, C:\game\game.exe); false when it can't be determined. */
 bool wgf_core_priv_os_executable_name(char *out, size_t out_size);
 
 /* The directory the running application's executable is in ("/opt/game/bin" for
  * /opt/game/bin/game; "C:/game" for C:\game\game.exe, with "/"), no trailing slash:
  * where an application's files are, wherever it was started from. False when it can't be
- * told (the web). */
+ * determined (the web). */
 bool wgf_core_priv_os_executable_dir(char *out, size_t out_size);
 
 /* Change the working directory; false when it can't be. For tests of what doesn't
@@ -73,7 +73,7 @@ bool wgf_core_priv_os_chdir(const char *path);
  * reads them in the old code page otherwise; elsewhere it already does. */
 void wgf_core_priv_os_console_utf8(void);
 
-/* Sleep about `seconds` (0 or less: give up the rest of the time slice). OS sleeps
+/* Sleep about `seconds` (0 or less: yield the rest of the time slice). OS sleeps
  * overshoot by up to a millisecond or two. */
 void wgf_core_priv_os_sleep(double seconds);
 

@@ -9,7 +9,7 @@
 #include "wgf_resource.h"
 
 /* The resource core, ported from wgrender's wgr_resource: what every resource kind
- * shares, so each module keeps only what is its own (wgf_resource.h says what a
+ * shares, so each module stores only what is its own (wgf_resource.h states what a
  * resource is). A resource module's records start with a wgf_core_priv_resource_t; it
  * registers its handle pool with a description, and the core does the reference
  * counting, finding a resource by the path it was created from, the load request, the
@@ -23,7 +23,7 @@ typedef struct wgf_core_priv_resource_t {
     wgf_resource_status_t status;
     bool permanent;                         /* a built-in: never freed, and release doesn't do anything */
     bool reloading;                         /* its file loading again (wgf_core_priv_resource_reload): its status
-                                               kept */
+                                               retained */
     char path[WGF_CORE_PRIV_FS_PATH_MAX];  /* the path it was created from, normalized, which finds it again; "" none */
     char found[WGF_CORE_PRIV_FS_PATH_MAX]; /* the file it is read from (shown once READY) */
 } wgf_core_priv_resource_t;
@@ -37,7 +37,7 @@ typedef struct wgf_core_priv_resource_kind_t {
     const wgf_core_priv_loader_t *(*loader)(const char *path);
     /* A new record's defaults past the header (zeroed), or NULL. */
     void (*init)(void *record);
-    /* Free what a record holds past the header (GPU objects, memory, references). */
+    /* Free what a record contains past the header (GPU objects, memory, references). */
     void (*free)(wgf_handle_t resource, void *record);
     /* For a kind whose records another thread reads (audio's, read by its mixer), or
      * NULL: held while a record is made (the pool may move) and while one is freed, its
@@ -60,20 +60,20 @@ void wgf_core_priv_resource_register(wgf_core_priv_handle_pool_t *pool, const wg
  * module then destroys its pool. */
 void wgf_core_priv_resource_unregister(wgf_core_priv_handle_pool_t *pool);
 
-/* The header of a live resource, or NULL (no warning) for anything else. Don't hold it
+/* The header of a live resource, or NULL (no warning) for anything else. Don't retain it
  * across a create: the records move when a pool grows. */
 wgf_core_priv_resource_t *wgf_core_priv_resource_get_at(wgf_handle_t resource, const char *caller);
 #define wgf_core_priv_resource_get(resource) wgf_core_priv_resource_get_at((resource), WGF_CORE_PRIV_CALLER)
 
-/* Load on create: the resource of `kind` at `path`, as wgf_resource.h says. A path
- * already created gives the same handle with one more reference; otherwise a new
+/* Load on create: the resource of `kind` at `path`, as wgf_resource.h states. A path
+ * already created returns the same handle with one more reference; otherwise a new
  * record, PENDING, its file requested of the load pipeline with the kind's loader (a
  * bad path or a missing file FAILED in a later update). 0 only when the kind isn't
  * registered or its pool is full. */
 wgf_handle_t wgf_core_priv_resource_create(wgf_core_priv_handle_kind_t kind, const char *path);
 /* The same, its file loaded with `loader` in place of the kind's: for a kind whose loading
  * depends on what the create was given beside the path (a cubemap's layout). A path already
- * created gives what it gave before, however that was loaded. */
+ * created returns what it returned before, however that was loaded. */
 wgf_handle_t wgf_core_priv_resource_create_with(wgf_core_priv_handle_kind_t kind, const char *path,
                                                const wgf_core_priv_loader_t *loader);
 
@@ -96,13 +96,13 @@ void wgf_core_priv_resource_retain(wgf_handle_t resource);
 void wgf_core_priv_resource_loaded(wgf_handle_t resource, const char *found);
 
 /* Every resource created from `path` (normalized; any kind), READY or FAILED, loaded again
- * from its file in place (wgf_asset_reload): its handle and status kept while it loads, its
- * loader filling it anew once the new file is in (a loader that `reloads`: is_reloading says
+ * from its file in place (wgf_asset_reload): its handle and status retained while it loads, its
+ * loader filling it anew once the new file is in (a loader that `reloads`: is_reloading reports
  * so), and a failure leaving it as it was, with one error logged. A resource still loading,
  * or of a kind that doesn't reload (warned), is left. The number set loading. */
-/* Whether resources may load again in place (wgf_asset_enable_reload): what a reload needs
- * kept while the application runs (a document's changes, a model's clip by its name) is kept only
- * then. False in a game's export. Set once, and kept across core's shutdown. */
+/* Whether resources may load again in place (wgf_asset_enable_reload): what a reload requires
+ * retained while the application runs (a document's changes, a model's clip by its name) is retained only
+ * then. False in a game's export. Set once, and retained across core's shutdown. */
 extern bool wgf_core_priv_resource_reloads;
 
 /* Each resource made from a file: `each` with its path and the file read for it (its path
@@ -118,16 +118,16 @@ bool wgf_core_priv_resource_can_reload(const char *path, int *made);
  * fetch: the web's copy, where wgf_core_priv_resource_reload fetches anew), with `loader`,
  * which fills it in place as a reload does (its finish freeing the old only once the new is
  * made): how a part sends its resources to a GPU context given back (gfx's). Its status and
- * handle kept; a failure leaves it as it was, logged. False when it isn't READY, is loading
- * already, doesn't have a file, or the request can't be held. */
+ * handle retained; a failure leaves it as it was, logged. False when it isn't READY, is loading
+ * already, doesn't have a file, or the request can't be stored. */
 bool wgf_core_priv_resource_load_again(wgf_handle_t resource, const wgf_core_priv_loader_t *loader);
 
-/* Whether `resource` is loading again (its loader replaces what it holds, freeing the old
+/* Whether `resource` is loading again (its loader replaces what it contains, freeing the old
  * only once the new is made). */
 bool wgf_core_priv_resource_is_reloading(wgf_handle_t resource);
 
 /* Where a loading resource's file was found, when its load found it elsewhere than its
- * path said (a redirect, a URL's key): what wgf_resource_get_path shows once READY. */
+ * path specified (a redirect, a URL's key): what wgf_resource_get_path shows once READY. */
 void wgf_core_priv_resource_set_found(wgf_handle_t resource, const char *found);
 void wgf_core_priv_resource_failed(wgf_handle_t resource);
 

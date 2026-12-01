@@ -159,7 +159,7 @@ int main(void)
                near(wgf_fly_get_look(eye).y, 1.5533430f, 1e-5f),
            "a look set: the yaw wrapped, the pitch clamped");
 
-    /* first person: on its plane, its height kept */
+    /* first person: on its plane, its height preserved */
     wgf_actor_set_position(eye, 0, 1.7f, 0);
     expect(wgf_fly_set_mode(eye, WGF_FLY_MODE_FIRST_PERSON) && wgf_fly_set_look(eye, 0, -0.8f),
            "first person, looking down");
@@ -228,13 +228,13 @@ int main(void)
     frames(1);
     expect(near(wgf_fly_get_look(eye).x, -0.3f, 1e-5f), "0: the mouse doesn't look");
 
-    /* stopped: staying put, the pointer let go, its settings kept */
+    /* stopped: staying put, the pointer let go, its settings retained */
     at = wgf_actor_get_position(eye);
     expect(wgf_fly_set_mode(eye, WGF_FLY_MODE_NONE) && wgf_fly_get_mode(eye) == WGF_FLY_MODE_NONE, "stopped");
     hold(SAPP_KEYCODE_W, 30);
     expect(wgf_vec3_length(wgf_vec3_sub(wgf_actor_get_position(eye), at)) < 1e-5f && !wgf_mouse_is_locked() &&
                near(wgf_fly_get_turn_speed(eye), 1.5f, 1e-6f),
-           "staying put, the pointer free, its settings kept");
+           "staying put, the pointer free, its settings retained");
     expect(wgf_fly_set_speed(eye, 2) && near(wgf_fly_get_speed(eye), 2, 1e-6f), "a speed");
     wgf_actor_look_at(eye, at.x + 1, at.y, at.z, 0, 1, 0); /* the application turns it: facing +x */
     expect(wgf_fly_set_mode(eye, WGF_FLY_MODE_FREE) && near(wgf_fly_get_look(eye).x, -1.5707963f, 1e-4f),
@@ -272,7 +272,7 @@ int main(void)
     expect(!wgf_fly_set_speed(eye, -1) && !wgf_fly_set_speed(eye, NAN) && !wgf_fly_set_sensitivity(eye, -0.1f) &&
                !wgf_fly_set_turn_speed(eye, INFINITY) && !wgf_fly_set_look(eye, NAN, 0) &&
                !wgf_fly_set_look(eye, 0, INFINITY) && near(wgf_fly_get_speed(eye), 2, 1e-6f),
-           "a negative or not finite setting, the one before kept");
+           "a negative or not finite setting, the one before retained");
     expect(wgf_fly_get_speed(flat) == 0.0f && wgf_fly_get_mode(plain) == WGF_FLY_MODE_NONE &&
                wgf_fly_get_look(0).x == 0.0f,
            "getters of what isn't a 3D camera: 0");

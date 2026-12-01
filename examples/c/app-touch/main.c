@@ -20,18 +20,18 @@
 #include "wgf_window.h"
 
 /* Fingers, the two-finger gesture, and the pointer:
- *   - every finger gets a numbered ring (its id) while it's down, and a fading one
+ *   - every finger receives a numbered ring (its id) while it's down, and a fading one
  *     where it lifted;
  *   - two fingers pan, pinch, and twist the logo, about the point between them, so it
  *     stays under the fingers;
- *   - one finger is also the mouse: drag the coin. A second finger lets the drag go
+ *   - one finger is also the mouse: drag the coin. A second finger releases the drag
  *     (off the window), so a pinch never drops the coin somewhere.
  * Without a touch screen: drag with the mouse, and the wheel zooms the logo. Esc
  * quits, where quitting means anything. The images are in examples/assets/.
  *
  * libwgt's app-touch (wgrender's touch) done 1:1 for the size table. The differences:
  *   - the title says libwgf where libwgt's says libwgt;
- *   - outlines take a thickness here, 1 logical pixel: libwgt's are GL lines of one
+ *   - outlines accept a thickness here, 1 logical pixel: libwgt's are GL lines of one
  *     pixel;
  *   - circles get enough segments for their size, where libwgt's have 36. */
 
@@ -156,7 +156,7 @@ static void init(void *user)
     wgf_actor_set_position(g.coin, (float)wgf_window_get_width() * 0.5f, (float)wgf_window_get_height() * 0.8f, 0);
     wgf_actor_set_parent(g.coin, g.stage);
 
-    /* the sprites hold their textures */
+    /* the sprites retain their textures */
     wgf_resource_release(logo_texture);
     wgf_resource_release(tiles);
     for (i = 0; i < FINGERS; i++) g.colors[i] = wgf_color_make(90 + 20 * i, 200 - 15 * i, 120 + 17 * i, 255);

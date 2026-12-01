@@ -1,5 +1,5 @@
 /* SRW locks and condition variables are Vista's: an older MinGW targets XP unless
- * told otherwise, and then doesn't declare either. */
+ * instructed otherwise, and then doesn't declare either. */
 #if !defined(_WIN32_WINNT) || _WIN32_WINNT < 0x0600
 #undef _WIN32_WINNT
 #define _WIN32_WINNT 0x0600
@@ -78,7 +78,7 @@ void wgf_core_priv_mutex_init(wgf_core_priv_mutex_t *mutex)
 
 void wgf_core_priv_mutex_destroy(wgf_core_priv_mutex_t *mutex)
 {
-    (void)mutex; /* an SRW lock doesn't hold anything to free */
+    (void)mutex; /* an SRW lock doesn't contain anything to free */
 }
 
 void wgf_core_priv_mutex_lock(wgf_core_priv_mutex_t *mutex)

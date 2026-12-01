@@ -14,7 +14,7 @@
  * choice; a combo stepped by activation and its arrows, wrapping; a number stepped by its
  * minus and plus and its arrows, on its step's grid and within its range; a grid of tiles
  * laid out in rows, a tile activated; and the arrows moving the focus to the nearest widget
- * that way, falling back to the order, while Tab keeps the order. */
+ * that way, falling back to the order, while Tab preserves the order. */
 
 static int failures;
 
@@ -133,7 +133,7 @@ static void on_frame(void *user)
         break;
     case 2:
         form();
-        expect(tab == 2 && focused("tabs"), "Right: the next tab, Right kept by the tabs");
+        expect(tab == 2 && focused("tabs"), "Right: the next tab, Right retained by the tabs");
         tap(SAPP_KEYCODE_RIGHT);
         break;
     case 3:
@@ -173,7 +173,7 @@ static void on_frame(void *user)
         break;
     case 10:
         form();
-        expect(fabsf(number - 0.2f) < 1e-5f && focused("number"), "Left: a step less, kept by the number");
+        expect(fabsf(number - 0.2f) < 1e-5f && focused("number"), "Left: a step less, retained by the number");
         {
             const wgf_vec4_t t0 = wgf_ui_get_bounds("t0"), t1 = wgf_ui_get_bounds("t1"), t3 = wgf_ui_get_bounds("t3"),
                              t6 = wgf_ui_get_bounds("t6");

@@ -16,7 +16,7 @@ extern "C" {
  * To find the actors with a behavior or a component, see wgf_actor_find_with_behavior
  * (wgf_behavior.h) and wgf_actor_find_with_component (wgf_component.h).
  *
- * Each tick, as it begins, every simulated actor's transform is kept as it is. After your
+ * Each tick, as it begins, every simulated actor's transform is recorded as it is. After your
  * game's tick, the systems run in this order:
  * - Lifetimes count down. An actor whose time is up is destroyed.
  * - Motion moves each actor by its velocity and spin, damped, with its speed capped.
@@ -25,16 +25,16 @@ extern "C" {
  *
  * Each frame, a simulated actor is drawn between its last two ticks' transforms.
  *
- * Events are what your game's behaviors are told (wgf_behavior.h). They are queued as they
+ * Events are what your game's behaviors receive (wgf_behavior.h). They are queued as they
  * happen and popped by your game, in order. Each is four ints: the event and three more.
  *
  *   CREATED          a behavior added: its actor, its id, 0
  *   DESTROYED        a behavior removed, or its actor destroyed: its actor (stale by then,
  *                    a name for what it was), its id, 0
- *   TRIGGER_ENTER    two colliders starting to overlap, told to each: the actor, the other,
+ *   TRIGGER_ENTER    two colliders starting to overlap, reported to each: the actor, the other,
  *                    and the other's collider layer as they met
  *   TRIGGER_EXIT     two colliders ceasing to overlap, as TRIGGER_ENTER
- *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h), told to each: the
+ *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h), reported to each: the
  *                    actor, the other, and the other's body layer
  *   CONTACT_END      two solid bodies ceasing to touch, as CONTACT_BEGIN
  *   SCREEN_ENTER     a screen coming to the top of the stack (wgf_screen.h): the screen,
@@ -71,7 +71,7 @@ WGF_API int wgf_world_pop_events(int *out, int count);
 
 /* Returns how many actors have a component or a behavior: the simulated ones. An actor without
  * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene
- * file holds, see wgf_scene_get_actor_count. */
+ * file contains, see wgf_scene_get_actor_count. */
 WGF_API int wgf_actor_get_count(void);
 
 /* Destroys every actor with a component or a behavior, with every actor under it, oldest
@@ -80,7 +80,7 @@ WGF_API void wgf_world_clear(void);
 
 /* Sets or gets the actor that spatial audio is heard from (wgf_audio.h's listener).
  *
- * Each frame the listener is put where the actor is drawn, facing its -z, as a camera views.
+ * Each frame the listener is placed where the actor is drawn, facing its -z, as a camera views.
  * 0 sets none, and the listener stays as last set. Returns false for a handle that isn't an
  * actor. */
 WGF_API bool wgf_world_set_listener(wgf_actor_t actor);
@@ -90,12 +90,12 @@ WGF_API wgf_actor_t wgf_world_get_listener(void);
  *
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
  *   or a behavior, and its parent doesn't have any.
- * - Each block holds the actor's kind, its transform, its components, its behaviors, and the
- *   actors under it, as they are now. Loading the text as a scene and instantiating it makes
+ * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
+ *   actors under it, as they are now. Loading the text as a scene and instantiating it creates
  *   the same actors again.
  * - An actor under a glTF file's model is written with the file's root, as its `model path=`
  *   block.
- * - A node of the file is written only with what it has beyond what the file gives it: its
+ * - A node of the file is written only with what it has beyond what the file provides: its
  *   transform, components, behaviors, and the actors under it. Its kind is left to the file.
  *
  * libwgf owns the string, valid until the next dump. Returns "" when there was never an actor

@@ -35,15 +35,15 @@ int wgf_gfx_priv_sprite_batch_add_camera(const float view_proj[16], wgf_vec3_t r
                                          wgf_vec3_t upright);
 
 /* Record a 3D sprite seen through `camera`, drawn by its alpha mode (the quad's `alpha`
- * says how the shader treats alpha). extend: it may join the batch recorded last, as
+ * specifies how the shader treats alpha). extend: it may join the batch recorded last, as
  * another draw wasn't recorded since. The batch it went into; -1 when it was dropped.
  * Between begin_unordered and end_unordered it is held back instead, and -1 returned. */
 int wgf_gfx_priv_sprite_batch_add_3d(const wgf_gfx_priv_sprite_quad_t *instance, sg_view view, sg_sampler sampler,
                                      wgf_alpha_mode_t mode, int camera, bool extend);
 
-/* Sprites added between these don't need their order (a 3D stage's opaque, masked, and
+/* Sprites added between these don't require their order (a 3D stage's opaque, masked, and
  * added ones): end_unordered records them grouped by texture and mode, so 4 textures in
- * any order make 4 draws, and gives the batches they went into, `*count` of them from the
+ * any order make 4 draws, and returns the batches they went into, `*count` of them from the
  * one it returns (none: -1). extend: the first may join the batch recorded last. */
 void wgf_gfx_priv_sprite_batch_begin_unordered(void);
 int wgf_gfx_priv_sprite_batch_end_unordered(bool extend, int *count);

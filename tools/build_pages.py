@@ -5,7 +5,7 @@ reference, and a page linking them.
     tools/build_pages.py [--out DIR] [--no-games] [--no-examples] [--no-api]
 
 Each game in games/ (a wgf.json) is exported for the web by the wgf tool (wgf export
---web), which trims its host, smoke-tests it in a headless browser, and holds it to its
+--web), which trims its host, smoke-tests it in a headless browser, and checks it against its
 size budget; any that fails fails the site. Each C example and combination scene
 (tools/examples.py's) is built against wasm32-release, as the browser check builds them,
 and copied to <out>/examples/ with examples/assets/ beside them, the launcher written for

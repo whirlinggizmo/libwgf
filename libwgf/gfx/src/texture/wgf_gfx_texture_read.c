@@ -15,8 +15,8 @@
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
 
-/* A screenshot handed to the page's visitor as a download, named `name`, as helix-raylib's
- * TakeScreenshot does in a page: an application's own files are kept in the browser's store,
+/* A screenshot offered to the page's visitor as a download, named `name`, as helix-raylib's
+ * TakeScreenshot does in a page: an application's own files are stored in the browser's store,
  * where the player can't reach them. */
 EM_JS(void, wgf_gfx_js_offer_download, (const char *name, const unsigned char *bytes, int size), {
     if (typeof document === "undefined") return; /* node: no page to download from */
@@ -35,21 +35,21 @@ EM_JS(void, wgf_gfx_js_offer_download, (const char *name, const unsigned char *b
  * libwgf: wgrender-c left it open among its targets' follow-ups ("reading pixels back /
  * screenshots"), and libwgt's tests read the screen
  * with GL of their own. Each read is a task; the part's update, at the start of the frame
- * after it was asked, reads every one whose frame has been drawn and committed (marked at
- * the frame's end, so one asked in a tick, before the update, waits a frame), outside any
+ * after it was requested, reads every one whose frame has been drawn and committed (marked at
+ * the frame's end, so one requested in a tick, before the update, waits a frame), outside any
  * pass, through platform's GL (wgf_platform_priv_read_image).
  * A target is stored top row first (wgf_gfx_render.c's flipped passes), which is GL's
- * first row read, so the rows don't need flipping; so is any other texture, uploaded top row
+ * first row read, so the rows don't require flipping; so is any other texture, uploaded top row
  * first. A part of its own, installed by the first
  * read, so an application that doesn't read one doesn't link any of it.
  * The screen is read too (wgf_render_read_screen): at the end of the frame, after its last
- * pass and before it is shown, the only time the window's framebuffer holds it; its rows,
+ * pass and before it is shown, the only time the window's framebuffer contains it; its rows,
  * GL's bottom first, are turned over. */
 
 typedef struct read_t {
     wgf_texture_read_status_t status;
-    wgf_texture_t target; /* the texture read: a reference held while PENDING */
-    bool drawn;           /* the frame it was asked in has been drawn: read at the next update */
+    wgf_texture_t target; /* the texture read: a reference retained while PENDING */
+    bool drawn;           /* the frame it was requested in has been drawn: read at the next update */
     bool screen;          /* the screen's: read as the frame ends */
     int width, height;
     unsigned char *data; /* DONE: width * height * 4 bytes */
@@ -67,7 +67,7 @@ static read_t *read_of_at(wgf_texture_read_t read, const char *caller)
 }
 #define read_of(...) read_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
-/* One read: DONE with its pixels, or FAILED; its texture let go of either way. */
+/* One read: DONE with its pixels, or FAILED; its texture released either way. */
 static void read_target(read_t *read_ptr)
 {
     static bool warned;

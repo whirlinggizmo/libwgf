@@ -27,8 +27,8 @@
  * FAILED for a square image, a layout its shape isn't, faces of two sizes, a face that
  * isn't square, and a missing face. Loaded again in place: one image at another size, then
  * another layout; six files, any of them saved; and a broken file, or faces of two sizes,
- * keeping what it had. Bound to a custom material: refused for a texture2D's
- * name, a texture's handle, and a built-in material, kept for a textureCube's; set while its
+ * retaining what it had. Bound to a custom material: refused for a texture2D's
+ * name, a texture's handle, and a built-in material, retained for a textureCube's; set while its
  * shader loads, a cubemap on a texture2D's name dropped once it is READY. Pixels:
  * wgf_gfx_cubemap_window_test. */
 
@@ -43,7 +43,7 @@ static void check(int ok, const char *what, int line)
 }
 #define CHECK(c) check((c) ? 1 : 0, #c, __LINE__)
 
-/* A texel of face `face` at (x, y) of the faces generated here: each channel says which. */
+/* A texel of face `face` at (x, y) of the faces generated here: each channel specifies which. */
 static void texel(int face, int x, int y, unsigned char out[4])
 {
     out[0] = (unsigned char)(face * 40 + 10);
@@ -229,7 +229,7 @@ static void test_reload(void)
     write_bytes("cubes/again.png", (const unsigned char *)"not an image", 12);
     CHECK(wgf_asset_reload("cubes/again.png") == 1);
     settle_all();
-    CHECK(wgf_resource_get_status(one) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(one) == 4); /* kept */
+    CHECK(wgf_resource_get_status(one) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(one) == 4); /* retained */
 
     write_plain("cubes/a.png", 16, 16, 30);
     write_plain("cubes/b.png", 16, 16, 40);
@@ -239,11 +239,11 @@ static void test_reload(void)
     write_plain("cubes/b.png", 8, 8, 50); /* its faces two sizes */
     CHECK(wgf_asset_reload("cubes/b.png") == 1);
     settle_all();
-    CHECK(wgf_resource_get_status(six) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(six) == 16); /* kept */
+    CHECK(wgf_resource_get_status(six) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(six) == 16); /* retained */
     write_bytes("cubes/b.png", (const unsigned char *)"not an image", 12);
     CHECK(wgf_asset_reload("cubes/a.png") == 1);
     settle_all();
-    CHECK(wgf_resource_get_status(six) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(six) == 16); /* kept */
+    CHECK(wgf_resource_get_status(six) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(six) == 16); /* retained */
     write_plain("cubes/b.png", 4, 4, 60);
     write_plain("cubes/a.png", 4, 4, 70);
     CHECK(wgf_asset_reload("cubes/a.png") == 1);
@@ -279,7 +279,7 @@ static void test_loading(void)
     CHECK(strcmp(wgf_handle_get_kind_name(cross), "gfx.cubemap") == 0);
 
     row = wgf_cubemap_create("cubes/row.png", WGF_CUBEMAP_LAYOUT_LINE_HORIZONTAL);
-    CHECK(wgf_cubemap_get_layout(row) == WGF_CUBEMAP_LAYOUT_LINE_HORIZONTAL); /* given: said at once */
+    CHECK(wgf_cubemap_get_layout(row) == WGF_CUBEMAP_LAYOUT_LINE_HORIZONTAL); /* given: reported at once */
     settle(row);
     CHECK(wgf_resource_get_status(row) == WGF_RESOURCE_STATUS_READY && wgf_cubemap_get_size(row) == 4);
     wgf_resource_release(row);
@@ -375,8 +375,8 @@ static void test_binding(void)
     cube = wgf_cubemap_create("cubes/cross.png", WGF_CUBEMAP_LAYOUT_AUTO);
     shader = wgf_shader_create("cubes/cube.wgfshader");
     early = wgf_material_create_custom(shader);
-    CHECK(wgf_material_set_cubemap(early, "sky", cube)); /* while it loads: kept */
-    CHECK(wgf_material_set_cubemap(early, "tint_tex", cube)); /* kept for now, dropped once it is READY */
+    CHECK(wgf_material_set_cubemap(early, "sky", cube)); /* while it loads: retained */
+    CHECK(wgf_material_set_cubemap(early, "tint_tex", cube)); /* retained for now, dropped once it is READY */
     CHECK(wgf_material_get_cubemap(early, "sky") == cube && wgf_material_get_texture(early, "sky") == 0);
     settle(shader);
     settle(cube);
@@ -399,7 +399,7 @@ static void test_binding(void)
     CHECK(wgf_material_set_cubemap(material, "sky", 0) && wgf_material_get_cubemap(material, "sky") == 0);
     CHECK(wgf_material_set_cubemap(material, "sky", cube));
 
-    /* set while it loaded: the texture2D's dropped as it is bound, the textureCube's kept */
+    /* set while it loaded: the texture2D's dropped as it is bound, the textureCube's retained */
     CHECK(wgf_material_get_cubemap(early, "sky") == cube);
     CHECK(wgf_material_get_cubemap(early, "tint_tex") == 0);
 
@@ -407,7 +407,7 @@ static void test_binding(void)
     CHECK(!wgf_material_set_cubemap(plain, "base_color_texture", cube)); /* a built-in material doesn't have one */
     CHECK(!wgf_material_set_cubemap(0, "sky", cube));
 
-    /* the material holds its reference: the cubemap outlives the caller's */
+    /* the material retains its reference: the cubemap outlives the caller's */
     wgf_resource_release(cube);
     CHECK(wgf_resource_get_status(cube) == WGF_RESOURCE_STATUS_READY);
     wgf_resource_release(material);

@@ -13,7 +13,7 @@
 #include "wgf_stage3d.h"
 
 /* Stages, lights, and models on sokol's dummy backend: their settings and refusals,
- * what a model holds, which models a stage's draw keeps (culled against the camera's
+ * what a model retains, which models a stage's draw retains (culled against the camera's
  * view, or not), which lights reach which, and which parts go up as one draw (libwgt's
  * instancing). Pixels: wgf_gfx_stage3d_web_test. */
 
@@ -32,7 +32,7 @@ static int near(float a, float b)
     return fabsf(a - b) < 1e-4f;
 }
 
-/* One frame drawing `stage`: how many parts it kept. */
+/* One frame drawing `stage`: how many parts it retained. */
 static int drawn(wgf_actor_t stage)
 {
     int count;
@@ -43,7 +43,7 @@ static int drawn(wgf_actor_t stage)
     return count;
 }
 
-/* One frame drawing `stage`: how many parts it kept; `draws`, the draws they took. */
+/* One frame drawing `stage`: how many parts it retained; `draws`, the draws they required. */
 static int drawn_in(wgf_actor_t stage, int *draws)
 {
     const int count = drawn(stage);
@@ -95,7 +95,7 @@ static void test_instancing(void)
         expect(drawn_in(stage, &draws) == 50 && draws == 2, "different lights: apart");
         wgf_actor_destroy(light, WGF_ACTOR_DESTROY_CHILDREN);
     }
-    /* see-through ones keep their back-to-front order: alike neighbours share a draw, but
+    /* see-through ones preserve their back-to-front order: alike neighbours share a draw, but
        two alike either side of one that differs aren't joined across it */
     {
         const wgf_material_t other = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
@@ -156,7 +156,7 @@ int main(void)
     expect(wgf_model_set_material(model, 0, own) && wgf_model_get_material(model, 0) == own,
            "its own material in slot 0");
     expect(wgf_resource_release(own) && wgf_material_get_shading(own) == WGF_MATERIAL_SHADING_UNLIT,
-           "the model holds a reference of its own");
+           "the model retains a reference of its own");
     expect(!wgf_model_set_material(model, 32, own) && !wgf_model_set_material(model, 0, cube),
            "a slot out of range, or not a material: refused");
     gold = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
@@ -165,7 +165,7 @@ int main(void)
     expect(wgf_model_set_material(model, -1, 0) && wgf_model_get_material(model, 0) == wgf_mesh_get_material(cube, 0),
            "0: back to the mesh's");
     wgf_resource_release(gold);
-    expect(wgf_resource_get_status(gold) == WGF_RESOURCE_STATUS_NONE, "a material that models don't hold is freed");
+    expect(wgf_resource_get_status(gold) == WGF_RESOURCE_STATUS_NONE, "a material that models don't retain is freed");
     wgf_actor_set_parent(model, stage);
 
     /* the draw: in view, out of view, culling off */
@@ -244,7 +244,7 @@ int main(void)
         wgf_actor_set_scale(model, 1, 1, 1);
     }
 
-    /* destroyed: its camera gone, the stage doesn't have one; a model lets go of its mesh */
+    /* destroyed: its camera gone, the stage doesn't have one; a model releases its mesh */
     wgf_actor_destroy(camera, WGF_ACTOR_DESTROY_CHILDREN);
     expect(wgf_stage3d_get_camera(stage) == 0, "a destroyed camera leaves the stage with none");
     wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);

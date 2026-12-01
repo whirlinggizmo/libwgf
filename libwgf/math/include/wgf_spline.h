@@ -13,9 +13,9 @@ extern "C" {
 /* A spline: a path through or near a list of points. To draw one, see wgf_draw_spline.
  *
  * The points are `points`, x and y in turn, `count` floats in all. A spline is read at `t`,
- * from 0 at its start to 1 at its end. Each of its segments takes an equal share of `t`.
+ * from 0 at its start to 1 at its end. Each of its segments receives an equal share of `t`.
  *
- * The kinds, and how many points each needs:
+ * The kinds, and how many points each requires:
  *   LINEAR            straight from each point to the next (2 points or more)
  *   BASIS             a cubic B-spline, near its points but not through any (4 or more)
  *   CATMULL_ROM       through every point but the first and last, which steer its ends (4 or more)
@@ -36,7 +36,7 @@ typedef enum wgf_spline_kind_t {
  * wgf_spline_kind_t value. */
 WGF_API int wgf_spline_get_segment_count(wgf_spline_kind_t kind, const float *points, int count);
 
-/* Returns the point at `t`, which is held to 0..1.
+/* Returns the point at `t`, which is clamped to 0..1.
  *
  * Returns 0, 0 if the points don't make a segment. */
 WGF_API wgf_vec2_t wgf_spline_get_point(wgf_spline_kind_t kind, const float *points, int count, float t);

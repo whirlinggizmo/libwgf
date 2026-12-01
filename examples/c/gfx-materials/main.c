@@ -50,7 +50,7 @@ static struct {
     float time;
 } g;
 
-/* A sphere at (x, y) drawn with `material`; the model keeps its own reference. */
+/* A sphere at (x, y) drawn with `material`; the model retains its own reference. */
 static wgf_actor_t create_sphere(wgf_mesh_t mesh, float x, float y, wgf_material_t material)
 {
     const wgf_actor_t model = wgf_model_create(mesh);
@@ -128,7 +128,7 @@ static void init(void *user)
     wgf_material_set_float(tiles, "normal_scale", 1.0f);
     normal_map = wgf_texture_create(NORMAL_MAP_PATH); /* a flat normal until it loads */
     wgf_material_set_texture(tiles, "normal_texture", normal_map);
-    wgf_resource_release(normal_map); /* the material holds its own reference */
+    wgf_resource_release(normal_map); /* the material retains its own reference */
     g.spheres[n++] = create_sphere(sphere, 0.0f, 0.0f, tiles);
 
     /* alpha blended glass */
@@ -136,7 +136,7 @@ static void init(void *user)
     wgf_material_set_vec4(material, "base_color", 0.3f, 0.9f, 0.5f, 0.35f);
     wgf_material_set_alpha_mode(material, WGF_ALPHA_MODE_BLEND, 0.5f);
     g.spheres[n++] = create_sphere(sphere, spacing, 0.0f, material);
-    wgf_resource_release(sphere); /* the models hold their own references */
+    wgf_resource_release(sphere); /* the models retain their own references */
 
     /* the character's place: a gold torus */
     {

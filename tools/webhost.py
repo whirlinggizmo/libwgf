@@ -28,7 +28,7 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
     """Link the host, the JS binding beside it (bindings/js/wgf.js: whole for the full
     host, else trimmed to the same calls, with its enums when `constants`), and the typed
     layer (wgf-typed.js: whole, or trimmed to the members `typed_used` names); the
-    directory they are in. A trimmed binding keeps the Behavior class with `behaviors`."""
+    directory they are in. A trimmed binding retains the Behavior class with `behaviors`."""
     if not variants.is_web(variant):
         raise RuntimeError(f'{variant} is not a web variant')
     if stage:
@@ -115,7 +115,7 @@ def build_js_example(example, variant, out, trimmed=False):
         behaviors = bool(jsbinding.behavior_calls(text))
         calls |= jsbinding.behavior_calls(text)
         known = set(json.loads(FULL.read_text(encoding='utf-8'))['exports'])
-        calls.add('wgf_app_enable_autopilot')  # a check flies it: its host keeps the autopilot's runner
+        calls.add('wgf_app_enable_autopilot')  # a check flies it: its host retains the autopilot's runner
         listing = Path(variants.work(variant)) / 'host' / f'{example.name}-exports.json'
         listing.parent.mkdir(parents=True, exist_ok=True)
         listing.write_text(json.dumps({'exports': sorted({'_' + c for c in calls} & known)}, indent=1) + '\n',

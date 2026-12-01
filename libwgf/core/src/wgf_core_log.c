@@ -58,7 +58,7 @@ static size_t utf8_whole_length(const char *text)
     return (lead + need > n) ? lead : n;
 }
 
-/* The last lines logged, kept for the application to read (wgf_log_set_history): a ring of
+/* The last lines logged, retained for the application to read (wgf_log_set_history): a ring of
  * `capacity`, `count` of them from `first`, guarded once core has started (the load workers
  * log too). */
 #define HISTORY_MAX 1024
@@ -69,7 +69,7 @@ static struct {
     int capacity, count, first;
     bool locking;
     wgf_core_priv_mutex_t lock;
-    char read[LINE_MAX_BYTES]; /* a line handed out, a copy */
+    char read[LINE_MAX_BYTES]; /* a line returned, a copy */
 } history;
 
 static void history_lock(void)
@@ -96,7 +96,7 @@ void wgf_core_priv_log_deinit(void)
     wgf_core_priv_mutex_destroy(&history.lock);
 }
 
-/* A line kept, its oldest let go of when the ring is full. */
+/* A line retained, its oldest released when the ring is full. */
 static void keep(wgf_log_level_t level, const char *file, int line, const char *text)
 {
     int at;

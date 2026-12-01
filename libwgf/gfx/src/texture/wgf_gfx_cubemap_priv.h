@@ -19,7 +19,7 @@ wgf_cubemap_layout_t wgf_gfx_priv_cubemap_layout_of(int width, int height, wgf_c
  * a row. False for a layout that isn't one of the four, or a face that isn't one. */
 bool wgf_gfx_priv_cubemap_face_cell(wgf_cubemap_layout_t layout, int face, int *column, int *row);
 
-/* The six faces of an RGBA image `width` pixels a row, read as `layout` (what layout_of gave)
+/* The six faces of an RGBA image `width` pixels a row, read as `layout` (what layout_of returned)
  * with faces of `size`, into `out`: +X to -Z, each size * size * 4 bytes, rows from the top. */
 void wgf_gfx_priv_cubemap_extract(const unsigned char *rgba, int width, wgf_cubemap_layout_t layout, int size,
                                   unsigned char *out);

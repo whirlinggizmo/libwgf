@@ -2,7 +2,7 @@
  * fragment stage, from wgt_gfx_sprite.glsl (wgrender's, docs/PLAN-sprites.md, steps 4 and
  * 5), whole. A particle is written once, when it is born; where it is, how big, what color,
  * and how turned all follow from how long ago that was. One instanced draw an emitter, a
- * quad a particle. Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py makes
+ * quad a particle. Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py generates
  * wgf_gfx_particle.glsl.h, committed.
  *
  * Colors are the framebuffer's: sRGB values, 0..1, as immediate mode's.
@@ -49,7 +49,7 @@ out float alpha_mode;
    well. Either way the link fails with `cannot compute gv size for oob` and the emitter
    silently doesn't draw anything. A plain `params[i + 17]` is fine, and so is the dynamic
    component `q[i % 4]`; it is the array index alone that has to be constant and
-   unconditional. `mix`/`step` keeps it that way through shdc -- check the generated
+   unconditional. `mix`/`step` preserves it that way through shdc -- check the generated
    glsl300es stays branch-free if you touch this. (libwgt's note.) */
 float curve_key(vec4 lo, vec4 hi, int i) { vec4 q = mix(lo, hi, step(3.5, float(i))); return q[i % 4]; }
 float size_time(int i) { return curve_key(size_times[0], size_times[1], i); }

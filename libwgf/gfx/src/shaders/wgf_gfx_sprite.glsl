@@ -1,7 +1,7 @@
 /* Sprites (libwgf/gfx/src/sprite/wgf_gfx_sprite_batch.c): libwgt's instanced quads, from
  * wgt_gfx_sprite.glsl (wgrender's, its HISTORY's "a sprite renderer, and particle
  * emitters"), whole but for the lit programs (milestone 2.5's). Written once in sokol-shdc's
- * annotated GLSL; tools/gen_shaders.py makes wgf_gfx_sprite.glsl.h, committed.
+ * annotated GLSL; tools/gen_shaders.py generates wgf_gfx_sprite.glsl.h, committed.
  *
  * One quad (6 corners) drawn once per sprite. Each sprite carries where it is and how
  * big, its source rectangle, its tint, and how it faces:

@@ -6,12 +6,12 @@ a browser through it.
 
 The steps, in order:
   generated   tools/gen_binding.py --check: wgf.js, wgf-typed.js, and their .d.ts current
-  types       the declarations hold up under TypeScript: bindings/js/tests/types.ts
+  types       the declarations compile under TypeScript: bindings/js/tests/types.ts
               compiles with --strict, and each mistake it marks @ts-expect-error is
               caught. Needs tsc: TSC naming one, one on PATH, or TypeScript TYPESCRIPT
               in npm's cache
   local       the calls the binding works itself (jsbinding's LOCAL, bindings/js/src/
-              local.js) held to the host's C, to the bit: bindings/js/tests/local.mjs
+              local.js) compared with the host's C, to the bit: bindings/js/tests/local.mjs
               under node on the full headless host (wasm32-debug-headless)
   examples    each JS example (examples/js/<name>/) built as a site on the full web host
               (wasm32-debug), loaded in a headless Chromium-based browser, and flown by
@@ -21,10 +21,10 @@ The steps, in order:
   input       text typed into the Clay UI's text field in a browser, as a person's would be
               (bindings/js/tests/input/, the browser's own input events through its debugging
               protocol): a press where the pointer never moved focuses the field and the
-              page's hidden input; keys type; text the browser puts in the input (a phone's
+              page's hidden input; keys type; text the browser inserts in the input (a phone's
               keyboard, its paste) is typed; and Ctrl+V pastes the clipboard once. A browser
-              that refuses the clipboard skips the paste, and says so
-A step that can't run here (no clang, tsc, Emscripten, or browser) says
+              that refuses the clipboard skips the paste, and reports so
+A step that can't run here (no clang, tsc, Emscripten, or browser) prints
 `check_js_binding: SKIPPING <step> (<why>)`, and the last line repeats every skip. Exits 0
 when every step that ran passed. Standard library only.
 """
@@ -140,11 +140,11 @@ def check_input(found):
         typed = js('wgf.wgf_text_buffer_get_text(globalThis.name)')
         if typed != 'ab':
             problems.append(f'keys a and b typed {typed!r}')
-        session.send('Input.insertText', {'text': ' cd'})  # as a phone's keyboard, or its paste, gives text
+        session.send('Input.insertText', {'text': ' cd'})  # as a phone's keyboard, or its paste, inserts text
         frames(6)
         given = js('wgf.wgf_text_buffer_get_text(globalThis.name)')
         if given != 'ab cd':
-            problems.append(f'text put in the input left {given!r}, not "ab cd"')
+            problems.append(f'text inserted in the input left {given!r}, not "ab cd"')
         skipped = None
         try:
             js('navigator.clipboard.writeText(" once")')

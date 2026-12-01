@@ -446,7 +446,7 @@ static int gzip_start(const unsigned char *data, int size)
 }
 
 /* A tile layer's (or an infinite map's chunk's) `count` cells from its `data`, as its layer's
- * `json` says it is written: an array of ids, or base64 of little-endian 32-bit ids, plain or
+ * `json` states it is written: an array of ids, or base64 of little-endian 32-bit ids, plain or
  * zlib or gzip compressed. */
 static uint32_t *read_cells(const wgf_core_priv_json_t *json, const wgf_core_priv_json_t *data, int count,
                             const char *map_path, const char *name)
@@ -496,7 +496,7 @@ static uint32_t *read_cells(const wgf_core_priv_json_t *json, const wgf_core_pri
         }
         if (raw == NULL || size < count * 4) {
             if (inflated != -2) {
-                wgf_log_warn("wgf_tilemap: %s: layer %s's data doesn't hold its %d cells", map_path, name, count);
+                wgf_log_warn("wgf_tilemap: %s: layer %s's data doesn't contain its %d cells", map_path, name, count);
             }
             free(bytes);
             free(out);
@@ -861,7 +861,7 @@ static bool read_map(const wgf_core_priv_json_t *json, const char *path, wgf_gfx
     return read_layers(&r, wgf_core_priv_json_get(json, "layers"), 0.0f, 0.0f, 1.0f, true, 0);
 }
 
-/* What prepare hands finish: the map read, which finish takes. */
+/* What prepare passes to finish: the map read, which finish accepts. */
 typedef struct prepared_t {
     wgf_gfx_priv_tilemap_data_t *data;
 } prepared_t;
@@ -918,9 +918,9 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
         wgf_texture_set_sampling(l->texture, WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
                                  WGF_TEXTURE_FILTER_NEAREST);
     }
-    m = map_of(resource); /* maps don't move as textures are made, but be sure */
+    m = map_of(resource); /* maps don't move as textures are created, but be sure */
     if (m == NULL) return WGF_CORE_PRIV_LOAD_FAILED;
-    free_data(m->data); /* the old one's textures let go of once the new hold theirs */
+    free_data(m->data); /* the old one's textures let go of once the new retain theirs */
     m->data = d;
     wgf_core_priv_resource_loaded(resource, NULL);
     if (reloading && wgf_gfx_priv_tilemap_reloaded != NULL) wgf_gfx_priv_tilemap_reloaded(resource);
@@ -1087,7 +1087,7 @@ static bool shifted(const wgf_gfx_priv_tilemap_data_t *d, int index)
     return ((index & 1) != 0) != d->stagger_even;
 }
 
-/* An isometric map's middle across: Tiled's originX, from the height its file gives. */
+/* An isometric map's middle across: Tiled's originX, from the height its file specifies. */
 static float iso_origin(const wgf_gfx_priv_tilemap_data_t *d)
 {
     return (float)d->file_rows * (float)d->tile_width * 0.5f;
@@ -1127,7 +1127,7 @@ void wgf_gfx_priv_tilemap_cell_box(const wgf_gfx_priv_tilemap_data_t *d, int col
     }
 }
 
-/* Whether Tiled's cell `column`, `row` of a staggered or hexagonal map holds the point: a
+/* Whether Tiled's cell `column`, `row` of a staggered or hexagonal map contains the point: a
  * hexagon, whose sides along its stagger axis are hex_side long (a diamond, for none). */
 static bool hex_holds(const wgf_gfx_priv_tilemap_data_t *d, int column, int row, float x, float y)
 {
@@ -1166,7 +1166,7 @@ void wgf_gfx_priv_tilemap_cell_at(const wgf_gfx_priv_tilemap_data_t *d, float x,
             r = (int)floorf(y / (float)h.row_height);
             c = (int)floorf((x - (shifted(d, r) ? (float)h.column_width : 0.0f)) / (float)(h.tw + h.side_x));
         }
-        /* The cell holding it is one of these, or else (on an edge) the one whose middle is nearest. */
+        /* The cell containing it is one of these, or else (on an edge) the one whose middle is nearest. */
         for (dr = -1; dr <= 1 && found != 2; dr++) {
             for (dc = -1; dc <= 1 && found != 2; dc++) {
                 float left, top, mx, my, distance;

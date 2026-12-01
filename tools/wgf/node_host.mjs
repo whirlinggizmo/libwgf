@@ -1,5 +1,5 @@
 // The web host as `wgf` runs a JS application headless under node (node_run.mjs): copied into
-// the build's folder as wgf-host.js, so the application's own import of it makes the real host
+// the build's folder as wgf-host.js, so the application's own import of it creates the real host
 // (wgf-host-headless.js) with the application's options and the run's: its assets copied into the
 // host's storage at /assets, and the autopilot, if any, named by LIBWGF_AUTOPILOT.
 import createRealHost from "./wgf-host-headless.js";

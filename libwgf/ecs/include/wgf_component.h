@@ -43,7 +43,7 @@ typedef enum wgf_component_t {
 /* Adds, removes, or checks for a component on an actor.
  *
  * - add_component adds one with its defaults, which each component's header lists. Adding a
- *   component the actor already has keeps it as it is.
+ *   component the actor already has preserves it as it is.
  * - remove_component ends it. A voice is stopped and destroyed.
  *
  * Returns false for a handle that isn't an actor, or a component that isn't one.

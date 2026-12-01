@@ -9,13 +9,13 @@ dist/. Every variant is staged into the one tree: what is the same for all of th
 js/, shaders/, cmake/, web/, tools/, and libwgf-api.json, VERSION, and the licenses at its
 top) is emptied first and written again, so a header that was renamed or removed doesn't
 linger there; of what differs by variant, only this one's, lib/<platform>/<variant>/. Other
-variants' libraries, and the applications built against them (build/applications/), are kept. Build
+variants' libraries, and the applications built against them (build/applications/), are retained. Build
 the preset first.
 
 A native variant also stages the tools for its system in bin/<os>-<cpu>/: wgf-pack-shader,
 which CMake builds and installs, and beside it the pinned sokol-shdc it runs, copied from
-the per-user cache (tools/setup_shdc.py --for <os>-<cpu> puts it there; staging never fetches
-it, and says so where it isn't there). A web variant also stages, in its lib/wasm32/<variant>/,
+the per-user cache (tools/setup_shdc.py --for <os>-<cpu> places it there; staging never fetches
+it, and reports so where it isn't there). A web variant also stages, in its lib/wasm32/<variant>/,
 the full web host linked from its archive (wgf-host.js and .wasm, every call exported), which
 the JS binding in js/ runs on. An application's export trims its own. Standard library only.
 """
@@ -60,7 +60,7 @@ def main():
     lib = variants.lib(name)
     for entry in (*SHARED, lib.relative_to(home)):
         remove(home / entry)
-    config = variants.configuration(name)  # Visual Studio's builds several configurations: say which
+    config = variants.configuration(name)  # Visual Studio's builds several configurations: specify which
     result = subprocess.run(['cmake', '--install', str(build), '--prefix', str(home),
                              *(['--config', config] if config else [])])
     if result.returncode != 0:

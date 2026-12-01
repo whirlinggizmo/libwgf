@@ -58,7 +58,7 @@ export class Drive {
     update(throttle, brake, steer, handbrake) {
         const s = this.speed;
         // the grass drags: a light brake, and less of the throttle (a soft ground's rolling
-        // resistance, which a friction alone doesn't give: it only takes the grip)
+        // resistance, which a friction alone doesn't provide: it only takes the grip)
         if (this.onGrass && s > 8) {
             throttle *= 0.5;
             brake = Math.max(brake, 0.12);

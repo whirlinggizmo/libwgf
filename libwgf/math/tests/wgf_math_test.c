@@ -84,7 +84,7 @@ int main(void)
            "slerp's ends are the two rotations");
     expect(near(wgf_quat_dot(wgf_quat_normalize(wgf_quat_make(0, 0, 0, 0)), wgf_quat_identity()), 1),
            "a zero quaternion normalizes to the identity");
-    expect(near(wgf_quat_from_axis_angle(wgf_vec3_make(0, 0, 0), 1).w, 1), "a zero axis gives the identity");
+    expect(near(wgf_quat_from_axis_angle(wgf_vec3_make(0, 0, 0), 1).w, 1), "a zero axis returns the identity");
 
     /* three angles: x, then y, then z, about the fixed axes */
     expect(near3(wgf_quat_rotate(wgf_quat_from_euler(wgf_vec3_make(0, 0, pi / 2)), wgf_vec3_make(1, 0, 0)), 0, 1, 0),
@@ -188,7 +188,7 @@ int main(void)
     }
 
     {
-        /* the trigonometry the rotations use gives the same bits on every target: a hash of its
+        /* the trigonometry the rotations use produces the same bits on every target: a hash of its
            results over a sweep of angles, held to one number natively, under Wine and MSVC, and in
            a browser (glibc's sinf and Emscripten's differ on these); and each within an ulp of the
            C library's */
@@ -242,7 +242,7 @@ int main(void)
     }
 
     {
-        /* the easing curves give the same bits on every target, as a tween moves what the
+        /* the easing curves produce the same bits on every target, as a tween moves what the
            simulation reads: a hash of every curve over a sweep, held to one number as the
            trigonometry's is; exact at their ends; and near the C library's sines and powers */
         uint32_t hash = 2166136261u;

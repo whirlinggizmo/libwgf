@@ -16,7 +16,7 @@ every other is a command. Checks, as wgrender's check_rules.py does with its own
   --help    each tool, run with --help, exits 0 with a usage line within SECONDS and
             doesn't leave anything in the per-user cache (tools/usercache.py), which it points
             at an empty folder of the tool's own; run with an argument it doesn't
-            take, it exits non-zero. A tool that takes --help as a name or a ref, or
+            accept, it exits non-zero. A tool that accepts --help as a name or a ref, or
             runs anyway, shows here before it downloads or changes something
 
 The tools run in parallel. ctest runs this. Standard library only.
@@ -88,7 +88,7 @@ def check_answers(tool):
             elif not done.stdout.lstrip().startswith('usage:'):
                 problems.append(f'{tool}: --help didn\'t print a usage line: {done.stdout.strip()[:80]!r}')
             if run('--no-such-argument').returncode == 0:
-                problems.append(f'{tool}: an argument it does not take is accepted')
+                problems.append(f'{tool}: an argument it does not declare is accepted')
         except subprocess.TimeoutExpired as expired:
             problems.append(f'{tool}: still running after {SECONDS} s with {expired.cmd[-1]}')
         left = sorted(p.name for p in Path(cache).iterdir())
@@ -111,7 +111,8 @@ def main():
         return 1
     commands = len(files) - len(MODULES)
     print(f'check_tools: {commands} commands named <verb>_<noun> and {len(MODULES)} modules one word; they don\'t '
-          'import a command, each answers --help, doesn\'t do anything else, and refuses an argument it does not take')
+          'import a command, each answers --help, doesn\'t do anything else, and refuses an argument it does not '
+          'declare')
     return 0
 
 

@@ -1,7 +1,7 @@
 /* The frame's per-placement records (wgf_gfx_model.glsl's shading pass and
  * wgf_gfx_depth.glsl's shadow pass read them): libwgt's wgt_gfx_instance.glsl (wgrender's).
  * One record a part of a model, eight texels, 128 records a row of an RGBA32F texture the
- * stage writes before any pass (libwgf/gfx/src/stage/wgf_gfx_stage3d.c); a draw says where
+ * stage writes before any pass (libwgf/gfx/src/stage/wgf_gfx_stage3d.c); a draw specifies where
  * its first record is and the hardware counts from there, so any number of parts that
  * agree on everything else go up as one draw; and the joint matrices skinned parts are
  * posed by. Included, not a program of its own
@@ -43,7 +43,7 @@ vec4 instance_extra(int r) { return instance_texel(r, 7); }
  * skin's joints for the frame in one RGBA32F texture, a matrix three texels (its rows 0..2,
  * the last always 0 0 0 1), 256 a row, written once as the frame flushes. A joint matrix
  * takes a skinned vertex into its model's root's space, which the record places. Up to 4
- * joints weight a vertex; their matrices are blended, as glTF's skinning says. */
+ * joints weight a vertex; their matrices are blended, as glTF's skinning specifies. */
 @block joint_data
 layout(binding=7) uniform texture2D joint_tex;
 layout(binding=7) uniform sampler joint_smp;

@@ -9,7 +9,7 @@
 #include "wgf_platform_gamepad_priv.h"
 
 /* An autopilot run: inputs at frames, and assertions on probes, read from an autopilot --
- * natively the file LIBWGF_AUTOPILOT names, on the web the text the page hands the
+ * natively the file LIBWGF_AUTOPILOT names, on the web the text the page passes the
  * module as Module["wgfAutopilot"] -- so an application can be driven and checked with no
  * one at it (the `wgf` tool's autopilot, a game's playthrough in CI). The format, its
  * commands, its time, and how its result is logged are BUILDING.md's ("Autopilot
@@ -30,7 +30,7 @@ void wgf_app_priv_set_autopilot(const wgf_app_priv_autopilot_t *autopilot);
 bool wgf_app_priv_autopilot_start(void);
 /* For tests: run `text` as the autopilot, in place of the environment's. */
 bool wgf_app_priv_autopilot_start_text(const char *text);
-/* Whether an autopilot is running: the runtime gives it its time. */
+/* Whether an autopilot is running: the runtime provides its time. */
 bool wgf_app_priv_autopilot_is_running(void);
 /* Frame `frame`'s inputs, before its ticks; its expectations and end, after it. */
 void wgf_app_priv_autopilot_begin_frame(long frame);
@@ -60,7 +60,7 @@ void wgf_app_priv_input_event(const sapp_event *event);
  * replay (wgf_replay.h) plays. Its bad lines are logged after `who`, and refused: NULL.
  * Its inputs alone are played (an autopilot's `seed`, expectations, waits, logs,
  * screenshots, and dumps are an autopilot run's, not a replay's), straight to the
- * application, never as real input; its pads are kept in it, to be read in place of the
+ * application, never as real input; its pads are stored in it, to be read in place of the
  * real ones (wgf_platform_priv_gamepad_set_played). */
 typedef struct wgf_app_priv_script_t wgf_app_priv_script_t;
 wgf_app_priv_script_t *wgf_app_priv_script_parse(const char *text, const char *who);
@@ -72,7 +72,7 @@ void wgf_app_priv_script_play(wgf_app_priv_script_t *script, long frame);
 const wgf_platform_priv_gamepad_t *wgf_app_priv_script_get_pads(const wgf_app_priv_script_t *script);
 
 /* Writing the window's events as an autopilot (wgf_app_record.c): the file an application built
- * to record writes, and a replay's recording. Its lines are kept in `text` as they come;
+ * to record writes, and a replay's recording. Its lines are stored in `text` as they come;
  * the inputs for frame `frame` written as they arrive (after the application has them), and
  * at each frame's start (after the pads are read) where the pointer and each finger
  * ended up, and each pad's buttons and axes, as they changed. */

@@ -12,10 +12,10 @@ extern "C" {
 /* The ui module's way into RmlUi (wgf_ui_rmlui.cpp), as physics3d's into Jolt: C both
  * ways, so C++ stays in that one file and a header outside it doesn't name RmlUi. The C++ side
  * (wgf_ui_priv_rml_*) is RmlUi: its one context, its documents and elements, and the
- * interfaces RmlUi asks the application for, each of which calls the C side
- * (wgf_ui_priv_doc_*, in wgf_ui_document.c), which reads files, makes textures, measures
+ * interfaces RmlUi requests of the application, each of which calls the C side
+ * (wgf_ui_priv_doc_*, in wgf_ui_document.c), which reads files, creates textures, measures
  * and lays out glyphs, and draws, through libwgf. A document is a number the C++ side
- * gives (0 none); an element is known to the C++ side by the handle the C side made for
+ * returns (0 none); an element is known to the C++ side by the handle the C side created for
  * it. Main thread only. */
 
 /* ---- the C++ side: RmlUi ----------------------------------------------------------- */
@@ -23,22 +23,22 @@ extern "C" {
 /* RmlUi started, with its one context; false (logged) when it couldn't be. Once. */
 bool wgf_ui_priv_rml_start(void);
 void wgf_ui_priv_rml_stop(void);
-/* The GPU's context given back: every texture RmlUi holds released (its ReleaseTexture each),
- * asked for again as it next draws. */
+/* The GPU's context restored: every texture RmlUi retains released (its ReleaseTexture each),
+ * requested again as it next draws. */
 void wgf_ui_priv_rml_release_textures(void);
 
 /* A document parsed from `rml` (size bytes; its relative paths from `path`'s directory),
  * hidden; 0 (logged by RmlUi) when it isn't one, or RmlUi's parser complained of its form
- * (a tag left open, a close tag that doesn't match), though RmlUi would make one of it.
+ * (a tag left open, a close tag that doesn't match), though RmlUi would create one of it.
  * `owner` is the C side's handle, given back in the events. Unloading closes it: its elements
- * gone, their handles told (wgf_ui_priv_doc_element_gone). */
+ * gone, their handles reported (wgf_ui_priv_doc_element_gone). */
 int wgf_ui_priv_rml_load(const char *rml, int size, const char *path, uint32_t owner);
 void wgf_ui_priv_rml_unload(int document);
 /* The document's file loaded again in place (wgf_asset_reload): `rml` parsed as a new
- * document, the style sheets and templates it names read again, which takes the old one's
- * number, events, and visibility; each element the C side holds is the new document's of
- * its id, and one with no id, or whose id the new one hasn't, is gone (its handle told).
- * False, the document as it was, when `rml` isn't one, as load says. */
+ * document, the style sheets and templates it names read again, which assumes the old one's
+ * number, events, and visibility; each element the C side retains is the new document's of
+ * its id, and one with no id, or whose id the new one hasn't, is gone (its handle reported).
+ * False, the document as it was, when `rml` isn't one, as load states. */
 bool wgf_ui_priv_rml_reload(int document, const char *rml, int size, const char *path);
 void wgf_ui_priv_rml_set_visible(int document, bool visible);
 bool wgf_ui_priv_rml_is_visible(int document);
@@ -111,7 +111,7 @@ typedef struct wgf_ui_priv_rml_input_t {
     bool touching;
 } wgf_ui_priv_rml_input_t;
 
-/* The context worked by `input` (NULL: none, its size kept) and updated; then drawn, through
+/* The context worked by `input` (NULL: none, its size retained) and updated; then drawn, through
  * the C side's drawing (wgf_ui_priv_doc_draw ...). What it has: the pointer, over an element
  * of a shown document other than its body; the keyboard, an element of one focused. */
 void wgf_ui_priv_rml_frame(const wgf_ui_priv_rml_input_t *input, bool *pointer, bool *keyboard);
@@ -140,12 +140,12 @@ uint32_t wgf_ui_priv_doc_element_made(int slot, uint32_t owner);
 void wgf_ui_priv_doc_element_gone(uint32_t element);
 
 /* Textures: one from an image file (a texture libwgf has at the path, or the file decoded)
- * or from RGBA (premultiplied, as RmlUi makes them), and its size; 0 when it can't be. The
+ * or from RGBA (premultiplied, as RmlUi creates them), and its size; 0 when it can't be. The
  * font atlas is WGF_UI_PRIV_ATLAS, never released. */
 #define WGF_UI_PRIV_ATLAS ((uintptr_t)1)
 uintptr_t wgf_ui_priv_doc_texture_load(const char *path, int *width, int *height);
 uintptr_t wgf_ui_priv_doc_texture_generate(const unsigned char *rgba, int width, int height);
-/* A texture of libwgf's, READY, drawn as it is (a bitmap font's page): a reference held
+/* A texture of libwgf's, READY, drawn as it is (a bitmap font's page): a reference retained
  * until it is released; 0 when it isn't READY. */
 uintptr_t wgf_ui_priv_doc_texture_share(uint32_t texture, int *width, int *height);
 void wgf_ui_priv_doc_texture_release(uintptr_t texture);
@@ -165,7 +165,7 @@ void wgf_ui_priv_doc_scissor(bool enable, int x, int y, int width, int height);
 void wgf_ui_priv_doc_transform(const float *matrix);
 
 /* What RmlUi draws past triangles (wgf_ui_document_draw.c), as its render interface's
- * optional calls ask.
+ * optional calls require.
  *
  * The clip mask: on or off; set to triangles (operation 0), to what is outside them (1),
  * or narrowed to them (2), moved by tx, ty and the transform. While it is on, what is
@@ -204,8 +204,8 @@ void wgf_ui_priv_doc_filter_release(uintptr_t filter);
  * radii), or conic (2: about p, from the angle v points at), repeating or not, in the
  * element's pixels (a vertex's u, v); their stops, five floats each (where along it, then
  * r, g, b, a, 0 to 1, premultiplied), up to 16. Drawn on a geometry's triangles, which
- * the C side keeps on the GPU by `geometry` (any number the C++ side names it by) until
- * told it is gone. 0 when there isn't room. */
+ * the C side retains on the GPU by `geometry` (any number the C++ side names it by) until
+ * informed it is gone. 0 when there isn't room. */
 uintptr_t wgf_ui_priv_doc_gradient_make(int kind, bool repeating, float px, float py, float vx, float vy,
                                         const float *stops, int stop_count);
 void wgf_ui_priv_doc_gradient_draw(uintptr_t gradient, uintptr_t geometry, const wgf_ui_priv_vertex_t *vertices,

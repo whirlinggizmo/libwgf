@@ -12,7 +12,7 @@
 #include "wgf_window.h"
 
 /* Input, through the loop with no window (a headless build) and events queued as
- * the window would deliver them: edges seen for one frame, held state after, a tap
+ * the window would deliver them: edges observed for one frame, held state after, a tap
  * within one frame, typing, the mouse, and the focus lost. Then the tick edges,
  * through input's private calls, since how many ticks a frame runs depends on the
  * clock. */
@@ -146,7 +146,7 @@ static void on_frame(void *user)
             expect(wgf_keyboard_is_released(WGF_KEY_W) && !wgf_keyboard_is_down(WGF_KEY_W),
                    "losing the focus releases the keys held");
             expect(!wgf_mouse_is_over_window() && near(wgf_mouse_get_position(), 12, 25),
-                   "the pointer left the window, its last place kept");
+                   "the pointer left the window, its last place retained");
             push_mouse(SAPP_EVENTTYPE_MOUSE_ENTER, SAPP_MOUSEBUTTON_INVALID, 0, 0, 0, 0);
             break;
         case 9:
@@ -169,11 +169,11 @@ static void tick_edges(void)
     wgf_platform_priv_input_handle_event(&event, 1.0f);
 
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_TICK);
-    expect(wgf_keyboard_is_pressed(WGF_KEY_J), "the first tick sees the press");
+    expect(wgf_keyboard_is_pressed(WGF_KEY_J), "the first tick observes the press");
     wgf_platform_priv_input_end_tick();
-    expect(!wgf_keyboard_is_pressed(WGF_KEY_J) && wgf_keyboard_is_down(WGF_KEY_J), "the next tick sees it held");
+    expect(!wgf_keyboard_is_pressed(WGF_KEY_J) && wgf_keyboard_is_down(WGF_KEY_J), "the next tick observes it held");
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_FRAME);
-    expect(wgf_keyboard_is_pressed(WGF_KEY_J), "while the frame still sees the press");
+    expect(wgf_keyboard_is_pressed(WGF_KEY_J), "while the frame still observes the press");
     wgf_platform_priv_input_end_frame();
     expect(!wgf_keyboard_is_pressed(WGF_KEY_J), "until the frame ends");
 

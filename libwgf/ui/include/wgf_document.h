@@ -39,22 +39,22 @@ extern "C" {
  * - The keys, and the characters typed.
  * - A pad's D-pad, as the arrow keys, and its south button, as Enter.
  *
- * A text field asks for the device's on-screen keyboard while it has the focus. On a phone's
+ * A text field requests the device's on-screen keyboard while it has the focus. On a phone's
  * browser that is a hidden input element of the page, at the field's caret. What is typed
  * there is typed into the field.
  *
  * The focus moves:
- * - By Tab and Shift+Tab, through the elements that can take it (RCSS `tab-index: auto`, and
+ * - By Tab and Shift+Tab, through the elements that can accept it (RCSS `tab-index: auto`, and
  *   every form control).
- * - By the arrow keys and the D-pad, as each element's `nav` properties say (`nav: auto`, or
+ * - By the arrow keys and the D-pad, as each element's `nav` properties specify (`nav: auto`, or
  *   `nav-up: #id` and so on).
  *
  * Enter, Space, or the south button clicks the element with the focus.
  *
- * Documents say when they have the pointer and the keyboard (wgf_input_set_pointer_captured):
+ * Documents report when they have the pointer and the keyboard (wgf_input_set_pointer_captured):
  * - The pointer, while it is over an element of a shown document other than its body.
  * - The keyboard, while an element of a shown document has the focus.
- * - A frame that doesn't draw a document lets both go.
+ * - A frame that doesn't draw a document releases both.
  *
  * Text is drawn in libwgf's fonts.
  * - RCSS's `font-family` names a family your game set (wgf_ui_set_document_font, in
@@ -70,15 +70,15 @@ extern "C" {
  *
  * A document loads again in place (wgf_asset_reload) when its file is saved, or a style
  * sheet, template, or image it names:
- * - It keeps its handle, its visibility, and its events not yet popped.
- * - An element's handle is kept on the new document's element of the same id. A handle to an
+ * - It retains its handle, its visibility, and its events not yet popped.
+ * - An element's handle is transferred to the new document's element of the same id. A handle to an
  *   element without an id, or whose id the new file hasn't, is refused from then on.
- * - The changes the application made to elements with an id are made again, in the order made:
+ * - The changes the application made to elements with an id are applied again, in the order made:
  *   text, RML, attributes, classes, properties, values, checked, and disabled. The last of
- *   each is kept, from wgf_asset_enable_reload on.
+ *   each is recorded, from wgf_asset_enable_reload on.
  * - The focus is on the element of the id it was on.
- * - A file that isn't a document, as wgf_document_create says (one saved half-written, for
- *   one), keeps it as it was, with one error logged.
+ * - A file that isn't a document, as wgf_document_create describes (one saved half-written, for
+ *   one), preserves it as it was, with one error logged.
  *
  * Tabs are RmlUi's `<tabset>`. Its `<tabs>`' `<tab>`s choose among its `<panels>`' `<panel>`s, and
  * the chosen tab and panel are `:selected` (wgf_element_get_number reads which). A tooltip is an
@@ -90,7 +90,7 @@ extern "C" {
  * `filter` (blur, drop-shadow, opacity, and the color filters), `backdrop-filter` (over what
  * the documents drew), `mask-image`, and clipping to rounded corners. Inside your game's own
  * render target (wgf_render_begin_target), documents draw without `filter`,
- * `backdrop-filter`, `mask-image`, and `box-shadow`, which need render targets of their
+ * `backdrop-filter`, `mask-image`, and `box-shadow`, which require render targets of their
  * own. */
 
 /* A document, a resource: a handle of kind "ui.document". */
@@ -98,14 +98,14 @@ typedef wgf_handle_t wgf_document_t;
 /* One of a document's elements, an object owned by the document: a handle of kind "ui.element". */
 typedef wgf_handle_t wgf_element_t;
 
-/* What happened to an element, as wgf_document_pop_events gives it. */
+/* What happened to an element, as wgf_document_pop_events returns it. */
 typedef enum wgf_document_event_t {
     WGF_DOCUMENT_EVENT_NONE = 0,
     WGF_DOCUMENT_EVENT_CLICK = 1,  /* pressed and released over it, or Enter, Space, or the south button on it */
     WGF_DOCUMENT_EVENT_CHANGE = 2, /* a form control's value changed: a checkbox toggled, a slider moved, a
                                       choice made, a text field typed into */
     WGF_DOCUMENT_EVENT_SUBMIT = 3, /* a form was submitted (a submit button clicked, Enter in its text field) */
-    WGF_DOCUMENT_EVENT_FOCUS = 4,  /* it took the focus */
+    WGF_DOCUMENT_EVENT_FOCUS = 4,  /* it received the focus */
     WGF_DOCUMENT_EVENT_BLUR = 5    /* it lost the focus */
 } wgf_document_event_t;
 
@@ -119,7 +119,7 @@ WGF_API wgf_document_t wgf_document_create(const char *path);
 /* Shows or hides a document, or gets whether it is shown.
  *
  * A shown document is drawn by wgf_ui_draw_documents, and worked by the input. A document
- * asked to show while it loads is shown once it is READY. Shown documents are drawn in the
+ * requested to show while it loads is shown once it is READY. Shown documents are drawn in the
  * order they were last shown, the last on top.
  *
  * Returns false for a handle that isn't a document, or one that FAILED. */
@@ -132,11 +132,11 @@ WGF_API wgf_element_t wgf_document_find(wgf_document_t document, const char *id)
 
 /* Sets or gets the element of `document` that has the focus (0 for none).
  *
- * Setting it moves the focus there, shown as keys move it (`:focus-visible`). 0 takes the
+ * Setting it moves the focus there, shown as keys move it (`:focus-visible`). 0 removes the
  * focus from the document.
  *
  * The setter returns false for a handle that isn't a document, an element of another
- * document, or an element that can't take the focus. An element can't take it if it is
+ * document, or an element that can't accept the focus. An element can't accept it if it is
  * hidden, disabled, or isn't a form control or `tab-index: auto`. */
 WGF_API bool wgf_document_set_focus(wgf_document_t document, wgf_element_t element);
 WGF_API wgf_element_t wgf_document_get_focus(wgf_document_t document);
@@ -166,18 +166,18 @@ WGF_API const char *wgf_element_get_id(wgf_element_t element);
  * property (a decorator's). If it isn't local yet, it is fetched first. On the web, that is
  * an image the document's files didn't name. Natively, a file on disk is local.
  *
- * - The change is held, and the element stays as it was.
- * - The change is made in the update in which its images have arrived, or failed (RmlUi logs
+ * - The change is deferred, and the element stays as it was.
+ * - The change is applied in the update in which its images have arrived, or failed (RmlUi logs
  *   the failure).
- * - While it is held, the call returns true, and the getters read the element as it is until
+ * - While it is deferred, the call returns true, and the getters read the element as it is until
  *   then.
- * - Another change to the same element's same attribute or property (or its RML) drops a held
+ * - Another change to the same element's same attribute or property (or its RML) drops a deferred
  *   change. */
 
 /* Sets or gets an element's content, as plain text or as RML.
  *
  * - set_text shows `text` as it is, without markup.
- * - set_rml parses `rml` and makes its elements.
+ * - set_rml parses `rml` and creates its elements.
  * - get_text returns the text of every element inside it, in order.
  * - get_rml returns its content as RML.
  *
@@ -201,7 +201,7 @@ WGF_API const char *wgf_element_get_attribute(wgf_element_t element, const char 
 WGF_API bool wgf_element_has_attribute(wgf_element_t element, const char *name);
 WGF_API bool wgf_element_remove_attribute(wgf_element_t element, const char *name);
 
-/* Adds a class (`on`) or takes it off, as RCSS's selectors see it. has_class returns whether it
+/* Adds a class (`on`) or removes it, as RCSS's selectors observe it. has_class returns whether it
  * is on. Returns false for a handle that isn't an element, or no name. */
 WGF_API bool wgf_element_set_class(wgf_element_t element, const char *name, bool on);
 WGF_API bool wgf_element_has_class(wgf_element_t element, const char *name);
@@ -209,7 +209,7 @@ WGF_API bool wgf_element_has_class(wgf_element_t element, const char *name);
 /* Sets or gets an RCSS property on the element itself, over its style sheets' value
  * (`"color"`, `"#ffcc00"`).
  *
- * - A `value` of "" or NULL takes the element's own value off.
+ * - A `value` of "" or NULL removes the element's own value.
  * - get_property returns the property's value as the element has it now, from wherever it
  *   comes, as RCSS text. It returns "" for a name that isn't a property.
  *
@@ -228,7 +228,7 @@ WGF_API const char *wgf_element_get_property(wgf_element_t element, const char *
  *   number among them. A tab chosen by the player raises the tabset's CHANGE.
  *
  * Setting either doesn't raise an event. Returns false (and "", or 0) for a handle that isn't a
- * form control or a tabset. set_value takes a form control only. */
+ * form control or a tabset. set_value accepts a form control only. */
 WGF_API bool wgf_element_set_value(wgf_element_t element, const char *value);
 WGF_API const char *wgf_element_get_value(wgf_element_t element);
 WGF_API bool wgf_element_set_number(wgf_element_t element, float value);
@@ -240,8 +240,8 @@ WGF_API bool wgf_element_set_checked(wgf_element_t element, bool checked);
 WGF_API bool wgf_element_is_checked(wgf_element_t element);
 
 /* Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` says, and doesn't take input or focus. Returns false for a handle that isn't a form
- * control. */
+ * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
+ * form control. */
 WGF_API bool wgf_element_set_disabled(wgf_element_t element, bool disabled);
 WGF_API bool wgf_element_is_disabled(wgf_element_t element);
 

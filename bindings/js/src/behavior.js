@@ -1,14 +1,14 @@
 // wgf: behaviors
-// The JS binding's behaviors: the application's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
-// keeps it only for an application that names Behavior, and the host each parameter call only for
+// The JS binding's behaviors: the application's code on an actor. Written by hand.
+// tools/gen_binding.py places it in wgf.js after the run, and a release copy retains it only for an application that names Behavior, and the host each parameter call only for
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
-// C doesn't call a behavior. The run takes the ecs's events before each of the application's
-// ticks and frames (wgf_world_pop_events) and makes, tells, and ends the objects from them.
+// C doesn't call a behavior. The run consumes the ecs's events before each of the application's
+// ticks and frames (wgf_world_pop_events) and creates, notifies, and ends the objects from them.
 // It starts doing so at the first Behavior.register or Behavior.tag, so an application with no
-// behaviors can still take the events itself.
+// behaviors can still consume the events itself.
 
-const behaviorTypes = new Map(); // name -> the class made for it
+const behaviorTypes = new Map(); // name -> the class registered for it
 const behaviorTags = new Set();
 const behaviorUnknown = new Set();
 const behaviorLive = new Map(); // actor -> its objects, in the order added
@@ -23,8 +23,8 @@ const behaviorEvents = new Int32Array(4 * 64);
  *     }
  *     Behavior.register("Rock", Rock);
  *
- * An actor gets a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
- * scene's `behavior name=...` line. The run makes one object for each, before the next tick or
+ * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
+ * scene's `behavior name=...` line. The run creates one object for each, before the next tick or
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
@@ -36,7 +36,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
  * `actor` is the behavior's actor, `id` its id among that actor's behaviors, and `name` the
- * name it was made for. A behavior of a name never registered is logged once and doesn't get an object.
+ * name it was created for. A behavior of a name never registered is logged once and doesn't receive an object.
  * A class with its own constructor passes its arguments on: `constructor(...args) { super(...args); }`.
  */
 export class Behavior {
@@ -76,7 +76,7 @@ export class Behavior {
     /** Returns whether this behavior has the parameter `key`. */
     hasParam(key) { return wgf_behavior_has_param(this.actor, this.id, key); }
 
-    /** Makes a `type` for each behavior named `name`. A second call for a name replaces the first. */
+    /** Creates a `type` for each behavior named `name`. A second call for a name replaces the first. */
     static register(name, type) {
         behaviorTypes.set(name, type);
         behaviorsOn();
@@ -144,7 +144,7 @@ function behaviorEnd(actor, id) {
     behavior.onDestroy();
 }
 
-// Tells an actor's behaviors of one event. One destroyed by a behavior told earlier is dropped.
+// Notifies an actor's behaviors of one event. One destroyed by a behavior notified earlier is dropped.
 function behaviorTell(actor, other, otherMustLive, tell) {
     const list = behaviorLive.get(actor);
     if (!list) return;
@@ -155,7 +155,7 @@ function behaviorTell(actor, other, otherMustLive, tell) {
     }
 }
 
-// The ecs's events since the last poll: behaviors made, told, and ended. The numbers are
+// The ecs's events since the last poll: behaviors created, notified, and ended. The numbers are
 // wgf_world_event_t's.
 function behaviorPoll() {
     for (;;) {

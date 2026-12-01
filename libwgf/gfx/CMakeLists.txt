@@ -225,7 +225,7 @@ endif()
 
 # Custom shaders' tool and interface (wgf_shader.h), staged as libwgt's are: a program outside
 # libwgf packs its shaders with wgf-pack-shader, a native variant's, staged in bin/<os>-<cpu>/
-# (beside sokol-shdc, which tools/stage_variant.py puts there), and it finds shaders/wgf.glsl
+# (beside sokol-shdc, which tools/stage_variant.py places there), and it finds shaders/wgf.glsl
 # from there. The web doesn't build tools.
 if(NOT EMSCRIPTEN)
     add_executable(wgf_pack_shader pack_shader/wgf_pack_shader.c)

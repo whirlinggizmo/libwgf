@@ -1,5 +1,5 @@
 /* Easing (wgf_ease.h): helix-legacy's Ease, Penner's set, carried whole. A tween moves what
- * the simulation reads, so the curves give the same bits on every target: their sines are
+ * the simulation reads, so the curves produce the same bits on every target: their sines are
  * wgf_trig's, and their powers of 2 worked here the same way, never the C library's (whose
  * last bit differs between targets), as helix's Interpolate uses its Trig. */
 #include "wgf_ease.h"

@@ -27,8 +27,8 @@
  * mapping of an unlit color: NONE), with a green 3D shape (unlit) above it; a lit white
  * cube beside it, black with no light, then lit by a sun facing it; a see-through blue
  * plane in front of the red, blended over it; two sprites facing the camera at one place, the
- * one's depth offset putting it over the other (a bar's fill over its back), a negative one
- * behind; a nine-slice sprite, its corners kept and its edges and middle stretched; and 2D
+ * one's depth offset placing it over the other (a bar's fill over its back), a negative one
+ * behind; a nine-slice sprite, its corners preserved and its edges and middle stretched; and 2D
  * drawn before and after the stage,
  * under and over it. The same at a 3D scale of a half. Then under a presentation (FIT, 32 by 32 on
  * 64 by 32): the stage fills the design area, between the bars, scaled too. */
@@ -75,7 +75,7 @@ static int frames;
 static void on_frame(void *user)
 {
     (void)user;
-    if (++frames == 1) { /* a bar's white, made in code, seen from the next frame */
+    if (++frames == 1) { /* a bar's white, created in code, seen from the next frame */
         const wgf_texture_t white = wgf_texture_create_from_image(wgf_image_create_color(2, 2, WGF_COLOR_WHITE));
         /* a frame's picture, 12 by 12: corners red inside borders of 4, edges green, middle blue */
         const wgf_image_t picture = wgf_image_create_color(12, 12, WGF_COLOR_BLUE);
@@ -88,7 +88,7 @@ static void on_frame(void *user)
             }
         }
         expect(white != 0 && wgf_sprite_set_texture(bar_back, white) && wgf_sprite_set_texture(bar_fill, white),
-               "a white texture made in code");
+               "a white texture created in code");
         expect(wgf_sprite_set_texture(frame, wgf_texture_create_from_image(picture)), "a frame's picture");
     }
     if (frames != 2) return;
@@ -166,7 +166,7 @@ static void on_frame(void *user)
         const double before = wgf_render_get_gpu_bytes();
         expect(wgf_render_set_3d_scale(0.5f) && wgf_render_get_3d_scale() == 0.5f, "a 3D scale of a half");
         draw_frame();
-        expect(wgf_render_get_gpu_bytes() > before, "scaled: a target made for the view");
+        expect(wgf_render_get_gpu_bytes() > before, "scaled: a target created for the view");
     }
     expect_pixel(24, 16, WGF_COLOR_RED, 0, "scaled: the unlit cube, its color as it is");
     expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "scaled: 2D drawn before the stage, where it doesn't draw anything");
@@ -234,7 +234,7 @@ int main(void)
     wgf_actor_set_visible(glass, false);
     {
         /* a bar's back and fill: one white texture, tinted, at one place in front of the red */
-        bar_back = wgf_sprite_create(0); /* its texture made once gfx runs: the first frame */
+        bar_back = wgf_sprite_create(0); /* its texture created once gfx runs: the first frame */
         bar_fill = wgf_sprite_create(0);
         wgf_sprite_set_tint(bar_back, WGF_COLOR_MAGENTA);
         wgf_sprite_set_tint(bar_fill, WGF_COLOR_YELLOW);
@@ -252,7 +252,7 @@ int main(void)
     }
     wgf_actor_set_parent(glass, stage);
 
-    frame = wgf_sprite_create(0); /* its picture made once gfx runs */
+    frame = wgf_sprite_create(0); /* its picture created once gfx runs */
     expect(wgf_sprite_set_nine_slice(frame, 4.0f, 4.0f, 4.0f, 4.0f) && wgf_sprite_set_size(frame, 0.3f, 0.2f),
            "a nine-slice's borders, and its size");
     wgf_sprite_set_alpha_mode(frame, WGF_ALPHA_MODE_OPAQUE, 0.0f);

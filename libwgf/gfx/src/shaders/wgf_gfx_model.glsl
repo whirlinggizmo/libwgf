@@ -5,10 +5,10 @@
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
  * instance texture (wgf_gfx_instance.glsl), so a run of parts alike in everything else
  * is one draw; with shadows (step 8) and an environment's light (step 9). Written once in sokol-shdc's annotated
- * GLSL; tools/gen_shaders.py makes wgf_gfx_model.glsl.h, committed, for GL 4.1 and
+ * GLSL; tools/gen_shaders.py generates wgf_gfx_model.glsl.h, committed, for GL 4.1 and
  * WebGL2 (GLSL 300 es).
  *
- * Color space: the framebuffer holds sRGB values. Color textures are decoded from sRGB,
+ * Color space: the framebuffer stores sRGB values. Color textures are decoded from sRGB,
  * factors and light radiance are linear, lighting happens in linear space, and the
  * result is tone mapped and encoded back to sRGB. Vertex colors (linear rgba; white for
  * generated meshes) multiply the base color.
@@ -243,7 +243,7 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
      * far end and lifts a thin caster's shadow off its foot, so there it is taken in world
      * units at this fragment's own distance, where a texel covers texel_world * z / far,
      * and converted back. Both are worked out and one picked arithmetically: a branch
-     * around these reads is what Adreno's compiler can't bound; and the clamps keep an
+     * around these reads is what Adreno's compiler can't bound; and the clamps maintain an
      * orthographic slot's planes, which are 0, finite, since mix() with a weight of 0
      * still carries a NaN through. */
     float texels = u_shadow_params[slot].z + u_shadow_params[slot].w * slant;
@@ -259,7 +259,7 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
     /* Inside the map at all? Past its sides or its far end, everything is lit, and it
      * fades out over the last tenth so a shadow running off the edge dissolves instead of
      * being cut through. A weight rather than an early return: the comparison below must
-     * run for every pixel of the draw, as filtering needs neighbouring pixels. */
+     * run for every pixel of the draw, as filtering requires neighbouring pixels. */
     vec2 to_edge = 1.0 - abs(ndc.xy);
     float inside = step(0.0, min(to_edge.x, to_edge.y)) * step(depth, 1.0) * step(0.0, clip.w);
     float edge = clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * inside;
@@ -273,7 +273,7 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
                            vec4(at + vec2(float(x), float(y)) * texel, float(slot), clamp(depth, 0.0, 1.0)));
         }
     }
-    /* strength says how much of the light a shadow takes away */
+    /* strength specifies how much of the light a shadow takes away */
     return mix(1.0, lit / 9.0, edge * u_shadow_extra[slot].x);
 }
 

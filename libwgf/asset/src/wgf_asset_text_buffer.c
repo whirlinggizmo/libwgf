@@ -16,7 +16,7 @@
 /* Text buffers: a resource of a pool of its own ("asset.text_buffer"), text in memory. One
  * from a file is read on a worker and moved into its record on the main thread; one made in
  * code is READY as it is added. A part of its own, installed by the first buffer, so an
- * application that doesn't make one doesn't link any of it. */
+ * application that doesn't create one doesn't link any of it. */
 
 enum { TEXT_MAX = 16 * 1024 * 1024 }; /* bytes, without the NUL */
 
@@ -24,7 +24,7 @@ typedef struct buffer_t {
     wgf_core_priv_resource_t resource; /* first: the resource core's (status, path, references) */
     char *text;                        /* NUL-terminated, malloc'd; NULL until it has some */
     int length;                        /* bytes, without the NUL */
-    int capacity;                      /* bytes text holds, the NUL's included */
+    int capacity;                      /* bytes text stores, the NUL's included */
     int version;                       /* changes with the text; 1 at its first */
 } buffer_t;
 
@@ -68,7 +68,7 @@ static bool reserve(buffer_t *buffer_ptr, size_t length, const char *caller)
     char *grown;
     size_t capacity;
     if (length > TEXT_MAX) {
-        wgf_log_warn("%s: %lu bytes, over the most a text buffer holds (%d)", caller, (unsigned long)length, TEXT_MAX);
+        wgf_log_warn("%s: %lu bytes, over the most a text buffer stores (%d)", caller, (unsigned long)length, TEXT_MAX);
         return false;
     }
     if (buffer_ptr->text != NULL && length < (size_t)buffer_ptr->capacity) return true;
@@ -110,7 +110,7 @@ static void *prepare(const char *path)
     if (size >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF) start = 3;
     read = NULL;
     if (size - start > TEXT_MAX) {
-        wgf_log_warn("wgf_text_buffer: %s: %d bytes, over the most a text buffer holds (%d)", path, size - start,
+        wgf_log_warn("wgf_text_buffer: %s: %d bytes, over the most a text buffer stores (%d)", path, size - start,
                      TEXT_MAX);
     } else if ((read = (read_t *)calloc(1, sizeof(read_t))) != NULL &&
                (read->text = (char *)malloc((size_t)(size - start) + 1)) != NULL) {
@@ -126,7 +126,7 @@ static void *prepare(const char *path)
     return read;
 }
 
-/* The text moved into the buffer, READY: in place of what it held, when it loads again. */
+/* The text moved into the buffer, READY: in place of what it contained, when it loads again. */
 static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
 {
     read_t *read = (read_t *)prepared;
@@ -164,7 +164,7 @@ static void free_buffer(wgf_handle_t buffer, void *record)
 }
 
 /* Its loader is set by the first buffer from a path (wgf_text_buffer_create), so an application that
- * makes them only in code doesn't link loading. */
+ * creates them only in code doesn't link loading. */
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_text_buffer_create", .free = free_buffer};
 
 /* --- the part --------------------------------------------------------------- */
@@ -212,7 +212,7 @@ wgf_text_buffer_t wgf_text_buffer_create_text(const char *text)
     const size_t length = text != NULL ? strlen(text) : 0;
     if (!ensure_started()) return 0;
     if (length > TEXT_MAX) {
-        wgf_log_warn("wgf_text_buffer_create_text: %lu bytes, over the most a text buffer holds (%d)",
+        wgf_log_warn("wgf_text_buffer_create_text: %lu bytes, over the most a text buffer stores (%d)",
                      (unsigned long)length, TEXT_MAX);
         return 0;
     }

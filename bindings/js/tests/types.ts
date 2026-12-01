@@ -13,14 +13,14 @@ export function frame(): void {
     const parentless: wgf.wgf_actor_t = wgf.wgf_actor_create();
     const kind: string = wgf.wgf_handle_get_kind_name(sprite);
 
-    // a vector comes back as an object, or into one the caller keeps, or into an array
+    // a vector comes back as an object, or into one the caller retains, or into an array
     const where: wgf.wgf_vec3_t = wgf.wgf_actor_get_position(sprite);
     const kept = { x: 0, y: 0, z: 0 };
     const again: wgf.wgf_vec3_t = wgf.wgf_actor_get_position(sprite, kept);
     const flat: Float32Array = wgf.wgf_actor_get_position(sprite, new Float32Array(3));
     const sum: number = where.x + again.y + flat[2];
 
-    // array calls take arrays or typed arrays, and fill the ones C writes
+    // array calls accept arrays or typed arrays, and fill the ones C writes
     const found = [parentless];
     const filled: number = wgf.wgf_actor_find_with_component(wgf.WGF_COMPONENT_MOTION, found);
     const points = new Float32Array(6);
@@ -51,7 +51,7 @@ export function frame(): void {
     void [moved, kind, sum, filled, set, read, ready, bytes, wrong];
 }
 
-// the run takes JS functions, any of them null
+// the run accepts JS functions, any of them null
 const running: boolean = wgf.wgf_app_run(null, null, frame, null);
 void running;
 
@@ -78,7 +78,7 @@ export function typed(): void {
     void moved; void alive; void found; void events; void pressed;
 }
 
-// a behavior: a class the run makes for each behavior of its name, and tells of its actor's events
+// a behavior: a class the run creates for each behavior of its name, and notifies of its actor's events
 class Rock extends Behavior {
     hits = 0;
     onTick(dt: number): void { this.hits += dt; }

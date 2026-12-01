@@ -84,7 +84,7 @@ static inline float wgf_vec2_distance(wgf_vec2_t a, wgf_vec2_t b)
     return wgf_vec2_length(wgf_vec2_sub(a, b));
 }
 
-/* Returns the angle of `v`, in radians from +x toward +y, as atan2 gives it. */
+/* Returns the angle of `v`, in radians from +x toward +y, as atan2 returns it. */
 static inline float wgf_vec2_angle(wgf_vec2_t v)
 {
     return atan2f(v.y, v.x);
@@ -122,13 +122,13 @@ static inline wgf_vec2_t wgf_vec2_max(wgf_vec2_t a, wgf_vec2_t b)
     return wgf_vec2_make(a.x > b.x ? a.x : b.x, a.y > b.y ? a.y : b.y);
 }
 
-/* Returns each part of `v` held within the same part of `lo` and of `hi`. */
+/* Returns each part of `v` clamped to the same part of `lo` and of `hi`. */
 static inline wgf_vec2_t wgf_vec2_clamp(wgf_vec2_t v, wgf_vec2_t lo, wgf_vec2_t hi)
 {
     return wgf_vec2_max(wgf_vec2_min(v, hi), lo);
 }
 
-/* Returns `v` with its length held within `lo`..`hi` and its direction kept.
+/* Returns `v` with its length clamped to `lo`..`hi` and its direction preserved.
  *
  * A zero vector stays zero. */
 static inline wgf_vec2_t wgf_vec2_clamp_length(wgf_vec2_t v, float lo, float hi)

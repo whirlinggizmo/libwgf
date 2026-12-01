@@ -138,7 +138,7 @@ int main(void)
            "fewer: those past the count dropped");
     expect(wgf_sprite_batch_set_count(batch, 3) && wgf_sprite_batch_get_tints(batch, 2, tints_out, 1) == 1 &&
                tints_out[0] == WGF_COLOR_WHITE,
-           "more again: made afresh");
+           "more again: created afresh");
     expect(!wgf_sprite_batch_set_count(batch, -1) && !wgf_sprite_batch_set_count(batch, (1 << 24) + 1) &&
                wgf_sprite_batch_get_count(batch) == 3,
            "a count below 0 or too large refused");
@@ -156,7 +156,7 @@ int main(void)
         expect(wgf_gfx_priv_sprite_batch2d_get_drawn() == 0, "a batch on a 3D stage doesn't draw anything");
         wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     }
-    { /* destroyed in the frame it was drawn: its buffer kept until the frame's end */
+    { /* destroyed in the frame it was drawn: its buffer retained until the frame's end */
         const wgf_actor_t doomed = wgf_sprite_batch_create(texture);
         wgf_sprite_batch_set_count(doomed, 3);
         wgf_actor_set_parent(doomed, stage);

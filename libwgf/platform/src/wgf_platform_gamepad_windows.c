@@ -9,14 +9,14 @@
 
 /* Gamepads on Windows, through XInput: the four slots XInput itself numbers, so a
  * pad's number is XInput's. XInput is loaded at runtime, from whichever of its DLLs
- * the system has, so the application doesn't need any of them to start. Its documented
+ * the system has, so the application doesn't require any of them to start. Its documented
  * XInputGetState leaves out the Guide button; XInputGetStateEx, which the DLLs export
  * by ordinal 100 only, reports it too, so that is used where there is one, as SDL and
  * others do. Rumble is XInputSetState's two motors, which run until set again, so the
  * shared code stops them once a rumble's time is up; every XInput pad reads as having
  * them where the DLL has XInputSetState. Cribbed from wgrender's wgr_gamepad. */
 
-#define EMPTY_CHECK_MS 2000 /* asking XInput about an empty slot is slow */
+#define EMPTY_CHECK_MS 2000 /* querying XInput about an empty slot is slow */
 #define GET_STATE_EX_ORDINAL 100
 #define GUIDE_MASK 0x0400 /* XInputGetStateEx's only */
 

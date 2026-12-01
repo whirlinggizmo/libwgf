@@ -4,7 +4,7 @@
 #include <string.h>
 
 #include "jetbrains_mono_ascii.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_app.h"
 #include "wgf_core_load_priv.h"
@@ -283,7 +283,7 @@ static void before_ready(void)
                    "a document names its style sheet and its image, and no URL");
         }
         font = wgf_font_create("doc_test/mono.ttf");
-        /* the immediate UI's style holding it too, to the end: let go of at stop without a
+        /* the immediate UI's style holding it too, to the end: released at stop without a
            warning, though text stops first and takes every font with it */
         expect(wgf_ui_set_style_font(font) && wgf_ui_begin() && wgf_ui_end(), "the immediate UI's style font");
         expect(wgf_ui_set_document_font("  'Mono' ", font) && wgf_ui_get_document_font("mono") == font,
@@ -325,7 +325,7 @@ static void before_ready(void)
         expect(wgf_document_create("doc_test/menu.rml") == document && wgf_resource_release(document),
                "one document a path, counted");
         expect(wgf_document_set_visible(document, true) && wgf_document_is_visible(document),
-               "asked to show while loading");
+               "requested to show while loading");
         expect(wgf_document_find(document, "play") == 0, "nothing found while loading");
     }
 }
@@ -381,7 +381,7 @@ static void ready(void)
     expect(wgf_element_set_property(title, "width", "120px") &&
                strcmp(wgf_element_get_property(title, "width"), "120px") == 0,
            "a property set and read");
-    wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* RmlUi says why it refuses these, on purpose */
+    wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* RmlUi reports why it refuses these, on purpose */
     expect(!wgf_element_set_property(title, "nonsense", "1") && !wgf_element_set_property(title, "width", "wide") &&
                strcmp(wgf_element_get_property(title, "nonsense"), "") == 0,
            "no such property, or no such value: refused");
@@ -421,7 +421,7 @@ static void ready(void)
                wgf_element_get_document(0) == 0 && !wgf_element_set_attribute(document, "a", "b"),
            "no element, no text, no name, or a handle of another kind: refused");
 
-    /* an element gone with the RML that held it (refused, warned: quieted) */
+    /* an element gone with the RML that contained it (refused, warned: quieted) */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
     expect(wgf_element_set_rml(list, "<p>two</p>") && !wgf_handle_is_alive(first) &&
                !wgf_element_set_text(first, "x") &&
@@ -473,7 +473,7 @@ static void on_frame(void *user)
         expect(wgf_ui_draw_documents(), "drawn twice");
         expect(sgl_num_vertices() > before, "its boxes and text recorded");
         wgf_ui_priv_document_draw_counts(counts);
-        expect(counts[4] >= 2 && counts[2] >= 8, "drawn again: its filters again, its box shadow kept");
+        expect(counts[4] >= 2 && counts[2] >= 8, "drawn again: its filters again, its box shadow retained");
         expect(wgf_render_begin_target(own_target), "into the application's own target");
         expect(wgf_ui_draw_documents(), "documents drawn inside it");
         wgf_render_end_target();
@@ -529,7 +529,7 @@ static void on_frame(void *user)
         take();
         expect(strcmp(wgf_element_get_value(name), "xAnn") == 0 && happened(WGF_DOCUMENT_EVENT_CHANGE, name),
                "typed into a text field, at its start");
-        expect(wgf_platform_priv_is_keyboard_shown(), "a text field typed into: an on-screen keyboard asked for");
+        expect(wgf_platform_priv_is_keyboard_shown(), "a text field typed into: an on-screen keyboard requested");
         key(SAPP_EVENTTYPE_KEY_DOWN, SAPP_KEYCODE_BACKSPACE);
         break;
     case 7:

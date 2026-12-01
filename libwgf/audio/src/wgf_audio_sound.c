@@ -103,7 +103,7 @@ static const wgf_core_priv_loader_t *streamed_loader(const char *path)
 }
 
 /* Under the lock (the resource core takes it): the mixer may be reading the record. A
- * voice doesn't point at its segments now: a voice holds a reference to its sound. */
+ * voice doesn't point at its segments now: a voice retains a reference to its sound. */
 static void free_sound(wgf_handle_t sound, void *record)
 {
     wgf_audio_priv_sound_t *sound_ptr = (wgf_audio_priv_sound_t *)record;

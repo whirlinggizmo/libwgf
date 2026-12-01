@@ -8,10 +8,10 @@
 
 /* Bitmap fonts, read on any thread: an AngelCode BMFont's .fnt (its text format, or its
  * binary one, version 3) and an image of glyphs on a key color (raylib's LoadFontFromImage).
- * What they read is checked before it is kept, and a file that can't be read as it says
+ * What they read is checked before it is stored, and a file that can't be read as it states
  * is refused, logged naming it. Drawing them is wgf_gfx_font.c's. */
 
-/* The most pages a .fnt may name, and glyphs an image may hold (raylib's). */
+/* The most pages a .fnt may name, and glyphs an image may contain (raylib's). */
 #define WGF_GFX_PRIV_BITMAP_PAGES_MAX 16
 #define WGF_GFX_PRIV_BITMAP_IMAGE_GLYPHS_MAX 256
 

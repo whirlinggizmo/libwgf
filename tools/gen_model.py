@@ -6,8 +6,8 @@
 A toy car of a few boxes and cylinders, its parts named glTF nodes so an application finds them
 (wgf_actor_find: "toy_car/body/wheel_fl"): a body with a checker texture, a see-through cabin,
 four wheels sharing one mesh, two emissive headlight lenses, and a spot light at each
-(KHR_lights_punctual) shining forward, down +z. Made from these lines alone (tools/gltf.py),
-the same bytes every time; --check makes it again and fails when the committed file differs.
+(KHR_lights_punctual) shining forward, down +z. Generated from these lines alone (tools/gltf.py),
+the same bytes every time; --check generates it again and fails when the committed file differs.
 Standard library only.
 """
 import argparse
@@ -115,9 +115,9 @@ def main():
     path = args.out / NAME
     if args.check:
         if not path.exists() or path.read_bytes() != made:
-            print(f'gen_model: {path} differs from what tools/gen_model.py makes: run it and commit the result')
+            print(f'gen_model: {path} differs from what tools/gen_model.py generates: run it and commit the result')
             return 1
-        print(f'gen_model: {NAME} is what tools/gen_model.py makes')
+        print(f'gen_model: {NAME} is what tools/gen_model.py generates')
         return 0
     args.out.mkdir(parents=True, exist_ok=True)
     path.write_bytes(made)

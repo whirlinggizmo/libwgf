@@ -8,7 +8,7 @@
 // game-over screens are libwgf's UI; the HUD is drawn text. Its probes:
 // asteroids.state (0 title, 1 playing, 2 game over), score, lives, and wave.
 //
-// The vectors are kept objects the getters fill, and a rock's size a number.
+// The vectors are retained objects the getters fill, and a rock's size a number.
 import createWgfHost from "./wgf-host.js";
 import * as wgf from "./wgf.js";
 const { Behavior } = wgf;
@@ -18,7 +18,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (wgf autopilot --web), when one was handed the page
+    // an autopilot run (wgf autopilot --web), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 wgf.attach(host);
@@ -30,7 +30,7 @@ const LARGE = 0, SMALL = 2;
 let world = 0, scene = 0, sounds = null;
 let state = TITLE, score = 0, lives = 3, wave = 0, best = 0;
 let ready = false, waveDelay = 0, respawnDelay = 0, ship = 0;
-// the scene's prefabs, found once it has loaded and kept: what is spawned, with no lookup
+// the scene's prefabs, found once it has loaded and retained: what is spawned, with no lookup
 let rockPrefabs = [], bulletPrefab = 0, explosionPrefab = 0, shipPrefab = 0;
 
 const color = (stock) => wgf.wgf_color_get(stock);

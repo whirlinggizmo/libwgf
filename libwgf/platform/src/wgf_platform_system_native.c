@@ -182,7 +182,7 @@ void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
 
 bool wgf_platform_priv_has_touch(void)
 {
-    return false; /* a desktop's window: sokol_app gives touches on phones only */
+    return false; /* a desktop's window: sokol_app provides touches on phones only */
 }
 
 bool wgf_platform_priv_has_fine_pointer(void)

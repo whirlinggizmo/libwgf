@@ -70,7 +70,7 @@ enum {
 
 typedef struct wgf_gfx_priv_shader_t {
     wgf_gfx_priv_shader_program_t programs[WGF_GFX_PRIV_SHADER_PROGRAM_COUNT];
-    /* a surface's models': by blended, double sided, mirrored, skinned; made on first use */
+    /* a surface's models': by blended, double sided, mirrored, skinned; created on first use */
     sg_pipeline pipelines[16];
     sg_pipeline screen_pipelines[2];  /* a screen effect's: by whether its pass is multisampled */
     bool screen;                      /* a screen effect, not a surface shader */
@@ -109,7 +109,7 @@ void wgf_gfx_priv_material_custom_texture_binding(const wgf_gfx_priv_shader_t *s
 
 /* What a cubemap is bound as (texture/wgf_gfx_cubemap.c sets it as its part installs, so a
  * program with none doesn't link any of it): its view READY, a checker's FAILED; false while it
- * loads, or for what isn't one. NULL until a cubemap is made. */
+ * loads, or for what isn't one. NULL until a cubemap is created. */
 extern bool (*wgf_gfx_priv_cubemap_bind)(wgf_handle_t cubemap, sg_view *view);
 
 /* Index of the parameter or texture called `name`, or -1. */

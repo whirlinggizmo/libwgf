@@ -43,7 +43,7 @@ static wgf_actor_t block(float w, float h, float d, float x, float y, float z, w
 {
     const wgf_mesh_t mesh = wgf_mesh_create_cube(w, h, d);
     const wgf_actor_t model = wgf_model_create(mesh);
-    wgf_resource_release(mesh); /* the model holds its own */
+    wgf_resource_release(mesh); /* the model retains its own */
     wgf_model_set_tint(model, tint);
     wgf_actor_set_position(model, x, y, z);
     wgf_actor_set_parent(model, g.stage);
@@ -67,7 +67,7 @@ static void init(void *user)
     int i;
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(150, 180, 210, 255));
-    wgf_physics3d_set_gravity(0, -9.81f, 0); /* physics starts here: the bodies below need it */
+    wgf_physics3d_set_gravity(0, -9.81f, 0); /* physics starts here: the bodies below require it */
     g.stage = wgf_stage3d_create();
     g.camera = wgf_camera3d_create();
     wgf_stage3d_set_camera(g.stage, g.camera);

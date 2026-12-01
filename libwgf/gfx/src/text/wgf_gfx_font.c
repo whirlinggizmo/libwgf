@@ -10,7 +10,7 @@
 #include "jetbrains_mono_ascii.h"
 #include "wgf_core_part_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl and sokol_fontstash need it first */
+#include "sokol_gfx.h" /* sokol_gl and sokol_fontstash require it first */
 #include "text/wgf_gfx_font_bitmap_priv.h"
 #include "text/wgf_gfx_font_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
@@ -24,22 +24,22 @@
 #include "wgf_log.h"
 #include "wgf_render.h"
 #include "text/wgf_gfx_glyph_priv.h"
-#include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
+#include "wgf_asset_priv.h" /* a resource created from a path: the asset part locates it */
 #include "wgf_core_format_priv.h"
 
-/* Fonts: a resource loaded on create, its bytes read on a worker and handed to
+/* Fonts: a resource loaded on create, its bytes read on a worker and passed to
  * fontstash on the main thread. fontstash can't let go of a font, so a font
  * released for the last time is parked, bytes and all, and a later create of the
- * same file takes it back at once. Cribbed from wgrender's wgr_font and wgr_text.
- * A font loaded again in place is given to fontstash as a new font; the one it was is
+ * same file retrieves it at once. Cribbed from wgrender's wgr_font and wgr_text.
+ * A font loaded again in place is passed to fontstash as a new font; the one it was is
  * retired (parked under no path, so it isn't taken back), the atlas is emptied of its
- * glyphs, and what laid text out in it is told (the atlas's version, and the fonts'
+ * glyphs, and what laid text out in it is notified (the atlas's version, and the fonts'
  * reloads).
  *
  * Or a bitmap font (a BMFont .fnt, or an image of glyphs): read and its pages decoded on
  * the worker (wgf_gfx_font_bitmap.c), the pages made textures of its own on the main
  * thread, its glyphs drawn as their pages' quads; laid out by the code fontstash's fonts
- * are, through the few calls that ask a font (use_font, span_width, vertical_metrics,
+ * are, through the few calls that query a font (use_font, span_width, vertical_metrics,
  * and the glyphs' quads). */
 
 #define ATLAS_START 512 /* 256 KB, and as much again for fontstash's own: most applications never grow it */
@@ -52,7 +52,7 @@ typedef struct font_t {
     /* a bitmap font's, once READY: its glyphs, and its pages as textures of its own */
     wgf_gfx_priv_bitmap_t *bitmap;
     wgf_texture_t pages[WGF_GFX_PRIV_BITMAP_PAGES_MAX];
-    wgf_texture_filter_t filter; /* its pages' (NEAREST unset), kept from before it is READY */
+    wgf_texture_filter_t filter; /* its pages' (NEAREST unset), retained from before it is READY */
 } font_t;
 
 typedef struct parked_t {
@@ -139,7 +139,7 @@ static uint32_t read_u32(const unsigned char *p)
 }
 
 /* Whether `bytes` are a font whose table directory fits inside them. stb_truetype
- * trusts the offsets a file gives it, and reads past the end of a short or broken
+ * trusts the offsets a file provides, and reads past the end of a short or broken
  * one, so data doesn't reach it without passing this. A collection (ttcf) is
  * checked down to its first font, the one fontstash reads. */
 static bool is_whole_font(const unsigned char *bytes, int size)
@@ -169,7 +169,7 @@ static bool is_whole_font(const unsigned char *bytes, int size)
     return true;
 }
 
-/* A font fontstash was given, done with while fontstash lives: remembered under `path` ("":
+/* A font fontstash was passed, done with while fontstash lives: remembered under `path` ("":
  * retired, never taken back), so its bytes are freed once fontstash is gone. Without the
  * memory to remember it, its bytes go unfreed until exit, since fontstash may still read
  * them. */
@@ -193,7 +193,7 @@ static void park(const char *path, int fons_id, unsigned char *bytes)
 
 /* A font has loaded again in place: the atlas emptied (the glyphs of the font it was are
  * in it, and every other's are drawn again at their next use), and what laid text out
- * told. */
+ * notified. */
 static void reloaded(void)
 {
     int width = 0, height = 0;
@@ -237,7 +237,7 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
         default:
             break;
     }
-    /* libwgf keeps the bytes (freeData 0): fontstash frees them on some failures
+    /* libwgf retains the bytes (freeData 0): fontstash frees them on some failures
        and not others */
     id = fonsAddFontMem(fons, font_ptr->resource.path, loaded->bytes, loaded->size, 0);
     if (id == FONS_INVALID) {
@@ -281,7 +281,7 @@ typedef struct bitmap_loaded_t {
     wgf_gfx_priv_bitmap_t *bitmap; /* NULL for an image of glyphs while its decode is the browser's */
     void *decoded[WGF_GFX_PRIV_BITMAP_PAGES_MAX]; /* its pages, decoded with their mipmaps */
     bool image;  /* an image of glyphs, its glyphs read from its pixels once they are in */
-    bool sized;  /* its pages' sizes given to its glyphs */
+    bool sized;  /* its pages' sizes assigned to its glyphs */
     char path[WGF_CORE_PRIV_FS_PATH_MAX];
 } bitmap_loaded_t;
 
@@ -325,7 +325,7 @@ static bool read_image_glyphs(bitmap_loaded_t *loaded)
     return true;
 }
 
-/* A .fnt's pages' sizes, once they are decoded, given to its glyphs. */
+/* A .fnt's pages' sizes, once they are decoded, assigned to its glyphs. */
 static void size_pages(bitmap_loaded_t *loaded)
 {
     int page;
@@ -435,7 +435,8 @@ static wgf_core_priv_load_step_t finish_bitmap(void *prepared, wgf_handle_t reso
         pages[page] = wgf_gfx_priv_texture_create_decoded(loaded->decoded[page]); /* it takes the image */
         loaded->decoded[page] = NULL;
         if (pages[page] == 0) {
-            wgf_log_warn("wgf_gfx_font: %s: its page %d couldn't be made a texture", font_ptr->resource.path, page);
+            wgf_log_warn("wgf_gfx_font: %s: its page %d couldn't be converted to a texture", font_ptr->resource.path,
+                         page);
             for (page = 0; page < loaded->bitmap->page_count; page++) {
                 if (pages[page] != 0) wgf_resource_release(pages[page]);
             }
@@ -459,8 +460,8 @@ static wgf_core_priv_load_step_t finish_bitmap(void *prepared, wgf_handle_t reso
 static const wgf_core_priv_loader_t bitmap_loader = {"bitmap font", prepare_bitmap, finish_bitmap, discard_bitmap,
                                                      fail, NULL, true, NULL};
 
-/* The GPU's context given back: a bitmap font's file read again (as this run has it) and
- * only its pages made again, each into the texture it made before. */
+/* The GPU's context restored: a bitmap font's file read again (as this run has it) and
+ * only its pages made again, each into the texture it created before. */
 static wgf_core_priv_load_step_t finish_pages(void *prepared, wgf_handle_t resource)
 {
     bitmap_loaded_t *loaded = (bitmap_loaded_t *)prepared;
@@ -501,8 +502,8 @@ static void init_font(void *record)
     ((font_t *)record)->filter = WGF_TEXTURE_FILTER_NEAREST;
 }
 
-/* What a record holds past the header. fontstash keeps a font it was given, so a READY
- * one is parked, for a later create of its path to take back; its bytes are freed
+/* What a record contains past the header. fontstash retains a font it was passed, so a READY
+ * one is parked, for a later create of its path to reclaim; its bytes are freed
  * only once fontstash is gone. */
 static void free_font(wgf_handle_t font, void *record)
 {
@@ -546,7 +547,7 @@ wgf_handle_t wgf_font_create(const char *path)
     handle = wgf_core_priv_resource_find(WGF_CORE_PRIV_HANDLE_KIND_FONT, path);
     if (handle != 0) return handle;
     if (wgf_core_priv_fs_normalize_path(path, normalized, sizeof(normalized))) {
-        for (int p = 0; p < parked_count; p++) { /* loaded before: take it back */
+        for (int p = 0; p < parked_count; p++) { /* loaded before: reclaim it */
             if (strcmp(parked[p].path, normalized) != 0) continue;
             handle = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_FONT);
             if (font_of(handle) == NULL) return 0;
@@ -815,7 +816,7 @@ static float span_width(const char *start, const char *end)
 }
 
 /* The selected font's ascender and descender (below the baseline: negative) and line
- * height, in its pixels, as fontstash gives them. */
+ * height, in its pixels, as fontstash returns them. */
 static void vertical_metrics(float *ascender, float *descender, float *line_height)
 {
     if (sel.bitmap != NULL) {
@@ -838,12 +839,12 @@ static void emit_line(const char *start, const char *end, int index, float *out_
 
 /* Walk the lines of text[text, end), breaking at newlines and, with max_width > 0,
  * before a word that would overflow (a word longer than the box keeps its own line).
- * Everything is in the selected font's pixels. Returns the line count; out_width gets
+ * Everything is in the selected font's pixels. Returns the line count; out_width receives
  * the widest line's width. */
 static int walk_lines(const char *text, const char *end, float max_width, float *out_width, line_fn fn, void *user)
 {
     const char *line_start = text;
-    const char *line_end = text; /* end of what this line holds so far */
+    const char *line_end = text; /* end of what this line contains so far */
     const char *cursor = text;
     int count = 0;
 
@@ -851,7 +852,7 @@ static int walk_lines(const char *text, const char *end, float max_width, float 
     if (text >= end) return 0;
     if (max_width <= 0.0f) {
         /* no wrapping: a line is exactly what's between newlines, spaces included, so
-           measuring " " gives the space's advance (layout libraries such as Clay add
+           measuring " " returns the space's advance (layout libraries such as Clay add
            that between the words they measure) */
         for (;;) {
             const char *newline = (const char *)memchr(line_start, '\n', (size_t)(end - line_start));
@@ -1264,7 +1265,7 @@ unsigned wgf_gfx_priv_font_reloads(void)
 
 /* A full atlas grows, but never in the middle of a frame: draws recorded earlier
  * refer to the atlas and to coordinates for its size, and growing remakes both. So
- * a full atlas only asks to grow, the glyphs that didn't fit skip this one frame,
+ * a full atlas only requests to grow, the glyphs that didn't fit skip this one frame,
  * and it grows once the frame is drawn, the smaller side doubling. */
 static void on_fons_error(void *user, int error, int value)
 {
@@ -1362,7 +1363,7 @@ static void shutdown(void)
 
 /* ------------------------------------------------------------- the part ---- */
 
-/* The GPU's context given back: fontstash's atlas sent again from its copy on the CPU at the
+/* The GPU's context restored: fontstash's atlas sent again from its copy on the CPU at the
  * next flush, and each bitmap font's pages read again from its file. */
 static void restore(void)
 {
@@ -1384,7 +1385,7 @@ static wgf_core_priv_part_t part = {.name = "text",
                                     .restore = restore,
                                     .stop = shutdown};
 
-/* Text joins the frame (render/wgf_gfx_part_priv.h), and fontstash is made once gfx
+/* Text joins the frame (render/wgf_gfx_part_priv.h), and fontstash is created once gfx
  * runs; false while there isn't a fontstash. */
 static bool ensure(void)
 {

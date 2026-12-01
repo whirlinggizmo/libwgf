@@ -5,7 +5,7 @@
 
 #include "draw/wgf_gfx_draw3d_priv.h"
 #include "actor/wgf_gfx_actor_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_log.h"
 

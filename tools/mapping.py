@@ -1,12 +1,12 @@
 """How the JS binding maps libwgf's C API: each exported call placed on a type of the typed
-layer as one member, the types its parameters and result cross as, and the doc each takes,
+layer as one member, the types its parameters and result cross as, and the doc each receives,
 from the headers as tools/headers.py reads them. The model tools/gen_binding.py writes the
 binding from, and tools/gen_apidoc.py names each call's member by. A type's name here is the
 typed layer's (Actor, Vec3); a number's is Int or Float, a flag's Bool. Standard library
 only."""
 from pathlib import Path
 
-# Exported calls the typed layer doesn't make one member of, and why. The binding's runtime
+# Exported calls the typed layer doesn't map to a member, and why. The binding's runtime
 # (bindings/js/src/) still reaches each from C exactly once.
 SKIPPED = {
     'wgf_app_run': 'the runtime: the binding\'s run installs its trampolines once (callbacks are C function pointers)',
@@ -18,9 +18,9 @@ VECTORS = {'wgf_vec2_t': ('Vec2', 2), 'wgf_vec3_t': ('Vec3', 3), 'wgf_vec4_t': (
 # class for a game's behaviors (bindings/js/src/behavior.js, SPEC's name); wgf_behavior_*'s
 # calls, on an entity's behavior component, are BehaviorComponent's.
 TYPE_NAMES = {'behavior': 'BehaviorComponent'}
-# A call whose member takes another name than its C name gives, with why.
+# A call whose member's name isn't the one its C name implies, with why.
 MEMBER_NAMES = {
-    'wgf_scene_find_prefab': 'prefab',  # scene.prefab("bullet"), then bullet.spawnAt(...): read as what it gives
+    'wgf_scene_find_prefab': 'prefab',  # scene.prefab("bullet"), then bullet.spawnAt(...): read as what it returns
 }
 
 
@@ -44,7 +44,7 @@ class MapError(RuntimeError):
 
 
 class Binding:
-    """What the headers say, sorted into the binding's types."""
+    """What the headers declare, sorted into the binding's types."""
 
     def __init__(self, api):
         self.api = api
@@ -93,7 +93,7 @@ class Binding:
         return None
 
     def params_of(self, f):
-        """The call's parameters as the binding takes them: (kind, name, ctype, extra) for
+        """The call's parameters as the binding accepts them: (kind, name, ctype, extra) for
         each, a pointer and its count folded into one array, a data span into Bytes."""
         out, params, i = [], f.params, 0
         while i < len(params):
@@ -131,7 +131,7 @@ class Binding:
             return 'string', None
         if r == 'const unsigned char *':
             if not f.name.endswith('_get_data') or f.name[:-len('data')] + 'size' not in self.api.functions:
-                raise MapError(f'{f.name}: a byte span out needs a _get_data beside a _get_size')
+                raise MapError(f'{f.name}: a byte span out requires a _get_data beside a _get_size')
             return 'bytes', f.name[:-len('data')] + 'size'
         if r in VECTORS:
             return 'vector', VECTORS[r]
@@ -149,10 +149,10 @@ class Binding:
 
     def place(self, f):
         """(type, member name, instance?) for a call. A call named for a handle kind
-        goes on that kind's type, a method when it takes that kind first, unless its
+        goes on that kind's type, a method when it accepts that kind first, unless its
         header's section is longer than the kind's name and the call is named for it (the
         tilemap_layer section's, on a placed map's actors); any other on its section's type,
-        a method when its section is over a kind it takes first."""
+        a method when its section is over a kind it accepts first."""
         first = f.params[0].type if f.params else None
         for ctype, typed in sorted(self.kinds.items(), key=lambda kv: -len(kv[0])):
             stem = ctype[len('wgf_'):-len('_t')]
@@ -173,7 +173,7 @@ class Binding:
 
     def over(self):
         """The sections that are over a handle kind: type -> the kind's type. A
-        section is over a kind when every call of it takes that kind first or makes one (a
+        section is over a kind when every call of it accepts that kind first or creates one (a
         shape's create), and isn't the kind's own; any handle (wgf_handle_t) doesn't have one."""
         calls = {}
         for f in self.functions:
@@ -187,14 +187,14 @@ class Binding:
             firsts = {f.params[0].type for f in fs if f.params and f.params[0].type in self.kinds} - {'wgf_handle_t'}
             fits = [kind for kind in sorted(firsts)
                     if all((f.params and f.params[0].type == kind) or f.returns == kind for f in fs)]
-            if len(fits) == 1:  # a sprite's create takes a texture first, and makes a node
+            if len(fits) == 1:  # a sprite's create accepts a texture first, and creates a node
                 found[typed] = self.kinds[fits[0]]
         return found
 
     def class_docs(self):
         """Each type's own doc: a handle kind's typedef's comment, then the overview of the
-        header whose first call it holds (headers.py's: the comments a declaration doesn't own),
-        so an application reading the binding reads what the header says of the whole."""
+        header whose first call it contains (headers.py's: the comments a declaration doesn't own),
+        so an application reading the binding reads what the header states of the whole."""
         out, placed = {}, set()
         for ctype, typed in self.kinds.items():
             if self.api.type_docs.get(ctype):
@@ -233,7 +233,7 @@ class Binding:
 
     def member_docs(self, name_of=None):
         """docs(), for a binding's own files, where a reader meets one call at a time: a call
-        that takes its group's doc gets the doc's first paragraph alone when there is more,
+        that shares its group's doc receives the doc's first paragraph alone when there is more,
         and is sent to the group's first call for the rest, named by `name_of` (its C name
         without one). So a long doc is written once, not on every call of its group."""
         docs, owner, out = self.docs(), {}, {}

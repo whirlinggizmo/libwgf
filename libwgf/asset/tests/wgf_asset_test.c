@@ -32,12 +32,12 @@ static void test_freshness(void)
     const double now = 1790000000.0;
     const double year = 365.0 * 24.0 * 3600.0;
 
-    /* nothing said, nothing fresh: every visit asks */
+    /* nothing stated, nothing fresh: every visit queries */
     CHECK(wgf_asset_priv_fresh_until(NULL, NULL, now) == 0.0);
     CHECK(wgf_asset_priv_fresh_until("", "", now) == 0.0);
     CHECK(wgf_asset_priv_fresh_until("public", NULL, now) == 0.0);
 
-    /* max-age from now, less what a shared cache already held it for */
+    /* max-age from now, less what a shared cache already retained it for */
     CHECK(wgf_asset_priv_fresh_until("max-age=600", NULL, now) == now + 600.0);
     CHECK(wgf_asset_priv_fresh_until("public, max-age=600", "100", now) == now + 500.0);
     CHECK(wgf_asset_priv_fresh_until("max-age=600", "600", now) == 0.0);
@@ -55,7 +55,7 @@ static void test_freshness(void)
     CHECK(wgf_asset_priv_fresh_until("max-age=99999999999", NULL, now) == now + 2147483648.0); /* past it: the most */
     CHECK(wgf_asset_priv_fresh_until("max-age=600", "1e2", now) == now + 600.0);
 
-    /* immutable: max-age still says how long; without one, a year */
+    /* immutable: max-age still specifies how long; without one, a year */
     CHECK(wgf_asset_priv_fresh_until("public, max-age=31536000, immutable", NULL, now) == now + 31536000.0);
     CHECK(wgf_asset_priv_fresh_until("immutable", NULL, now) == now + year);
 
@@ -116,7 +116,7 @@ static void check_source(const char *host, wgf_asset_priv_host_kind_t kind, cons
 }
 
 /* A fetch_url is read against the host as a browser reads a URL against a directory;
- * the URL cases' expectations are what the WHATWG URL parser gives (node's URL). */
+ * the URL cases' expectations are what the WHATWG URL parser returns (node's URL). */
 static void test_resolve_source(void)
 {
     const char *cdn = "https://cdn.example.com/game";
@@ -148,7 +148,7 @@ static void test_resolve_source(void)
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "HTTPS://other.example.org/a.mp3", url,
                  "HTTPS://other.example.org/a.mp3");
 
-    /* on desktop an absolute source is http or https: a source handed over doesn't name a local file */
+    /* on desktop an absolute source is http or https: a source passed in doesn't name a local file */
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "file:///etc/passwd", refused, NULL);
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "data:application/octet-stream,AAAA", refused, NULL);
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "C:/Windows/win.ini", refused, NULL); /* "c:" is a scheme */

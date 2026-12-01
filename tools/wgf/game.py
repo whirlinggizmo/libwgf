@@ -1,10 +1,10 @@
-"""A game made with `wgf new`: its project file (wgf.json), and its builds and runs, for the
+"""A game created with `wgf new`: its project file (wgf.json), and its builds and runs, for the
 wgf tool (tools/wgf/cli.py, devserver.py).
 
 A game's directory:
   wgf.json        its name, title (its page's), language (lang: js), main module (the one
                   its page loads), where its sources, assets, and autopilot are, its web
-                  size budget, gzipped (web_budget_kb), the optional parts its data needs
+                  size budget, gzipped (web_budget_kb), the optional parts its data requires
                   (features: features.py's, as "gltf" for a scene's model path=, "emitters"
                   for its emitter lines), and its playthrough (playthrough: the autopilot
                   file, in its autopilot folder, that libwgf's checks fly;
@@ -13,9 +13,9 @@ A game's directory:
   src/ assets/ autopilot/
   web/index.html  its page: written once from templates/js/ when it doesn't have one, never
                   overwritten; the game's to change
-  build/<target>/ what `wgf build` makes, for web and headless: the application, with its
+  build/<target>/ what `wgf build` produces, for web and headless: the application, with its
                   assets beside it, as `Asset.setHost("assets")` finds them
-  export/         what `wgf export` makes: web/ (a static folder)
+  export/         what `wgf export` produces: web/ (a static folder)
 
 A JS application runs in a page, or headless under node on the headless web host: its modules
 are copied as they are beside the web host and the JS binding (the variant's staged ones,
@@ -43,7 +43,7 @@ import webhost  # noqa: E402
 
 ROOT = TOOLS.parent
 JS_PAGE = ROOT / 'templates' / 'js' / 'web' / 'index.html'
-LANGS = ('js',)  # what wgf.json's lang may say: the languages this tool builds
+LANGS = ('js',)  # what wgf.json's lang may specify: the languages this tool builds
 TARGETS = ('web', 'headless')
 AUTOPILOT_PASS = 'wgf_autopilot: PASS'
 AUTOPILOT_FAIL = 'wgf_autopilot: FAIL'
@@ -68,7 +68,7 @@ class Game:
             raise GameError(f'{path}: {e}')
         self.name = data.get('name', '')
         if not self.name or not self.name.replace('-', '').replace('_', '').isalnum():
-            raise GameError(f'{path}: a name of letters, digits, - and _ is needed ("{self.name}")')
+            raise GameError(f'{path}: a name of letters, digits, - and _ is required ("{self.name}")')
         self.title = data.get('title', self.name)
         self.lang = data.get('lang', 'js')
         if self.lang not in LANGS:
@@ -94,7 +94,7 @@ def find(start=None):
     for directory in (here, *here.parents):
         if (directory / 'wgf.json').exists():
             return Game(directory)
-    raise GameError(f'no wgf.json in {here} or above: run this in a game made by `wgf new`')
+    raise GameError(f'no wgf.json in {here} or above: run this in a game created by `wgf new`')
 
 
 def variant_for(target, release=False):
@@ -102,7 +102,7 @@ def variant_for(target, release=False):
 
 
 def place_assets(game, beside):
-    """The game's assets at `beside`/assets: a link to them where the system makes one,
+    """The game's assets at `beside`/assets: a link to them where the system can create one,
     else a copy."""
     dest = beside / 'assets'
     if dest.is_symlink() or dest.is_file():
@@ -252,7 +252,7 @@ def run_page(site, page_path, autopilot=None, until=AUTOPILOT_ENDED, timeout=120
 def run_page_url(url, autopilot=None, until=AUTOPILOT_ENDED, timeout=120, on_line=None,
                  browser_path=None, echo=True, screenshot=None, screenshots=None):
     """Load `url` in a headless browser, handing the page `autopilot` to fly it,
-    until a console line contains one of `until`, or `on_line(line)`, which sees each line
+    until a console line contains one of `until`, or `on_line(line)`, which receives each line
     first, returns true.
     With `screenshot` (a path), the page is saved there as a PNG when the autopilot logs its
     SCREENSHOT, and the run ends. With `screenshots` (a folder), every SCREENSHOT the
@@ -347,7 +347,7 @@ def autopilot_seconds(text):
 
 
 def why_failed(output):
-    """What a failed run said of why: its error and FAIL lines, or that it didn't say anything
+    """What a failed run reported of why: its error and FAIL lines, or that it didn't report anything
     of a verdict."""
     lines = output if isinstance(output, list) else output.splitlines()
     said = [line for line in lines if '[ERROR]' in line or '[FATAL]' in line or AUTOPILOT_FAIL in line]

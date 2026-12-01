@@ -9,7 +9,7 @@ The headers are read as every tool reads them (tools/headers.py: clang's parse, 
 text); each exported call is placed as the bindings place it (tools/mapping.py's Binding, which
 tools/gen_binding.py writes them by), and its TypeScript signature as the JS binding
 declares it (tools/jsbinding.py's Emitter). Every doc is the headers' (a call's own comment, its group's as
-the bindings take it, or, where that is a member's above it on the page, a link to it).
+the bindings apply it, or, where that is a member's above it on the page, a link to it).
 
   c/<header>.html    a page a public header, grouped by layer: its overview, its documented
                      types (a handle kind's typedef), enums, structs, and calls in header order, each its C signature and its names in
@@ -17,7 +17,7 @@ the bindings take it, or, where that is a member's above it on the page, a link 
   js/<Type>.html     a page a type of the typed JS layer (wgf-typed.js): a handle kind's
                      calls, a section of calls on a kind, a header's other calls, or an
                      enum, each a frozen object, each
-                     member's TypeScript signature (the handle first, as the raw call takes it)
+                     member's TypeScript signature (the handle first, as the raw call accepts it)
                      and its raw name (wgf.js), for plain JS and TypeScript alike
 
 llms.txt, at the root, is an index for agents (tools/llms.py's): a line a type of the typed
@@ -25,7 +25,7 @@ JS layer, by layer, and a line a C example, each linking its page or its source.
 
 The root's index.html opens the two and searches every one of them by name, in the page,
 without a server (api-index.json); each language's index searches its own. The out directory
-(default build/apidoc/) also holds api.css and api.js; tools/build_pages.py puts it in the
+(default build/apidoc/) also contains api.css and api.js; tools/build_pages.py places it in the
 GitHub Pages site at api/. The JS runtime's own exports (attach, Behavior) are written by
 hand in bindings/js/src/ and described in bindings/js/README.md, not here. Standard library
 only.
@@ -185,7 +185,7 @@ def ts_signature(emitter, f):
 
 
 class Docs:
-    """A page's docs: a member's own, or a link to the member above whose doc its group takes."""
+    """A page's docs: a member's own, or a link to the member above whose doc its group shares."""
 
     def __init__(self, docs):
         self.docs, self.owner = docs, {}
@@ -269,16 +269,16 @@ class Reference:
         return [(layer, [(f'{h}.html', h) for h in sorted(layers[layer])]) for layer in layer_order() if layer in layers]
 
     def kind_of(self, typed):
-        """What a type is, said in a line."""
+        """What a type is, stated in a line."""
         if typed in self.enum_types:
             return f'an enum, an object of the values of <code>{html.escape(self.enum_types[typed])}</code>'
         for ctype, kind in self.binding.kinds.items():
             if kind == typed:
-                return f'a handle kind, <code>{html.escape(ctype)}</code>, its calls taking it first; 0 is none'
+                return f'a handle kind, <code>{html.escape(ctype)}</code>, its calls accepting it first; 0 is none'
         if typed in self.over:
             kind = self.over[typed]
             return (f'calls on a <a href="{kind}.html"><code>{html.escape(kind)}</code></a>, '
-                    f'taking it first')
+                    f'accepting it first')
         return 'a header\'s calls'
 
     def write_c(self, out):
@@ -402,9 +402,9 @@ class Reference:
                 (out / pg).write_text(page(f'{typed}: libwgf {label} API', nav_html(lang, groups, pg), ''.join(body)),
                                       encoding='utf-8')
         intro = ('<h1>JS and TypeScript</h1><p class="sub">The typed JS layer (<code>wgf-typed.js</code>), by layer: '
-                 'each type a frozen object of the raw binding\'s own functions, the handle first as the C call takes '
-                 'it, each enum an object of its values. Plain JS runs it as it is; TypeScript checks it through '
-                 '<code>wgf-typed.d.ts</code>, whose signatures these are. The raw layer (<code>wgf.js</code>) is the '
+                 'each type a frozen object of the raw binding\'s own functions, the handle first as the C call '
+                 'accepts it, each enum an object of its values. Plain JS runs it as it is; TypeScript checks it '
+                 'through <code>wgf-typed.d.ts</code>, whose signatures these are. The raw layer (<code>wgf.js</code>) is the '
                  'same calls under their C names.</p>')
         listing = []
         for layer, entries in groups:

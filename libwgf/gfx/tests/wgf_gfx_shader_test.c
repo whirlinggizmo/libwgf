@@ -24,7 +24,7 @@
 /* Custom shaders on sokol's dummy backend (a headless build), as libwgt's shader test: a
  * .wgfshader read (its parameters, textures, and program for this backend), and what
  * refuses one (another format version, not a .wgfshader, no program for this backend, a
- * missing file); a custom material's values kept by the shader's names, set before it
+ * missing file); a custom material's values retained by the shader's names, set before it
  * loads and checked once it has, and refused after by name and type; its shading, its
  * shader, and the references between them; and a stage drawing a model with one. The
  * files are written here, their sources stand-ins (the dummy backend checks the layout
@@ -137,7 +137,7 @@ static void test_files(void)
     wgf_resource_release(again);
     settle(shader);
     CHECK(wgf_resource_get_status(shader) == WGF_RESOURCE_STATUS_READY);
-    { /* its skinned program made beside the static one, the joint texture at its slot */
+    { /* its skinned program created beside the static one, the joint texture at its slot */
         const wgf_gfx_priv_shader_t *made = wgf_gfx_priv_shader_get(shader);
         CHECK(made != NULL && made->programs[WGF_GFX_PRIV_SHADER_PROGRAM_MODEL].shader.id != SG_INVALID_ID &&
               made->programs[WGF_GFX_PRIV_SHADER_PROGRAM_MODEL_SKINNED].shader.id != SG_INVALID_ID);
@@ -179,7 +179,7 @@ static void test_material(void)
     CHECK(wgf_material_get_shader(built_in) == 0);
     CHECK(wgf_material_create(WGF_MATERIAL_SHADING_CUSTOM) == 0);
 
-    /* set while its shader loads: kept, then checked against it */
+    /* set while its shader loads: retained, then checked against it */
     material = wgf_material_create_custom(shader);
     CHECK(material != 0 && wgf_material_get_shader(material) == shader);
     CHECK(wgf_material_get_shading(material) == WGF_MATERIAL_SHADING_CUSTOM);
@@ -190,12 +190,12 @@ static void test_material(void)
     CHECK(!wgf_material_set_float(material, "", 1.0f));
     CHECK(wgf_material_set_texture(material, "noise_tex", 0));
     CHECK(wgf_material_set_texture(material, "no_tex", 0));
-    wgf_resource_release(shader); /* the material holds its own */
+    wgf_resource_release(shader); /* the material retains its own */
     settle(shader);
     CHECK(wgf_resource_get_status(shader) == WGF_RESOURCE_STATUS_READY);
 
     v = wgf_material_get_vec4(material, "color");
-    CHECK(v.x == 0.5f && v.y == 0.25f && v.z == 1.0f && v.w == 1.0f); /* kept */
+    CHECK(v.x == 0.5f && v.y == 0.25f && v.z == 1.0f && v.w == 1.0f); /* retained */
     CHECK(wgf_material_get_float(material, "nope") == 0.0f);          /* dropped, warned */
     CHECK(wgf_material_get_vec2(material, "speed").x == 0.0f);        /* dropped, warned */
     CHECK(!wgf_material_set_float(material, "nope", 1.0f));            /* refused now */
@@ -216,7 +216,7 @@ static void test_material(void)
                                             WGF_TEXTURE_FILTER_NEAREST));
     CHECK(wgf_material_get_texture_wrap_v(material, "noise_tex") == WGF_TEXTURE_WRAP_MIRROR);
     CHECK(!wgf_material_set_float(material, "base_color", 1.0f)); /* a built-in's names don't apply */
-    wgf_resource_release(target); /* the material holds it */
+    wgf_resource_release(target); /* the material retains it */
     CHECK(wgf_resource_get_status(target) == WGF_RESOURCE_STATUS_READY);
 
     /* a stage draws a model with it: one draw of its own shader */
@@ -251,7 +251,7 @@ static void test_material(void)
             settle_reload(shader);
             CHECK(wgf_resource_get_status(shader) == WGF_RESOURCE_STATUS_READY &&
                   wgf_material_get_shader(material) == shader);
-            CHECK(wgf_material_get_float(material, "speed") == 3.0f); /* kept, by its name */
+            CHECK(wgf_material_get_float(material, "speed") == 3.0f); /* retained, by its name */
             /* gone from it: dropped, and refused now */
             CHECK(wgf_material_get_int(material, "count") == 0 && !wgf_material_set_int(material, "count", 1));
             CHECK(wgf_material_set_float(material, "glow", 2.0f)); /* the new one's */
@@ -263,7 +263,7 @@ static void test_material(void)
             CHECK(wgf_asset_reload("good.wgfshader") == 1);
             settle_reload(shader);
             CHECK(wgf_resource_get_status(shader) == WGF_RESOURCE_STATUS_READY &&
-                  wgf_material_get_float(material, "glow") == 2.0f); /* a broken file: what it had is kept */
+                  wgf_material_get_float(material, "glow") == 2.0f); /* a broken file: what it had is retained */
         }
         wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(camera, WGF_ACTOR_DESTROY_CHILDREN);

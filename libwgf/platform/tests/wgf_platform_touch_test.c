@@ -96,7 +96,7 @@ static void fingers_and_mouse(void)
     touches(SAPP_EVENTTYPE_TOUCHES_ENDED, 2, one_up, 1.0f);
     expect(wgf_touch_get_state(first) == WGF_INPUT_STATE_RELEASED && wgf_touch_get_count() == 2,
            "a lifted finger is listed the frame it lifts");
-    expect(wgf_touch_get_id(1) == second, "the other keeps its id");
+    expect(wgf_touch_get_id(1) == second, "the other retains its id");
     expect(!wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT) && !wgf_mouse_is_down(WGF_MOUSE_BUTTON_LEFT),
            "and the mouse stays up");
     next_frame();
@@ -199,10 +199,10 @@ static void gesture(void)
     touches(SAPP_EVENTTYPE_TOUCHES_MOVED, 2, turned, 2.0f);
     expect(fabsf(wgf_touch_get_gesture_scale() - 4.0f) < 1e-3f, "pinched out to 4 times as far");
     expect(fabsf(wgf_touch_get_gesture_rotation() - 1.5707963f) < 1e-3f, "turned a quarter, clockwise");
-    expect(near(wgf_touch_get_gesture_pan(), 5, 0), "the pan summed over the frame: turning kept the center");
+    expect(near(wgf_touch_get_gesture_pan(), 5, 0), "the pan summed over the frame: turning preserved the center");
 
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_TICK);
-    expect(fabsf(wgf_touch_get_gesture_scale() - 4.0f) < 1e-3f, "a tick sees the same since the previous tick");
+    expect(fabsf(wgf_touch_get_gesture_scale() - 4.0f) < 1e-3f, "a tick observes the same since the previous tick");
     wgf_platform_priv_input_end_tick();
     expect(fabsf(wgf_touch_get_gesture_scale() - 1.0f) < 1e-4f, "and the next tick none");
     wgf_platform_priv_input_set_context(WGF_PLATFORM_PRIV_INPUT_FRAME);
@@ -224,7 +224,7 @@ static void too_many(void)
         fingers[i * 4 + 2] = 0;
         fingers[i * 4 + 3] = 1;
     }
-    touches(SAPP_EVENTTYPE_TOUCHES_BEGAN, 8, fingers, 1.0f); /* an event holds 8 */
+    touches(SAPP_EVENTTYPE_TOUCHES_BEGAN, 8, fingers, 1.0f); /* an event contains 8 */
     touches(SAPP_EVENTTYPE_TOUCHES_BEGAN, 1, fingers + 8 * 4, 1.0f);
     expect(wgf_touch_get_count() == 8, "at most 8 fingers");
     wgf_platform_priv_input_reset();

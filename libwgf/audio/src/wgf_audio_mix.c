@@ -1,6 +1,6 @@
 /* The mixer, natively, ported from wgrender's wgr_audio.c (mix_sound, stream_fill):
  * every playing voice summed into the device's buffer, resampled to its rate by its
- * pitch, on sokol_audio's thread. It copies what it needs of each playing voice under
+ * pitch, on sokol_audio's thread. It copies what it requires of each playing voice under
  * the audio lock, marking the voice busy, mixes outside it (decoding a streamed sound
  * as it goes), then writes each voice's position back under the lock, unless the game
  * changed the voice meanwhile (its generation moved on), and marks it not busy. A
@@ -25,7 +25,7 @@
 #define CHUNK_FRAMES 4096 /* a streamed sound decoded so many frames at a time */
 #define MOST_VOICES 256   /* mixed at once; past it, the rest wait a buffer */
 /* While its file arrives, a decoder reads only with this much past where it is: dr_mp3
- * and vorbisfile take a short read as the end, and don't read on after it. More than
+ * and vorbisfile treat a short read as the end, and don't read on after it. More than
  * an Ogg page (at most 64 KB) and an MP3 frame. */
 #define ARRIVING_MARGIN (128 * 1024)
 

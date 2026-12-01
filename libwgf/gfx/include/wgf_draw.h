@@ -15,7 +15,7 @@
 extern "C" {
 #endif
 
-/* Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't keep
+/* Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't retain
  * anything.
  *
  * - Calls draw in the order made, along with everything else drawn that frame.
@@ -33,7 +33,7 @@ WGF_API void wgf_draw_rectangle_lines(float x, float y, float width, float heigh
  *
  * - Each corner is a quarter circle of `radius` logical pixels, clamped to half the
  *   rectangle's shorter side.
- * - A `radius` of 0 or less gives square corners: the plain rectangle.
+ * - A `radius` of 0 or less yields square corners: the plain rectangle.
  * - Each corner is drawn with `segments` straight edges (at most 64).
  * - A `segments` of 0 or less uses enough for the corner's size on screen, as a circle does. */
 WGF_API void wgf_draw_rectangle_rounded(float x, float y, float width, float height, float radius, int segments,
@@ -49,12 +49,12 @@ WGF_API void wgf_draw_triangle(float x0, float y0, float x1, float y1, float x2,
 
 /* Draws lines through `points`, joining the last point to the first when `closed` is true.
  *
- * `points` holds x and y in turn: `count` floats, so count / 2 points.
+ * `points` contains x and y in turn: `count` floats, so count / 2 points.
  *
  * Returns false, without drawing anything, for an odd `count`, fewer than 2 points, or a NULL
  * `points`. */
 WGF_API bool wgf_draw_polyline(const float *points, int count, bool closed, float thickness, wgf_color_t color);
-/* Draws a spline (wgf_spline.h) through or near `points`, as its `kind` makes it.
+/* Draws a spline (wgf_spline.h) through or near `points`, as its `kind` defines it.
  *
  * The spline is drawn as a polyline of `steps` points for each segment. A `steps` of 0 or
  * less uses 24.
@@ -64,7 +64,7 @@ WGF_API bool wgf_draw_spline(wgf_spline_kind_t kind, const float *points, int co
                              wgf_color_t color);
 /* Draws the polygon through `points`, filled.
  *
- * - `points` holds x and y in turn: `count` floats.
+ * - `points` contains x and y in turn: `count` floats.
  * - The polygon may be convex or not, in either winding, as long as its edges don't cross.
  * - A polygon that crosses itself is filled as the fan from its first point.
  *
@@ -100,7 +100,7 @@ WGF_API wgf_vec2_t wgf_draw_get_text_spacing(void);
  *
  * `horizontal` aligns the text's left, center, or right to x. `vertical` aligns its top,
  * middle, or bottom to y (wgf_text.h's alignments). A HUD anchored to the visible area's
- * right edge (wgf_presentation_get_visible) then doesn't need a guessed width. */
+ * right edge (wgf_presentation_get_visible) then doesn't require a guessed width. */
 WGF_API void wgf_draw_text_aligned(wgf_font_t font, const char *text, float x, float y, float size, wgf_color_t color,
                                    wgf_text_halign_t horizontal, wgf_text_valign_t vertical);
 
@@ -140,7 +140,7 @@ WGF_API void wgf_draw_ellipse_lines(float center_x, float center_y, float radius
 
 /* Draws gradients.
  *
- * - A rectangle gives each of its four corners its own color, blended between them. Make
+ * - A rectangle assigns each of its four corners its own color, blended between them. Make
  *   two corners alike for a vertical or a horizontal gradient.
  * - A circle blends from its center's color (`inner`) to its edge's (`outer`). */
 WGF_API void wgf_draw_rectangle_gradient(float x, float y, float width, float height, wgf_color_t top_left,
@@ -158,9 +158,9 @@ WGF_API void wgf_draw_texture_rotated(wgf_texture_t texture, float source_x, flo
 
 /* Draws a texture over a polygon.
  *
- * - `points` holds x and y in turn: `count` floats, 3 points or more.
+ * - `points` contains x and y in turn: `count` floats, 3 points or more.
  * - The polygon is convex, or is drawn as a fan from its first point.
- * - `uvs` holds each point's texture coordinates, 0 to 1 across the whole texture.
+ * - `uvs` contains each point's texture coordinates, 0 to 1 across the whole texture.
  * - `uvs_count` is the number of floats in `uvs`, as many as in `points`.
  *
  * Returns false for too few points, an odd `count`, or texture coordinates that aren't one
@@ -181,7 +181,7 @@ WGF_API void wgf_draw_texture_tiled(wgf_texture_t texture, float source_x, float
  * size from one small image.
  *
  * - The borders are `left`, `top`, `right`, and `bottom` texels in from the region's edges.
- * - The corners keep their size. They are scaled down together when the rectangle is smaller
+ * - The corners retain their size. They are scaled down together when the rectangle is smaller
  *   than its borders.
  * - The edges stretch along their length, and the middle stretches both ways.
  * - A source width or height of 0 or less uses the whole texture. */
@@ -263,15 +263,15 @@ WGF_API void wgf_draw_circle_3d(float cx, float cy, float cz, float radius, floa
  * - Wires draw every triangle's three edges.
  * - Points draw every vertex, a few pixels wide.
  * - Skeleton draws each joint of each skin of a file's root, or of a node's skin when given
- *   a node. Each joint gets a line from the nearest joint above it, and a joint without one
- *   above it gets a small cross.
+ *   a node. Each joint receives a line from the nearest joint above it, and a joint without one
+ *   above it receives a small cross.
  *
  * Drawing is unlit, in `color`, with lines a pixel wide. A crowd's costs add up: wires
  * record 6 vertices for each triangle.
  *
  * Returns false, without drawing anything, outside begin_3d and end_3d, for a handle that isn't a
  * model, or for a model whose mesh isn't READY (such as a file's root before its tree is
- * made). A model without a skin doesn't have a skeleton, and doesn't draw one. */
+ * created). A model without a skin doesn't have a skeleton, and doesn't draw one. */
 WGF_API bool wgf_draw_model_wires(wgf_actor_t model, wgf_color_t color);
 WGF_API bool wgf_draw_model_points(wgf_actor_t model, wgf_color_t color);
 WGF_API bool wgf_draw_model_skeleton(wgf_actor_t model, wgf_color_t color);

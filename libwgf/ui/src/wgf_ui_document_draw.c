@@ -5,7 +5,7 @@
 #include <string.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "text/wgf_gfx_font_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "util/sokol_gl.h"
@@ -19,13 +19,13 @@
 #include "wgf_ui_rmlui_priv.h"
 
 /* the shaders' sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend uses the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
 #include "shaders/wgf_ui_document.glsl.h"
 
-/* What documents draw, as RmlUi's render interface asks (wgf_ui_rmlui_priv.h's drawing
+/* What documents draw, as RmlUi's render interface requires (wgf_ui_rmlui_priv.h's drawing
  * calls), into the frame: triangles into immediate mode (sokol_gl) with the transform as
  * its model-view and the scissor as gfx's clip stack, from the visible area's top-left;
  * and past them, as RmlUi's GL3 backend does them, on gfx's render targets:
@@ -38,18 +38,18 @@
  *   the order begun, before the screen's, so what a pass reads was drawn in an earlier
  *   one). Once a frame pushes a layer, what the documents draw on is a target too (the
  *   base), composited onto the screen as the drawing ends, since the screen's pass is drawn
- *   last of all and a layer read there would hold what it was last drawn with; a frame
+ *   last of all and a layer read there would contain what it was last drawn with; a frame
  *   after one that used layers draws on the base from its start.
  * - Filters as passes over a whole layer through three spare targets: a color matrix
  *   (opacity and CSS's color filters, composed and applied at the end, as the passes
  *   between are linear), a blur (one pass across, one down, its taps up to 32 each side,
  *   spread for a wide one), a drop shadow (the layer's alpha tinted, offset, and blurred,
  *   the layer over it), and a mask (a layer saved, its alpha).
- * - Gradients as a shader of their own on a geometry's triangles, kept on the GPU while
- *   RmlUi keeps the geometry.
+ * - Gradients as a shader of their own on a geometry's triangles, retained on the GPU while
+ *   RmlUi retains the geometry.
  *
  * Shaders and passes are the frame's commands (wgf_gfx_priv_render_add_command), drawn
- * in their place among immediate mode. What a frame lets go of (a layer saved, a mask, a
+ * in their place among immediate mode. What a frame releases (a layer saved, a mask, a
  * geometry's buffers) is freed in the next update, once the frame that drew with it has
  * been drawn. Documents drawn inside an application's own render target can't begin targets of
  * their own: there, layers are the target drawn into (filters and masks not drawn). */
@@ -67,7 +67,7 @@ enum { WRITE_ZERO, WRITE_ONE, WRITE_INCREMENT, WRITES };
 enum { PROGRAM_GRADIENT, PROGRAM_BLIT, PROGRAM_BLUR, PROGRAM_SHADOW, PROGRAM_MASK, PROGRAMS };
 enum { BLEND_REPLACE, BLEND_OVER, BLENDS };
 
-/* A clip mask operation, kept to be drawn again into each pass entered. */
+/* A clip mask operation, retained to be drawn again into each pass entered. */
 typedef struct mask_t {
     int operation; /* 0 set, 1 set inverse, 2 intersect */
     wgf_ui_priv_vertex_t *vertices;
@@ -195,7 +195,7 @@ static void doom_texture(wgf_texture_t texture)
     if (texture == 0) return;
     if (!grow((void **)&dr.doomed_textures, &dr.doomed_texture_capacity, dr.doomed_texture_count + 1,
               sizeof(wgf_texture_t))) {
-        return; /* kept: a leak, not a draw of what is gone */
+        return; /* retained: a leak, not a draw of what is gone */
     }
     dr.doomed_textures[dr.doomed_texture_count++] = texture;
 }
@@ -247,7 +247,7 @@ static void stencil_test(sg_stencil_state *stencil, int ref)
 
 /* Immediate mode's: blended straight (libwgf's textures and colors) or premultiplied (a
  * layer's), or glyphs from the atlas through sokol_fontstash's shader; under a clip mask
- * at `ref` (0: none). Alpha written too, so what a layer holds composites. */
+ * at `ref` (0: none). Alpha written too, so what a layer contains composites. */
 static sgl_pipeline sgl_pipeline_of(int kind, int ref)
 {
     sg_pipeline_desc desc;
@@ -320,7 +320,7 @@ static sg_pipeline op_pipeline(int program, int blend, int ref)
     }
     memset(&desc, 0, sizeof(desc));
     desc.shader = dr.shaders[program];
-    if (program == PROGRAM_GRADIENT) { /* RmlUi's vertices, as the C++ side keeps them */
+    if (program == PROGRAM_GRADIENT) { /* RmlUi's vertices, as the C++ side stores them */
         desc.layout.buffers[0].stride = (int)sizeof(wgf_ui_priv_vertex_t);
         desc.layout.attrs[ATTR_ui_gradient_position].format = SG_VERTEXFORMAT_FLOAT2;
         desc.layout.attrs[ATTR_ui_gradient_position].offset = 0;
@@ -514,8 +514,8 @@ static void draw_masks(void)
     for (i = 0; i < dr.mask_count; i++) draw_mask(&dr.masks[i]);
 }
 
-/* What is drawn from now goes where `want` says: its pass begun when it isn't the one
- * open (a layer drawn into before this frame keeps what it holds), a layer just pushed
+/* What is drawn from now goes where `want` specifies: its pass begun when it isn't the one
+ * open (a layer drawn into before this frame retains what it contains), a layer just pushed
  * cleared, and the scissor, transform, and clip mask applied in it. */
 static void sync(void)
 {

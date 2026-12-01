@@ -19,7 +19,7 @@ void wgf_core_priv_shutdown(void);
 void wgf_core_priv_update(void);
 
 /* The application's identity (wgf_identity.h; libwgf/core/src/wgf_core_identity.c). `name` made one safe
- * path component into `out`, as the header says; false for a name refused (NULL, too
+ * path component into `out`, as the header states; false for a name refused (NULL, too
  * long, nothing left). And the directory the identity names under the user's cache,
  * <user cache>/<company>/<app> (Windows: .../cache under it), with "/"; false where
  * there isn't a user cache directory (the web). */

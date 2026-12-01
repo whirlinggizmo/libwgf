@@ -12,7 +12,7 @@
 /* The browser's image decode, in a page (tools/run_in_browser.py): a PNG written here, of opaque,
  * half-transparent, and clear pixels in colors, decoded by the browser a frame or more later, its
  * pixels the file's exactly (none premultiplied, none color-converted), its rows from the top;
- * bytes that aren't an image FAILED; a decode let go of before it is done. */
+ * bytes that aren't an image FAILED; a decode released before it is done. */
 
 #define W 3
 #define H 2
@@ -35,7 +35,7 @@ static void on_frame(void *user)
     if (++frames == 1) {
         static const unsigned char pixels[W * H * 4] = {
             255, 0,   0, 255, 0,   255, 0,   128, 200, 100, 50, 64, /* top: opaque red, half green, a quarter orange */
-            /* bottom: blue, clear (its color kept), nearly clear */
+            /* bottom: blue, clear (its color preserved), nearly clear */
             0,   0, 255, 255, 10,  20,  30,  0,   255, 255, 255, 1};
         int size = 0;
         unsigned char *png = wgf_gfx_priv_png_encode(pixels, W, H, &size);

@@ -7,7 +7,7 @@
 /* Geometry of the generated meshes (wgf_mesh_create_plane, ...): positions, unit
  * normals and texture coordinates per vertex, and triangles front-facing
  * counterclockwise (glTF's convention, y up). Centered on the origin. Pure: the mesh
- * section makes meshes of them. libwgt's (wgrender's wgr_mesh_shapes). Texture
+ * section creates meshes from them. libwgt's (wgrender's wgr_mesh_shapes). Texture
  * coordinates start at the top-left (v down), as glTF's do. */
 
 typedef struct wgf_gfx_priv_mesh_shape_t {

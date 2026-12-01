@@ -16,11 +16,11 @@ extern "C" {
 /* A text actor: a string drawn in a font.
  *
  * - On a 2D stage it is flat on the screen.
- * - On a 3D stage it is a block in the world, facing as it is told (wgf_text_set_facing).
+ * - On a 3D stage it is a block in the world, facing as it is set (wgf_text_set_facing).
  *   It is depth tested, and sorted with the other see-through drawing.
  * - Its actor's position is where its block of lines sits, by its alignment. The actor
  *   turns and scales it like any other.
- * - It holds a reference to its font (0: the default font).
+ * - It retains a reference to its font (0: the default font).
  *
  * Text is an actor (wgf_actor.h): place, parent, and destroy it with the actor calls. */
 
@@ -70,7 +70,7 @@ WGF_API wgf_color_t wgf_text_get_color(wgf_actor_t text);
 /* Sets or gets the width the text's lines wrap to, in stage units (default: 0).
  *
  * - Lines wrap at spaces and tabs to fit `width`.
- * - A word wider than `width` keeps a line to itself.
+ * - A word wider than `width` occupies a line of its own.
  * - 0 doesn't wrap anything.
  * - Newlines always break a line.
  * - For its alignment, a wrapped block is `width` wide, or as wide as its widest line where
@@ -107,7 +107,7 @@ WGF_API float wgf_text_get_line_spacing(wgf_actor_t text);
  * - up, lying flat;
  * - the way its actor is turned.
  *
- * Text on a 2D stage is flat on the screen whatever this says. The setter returns false if
+ * Text on a 2D stage is flat on the screen whatever this specifies. The setter returns false if
  * `facing` isn't a facing. */
 WGF_API bool wgf_text_set_facing(wgf_actor_t text, wgf_sprite_facing_t facing);
 WGF_API wgf_sprite_facing_t wgf_text_get_facing(wgf_actor_t text);

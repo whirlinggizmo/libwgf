@@ -24,7 +24,7 @@
  * radial-gradient badge, the tooltip's blurred backdrop, the level list clipped to its
  * rounded corners, and locked levels grayed by a filter. The pointer, the wheel, a finger (a list
  * dragged scrolls), Tab and the arrow keys, Enter, and a pad's D-pad and south button all
- * work it, and a text field asks a phone for its keyboard; the application
+ * work it, and a text field requests a phone's keyboard; the application
  * reads what happened as events each frame and answers by changing the document's text.
  * Escape quits where quitting means anything. */
 
@@ -38,7 +38,7 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets");
     wgf_render_set_clear_color(wgf_color_make(10, 12, 20, 255));
-    /* the families the style sheet names, set before the document is made */
+    /* the families the style sheet names, set before the document is created */
     wgf_ui_set_document_font("Mono", wgf_font_create("fonts/JetBrainsMono/JetBrainsMono-Regular.ttf"));
     /* the family's bold and italic, faces of their own: `<b>`, `<i>`, `font-weight: bold` */
     wgf_ui_set_document_font_face("Mono", 700, false, wgf_font_create("fonts/JetBrainsMono/JetBrainsMono-Bold.ttf"));

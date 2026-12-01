@@ -9,7 +9,7 @@
 
 /* Images generated, raylib's GenImage*: gradients, checks, and noise. Gradients are
  * worked in floats, their ends exact; noise is worked in integers alone (a hash of its
- * cell and the seed, Perlin's in 16.16 fixed point), so a seed gives the same pixels on
+ * cell and the seed, Perlin's in 16.16 fixed point), so a seed produces the same pixels on
  * every platform, which floats, contracted into fused multiply-adds on some and not
  * others, wouldn't promise. */
 

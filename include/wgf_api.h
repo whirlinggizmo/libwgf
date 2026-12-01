@@ -14,7 +14,7 @@
 #define WGF_API __attribute__((visibility("default")))
 #endif
 
-/* An array the API takes or fills holds 32-bit numbers, so every binding passes it as it is
+/* An array the API accepts or fills contains 32-bit numbers, so every binding passes it as it is
  * ("Public API" in https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md): int and
  * unsigned int are 32 bits wherever libwgf builds, and a target where they aren't stops here. */
 #ifndef __cplusplus

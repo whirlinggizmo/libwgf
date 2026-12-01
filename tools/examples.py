@@ -48,7 +48,7 @@ def emscripten_toolchain():
     else:
         emcc = shutil.which('emcc') or shutil.which('emcc.bat')
         if not emcc:
-            raise RuntimeError('a web variant needs Emscripten: no EMSDK, and no emcc on PATH')
+            raise RuntimeError('a web variant requires Emscripten: no EMSDK, and no emcc on PATH')
         emscripten = Path(emcc).resolve().parent
     toolchain = emscripten / 'cmake' / 'Modules' / 'Platform' / 'Emscripten.cmake'
     if not toolchain.exists():
@@ -73,15 +73,15 @@ def environment():
 def pack_shader():
     """The staged wgf-pack-shader for this machine (dist/bin/<os>-<cpu>/), ready to run: this
     machine's debug-headless variant staged first where there isn't one, and the pinned sokol-shdc
-    fetched (tools/shdc.py) and put beside it where it isn't, as the tools that pack a shader
-    did before it was C. A RuntimeError, saying why, where either can't be had."""
+    fetched (tools/shdc.py) and placed beside it where it isn't, as the tools that pack a shader
+    did before it was C. A RuntimeError, stating why, where either can't be had."""
     import shdc
     packer = variants.pack_shader()
     if not packer.exists():
         prepare(variants.native('debug-headless'))
     compiler = shdc.fetch(packer.parent.name)
     if compiler is None:
-        raise RuntimeError('no sokol-shdc to be had (tools/setup_shdc.py says why)')
+        raise RuntimeError('no sokol-shdc to be had (tools/setup_shdc.py reports why)')
     if not (packer.parent / compiler.name).exists():
         shutil.copy2(compiler, packer.parent / compiler.name)
     return packer
@@ -153,9 +153,9 @@ def build_at(variant, example, source, defines=None, into=None):
     configure = ['cmake', '-S', source, '-B', build_dir, f'-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={applications}',
                  f'-DWGF_HEADLESS={"ON" if variants.is_headless(variant) else "OFF"}',
                  f'-DCMAKE_BUILD_TYPE={config}']
-    # a generator of several configurations puts each in a folder of its own, unless told; any
+    # a generator of several configurations places each in a folder of its own, unless told; any
     # other leaves a configuration's own unset (a web example's folder of the site is its
-    # target's), so one a cache kept from before is dropped
+    # target's), so one a cache retained from before is dropped
     per_config = f'CMAKE_RUNTIME_OUTPUT_DIRECTORY_{config.upper()}'
     if msvc:
         configure += [f'-D{per_config}={applications}', '-A', 'x64',

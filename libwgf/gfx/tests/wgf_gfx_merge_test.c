@@ -25,7 +25,7 @@
  * masks. Merged onto a.glb's skeleton: one mesh of a file's tree (the skeleton's nodes, and a
  * node showing the merged part), the two bodies one primitive (their materials alike but for
  * color, the colors in the vertices, a white copy drawing them) and the hat another (its
- * material masks, and kept, alone in its group); the hand's triangle bound to the arm,
+ * material masks, and retained, alone in its group); the hand's triangle bound to the arm,
  * moved from b's bind to a's; the hat
  * following the arm where b placed it; the merged skin's reach measured again; a model of it
  * the file's root. Merged with no skeleton: a plain mesh, every piece at rest. Waiting while a
@@ -254,7 +254,7 @@ int main(void)
                "with no skeleton a plain mesh of two primitives");
         expect(vertex_is(plain, 0, 0, 0, 1, red, -1) && vertex_is(plain, 0, 3, 0, 3, blue, -1) &&
                    vertex_is(plain, 1, 0, 0, 2.5f, white, -1),
-               "each piece where its file put it, skinned ones at their bind pose, none skinned");
+               "each piece where its file placed it, skinned ones at their bind pose, none skinned");
     }
 
     /* a piece that fails, and the refusals */

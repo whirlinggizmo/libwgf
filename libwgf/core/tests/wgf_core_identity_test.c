@@ -6,7 +6,7 @@
 #include "wgf_core_priv.h"
 
 /* The application's identity (wgf.h): the defaults, each name made one safe path component
- * as wgrender's wgri_app_clean_name makes it, what is refused and left as it was, and
+ * as wgrender's wgri_app_clean_name produces it, what is refused and left as it was, and
  * the cache directory they name. */
 
 static int failures;
@@ -28,7 +28,7 @@ static bool cleans_to(const char *name, const char *want)
 int main(void)
 {
     char dir[600], longest[130], exe[128];
-    /* the executable's name where there is one to tell (natively), else DefaultApp (the web) */
+    /* the executable's name where there is one to determine (natively), else DefaultApp (the web) */
     const char *default_app = wgf_core_priv_os_executable_name(exe, sizeof(exe)) ? exe : "DefaultApp";
     memset(longest, 'a', sizeof(longest) - 1);
     longest[sizeof(longest) - 1] = '\0';
@@ -42,7 +42,7 @@ int main(void)
            "separators and Windows' refused characters become _");
     expect(cleans_to(" ..name.. ", "name"), "leading and trailing dots and spaces go");
     expect(cleans_to("CON", "_CON") && cleans_to("con.txt", "_con.txt") && cleans_to("Nul", "_Nul"),
-           "a Windows device name gets a _ in front, whatever follows a dot");
+           "a Windows device name receives a _ in front, whatever follows a dot");
     expect(cleans_to("COM1", "_COM1") && cleans_to("lpt9", "_lpt9") && cleans_to("COM0", "COM0") &&
                cleans_to("COMA", "COMA"),
            "COM1-9 and LPT1-9 too; COM0 and COMA are names");

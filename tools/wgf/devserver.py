@@ -5,16 +5,16 @@ for the wgf tool (tools/wgf/cli.py). What the page then does is the mode's:
   none     (--no-reload) the page doesn't load again: the new build is there for when it is
 
 The first build is on the variant's staged web host and JS binding; a rebuild copies the
-game's modules again, as they are. A failed one is reported here, and the page keeps what
+game's modules again, as they are. A failed one is reported here, and the page retains what
 it has.
 
 A page that loads again is told to by a script this adds to the served page (not the
-game's own web/index.html), which asks /__wgf_reload?since=<n> (a long poll).
+game's own web/index.html), which polls /__wgf_reload?since=<n> (a long poll).
 
 The game's shaders/*.glsl are watched as well: one saved is packed again by libwgf's staged
 wgf-pack-shader (dist/bin/<os>-<cpu>/, with sokol-shdc beside it: tools/stage_variant.py of a
 native variant, and tools/setup_shdc.py) into assets/shaders/<name>.wgfshader, which is then an asset saved; one that doesn't compile
-says why here, and the packed file stays as it was. Standard library only.
+reports why here, and the packed file stays as it was. Standard library only.
 """
 import json
 import shutil
@@ -32,7 +32,7 @@ import examples  # noqa: E402
 import game as games  # noqa: E402
 import server  # noqa: E402
 
-POLL_SECONDS = 20  # a long poll's longest wait: then the page asks again
+POLL_SECONDS = 20  # a long poll's longest wait: then the page polls again
 MODES = ('reload', 'none')
 RELOAD_SCRIPT = ('<script>(function ask(n){fetch("/__wgf_reload?since="+n,{cache:"no-store"}).then(function(r){'
                  'return r.json()}).then(function(a){if(n>=0&&a.version>n)location.reload();else ask(a.version)},'
@@ -104,7 +104,7 @@ class Server:
             games.place_modules(self.game, self.out)
         except games.GameError as e:
             self.echo(str(e))
-            self.echo('wgf serve: the build failed; the page keeps what it has')
+            self.echo('wgf serve: the build failed; the page retains what it has')
             return False
         took = round((time.monotonic() - started) * 1000)
         if self.mode == 'reload':
@@ -115,7 +115,7 @@ class Server:
         return True
     def shaders_saved(self, changed):
         """Shader sources saved: each packed again into the assets, where the assets' watch
-        finds it; one that doesn't compile said, its packed file left; one gone, left too."""
+        finds it; one that doesn't compile reported, its packed file left; one gone, left too."""
         for path in changed:
             source = Path(path)
             if not source.is_file():
@@ -131,7 +131,7 @@ class Server:
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
             if done.returncode != 0:
                 self.echo(done.stdout.strip())
-                self.echo(f'wgf serve: {source.name} didn\'t pack; the page keeps the shader it has')
+                self.echo(f'wgf serve: {source.name} didn\'t pack; the page retains the shader it has')
             else:
                 self.echo(f'wgf serve: {source.name} packed')
 

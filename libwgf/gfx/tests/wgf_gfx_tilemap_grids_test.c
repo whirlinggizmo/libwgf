@@ -17,7 +17,7 @@
 #include "wgf_time.h"
 
 /* Tiled maps' grids, headless: an orthogonal layer whose tiles reach past their cells drawn in
- * Tiled's order, a batch for each run of a tileset along a row, kept so as cells are set (and
+ * Tiled's order, a batch for each run of a tileset along a row, maintained so as cells are set (and
  * a layer of cell-sized tiles turned to that order when a tall one is set), and an orthogonal
  * map's render order; isometric, staggered, and hexagonal maps' cells' middles, the cells at
  * points (on edges and outside the map too), their sizes in pixels, and their drawing order,
@@ -179,7 +179,7 @@ static void test_overlap(wgf_actor_t stage)
     expect(wgf_tilemap_layer_set_cell(ground, 2, 0, 5, 0), "a cell set");
     {
         const int sets[] = {0, 1, 1, 0, -1}, counts[] = {1, 2, 1, 2};
-        expect(batches_are(m, ground, sets, counts), "set: its row's runs built again, the rest kept in order");
+        expect(batches_are(m, ground, sets, counts), "set: its row's runs built again, the rest preserved in order");
     }
     expect(wgf_tilemap_layer_set_cell(ground, 2, 1, 6, 0), "a cell set at a row's end");
     {

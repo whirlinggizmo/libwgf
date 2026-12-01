@@ -13,8 +13,8 @@
 
 /* Natively, files are on disk: a local host is the storage's root (wgf_fs.h), read where
  * it is. A file that has to be downloaded (under a URL host, a URL path, a fetch_url, a
- * "://" redirect for a file the host hasn't) is downloaded by the application, which libwgf
- * asks (wgf_asset_set_fetching): libwgf doesn't have an HTTP client natively. Ported from
+ * "://" redirect for a file the host hasn't) is downloaded by the application, at libwgf's
+ * request (wgf_asset_set_fetching): libwgf doesn't have an HTTP client natively. Ported from
  * wgrender's wgr_asset.c, with a timeout for an answer that never comes, pings through
  * the fetcher, and a listed download hashed a slice an update. */
 
@@ -27,7 +27,7 @@ static struct {
     char cache_dir[512]; /* set by the application; "" = the default */
     bool fetching;       /* the application downloads (wgf_asset_set_fetching) */
     uint32_t order;      /* the last request made */
-    int out;             /* downloads asked for and not answered */
+    int out;             /* downloads requested and not answered */
     float timeout;       /* seconds a taken request may go unanswered; 0: for ever */
 } native;
 
@@ -294,7 +294,7 @@ static void hash_slice(uint16_t slot)
         free(job);
         task_ptr->hashing = NULL;
         if (strcmp(meta.hash, task_ptr->expect_hash) != 0) {
-            wgf_log_warn("wgf_asset: %s isn't what the manifest lists (%.19s..., not %.19s...); not kept",
+            wgf_log_warn("wgf_asset: %s isn't what the manifest lists (%.19s..., not %.19s...); not stored",
                          task_ptr->path, meta.hash, task_ptr->expect_hash);
             wgf_core_priv_fs_remove(task_ptr->path);
             wgf_asset_priv_task_resolved(slot, false);
@@ -324,7 +324,7 @@ static void apply_answer(wgf_handle_t request, bool ok)
     written = wgf_core_priv_fs_partial_path(task_ptr->path, partial, sizeof(partial)) &&
               wgf_core_priv_fs_exists(partial);
     if (ok && !written) {
-        wgf_log_warn("wgf_asset: the application said %s downloaded, but didn't write anything", task_ptr->path);
+        wgf_log_warn("wgf_asset: the application reported %s downloaded, but didn't write anything", task_ptr->path);
         ok = false;
     } else if (ok && !wgf_core_priv_fs_replace(partial, task_ptr->path)) {
         wgf_log_warn("wgf_asset: couldn't move the download of %s into place", task_ptr->path);
@@ -335,7 +335,7 @@ static void apply_answer(wgf_handle_t request, bool ok)
         wgf_core_priv_fs_meta_set(task_ptr->path, &none);
     }
     if (!ok && written) wgf_core_priv_fs_remove(partial); /* the copy that was there stays */
-    if (written) { /* downloads are the cache's: its .part/ doesn't keep empty directories */
+    if (written) { /* downloads are the cache's: its .part/ doesn't retain empty directories */
         const size_t prefix = strncmp(partial, WGF_CORE_PRIV_FS_CACHE, sizeof(WGF_CORE_PRIV_FS_CACHE) - 1) == 0
                                   ? sizeof(WGF_CORE_PRIV_FS_CACHE) - 1
                                   : 0;
@@ -413,7 +413,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
         if (listed == WGF_ASSET_PRIV_LISTED) memcpy(task_ptr->expect_hash, hash, sizeof(hash));
     }
     /* A local host is only ever read, as a browser only reads its host. A file the caller
-       gave a URL of its own lives in the cache under it, as does one a URL redirect would
+       assigned a URL of its own lives in the cache under it, as does one a URL redirect would
        download because the host hasn't it; what is there counts only if it came from that
        URL, so a shipped file is never overwritten and an old download never hides it. */
     if (!wgf_asset_priv_host_is_url() && task_ptr->fetch_url[0] != '\0' &&
@@ -422,7 +422,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
         char cached[sizeof(task_ptr->path)];
         if (wgf_core_priv_format(cached, sizeof(cached), WGF_CORE_PRIV_FS_CACHE "%s",
                                  task_ptr->path) >= (int)sizeof(cached)) {
-            wgf_log_warn("wgf_asset: %s is too long to keep in the cache", task_ptr->path);
+            wgf_log_warn("wgf_asset: %s is too long to store in the cache", task_ptr->path);
             wgf_asset_priv_task_resolved(slot, false);
             return;
         }
@@ -452,7 +452,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
             char partial[600], dest[1024];
             if (native.out >= MAX_DOWNLOADS) return; /* waits for a download to finish, as a browser queues them */
             /* the application writes a partial file (.part/), which takes the file's place only
-               when it says it worked: a failed or broken-off download never leaves half a
+               when it reports it worked: a failed or broken-off download never leaves half a
                file where one is read, and never costs the copy that was there */
             if (!wgf_core_priv_fs_partial_path(task_ptr->path, partial, sizeof(partial))) {
                 wgf_log_warn("wgf_asset: %s is too long to download", task_ptr->path);
@@ -470,20 +470,20 @@ void wgf_asset_priv_platform_step(uint16_t slot)
             return;
         }
         if (task_ptr->fetch_url[0] != '\0' && (sourced || !have)) {
-            wgf_log_warn("wgf_asset: %s would be downloaded from %s; natively that needs wgf_asset_set_fetching",
+            wgf_log_warn("wgf_asset: %s would be downloaded from %s; natively that requires wgf_asset_set_fetching",
                          task_ptr->origin, task_ptr->fetch_url);
             wgf_asset_priv_task_resolved(slot, false);
             return;
         }
         if (!have && wgf_asset_priv_host_is_url() && !native.fetching) {
-            wgf_log_warn("wgf_asset: %s would be downloaded from %s; natively that needs wgf_asset_set_fetching",
+            wgf_log_warn("wgf_asset: %s would be downloaded from %s; natively that requires wgf_asset_set_fetching",
                          task_ptr->origin, wgf_asset_priv_host());
         }
         wgf_asset_priv_task_resolved(slot, have);
     }
 }
 
-/* Once its first byte is written, not when the application takes it: a request that fails
+/* Once its first byte is written, not when the application receives it: a request that fails
  * before any byte (a path rule's candidate missing, a mod's file over a CDN) falls through
  * to the next candidate, as a file missing under a path rule should. */
 bool wgf_asset_priv_platform_arriving(const wgf_asset_priv_task_t *task_ptr)
@@ -548,7 +548,7 @@ bool wgf_asset_set_cache_dir(const char *dir)
 {
     wgf_asset_priv_install();
     if (dir == NULL || dir[0] == '\0' || strlen(dir) >= sizeof(native.cache_dir)) {
-        wgf_log_warn("wgf_asset_set_cache_dir: a directory (under 512 bytes) is needed");
+        wgf_log_warn("wgf_asset_set_cache_dir: a directory (under 512 bytes) is required");
         return false;
     }
     wgf_core_priv_format(native.cache_dir, sizeof(native.cache_dir), "%s", dir);
@@ -619,7 +619,7 @@ const char *wgf_asset_fetch_get_url(wgf_asset_task_t request)
     } else {
         if (wgf_core_priv_format(url, sizeof(url), "%s/%s", wgf_asset_priv_host(),
                                  task_ptr->path) >= (int)sizeof(url)) {
-            return ""; /* too long a URL to hand out */
+            return ""; /* too long a URL to return */
         }
     }
     return url;

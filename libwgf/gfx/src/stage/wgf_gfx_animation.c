@@ -24,9 +24,9 @@
  * crossfade blends the clip faded from (still moving, or the pose it held) into the new one
  * over seconds, every animated node starts each pose from the file's rest so what one clip
  * moves and the next doesn't goes back, and a clip moved on is posed at once in the part's
- * update rather than when it is needed (libwgt's lazy pose and its clip boxes: the robots
+ * update rather than when it is required (libwgt's lazy pose and its clip boxes: the robots
  * benchmark draws every robot it moves). Linked by the first animation call alone, which
- * installs the part. A clip is chosen by its number in the file, and kept by its name too: a
+ * installs the part. A clip is chosen by its number in the file, and stored by its name too: a
  * file loaded again in place (wgf_asset_reload) may have its clips in another order, and a
  * player goes on in the clip of the name it played. */
 
@@ -57,7 +57,7 @@ struct wgf_gfx_priv_animation_t {
     float time;    /* seconds into it */
     float speed;
     bool loop;
-    bool fresh; /* played, not moved since: its start the speed says, once the file is there */
+    bool fresh; /* played, not moved since: its start the speed specifies, once the file is there */
     /* a crossfade: from `from` at `from_time` (moving on), or from the pose `held` */
     bool fading, from_held;
     int from;
@@ -121,7 +121,7 @@ static int clip_named(const wgf_gfx_priv_mesh_record_t *record, const char *name
 }
 
 /* Clip `animation`'s name into `out` (64 bytes), "" for none or one the file doesn't name:
- * what finds the clip again when the file loads again, kept only where reload is enabled
+ * what finds the clip again when the file loads again, retained only where reload is enabled
  * (without, the clip is followed by its number). Left as it is while the file loads. */
 static void keep_name(char *out, const wgf_gfx_priv_mesh_record_t *record, int animation)
 {
@@ -322,7 +322,7 @@ static float wrap(float t, float duration, bool loop)
 }
 
 /* The player's buffers for `count` nodes: false out of memory. A crossfade from a pose held
- * for another tree is let go of. */
+ * for another tree is released. */
 static bool fit(animation_t *anim, int count)
 {
     trs_t *pose, *held, *scratch;
@@ -359,11 +359,11 @@ static bool fit(animation_t *anim, int count)
     return true;
 }
 
-/* Writes the pose into the tree's actors and makes their world matrices, parents first, as a
- * file's tree lists them. That is cheaper than marking each moved actor dirty and making its
+/* Writes the pose into the tree's actors and computes their world matrices, parents first, as a
+ * file's tree lists them. That is cheaper than marking each moved actor dirty and computing its
  * world matrix again as the stage walks it.
  *
- * A node is placed when its parent is the one its file gives it, and that parent is the
+ * A node is placed when its parent is the one its file assigns it, and that parent is the
  * root or was placed in this pass. Its world matrix is then its parent's times its own, kept
  * as up to date. Any other node moved is marked dirty, as any actor moved is. A placed node
  * with children of its own (a prop held by a bone, or a node moved under it) has all its
@@ -548,7 +548,7 @@ static void update(float dt)
         anim = root_ptr->as.model.animation;
         if (anim->state == WGF_PLAY_STATE_PLAYING && !wgf_gfx_priv_actor_is_paused_in_tree(model))
             advance(model, root_ptr, dt);
-        /* posing doesn't make anything, but read it again all the same */
+        /* posing doesn't create anything, but read it again all the same */
         root_ptr = wgf_gfx_priv_actor_of_silently(model);
         anim = root_ptr->as.model.animation;
         if (anim->state == WGF_PLAY_STATE_PLAYING) {
@@ -709,7 +709,7 @@ static animation_t *existing(wgf_actor_t model)
     return root_ptr != NULL ? root_ptr->as.model.animation : NULL;
 }
 
-/* Another file's mesh done loading, or loaded again: a model that takes its clips from it
+/* Another file's mesh done loading, or loaded again: a model that obtains its clips from it
  * (wgf_model_set_animations) goes on in its clips by their names, its nodes matched to the
  * file's again, as when its own file loads again. */
 static void clips_loaded(wgf_actor_t model, wgf_mesh_t clips)
@@ -844,7 +844,7 @@ bool wgf_model_set_animation_speed(wgf_actor_t model, float speed)
     animation_t *anim;
     if (root_of(model) == NULL || !isfinite(speed) || (anim = player_of(model)) == NULL) return false;
     anim->speed = speed;
-    if (anim->fresh) pose(model); /* not moved yet: from the end the speed says */
+    if (anim->fresh) pose(model); /* not moved yet: from the end the speed specifies */
     return true;
 }
 

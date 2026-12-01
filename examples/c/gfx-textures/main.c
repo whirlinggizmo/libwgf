@@ -15,7 +15,7 @@
 
 /* Textures from image files, loaded as they are created: each drawn large with smooth
  * (linear) and sharp (nearest) sampling side by side, with its size and how long it
- * took from asking to having it. Below, the logo and the flame again as "name.ktx": the
+ * took from requesting to having it. Below, the logo and the flame again as "name.ktx": the
  * texture compressed for this GPU (name.bc7.ktx on desktops, name.astc.ktx on phones,
  * name.etc2.ktx on older phones, else name.png), made beforehand by
  * tools/compress_textures.py.
@@ -48,13 +48,13 @@ static const int CELLS[8][4] = {
 
 typedef struct slot_t {
     wgf_texture_t texture;
-    double asked, took; /* when it was asked for, and how long it took */
+    double asked, took; /* when it was requested, and how long it took */
 } slot_t;
 
 static slot_t slots[TEXTURES], compressed[COMPRESSED];
 
 /* Under a texture: its file's name (and the file chosen for a .ktx), then its size,
- * the GPU memory it takes, and how long it took, or how it is coming along. */
+ * the GPU memory it occupies, and how long it took, or how it is coming along. */
 static void draw_caption(slot_t *slot, const char *path, float x, float y)
 {
     char line[160];

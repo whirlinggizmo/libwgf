@@ -18,10 +18,10 @@ typedef wgf_handle_t wgf_asset_task_t;
  *
  * A path is an asset. Creating a resource from a path goes through here, as does every
  * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
- * scene's files. Those calls are what link this layer, so an application that only makes
+ * scene's files. Those calls are what link this layer, so an application that only creates
  * generated content doesn't link any of it.
  *
- * A relative path is looked for under the asset host, which doesn't need setting:
+ * A relative path is looked for under the asset host, which doesn't require setting:
  *
  *   natively  the host is the application's own directory (where its executable is,
  *             wherever it was started from), which is the file storage's root
@@ -29,9 +29,9 @@ typedef wgf_handle_t wgf_asset_task_t;
  *   web       the host is the page's own directory: its document's base URL, so a
  *             <base href> moves it. A file that isn't bundled into the page and isn't
  *             cached is fetched from beside the page and cached in the browser's
- *             storage. On later visits it is checked again as the cache mode says. A
- *             file asked for before that storage has opened (the first frames) waits
- *             for it. So a kept file isn't lost, and a game doesn't need a wait of its own
+ *             storage. On later visits it is checked again as the cache mode specifies. A
+ *             file requested before that storage has opened (the first frames) waits
+ *             for it. So a stored file isn't lost, and a game doesn't require a wait of its own
  *
  * So a web page loads its files without a call here at all. A page that should never fetch
  * bundles what it loads.
@@ -39,7 +39,7 @@ typedef wgf_handle_t wgf_asset_task_t;
  * - Set another host to fetch from elsewhere, such as a CDN, or natively to download (see
  *   fetching, below).
  * - A path that is a URL ("https://...") is fetched from there, and cached under its own
- *   name. Natively that needs fetching turned on. Without it the load fails, logged with
+ *   name. Natively that requires fetching turned on. Without it the load fails, logged with
  *   the URL.
  *
  * A resource makes its own file local as it loads (wgf_resource.h). So an application only
@@ -86,7 +86,7 @@ enum {
  *   everywhere, and a double-clicked application finds its files.
  * - A file: URL ("file:///opt/game/assets") names a local directory too, natively only. A
  *   browser doesn't read file: URLs.
- * - NULL or "" puts back the default above, the application's directory, as "." does.
+ * - NULL or "" restores the default above, the application's directory, as "." does.
  *
  * A local host is only ever read. A file downloaded under one, such as a fetch_url's file
  * or a "://" redirect's, goes in the cache directory, so a shipped file is never
@@ -104,7 +104,7 @@ WGF_API const char *wgf_asset_get_host(void);
 
 /* Sets the cache directory, natively: where downloads land and later runs find them.
  *
- * It is a local directory, made as needed. By default it is the application's own directory
+ * It is a local directory, created as needed. By default it is the application's own directory
  * under the user's cache directory: <user cache>/<company>/<product>, by the application's
  * identity (see wgf_identity.h: set it for anything you ship).
  * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
@@ -122,7 +122,7 @@ WGF_API const char *wgf_asset_get_cache_dir(void);
 /* Downloads, natively, done by the application.
  *
  * libwgf doesn't have an HTTP client on native platforms. So an application that turns
- * fetching on is asked for each download: a file missing under a URL host, a URL path, a
+ * fetching on receives a request for each download: a file missing under a URL host, a URL path, a
  * fetch_url, or a "://" redirect. Without fetching, such a load fails.
  *
  * Poll for work once a frame, on the main thread:
@@ -146,10 +146,10 @@ WGF_API const char *wgf_asset_get_cache_dir(void);
  * NSURLSession do.
  * - The destination's directories exist.
  * - The destination is where the download is written until it is whole. libwgf moves it
- *   into place when told it succeeded, and deletes it when not. So a failed or broken-off
+ *   into place when notified it succeeded, and deletes it when not. So a failed or broken-off
  *   download never leaves half a file to be read, and never costs the copy that was there.
  * - Success with nothing written is a failure, except for a ping (wgf_asset_fetch_is_ping).
- *   A ping asks only whether the host answered, and doesn't have a destination (see
+ *   A ping queries only whether the host answered, and doesn't have a destination (see
  *   wgf_asset_ping_host). */
 
 /* Sets or gets whether the application does downloads (default: off).
@@ -159,8 +159,8 @@ WGF_API const char *wgf_asset_get_cache_dir(void);
  * downloads. */
 WGF_API bool wgf_asset_set_fetching(bool enabled);
 WGF_API bool wgf_asset_is_fetching(void);
-/* Returns the next download to do, oldest first, or 0 if there isn't one. Each one is handed
- * out once. */
+/* Returns the next download to do, oldest first, or 0 if there isn't one. Each one is
+ * returned once. */
 WGF_API wgf_asset_task_t wgf_asset_fetch_next(void);
 /* Returns the URL a request downloads, and the destination to write it to.
  *
@@ -170,7 +170,7 @@ WGF_API const char *wgf_asset_fetch_get_url(wgf_asset_task_t request);
 WGF_API const char *wgf_asset_fetch_get_dest(wgf_asset_task_t request);
 /* Returns whether a request is a ping.
  *
- * For a ping, ask the URL, as a HEAD request does, and don't write anything. Answer
+ * For a ping, query the URL, as a HEAD request does, and don't write anything. Answer
  * wgf_asset_fetch_done with whether the host replied at all, with any status counting.
  *
  * Returns false for a handle that isn't a request waiting on its answer. */
@@ -184,7 +184,7 @@ WGF_API bool wgf_asset_fetch_done(wgf_asset_task_t request, bool ok);
 /* Sets or gets the fetch timeout, natively: the seconds a request may go unanswered, once
  * the downloader has taken it, before it fails (default: 0, which waits for ever).
  *
- * Only a downloader can tell a slow download from a stalled one, as curl's low-speed limit
+ * Only a downloader can distinguish a slow download from a stalled one, as curl's low-speed limit
  * does. So the default doesn't hide anything: a downloader that drops requests is a bug that shows
  * as tasks staying PENDING.
  *
@@ -196,11 +196,11 @@ WGF_API float wgf_asset_get_fetch_timeout(void);
 
 /* Forgets a cached file, so the next load or ensure fetches it again.
  *
- * It removes the file, and what was kept about it, from the browser's storage or the cache
+ * It removes the file, and what was stored about it, from the browser's storage or the cache
  * directory. It never removes a local host's own file.
  *
- * A cache can hold a file that is wrong rather than old, such as from a host that once
- * served gzip bytes under its name. Revalidation keeps such a file, and this drops it.
+ * A cache can contain a file that is wrong rather than old, such as from a host that once
+ * served gzip bytes under its name. Revalidation retains such a file, and this drops it.
  * libwgf also drops a cached file itself when a loader rejects it, and fetches it once
  * more.
  *
@@ -208,61 +208,62 @@ WGF_API float wgf_asset_get_fetch_timeout(void);
  * wgf_asset_ensure reads a path). */
 WGF_API bool wgf_asset_evict(const char *path);
 
-/* Enables loading assets again in place (wgf_asset_reload), or says whether it is enabled.
+/* Enables loading assets again in place (wgf_asset_reload), or reports whether it is enabled.
  *
  * - The wgf tool's own builds enable it (`wgf serve`, `build`, and `run`); a game's export
  *   doesn't. On the web the host decides: it is enabled when the host exports this call.
- * - Call it before the assets are made. What a reload keeps is kept from then on: the
+ * - Call it before the assets are created. What a reload preserves is recorded from then on: the
  *   changes an application makes to a document's elements, the name of a model's clip playing.
  * - Natively, with a local host, the files loaded are watched: a file saved, or one a loaded
  *   file names, loads again by itself (wgf_asset_reload) once its save has settled, within
- *   half a second. On the web `wgf serve` tells the page instead.
- * - Without it, libwgf doesn't keep anything for a reload, and an application doesn't pay for one.
+ *   half a second. On the web `wgf serve` notifies the page instead.
+ * - Without it, libwgf doesn't store anything for a reload, and an application doesn't incur its
+ *   cost.
  *
  * Returns true. */
 WGF_API bool wgf_asset_enable_reload(void);
 WGF_API bool wgf_asset_is_reload_enabled(void);
 
-/* Loads again, in place, every resource made from `path`, and every file that names it,
+/* Loads again, in place, every resource created from `path`, and every file that names it,
  * such as a glTF whose buffer or image it is. `wgf serve` does this with an asset saved
- * while the game runs. It needs wgf_asset_enable_reload.
+ * while the game runs. It requires wgf_asset_enable_reload.
  *
  * - Each file is fetched anew, never from the cache or this run's store.
- * - Each resource keeps its handle, and stays READY all the while. Whatever uses it draws
+ * - Each resource retains its handle, and stays READY all the while. Whatever uses it draws
  *   the old data until the new file is in, then the new data, from that frame on.
- * - A glTF's tree is kept too (wgf_model.h). Each node's actor stays, moved and given its
- *   new mesh. A node the file no longer has is removed with its actor, and a new node gets
+ * - A glTF's tree is preserved too (wgf_model.h). Each node's actor stays, moved and assigned its
+ *   new mesh. A node the file no longer has is removed with its actor, and a new node receives
  *   a new actor.
- * - A file that doesn't load keeps what was loaded, with one error logged.
+ * - A file that doesn't load retains what was loaded, with one error logged.
  * - A FAILED resource that now loads becomes READY.
  * - These load again: a texture (compressed ones too), an image, a cubemap, a glTF mesh
  *   with its images, a sprite sheet, a Tiled map, an environment, a shader, a sound, a
  *   font, a text buffer, a UI document, and a scene (with wgf_scene_enable_reload). Each
- *   kind's header says what is kept across it.
+ *   kind's header describes what is preserved across it.
  * - A resource still loading is left as it is.
  *
- * Returns the number of resources set loading. Returns 0 if libwgf didn't make anything from
+ * Returns the number of resources set loading. Returns 0 if libwgf didn't create anything from
  * `path`, for a path that isn't under the host, or when reload isn't enabled (logged once). */
 WGF_API int wgf_asset_reload(const char *path);
 
-/* Returns true if wgf_asset_reload(path) would bring the saved file into everything made
- * from it: at least one resource was made from `path` or from a file that names it, and
- * each is of a kind that loads again. A tool that watches files asks this first, and starts
+/* Returns true if wgf_asset_reload(path) would bring the saved file into everything created
+ * from it: at least one resource was created from `path` or from a file that names it, and
+ * each is of a kind that loads again. A tool that watches files queries this first, and starts
  * the application again for a file it can't load again in place.
  *
- * Returns false if any resource made from it is of a kind that doesn't load again, if
- * libwgf didn't make anything from it (a file not loaded yet),
+ * Returns false if any resource created from it is of a kind that doesn't load again, if
+ * libwgf didn't create anything from it (a file not loaded yet),
  * for a path that isn't under the host, or when reload isn't enabled. */
 WGF_API bool wgf_asset_can_reload(const char *path);
 
 /* Forgets every cached file, so the next ensure of any file fetches it again. It also
- * forgets what was read of the manifests, so the root manifest is asked about again.
+ * discards what was read of the manifests, so the root manifest is queried again.
  *
  * Natively, every file libwgf downloaded into the cache directory is deleted, with its
- * metadata and the directories that leaves empty. libwgf keeps a list of its downloads
+ * metadata and the directories that leaves empty. libwgf maintains a list of its downloads
  * there (".wgf-downloads"), and never deletes a file it didn't download.
  *
- * Resources already made stay as they are. Call it while there aren't any loads in flight,
+ * Resources already created stay as they are. Call it while there aren't any loads in flight,
  * since a load in flight may fail. */
 WGF_API void wgf_asset_clear_cache(void);
 
@@ -275,20 +276,20 @@ WGF_API void wgf_asset_clear_cache(void);
  *               - 200: the new file replaces it.
  *               - 4xx: the copy is deleted and the load fails.
  *               - 5xx, or no answer (offline, a timeout): the copy is used.
- *               no-cache and no-store make a copy never fresh, but it is kept, for the
+ *               no-cache and no-store render a copy never fresh, but it is stored, for the
  *               next check and for starting offline. On the page's own origin the
  *               check is a conditional GET. On another origin it is a GET the browser
- *               revalidates from its own cache, since a conditional header there needs
+ *               revalidates from its own cache, since a conditional header there requires
  *               CORS consent. So a changed file is always noticed, and an unchanged one
  *               is stored again.
- *   TRUST       a cached copy is used without asking, however old. For offline-first
+ *   TRUST       a cached copy is used without revalidation, however old. For offline-first
  *               play, a deploy whose files never change, or an application that evicts by
  *               itself.
- *   OFF         libwgf doesn't keep anything between runs, and what earlier runs
- *               kept isn't used or deleted. For development.
+ *   OFF         libwgf doesn't store anything between runs, and what earlier runs
+ *               stored isn't used or deleted. For development.
  *
  * Natively, downloads in the cache directory are used as they are, in every mode. Asking
- * the server needs headers the application's fetcher doesn't carry. (Manifests do work
+ * the server requires headers the application's fetcher doesn't carry. (Manifests do work
  * natively; see below.)
  *
  * FORCE_FETCH is a plain GET in every mode, and fails without an answer. A mode applies to
@@ -303,7 +304,7 @@ typedef enum wgf_asset_cache_mode_t {
 WGF_API bool wgf_asset_set_cache_mode(wgf_asset_cache_mode_t mode);
 WGF_API wgf_asset_cache_mode_t wgf_asset_get_cache_mode(void);
 
-/* Sets the asset manifest, which holds a hash of each file's contents.
+/* Sets the asset manifest, which contains a hash of each file's contents.
  *
  * With a manifest, a cached copy whose hash still matches is used without a request, and a file
  * that changed is fetched once.
@@ -313,19 +314,19 @@ WGF_API wgf_asset_cache_mode_t wgf_asset_get_cache_mode(void);
  * - `path` is the root manifest's path, under the host ("manifest.json").
  * - A manifest lists the files beside it. For each directory it lists the hash of that
  *   directory's own manifest.json. That manifest is fetched only when a file under it is
- *   first needed, and only if its hash changed.
- * - The root is asked about once a run, as REVALIDATE asks, whatever the mode. Without an
+ *   first required, and only if its hash changed.
+ * - The root is queried once a run, as REVALIDATE queries, whatever the mode. Without an
  *   answer the cached root is used. Without either, the manifest doesn't list anything.
- * - A listed file is fetched past the browser's cache, and hashed before it is kept.
+ * - A listed file is fetched past the browser's cache, and hashed before it is stored.
  *   Bytes that don't match, such as from a host still serving the old file or a deploy
- *   half done, are not kept, and the load fails (logged).
- * - These files are cached as the cache mode says: a file that isn't listed in any manifest, a file
- *   ensured with a fetch_url, and every file under a manifest that couldn't be read or
+ *   half done, are not stored, and the load fails (logged).
+ * - These files are cached as the cache mode specifies: a file that isn't listed in any manifest, a
+ *   file ensured with a fetch_url, and every file under a manifest that couldn't be read or
  *   didn't match its hash.
- * - Natively a manifest needs a URL host and fetching.
+ * - Natively a manifest requires a URL host and fetching.
  *
  * NULL or "" doesn't set a manifest (the default). Set it before the loads it should cover.
- * Setting it again forgets what was read of the last one.
+ * Setting it again discards what was read of the last one.
  *
  * Returns false for a path that isn't relative (one starting with "/" or holding "://"),
  * or for one of 512 bytes or more. */
@@ -344,18 +345,18 @@ WGF_API const char *wgf_asset_get_manifest(void);
  *              is read against the host as a browser reads a URL against a directory:
  *              "music/v2/a.mp3" under it, "../x" beside it, "/x" at its origin's root,
  *              and an absolute URL as it is. Natively an absolute one must be http or
- *              https, and needs fetching, not a URL host. Under a local host a relative
- *              one is a file under it, read where it is, held to `path`'s rules.
+ *              https, and requires fetching, not a URL host. Under a local host a relative
+ *              one is a file under it, read where it is, subject to `path`'s rules.
  *              Anything else, such as a file: URL or one leaving a local host, is
  *              refused (0)
  *   flags      WGF_ASSET_ENSURE_* flags
  *
- * The task is kept until wgf_asset_task_destroy. Returns 0 if a path is refused as above,
+ * The task is retained until wgf_asset_task_destroy. Returns 0 if a path is refused as above,
  * or if there isn't room for another task. */
 WGF_API wgf_asset_task_t wgf_asset_ensure(const char *path, const char *fetch_url, unsigned int flags);
 
 /* Returns a task's status, for a file, a group, or a ping. Returns NONE for a handle that
- * isn't a task. The status changes only in an update, so a frame reading it sees each
+ * isn't a task. The status changes only in an update, so a frame reading it observes each
  * change once. */
 WGF_API wgf_asset_task_status_t wgf_asset_task_get_status(wgf_asset_task_t task);
 /* Returns the local path of a DONE file task, which opens directly.
@@ -383,14 +384,14 @@ WGF_API bool wgf_asset_task_destroy(wgf_asset_task_t task);
  * - A group is DONE once every member is.
  * - It is FAILED once every member has finished and any of them failed.
  * - An empty group is DONE at the next update.
- * - Members keep their own statuses and paths. */
+ * - Members retain their own statuses and paths. */
 WGF_API wgf_asset_task_t wgf_asset_group_create(void);
 /* Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
  * Returns false for a handle that isn't a file task, for a task already in a group, or for
  * a group that has finished. */
 WGF_API bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task);
 
-/* Adds a redirect, or clears them all. A redirect takes files from somewhere else, for
+/* Adds a redirect, or clears them all. A redirect loads files from somewhere else, for
  * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
  * `target` instead:
  *
@@ -408,14 +409,14 @@ WGF_API bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task);
  *   from.
  * - Prefixes are plain text, matched at the start: "textures/", not "*.png".
  *
- * Redirects apply to every file a create loads, or an ensure makes local unless it gave a
+ * Redirects apply to every file a create loads, or an ensure makes local unless it received a
  * fetch_url. They also apply to the files those name, such as a model's buffers and images,
  * beside wherever the model came from. wgf_resource_get_path and wgf_asset_task_get_path
- * say which file was found.
+ * report which file was found.
  *
  * There can be up to 32 rules. add_redirect returns false when they are full, for an empty
  * prefix or target, or for a prefix or path target not under the host (as
- * wgf_asset_ensure reads a path). A trailing "/" is kept. */
+ * wgf_asset_ensure reads a path). A trailing "/" is preserved. */
 WGF_API bool wgf_asset_add_redirect(const char *prefix, const char *target);
 WGF_API void wgf_asset_clear_redirects(void);
 
@@ -425,8 +426,8 @@ WGF_API void wgf_asset_clear_redirects(void);
  * - A `timeout_ms` of 0 or less means 5000.
  * - NULL pings the current host.
  * - On the web it is a HEAD request. Any response counts, even a 404, and another origin
- *   doesn't need CORS headers.
- * - Natively, a local host is DONE if its directory exists. A URL host is asked through
+ *   doesn't require CORS headers.
+ * - Natively, a local host is DONE if its directory exists. A URL host is queried through
  *   the application's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
  *   the task is FAILED.
  *

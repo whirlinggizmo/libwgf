@@ -8,7 +8,7 @@ Which Wine: $WINE if set, else wine64 or wine on PATH, else the newest Proton in
 Steam library (its files/bin/wine; Proton is Valve's Wine, installed from Steam's
 Library > Tools). The Wine prefix, its fake C: drive and registry, shared by every
 build, is wine/ in the per-user cache (tools/usercache.py: ~/.cache/libwgf/wine on
-Linux) unless WINEPREFIX says otherwise; it is made on first use, which takes a few
+Linux) unless WINEPREFIX specifies otherwise; it is created on first use, which takes a few
 seconds. Wine's own debug output is off unless WINEDEBUG is set. Exits with the
 executable's exit code, or 127 when it doesn't find Wine.
 
@@ -28,7 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (
 from usercache import cache_dir  # noqa: E402
 from wine import find_wine  # noqa: E402
 
-# what Wine says when its launcher failed and the executable never ran
+# what Wine prints when its launcher failed and the executable never ran
 NOT_STARTED = b'ShellExecuteEx failed'
 
 

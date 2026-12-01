@@ -85,7 +85,7 @@ static void init(void *user)
     g.tints[SHAPES] = WGF_COLOR_WHITE;
     for (i = 0; i < SHAPES; i++) {
         g.models[i] = wgf_model_create(meshes[i]);
-        wgf_resource_release(meshes[i]); /* the model holds its own */
+        wgf_resource_release(meshes[i]); /* the model retains its own */
         wgf_actor_set_parent(g.models[i], g.world);
         wgf_actor_set_position(g.models[i], -4.5f + 3.0f * (float)i, 0.9f, -1.5f);
         wgf_model_set_tint(g.models[i], g.tints[i]);

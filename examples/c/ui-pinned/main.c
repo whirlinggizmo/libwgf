@@ -78,7 +78,7 @@ static void init(void *user)
     wgf_ui_set_style_value(WGF_UI_VALUE_PADDING, 8);
     wgf_ui_set_style_value(WGF_UI_VALUE_GAP, 4);
     wgf_ui_set_style_color(WGF_UI_COLOR_TEXT, wgf_color_make(60, 64, 76, 255));
-    wgf_resource_release(panel); /* the style holds its own references */
+    wgf_resource_release(panel); /* the style retains its own references */
     wgf_resource_release(rail);
     wgf_resource_release(rail_fill);
 }

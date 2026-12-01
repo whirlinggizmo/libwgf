@@ -19,11 +19,11 @@
 
 static char fs_root[512];
 static char fs_cache_root[512]; /* native: where WGF_CORE_PRIV_FS_CACHE paths are */
-static char fs_user_root[512];  /* where WGF_CORE_PRIV_FS_USER paths are; "" until the first is asked for */
+static char fs_user_root[512];  /* where WGF_CORE_PRIV_FS_USER paths are; "" until the first is requested */
 static bool fs_running;
 
 /* The root user: paths are under, found the first time: natively the application's data
- * directory, on the web the root's ".user/", since the root is what the browser keeps.
+ * directory, on the web the root's ".user/", since the root is what the browser stores.
  * "" when there isn't one. */
 static const char *user_root(void)
 {
@@ -395,7 +395,7 @@ bool wgf_core_priv_fs_normalize_path(const char *path, char *out, size_t out_siz
     if (path == NULL || out == NULL || out_size == 0) return false;
     out[0] = '\0';
     if (strncmp(path, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0) {
-        /* the application's own files: the prefix kept, the rest a path under their root */
+        /* the application's own files: the prefix preserved, the rest a path under their root */
         base = sizeof(WGF_CORE_PRIV_FS_USER) - 1;
         if (base >= out_size) return false;
         memcpy(out, path, base);
@@ -470,7 +470,7 @@ static wgf_handle_t new_task(op_t op, const char *path)
         memcpy(normalized, own, sizeof(normalized));
     }
     if (strncmp(normalized, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0 && user_root()[0] == '\0') {
-        wgf_log_warn("wgf_fs: %s refused: this machine doesn't have a user data directory to keep the "
+        wgf_log_warn("wgf_fs: %s refused: this machine doesn't have a user data directory to store the "
                      "application's own files in", normalized);
         return 0;
     }

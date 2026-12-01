@@ -14,7 +14,7 @@
 /* Screen effects, libwgt's (wgrender's post-processing): the frame drawn into a texture of
  * its own instead of the screen, and each effect, a custom material whose shader is a
  * screen effect (wgf.glsl's wgf_screen), redrawing it into the next, the last onto the
- * screen. The textures are render targets (the screen's format and samples), made at the
+ * screen. The textures are render targets (the screen's format and samples), created at the
  * screen's size as the frame's starts, and remade when it changes; on GL the screen's pass
  * is then recorded flipped, as a target's is, so every one is stored top row first and an
  * effect reads it as it is (wgf.glsl). A part of its own, installed by the first effect
@@ -30,7 +30,7 @@ static struct {
     int width, height;            /* theirs */
     wgf_material_t active[MAX_EFFECTS]; /* this frame's chain, as it began: those READY, a reference each */
     int active_count;
-    sg_swapchain swapchain; /* the screen's, kept for the last effect */
+    sg_swapchain swapchain; /* the screen's, retained for the last effect */
     sg_image white, white_cube; /* what an unset texture2D and textureCube sample */
     sg_view white_view, white_cube_view;
 } effects;
@@ -78,7 +78,7 @@ static bool ensure_textures(int width, int height)
     return effects.frame != 0 && effects.chain[0] != 0 && effects.chain[1] != 0;
 }
 
-/* The pipeline drawing `shader`'s screen program, made at its first use. */
+/* The pipeline drawing `shader`'s screen program, created at its first use. */
 static sg_pipeline pipeline_of(wgf_gfx_priv_shader_t *shader)
 {
     sg_pipeline_desc desc;
@@ -152,7 +152,7 @@ static void draw_effect(wgf_material_t material, wgf_texture_t source, bool flip
 
 /* Render's hook. BEGIN, as a frame starts: whether its screen's pass is recorded flipped
  * (it goes through the effects, an effect's shader READY and the textures had, on GL);
- * the chain is kept for the frame either way. SCREEN, before
+ * the chain is retained for the frame either way. SCREEN, before
  * the screen's pass begins: `pass` turned into the frame's texture. END, after it: each
  * effect in turn, the last onto the screen (`pass`'s swapchain). */
 static bool at_frame(wgf_gfx_priv_render_effects_t when, sg_pass *pass)
@@ -236,7 +236,7 @@ bool wgf_render_add_effect(wgf_material_t material)
     const wgf_gfx_priv_material_t *material_ptr = wgf_gfx_priv_material_get(material);
     const wgf_gfx_priv_shader_t *shader;
     if (material_ptr == NULL || material_ptr->custom == NULL) {
-        wgf_log_warn("wgf_render_add_effect: needs a custom material (wgf_material_create_custom)");
+        wgf_log_warn("wgf_render_add_effect: requires a custom material (wgf_material_create_custom)");
         return false;
     }
     shader = wgf_gfx_priv_shader_get(material_ptr->shader);

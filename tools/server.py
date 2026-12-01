@@ -9,7 +9,7 @@ same way the dev server does. Standard library only.
 
 What the handler does:
 
-- The web's MIME types, whatever this machine says: Python's mimetypes reads Windows'
+- The web's MIME types, whatever this machine reports: Python's mimetypes reads Windows'
   registry, where .js is often text/plain, and a browser refuses to run a module script
   served as that.
 - The shared asset tree mounted at the site's root (examples/assets/ at /assets/: one
@@ -17,11 +17,11 @@ What the handler does:
   never copied or symlinked into a site: one source of truth, on every platform. A path
   that climbs out of it is refused.
 - Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp
-  on every response: cross-origin isolation, which a threaded build needs for
+  on every response: cross-origin isolation, which a threaded build requires for
   SharedArrayBuffer.
-- A single Range request answered 206 (a suffix range too); a malformed one gets the
+- A single Range request answered 206 (a suffix range too); a malformed one receives the
   whole file.
-- Cache-Control: no-store unless `cache`, so a reload always gets the latest build. With
+- Cache-Control: no-store unless `cache`, so a reload always receives the latest build. With
   `cache`, as a host should serve: a versioned file (?v=<hash> in its URL, as the page
   loads code: tools/finish_site.py) is immutable for a year, and the rest no-cache,
   answered 304 while unchanged.

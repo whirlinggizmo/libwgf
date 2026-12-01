@@ -28,14 +28,14 @@
  * is DONE.
  *
  *   A    load spread out: files are decoded on worker threads, and the main thread's
- *        part (GPU uploads) is given a few milliseconds a frame
+ *        part (GPU uploads) is allotted a few milliseconds a frame
  *        (wgf_resource_set_load_budget, 4 ms)
  *   S    load at once: no budget, so everything decoded is finished in the same
  *        frame, which the graph shows as a spike
  *   E    fetch first: ensure every file as a group (on the web, downloads; natively,
  *        done at the next update), then create them, spread out
  *   F    create a texture whose file isn't there: FAILED a frame or so later, drawn
- *        as the placeholder (the log says why, as a warning)
+ *        as the placeholder (the log reports why, as a warning)
  *   U    unload
  *   ESC  quit, where quitting means anything
  *
@@ -101,7 +101,7 @@ static void create_all(void)
     for (int i = SOUNDS; i < MISSING; i++) g.resources[i] = wgf_texture_create(PATHS[i]);
 }
 
-/* How the last load was asked for, for the status line. */
+/* How the last load was requested, for the status line. */
 static const char *how(void)
 {
     return g.fetch_first ? "fetched first" : g.at_once ? "all at once" : "spread out";
@@ -135,7 +135,7 @@ static void start_fetch(void)
     }
 }
 
-/* How many of the files are done (READY or FAILED, or not asked for); the load is over
+/* How many of the files are done (READY or FAILED, or not requested); the load is over
  * when all are. */
 static int files_done(void)
 {
@@ -220,7 +220,7 @@ static void frame(void *user)
         g.resources[MISSING] = wgf_texture_create(PATHS[MISSING]); /* the placeholder, once FAILED */
     }
     if (g.fetch_group != 0 && wgf_asset_task_get_status(g.fetch_group) != WGF_ASSET_TASK_STATUS_PENDING) {
-        wgf_asset_task_destroy(g.fetch_group); /* local now (or not: the creates say why) */
+        wgf_asset_task_destroy(g.fetch_group); /* local now (or not: the creates report why) */
         g.fetch_group = 0;
         create_all();
     }
@@ -254,7 +254,7 @@ static void frame(void *user)
         snprintf(line, sizeof(line), "loaded %s in %.2f s", how(), g.load_seconds);
         wgf_draw_text(0, line, 12, 54, 12, WGF_COLOR_LIGHTGRAY);
     }
-    for (int i = 0; i < FILES; i++) { /* a row per file asked for: where it stands */
+    for (int i = 0; i < FILES; i++) { /* a row per file requested: where it stands */
         static const char *const STATUS[] = {"", "pending", "ready", "FAILED"};
         wgf_resource_status_t status;
         const char *slash;

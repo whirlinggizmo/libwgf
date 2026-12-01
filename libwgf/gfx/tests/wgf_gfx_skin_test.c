@@ -26,11 +26,11 @@
  * place, linear, 1 to 3 up over 2 s; the hip's turn, a step to a quarter turn about z at
  * 1 s), "spline" (the arm's place on a cubic spline, 1 to 9 up over 1 s, flat tangents), and
  * "empty" (no channels) -- read: its clips listed and found by name with their lengths, the
- * triangle's joints and weights and the skin kept; played on the file's root (before it has
+ * triangle's joints and weights and the skin retained; played on the file's root (before it has
  * loaded too), its joints' actors posed at known times, the time moved on by the part's update,
  * wrapped looping and COMPLETE not, paused, resumed, stopped, backwards; a crossfade's weight
  * and its blended pose; the skinned part drawn placed by the root, its joint matrices among
- * the frame's as the pose says; the file loaded again under a clip and a layer playing, its
+ * the frame's as the pose specifies; the file loaded again under a clip and a layer playing, its
  * clips in another order; and refusals: a model that isn't a file's root, an animation
  * the file hasn't, numbers that aren't. */
 
@@ -293,7 +293,7 @@ int main(void)
         part = record != NULL && record->part_count == 1 ? wgf_gfx_priv_mesh_record(record->parts[0]) : NULL;
         expect(part != NULL && part->primitive_count == 1 && part->primitives[0].skin != NULL &&
                    near(part->primitives[0].skin[0], 1.0f) && near(part->primitives[0].skin[4], 1.0f),
-               "the triangle's joints and weights kept, the arm's whole");
+               "the triangle's joints and weights retained, the arm's whole");
     }
     body = wgf_actor_find(root, "body");
     hip = wgf_actor_find(root, "hip");
@@ -328,7 +328,7 @@ int main(void)
         wgf_actor_destroy(held, WGF_ACTOR_DESTROY_CHILDREN);
     }
 
-    /* drawn: the skinned part placed by the root, its joint matrices as the pose says */
+    /* drawn: the skinned part placed by the root, its joint matrices as the pose specifies */
     wgf_actor_set_position(root, 10, 0, 0);
     wgf_actor_set_position(camera, 10, 0, 10);
     wgf_gfx_priv_begin_frame();
@@ -472,14 +472,14 @@ int main(void)
         expect(wgf_model_set_animations(other, clips) && wgf_model_get_animations(other) == clips &&
                    wgf_model_get_animation_count(other) == 1,
                "another file's clips");
-        wgf_resource_release(clips); /* the model holds them */
+        wgf_resource_release(clips); /* the model retains them */
         expect(wgf_model_play_animation(other, wgf_model_find_animation(other, "raise"), 0.0f) &&
                    wgf_model_set_animation_time(other, 1.0f) && near(arm_y(other), 2.0f),
                "played: the arm moved by name, halfway up");
         expect(near(wgf_actor_get_rotation(wgf_actor_find(other, "hip")).z, 1.5707963f), "the hip turned by name");
         write_glb("models/clips.glb", clips_two_json);
         expect(wgf_asset_reload("models/clips.glb") == 1, "the clips' file saved with a clip before raise");
-        settle_reload(clips); /* the model's reference keeps the handle */
+        settle_reload(clips); /* the model's reference retains the handle */
         expect(wgf_model_get_animation_count(other) == 2 && wgf_model_get_animation(other) == 1 &&
                    near(wgf_model_get_animation_time(other), 1.0f) && near(arm_y(other), 2.0f),
                "the model taking them goes on in raise, its number another now, at its time");
@@ -542,7 +542,7 @@ int main(void)
     }
 
     { /* the file loaded again in place while its clip and a layer play: on in the clips of
-         their names, whatever their numbers are now, the layer's mask made for one node more */
+         their names, whatever their numbers are now, the layer's mask created for one node more */
         float before;
         wgf_model_set_animation_speed(root, 1.0f);
         wgf_model_play_animation(root, 0, 0.0f); /* raise */

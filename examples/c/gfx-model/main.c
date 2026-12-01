@@ -21,7 +21,7 @@
 #include "wgf_stage3d.h"
 #include "wgf_window.h"
 
-/* A glTF file on a lit stage, under a circling camera: a model of it is made at once, and
+/* A glTF file on a lit stage, under a circling camera: a model of it is created at once, and
  * the file's nodes appear under it once it has loaded (tools/gen_model.py's toy car: a body,
  * a see-through cabin, four wheels, emissive headlights, and a spot light at each). Its parts
  * are found by name, as any actor is: the wheels turn, and H switches the headlights' lights.
@@ -79,7 +79,7 @@ static void init(void *user)
 
     mesh = wgf_mesh_create_plane(14.0f, 14.0f, 0);
     floor = wgf_model_create(mesh);
-    wgf_resource_release(mesh); /* the model holds its own reference */
+    wgf_resource_release(mesh); /* the model retains its own reference */
     ground = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
     wgf_material_set_vec4(ground, "base_color", 0.12f, 0.12f, 0.13f, 1.0f);
     wgf_material_set_float(ground, "roughness", 0.9f);
@@ -96,7 +96,7 @@ static void init(void *user)
 static void frame(void *user)
 {
     const float dt = wgf_loop_get_frame_delta_time();
-    /* loaded: its mesh READY, and with that its nodes made and its animations there */
+    /* loaded: its mesh READY, and with that its nodes created and its animations there */
     const bool loaded = wgf_resource_get_status(wgf_model_get_mesh(g.car)) == WGF_RESOURCE_STATUS_READY;
     int i;
     (void)user;

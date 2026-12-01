@@ -1,8 +1,8 @@
 /* 2D sprites drawn in runs (libwgf/gfx/src/sprite/wgf_gfx_sprite_run.c): the sprites a 2D
- * stage draws one after another, one instanced draw, each sprite a 48-byte record made as it
- * is drawn. A run holds up to 8 textures, and each record says which of them it shows, so a
+ * stage draws one after another, one instanced draw, each sprite a 48-byte record created as it
+ * is drawn. A run contains up to 8 textures, and each record specifies which of them it shows, so a
  * run doesn't end where the texture changes. Written once in sokol-shdc's annotated GLSL;
- * tools/gen_shaders.py makes wgf_gfx_sprites.glsl.h, committed.
+ * tools/gen_shaders.py generates wgf_gfx_sprites.glsl.h, committed.
  *
  * A record's attributes: its quad's top-left corner and its two edges, already placed in
  * the frame's logical pixels, so any 2D transform is drawn; its region of the texture, as
@@ -55,7 +55,7 @@ in float slot;
 out vec4 frag_color;
 
 void main() {
-    /* the slot can differ between neighboring pixels, so the derivatives a mipmap needs are
+    /* the slot can differ between neighboring pixels, so the derivatives a mipmap requires are
        taken here, where every pixel takes them, and each branch samples with them */
     vec2 dx = dFdx(uv);
     vec2 dy = dFdy(uv);

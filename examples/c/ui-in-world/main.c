@@ -25,14 +25,14 @@
  *
  * - Over each of three walkers, a health bar of two sprites facing the camera: a rail and its
  *   fill from Kenney's UI Pack (CC0, examples/assets/ui/kenney/), each a nine-slice, so its
- *   round caps keep their shape at any width (a texel 0.01 units). The fill shrinks from the
+ *   round caps preserve their shape at any width (a texel 0.01 units). The fill shrinks from the
  *   right as health drops, drawn over the rail by its depth offset. Each is scaled by its
  *   actor, its caps with it. Its walker's name is
  *   immediate mode's text in 3D (wgf_draw_text_3d), above the bar.
- * - A terminal on a post: a sprite whose texture is a render target, holding a UI of the
+ * - A terminal on a post: a sprite whose texture is a render target, containing a UI of the
  *   target's own (wgf_ui_begin_target), as Godot's SubViewport is. The pointer reaches it as
  *   in Godot's GUI in 3D demo: the ray under the mouse (wgf_camera3d_screen_to_origin and
- *   _direction) met with the terminal's plane, given to its UI in the target's pixels
+ *   _direction) met with the terminal's plane, passed to its UI in the target's pixels
  *   (wgf_ui_set_pointer). Its button opens and closes the door, and its slider sets how fast
  *   the walkers go.
  *
@@ -61,7 +61,7 @@ static wgf_actor_t bar_part(const char *path, wgf_actor_t body)
 {
     const wgf_texture_t texture = wgf_texture_create(path);
     const wgf_actor_t part = wgf_sprite_create(texture);
-    wgf_resource_release(texture); /* the sprite holds its own reference */
+    wgf_resource_release(texture); /* the sprite retains its own reference */
     wgf_sprite_set_nine_slice(part, 16, 0, 16, 0);
     wgf_sprite_set_alpha_mode(part, WGF_ALPHA_MODE_MASK, 0.5f);
     wgf_actor_set_position(part, 0.0f, 1.4f, 0.0f); /* over its walker's head */

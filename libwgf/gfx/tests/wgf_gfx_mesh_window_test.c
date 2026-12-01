@@ -14,7 +14,7 @@
 #include "wgf_stage3d.h"
 #include "wgf_window.h"
 
-/* A mesh made from numbers, in a window (tools/run_in_xvfb.py, OpenGL on a virtual
+/* A mesh created from numbers, in a window (tools/run_in_xvfb.py, OpenGL on a virtual
  * display), its pixels read back: two squares in one mesh, unlit white, colored by their
  * corners, red and green, each its color exactly (no tone mapping: NONE); then the mesh
  * changed in place, the red square moved to the middle and the green one colored blue:
@@ -121,7 +121,7 @@ int main(void)
     paint_square(colors, 1, WGF_COLOR_GREEN);
     mesh = wgf_mesh_create_triangles(positions, 24, NULL, 0, NULL, 0, indices, 12);
     if (mesh == 0 || !wgf_mesh_set_colors(mesh, colors, 32)) {
-        printf("FAIL: a mesh made from numbers, colored\n");
+        printf("FAIL: a mesh created from numbers, colored\n");
         return 1;
     }
     white = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);

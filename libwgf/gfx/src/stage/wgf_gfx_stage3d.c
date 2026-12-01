@@ -24,7 +24,7 @@
 #include "wgf_model.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's
-   dummy backend takes the GL one, which it only checks the layout of */
+   dummy backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
@@ -34,7 +34,7 @@
 /* Stages: libwgt's scene, without its picking. A draw walks the stage's tree as it is
  * now -- its lights (the first 4 that cast shadows each given a slot of the frame's shadow
  * map), then its models, each part of a model's mesh an item: placed, culled against the
- * camera's view (a caster out of view kept for the shadow pass alone when its shadow
+ * camera's view (a caster out of view retained for the shadow pass alone when its shadow
  * reaches the view), given its lights; the opaque ones sorted to bring alike ones together,
  * the see-through ones back to front -- and records the items, as a command of the frame's
  * (render/wgf_gfx_render_commands.c).
@@ -51,10 +51,10 @@
  * Instancing, libwgt's (wgrender's phase 2), with no API: each item's placement, its
  * normals' matrix, its tint, and whether it mirrors are its record, numbered in drawing order in an
  * RGBA32F texture written whole as the frame flushes (wgf_gfx_instance.glsl); the opaque
- * items, which depth testing lets be drawn in any order, are sorted by a hash of what a
+ * items, which depth testing allows to be drawn in any order, are sorted by a hash of what a
  * draw sets outside the record -- material, mesh and primitive, the pipeline (blended,
  * double sided, mirrored), shadows received, the lights selected -- and a run of items equal
- * on all of it, compared exactly, goes up as one draw; see-through items keep their order,
+ * on all of it, compared exactly, goes up as one draw; see-through items preserve their order,
  * and only neighbours alike share a draw. Before the frame's pass the shadow part, when a
  * light casts, draws the first such draw's casters into its map from the same records
  * (wgf_gfx_shadow.c); then the command draws the items with sokol_gfx, between the
@@ -84,7 +84,7 @@ typedef struct sprite_record_t {
 
 static wgf_gfx_priv_stage3d_frame_t frame;
 
-/* What the sort orders an item by (sort_items, below), and its room, kept between frames. */
+/* What the sort orders an item by (sort_items, below), and its room, retained between frames. */
 typedef struct sort_key_t {
     float depth;
     int order;
@@ -94,7 +94,7 @@ typedef struct sort_key_t {
 } sort_key_t;
 
 /* The actors gather found that a visitor draws, each with its record and its world matrix,
- * in the walk's order. Its room is kept between frames. Drawing doesn't create an actor, so a
+ * in the walk's order. Its room is retained between frames. Drawing doesn't create an actor, so a
  * record stays where gather found it until the draw ends. */
 typedef struct seen_t {
     wgf_actor_t actor;
@@ -123,7 +123,7 @@ static struct {
 #define JOINT_FLOATS (JOINT_TEXELS * 4)
 
 static wgf_gfx_priv_environment_hooks_t environment_hooks; /* the environment part's, once installed */
-/* What makes a sprite with a material an item, wgf_gfx_sprite_material.c's once a sprite is
+/* What converts a sprite with a material into an item, wgf_gfx_sprite_material.c's once a sprite is
  * given one: a stage whose sprites don't have one doesn't link any of it. */
 static wgf_gfx_priv_sprite_item_t material_sprite_item;
 /* What cuts a nine-slice sprite into its pieces, wgf_gfx_sprite_nine3d.c's once a sprite is
@@ -261,7 +261,7 @@ static wgf_gfx_priv_actor_t *stage_of_at(wgf_actor_t stage, const char *caller)
 }
 #define stage_of(...) stage_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
-/* A stage let go of: its environments' references. */
+/* A stage released: its environments' references. */
 static void stage_free(wgf_actor_t stage, wgf_gfx_priv_actor_t *actor_ptr)
 {
     (void)stage;
@@ -354,8 +354,8 @@ static bool is_environment(wgf_handle_t handle)
            wgf_core_priv_handle_is_alive(handle);
 }
 
-/* `*held` becomes `environment` (0: none), the reference moved: the new one's taken
- * before the old one's let go, which may be the same. */
+/* `*held` becomes `environment` (0: none), the reference moved: the new one's retained
+ * before the old one's released, which may be the same. */
 static void hold(wgf_handle_t *held, wgf_handle_t environment)
 {
     const wgf_handle_t old = *held;
@@ -498,7 +498,7 @@ static bool drawn(int type)
 }
 
 /* Walks the tree from `root`, depth first, as a 2D stage walks it. A disabled actor is skipped
- * with its children. Each visible actor a visitor draws is kept in `seen`, with its world
+ * with its children. Each visible actor a visitor draws is stored in `seen`, with its world
  * matrix. One walk serves every visitor, because an animated model's tree is mostly joints,
  * which visitors don't draw. If memory runs out, what it found stays. */
 static void gather(wgf_actor_t root)
@@ -528,7 +528,7 @@ static void gather(wgf_actor_t root)
     }
 }
 
-/* Calls `visit` for each actor gather kept, in order, with its world matrix. */
+/* Calls `visit` for each actor gather retained, in order, with its world matrix. */
 typedef void (*visit_t)(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user);
 static void visit_each(visit_t visit, void *user)
 {
@@ -606,7 +606,7 @@ static void visit_shape(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
 /* What an item must agree on to share a draw with another: everything the draw sets
  * outside the instance record -- its material, its primitive's buffers (its mesh and
  * primitive), the pipeline (blended, double sided, mirrored), the shadows it receives, the
- * lights selected for it, and whether it is drawn at all (a caster kept for its shadow
+ * lights selected for it, and whether it is drawn at all (a caster retained for its shadow
  * alone isn't). The camera and the environment are the stage draw's. libwgt's. */
 typedef struct group_key_t {
     wgf_material_t material;
@@ -674,7 +674,7 @@ static uint64_t key_hash(const group_key_t *key)
 }
 
 /* The joint matrices of skin `skin` of the file root `root` for this frame (placed by
- * `root_world`): written among the frame's the first time the frame asks, each joint's world
+ * `root_world`): written among the frame's the first time the frame requests, each joint's world
  * matrix taken back into the root's space times its inverse bind matrix (a joint not made, or
  * destroyed, the identity), and the box around the skin's posed vertices, in the root's space
  * (libwgt's joint bounds: each weighting joint's bind place moved by its matrix, its reach
@@ -777,7 +777,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
         skinned = has_skin && place_skin(actor_ptr->as.model.skin_root, actor_ptr->as.model.skin, &skin_world,
                                          &joint_base, &skin_lo, &skin_hi);
-        /* this didn't make anything, but read it again all the same */
+        /* this didn't create anything, but read it again all the same */
         actor_ptr = wgf_gfx_priv_actor_of_silently(actor);
         if (actor_ptr == NULL) return;
         if (skinned) { /* its skinned parts' box, posed, in the stage; with its static parts' */
@@ -884,7 +884,7 @@ static item_t *new_item(void)
 
 /* A sprite with a material (wgf_sprite_set_material): an item as a model's part is, which
  * the sprites' material file fills (its quad, placed where the sprite's own drawing would
- * put it, its region and its alpha), lit by the lights that reach it; a see-through one
+ * place it, its region and its alpha), lit by the lights that reach it; a see-through one
  * drawn among the see-through parts. It doesn't cast a shadow. */
 static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *actor_ptr,
                             const wgf_gfx_priv_sprite_quad_t *quad, sg_view view, sg_sampler sampler, wgf_vec3_t at,
@@ -913,7 +913,7 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
     frame.item_count++;
 }
 
-/* One quad of a sprite kept: an OPAQUE, MASK, or ADD one for its pass, grouped by texture
+/* One quad of a sprite retained: an OPAQUE, MASK, or ADD one for its pass, grouped by texture
  * once the walk is over; a BLEND one an item of its own too, sorted among the see-through
  * parts at its sprite's place (`at`), and recorded after the sort, so alike neighbours share
  * a batch. */
@@ -956,7 +956,7 @@ static void keep_sprite_quad(walk_models_t *w, const wgf_gfx_priv_actor_t *actor
     }
 }
 
-/* A sprite on the stage (wgf_gfx_sprite3d.c), culled by the box its quad can reach, kept: a
+/* A sprite on the stage (wgf_gfx_sprite3d.c), culled by the box its quad can reach, retained: a
  * nine-slice as its pieces, each a quad of its own. */
 static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
@@ -993,7 +993,7 @@ static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_pt
 }
 
 /* The sprites of one pass, OPAQUE and MASK (`additive` false) or ADD, recorded grouped by
- * texture and mode: an item holding their batches. */
+ * texture and mode: an item containing their batches. */
 static void sprite_pass_item(bool additive, int camera)
 {
     int first, count, i, held = 0;
@@ -1017,7 +1017,7 @@ static void sprite_pass_item(bool additive, int camera)
 }
 
 /* After the sort: the see-through sprites recorded in its order, neighbours alike in one
- * batch (the items after the first of a batch not keeping any of their own). */
+ * batch (the items after the first of a batch not retaining any of their own). */
 static void record_sprites(const stage_draw_t *draw, int camera)
 {
     int i, last = -2;
@@ -1393,7 +1393,7 @@ static void ensure_ready(void)
 }
 
 /* The pipeline for see-through or not, double sided or not, and a placement that
- * mirrors (its triangles' winding turned), made the first time it's needed. */
+ * mirrors (its triangles' winding turned), made the first time it's required. */
 static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, bool skinned)
 {
     const int key = (blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0) | (skinned ? 8 : 0);
@@ -1614,7 +1614,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     frame.draw_calls++;
 }
 
-/* The items from `i` to before `end`, each run of alike ones a draw; those kept for the
+/* The items from `i` to before `end`, each run of alike ones a draw; those retained for the
  * shadow pass alone (a run of their own) are skipped. */
 static void draw_items(const stage_draw_t *draw, int i, int end, bool lit, const wgf_gfx_priv_env_lighting_t *env)
 {
@@ -1676,7 +1676,7 @@ static void replay(int index)
 /* ------------------------------------------------------ the instance records ---- */
 
 /* One item's record: its placement and normals' matrices as rows (what the shader reads,
- * and what lets the placement cost three texels, not four), its tint, and its tangents'
+ * and what allows the placement to cost three texels, not four), its tint, and its tangents'
  * handedness. */
 static void write_instance(float *r, const item_t *item)
 {
@@ -1713,7 +1713,7 @@ static void write_instance(float *r, const item_t *item)
     r[31] = item->material_sprite ? item->uv[3] : 0.0f;
 }
 
-/* The texture to hold `rows` rows of records, grown by doubling up to the GPU's limit;
+/* The texture to contain `rows` rows of records, grown by doubling up to the GPU's limit;
  * false when they won't fit. */
 static bool ensure_instance_texture(int rows)
 {
@@ -1753,7 +1753,7 @@ static bool ensure_instance_texture(int rows)
 
 /* The frame's joint matrices up, before its passes: whole rows, the tail unwritten, into a
  * texture grown by doubling up to the GPU's limit. When they don't fit a skinned part isn't
- * drawn, said once. */
+ * drawn, reported once. */
 static void flush_joints(void)
 {
     const int rows = (frame.joint_count + JOINTS_PER_ROW - 1) / JOINTS_PER_ROW;
@@ -1763,8 +1763,8 @@ static void flush_joints(void)
     if (rows > max_rows || !grow((void **)&frame.joints, &frame.joint_capacity, rows * JOINTS_PER_ROW,
                                  sizeof(float) * JOINT_FLOATS)) {
         if (!frame.joint_overflow_logged) {
-            wgf_log_error("wgf_gfx_stage: %d joint matrices in a frame, more than the joint texture holds; no skinned "
-                          "part drawn", frame.joint_count);
+            wgf_log_error("wgf_gfx_stage: %d joint matrices in a frame, more than the joint texture contains; no "
+                          "skinned part drawn", frame.joint_count);
             frame.joint_overflow_logged = true;
         }
         return;
@@ -1806,7 +1806,7 @@ static void flush_joints(void)
 
 /* The part's flush, before the frame's passes (the shadow part's among them): each model
  * part's record, numbered in drawing order so a run's are consecutive, written whole rows at
- * a time, the tail unwritten. Sprites and particles don't take any (a field of 16,000 sprites
+ * a time, the tail unwritten. Sprites and particles don't occupy any (a field of 16,000 sprites
  * would otherwise upload 2 MB of records that aren't read, a frame). */
 static void flush(void)
 {
@@ -1832,7 +1832,7 @@ static void flush(void)
     }
     if (!ensure_instance_texture(rows)) {
         if (!frame.instance_overflow_logged) {
-            wgf_log_error("wgf_gfx_stage: %d parts of models in a frame, more than the instance texture holds; none "
+            wgf_log_error("wgf_gfx_stage: %d parts of models in a frame, more than the instance texture contains; none "
                           "drawn", records);
             frame.instance_overflow_logged = true;
         }

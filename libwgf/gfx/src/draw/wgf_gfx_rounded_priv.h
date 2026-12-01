@@ -11,13 +11,13 @@
  * width or height below 0 counts as 0). */
 float wgf_gfx_priv_rounded_radius(float width, float height, float radius);
 
-/* How many straight edges a corner of `pixels` radius (on the frame's pixels) needs to look
+/* How many straight edges a corner of `pixels` radius (on the frame's pixels) requires to look
  * round: each falls at most a quarter pixel inside its curve, as a circle's; 1 at least,
  * WGF_GFX_PRIV_ROUNDED_MAX_SEGMENTS at most. */
 int wgf_gfx_priv_rounded_segments(float pixels);
 
 /* The outline of the rectangle x, y, width by height with its corners rounded to `radius`
- * (clamped as wgf_gfx_priv_rounded_radius says), each corner `segments` straight edges
+ * (clamped as wgf_gfx_priv_rounded_radius specifies), each corner `segments` straight edges
  * (clamped to 1 up to WGF_GFX_PRIV_ROUNDED_MAX_SEGMENTS): its points clockwise on the
  * screen (y down), from the top-left corner's arc where it leaves the left edge, x and y
  * in turn into `out`, which has room for 8 * (WGF_GFX_PRIV_ROUNDED_MAX_SEGMENTS + 1)

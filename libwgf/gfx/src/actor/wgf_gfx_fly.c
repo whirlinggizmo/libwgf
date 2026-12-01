@@ -31,7 +31,7 @@ typedef struct fly_t {
 
 static struct {
     bool installed;
-    bool lock_asked; /* the pointer's lock asked for by a flown camera, not yet let go */
+    bool lock_asked; /* the pointer's lock requested by a flown camera, not yet let go */
     fly_t flies[MAX_FLIES];
 } fy;
 
@@ -64,7 +64,7 @@ static void turn(const fly_t *f)
     wgf_actor_look_at(f->camera, at.x - yaw.y * pitch.x, at.y + pitch.y, at.z - yaw.x * pitch.x, 0.0f, 1.0f, 0.0f);
 }
 
-/* The camera put at `world` (its tree's root's space) under whatever its parent is. */
+/* The camera placed at `world` (its tree's root's space) under whatever its parent is. */
 static void place(wgf_actor_t camera, float x, float y, float z)
 {
     const wgf_actor_t parent = wgf_actor_get_parent(camera);
@@ -194,7 +194,7 @@ static void update(float dt)
         const fly_t *f = &fy.flies[i];
         if (f->camera != 0 && f->mode != WGF_FLY_MODE_NONE && wants_mouse(f, &in)) want = true;
     }
-    /* the pointer locked while a camera looks by it, asked again by a click once the
+    /* the pointer locked while a camera looks by it, requested again by a click once the
        platform let it go */
     if (want && (!fy.lock_asked || (!wgf_mouse_is_locked() && wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT)))) {
         wgf_mouse_set_locked(true);
@@ -221,7 +221,7 @@ static wgf_core_priv_part_t part = {.name = "fly",
                                     .update = update,
                                     .stop = stop};
 
-/* Whether `camera` is a live 3D camera, a dead one said (wgf_core_priv_handle_stale). */
+/* Whether `camera` is a live 3D camera, a dead one reported (wgf_core_priv_handle_stale). */
 static bool is_camera_at(wgf_actor_t camera, const char *caller)
 {
     const wgf_gfx_priv_actor_t *camera_ptr = wgf_gfx_priv_actor_of_at(camera, caller);
@@ -239,7 +239,7 @@ static fly_t *fly_of_at(wgf_actor_t camera, const char *caller)
     return NULL;
 }
 
-/* The entry of a live 3D camera, made with the defaults when it doesn't have one; NULL for anything
+/* The entry of a live 3D camera, created with the defaults when it doesn't have one; NULL for anything
  * else, or 64 taken. */
 static fly_t *fly_made_at(wgf_actor_t camera, const char *caller)
 {

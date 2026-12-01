@@ -61,7 +61,7 @@ typedef enum { OP_EQ, OP_NE, OP_LT, OP_LE, OP_GT, OP_GE } op_t;
 typedef struct command_t {
     long frame;
     int line;  /* in the autopilot, for what is logged */
-    int order; /* its place in the autopilot, to keep the order within a frame */
+    int order; /* its place in the autopilot, to preserve the order within a frame */
     kind_t kind;
     int code;  /* a key, a mouse button, a pad's button or axis, a finger */
     int pad;
@@ -337,7 +337,7 @@ static void parse_command(parser_t *parser, long frame, char *at)
         int code;
         if (how == NULL || name == NULL || (strcmp(how, "down") != 0 && strcmp(how, "up") != 0 &&
                                             strcmp(how, "tap") != 0)) {
-            parse_error(parser, "key takes down, up, or tap, and a key", how);
+            parse_error(parser, "key accepts down, up, or tap, and a key", how);
             return;
         }
         if (!find_name(keys, sizeof(keys) / sizeof(keys[0]), name, &code)) {
@@ -359,7 +359,7 @@ static void parse_command(parser_t *parser, long frame, char *at)
         if (how != NULL && (strcmp(how, "move") == 0 || strcmp(how, "scroll") == 0)) {
             double x, y;
             if (!parse_number(next_word(&at), &x) || !parse_number(next_word(&at), &y)) {
-                parse_error(parser, "mouse move and scroll take two numbers", how);
+                parse_error(parser, "mouse move and scroll accept two numbers", how);
                 return;
             }
             command = add(parser, frame, strcmp(how, "move") == 0 ? CMD_MOUSE_MOVE : CMD_MOUSE_SCROLL);
@@ -380,14 +380,14 @@ static void parse_command(parser_t *parser, long frame, char *at)
                 command->code = code;
             }
         } else {
-            parse_error(parser, "mouse takes move, down, up, click, or scroll", how);
+            parse_error(parser, "mouse accepts move, down, up, click, or scroll", how);
             return;
         }
     } else if (strcmp(word, "pad") == 0) {
         long pad;
         char *how;
         if (!parse_long(next_word(&at), 0, WGF_PLATFORM_PRIV_GAMEPADS - 1, &pad)) {
-            parse_error(parser, "pad takes a pad from 0 to 3", NULL);
+            parse_error(parser, "pad accepts a pad from 0 to 3", NULL);
             return;
         }
         how = next_word(&at);
@@ -419,7 +419,7 @@ static void parse_command(parser_t *parser, long frame, char *at)
                 return;
             }
             if (!parse_number(next_word(&at), &value) || value < -1.0 || value > 1.0) {
-                parse_error(parser, "an axis takes a value from -1 to 1", name);
+                parse_error(parser, "an axis accepts a value from -1 to 1", name);
                 return;
             }
             if ((command = add(parser, frame, CMD_PAD_AXIS)) != NULL) {
@@ -428,7 +428,7 @@ static void parse_command(parser_t *parser, long frame, char *at)
                 command->x = (float)value;
             }
         } else {
-            parse_error(parser, "pad takes connect, disconnect, down, up, tap, or axis", how);
+            parse_error(parser, "pad accepts connect, disconnect, down, up, tap, or axis", how);
             return;
         }
     } else if (strcmp(word, "touch") == 0) {
@@ -436,15 +436,15 @@ static void parse_command(parser_t *parser, long frame, char *at)
         long finger;
         double x, y;
         if (how == NULL || (strcmp(how, "down") != 0 && strcmp(how, "move") != 0 && strcmp(how, "up") != 0)) {
-            parse_error(parser, "touch takes down, move, or up", how);
+            parse_error(parser, "touch accepts down, move, or up", how);
             return;
         }
         if (!parse_long(next_word(&at), 0, FINGERS - 1, &finger)) {
-            parse_error(parser, "touch takes a finger from 0 to 7", how);
+            parse_error(parser, "touch accepts a finger from 0 to 7", how);
             return;
         }
         if (!parse_number(next_word(&at), &x) || !parse_number(next_word(&at), &y)) {
-            parse_error(parser, "touch takes a finger and two numbers", how);
+            parse_error(parser, "touch accepts a finger and two numbers", how);
             return;
         }
         command = add(parser, frame, how[0] == 'd' ? CMD_TOUCH_DOWN : how[0] == 'm' ? CMD_TOUCH_MOVE : CMD_TOUCH_UP);
@@ -466,7 +466,7 @@ static void parse_command(parser_t *parser, long frame, char *at)
                 return;
             }
         } else if (probe == NULL || op == NULL || !parse_number(next_word(&at), &value)) {
-            parse_error(parser, "expect and wait take a probe, an operator, and a number", probe);
+            parse_error(parser, "expect and wait accept a probe, an operator, and a number", probe);
             return;
         }
         for (i = 0; op != NULL && i < 6 && strcmp(ops[i], op) != 0; i++) {
@@ -476,14 +476,14 @@ static void parse_command(parser_t *parser, long frame, char *at)
             return;
         }
         if (want != NULL && i != OP_EQ && i != OP_NE) {
-            parse_error(parser, "text takes == or !=", op);
+            parse_error(parser, "text accepts == or !=", op);
             return;
         }
         { /* a wait's own longest: `within <seconds>` */
             char *before = at, *more = next_word(&at);
             if (more != NULL && strcmp(more, "within") == 0) {
                 if (!wait || !parse_number(next_word(&at), &within) || !(within > 0.0)) {
-                    parse_error(parser, "within takes a wait's longest, in seconds above 0", more);
+                    parse_error(parser, "within accepts a wait's longest, in seconds above 0", more);
                     return;
                 }
             } else {
@@ -501,7 +501,7 @@ static void parse_command(parser_t *parser, long frame, char *at)
     } else if (strcmp(word, "log") == 0 || strcmp(word, "screenshot") == 0) {
         const char *text = rest_of(&at);
         if (text[0] == '\0') {
-            parse_error(parser, "log and screenshot take a name or text", word);
+            parse_error(parser, "log and screenshot accept a name or text", word);
             return;
         }
         command = add(parser, frame, word[0] == 'l' ? CMD_LOG : CMD_SCREENSHOT);
@@ -521,7 +521,8 @@ static void parse_command(parser_t *parser, long frame, char *at)
         parse_error(parser, "no such command", word);
         return;
     }
-    if (!parser->failed && next_word(&at) != NULL) parse_error(parser, "more on the line than its command takes", NULL);
+    if (!parser->failed && next_word(&at) != NULL)
+        parse_error(parser, "more on the line than its command accepts", NULL);
 }
 
 static int by_frame(const void *a, const void *b)
@@ -615,7 +616,7 @@ static bool parse(wgf_app_priv_script_t *script, const char *text, const char *w
             if (script->seeded || script->count > 0 ||
                 !parse_long(next_word(&at), -2147483647L - 1, 2147483647L, &seed) ||
                 next_word(&at) != NULL) {
-                parse_error(&parser, "seed takes one whole number, once, before the commands", NULL);
+                parse_error(&parser, "seed accepts one whole number, once, before the commands", NULL);
                 continue;
             }
             script->seed = (int)seed;
@@ -623,7 +624,7 @@ static bool parse(wgf_app_priv_script_t *script, const char *text, const char *w
         } else if (strcmp(word, "at") == 0) {
             long frame;
             if (!parse_long(next_word(&at), 0, FRAME_MAX, &frame)) {
-                parse_error(&parser, "at takes a frame from 0", NULL);
+                parse_error(&parser, "at accepts a frame from 0", NULL);
                 continue;
             }
             parse_command(&parser, frame, at);

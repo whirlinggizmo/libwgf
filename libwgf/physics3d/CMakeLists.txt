@@ -5,7 +5,7 @@ file(GLOB_RECURSE jolt_sources CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/deps/jol
 
 # Jolt and the one C++ file, a target of their own, which the archive collects: C++ sees only
 # Jolt and physics3d's src, never the other layers' include paths, whose deps/ directories
-# each hold a VERSION file C++'s <version> would find where case is ignored (Windows). For the
+# each contain a VERSION file C++'s <version> would find where case is ignored (Windows). For the
 # same reason deps/jolt/src, not deps/jolt, is on its path.
 add_library(wgf_physics3d_jolt OBJECT src/wgf_physics3d_jolt.cpp src/wgf_physics3d_jolt_character.cpp src/wgf_physics3d_jolt_vehicle.cpp ${jolt_sources})
 target_include_directories(wgf_physics3d_jolt PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -23,9 +23,9 @@ target_compile_options(wgf_physics3d_jolt PRIVATE
     "$<$<AND:$<PLATFORM_ID:Emscripten>,$<CONFIG:Release>>:-Oz>")
 # Jolt's own sources: its code, compiled as it comes, its warnings not libwgf's
 set_source_files_properties(${jolt_sources} PROPERTIES COMPILE_OPTIONS "$<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w>")
-# Jolt's narrow phase keeps its buffers on the stack, past the web's default of 64 KB (a box
+# Jolt's narrow phase stores its buffers on the stack, past the web's default of 64 KB (a box
 # landing on a floor overran it: memory out of bounds on wasm, natively nothing): every web
-# program linking libwgf gets 512 KB, a quarter of it measured enough (tools/webhost.py's host too)
+# program linking libwgf receives 512 KB, a quarter of it measured enough (tools/webhost.py's host too)
 if(EMSCRIPTEN)
     target_link_options(wgf_physics3d_jolt INTERFACE -sSTACK_SIZE=524288)
 endif()

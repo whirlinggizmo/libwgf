@@ -1,6 +1,6 @@
 #include "wgf_core_os_priv.h"
 
-#include <direct.h>  /* _mkdir: Windows' mkdir doesn't take a mode; _getcwd, _rmdir */
+#include <direct.h>  /* _mkdir: Windows' mkdir doesn't accept a mode; _getcwd, _rmdir */
 #include <io.h>      /* _findfirst and friends, to walk a directory */
 #include <stdio.h>
 #include <stdlib.h>
@@ -132,7 +132,7 @@ bool wgf_core_priv_os_executable_dir(char *out, size_t out_size)
     char *slash;
     if (n == 0 || n >= sizeof(path)) return false;
     for (char *c = path; *c != '\0'; c++) {
-        if (*c == '\\') *c = '/'; /* Windows takes either, and fs joins at "/" */
+        if (*c == '\\') *c = '/'; /* Windows accepts either, and fs joins at "/" */
     }
     slash = strrchr(path, '/');
     if (slash == NULL) return false;

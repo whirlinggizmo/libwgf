@@ -5,7 +5,7 @@
 #include "wgf_platform_priv.h"
 #include "draw/wgf_gfx_rounded_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
@@ -120,7 +120,7 @@ int main(void)
                    wgf_gfx_priv_rounded_segments(0.1f) == 1 &&
                    wgf_gfx_priv_rounded_segments(1e6f) == WGF_GFX_PRIV_ROUNDED_MAX_SEGMENTS &&
                    wgf_gfx_priv_rounded_segments(20) < wgf_gfx_priv_rounded_segments(200),
-               "a radius below 0 is none, one that fits kept; more segments for a larger corner, within 1..64");
+               "a radius below 0 is none, one that fits retained; more segments for a larger corner, within 1..64");
         before = sgl_num_vertices();
         wgf_draw_rectangle_rounded(10, 20, 100, 40, 10, 4, WGF_COLOR_RED);
         expect(sgl_num_vertices() - before == 3 * 4 * 5, "filled: a fan of a triangle a point");
@@ -148,7 +148,7 @@ int main(void)
     expect(wgf_gfx_priv_render_get_vertex_capacity() == 131072, "a frame that ran out doubles the room");
     begin_frame(640, 480, 1.0f);
     for (i = 0; i < 20000; i++) wgf_draw_rectangle((float)(i % 600), (float)(i % 400), 4, 4, WGF_COLOR_BLUE);
-    expect(sgl_num_vertices() >= 20000 * 6, "so the next frame holds every draw");
+    expect(sgl_num_vertices() >= 20000 * 6, "so the next frame contains every draw");
     wgf_gfx_priv_end_frame();
     expect(wgf_gfx_priv_render_get_vertex_capacity() == 131072, "and it doesn't grow again");
     expect(wgf_render_get_draw_calls() >= 1 && wgf_render_get_triangle_count() >= 20000 * 2,
@@ -158,7 +158,7 @@ int main(void)
         const double before = wgf_render_get_gpu_bytes();
         const wgf_texture_t blank = wgf_texture_create_blank(64, 64);
         const float points[6] = {0, 0, 10, 0, 0, 10}, uvs[6] = {0, 0, 1, 0, 0, 1};
-        expect(wgf_render_get_gpu_bytes() >= before + 64 * 64 * 4, "a texture made: the GPU's bytes up by its size");
+        expect(wgf_render_get_gpu_bytes() >= before + 64 * 64 * 4, "a texture created: the GPU's bytes up by its size");
         begin_frame(640, 480, 1.0f);
         expect(wgf_draw_get_blend_mode() == WGF_ALPHA_MODE_BLEND && wgf_draw_set_blend_mode(WGF_ALPHA_MODE_MULTIPLY) &&
                    wgf_draw_get_blend_mode() == WGF_ALPHA_MODE_MULTIPLY &&

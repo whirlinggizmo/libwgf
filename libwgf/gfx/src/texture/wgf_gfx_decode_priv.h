@@ -21,9 +21,9 @@ typedef enum wgf_gfx_priv_decode_state_t {
 wgf_gfx_priv_decode_t *wgf_gfx_priv_decode_start(const unsigned char *bytes, int size, const char *what);
 wgf_gfx_priv_decode_state_t wgf_gfx_priv_decode_poll(wgf_gfx_priv_decode_t *decode);
 /* A done decode's pixels (malloc'd: free()), its size in `width` and `height`, and the decode
- * let go of; NULL, logged, for one that FAILED. */
+ * released; NULL, logged, for one that FAILED. */
 unsigned char *wgf_gfx_priv_decode_take(wgf_gfx_priv_decode_t *decode, int *width, int *height);
-/* A decode let go of, done or not. */
+/* A decode released, done or not. */
 void wgf_gfx_priv_decode_cancel(wgf_gfx_priv_decode_t *decode);
 
 #endif

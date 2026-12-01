@@ -47,9 +47,9 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | ui (module) | layout and widgets | gfx, platform, asset, core, math |
 | app | the runtime: run, the loop, ticks | any other |
 
-- Dependencies point down only. A layer never includes a header of a layer it may not depend on; each layer is one CMake object target (`wgf_layer()`) that sees only its dependencies' headers, so a forbidden include fails to build.
+- Dependencies point down only. A layer never includes a header of a layer it may not depend on; each layer is one CMake object target (`wgf_layer()`) that accesses only its dependencies' headers, so a forbidden include fails to build.
 - A layer may use the private headers of the layers it depends on, through their never-installed `wgf_<layer>_priv` targets.
-- A layer asks the layers under it for what it needs; a layer above never pushes anything down into it.
+- A layer requests what it requires from the layers under it; a layer above never pushes anything down into it.
 - **An optional part is reached through its hook.** The frame, the runtime, and the stops never call an optional part by name: the part installs itself (`wgf_core_priv_part_install`, and a layer's own hooks) the first time an application creates one of it, and they call through the hook, so an application links only the parts it creates. Code never runs before `main` except a constructor that only fills a static table (`WGF_CORE_PRIV_ON_LINK`), in an object only its part references. A module is a part.
 - core doesn't have a window. sokol's implementations are compiled once, in the platform layer (`wgf_platform_sokol_impl.c`), and audio's in audio; sokol's log goes to core's log.
 
@@ -70,8 +70,8 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | Typed layer's type (JS) | `<Section>` | `Actor` |
 | C example dir | `<layer>-<name>` | `gfx-shapes` |
 
-- A name says what it acts on: a call named for a kind of handle (`wgf_prefab_spawn`) takes that kind first among its handles, or, not taking one, returns one; a call named for what an actor is or has (`wgf_sprite_*`, `wgf_motion_*`, `wgf_stage2d_*`) takes the actor. A call that takes what it is made from first (`wgf_sprite_create(texture)`) is listed with why; `tools/check_api.py` fails any other, so a call is never named for a part of libwgf (an "ecs") rather than what it acts on: `wgf_actor_find_with_behavior`, `wgf_world_pop_events`.
-- A request the platform may refuse or grant later is `request_`, its answer read back with `is_`, `get_`, or `can_`: `wgf_window_request_fullscreen` returns whether the request was made, never whether it was granted, which `wgf_window_is_fullscreen` says (wgrender-c's design; `can_` says whether to offer it at all).
+- A name states what it acts on: a call named for a kind of handle (`wgf_prefab_spawn`) accepts that kind first among its handles, or, not accepting one, returns one; a call named for what an actor is or has (`wgf_sprite_*`, `wgf_motion_*`, `wgf_stage2d_*`) accepts the actor. A call that accepts what it is created from first (`wgf_sprite_create(texture)`) is listed with why; `tools/check_api.py` fails any other, so a call is never named for a part of libwgf (an "ecs") rather than what it acts on: `wgf_actor_find_with_behavior`, `wgf_world_pop_events`.
+- A request the platform may refuse or grant later is `request_`, its answer read back with `is_`, `get_`, or `can_`: `wgf_window_request_fullscreen` returns whether the request was made, never whether it was granted, which `wgf_window_is_fullscreen` reports (wgrender-c's design; `can_` reports whether to offer it at all).
 - Public names don't carry the layer, except the layer-wide calls of app, asset, audio, and ui (`wgf_app_run`, `wgf_ui_begin`). Section names are unique across layers, since they are the public names. A section named after its layer lives in `<layer>/src/wgf_<layer>.c`.
 - Platform-specific code goes in its own file with a platform suffix: `_web`, `_native`, `_posix`, `_windows`, `_linux`, `_macos`, `_headless` (the build without a window), `_none` (a section without anything to use). CMake picks the files. Shared files don't contain a platform `#if`.
 - Inside libwgf, a pointer resolved from a handle is `<noun>_ptr`.
@@ -86,29 +86,29 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 - a handle (`wgf_handle_t`, or a handle type of it);
 - an integer, float, bool, or enum;
 - a `const char *` for a path or text (UTF-8, NUL-terminated);
-- a math value (`wgf_vec2_t`, `wgf_vec3_t`, `wgf_vec4_t`, `wgf_mat3_t`, `wgf_mat4_t`), **as a return value only**; a setter takes its components;
+- a math value (`wgf_vec2_t`, `wgf_vec3_t`, `wgf_vec4_t`, `wgf_mat3_t`, `wgf_mat4_t`), **as a return value only**; a setter accepts its components;
 - a byte span: `const unsigned char *data, int size` in, or a `_get_data` beside a `_get_size` out;
 - a caller-owned array of 32-bit numbers, followed by its `int count` (`int <name>_count` for a call's second): `float`, `int`, or `unsigned int`, or a typedef of one (a handle type's `wgf_<kind>_t`, `wgf_color_t`), as `const T *` read or `T *` filled, within the call. Every binding passes such an array as it is; `wgf_api.h` asserts the three are 32 bits. Not `bool`, `double`, a 64-bit integer, or single bytes: each would be converted element by element (bytes are a byte span).
 
-No other pointer, no struct, no function pointer, no `void *`, no variadic call. A byte span is opaque: the layer never reads it as a structure. In: copied before the call returns. Out: owned by the task or handle that produced it, valid until that is destroyed. An array is the caller's: the layer reads or fills it during the call and never keeps it, and a call that fills one returns how many it filled. An array may be NULL, with a count of 0, only where its header says what that means; a binding passes a null array so.
+No other pointer, no struct, no function pointer, no `void *`, no variadic call. A byte span is opaque: the layer never reads it as a structure. In: copied before the call returns. Out: owned by the task or handle that produced it, valid until that is destroyed. An array is the caller's: the layer reads or fills it during the call and never retains it, and a call that fills one returns how many it filled. An array may be NULL, with a count of 0, only where its header specifies what that means; a binding passes a null array so.
 
-**Bulk calls for hot paths.** A call that reads or writes many objects takes a caller-owned array and a count, filled or read in one call (SPEC's invariant): never a scratch area the library shares between calls, whose results the next call overwrites, and never a command stream within a process. Per-actor work every tick runs as a C system (ecs); a binding sets intent, it doesn't drive every transform every frame.
+**Bulk calls for hot paths.** A call that reads or writes many objects accepts a caller-owned array and a count, filled or read in one call (SPEC's invariant): never a scratch area the library shares between calls, whose results the next call overwrites, and never a command stream within a process. Per-actor work every tick runs as a C system (ecs); a binding sets intent, it doesn't drive every transform every frame.
 
 **One exception: `wgf_app_run`**, whose callbacks are `wgf_app_callback_t`, `void (*)(void *user)`, because the window system owns the loop. `tools/check_api.py` lists it in `CALLBACKS_ALLOWED`; another is a decision recorded in HISTORY.md, not a convenience.
 
-**Handles are typed by kind.** A public handle parameter or return uses the kind's typedef (`wgf_texture_t`), never bare `wgf_handle_t`, except a call that takes any kind (`wgf_handle_get_kind_name`, `wgf_resource_release`). Actors of every kind are `wgf_actor_t`. A handle is valid only in the running application: never saved, never sent. 0 is none.
+**Handles are typed by kind.** A public handle parameter or return uses the kind's typedef (`wgf_texture_t`), never bare `wgf_handle_t`, except a call that accepts any kind (`wgf_handle_get_kind_name`, `wgf_resource_release`). Actors of every kind are `wgf_actor_t`. A handle is valid only in the running application: never saved, never sent. 0 is none.
 
-**A dead handle is refused, and said.** A call on a handle whose thing was destroyed or released refuses (false, 0, or nothing), as it does 0; in a debug build it also warns, once a call, naming the call and the handle (`wgf_core_priv_handle_stale`, through `WGF_CORE_PRIV_CALLER` where a call resolves). Code that expects a handle may be dead asks `wgf_handle_is_alive` (every typed handle's `isAlive()`) first; the checks themselves (`is_alive`, an actor's `get_kind`) never warn.
+**A dead handle is refused, and reported.** A call on a handle whose thing was destroyed or released refuses (false, 0, or nothing), as it does 0; in a debug build it also warns, once a call, naming the call and the handle (`wgf_core_priv_handle_stale`, through `WGF_CORE_PRIV_CALLER` where a call resolves). Code that expects a handle may be dead queries `wgf_handle_is_alive` (every typed handle's `isAlive()`) first; the checks themselves (`is_alive`, an actor's `get_kind`) never warn.
 
 **Shape of calls.**
 
 - Every value a setter stores has a getter: `set_<value>` with `get_<value>`, or `is_<value>` for a bool; a setter of several values has a getter per value or one returning their vector. A getter returns 0 (or its documented none) for a handle that isn't valid. An exception is listed with its reason in check_api's `GETTERS_EXEMPT`.
 - A transform is set part by part (position, rotation, scale), each leaving the others as they are, and all at once with `set_transform`.
 - What plays over time has one state, `wgf_play_state_t` (STOPPED, PLAYING, PAUSED, COMPLETE), and four calls: play, pause, resume, stop, each false where it doesn't apply.
-- **Say clamp or refuse.** A setter clamps when every value in range is the same request at another fidelity; it refuses, returning false, when the value would change what was asked or doesn't have a meaning. Its comment says which, and a "false for ..." sentence names every refusal.
+- **Say clamp or refuse.** A setter clamps when every value in range is the same request at another fidelity; it refuses, returning false, when the value would change what was requested or doesn't have a meaning. Its comment states which, and a "false for ..." sentence names every refusal.
 - Predicates: `is_<state>` (now), `has_<noun>` (whether something exists), `can_<verb>` (whether an action is possible), all `bool`.
-- **Values are got and set; a queue's items are peeked and popped.** `get_` and `set_` are for values, and a `get_` call doesn't change anything, so calling it twice gives the same answer; how many items a queue holds is a value (`wgf_world_get_event_count`). A call that reads a queue's items without removing them is `peek_`, and one that hands them over and removes them is `pop_` (`wgf_world_pop_events`): it takes as many as fit in the caller's array, and what didn't fit waits for the next call. `tools/check_api.py` holds a call that fills an array of events (`_events`) to `peek_` or `pop_`, and refuses `take_`, `drain_`, and `poll_` anywhere.
-- **Resources and objects.** A resource is shared data (a texture, a font, a sound, a scene file), created from a path, loading on create, reference counted, released with `wgf_resource_release`; `wgf_resource_get_status` answers NONE, PENDING, READY, or FAILED, and a resource is usable while PENDING. An object is owned (an actor, a voice), created from a resource handle or from nothing, and destroyed with its own `_destroy`; it holds a reference to each resource it uses. No `_create_from_memory`.
+- **Values are got and set; a queue's items are peeked and popped.** `get_` and `set_` are for values, and a `get_` call doesn't change anything, so calling it twice returns the same answer; how many items a queue contains is a value (`wgf_world_get_event_count`). A call that reads a queue's items without removing them is `peek_`, and one that returns them and removes them is `pop_` (`wgf_world_pop_events`): it returns as many as fit in the caller's array, and what didn't fit waits for the next call. `tools/check_api.py` restricts a call that fills an array of events (`_events`) to `peek_` or `pop_`, and refuses `take_`, `drain_`, and `poll_` anywhere.
+- **Resources and objects.** A resource is shared data (a texture, a font, a sound, a scene file), created from a path, loading on create, reference counted, released with `wgf_resource_release`; `wgf_resource_get_status` answers NONE, PENDING, READY, or FAILED, and a resource is usable while PENDING. An object is owned (an actor, a voice), created from a resource handle or from nothing, and destroyed with its own `_destroy`; it retains a reference to each resource it uses. No `_create_from_memory`.
 - **Asynchronous work** returns a task handle, polled for its status (an enum per kind of task: NONE 0, PENDING 1, then its outcomes), read through getters, then destroyed. A status changes only in the runtime's update at the start of a frame. An operation that could wait anywhere is asynchronous everywhere. libwgf never calls back. A section doesn't expose a readiness check: a request made early is queued.
 - **Failures are visible.** A failed load logs one error naming the file, and what uses it draws a placeholder. A failure is never silent.
 
@@ -116,28 +116,28 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 - Public headers and examples don't include a backend header (sokol, Clay) or name a backend identifier.
 - Symbols are hidden by default; only `wgf_*` marked `WGF_API` are exported. Every public header compiles on its own.
-- A binding sees only exported functions and enums. Macros and `static inline` functions only rename or wrap exported functions; constants are enum values. A public function may be `inline` in its header with one `extern inline` in the layer's source.
+- A binding receives only exported functions and enums. Macros and `static inline` functions only rename or wrap exported functions; constants are enum values. A public function may be `inline` in its header with one `extern inline` in the layer's source.
 - The public API behaves the same on every platform; differences stay inside.
 
 ## Code
 
 - C11, compiled with `-Wall -Wextra -Wpedantic` (`/W4` with MSVC), warnings as errors. C++ is two files, each a module's way into a C++ dependency, its interface C: physics3d's into Jolt (`libwgf/physics3d/src/wgf_physics3d_jolt.cpp`) and ui's into RmlUi (`libwgf/ui/src/wgf_ui_rmlui.cpp`), C++17 without exceptions or RTTI; C++ isn't in any other file, or in a header.
-- Four spaces, no tabs; lines up to 120 columns (`tools/check_lines.py` checks both, in the tests); a function's opening brace on its own line, a block's on the line of its statement. Comments are `/* */`, sentences, saying what and why, not how, written as "Writing" says.
-- A public header comment says what the call does now, and is changed in the commit that changes the behavior. When a header and the code disagree, the header is the bug.
-- What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (the JS binding's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit), and a check holds a pile of physics bodies to one hash on every target (`wgf_physics3d_test`).
+- Four spaces, no tabs; lines up to 120 columns (`tools/check_lines.py` checks both, in the tests); a function's opening brace on its own line, a block's on the line of its statement. Comments are `/* */`, sentences, stating what and why, not how, written as "Writing" specifies.
+- A public header comment states what the call does now, and is changed in the commit that changes the behavior. When a header and the code disagree, the header is the bug.
+- What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (the JS binding's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit), and a check compares a pile of physics bodies with one hash on every target (`wgf_physics3d_test`).
 - Untrusted input (files, autopilot files, scene text) is checked before it is read: sizes and offsets bounded, numbers parsed with their range checked. A parser refuses rather than guessing.
 
 ## Build
 
 - CMake, with every variant defined once in `CMakePresets.json`, named `<platform>-<config>[-<feature>]`: platforms `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `wasm32`; configs `debug`, `release`; features `headless` (no window or GPU), `asan`, `ubsan`, `tsan`.
-- `build/<preset>/` holds scratch trees: delete freely. `dist/` holds the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Applications built against it go to `build/applications/`. Bindings, examples, and games read `dist/`, never `build/`, and find it by `WGF_HOME` alone.
+- `build/<preset>/` contains scratch trees: delete freely. `dist/` contains the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Applications built against it go to `build/applications/`. Bindings, examples, and games read `dist/`, never `build/`, and locate it by `WGF_HOME` alone.
 - The web uses exactly the Emscripten in `cmake/emscripten-version.txt`.
 - MSVC builds use the static C runtime (`/MT`, `/MTd`).
 
 ## Dependencies
 
 - Third-party source is copied into `deps/`, pinned, and never fetched at build time. `deps/README.md` lists each with its version, license, and how to update it; `THIRD_PARTY_NOTICES.md` has each license in full and what a binary must ship.
-- An altered vendored file says so at its top and is listed in THIRD_PARTY_NOTICES.md; a change of libwgf's is marked `[libwgf]`, one carried from another project keeps its mark.
+- An altered vendored file states it at its top and is listed in THIRD_PARTY_NOTICES.md; a change of libwgf's is marked `[libwgf]`, one carried from another project retains its mark.
 - The JS binding doesn't depend on anything; TypeScript, a tool its type test runs, is pinned in `tools/check_js_binding.py` (`TYPESCRIPT`), which CI installs.
 
 ## Versioning
@@ -151,17 +151,17 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 ## Tests and examples
 
-- A layer's tests are in `<layer>/tests/`, through its public headers, and its private ones for private pieces. A test that waits on a load gives up after a while and fails.
+- A layer's tests are in `<layer>/tests/`, through its public headers, and its private ones for private pieces. A test that waits on a load times out and fails.
 - Every example and game runs headless in the smoke run and in a browser in the browser check; a game also ships an autopilot playthrough.
-- A C example's files are under `examples/assets/`; a game's under `games/<name>/assets/`. Each asset not made here is credited, with its license, in a `CREDITS.md` beside it.
+- A C example's files are under `examples/assets/`; a game's under `games/<name>/assets/`. Each asset not created here is credited, with its license, in a `CREDITS.md` beside it.
 
 ## Tooling
 
-- Tools are Python 3.12 or newer, standard library only, and run on Linux, macOS, and Windows. Nothing shell-only. The one exception is `wgf.cmd`, Windows' launcher for `wgf`, whose only job is finding Python (`py -3`, else `python`) and running `wgf` with every argument, returning its exit code.
-- A tool libwgf ships for an application's own work, which an application in any language runs, is C, built and staged with every native variant in `bin/<os>-<cpu>/`, so a release doesn't need Python: `wgf-pack-shader` (`libwgf/gfx/pack_shader/`). It answers `--help` and `--version`, and finds what it needs beside it in the staged tree. The tools that work on libwgf itself stay Python, and so does a shipped tool that runs Emscripten, which is Python itself: the trim step (`tools/trim_host.py`), staged in `tools/` with the modules it imports, which don't read a checkout.
-- Every tool answers `--help` with its usage, from its docstring, and doesn't do anything else; it refuses an argument it doesn't take. `tools/check_tools.py` checks every one.
+- Tools are Python 3.12 or newer, standard library only, and run on Linux, macOS, and Windows. Nothing shell-only. The one exception is `wgf.cmd`, Windows' launcher for `wgf`, whose only job is locating Python (`py -3`, else `python`) and running `wgf` with every argument, returning its exit code.
+- A tool libwgf ships for an application's own work, which an application in any language runs, is C, built and staged with every native variant in `bin/<os>-<cpu>/`, so a release doesn't require Python: `wgf-pack-shader` (`libwgf/gfx/pack_shader/`). It answers `--help` and `--version`, and locates what it requires beside it in the staged tree. The tools that work on libwgf itself stay Python, and so does a shipped tool that runs Emscripten, which is Python itself: the trim step (`tools/trim_host.py`), staged in `tools/` with the modules it imports, which don't read a checkout.
+- Every tool answers `--help` with its usage, from its docstring, and doesn't do anything else; it refuses an argument it doesn't accept. `tools/check_tools.py` checks every one.
 - A tool you run is named `<verb>_<noun>.py`, its verb from check_tools' `VERBS`; a module that tools import is one word, listed in `MODULES`. A file never imports a command.
-- A check that can't run here (no compiler, browser, Wine, Xvfb) says `<tool>: SKIPPING <what> (<why>)` before running anything, and a driver of checks repeats every skip in its last line. A skipped check is reported as skipped, never as passed.
+- A check that can't run here (no compiler, browser, Wine, Xvfb) prints `<tool>: SKIPPING <what> (<why>)` before running anything, and a driver of checks repeats every skip in its last line. A skipped check is reported as skipped, never as passed.
 - Rules are enforced by the compiler and CMake where possible. A check of the API reads headers through clang (`tools/headers.py`), never regular expressions over source.
 
 ## Verifying
@@ -173,7 +173,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 ## Guards
 
-There aren't any now: libwgf doesn't hold a size, timing, or benchmark baseline. `tools/measure_sizes.py` and `tools/bench/` stay as measurements, run for the comparison with helix, and their numbers are recorded, not enforced.
+There aren't any now: libwgf doesn't maintain a size, timing, or benchmark baseline. `tools/measure_sizes.py` and `tools/bench/` stay as measurements, run for the comparison with helix, and their numbers are recorded, not enforced.
 
 ## Writing
 
@@ -199,7 +199,7 @@ The nouns, each with one meaning:
 - **actor:** an object placed in a scene tree, such as a sprite, model, light, camera, text, or emitter.
 - **object:** what an application creates and ends with its own destroy call, and that isn't shared: an actor, a voice, a bus, a tween, a scene, a document, a file task (ARCHITECTURE.md, "Resources and objects").
 - **component:** data an actor carries that a system runs, such as motion, a collider, or a body.
-- **resource:** shared, reference-counted data, loaded or made, such as a texture, mesh, material, font, sound, or shader.
+- **resource:** shared, reference-counted data, loaded or created, such as a texture, mesh, material, font, sound, or shader.
 - **asset:** a file a game ships (an image, a glTF file, a sound), loaded as a resource.
 - **stage:** a 2D or 3D scene root that draws its actors.
 - **handle:** the number a call returns for an object or a resource. 0 is none.
@@ -209,8 +209,8 @@ The nouns, each with one meaning:
 
 - Every rule lives in one developer doc, exactly once: this file, BINDINGS.md, ARCHITECTURE.md, BUILDING.md, or the binding's README. AGENTS.md links to rules and adds only what an agent needs.
 - `README.md` is where a reader starts, and links every doc.
-- ARCHITECTURE.md describes the design as it is now; a change to it updates it in the same commit. BUILDING.md says how to build and test, and what every tool does; a change to a preset, requirement, or tool updates it in the same commit.
-- ROADMAP.md lists what is left. An item leaving it, done or dropped, is deleted, and its record moves to HISTORY.md in the same commit; a dropped item says why. A deferred item has a condition anyone can check, never "when we need it".
-- HISTORY.md is the record, never rewritten: a line or two a feature, saying what was done and any choice worth knowing.
+- ARCHITECTURE.md describes the design as it is now; a change to it updates it in the same commit. BUILDING.md describes how to build and test, and what every tool does; a change to a preset, requirement, or tool updates it in the same commit.
+- ROADMAP.md lists what is left. An item leaving it, done or dropped, is deleted, and its record moves to HISTORY.md in the same commit; a dropped item states why. A deferred item has a condition anyone can check, never "when we need it".
+- HISTORY.md is the record, never rewritten: a line or two a feature, stating what was done and any choice worth knowing.
 - FRICTION.md logs what a game's developer had to work around or found awkward, each entry triaged into a ROADMAP task or a HISTORY decision before its milestone closes, then moved to HISTORY.md (SPEC.md, "Games test the framework only if they can't bend it"). A plan's game code first is in `docs/sketches/<game>/`, never compiled, and stays as written once its milestone closes.
 - Every other doc describes how things are now: rewrite what changed rather than adding history.

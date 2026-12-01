@@ -11,8 +11,8 @@
 
 #include "text/wgf_gfx_glyph_priv.h"
 
-/* fontstash asks which glyph a codepoint is just before it boxes and draws it, by its glyph;
- * the browser draws text, so the codepoint asked for last is kept for the two calls after. */
+/* fontstash queries which glyph a codepoint is just before it boxes and draws it, by its glyph;
+ * the browser draws text, so the codepoint requested last is retained for the two calls after. */
 static const stbtt_fontinfo *wgf_glyph_asked_font;
 static int wgf_glyph_asked_codepoint, wgf_glyph_asked_glyph;
 

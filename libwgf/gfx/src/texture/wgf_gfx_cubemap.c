@@ -23,18 +23,18 @@
  * (a loader a layout, so the worker knows how to cut it: decoded with the texture loader's
  * stb_image, cut into faces, and its mipmaps built there; in a page the browser decodes it,
  * and it is cut in finish once it has), or from six files, each a request
- * of the same resource (decoded, checked square, and its mipmaps built on a worker; kept by
+ * of the same resource (decoded, checked square, and its mipmaps built on a worker; retained by
  * the record as each finishes, and the cube made by the last). A part, installed by the first
  * cubemap made, which sets the custom materials' hook for binding one, so an application with none
  * doesn't link any of it. Loaded again in place (wgf_asset_reload): one image through the kind's
  * loader, its layout read again from its shape; six files by the kind's reload hook, a request
  * a face again, the cube made again once all six are in and they didn't fail. */
 
-#define MAX_SIZE 8192 /* a face's side, at most: the GPUs libwgf runs on take this */
+#define MAX_SIZE 8192 /* a face's side, at most: the GPUs libwgf runs on accept this */
 #define CHECKER 8     /* the FAILED placeholder's face, in texels */
 
 /* A cube's pixels, or one face's: `faces` square faces of `size` a level, each level half the
- * last (at least 1), each holding its faces one after another. */
+ * last (at least 1), each containing its faces one after another. */
 typedef struct pixels_t {
     int size;
     int faces;
@@ -54,11 +54,11 @@ typedef struct cubemap_t {
     sg_image image;
     sg_view view;
     int size;
-    wgf_cubemap_layout_t layout; /* asked, then, READY, what it was read as */
-    bool made;                   /* its first create has said its layout */
+    wgf_cubemap_layout_t layout; /* requested, then, READY, what it was read as */
+    bool made;                   /* its first create has specified its layout */
     faces_t *faces;              /* six files: their paths, and their pixels while they load */
     int again;                   /* six files loading again: the requests not yet in */
-    bool again_failed;           /* and one of them didn't load: what it had is kept */
+    bool again_failed;           /* and one of them didn't load: what it had is retained */
 } cubemap_t;
 
 static bool pool_ready;
@@ -185,7 +185,7 @@ static bool build_mipmaps(pixels_t *pixels)
 typedef struct prepared_t {
     void *decoded;
     pixels_t *pixels;
-    wgf_cubemap_layout_t layout; /* a whole cube's, as asked; FACES for a face's file */
+    wgf_cubemap_layout_t layout; /* a whole cube's, as requested; FACES for a face's file */
     char path[WGF_CORE_PRIV_FS_PATH_MAX];
 } prepared_t;
 
@@ -258,7 +258,7 @@ static void discard(void *data)
     free(prepared);
 }
 
-/* Its decode done: its pixels cut from it, the image let go of. FAILED (warned) when the
+/* Its decode done: its pixels cut from it, the image released. FAILED (warned) when the
  * decode did, or the image isn't what it should be; PENDING while the browser decodes it. */
 static wgf_core_priv_load_step_t cut(prepared_t *prepared)
 {
@@ -310,7 +310,7 @@ static void *prepare(const char *path, wgf_cubemap_layout_t layout)
 
 /* ------------------------------------------------------------ the GPU ---- */
 
-/* A cube image of six faces' `pixels` and a view of it; false when the GPU didn't take it. */
+/* A cube image of six faces' `pixels` and a view of it; false when the GPU didn't accept it. */
 static bool make_image(const pixels_t *pixels, const char *label, sg_image *image, sg_view *view)
 {
     sg_image_desc desc;
@@ -369,7 +369,7 @@ static bool bind(wgf_handle_t cubemap, sg_view *view)
 
 /* ------------------------------------------------------------- loaders ---- */
 
-/* READY with `pixels`: its cube made, its size and layout kept. */
+/* READY with `pixels`: its cube made, its size and layout retained. */
 static wgf_core_priv_load_step_t finish_with(const pixels_t *pixels, wgf_handle_t resource, const char *found)
 {
     cubemap_t *cubemap_ptr = cubemap_of(resource);
@@ -377,7 +377,7 @@ static wgf_core_priv_load_step_t finish_with(const pixels_t *pixels, wgf_handle_
     sg_view view = {SG_INVALID_ID};
     if (cubemap_ptr == NULL) return WGF_CORE_PRIV_LOAD_FAILED;
     if (!make_image(pixels, "wgf-cubemap", &image, &view)) {
-        wgf_log_warn("wgf_gfx_cubemap: %s: the GPU didn't take it (faces of %d)", cubemap_ptr->resource.found,
+        wgf_log_warn("wgf_gfx_cubemap: %s: the GPU didn't accept it (faces of %d)", cubemap_ptr->resource.found,
                      pixels->size);
         return WGF_CORE_PRIV_LOAD_FAILED;
     }
@@ -432,7 +432,7 @@ static void *prepare_four_by_three(const char *path)
 
 /* A layout's loader, by the layout (AUTO to CROSS_FOUR_BY_THREE). Loading again in place
  * (wgf_asset_reload) goes through the kind's loader, AUTO's, which reads the layout from the
- * image's shape: the one asked isn't known by the file's path alone. */
+ * image's shape: the one requested isn't known by the file's path alone. */
 static const wgf_core_priv_loader_t image_loaders[5] = {
     {"cubemap", prepare_auto, finish_image, discard, fail, NULL, true, NULL},
     {"cubemap", prepare_vertical, finish_image, discard, fail, NULL, true, NULL},
@@ -476,7 +476,7 @@ static bool join_faces(const faces_t *faces, pixels_t *cube)
     return true;
 }
 
-/* Six files' pixels let go of, their paths kept (to read again: the GPU's context given back). */
+/* Six files' pixels released, their paths retained (to read again: the GPU's context restored). */
 static void free_face_pixels(cubemap_t *cubemap_ptr)
 {
     int f;
@@ -494,15 +494,15 @@ static void free_faces(cubemap_t *cubemap_ptr)
     cubemap_ptr->faces = NULL;
 }
 
-/* Six files' loading again over, one of them not loaded: what it had kept (said once). */
+/* Six files' loading again over, one of them not loaded: what it had retained (reported once). */
 static void again_failed(wgf_handle_t resource, cubemap_t *cubemap_ptr)
 {
     free_face_pixels(cubemap_ptr);
     cubemap_ptr->again_failed = false;
-    wgf_core_priv_resource_failed(resource); /* loading again: what was loaded is kept */
+    wgf_core_priv_resource_failed(resource); /* loading again: what was loaded is retained */
 }
 
-/* A face's file didn't load: FAILED, or, loading again, what it had kept once the other
+/* A face's file didn't load: FAILED, or, loading again, what it had retained once the other
  * faces' requests are in. */
 static void fail_face(wgf_handle_t resource)
 {
@@ -515,10 +515,10 @@ static void fail_face(wgf_handle_t resource)
     if (--cubemap_ptr->again == 0) again_failed(resource, cubemap_ptr);
 }
 
-/* Face `face` of six files in: kept by the record, and the cube made once all six are,
+/* Face `face` of six files in: retained by the record, and the cube made once all six are,
  * FAILED (warned) when their sizes differ. A face of a cubemap that has FAILED is dropped,
  * but while it loads again. Loading again, the cube is made once the six requests are in,
- * and they didn't fail; what it had is kept when one did, or when their sizes differ. */
+ * and they didn't fail; what it had is retained when one did, or when their sizes differ. */
 static wgf_core_priv_load_step_t finish_face(void *data, wgf_handle_t resource, int face)
 {
     prepared_t *face_ptr = (prepared_t *)data;
@@ -548,8 +548,8 @@ static wgf_core_priv_load_step_t finish_face(void *data, wgf_handle_t resource, 
     for (f = 0; f < 6; f++) arrived += cubemap_ptr->faces->face[f] != NULL ? 1 : 0;
     if (arrived < 6) return WGF_CORE_PRIV_LOAD_DONE;
     if (!join_faces(cubemap_ptr->faces, &cube)) {
-        free_face_pixels(cubemap_ptr); /* its paths kept: to load again */
-        wgf_core_priv_resource_failed(resource); /* loading again, what was loaded is kept */
+        free_face_pixels(cubemap_ptr); /* its paths retained: to load again */
+        wgf_core_priv_resource_failed(resource); /* loading again, what was loaded is retained */
         return WGF_CORE_PRIV_LOAD_DONE;
     }
     memcpy(found, cubemap_ptr->faces->paths[0], sizeof(found));
@@ -589,7 +589,7 @@ static wgf_core_priv_load_step_t finish_nz(void *prepared, wgf_handle_t resource
     return finish_face(prepared, resource, 5);
 }
 
-/* A face's loader, by the face: its request's finish says which it is. */
+/* A face's loader, by the face: its request's finish reports which it is. */
 static const wgf_core_priv_loader_t face_loaders[6] = {
     {"cubemap face", prepare_face_file, finish_px, discard, fail_face, NULL, false, NULL},
     {"cubemap face", prepare_face_file, finish_nx, discard, fail_face, NULL, false, NULL},
@@ -607,7 +607,7 @@ static const wgf_core_priv_loader_t *loader_of(const char *path)
     return &image_loaders[WGF_CUBEMAP_LAYOUT_AUTO];
 }
 
-/* What a record holds past the header: its cube, once READY, and six files' faces. */
+/* What a record contains past the header: its cube, once READY, and six files' faces. */
 static void free_cubemap(wgf_handle_t cubemap, void *record)
 {
     cubemap_t *cubemap_ptr = (cubemap_t *)record;
@@ -618,7 +618,7 @@ static void free_cubemap(wgf_handle_t cubemap, void *record)
 
 /* The kind's reload hook (wgf_core_resource_priv.h): a cubemap of six files loaded again when
  * `key` is one of them, a request a face, fetched anew, the last making the cube; what it had
- * shown until then, and kept when a face doesn't load. One of one image: the usual, 0. */
+ * shown until then, and retained when a face doesn't load. One of one image: the usual, 0. */
 static int reload(wgf_handle_t cubemap, void *record, const char *key, bool go)
 {
     cubemap_t *cubemap_ptr = (cubemap_t *)record;
@@ -639,7 +639,7 @@ static int reload(wgf_handle_t cubemap, void *record, const char *key, bool go)
         wgf_core_priv_format(face, sizeof(face), "%s", cubemap_of(cubemap)->faces->paths[f]);
         if (!wgf_core_priv_load_request_reload(&face_loaders[f], face, cubemap)) {
             wgf_log_warn("wgf_asset_reload: %s: nothing to load it with", face);
-            cubemap_ptr = cubemap_of(cubemap); /* the requests made may not have moved anything, but ask again */
+            cubemap_ptr = cubemap_of(cubemap); /* the requests made may not have moved anything, but query again */
             cubemap_ptr->again -= 6 - f;
             cubemap_ptr->again_failed = true;
             if (cubemap_ptr->again == 0) again_failed(cubemap, cubemap_ptr);
@@ -670,7 +670,7 @@ static void stop(void)
     wgf_gfx_priv_cubemap_bind = NULL;
 }
 
-/* The GPU's context given back: every cube READY read again from its file or files (as
+/* The GPU's context restored: every cube READY read again from its file or files (as
  * this run has them), blank meanwhile; its new cube made before the old goes. */
 static void restore(void)
 {
@@ -733,7 +733,7 @@ wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout)
         cubemap_ptr->made = true;
         cubemap_ptr->layout = layout;
     } else if (layout != WGF_CUBEMAP_LAYOUT_AUTO && cubemap_ptr->layout != layout) {
-        wgf_log_warn("wgf_cubemap_create: %s was made with another layout, which it keeps", path != NULL ? path : "");
+        wgf_log_warn("wgf_cubemap_create: %s was made with another layout, which it retains", path != NULL ? path : "");
     }
     return cubemap;
 }
@@ -749,7 +749,7 @@ wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negat
     int f;
     for (f = 0; f < 6; f++) {
         if (paths[f] == NULL) {
-            wgf_log_error("wgf_cubemap_create_faces: needs six paths (face %d is NULL)", f);
+            wgf_log_error("wgf_cubemap_create_faces: requires six paths (face %d is NULL)", f);
             return 0;
         }
     }

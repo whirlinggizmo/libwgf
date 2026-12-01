@@ -43,8 +43,8 @@
  *
  * The bunny is raylib's wabbit_alpha.png, as helix's is (examples/assets/CREDITS.md).
  * Two ways to draw them: a sprite actor a bunny (the default), of which there are at most
- * 65535, so past about 65000 bunnies the application says so in its line ("limit") instead of
- * drawing them; or, with batch=1, one sprite batch (wgf_sprite_batch.h) holding every bunny
+ * 65535, so past about 65000 bunnies the application reports it in its line ("limit") instead of
+ * drawing them; or, with batch=1, one sprite batch (wgf_sprite_batch.h) containing every bunny
  * as a quad, its positions written as one array a frame, with no limit but memory's.
  *
  * Options, from the page's query (natively, --count=N and so on): count=N, or
@@ -71,12 +71,12 @@ static struct {
     wgf_actor_t sprites[MAX_SPRITES];
     bunny_t *bunnies;
     float *positions; /* the batch's, x and y in turn */
-    int count, capacity; /* bunnies made, and room for */
+    int count, capacity; /* bunnies created, and room for */
     bool batched;
     wgf_actor_t batch;
     bool limit; /* a sprite refused: no room for another actor */
     int asked, increment, start; /* the options */
-    int frame; /* -1 until the first bunnies are made */
+    int frame; /* -1 until the first bunnies are created */
     int ndeltas, max_count;
     double last, window_start, deltas[WARMUP + TIMED];
     bool done;

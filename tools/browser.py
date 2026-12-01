@@ -6,7 +6,7 @@ starts so all of it is stopped, whatever happens to the run. Standard library on
     from browser import RunProcesses, find_browser, free_port, launch_browser, open_session, wait_for
 
 The DevTools protocol is JSON over a WebSocket; the client here is the small part of
-RFC 6455 that talking to a local browser needs (text frames, no extensions, no TLS).
+RFC 6455 that talking to a local browser requires (text frames, no extensions, no TLS).
 """
 import base64
 import hashlib
@@ -112,7 +112,7 @@ def start_xvfb(run, extra_args=()):
     it, and its socket is there). Two runs at once (ctest -j) can pick the same number: the
     later server finds the display taken and quits, and that run tries the next, rather than
     drawing on the other's display and losing it when the other ends. extra_args go to Xvfb,
-    such as -fbdir to keep the screen in a file."""
+    such as -fbdir to store the screen in a file."""
     for n in range(90, 200):
         if display_in_use(n):
             continue
@@ -481,7 +481,7 @@ def launch_browser(run, browser_path, display, profile=None, window_size='1024,9
                 output = ''
             if attempt == 2:
                 raise RuntimeError(f'{e}, twice; its last output:\n{output or "(nothing)"}') from e
-            # CI's Chrome has said "DevTools listening" and then never answered its
+            # CI's Chrome has printed "DevTools listening" and then never answered its
             # /json/version (837b542, 60b7c16, 7fbfec6: the first start of a fresh runner): that
             # browser stopped, and one more started
             print(f'browser: {e}; started again on a fresh port', file=sys.stderr)
@@ -542,8 +542,8 @@ def distinct_colours(session, png_base64, cap=64):
 
 def console_until(url, mark, browser_path, timeout=120, name='page'):
     """`url` loaded in a headless browser of its own, its console's lines (and any exception,
-    as an ERROR line) collected until one holds `mark`, or `timeout` seconds pass (an ERROR
-    line says so). The lines."""
+    as an ERROR line) collected until one contains `mark`, or `timeout` seconds pass (an ERROR
+    line reports so). The lines."""
     lines, done = [], threading.Event()
 
     def on_event(message):

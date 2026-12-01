@@ -22,13 +22,13 @@ extern "C" {
  * each frame, in their order.
  *
  * A batch is an actor (wgf_actor.h): place, turn, scale, and parent it with the actor calls.
- * A quad's position is in the actor's units. The batch holds a reference to its texture.
+ * A quad's position is in the actor's units. The batch retains a reference to its texture.
  *
  * - While the texture is PENDING, the batch doesn't draw anything.
  * - Once the texture has FAILED, it draws the placeholder checker over every quad.
  * - A batch on a 3D stage doesn't draw anything.
  *
- * A quad made by set_count starts like this, until written:
+ * A quad created by set_count starts like this, until written:
  * - at 0, 0;
  * - with size 0 (the region's size) and region 0 (the whole texture);
  * - unturned, and white. */
@@ -54,7 +54,7 @@ WGF_API int wgf_sprite_batch_get_count(wgf_actor_t batch);
 /* Sets or gets the quads' positions, from quad `first` on: where each quad's pivot goes, in
  * the batch's units.
  *
- * `positions` holds x and y in turn: `count` floats, for count / 2 quads. Quads past the
+ * `positions` contains x and y in turn: `count` floats, for count / 2 quads. Quads past the
  * batch's count are left out. The setter returns how many quads it wrote. It returns 0 for a
  * handle that isn't a batch, a `first` outside the batch, or an odd `count`.
  *

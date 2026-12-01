@@ -16,7 +16,7 @@ extern "C" {
  * assertions, the `wgf` tool's dump, or a test. libwgf's modules publish their own probes
  * under their layer's name ("ecs.entities", "ui.focus").
  *
- * A probe is a number or a text. It is kept until it is set again or core stops. Reading
+ * A probe is a number or a text. It is retained until it is set again or core stops. Reading
  * one costs a lookup, so set a probe when its value changes, and only then.
  *
  * - A name is 1 to 63 bytes of letters, digits, "_", ".", ":", and "-".
@@ -28,7 +28,7 @@ extern "C" {
  * finite, if it would be a 257th probe, or if core isn't running. */
 WGF_API bool wgf_probe_set_value(const char *name, double value);
 
-/* Returns the number of probe `name`, or 0 for a probe never set. wgf_probe_has_value tells
+/* Returns the number of probe `name`, or 0 for a probe never set. wgf_probe_has_value reports
  * those apart. */
 WGF_API double wgf_probe_get_value(const char *name);
 

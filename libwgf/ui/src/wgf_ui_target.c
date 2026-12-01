@@ -8,7 +8,7 @@
 #include "wgf_ui.h"
 #include "wgf_ui_target_priv.h"
 
-/* A render target's own UI, as Godot's SubViewport is: a surface kept for each target given
+/* A render target's own UI, as Godot's SubViewport is: a surface retained for each target given
  * one, while the target lives, as many as there are (a gone target's slot taken by the next);
  * the screen's kept aside while one is begun. */
 

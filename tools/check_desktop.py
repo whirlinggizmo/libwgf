@@ -12,7 +12,7 @@ in --out (default build/<preset>/check_desktop/<example>.png), cut to what was d
 and it is stopped. An example fails if it exits before then, or logs an [ERROR] or
 [FATAL] line. A Windows variant (windows-x64-mingw-debug) runs each under Wine
 (tools/run_wine.py) on the same display, so a Windows application's window is checked here
-too; Wine takes a while to start, so its examples get --seconds plus 5. Xvfb keeps its screen in a file (-fbdir, X's XWD format), read here and
+too; Wine takes a while to start, so its examples get --seconds plus 5. Xvfb stores its screen in a file (-fbdir, X's XWD format), read here and
 written as PNG with the standard library alone. Linux only, for Xvfb: elsewhere it is
 skipped (77). Everything it starts is stopped, also when it is interrupted.
 tools/check_web.py does the same for the web, tools/run_smoke.py headless.

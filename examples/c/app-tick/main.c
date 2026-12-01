@@ -14,7 +14,7 @@
  * left it, so it steps; the bottom one between its last two ticks, by the tick
  * fraction, so it moves smoothly at any frame rate. Space pauses the ticks (the time
  * scale) while frames go on; Enter counts presses in the tick and in the frame, which
- * always match, as each press is seen by exactly one tick. Escape quits where quitting
+ * always match, as each press is observed by exactly one tick. Escape quits where quitting
  * means anything.
  *
  * libwgt's app-tick (wgrender's tick) done 1:1 for the size table. The differences:

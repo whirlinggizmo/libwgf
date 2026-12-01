@@ -38,7 +38,7 @@
  * map. Here the models are generated capsules, white, at the characters' places, and the
  * billboards are lit by a material with no normal map (the sheet doesn't have one). And:
  *   - a light is switched with wgf_actor_set_visible, and aimed with wgf_actor_look_at
- *     where wgrender's is given a direction;
+ *     where wgrender's is passed a direction;
  *   - the grid is immediate mode in 3D, as wgrender's is;
  *   - the status line is three draws, no snprintf, so the application doesn't link formatting;
  *   - the readout is libwgf's overlay (wgf_debug_show_fps), at wgrender's place. */
@@ -69,7 +69,7 @@ static void init(void *user)
         wgf_actor_set_position(model, -4.0f + 2.0f * (float)i, 0.9f, (i % 2) ? -0.8f : 0.8f);
         wgf_actor_set_parent(model, g.stage);
     }
-    wgf_resource_release(capsule); /* the models hold their own references */
+    wgf_resource_release(capsule); /* the models retain their own references */
 
     { /* lit billboards: sprites with a material, upright, cut out by their alpha */
         static const float cells[2][4] = {{2, 22, 16, 32}, {22, 22, 16, 32}}; /* a tree, a flag */
@@ -88,7 +88,7 @@ static void init(void *user)
             wgf_actor_set_position(billboard, -3.0f + 2.0f * (float)i, 0.0f, -2.5f);
             wgf_actor_set_parent(billboard, g.stage);
         }
-        wgf_resource_release(lit); /* the sprites hold their own references */
+        wgf_resource_release(lit); /* the sprites retain their own references */
         wgf_resource_release(sheet);
     }
 

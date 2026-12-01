@@ -12,7 +12,7 @@
 #include "wgf_world.h"
 
 /* Screens headless: pushed, popped, and replaced at once, each switched on, off, and paused as
- * the stack says (opaque and pausing), the top's changes told as events; a change through a
+ * the stack specifies (opaque and pausing), the top's changes reported as events; a change through a
  * fade, made at its middle, its progress, a change refused while one runs; the transition's
  * settings, the loading screen, and the refusals. */
 
@@ -71,7 +71,7 @@ int main(void)
     /* at once */
     expect(wgf_screen_push(title) && wgf_screen_get_top() == title && wgf_screen_get_count() == 1, "pushed");
     expect(wgf_actor_is_enabled(title) && !wgf_actor_is_paused(title), "on top: on, running");
-    expect(told(WGF_WORLD_EVENT_SCREEN_ENTER, title, 0) == 1, "its entering told");
+    expect(told(WGF_WORLD_EVENT_SCREEN_ENTER, title, 0) == 1, "its entering reported");
     expect(wgf_screen_replace(play) && wgf_screen_get_top() == play && wgf_screen_get_count() == 1 &&
                !wgf_actor_is_enabled(title) && wgf_actor_is_paused(title),
            "replaced: the old off the stack, off and paused");
@@ -82,7 +82,7 @@ int main(void)
                    (wgf_actor_t)out[2] == play && out[4] == WGF_WORLD_EVENT_SCREEN_ENTER &&
                    (wgf_actor_t)out[5] == play &&
                    (wgf_actor_t)out[6] == title,
-               "the one leaving told, then the one coming");
+               "the one leaving reported, then the one coming");
     }
     expect(wgf_screen_set_opaque(pause, false) && !wgf_screen_is_opaque(pause), "a pause menu, not opaque");
     expect(wgf_screen_push(pause) && wgf_screen_get_count() == 2 && wgf_screen_get(0) == play &&
@@ -96,7 +96,8 @@ int main(void)
     expect(wgf_screen_pop() && wgf_screen_get_top() == play && !wgf_actor_is_paused(play) &&
                !wgf_actor_is_enabled(pause),
            "popped: play running again, the menu off");
-    expect(told(WGF_WORLD_EVENT_SCREEN_ENTER, play, pause) == 1, "play's coming back told, with the menu it was under");
+    expect(told(WGF_WORLD_EVENT_SCREEN_ENTER, play, pause) == 1,
+           "play's coming back reported, with the menu it was under");
     expect(wgf_screen_set_pausing(hud, false) && wgf_screen_push(hud) && !wgf_actor_is_paused(play),
            "a HUD that doesn't pause: play runs on under it");
     wgf_screen_draw(); /* outside a frame: nothing, and it doesn't go wrong */

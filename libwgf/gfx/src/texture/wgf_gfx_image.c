@@ -19,7 +19,7 @@
  * from a file is decoded as a texture's is (wgf_gfx_decode_priv.h: on a worker natively, by the
  * browser in a page), and moved into
  * its record on the main thread; one made in code is READY as it is added. A part of its
- * own, installed by the first image, so an application that doesn't make one doesn't link any of it; the
+ * own, installed by the first image, so an application that doesn't create one doesn't link any of it; the
  * generators (wgf_gfx_image_gen.c) and the texture calls (wgf_gfx_image_texture.c) are
  * files of their own, linked only where called. */
 
@@ -115,7 +115,7 @@ static void *prepare(const char *path)
 }
 
 /* The decoded pixels moved into the image, READY: in a page once the browser's decode is
- * done. In place of what it held, when it loads again. */
+ * done. In place of what it contained, when it loads again. */
 static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
 {
     decoded_t *decoded = (decoded_t *)prepared;

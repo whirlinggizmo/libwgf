@@ -14,12 +14,12 @@ three: helix's templates/wardens/three/brief.md, unchanged), its package.json an
 installed by `npm ci`, and helix's three.js run.cjs and index.html, which bundle the game
 and run it in a headless Chromium (helix's Playwright, read-only). A pixi entrant's docs/
 is PixiJS's docs for agents, mirrored from its llms.txt (https://pixijs.com/llms.txt, and
-PixiJS 3D's under it): every page an index links, its links made the copies' (fetched once
+PixiJS 3D's under it): every page an index links, its links rewritten to the copies' (fetched once
 into libwgf's user cache, trial-docs/). A three entrant has three.js's sources alone, as
 helix's had.
 
-A libwgf entrant's directory is made, and must not be there yet unless --command is given,
-as a game `wgf new` makes (wgf.json, src/main.js, web/index.html: a JS application), with:
+A libwgf entrant's directory is created, and must not be there yet unless --command is given,
+as a game `wgf new` creates (wgf.json, src/main.js, web/index.html: a JS application), with:
 - brief.md: games/wardens/trial/js/brief.md, its {DIR} the directory, {NAME} the game's
   name, and {HOME} the staged libwgf, dist/ (shaders/wgf.glsl and bin/<os>-<cpu>/wgf-pack-shader,
   which wgf_shader.h names);
@@ -46,7 +46,7 @@ variant built and staged (`wgf build` in any game does it). Its build/ and dist/
 are writable to the entrant, as `wgf build` stages the variant again, fresh, each time:
 two entrants on one worktree would replace each other's staged host as the other builds, so
 the worktree is marked with its entrant (.entrant) and refused to another. Its games/ and
-docs/ are hidden, as they hold libwgf's own Wardens and its history.
+docs/ are hidden, as they contain libwgf's own Wardens and its history.
 
 The entrant runs in a bubblewrap sandbox: an empty home with the Claude Code binary, the
 toolchains (Emscripten, node), and libwgf's user cache (sokol-shdc) read-only, and only ~/.claude (its
@@ -85,7 +85,7 @@ NAME = 'wardens'  # the game's name in wgf.json
 HOME = Path('dist')  # the worktree's staged libwgf, its WGF_HOME
 VARIANT_OUT = HOME / 'lib' / 'wasm32' / 'debug'  # what `wgf build` builds a JS game's page against
 NATIVE_OUT = HOME / 'lib' / 'linux-x64' / 'debug'  # what a C entrant builds against
-FREE_GB = 20  # the disk an entrant's run wants free: its builds, and the variants staged again
+FREE_GB = 20  # the disk an entrant's run requires free: its builds, and the variants staged again
 # Claude Code's own session variables, so the entrant starts as a session of its own, not a child of this one (helix's list).
 CLAUDE_VARS = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID',
                'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_BRIDGE_SESSION_ID',
@@ -137,7 +137,7 @@ def fetched(url, cache):
 def mirror_docs(index, out):
     """Docs for agents, from an llms.txt and every page it links (an llms.txt it links the
     same way), and every page in a page's folder that a page links, copied under `out` with
-    their links made the copies': the first index is out/llms.txt, one under its folder
+    their links rewritten to the copies': the first index is out/llms.txt, one under its folder
     (https://pixijs.com/3d/llms.txt) out/3d/llms.txt, and a page out/<host>/<path>. A link
     elsewhere stays as it was."""
     cache = usercache.cache_dir('trial-docs')
@@ -423,10 +423,10 @@ def main():
         sys.exit(f'run_entrant: no JS entrant\'s brief ({BRIEF.relative_to(ROOT).as_posix()}): one is written before '
                  'a JS entrant runs')
     if not shutil.which('bwrap') or not browser.find_xvfb():
-        sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
+        sys.exit('run_entrant: requires bubblewrap (bwrap) and Xvfb')
     free = shutil.disk_usage(libwgf).free
     if free < FREE_GB * 2**30:
-        sys.exit(f'run_entrant: {free / 2**30:.1f} GB free; an entrant wants {FREE_GB} (a full disk fails its builds as if its code did)')
+        sys.exit(f'run_entrant: {free / 2**30:.1f} GB free; an entrant requires {FREE_GB} (a full disk fails its builds as if its code did)')
     mark = libwgf / '.entrant'
     if mark.exists() and mark.read_text(encoding='utf-8').strip() != str(entrant):
         sys.exit(f'run_entrant: {libwgf} is {mark.read_text(encoding="utf-8").strip()}\'s; each entrant builds against a worktree of its own')
@@ -445,7 +445,7 @@ def main():
 
 
 def run_native(entrant, args, helix):
-    """A C entrant on libwgf: made, then run as a JS one is. It builds in its own
+    """A C entrant on libwgf: created, then run as a JS one is. It builds in its own
     directory against the worktree's staged variant, which it only reads, so entrants share a
     worktree."""
     if args.libwgf is None:
@@ -455,7 +455,7 @@ def run_native(entrant, args, helix):
         sys.exit(f'run_entrant: {libwgf} doesn\'t have a staged {NATIVE_OUT.as_posix()} '
                  '(tools/stage_variant.py linux-x64-debug)')
     if not shutil.which('bwrap') or not browser.find_xvfb():
-        sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
+        sys.exit('run_entrant: requires bubblewrap (bwrap) and Xvfb')
     probe = entrant if entrant.exists() else entrant.parent
     probe.mkdir(parents=True, exist_ok=True)
     if subprocess.run(['git', '-C', str(probe), 'rev-parse'], capture_output=True).returncode == 0:
@@ -469,11 +469,11 @@ def run_native(entrant, args, helix):
 
 
 def run_web(entrant, args, helix):
-    """A JS engine's entrant: made, then run as a libwgf one is."""
+    """A JS engine's entrant: created, then run as a libwgf one is."""
     if not (playwright(helix) / 'package.json').exists():
         sys.exit(f"run_entrant: no Playwright at {playwright(helix)} (helix's build/tools, or HELIX_PLAYWRIGHT)")
     if not shutil.which('bwrap') or not browser.find_xvfb():
-        sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
+        sys.exit('run_entrant: requires bubblewrap (bwrap) and Xvfb')
     probe = entrant if entrant.exists() else entrant.parent
     probe.mkdir(parents=True, exist_ok=True)
     if subprocess.run(['git', '-C', str(probe), 'rev-parse'], capture_output=True).returncode == 0:

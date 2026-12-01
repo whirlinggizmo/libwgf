@@ -8,7 +8,7 @@
 /* A PNG writer of libwgf's own, for screenshots (wgf_texture_read_save): each row filtered
  * by the pixel before it (PNG's Sub), the rows deflated as one block of the fixed codes
  * (RFC 1951 3.2.6), matches found through a hash of three bytes. Smaller than a stored
- * file by far for what a frame holds (flat colors, gradients); a fraction of a full
+ * file by far for what a frame contains (flat colors, gradients); a fraction of a full
  * deflater's work, so a frame's encoding takes a few hundredths of a second. */
 
 #define WINDOW 32768

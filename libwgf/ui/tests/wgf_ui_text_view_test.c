@@ -8,7 +8,7 @@
 #include "wgf_window.h"
 
 /* The UI's text views, headless, frame by frame through the runtime: a paragraph wrapped into
- * more lines than the view shows, newlines kept; a chat that follows its end as lines are
+ * more lines than the view shows, newlines preserved; a chat that follows its end as lines are
  * added, and stays where it is scrolled up to; a buffer set again, and one released; and the
  * refusals. Its content's height is read through its scroll: scrolled as far as it goes, it
  * is the content's less the view's. */

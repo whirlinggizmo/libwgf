@@ -8,7 +8,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "jetbrains_mono_ascii.h"
 #include "text/wgf_gfx_font_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf.h"
 #include "wgf_asset.h"
@@ -95,7 +95,7 @@ int main(void)
         const wgf_vec2_t word = wgf_font_measure(0, "abcdefghijkl", 16);
         float left, top, width, height;
         expect(wgf_font_measure(0, "", 16).x == 0 && wgf_font_measure(0, "", 16).y == 0, "empty text is 0 by 0");
-        expect(wgf_font_measure(0, " ", 16).x > 0, "a line keeps its spaces: a space measures its advance");
+        expect(wgf_font_measure(0, " ", 16).x > 0, "a line retains its spaces: a space measures its advance");
         {
             const wgf_vec2_t plain = wgf_font_measure(0, "Hello\nWorld", 16);
             wgf_vec2_t spaced;
@@ -195,11 +195,11 @@ int main(void)
     expect(wgf_font_create("text_test\\mono.ttf") == font, "one font per file");
     wgf_resource_release(font);
 
-    /* the default holds its reference */
+    /* the default retains its reference */
     expect(wgf_font_set_default(font) && wgf_font_get_default() == font, "a default of our own");
     expect(!wgf_font_set_default(12345), "a default that isn't a font is refused");
     wgf_resource_release(font); /* ours */
-    expect(wgf_resource_get_status(font) == WGF_RESOURCE_STATUS_READY, "the default keeps it");
+    expect(wgf_resource_get_status(font) == WGF_RESOURCE_STATUS_READY, "the default retains it");
     expect(wgf_font_set_default(0) && wgf_resource_get_status(font) == WGF_RESOURCE_STATUS_NONE,
            "back to the built-in font: the last reference gone");
     again = wgf_font_create("text_test/mono.ttf");
@@ -224,7 +224,7 @@ int main(void)
         expect(wgf_resource_get_status(again) == WGF_RESOURCE_STATUS_READY && fabsf(changed.x - one.x) > 0.5f,
                "in place: the same handle, measuring as the new typeface");
         expect(wgf_gfx_priv_font_atlas_version() != atlas && wgf_gfx_priv_font_reloads() == reloads + 1,
-               "what laid text out in it is told");
+               "what laid text out in it is notified");
         begin_frame(64, 64, 1.0f);
         wgf_draw_text(again, "Hello", 0, 0, 16, WGF_COLOR_WHITE);
         expect(sgl_num_vertices() == 5 * 6, "and drawn in it");
@@ -234,7 +234,7 @@ int main(void)
         settle_reload(again);
         expect(wgf_resource_get_status(again) == WGF_RESOURCE_STATUS_READY &&
                    wgf_font_measure(again, "Hello", 16).x == changed.x,
-               "what it had is kept");
+               "what it had is retained");
         write_file("text_test/mono.ttf", jetbrains_mono_ascii_ttf, (int)sizeof(jetbrains_mono_ascii_ttf));
         expect(wgf_asset_reload("text_test/mono.ttf") == 1, "the first file again");
         settle_reload(again);
@@ -251,7 +251,7 @@ int main(void)
            "defaults");
     expect(wgf_text_set_string(text, source), "a string");
     strcpy(source, "changed");
-    expect(strcmp(wgf_text_get_string(text), "hello") == 0, "copied, not kept");
+    expect(strcmp(wgf_text_get_string(text), "hello") == 0, "copied, not retained");
     expect(wgf_text_set_font_size(text, 24) && wgf_text_get_font_size(text) == 24, "a font size");
     expect(wgf_text_set_font_size(text, -3) && wgf_text_get_font_size(text) == 16, "0 or less unsets it: 16");
     wgf_text_set_font_size(text, 24);

@@ -4,7 +4,7 @@
 #include "wgf_platform_tilt_priv.h"
 #include "wgf_tilt.h"
 
-/* The tilt, its readings fed in at given times as each frame's take gives them: natively
+/* The tilt, its readings fed in at given times as each frame's take returns them: natively
  * UNAVAILABLE; level measured once held within 3 degrees for half a second, 0 until then;
  * readings from level, scaled by the range and clamped, turned with the screen, which levels
  * again as it turns; calibrate; and a status other than ON reading 0.

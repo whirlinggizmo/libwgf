@@ -2,7 +2,7 @@
 
 #include "wgf_platform_priv.h"
 
-/* An autopilot's rotate on the web, in a file of its own: an EM_JS's script is kept in every
+/* An autopilot's rotate on the web, in a file of its own: an EM_JS's script is retained in every
  * application whose object is linked, so only an application with the autopilot's runner, which
  * names wgf_platform_rotate.c, which names this, carries it. */
 

@@ -32,10 +32,10 @@
 #include "wgf_time.h"
 
 /* Scenes, headless: a file of actor trees loaded as a resource, READY with its top actors
- * and prefabs; instantiated, each actor of its kind as the file says, with its components,
+ * and prefabs; instantiated, each actor of its kind as the file specifies, with its components,
  * its behaviors (several, each's CREATED raised), and the actors inside it; a prefab
  * spawned, and one starting `from` another, its tree with it; each refusal FAILED; the
- * same path the same scene; and the dump loaded again making the same actors. */
+ * same path the same scene; and the dump loaded again creating the same actors. */
 
 static int failures;
 
@@ -134,8 +134,8 @@ static void settle_reload(wgf_scene_t scene)
 }
 
 /* A scene loaded again in place, under the game's own changes: what the file changed changed,
- * what the game changed kept, blocks gone removed and new ones made, a prefab's handle and its
- * spawned copy following it; and a file with a bad line keeping the scene as it was. */
+ * what the game changed retained, blocks gone removed and new ones created, a prefab's handle and its
+ * spawned copy following it; and a file with a bad line preserving the scene as it was. */
 static void test_reload(void)
 {
     const wgf_actor_t world = wgf_stage2d_create();
@@ -158,9 +158,9 @@ static void test_reload(void)
     settle_reload(level);
     expect(wgf_handle_is_alive(ship) && wgf_shape2d_get_color(ship) == 0x00FF00FFu &&
                near(wgf_motion_get_velocity(ship).x, 5),
-           "the ship kept, its color and velocity the new file's");
+           "the ship retained, its color and velocity the new file's");
     expect(near(wgf_actor_get_position(ship).x, 50) && near(wgf_actor_get_position(ship).y, 60),
-           "where the game moved it kept: the file's position didn't change");
+           "where the game moved it retained: the file's position didn't change");
     expect(strcmp(wgf_behavior_get_param(ship, wgf_actor_find_behavior(ship, "Ship"), "speed"), "7") == 0 &&
                wgf_actor_get_behavior_count(ship) == 1,
            "its behavior's parameter the new file's, the behavior not added twice");
@@ -173,7 +173,7 @@ static void test_reload(void)
     expect(wgf_handle_is_alive(shot) && near(wgf_lifetime_get_seconds(shot), 9),
            "the bullet already spawned: its lifetime the new file's");
     expect(wgf_scene_find_prefab(level, "bullet") == bullet && wgf_prefab_spawn(bullet, world) != 0,
-           "the bullet's handle kept, and it spawns");
+           "the bullet's handle retained, and it spawns");
     expect(wgf_prefab_spawn(dust, world) == 0 && !wgf_scene_has_prefab(level, "dust"), "the dust prefab gone");
 
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* its bad line, logged on purpose */
@@ -183,7 +183,7 @@ static void test_reload(void)
     wgf_log_set_level(WGF_LOG_LEVEL_INFO);
     expect(wgf_resource_get_status(level) == WGF_RESOURCE_STATUS_READY && wgf_handle_is_alive(ship) &&
                wgf_actor_find(world, "moon") != 0,
-           "what it had is kept");
+           "what it had is retained");
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(level);
 }
@@ -450,7 +450,7 @@ int main(void)
                    wgf_behavior_get_param_actor(car, b, "plain") == 0 &&
                    wgf_behavior_get_param_actor(car, b, "absent") == 0 &&
                    strcmp(wgf_behavior_get_param(car, b, "gate"), "@start_gate") == 0,
-               "none found, not a reference, or no such parameter: 0; the text kept");
+               "none found, not a reference, or no such parameter: 0; the text retained");
         b = wgf_actor_find_behavior(wheel, "Wheel");
         expect(wgf_behavior_get_param_actor(wheel, b, "car") == car &&
                    wgf_behavior_get_param_actor(wheel, b, "gate") == gate &&
@@ -523,7 +523,7 @@ int main(void)
         expect(wgf_actor_get_kind(car) == WGF_ACTOR_KIND_MODEL && wgf_model_get_mesh(car) == cube &&
                    wgf_model_get_tint(car) == 0xFF0000FFu,
                "a model: its generated mesh (the same, shared) and its tint");
-        wgf_resource_release(cube); /* the reference the comparison took */
+        wgf_resource_release(cube); /* the reference the comparison obtained */
         expect(!wgf_model_is_shadow_casting(car) && wgf_model_is_shadow_receiving(car),
                "its shadows: cast_shadows=false, receiving as a model does");
         expect(strstr(wgf_world_dump(), "model cube=2,1,4 tint=#FF0000FF cast_shadows=false receive_shadows=true\n") !=
@@ -616,7 +616,7 @@ int main(void)
     }
 
     /* a model of a glTF file: its path, its tree made under it once loaded, and dumped as the
-       one line that makes it again (in an application with glTF: one that calls wgf_mesh_create) */
+       one line that creates it again (in an application with glTF: one that calls wgf_mesh_create) */
     {
         wgf_scene_t showroom;
         wgf_actor_t car;
@@ -657,7 +657,7 @@ int main(void)
     /* blocks under a glTF file's model: one naming a node of the file is that node, its lines
        applied once the file has loaded (and its references found then); one that doesn't name one is a
        new actor under it; a dump writes the file's root and only what was added to its nodes,
-       and loads again as the same tree; a file that fails doesn't make any of them */
+       and loads again as the same tree; a file that fails doesn't create any of them */
     {
         static const char *const track_scene = "wgf-scene 2\n"
                                                "actor track\n"
@@ -707,7 +707,7 @@ int main(void)
         file = wgf_model_get_mesh(track);
         expect(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_actor_get_child_count(track) == 0,
                "nothing under it while its file loads");
-        wgf_resource_release(circuit); /* what waits for the file holds it */
+        wgf_resource_release(circuit); /* what waits for the file retains it */
         start = wgf_time_get_seconds();
         while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
             wgf_core_priv_update();
@@ -720,7 +720,7 @@ int main(void)
                "the file's node, its kind and mesh the file's, the block's lines on it");
         expect(gate_0 != 0 && near(wgf_actor_get_position(gate_0).x, 5) && gate != 0 &&
                    wgf_actor_get_parent(gate) == gate_0 && wgf_actor_has_component(gate, WGF_COMPONENT_LIFETIME),
-               "a node left where the file put it, and a new actor made under it");
+               "a node left where the file placed it, and a new actor created under it");
         expect(sign != 0 && wgf_actor_get_parent(sign) == track && near(wgf_actor_get_position(sign).y, 2),
                "a block not naming a node: a new actor under the root");
         expect(wgf_behavior_get_param_actor(road, wgf_actor_find_behavior(road, "Surface"), "next") == gate &&
@@ -795,7 +795,7 @@ int main(void)
     expect(refused("old", "wgf-scene 1\nentity\nend\n"), "version 1's entities: refused, saying why");
     expect(refused("structured", "wgf-scene 2\nactor\n  behavior name=Car wheels[0].radius=0.3\nend\n") &&
                refused("dotted", "wgf-scene 2\nactor\n  behavior name=Car engine.torque=420\nend\n"),
-           "a key kept for structured values");
+           "a key reserved for structured values");
     expect(refused("kinds", "wgf-scene 2\nactor\n  shape2d circle=2\n  sprite\nend\n"), "an actor of two kinds");
     expect(refused("prefabkind", "wgf-scene 2\nprefab p\n  text\nend\nactor\n  from p\n  sprite\nend\n"),
            "a kind other than its prefab's");

@@ -35,7 +35,7 @@ void wgf_ui_priv_set_skins(const wgf_ui_priv_skins_t *skins);
 typedef bool (*wgf_ui_priv_patch_draw_t)(wgf_texture_t texture, const float source[4], const float borders[4], float x,
                                          float y, float width, float height, bool fit, wgf_color_t tint);
 void wgf_ui_priv_set_patch_draw(wgf_ui_priv_patch_draw_t draw_patches); /* wgf_ui_skin.c's */
-/* Where a skin keeps its fill (a wgf_ui_patch_t); NULL for a widget, part, or state that isn't one. */
+/* Where a skin stores its fill (a wgf_ui_patch_t); NULL for a widget, part, or state that isn't one. */
 unsigned char *wgf_ui_priv_skin_patch(int widget, int part, int state);
 
 #endif

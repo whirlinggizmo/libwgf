@@ -4,7 +4,7 @@
  * through a color matrix (opacity, brightness, contrast, invert, grayscale, sepia,
  * hue-rotate, saturate, all premultiplied), blurred along one axis, made a tinted shadow,
  * or cut by a mask's alpha. Colors are premultiplied, as RmlUi's and the layers' are.
- * Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py makes
+ * Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py generates
  * wgf_ui_document.glsl.h, committed. */
 
 @vs vs_gradient

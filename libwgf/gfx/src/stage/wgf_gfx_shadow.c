@@ -11,7 +11,7 @@
 #include "wgf_model.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
@@ -36,7 +36,7 @@ static struct {
     sg_view layer_attachment[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
     sg_sampler sampler;
     int size, layers; /* 0: none made yet */
-    bool unsupported; /* the backend can't sample a depth array (said once) */
+    bool unsupported; /* the backend can't sample a depth array (reported once) */
     sg_shader shader;
     sg_pipeline pipeline;
     sg_shader skinned_shader; /* a skinned caster's, made the first time one casts */
@@ -69,7 +69,7 @@ bool wgf_light_set_shadow_casting(wgf_actor_t light, bool casting)
     wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
     if (actor_ptr == NULL) return false;
     if (casting && actor_ptr->as.light.type == WGF_LIGHT_TYPE_POINT) {
-        wgf_log_warn("wgf_light_set_shadow_casting: a point light doesn't cast shadows (it would need six maps, "
+        wgf_log_warn("wgf_light_set_shadow_casting: a point light doesn't cast shadows (it would require six maps, "
                      "one each way)");
         return false;
     }
@@ -246,7 +246,7 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_directional(const wgf_gfx_priv
         if (-p.z > max_z) max_z = -p.z; /* the view looks down -z: depth grows that way */
     }
 
-    /* a square that holds the slice whichever way the camera turns, so its size (and so
+    /* a square that contains the slice whichever way the camera turns, so its size (and so
        the texel size) doesn't change as it does */
     {
         const float width = max_x - min_x, height = max_y - min_y;
@@ -364,7 +364,7 @@ static bool ensure_map(int size, int layers)
         }
     }
     if (sm.sampler.id == SG_INVALID_ID) {
-        /* comparison sampling: reading it gives how lit the point is, filtered by the GPU */
+        /* comparison sampling: reading it returns how lit the point is, filtered by the GPU */
         sg_sampler_desc sampler;
         memset(&sampler, 0, sizeof(sampler));
         sampler.min_filter = sampler.mag_filter = SG_FILTER_LINEAR;
@@ -377,7 +377,7 @@ static bool ensure_map(int size, int layers)
     return sg_query_image_state(sm.map) == SG_RESOURCESTATE_VALID;
 }
 
-/* Open a depth-only pass into layer `layer`, cleared and kept (sokol's default for depth is
+/* Open a depth-only pass into layer `layer`, cleared and stored (sokol's default for depth is
  * to discard it, which WebGPU takes at its word). */
 static void begin_layer(int layer)
 {
@@ -507,7 +507,7 @@ static bool casts(float planes[6][4], int i, wgf_gfx_priv_mesh_primitive_t *prim
 }
 
 /* The casters of `job` that the light's fit reaches into the open layer, through its
- * `view_proj`: each where its instance record puts it, a run of alike ones (the same mesh,
+ * `view_proj`: each where its instance record places it, a run of alike ones (the same mesh,
  * primitive, and material) a draw, as libwgt's. */
 static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view_proj)
 {
@@ -592,7 +592,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
 }
 
 /* The part's flush, before the frame's pass: the stage draw with casting lights, each
- * light's caster drawn into its layer, and how to read them handed to its shading. */
+ * light's caster drawn into its layer, and how to read them passed to its shading. */
 static void flush(void)
 {
     wgf_gfx_priv_shadow_frame_t job;
@@ -603,7 +603,7 @@ static void flush(void)
         sm.last_draw_calls = sm.last_casters = 0;
         return;
     }
-    for (i = 0; i < job.light_count; i++) { /* the layers share one size: the largest asked for */
+    for (i = 0; i < job.light_count; i++) { /* the layers share one size: the largest requested */
         if (job.lights[i]->shadow_map_size > size) size = job.lights[i]->shadow_map_size;
     }
     if (!ensure_map(size, job.light_count)) {

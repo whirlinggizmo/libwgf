@@ -35,7 +35,7 @@
  *   - a one-off wgf_draw_texture in the corner (no actor)
  * The sprites are on a 2D stage drawn after the 3D one, so they're over the model and
  * picked first: both stages are interactive. Hovering enlarges the sprite under the pointer;
- * its pick alpha lets the pointer through the logo's see-through parts. Positions are
+ * its pick alpha allows the pointer through the logo's see-through parts. Positions are
  * logical pixels.
  *
  * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene and canvas are
@@ -95,7 +95,7 @@ static void init(void *user)
     wgf_actor_set_parent(g.model, g.scene);
 
     g.stage = wgf_stage2d_create();
-    g.logo = wgf_texture_create(LOGO_PATH); /* kept for the one-off draw */
+    g.logo = wgf_texture_create(LOGO_PATH); /* retained for the one-off draw */
     white = wgf_texture_create(WHITE_LOGO_PATH);
     for (i = 0; i < SPRITE_COUNT; i++) {
         g.sprites[i] = wgf_sprite_create(i == TINT_SPRITE ? white : g.logo);
@@ -103,7 +103,7 @@ static void init(void *user)
         wgf_sprite_set_pick_alpha(g.sprites[i], 0.5f);
         wgf_actor_set_parent(g.sprites[i], g.stage);
     }
-    wgf_resource_release(white); /* the sprite holds its own reference */
+    wgf_resource_release(white); /* the sprite retains its own reference */
     wgf_actor_set_position(g.sprites[0], 140, 170, 0);
     wgf_actor_set_position(g.sprites[1], 140, 380, 0);
     wgf_sprite_set_pivot(g.sprites[2], 0, 0);
@@ -140,7 +140,7 @@ static void frame(void *user)
     /* hover: the 2D stage's sprites are picked before the model behind them */
     for (i = 0; i < SPRITE_COUNT; i++) {
         const float grow = g.sprites[i] == hovered ? 1.15f : 1.0f;
-        wgf_actor_set_scale(g.sprites[i], i == 3 ? -grow : grow, grow, 1); /* "flip" keeps its mirror */
+        wgf_actor_set_scale(g.sprites[i], i == 3 ? -grow : grow, grow, 1); /* "flip" preserves its mirror */
         if (g.sprites[i] == hovered) hover_name = names[i];
     }
     if (hovered != 0 && wgf_actor_get_kind(hovered) == WGF_ACTOR_KIND_MODEL) hover_name = "model";

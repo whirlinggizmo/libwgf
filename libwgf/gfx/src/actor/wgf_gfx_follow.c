@@ -27,7 +27,7 @@ typedef struct follow_t {
     float point[3];  /* followed to, before the shake */
     float heading;   /* CHASE: the heading now */
     float trauma, time;
-    bool placed;     /* the point has been put on the target once */
+    bool placed;     /* the point has been placed on the target once */
 } follow_t;
 
 static struct {
@@ -73,7 +73,7 @@ static float noise(float t, float seed)
     return 0.6f * wgf_trig_sin(t * 6.2831853f + seed) + 0.4f * wgf_trig_sin(t * 2.3f * 6.2831853f + seed * 1.7f);
 }
 
-/* The camera put at `world` (its tree's root's space) under whatever its parent is. */
+/* The camera placed at `world` (its tree's root's space) under whatever its parent is. */
 static void place(wgf_actor_t camera, float x, float y, float z)
 {
     const wgf_actor_t parent = wgf_actor_get_parent(camera);

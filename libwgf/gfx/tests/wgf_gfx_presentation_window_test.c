@@ -19,9 +19,9 @@
  * to 32 by 64 (bars above and below); the bars their color, the design its clear color,
  * and a square drawn at the design's corner landing at the fitted corner. Then the same
  * design expanded, and fullscreen: the design centered in the screen with bars. The
- * pixels are read back from the frame just drawn. Fullscreen needs a window manager to
+ * pixels are read back from the frame just drawn. Fullscreen requires a window manager to
  * honor it, which Xvfb doesn't have any of: when the window doesn't take the screen's size, that
- * part is said to be skipped, not passed. */
+ * part is reported as skipped, not passed. */
 
 static int failures;
 static int height = 32; /* the canvas's, for reading rows from the top */
@@ -69,7 +69,7 @@ static void on_frame(void *user)
         if (waited == 0) wgf_window_request_fullscreen(true);
         if (++waited < 30 && wgf_platform_priv_get_framebuffer_width() == 32) return;
         if (wgf_platform_priv_get_framebuffer_width() == 32) {
-            printf("SKIPPING fullscreen: the window kept its size (no window manager on Xvfb to honor it)\n");
+            printf("SKIPPING fullscreen: the window retained its size (no window manager on Xvfb to honor it)\n");
         } else { /* the design centered in the screen, bars around it */
             const int w = wgf_platform_priv_get_framebuffer_width();
             height = wgf_platform_priv_get_framebuffer_height();

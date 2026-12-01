@@ -108,7 +108,7 @@ int main(void)
     expect(wgf_motion_set_damping(e, 2) && wgf_motion_get_damping(e) == 1, "damping clamped to 1");
     wgf_motion_set_damping(e, 0.75f);
     step(1.0f);
-    expect(near(wgf_motion_get_velocity(e).x, 2.5f), "damped: a quarter kept a second");
+    expect(near(wgf_motion_get_velocity(e).x, 2.5f), "damped: a quarter retained a second");
     expect(!wgf_motion_set_velocity(make(stage), 1, 0, 0), "no motion: refused");
     {
         /* a spin about y past a quarter turn goes on turning (it once read its angles back,
@@ -141,7 +141,7 @@ int main(void)
     wgf_actor_set_position(e, -8, 50, 0);
     wgf_motion_set_velocity(e, 0, 0, 0);
     step(1.0f);
-    expect(near(wgf_actor_get_position(e).x, -8), "within the margin: kept");
+    expect(near(wgf_actor_get_position(e).x, -8), "within the margin: retained");
 
     /* clamping */
     expect(wgf_bounds_set_mode(e, WGF_BOUNDS_MODE_CLAMP) && !wgf_bounds_set_mode(e, (wgf_bounds_mode_t)7), "clamping");
@@ -150,7 +150,7 @@ int main(void)
     step(1.0f);
     expect(near(wgf_actor_get_position(e).x, 0) && near(wgf_motion_get_velocity(e).x, 0) &&
                near(wgf_motion_get_velocity(e).y, 3),
-           "held at the edge, its velocity across stopped and along kept");
+           "held at the edge, its velocity across stopped and along retained");
 
     /* bouncing */
     expect(wgf_bounds_set_mode(e, WGF_BOUNDS_MODE_BOUNCE) && wgf_bounds_get_mode(e) == WGF_BOUNDS_MODE_BOUNCE,
@@ -160,11 +160,11 @@ int main(void)
     step(1.0f);
     expect(near(wgf_actor_get_position(e).x, 3) && near(wgf_motion_get_velocity(e).x, 5) &&
                near(wgf_motion_get_velocity(e).y, 3),
-           "put back in by as far as it went out, its velocity across reversed and along kept");
+           "put back in by as far as it went out, its velocity across reversed and along retained");
     wgf_actor_set_position(e, -2, 50, 0);
     step(0.0f);
     expect(near(wgf_actor_get_position(e).x, 2) && near(wgf_motion_get_velocity(e).x, 5),
-           "put outside while heading in: back in, its velocity kept");
+           "put outside while heading in: back in, its velocity retained");
     wgf_motion_set_velocity(e, 0, 0, 0);
 
     /* destroying */
@@ -230,10 +230,10 @@ int main(void)
                     (out[0] == WGF_WORLD_EVENT_TRIGGER_ENTER && (wgf_actor_t)out[1] == b &&
                      (wgf_actor_t)out[2] == a)) &&
                    out[4] == WGF_WORLD_EVENT_TRIGGER_ENTER && (wgf_actor_t)out[5] == (wgf_actor_t)out[2],
-               "overlapping: entered, told to each");
+               "overlapping: entered, reported to each");
         expect(out[3] == wgf_collider_get_layer((wgf_actor_t)out[2]) &&
                    out[7] == wgf_collider_get_layer((wgf_actor_t)out[6]),
-               "each told the other's layer");
+               "each informed of the other's layer");
     }
     wgf_actor_set_position(b, 9, 0, 20); /* the same x and y, far in z: spheres, not circles */
     step(0.0f);
@@ -270,10 +270,10 @@ int main(void)
     step(0.0f);
     expect(wgf_world_get_event_count() == 0, "switched off: doesn't meet anything, from either side");
     expect(wgf_collider_get_radius(a) == 5 && wgf_collider_get_layer(a) == 1 && wgf_collider_get_mask(a) == 0,
-           "switched off: its settings kept");
+           "switched off: its settings retained");
     wgf_collider_set_enabled(a, true);
     step(0.0f);
-    expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, a, b) == 1, "switched on again: met as its settings say");
+    expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, a, b) == 1, "switched on again: met as its settings specify");
     expect(!wgf_collider_set_enabled(c + 999, false) && !wgf_collider_is_enabled(c + 999), "not a collider: false");
     wgf_actor_set_position(c, 0, 0, 0);
     step(0.0f);
@@ -382,9 +382,9 @@ int main(void)
                "resumed: moved, counted down, fallen");
         expect(!wgf_actor_set_paused(0, true) && !wgf_actor_is_paused(0) && !wgf_actor_is_paused_in_tree(0),
                "no actor: false");
-        { /* what reaches an actor is kept on it (paused in the tree, not suspendable in the tree),
+        { /* what reaches an actor is retained on it (paused in the tree, not suspendable in the tree),
              right through a pause set twice, a paused actor destroyed, reparenting in and out
-             of a paused tree, and a paused parent destroyed keeping its children */
+             of a paused tree, and a paused parent destroyed retaining its children */
             const wgf_actor_t other = make(stage), under = make(other), gone = make(stage);
             wgf_actor_set_paused(other, true);
             wgf_actor_set_paused(other, true);
@@ -411,7 +411,7 @@ int main(void)
                 wgf_actor_set_paused(holder, true);
                 wgf_actor_destroy(holder, WGF_ACTOR_KEEP_CHILDREN);
                 expect(wgf_actor_is_paused_in_tree(kept) && wgf_actor_is_paused_in_tree(deep),
-                       "that parent destroyed keeping its children: the child suspended with the rest");
+                       "that parent destroyed retaining its children: the child suspended with the rest");
                 wgf_core_priv_set_suspended(false);
                 expect(!wgf_actor_is_paused_in_tree(kept), "nor paused by the parent that went");
                 wgf_actor_destroy(loose, WGF_ACTOR_DESTROY_CHILDREN);

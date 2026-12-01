@@ -13,12 +13,12 @@
 #include "wgf_core_format_priv.h"
 
 /* Custom materials, libwgt's (wgrender's): a material drawn by a shader of its own
- * (wgf_shader.h), its values and textures kept by the shader's names. Set before the
+ * (wgf_shader.h), its values and textures stored by the shader's names. Set before the
  * shader is READY, they are checked against it once it is (a name it doesn't have, or a
  * value of another type, is warned about and dropped); after, each as it is set; and all
  * again when the shader has loaded again. A part of
  * its own, reached through the hooks wgf_material_create_custom sets on the material it
- * makes (material.c's setters, and the stage's draw), so an application without one doesn't link any
+ * creates (material.c's setters, and the stage's draw), so an application without one doesn't link any
  * of it. */
 
 #define CUSTOM_VALUES WGF_GFX_PRIV_SHADER_MAX_PARAMS
@@ -86,7 +86,7 @@ static int find_texture(const wgf_gfx_priv_material_custom_t *custom, const char
 }
 
 /* The material's shader when it is READY, its values checked against it the first time:
- * what it doesn't have a parameter or texture for, or holds of another type, warned about and
+ * what it doesn't have a parameter or texture for, or contains of another type, warned about and
  * dropped. NULL while it loads, and once it has FAILED (warned once). */
 static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
 {
@@ -104,7 +104,7 @@ static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
         return NULL;
     }
     if (custom->bound && custom->bound_loads == shader->loads) return shader;
-    if (custom->bound) custom->told = false; /* its shader loaded again: what the new one lacks is said again */
+    if (custom->bound) custom->told = false; /* its shader loaded again: what the new one lacks is reported again */
     if (shader->block_size[WGF_GFX_PRIV_SHADER_BLOCK_FS_PARAMS] +
             shader->block_size[WGF_GFX_PRIV_SHADER_BLOCK_VS_PARAMS] >
         BLOCK_MAX) {
@@ -137,7 +137,7 @@ static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
                 wgf_resource_release(custom->textures[i].texture);
                 custom->textures[i].texture = 0;
             }
-            custom->textures[i].cube = shader->texture_cube[t]; /* its sampling, set alone, kept */
+            custom->textures[i].cube = shader->texture_cube[t]; /* its sampling, set alone, retained */
         }
         memcpy(custom->texture_names[kept], custom->texture_names[i], sizeof(custom->texture_names[i]));
         custom->textures[kept++] = custom->textures[i];
@@ -196,7 +196,7 @@ static float *value(wgf_gfx_priv_material_t *material_ptr, const char *name, wgf
     return custom->values[at].values;
 }
 
-/* Whether a texture of `cube` is what `want` asks for. */
+/* Whether a texture of `cube` is what `want` requests. */
 static bool wanted(bool cube, int want)
 {
     return want == WGF_GFX_PRIV_MATERIAL_WANT_EITHER || cube == (want == WGF_GFX_PRIV_MATERIAL_WANT_CUBE);
@@ -239,7 +239,8 @@ static wgf_gfx_priv_material_texture_t *texture(wgf_gfx_priv_material_t *materia
     memset(&custom->textures[at], 0, sizeof(custom->textures[at]));
     custom->textures[at].scale[0] = custom->textures[at].scale[1] = 1.0f;
     custom->textures[at].mipmaps = true;
-    custom->textures[at].cube = t >= 0 ? shader->texture_cube[t] : cube; /* either: the shader's, or 2D till it says */
+    /* either: the shader's, or 2D till it specifies */
+    custom->textures[at].cube = t >= 0 ? shader->texture_cube[t] : cube;
     return &custom->textures[at];
 }
 
@@ -328,7 +329,7 @@ wgf_material_t wgf_material_create_custom(wgf_shader_t shader)
     wgf_material_t material;
 
     if (!wgf_gfx_priv_shader_is(shader)) {
-        wgf_log_error("wgf_material_create_custom: needs a shader (wgf_shader_create)");
+        wgf_log_error("wgf_material_create_custom: requires a shader (wgf_shader_create)");
         return 0;
     }
     custom = (wgf_gfx_priv_material_custom_t *)calloc(1, sizeof(*custom));

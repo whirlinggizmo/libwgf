@@ -19,8 +19,8 @@
  * libwgt's gfx-hello3d (wgrender's hello3d) done 1:1 for the size table. The
  * differences:
  *   - the title and the big text say libwgf where libwgt's say libwgt;
- *   - wgf_actor_look_at takes the target and up direction as numbers, libwgf's public
- *     calls not taking vectors;
+ *   - wgf_actor_look_at accepts the target and up direction as numbers, libwgf's public
+ *     calls not accepting vectors;
  *   - the readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
  *     wgt_loop_draw_fps, at the same place. */
 

@@ -18,7 +18,7 @@ extern "C" {
  *
  * - Each of the mesh's material slots is drawn with the mesh's material, or with one of the
  *   model's own (wgf_material.h).
- * - The model holds a reference to its mesh and to its own materials.
+ * - The model retains a reference to its mesh and to its own materials.
  * - Place it with the actor calls.
  * - On a 2D stage it doesn't draw anything. */
 
@@ -32,23 +32,23 @@ WGF_API wgf_actor_t wgf_model_create(wgf_mesh_t mesh);
 /* Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
  *
  * A glTF file's mesh (wgf_mesh_create) makes the model the file's root. Once the mesh is
- * READY, the file's node tree is made the model's children. The mesh is then the model's for
+ * READY, the file's node tree becomes the model's children. The mesh is then the model's for
  * good.
  *
- * To tell that a model has loaded, test its mesh's status (wgf_resource_get_status of
- * wgf_model_get_mesh). The moment it reads READY, the model's children are made and its
+ * To determine that a model has loaded, test its mesh's status (wgf_resource_get_status of
+ * wgf_model_get_mesh). The moment it reads READY, the model's children are created and its
  * animations are there, so you don't need to test their counts.
  *
- * When the file is loaded again (wgf_asset_reload), the tree is made again in place:
- * - A node's actor is kept, found by its name under its parent's actor, and moved.
- * - Its mesh keeps the same handle, with the new triangles.
+ * When the file is loaded again (wgf_asset_reload), the tree is created again in place:
+ * - A node's actor is retained, found by its name under its parent's actor, and moved.
+ * - Its mesh retains the same handle, with the new triangles.
  * - A node the file no longer has is gone, with its actor and every actor under it.
- * - A new node is made.
- * - The file's lights are made again.
+ * - A new node is created.
+ * - The file's lights are created again.
  * - An animation playing goes on at its time, in the clip of the same name, whatever its
  *   number in the file is now. It stops if the file no longer has a clip of that name
  *   (logged). A layer does the same, and stops too if the file no longer has its bone.
- * - The same when the file a model takes its clips from (wgf_model_set_animations) loads
+ * - The same when the file a model reads its clips from (wgf_model_set_animations) loads
  *   again: the model goes on in the clips of their names.
  *
  * set_mesh returns false if:
@@ -88,7 +88,7 @@ WGF_API float wgf_model_get_instance_value(wgf_actor_t model);
  *
  * - `slot` is 0..31. A `slot` of -1 sets every slot.
  * - A `material` of 0 goes back to the mesh's.
- * - The model holds its own reference. Its materials stay when the mesh changes.
+ * - The model retains its own reference. Its materials stay when the mesh changes.
  *
  * set_material returns false for a slot out of range, or a handle that isn't a material.
  *
@@ -114,7 +114,7 @@ WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
 /* Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
  *
  * An animation moves the actors of the file's tree. Each joint of a skin is one of those
- * actors, and an actor put under a joint moves with it. That poses the skinned parts its skins
+ * actors, and an actor placed under a joint moves with it. That poses the skinned parts its skins
  * place, on the GPU, with up to 4 joints a vertex.
  *
  * A clip's translation, rotation, and scale channels play as the file has them: linear (a
@@ -222,7 +222,7 @@ WGF_API float wgf_model_get_layer_weight(wgf_actor_t model, int index);
  * found again by name). A crossfade running in `from` ends at its clip.
  *
  * Use it for a part of a character put on while the others play, so it doesn't start its clip
- * again. For example, a part model swapped in, with each part given the same clips
+ * again. For example, a part model swapped in, with each part assigned the same clips
  * (wgf_model_set_animations).
  *
  * Returns false if `model` isn't a file's root, if `from` doesn't have an animation, or if `model`
@@ -245,7 +245,7 @@ WGF_API wgf_actor_t wgf_model_find_node(wgf_actor_t model, const char *name);
  *
  * - A `clips` of 0 goes back to the model's own animations.
  * - What was playing stops.
- * - Each part of a character given the same clips, and played the same way, moves as one.
+ * - Each part of a character assigned the same clips, and played the same way, moves as one.
  *
  * set_animations returns false if `model` isn't a file's root, or if `clips` isn't a mesh. */
 WGF_API bool wgf_model_set_animations(wgf_actor_t model, wgf_mesh_t clips);

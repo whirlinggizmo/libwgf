@@ -1,13 +1,13 @@
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
-// Written by hand; tools/gen_binding.py puts it at the top of wgf.js, whose calls are
+// Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
 // built on it, so it is never loaded on its own. Its rules, each a measured hazard
 // (wgrender-c's, where this binding was proven):
 //
-// - Never hold a heap view. The host grows its memory, which replaces HEAPF32 and the
+// - Never retain a heap view. The host grows its memory, which replaces HEAPF32 and the
 //   rest; every read goes through host["HEAPF32"] where it is used. A pointer survives
 //   growth; a view doesn't.
 // - Values don't pile up on the wasm stack. A string goes on the stack for its call alone
-//   (the call saves and restores it): an arena kept for a whole frame overflowed the
+//   (the call saves and restores it): an arena retained for a whole frame overflowed the
 //   64 KB stack at 5,000 getters. A returned vector comes back through one result slot,
 //   and an array through its own slot, each _malloc'd once, grown when too small, and
 //   read out before the call returns.
@@ -23,12 +23,12 @@ function notAttached() {
     return new Proxy({}, {
         get(_, name) {
             throw new Error(`wgf: ${String(name)} was reached before attach(host): a call at load time `
-                + `runs before the host exists; make libwgf objects in init`);
+                + `runs before the host exists; create libwgf objects in init`);
         },
     });
 }
 
-/** Hand the binding its host: the module createWgfHost() resolved to. */
+/** Pass the binding its host: the module createWgfHost() resolved to. */
 export function attach(module) {
     host = module;
     attached = true;
@@ -38,7 +38,7 @@ export function attach(module) {
     slotBytes.length = 0;
 }
 
-/** Whether attach() has been given a host. */
+/** Whether attach() has been passed a host. */
 export function isAttached() {
     return attached;
 }
@@ -108,7 +108,7 @@ function slot(index, bytes) {
     return slots[index];
 }
 
-/** How many elements an array, typed array, or byte buffer holds; 0 for null. */
+/** How many elements an array, typed array, or byte buffer contains; 0 for null. */
 function lengthOf(values) {
     return values === null || values === undefined ? 0
         : values instanceof ArrayBuffer ? values.byteLength : values.length;

@@ -23,9 +23,9 @@
 
 /* 2D sprites drawn in runs (wgf_gfx_sprite_run.c) blend as drawn one by one: overlapping
  * see-through sprites over 4 textures and 4 alpha modes, drawn by a stage into a render
- * target and read back, each pixel what the blend gives drawing them in the stage's order,
+ * target and read back, each pixel what the blend produces drawing them in the stage's order,
  * worked out here, within 2 of 255. The first three, of three textures, are one run, so
- * their overlaps show a run keeps its sprites' order; an ADD, a BLEND of a see-through
+ * their overlaps show a run preserves its sprites' order; an ADD, a BLEND of a see-through
  * texture, a MULTIPLY, and an OPAQUE each begin a run of their own. In a window
  * (tools/run_in_xvfb.py, OpenGL on a virtual display, where a target is drawn flipped);
  * wgf_gfx_sprite_run_web_test is this file on WebGL2. */

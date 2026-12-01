@@ -36,7 +36,7 @@ wgf_texture_t wgf_texture_create_from_image(wgf_image_t image)
     }
     texture = wgf_texture_create_blank(wgf_image_get_width(image), wgf_image_get_height(image));
     if (texture != 0 && !wgf_texture_write(texture, data, wgf_image_get_size(image))) {
-        wgf_log_error("wgf_texture_create_from_image: the texture didn't take its pixels");
+        wgf_log_error("wgf_texture_create_from_image: the texture didn't accept its pixels");
         wgf_resource_release(texture);
         return 0;
     }

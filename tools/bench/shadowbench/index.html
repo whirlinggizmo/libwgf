@@ -7,7 +7,7 @@
 <!-- This page is shadowbench's own: written once from examples/c/wgf_page.html when the
      example didn't have one, never overwritten; edit it as you like. It loads the application built
      beside it, shadowbench.js and .wasm, as name?v=<hash> once tools/finish_site.py
-     has stamped the versions in (the /*wgf:versions*/ mark below), so a host can keep
+     has stamped the versions in (the /*wgf:versions*/ mark below), so a host can retain
      the code for good and a returning visit doesn't fetch any. The application's files are one
      level up, in ../assets (wgf_asset_set_host("../assets") in main.c). -->
 <style>
@@ -91,7 +91,7 @@
     // rather than once the JS has run: one round trip less on a first visit.
     const wasmResponse = fetch(wasmUrl, { credentials: "same-origin" });
 
-    // What this build needs from the browser, said plainly: a missing WebGL2 is a blank
+    // What this build requires from the browser, stated plainly: a missing WebGL2 is a blank
     // canvas otherwise.
     const missing = (() => {
       if (!window.WebAssembly) return "WebAssembly";
@@ -100,7 +100,7 @@
       return null;
     })();
     if (missing) {
-      statusEl.textContent = "this browser doesn't have " + missing + ", which this application needs";
+      statusEl.textContent = "this browser doesn't have " + missing + ", which this application requires";
       throw new Error("missing " + missing);
     }
 
@@ -118,7 +118,7 @@
       onRuntimeInitialized: () => { statusEl.textContent = ""; },
       locateFile: (path, prefix) => (path.endsWith(".wasm") ? wasmUrl : prefix + path),
       // Instantiate from the download started above (with its module, which worker
-      // threads are sent). A server that doesn't say application/wasm can't stream:
+      // threads are sent). A server that doesn't specify application/wasm can't stream:
       // then compile from the bytes.
       instantiateWasm: (imports, receive) => {
         const fromBytes = (response) => response.arrayBuffer().then(b => WebAssembly.instantiate(b, imports));

@@ -4,10 +4,10 @@ JSON hash, as wgf_sheet_create reads it (wgf_sheet.h).
 
     tools/pack_sprite_sheet.py frames/ -o sheets/hero      (writes hero.png and hero.json)
 
-Each frame is trimmed to what isn't transparent (its place in its whole picture kept, so it
+Each frame is trimmed to what isn't transparent (its place in its whole picture retained, so it
 draws where it was), packed in rows, tallest first, never turned, with `--padding` texels
 between (1 by default) and `--max-width` texels a row (1024). Frames named alike but for a
-number (run_01.png, run_02.png) are a clip when read; `--duration` milliseconds gives every
+number (run_01.png, run_02.png) are a clip when read; `--duration` milliseconds assigns every
 frame a duration (none by default: 0.1 s each when read). The folder's PNGs are read in name
 order: 8-bit or 16-bit, grey, grey and alpha, RGB, RGBA, or palette; interlaced ones aren't.
 Standard library only.

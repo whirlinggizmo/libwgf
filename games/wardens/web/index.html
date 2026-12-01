@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Wardens</title>
-<!-- Wardens' page: main.js makes libwgf's web host
+<!-- Wardens' page: main.js creates libwgf's web host
      (wgf-host.js and .wasm) on the canvas, attaches the JS binding (wgf-typed.js) to it,
-     and runs. `wgf build` puts it beside them in build/web. -->
+     and runs. `wgf build` places it beside them in build/web. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #101218;
     color: #cdd3de; font: 14px/1.4 system-ui, sans-serif; }
@@ -28,9 +28,9 @@
   #logbtn { position: fixed; right: 10px; top: 8px; z-index: 12; background: #0f1115aa; color: #cdd3de;
     border: 1px solid #3a4150; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
   #logbtn.alert { border-color: #ff8080; color: #ff8080; }
-  /* Tap to start, on a page whose body says data-start="tap": one tap before play, over the
+  /* Tap to start, on a page whose body specifies data-start="tap": one tap before play, over the
      application loading and running behind it, which starts its sound and grants what waits
-     for a tap (fullscreen asked for at start, wgf_window_request_fullscreen), and lands on
+     for a tap (fullscreen requested at start, wgf_window_request_fullscreen), and lands on
      this layer, never on the application's own buttons. */
   #start { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center;
     justify-content: center; gap: 14px; background: #101218e6; cursor: pointer; touch-action: none;
@@ -49,7 +49,7 @@
   <pre id="log"></pre>
   <div id="start"><h1 id="starttitle"></h1><p id="starttext">loading…</p></div>
   <script>
-    // ---- console on the page: before main.js, so it sees all it logs --------------
+    // ---- console on the page: before main.js, so it receives all it logs --------------
     (() => {
       const logEl = document.getElementById("log");
       const logBtn = document.getElementById("logbtn");
@@ -83,7 +83,7 @@
 
       // ---- tap to start (body data-start="tap") ----------------------------------
       // Not for an autopilot's run, which isn't tapped. The layer is ready once main.js has
-      // made the host, which it says by emptying #status.
+      // created the host, which it reports by emptying #status.
       const statusEl = document.getElementById("status");
       const startEl = document.getElementById("start");
       const startText = document.getElementById("starttext");
@@ -105,12 +105,12 @@
       startEl.addEventListener("pointerup", start);
       addEventListener("keydown", start);
 
-      // What this application needs from the browser, said plainly: a missing WebGL2 is a blank
+      // What this application requires from the browser, stated plainly: a missing WebGL2 is a blank
       // canvas otherwise.
       const missing = !window.WebAssembly ? "WebAssembly"
         : !document.createElement("canvas").getContext("webgl2") ? "WebGL2" : null;
       if (missing) {
-        statusEl.textContent = "this browser doesn't have " + missing + ", which this application needs";
+        statusEl.textContent = "this browser doesn't have " + missing + ", which this application requires";
         startText.textContent = statusEl.textContent;
       }
     })();

@@ -46,10 +46,10 @@ WGF_API wgf_shape3d_kind_t wgf_shape3d_get_kind(wgf_actor_t shape);
 
 /* Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
  *
- * - set_cube makes a cube `width` by `height` by `length`.
- * - set_sphere makes a sphere of `radius`.
- * - set_rectangle makes a filled rectangle `width` by `height`, in its local x-y plane.
- * - set_circle makes a circle's outline of `radius`, in its local x-y plane.
+ * - set_cube generates a cube `width` by `height` by `length`.
+ * - set_sphere generates a sphere of `radius`.
+ * - set_rectangle generates a filled rectangle `width` by `height`, in its local x-y plane.
+ * - set_circle generates a circle's outline of `radius`, in its local x-y plane.
  *
  * Returns false for a size below 0. */
 WGF_API bool wgf_shape3d_set_cube(wgf_actor_t shape, float width, float height, float length);

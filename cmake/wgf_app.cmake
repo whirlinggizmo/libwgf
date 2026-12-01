@@ -1,8 +1,8 @@
 # wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): an application on libwgf in C, outside libwgf,
 # built against the libwgf this file is staged in, $WGF_HOME/cmake/: an unpacked release of
 # libwgf, or a checkout's dist/ (tools/stage_variant.py stages it). A project includes it once
-# and calls wgf_app; `wgf new --lang c` makes one (templates/c/CMakeLists.txt, which reads
-# WGF_HOME). A binding for another language, in its own repository, can hand it the C it makes.
+# and calls wgf_app; `wgf new --lang c` creates one (templates/c/CMakeLists.txt, which reads
+# WGF_HOME). A binding for another language, in its own repository, can pass it the C it generates.
 #
 # - ASSETS: the application's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
@@ -16,7 +16,7 @@
 # (native, or the web under emcmake), CMAKE_BUILD_TYPE the configuration (release for Release,
 # else debug), and WGF_HEADLESS (no window or GPU) adds -headless.
 #
-# wgf_link_libwgf(<target>) links a target to that variant with what libwgf needs from the
+# wgf_link_libwgf(<target>) links a target to that variant with what libwgf requires from the
 # system: wgf_app's, and every C example's (examples/c/wgf_example.cmake).
 #
 # Set for whoever includes this, and kept as they are named:
@@ -40,7 +40,7 @@ endif()
 set(wgf_lib "${wgf_home}/lib/${wgf_platform}/${wgf_variant}")
 
 # MSVC: the static release runtime, as libwgf's own builds use in every configuration (its
-# CMakeLists.txt says why)
+# CMakeLists.txt explains why)
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 
 function(wgf_link_libwgf target)
@@ -58,7 +58,7 @@ function(wgf_link_libwgf target)
                                               -sALLOW_MEMORY_GROWTH=1
                                               -sSTACK_SIZE=524288) # physics3d's Jolt (libwgf/physics3d/CMakeLists.txt)
         # a release page, as wgrender's: Closure minifies the JS, and only a browser's
-        # environments (a page, a worker) are kept; linked with link-time optimization, as the
+        # environments (a page, a worker) are retained; linked with link-time optimization, as the
         # release library is compiled for
         target_link_options(${target} PRIVATE $<$<CONFIG:Release>:--closure=1 -sENVIRONMENT=web,worker -flto>)
     elseif(WGF_HEADLESS)
@@ -106,7 +106,7 @@ function(wgf_app name)
     else()
         set(beside "$<TARGET_FILE_DIR:${name}>")
     endif()
-    # the vendored code's notices, which an application ships (THIRD_PARTY_NOTICES.md says why),
+    # the vendored code's notices, which an application ships (THIRD_PARTY_NOTICES.md explains why),
     # copied beside it at each build, as wgf export copies them into a JS game's
     add_custom_target(${name}_notices ALL
                       COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${wgf_home}/THIRD_PARTY_NOTICES.md"

@@ -3,8 +3,8 @@
 # Defines one layer of the library: the object target wgf_<layer> from
 # <layer>/include and <layer>/src, whose objects the one archive, wgf (libwgf.a),
 # collects. A layer sees only the headers of the layers in DEPS, so an include of
-# any other layer's header fails to build: that is what keeps the layers in order.
-# It also defines wgf_<layer>_priv, never installed, which puts <layer>/src on the
+# any other layer's header fails to build: that is what maintains the layers' order.
+# It also defines wgf_<layer>_priv, never installed, which places <layer>/src on the
 # include path: the layers above it and its own tests link that to use its private
 # headers. Each public header is compiled on its own, with only the public include
 # dirs of this layer and its DEPS on the path.
@@ -21,7 +21,7 @@ set(WGF_SIZE_SOURCES
     wgf_asset_task.c   # a load's steps
     wgf_app_autopilot.c wgf_app_autopilot_web.c wgf_app_record.c)   # an autopilot run, a recording
 
-# Gives each of the layers' WGF_SIZE_SOURCES -Os, in a release web build. Called once every
+# Applies -Os to each of the layers' WGF_SIZE_SOURCES, in a release web build. Called once every
 # layer is added: a layer's own per-file options (its vendored code's warnings off) are set
 # after it is made, and replace what was there, so -Os is appended last.
 function(wgf_compile_for_size)
@@ -98,7 +98,7 @@ function(wgf_layer layer)
     foreach(header IN LISTS headers)
         get_filename_component(name "${header}" NAME_WE)
         set(check "${CMAKE_CURRENT_BINARY_DIR}/header_check/${name}.c")
-        # the typedef keeps a header of macros alone from being an empty file
+        # the typedef prevents a header of macros alone from being an empty file
         file(CONFIGURE OUTPUT "${check}" CONTENT "#include \"${name}.h\"\ntypedef int wgf_header_check_t;\n")
         list(APPEND checks "${check}")
     endforeach()
@@ -123,7 +123,7 @@ function(wgf_target_defaults target)
         C_EXTENSIONS OFF
         C_VISIBILITY_PRESET hidden)
     if(MSVC)
-        # /wd4324: a struct padded for an alignment it asked for, as a shader's uniform
+        # /wd4324: a struct padded for an alignment it requested, as a shader's uniform
         # blocks (sokol-shdc's, aligned to 16) are; it isn't wrong
         target_compile_options(${target} PRIVATE /W4 /wd4324)
         # fopen, strncpy, and the like are standard C; MSVC's _s replacements aren't portable
@@ -163,7 +163,7 @@ function(wgf_web_test layer name visits)
     set_tests_properties(${name} PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 endfunction()
 
-# wgf_test_data_home(<name>) gives a native test a data directory of its own, under the
+# wgf_test_data_home(<name>) assigns a native test a data directory of its own, under the
 # build tree: what it writes ("user:" files, and a plain path's, wgf_fs.h) stays out of
 # the user's, and two presets' runs of the same test don't share one. Natively the data
 # directory is XDG_DATA_HOME's (Linux), APPDATA's (Windows), or under HOME (macOS). In an

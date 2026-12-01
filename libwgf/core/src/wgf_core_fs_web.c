@@ -10,7 +10,7 @@
 #include "wgf_core_format_priv.h"
 
 /* Web storage: files are read and written in MEMFS under the root (default "/wgf"),
- * and kept between visits in an IndexedDB store, one record per file: init reads
+ * and retained between visits in an IndexedDB store, one record per file: init reads
  * only the store's list of paths, a cached file is read into MEMFS when it's
  * needed (wgf_core_priv_fs_cache_read_begin), and a write stores the file. Each
  * file's metadata, if it has any, is in a second store ("meta", same key), all of
@@ -87,7 +87,7 @@ EM_JS(void, wgf_core_priv_fs_js_open, (const char *root_c, int epoch), {
                 tx.oncomplete = () => listKeys();
                 tx.onabort = () => done(2, tx.error);
             };
-            got.onerror = () => listKeys(); /* can't tell: keep what is there */
+            got.onerror = () => listKeys(); /* can't determine: retain what is there */
         };
     } catch (e) {
         done(2, e);
@@ -165,8 +165,8 @@ EM_JS(int, wgf_core_priv_fs_js_read_state, (int id), {
     return state;
 })
 
-/* Keep a file for later visits, with its metadata or none (asynchronous; a failure
- * only means it isn't kept). File and metadata are one transaction, so the store
+/* Store a file for later visits, with its metadata or none (asynchronous; a failure
+ * only means it isn't stored). File and metadata are one transaction, so the store
  * never pairs new bytes with old validators, or old bytes with new ones. The
  * in-memory lists follow when it commits, unless a later write, delete or clear of
  * the same path has overtaken it. */
@@ -240,15 +240,15 @@ EM_JS(int, wgf_core_priv_fs_js_meta_set, (const char *full_c, const char *etag_c
         freshUntil: fresh_until,
         hash: UTF8ToString(hash_c),
     };
-    /* at once: it describes the same bytes as before, so a failure to keep it leaves
+    /* at once: it describes the same bytes as before, so a failure to store it leaves
        the store's older metadata, which is still true of them */
     Module.wgf_core_fs_meta.set(full, meta);
     try {
         const tx = Module.wgf_core_fs_db.transaction("meta", "readwrite");
         tx.objectStore("meta").put(meta, full);
-        tx.onabort = () => console.warn("wgf_core_fs: couldn't keep the metadata of " + full, tx.error);
+        tx.onabort = () => console.warn("wgf_core_fs: couldn't store the metadata of " + full, tx.error);
     } catch (e) {
-        console.warn("wgf_core_fs: couldn't keep the metadata of " + full, e);
+        console.warn("wgf_core_fs: couldn't store the metadata of " + full, e);
     }
     return 1;
 })
@@ -303,7 +303,7 @@ EM_JS(void, wgf_core_priv_fs_js_memfs_clear, (const char *root_c), {
 
 /* Forget every cached file under `prefix` (a directory's full path plus "/"), as
  * a removed directory's. A write of one still in flight lands after this and is
- * then kept; a removed directory written into at the same time is a race the
+ * then stored; a removed directory written into at the same time is a race the
  * caller made. */
 EM_JS(void, wgf_core_priv_fs_js_delete_prefix, (const char *prefix_c), {
     const prefix = UTF8ToString(prefix_c);
@@ -358,7 +358,7 @@ void wgf_core_priv_fs_platform_init(const char *root)
 {
     /* Open the cache (its list of files); wgf_core_priv_fs_is_ready() reflects it. */
     wgf_core_priv_fs_js_open(root, FS_CACHE_EPOCH);
-    wgf_log_info("wgf_core_fs: files in %s, kept in IndexedDB", root);
+    wgf_log_info("wgf_core_fs: files in %s, stored in IndexedDB", root);
 }
 
 bool wgf_core_priv_fs_is_ready(void)
@@ -398,7 +398,7 @@ void wgf_core_priv_fs_platform_root_changed(const char *root)
 {
     /* another root is another store: open it, and requests wait until it is */
     wgf_core_priv_fs_js_open(root, FS_CACHE_EPOCH);
-    wgf_log_info("wgf_core_fs: files in %s, kept in IndexedDB", root);
+    wgf_log_info("wgf_core_fs: files in %s, stored in IndexedDB", root);
 }
 
 void wgf_core_priv_fs_platform_removed_dir(const char *path, const char *full)
@@ -507,7 +507,7 @@ int wgf_core_priv_fs_cache_read_poll(int id)
     return state == 0 ? 0 : (state == 1 ? 1 : -1);
 }
 
-/* The application's own files: under the root's ".user/", which the browser keeps with the
+/* The application's own files: under the root's ".user/", which the browser stores with the
  * rest of the store. */
 bool wgf_core_priv_fs_platform_user_root(const char *root, char *out, size_t out_size)
 {

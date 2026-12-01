@@ -71,7 +71,7 @@ static void test_tick_clock_stall(void)
     CHECK_NEAR(wgf_app_priv_tick_clock_fraction(&clock), 0.25, 1e-4);
 
     /* a 2.35 s stall (23 steps due, 0.025 already accumulated): run the maximum of
-     * 5, drop the backlog, keep the phase (2.375 s total -> 0.075 into a step) */
+     * 5, drop the backlog, preserve the phase (2.375 s total -> 0.075 into a step) */
     CHECK(wgf_app_priv_tick_clock_advance(&clock, 2.35, WGF_APP_PRIV_MAX_TICKS_PER_FRAME) == 5);
     CHECK_NEAR(wgf_app_priv_tick_clock_fraction(&clock), 0.75, 1e-4);
 

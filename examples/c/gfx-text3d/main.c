@@ -28,7 +28,7 @@
  *   - hover: the stage is interactive, so the pointer finds what is under it (the labels
  *     included) and highlights it
  * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene is a stage3d, the
- * spiral's points are given at once (libwgt adds them one by one), and the frame rate is
+ * spiral's points are passed at once (libwgt adds them one by one), and the frame rate is
  * libwgf's overlay.
  *
  *   P        the cube pickable or not
@@ -121,7 +121,7 @@ static void init(void *user)
     wgf_text_set_font_size(g.sign, 0.6f);
     wgf_text_set_facing(g.sign, WGF_SPRITE_FACING_FREE);
     wgf_text_set_color(g.sign, g.gold);
-    wgf_resource_release(g.font); /* the texts hold their own references */
+    wgf_resource_release(g.font); /* the texts retain their own references */
 }
 
 static void frame(void *user)

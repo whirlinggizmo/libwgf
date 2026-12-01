@@ -37,7 +37,7 @@ WGF_API wgf_shape2d_kind_t wgf_shape2d_get_kind(wgf_actor_t shape);
 
 /* Makes the shape a rectangle `width` by `height`, centered on its actor's position unless
  * its pivot is set. So are a sprite, a rectangle collider (wgf_collider.h), and an arcade
- * body, so each lines up with the others as it is made.
+ * body, so each lines up with the others as it is created.
  *
  * Returns false for a handle that isn't a 2D shape, or a size below 0. */
 WGF_API bool wgf_shape2d_set_rectangle(wgf_actor_t shape, float width, float height);
@@ -58,7 +58,7 @@ WGF_API bool wgf_shape2d_set_line(wgf_actor_t shape, float x0, float y0, float x
 
 /* Makes the shape a polygon through `points`, in its own units.
  *
- * - `points` holds x and y in turn: `count` floats, so count / 2 points, at most 1024.
+ * - `points` contains x and y in turn: `count` floats, so count / 2 points, at most 1024.
  * - The points are copied.
  * - The polygon is filled whether convex or not, or outlined as a closed line.
  * - Its points are its own, so the pivot doesn't move them.
@@ -110,7 +110,7 @@ WGF_API float wgf_shape2d_get_outline(wgf_actor_t shape);
  *
  * - The corners are rounded as wgf_draw_rectangle_rounded rounds them, filled or outlined.
  * - The radius is clamped to 0 or more, and drawn at no more than half the shorter side.
- * - It is kept for the other kinds, which it doesn't change.
+ * - It is retained for the other kinds, which it doesn't change.
  *
  * The setter returns false for a handle that isn't a 2D shape. */
 WGF_API bool wgf_shape2d_set_corner_radius(wgf_actor_t shape, float radius);

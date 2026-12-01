@@ -3,13 +3,13 @@
 
     tools/gen_sounds.py [--check] [--out DIR]
 
-Each sound is made from a few lines of synthesis -- tones swept between two pitches,
+Each sound is generated from a few lines of synthesis -- tones swept between two pitches,
 noise through a low-pass filter, envelopes -- with a fixed seed, so the same samples come
 out every time (16-bit mono at 22,050 Hz), then encoded as Ogg Vorbis by ffmpeg's
 libvorbis (quality 4), which libwgf's mixer decodes natively (Xiph's decoder) and the
 browser on the web. The samples' SHA-256 for each sound is in sounds.json beside them,
-committed with them: --check makes the samples again and fails when one differs from what
-the manifest says its Ogg was made from, without needing an encoder (an encoder's version may
+committed with them: --check generates the samples again and fails when one differs from what
+the manifest states its Ogg was generated from, without requiring an encoder (an encoder's version may
 change the bytes of the same sound). Standard library, and ffmpeg to write.
 """
 import argparse
@@ -116,7 +116,7 @@ def encode(wav, path):
     encoder version or date in the file)."""
     ffmpeg = shutil.which('ffmpeg')
     if ffmpeg is None:
-        raise SystemExit('gen_sounds: writing the sounds needs ffmpeg (with libvorbis); --check doesn\'t need it')
+        raise SystemExit('gen_sounds: writing the sounds requires ffmpeg (with libvorbis); --check doesn\'t require it')
     with tempfile.TemporaryDirectory() as scratch:
         source = Path(scratch) / 'sound.wav'
         source.write_bytes(wav)
@@ -148,7 +148,7 @@ def main():
         for path in stale:
             print(f'gen_sounds: stale: {path}', file=sys.stderr)
         for name in gone:
-            print(f'gen_sounds: in the manifest, but not made any more: {name}', file=sys.stderr)
+            print(f'gen_sounds: in the manifest, but not generated any more: {name}', file=sys.stderr)
         print(f'gen_sounds: {"stale" if stale or gone else "up to date"}')
         return 1 if stale or gone else 0
     manifest_path.write_text(json.dumps(made, indent=1, sort_keys=True) + '\n')

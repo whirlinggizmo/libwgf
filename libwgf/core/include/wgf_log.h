@@ -14,7 +14,7 @@ extern "C" {
  *
  * A message below the current level is dropped. The level starts at INFO. Text is UTF-8.
  *
- * The exported calls take finished text, so a binding formats in its own language and
+ * The exported calls accept finished text, so a binding formats in its own language and
  * passes one string. C code formats with the wgf_log_<level> macros, such as wgf_log_debug,
  * from wgf_log.h. */
 
@@ -33,14 +33,14 @@ WGF_API wgf_log_level_t wgf_log_get_level(void);
 /* Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
- * - set_history keeps the last `count` lines, at most 1024 (default: 0, none). It forgets
- *   the lines already kept. It returns false for a count outside 0 to 1024.
+ * - set_history retains the last `count` lines, at most 1024 (default: 0, none). It discards
+ *   the lines already retained. It returns false for a count outside 0 to 1024.
  * - get_history_line returns a line as the console shows it, without its level, such as
  *   "file.c:12: text" (255 bytes at most). Index 0 is the oldest.
  * - get_history_level returns that line's level.
- * - For an index outside the lines kept, they return "" and TRACE.
+ * - For an index outside the lines retained, they return "" and TRACE.
  *
- * A line read is a copy, valid until the next read. Lines below the level aren't kept,
+ * A line read is a copy, valid until the next read. Lines below the level aren't retained,
  * just as they aren't shown. */
 WGF_API bool wgf_log_set_history(int count);
 WGF_API int wgf_log_get_history(void);
@@ -86,7 +86,7 @@ static inline void wgf_log_format(wgf_log_level_t level, const char *file, int l
 
 /* The file a line is logged from.
  *
- * Where the compiler gives the base name alone (__FILE_NAME__, in clang and GCC 12 and
+ * Where the compiler provides the base name alone (__FILE_NAME__, in clang and GCC 12 and
  * later), that is used. It is all the log prints, so a build doesn't carry source paths and is
  * the same bytes wherever it is made. Other compilers use __FILE__. */
 #ifdef __FILE_NAME__

@@ -11,14 +11,14 @@ changing a shader, and commit the headers with it: building libwgf never runs
 sokol-shdc. The pinned sokol-shdc comes from tools/setup_shdc.py, which downloads it
 once. --check generates them into a scratch folder and fails when a committed header
 differs (a shader changed without its header); where sokol-shdc can't be had (no
-network, no binary for this machine), the check says SKIPPING and passes, as checks do
+network, no binary for this machine), the check reports SKIPPING and passes, as checks do
 (CONVENTIONS.md, "Tooling").
 
 The custom shaders too (wgf_shader.h): each examples/shaders/*.glsl packed by the staged
-wgf-pack-shader (dist/bin/<os>-<cpu>/, made ready by examples.pack_shader: this machine's
+wgf-pack-shader (dist/bin/<os>-<cpu>/, prepared by examples.pack_shader: this machine's
 debug-headless variant staged first where there isn't one, sokol-shdc beside it) into
 examples/assets/shaders/*.wgfshader, and the tests' beside their sources
-(libwgf/gfx/tests/shaders/), committed, and held current by --check the same way, as libwgt's
+(libwgf/gfx/tests/shaders/), committed, and verified current by --check the same way, as libwgt's
 gen_shaders.py --examples does. Standard library only.
 """
 import argparse
@@ -45,7 +45,7 @@ def main():
     found = subprocess.run([sys.executable, str(ROOT / 'tools' / 'setup_shdc.py')], stdout=subprocess.PIPE, text=True)
     if found.returncode != 0:
         if opts.check:
-            print('gen_shaders: SKIPPING the check (no sokol-shdc to be had: setup_shdc.py said why)')
+            print('gen_shaders: SKIPPING the check (no sokol-shdc to be had: setup_shdc.py reported why)')
             return 0
         return found.returncode
     shdc = found.stdout.strip()

@@ -32,7 +32,7 @@
  *
  *   grid 2d            sprites on a 2D stage in a grid, one texture: the simplest case
  *   grid 2d, 4 tex     the same, the texture changing from one sprite to the next: a 2D
- *                      stage keeps its order, so every sprite a batch (wgrender-c's
+ *                      stage preserves its order, so every sprite a batch (wgrender-c's
  *                      "texture switching is the cliff")
  *   particles 2d       sprites thrown up and falling, each moved every frame, 1/120 of them
  *                      replaced every frame (a 2 s life), blended

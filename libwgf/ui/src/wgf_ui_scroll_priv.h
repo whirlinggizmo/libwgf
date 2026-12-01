@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/* The Clay UI's scroll areas and lists (wgf_ui.h): the frame's start, which keeps Clay's
+/* The Clay UI's scroll areas and lists (wgf_ui.h): the frame's start, which retains Clay's
  * areas and reads the pointer and the wheel for them, is a file of its own
  * (wgf_ui_scroll.c) that wgf_ui_begin reaches through a hook the first area or list sets
  * from there. Set in wgf_ui.c, the optimizer would see its one target and call it directly
@@ -24,7 +24,7 @@ typedef struct wgf_ui_priv_scroll_t {
     wgf_ui_priv_area_t *areas, *before; /* this frame's areas, and the frame before's */
     int area_count, area_capacity, before_count, before_capacity;
     uint32_t held;     /* the one a held press began on */
-    bool started;      /* the held press seen by its area */
+    bool started;      /* the held press received by its area */
     bool dragging;     /* it moved past the slop: the area's, not a widget's */
     bool press_drags;  /* it began on a widget that drags (a slider): never the area's */
     int bar;           /* it began on a thumb, across (0) or down (1); 2 a track; -1 neither */
@@ -37,8 +37,8 @@ typedef struct wgf_ui_priv_scroll_t {
     bool reveal, reveal_next; /* the focus moved by keys, a pad, or the application: the area it is in scrolls to it */
 } wgf_ui_priv_scroll_t;
 
-/* The frame's start for scrolling, after Clay is told the pointer and before its layout
- * begins: Clay's areas kept (one not given last frame dropped, each held to its content),
+/* The frame's start for scrolling, after Clay is informed of the pointer and before its layout
+ * begins: Clay's areas retained (one not given last frame dropped, each held to its content),
  * the innermost under the pointer found from the frame before's areas, and a press
  * (`pressed`), a release (not `down`), and the wheel read. */
 typedef void (*wgf_ui_priv_scroll_frame_t)(wgf_ui_priv_scroll_t *scroll, bool pressed, bool down);

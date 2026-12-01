@@ -1,6 +1,6 @@
 """libwgf's public API as clang reads it: every function, enum, struct, typedef, and
-#define the public headers declare, with the doc comment above each. The tools that need
-to know what is in the headers ask this, never the headers' text (CONVENTIONS: a tool doesn't
+#define the public headers declare, with the doc comment above each. The tools that must
+know what is in the headers query this, never the headers' text (CONVENTIONS: a tool doesn't
 scan source).
 
     from headers import read
@@ -10,10 +10,10 @@ scan source).
 One translation unit includes every public header (include/ and each layer's
 libwgf/<layer>/include/), and clang parses it once: its JSON AST for the declarations
 (-fparse-all-comments attaches each comment to what it precedes), and its preprocessor
-(-E -dD) for the #defines, which the AST doesn't keep. Types are clang's spelling
+(-E -dD) for the #defines, which the AST doesn't retain. Types are clang's spelling
 (`const char *`, `wgf_handle_t`) and, beside it, what they are through every typedef
 (`unsigned int`): a parameter's from clang, a return's through the typedefs the parse
-declared, since clang's JSON gives a function's type only as a spelling. Standard
+declared, since clang's JSON provides a function's type only as a spelling. Standard
 library only. From wgrender's tools/headers.py.
 """
 import json
@@ -159,11 +159,11 @@ def walk_files(node, current=None):
 
 
 def _doc(node, sources):
-    """The comment clang attached to a declaration, as text with its lines kept: a list or
+    """The comment clang attached to a declaration, as text with its lines retained: a list or
     an example reads as the header lays it out.
 
-    Clang says which comment belongs to the declaration and where its text starts; the
-    text comes from the header's bytes there, since clang's own pieces can't give it back
+    Clang reports which comment belongs to the declaration and where its text starts; the
+    text comes from the header's bytes there, since clang's own pieces can't return it
     (they lose the lines, a backslash it reads as a command, and "<cache>/<app>", taken
     as HTML: libwgt's TASKS, fixed as wgrender-c's 977b52c fixed it). What is taken off is
     the decoration: the opener, a " * " starting a line, and the indent the lines share."""
@@ -197,7 +197,7 @@ def _doc(node, sources):
 def _overview(text):
     """A header's overview: its comments a declaration doesn't own (a top-level comment a blank
     line follows: what the header is, and its sections' notes), in order, each as _doc
-    keeps its lines, apart by a blank line; '' when it doesn't have one."""
+    retains its lines, apart by a blank line; '' when it doesn't have one."""
     lines = text.replace('\r\n', '\n').split('\n')
     parts, i = [], 0
     while i < len(lines):
@@ -236,7 +236,7 @@ def _split_array(spelling):
 
 def returns_of(fn_type):
     """The return type in a function type's spelling: 'const char *(wgf_handle_t)' ->
-    'const char *'; None when it returns a function pointer. clang's JSON gives a
+    'const char *'; None when it returns a function pointer. clang's JSON provides a
     function's type only as this spelling, whose parameters are its last parenthesized
     group."""
     depth = 0
@@ -253,8 +253,8 @@ def returns_of(fn_type):
 
 
 def canonical(spelling, aliases):
-    """A type through every typedef, const kept, and under any pointers: `aliases` maps
-    each typedef the parse declared to what clang says it is through every typedef. So
+    """A type through every typedef, const retained, and under any pointers: `aliases` maps
+    each typedef the parse declared to what clang reports it is through every typedef. So
     'const wgf_x_t *' is the pointer to what wgf_x_t is."""
     star = spelling.find('*')
     base, pointers = (spelling[:star], spelling[star:]) if star >= 0 else (spelling, '')
@@ -355,7 +355,7 @@ def read(root=ROOT, headers=None, emcc=None):
             api.typedefs[name] = (node['type']['qualType'], header)
             api.type_docs[name] = _doc(node, sources)
 
-    # The #defines: the preprocessor's own listing, with the line markers that say which
+    # The #defines: the preprocessor's own listing, with the line markers that specify which
     # file each came from.
     current = None
     for line in _run(clang, sysroot, ['-E', '-dD', *flags], source, root).splitlines():

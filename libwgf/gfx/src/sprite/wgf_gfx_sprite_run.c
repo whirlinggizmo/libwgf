@@ -10,7 +10,7 @@
 #include "wgf_material.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
@@ -58,7 +58,7 @@ static struct {
     int record_count, record_capacity;
     run_t *runs;
     int run_count, run_capacity;
-    unsigned frame;    /* the frame the runs were made in */
+    unsigned frame;    /* the frame the runs were created in */
     unsigned uploaded; /* the frame the records went up in, + 1 */
     int draw_calls, drawn, last_draw_calls, last_drawn;
     wgf_gfx_priv_kept_quad_t *quads; /* sprites' kept quads, by actor slot */
@@ -85,7 +85,7 @@ static sg_backend shader_backend(void)
     return backend == SG_BACKEND_DUMMY ? SG_BACKEND_GLCORE : backend;
 }
 
-/* The shader, pipelines, and corners, made with the first run drawn. Each pipeline blends
+/* The shader, pipelines, and corners, created with the first run drawn. Each pipeline blends
  * as immediate mode's 2D pipeline for its mode does (wgf_gfx_render.c). */
 static void ensure_gpu(void)
 {

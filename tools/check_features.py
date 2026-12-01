@@ -11,7 +11,7 @@ API, every component in a scene among it, its host wrapped so every call into it
               storage
   browser     on the full web host in its page (index.html), in a headless Chromium-based
               browser, the examples' assets served beside it
-A step that can't run here says `check_features: SKIPPING <step> (<why>)`, and the last
+A step that can't run here prints `check_features: SKIPPING <step> (<why>)`, and the last
 line repeats every skip. Exits 0 when every step that ran passed. Standard library only.
 """
 import argparse

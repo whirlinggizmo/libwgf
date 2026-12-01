@@ -8,7 +8,7 @@ sokol links the system's OpenGL, X11, and ALSA (audio's device) libraries on Lin
 under deps/: their development packages come from the system's package manager. They
 are found through pkg-config. Configuring a Linux desktop preset runs the check, so a
 missing one stops the build there, with the command that installs it, rather than at
-the link. Windows and macOS don't need anything beyond their compiler, and a headless or
+the link. Windows and macOS don't require anything beyond their compiler, and a headless or
 web build doesn't link any of these, so there it doesn't do anything. Standard library only. From
 wgrender's tools/setup_system_packages.py.
 """
@@ -66,7 +66,7 @@ def main():
     packages = [PACKAGES[manager][m] for m in absent] if manager else []
     if not absent:
         if mode == 'install':
-            say('every package the Linux desktop build needs is installed')
+            say('every package the Linux desktop build requires is installed')
         return 0
     if mode == 'check':
         say(f'missing for the Linux desktop build: {" ".join(absent)}')

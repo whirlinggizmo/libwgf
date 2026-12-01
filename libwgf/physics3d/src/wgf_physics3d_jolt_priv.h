@@ -12,7 +12,7 @@ extern "C" {
  * more, in C, so C++ stays in that one file and a header outside it doesn't name Jolt (SPEC.md).
  * A body is Jolt's body id; 0xFFFFFFFF none. One world, stepped on the calling thread
  * (one thread on the web, the same everywhere for determinism), with Jolt's cross-platform
- * determinism on: the same steps give the same bits on every target. */
+ * determinism on: the same steps produce the same bits on every target. */
 
 #define WGF_PHYSICS3D_PRIV_NO_BODY 0xFFFFFFFFu
 
@@ -49,7 +49,7 @@ typedef struct wgf_physics3d_priv_body_desc_t {
     uint64_t user;        /* the actor */
 } wgf_physics3d_priv_body_desc_t;
 
-/* The world, with its gravity; false when it couldn't be made (logged). Started once. */
+/* The world, with its gravity; false when it couldn't be created (logged). Started once. */
 bool wgf_physics3d_priv_jolt_start(float gx, float gy, float gz);
 void wgf_physics3d_priv_jolt_stop(void);
 void wgf_physics3d_priv_jolt_set_gravity(float gx, float gy, float gz);
@@ -67,7 +67,7 @@ void wgf_physics3d_priv_jolt_body_set_velocity(uint32_t body, const float linear
 void wgf_physics3d_priv_jolt_body_add_impulse(uint32_t body, const float impulse[3]);
 /* Whether it is asleep: in the world, and not simulated. */
 bool wgf_physics3d_priv_jolt_body_is_sleeping(uint32_t body);
-/* Its friction, bounce, and damping changed in place, its motion kept. */
+/* Its friction, bounce, and damping changed in place, its motion preserved. */
 void wgf_physics3d_priv_jolt_body_set_material(uint32_t body, float friction, float restitution, float linear_damping,
                                               float angular_damping);
 bool wgf_physics3d_priv_jolt_body_is_active(uint32_t body);
@@ -101,7 +101,7 @@ int wgf_physics3d_priv_jolt_overlap(int shape, const float size[3], const float 
 /* A character (Jolt's CharacterVirtual): a shape moved by the application, sliding along what
  * it meets, with a body of its shape in the world so rays, sensors, and queries find it.
  * An index from 0, or -1. update moves it by `velocity` over dt, climbing steps up to
- * `step` and kept on the floor going down them, and gives where it went and its velocity
+ * `step` and kept on the floor going down them, and returns where it went and its velocity
  * after; ground is whether it stands on ground it can walk on, and that ground's normal. */
 int wgf_physics3d_priv_jolt_character_create(const wgf_physics3d_priv_body_desc_t *desc, float max_slope);
 void wgf_physics3d_priv_jolt_character_destroy(int character);

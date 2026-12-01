@@ -101,16 +101,16 @@ static void sin_cos(double x, double *sine, double *cosine)
         case 2: *sine = -s; *cosine = -c; break;
         default: *sine = -c; *cosine = s; break;
     }
-    if (x == 0.0) *sine = x; /* a zero's sine keeps its sign, as sinf's */
+    if (x == 0.0) *sine = x; /* a zero's sine preserves its sign, as sinf's */
 }
 
-/* Each alone works the one polynomial its quadrant needs: the same bits as sin_cos's. */
+/* Each alone works the one polynomial its quadrant requires: the same bits as sin_cos's. */
 float wgf_trig_sin(float x)
 {
     double r, v;
     int quadrant;
     if (!isfinite(x)) return x - x; /* NaN, as sinf's */
-    if (x == 0.0f) return x;         /* a zero keeps its sign */
+    if (x == 0.0f) return x;         /* a zero preserves its sign */
     quadrant = reduce((double)x, &r);
     v = (quadrant & 1) ? cos_reduced(r) : sin_reduced(r);
     return (float)((quadrant & 2) ? -v : v);

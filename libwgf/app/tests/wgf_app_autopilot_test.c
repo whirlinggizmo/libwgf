@@ -20,13 +20,13 @@
 
 /* Autopilot runs, headless, through wgf_app_run as an application runs: an autopilot's inputs
  * reach the application's ticks at their frames, its expectations pass and fail as the
- * probes say, its time is a display frame a frame, its seed is the random numbers',
- * its end quits; a dump asks each part for its state; and an autopilot that can't be read
+ * probes report, its time is a display frame a frame, its seed is the random numbers',
+ * its end quits; a dump queries each part for its state; and an autopilot that can't be read
  * doesn't run. */
 
 static int failures;
 
-/* A part with state to dump, as the ecs is: how often it was asked. */
+/* A part with state to dump, as the ecs is: how often it was queried. */
 static int dumps;
 static const char *dump_part(void)
 {
@@ -200,7 +200,7 @@ int main(void)
 
     wgf_core_priv_part_install(&dumping);
     run_autopilot("wgf-autopilot 1\nat 2 dump\nat 3 dump\nat 4 end\n", &run);
-    expect(wgf_app_priv_autopilot_has_passed() && dumps == 2, "each dump asks the part for its state");
+    expect(wgf_app_priv_autopilot_has_passed() && dumps == 2, "each dump queries the part for its state");
 
     /* text probes: equal or not, quoted with escapes, a # inside the quotes not a comment;
        a wait for text; and a text expectation failing */
@@ -253,11 +253,11 @@ int main(void)
             "wgf-autopilot 1\nat 1 expect score == 1e999\n", /* not finite */
             "wgf-autopilot 1\nat 1 expect score == 2,5\n",
             "wgf-autopilot 1\nat 1 end\nat 2 end\n",     /* two ends */
-            "wgf-autopilot 1\nat 1 end extra\n",         /* more than the command takes */
+            "wgf-autopilot 1\nat 1 end extra\n",         /* more than the command accepts */
             "wgf-autopilot 1\nat 1 key tap a\nseed 3\n", /* a seed after the commands */
             "wgf-autopilot 1\nwait 3\n",                 /* not a line the format has */
             "wgf-autopilot 1\nat 1 wait score ~ 3\n",    /* no such operator */
-            "wgf-autopilot 1\nat 1 wait score == 1 2\n", /* more than the command takes */
+            "wgf-autopilot 1\nat 1 wait score == 1 2\n", /* more than the command accepts */
             "wgf-autopilot 1\nat 1 wait score == 1 within\n",    /* within no time */
             "wgf-autopilot 1\nat 1 wait score == 1 within 0\n",  /* within 0 seconds */
             "wgf-autopilot 1\nat 1 expect score == 1 within 5\n", /* an expect doesn't have a longest */

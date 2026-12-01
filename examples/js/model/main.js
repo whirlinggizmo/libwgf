@@ -2,7 +2,7 @@
 //
 // This is the C example gfx-skinning made small, on the JS binding's
 // typed layer (wgf-typed.js). It shows a glTF file loaded without waiting, and played once it is there:
-// - The model is made at once, and doesn't draw anything while its file loads. The text shows the status.
+// - The model is created at once, and doesn't draw anything while its file loads. The text shows the status.
 // - Once the file is READY, its clips are found by name, and the idle clip plays.
 // - Every few seconds, or on N, the next clip crossfades in.
 // - The sun casts shadows on a ground made in code, with a material of its own.
@@ -23,7 +23,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -57,7 +57,7 @@ function init() {
     // The ground: a generated mesh, with a material of its own.
     const plane = Mesh.createPlane(40, 40, 0);
     const ground = Model.create(plane);
-    Resource.release(plane); // the model holds its own reference
+    Resource.release(plane); // the model retains its own reference
     const material = Material.create(MaterialShading.PBR);
     Material.setVec4(material, "base_color", 0.18, 0.2, 0.24, 1.0);
     Material.setFloat(material, "roughness", 0.9);

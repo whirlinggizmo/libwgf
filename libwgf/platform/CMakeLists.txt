@@ -47,12 +47,12 @@ wgf_layer(platform
         math core)
 target_include_directories(wgf_platform SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/deps/sokol"
                            "${PROJECT_SOURCE_DIR}/deps/sokol_utils")
-# platform's private headers take sokol's types
+# platform's private headers accept sokol's types
 target_include_directories(wgf_platform_priv SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/deps/sokol")
 # vendored code is compiled as it comes: its warnings are not ours to fix
 set_source_files_properties(src/wgf_platform_sokol_impl.c PROPERTIES COMPILE_OPTIONS "$<IF:$<C_COMPILER_ID:MSVC>,/w,-w>")
 
-# what sokol needs from the system, for a program linking the library
+# what sokol requires from the system, for a program linking the library
 if(NOT WIN32 AND NOT EMSCRIPTEN)
     find_package(Threads REQUIRED)
     target_link_libraries(wgf_platform PRIVATE m Threads::Threads)
@@ -84,8 +84,8 @@ elseif(NOT WGF_HEADLESS)
 endif()
 if(EMSCRIPTEN)
     # a release page, as wgrender's: Closure minifies the JS, and only a browser's
-    # environments (a page, a worker) are kept. libwgf's own tests (WGF_TEST, set by
-    # wgf_test and the rest) aren't pages: they keep every environment, node's included.
+    # environments (a page, a worker) are retained. libwgf's own tests (WGF_TEST, set by
+    # wgf_test and the rest) aren't pages: they retain every environment, node's included.
     target_link_options(wgf_platform INTERFACE
                         "$<$<AND:$<CONFIG:Release>,$<NOT:$<BOOL:$<TARGET_PROPERTY:WGF_TEST>>>>:--closure=1;-sENVIRONMENT=web,worker>")
 endif()

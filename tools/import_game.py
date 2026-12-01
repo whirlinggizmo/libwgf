@@ -8,12 +8,12 @@ they cover every game in games/.
 
 SOURCE is the game's directory (its wgf.json); the copy is games/<NAME> (default: the
 name in its wgf.json). A copy there already is replaced whole, its build/ and export/
-kept; the rest of games/ isn't touched. IMPORTED.md names the source as given, and its
-git commit when it is in a repository (git is asked, if it is there), and whether the
+retained; the rest of games/ isn't touched. IMPORTED.md names the source as given, and its
+git commit when it is in a repository (git is queried, if it is there), and whether the
 source had changes not committed. The copy is not edited here: a change is made in the
 source and imported again. The one exception is --playthrough, for a game whose own
-wgf.json doesn't name one: the copy's wgf.json is given "playthrough" (the autopilot file
-libwgf's checks fly, in its autopilot folder), and IMPORTED.md says so. Standard library
+wgf.json doesn't name one: the copy's wgf.json is assigned "playthrough" (the autopilot file
+libwgf's checks fly, in its autopilot folder), and IMPORTED.md states so. Standard library
 only.
 """
 import argparse
@@ -41,7 +41,7 @@ def git(source, *args):
 def header(source, given, name, playthrough):
     commit = git(source, 'rev-parse', '--short', 'HEAD')
     lines = [f'# {name}: an imported copy', '',
-             f'A copy of `{given}`, made by `tools/import_game.py`, less its `build/` and `export/`. '
+             f'A copy of `{given}`, created by `tools/import_game.py`, less its `build/` and `export/`. '
              'It is not edited here: its source is, and it is imported again.', '']
     if commit is not None:
         dirty = git(source, 'status', '--porcelain', '--', '.')
@@ -69,7 +69,7 @@ def main():
         sys.exit(f'import_game: {source} isn\'t a game: {e}')
     name = args.name or data.get('name', '')
     if not name or not name.replace('-', '').replace('_', '').isalnum():
-        sys.exit(f'import_game: a name of letters, digits, - and _ is needed ("{name}")')
+        sys.exit(f'import_game: a name of letters, digits, - and _ is required ("{name}")')
     dest = GAMES / name
     if source == dest.resolve() or dest.resolve() in source.parents:
         sys.exit('import_game: the source is the copy, or inside it')

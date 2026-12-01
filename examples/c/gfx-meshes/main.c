@@ -29,9 +29,9 @@
  * wgrender-c's meshes example done 1:1 for the size table (libwgt doesn't have one). The
  * differences:
  *   - the stage is an actor: the models are its children, and the sun is a light actor
- *     aimed with wgf_actor_look_at, where wgrender's is given a direction;
+ *     aimed with wgf_actor_look_at, where wgrender's is passed a direction;
  *   - the camera is placed and aimed each frame with the actor calls, where wgrender's
- *     camera3d_set_view takes the eye, target, and up at once;
+ *     camera3d_set_view accepts the eye, target, and up at once;
  *   - the readout is libwgf's overlay (wgf_debug_show_fps), as wgrender's is its
  *     wgr_debug_enable_fps, at the same place. */
 
@@ -81,7 +81,7 @@ static void init(void *user)
 
     plane = wgf_mesh_create_plane(12.0f, 12.0f, 0);
     floor = wgf_model_create(plane);
-    wgf_resource_release(plane); /* the model holds its own reference */
+    wgf_resource_release(plane); /* the model retains its own reference */
     ground = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
     wgf_material_set_vec4(ground, "base_color", 0.06f, 0.06f, 0.07f, 1.0f);
     wgf_material_set_float(ground, "metallic", 0.0f);
@@ -103,10 +103,10 @@ static void init(void *user)
         wgf_material_set_vec2(material, "normal_texture_scale", 2.0f, 2.0f); /* tiles repeat */
         wgf_material_set_texture(material, "normal_texture", normal_map);
         wgf_model_set_material(model, 0, material);
-        wgf_resource_release(material); /* the model keeps it alive */
+        wgf_resource_release(material); /* the model retains it */
         wgf_actor_set_parent(model, g.stage);
     }
-    wgf_resource_release(normal_map); /* the materials hold their own references */
+    wgf_resource_release(normal_map); /* the materials retain their own references */
 }
 
 static void frame(void *user)

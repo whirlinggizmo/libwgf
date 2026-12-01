@@ -14,7 +14,7 @@
  * press and release, its list over the widget under it (which a press on the list doesn't
  * reach), chosen by a press and release on an item, or by Down and Enter, closed by Escape
  * choosing none, by a press off it that doesn't do anything else, and by not being given; a modal
- * that the widgets under don't answer, the focus put on its first widget, kept among its own, and
+ * that the widgets under don't answer, the focus placed on its first widget, retained among its own, and
  * given back as it closes; a tooltip shown once the pointer rests on its widget, below it;
  * and the whole UI's alpha. */
 
@@ -164,7 +164,7 @@ static void on_frame(void *user)
     case 9: form(); tap(SAPP_KEYCODE_UP); break;
     case 10:
         form();
-        expect(strcmp(wgf_ui_get_focus(), "dd") == 0 && quality == 2, "open, it keeps the arrows");
+        expect(strcmp(wgf_ui_get_focus(), "dd") == 0 && quality == 2, "open, it retains the arrows");
         tap(SAPP_KEYCODE_ENTER);
         break;
     case 11:

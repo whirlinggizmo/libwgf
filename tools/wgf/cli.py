@@ -1,4 +1,4 @@
-"""The wgf tool: make, build, run, check, serve, and export a libwgf game.
+"""The wgf tool: create, build, run, check, serve, and export a libwgf game.
 
     wgf new <dir> [--name NAME] [--lang js|c]
                                          a game, from libwgf's template for its language
@@ -6,7 +6,7 @@
                                          commands are a JS game's (in a page, or headless
                                          under node on the headless web host; it doesn't have a
                                          desktop build); a C one builds with CMake, as its
-                                         README says
+                                         README states
     wgf build [--web|--headless] [--release]
                                          the game, into build/<target>/ (default web)
     wgf run [--frames N] [--autopilot FILE] [--no-build]
@@ -16,7 +16,7 @@
                                          the game flown by an autopilot file (its inputs
                                          at frames, its expectations: app's format),
                                          headless or in a browser: PASS or FAIL, as its
-                                         exit code says, and why when it fails (the
+                                         exit code reports, and why when it fails (the
                                          first reason on the FAIL line itself);
                                          --screenshots saves a --web run's named ones
     wgf screenshot [--frame N] [--autopilot FILE] [--out FILE] [--timeout S] [--no-build]
@@ -36,7 +36,7 @@
                                          export/web: a static folder with a trimmed host
                                          and binding, every JS file minified, its assets'
                                          manifests written (gen_manifest.py), smoke-tested
-                                         and held to the game's size budget; --autopilot
+                                         and checked against the game's size budget; --autopilot
                                          flies it with FILE, not the smoke run; it ships
                                          without the autopilot's runner (smoke-tested with
                                          it) unless --keep-autopilot, and without reload
@@ -45,7 +45,7 @@ An autopilot FILE flown is a path, or a file in the game's autopilot folder by i
 (`wgf autopilot lap.autopilot`), as wgf.json's "playthrough" names one.
 
 Run it in a game's directory (or below): the game is the wgf.json there or above. Every
-command but new and serve exits 0 when it did what it says, and non-zero, saying why,
+command but new and serve exits 0 when it did what it states, and non-zero, stating why,
 when it didn't. Standard library only.
 """
 import argparse
@@ -58,7 +58,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import devserver  # noqa: E402
-import game as games  # noqa: E402  (which puts tools/ on the path, for the two below)
+import game as games  # noqa: E402  (which places tools/ on the path, for the two below)
 import webhost  # noqa: E402
 
 ROOT = games.ROOT
@@ -104,10 +104,10 @@ def cmd_new(args):
         except UnicodeDecodeError:
             shutil.copyfile(path, target)
     if args.lang == 'js':
-        say(f'{name} made in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
+        say(f'{name} created in {dest}: `cd {dest} && {launcher()} serve` runs it in a browser, reloading as you save')
     else:
-        say(f'{name} made in {dest}, in C: `cd {dest} && cmake -B build && '
-            f'cmake --build build` builds it against the libwgf WGF_HOME names (its README says more)')
+        say(f'{name} created in {dest}, in C: `cd {dest} && cmake -B build && '
+            f'cmake --build build` builds it against the libwgf WGF_HOME names (its README explains more)')
     return 0
 
 
@@ -182,7 +182,7 @@ def flown_to(path, frame, command, after):
     """An autopilot that flies the file at `path` (if any) to `frame` -- the file's end
     when `frame` is None -- then does `command` there, and ends `after` frames on. The
     file's own end is left out, and so are its own screenshot and dump lines, which would
-    fire first and win over this one's; how many were left out is said. (Its text, the
+    fire first and win over this one's; how many were left out is reported. (Its text, the
     frame.)"""
     lines, end, dropped = ['wgf-autopilot 1'], None, 0
     if path:
@@ -196,7 +196,7 @@ def flown_to(path, frame, command, after):
                 continue
             lines.append(line)
     if dropped:
-        say(f'{path}: its own {dropped} screenshot or dump line(s) left out, so the one asked for is the one made')
+        say(f'{path}: its own {dropped} screenshot or dump line(s) left out, so the one requested is the one created')
     at = frame if frame is not None else (end if end is not None else 60)
     lines += [f'at {at} {command}', f'at {at + after} end']
     return '\n'.join(lines) + '\n', at
@@ -231,7 +231,7 @@ def cmd_autopilot(args):
     for line in why:
         say(f'autopilot {args.file}: {line}')
     more = f' (and {len(why) - 1} more above)' if len(why) > 1 else ''
-    say(f'autopilot {args.file}: FAIL: {why[0].strip()}{more}')  # the reason kept with the verdict
+    say(f'autopilot {args.file}: FAIL: {why[0].strip()}{more}')  # the reason retained with the verdict
     return 1
 
 
@@ -404,7 +404,7 @@ def parser():
     p.add_argument('--autopilot', help='an autopilot to fly against each export in place of its smoke run '
                    '(its playthrough, say)')
     p.add_argument('--keep-autopilot', action='store_true',
-                   help='keep the autopilot\'s runner in what is exported, so the page can be flown')
+                   help='retain the autopilot\'s runner in what is exported, so the page can be flown')
     p.add_argument('--out')
     p.set_defaults(run=cmd_export)
     return ap

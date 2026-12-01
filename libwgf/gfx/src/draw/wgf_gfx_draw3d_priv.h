@@ -25,7 +25,7 @@ bool wgf_gfx_priv_draw3d_is_on(void);
 
 /* A model as it stands this frame (wgf_gfx_draw_model.c), what immediate mode's model draws
  * read and a test checks: each primitive of its mesh (or, a file's root, of each of its
- * tree's visible nodes) given to `posed` as its vertices' places in the world (3 floats
+ * tree's visible nodes) passed to `posed` as its vertices' places in the world (3 floats
  * each, `vertex_count` of them; skinned on the CPU as its skin poses it, with the stage's
  * joint matrices) and its triangles' indices. The places are immediate mode's scratch,
  * good until `posed` returns. False for a handle that isn't a model, or a model with

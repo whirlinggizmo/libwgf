@@ -8,7 +8,7 @@
 #include "wgf_log.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
@@ -174,7 +174,7 @@ static void make_pipelines(void)
 
 static void install(void);
 
-/* The shader, pipelines, and quad, made with the first sprite drawn rather than at startup:
+/* The shader, pipelines, and quad, created with the first sprite drawn rather than at startup:
  * an application without sprites doesn't compile them. */
 static void ensure_gpu(void)
 {
@@ -325,7 +325,7 @@ int wgf_gfx_priv_sprite_batch_end_unordered(bool extend, int *count)
 
     batch.unordered = false;
     *count = 0;
-    /* group by texture and mode, keeping each group's sprites in the order they came (a
+    /* group by texture and mode, preserving each group's sprites in the order they came (a
        counting sort over the few groups: linear, and stable) */
     for (i = 0; i < batch.pending_count; i++) {
         g = group_of(groups, &group_count, &batch.pending[i], hint);
@@ -488,7 +488,7 @@ void wgf_gfx_priv_sprite_batch_draw(int index, bool follows)
     batch.last_drawn = index;
     if (before == NULL || before->pipeline != b->pipeline) {
         sg_apply_pipeline(batch.pipelines[b->pipeline]);
-        before = NULL; /* a new pipeline needs its uniforms again */
+        before = NULL; /* a new pipeline requires its uniforms again */
     }
     /* every batch binds the same instances (base instance) or sprite texture (read by
        index), so consecutive batches only change the texture and where they start */

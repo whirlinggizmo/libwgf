@@ -8,7 +8,7 @@
 #include "wgf_color.h"
 #include "wgf_render.h"
 
-/* gfx's start and frames on sokol's dummy backend (a headless build): a frame takes
+/* gfx's start and frames on sokol's dummy backend (a headless build): a frame receives
  * the window's size and DPI scale, as the platform reports them; gfx stops, ending
  * a frame under way, and starts again. No GPU, so no pixels: those are checked in a
  * browser. */
@@ -36,7 +36,7 @@ int main(void)
     wgf_gfx_priv_begin_frame();
     expect(!wgf_gfx_priv_is_in_frame(), "no frame before gfx starts");
     expect(wgf_gfx_priv_start(), "start");
-    expect(wgf_gfx_priv_start(), "start again while running doesn't do anything, and says it runs");
+    expect(wgf_gfx_priv_start(), "start again while running doesn't do anything, and reports it runs");
     for (i = 0; i < 10; i++) {
         wgf_platform_priv_set_size(320 + i, 200);
         wgf_platform_priv_headless_set_dpi_scale(2.0f);

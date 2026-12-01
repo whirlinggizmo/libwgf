@@ -41,7 +41,7 @@ static inline wgf_quat_t wgf_quat_identity(void)
 
 /* Returns a turn of `radians` about `axis`, right-handed.
  *
- * `axis` needn't be unit length. A zero axis gives the identity. */
+ * `axis` needn't be unit length. A zero axis yields the identity. */
 static inline wgf_quat_t wgf_quat_from_axis_angle(wgf_vec3_t axis, float radians)
 {
     const wgf_vec3_t unit = wgf_vec3_normalize(axis);
@@ -63,12 +63,13 @@ static inline wgf_quat_t wgf_quat_from_euler(wgf_vec3_t radians)
                              cx * cy * cz + sx * sy * sz);
 }
 
-/* Returns the three angles, in radians, that wgf_quat_from_euler takes for the unit quaternion `q`.
+/* Returns the three angles, in radians, that wgf_quat_from_euler accepts for the unit
+ * quaternion `q`.
  *
  * - x and z are in -pi..pi.
  * - y is in -pi/2..pi/2.
  *
- * Where y is +-pi/2 (gimbal lock), x and z share one turn, and x is given as 0. */
+ * Where y is +-pi/2 (gimbal lock), x and z share one turn, and x is returned as 0. */
 static inline wgf_vec3_t wgf_quat_to_euler(wgf_quat_t q)
 {
     const float sin_y = 2.0f * (q.w * q.y - q.z * q.x);
@@ -102,7 +103,7 @@ static inline wgf_quat_t wgf_quat_conjugate(wgf_quat_t q)
     return wgf_quat_make(-q.x, -q.y, -q.z, q.w);
 }
 
-/* Returns `q` at length 1. A zero quaternion gives the identity. */
+/* Returns `q` at length 1. A zero quaternion yields the identity. */
 static inline wgf_quat_t wgf_quat_normalize(wgf_quat_t q)
 {
     const float length = sqrtf(wgf_quat_dot(q, q));
@@ -136,7 +137,7 @@ static inline wgf_quat_t wgf_quat_slerp(wgf_quat_t a, wgf_quat_t b, float t)
         /* The angle between them, its cosine d and its sine s. The nearer end's part of it, u,
            is the one turned through: sin(u angle) / s is the far end's weight, and the near
            end's, sin((1 - u) angle) / s, is cos(u angle) - d sin(u angle) / s, so one cosine
-           and sine do for the three sines, and t of 0 and of 1 still give a and b themselves. */
+           and sine do for the three sines, and t of 0 and of 1 still yield a and b themselves. */
         const float angle = wgf_trig_acos(d);
         const float s = sqrtf((1.0f - d) * (1.0f + d));
         const int near_a = t <= 0.5f;

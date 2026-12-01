@@ -39,7 +39,7 @@ typedef struct edges_t {
     float gesture_rotation;
 } edges_t;
 
-/* A finger, in the slot its id names. A lifted finger keeps its slot, and where it
+/* A finger, in the slot its id names. A lifted finger retains its slot, and where it
  * lifted, until both edge sets have seen it lift. */
 typedef struct finger_t {
     bool down;
@@ -898,7 +898,7 @@ const char *wgf_input_get_clipboard(void)
 static struct {
     const wgf_platform_priv_pads_t *pads; /* NULL until a pad is first reached */
     bool pads_open;                       /* the loop opened them (the window is open) */
-    void (*tilt_frame)(void);             /* NULL until tilt is first asked for */
+    void (*tilt_frame)(void);             /* NULL until tilt is first requested */
 } parts;
 
 void wgf_platform_priv_set_pads(const wgf_platform_priv_pads_t *pads)

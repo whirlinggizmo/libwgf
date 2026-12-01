@@ -17,31 +17,31 @@
 
 /* The desktop pulls its files from the same site the browser does. On the web the
  * browser downloads a missing file and caches it; natively libwgf doesn't have an HTTP client
- * (or TLS), so it asks the application: with a URL as the asset host and fetching on, a
- * cache miss becomes a request the application takes once a frame, writing the file it
- * names (wgf_asset.h). The downloader here shells out to curl, so the example doesn't need
+ * (or TLS), so it delegates to the application: with a URL as the asset host and fetching on, a
+ * cache miss becomes a request the application receives once a frame, writing the file it
+ * names (wgf_asset.h). The downloader here shells out to curl, so the example doesn't require
  * anything built or linked; it is synchronous, fine for a few small files, where a real
  * one starts a download and answers wgf_asset_fetch_done from its own thread.
  *
- * Natively it downloads only when asked: WGF_ASSET_HOST names the host (python3
+ * Natively it downloads only when requested: WGF_ASSET_HOST names the host (python3
  * tools/server.py's), or "-" for libwgf's own assets on GitHub, over HTTPS; unasked, or
- * with no host answering, it reads the local files, and says so. Two buttons show the cache at work: Fetch asset
+ * with no host answering, it reads the local files, and reports it. Two buttons show the cache at work: Fetch asset
  * loads the logo again (releasing the texture, then creating it), and Clear cache
  * forgets what was downloaded, so the next fetch downloads it again. The line under
- * them says what happened: natively, whether the file came from the cache or was
- * downloaded, told by looking in the cache directory first; the web keeps its cache in
- * the browser, where the application can't look, so there it says loaded. Escape quits
+ * them reports what happened: natively, whether the file came from the cache or was
+ * downloaded, determined by looking in the cache directory first; the web stores its cache in
+ * the browser, where the application can't look, so there it reports loaded. Escape quits
  * where quitting means anything.
  *
  * wgrender's fetch example, done for the size table. Its differences:
- *   - Whether a host answers is asked with wgf_asset_ping_host, which natively comes
+ *   - Whether a host answers is queried with wgf_asset_ping_host, which natively comes
  *     back as a ping request this application answers with curl (a HEAD of the logo, as
- *     wgrender's host check did), not with a curl call in init: the asking is libwgf's.
- *   - The web is told from the desktop by wgf_asset_set_fetching refusing there, not by
+ *     wgrender's host check did), not with a curl call in init: the query is libwgf's.
+ *   - The web is distinguished from the desktop by wgf_asset_set_fetching refusing there, not by
  *     a platform #if, so this file doesn't have one; the curl code is in the web build, unused.
- *   - Natively it stays offline unless WGF_ASSET_HOST asks, in a window too, where
+ *   - Natively it stays offline unless WGF_ASSET_HOST requests it, in a window too, where
  *     wgrender's went online by default and its headless build stayed offline: an
- *     application can't tell it runs headless, and the checks mustn't need the network.
+ *     application can't detect that it runs headless, and the checks mustn't require the network.
  *   - Downloads go in libwgf's default cache directory (the user's cache, by the
  *     application's identity), not build/asset-cache, beside the application, which a clean build deletes.
  *   - The buttons are libwgf's UI, in a row where wgrender's widgets were; Fetch asset
@@ -55,7 +55,7 @@
 #define DEFAULT_HOST "https://raw.githubusercontent.com/whirlinggizmo/libwgf/main/examples/assets"
 #define LOCAL_HOST "../assets" /* the examples' files, one level above every application */
 
-/* Where the files come from: the browser's own fetching, a host being asked whether it
+/* Where the files come from: the browser's own fetching, a host being queried whether it
  * answers, a URL host this application downloads from, or the local files. */
 enum { BROWSER, ASKING, REMOTE, LOCAL };
 
@@ -66,7 +66,7 @@ static bool waiting, was_cached;
 static char host[256];
 static char state[512] = "";
 
-/* Download a request's URL to its destination, then say how it went; a ping asks for
+/* Download a request's URL to its destination, then report how it went; a ping requests
  * the logo there, so a host without it counts as not answering. A real one wouldn't
  * block. */
 static void fetch_with_curl(wgf_asset_task_t request)
@@ -82,7 +82,7 @@ static void fetch_with_curl(wgf_asset_task_t request)
     wgf_asset_fetch_done(request, system(command) == 0);
 }
 
-/* The logo finished loading: say where it came from. */
+/* The logo finished loading: report where it came from. */
 static void report_loaded(void)
 {
     if (source == BROWSER) {
@@ -120,16 +120,16 @@ static void init(void *user)
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
     if (wanted != NULL && wanted[0] == '\0') wanted = NULL;
-    if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, asked: this application downloads */
+    if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, requested: this application downloads */
         snprintf(host, sizeof host, "%s", wanted[0] == '-' ? DEFAULT_HOST : wanted);
         ping = wgf_asset_ping_host(host, 2000);
         source = ASKING;
-        snprintf(state, sizeof state, "asking %s...", host);
+        snprintf(state, sizeof state, "querying %s...", host);
     } else if (wanted != NULL || !wgf_asset_set_fetching(true)) { /* the web: the browser fetches, beside the page */
         snprintf(host, sizeof host, "%s", LOCAL_HOST);
         wgf_asset_set_host(host);
         fetch();
-    } else { /* natively, not asked: the local files, so the checks never need the network */
+    } else { /* natively, not requested: the local files, so the checks never require the network */
         wgf_asset_set_fetching(false);
         source = LOCAL;
         snprintf(host, sizeof host, "%s", LOCAL_HOST);
@@ -194,7 +194,7 @@ static void frame(void *user)
         if (wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY) {
             report_loaded();
         } else {
-            snprintf(state, sizeof state, "failed to get %s", TEXTURE_PATH); /* the log says why */
+            snprintf(state, sizeof state, "failed to obtain %s", TEXTURE_PATH); /* the log reports why */
         }
     }
 

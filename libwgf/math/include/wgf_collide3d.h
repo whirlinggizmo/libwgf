@@ -47,8 +47,8 @@ WGF_API bool wgf_collide3d_sphere_box(float cx, float cy, float cz, float r, flo
  *
  * - Only a meeting at or after the ray's origin counts.
  * - A triangle is its points in order, and either face is hit.
- * - The ray goes on without end. The time in the hit says how far it went, so a game that
- *   wants a segment keeps only a time of 1 or less.
+ * - The ray goes on without end. The time in the hit reports how far it went, so a game that
+ *   wants a segment retains only a time of 1 or less.
  *
  * Returns false if the ray doesn't meet any. */
 WGF_API bool wgf_collide3d_ray_sphere(float ox, float oy, float oz, float dx, float dy, float dz, float cx, float cy,

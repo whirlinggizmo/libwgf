@@ -6,8 +6,8 @@
 #include "wgf_time.h"
 
 /* The tilt in a browser (tools/run_in_browser.py), the page's events dispatched as a device
- * and a player would: asked for; where the browser asks permission (Chrome has
- * requestPermission), WAITING_FOR_TAP, asked at a tap (the browser's prompt stood in for by
+ * and a player would: requested; where the browser requests permission (Chrome has
+ * requestPermission), WAITING_FOR_TAP, requested at a tap (the browser's prompt stood in for by
  * one that grants, and the tap's user activation by one that is active, as a script's click
  * doesn't have one); STARTING; ON at the first reading, level measured as it is held, then a tilt
  * read from level; released, OFF, and events after don't read anything. wgf_platform_tilt_test is
@@ -53,10 +53,10 @@ static void on_frame(void *user)
     }
     switch (phase) {
         case 0:
-            expect(wgf_tilt_request(), "asked");
+            expect(wgf_tilt_request(), "requested");
             expect(wgf_tilt_get_status() == WGF_TILT_STATUS_WAITING_FOR_TAP ||
                        wgf_tilt_get_status() == WGF_TILT_STATUS_STARTING,
-                   "WAITING_FOR_TAP where the browser asks, else STARTING");
+                   "WAITING_FOR_TAP where the browser requests, else STARTING");
             if (wgf_tilt_get_status() == WGF_TILT_STATUS_WAITING_FOR_TAP) tap_granting();
             phase = 1;
             since = now;

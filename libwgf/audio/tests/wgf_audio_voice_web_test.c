@@ -5,7 +5,7 @@
 #include "wgf_time.h"
 #include "wgf_window.h"
 
-/* Voices in a browser (tools/run_in_browser.py, which lets a page play sound without an
+/* Voices in a browser (tools/run_in_browser.py, which allows a page to play sound without an
  * input), played by Web Audio: wgf_audio_voice_checks.c's steps, the native test's,
  * each run once its wait has passed by the page's clock, positions read from the audio
  * clock. A frame's length and the audio clock's steps make the tolerance wider than

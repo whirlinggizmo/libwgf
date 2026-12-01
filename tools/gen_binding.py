@@ -10,7 +10,7 @@ and wgf.d.ts, the JS binding, and wgf-typed.js and wgf-typed.d.ts, its typed lay
 libwgf (tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name
 per C call: every exported call is exactly one member of the typed layer, or listed in
 SKIPPED (tools/mapping.py, the model the generator writes from) with its reason
-(docs/BINDINGS.md). Every generated file says so at its top; --check doesn't write anything, and
+(docs/BINDINGS.md). Every generated file states so at its top; --check doesn't write anything, and
 fails when one is stale or missing. A call it can't map stops it, named. Standard library
 only.
 """
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXPORTS = ROOT / 'hosts' / 'web' / 'exports.json'
 MARK = jsbinding.MARK
 
-# The JS binding's calls into the host besides the API's: kept by every host.
+# The JS binding's calls into the host besides the API's: retained by every host.
 HOST_EXTRA = jsbinding.LIBRARY
 
 # Members written here rather than generated, a typed type's sugar over its calls, in the
@@ -38,7 +38,7 @@ HOST_EXTRA = jsbinding.LIBRARY
 SPAWN_PREFAB_DOC = (
     'The prefab `name` found (scene.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
     'snapped when a place is given (Prefab.spawnAt), else at the prefab\'s own transform (Prefab.spawn). It looks '
-    'the prefab up on every call: a hot path finds it once and keeps the handle. 0 as those calls give it.')
+    'the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.')
 JS_EXTRAS = {
     'Scene': ('spawnPrefab', SPAWN_PREFAB_DOC, ('wgf_scene_find_prefab', 'wgf_prefab_spawn', 'wgf_prefab_spawn_at'),
               'spawnPrefab(scene, name, parent, x, y, z, angle) {\n'

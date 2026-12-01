@@ -37,8 +37,8 @@ typedef void (*wgf_app_callback_t)(void *user);
  * - Runs the ticks that are due.
  * - Runs the frame between gfx's begin and end, and presents it.
  *
- * Input read in a tick sees what changed since the previous tick. Input read in a frame
- * sees what changed since the previous frame.
+ * Input read in a tick reflects what changed since the previous tick. Input read in a frame
+ * reflects what changed since the previous frame.
  *
  * Make this the last call in main. Put everything after the application's start in init, and
  * everything before its end in shutdown. On the desktop it returns when the application has
@@ -46,7 +46,7 @@ typedef void (*wgf_app_callback_t)(void *user);
  *
  * Returns false, without doing anything, if the application is already running.
  *
- * This is the one public call that takes callbacks, since the window system owns the
+ * This is the one public call that accepts callbacks, since the window system owns the
  * loop. */
 WGF_API bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callback_t frame,
                            wgf_app_callback_t shutdown, void *user);
@@ -55,7 +55,7 @@ WGF_API bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_a
  * wgf_app_run, as a build that is tested or checked does.
  *
  * - Natively the autopilot is the file LIBWGF_AUTOPILOT names.
- * - On the web it is the one the page gives the module.
+ * - On the web it is the one the page passes to the module.
  * - See https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files".
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as

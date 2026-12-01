@@ -110,7 +110,7 @@ static void on_frame(void *user)
     emscripten_force_exit(failures == 0 ? 0 : 1);
 }
 
-/* What loads from a file is made once core runs. */
+/* What loads from a file is created once core runs. */
 static void init(void *user)
 {
     wgf_shader_t shader;
@@ -119,8 +119,8 @@ static void init(void *user)
     wgf_render_set_target_clear_color(target, WGF_COLOR_YELLOW);
     shader = wgf_shader_create("shaders/flat.wgfshader");
     flat = wgf_material_create_custom(shader);
-    wgf_resource_release(shader); /* the material holds it */
-    wgf_material_set_vec4(flat, "color", 1.0f, 0.0f, 0.0f, 1.0f); /* while it loads: kept */
+    wgf_resource_release(shader); /* the material retains it */
+    wgf_material_set_vec4(flat, "color", 1.0f, 0.0f, 0.0f, 1.0f); /* while it loads: retained */
     wgf_model_set_material(plane, 0, flat);
 }
 

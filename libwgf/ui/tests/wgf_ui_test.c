@@ -2,7 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_app.h"
 #include "wgf_gamepad.h"
@@ -328,7 +328,7 @@ static void on_frame(void *user)
                "text, the focus line, a handle that isn't a texture, a bad border: refused");
         expect(wgf_ui_set_style_texture(WGF_UI_COLOR_BUTTON, art, 2, 2, 2, 2) && wgf_resource_release(art) &&
                    wgf_resource_get_status(art) != WGF_RESOURCE_STATUS_NONE,
-               "the style holds its own reference");
+               "the style retains its own reference");
         break;
     }
     case 18: { /* the art let go in a frame that didn't draw any of it */

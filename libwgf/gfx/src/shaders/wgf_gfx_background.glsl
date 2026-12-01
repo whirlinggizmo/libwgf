@@ -2,7 +2,7 @@
  * full-screen triangle at the far plane, each pixel the environment in its view direction,
  * a mip of its background cube for blur, tone mapped as the stage is. libwgt's background
  * program (wgrender's), in a file of its own so a program with no environment doesn't link any
- * of it. Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py makes
+ * of it. Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py generates
  * wgf_gfx_background.glsl.h, committed.
  *
  * bg_params  inv_view_proj: the camera's view-projection inverted (GL's -1..1 depth);

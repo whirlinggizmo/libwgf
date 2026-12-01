@@ -7,7 +7,7 @@
 #include "render/wgf_gfx_render_priv.h" /* WGF_GFX_PRIV_MAX_MIPMAPS */
 #include "sokol_gfx.h"
 
-/* KTX (version 1) files holding GPU-compressed textures: BC7, ASTC 4x4, or ETC2 RGBA,
+/* KTX (version 1) files containing GPU-compressed textures: BC7, ASTC 4x4, or ETC2 RGBA,
  * 16 bytes a 4x4 block, with their mipmaps; what tools/compress_textures.py writes.
  * Parsing only points into the bytes. libwgt's wgt_gfx_ktx, as it was. */
 typedef struct wgf_gfx_priv_ktx_t {

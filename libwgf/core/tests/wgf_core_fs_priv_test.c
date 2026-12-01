@@ -56,7 +56,7 @@ static void test_normalize(void)
     check_normalize("0123456789/0123456789/0123456789/0123456789/0123456789/0123456789", NULL); /* too long */
     check_normalize(NULL, NULL);
 
-    /* the application's own files: the prefix kept, the rest under its root */
+    /* the application's own files: the prefix preserved, the rest under its root */
     check_normalize("user:saves/high.txt", "user:saves/high.txt");
     check_normalize("user:./saves\\..\\settings.txt", "user:settings.txt");
     check_normalize("user:", NULL);           /* doesn't name anything */
@@ -80,7 +80,7 @@ int main(void)
     expect(wgf_core_priv_fs_is_ready(), "ready");
 
     expect(!wgf_core_priv_fs_exists("a/b.txt"), "nothing there yet");
-    expect(wgf_core_priv_fs_write("a/b.txt", (const unsigned char *)"hello", 5), "write makes parents");
+    expect(wgf_core_priv_fs_write("a/b.txt", (const unsigned char *)"hello", 5), "write creates parents");
     expect(wgf_core_priv_fs_exists("a/b.txt"), "then it exists");
     expect(wgf_core_priv_fs_read("a/b.txt", &data, &size) && size == 5 && memcmp(data, "hello", 6) == 0,
            "read back, NUL-terminated");

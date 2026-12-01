@@ -1,4 +1,4 @@
-// Which of libwgf's exported calls an application made: the host handed to attach() wrapped so that
+// Which of libwgf's exported calls an application made: the host passed to attach() wrapped so that
 // every call crossing into it (host["_wgf_..."], whichever layer of the JS binding made it) is
 // counted. The calls there are to make are the raw binding's (wgf.js): every exported call
 // under its C name. The feature test fails naming each one it never made.
@@ -28,7 +28,7 @@ export function counting(host) {
 }
 
 // The calls the binding works in JS itself (tools/jsbinding.py's LOCAL: color and trig) never
-// cross into the host, so counting() can't see them. counted() counts them where an application
+// cross into the host, so counting() can't observe them. counted() counts them where an application
 // makes them: each typed group's call, under the C name of the raw call it is.
 const names = new Map(calls().map((name) => [raw[name], name]));
 

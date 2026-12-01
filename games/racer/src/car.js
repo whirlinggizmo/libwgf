@@ -109,7 +109,7 @@ export class Car extends Behavior {
         Material.setFloat(m, "roughness", roughness);
         Model.setMaterial(model, -1, m);
         Model.setTint(model, Color.get(ColorStock.WHITE));
-        Resource.release(m); // the model holds its own
+        Resource.release(m); // the model retains its own
     }
 
     /** Back to `x, z`, turned to `heading`, at rest: the grid. */

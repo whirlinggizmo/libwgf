@@ -8,8 +8,8 @@ closed").
 Serves the page (libwgf/audio/tests/wgf_audio_stream_page.c, built for the web) from a scratch
 directory beside it, with the file it plays, music/long.ogg (libwgf/audio/tests/data), sent
 slowly, 16 KB every 0.3 s (about 7.5 s), as a slow connection would, no-store (so a
-cached copy is always asked about), with Last-Modified and a 304 for an unchanged one. A
-mod's redirect (mods/loud/music/) is asked first and hasn't it (404). Visits the page
+cached copy is always revalidated), with Last-Modified and a 304 for an unchanged one. A
+mod's redirect (mods/loud/music/) is requested first and hasn't it (404). Visits the page
 again and again in one browser context, as a returning visitor, so its asset cache
 (IndexedDB) carries over, and judges each by the page's log (its sound's status, the
 voice's position) against the server's sending, the requests DevTools saw (by the
@@ -18,10 +18,10 @@ element, Media, or by asset, Fetch), the element's source, and the asset cache's
   first      not local: the element streams it, playing while it is sent, the mod's
              404 fallen through; one request for the file, and nothing cached
   again      the same: what the element fetched was never cached
-  ensured    the page ensures the file first (asset fetches it, cached), then makes the
+  ensured    the page ensures the file first (asset fetches it, cached), then creates the
              sound: it plays from a blob, without a request by the element (the mod's
-             file is asked about by each, as every load asks about a path rule's)
-  unchanged  the cached copy asked about: a 304, it plays from a blob
+             file is requested by each, as every load requests a path rule's)
+  unchanged  the cached copy revalidated: a 304, it plays from a blob
   changed    the file touched: a 200, dropped at its headers, and the element streams it,
              playing while it is sent
 
@@ -46,7 +46,7 @@ MUSIC = 'music/long.ogg'
 MOD = 'mods/loud/music/long.ogg'
 # bytes sent at a time, and the wait between: ~7.5 s for its 391 KB, in bursts, as a jittery
 # connection delivers; the pace that showed the voice's seek before play() hanging the element on a
-# host without Range (HISTORY.md, "Streaming, step by step"), kept so that would show again
+# host without Range (HISTORY.md, "Streaming, step by step"), retained so that would show again
 PIECE, PAUSE = 16 * 1024, 0.3
 STARTED = 'stream page: started'
 
@@ -65,7 +65,7 @@ var Module = {
 <script src="%(script)s"></script>
 """
 
-# the element's source, and whether the asset cache holds the file: asked of the page
+# the element's source, and whether the asset cache contains the file: queried from the page
 PROBE = """(async () => {
     const audio = Module.wgf_audio;
     let src = '';
@@ -95,7 +95,7 @@ def parse_args():
 def serve(directory, script):
     """Serve `directory` on a free port, in a thread, no-store, the page at /, and
     music/long.ogg slowly, with a 304 when unchanged; `state()` counts its slow sends
-    and says whether one is open."""
+    and reports whether one is open."""
     sending = {'count': 0, 'open': 0, 'ended': 0.0}
     lock = threading.Lock()
 
@@ -155,7 +155,7 @@ def serve(directory, script):
 
         def end_headers(self):
             self.send_header('Cache-Control', 'no-store')
-            # cross-origin isolation, as tools/server.py sends: a threaded build's page needs it
+            # cross-origin isolation, as tools/server.py sends: a threaded build's page requires it
             self.send_header('Cross-Origin-Opener-Policy', 'same-origin')
             self.send_header('Cross-Origin-Embedder-Policy', 'require-corp')
             super().end_headers()
@@ -210,7 +210,7 @@ class Visitor:
 
     def visit(self, hash_='', longest=40.0):
         """Load the page; watch until its voice has played 1.5 s and every slow send has closed
-        (or `longest`); then ask it its element's source and its cache."""
+        (or `longest`); then query its element's source and its cache."""
         with self.lock:
             self.v = {'requests': {}, 'console': []}
         self.session.send('Page.navigate', {'url': f'{self.base_url}/{hash_}'})
@@ -260,7 +260,7 @@ def judge(v, requests, streamed, cached):
     """What's wrong with a visit, as lines. `requests`: (path, type, status) of every
     request for the file and the mod's, in any order; `streamed`: the element's source is
     the network's, and its voice played while the file was sent (else a blob); `cached`:
-    the asset cache holds the file after."""
+    the asset cache contains the file after."""
     problems = []
     lines = own_lines(v['console'])
     if not lines:
@@ -280,7 +280,8 @@ def judge(v, requests, streamed, cached):
         problems.append(f'its element plays {v["src"] or "nothing"}, expected '
                         f'{"the file streamed" if streamed else "a blob of the copy here"}')
     if cached != v['cached']:
-        problems.append('the asset cache holds the file' if v['cached'] else 'the asset cache hasn\'t the file')
+        problems.append('the asset cache contains the file' if v['cached']
+                        else 'the asset cache doesn\'t contain the file')
     errors = [text for text, _ in lines
               if '[ERROR' in text or '[FATAL' in text or text.startswith('exception') or 'FAILED' in text]
     problems += [f'error: {text}' for text in errors]
@@ -307,7 +308,7 @@ def main():
     os.utime(music, (time.time() - 60, time.time() - 60))
 
     def touch():
-        later = time.time() + 2  # past the last second Last-Modified said
+        later = time.time() + 2  # past the last second Last-Modified specified
         os.utime(music, (later, later))
 
     stream = [(MOD, 'Media', 404), (MUSIC, 'Media', 200)]
@@ -315,7 +316,7 @@ def main():
         ('first', '', None, lambda v: judge(v, stream, True, False)),
         ('again', '', None, lambda v: judge(v, stream, True, False)),
         # the ensure walks the redirects, and the create again, as every load on the web
-        # asks about a path rule's file: the mod's 404 twice
+        # requests a path rule's file: the mod's 404 twice
         ('ensured', '?ensure', None, lambda v: judge(v, [(MOD, 'Fetch', 404), (MOD, 'Fetch', 404),
                                                          (MUSIC, 'Fetch', 200)], False, True)),
         ('unchanged', '', None, lambda v: judge(v, [(MOD, 'Fetch', 404), (MUSIC, 'Fetch', 304)], False, True)),

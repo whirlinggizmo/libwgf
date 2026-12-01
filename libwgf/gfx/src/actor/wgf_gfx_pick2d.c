@@ -19,7 +19,7 @@
  * tested against what the actor draws -- a sprite's quad (and its texels' alpha, with a
  * threshold), a 2D shape's rectangle, circle, or polygon, a text's block. The stage is
  * walked as it is drawn, so the last hit is the topmost. A sprite's texels come from an
- * image (wgf_image.h) of its texture's file, made the first time a pick needs them and kept
+ * image (wgf_image.h) of its texture's file, created the first time a pick requires them and retained
  * here, one a texture, while the texture lives: a part of its own, which lets them go at
  * gfx's stop, before the images. Its own file, so an application that never picks doesn't link any of
  * it. */
@@ -50,7 +50,7 @@ static wgf_core_priv_part_t part = {.name = "picks",
                                     .order = WGF_CORE_PRIV_PART_PICKS,
                                     .stop = stop};
 
-/* The image of `texture`'s file, asked for the first time it is needed; 0 for a texture with
+/* The image of `texture`'s file, requested the first time it is needed; 0 for a texture with
  * no file, or no room. Images of textures gone are let go of on the way. */
 static wgf_image_t alpha_image(wgf_texture_t texture)
 {
@@ -207,7 +207,7 @@ wgf_actor_t wgf_stage2d_pick(wgf_actor_t stage, float x, float y, float *hit, in
                     found[2] = local.x;
                     found[3] = local.y;
                 }
-                /* an image made doesn't move an actor, but all the same */
+                /* an image created doesn't move an actor, but all the same */
                 actor_ptr = wgf_gfx_priv_actor_of_silently(next);
                 if (actor_ptr == NULL) continue;
             }

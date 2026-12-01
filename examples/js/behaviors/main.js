@@ -25,7 +25,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -58,7 +58,7 @@ class Spawner extends Behavior {
         this.clock += dt;
         while (this.clock >= SPAWN_EVERY) {
             this.clock -= SPAWN_EVERY;
-            const p = Actor.getPosition(this.actor, this.at); // fills `at`, so an object isn't made each tick
+            const p = Actor.getPosition(this.actor, this.at); // fills `at`, so an object isn't created each tick
             spawnBall(p.x, p.y, Random.getRange(0, Math.PI * 2), Random.getRange(140, 220));
         }
     }
@@ -181,7 +181,7 @@ function init() {
     Random.setSeed(7);
     world = Stage2d.create();
 
-    // Each behavior of this name is made as this class, before the next tick or frame.
+    // Each behavior of this name is created as this class, before the next tick or frame.
     Behavior.register("Spawner", Spawner);
     Behavior.register("Ball", Ball);
     Behavior.register("Bumper", Bumper);

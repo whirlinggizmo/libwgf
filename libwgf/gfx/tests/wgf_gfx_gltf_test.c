@@ -31,14 +31,14 @@
  * in the background to READY, their material and their mesh read (the file's one glTF mesh
  * is one mesh of libwgf's, shared by the two nodes showing it); a model of one is the
  * file's root, its node tree made its children (named, placed, a light where the file has
- * one), also for a model made while the mesh was pending; the same path is the same mesh;
+ * one), also for a model created while the mesh was pending; the same path is the same mesh;
  * a missing file, a file that isn't glTF, and a missing buffer FAILED; what isn't a glTF
- * path is refused; a file's root and its nodes keep their meshes; and drawn: each node's
+ * path is refused; a file's root and its nodes retain their meshes; and drawn: each node's
  * mesh, nothing for a pending file, the placeholder for a failed one. And loaded again
- * (wgf_asset_reload): READY all the while, each kept node's actor and mesh handle kept,
- * moved and given the new triangles, a node gone with its actor, a new one made, the
- * game's own actor under a kept node kept; through its buffer saved too; a broken file
- * keeping what it had; a FAILED file that now loads making its tree. A texture with a
+ * (wgf_asset_reload): READY all the while, each retained node's actor and mesh handle retained,
+ * moved and given the new triangles, a node gone with its actor, a new one created, the
+ * game's own actor under a retained node retained; through its buffer saved too; a broken file
+ * retaining what it had; a FAILED file that now loads creating its tree. A texture with a
  * compressed image (WGR_texture_ktx) whose variant is missing, or with no variant this GPU
  * samples, is its own image. */
 
@@ -210,11 +210,11 @@ static void expect_tree(wgf_actor_t root, wgf_mesh_t mesh, const char *what)
     expect(light != 0 && wgf_light_get_type(light) == WGF_LIGHT_TYPE_POINT && near(wgf_light_get_intensity(light), 5) &&
                near(wgf_light_get_range(light), 10) && wgf_light_get_color(light) == wgf_color_make(255, 188, 0, 255),
            line);
-    snprintf(line, sizeof(line), "%s: its nodes keep the file's mesh", what);
+    snprintf(line, sizeof(line), "%s: its nodes retain the file's mesh", what);
     expect(!wgf_model_set_mesh(wheel, 0) && !wgf_model_set_mesh(root, 0), line);
 }
 
-/* One frame drawing `stage`: how many parts it kept. */
+/* One frame drawing `stage`: how many parts it retained. */
 static int drawn(wgf_actor_t stage)
 {
     int count;
@@ -250,7 +250,7 @@ int main(void)
     wgf_actor_set_parent(camera, stage);
     wgf_actor_set_position(camera, 0, 0, 5);
 
-    /* a model made while its mesh loads: its tree made when the mesh is READY */
+    /* a model created while its mesh loads: its tree created when the mesh is READY */
     early = wgf_mesh_create("models/tri.gltf");
     expect(early != 0 && wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_PENDING, "pending at once");
     early_root = wgf_model_create(early);
@@ -259,7 +259,7 @@ int main(void)
     expect(drawn(stage) == 0, "a pending file doesn't draw anything");
     settle(&early, 1);
     expect(wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_READY, "then READY");
-    expect_tree(early_root, early, "made while pending");
+    expect_tree(early_root, early, "created while pending");
     expect(drawn(stage) == 2, "then its nodes' meshes draw, the root nothing of its own");
     {
         /* the root stands for its file: its visibility and tint reach its nodes */
@@ -292,7 +292,7 @@ int main(void)
            "its material, the file's");
     {
         /* the file's one glTF mesh, one mesh resource: its primitive and its box; the file's own
-           record doesn't hold triangles; and it is shared, referenced by the file and by each node
+           record doesn't contain triangles; and it is shared, referenced by the file and by each node
            showing it (early_root's body and wheel), one more a node of each further model */
         const wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
         part = record != NULL && record->part_count == 1 ? record->parts[0] : 0;
@@ -300,12 +300,12 @@ int main(void)
                    wgf_gfx_priv_mesh_get_bounds(part, &lo, &hi) && near(hi.x, 1.0f) && near(hi.y, 1.0f) &&
                    wgf_gfx_priv_mesh_get_primitive_count(mesh) == 0 &&
                    wgf_model_get_mesh(wgf_actor_find(early_root, "body")) == part,
-               "the file's glTF mesh is one mesh of its own, the file's record not holding triangles");
+               "the file's glTF mesh is one mesh of its own, the file's record not containing triangles");
         expect(part != 0 && wgf_core_priv_resource_get(part)->refs == 1 + 2,
                "referenced by the file, and once a node showing it");
     }
     root = wgf_model_create(mesh);
-    expect_tree(root, mesh, "made when READY");
+    expect_tree(root, mesh, "created when READY");
     expect(part != 0 && wgf_core_priv_resource_get(part)->refs == 1 + 4, "a second model's two nodes share it too");
     {
         const wgf_actor_t other = wgf_model_create(0);
@@ -315,7 +315,7 @@ int main(void)
     }
     wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(early_root, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_resource_release(mesh), "the second reference let go");
+    expect(wgf_resource_release(mesh), "the second reference released");
 
     glb = wgf_mesh_create("models/tri.glb");
     settle(&glb, 1);
@@ -381,29 +381,29 @@ int main(void)
         expect(body != 0 && wheel != 0 && part != 0, "a file's tree, before");
 
         write_file("models/car.gltf", car_changed, (int)sizeof(car_changed) - 1);
-        expect(wgf_asset_reload("models/car.gltf") == 1, "one resource made from it, loading again");
+        expect(wgf_asset_reload("models/car.gltf") == 1, "one resource created from it, loading again");
         expect(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_READY &&
                    wgf_actor_find(root, "body/wheel") == wheel,
-               "READY all the while, what it had kept until the new file is in");
+               "READY all the while, what it had retained until the new file is in");
         settle_reload(file);
         expect(wgf_actor_find(root, "body") == body && near(wgf_actor_get_position(body).x, 3.0f) &&
                    wgf_model_get_mesh(body) == part,
-               "a kept node: its actor and its mesh's handle kept, moved as the file says");
+               "a retained node: its actor and its mesh's handle retained, moved as the file specifies");
         expect(wgf_actor_find(root, "body/wheel") == 0 && wgf_actor_find(root, "body/door") != 0 &&
                    wgf_model_get_mesh(wgf_actor_find(root, "body/door")) == part,
-               "a node gone with its actor, a new one made");
+               "a node gone with its actor, a new one created");
         expect(wgf_actor_get_parent(mine) == body,
-               "the game's own actor on a kept node kept");
+               "the game's own actor on a retained node retained");
         {
             int lights = 0, i;
             const wgf_actor_t lamp = wgf_actor_find(root, "body/lamp");
             for (i = 0; lamp != 0 && i < wgf_actor_get_child_count(lamp); i++) {
                 lights += wgf_actor_get_kind(wgf_actor_get_child(lamp, i)) == WGF_ACTOR_KIND_LIGHT;
             }
-            expect(lights == 1, "its light made again, once");
+            expect(lights == 1, "its light created again, once");
         }
         expect(near(wgf_material_get_vec4(wgf_mesh_get_material(part, 0), "base_color").y, 1.0f),
-               "the new material drawn by the kept mesh");
+               "the new material drawn by the retained mesh");
 
         write_file("models/car.bin", big, (int)sizeof(big));
         expect(wgf_asset_can_reload("models/car.bin") && wgf_asset_can_reload("models/car.gltf"),
@@ -418,8 +418,8 @@ int main(void)
         settle_reload(file);
         expect(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_READY && wgf_actor_find(root, "body/door") != 0 &&
                    wgf_gfx_priv_mesh_get_bounds(part, &lo, &hi) && near(hi.x, 2.0f),
-               "a broken file keeps what it had (one error logged)");
-        expect(wgf_asset_reload("models/nothing.gltf") == 0, "nothing made from a path: none");
+               "a broken file retains what it had (one error logged)");
+        expect(wgf_asset_reload("models/nothing.gltf") == 0, "nothing created from a path: none");
         wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_resource_release(file);
 
@@ -428,7 +428,7 @@ int main(void)
         expect(wgf_asset_reload("models/missing.gltf") == 1, "a FAILED file there now, loading again");
         settle_reload(failed[0]);
         expect(wgf_resource_get_status(failed[0]) == WGF_RESOURCE_STATUS_READY, "READY now");
-        expect_tree(root, failed[0], "a FAILED file's model, its tree made once it loads");
+        expect_tree(root, failed[0], "a FAILED file's model, its tree created once it loads");
         wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
         remove_file("models/missing.gltf"); /* missing again for the next run */
     }
@@ -458,9 +458,9 @@ int main(void)
         wgf_gfx_priv_texture_set_ktx_support(-1);
     }
 
-    /* a mesh let go of while it loads */
+    /* a mesh released while it loads */
     early = wgf_mesh_create("models/tri.gltf#again");
-    expect(wgf_resource_release(early), "let go of while pending");
+    expect(wgf_resource_release(early), "released while pending");
     {
         int i;
         for (i = 0; i < 200; i++) wgf_core_priv_update();

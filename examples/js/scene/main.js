@@ -1,7 +1,7 @@
 // A level described as data: a scene file, loaded, instantiated, and added to at run time.
 //
 // The level is assets/level.scene: a floor, two ledges, two clouds, and a dropper, each an actor
-// with its components set in the file. The file also holds two prefabs, a cloud and a crate.
+// with its components set in the file. The file also contains two prefabs, a cloud and a crate.
 // Change the level by editing the file: this code only does these things.
 //
 // - It loads the scene, a resource, and waits for it to be READY.
@@ -25,7 +25,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -35,14 +35,14 @@ const DROP_EVERY = 1.0; // seconds between the crates that drop on their own
 let stage = 0;
 let scene = 0;
 let loaded = false;
-let crate = 0; // found once the scene is READY, and kept
+let crate = 0; // found once the scene is READY, and retained
 let dropper = 0;
 let label = 0;
 let spawned = 0;
 let clock = 0;
 const at = { x: 0, y: 0, z: 0 };
 
-// Patrol: its actor turns back at `left` and `right`, the parameters the scene file gives it.
+// Patrol: its actor turns back at `left` and `right`, the parameters the scene file provides it.
 // Its speed is its motion, set in the file too.
 class Patrol extends Behavior {
     at = { x: 0, y: 0, z: 0 };
@@ -70,7 +70,7 @@ function init() {
     publish();
 }
 
-// The scene is READY: its actors made, and what the application needs from it found once.
+// The scene is READY: its actors created, and what the application requires from it found once.
 function start() {
     loaded = true;
     Scene.instantiate(scene, stage);

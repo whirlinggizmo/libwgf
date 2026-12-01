@@ -14,7 +14,7 @@
 #include "wgf_core_handle_priv.h"
 #include "wgf_model.h"
 #include "wgf_resource.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 
 /* Immediate mode's model draws, raylib's DrawModelWires and DrawModelPoints and
@@ -201,7 +201,7 @@ static bool is_joint(const wgf_gfx_priv_mesh_skin_t *skin, int node)
     return false;
 }
 
-/* Where node `node`'s actor is in the world; false when it wasn't made, or is gone. */
+/* Where node `node`'s actor is in the world; false when it wasn't created, or is gone. */
 static bool node_place(const wgf_gfx_priv_model_tree_t *tree, int node, wgf_vec3_t *at)
 {
     const wgf_actor_t actor = node >= 0 && node < tree->node_count ? tree->nodes[node] : 0;

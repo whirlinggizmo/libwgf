@@ -1,6 +1,6 @@
 // physics3d's way into Jolt (wgf_physics3d_jolt_priv.h): the one C++ file in libwgf, built
 // without exceptions or RTTI, its C interface the calls physics3d makes. Only the shapes it
-// makes are registered with Jolt's collision dispatch, not every type (Jolt's
+// creates are registered with Jolt's collision dispatch, not every type (Jolt's
 // RegisterTypes), which keeps the rest of Jolt out of an application: measured on a car on a
 // floor, 191 KB of wasm gzipped against 368 through joltc's API, whose init registers them
 // all (docs/HISTORY.md, "Milestone 2, step 5").
@@ -59,7 +59,7 @@ public:
     void OnContactAdded(const Body &a, const Body &b, const ContactManifold &, ContactSettings &) override
     {
         const bool sensor = a.IsSensor() || b.IsSensor();
-        // two solid bodies touching: told when one of them moves (a static pair never meets)
+        // two solid bodies touching: reported when one of them moves (a static pair never meets)
         if (!sensor && a.IsStatic() && b.IsStatic()) return;
         const uint64 key = Key(a.GetID(), b.GetID());
         uint32 &count = mCounts[key];
@@ -77,7 +77,7 @@ public:
         }
     }
 
-    // After a step: the pairs that stopped touching, told now that the bodies can be read.
+    // After a step: the pairs that stopped touching, reported now that the bodies can be read.
     void Settle(const BodyInterface &bodies)
     {
         for (uint64 key : mGone) {
@@ -132,7 +132,7 @@ private:
 };
 
 // Which bodies meet: two meet when either one's mask has the other's layer, as two colliders
-// do (wgf_collider.h), where Jolt's own mask filter asks it of both. Two statics never meet.
+// do (wgf_collider.h), where Jolt's own mask filter requests it of both. Two statics never meet.
 class EitherMask final : public ObjectLayerPairFilter {
 public:
     bool ShouldCollide(ObjectLayer a, ObjectLayer b) const override
@@ -167,7 +167,7 @@ struct World {
 };
 
 World *world = nullptr;
-// The parts' own (characters, vehicles), each set as the part first makes something: the
+// The parts' own (characters, vehicles), each set as the part first creates something: the
 // world's end, and a step's start.
 void (*on_stop[2])() = {};
 void (*before_step)() = nullptr;
@@ -244,7 +244,7 @@ RefConst<Shape> MakeShape(const wgf_physics3d_priv_body_desc_t &d)
     return nullptr;
 }
 
-// The shape moved off the body's origin and its mass off the shape's own center, as asked.
+// The shape moved off the body's origin and its mass off the shape's own center, as requested.
 RefConst<Shape> Placed(RefConst<Shape> shape, const wgf_physics3d_priv_body_desc_t &d)
 {
     if (shape == nullptr) return nullptr;
@@ -377,7 +377,7 @@ bool wgf_physics3d_priv_jolt_start(float gx, float gy, float gz)
     if (world != nullptr) return true;
     RegisterDefaultAllocator();
     JPH::Trace = Quiet;
-    // the shapes physics3d makes, each a collision dispatch's entries; Jolt's RegisterTypes
+    // the shapes physics3d creates, each a collision dispatch's entries; Jolt's RegisterTypes
     // would register every type and link every one
     CollisionDispatch::sInit();
     ConvexShape::sRegister();
@@ -430,7 +430,7 @@ uint32_t wgf_physics3d_priv_jolt_body_create(const wgf_physics3d_priv_body_desc_
     BodyCreationSettings settings(shape, RVec3(d->position[0], d->position[1], d->position[2]), Q(d->rotation),
                                   motion, LayerOf(*d));
     settings.mIsSensor = d->sensor;
-    settings.mCollideKinematicVsNonDynamic = d->sensor; // a kinematic sensor still sees kinematic bodies
+    settings.mCollideKinematicVsNonDynamic = d->sensor; // a kinematic sensor still detects kinematic bodies
     settings.mFriction = d->friction;
     settings.mRestitution = d->restitution;
     settings.mLinearDamping = d->linear_damping;
@@ -457,7 +457,7 @@ void wgf_physics3d_priv_jolt_body_destroy(uint32_t body)
     if (!bodies.IsAdded(id)) return;
     world->overlaps.Forget(id, bodies);
     /* what rests on it wakes, or a sleeping body would stay where it no longer has support
-       (a floor made again from its file's new place, or gone) */
+       (a floor created again from its file's new place, or gone) */
     bodies.ActivateBodiesInAABox(bodies.GetTransformedShape(id).GetWorldSpaceBounds(), {}, {});
     bodies.RemoveBody(id);
     bodies.DestroyBody(id);

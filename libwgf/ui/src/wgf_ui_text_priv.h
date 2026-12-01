@@ -4,13 +4,13 @@
 #include <stdbool.h>
 
 /* The Clay UI's text fields (wgf_ui.h): each one's copy of its text buffer's text, its caret
- * and undo, kept by id, and their editing are a file of its own (wgf_ui_text.c). The frame's
+ * and undo, stored by id, and their editing are a file of its own (wgf_ui_text.c). The frame's
  * end, which shows the on-screen keyboard while a field wants it and hides it after, and the
  * UI's stop, which frees the texts, reach it through hooks its first field sets from there,
  * so a UI without one doesn't link any of it. */
 
 #define WGF_UI_PRIV_TEXT_MAX 4096 /* a field's bytes, with its NUL */
-#define WGF_UI_PRIV_UNDO_MAX 32   /* the steps kept each way */
+#define WGF_UI_PRIV_UNDO_MAX 32   /* the steps retained each way */
 
 /* A text as it was: an undo or redo step. */
 typedef struct wgf_ui_priv_snapshot_t {
@@ -43,7 +43,7 @@ typedef struct wgf_ui_priv_edit_t {
     bool back, forward;                     /* Backspace and Delete: a word with `word` */
     bool word, shift;                       /* moves extend the selection with `shift` */
     bool all, copy, cut, paste, undo, redo; /* the shortcuts */
-    int most;                               /* the characters it may hold: 0 or less, any */
+    int most;                               /* the characters it may contain: 0 or less, any */
     bool masked;                            /* a password's: words are the whole, the text isn't copied */
 } wgf_ui_priv_edit_t;
 
@@ -62,7 +62,7 @@ void wgf_ui_priv_set_text_hooks(const wgf_ui_priv_text_hooks_t *hooks); /* wgf_u
 wgf_ui_priv_field_t *wgf_ui_priv_field(const char *id, bool make);
 /* The edit applied: whether the text changed. `clock` is the UI's, for the caret's blink. */
 bool wgf_ui_priv_field_edit(wgf_ui_priv_field_t *field, const wgf_ui_priv_edit_t *edit, float clock);
-/* Its caret and the selection's other end put at bytes `caret` and `anchor` (a press's), as a
+/* Its caret and the selection's other end placed at bytes `caret` and `anchor` (a press's), as a
  * move: a run of typing after it is a step of its own. */
 void wgf_ui_priv_field_place(wgf_ui_priv_field_t *field, int caret, int anchor, float clock);
 /* Its text made `text` (cut to 4095 bytes, whole characters), its caret at the end, its undo

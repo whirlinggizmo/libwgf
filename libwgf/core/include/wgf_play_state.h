@@ -6,8 +6,7 @@ extern "C" {
 #endif
 
 /* The state of whatever plays over time: for now, an audio voice and a model's animation.
- * See "What plays over time has one state and four calls" in
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md.
+ * See "Shape of calls" in https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md.
  *
  * Each of these has play, pause, resume, and stop, with the same transitions:
  *

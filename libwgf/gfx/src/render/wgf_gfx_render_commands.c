@@ -9,12 +9,12 @@
  * frame's immediate mode, as libwgt's (wgrender's render commands). Immediate mode
  * records into a sokol_gl layer; a command closes the layer before it and opens the
  * next, so at the frame's end layer 0 is drawn, then command 0, then layer 1, and so on,
- * in the order they were made. A frame with no commands draws its one layer as before.
+ * in the order they were created. A frame with no commands draws its one layer as before.
  * Each layer is drawn by the range of sokol_gl's commands recorded while it was the
  * current one (`sgl_context_draw_layer_range`, libwgf's sokol fork), not by a scan of the
  * frame's whole list a layer, which costs layers times commands (wgrender-c measured 3,000
  * switches at 5.4 ms against 0.6 ms by range).
- * A command made with no replay closes a layer and doesn't draw anything: a render target's
+ * A command created with no replay closes a layer and doesn't draw anything: a render target's
  * begin or end (wgf_gfx_render_target.c), so each layer is drawn in the pass it was
  * recorded in, as libwgt's.
  * Its own file, reached only by a command's maker, so an application that doesn't draw a stage
@@ -24,14 +24,14 @@ typedef struct command_t {
     void (*replay)(int index); /* NULL: a pass begun or ended */
     int index;
     int pass;        /* the pass it, and the layer before it, are drawn in */
-    int scissor[4];  /* the clip it was made under, in the framebuffer's pixels */
-    int viewport[4]; /* immediate mode's then (3D's is the visible area's), given back after it */
+    int scissor[4];  /* the clip it was created under, in the framebuffer's pixels */
+    int viewport[4]; /* immediate mode's then (3D's is the visible area's), restored after it */
     int first;       /* the sokol_gl command the layer after it starts at */
 } command_t;
 
 static command_t *commands;
 static int command_count, command_capacity;
-static unsigned commands_frame; /* the frame they were made in */
+static unsigned commands_frame; /* the frame they were created in */
 
 /* Pass `pass`'s layers and commands; the screen's last, which ends the frame's. */
 static void draw_commands(int pass)
@@ -63,7 +63,7 @@ void wgf_gfx_priv_render_draw_pass(int pass)
     draw_commands(pass);
 }
 
-/* Cheap, as it is asked once a sprite: a clip, a viewport, or a pass entered each record a
+/* Cheap, as it is queried once a sprite: a clip, a viewport, or a pass entered each record a
  * sokol_gl command (render.c's apply_clip, sgl_viewport), and the 2D projection changes only
  * with the pass or the frame, so they didn't change while commands weren't recorded. */
 bool wgf_gfx_priv_render_is_last_command(void (*replay)(int index), int index)
@@ -132,7 +132,7 @@ void wgf_gfx_priv_render_draw_side_layer(int layer)
     if (n >= 0 && n < side_layers && n < side_capacity) {
         sgl_context_draw_layer_range(context, layer, side_ranges[n * 2], side_ranges[n * 2 + 1] - side_ranges[n * 2]);
     } else {
-        sgl_context_draw_layer(context, layer); /* there wasn't room to keep its range: found by a scan */
+        sgl_context_draw_layer(context, layer); /* there wasn't room to store its range: found by a scan */
     }
 }
 

@@ -18,7 +18,7 @@
 /* Recording an autopilot, headless: a run played by events as a window delivers them,
  * written frame by frame, then flown back with the same frames, ticks, presses, and
  * typing. Its own test, apart from the autopilot test: an application that writes its
- * keystrokes to a file is one antivirus may take for a keylogger, and this keeps that
+ * keystrokes to a file is one antivirus may take for a keylogger, and this confines that
  * question to the one test that has to. An application that doesn't install the recorder
  * doesn't record anything. */
 

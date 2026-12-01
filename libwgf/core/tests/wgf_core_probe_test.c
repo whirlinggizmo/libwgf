@@ -5,7 +5,7 @@
 #include "wgf_core_priv.h"
 #include "wgf_probe.h"
 
-/* Probes: set, read, listed in order, refused when the rule says, gone with core. */
+/* Probes: set, read, listed in order, refused when the rule states, gone with core. */
 
 static int failures;
 

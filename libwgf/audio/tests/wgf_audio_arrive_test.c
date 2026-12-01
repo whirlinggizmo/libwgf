@@ -93,7 +93,7 @@ static void advance(double seconds)
     }
 }
 
-/* The next download asked for, its destination in `dest`; 0 when one doesn't come. */
+/* The next download requested, its destination in `dest`; 0 when one doesn't come. */
 static wgf_handle_t take(char *dest, size_t dest_size)
 {
     for (int i = 0; i < 100; i++) {
@@ -142,7 +142,7 @@ static void capture(wgf_handle_t sound, float *out, int frames)
     tick();
 }
 
-/* An Ogg doesn't say anything of its length until whole; it plays from what has come, the same
+/* An Ogg doesn't state anything of its length until whole; it plays from what has come, the same
  * samples as a whole file's, waits where the file runs out, and holds its place paused
  * across the moment the file is whole, where its decoder could seek from then on. */
 static void test_ogg(const unsigned char *ogg, size_t size)
@@ -160,7 +160,7 @@ static void test_ogg(const unsigned char *ogg, size_t size)
 
     sound = wgf_sound_create_streamed("music/long.ogg");
     request = take(dest, sizeof(dest));
-    expect(request != 0, "ogg: its download asked for");
+    expect(request != 0, "ogg: its download requested");
     append(dest, ogg, 0, 40 * 1024);
     for (int i = 0; i < 5; i++) tick();
     expect(wgf_resource_get_status(sound) == WGF_RESOURCE_STATUS_PENDING, "ogg: 40 KB in: PENDING still");
@@ -175,7 +175,7 @@ static void test_ogg(const unsigned char *ogg, size_t size)
 
     voice = wgf_voice_create(sound);
     wgf_voice_play(voice);
-    advance(30.0); /* far past what 200 KB holds, less the margin */
+    advance(30.0); /* far past what 200 KB contains, less the margin */
     held = wgf_voice_get_position(voice);
     advance(1.0);
     expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "ogg: caught up with the file: PLAYING");
@@ -203,7 +203,7 @@ static void test_ogg(const unsigned char *ogg, size_t size)
     tick();
 }
 
-/* A file shorter than the margin a decoder keeps ahead of one arriving: it starts only
+/* A file shorter than the margin a decoder maintains ahead of one arriving: it starts only
  * once whole, and then plays to its end. */
 static void test_short_wav(void)
 {
@@ -233,7 +233,7 @@ static void test_short_wav(void)
     tick();
 }
 
-/* A WAV's header and an MP3's Info frame say their length before the rest has come; a
+/* A WAV's header and an MP3's Info frame state their length before the rest has come; a
  * download that fails partway fails its sound, and its voice stops. */
 static void test_known_lengths(const unsigned char *mp3)
 {
@@ -284,12 +284,12 @@ static void test_redirect(const unsigned char *ogg, size_t size)
     sound = wgf_sound_create_streamed("modded/long.ogg");
     request = take(dest, sizeof(dest));
     expect(request != 0 && strstr(wgf_asset_fetch_get_url(request), "mods/loud/modded/long.ogg") != NULL,
-           "redirect: the mod's file asked for first");
+           "redirect: the mod's file requested first");
     tick();
     wgf_asset_fetch_done(request, false); /* a 404: nothing written */
     request = take(dest, sizeof(dest));
     expect(request != 0 && strstr(wgf_asset_fetch_get_url(request), "game/modded/long.ogg") != NULL,
-           "redirect: the mod hasn't it: the file's own asked for");
+           "redirect: the mod hasn't it: the file's own requested");
     append(dest, ogg, 0, 200 * 1024);
     tick();
     expect(wgf_resource_get_status(sound) == WGF_RESOURCE_STATUS_READY, "redirect: streaming from its own path");
@@ -302,7 +302,7 @@ static void test_redirect(const unsigned char *ogg, size_t size)
 }
 
 /* A file a manifest lists plays while it arrives, and fails once whole if it isn't
- * what the manifest says. */
+ * what the manifest states. */
 static void test_manifest(void)
 {
     static unsigned char wav[44 + 88200 * 2];
@@ -314,7 +314,7 @@ static void test_manifest(void)
     wgf_asset_set_manifest("manifest.json");
     sound = wgf_sound_create_streamed("listed.wav");
     request = take(dest, sizeof(dest)); /* the manifest first */
-    expect(strstr(wgf_asset_fetch_get_url(request), "manifest.json") != NULL, "manifest: asked for first");
+    expect(strstr(wgf_asset_fetch_get_url(request), "manifest.json") != NULL, "manifest: requested first");
     append(dest, (const unsigned char *)manifest, 0, sizeof(manifest) - 1);
     wgf_asset_fetch_done(request, true);
     request = take(dest, sizeof(dest));

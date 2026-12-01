@@ -2,8 +2,8 @@
 
 #include <emscripten.h>
 
-/* The page's device orientation (helix's DomTiltAdapter): where the browser asks permission
- * (iOS, and Chrome on Android), asked inside the next tap's own event, the only place it may
+/* The page's device orientation (helix's DomTiltAdapter): where the browser requests permission
+ * (iOS, and Chrome on Android), requested inside the next tap's own event, the only place it may
  * be; otherwise listened to at once. STARTING until the first reading with numbers; a second
  * and a half without one, counted from when the page has its focus (Chrome doesn't read any
  * without it), UNAVAILABLE, though it goes on listening, as a phone's sensor may start late.
@@ -50,7 +50,7 @@ EM_JS(int, wgf_platform_priv_tilt_js_start, (void), {
             window.removeEventListener('click', tap, true);
         };
         /* a tap whose press is already spent (going fullscreen on it spends it) is passed over:
-           asked there, Chrome answers "denied" without asking */
+           requested there, Chrome answers "denied" without asking */
         const tap = () => {
             if (navigator.userActivation && !navigator.userActivation.isActive) return;
             remove();

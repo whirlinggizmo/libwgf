@@ -8,7 +8,7 @@
 /* libwgf's own formatting and reading (wgf_core_format.c) against the C library's, which the
  * test may link: each format libwgf uses, and more, the same text as snprintf's; numbers
  * read as strtod reads them; what %.17g writes read back the same; and scan as sscanf for
- * what the shader reader asks. */
+ * what the shader reader requests. */
 
 static int failures;
 
@@ -104,7 +104,7 @@ int main(void)
     {
         char small[6];
         expect(wgf_core_priv_format(small, sizeof(small), "%s-%d", "abcdef", 12) == 9 && strcmp(small, "abcde") == 0,
-               "cut to the room, its 0 kept, the whole length returned");
+               "cut to the room, its 0 preserved, the whole length returned");
         expect(wgf_core_priv_format(NULL, 0, "%d", 12345) == 5, "no room: the length alone");
     }
 

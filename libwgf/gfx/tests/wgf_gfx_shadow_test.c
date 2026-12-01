@@ -19,7 +19,7 @@
 /* Shadows on sokol's dummy backend (a headless build), libwgt's checks (wgrender's): the
  * state a light and a model carry, the fits that decide what a light's map covers, then
  * what the depth pass draws -- which casters, into how many layers -- and the cull that
- * keeps a caster out of view whose shadow reaches into it. Pixels: wgf_gfx_shadow_web_test. */
+ * retains a caster out of view whose shadow reaches into it. Pixels: wgf_gfx_shadow_web_test. */
 
 static int failures;
 
@@ -42,15 +42,15 @@ static void test_state(void)
     const wgf_actor_t model = wgf_model_create(0);
     const wgf_color_t blue = wgf_color_make(0, 0, 255, 255);
 
-    CHECK(!wgf_light_is_shadow_casting(sun)); /* off until asked: a map costs a pass */
+    CHECK(!wgf_light_is_shadow_casting(sun)); /* off until requested: a map costs a pass */
     CHECK(wgf_light_set_shadow_casting(sun, true) && wgf_light_is_shadow_casting(sun));
     CHECK(wgf_light_set_shadow_casting(sun, false) && !wgf_light_is_shadow_casting(sun));
-    /* spot lights cast too; point lights would need six maps, so they don't */
+    /* spot lights cast too; point lights would require six maps, so they don't */
     CHECK(wgf_light_set_shadow_casting(spot, true) && wgf_light_is_shadow_casting(spot));
     CHECK(!wgf_light_set_shadow_casting(point, true) && !wgf_light_is_shadow_casting(point));
     CHECK(wgf_light_set_shadow_casting(point, false)); /* turning it off is always fine */
 
-    /* the settings take sensible values and refuse silly ones */
+    /* the settings accept sensible values and refuse silly ones */
     CHECK(wgf_light_get_shadow_distance(sun) == 50.0f && wgf_light_get_shadow_map_size(sun) == 2048 &&
           wgf_light_get_shadow_bias_constant(sun) == 1.0f && wgf_light_get_shadow_bias_slope(sun) == 4.0f &&
           wgf_light_get_shadow_strength(sun) == 1.0f && wgf_light_get_shadow_color(sun) == 0x000000FFu);
@@ -74,7 +74,7 @@ static void test_state(void)
     CHECK(!wgf_light_set_shadow_bias(0, 1.0f, 1.0f) && !wgf_light_set_shadow_strength(0, 0.5f));
     CHECK(!wgf_light_set_shadow_color(0, blue));
 
-    /* a model casts and receives until it's told otherwise */
+    /* a model casts and receives until it's instructed otherwise */
     CHECK(wgf_model_is_shadow_casting(model) && wgf_model_is_shadow_receiving(model));
     CHECK(wgf_model_set_shadow_casting(model, false) && !wgf_model_is_shadow_casting(model) &&
           wgf_model_is_shadow_receiving(model));
@@ -140,7 +140,7 @@ static void test_fit(void)
     /* less distance covers less ground, so its texels are smaller again */
     CHECK(wgf_gfx_priv_shadow_fit_directional(&cam, straight_down, 10.0f, 1024, 50.0f).texel_world < fit.texel_world);
     /* snapped to whole texels: nudging the camera by less than one doesn't move the map,
-       which is what keeps a shadow's edge from crawling */
+       which is what prevents a shadow's edge from crawling */
     nudged.position.x += fit.texel_world * 0.1f;
     {
         const wgf_gfx_priv_shadow_fit_t shifted =
@@ -190,7 +190,7 @@ static void test_fit_spot(void)
 }
 
 /* A frame of `stage`, ended: how many casters went into its shadow maps (every layer's),
- * the layers drawn, and the parts the stage kept (drawn, or kept for their shadows). */
+ * the layers drawn, and the parts the stage retained (drawn, or retained for their shadows). */
 static int shadow_draws(wgf_actor_t stage, int *layers, int *kept)
 {
     wgf_platform_priv_set_size(64, 64);
@@ -268,7 +268,7 @@ static void test_casters(void)
     wgf_actor_set_visible(spot, false);
     CHECK(shadow_draws(stage, &layers, NULL) == 3 && layers == 1);
 
-    /* culling keeps a caster out of view whose shadow could fall into it -- the sun shines
+    /* culling retains a caster out of view whose shadow could fall into it -- the sun shines
        down, so a cube high above the view throws its shadow into it -- and drops one whose
        shadow can't */
     {

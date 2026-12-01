@@ -170,7 +170,7 @@ static void pause_frame(void *user)
     if (pause_frames == 20) wgf_app_quit();
 }
 
-/* The tick callback called while suspended, once asked (wgf_loop_set_tick_while_suspended, a
+/* The tick callback called while suspended, once requested (wgf_loop_set_tick_while_suspended, a
  * runtime's): ticks from frame 5 to 10 counted, with wgf_loop_is_suspended_now true in them. */
 static int asked_frames, asked_ticks, ticks_suspended_now;
 static void asked_tick(void *user)
@@ -225,7 +225,7 @@ int main(void)
     expect(wgf_app_can_quit(), "a headless application can quit");
     expect(!wgf_window_is_msaa() && wgf_window_get_msaa_samples() == 1, "no MSAA by default: 1 sample");
     expect(wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA) && wgf_window_is_msaa() && wgf_window_get_msaa_samples() == 4,
-           "MSAA asked for: 4 samples");
+           "MSAA requested: 4 samples");
     expect(!wgf_window_set_position(1, 2) && wgf_window_get_x() == 0, "no position before the window opens");
 
     expect(!wgf_debug_is_fps_shown(), "the readout off by default");
@@ -248,7 +248,7 @@ int main(void)
     }
     expect(run.nested_run_refused, "wgf_app_run while running is refused");
     expect(run.open_options_refused, "options fixed at open are refused once it is open");
-    expect(run.samples == 4, "gfx draws with the samples the window got");
+    expect(run.samples == 4, "gfx draws with the samples the window obtained");
     expect(run.placed, "the window placed");
     expect(run.monitors_ok, "one monitor, the size of the headless window");
     /* 30 frames at 30 a second: about 1 s, so about 50 ticks at 50 a second */
@@ -262,7 +262,7 @@ int main(void)
            "a frame's cost: real time, some, and less than its cap's interval (the rest is the pacing's wait)");
     expect(!wgf_app_is_running(), "not running after it quit");
     expect(wgf_time_get_seconds() == 0.0, "core stopped after shutdown");
-    expect(wgf_loop_get_tick_rate() == 50 && wgf_loop_get_target_fps() == 30, "loop settings kept");
+    expect(wgf_loop_get_tick_rate() == 50 && wgf_loop_get_target_fps() == 30, "loop settings retained");
     printf("%d frames, %d ticks, %.2f s\n", run.frames, run.ticks, run.ended - run.started);
 
     /* the hook the readout draws through: called once a frame, after the frame callback */

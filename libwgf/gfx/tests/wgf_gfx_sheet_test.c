@@ -18,7 +18,7 @@
 /* Sprite sheets and 2D animation, headless: a 2 by 2 image cut into four 1 by 1 frames once
  * READY, clips forward, backward, and ping-pong, looping and once (COMPLETE, holding its last
  * frame), paused and sped up, the sprite's region following, and what is refused; and an
- * atlas loaded again in place, its players going on and what the application added kept. */
+ * atlas loaded again in place, its players going on and what the application added retained. */
 
 static int failures;
 
@@ -209,7 +209,7 @@ int main(void)
                "TexturePacker's hash: its frames in its order, by name");
         expect(wgf_resource_get_status(wgf_sheet_get_texture(hash)) == WGF_RESOURCE_STATUS_READY &&
                    wgf_sheet_get_texture(hash) == texture,
-               "its image, beside it, the texture made from that path");
+               "its image, beside it, the texture created from that path");
         expect(wgf_sheet_find_clip(hash, "run") == 0 && wgf_sheet_get_clip_count(hash) == 1,
                "a clip of its numbered run");
         sprite = wgf_sprite_create(0);
@@ -252,13 +252,13 @@ int main(void)
             save_and_reload(hash, "sheet_test/packer.json", packer_changed);
             expect(wgf_resource_get_status(hash) == WGF_RESOURCE_STATUS_READY && wgf_sheet_get_frame_count(hash) == 4 &&
                        wgf_sheet_get_texture(hash) == texture,
-                   "in place: the same handle, the new file's frames, its image kept");
+                   "in place: the same handle, the new file's frames, its image retained");
             expect(wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_PLAYING &&
                        strcmp(wgf_sprite_get_clip(sprite), "run") == 0 && wgf_sprite_get_source(sprite).x == 1.0f &&
                        wgf_sprite_get_source(sprite).y == 1.0f,
                    "a sprite playing goes on in the clip of that name, at the frame's new region");
             expect(wgf_sheet_find_clip(hash, "wait") >= 0 && wgf_sheet_get_clip_event(hash, "run", 1) == 9,
-                   "the added clip and the event kept");
+                   "the added clip and the event retained");
             save_and_reload(hash, "sheet_test/packer.json", packer_idle);
             expect(wgf_sheet_get_frame_count(hash) == 1 && wgf_sheet_find_clip(hash, "run") < 0 &&
                        wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_STOPPED &&
@@ -266,7 +266,7 @@ int main(void)
                    "its clip gone from the file: stopped");
             save_and_reload(hash, "sheet_test/packer.json", "{\"frames\": 3}");
             expect(wgf_resource_get_status(hash) == WGF_RESOURCE_STATUS_READY && wgf_sheet_get_frame_count(hash) == 1,
-                   "a broken file: what it had is kept");
+                   "a broken file: what it had is retained");
         }
         wgf_actor_destroy(sprite, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_resource_release(hash);

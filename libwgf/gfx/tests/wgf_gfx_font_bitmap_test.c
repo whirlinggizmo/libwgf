@@ -10,7 +10,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "text/wgf_gfx_font_priv.h"
 #include "texture/wgf_gfx_png_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_actor.h"
 #include "wgf_asset.h"
@@ -278,7 +278,7 @@ int main(void)
     expect(wgf_font_get_size(font) == 10, "its size: its line's height");
     expect(wgf_font_get_size(0) == 0 && wgf_font_get_size(12345) == 0, "the built-in font, or what isn't a font: 0");
 
-    /* its glyphs where the file puts them */
+    /* its glyphs where the file places them */
     {
         float quads[8 * 4], ascender = 0, descender = 0, line = 0;
         const char *text = "AV";
@@ -409,7 +409,7 @@ int main(void)
         wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     }
 
-    /* loaded again in place: the new file's glyphs and a new page; a broken file keeps what
+    /* loaded again in place: the new file's glyphs and a new page; a broken file retains what
        it had. (Its page saved loads it again too, where the asset part has noted the page
        as the font's: the lister above, and wgf_gfx_gltf_test's buffer.) */
     {
@@ -428,21 +428,21 @@ int main(void)
         expect(wgf_resource_get_status(font) == WGF_RESOURCE_STATUS_READY && wgf_font_get_size(font) == 12,
                "in place: the same handle, the new file's line");
         expect(wgf_gfx_priv_font_page(font, 0) != 0 && wgf_resource_get_status(page) == WGF_RESOURCE_STATUS_NONE,
-               "a page of its own again, the old one let go of");
+               "a page of its own again, the old one released");
         expect(wgf_gfx_priv_font_atlas_version() != atlas && wgf_gfx_priv_font_reloads() == reloads + 1,
-               "what laid text out in it is told");
+               "what laid text out in it is notified");
         expect(wgf_font_get_filter(font) == WGF_TEXTURE_FILTER_NEAREST &&
                    wgf_texture_get_filter(wgf_gfx_priv_font_page(font, 0)) == WGF_TEXTURE_FILTER_NEAREST,
-               "its filter kept");
+               "its filter retained");
         write_text("bitmap_test/test.fnt", "not a font\n");
         expect(wgf_asset_reload("bitmap_test/test.fnt") == 1, "a broken file, loading again");
         settle_reload(font);
         expect(wgf_resource_get_status(font) == WGF_RESOURCE_STATUS_READY && wgf_font_get_size(font) == 12 &&
                    near(wgf_font_measure(font, "AV", 12).x, 10),
-               "what it had is kept");
+               "what it had is retained");
     }
 
-    /* let go of: its page with it */
+    /* released: its page with it */
     {
         const wgf_texture_t page = wgf_gfx_priv_font_page(font, 0);
         wgf_resource_release(font);

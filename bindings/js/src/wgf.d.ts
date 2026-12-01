@@ -1,25 +1,25 @@
 // The declarations of what is written by hand (runtime.js, app.js, behavior.js): tools/gen_binding.py
-// puts them in wgf.d.ts, before the generated ones.
+// places them in wgf.d.ts, before the generated ones.
 
 /** The Emscripten module createWgfHost() resolves to: libwgf's web host. */
 export interface WgfHost { readonly [name: string]: unknown }
 
-/** Hand the binding its host: the module createWgfHost() resolved to. */
+/** Pass the binding its host: the module createWgfHost() resolved to. */
 export declare function attach(module: WgfHost): void;
 
-/** Whether attach() has been given a host. */
+/** Whether attach() has been passed a host. */
 export declare function isAttached(): boolean;
 
 /**
  * Whether the host is the libwgf this binding was generated from, major and minor; a
- * patch apart is compatible. False says why on the console.
+ * patch apart is compatible. False reports why on the console.
  */
 export declare function matchesHost(): boolean;
 
 /**
  * Open the window and run, calling `init` once, `tick` at the tick rate (wgf_loop.h),
  * `frame` every frame, and `shutdown` after the last; any may be null. False when the
- * host is another major or minor version than the binding (said on the console), or C
+ * host is another major or minor version than the binding (reported on the console), or C
  * refuses (a run already going). On the web it returns at once and the browser runs
  * the frames. A throw out of a callback is logged and ends the run.
  */
@@ -34,8 +34,8 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  *     }
  *     Behavior.register("Rock", Rock);
  *
- * An actor gets a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
- * scene's `behavior name=...` line. The run makes one object for each, before the next tick or
+ * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
+ * scene's `behavior name=...` line. The run creates one object for each, before the next tick or
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
@@ -45,8 +45,8 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
- * The run takes the ecs's events itself (wgf_world_pop_events) from the first `register` or
- * `tag` on. An application with behaviors doesn't take them too. A class with its own constructor
+ * The run consumes the ecs's events itself (wgf_world_pop_events) from the first `register` or
+ * `tag` on. An application with behaviors doesn't consume them too. A class with its own constructor
  * passes its arguments on: `constructor(...args: [wgf_actor_t, number, string]) { super(...args); }`.
  */
 export declare class Behavior {
@@ -55,7 +55,7 @@ export declare class Behavior {
     readonly actor: wgf_actor_t;
     /** Its id among the actor's behaviors, for the wgf_behavior_* calls. */
     readonly id: number;
-    /** The name it was made for. */
+    /** The name it was created for. */
     readonly name: string;
     /** The behavior was added. */
     onCreate(): void;
@@ -85,9 +85,9 @@ export declare class Behavior {
     getParamActor(key: string): wgf_actor_t;
     /** Returns whether this behavior has the parameter `key`. */
     hasParam(key: string): boolean;
-    /** Makes a `type` for each behavior named `name`. A second call for a name replaces the first. */
+    /** Creates a `type` for each behavior named `name`. A second call for a name replaces the first. */
     static register(name: string, type: new (actor: wgf_actor_t, id: number, name: string) => Behavior): void;
-    /** Marks `name` as a tag: a behavior name with no class, which doesn't get an object or a warning. */
+    /** Marks `name` as a tag: a behavior name with no class, which doesn't receive an object or a warning. */
     static tag(name: string): void;
     /** Returns the first behavior on `actor` named `name` (any name if omitted), or null. */
     static of<T extends Behavior = Behavior>(actor: wgf_actor_t | 0, name?: string | null): T | null;

@@ -14,20 +14,20 @@ extern "C" {
  * mode, a ghost, or a bug report's steps.
  *
  * A recording is text, in the form of an autopilot
- * (https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files"). It holds
+ * (https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files"). It contains
  * every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel
  * - fingers
  * - each gamepad's buttons and axes
  *
- * The application keeps a recording as it likes, such as saving it with wgf_fs_write and reading
+ * The application stores a recording as it likes, such as saving it with wgf_fs_write and reading
  * it back with wgf_fs_read and wgf_fs_task_get_text. An autopilot run can fly a recording too, and any
  * autopilot plays as a replay. Replays work the same natively, on the web, and headless. An
  * application that never calls one of these doesn't link any of it.
  *
- * A replay reproduces the input, frame by frame. A frame of the replay gives the application
- * what that frame of the recording got, before the frame's ticks. Every input call reads it
+ * A replay reproduces the input, frame by frame. A frame of the replay provides the application
+ * what that frame of the recording received, before the frame's ticks. Every input call reads it
  * as it reads real input (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h, wgf_gamepad.h,
  * wgf_input.h, wgf_action.h).
  *
@@ -72,10 +72,10 @@ WGF_API void wgf_replay_clear_recording(void);
  *   COMPLETE.
  *
  * While it plays, and while it is paused, the application's input is the replay's alone:
- * - Real input, from the window or an autopilot run, is held back and never reaches an
+ * - Real input, from the window or an autopilot run, is withheld and never reaches an
  *   input call.
  * - Every gamepad is the replay's. A gamepad is disconnected unless the replay connects it.
- * - wgf_replay_has_real_press tells whether a real key, mouse button, finger, or pad button
+ * - wgf_replay_has_real_press reports whether a real key, mouse button, finger, or pad button
  *   was pressed meanwhile, so an attract mode can end on one.
  *
  * Everything held is released as a replay starts, and as it ends (stopped or complete). So
@@ -83,7 +83,7 @@ WGF_API void wgf_replay_clear_recording(void);
  * edges. While paused, it keeps held what it holds.
  *
  * Its state is a wgf_play_state_t, with play, pause, resume, and stop as wgf_play_state.h
- * says.
+ * describes.
  *
  * Returns false while recording. It also returns false for text that isn't an autopilot,
  * logging each bad line, and leaves whatever plays still playing. */
@@ -103,7 +103,7 @@ WGF_API wgf_play_state_t wgf_replay_get_state(void);
 WGF_API int wgf_replay_get_frame(void);
 /* Returns the replay's length in frames, through its end. Returns 0 when STOPPED. */
 WGF_API int wgf_replay_get_frame_count(void);
-/* Returns whether the real input a replay holds back pressed a key, a mouse button, a
+/* Returns whether the real input a replay withholds pressed a key, a mouse button, a
  * finger, or a pad button this frame.
  *
  * It covers the presses since the previous frame, and reads the same through the whole

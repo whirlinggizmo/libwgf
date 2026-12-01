@@ -70,13 +70,13 @@ static void rebuild_effects(void)
 }
 
 /* A material drawn by the shader in examples/assets/shaders/<name>.wgfshader. Its shader
- * loads on create: the values set on it are kept until it has, and an effect joins the
+ * loads on create: the values set on it are retained until it has, and an effect joins the
  * chain from the frame its shader is READY. */
 static wgf_material_t custom(const char *path)
 {
     const wgf_shader_t shader = wgf_shader_create(path);
     const wgf_material_t material = wgf_material_create_custom(shader);
-    wgf_resource_release(shader); /* the material holds its own reference */
+    wgf_resource_release(shader); /* the material retains its own reference */
     return material;
 }
 

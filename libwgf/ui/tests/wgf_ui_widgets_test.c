@@ -3,7 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_app.h"
 #include "wgf_image.h"
@@ -263,7 +263,7 @@ static void on_frame(void *user)
     case 7:
         form();
         expect(volume == 9.5f, "Left on a focused slider: a twentieth less");
-        expect(strcmp(wgf_ui_get_focus(), "volume") == 0, "Left kept by the slider, not the focus's");
+        expect(strcmp(wgf_ui_get_focus(), "volume") == 0, "Left retained by the slider, not the focus's");
         tap(SAPP_KEYCODE_DOWN);
         break;
     case 8:
@@ -424,7 +424,7 @@ static void on_frame(void *user)
                    wgf_ui_get_style_texture(WGF_UI_COLOR_BAR_FILL) == art,
                "a style color's art: its widget's part's skin");
         expect(wgf_resource_release(art) && wgf_resource_get_status(art) != WGF_RESOURCE_STATUS_NONE,
-               "the skins hold their own references");
+               "the skins retain their own references");
         break;
     }
     case 15:

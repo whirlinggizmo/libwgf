@@ -93,7 +93,7 @@ export const Fx = {
         Material.setFloat(material, "fill", 0);
         const m = Model.create(quad);
         Model.setMaterial(m, -1, material);
-        Resource.release(material); // the model holds it
+        Resource.release(material); // the model retains it
         Model.setShadowCasting(m, false);
         Actor.setTransform(m, x, 0.03, z, 0, 0, 0, 2 * radius + 0.3, 1, 2 * radius + 0.3);
         Actor.setParent(m, parent);

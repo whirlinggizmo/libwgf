@@ -13,7 +13,7 @@
  * AngelCode's (angelcode.com/products/bmfont/doc/file_format.html); the image of glyphs is
  * raylib's LoadFontFromImage, as helix-raylib reads it: a pixel past the image is the key. */
 
-/* A reading's warning, unless it is quiet (the lister's: the loader says why). */
+/* A reading's warning, unless it is quiet (the lister's: the loader reports why). */
 #define WARN(r, ...)                                                                                                   \
     do {                                                                                                               \
         if (!(r)->quiet) wgf_log_warn(__VA_ARGS__);                                                                    \
@@ -24,7 +24,7 @@
 #define GLYPHS_MOST (1 << 20)
 #define PAGE_NAME_MAX 512
 
-/* ---- what a file gives, gathered ------------------------------------------------------ */
+/* ---- what a file provides, gathered ------------------------------------------------------ */
 
 typedef struct reading_t {
     const char *path;
@@ -106,7 +106,7 @@ static bool finish_reading(reading_t *r)
     qsort(font->glyphs, (size_t)font->glyph_count, sizeof(font->glyphs[0]), compare_glyphs);
     for (i = 1; i < font->glyph_count; i++) {
         if (font->glyphs[i].codepoint == font->glyphs[i - 1].codepoint) {
-            WARN(r, "wgf_gfx_font: %s: character %u given twice", r->path, (unsigned)font->glyphs[i].codepoint);
+            WARN(r, "wgf_gfx_font: %s: character %u specified twice", r->path, (unsigned)font->glyphs[i].codepoint);
             return false;
         }
     }
@@ -115,7 +115,7 @@ static bool finish_reading(reading_t *r)
         for (i = 1; i < font->kerning_count; i++) {
             if (font->kernings[i].first == font->kernings[i - 1].first &&
                 font->kernings[i].second == font->kernings[i - 1].second) {
-                WARN(r, "wgf_gfx_font: %s: kerning pair %u, %u given twice", r->path,
+                WARN(r, "wgf_gfx_font: %s: kerning pair %u, %u specified twice", r->path,
                              (unsigned)font->kernings[i].first, (unsigned)font->kernings[i].second);
                 return false;
             }
@@ -260,7 +260,7 @@ static bool split_line(const char *at, const char *end, line_t *line)
         key.at = at;
         while (at < end && *at != '=' && !is_space(*at)) at++;
         key.length = (size_t)(at - key.at);
-        if (at >= end || *at != '=') { /* a word without a value: kept with an empty one */
+        if (at >= end || *at != '=') { /* a word without a value: retained with an empty one */
             value.at = at;
             value.length = 0;
         } else if (++at < end && *at == '"') {
@@ -314,7 +314,7 @@ static bool number_of(const reading_t *r, const line_t *line, const char *key, l
     }
     for (; i < value->length; i++) {
         if (value->at[i] < '0' || value->at[i] > '9' || n > 100000000L) {
-            WARN(r, "wgf_gfx_font: %s: %s=%.*s isn't a number it takes", r->path, key, (int)value->length,
+            WARN(r, "wgf_gfx_font: %s: %s=%.*s isn't a number it accepts", r->path, key, (int)value->length,
                          value->at);
             return false;
         }
@@ -351,7 +351,7 @@ static bool read_line(reading_t *r, const line_t *line)
         return number_of(r, line, "first", -1, &a) && number_of(r, line, "second", -1, &b) &&
                number_of(r, line, "amount", 0, &c) && set_kerning(r, a, b, c);
     }
-    return true; /* info, chars, kernings, and what a later version adds: nothing this needs */
+    return true; /* info, chars, kernings, and what a later version adds: nothing this requires */
 }
 
 static bool read_text(reading_t *r, const char *at, const char *end)
@@ -581,7 +581,7 @@ void wgf_gfx_priv_bitmap_list_pages(const unsigned char *data, int size, wgf_cor
 {
     wgf_gfx_priv_bitmap_t *font = parse_fnt(data, size, "", true);
     int i;
-    if (font == NULL) return; /* its loader says why */
+    if (font == NULL) return; /* its loader reports why */
     for (i = 0; i < font->page_count; i++) add(font->pages[i], NULL, true, context);
     wgf_gfx_priv_bitmap_free(font);
 }

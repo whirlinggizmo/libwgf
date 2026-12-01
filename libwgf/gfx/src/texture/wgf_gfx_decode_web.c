@@ -11,12 +11,12 @@
  * premultiplying and no color conversion, so its pixels are the file's; read back through a
  * WebGL2 context of the decoder's own (a 2D canvas would premultiply them, losing a level or so
  * at a partly transparent edge), never the application's, whose state stays as it was. Done in a
- * later update. helix's page decoder, read back exactly. Its context is let go of (lost on
- * purpose) once a decode isn't under way, so a page holds it only while it decodes: a browser
- * keeps few WebGL contexts at once, and past them it loses the oldest, which may be a page's
+ * later update. helix's page decoder, read back exactly. Its context is released (lost on
+ * purpose) once a decode isn't under way, so a page retains it only while it decodes: a browser
+ * maintains few WebGL contexts at once, and past them it loses the oldest, which may be a page's
  * own. Whatever throws reading one back is that decode FAILED, never one left pending. */
 
-/* The decoder's context let go of when it isn't decoding. */
+/* The decoder's context released when it isn't decoding. */
 EM_JS(void, wgf_gfx_js_decode_idle, (void), {
     const gl = Module.wgfDecodeGl;
     if (!gl || (Module.wgfDecodes && Module.wgfDecodes.size > 0)) return;
@@ -57,7 +57,7 @@ EM_JS(void, wgf_gfx_js_decode_start, (int id, const unsigned char *bytes, int si
     const options = {premultiplyAlpha : "none", colorSpaceConversion : "none"};
     createImageBitmap(new Blob([HEAPU8.slice(bytes, bytes + size)]), options).then(
         (bitmap) => {
-            if (!decodes.has(id)) { /* let go of meanwhile */
+            if (!decodes.has(id)) { /* released meanwhile */
                 bitmap.close();
                 return;
             }
@@ -82,7 +82,7 @@ EM_JS(int, wgf_gfx_js_decode_state, (int id), {
 EM_JS(int, wgf_gfx_js_decode_width, (int id), { return Module.wgfDecodes.get(id).width; })
 EM_JS(int, wgf_gfx_js_decode_height, (int id), { return Module.wgfDecodes.get(id).height; })
 
-/* Its pixels copied to `out` (width x height x 4), then let go of. */
+/* Its pixels copied to `out` (width x height x 4), then released. */
 EM_JS(void, wgf_gfx_js_decode_copy, (int id, unsigned char *out), {
     const entry = Module.wgfDecodes.get(id);
     HEAPU8.set(entry.pixels, out);

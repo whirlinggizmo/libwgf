@@ -12,7 +12,7 @@
 
 /* A scene loaded again in place (wgf_scene.h): what changed between a block as its actors were
  * made and as the file has it now, changed on them, block by block, matched by their paths.
- * A file of its own, linked by wgf_scene_enable_reload alone, which hands the scene file its
+ * A file of its own, linked by wgf_scene_enable_reload alone, which passes the scene file its
  * side (wgf_ecs_priv_scene_set_reload): an application that never calls it doesn't link any of this, the
  * records of what scenes made among it. */
 
@@ -22,14 +22,14 @@ typedef wgf_ecs_priv_scene_thing_t thing_t;
 
 /* ---- what scenes made ------------------------------------------------------------- */
 
-/* What scenes made, kept to change in place when a scene's file loads again: each actor with
+/* What scenes created, retained to change in place when a scene's file loads again: each actor with
  * its block (an index into its scene's data, moved along as the file loads again), and each
- * parent an instantiate put a scene's top actors under. */
+ * parent an instantiate placed a scene's top actors under. */
 typedef struct made_t {
     wgf_scene_t scene; /* 0: let go of */
     int thing;
     wgf_actor_t actor;
-    bool node; /* a glTF file's node the block's lines were put on: the file's, never removed */
+    bool node; /* a glTF file's node the block's lines were placed on: the file's, never removed */
 } made_t;
 
 typedef struct placed_t {
@@ -82,7 +82,7 @@ static void remember(wgf_scene_t scene, int thing, wgf_actor_t actor, bool node)
     made.count++;
 }
 
-/* Kept once. */
+/* Retained once. */
 static void remember_parent(wgf_scene_t scene, wgf_actor_t parent)
 {
     int i;
@@ -123,7 +123,7 @@ static void free_records(void)
 /* ---- what changed ----------------------------------------------------------------- */
 
 /* A block's settings as an actor is made of them: its prefab's first (and that one's), then its
- * own, the last of each line kind, behavior, and key kept. A fact with no setting is a line's
+ * own, the last of each line kind, behavior, and key retained. A fact with no setting is a line's
  * own: a component or a behavior the block has. What a file loaded again is compared by. */
 typedef struct fact_t {
     int kind;                 /* the line's, into kinds[] */
@@ -283,7 +283,7 @@ static void again(wgf_scene_t scene, const wgf_ecs_priv_scene_data_t *was, const
     changing = true;
     count = made.count;
     for (i = 0; i < count; i++) {
-        const made_t m = made.at[i]; /* by index: making an actor may move the records */
+        const made_t m = made.at[i]; /* by index: creating an actor may move the records */
         int now_thing;
         if (m.scene != scene || !wgf_handle_is_alive(m.actor)) continue;
         now_thing = wgf_ecs_priv_scene_find_path(now, was->things[m.thing].path, was->things[m.thing].prefab);
@@ -308,7 +308,7 @@ static void again(wgf_scene_t scene, const wgf_ecs_priv_scene_data_t *was, const
         made.at[i].thing = now_thing;
     }
     /* each block new to the file, made under each actor of its parent's block (one new too is
-       made with its parent), or, at the top, under each parent an instantiate put the scene */
+       created with its parent), or, at the top, under each parent an instantiate placed the scene */
     count = made.count;
     place_count = placed.count;
     for (j = 0; j < now->count; j++) {

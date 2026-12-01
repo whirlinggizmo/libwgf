@@ -51,7 +51,7 @@ static void init(void *user)
 
     texture = wgf_texture_create(LOGO_PATH); /* it isn't shown until it has loaded */
     sprite = wgf_sprite_create(texture);
-    wgf_resource_release(texture); /* the sprite holds its own reference */
+    wgf_resource_release(texture); /* the sprite retains its own reference */
     wgf_sprite_set_size(sprite, 6.0f, 6.0f);
     wgf_sprite_set_facing(sprite, WGF_SPRITE_FACING_CAMERA);
     wgf_actor_set_parent(sprite, stage);

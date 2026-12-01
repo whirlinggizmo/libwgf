@@ -49,7 +49,7 @@ static struct {
     double fps_delta; /* frame deltas, smoothed, for the fps readout; 0 before the first */
     float frame_cost;  /* the last frame's own work in real time, seconds; 0 before the first */
     wgf_app_priv_overlay_t overlay; /* drawn over the application's frame (wgf_app_priv.h); NULL for none */
-    wgf_app_priv_frame_counted_t frame_counted; /* the frame stats' (wgf_app_priv.h); NULL before they're asked */
+    wgf_app_priv_frame_counted_t frame_counted; /* the frame stats' (wgf_app_priv.h); NULL before they're requested */
     double frame_ended; /* when the previous frame's drawing ended, for them; 0 before the first */
     bool first_frame_done; /* the first frame's mark made */
     bool flown;            /* an autopilot flies it (wgf_app_autopilot_priv.h): its time, not the clock's */
@@ -60,7 +60,7 @@ static struct {
     long frames;           /* frames run since init */
 } app = {.tick_rate = DEFAULT_TICK_RATE, .time_scale = 1.0f};
 
-/* An autopilot given to a build without the runner: said, and the run ends, rather than a
+/* An autopilot passed to a build without the runner: reported, and the run ends, rather than a
  * check waiting on a result that never comes. */
 static void refuse_autopilot(void)
 {
@@ -68,8 +68,8 @@ static void refuse_autopilot(void)
     char *text = wgf_app_priv_autopilot_read_source(&named);
     if (text != NULL || named) {
         /* in the autopilot's own words, so whatever waits on its result (a check) has one at once */
-        wgf_log_error("wgf_autopilot: FAIL (an autopilot was given, but this build doesn't have an autopilot runner: "
-                      "wgf_app_enable_autopilot; a game's export, wgf export --keep-autopilot); quitting");
+        wgf_log_error("wgf_autopilot: FAIL (an autopilot was provided, but this build doesn't have an autopilot "
+                      "runner: wgf_app_enable_autopilot; a game's export, wgf export --keep-autopilot); quitting");
         wgf_platform_priv_request_quit();
     }
     free(text);
@@ -190,7 +190,7 @@ static bool suspended_now(void)
 }
 
 /* The frame's ticks. Suspended, they run on for what isn't suspendable (the parts skip what is
- * paused in the tree), but the application's tick isn't called, unless it asked to be
+ * paused in the tree), but the application's tick isn't called, unless it requested it
  * (tick_while_suspended: a binding's runtime, which ticks its behaviors and skips the game's own
  * tick by wgf_loop_is_suspended_now). */
 static void run_ticks(double elapsed)

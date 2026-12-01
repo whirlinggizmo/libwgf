@@ -1,10 +1,10 @@
 // A modular character: four part models (head, body, legs, feet), each a glTF file on the
-// one shared skeleton, given Animations.glb's clips (Model.setAnimations) and played alike,
+// one shared skeleton, assigned Animations.glb's clips (Model.setAnimations) and played alike,
 // so they move as one. The warden is one, and so is each enemy.
 //
-// A part's tree (its joints and its skinned mesh) is made once its file is there. The
+// A part's tree (its joints and its skinned mesh) is created once its file is there. The
 // models with meshes in it are collected then (`nodes`), for the tint and the hit flash,
-// which are each model's own. A part swapped for another outfit's is made off the stage,
+// which are each model's own. A part swapped for another outfit's is created off the stage,
 // and put on once its tree is there, playing as the others do (Model.syncAnimation), so the
 // animation doesn't jump.
 import { Actor, ActorDestroy, ActorKind, Color, ColorStock, Mesh, Model } from "./wgf-typed.js";
@@ -53,14 +53,14 @@ export class Character {
         }
     }
 
-    /** Every part's tree made, and its clips there. */
+    /** Every part's tree created, and its clips there. */
     isReady() {
         for (let s = 0; s < 4; s++)
             if (!this.dressed[s]) return false;
         return Model.getAnimationCount(this.parts[Character.BODY]) > 0;
     }
 
-    /** Once a frame or a tick: parts whose trees have just been made are tinted; parts put on are swapped in. */
+    /** Once a frame or a tick: parts whose trees have just been created are tinted; parts put on are swapped in. */
     update() {
         for (let s = 0; s < 4; s++) {
             if (!this.dressed[s] && Actor.getChildCount(this.parts[s]) > 0) {
@@ -73,7 +73,7 @@ export class Character {
         }
     }
 
-    /** `outfit`'s part in `slot`, put on as soon as its tree is made. */
+    /** `outfit`'s part in `slot`, put on as soon as its tree is created. */
     swap(slot, outfit) {
         if (this.pending[slot] !== 0) Actor.destroy(this.pending[slot], ActorDestroy.DESTROY_CHILDREN);
         this.pending[slot] = makePart(outfit, slot);

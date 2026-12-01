@@ -74,7 +74,7 @@ int main(void)
     expect(wgf_fs_write_text("user:", "no") == 0, "a user: path not naming anything is refused");
 
     t = wgf_fs_write_text("user:saves/high.txt", "12345");
-    expect(t != 0 && strcmp(wgf_fs_task_get_path(t), "user:saves/high.txt") == 0, "a user: write, its path kept");
+    expect(t != 0 && strcmp(wgf_fs_task_get_path(t), "user:saves/high.txt") == 0, "a user: write, its path retained");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "the write is DONE");
     wgf_fs_task_destroy(t);
 
@@ -116,7 +116,7 @@ int main(void)
     t = wgf_fs_remove("config.txt");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "a plain removal: its own copy");
     wgf_fs_task_destroy(t);
-    expect(got("fs_user_test_root/config.txt", "shipped"), "the shipped file kept");
+    expect(got("fs_user_test_root/config.txt", "shipped"), "the shipped file preserved");
     t = wgf_fs_read("config.txt");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "shipped") == 0,
            "and read: the shipped file again");

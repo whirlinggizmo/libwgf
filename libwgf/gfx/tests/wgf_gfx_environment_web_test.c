@@ -22,9 +22,9 @@
 #include "wgf_web_canvas.h"
 
 /* Environments' pixels, libwgt's background test and more: an equirectangular .hdr whose
- * radiance tells its direction (0.5 + 0.5 x the direction, each channel an axis). Drawn
+ * radiance indicates its direction (0.5 + 0.5 x the direction, each channel an axis). Drawn
  * as the background, the middle of the frame shows the direction the camera looks, as the
- * image's own pixels say it; blurred, it goes toward the average. Lighting a matte white
+ * image's own pixels state it; blurred, it goes toward the average. Lighting a matte white
  * sphere, seen down -z: its top (facing +y) greener than its bottom, its right (+x) redder
  * than its left, and turned half a turn, the other way about; at intensity 0, black. A
  * smooth metal sphere's middle mirrors what is behind the camera (+z): bluest. WebGL2,

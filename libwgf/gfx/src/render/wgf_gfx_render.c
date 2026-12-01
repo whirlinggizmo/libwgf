@@ -14,7 +14,7 @@
 #include "wgf_presentation.h"
 
 /* gfx's start and stop, and the frame, as libwgt's: sokol_gfx set up on the window's
- * device, and each frame one pass into the window, both as the platform gives them
+ * device, and each frame one pass into the window, both as the platform provides them
  * (sokol_glue). A frame is recorded first and drawn at its end, so what its parts must
  * send to the GPU first (text's glyph atlas) goes up before the pass opens, which it
  * can't inside one. Immediate mode (sokol_gl) records the frame, and a stage's draw is a
@@ -41,7 +41,7 @@ static int viewport_3d[4];      /* immediate mode's 3D viewport (set_3d), in fra
 static unsigned viewport_3d_frame;
 
 /* The pass recorded now (0 the screen) and its target, whether it is drawn flipped, and
- * the screen's size and presentation, kept while a target's are in their place. */
+ * the screen's size and presentation, stored while a target's are in their place. */
 static int current_pass;
 static wgf_handle_t pass_target, drawing_into;
 static bool pass_flipped, screen_flipped; /* screen_flipped: the screen's pass, drawn into the effects' texture */
@@ -52,8 +52,8 @@ static void (*targets)(bool draw); /* the targets' (wgf_gfx_render_target.c); NU
 static void (*staging)(bool stop); /* the staging buffers' (wgf_gfx_render_send.c); NULL before anything is sent */
 static bool (*effects)(wgf_gfx_priv_render_effects_t when, sg_pass *pass); /* wgf_gfx_render_effect.c's */
 
-/* The GPU's context (wgf_render.h): lost now, given back in this frame, and the platform's
- * count of its restores as last seen (a loss and its restore between two frames shows only
+/* The GPU's context (wgf_render.h): lost now, restored in this frame, and the platform's
+ * count of its restores as last observed (a loss and its restore between two frames shows only
  * there). */
 static bool context_lost;
 static bool context_restored;
@@ -80,7 +80,7 @@ static struct {
     double gpu_bytes; /* buffers' and images' alive */
 } stats;
 
-static sgl_pipeline draw_pipeline_3d; /* made by the first 3D draw: depth tested and written */
+static sgl_pipeline draw_pipeline_3d; /* created by the first 3D draw: depth tested and written */
 static int vertex_capacity;
 static int command_capacity;
 static bool at_most_logged;
@@ -149,7 +149,7 @@ bool wgf_gfx_priv_start(void)
         return false;
     }
     install_stats();
-    wgf_platform_priv_gpu_keep(true); /* on the trace hooks, after the stats': what a restore needs */
+    wgf_platform_priv_gpu_keep(true); /* on the trace hooks, after the stats': what a restore requires */
     context_lost = context_restored = false;
     context_restores = wgf_platform_priv_gpu_get_restores();
     wgf_log_info("wgf_gfx: %s, %d sample%s a pixel", backend_name(sg_query_backend()), samples,
@@ -209,7 +209,7 @@ static void grow_draw_context(sgl_error_t error)
     if (!error.vertices_full && !error.commands_full && !error.uniforms_full) return;
     if (!vertices_full && !commands_full) {
         if (!at_most_logged) {
-            wgf_log_warn("wgf_gfx: a frame needed more than %d vertices or %d draw commands, the most there can be; "
+            wgf_log_warn("wgf_gfx: a frame required more than %d vertices or %d draw commands, the most there can be; "
                          "draws past them were dropped",
                          MAX_VERTICES, MAX_COMMANDS);
             at_most_logged = true;
@@ -280,7 +280,7 @@ void wgf_gfx_priv_render_update_context(void)
         if (!context_lost) {
             context_lost = true;
             wgf_platform_priv_gpu_lost();
-            wgf_log_warn("wgf_gfx: the GPU's context was lost: libwgf doesn't draw anything until it is given back");
+            wgf_log_warn("wgf_gfx: the GPU's context was lost: libwgf doesn't draw anything until it is restored");
         }
         return;
     }
@@ -289,14 +289,14 @@ void wgf_gfx_priv_render_update_context(void)
     context_lost = false;
     context_restores = restores;
     if (!wgf_platform_priv_gpu_restore()) {
-        wgf_log_error("wgf_gfx: the GPU's context is back, but some of sokol's objects couldn't be made again");
+        wgf_log_error("wgf_gfx: the GPU's context is back, but some of sokol's objects couldn't be recreated");
     }
     wgf_gfx_priv_texture_restore();
     for (part = wgf_core_priv_part_list(); part != NULL; part = part->next) {
         if (part->restore != NULL) part->restore();
     }
     context_restored = true;
-    wgf_log_info("wgf_gfx: the GPU's context is back, and what was on it made again (files over the next frames)");
+    wgf_log_info("wgf_gfx: the GPU's context is back, and what was on it recreated (files over the next frames)");
 }
 
 bool wgf_gfx_priv_render_is_lost(void)
@@ -495,7 +495,7 @@ void wgf_gfx_priv_end_frame(void)
     if (effects != NULL) effects(WGF_GFX_PRIV_RENDER_EFFECTS_END, &pass);
     sg_commit();
     wgf_gfx_priv_texture_frame_drawn(); /* what the frame let go of, now it is drawn */
-    stats.last_draws = stats.draws; /* the frame's stats kept, counted again from 0 */
+    stats.last_draws = stats.draws; /* the frame's stats retained, counted again from 0 */
     stats.last_triangles = stats.triangles;
     stats.draws = 0;
     stats.triangles = 0;
@@ -511,7 +511,7 @@ void wgf_gfx_priv_end_frame(void)
 void wgf_gfx_priv_render_set_2d(void)
 {
     /* the framebuffer's edges in logical coordinates: a logical point lands on the
-       pixel the presentation puts it at (offset + logical * scale) */
+       pixel the presentation places it at (offset + logical * scale) */
     const float left = -present.offset_x / present.scale_x, top = -present.offset_y / present.scale_y;
     const float right = ((float)frame_width - present.offset_x) / present.scale_x;
     const float bottom = ((float)frame_height - present.offset_y) / present.scale_y;
@@ -832,7 +832,7 @@ sg_image wgf_gfx_priv_render_make_image(const sg_image_desc *desc, const void *c
     int level;
     unsealed.usage.write_unsealed = true;
     image = sg_make_image(&unsealed);
-    if (sg_query_image_state(image) != SG_RESOURCESTATE_UNSEALED) return image; /* refused: its state says so */
+    if (sg_query_image_state(image) != SG_RESOURCESTATE_UNSEALED) return image; /* refused: its state reports so */
     for (level = 0; level < count; level++) {
         sg_write_image_desc write;
         memset(&write, 0, sizeof(write));

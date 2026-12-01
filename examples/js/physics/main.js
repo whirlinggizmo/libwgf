@@ -26,7 +26,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -69,7 +69,7 @@ class Sensor extends Behavior {
     }
 }
 
-// The sensor's behavior, or null before it is made (at the first tick or frame after init).
+// The sensor's behavior, or null before it is created (at the first tick or frame after init).
 const counter = () => Behavior.of(sensor, "Sensor");
 
 function init() {
@@ -92,7 +92,7 @@ function init() {
     // The floor: a static box, its top at y = 0.
     const slab = Mesh.createCube(20, 1, 20);
     const floor = body(slab, Color.make(90, 120, 80, 255), 0, -0.5, 0);
-    Resource.release(slab); // the model holds its own reference
+    Resource.release(slab); // the model retains its own reference
     Body3d.setType(floor, Body3dType.STATIC);
     Body3d.setShape(floor, Body3dShape.BOX, 20, 1, 20);
     Body3d.setLayer(floor, FLOOR);
@@ -152,7 +152,7 @@ function reset() {
 function tick() {
     if (Keyboard.isPressed(KeyboardKey.R)) reset();
 
-    // The ray under the pointer: from the camera, into the scene. Its mask sees only the pile.
+    // The ray under the pointer: from the camera, into the scene. Its mask detects only the pile.
     Mouse.getPosition(mouse);
     Camera3d.screenToOrigin(camera, mouse.x, mouse.y, origin);
     Camera3d.screenToDirection(camera, mouse.x, mouse.y, direction);

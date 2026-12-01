@@ -39,7 +39,7 @@ PIECES = ['roadStraight', 'roadStraightLong', 'roadStartPositions', 'roadCornerL
           'pylon', 'flagRed', 'flagGreen', 'flagCheckers', 'bannerTowerRed', 'bannerTowerGreen', 'lightPostLarge',
           'grandStand']
 
-# the kit's material, its base color as the files give it (sRGB in intent), and what is
+# the kit's material, its base color as the files specify it (sRGB in intent), and what is
 # written: the linear factor and a roughness
 MATERIALS = {
     'grass': ((0.074214, 0.274677, 0.155926), 0.95),
@@ -49,7 +49,7 @@ MATERIALS = {
     'red': ((0.806952, 0.090842, 0.086500), 0.6),
     'bark': ((0.658375, 0.386429, 0.149960), 0.9),
     'pylon': ((0.913099, 0.485150, 0.054480), 0.6),  # the cones' orange, and the light posts' lamps
-    'checkers': ((1.0, 1.0, 1.0), 0.8),  # its texture's (the kit's PNG, kept)
+    'checkers': ((1.0, 1.0, 1.0), 0.8),  # its texture's (the kit's PNG, retained)
 }
 
 

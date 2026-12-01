@@ -9,10 +9,10 @@
 #include "wgf_core_format_priv.h"
 
 /* Tasks (wgf_asset.h): a file made local, a group of them, or a ping, ported from
- * wgrender's wgr_asset.c. A load's file is a task too, not kept, which core's locate
- * hook asks about each update (wgf_asset.c); its preparing and finishing are core's
+ * wgrender's wgr_asset.c. A load's file is a task too, not retained, which core's locate
+ * hook queries each update (wgf_asset.c); its preparing and finishing are core's
  * (wgf_core_load.c), where wgrender's asset tasks did them. Every outcome is in an
- * update, never in the call that asked. */
+ * update, never in the call that requested it. */
 
 #define TASKS_INITIAL 64
 
@@ -43,7 +43,7 @@ static uint16_t slot_of_at(wgf_handle_t handle, const char *caller)
 }
 #define slot_of(...) slot_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
-/* A task the application holds (an ensure, a group, a ping), or NULL. */
+/* A task the application retains (an ensure, a group, a ping), or NULL. */
 static wgf_asset_priv_task_t *kept_task(wgf_handle_t handle)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot_of(handle));
@@ -186,7 +186,7 @@ const char *wgf_asset_priv_found(const char *key)
 
 static void complete(uint16_t slot, bool ok);
 
-/* Its group told that a member finished. */
+/* Its group notified that a member finished. */
 static void tell_group(uint16_t group, bool ok)
 {
     wgf_asset_priv_task_t *group_ptr = wgf_asset_priv_task_at(group);
@@ -196,8 +196,8 @@ static void tell_group(uint16_t group, bool ok)
     if (group_ptr->pending <= 0) complete(group, group_ptr->failed_members == 0);
 }
 
-/* A task has finished: kept (the application's, or a load's, which its locate hook reads),
- * or freed; its group told. */
+/* A task has finished: retained (the application's, or a load's, which its locate hook reads),
+ * or freed; its group notified. */
 static void complete(uint16_t slot, bool ok)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
@@ -225,7 +225,7 @@ static void complete(uint16_t slot, bool ok)
     }
     group = task_ptr->group;
     tell = group != 0 && !task_ptr->dropped;
-    if (task_ptr->parent != 0) { /* a dependency: its parent told, and it gone */
+    if (task_ptr->parent != 0) { /* a dependency: its parent notified, and it gone */
         const uint16_t parent = task_ptr->parent;
         const bool optional = task_ptr->optional;
         wgf_asset_priv_task_t *parent_ptr;
@@ -285,7 +285,7 @@ static void add_dependency(const char *uri, const char *fallback_uri, bool requi
     }
     parent_ptr = wgf_asset_priv_task_at(parent); /* the new task may have moved the tasks */
     child_ptr = wgf_asset_priv_task_at(child);
-    if (parent_ptr == NULL) return; /* never: making a task doesn't free any */
+    if (parent_ptr == NULL) return; /* never: creating a task doesn't free any */
     if (child_ptr == NULL) {
         wgf_log_warn("wgf_asset: %s: no room to make %s local with it", parent_ptr->path, path);
         parent_ptr->dependency_failed = parent_ptr->dependency_failed || required;
@@ -504,7 +504,7 @@ float wgf_asset_task_get_progress(wgf_asset_task_t task)
     return sum / (float)task_ptr->member_count;
 }
 
-/* Destroy one kept task: freed now if it has finished (or is a group), else when it does. */
+/* Destroy one retained task: freed now if it has finished (or is a group), else when it does. */
 static void destroy_task(uint16_t slot)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
@@ -560,7 +560,7 @@ bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task)
     wgf_asset_priv_task_t *group_ptr = kept_task(group), *task_ptr = kept_task(task);
     if (group_ptr == NULL || task_ptr == NULL || !group_ptr->is_group || task_ptr->is_group || task_ptr->is_ping ||
         task_ptr->group != 0 || is_finished(group_ptr)) {
-        wgf_log_warn("wgf_asset_group_add: needs a group still pending and a file task that isn't in a group");
+        wgf_log_warn("wgf_asset_group_add: requires a group still pending and a file task that isn't in a group");
         return false;
     }
     task_ptr->group = slot_of(group);

@@ -20,8 +20,8 @@
 /* Vehicles (wgf_vehicle.h): the vehicle component, a file of its own linked on purpose
  * (wgf_physics3d_enable_vehicles, or a game's "vehicles" feature), so an application with physics and
  * no car doesn't carry any of Jolt's VehicleConstraint. physics3d (wgf_physics3d.c) reaches it
- * through the hooks this file sets as it is linked: its component made as physics starts, each
- * vehicle made where it changed and given its driver's input before each step, its wheels set
+ * through the hooks this file sets as it is linked: its component created as physics starts, each
+ * vehicle created where it changed and given its driver's input before each step, its wheels set
  * after it. */
 
 #define WHEELS_MAX 8
@@ -29,10 +29,10 @@
 #define NAMES_MAX 256
 
 typedef struct vehicle_t {
-    int index; /* Jolt's; -1 until made */
+    int index; /* Jolt's; -1 until created */
     wgf_actor_t wheels[WHEELS_MAX];
     int wheel_count;
-    char names[NAMES_MAX]; /* a scene's wheels=, found among its children as it is made */
+    char names[NAMES_MAX]; /* a scene's wheels=, found among its children as it is created */
     float radius, width, travel, stiffness, damping, steering, grip, torque, max_rpm;
     float gears[GEARS_MAX];
     int gear_count, drive;
@@ -137,7 +137,7 @@ static void make_vehicle(wgf_actor_t actor, vehicle_t *v)
     find_wheels(actor, v);
     v->dirty = false;
     if (!has_body || body == WGF_PHYSICS3D_PRIV_NO_BODY || type != WGF_BODY3D_TYPE_DYNAMIC || v->wheel_count < 2) {
-        if (v->wheel_count >= 2) wgf_log_warn("wgf_physics3d: a vehicle needs a dynamic body on its actor");
+        if (v->wheel_count >= 2) wgf_log_warn("wgf_physics3d: a vehicle requires a dynamic body on its actor");
         return;
     }
     memset(&d, 0, sizeof(d));
@@ -163,7 +163,7 @@ static void make_vehicle(wgf_actor_t actor, vehicle_t *v)
     d.gear_count = v->gear_count;
     d.drive = v->drive;
     v->index = wgf_physics3d_priv_jolt_vehicle_create(body, &d);
-    if (v->index < 0) wgf_log_warn("wgf_physics3d: a vehicle couldn't be made (more than 64?)");
+    if (v->index < 0) wgf_log_warn("wgf_physics3d: a vehicle couldn't be created (more than 64?)");
 }
 
 static void vehicle_add(wgf_actor_t actor)

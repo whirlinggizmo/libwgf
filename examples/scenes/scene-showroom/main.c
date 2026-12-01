@@ -30,7 +30,7 @@
  * The toy car turns on a platform under a sun casting shadows, its exhaust smoking and a
  * grinder's sparks flying beside it, with a menu panel over it. The 3D is drawn at a 3D
  * scale (50, 75, or 100% of the screen's pixels, as a game draws its world below the
- * screen's size to keep its frame rate: wgf_render_set_3d_scale), the menu at the screen's,
+ * screen's size to maintain its frame rate: wgf_render_set_3d_scale), the menu at the screen's,
  * and all of it shown through a screen effect, a vignette.
  *
  *   1 / 2 / 3    render scale 50 / 75 / 100%   (or the menu's buttons)
@@ -61,7 +61,7 @@ static wgf_material_t custom(const char *path)
 {
     const wgf_shader_t shader = wgf_shader_create(path);
     const wgf_material_t material = wgf_material_create_custom(shader);
-    wgf_resource_release(shader); /* the material holds its own reference */
+    wgf_resource_release(shader); /* the material retains its own reference */
     return material;
 }
 
@@ -69,7 +69,7 @@ static wgf_actor_t model(wgf_mesh_t mesh, float r, float gr, float b, float roug
 {
     const wgf_actor_t actor = wgf_model_create(mesh);
     const wgf_material_t material = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
-    wgf_resource_release(mesh); /* the model holds it */
+    wgf_resource_release(mesh); /* the model retains it */
     wgf_material_set_vec4(material, "base_color", r, gr, b, 1.0f);
     wgf_material_set_float(material, "roughness", roughness);
     wgf_model_set_material(actor, -1, material);
@@ -158,7 +158,7 @@ static void init(void *user)
     wgf_emitter3d_set_stretch(g.sparks, 0.03f); /* streaks along their motion */
     wgf_emitter3d_set_size(g.sparks, 0.06f, 0.02f, 0.4f);
     wgf_emitter3d_set_color(g.sparks, wgf_color_make(255, 230, 140, 255), wgf_color_make(255, 70, 10, 0));
-    wgf_resource_release(particle); /* the emitters hold their own references */
+    wgf_resource_release(particle); /* the emitters retain their own references */
 
     wgf_ui_set_style_color(WGF_UI_COLOR_PANEL, wgf_color_make(16, 20, 30, 220));
     wgf_ui_set_style_color(WGF_UI_COLOR_FOCUS, wgf_color_make(255, 200, 90, 255));

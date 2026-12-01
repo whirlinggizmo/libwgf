@@ -49,7 +49,7 @@ typedef struct texture_t {
        at x, y, `width` by `height` texels; no GPU objects of its own */
     wgf_texture_t source;
     int x, y;
-    bool warned; /* told once that something that can't draw part of a texture was given it */
+    bool warned; /* reported once that something that can't draw part of a texture was given it */
 } texture_t;
 
 typedef struct decoded_t {
@@ -66,7 +66,7 @@ static wgf_core_priv_handle_pool_t texture_pool;
 static texture_t *textures;
 
 /* The built-in placeholder, a texture of gfx's own, drawn for a texture that FAILED:
- * made at setup, never let go of before shutdown. */
+ * made at setup, never released before shutdown. */
 static wgf_texture_t placeholder;
 static sg_view placeholder_view;
 static sg_sampler samplers[3][3][3][2]; /* wrap u, wrap v, filter, mipmaps */
@@ -247,19 +247,19 @@ static void *prepare(const char *path)
     return decoded;
 }
 
-/* The binding last given while a 2D stage walks its actors (wgf_gfx_priv_texture_hold_bindings):
+/* The binding last returned while a 2D stage walks its actors (wgf_gfx_priv_texture_hold_bindings):
  * neighbouring sprites mostly share a texture, and a walk doesn't load or change one,
- * so the same answer is given again without its lookups. Anything here that changes what a
+ * so the same answer is returned again without its lookups. Anything here that changes what a
  * texture binds forgets it. */
 static struct {
     bool on;
-    wgf_texture_t texture; /* 0: none held */
+    wgf_texture_t texture; /* 0: none retained */
     bool ok, placeholder;
     sg_view view;
     sg_sampler sampler;
     int width, height;
     wgf_gfx_priv_texture_uv_t uv;
-    bool whole; /* given to a caller that doesn't take a region: uv not set */
+    bool whole; /* returned to a caller that doesn't accept a region: uv not set */
 } held;
 
 static void forget_binding(void)
@@ -300,7 +300,7 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
     if (!wgf_gfx_priv_render_is_running()) return WGF_CORE_PRIV_LOAD_MORE; /* no GPU yet: wait for one */
     if (wgf_gfx_priv_render_is_lost()) return WGF_CORE_PRIV_LOAD_WAIT; /* the GPU's context lost: until it is back */
     if (!make_image(decoded->width, decoded->height, decoded->mip_count, decoded->levels, &image, &view)) {
-        wgf_log_warn("wgf_gfx_texture: %s: the GPU didn't take it (%d by %d)", texture_ptr->resource.found,
+        wgf_log_warn("wgf_gfx_texture: %s: the GPU didn't accept it (%d by %d)", texture_ptr->resource.found,
                      decoded->width, decoded->height);
         return WGF_CORE_PRIV_LOAD_FAILED;
     }
@@ -331,12 +331,12 @@ static const struct {
 };
 enum { KTX_VARIANT_COUNT = sizeof(KTX_VARIANTS) / sizeof(KTX_VARIANTS[0]) };
 
-/* Bit i: variant i usable; -1 not asked yet. Asked of the GPU on the main thread, the
+/* Bit i: variant i usable; -1 not queried yet. Queried from the GPU on the main thread, the
  * first time a path is mapped once gfx runs (a create, or a glTF's lister, which runs in
  * a frame), not at gfx's setup, so an application that doesn't load a texture doesn't link any of this.
  * A glTF's prepare on a worker maps again only after its lister did, so it reads what
- * its job's queueing published. Before gfx runs there isn't a GPU to ask: the PNG loads,
- * and it is asked later. A test's mask, when set (>= 0), in its place. */
+ * its job's queueing published. Before gfx runs there isn't a GPU to query: the PNG loads,
+ * and it is queried later. A test's mask, when set (>= 0), in its place. */
 static int ktx_supported = -1;
 static int ktx_override = -1;
 
@@ -438,7 +438,7 @@ static bool make_ktx_image(const wgf_gfx_priv_ktx_t *ktx, const char *what, sg_i
     }
     if (!make_image_of(ktx->width, ktx->height, ktx->format, ktx->mip_count, ktx->levels, ktx->sizes,
                        "wgf-texture-ktx", image, view)) {
-        wgf_log_warn("wgf_gfx_texture: %s: the GPU didn't take it (%d by %d)", what, ktx->width, ktx->height);
+        wgf_log_warn("wgf_gfx_texture: %s: the GPU didn't accept it (%d by %d)", what, ktx->width, ktx->height);
         return false;
     }
     return true;
@@ -462,7 +462,7 @@ static wgf_core_priv_load_step_t finish_ktx(void *prepared, wgf_handle_t resourc
 /* This GPU's variant of a plain "name.ktx" missing or unusable: the PNG beside it, a
  * load of its own, the texture PENDING all the while. Here, where the file was looked
  * for, so the web (where a file isn't known to exist before it is fetched) falls back as
- * natively. libwgt asked the file system first, at the create. A variant named outright
+ * natively. libwgt queried the file system first, at the create. A variant named outright
  * doesn't have a fallback. */
 static void fail_ktx(wgf_handle_t resource)
 {
@@ -485,7 +485,7 @@ static const wgf_core_priv_loader_t ktx_loader = {"compressed texture", prepare_
 /* --- an image of another file's (a glTF's) ------------------------------------ */
 
 /* A decode started, `base` its first level alone: done at once natively (NULL, warned, when it
- * FAILED), pending in a page until wgf_gfx_priv_texture_decoded_wait says it is done. */
+ * FAILED), pending in a page until wgf_gfx_priv_texture_decoded_wait reports it is done. */
 static decoded_t *start_decode(const unsigned char *bytes, int size, const char *what, bool base)
 {
     decoded_t *decoded = (decoded_t *)calloc(1, sizeof(decoded_t));
@@ -602,7 +602,7 @@ wgf_texture_t wgf_gfx_priv_texture_create_ktx(const wgf_gfx_priv_ktx_t *ktx, con
 }
 
 /* A texture's image made again from pixels, in place, under its handle (the GPU's context
- * given back): the old image and view go once the new are made. */
+ * restored): the old image and view go once the new are made. */
 static bool refill(texture_t *texture_ptr, sg_image image, sg_view view, int width, int height)
 {
     forget_binding();
@@ -666,12 +666,12 @@ static void init_texture(void *record)
 }
 
 /* A target's own GPU objects, freed through a hook wgf_texture_create_target sets, so an
- * application that doesn't make one doesn't link any of it. */
+ * application that doesn't create one doesn't link any of it. */
 static void (*free_target)(texture_t *texture_ptr);
 
-/* What a record holds past the header: its GPU image once it has one. */
+/* What a record contains past the header: its GPU image once it has one. */
 /* A view's parts (wgf_texture_create_view's), reached through these, which it sets, so an
- * application that doesn't make a view doesn't link any of them. */
+ * application that doesn't create a view doesn't link any of them. */
 static void (*release_view_source)(texture_t *view);
 static bool (*view_binding)(texture_t *view, sg_view *bound, sg_sampler *sampler, int *width, int *height,
                             bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
@@ -689,7 +689,7 @@ static void free_texture(wgf_handle_t texture, void *record)
 }
 
 /* Its file side (map, loader) is set by wgf_texture_create, the only way a texture comes
- * from a file: gfx's start makes the placeholder, so a kind naming the loader from the
+ * from a file: gfx's start creates the placeholder, so a kind naming the loader from the
  * start would link the image decoder into every application, those that don't load an image too
  * (libwgt's measurement, its HISTORY's "Release web sizes"). */
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_texture_create",
@@ -703,7 +703,7 @@ wgf_texture_t wgf_texture_create(const char *path)
     return ensure_pool() ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE, path) : 0;
 }
 
-/* What a frame let go of, destroyed once it is drawn. */
+/* What a frame released, destroyed once it is drawn. */
 static struct {
     sg_view *views;
     sg_image *images;
@@ -730,7 +730,7 @@ void wgf_gfx_priv_destroy_later(sg_view view, sg_image image)
             late.count++;
             return;
         }
-        wgf_log_error("wgf_gfx_texture: no memory to keep a texture until its frame is drawn: freed now");
+        wgf_log_error("wgf_gfx_texture: no memory to retain a texture until its frame is drawn: freed now");
     }
     if (view.id != SG_INVALID_ID) sg_destroy_view(view);
     if (image.id != SG_INVALID_ID) sg_destroy_image(image);
@@ -757,7 +757,7 @@ static void free_target_objects(texture_t *texture_ptr)
 
 /* A target's GPU objects, libwgt's: the screen's pixel format, samples, and a depth buffer,
  * so every pipeline made for the screen draws into it; with samples, the image drawn is
- * resolved into the one sampled. False when the GPU didn't take them. */
+ * resolved into the one sampled. False when the GPU didn't accept them. */
 static bool make_target_objects(texture_t *t)
 {
     sg_environment_defaults env;
@@ -819,7 +819,7 @@ wgf_texture_t wgf_texture_create_target(int width, int height)
         return 0;
     }
     if (!wgf_gfx_priv_render_is_running()) {
-        wgf_log_error("wgf_texture_create_target: gfx isn't running (make targets in init or later)");
+        wgf_log_error("wgf_texture_create_target: gfx isn't running (create targets in init or later)");
         return 0;
     }
     if (ensure_pool()) texture = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE);
@@ -832,7 +832,7 @@ wgf_texture_t wgf_texture_create_target(int width, int height)
     t->clear_color = 0x00000000u; /* transparent black */
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
     if (!make_target_objects(t)) {
-        wgf_log_error("wgf_texture_create_target: the GPU didn't take a %dx%d target", width, height);
+        wgf_log_error("wgf_texture_create_target: the GPU didn't accept a %dx%d target", width, height);
         wgf_resource_release(texture);
         return 0;
     }
@@ -866,7 +866,7 @@ wgf_texture_t wgf_texture_create_blank(int width, int height)
         return 0;
     }
     if (!wgf_gfx_priv_render_is_running()) {
-        wgf_log_error("wgf_texture_create_blank: gfx isn't running (make textures in init or later)");
+        wgf_log_error("wgf_texture_create_blank: gfx isn't running (create textures in init or later)");
         return 0;
     }
     if (ensure_pool()) texture = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE);
@@ -877,7 +877,7 @@ wgf_texture_t wgf_texture_create_blank(int width, int height)
     t->blank = true;
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
     if (!make_blank_objects(t)) {
-        wgf_log_error("wgf_texture_create_blank: the GPU didn't take a %dx%d texture", width, height);
+        wgf_log_error("wgf_texture_create_blank: the GPU didn't accept a %dx%d texture", width, height);
         wgf_resource_release(texture);
         return 0;
     }
@@ -917,7 +917,7 @@ static bool bind_view(texture_t *texture_ptr, sg_view *view, sg_sampler *sampler
     return true;
 }
 
-/* A view's reference to its source let go; at shutdown the source may have gone first. */
+/* A view's reference to its source released; at shutdown the source may have gone first. */
 static void release_source(texture_t *view)
 {
     if (wgf_resource_get_status(view->source) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(view->source);
@@ -983,7 +983,7 @@ wgf_vec4_t wgf_texture_get_region(wgf_texture_t texture)
     return region;
 }
 
-/* Its last write kept, where the GPU's context can be lost, to send again when it is back. */
+/* Its last write retained, where the GPU's context can be lost, to send again when it is back. */
 static void keep_write(texture_t *t, const unsigned char *data, int size)
 {
     if (!wgf_gfx_priv_render_can_be_lost()) return;
@@ -996,20 +996,20 @@ bool wgf_texture_write(wgf_texture_t texture, const unsigned char *data, int siz
     texture_t *t = texture_of(texture);
     uint32_t frame;
     if (t == NULL || !t->blank || data == NULL || (int64_t)size != (int64_t)t->width * t->height * 4) return false;
-    if (wgf_gfx_priv_render_is_lost()) { /* kept, and sent when the context is back */
+    if (wgf_gfx_priv_render_is_lost()) { /* retained, and sent when the context is back */
         keep_write(t, data, size);
         return true;
     }
     frame = wgf_gfx_priv_render_get_last_frame() + 1; /* the frames ended: one write between two */
-    if (t->written == frame) return false; /* the GPU takes one write a frame */
+    if (t->written == frame) return false; /* the GPU accepts one write a frame */
     if (!wgf_gfx_priv_render_send_image(t->image, data, (size_t)size)) return false;
     t->written = frame;
     keep_write(t, data, size);
     return true;
 }
 
-/* The GPU's context given back (wgf_gfx_priv_render_update_context): sokol's objects are
- * made again empty under their ids, so what a texture holds is sent again: a file's read
+/* The GPU's context restored (wgf_gfx_priv_render_update_context): sokol's objects are
+ * made again empty under their ids, so what a texture contains is sent again: a file's read
  * again with its own loader (blank until it is in), a blank texture's last write, and a
  * target or blank texture made while the context was lost its objects. A texture of
  * another file's (a glTF's images, a bitmap font's pages) is its part's to send again. */
@@ -1023,7 +1023,7 @@ void wgf_gfx_priv_texture_restore(void)
         if (t->target || t->blank) {
             if (t->image.id == SG_INVALID_ID) {
                 const bool made = t->target ? make_target_objects(t) : make_blank_objects(t);
-                if (!made) wgf_log_warn("wgf_gfx_texture: the GPU didn't take a %dx%d texture", t->width, t->height);
+                if (!made) wgf_log_warn("wgf_gfx_texture: the GPU didn't accept a %dx%d texture", t->width, t->height);
             }
             if (t->blank && t->kept != NULL) {
                 wgf_gfx_priv_render_send_image(t->image, t->kept, (size_t)t->width * (size_t)t->height * 4);
@@ -1206,7 +1206,7 @@ NOT_INLINED bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg
                                                        int *width, int *height, bool *is_placeholder,
                                                        wgf_gfx_priv_texture_uv_t *uv)
 {
-    /* held for callers that take a region alike: one that can't is told again (a view refused) */
+    /* held for callers that accept a region alike: one that can't is informed again (a view refused) */
     if (held.on && texture != 0 && texture == held.texture && (uv == NULL) == held.whole) {
         *view = held.view;
         *sampler = held.sampler;
@@ -1263,7 +1263,7 @@ void wgf_gfx_priv_texture_setup(void)
     }
     texture_ptr->resource.permanent = true; /* a built-in: never freed */
     if (!make_image(CHECKER_SIZE, CHECKER_SIZE, 1, levels, &texture_ptr->image, &texture_ptr->view)) {
-        wgf_log_error("wgf_gfx_texture: couldn't make the placeholder");
+        wgf_log_error("wgf_gfx_texture: couldn't create the placeholder");
         texture_ptr->resource.status = WGF_RESOURCE_STATUS_FAILED;
         return;
     }
@@ -1274,7 +1274,7 @@ void wgf_gfx_priv_texture_setup(void)
 void wgf_gfx_priv_texture_shutdown(void)
 {
     int u, v, f, m;
-    wgf_gfx_priv_texture_frame_drawn(); /* outside a frame now: what one let go of goes */
+    wgf_gfx_priv_texture_frame_drawn(); /* outside a frame now: what one released goes */
     free(late.views);
     free(late.images);
     memset(&late, 0, sizeof(late));

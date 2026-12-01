@@ -62,7 +62,7 @@ int main(void)
     wgf_actor_set_position(hero, 100, 50, 0);
     frames(1);
     at = wgf_actor_get_position(camera);
-    expect(near(at.x, 100, 1e-3f) && near(at.y, 50, 1e-3f), "put on its target at the first frame");
+    expect(near(at.x, 100, 1e-3f) && near(at.y, 50, 1e-3f), "placed on its target at the first frame");
     wgf_actor_set_position(hero, 200, 50, 0);
     frames(1);
     at = wgf_actor_get_position(camera);

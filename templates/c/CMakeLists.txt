@@ -1,9 +1,9 @@
 # @NAME@, an application on libwgf in C, built against the libwgf WGF_HOME names (an unpacked
-# release of libwgf, or a libwgf checkout's dist/): its cmake/wgf_app.cmake says how, and what can
+# release of libwgf, or a libwgf checkout's dist/): its cmake/wgf_app.cmake explains how, and what can
 # be set.
 cmake_minimum_required(VERSION 3.21)
 project(@NAME@ LANGUAGES C)
-# WGF_HOME, an environment variable, names the libwgf: read at the first configure and kept in
+# WGF_HOME, an environment variable, names the libwgf: read at the first configure and stored in
 # the cache, so a build folder stays on the libwgf it was made with
 if(DEFINED ENV{WGF_HOME} AND NOT "$ENV{WGF_HOME}" STREQUAL "")
     file(TO_CMAKE_PATH "$ENV{WGF_HOME}" wgf_home_set)

@@ -87,7 +87,7 @@ static void frame(void *user)
                  wgf_render_get_triangle_count(), wgf_render_get_gpu_bytes() / 1048576.0);
         wgf_draw_text(0, stats, 400, 560, 16, wgf_color_make(200, 200, 220, 255));
     }
-    /* a nine-slice: the skin's 64x64 panel, its 18-texel borders kept, any size */
+    /* a nine-slice: the skin's 64x64 panel, its 18-texel borders preserved, any size */
     wgf_draw_texture_nine_slice(skin, 0, 48, 64, 64, 18, 18, 18, 18, 30, 420, 160 + 80 * sinf(t), 120,
                                 wgf_color_make(255, 255, 255, 255));
 

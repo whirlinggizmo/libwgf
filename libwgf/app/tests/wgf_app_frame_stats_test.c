@@ -57,7 +57,7 @@ static void on_frame(void *user)
         n = wgf_debug_get_recorded_frame_times(times, RECORDED + 8, false);
         expect(n == RECORDED && wgf_debug_get_recorded_frame_stat(WGF_FRAME_STAT_FRAMES) == (float)RECORDED,
                "the frames from the next frame's end to the stop");
-        expect(wgf_debug_get_recorded_frame_times(costs, 3, true) == 3, "at most the count asked");
+        expect(wgf_debug_get_recorded_frame_times(costs, 3, true) == 3, "at most the count requested");
         for (i = 0; i < n; i++) slow += times[i] >= SLOW;
         expect(slow == 4, "the slow frames, among the times");
         expect(wgf_debug_get_recorded_frame_stat(WGF_FRAME_STAT_TIME_P95) >= (float)SLOW &&

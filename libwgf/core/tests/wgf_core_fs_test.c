@@ -62,7 +62,7 @@ int main(void)
     expect(strcmp(wgf_handle_get_kind_name(t), "core.fs_task") == 0, "its kind");
     expect(wgf_fs_task_get_status(t) == WGF_FS_TASK_STATUS_PENDING, "pending until update, even natively");
     expect(settle(t) == WGF_FS_TASK_STATUS_NOT_FOUND, "a missing file is NOT_FOUND");
-    expect(strcmp(wgf_fs_task_get_path(t), "missing.txt") == 0, "the task keeps its path");
+    expect(strcmp(wgf_fs_task_get_path(t), "missing.txt") == 0, "the task retains its path");
     expect(wgf_fs_task_get_data(t) == NULL && strcmp(wgf_fs_task_get_text(t), "") == 0, "no data for NOT_FOUND");
     expect(wgf_fs_task_destroy(t), "destroy");
     expect(!wgf_fs_task_destroy(t), "a destroyed task is stale");
@@ -141,7 +141,7 @@ int main(void)
 
     /* directories */
     t = wgf_fs_mkdir("dirs/a/b");
-    expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "mkdir makes parents");
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "mkdir creates parents");
     wgf_fs_task_destroy(t);
     t = wgf_fs_mkdir("dirs/a/b");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "mkdir of an existing directory is DONE");

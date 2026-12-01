@@ -43,7 +43,7 @@ typedef struct wgf_ui_priv_popup_hooks_t {
      * no longer pointed at let go of, the next one waiting from `clock`. */
     void (*end)(wgf_ui_priv_popups_t *popups, float clock);
     /* The focus (`focus`, at the frame's widget `at`, -1 none) held to a modal's widgets, `lo`
-     * to `hi`: put on its first as it opens, and given back as it closes. Whether it was moved
+     * to `hi`: placed on its first as it opens, and returned as it closes. Whether it was moved
      * into the modal, to be scrolled to. */
     bool (*focus)(wgf_ui_priv_popups_t *popups, char *focus, int *at, int *lo, int *hi);
 } wgf_ui_priv_popup_hooks_t;

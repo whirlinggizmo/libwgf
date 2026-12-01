@@ -42,7 +42,7 @@ void wgf_audio_priv_voice_each(void (*each)(wgf_handle_t voice, wgf_audio_priv_v
     }
 }
 
-/* Its sound's length: 0 until READY, and without end while a file arriving doesn't say
+/* Its sound's length: 0 until READY, and without end while a file arriving doesn't state
  * it (the voice plays on until the file ends). */
 static double duration_of(const wgf_audio_priv_voice_t *voice_ptr)
 {
@@ -194,7 +194,7 @@ bool wgf_voice_set_sound(wgf_handle_t voice, wgf_handle_t sound)
     }
     if (voice_ptr->sound != sound) {
         /* the sound the mixer's copy may be playing waits for the sweep; one set since
-           then the mixer never saw, and goes now */
+           then the mixer never observed, and goes now */
         if (voice_ptr->busy && voice_ptr->let_go == 0) voice_ptr->let_go = voice_ptr->sound;
         else release = voice_ptr->sound;
         voice_ptr->sound = sound;
@@ -234,7 +234,7 @@ static void find_taker(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, vo
 }
 
 /* The voice to play what it was just given (a sound, or a segment) in the state it is in
- * (CONVENTIONS.md, choosing what to play keeps the state): PLAYING, from the new start;
+ * (CONVENTIONS.md, choosing what to play retains the state): PLAYING, from the new start;
  * PAUSED, waiting at it; STOPPED or COMPLETE, STOPPED at it. With nothing it can play
  * (no sound, one that FAILED, a streamed one another voice holds), STOPPED. Under the
  * lock. */
@@ -320,7 +320,7 @@ bool wgf_voice_play(wgf_handle_t voice)
     return played;
 }
 
-/* `voice`'s record when it is one and its state, as the game sees it (a held voice PLAYING),
+/* `voice`'s record when it is one and its state, as the game observes it (a held voice PLAYING),
  * is `from`, or NULL; under the lock. */
 static wgf_audio_priv_voice_t *in_state_at(wgf_handle_t voice, wgf_play_state_t from, const char *caller)
 {
@@ -810,7 +810,7 @@ void wgf_audio_priv_voice_sweep(void)
 /* ------------------------------------------------------------------- plays ---- */
 
 /* wgf_sound_play's: each a voice marked played, let go of by the sweep once COMPLETE, so
- * a game doesn't need a pool of its own (FRICTION.md: Asteroids' voice pool). */
+ * a game doesn't require a pool of its own (FRICTION.md: Asteroids' voice pool). */
 
 typedef struct oldest_t {
     wgf_handle_t sound; /* the plays of this sound, or 0 for every sound's */

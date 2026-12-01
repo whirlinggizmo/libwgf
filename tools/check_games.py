@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """Check every game in games/: its generated files current, its playthrough autopilot
-passing headless and in a browser, and its exports made, smoke-tested, and the web one
+passing headless and in a browser, and its exports created, smoke-tested, and the web one
 within the game's size budget.
 
     tools/check_games.py [--only STEP[,STEP...]] [game ...]
 
 For each game (default: every games/<name>/ with a wgf.json), with the wgf tool, run in
 the game's directory as a developer would:
-  generated   tools/gen_sounds.py --check, for a game whose sounds it makes, the racer's
+  generated   tools/gen_sounds.py --check, for a game whose sounds it generates, the racer's
               games/racer/tools/gen_track.py --check, its track, and Wardens'
               games/wardens/tools/pack_shaders.py --check, its packed shaders
   playthrough wgf autopilot <its playthrough>, headless under node on the headless web host:
@@ -18,7 +18,7 @@ the game's directory as a developer would:
   web         wgf export --web: the trimmed host, the budget, the smoke run in a browser
 A game is JS, so it doesn't have a desktop export.
 
-A step that can't run here (no node, Emscripten, or browser) says
+A step that can't run here (no node, Emscripten, or browser) prints
 `check_games: SKIPPING <step> (<why>)`, and the last line repeats every skip. Standard
 library only.
 """
@@ -47,7 +47,7 @@ GENERATORS = {'asteroids': ['tools/gen_sounds.py', '--check'], 'racer': ['games/
 # its sun casting) ran past the run's 1,002 s there; its bench run (the lap's first 600 frames,
 # the start and two checkpoints) is flown instead, and the lap stays the headless playthrough's.
 # Its Racing Kit track (part 6: 275 pieces, its files streamed at the start) ran past the 350 s
-# autopilot gives 750 frames on CI's runner (147 s here, the build included): it is given 900.
+# autopilot allows 750 frames on CI's runner (147 s here, the build included): it is given 900.
 BROWSER_FLIGHTS = {'racer': ('bench.autopilot', "its full lap, shadows and all, is past a software renderer's "
                                                 "time; the headless playthrough flies it", 900),
                    'wardens': ('smoke.autopilot', "its playthrough, a crowd of skinned enemies to the first level, is past a "
@@ -101,7 +101,7 @@ def run_step(name, step, folder=GAMES):
         command = GENERATORS.get(name)
         if command is None:
             return True, 'nothing generated'
-        if 'pack_shaders.py' in command[0]:  # it runs the staged wgf-pack-shader: made ready first
+        if 'pack_shaders.py' in command[0]:  # it runs the staged wgf-pack-shader: prepared first
             try:
                 examples.pack_shader()
             except RuntimeError as e:

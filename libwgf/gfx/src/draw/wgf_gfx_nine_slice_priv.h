@@ -3,7 +3,7 @@
 
 /* A nine-slice's grid: a box x0..x1, y0..y1 drawn from a texture's region (its texture
  * coordinates u0..u1, v0..v1; its size in texels w by h), its borders left, top, right, and
- * bottom texels in from the region's edges. The corners keep their size (one texel a unit),
+ * bottom texels in from the region's edges. The corners retain their size (one texel a unit),
  * scaled down together when the box is smaller than its borders; the edges stretch along, the
  * middle both ways. Into four positions and four coordinates each way, quad (i, j) from i to
  * i + 1 across and j to j + 1 down. */

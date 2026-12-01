@@ -5,7 +5,7 @@
 
 /* physics3d's way into Jolt, alone: a box through a sensor onto a floor, a car driven ten
  * seconds and turned, a body destroyed in a sensor. Its numbers are pinned to the bit, the
- * same on every target (Jolt's cross-platform determinism): a target that gives others has
+ * same on every target (Jolt's cross-platform determinism): a target that produces others has
  * lost it, and a lap would replay differently there. */
 
 static int failures;
@@ -39,7 +39,7 @@ static wgf_physics3d_priv_body_desc_t desc(wgf_physics3d_priv_motion_t motion, w
     return d;
 }
 
-/* The bits of a float, to compare exactly and to print what a target gave. */
+/* The bits of a float, to compare exactly and to print what a target produced. */
 static unsigned bits(float f)
 {
     unsigned u;
@@ -111,11 +111,11 @@ int main(void)
     expect(entered == 1 && left == 1 && enter_tick == 38 && exit_tick == 54,
            "the box entered the sensor once, and left it once, at its ticks");
 
-    /* recorded on x86-64 Linux, debug and release alike; every target must give the same */
+    /* recorded on x86-64 Linux, debug and release alike; every target must produce the same */
     wgf_physics3d_priv_jolt_body_get_pose(box, p, q);
     if (bits(p[0]) != 0x409fffefu || bits(p[1]) != 0x3efdbc5cu || bits(p[2]) != 0x37ed9f33u) {
         printf("box %08x %08x %08x\n", bits(p[0]), bits(p[1]), bits(p[2]));
-        expect(0, "the box at rest where every target puts it, to the bit");
+        expect(0, "the box at rest where every target places it, to the bit");
     }
     wgf_physics3d_priv_jolt_body_get_pose(car, p, q);
     if (bits(p[0]) != 0xc2d7060fu || bits(p[1]) != 0x3f22df60u || bits(p[2]) != 0x4311264au ||
@@ -125,20 +125,20 @@ int main(void)
         printf("car %08x %08x %08x %08x %08x %08x %08x rpm %08x gear %d\n", bits(p[0]), bits(p[1]), bits(p[2]),
                bits(q[0]), bits(q[1]), bits(q[2]), bits(q[3]), bits(wgf_physics3d_priv_jolt_vehicle_get_rpm(vehicle)),
                wgf_physics3d_priv_jolt_vehicle_get_gear(vehicle));
-        expect(0, "the car driven and turned to where every target puts it, its engine and gear, to the bit");
+        expect(0, "the car driven and turned to where every target places it, its engine and gear, to the bit");
     }
     wgf_physics3d_priv_jolt_vehicle_get_wheel(vehicle, 0, p, q);
-    expect(p[0] < -0.7f && p[0] > -0.9f && p[2] > 1.3f && p[2] < 1.5f, "the front left wheel where it was put");
+    expect(p[0] < -0.7f && p[0] > -0.9f && p[2] > 1.3f && p[2] < 1.5f, "the front left wheel where it was placed");
     expect(wgf_physics3d_priv_jolt_vehicle_get_slip(vehicle, 2) >= 0.0f &&
                wgf_physics3d_priv_jolt_vehicle_get_slip(vehicle, 9) == 0.0f,
            "a wheel's slip, and none for a wheel it hasn't");
 
-    /* a body gone while in a sensor: the sensor told it left */
+    /* a body gone while in a sensor: the sensor notified it left */
     d = desc(WGF_PHYSICS3D_PRIV_DYNAMIC, WGF_PHYSICS3D_PRIV_SPHERE, 5, 2, 0, 0.3f, 0, 0, 5);
     gone = wgf_physics3d_priv_jolt_body_create(&d);
     wgf_physics3d_priv_jolt_step(1.0f / 60.0f);
     n = wgf_physics3d_priv_jolt_take_overlaps(o, 8);
-    expect(n == 1 && o[0].entered && o[0].sensor == 3 && o[0].other == 5, "a sphere made in the sensor: entered");
+    expect(n == 1 && o[0].entered && o[0].sensor == 3 && o[0].other == 5, "a sphere created in the sensor: entered");
     wgf_physics3d_priv_jolt_body_destroy(gone);
     n = wgf_physics3d_priv_jolt_take_overlaps(o, 8);
     expect(n == 1 && !o[0].entered && o[0].sensor == 3 && o[0].other == 5, "destroyed there: left");

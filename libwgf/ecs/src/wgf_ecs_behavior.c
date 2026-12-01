@@ -209,7 +209,7 @@ bool wgf_behavior_set_param(wgf_actor_t actor, int behavior, const char *key, co
     int at;
     if (b == NULL || !fits(key, WGF_ECS_PRIV_NAME_MAX, false)) return false;
     at = find(b, key);
-    if (value == NULL) { /* removed, the order kept */
+    if (value == NULL) { /* removed, the order preserved */
         if (at < 0) return false;
         free(b->params[at].key);
         free(b->params[at].value);

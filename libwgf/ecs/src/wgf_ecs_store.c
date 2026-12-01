@@ -6,8 +6,8 @@
 /* The store as plain sparse sets: each component an array of its data, packed, beside the
  * entities they are, and a sparse array from an entity's index to its place there. Set,
  * get, has, and remove are an index or two; a remove moves the last one into the hole. A
- * query walks its smallest set and asks the others about each entity in it. An entity is
- * an index (from 1) and a generation in the upper 32 bits, so a stale one is told apart.
+ * query walks its smallest set and queries the others about each entity in it. An entity is
+ * an index (from 1) and a generation in the upper 32 bits, so a stale one is distinguished.
  * Its worst case is a query whose smallest set is large and whose answer is small: it
  * walks the whole set (50,000 for 100 found: 300 ns an entity found, where flecs's tables
  * answered in 5). libwgf's queries are a component and the reference every entity has,

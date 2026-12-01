@@ -21,15 +21,15 @@ typedef wgf_handle_t wgf_tween_t;
  * Tweens step on the tick clock (wgf_loop.h), so an autopilot's run is the same each time.
  *
  * - An actor's tween starts from where the actor is when the tween begins, after its delay.
- * - It ends with the actor: a tween of a destroyed actor is let go of.
+ * - It ends with the actor: a tween of a destroyed actor is released.
  * - It waits while its actor is paused (wgf_actor_is_paused_in_tree), which counts the game
  *   suspended (wgf_loop_set_suspended).
  * - A number's tween doesn't have an actor, so it runs on under an actor's pause; pause it yourself
  *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is
  *   suspended, unless it is set not suspendable (wgf_tween_set_suspendable): a pause menu's
  *   fade.
- * - A tween that ends, its repeats done, is let go of too. Its handle is then dead (see
- *   wgf_handle_is_alive), which is how your game knows it ended.
+ * - A tween that ends, its repeats done, is released too. Its handle is then dead (see
+ *   wgf_handle_is_alive), which is how your game detects that it ended.
  * - There can be at most 4096 tweens.
  *
  * Each call below creates a tween, running. Each returns 0 for `seconds` not above 0 or not

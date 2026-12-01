@@ -20,7 +20,7 @@ extern "C" {
  * - The file is found by the asset layer (fetched on the web), then read and decoded on a
  *   worker thread.
  * - It is uploaded during the runtime's update at the start of a frame.
- * - Creating the same path again gives the same texture, with one more reference.
+ * - Creating the same path again returns the same texture, with one more reference.
  *
  * While a texture is PENDING it doesn't draw anything. Once it has FAILED (logged once, naming the
  * file), it draws a magenta and black checker in its place, which is hard to miss. */
@@ -51,13 +51,13 @@ typedef enum wgf_texture_filter_t {
  * - It is loaded as it is, without decoding, in a quarter of the memory.
  * - If the GPU can't sample any, or the file is missing or can't be used (warned), name.png
  *   is loaded instead.
- * - A texture made before the window opens doesn't have a GPU to ask, so it loads name.png.
+ * - A texture created before the window opens doesn't have a GPU to query, so it loads name.png.
  * - A variant named outright (name.bc7.ktx) is loaded or FAILED, without a PNG in its place.
  *
- * wgf_resource_get_path gives the file it read.
+ * wgf_resource_get_path returns the file it read.
  *
  * Returns 0 only if there isn't room for another texture. A path or file that can't be
- * loaded gives a texture that FAILED. */
+ * loaded returns a texture that FAILED. */
 WGF_API wgf_texture_t wgf_texture_create(const char *path);
 
 /* Creates a render target: a texture to draw into, `width` by `height` pixels.
@@ -68,7 +68,7 @@ WGF_API wgf_texture_t wgf_texture_create(const char *path);
  * - It has the screen's pixel format and samples (wgf_window_get_msaa_samples), and a depth buffer of
  *   its own, so whatever draws to the screen draws into it.
  * - It doesn't have mipmaps.
- * - It is made from numbers: READY at once, without a path.
+ * - It is created from numbers: READY at once, without a path.
  * - What was drawn into it is gone when the web's GPU context is lost
  *   (wgf_render_is_context_lost). It comes back blank.
  *
@@ -79,23 +79,23 @@ WGF_API wgf_texture_t wgf_texture_create_target(int width, int height);
 /* Creates a texture in code, `width` by `height` pixels of RGBA, transparent black until
  * written.
  *
- * Use it for a minimap, fog of war, or a picture the application works out. It is made from
+ * Use it for a minimap, fog of war, or a picture the application works out. It is created from
  * numbers: READY at once, without a path or mipmaps.
  *
  * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged). */
 WGF_API wgf_texture_t wgf_texture_create_blank(int width, int height);
-/* Writes every pixel of a texture made blank, copied from `data`.
+/* Writes every pixel of a texture created blank, copied from `data`.
  *
  * - `data` is RGBA, 8 bits each, rows from the top: width x height x 4 bytes.
  * - The pixels are seen from the next frame drawn.
- * - A texture takes one write a frame, as the GPU takes one. A second write in a frame is
+ * - A texture accepts one write a frame, as the GPU accepts one. A second write in a frame is
  *   refused.
- * - On the web, the last write is also kept, a copy the texture's size. The texture then
+ * - On the web, the last write is also retained, a copy the texture's size. The texture then
  *   comes back as it was when the GPU's context does (wgf_render.h).
- * - The frame the context comes back in doesn't take another write.
- * - While the context is lost, every write is kept and taken.
+ * - The frame the context comes back in doesn't accept another write.
+ * - While the context is lost, every write is retained and accepted.
  *
- * Returns false for a texture not made blank, a `size` that isn't the texture's, a NULL
+ * Returns false for a texture not created blank, a `size` that isn't the texture's, a NULL
  * `data`, or a second write in a frame. */
 WGF_API bool wgf_texture_write(wgf_texture_t texture, const unsigned char *data, int size);
 
@@ -107,13 +107,13 @@ WGF_API bool wgf_texture_write(wgf_texture_t texture, const unsigned char *data,
  *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
  *   batch, a document, a render target, a read back) it is refused or doesn't draw anything
  *   (logged once).
- * - It is made from numbers: READY at once, without a path. Its size is its region's.
+ * - It is created from numbers: READY at once, without a path. Its size is its region's.
  * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
  *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
- * - It samples clamped to its region, with its texture's filter when made. A region
- *   repeated or mirrored would show its neighbours, so a view doesn't take another wrap.
+ * - It samples clamped to its region, with its texture's filter when created. A region
+ *   repeated or mirrored would show its neighbours, so a view doesn't accept another wrap.
  * - A view of a view is a view of that view's texture, within that view's region.
- * - It holds a reference to its texture, dropped when it is released.
+ * - It retains a reference to its texture, dropped when it is released.
  *
  * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
  * outside the texture (once that is READY, or within a view's region) (logged). */
@@ -147,9 +147,9 @@ WGF_API wgf_texture_filter_t wgf_texture_get_filter(wgf_texture_t texture);
  *
  * A read is a task, a handle of kind "gfx.texture_read" (see the asynchronous work in
  * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md).
- * - It is PENDING as it is made.
- * - In the runtime's update at the start of the next frame, it becomes DONE. It then holds
- *   what the texture held once the frame the read was asked in was drawn.
+ * - It is PENDING as it is created.
+ * - In the runtime's update at the start of the next frame, it becomes DONE. It then contains
+ *   what the texture contained once the frame the read was requested in was drawn.
  * - It becomes FAILED instead where there isn't a GPU to read (a headless build), for a
  *   texture that isn't READY by then or is compressed (a .ktx), or without memory for its
  *   pixels.
@@ -167,8 +167,8 @@ typedef enum wgf_texture_read_status_t {
 
 /* Creates a read of `texture`.
  *
- * `texture` may be a render target, a texture made in code, or one loaded from a file (its
- * largest level is read). The read holds a reference to the texture until it is read.
+ * `texture` may be a render target, a texture created in code, or one loaded from a file (its
+ * largest level is read). The read retains a reference to the texture until it is read.
  *
  * Returns 0 for a handle that isn't a texture, or if there isn't room for another read
  * (logged). */
@@ -194,8 +194,8 @@ WGF_API int wgf_texture_read_get_size(wgf_texture_read_t read);
  * With wgf_render_read_screen, this takes a screenshot.
  *
  * - The path works as for wgf_fs_write: the file is the application's own, in its data
- *   directory, with its directories made, and a read by the same path finds it. On the
- *   web it is kept in the browser's store.
+ *   directory, with its directories created, and a read by the same path finds it. On the
+ *   web it is stored in the browser's store.
  * - On the web a screenshot (a read of wgf_render_read_screen) is also offered to the
  *   player as a download, named by the path's last part.
  * - The pixels are encoded on the calling thread. That takes a few hundredths of a second

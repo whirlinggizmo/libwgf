@@ -32,7 +32,7 @@ function inside(x, y, w, h) {
     return mouseX >= x && mouseX < x + w && mouseY >= y && mouseY < y + h;
 }
 
-/** The next widget's index; the pointer moving over it takes the focus. */
+/** The next widget's index; the pointer moving over it receives the focus. */
 function next(x, y, w, h) {
     const index = count++;
     if (inside(x, y, w, h) && (pointerMoved || clicked)) Menu.focus = index;

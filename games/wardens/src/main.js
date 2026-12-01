@@ -586,14 +586,14 @@ const host = await createWgfHost({
         const kind = level ? level[1] : "";
         (kind === "ERROR" || kind === "FATAL" ? console.error : kind === "WARN" ? console.warn : console.log)(text);
     },
-    // an autopilot run (wgf autopilot --web), when one was handed the page
+    // an autopilot run (wgf autopilot --web), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
 const status = document.getElementById("status");
 if (status) status.textContent = "";
 
-Identity.setCompany("WhirlingGizmo"); // where the save is kept: <data>/WhirlingGizmo/Wardens
+Identity.setCompany("WhirlingGizmo"); // where the save is stored: <data>/WhirlingGizmo/Wardens
 Identity.setProduct("Wardens");
 Window.setTitle("Wardens");
 Window.setResizable(true);

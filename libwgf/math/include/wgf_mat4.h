@@ -13,7 +13,7 @@ extern "C" {
 
 /* A 4 by 4 matrix: 16 floats, column by column (m[column * 4 + row]), without padding.
  *
- * This is the layout OpenGL and shaders take. A point is a column vector on the right, so
+ * This is the layout OpenGL and shaders expect. A point is a column vector on the right, so
  * mul(a, b) applied to a point applies b first, then a.
  *
  * Space is right-handed. A camera looks down its -z, with +y up. */
@@ -147,10 +147,10 @@ static inline wgf_mat4_t wgf_mat4_from_trs(wgf_vec3_t position, wgf_quat_t rotat
     return r;
 }
 
-/* Returns a matrix's translation, scale, or rotation: the pieces wgf_mat4_from_trs makes it of.
+/* Returns a matrix's translation, scale, or rotation: the pieces wgf_mat4_from_trs combines.
  *
  * They are exact unless the matrix shears, as an uneven scale over a turn does. Then the
- * nearest rotation is given. */
+ * nearest rotation is returned. */
 static inline wgf_vec3_t wgf_mat4_get_translation(wgf_mat4_t m)
 {
     return wgf_vec3_make(m.m[12], m.m[13], m.m[14]);

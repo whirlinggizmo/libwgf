@@ -53,11 +53,11 @@ WGF_API float wgf_render_get_dpi_scale(void);
 WGF_API bool wgf_render_set_3d_scale(float scale);
 WGF_API float wgf_render_get_3d_scale(void);
 
-/* Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU holds.
+/* Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
  *
  * - Draw calls and triangles count every pass: the stages', the shadows', the render
  *   targets', and immediate mode's.
- * - GPU bytes count the buffers and images alive now, at their sizes as made, with each mip
+ * - GPU bytes count the buffers and images alive now, at their sizes as created, with each mip
  *   level and slice. A GPU's own padding isn't counted.
  * - The stats are counted as the graphics backend is called, so they cover every draw.
  *
@@ -69,7 +69,7 @@ WGF_API double wgf_render_get_gpu_bytes(void);
 /* Returns whether the GPU context is lost, and whether it was restored this frame.
  *
  * On the web, the browser drops WebGL when a phone backgrounds the page or the GPU resets,
- * and gives it back later. Natively the context is never lost, and both calls always return
+ * and restores it later. Natively the context is never lost, and both calls always return
  * false.
  *
  * While the context is lost (is_context_lost), libwgf doesn't draw anything or send
@@ -78,9 +78,9 @@ WGF_API double wgf_render_get_gpu_bytes(void);
  * - A UI is laid out and its buttons answer, but it isn't drawn.
  * - A texture, mesh, shader, font, or other resource that is loading finishes once the
  *   context is back.
- * - A target or blank texture made meanwhile gets its GPU side then.
+ * - A target or blank texture created meanwhile receives its GPU side then.
  *
- * When the context comes back, everything is made again under the same handles, before the
+ * When the context comes back, everything is created again under the same handles, before the
  * next frame is drawn:
  * - shaders and pipelines;
  * - a texture, cubemap, environment, bitmap font's pages, or glTF file's images, read again
@@ -104,7 +104,7 @@ WGF_API bool wgf_render_is_context_restored(void);
  *   particles, text, the UI, and immediate mode.
  * - Targets are drawn before the screen, in the order begun, so the screen shows what they
  *   drew this frame.
- * - A target begun again in the same frame keeps what it drew before.
+ * - A target begun again in the same frame retains what it drew before.
  * - Targets don't nest.
  * - A target isn't read while it is drawn into. Used inside its own pass, it doesn't draw
  *   anything there (warned once).
@@ -128,7 +128,7 @@ WGF_API wgf_texture_read_t wgf_render_read_screen(void);
 
 /* Sets or gets the color a pass into `target` starts cleared to (default: transparent black).
  *
- * The color is kept with the target until changed. For a texture that isn't a render
+ * The color is stored with the target until changed. For a texture that isn't a render
  * target, the setter returns false, and the getter returns transparent black. */
 WGF_API bool wgf_render_set_target_clear_color(wgf_texture_t target, wgf_color_t color);
 WGF_API wgf_color_t wgf_render_get_target_clear_color(wgf_texture_t target);
@@ -145,7 +145,7 @@ WGF_API wgf_color_t wgf_render_get_target_clear_color(wgf_texture_t target);
  *   FAILED is skipped.
  * - The chain is taken as each frame begins. Adding or clearing inside a frame shows from
  *   the next frame.
- * - The effects hold their own references to their materials, and let go of them when
+ * - The effects retain their own references to their materials, and release them when
  *   cleared.
  * - There can be up to 8 effects.
  *

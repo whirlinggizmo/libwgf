@@ -1,9 +1,9 @@
 // Wheeled vehicles on Jolt (wgf_physics3d_jolt_priv.h): Jolt's VehicleConstraint and its wheeled
-// controller, a file of its own so an application that doesn't make one doesn't link any of it (about 44 KB of
+// controller, a file of its own so an application that doesn't create one doesn't link any of it (about 44 KB of
 // code), reached only from physics3d's vehicles (wgf_physics3d_vehicle.c), which an application links
 // on purpose (wgf_physics3d_enable_vehicles). Its own storage; the world it lives in is the Jolt
-// layer's (wgf_physics3d_jolt_world_priv.h), which wakes its bodies as each step begins and lets
-// it go as the world stops.
+// layer's (wgf_physics3d_jolt_world_priv.h), which wakes its bodies as each step begins and releases
+// it as the world stops.
 
 #include "wgf_physics3d_jolt_priv.h"
 #include "wgf_physics3d_jolt_world_priv.h"
@@ -132,7 +132,7 @@ int wgf_physics3d_priv_jolt_vehicle_create(uint32_t body, const wgf_physics3d_pr
 
     VehicleConstraint *vehicle = new VehicleConstraint(lock.GetBody(), settings);
     vehicle->SetVehicleCollisionTester(new VehicleCollisionTesterCastCylinder(lock.GetBody().GetObjectLayer()));
-    // the body's lock let go before the system's own are taken: a step takes them the other
+    // the body's lock released before the system's own are taken: a step takes them the other
     // way round (its listeners' lock, then every body's)
     lock.ReleaseLock();
     wgf_jolt::System()->AddConstraint(vehicle);
@@ -191,7 +191,7 @@ float wgf_physics3d_priv_jolt_vehicle_get_slip(int vehicle, int wheel)
     // as Jolt's tire model measures it (the ground's speed at the contact against the
     // wheel's rim), but against at least 1 m/s, so a car pulling away from rest reads what
     // its tires do rather than a ratio of near nothing; each as a share of where its grip
-    // peaks (the tire curves made with the vehicle: a slip ratio of 0.06 along, 3 degrees
+    // peaks (the tire curves created with the vehicle: a slip ratio of 0.06 along, 3 degrees
     // across): a free-rolling wheel reads a little above 0, a spinning one well above 1
     const Body *body = vehicles[vehicle]->GetVehicleBody();
     Vec3 relative = body->GetPointVelocity(w->GetContactPosition()) - w->GetContactPointVelocity();
@@ -230,11 +230,11 @@ void wgf_physics3d_priv_jolt_vehicle_reset(int vehicle)
 
 namespace {
 
-// The world stopping: every vehicle let go of before it goes.
+// The world stopping: every vehicle released before it goes.
 void StopAll()
 {
     for (int i = 0; i < MAX_VEHICLES; i++) wgf_physics3d_priv_jolt_vehicle_destroy(i);
-    ready = false; // a world made again registers its dispatch anew
+    ready = false; // a world created again registers its dispatch anew
 }
 
 } // namespace

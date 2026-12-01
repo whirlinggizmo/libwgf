@@ -19,7 +19,7 @@
 #include "wgf_log.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
-   backend takes the GL one, which it only checks the layout of */
+   backend accepts the GL one, which it only checks the layout of */
 #if defined(SOKOL_DUMMY_BACKEND) && !defined(SOKOL_GLCORE)
 #define SOKOL_GLCORE
 #endif
@@ -31,11 +31,11 @@
  * equirectangular image prepared on a worker -- spherical harmonics for diffuse light, a
  * source cubemap for the background, a GGX-prefiltered one for reflections -- through
  * core's load pipeline, then uploaded as half floats on the main thread; loaded again in
- * place (wgf_asset_reload), the new cubes made before the old are let go of. The split-sum
+ * place (wgf_asset_reload), the new cubes made before the old are released. The split-sum
  * BRDF table is baked (tools/gen_brdf_lut.py), in bytes where libwgt's is half floats. The
  * background is a full-screen triangle at
  * the far plane. A part, installed by the first wgf_environment_create, which sets the
- * stage's hooks; once gfx runs it asks whether the backend filters half floats. */
+ * stage's hooks; once gfx runs it queries whether the backend filters half floats. */
 
 #define MIN_SOURCE_CUBE_SIZE 64   /* the source cubemap matches the image: width / 4 a face, */
 #define MAX_SOURCE_CUBE_SIZE 1024 /* rounded down to a power of two */
@@ -357,7 +357,7 @@ typedef struct prefilter_sample_t {
 } prefilter_sample_t;
 
 /* Mip m's samples (n of them, Hammersley points through GGX at roughness m / (mip_count -
- * 1)), those below the horizon left out; how many are kept. Filtered importance sampling: a
+ * 1)), those below the horizon left out; how many are retained. Filtered importance sampling: a
  * sample reads a blurrier source mip where samples are sparse, which removes noise with few
  * samples. */
 static int prefilter_samples(const wgf_gfx_priv_env_cube_t *source, int mip, int mip_count, int n,
@@ -611,7 +611,7 @@ static bool image_from_decoded(void *decoded, const char *path, wgf_gfx_priv_env
 }
 
 /* The image's start: a .hdr's header, its rows read by the steps; a PNG or JPEG decoded whole,
- * or in a page, its decode started, given back in `pending` for a step to wait on. */
+ * or in a page, its decode started, returned in `pending` for a step to wait on. */
 static bool image_begin(const unsigned char *bytes, int size, const char *path, wgf_gfx_priv_env_image_t *out,
                         hdr_reader_t *r, void **pending)
 {
@@ -690,7 +690,7 @@ static wgf_core_priv_handle_pool_t pool;
 static environment_t *environments;
 
 static struct {
-    bool set_up;  /* asked once gfx runs */
+    bool set_up;  /* queried once gfx runs */
     bool ready;   /* half floats filtered: environments can be had */
     sg_image lut; /* the split-sum table, baked */
     sg_view lut_view;
@@ -950,11 +950,11 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
         return WGF_CORE_PRIV_LOAD_FAILED;
     }
     if (!make_cube_image(&prepared->source, &background, &background_view)) {
-        wgf_log_warn("wgf_gfx_environment: %s: the GPU didn't take it", env_ptr->resource.path);
+        wgf_log_warn("wgf_gfx_environment: %s: the GPU didn't accept it", env_ptr->resource.path);
         return WGF_CORE_PRIV_LOAD_FAILED;
     }
     if (!make_cube_image(&prepared->prefiltered, &cube, &cube_view)) {
-        wgf_log_warn("wgf_gfx_environment: %s: the GPU didn't take it", env_ptr->resource.path);
+        wgf_log_warn("wgf_gfx_environment: %s: the GPU didn't accept it", env_ptr->resource.path);
         sg_destroy_view(background_view);
         sg_destroy_image(background);
         return WGF_CORE_PRIV_LOAD_FAILED;
@@ -1114,7 +1114,7 @@ static void stop(void)
     memset(&env, 0, sizeof(env));
 }
 
-/* The GPU's context given back: every environment READY prepared again from its file (as
+/* The GPU's context restored: every environment READY prepared again from its file (as
  * this run has it), its cubes black meanwhile (the stage lit by its ambient alone), the new
  * made before the old go, as a reload's. The table, the background's triangle, and the
  * shader came back with sokol's objects (wgf_platform_priv_gpu_restore). */
@@ -1136,7 +1136,7 @@ static wgf_core_priv_part_t part = {.name = "environment",
 static const wgf_gfx_priv_environment_hooks_t hooks = {wgf_gfx_priv_environment_get_lighting, draw_background};
 
 /* The first environment: environments join gfx's stop and the stage's hooks, and the
- * backend is asked once gfx runs; false until it runs. */
+ * backend is queried once gfx runs; false until it runs. */
 static bool ensure(void)
 {
     if (!part.installed) {

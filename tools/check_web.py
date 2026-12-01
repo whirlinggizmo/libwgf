@@ -103,7 +103,7 @@ def check(browser_session, debug_base, url, opts, shot_path):
                 details = params['exceptionDetails']
                 text = (details.get('exception') or {}).get('description') or details.get('text') or 'exception'
                 lines = text.strip().split('\n')
-                # where it was thrown, too: a wasm fault doesn't say anything without its stack
+                # where it was thrown, too: a wasm fault doesn't report anything without its stack
                 result['errors'].append('\n          '.join([lines[0]] + [l.strip() for l in lines[1:13]]))
             elif method == 'Log.entryAdded':
                 entry = params['entry']
@@ -123,7 +123,7 @@ def check(browser_session, debug_base, url, opts, shot_path):
         session.send('Page.navigate', {'url': url})
         startup_deadline = state['loaded'] + opts.startup / 1000
         while result['started'] is None and time.monotonic() < startup_deadline:
-            time.sleep(0.1)  # the page isn't asked anything before it runs: an exported call before then aborts it
+            time.sleep(0.1)  # the page isn't queried before it runs: an exported call before then aborts it
         if result['started'] is not None:
             limit_deadline = state['loaded'] + result['started'] + opts.limit / 1000
             pending = -1

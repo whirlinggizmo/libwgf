@@ -30,7 +30,7 @@ typedef struct wgf_platform_priv_gamepad_t {
     bool buttons[WGF_PLATFORM_PRIV_GAMEPAD_BUTTONS];
     float axes[WGF_PLATFORM_PRIV_GAMEPAD_AXES];
     bool rumble; /* it has motors the platform can reach */
-    unsigned char guid[16]; /* SDL's for it, where the platform makes one; all 0 where not */
+    unsigned char guid[16]; /* SDL's for it, where the platform provides one; all 0 where not */
     bool mapped;            /* a mapping (wgf_gamepad_add_mappings) drives it */
 } wgf_platform_priv_gamepad_t;
 
@@ -57,7 +57,7 @@ void wgf_platform_priv_gamepad_apply_mapping(const wgf_platform_priv_gamepad_map
                                              wgf_platform_priv_gamepad_t *pad);
 
 /* The platform's side (wgf_app_gamepad_<platform>.c): start, stop, and update the
- * pads in place, slot by slot -- a pad keeps its slot while connected. Polled on the
+ * pads in place, slot by slot -- a pad retains its slot while connected. Polled on the
  * main thread, once a frame. */
 void wgf_platform_priv_gamepad_platform_open(void);
 void wgf_platform_priv_gamepad_platform_close(void);
@@ -76,13 +76,13 @@ void wgf_platform_priv_gamepad_begin_frame(void);
 void wgf_platform_priv_gamepad_end_tick(void);
 void wgf_platform_priv_gamepad_end_frame(void);
 
-/* Pad `pad` as the application sees it, before the dead zone: what an autopilot's `pad axis`
+/* Pad `pad` as the application observes it, before the dead zone: what an autopilot's `pad axis`
  * lines set, so a recording of it plays back the same; NULL for no such pad. */
 const wgf_platform_priv_gamepad_t *wgf_platform_priv_gamepad_get(int pad);
 
-/* A replay's pads (wgf_replay.h), `played` (WGF_PLATFORM_PRIV_GAMEPADS of them, kept, not
+/* A replay's pads (wgf_replay.h), `played` (WGF_PLATFORM_PRIV_GAMEPADS of them, retained, not
  * copied, and read at each frame's start) in place of the real ones (or a test's) while
- * set; NULL gives the real ones back. The real ones are still read meanwhile: whether a
+ * set; NULL restores the real ones. The real ones are still read meanwhile: whether a
  * button of theirs went down at the last frame's start, held back from the application, is
  * wgf_platform_priv_gamepad_was_held_pressed. */
 void wgf_platform_priv_gamepad_set_played(const wgf_platform_priv_gamepad_t *played);
@@ -90,7 +90,7 @@ bool wgf_platform_priv_gamepad_was_held_pressed(void);
 
 /* Tests: from now on, pads come from here, never the platform. */
 void wgf_platform_priv_gamepad_set_test_pad(int pad, const wgf_platform_priv_gamepad_t *state);
-/* Tests: what test pad `pad` was last asked to rumble, in place of the platform: its low and
+/* Tests: what test pad `pad` was last requested to rumble, in place of the platform: its low and
  * high motors and its seconds (0 for a stop) into `out` (3 floats); how many asks it has had,
  * 0 for none or a pad out of range. */
 int wgf_platform_priv_gamepad_get_test_rumble(int pad, float out[3]);

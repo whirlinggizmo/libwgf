@@ -221,7 +221,7 @@ EM_JS(void, wgf_audio_js_voice_free, (int handle), {
     audio.voices.delete(handle);
 })
 
-/* A pushed voice's queue: made, filled from the wasm heap, asked about, emptied. */
+/* A pushed voice's queue: created, filled from the wasm heap, queried, emptied. */
 EM_JS(void, wgf_audio_js_pushed_start, (int handle, int rate, int channels, int capacity), {
     var audio = Module.wgf_audio;
     if (!audio || !audio.pushed) return;
@@ -384,7 +384,7 @@ void wgf_audio_priv_platform_master(float volume, bool paused)
     wgf_audio_js_master(volume, paused);
 }
 
-/* Not blocked once an input reached the page (ours seen, or the browser's own word), or the
+/* Not blocked once an input reached the page (ours observed, or the browser's own word), or the
  * context runs: a paused context is suspended, and not blocked. */
 EM_JS(int, wgf_audio_js_is_blocked, (void), {
     var audio = Module.wgf_audio;

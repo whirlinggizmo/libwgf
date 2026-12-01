@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Asteroids</title>
-<!-- Asteroids' page: main.js makes libwgf's web host
+<!-- Asteroids' page: main.js creates libwgf's web host
      (wgf-host.js and .wasm) on the canvas, attaches the JS binding (wgf.js) to it,
-     and runs. `wgf build` puts it beside them in build/web. -->
+     and runs. `wgf build` places it beside them in build/web. -->
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #101218;
     color: #cdd3de; font: 14px/1.4 system-ui, sans-serif; }
@@ -36,7 +36,7 @@
   <button id="logbtn" type="button">console</button>
   <pre id="log"></pre>
   <script>
-    // ---- console on the page: before main.js, so it sees all it logs --------------
+    // ---- console on the page: before main.js, so it receives all it logs --------------
     (() => {
       const logEl = document.getElementById("log");
       const logBtn = document.getElementById("logbtn");
@@ -68,12 +68,12 @@
         logEl.classList.add("on");
       }
 
-      // What this application needs from the browser, said plainly: a missing WebGL2 is a blank
+      // What this application requires from the browser, stated plainly: a missing WebGL2 is a blank
       // canvas otherwise.
       const missing = !window.WebAssembly ? "WebAssembly"
         : !document.createElement("canvas").getContext("webgl2") ? "WebGL2" : null;
       if (missing) document.getElementById("status").textContent =
-        "this browser doesn't have " + missing + ", which this application needs";
+        "this browser doesn't have " + missing + ", which this application requires";
     })();
   </script>
   <script type="module" src="./main.js"></script>

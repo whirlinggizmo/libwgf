@@ -17,17 +17,17 @@ extern "C" {
  * frame callback. The keyboard, the mouse, and the pads fly it. At most 64 cameras have a mode
  * or a setting.
  *
- *   the mouse            looks: yaw and pitch, with the pitch held just short of straight
+ *   the mouse            looks: yaw and pitch, with the pitch clamped just short of straight
  *                        up or down. The pointer is locked while it looks
  *                        (wgf_mouse_set_locked). A click locks it again once the platform
- *                        has let it go (Escape in a browser)
+ *                        has released it (Escape in a browser)
  *   the right stick      looks, at the turn speed
  *   W A S D, the arrows  move forward, left, back, and right. So does the left stick
  *   Space or E           FREE: up (the world's +y). So does a pad's right bumper
  *   Left Control or Q    FREE: down. So does a pad's left bumper
  *
  * - FREE moves where the camera looks.
- * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The application sets
+ * - FIRST_PERSON moves on the ground plane, and maintains the camera's height. The application sets
  *   that height, for stairs or a jump.
  * - Every pad is read, and the one pushed furthest wins.
  * - Keys aren't read while the keyboard is captured. The mouse doesn't look while the pointer
@@ -45,7 +45,7 @@ typedef enum wgf_fly_mode_t {
 
 /* Sets or gets the mode the camera is flown in (default: NONE).
  *
- * - NONE stops flying it. It stays where it is, and its settings are kept.
+ * - NONE stops flying it. It stays where it is, and its settings are retained.
  * - When it starts flying, its look is taken from where it faces now.
  *
  * set_mode returns false if `camera` isn't a 3D camera, if `mode` isn't a mode, or if 64

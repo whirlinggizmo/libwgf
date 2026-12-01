@@ -157,15 +157,15 @@ bool wgf_platform_priv_has_touch(void)
 /* ---- the on-screen keyboard: a hidden input element of the page's ------------------- */
 
 /* The input made the first time one is shown: transparent, a pixel, at the caret, so the
- * page doesn't scroll away from it. It keeps one space, so a phone's Backspace has
+ * page doesn't scroll away from it. It retains one space, so a phone's Backspace has
  * something to delete: what it is given past the space is typed, the space gone is a
  * Backspace, each queued for the next frame. A desktop's keys reach the window's handlers
  * as before, which keep them from the input. A paste goes into it as any text does, and is
  * typed: a phone's, from its keyboard or a long press, doesn't arrive another way; a desktop's
  * Ctrl+V is also the window's paste (sokol_app's, the clipboard a field reads), and a text
- * field takes the one or the other, never both (it doesn't type anything in a frame Ctrl or Cmd is
+ * field accepts the one or the other, never both (it doesn't type anything in a frame Ctrl or Cmd is
  * down, and pastes only in one). Phones show a keyboard only for a focus given while the
- * user touches the page, so a keyboard asked for is focused again at every touch's end or
+ * user touches the page, so a keyboard requested is focused again at every touch's end or
  * click until it isn't wanted. */
 EM_JS(void, web_show_keyboard, (int shown, float x, float y, float height), {
     var k = Module.wgfKeyboard;
@@ -333,12 +333,12 @@ void wgf_platform_priv_get_safe_insets(int insets[4])
     web_safe_insets(insets);
 }
 
-/* Fullscreen on the web: the canvas sokol_app draws to, asked at once; refused (no tap
- * this frame: the application asks in its frame, after the tap's event has ended, and only
- * Chrome lets that through, for a few seconds after a tap), the request is held, and asked
+/* Fullscreen on the web: the canvas sokol_app draws to, requested at once; refused (no tap
+ * this frame: the application requests in its frame, after the tap's event has ended, and only
+ * Chrome allows that, for a few seconds after a tap), the request is held, and requested
  * again inside the next pointer up, touch end, click, or key press, caught first (the
  * capture phase, on the window), so a game's Play tap, or its first tap anywhere when it
- * asked at start, takes the page fullscreen. Granted, the request is no longer held, so a
+ * requested at start, takes the page fullscreen. Granted, the request is no longer held, so a
  * player who leaves fullscreen stays out. */
 EM_JS(void, web_request_fullscreen, (int on), {
     let state = Module.wgfFullscreen;
@@ -349,7 +349,7 @@ EM_JS(void, web_request_fullscreen, (int on), {
             const canvas = Module.sapp_emsc_target || Module.canvas;
             if (!canvas || typeof canvas.requestFullscreen !== "function") return;
             /* granted, the hold ends: a player leaving fullscreen (Escape, the back gesture)
-               stays out until the application asks again */
+               stays out until the application requests again */
             canvas.requestFullscreen().then(() => { state.wanted = false; }, () => {});
         };
         for (const type of [ "pointerup", "touchend", "click", "keydown" ]) {
@@ -379,8 +379,8 @@ bool wgf_platform_priv_web_is_fullscreen(void)
     return document_is_fullscreen() != 0;
 }
 
-/* The lock: asked of screen.orientation, granted when its promise resolves, kept until let
- * go or the page leaves fullscreen (the browser lets go then); a refusal's reason kept for
+/* The lock: requested of screen.orientation, granted when its promise resolves, retained until released
+ * or the page leaves fullscreen (the browser releases it then); a refusal's reason stored for
  * the next frame to warn of. 1 landscape, 2 portrait, 0 none, as wgf_window_orientation_t. */
 EM_JS(int, web_request_orientation, (int orientation), {
     const screen_orientation = window.screen && window.screen.orientation;
@@ -391,7 +391,7 @@ EM_JS(int, web_request_orientation, (int orientation), {
         state.lock = () => {
             const wanted = state.wanted;
             const refused = (e) => {
-                /* outside fullscreen a phone's browser refuses any lock: held, asked again as
+                /* outside fullscreen a phone's browser refuses any lock: held, requested again as
                    fullscreen begins, so no warning */
                 if (!document.fullscreenElement) return;
                 state.refused = (e && e.name ? e.name + ": " : "") + (e && e.message ? e.message : String(e));
@@ -465,10 +465,10 @@ bool wgf_platform_priv_can_lock_orientation(void)
     return web_can_lock_orientation() != 0;
 }
 
-/* The canvas's WebGL context: lost now, asked of the context itself (Emscripten's GLctx, the
+/* The canvas's WebGL context: lost now, queried of the context itself (Emscripten's GLctx, the
  * one sokol_app made current), and the restores counted by a listener of the canvas's,
- * added at the first ask; sokol_app's own listener cancels the loss, so the browser gives
- * it back. Under quoted keys of Module, as the asset part's state is, so C doesn't
+ * added at the first ask; sokol_app's own listener cancels the loss, so the browser restores
+ * it. Under quoted keys of Module, as the asset part's state is, so C doesn't
  * export anything. */
 EM_JS(int, gpu_state, (void), {
     if (typeof GLctx === "undefined" || !GLctx) return 0;
@@ -482,7 +482,7 @@ EM_JS(int, gpu_state, (void), {
 EM_JS(int, gpu_restores, (void), { return Module["wgfGpuRestores"] | 0; })
 
 /* Emscripten's side of a context given back: its tables' objects, the lost context's, let
- * go of (never deleted: they don't belong to a context now, and sokol makes its own again), and
+ * go of (never deleted: they don't belong to a context now, and sokol creates its own again), and
  * the extensions it enables at a context's creation enabled again on the new one. */
 EM_JS(void, gpu_reset, (void), {
     /* each table by name in the code, not as a string, so a closure build's renaming reaches it */

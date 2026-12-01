@@ -19,13 +19,13 @@
 #include "wgf_texture.h"
 #include "wgf_time.h"
 
-/* Images on the CPU (wgf_image.h), headless: made in code, READY at once, each generator's
+/* Images on the CPU (wgf_image.h), headless: created in code, READY at once, each generator's
  * pixels -- a color everywhere, a linear gradient's ends exact at every angle, the radial
  * and square gradients' middle and edges, checks -- and noise the same for a seed (to a
- * hash every platform must give), different for another, in range, and tiling by its
+ * hash every platform must produce), different for another, in range, and tiling by its
  * offset; a pixel read and written, and its bytes; loaded from a file, PENDING then READY
  * with the file's pixels, the same path the same image, FAILED for junk or nothing, loaded
- * again in place with a new file's and kept when the new file is broken;
+ * again in place with a new file's and retained when the new file is broken;
  * saved as a PNG that stb_image reads back to the same pixels; made a texture and written
  * to one; and every misuse refused. Pixels on the GPU: wgf_gfx_texture_read_window_test. */
 
@@ -47,7 +47,7 @@ static const unsigned char rock_png[] = {
     0xd2, 0x08, 0xf8, 0x65, 0x89, 0xa5, 0xdd, 0x00, 0x00, 0x00, 0x00, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82,
 };
 
-/* A task updated until it isn't PENDING; its status, the task kept. */
+/* A task updated until it isn't PENDING; its status, the task retained. */
 static wgf_fs_task_status_t wait_task(wgf_fs_task_t task)
 {
     const double start = wgf_time_get_seconds();
@@ -360,7 +360,7 @@ static void files(void)
                memcmp(wgf_image_get_data(saved), wgf_image_get_data(made), 60) == 0,
            "and an image loaded from it the same");
 
-    /* loaded again in place: the file's new pixels and size; a broken file keeps them */
+    /* loaded again in place: the file's new pixels and size; a broken file retains them */
     task = wgf_image_save(made, "image-test/rock.png");
     expect(task != 0 && wait_task(task) == WGF_FS_TASK_STATUS_DONE, "another picture saved over the file");
     wgf_fs_task_destroy(task);
@@ -375,7 +375,7 @@ static void files(void)
     expect(wgf_asset_reload("image-test/rock.png") == 1, "a broken file, loading again");
     settle_reload(rock);
     expect(wgf_resource_get_status(rock) == WGF_RESOURCE_STATUS_READY && wgf_image_get_width(rock) == 5,
-           "what it had is kept");
+           "what it had is retained");
 
     wgf_resource_release(saved);
     wgf_resource_release(made);
@@ -409,7 +409,7 @@ static void textures(void)
     expect(texture != 0 && wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY &&
                wgf_texture_get_width(texture) == 8 && wgf_texture_get_height(texture) == 4,
            "a texture from an image: READY, at its size");
-    expect(!wgf_texture_write_image(texture, image), "written once in the frame it is made");
+    expect(!wgf_texture_write_image(texture, image), "written once in the frame it is created");
     wgf_platform_priv_set_size(64, 64);
     wgf_gfx_priv_begin_frame();
     wgf_gfx_priv_end_frame();
@@ -420,7 +420,7 @@ static void textures(void)
                !wgf_texture_write_image(0, image),
            "an image not its size, no image, or no texture: refused");
     target = wgf_texture_create_target(8, 4);
-    expect(!wgf_texture_write_image(target, image), "a texture not made in code: refused");
+    expect(!wgf_texture_write_image(target, image), "a texture not created in code: refused");
     expect(wgf_texture_create_from_image(0) == 0 && wgf_texture_create_from_image(texture) == 0,
            "a texture from what isn't an image: none");
 

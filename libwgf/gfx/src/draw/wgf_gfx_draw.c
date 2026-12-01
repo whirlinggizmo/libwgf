@@ -6,13 +6,13 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "text/wgf_gfx_font_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_render.h"
 #include "wgf_math_draw_trig_priv.h"
 
 /* Immediate mode 2D shapes, recorded into the frame's sokol_gl context as triangles:
- * libwgt's drew lines through GL's own lines, one pixel wide whatever was asked;
+ * libwgt's drew lines through GL's own lines, one pixel wide whatever was requested;
  * libwgf's have a thickness, for vector art (docs/HISTORY.md, "gfx, 2D"). */
 
 #define TAU 6.28318530717958647692f
@@ -31,7 +31,7 @@ static float half_width(float thickness)
     return (thickness > 0.0f ? thickness : 1.0f) * 0.5f;
 }
 
-/* How many segments a circle of `radius` logical pixels needs to look round: each
+/* How many segments a circle of `radius` logical pixels requires to look round: each
  * falls at most CIRCLE_TOLERANCE pixels inside the curve, on the frame's pixels. */
 static int circle_segments(float radius)
 {
@@ -149,7 +149,7 @@ static float cross(const float *p, int a, int b, int c)
            (p[2 * b + 1] - p[2 * a + 1]) * (p[2 * c] - p[2 * a]);
 }
 
-/* Whether point `p` is inside triangle a, b, c (wound as `sign` says), or on its edge. */
+/* Whether point `p` is inside triangle a, b, c (wound as `sign` specifies), or on its edge. */
 static bool inside(const float *pts, int a, int b, int c, int p, float sign)
 {
     return sign * cross(pts, a, b, p) >= 0.0f && sign * cross(pts, b, c, p) >= 0.0f &&
@@ -157,7 +157,7 @@ static bool inside(const float *pts, int a, int b, int c, int p, float sign)
 }
 
 /* Fill a simple polygon by ear clipping: each corner that turns the polygon's way and
- * doesn't hold another point is a triangle cut off, until one is left. O(n^2), for the small
+ * doesn't contain another point is a triangle cut off, until one is left. O(n^2), for the small
  * polygons a game draws. False when an ear isn't found (the edges cross): the caller fans. */
 static bool fill_by_ears(const float *pts, int n)
 {
@@ -231,7 +231,7 @@ static void normal_of(float ax, float ay, float bx, float by, float *nx, float *
 }
 
 /* Immediate mode's scratch (a polyline's points with repeats dropped, a model's posed
- * vertices), kept between calls and grown as needed, so drawing shapes every frame
+ * vertices), retained between calls and grown as needed, so drawing shapes every frame
  * doesn't allocate anything once warm. The main thread's. */
 static float *scratch;
 static int scratch_capacity;

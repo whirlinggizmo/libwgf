@@ -9,7 +9,7 @@ Writes gizmo5.fnt (BMFont's text format: a line 10 pixels high, its baseline 8 d
 transparent, to be tinted), and gizmo5_image.png: the same glyphs from the space on, in rows
 on a magenta key, colored top to bottom, as raylib's LoadFont reads an image of glyphs. The
 glyphs are this file's own, under libwgf's license. Its output is the same every time (the
-PNGs' bytes may differ with zlib's version, so there isn't a --check: they are made once and
+PNGs' bytes may differ with zlib's version, so there isn't a --check: they are generated once and
 committed). Standard library only.
 """
 import argparse

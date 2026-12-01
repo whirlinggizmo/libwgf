@@ -8,7 +8,7 @@
 #include "sprite/wgf_gfx_sprite3d_priv.h"
 #include "sprite/wgf_gfx_sprite_run_priv.h"
 #include "stage/wgf_gfx_stage3d_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "texture/wgf_gfx_texture_priv.h"
 #include "util/sokol_gl.h"
 #include "wgf_core_handle_priv.h"
@@ -50,7 +50,7 @@ static void region_of(const wgf_gfx_priv_sprite_t *sprite, float region[4], floa
 }
 
 /* Its kept quad (wgf_gfx_sprite_run_priv.h) forgotten: a setter changed what it is made
- * from, or its slot holds a new sprite. */
+ * from, or its slot contains a new sprite. */
 static void forget_quad(wgf_actor_t sprite)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_silently(sprite);

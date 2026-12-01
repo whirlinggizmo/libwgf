@@ -133,7 +133,7 @@ static void settle_reload(wgf_handle_t a, wgf_handle_t b)
 
 /* A sound loaded again in place, decoded and streamed, while a voice plays each: the new
  * file's length, the voices at its start again and still playing; a paused voice held at
- * the start; a segment past the new end dropped; and a broken file keeps what it had. */
+ * the start; a segment past the new end dropped; and a broken file retains what it had. */
 static void test_reload(void)
 {
     static float out[512 * 2];
@@ -170,7 +170,7 @@ static void test_reload(void)
            "a paused one: held at the start");
     wgf_audio_priv_mix(out, 512, 44100);
     expect(wgf_voice_get_position(one) > 0.0f && wgf_voice_get_position(two) > 0.0f, "and they play the new one");
-    expect(wgf_voice_set_segment(one, "late"), "its segment kept");
+    expect(wgf_voice_set_segment(one, "late"), "its segment retained");
 
     write_wav("sounds/ramp.wav", 1000); /* shorter than the segment's start */
     expect(wgf_asset_reload("sounds/ramp.wav") == 2, "saved shorter");
@@ -186,7 +186,7 @@ static void test_reload(void)
     expect(wgf_resource_get_status(decoded) == WGF_RESOURCE_STATUS_READY &&
                wgf_resource_get_status(streamed) == WGF_RESOURCE_STATUS_READY &&
                fabsf(wgf_sound_get_duration(streamed) - 1000.0f / 44100.0f) < 1e-6f,
-           "what they had is kept");
+           "what they had is retained");
     wgf_audio_priv_mix(out, 512, 44100);
     wgf_voice_destroy(one);
     wgf_voice_destroy(two);
@@ -218,11 +218,11 @@ int main(void)
     expect(wgf_resource_get_status(missing) == WGF_RESOURCE_STATUS_FAILED, "a missing file: FAILED");
     expect(wgf_resource_get_status(garbage) == WGF_RESOURCE_STATUS_FAILED &&
                wgf_resource_get_status(garbage_streamed) == WGF_RESOURCE_STATUS_FAILED,
-           "a file decoders don't take: FAILED, decoded or streamed");
+           "a file decoders don't accept: FAILED, decoded or streamed");
     expect(wgf_sound_get_duration(0) == 0.0f && wgf_sound_get_duration(12345) == 0.0f,
            "a handle that isn't a sound: no length");
 
-    /* audio stops with core, holding sounds (they're freed), and the next run's first
+    /* audio stops with core, retaining sounds (they're freed), and the next run's first
        sound brings it back */
     wgf_core_priv_shutdown();
     expect(wgf_resource_get_status(missing) == WGF_RESOURCE_STATUS_NONE, "core's shutdown frees every sound");

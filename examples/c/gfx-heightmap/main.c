@@ -22,7 +22,7 @@
 
 /* A heightmap, changed in place every frame: rolling hills made from a grid of heights
  * (wgf_mesh_create_heightmap), a ripple running out from the middle across them, its
- * corners moved, their normals made again, and each colored by its height, water to snow
+ * corners moved, their normals recomputed, and each colored by its height, water to snow
  * (wgf_mesh_set_positions, _normals, _colors), lit by a sun under a white material the
  * vertex colors tint. The camera turns around it; W stills the ripple, O stops the camera,
  * and Escape quits where quitting means anything. */
@@ -116,7 +116,7 @@ static void init(void *user)
     wgf_material_set_float(ground, "metallic", 0.0f);
     wgf_material_set_float(ground, "roughness", 0.85f);
     wgf_model_set_material(model, 0, ground);
-    wgf_resource_release(ground); /* the model keeps it alive */
+    wgf_resource_release(ground); /* the model retains it */
     wgf_actor_set_parent(model, g.stage);
     shape_land();
 }

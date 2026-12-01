@@ -14,7 +14,7 @@
 /* The application's downloads, natively (wgf_asset_set_fetching): wgrender's fetcher tests,
  * ported (a fetch hook, a host only ever read, a broken download, answers from another
  * thread, six out at once), and libwgf's own: answers out of order, one never answered
- * (and the timeout that gives it up), a ping through the fetcher, and manifests served
+ * (and the timeout that abandons it), a ping through the fetcher, and manifests served
  * from a directory. No network: a test fetcher writes what a downloader would. Files
  * under asset_fetch_test/. */
 
@@ -30,12 +30,12 @@ static int failures;
         }                                                                                                            \
     } while (0)
 
-/* An application's downloader: handed each request, as an application's loop would. */
+/* An application's downloader: passed each request, as an application's loop would. */
 typedef void (*fetcher_t)(wgf_handle_t request, const char *url, const char *dest, void *user);
 static fetcher_t fetcher;
 static void *fetcher_user;
 
-/* An update, then the requests it made handed to the fetcher. */
+/* An update, then the requests it made passed to the fetcher. */
 static void tick(void)
 {
     wgf_handle_t request;
@@ -81,7 +81,7 @@ static void ensure_and_tick(const char *key, const char *source, unsigned flags)
 static int fetch_calls;
 static char fetched_url[1024];
 
-/* Writes "fetched" where it is told, and answers as `*user` says. */
+/* Writes "fetched" where it is directed, and answers as `*user` specifies. */
 static void test_fetcher(wgf_handle_t request, const char *url, const char *dest, void *user)
 {
     FILE *f;
@@ -125,7 +125,7 @@ static void directory_fetcher(wgf_handle_t request, const char *url, const char 
     wgf_asset_fetch_done(request, ok); /* a 404: false */
 }
 
-/* Requests held, to answer later. */
+/* Requests retained, to answer later. */
 static wgf_handle_t held[16];
 static int held_count;
 static void holding_fetcher(wgf_handle_t request, const char *url, const char *dest, void *user)
@@ -149,7 +149,7 @@ static void test_fetch_hook(void)
     fetcher = test_fetcher;
     fetcher_user = &succeed;
 
-    /* a local directory host behaves as it always has: the fetcher isn't asked */
+    /* a local directory host behaves as it always has: the fetcher isn't queried */
     wgf_asset_set_host(TEST_DIR "/cache");
     ensure_and_tick("nothing/here.bin", NULL, WGF_ASSET_ENSURE_NONE);
     CHECK(fetch_calls == 0 && failed_count == 1);
@@ -162,11 +162,11 @@ static void test_fetch_hook(void)
     CHECK(strcmp(fetched_url, "https://assets.example.com/game/textures/rock.png") == 0);
     CHECK(read_back(TEST_DIR "/cache/textures/rock.png", "fetched")); /* it landed in the cache directory */
 
-    /* cached now: the next ensure resolves without asking the fetcher again */
+    /* cached now: the next ensure resolves without querying the fetcher again */
     ensure_and_tick("textures/rock.png", NULL, WGF_ASSET_ENSURE_NONE);
     CHECK(fetch_calls == 1 && ready_count == 1);
 
-    /* a fetcher that says it failed fails the task rather than hanging it */
+    /* a fetcher that reports it failed fails the task rather than hanging it */
     succeed = false;
     remove(TEST_DIR "/cache/textures/rock.png");
     ensure_and_tick("textures/rock.png", NULL, WGF_ASSET_ENSURE_FORCE_FETCH);
@@ -182,7 +182,7 @@ static void test_fetch_hook(void)
     ensure_and_tick("textures/rock.png", NULL, WGF_ASSET_ENSURE_NONE);
     CHECK(fetch_calls == 2);
 
-    /* a fetch_url is the download's source, used as it is, the file kept under its key */
+    /* a fetch_url is the download's source, used as it is, the file stored under its key */
     fetch_calls = 0;
     CHECK(wgf_asset_evict("textures/rock.png"));
     ensure_and_tick("textures/rock.png", "https://mirror.example.net/signed/rock.png?sig=1", WGF_ASSET_ENSURE_NONE);
@@ -252,7 +252,7 @@ static void test_readonly_host(void)
 }
 
 /* A download is written apart (.part/) and takes the file's place only when the fetcher
- * says it worked. */
+ * reports it worked. */
 enum { WRITE_AND_SUCCEED, WRITE_NEWER_AND_SUCCEED, WRITE_HALF_AND_FAIL, SUCCEED_WITHOUT_WRITING };
 static int broken_mode;
 static char broken_dest[1100];
@@ -406,7 +406,7 @@ static void test_never_answered(void)
     CHECK(wgf_asset_set_fetch_timeout(0.2f) && wgf_asset_get_fetch_timeout() == 0.2f);
     tick();
     CHECK(wgf_asset_task_get_status(task) == WGF_ASSET_TASK_STATUS_FAILED); /* taken 0.3 s ago: given up */
-    CHECK(!read_back(TEST_DIR "/silent/textures/rock.png", "fetched"));       /* the partial file isn't kept */
+    CHECK(!read_back(TEST_DIR "/silent/textures/rock.png", "fetched"));       /* the partial file isn't retained */
     CHECK(wgf_asset_fetch_done(held[0], true));                               /* a late answer: turned away */
     tick();
     CHECK(!read_back(TEST_DIR "/silent/textures/rock.png", "fetched"));
@@ -433,7 +433,7 @@ static void test_ping(void)
     CHECK(wgf_asset_set_fetching(false));
     ping = wgf_asset_ping_host(NULL, 0);
     tick();
-    CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_FAILED); /* nobody to ask */
+    CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_FAILED); /* nobody to query */
     wgf_asset_task_destroy(ping);
     CHECK(wgf_asset_set_fetching(true));
     fetcher = NULL;
@@ -441,7 +441,7 @@ static void test_ping(void)
 
 /* Manifests natively: a URL host and the application's downloads. A listed file whose
  * recorded hash matches is used without a request; one that doesn't match what the
- * manifest lists is refused; only the root is asked about again. */
+ * manifest lists is refused; only the root is queried again. */
 static void write_manifest(const char *dir, const char *files_json, const char *dirs_json)
 {
     char path[512], text[2048];
@@ -488,7 +488,7 @@ static void test_manifest(void)
     ensure_and_tick("textures/tiles.png", NULL, 0);
     CHECK(ready_count == 1 && fetch_calls == 3); /* listed and matching: no request */
 
-    /* a new run: only the root asked about */
+    /* a new run: only the root queried */
     CHECK(wgf_asset_set_manifest("manifest.json"));
     ensure_and_tick("textures/tiles.png", NULL, 0);
     CHECK(ready_count == 1 && fetch_calls == 4);
@@ -506,7 +506,7 @@ static void test_manifest(void)
     fetch_calls = 0;
     ensure_and_tick("textures/tiles.png", NULL, 0);
     CHECK(failed_count == 1 && fetch_calls == 3); /* the root, the directory's, the file, refused */
-    CHECK(!read_back(TEST_DIR "/listed/textures/tiles.png", "tiles v1")); /* not kept */
+    CHECK(!read_back(TEST_DIR "/listed/textures/tiles.png", "tiles v1")); /* not stored */
 
     /* caught up: the host serves v2 */
     write_text(TEST_DIR "/served/textures/tiles.png", "tiles v2");

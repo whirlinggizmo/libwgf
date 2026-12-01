@@ -20,8 +20,8 @@ enum { WGF_GFX_PRIV_MESH_VERTEX_FLOATS = 18 };
  * joints) and their 4 weights, summing to 1. */
 enum { WGF_GFX_PRIV_MESH_SKIN_FLOATS = 8 };
 
-/* What drawing a primitive takes: its buffers, uploaded the first time they're asked
- * for, how many indices to draw, its material slot, and its box in the mesh's space. */
+/* What drawing a primitive requires: its buffers, uploaded the first time they're requested,
+ * how many indices to draw, its material slot, and its box in the mesh's space. */
 typedef struct wgf_gfx_priv_mesh_primitive_t {
     sg_buffer vertices, indices;
     sg_buffer skin; /* a skinned one's joints and weights; SG_INVALID_ID for one with none */
@@ -38,10 +38,10 @@ bool wgf_gfx_priv_mesh_get_bounds(wgf_mesh_t mesh, wgf_vec3_t *min, wgf_vec3_t *
 
 /* How many primitives it has (0 for a handle that isn't a ready mesh), and primitive
  * `index`, its buffers uploaded: false when it hasn't that one, gfx isn't running, or
- * the GPU didn't take them. */
+ * the GPU didn't accept them. */
 int wgf_gfx_priv_mesh_get_primitive_count(wgf_mesh_t mesh);
 /* What a stage drawing it reads first, in one lookup: its status, and, READY, its bounds
- * (as get_bounds gives them) and how many primitives it has, returned; 0 otherwise. */
+ * (as get_bounds returns them) and how many primitives it has, returned; 0 otherwise. */
 int wgf_gfx_priv_mesh_get_drawable(wgf_mesh_t mesh, wgf_resource_status_t *status, wgf_vec3_t *min, wgf_vec3_t *max);
 bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive);
 
@@ -63,7 +63,7 @@ const float *wgf_gfx_priv_mesh_get_vertices(wgf_mesh_t mesh, int *vertex_count);
 const uint32_t *wgf_gfx_priv_mesh_get_indices(wgf_mesh_t mesh, int *index_count);
 
 /* Primitive `primitive`'s vertices (WGF_GFX_PRIV_MESH_VERTEX_FLOATS each) and indices, as
- * made, kept after they are uploaded: what physics makes a convex or mesh body of, a model's
+ * made, retained after they are uploaded: what physics makes a convex or mesh body of, a model's
  * mesh at a time. False for a primitive it hasn't. */
 bool wgf_gfx_priv_mesh_get_triangles(wgf_mesh_t mesh, int primitive, const float **vertices, int *vertex_count,
                                      const uint32_t **indices, int *index_count);

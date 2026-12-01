@@ -4,7 +4,7 @@
 
 #include "draw/wgf_gfx_rounded_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_render.h"
 #include "wgf_math_draw_trig_priv.h"
@@ -68,7 +68,7 @@ static void set_color(wgf_color_t color)
             (uint8_t)wgf_color_get_blue(color), (uint8_t)wgf_color_get_alpha(color));
 }
 
-/* A corner's segments: as asked, or (0 or less) enough for its size on the frame. */
+/* A corner's segments: as requested, or (0 or less) enough for its size on the frame. */
 static int segments_for(float radius, int segments)
 {
     if (segments > 0)

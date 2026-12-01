@@ -29,7 +29,7 @@ def quaternion(axis, angle):
 
 
 class Gltf:
-    """A glTF being written: add its parts, then take it as bytes with glb() or gltf()."""
+    """A glTF being written: add its parts, then obtain it as bytes with glb() or gltf()."""
 
     def __init__(self, generator):
         self.data = bytearray()
@@ -59,7 +59,7 @@ class Gltf:
             payload = struct.pack(f'<{len(flat)}{"H" if kind == UNSIGNED_SHORT else "I"}', *flat)
         accessor = {'bufferView': self._view(payload, target), 'componentType': kind, 'count': len(values),
                     'type': {1: 'SCALAR', 2: 'VEC2', 3: 'VEC3', 4: 'VEC4'}[width]}
-        if bounds:  # glTF requires POSITION's; as float32 rounds them, so the box holds the corners
+        if bounds:  # glTF requires POSITION's; as float32 rounds them, so the box contains the corners
             packed = [struct.unpack('<f', struct.pack('<f', v))[0] for v in flat]
             accessor['min'] = [min(packed[i::width]) for i in range(width)]
             accessor['max'] = [max(packed[i::width]) for i in range(width)]
@@ -67,7 +67,7 @@ class Gltf:
         return len(self.doc['accessors']) - 1
 
     def add_image(self, png_bytes, nearest=False):
-        """A texture of a PNG kept in the buffer; its index, for a material."""
+        """A texture of a PNG stored in the buffer; its index, for a material."""
         self.doc.setdefault('images', []).append({'bufferView': self._view(png_bytes), 'mimeType': 'image/png'})
         sampler = {'magFilter': 9728, 'minFilter': 9984} if nearest else {}
         self.doc.setdefault('samplers', []).append(sampler)

@@ -19,10 +19,10 @@
 
 /* Meshes, libwgt's generated half: primitives made on the CPU, uploaded to the GPU the
  * first time they are drawn (so one can be made before gfx starts), reference counted,
- * and shared by their parameters, as wgrender's are: the same shape asked for twice is
- * one mesh. Vertices are kept on the CPU after they're uploaded, as libwgt keeps them
+ * and shared by their parameters, as wgrender's are: the same shape requested twice is
+ * one mesh. Vertices are retained on the CPU after they're uploaded, as libwgt retains them
  * for picking (milestone 2.5's). A part, installed by the first mesh made; its stop at
- * gfx's frees every mesh, before the materials they hold. */
+ * gfx's frees every mesh, before the materials they retain. */
 
 #define KEY_MAX WGF_GFX_PRIV_MESH_KEY_MAX
 
@@ -119,7 +119,7 @@ void wgf_gfx_priv_mesh_swap(wgf_mesh_t a, wgf_mesh_t b)
     b_ptr->bounds_max = held.bounds_max;
 }
 
-/* What a mesh holds: its primitives (CPU and GPU), its materials, and a file's tree. */
+/* What a mesh contains: its primitives (CPU and GPU), its materials, and a file's tree. */
 static void free_mesh(wgf_handle_t mesh, void *record)
 {
     (void)mesh;
@@ -127,7 +127,7 @@ static void free_mesh(wgf_handle_t mesh, void *record)
 }
 
 /* Its file side (the loader) is set by wgf_mesh_create, glTF's: a kind naming the loader
- * from the start would link cgltf into every application that makes a generated mesh. */
+ * from the start would link cgltf into every application that creates a generated mesh. */
 static const wgf_core_priv_loader_t *file_loader;
 
 static const wgf_core_priv_loader_t *loader_of(const char *path)
@@ -155,9 +155,9 @@ static void stop(void)
     pool_ready = false;
 }
 
-/* The GPU's context given back: every primitive's buffers dropped (sokol made them again
+/* The GPU's context restored: every primitive's buffers dropped (sokol made them again
  * empty), so its next draw sends its vertices again, as its first did, from the copy every
- * mesh keeps; a changing one made changing again. A file's images read again by glTF's file. */
+ * mesh retains; a changing one made changing again. A file's images read again by glTF's file. */
 static void restore(void)
 {
     uint16_t i;
@@ -286,7 +286,7 @@ static wgf_mesh_t find_mesh(const char *key)
 }
 
 /* A mesh of generated geometry, under `key`: one primitive in the vertex layout every
- * shader takes, with generated tangents, both texture coordinate sets the same, white
+ * shader expects, with generated tangents, both texture coordinate sets the same, white
  * vertex colors, and its bounds, and one material: white, not metallic, roughness 0.5.
  * Takes the shape's arrays. libwgt's (wgrender's create_generated). */
 static wgf_mesh_t create_generated(const char *key, wgf_gfx_priv_mesh_shape_t *shape)
@@ -861,7 +861,7 @@ int wgf_gfx_priv_mesh_get_primitive_count(wgf_mesh_t mesh)
     return mesh_ptr != NULL && mesh_ptr->resource.status == WGF_RESOURCE_STATUS_READY ? mesh_ptr->primitive_count : 0;
 }
 
-/* The primitive's buffers made; false (logged) when the GPU didn't take them. */
+/* The primitive's buffers made; false (logged) when the GPU didn't accept them. */
 bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
 {
     const size_t vertex_size = sizeof(float) * WGF_GFX_PRIV_MESH_VERTEX_FLOATS * (size_t)primitive->vertex_count;
@@ -871,7 +871,7 @@ bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
     if (primitive->tangents_stale) remake_tangents(primitive);
     if (primitive->vertex_buffer.id != SG_INVALID_ID && !primitive->dynamic) {
         /* its first change: made again as a buffer the GPU expects to change (the draws
-           already made with the old one keep it until they are done) */
+           already made with the old one retain it until they are done) */
         sg_destroy_buffer(primitive->vertex_buffer);
         primitive->vertex_buffer.id = SG_INVALID_ID;
         primitive->dynamic = true;
@@ -882,7 +882,7 @@ bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
             primitive->written = frame;
             primitive->changed = false;
         }
-        return true; /* written already this frame, or asked for in a pass: the change goes the next */
+        return true; /* written already this frame, or requested in a pass: the change goes the next */
     }
     memset(&desc, 0, sizeof(desc));
     desc.usage.vertex_buffer = true;
@@ -919,7 +919,7 @@ bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
     if (sg_query_buffer_state(primitive->vertex_buffer) != SG_RESOURCESTATE_VALID ||
         sg_query_buffer_state(primitive->index_buffer) != SG_RESOURCESTATE_VALID ||
         (primitive->skin != NULL && sg_query_buffer_state(primitive->skin_buffer) != SG_RESOURCESTATE_VALID)) {
-        wgf_log_error("wgf_gfx_mesh: the GPU didn't take a mesh's buffers");
+        wgf_log_error("wgf_gfx_mesh: the GPU didn't accept a mesh's buffers");
         return false;
     }
     return true;

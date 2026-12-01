@@ -1,6 +1,6 @@
 // A game's settings menu, in libwgf's immediate-mode UI, through the JS binding's typed layer.
 //
-// Each frame the menu is described again, as it is now. A widget's call takes the current
+// Each frame the menu is described again, as it is now. A widget's call accepts the current
 // value and returns the new one, so the settings live in plain variables:
 // `settings.volume = Ui.slider("volume", settings.volume, 0, 100)`. The line under the panel
 // shows them changing.
@@ -27,7 +27,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -87,12 +87,12 @@ function settingsPanel() {
     }
     if (Ui.button("reset", "Reset...")) confirming = true;
     Ui.endBox();
-    // The log: its text is the buffer's, given as a handle, so a frame doesn't pass any text. It follows
+    // The log: its text is the buffer's, passed as a handle, so a frame doesn't pass any text. It follows
     // its end as lines are added.
     Ui.textView("log", log, 0, 72, true);
     Ui.endPanel();
 
-    // Under the panel: the values as the code holds them now.
+    // Under the panel: the values as the code stores them now.
     const { volume, sound, difficulty, lives } = settings;
     Ui.label(`volume ${Math.round(volume)}   sound ${sound ? "on" : "off"}   `
         + `${difficultyNames[difficulty]}   lives ${lives}   name "${TextBuffer.getText(name)}"   `

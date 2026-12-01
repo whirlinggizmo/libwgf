@@ -2,7 +2,7 @@
 
 A game framework for the web first and the desktop second: a C core on sokol, and games written in C, or in JavaScript and TypeScript through its JS binding against a prebuilt wasm host. Other languages reach it through bindings of their own (docs/BINDINGS.md).
 
-It is done when it ships three games ([SPEC.md](SPEC.md)): Asteroids, a chase-camera racing game, and an ARPG vertical slice with co-op. [docs/ROADMAP.md](docs/ROADMAP.md) says where it is.
+It is done when it ships three games ([SPEC.md](SPEC.md)): Asteroids, a chase-camera racing game, and an ARPG vertical slice with co-op. [docs/ROADMAP.md](docs/ROADMAP.md) states where it is.
 
 ## Docs
 
@@ -34,4 +34,4 @@ Every preset, platform, and tool: [BUILDING.md](BUILDING.md).
 
 ## License
 
-zlib ([LICENSE](LICENSE)). The vendored code's licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which an application built with libwgf ships: `wgf export` and `wgf_app` put it beside the application.
+zlib ([LICENSE](LICENSE)). The vendored code's licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which an application built with libwgf ships: `wgf export` and `wgf_app` place it beside the application.

@@ -4,12 +4,12 @@ drawn from (examples/assets/ui/options.rcss names each sprite's place in it).
 
     tools/gen_ui_skin.py
 
-Rounded panels with a border, each a nine-patch (its corners kept, its edges and middle
+Rounded panels with a border, each a nine-patch (its corners preserved, its edges and middle
 stretched): a button in each state (normal, hovered, pressed, focused, disabled), a panel,
 a check box empty and checked (each also focused), a slider's track and its thumb, and a
 tab, chosen and not. Drawn with antialiased edges from their distance to each shape, so
 the same pixels come out every time (the file's bytes may differ with zlib's version, so
-there isn't a --check: it is made once and committed). Standard library only.
+there isn't a --check: it is generated once and committed). Standard library only.
 """
 import argparse
 import math
@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'examples' / 'assets' / 'ui' / 'skin.png'
 WIDTH, HEIGHT = 256, 128
 
-# (x, y, w, h, radius, fill, border, border width): every sprite, where options.rcss says
+# (x, y, w, h, radius, fill, border, border width): every sprite, where options.rcss specifies
 BOX = 48
 SPRITES = [
     (0, 0, BOX, BOX, 10, (46, 53, 70, 255), (90, 102, 128, 255), 2),       # button

@@ -21,9 +21,9 @@
  * row a run, named by its argument (`--list` prints them), so each starts from a fresh
  * heap:
  *
- *   bytes   the heap's growth (glibc's mallinfo2, mapped chunks too) from making the
+ *   bytes   the heap's growth (glibc's mallinfo2, mapped chunks too) from creating the
  *           actors, over their count: everything an actor brings, its pools' slack
- *           included, past the fixed cost the first one's component pays (the world)
+ *           included, past the fixed cost the first one's component incurs (the world)
  *   time    the frames' own cost (wgf_loop_get_frame_cost: the tick, its systems, the
  *           stage walked and drawn) over the actors, in nanoseconds an actor a frame,
  *           the lookup row's finds taken out; its finds' rows, nanoseconds a find (by
@@ -130,7 +130,7 @@ static void init(void *user)
     (void)user;
     srand(1);
     bench.stage = wgf_stage2d_create();
-    first = make(bench.stage, true, true, NULL); /* the ecs's world made: a fixed cost, not an actor's */
+    first = make(bench.stage, true, true, NULL); /* the ecs's world created: a fixed cost, not an actor's */
     destroy(first);
     bench.actors = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)row->count);
     bench.cars = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * CARS);
@@ -172,8 +172,8 @@ static void churn(void)
     }
 }
 
-/* Every actor given a lifetime and losing it again, each frame: the store's worst case
- * when it keeps an actor's components together by their set (archetype tables, as flecs's were). */
+/* Every actor assigned a lifetime and losing it again, each frame: the store's worst case
+ * when it stores an actor's components together by their set (archetype tables, as flecs's were). */
 static void toggle(void)
 {
     int i;
@@ -205,7 +205,7 @@ static void frame(void *user)
     const row_t *row = bench.row;
     (void)user;
     while (wgf_world_pop_events(bench.events, (int)(sizeof(bench.events) / sizeof(bench.events[0]))) > 0) {
-        /* a binding takes them each frame: so does this */
+        /* a binding consumes them each frame: so does this */
     }
     if (bench.frame > WARM) bench.cost += wgf_loop_get_frame_cost(); /* the frame before this one's */
     if (row->churn) churn();

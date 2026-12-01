@@ -8,7 +8,7 @@
 #include "sprite/wgf_gfx_sprite_run_priv.h"
 #include "wgf_camera3d.h"
 #include "wgf_stage3d.h"
-#include "sokol_gfx.h" /* sokol_gl needs it first */
+#include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
 #include "wgf_stage2d.h"
 #include "wgf_color.h"
@@ -23,7 +23,7 @@
 /* Sprites on sokol's dummy backend (a headless build): the defaults, each setting read
  * back, sizes before and after the texture is READY, what is refused, and what a
  * stage draws: nothing while the texture is PENDING, the checker once it FAILED, the
- * texture once READY, its quad kept between draws until a setter changes it; and on a 3D
+ * texture once READY, its quad retained between draws until a setter changes it; and on a 3D
  * stage, its facing and alpha modes, and the instanced batch: alike sprites one draw,
  * see-through ones sorted, culled out of view. References
  * are wgf_gfx_actor_test's. Pixels:
@@ -115,11 +115,11 @@ int main(void)
     settle(texture);
     expect(wgf_sprite_get_size(sprite).x == 2.0f && wgf_sprite_get_size(sprite).y == 2.0f, "READY: the texture's size");
     expect(drawn(stage) == 1, "drawn: one quad");
-    { /* its quad kept from draw to draw, forgotten by a setter, and not a new sprite's in its slot */
+    { /* its quad retained from draw to draw, forgotten by a setter, and not a new sprite's in its slot */
         const int slot = wgf_gfx_priv_actor_index_of(wgf_gfx_priv_actor_of(sprite));
         const wgf_gfx_priv_kept_quad_t *quad = wgf_gfx_priv_sprite_run_quad(slot, false);
         wgf_actor_t other;
-        expect(quad != NULL && quad->kept && quad->rect[2] - quad->rect[0] == 2.0f, "drawn: its quad kept");
+        expect(quad != NULL && quad->kept && quad->rect[2] - quad->rect[0] == 2.0f, "drawn: its quad retained");
         wgf_sprite_set_size(sprite, 8, 4);
         quad = wgf_gfx_priv_sprite_run_quad(slot, false);
         expect(quad != NULL && !quad->kept, "a size set: forgotten");
@@ -127,7 +127,7 @@ int main(void)
         quad = wgf_gfx_priv_sprite_run_quad(slot, false);
         expect(quad != NULL && quad->kept && quad->rect[2] - quad->rect[0] == 8.0f &&
                    quad->rect[3] - quad->rect[1] == 4.0f,
-               "kept again, at its new size");
+               "retained again, at its new size");
         wgf_sprite_set_size(sprite, 0, 0);
         other = wgf_sprite_create(texture);
         wgf_actor_set_parent(other, stage);
@@ -135,7 +135,7 @@ int main(void)
         wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
         other = wgf_sprite_create(texture);
         quad = wgf_gfx_priv_sprite_run_quad(wgf_gfx_priv_actor_index_of(wgf_gfx_priv_actor_of(other)), false);
-        expect(quad == NULL || !quad->kept, "a new sprite: no quad kept for it yet");
+        expect(quad == NULL || !quad->kept, "a new sprite: no quad retained for it yet");
         wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
     }
     { /* a stage's sprites in runs: one draw over 8 textures in any order, a new one past them,

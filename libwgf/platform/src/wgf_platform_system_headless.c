@@ -9,7 +9,7 @@
 /* No window, for a headless build: frames run until the application quits, into a
  * framebuffer of the window's size at a DPI scale of 1, at most 60 a second, as a
  * display would show them, so code that runs on time runs as it would in a window.
- * The window's settings are kept and read back; there isn't anything to show them on.
+ * The window's settings are stored and read back; there isn't anything to show them on.
  * Events come only from tests (wgf_platform_priv_headless_push_event).
  *
  * LIBWGF_HEADLESS_FRAMES=<n> in the environment quits after n frames, so an application
@@ -193,7 +193,7 @@ bool wgf_platform_priv_pace(double wait)
 
 bool wgf_platform_priv_set_icon(const unsigned char *rgba, int size, int width, int height)
 {
-    (void)rgba; /* no window to show it on: taken, kept nowhere */
+    (void)rgba; /* no window to show it on: accepted, stored nowhere */
     (void)size;
     (void)width;
     (void)height;

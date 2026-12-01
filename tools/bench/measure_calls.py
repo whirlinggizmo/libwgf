@@ -9,7 +9,7 @@ lines: for each shape, the median of its runs of 200,000 calls, in ns per call, 
 the JS binding (bindings/js/wgf.js). The typed layer (wgf-typed.js) costs nothing more:
 its members are the binding's functions.
   set        wgf_actor_set_position: a handle and three floats in, a bool out
-  get        wgf_actor_get_position: a vec3 out, into a kept vector
+  get        wgf_actor_get_position: a vec3 out, into a retained vector
   transform  wgf_actor_set_transform: nine floats
   string     wgf_actor_set_name: a string in (copied, no search), a bool out
   string-80  the same with a chat line of 80 characters: what one costs to cross

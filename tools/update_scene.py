@@ -6,7 +6,7 @@
 The rule (BUILDING.md, "Scene files"):
 
   - `entity [<name>]` becomes `actor [<name>]`; `prefab`, `from`, `end`, comments and
-    blank lines are kept as they are.
+    blank lines are preserved as they are.
   - A block's first kind line (shape2d, sprite, text, emitter2d, model) is the actor's own
     kind. Each further kind line becomes an actor of its own under it, named after its
     kind (`actor ship/emitter2d`), its block right after its parent's. A version 1 entity
@@ -16,7 +16,7 @@ The rule (BUILDING.md, "Scene files"):
   - Every other line -- the transform, the components, behaviors -- stays the actor's.
 
 A block starting `from` a prefab and adding a kind its prefab hasn't is refused (in
-version 2 it would make a second part): the file is left as it is, and the line named.
+version 2 it would create a second part): the file is left as it is, and the line named.
 --check doesn't change anything, and fails naming each file still at version 1. Standard library
 only; words are split as the scene parser splits them, by spaces, a comment's `#`
 outside quotes.

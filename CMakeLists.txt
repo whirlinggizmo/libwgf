@@ -1,14 +1,14 @@
 cmake_minimum_required(VERSION 3.21)
 
 # The wasm32 presets set WGF_WEB: Emscripten's toolchain, from $EMSDK or else the emcc
-# on PATH (as emsdk_env or an installed Emscripten puts it), so a preset doesn't name a path.
+# on PATH (as emsdk_env or an installed Emscripten places it), so a preset doesn't name a path.
 if(WGF_WEB AND NOT CMAKE_TOOLCHAIN_FILE)
     if(DEFINED ENV{EMSDK})
         set(emscripten "$ENV{EMSDK}/upstream/emscripten")
     else()
         find_program(WGF_EMCC NAMES emcc emcc.bat)
         if(NOT WGF_EMCC)
-            message(FATAL_ERROR "libwgf: a wasm32 preset needs Emscripten: no EMSDK, and no emcc on PATH")
+            message(FATAL_ERROR "libwgf: a wasm32 preset requires Emscripten: no EMSDK, and no emcc on PATH")
         endif()
         file(REAL_PATH "${WGF_EMCC}" emcc)
         get_filename_component(emscripten "${emcc}" DIRECTORY)
@@ -21,14 +21,14 @@ project(libwgf VERSION ${WGF_VERSION} LANGUAGES C CXX) # C++ in physics3d alone 
 # MSVC: the static release runtime (/MT) in every configuration, the one a binding's native
 # applications commonly link (-MT): a debug build's C++ (Jolt's) calls the debug runtime's own
 # (_CrtDbgReport), and C++ of two runtimes in one application doesn't link (LNK2038), where
-# libwgf's C alone got by on either. A debug build keeps its debug information and isn't
+# libwgf's C alone got by on either. A debug build retains its debug information and isn't
 # optimized; it loses the debug heap.
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 
 # The web builds use exactly the Emscripten cmake/emscripten-version.txt pins: its
 # patch releases change behavior and output within a series, so a size means something
 # only from the same compiler. LIBWGF_EMSCRIPTEN_VERSION=<version> allows that one
-# instead, on purpose, said at every configure.
+# instead, on purpose, reported at every configure.
 if(EMSCRIPTEN)
     file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/emscripten-version.txt" WGF_EMSCRIPTEN_PINNED LIMIT_COUNT 1)
     if(DEFINED ENV{LIBWGF_EMSCRIPTEN_VERSION} AND NOT "$ENV{LIBWGF_EMSCRIPTEN_VERSION}" STREQUAL "")
@@ -63,7 +63,7 @@ endif()
 
 include(GNUInstallDirs)
 include(cmake/wgf_library.cmake)
-include(cmake/wgf_variant.cmake) # the variant's names: where staging puts what it makes
+include(cmake/wgf_variant.cmake) # the variant's names: where staging places what it produces
 
 if(WGF_TESTS)
     enable_testing()
@@ -84,7 +84,7 @@ endif()
 # A release web build is compiled for link-time optimization (docs/HISTORY.md, "Link-time
 # optimization for release pages"), its cold files for size (cmake/wgf_library.cmake's
 # WGF_SIZE_SOURCES): its pages 2 to 13% faster and most applications smaller, for an application's
-# link taking 1 to 6 s longer. The archive then holds LLVM bitcode, which only the pinned
+# link taking 1 to 6 s longer. The archive then contains LLVM bitcode, which only the pinned
 # Emscripten links. Native builds and debug web builds are compiled as before.
 if(EMSCRIPTEN AND CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_options(-flto)
@@ -92,7 +92,7 @@ if(EMSCRIPTEN AND CMAKE_BUILD_TYPE STREQUAL "Release")
 endif()
 # Every web build's C uses wasm SIMD (docs/HISTORY.md, "Wasm SIMD"): a page 8 to 9% faster,
 # for a browser of 2023 or later (Safari 16.4, Chrome 91, Firefox 89). Not the C++: with it,
-# Jolt takes its SSE code, which needs more than the flag.
+# Jolt selects its SSE code, which requires more than the flag.
 if(EMSCRIPTEN)
     add_compile_options($<$<COMPILE_LANGUAGE:C>:-msimd128>)
     add_link_options(-msimd128)
@@ -107,7 +107,7 @@ endif()
 
 # One library, built in layers (cmake/wgf_library.cmake): each adds its objects here.
 # A page in a browser: the web without WGF_HEADLESS. A headless web build doesn't have a canvas,
-# Web Audio, or fetch; it runs under node (the binding's tests), and takes the
+# Web Audio, or fetch; it runs under node (the binding's tests), and selects the
 # native mixer (no device) and the native asset layer (files in the wasm's own storage).
 if(EMSCRIPTEN AND NOT WGF_HEADLESS)
     set(WGF_BROWSER ON)
@@ -136,7 +136,7 @@ wgf_compile_for_size(core platform asset gfx audio ecs physics3d ui app)
 install(TARGETS wgf ARCHIVE DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")
 install(FILES include/wgf_api.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 # libwgf's license and the vendored code's (an application built with it ships
-# THIRD_PARTY_NOTICES.md, which says why), its version, and the public API as JSON
+# THIRD_PARTY_NOTICES.md, which explains why), its version, and the public API as JSON
 # (tools/apijson.py), for a binding's generator
 install(FILES LICENSE THIRD_PARTY_NOTICES.md VERSION bindings/libwgf-api.json DESTINATION .)
 # the page a web application is shown in (@WGF_EXAMPLE@ its name)
@@ -167,7 +167,7 @@ if(WGF_TESTS)
         add_test(NAME check_docs COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_docs.py")
         # no line of libwgf's C over 120 columns, and no tabs (CONVENTIONS.md, "Code")
         add_test(NAME check_lines COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_lines.py")
-        # the examples' model is what its generator makes
+        # the examples' model is what its generator produces
         add_test(NAME check_model COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/gen_model.py" --check)
     endif()
 endif()

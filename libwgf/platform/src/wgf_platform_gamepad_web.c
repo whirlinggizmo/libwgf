@@ -12,7 +12,7 @@
  * setting); a browser with neither has a pad without motors. Cribbed from wgrender's
  * wgr_gamepad. */
 
-/* Per pad: bit i of the result says pad i is connected, bit 4 + i that it can rumble; its
+/* Per pad: bit i of the result indicates pad i is connected, bit 4 + i that it can rumble; its
  * 6 axes, 17 buttons, and name go to the given addresses. */
 EM_JS(int, web_poll_gamepads, (float *axes, int *buttons, char *names, int pads, int name_size), {
     const list = navigator.getGamepads ? navigator.getGamepads() : [];

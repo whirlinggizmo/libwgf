@@ -17,7 +17,7 @@
 #define WGF_GFX_PRIV_FONT_DEFAULT_SIZE 16.0f
 
 /* Text is a part (wgf_core_part_priv.h), installed by the first font created
- * or the first text measured or drawn: fontstash and the built-in font are made then,
+ * or the first text measured or drawn: fontstash and the built-in font are created then,
  * once gfx runs; at the frame's end, before its pass, the glyphs added this frame go
  * into the atlas, and after it a full atlas grows; every font, and fontstash, are freed
  * at gfx's stop. */
@@ -71,7 +71,7 @@ bool wgf_gfx_priv_fontstash_pipeline(struct FONScontext *context, sgl_pipeline *
  * (hook); on for a draw's glyphs alone, then off. */
 void wgf_gfx_priv_fontstash_hook_snapping(struct FONScontext *context);
 void wgf_gfx_priv_fontstash_snap(bool on, float ax, float bx, float ay, float by);
-/* The GPU's context given back: the atlas sent again from fontstash's copy at the next flush. */
+/* The GPU's context restored: the atlas sent again from fontstash's copy at the next flush. */
 void wgf_gfx_priv_fontstash_restore(struct FONScontext *context);
 
 /* Glyphs for meshes of a caller's own (the ui module's documents), in logical pixels,
@@ -93,7 +93,7 @@ int wgf_gfx_priv_font_quads(wgf_handle_t font, const char *start, const char *en
 int wgf_gfx_priv_font_page_count(wgf_handle_t font);
 wgf_texture_t wgf_gfx_priv_font_page(wgf_handle_t font, int page);
 /* What to draw those quads with: the atlas, its sampler, and sokol_fontstash's 2D
- * pipeline; false before setup. The atlas's view changes as it grows, so ask for every
+ * pipeline; false before setup. The atlas's view changes as it grows, so query it for every
  * draw. And its version: changed whenever glyphs move in it (it grew, or fontstash was
  * made again), when quads made before are wrong. */
 bool wgf_gfx_priv_font_atlas(sg_view *atlas, sg_sampler *sampler, sgl_pipeline *pipeline);
@@ -103,7 +103,7 @@ bool wgf_gfx_priv_font_atlas(sg_view *atlas, sg_sampler *sampler, sgl_pipeline *
 bool wgf_gfx_priv_font_shader(sg_shader *shader);
 unsigned wgf_gfx_priv_font_atlas_version(void);
 /* How many times a font has loaded again in place (wgf_asset_reload): text measured or
- * broken into lines before is wrong for that font, which keeps its handle. */
+ * broken into lines before is wrong for that font, which retains its handle. */
 unsigned wgf_gfx_priv_font_reloads(void);
 
 #endif

@@ -27,13 +27,13 @@
 #include "wgf_window.h"
 
 /* A combination scene (step 13): a yard streamed in. Kenney's racing kit pieces (glTF
- * files) are asked for a few at a time, the nearest first, as a game streams a level's
+ * files) are requested a few at a time, the nearest first, as a game streams a level's
  * sections around its camera, behind a progress panel; each piece is a static body of its
- * own triangles, made by physics once its file has arrived and its models are built, and balls
+ * own triangles, created by physics once its file has arrived and its models are built, and balls
  * and crates fall from above all along, landing on what has arrived and falling past
- * what hasn't. On the web each file is fetched as it is asked for; natively it is read.
+ * what hasn't. On the web each file is fetched as it is requested; natively it is read.
  *
- *   R            stream the yard again (every piece let go of, and asked for anew)
+ *   R            stream the yard again (every piece released, and requested anew)
  *   Esc          quit, where quitting means anything
  *
  * It mixes streaming, glTF files, physics, shadows, and the UI in one frame, which other
@@ -42,7 +42,7 @@
 #define S 4.0f                /* the kit's pieces are a meter a tile: four here */
 #define PIECES_MAX 64
 #define DROPS_MAX 160
-#define STREAM_EVERY 0.15f /* seconds between pieces asked for */
+#define STREAM_EVERY 0.15f /* seconds between pieces requested */
 #define DROP_EVERY 0.12f
 
 typedef struct piece_t {
@@ -57,8 +57,8 @@ static int layout_count;
 
 static struct {
     wgf_actor_t stage, camera;
-    wgf_actor_t pieces[PIECES_MAX]; /* 0 until asked for */
-    int asked;                      /* pieces asked for so far, in the layout's order */
+    wgf_actor_t pieces[PIECES_MAX]; /* 0 until requested */
+    int asked;                      /* pieces requested so far, in the layout's order */
     wgf_actor_t drops[DROPS_MAX];
     wgf_mesh_t ball, crate;
     wgf_material_t ball_material, crate_material;
@@ -96,12 +96,12 @@ static void ask(int i)
     snprintf(path, sizeof(path), "models/kit/%s.glb", p->file);
     mesh = wgf_mesh_create(path); /* PENDING: fetched or read, then its models built */
     g.pieces[i] = wgf_model_create(mesh);
-    wgf_resource_release(mesh); /* the model holds it */
+    wgf_resource_release(mesh); /* the model retains it */
     wgf_actor_set_position(g.pieces[i], p->x * S, 0, p->z * S);
     wgf_actor_set_rotation(g.pieces[i], 0, p->turn * 1.5707963f, 0);
     wgf_actor_set_scale(g.pieces[i], S, S, S);
     wgf_actor_set_parent(g.pieces[i], g.stage);
-    /* a static body of its triangles, made as asked for: physics makes it once the file's
+    /* a static body of its triangles, created as requested: physics creates it once the file's
        models are built (and again should the file load again) */
     wgf_actor_add_component(g.pieces[i], WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(g.pieces[i], WGF_BODY3D_TYPE_STATIC);
@@ -109,7 +109,7 @@ static void ask(int i)
 }
 
 /* The pieces arrived: those whose file's models are built (a glTF file's models are actors
- * made under its root as it loads). */
+ * created under its root as it loads). */
 static int arrived(void)
 {
     int i, count = 0;
@@ -126,7 +126,7 @@ static void stream_again(void)
     g.done_time = 0;
 }
 
-/* A ball or a crate from above the yard; one fallen past everything let go of. */
+/* A ball or a crate from above the yard; one fallen past everything released. */
 static void drop(void)
 {
     int i, free = -1;

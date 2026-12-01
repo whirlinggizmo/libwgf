@@ -26,8 +26,8 @@
 #include "wgf_world.h"
 
 /* Physics, headless: refused before it starts; a ball falling onto a floor and coming to
- * rest, its actor set where the world put it; a sensor telling both of an overlap; a body
- * put somewhere new by the application; a kinematic body pushing a dynamic one; a car on four
+ * rest, its actor set where the world placed it; a sensor notifying both of an overlap; a body
+ * placed somewhere new by the application; a kinematic body pushing a dynamic one; a car on four
  * wheels driven, steered, its wheels' actors moved, and reset; a scene's body and vehicle
  * lines; the dump writing them back; and a mesh body of a glTF file's nodes. */
 
@@ -134,7 +134,7 @@ int main(void)
     expect(!wgf_body3d_set_layer(ball, 0) && !wgf_body3d_set_mask(ball, 0x8000) &&
                !wgf_body3d_set_type(ball, (wgf_body3d_type_t)9),
            "a layer, a mask, a type that isn't one: refused");
-    expect(!wgf_body3d_is_sleeping(ball), "not yet made: not asleep");
+    expect(!wgf_body3d_is_sleeping(ball), "not yet created: not asleep");
     wgf_core_priv_set_suspended(true); /* the game suspended (wgf_loop_set_suspended): no steps */
     step(30);
     expect(wgf_actor_get_position(ball).y == 5.0f, "suspended: not fallen");
@@ -149,7 +149,7 @@ int main(void)
     expect(wgf_body3d_is_sleeping(ball) && !wgf_body3d_is_sleeping(floor_actor) && !wgf_body3d_is_sleeping(stage),
            "still for a while: asleep; a static body, and no body, are not");
 
-    /* put somewhere new by the application, and pushed */
+    /* placed somewhere new by the application, and pushed */
     wgf_actor_set_position(ball, 3, 2, 0);
     step(1);
     expect(fabsf(wgf_actor_get_position(ball).x - 3.0f) < 0.01f && wgf_actor_get_position(ball).y < 2.0f,
@@ -177,10 +177,10 @@ int main(void)
         if (told(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, ball)) break;
     }
     expect(told(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, ball) && told(WGF_WORLD_EVENT_TRIGGER_ENTER, ball, gate),
-           "a ball falling into a sensor: both told");
+           "a ball falling into a sensor: both notified");
     for (i = 0; i < 4 * event_count; i += 4) {
         if (events[i + 1] == (int)gate && events[i] == WGF_WORLD_EVENT_TRIGGER_ENTER)
-            expect(events[i + 3] == 2, "the gate told the ball's layer");
+            expect(events[i + 3] == 2, "the gate informed of the ball's layer");
     }
     for (i = 0; i < 120; i++) {
         step(1);
@@ -235,7 +235,7 @@ int main(void)
         wgf_body3d_set_friction(slider, 0.3f);
         step(1);
         expect(wgf_body3d_get_velocity(slider).x > 3.0f && wgf_body3d_get_friction(slider) == 0.3f,
-               "friction set as it slides: taken at once, its motion kept");
+               "friction set as it slides: accepted at once, its motion preserved");
     }
 
     /* a kinematic body moved by the application, pushing */
@@ -330,11 +330,11 @@ int main(void)
         made = wgf_stage3d_find(stage, "car");
         expect(wgf_actor_has_component(made, WGF_COMPONENT_BODY3D) && wgf_body3d_get_mass(made) == 1200.0f &&
                    wgf_body3d_get_layer(made) == 2 && wgf_body3d_get_damping(made).y == 0.2f,
-               "its body as the line says");
+               "its body as the line specifies");
         step(2);
         expect(wgf_vehicle_get_wheel_count(made) == 4 &&
                    wgf_vehicle_get_wheel(made, 3) == wgf_actor_find(made, "wheel_rr"),
-               "its vehicle's wheels found by name as it was made");
+               "its vehicle's wheels found by name as it was created");
         dump = wgf_world_dump();
         if (getenv("WGF_TEST_SHOW")) printf("%s", dump);
         expect(strstr(dump, "body3d type=dynamic shape=box size=1.79999995,0.600000024,4 mass=1200 "
@@ -353,8 +353,8 @@ int main(void)
                wgf_actor_count_with_component(WGF_COMPONENT_BODY3D) == 7,
            "a car destroyed: its body and vehicle with it");
 
-    /* a mesh body of a glTF file's nodes, made while the file loads: it waits for the file,
-       then takes each node's own triangles where the node is, none of the file's root's */
+    /* a mesh body of a glTF file's nodes, created while the file loads: it waits for the file,
+       then obtains each node's own triangles where the node is, none of the file's root's */
     {
         wgf_mesh_t file;
         wgf_actor_t deck, on_deck, beside;
@@ -396,7 +396,7 @@ int main(void)
             printf("on the deck %g, beside %g\n", wgf_actor_get_position(on_deck).y, wgf_actor_get_position(beside).y);
         expect(fabsf(wgf_actor_get_position(beside).y - 0.5f) < 0.05f,
                "and it isn't anywhere else: one beside falls past");
-        /* the file saved again, its node 2 lower, and loaded again: the body made again from it */
+        /* the file saved again, its node 2 lower, and loaded again: the body created again from it */
         write_file("models/deck.gltf",
                    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],"
                    "\"nodes\":[{\"name\":\"deck\",\"mesh\":0,\"translation\":[20,-2,0]}],"
@@ -415,12 +415,12 @@ int main(void)
         step(180);
         if (getenv("WGF_TEST_SHOW")) printf("on the lowered deck %g\n", wgf_actor_get_position(on_deck).y);
         expect(fabsf(wgf_actor_get_position(on_deck).y - 1.5f) < 0.05f,
-               "loaded again, the body is made again from its new place, and the ball asleep on it wakes and drops");
+               "loaded again, the body is created again from its new place, and the ball asleep on it wakes and drops");
         wgf_actor_destroy(deck, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(on_deck, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(beside, WGF_ACTOR_DESTROY_CHILDREN);
     }
-    /* the same to the bit natively and in a browser: a pile of boxes, each made turned (the
+    /* the same to the bit natively and in a browser: a pile of boxes, each created turned (the
        rotations' trigonometry, wgf_trig.h, the same on every target), dropped onto a floor
        and settled, their poses hashed and held to one number on every target (the
        experiments' 1,000-box scene came apart across targets before it) */
@@ -531,7 +531,7 @@ int main(void)
         }
         expect(told(WGF_WORLD_EVENT_CONTACT_BEGIN, drop, floor_actor) &&
                    told(WGF_WORLD_EVENT_CONTACT_BEGIN, floor_actor, drop),
-               "a ball landing on the floor: a contact, told to both");
+               "a ball landing on the floor: a contact, reported to both");
         wgf_actor_set_position(drop, 64, 6, 0);
         for (i = 0; i < 30; i++) {
             step(1);
@@ -568,7 +568,7 @@ int main(void)
         wgf_body3d_set_velocity(walker, 0, 0, 0);
         wgf_actor_set_position(walker, 66, 0.9f, 3);
         step(1);
-        expect(fabsf(wgf_actor_get_position(walker).z - 3.0f) < 0.05f, "put somewhere new by the application");
+        expect(fabsf(wgf_actor_get_position(walker).z - 3.0f) < 0.05f, "placed somewhere new by the application");
         wgf_body3d_set_velocity(walker, 0, 5, 0);
         step(10);
         expect(!wgf_body3d_is_grounded(walker) && wgf_actor_get_position(walker).y > 1.3f,

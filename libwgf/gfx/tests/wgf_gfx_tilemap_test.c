@@ -22,12 +22,12 @@
 /* Tiled maps, headless: a map with a tileset in a file of its own and one embedded, a group
  * flattened, tile layers as CSV, base64 zlib, and base64 gzip, objects of each shape, and
  * custom properties of the map, a layer, an object, and a tile, read; placed on a stage, its
- * cells drawn as sprite batches' quads, flipped and faded as the map says, animated tiles
+ * cells drawn as sprite batches' quads, flipped and faded as the map specifies, animated tiles
  * stepping and held under a paused actor; cells read and set, singly and in bulk; columns
  * and rows from points; an image layer drawn as a sprite of its image, and tile objects as
- * sprites of their tiles, placed, sized, flipped, and hidden as the map says; the map loaded
+ * sprites of their tiles, placed, sized, flipped, and hidden as the map specifies; the map loaded
  * again in place, from its own file and from a tileset file it names, its handles and the
- * layers it still has kept; and the maps it refuses. */
+ * layers it still has, retained; and the maps it refuses. */
 
 static int failures;
 
@@ -175,26 +175,27 @@ static void test_reload(wgf_tilemap_t m)
     expect(wgf_handle_is_alive(root) && wgf_handle_is_alive(ground) && wgf_actor_find(root, "ground") == ground &&
                wgf_handle_is_alive(things) && wgf_actor_get_parent(mine) == things && !wgf_handle_is_alive(walls) &&
                fresh != 0 && wgf_actor_get_child_count(root) == 3 && wgf_actor_get_child(root, 1) == fresh,
-           "placed again: the root and the layers the file still has kept, the game's actor under one, a layer gone, "
-           "a new one in its place");
+           "placed again: the root and the layers the file still has, retained, the game's actor under one, "
+           "a layer gone, a new one in its place");
     expect(wgf_tilemap_layer_get_cell(ground, 0, 0) == 3 && wgf_tilemap_layer_get_cell(ground, 1, 1) == 0 &&
                wgf_tilemap_layer_get_index(fresh) == 1 && wgf_tilemap_layer_get_index(things) == 2 &&
                wgf_tilemap_layer_get_cell(fresh, 2, 1) == 4 && wgf_actor_get_child_count(things) == 1 &&
                wgf_actor_get_child_count(ground) == 1 && wgf_actor_get_position(ground).x == 0.0f,
-           "a kept layer shows the new file's cells and place (a cell set at run time gone), its tile objects anew");
+           "a retained layer shows the new file's cells and place (a cell set at run time gone), "
+           "its tile objects anew");
     /* The tileset file saved: tile 3 now of class "lava", read through the map that names it. */
     write_file("tilemap_test/maps/tiles.tsj", tileset_saved, (int)sizeof(tileset_saved) - 1);
     expect(wgf_asset_reload("tilemap_test/maps/tiles.tsj") == 1,
            "a tileset file saved: the map naming it, loading again");
     settle_reload(m);
     expect(strcmp(wgf_tilemap_get_tile_class(m, 3), "lava") == 0 && wgf_actor_find(root, "ground") == ground,
-           "its new tileset read, the layers kept");
+           "its new tileset read, the layers retained");
     write_file("tilemap_test/maps/map.tmj", "{\"width\": 0}", 12);
     expect(wgf_asset_reload("tilemap_test/maps/map.tmj") == 1, "a broken file, loading again");
     settle_reload(m);
     expect(wgf_resource_get_status(m) == WGF_RESOURCE_STATUS_READY && wgf_tilemap_get_layer_count(m) == 3 &&
                wgf_actor_find(root, "ground") == ground,
-           "a file that doesn't load: what was loaded kept");
+           "a file that doesn't load: what was loaded retained");
     wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
@@ -366,7 +367,7 @@ static void test_placed(wgf_tilemap_t m)
     expect(!wgf_tilemap_layer_set_cell(ground, 3, 0, 1, 0) && !wgf_tilemap_layer_set_cell(ground, 0, 0, 9, 0) &&
                !wgf_tilemap_layer_set_cell(ground, 0, 0, 1, 8) && !wgf_tilemap_layer_set_cell(things, 0, 0, 1, 0) &&
                !wgf_tilemap_layer_set_cell(root, 0, 0, 1, 0),
-           "set outside, a gid the tilesets don't hold, flips past three bits, no cells, not a layer: refused");
+           "set outside, a gid the tilesets don't contain, flips past three bits, no cells, not a layer: refused");
     expect(wgf_tilemap_layer_get_cells(ground, cells, 6) == 6 && cells[0] == 6 && cells[2] == 2 + (1 << 28) &&
                cells[4] == 7 + (2 << 28) && wgf_tilemap_layer_get_cells(ground, cells, 2) == 2,
            "every cell in bulk, a cell's flips times 0x10000000");
@@ -455,7 +456,7 @@ int main(void)
         const wgf_actor_t ground = wgf_actor_get_child(root, 0);
         wgf_resource_release(m);
         expect(wgf_handle_is_alive(m) && wgf_tilemap_layer_get_map(ground) == m && wgf_tilemap_get_columns(m) == 3,
-               "a placed layer holds a reference to its map");
+               "a placed layer retains a reference to its map");
         test_reload(m);
         wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
         expect(!wgf_handle_is_alive(m), "its last layer gone, the map with it");

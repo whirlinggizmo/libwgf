@@ -22,7 +22,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -66,7 +66,7 @@ function publishProbes() {
     const top = Screen.getTop();
     Probe.setValue("screens.current", top === title ? 0 : top === play ? 1 : top === pause ? 2 : -1);
     const game = Behavior.of(play, "Play");
-    if (game === null) return; // made at the run's first poll of the ecs's events
+    if (game === null) return; // created at the run's first poll of the ecs's events
     // While play is frozen, how far its ball and its meter moved since: it should stay 0.
     const y = Actor.getPosition(game.ball, at).y, charge = Tween.getValue(game.charge);
     const frozen = Actor.isPausedInTree(play);

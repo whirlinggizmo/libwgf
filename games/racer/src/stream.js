@@ -1,4 +1,4 @@
-// The track's files, streamed. The start loads what the grid needs behind the loading
+// The track's files, streamed. The start loads what the grid requires behind the loading
 // screen: the scenes (the car's, and the track's collision and checkpoints), the collision
 // file, the sky, and the first FIRST sections of kit pieces (TrackData: the grid's and the
 // next). The rest come once the race is started, a section at a time, nearest first, each
@@ -21,10 +21,10 @@ const LOOKAHEAD = 280.0;
 const START_FILES = ["scenes/racer.scene", "scenes/track.scene", "track/collision.glb", "sky/sky.hdr", "fx/puff.png"];
 
 // A section's status.
-const WAITING = 0; // not asked for yet
+const WAITING = 0; // not requested yet
 const FETCHING = 1; // its files on their way
 const LOADING = 2; // its scene loading
-const PLACED = 3; // its scene's actors made, their pieces loading
+const PLACED = 3; // its scene's actors created, their pieces loading
 const READY = 4;
 
 const count = TrackData.SECTIONS;
@@ -41,7 +41,7 @@ export const Stream = {
     ready: 0,
     late: 0,
 
-    /** Ask for the start's files: the loading screen's bar is their progress. */
+    /** Request the start's files: the loading screen's bar is their progress. */
     begin(on) {
         stage = on;
         Stream.loading = Asset.groupCreate();
@@ -155,8 +155,8 @@ export const Stream = {
 function load(n) {
     const sectionFiles = TrackData.sectionFiles[n];
     scenes[n] = Scene.create(sectionFiles[0]);
-    // hold each kit piece's mesh and each texture it brings (shared by path with the
-    // models and sprites its scene makes), so that they are seen loaded
+    // retain each kit piece's mesh and each texture it brings (shared by path with the
+    // models and sprites its scene creates), so that they are observed loaded
     for (let k = 1; k < sectionFiles.length; k++) {
         const path = sectionFiles[k];
         held.set(path, path.endsWith(".png") ? Texture.create(path) : Mesh.create(path));

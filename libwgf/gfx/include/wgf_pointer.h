@@ -20,7 +20,7 @@ extern "C" {
  *
  * - Once a frame, before its ticks, the interactive stages drawn on the screen in the last
  *   frame are picked at the pointer.
- * - The stage drawn last is picked first. So a HUD drawn over the world takes the pointer where
+ * - The stage drawn last is picked first. So a HUD drawn over the world receives the pointer where
  *   they overlap.
  * - A stage not drawn in the last frame is skipped.
  * - Actors are hit as those picks hit them. A glTF file's node is hit as its file's root.

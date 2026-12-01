@@ -28,7 +28,7 @@ const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
     // libwgf logs every level to stderr: only its errors are the console's
     printErr: (text) => (/^\[(ERROR|FATAL)/.test(text) ? console.error : console.log)(text),
-    // an autopilot run (tools/check_js_binding.py's), when one was handed the page
+    // an autopilot run (tools/check_js_binding.py's), when one was passed to the page
     ...(typeof globalThis.wgfAutopilot === "string" ? { wgfAutopilot: globalThis.wgfAutopilot } : {}),
 });
 attach(host);
@@ -60,10 +60,10 @@ function init() {
     Asset.setHost("assets");
     Render.setClearColor(Color.make(18, 20, 28, 255));
 
-    // Music is streamed: decoded as it plays, rather than held whole.
+    // Music is streamed: decoded as it plays, rather than stored whole.
     const song = Sound.createStreamed("music/a_hero_is_born.mp3");
     music = Voice.create(song);
-    Resource.release(song); // the voice holds its own reference
+    Resource.release(song); // the voice retains its own reference
     Voice.setLoop(music, true);
     Voice.setVolume(music, 0.6);
     Voice.setBus(music, Bus.getMusic()); // a voice is on the effects bus until set

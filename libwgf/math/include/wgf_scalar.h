@@ -12,7 +12,7 @@ extern "C" {
  * These calls are C's alone. They are static inline, as the vector calls are. A binding uses
  * its own language's math instead. */
 
-/* Returns `v` held within `lo`..`hi`. */
+/* Returns `v` clamped to `lo`..`hi`. */
 static inline float wgf_scalar_clamp(float v, float lo, float hi)
 {
     return v < lo ? lo : v > hi ? hi : v;

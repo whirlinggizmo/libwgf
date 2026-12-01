@@ -14,7 +14,7 @@
 /* The billboards' axes for a camera placed by `camera_world`. */
 wgf_gfx_priv_sprite_view_t wgf_gfx_priv_sprite_view_of(wgf_mat4_t camera_world);
 
-/* A sprite actor (`actor_ptr`) placed by `world` as the batch takes it, and its texture's
+/* A sprite actor (`actor_ptr`) placed by `world` as the batch expects it, and its texture's
  * binding; false while it doesn't have anything to draw (no texture, or its texture PENDING). */
 bool wgf_gfx_priv_sprite_quad(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world,
                               wgf_gfx_priv_sprite_quad_t *quad, sg_view *view, sg_sampler *sampler);

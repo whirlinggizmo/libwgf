@@ -29,7 +29,7 @@
  * wgrender's force_fetch example, done for the size table. Its differences:
  *   - The music is a streamed sound played by a looping voice: libwgf's sound is the
  *     data and its voice the playing (wgrender's audio and sound), and libwgf streams
- *     only when asked, where wgrender streamed a file over 1 MB by itself, as this is.
+ *     only when requested, where wgrender streamed a file over 1 MB by itself, as this is.
  *   - The FPS counter is libwgf's overlay (wgf_debug_show_fps), as wgrender-c's is
  *     wgr_debug_enable_fps, with the frame's cost in milliseconds beside the rate.
  *   - The quit key's hint is shown where wgf_app_can_quit, not by a platform #if. */
@@ -52,7 +52,7 @@ static void poll_fetch(void)
     if (status == WGF_ASSET_TASK_STATUS_DONE) {
         const wgf_sound_t sound = wgf_sound_create_streamed(INVALID_MUSIC_PATH);
         music = wgf_voice_create(sound);
-        wgf_resource_release(sound); /* the voice holds its own reference */
+        wgf_resource_release(sound); /* the voice retains its own reference */
         wgf_voice_set_volume(music, 0.5f);
         wgf_voice_set_loop(music, true); /* music is a looping voice */
         wgf_voice_play(music);

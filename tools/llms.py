@@ -61,7 +61,7 @@ def example_doc(path):
 
 def index(api, type_link, example_link, readme_link, root=ROOT):
     """The index's text for the API `api` (headers.read's): type_link(name), example_link(name),
-    and readme_link (the JS binding's README, which says what its runtime gives) are the links;
+    and readme_link (the JS binding's README, which states what its runtime provides) are the links;
     `root` is the checkout whose examples it reads."""
     binding = mapping.Binding(api)
     members, enum_types = {}, {typed: cname for cname, typed in binding.enums.items()}
@@ -85,15 +85,15 @@ def index(api, type_link, example_link, readme_link, root=ROOT):
              '`wgf-typed.js` (`import { Actor, Window, attach } from "./wgf-typed.js";`), with TypeScript\'s declarations '
              'beside it: each kind of handle is an object of its calls, the handle first (`Actor.setPosition(actor, x, y, '
              'z)`), each header\'s other calls an object of its own (`Window.setTitle`, `Keyboard.isDown`), and each enum '
-             'an object of its values (`KeyboardKey.SPACE`). An application makes the web host (`createWgfHost` from '
+             'an object of its values (`KeyboardKey.SPACE`). An application creates the web host (`createWgfHost` from '
              '`./wgf-host.js`), attaches the binding to it (`attach(host)`), and starts with '
              '`App.run(init, tick, frame, shutdown)`.', '',
-             'Each line names a type, links its page (every call there with its doc comment), and says what it is for. '
-             'Read the types a task needs, and the C examples for how the calls fit together: the names are the C '
+             'Each line names a type, links its page (every call there with its doc comment), and states what it is '
+             'for. Read the types a task needs, and the C examples for how the calls fit together: the names are the C '
              'calls\' own (`wgf_sprite_set_texture` is `Sprite.setTexture`).', '',
              '## runtime (the binding\'s own)', '',
-             f'- [the JS binding]({readme_link}): making the host and attaching to it, `App.run`, a behavior (a class '
-             'extending `Behavior` on an actor), vectors filled in place, and what a release trims.']
+             f'- [the JS binding]({readme_link}): creating the host and attaching to it, `App.run`, a behavior (a '
+             'class extending `Behavior` on an actor), vectors filled in place, and what a release trims.']
     for layer in (name for name in layer_order() if name in layers):
         lines += ['', f'## {layer}: {LAYER_ROLES.get(layer, "")}', '']
         said = set()
@@ -118,11 +118,11 @@ def index(api, type_link, example_link, readme_link, root=ROOT):
 def index_c(api, header_link, example_link, root=ROOT):
     """The index for C: a line a public header, by layer, its link and what it is for (its
     overview's first sentence, else its first type's or first call's), then a line a C
-    example. header_link(file name) and example_link(name) give the links."""
+    example. header_link(file name) and example_link(name) provide the links."""
     by_layer, first = {}, {}
     for header in api.headers:
         by_layer.setdefault(layer_of(header), []).append(header)
-    for name, (_, header) in api.typedefs.items():  # a kind's typedef says what the header is for
+    for name, (_, header) in api.typedefs.items():  # a kind's typedef states what the header is for
         if api.type_docs.get(name):
             first.setdefault(header, api.type_docs[name])
     for e in api.enums.values():
@@ -135,7 +135,7 @@ def index_c(api, header_link, example_link, root=ROOT):
              '> libwgf is a C framework for games, natively and on the web. An application includes the headers it uses '
              '(`#include "wgf_app.h"`), and starts with `wgf_app_run(init, tick, frame, shutdown, user)`. A handle is '
              'an integer typed by its kind (`wgf_actor_t`, `wgf_texture_t`); 0 is none.', '',
-             'Each line names a header, links it (every call there with its comment above it), and says what it is '
+             'Each line names a header, links it (every call there with its comment above it), and states what it is '
              'for. Read the headers a task needs, and the examples for how the calls fit together.', '']
     for layer in (name for name in layer_order() if name in by_layer):
         lines += ['', f'## {layer}: {LAYER_ROLES.get(layer, "")}', '']

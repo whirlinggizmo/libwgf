@@ -11,11 +11,11 @@
  * screen and between the same commands, a command with no replay closing the layer at
  * its begin and its end (wgf_gfx_render_commands.c). At the frame's end each target's
  * pass is drawn, in the order begun, before the screen's: cleared to the target's color,
- * or, a target drawn into earlier this frame, keeping it. Its own file, set as the
+ * or, a target drawn into earlier this frame, preserving it. Its own file, set as the
  * frame's hooks by the first target begun, so an application that doesn't draw into one doesn't link any
  * of it. */
 
-#define MAX_TARGET_PASSES 256 /* documents' layers and filters take a pass each */
+#define MAX_TARGET_PASSES 256 /* documents' layers and filters require a pass each */
 
 typedef struct pass_t {
     wgf_texture_t target;
@@ -28,7 +28,7 @@ static unsigned passes_frame;
 static bool passes_logged;
 
 
-/* How pass `index` starts: cleared to its target's color, or keeping what an earlier
+/* How pass `index` starts: cleared to its target's color, or preserving what an earlier
  * pass into the same target drew. */
 static sg_pass_action action_of(int index)
 {
@@ -82,7 +82,7 @@ bool wgf_render_begin_target(wgf_texture_t target)
     sg_attachments attachments;
     int width, height;
     if (!wgf_gfx_priv_is_in_frame()) {
-        if (!wgf_gfx_priv_render_is_lost()) { /* lost: there isn't a frame, or anything to say */
+        if (!wgf_gfx_priv_render_is_lost()) { /* lost: there isn't a frame, or anything to report */
             wgf_log_warn("wgf_render_begin_target: not in a frame (draw in a frame callback)");
         }
         return false;
@@ -92,7 +92,7 @@ bool wgf_render_begin_target(wgf_texture_t target)
         return false;
     }
     if (!wgf_gfx_priv_texture_get_target(target, &attachments, &width, &height)) {
-        wgf_log_warn("wgf_render_begin_target: not a render target (wgf_texture_create_target makes one)");
+        wgf_log_warn("wgf_render_begin_target: not a render target (wgf_texture_create_target creates one)");
         return false;
     }
     if (passes_frame != wgf_gfx_priv_render_get_frame()) {

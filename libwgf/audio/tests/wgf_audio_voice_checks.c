@@ -178,7 +178,7 @@ static double step(int index)
         return 0.3;
     case 12:
         near(wgf_voice_get_position(other), 0.3f, "the streamed sound plays");
-        /* choosing what to play keeps the state (CONVENTIONS.md) */
+        /* choosing what to play retains the state (CONVENTIONS.md) */
         expect(wgf_voice_set_sound(other, sound) && wgf_voice_get_state(other) == WGF_PLAY_STATE_PLAYING &&
                    wgf_voice_get_sound(other) == sound,
                "another sound while PLAYING: still PLAYING");

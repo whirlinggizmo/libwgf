@@ -12,7 +12,7 @@
 #include "wgf_resource.h"
 
 /* The resource core with a stand-in kind: a "note" is a file's text, read on a worker
- * and kept on the main thread, as wgrender's resource core does its textures. A note's
+ * and stored on the main thread, as wgrender's resource core does its textures. A note's
  * ".alt" path is mapped to ".txt", as a texture's .ktx is to its variant. Files land
  * under resource_test_root/. */
 
@@ -186,12 +186,12 @@ int main(void)
            "one given a path is found by it (one more reference)");
     wgf_resource_release(kept);
     wgf_resource_release(kept);
-    expect(wgf_resource_get_status(kept) == WGF_RESOURCE_STATUS_NONE, "both let go of: freed");
+    expect(wgf_resource_get_status(kept) == WGF_RESOURCE_STATUS_NONE, "both released: freed");
     expect(freed_unlocked == 0 && nested == 0 && !held, "a record is freed under the kind's lock, never taken twice");
 
     freed = 0;
     expect(wgf_resource_release(a) && wgf_resource_get_status(a) == WGF_RESOURCE_STATUS_READY && freed == 0,
-           "a reference let go of: still held");
+           "a reference released: still retained");
     expect(wgf_resource_release(a) && wgf_resource_get_status(a) == WGF_RESOURCE_STATUS_NONE && freed == 1,
            "the last: freed");
     expect(!wgf_resource_release(a) && !wgf_resource_release(0) && !wgf_resource_release(12345),

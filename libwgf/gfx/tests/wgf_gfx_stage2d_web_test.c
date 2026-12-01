@@ -24,7 +24,7 @@
 /* 2D stages and sprites, pixel by pixel, in a browser (tools/run_in_browser.py):
  * a HUD stage in screen pixels with a sprite and its child, a turned parent carrying
  * its child round, drawing order, a hidden actor, and a second stage whose 2D camera
- * is zoomed and centered on a point; then sprites kept in order around immediate mode
+ * is zoomed and centered on a point; then sprites maintained in order around immediate mode
  * drawing and other 2D stages; 2D shapes: a rectangle, an outlined one, a circle, and a
  * polygon turned by its actor, in order with the sprites; and a 2D particle burst, in
  * stage units under a 2D stage's camera. A frame loop, since the web store opens between
@@ -219,7 +219,7 @@ static void check_particles(void)
     begin_frame();
     wgf_stage2d_draw(world);
     wgf_gfx_priv_end_frame();
-    expect_pixel(40, 24, wgf_color_make(255, 0, 0, 255), "a particle where its camera puts it, colors multiplied");
+    expect_pixel(40, 24, wgf_color_make(255, 0, 0, 255), "a particle where its camera places it, colors multiplied");
     expect_pixel(52, 24, WGF_COLOR_BLACK, "and only there");
     wgf_actor_destroy(burst, WGF_ACTOR_DESTROY_CHILDREN);
 }
@@ -228,7 +228,7 @@ static void finish_test(void)
 {
     wgf_actor_destroy(hud, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_resource_get_status(image) == WGF_RESOURCE_STATUS_READY, "ours still holds the texture");
+    expect(wgf_resource_get_status(image) == WGF_RESOURCE_STATUS_READY, "ours still retains the texture");
     wgf_resource_release(image);
     expect(wgf_resource_get_status(image) == WGF_RESOURCE_STATUS_NONE, "freed with the last reference");
     emscripten_force_exit(failures == 0 ? 0 : 1);

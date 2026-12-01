@@ -14,7 +14,7 @@
 /* Particle emitters, libwgt's (wgrender's wgr_emitter.c): what 2D and 3D emitters share --
  * the particles, decided at birth and moved by the GPU from their age (vs_particle in
  * wgf_gfx_particle.glsl), the spawning, and the drawing. An emitter is an actor
- * (wgf_emitter2d.h, wgf_emitter3d.h) holding one of these; its position and turn are its
+ * (wgf_emitter2d.h, wgf_emitter3d.h) containing one of these; its position and turn are its
  * actor's, read once a frame. */
 
 #define WGF_GFX_PRIV_EMITTER_MAX_KEYS 8 /* a curve's */
@@ -90,7 +90,7 @@ typedef struct wgf_gfx_priv_emitter_t {
 /* A new emitter actor, 2D or 3D; 0 when there isn't room. Its default seed is drawn from
  * wgf_random, so an autopilot run's particles are its seed's. */
 wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d);
-/* The emitter a 2D (two_d) or 3D emitter actor holds; NULL for any other handle. */
+/* The emitter a 2D (two_d) or 3D emitter actor contains; NULL for any other handle. */
 wgf_gfx_priv_emitter_t *wgf_gfx_priv_emitter_of_at(wgf_actor_t actor, bool two_d, const char *caller);
 
 /* The settings with rules: false (and a warning) for what they refuse. */

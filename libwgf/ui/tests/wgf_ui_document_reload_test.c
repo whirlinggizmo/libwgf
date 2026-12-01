@@ -19,10 +19,10 @@
  * checkbox, an element's RML, the focus), and its file is saved changed, an element gone, one
  * new, the file's own text changed. The same handles, the elements of their ids, the
  * application's changes made again (the last of each), the file's text where the application didn't
- * set any, the focus and visibility kept, the gone element's handle refused. Then its style
- * sheet saved, read again rather than cached; then the file saved half-written, keeping it as
+ * set any, the focus and visibility retained, the gone element's handle refused. Then its style
+ * sheet saved, read again rather than cached; then the file saved half-written, preserving it as
  * it was. And first loads of files that aren't documents FAILED: one cut short, which RmlUi
- * would make a document of, and one with no <rml>. */
+ * would create a document of, and one with no <rml>. */
 
 static int failures;
 
@@ -115,7 +115,7 @@ static void changed_by_the_program(void)
                wgf_element_set_rml(list, "<p id=\"item\">a</p>") && wgf_element_set_text(score, "43") &&
                wgf_document_set_focus(document, go),
            "changed by the application");
-    expect(width_of(box) == 100.0f, "its box as its style sheet says");
+    expect(width_of(box) == 100.0f, "its box as its style sheet specifies");
 }
 
 static void after_the_save(void)
@@ -137,7 +137,7 @@ static void after_the_save(void)
 static void on_init(void *user)
 {
     (void)user;
-    wgf_asset_enable_reload(); /* what wgf serve does: changes kept from here */
+    wgf_asset_enable_reload(); /* what wgf serve does: changes retained from here */
     save(0, "reload_test/menu.rml", first);
     save(1, "reload_test/style.rcss", style);
     started = wgf_time_get_seconds();
@@ -176,7 +176,7 @@ static void on_frame(void *user)
         }
         wgf_log_set_level(WGF_LOG_LEVEL_INFO);
         expect(wgf_resource_get_status(cut) == WGF_RESOURCE_STATUS_FAILED,
-               "a file cut short: FAILED, though RmlUi would make a document of it");
+               "a file cut short: FAILED, though RmlUi would create a document of it");
         expect(wgf_resource_get_status(plain) == WGF_RESOURCE_STATUS_FAILED, "a file with no <rml>: FAILED");
         wgf_resource_release(cut);
         wgf_resource_release(plain);
@@ -224,7 +224,7 @@ static void on_frame(void *user)
         expect(wgf_resource_get_status(document) == WGF_RESOURCE_STATUS_READY &&
                    strcmp(wgf_element_get_text(title), "Options, again") == 0 &&
                    strcmp(wgf_element_get_text(score), "43") == 0,
-               "what it had is kept");
+               "what it had is retained");
         wgf_resource_release(document);
         wgf_app_quit();
         step++;
