@@ -6,7 +6,7 @@ exporting its calls.
 
 The variant (default wasm32-release; wasm32-debug, or wasm32-debug-headless for node) is
 built and staged (as tools/examples.py stages one), unless --no-stage, then linked from
-its archive, out/lib/wasm32/<variant>/libwgf.a, as any program outside libwgf links it:
+its archive, dist/lib/wasm32/<variant>/libwgf.a, as any program outside libwgf links it:
 
   <out>/wgf-host.js and wgf-host.wasm   an ES module whose default export,
                                         createWgfHost(options), resolves to the host

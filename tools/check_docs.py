@@ -27,7 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (
 import tools  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-SKIP = ('deps', 'build', 'out', '.git', 'node_modules')
+SKIP = ('deps', 'build', 'dist', 'out', '.git', 'node_modules')
 LINK = re.compile(r'\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)')
 
 

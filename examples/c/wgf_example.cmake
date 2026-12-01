@@ -1,10 +1,10 @@
 # wgf_example(<name> [ASSETS] <source>...): a C example as a program outside libwgf
-# builds one, against the libwgf $WGF_HOME names, a checkout's out/ (tools/examples.py sets
+# builds one, against the libwgf $WGF_HOME names, a checkout's dist/ (tools/examples.py sets
 # it; WGF_HEADLESS for a headless variant). Each example's CMakeLists.txt is a project of
 # its own that includes this.
 #
 # ASSETS: it loads files from examples/assets/, which sits one level above every
-# program: natively out/programs/<platform>/<variant>/assets, a link to it beside bin/ (made by
+# program: natively build/programs/<platform>/<variant>/assets, a link to it beside bin/ (made by
 # tools/examples.py); on the web /assets/ at the site's root (tools/server.py mounts it;
 # tools/build_site.py copies it). Each program names it, wgf_asset_set_host("../assets"),
 # and its files plainly ("fonts/..."), so a copied example works after editing that line.
@@ -31,7 +31,7 @@ if(DEFINED ENV{WGF_HOME} AND NOT "$ENV{WGF_HOME}" STREQUAL "")
     set(WGF_HOME_USED "${wgf_home_set}" CACHE INTERNAL "The libwgf this build was configured with")
 endif()
 if(NOT WGF_HOME_USED)
-    message(FATAL_ERROR "set WGF_HOME to an unpacked libwgf (or a libwgf checkout's out/)")
+    message(FATAL_ERROR "set WGF_HOME to an unpacked libwgf (or a libwgf checkout's dist/)")
 endif()
 include("${WGF_HOME_USED}/cmake/wgf_app.cmake")
 

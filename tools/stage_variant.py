@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Stage a built variant into out/, the tree a release of libwgf is (BUILDING.md, "What
+"""Stage a built variant into dist/, the tree a release of libwgf is (BUILDING.md, "What
 staging makes"), fresh.
 
     tools/stage_variant.py PRESET
 
 Reads PRESET's build directory from CMakePresets.json and runs `cmake --install` into
-out/. Every variant is staged into the one tree: what is the same for all of them (include/,
+dist/. Every variant is staged into the one tree: what is the same for all of them (include/,
 js/, shaders/, cmake/, web/, tools/, and libwgf-api.json, VERSION, and the licenses at its
 top) is emptied first and written again, so a header that was renamed or removed doesn't
 linger there; of what differs by variant, only this one's, lib/<platform>/<variant>/. Other
-variants' libraries, and the programs built against them (out/programs/), are kept. Build
+variants' libraries, and the programs built against them (build/programs/), are kept. Build
 the preset first.
 
 A native variant also stages the tools for its system in bin/<os>-<cpu>/: wgf-pack-shader,

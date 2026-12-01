@@ -27,7 +27,7 @@ libwgf/
   docs/           CONVENTIONS, ARCHITECTURE, HISTORY, ROADMAP
   .claude/skills/ skills for repeated work
   build/          scratch (Build, below)
-  out/            staged artifacts (Build, below)
+  dist/            staged artifacts (Build, below)
 ```
 
 ## Layers and dependencies
@@ -130,7 +130,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Build
 
 - CMake, with every variant defined once in `CMakePresets.json`, named `<platform>-<config>[-<feature>]`: platforms `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `wasm32`; configs `debug`, `release`; features `headless` (no window or GPU), `asan`, `ubsan`, `tsan`.
-- `build/<preset>/` holds scratch trees: delete freely. `out/` holds the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Programs built against it go to `out/programs/`. Bindings, examples, and games read `out/`, never `build/`, and find it by `WGF_HOME` alone.
+- `build/<preset>/` holds scratch trees: delete freely. `dist/` holds the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Programs built against it go to `build/programs/`. Bindings, examples, and games read `dist/`, never `build/`, and find it by `WGF_HOME` alone.
 - The web uses exactly the Emscripten in `cmake/emscripten-version.txt`.
 - MSVC builds use the static C runtime (`/MT`, `/MTd`).
 

@@ -28,7 +28,7 @@ def tracked():
         names = done.stdout.splitlines()
     else:
         names = [p.relative_to(ROOT).as_posix() for p in ROOT.rglob('*')
-                 if p.is_file() and p.relative_to(ROOT).parts[0] not in ('build', 'out')]
+                 if p.is_file() and p.relative_to(ROOT).parts[0] not in ('build', 'dist', 'out')]
     return [p for p in names if p.endswith(SUFFIXES) and not p.startswith('deps/') and not p.endswith('.glsl.h')]
 
 

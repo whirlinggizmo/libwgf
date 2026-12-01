@@ -15,7 +15,7 @@ network, no binary for this machine), the check says SKIPPING and passes, as che
 (CONVENTIONS.md, "Tooling").
 
 The custom shaders too (wgf_shader.h): each examples/shaders/*.glsl packed by the staged
-wgf-pack-shader (out/bin/<os>-<cpu>/, made ready by examples.pack_shader: this machine's
+wgf-pack-shader (dist/bin/<os>-<cpu>/, made ready by examples.pack_shader: this machine's
 debug-headless variant staged first where none is, sokol-shdc beside it) into
 examples/assets/shaders/*.wgfshader, and the tests' beside their sources
 (libwgf/gfx/tests/shaders/), committed, and held current by --check the same way, as libwgt's

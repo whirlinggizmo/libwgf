@@ -12,7 +12,7 @@ A page that loads again is told to by a script this adds to the served page (not
 game's own web/index.html), which asks /__wgf_reload?since=<n> (a long poll).
 
 The game's shaders/*.glsl are watched as well: one saved is packed again by libwgf's staged
-wgf-pack-shader (out/bin/<os>-<cpu>/, with sokol-shdc beside it: tools/stage_variant.py of a
+wgf-pack-shader (dist/bin/<os>-<cpu>/, with sokol-shdc beside it: tools/stage_variant.py of a
 native variant, and tools/setup_shdc.py) into assets/shaders/<name>.wgfshader, which is then an asset saved; one that doesn't compile
 says why here, and the packed file stays as it was. Standard library only.
 """

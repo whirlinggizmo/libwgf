@@ -2,12 +2,12 @@
 examples/scenes/scene-<name>/ (examples mixing features, run and measured as the examples
 are), built against a staged variant, for the tools that run them.
 
-Each example is its own CMake project, built against out/ as a program outside libwgf
+Each example is its own CMake project, built against dist/ as a program outside libwgf
 would be, with WGF_HOME naming it: the variant is built (cmake --build --preset), staged
 (tools/stage_variant.py), then each example is configured and built, its work in
 build/examples/<example>-<variant>/ and the program in the variant's programs
-directory: out/programs/<platform>/<variant>/bin/, or on the web
-out/programs/wasm32/<variant>/site/ (the page, its script and wasm, and its bundled files).
+directory: build/programs/<platform>/<variant>/bin/, or on the web
+build/programs/wasm32/<variant>/site/ (the page, its script and wasm, and its bundled files).
 Standard library only.
 """
 import os
@@ -65,13 +65,13 @@ def _run(command, what):
 
 
 def environment():
-    """This process's environment, with WGF_HOME the checkout's staged libwgf (out/), as a
+    """This process's environment, with WGF_HOME the checkout's staged libwgf (dist/), as a
     program built against it is configured."""
     return dict(os.environ, WGF_HOME=str(variants.home()))
 
 
 def pack_shader():
-    """The staged wgf-pack-shader for this machine (out/bin/<os>-<cpu>/), ready to run: this
+    """The staged wgf-pack-shader for this machine (dist/bin/<os>-<cpu>/), ready to run: this
     machine's debug-headless variant staged first where none is, and the pinned sokol-shdc
     fetched (tools/shdc.py) and put beside it where it isn't, as the tools that pack a shader
     did before it was C. A RuntimeError, saying why, where either can't be had."""
@@ -113,7 +113,7 @@ def link_assets(assets):
 
 
 def prepare(variant):
-    """Build the variant and stage it in out/, for its examples to build against."""
+    """Build the variant and stage it in dist/, for its examples to build against."""
     if variant not in variants.names():
         raise RuntimeError(f'no variant "{variant}" in CMakePresets.json')
     if not (Path(variants.field(variant, 'binaryDir')) / 'CMakeCache.txt').exists():

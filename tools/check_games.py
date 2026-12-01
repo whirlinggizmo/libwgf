@@ -106,7 +106,7 @@ def run_step(name, step, folder=GAMES):
                 examples.pack_shader()
             except RuntimeError as e:
                 return False, f'no wgf-pack-shader: {e}'
-        # a game's own tool finds the libwgf it runs against by WGF_HOME, this checkout's out/
+        # a game's own tool finds the libwgf it runs against by WGF_HOME, this checkout's dist/
         done = subprocess.run([sys.executable, *command], cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                               text=True, env=examples.environment())
         return done.returncode == 0, done.stdout.strip()

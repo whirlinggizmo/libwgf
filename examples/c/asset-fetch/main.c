@@ -43,7 +43,7 @@
  *     wgrender's went online by default and its headless build stayed offline: a
  *     program can't tell it runs headless, and the checks mustn't need the network.
  *   - Downloads go in libwgf's default cache directory (the user's cache, by the
- *     program's identity), not build/asset-cache: libwgf's programs build in out/.
+ *     program's identity), not build/asset-cache, beside the program, which a clean build deletes.
  *   - The buttons are libwgf's UI, in a row where wgrender's widgets were; Fetch asset
  *     is ignored while a fetch is under way rather than drawn disabled, which libwgf's
  *     UI has no call for.

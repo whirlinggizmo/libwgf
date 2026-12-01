@@ -21,7 +21,7 @@ helix's had.
 A libwgf entrant's directory is made, and must not be there yet unless --command is given,
 as a game `wgf new` makes (wgf.json, src/main.js, web/index.html: a JS program), with:
 - brief.md: games/wardens/trial/js/brief.md, its {DIR} the directory, {NAME} the game's
-  name, and {HOME} the staged libwgf, out/ (shaders/wgf.glsl and bin/<os>-<cpu>/wgf-pack-shader,
+  name, and {HOME} the staged libwgf, dist/ (shaders/wgf.glsl and bin/<os>-<cpu>/wgf-pack-shader,
   which wgf_shader.h names);
 - spec.md and assets/: helix's docs/trials/templates/wardens/, unchanged (assets/CREDITS.md
   is helix's);
@@ -42,7 +42,7 @@ index (docs/llms.txt). They only read the worktree, so they share one.
 
 --libwgf names the worktree of libwgf the entrant builds against, at the commit being
 tried: a checkout of the entrant's own, so nothing changes under it, its wasm32-debug
-variant built and staged (`wgf build` in any game does it). Its build/ and out/
+variant built and staged (`wgf build` in any game does it). Its build/ and dist/
 are writable to the entrant, as `wgf build` stages the variant again, fresh, each time:
 two entrants on one worktree would replace each other's staged host as the other builds, so
 the worktree is marked with its entrant (.entrant) and refused to another. Its games/ and
@@ -50,7 +50,7 @@ docs/ are hidden, as they hold libwgf's own Wardens and its history.
 
 The entrant runs in a bubblewrap sandbox: an empty home with the Claude Code binary, the
 toolchains (Emscripten, node), and libwgf's user cache (sokol-shdc) read-only, and only ~/.claude (its
-session), the worktree's build/ and out/, its directory, and its saves (.home/<name>
+session), the worktree's build/ and dist/, its directory, and its saves (.home/<name>
 beside it) writable; ~/.claude.json copied in. /dev's devices, the user's /run sockets
 (PulseAudio, D-Bus) and /tmp are hidden but for a private display's socket: Xvfb, drawn
 by Mesa on the CPU, with no sound (ALSA's default device null, no PulseAudio server). The
@@ -82,7 +82,7 @@ BRIEF = TRIAL / 'js' / 'brief.md'  # the JS entrant's (TRIAL / 'brief.md' is a p
 PIXI_DOCS = 'https://pixijs.com/llms.txt'
 PLAYWRIGHT_BROWSERS = Path(os.environ.get('PLAYWRIGHT_BROWSERS_PATH', Path.home() / '.cache/ms-playwright'))
 NAME = 'wardens'  # the game's name in wgf.json
-HOME = Path('out')  # the worktree's staged libwgf, its WGF_HOME
+HOME = Path('dist')  # the worktree's staged libwgf, its WGF_HOME
 VARIANT_OUT = HOME / 'lib' / 'wasm32' / 'debug'  # what `wgf build` builds a JS game's page against
 NATIVE_OUT = HOME / 'lib' / 'linux-x64' / 'debug'  # what a C entrant builds against
 FREE_GB = 20  # the disk an entrant's run wants free: its builds, and the variants staged again
@@ -388,7 +388,7 @@ def sandbox(entrant, libwgf, claude_json):
     for path in (home / '.local/bin', home / '.local/share/claude', home / 'toolchains', home / '.cache/libwgf', libwgf):
         if path.exists():
             args += ['--ro-bind', str(path), str(path)]
-    for path in (home / '.claude', libwgf / 'build', libwgf / 'out', entrant, entrant.parent / '.home' / entrant.name):
+    for path in (home / '.claude', libwgf / 'build', libwgf / 'dist', entrant, entrant.parent / '.home' / entrant.name):
         args += ['--bind', str(path), str(path)]
     for path in (libwgf / 'games', libwgf / 'docs'):
         args += ['--tmpfs', str(path)]

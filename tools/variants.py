@@ -6,16 +6,16 @@ a preset or a directory itself.
     native('debug-headless')      # 'linux-x64-debug-headless' on Linux
     web(debug=False)              # 'wasm32-release'
     web(headless=True)            # 'wasm32-debug-headless'
-    home()                        # where every variant is staged: out/, a checkout's WGF_HOME
-    lib('wasm32-debug')           # what differs by variant: out/lib/wasm32/debug
-    programs('wasm32-debug')      # its programs: out/programs/wasm32/debug/site
+    home()                        # where every variant is staged: dist/, a checkout's WGF_HOME
+    lib('wasm32-debug')           # what differs by variant: dist/lib/wasm32/debug
+    programs('wasm32-debug')      # its programs: build/programs/wasm32/debug/site
     work('wasm32-debug')          # its work: the preset's binaryDir
 
-Every variant is staged into one tree, out/, laid out as a release of libwgf is (BUILDING.md,
+Every variant is staged into one tree, dist/, libwgf's SDK, laid out as a release of libwgf is (BUILDING.md,
 "What staging makes"): what is the same for all of them once (include/, js/, shaders/,
 cmake/, web/, libwgf-api.json), the library by variant (lib/<platform>/<variant>/), and the
 tools for a machine by its system (bin/<os>-<cpu>/). The programs built against a variant
-(the examples, the benchmarks) are kept apart, in out/programs/, and are no part of it.
+(the examples, the benchmarks) are scratch, in build/programs/, and no part of it.
 
 A preset's fields follow its `inherits` chain, with ${sourceDir} and ${presetName}
 filled in; a name these compose is refused unless the presets define it. Standard
@@ -76,7 +76,7 @@ PLATFORMS = ('windows-x64-mingw', 'windows-x64-msvc', 'macos-arm64', 'linux-x64'
 # a platform's tools' folder, bin/<os>-<cpu>/: a system, never its compiler (the web has none)
 TOOLS = {'linux-x64': 'linux-x64', 'macos-arm64': 'macos-arm64', 'windows-x64-mingw': 'windows-x64',
          'windows-x64-msvc': 'windows-x64'}
-HOME = ROOT / 'out'  # where staging puts every variant: a checkout's WGF_HOME
+HOME = ROOT / 'dist'  # where staging puts every variant, libwgf's SDK: a checkout's WGF_HOME
 
 
 def _defined(name):
@@ -104,39 +104,39 @@ def split(name):
 
 
 def home():
-    """Where every variant is staged (out/): the WGF_HOME a checkout's tools give what they run."""
+    """Where every variant is staged (dist/): the WGF_HOME a checkout's tools give what they run."""
     return HOME
 
 
 def lib(name):
-    """What a variant makes that differs by variant, staged: out/lib/<platform>/<variant>/ (the
+    """What a variant makes that differs by variant, staged: dist/lib/<platform>/<variant>/ (the
     library; on the web the full host too)."""
     return HOME.joinpath('lib', *split(_defined(name)))
 
 
 def tools(name=None):
     """The tools staged for a variant's system (this machine's, with no name):
-    out/bin/<os>-<cpu>/; None for the web, which runs none."""
+    dist/bin/<os>-<cpu>/; None for the web, which runs none."""
     platform_name = split(_defined(name))[0] if name else HOST
     return HOME / 'bin' / TOOLS[platform_name] if platform_name in TOOLS else None
 
 
 def pack_shader(name=None):
     """The staged wgf-pack-shader for a variant's system (this machine's, with no name), in
-    out/bin/<os>-<cpu>/, beside the sokol-shdc it runs (tools/stage_variant.py)."""
+    dist/bin/<os>-<cpu>/, beside the sokol-shdc it runs (tools/stage_variant.py)."""
     folder = tools(name)
     return folder / ('wgf-pack-shader.exe' if folder.name.startswith('windows') else 'wgf-pack-shader')
 
 
 def programs_root(name):
-    """Where the programs built against a variant are kept: out/programs/<platform>/<variant>/,
+    """Where the programs built against a variant are kept: build/programs/<platform>/<variant>/,
     with their assets beside bin/ or site/."""
-    return HOME.joinpath('programs', *split(_defined(name)))
+    return ROOT.joinpath('build', 'programs', *split(_defined(name)))
 
 
 def programs(name):
-    """Where the programs built against a variant go: out/programs/<platform>/<variant>/bin, or
-    for the web its site, out/programs/wasm32/<variant>/site."""
+    """Where the programs built against a variant go: build/programs/<platform>/<variant>/bin, or
+    for the web its site, build/programs/wasm32/<variant>/site."""
     return programs_root(name) / ('site' if is_web(name) else 'bin')
 
 

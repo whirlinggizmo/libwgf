@@ -8,7 +8,7 @@ assets gen_track.py writes are: building and exporting never run this.
     python3 tools/pack_shaders.py --check    # fail if a packed file is stale
 
 libwgf's wgf-pack-shader is the staged one, in bin/<os>-<cpu>/ of the libwgf WGF_HOME names
-(an unpacked release, or a checkout's out/), else of this checkout's out/, where staging a
+(an unpacked release, or a checkout's dist/), else of this checkout's dist/, where staging a
 native variant puts it (tools/stage_variant.py). The same source packs to the same bytes on
 every system, so --check holds against a given libwgf.
 """
@@ -25,7 +25,7 @@ OUT = os.path.join(GAME, 'assets', 'shaders')
 
 
 def pack_tool():
-    home = os.environ.get('WGF_HOME') or os.path.join(GAME, '..', '..', 'out')
+    home = os.environ.get('WGF_HOME') or os.path.join(GAME, '..', '..', 'dist')
     system = {'Windows': 'windows-x64', 'Darwin': 'macos-arm64'}.get(platform.system(), 'linux-x64')
     path = os.path.join(home, 'bin', system, 'wgf-pack-shader' + ('.exe' if system.startswith('windows') else ''))
     if not os.path.isfile(path):

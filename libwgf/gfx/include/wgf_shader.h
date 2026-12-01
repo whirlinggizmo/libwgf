@@ -16,7 +16,7 @@ extern "C" {
  * - Pack it for every graphics backend with wgf-pack-shader name.glsl, which writes
  *   name.wgfshader.
  * - wgf.glsl and wgf-pack-shader come with libwgf, in a release of it or a checkout's staged
- *   out/ (the folder WGF_HOME names): shaders/wgf.glsl, and bin/<os>-<cpu>/wgf-pack-shader.
+ *   dist/ (the folder WGF_HOME names): shaders/wgf.glsl, and bin/<os>-<cpu>/wgf-pack-shader.
  * - Load the .wgfshader file here, and draw with it through wgf_material_create_custom
  *   (wgf_material.h). The material's parameters and textures are the shader's. Set them by
  *   their names with the wgf_material_set_* calls.

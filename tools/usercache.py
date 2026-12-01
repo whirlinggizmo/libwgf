@@ -1,5 +1,5 @@
 r"""Where this machine keeps what the tools set up once and every build shares, such as
-the Wine prefix: not a build's result or its work, so in neither out/ nor build/, and
+the Wine prefix: not a build's result or its work, so in neither dist/ nor build/, and
 not per checkout. One copy per user, safe to delete, made again on first use.
 
     from usercache import cache_dir

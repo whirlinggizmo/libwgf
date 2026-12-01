@@ -10,7 +10,7 @@ Each is CONVENTIONS.md's; the words here only find it.
 - An optional part reached through its hook, never by name ("Layers and dependencies").
 - The hard rule: what a public call may take and return; handles typed by kind; math values returned, never taken ("Public API").
 - No backend identifier in a public header ("Public API", "Other rules").
-- `out/`, never `build/`, for anything built against the library ("Build").
+- `dist/`, the staged SDK, never `build/`, for anything built against the library; `dist/` holds the SDK alone ("Build").
 - Third-party source in `deps/`, never fetched ("Dependencies").
 - Tools in Python, standard library only; nothing in shell; no regular expressions over C source ("Tooling").
 - Which doc is true, and what moves to HISTORY.md ("Docs").

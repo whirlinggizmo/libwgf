@@ -42,14 +42,14 @@ Every build is a preset in `CMakePresets.json`, named `<platform>-<config>[-<fea
 | Linux, Windows | `wasm32-debug`, `wasm32-release` | the web, WebGL2 and wasm SIMD (a browser of 2023 or later: Safari 16.4, Chrome 91, Firefox 89); tests under node, and in a browser where they need one |
 | Linux, Windows | `wasm32-debug-headless` | the web with no canvas, Web Audio, or fetch: the native mixer (no device), asset layer, and file storage, in the wasm's own file system; every headless test, the binding's, and the feature test, under node |
 
-A preset's CMake work goes to `build/<preset>/`. What it makes for others goes to `out/` when it is staged (`python3 tools/stage_variant.py <preset>`), so a program or a binding needs no libwgf checkout.
+A preset's CMake work goes to `build/<preset>/`. What it makes for others goes to `dist/` when it is staged (`python3 tools/stage_variant.py <preset>`), so a program or a binding needs no libwgf checkout.
 
 ### What staging makes
 
-Every variant is staged into the one tree, `out/`, laid out as a release of libwgf is, so a checkout's `out/` and an unpacked release are used alike: the `WGF_HOME` environment variable names one or the other, and is the one setting a program or a binding reads.
+Every variant is staged into the one tree, `dist/`, laid out as a release of libwgf is, so a checkout's `dist/` and an unpacked release are used alike: the `WGF_HOME` environment variable names one or the other, and is the one setting a program or a binding reads.
 
 ```
-out/                       ($WGF_HOME)
+dist/                       ($WGF_HOME)
   bin/<os>-<cpu>/          the tools for a machine (linux-x64, windows-x64, macos-arm64):
                            wgf-pack-shader, and the sokol-shdc it runs
   include/                 the public headers, the same for every variant
@@ -65,10 +65,9 @@ out/                       ($WGF_HOME)
   web/page.html            the page a web program is shown in
   libwgf-api.json          the API as JSON, for a binding's generator
   VERSION  LICENSE  THIRD_PARTY_NOTICES.md
-  programs/                the examples and benchmarks built against a variant: no part of it
 ```
 
-Only `lib/` is by variant: `<platform>` is `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `macos-arm64`, or `wasm32` (a library is its compiler's, so MSVC's and MinGW's apart), and `<variant>` the rest of the preset's name (`debug`, `release-headless`). `bin/` is by system alone, since a tool runs the same whatever compiled the library. Staging a variant writes the shared folders again and its own `lib/`, and keeps the others'. libwgf's own tools copy the web host from there rather than link it again, and set `WGF_HOME` to `out/` for what they build. A program builds against `out/`, never `build/`.
+Only `lib/` is by variant: `<platform>` is `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `macos-arm64`, or `wasm32` (a library is its compiler's, so MSVC's and MinGW's apart), and `<variant>` the rest of the preset's name (`debug`, `release-headless`). `bin/` is by system alone, since a tool runs the same whatever compiled the library. Staging a variant writes the shared folders again and its own `lib/`, and keeps the others'. libwgf's own tools copy the web host from there rather than link it again, and set `WGF_HOME` to `dist/` for what they build. A program builds against `dist/`, never `build/`. libwgf's own examples and benchmarks, built against it, are scratch, in `build/programs/<platform>/<variant>/`, and no part of it.
 
 Every preset treats warnings as errors. A project that builds libwgf as part of its own doesn't, so a newer compiler's new warning can't break it; `-DWGF_WERROR=ON` or `OFF` decides either way.
 
@@ -119,7 +118,7 @@ Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders
 
 ```sh
 python3 tools/gen_shaders.py           # every shader's header, and the examples' packed shaders, again (--check: fail if stale)
-out/bin/linux-x64/wgf-pack-shader name.glsl  # a custom shader packed into name.wgfshader (-o: elsewhere)
+dist/bin/linux-x64/wgf-pack-shader name.glsl  # a custom shader packed into name.wgfshader (-o: elsewhere)
 python3 tools/gen_brdf_lut.py          # the environments' BRDF table header again (--check: fail if stale)
 python3 tools/setup_shdc.py            # the pinned sokol-shdc, downloaded once into the per-user cache; prints its path (--for: another system's)
 ```
@@ -154,7 +153,7 @@ wgf dump --frame 60 [--autopilot FILE]         # the ecs's world, as a scene's t
 wgf export [--autopilot FILE]       # export/web (a trimmed host and binding, minified), smoke-tested or flown by FILE
 ```
 
-A game is JavaScript: its modules in `src/`, its page in `web/`, and `wgf.json` saying `"lang": "js"`. Its modules are copied beside the web host and the JS binding rather than compiled, and an export trims both to what its modules call and minifies every JS file. Headless (`run`, `autopilot`, `dump`) it runs under node on the headless web host, whose null adapters (no window, GPU, or audio device) let it run at full speed: `tools/wgf/node_run.mjs` runs it, and `node_host.mjs`, its `wgf-host.js` in `build/headless`, makes that host with its assets in the host's storage and its autopilot named by `LIBWGF_AUTOPILOT`. It has no desktop build. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by `wgf serve` (the staged `wgf-pack-shader`, staging this machine's debug-headless variant the first time it is needed). `wgf new <dir> --lang c` makes a program in C (from `templates/c/`): a CMake project whose `wgf_app` (`cmake/wgf_app.cmake` in the staged tree) builds it against the libwgf `WGF_HOME` names (this checkout's `out/`, or a release), natively or with `emcmake` for the web. The other commands are a JS game's; its README says how to build and run it.
+A game is JavaScript: its modules in `src/`, its page in `web/`, and `wgf.json` saying `"lang": "js"`. Its modules are copied beside the web host and the JS binding rather than compiled, and an export trims both to what its modules call and minifies every JS file. Headless (`run`, `autopilot`, `dump`) it runs under node on the headless web host, whose null adapters (no window, GPU, or audio device) let it run at full speed: `tools/wgf/node_run.mjs` runs it, and `node_host.mjs`, its `wgf-host.js` in `build/headless`, makes that host with its assets in the host's storage and its autopilot named by `LIBWGF_AUTOPILOT`. It has no desktop build. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by `wgf serve` (the staged `wgf-pack-shader`, staging this machine's debug-headless variant the first time it is needed). `wgf new <dir> --lang c` makes a program in C (from `templates/c/`): a CMake project whose `wgf_app` (`cmake/wgf_app.cmake` in the staged tree) builds it against the libwgf `WGF_HOME` names (this checkout's `dist/`, or a release), natively or with `emcmake` for the web. The other commands are a JS game's; its README says how to build and run it.
 
 `wgf --help`, and each command's, says the rest. An autopilot FILE is a path, or a file in the game's autopilot folder by its name (`wgf autopilot lap.autopilot`). The web export writes its assets' manifests (`tools/gen_manifest.py`) over what it exports, so a game that sets the root one (`wgf_asset_set_manifest("manifest.json")`) keeps none in its `assets/`; under `wgf serve` it has none, and its files are cached as the cache mode says. `wgf screenshot` and `wgf dump` with `--autopilot` leave out the file's own screenshot and dump lines, and say so, so the one asked for is the one made. A game names no libwgf: it is built against the libwgf whose `wgf` runs, from its staged variants.
 
@@ -432,7 +431,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `check_docs.py` | checks the docs against the code: every link resolves, ARCHITECTURE names every public header, this file every tool and preset, README every doc, deps/README every vendored directory (ctest runs it) |
 | `check_lines.py` | checks no line of libwgf's C and C++ is over 120 columns and none has a tab (not `deps/`, nor the generated shader headers) |
 | `check_tools.py` | checks every tool is named for what it does, imports no command, answers `--help` and does nothing else, and refuses an argument it doesn't take |
-| `stage_variant.py` | stages a built preset into `out/`, fresh |
+| `stage_variant.py` | stages a built preset into `dist/`, fresh |
 | `trim_host.py` | links a web host trimmed to the calls a program compiled to JS from another language makes, and `wgf.js` trimmed to them, from the staged tree alone (run as `$WGF_HOME/tools/trim_host.py`; docs/BINDINGS.md, "A language that compiles to JS") |
 | `verify_builds.py` | every build and check this machine can run, in one command (the full tier with `--web --windows HOST`), or the quick tier's (`--quick`) |
 | `run_in_browser.py` | runs a wasm test in a real browser, over several visits (ctest uses it) |

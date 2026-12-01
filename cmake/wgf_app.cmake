@@ -1,6 +1,6 @@
 # wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): a program on libwgf in C, outside libwgf,
 # built against the libwgf this file is staged in, $WGF_HOME/cmake/: an unpacked release of
-# libwgf, or a checkout's out/ (tools/stage_variant.py stages it). A project includes it once
+# libwgf, or a checkout's dist/ (tools/stage_variant.py stages it). A project includes it once
 # and calls wgf_app; `wgf new --lang c` makes one (templates/c/CMakeLists.txt, which reads
 # WGF_HOME). A binding for another language, in its own repository, can hand it the C it makes.
 #

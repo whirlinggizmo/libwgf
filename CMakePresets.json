@@ -11,7 +11,7 @@
       "hidden": true,
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "installDir": "${sourceDir}/out"
+      "installDir": "${sourceDir}/dist"
     },
     {
       "name": "linux-x64",
@@ -160,7 +160,7 @@
         "CMAKE_MSVC_RUNTIME_LIBRARY": "MultiThreaded$<$<CONFIG:Debug>:Debug>"
       },
       "binaryDir": "${sourceDir}/build/${presetName}",
-      "installDir": "${sourceDir}/out",
+      "installDir": "${sourceDir}/dist",
       "architecture": {
         "value": "x64",
         "strategy": "set"
