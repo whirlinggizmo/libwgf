@@ -1,14 +1,18 @@
 # Third-party notices
 
-libwgf's own code is MIT ([LICENSE](LICENSE)). It vendors the code below, each under its
-own license, kept in or next to its files in `deps/` ([deps/README.md](deps/README.md)
-says where each comes from, what it is pinned to, and how it is updated). A program
-built with libwgf contains some of it, so **ship this file (or the notices in it) with a
-binary**: the MIT and BSD licenses ask that their notice go with copies, and the SIL Open Font
-License that its text go with the font, which the library embeds as its default. The
-zlib licenses ask nothing of a binary, and the public-domain code nothing at all; they
-are listed for credit, and because their notices must stay in the sources. libwgf's staged
-tree, and a release of it, has this file at its top, beside libwgf's LICENSE.
+libwgf's own code is under the zlib license ([LICENSE](LICENSE)), which asks nothing of a
+program built with it. It vendors the code below, each under its own license, kept in or
+next to its files in `deps/` ([deps/README.md](deps/README.md) says where each comes
+from, what it is pinned to, and how it is updated). A program built with libwgf contains
+some of it, so **ship this file with a program**: the MIT and BSD licenses ask that their
+notice go with copies, and the SIL Open Font License that its text go with the font, which
+the library embeds as its default. It credits everything libwgf vendors, whether a program
+uses it or not, so a program never has to work out which parts it has. libwgf's tools put
+it there: `wgf export` copies it into a JS game's export (`libwgf-THIRD_PARTY_NOTICES.md`),
+and `wgf_app` (`cmake/wgf_app.cmake`) beside a C program at each build. The zlib licenses
+ask nothing of a program, and the public-domain code nothing at all; they are listed for
+credit, and because their notices must stay in the sources. libwgf's staged tree, and a
+release of it, has this file at its top, beside libwgf's LICENSE.
 
 Assets of the examples and games that are not libwgf's own are credited, with their
 licenses, in a `CREDITS.md` beside them; they are not part of the library.

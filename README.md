@@ -34,4 +34,4 @@ Every preset, platform, and tool: [BUILDING.md](BUILDING.md).
 
 ## License
 
-MIT ([LICENSE](LICENSE)). The vendored code's licenses, and what a program built with libwgf must ship, are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+zlib ([LICENSE](LICENSE)). The vendored code's licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which a program built with libwgf ships: `wgf export` and `wgf_app` put it beside the program.

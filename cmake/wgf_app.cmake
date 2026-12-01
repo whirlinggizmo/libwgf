@@ -6,6 +6,8 @@
 #
 # - ASSETS: the program's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
+# - The vendored code's notices (THIRD_PARTY_NOTICES.md), which a program ships, are copied
+#   beside it at each build as libwgf-THIRD_PARTY_NOTICES.md.
 # - On the web (emcmake) the program is <build>/<name>/<name>.js and .wasm, beside its page:
 #   the app's web/index.html, written once from libwgf's (web/page.html) when it has none, and
 #   the app's own from then on.
@@ -98,6 +100,13 @@ function(wgf_app name)
     else()
         set(beside "$<TARGET_FILE_DIR:${name}>")
     endif()
+    # the vendored code's notices, which a program ships (THIRD_PARTY_NOTICES.md says why),
+    # copied beside it at each build, as wgf export copies them into a JS game's
+    add_custom_target(${name}_notices ALL
+                      COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${wgf_home}/THIRD_PARTY_NOTICES.md"
+                              "${beside}/libwgf-THIRD_PARTY_NOTICES.md"
+                      VERBATIM)
+    add_dependencies(${name}_notices ${name})
     if(arg_ASSETS)
         get_filename_component(assets "${arg_ASSETS}" ABSOLUTE)
         add_custom_target(${name}_assets ALL

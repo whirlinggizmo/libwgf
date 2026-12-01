@@ -12,3 +12,5 @@ It builds against the libwgf the `WGF_HOME` environment variable names: an unpac
 `src/main.c` sets an 800 by 600 design, fitted to any window or screen with bars (`wgf_presentation_set`; libwgf's `wgf_presentation.h` has the other modes): draw in those coordinates whatever the window's size.
 
 The web build serves as it is from `build-web/@NAME@/` (`python3 -m http.server` there): its page is `web/index.html`, written from libwgf's the first time it builds for the web, and the program's to change. `assets/` is copied beside the program at each build, natively and on the web.
+
+Ship `libwgf-THIRD_PARTY_NOTICES.md` with the program: the licenses of the code libwgf vendors, a few of which ask that their notice go with every copy. Each build puts it beside the program, natively and on the web. libwgf itself is zlib, which asks nothing.

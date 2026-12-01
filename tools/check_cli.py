@@ -505,6 +505,8 @@ def step_export(game):
         return problem(f'wgf export: the host wasn\'t trimmed ({count} of {len(full)} calls)', out)
     if not (site / 'assets' / 'manifest.json').exists() or (game / 'assets' / 'manifest.json').exists():
         return problem('wgf export: the web export\'s assets have no manifest, or the game\'s were written', out)
+    if not (site / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
+        return problem('wgf export: libwgf\'s third-party notices aren\'t in the export', out)
     if (game / 'export' / 'desktop').exists():
         return problem('wgf export: a desktop export was made')
     if any(path.is_symlink() for path in game.joinpath('export').rglob('*')):
@@ -567,6 +569,8 @@ def step_langs(game):
         return problem(f'c: its run didn\'t end well (exit {ran.returncode})', ran.stdout)
     if not (programs[0].parent / 'assets' / 'CREDITS.md').is_file():
         return problem('c: its assets aren\'t beside it')
+    if not (programs[0].parent / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
+        return problem('c: libwgf\'s third-party notices aren\'t beside it')
     print('check_cli: langs: C made, built with CMake, and run; a language the tool doesn\'t make refused', flush=True)
     return True
 
