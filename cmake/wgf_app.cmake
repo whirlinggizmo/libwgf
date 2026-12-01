@@ -18,6 +18,12 @@
 #
 # wgf_link_libwgf(<target>) links a target to that variant with what libwgf needs from the
 # system: wgf_app's, and every C example's (examples/c/wgf_example.cmake).
+#
+# Set for whoever includes this, and kept as they are named:
+#   wgf_home   the libwgf this file is staged in ($WGF_HOME)
+#   wgf_lib    the variant's folder, $WGF_HOME/lib/<platform>/<variant>/ (its archive, and on the
+#              web its full host)
+#   wgf_page   the page a web program is shown in, $WGF_HOME/web/page.html
 
 get_filename_component(wgf_home "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(wgf_page "${wgf_home}/web/page.html")
