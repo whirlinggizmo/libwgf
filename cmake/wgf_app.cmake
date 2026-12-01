@@ -9,7 +9,7 @@
 # - The vendored code's notices (THIRD_PARTY_NOTICES.md), which an application ships, are copied
 #   beside it at each build as libwgf-THIRD_PARTY_NOTICES.md.
 # - On the web (emcmake) the application is <build>/<name>/<name>.js and .wasm, beside its page:
-#   the app's web/index.html, written once from libwgf's (web/page.html) when it has none, and
+#   the app's web/index.html, written once from libwgf's (web/page.html) when it doesn't have one, and
 #   the app's own from then on.
 #
 # The variant is the build's own, in lib/<platform>/<variant>/: the compiler picks the platform

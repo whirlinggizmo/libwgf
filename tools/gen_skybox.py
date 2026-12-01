@@ -9,7 +9,7 @@ a sun with its glow, bands of cloud, and the plain's squares fading into the haz
 seams between faces meet and the cube shows which way is which. Faces of 256 pixels laid
 out as raylib's CUBEMAP_LAYOUT_CROSS_FOUR_BY_THREE (+Y above +Z; -X, +Z, +X, -Z across; -Y
 below), the rest transparent: gfx-cubemap's sky and reflections. Its output is the same
-every time (the PNG's bytes may differ with zlib's version, so there is no --check: it is made
+every time (the PNG's bytes may differ with zlib's version, so there isn't a --check: it is made
 once and committed). Standard library only.
 """
 import argparse

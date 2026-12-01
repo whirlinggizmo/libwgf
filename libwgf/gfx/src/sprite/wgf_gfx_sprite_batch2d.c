@@ -26,7 +26,7 @@
  * application's to write in bulk, drawn as one instanced draw among the frame's immediate mode
  * (a command, as 2D particles are). A batch owns a GPU buffer its records go up to in the
  * frame it is first drawn, written once that frame however many stages draw it; each draw
- * binds it from its start, so no base instance is needed (WebGL2). The part is installed by
+ * binds it from its start, so a base instance isn't needed (WebGL2). The part is installed by
  * the first batch made. */
 
 #define MAX_QUADS (1 << 24)
@@ -148,7 +148,7 @@ static void ensure_gpu(void)
     sb.ready = true;
 }
 
-/* Its records up to its buffer, once this frame; false when there is nothing to draw. */
+/* Its records up to its buffer, once this frame; false when there isn't anything to draw. */
 static bool upload(wgf_gfx_priv_sprite_batch_t *b)
 {
     sg_write_buffer_desc write;

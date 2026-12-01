@@ -24,7 +24,7 @@ typedef wgf_handle_t wgf_tween_t;
  * - It ends with the actor: a tween of a destroyed actor is let go of.
  * - It waits while its actor is paused (wgf_actor_is_paused_in_tree), which counts the game
  *   suspended (wgf_loop_set_suspended).
- * - A number's tween has no actor, so it runs on under an actor's pause; pause it yourself
+ * - A number's tween doesn't have an actor, so it runs on under an actor's pause; pause it yourself
  *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is
  *   suspended, unless it is set not suspendable (wgf_tween_set_suspendable): a pause menu's
  *   fade.
@@ -39,8 +39,8 @@ WGF_API wgf_tween_t wgf_tween_move(wgf_actor_t actor, float x, float y, float z,
 WGF_API wgf_tween_t wgf_tween_turn(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing);
 WGF_API wgf_tween_t wgf_tween_scale(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing);
 
-/* Lets go of a tween at once, leaving its value, or its actor, where it is. Does nothing, and
- * logs nothing, for a handle that isn't a tween or a tween that has finished. */
+/* Lets go of a tween at once, leaving its value, or its actor, where it is. Doesn't do anything,
+ * or log anything, for a handle that isn't a tween or a tween that has finished. */
 WGF_API void wgf_tween_destroy(wgf_tween_t tween);
 
 /* Returns a tween's value now.
@@ -70,7 +70,7 @@ WGF_API bool wgf_tween_set_paused(wgf_tween_t tween, bool paused);
 WGF_API bool wgf_tween_is_paused(wgf_tween_t tween);
 /* Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
  * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
- * (wgf_actor_set_suspendable), and this changes nothing for it. Returns false only for a
+ * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
  * handle that isn't a tween. */
 WGF_API bool wgf_tween_set_suspendable(wgf_tween_t tween, bool suspendable);
 WGF_API bool wgf_tween_is_suspendable(wgf_tween_t tween);

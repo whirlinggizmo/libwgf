@@ -6,9 +6,9 @@
 
 #include "wgf_log.h"
 
-/* Each kind's name, by number; "" for a number no kind has. Read in a release build only
- * by wgf_handle_get_kind_name, so an application that never asks carries no kind's name, as it
- * carries no call's (WGF_CORE_PRIV_CALLER): a pool says its kind by number there. */
+/* Each kind's name, by number; "" for a number that kinds don't have. Read in a release build only
+ * by wgf_handle_get_kind_name, so an application that never asks doesn't carry a kind's name, as it
+ * doesn't carry a call's (WGF_CORE_PRIV_CALLER): a pool says its kind by number there. */
 static const char *const kind_names[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1] = {
     [WGF_CORE_PRIV_HANDLE_KIND_FS_TASK] = "core.fs_task",
     [WGF_CORE_PRIV_HANDLE_KIND_LOAD_REQUEST] = "core.load_request",
@@ -183,8 +183,8 @@ void wgf_core_priv_handle_pool_reset(wgf_core_priv_handle_pool_t *pool)
     pool->next_index = 1; /* 0 is always reserved as invalid */
     pool->free_head = 0;
     pool->free_count = 0;
-    /* every slot free; a used one moves to its next generation, so no handle from before
-       the reset matches one after it */
+    /* every slot free; a used one moves to its next generation, so a handle from before
+       the reset doesn't match one after it */
     for (uint16_t i = 0; pool->generations != NULL && i < pool->capacity; i++) {
         const bool used = pool->occupied != NULL && pool->occupied[i];
         pool->generations[i] = (uint16_t)((used ? bump_slot_generation(pool->generations[i]) : pool->generations[i]) |
@@ -252,7 +252,7 @@ bool wgf_core_priv_handle_pool_free(wgf_core_priv_handle_pool_t *pool, wgf_handl
     if (pool == NULL || !wgf_core_priv_handle_pool_resolve(pool, handle, &index)) return false;
 
     pool->occupied[index] = 0;
-    /* the next handle's generation, and free until then: no handle matches it */
+    /* the next handle's generation, and free until then: a handle doesn't match it */
     pool->generations[index] =
         (uint16_t)(bump_slot_generation(pool->generations[index]) | WGF_CORE_PRIV_HANDLE_FREE_BIT);
     pool->free_indices[(pool->free_head + pool->free_count) % pool->capacity] = index;

@@ -24,7 +24,7 @@ extern "C" {
  * - ".." removes the part before it, so "textures\\..\\models/box.glb" is "models/box.glb".
  *
  * A path is refused if it is absolute, has a ":" or a control character, climbs above the
- * root, or names nothing. So a path can only name a file under the root, or in the data
+ * root, or doesn't name anything. So a path can only name a file under the root, or in the data
  * directory (below). A task's path is the normalized one, with "user:" before a plain
  * write's, removal's, or directory's.
  *
@@ -46,8 +46,8 @@ extern "C" {
  *   Support on macOS, and %APPDATA% on Windows.
  * - On the web it is in the browser's store, beside the root's other files.
  * - The rest of a path follows the rules above, under that directory.
- * - A write, and a "user:" request, is refused with a warning where no data directory
- *   can be found (no HOME).
+ * - A write, and a "user:" request, is refused with a warning where a data directory
+ *   can't be found (no HOME).
  *
  * A symbolic link you put under the root or in the data directory is followed by read and
  * write. remove and rmdir remove the link itself, never what it points to. Text is UTF-8.
@@ -104,7 +104,7 @@ WGF_API wgf_fs_task_t wgf_fs_mkdir(const char *path);
 /* Removes a directory and everything in it.
  *
  * - DONE once it is removed.
- * - NOT_FOUND if there is no such directory. A link to a directory isn't one: remove the
+ * - NOT_FOUND if the directory doesn't exist. A link to a directory isn't one: remove the
  *   link instead.
  * - FAILED if a file or directory in it couldn't be removed. */
 WGF_API wgf_fs_task_t wgf_fs_rmdir(const char *path);
@@ -114,7 +114,7 @@ WGF_API wgf_fs_task_t wgf_fs_rmdir(const char *path);
  * a slash after it: "levels/\nsave.json\n". An empty directory gives "". On the web the
  * list also includes the files kept only in the browser's store.
  *
- * The task is NOT_FOUND if there is no such directory. */
+ * The task is NOT_FOUND if the directory doesn't exist. */
 WGF_API wgf_fs_task_t wgf_fs_list(const char *path);
 
 static inline wgf_fs_task_t wgf_fs_write_text(const char *path, const char *text)

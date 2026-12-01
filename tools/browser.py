@@ -89,7 +89,7 @@ def display_in_use(n):
 
 
 def stale_socket(n):
-    """A display socket with nothing listening on it."""
+    """A display socket without a listener."""
     try:
         with socket.socket(socket.AF_UNIX) as s:
             s.connect(f'/tmp/.X11-unix/X{n}')
@@ -156,7 +156,7 @@ def page_target(debug_base, timeout=10):
         if page is not None:
             return page
         if time.monotonic() >= deadline:
-            raise RuntimeError(f'the browser has no page ({debug_base}/json/list)')
+            raise RuntimeError(f'the browser doesn\'t have a page ({debug_base}/json/list)')
         time.sleep(0.1)
 
 
@@ -339,7 +339,7 @@ class RunProcesses:
       - every run has a unique profile directory, and any process whose command line
         names it belongs to this run and is swept up afterwards;
       - a detached watchdog (tools/watch_browser.py) waits for this process to disappear (a
-        crash, a kill) and then does the same, so nothing leaks even if this never gets
+        crash, a kill) and then does the same, so it doesn't leak anything even if this never gets
         to run its cleanup. It is harmless when cleanup already ran.
     """
 
@@ -403,7 +403,7 @@ class RunProcesses:
 
     def kill(self, pid, sig):
         if WINDOWS:
-            # no signals on Windows: the tree, forcibly (a headless browser has no window
+            # Windows doesn't have signals: the tree, forcibly (a headless browser doesn't have a window
             # to be asked to close)
             subprocess.run(['taskkill', '/T', '/F', '/PID', str(pid)], capture_output=True,
                            creationflags=subprocess.CREATE_NO_WINDOW)
@@ -438,7 +438,7 @@ class RunProcesses:
             self.signal_all(None)
         else:
             self.signal_all(signal.SIGTERM)
-            for _ in range(20):  # its own children too: Xvfb names no profile, and cleans up on SIGTERM
+            for _ in range(20):  # its own children too: Xvfb doesn't name a profile, and cleans up on SIGTERM
                 if not self.strays() and all(child.poll() is not None for child in self.children):
                     break
                 time.sleep(0.1)
@@ -511,7 +511,7 @@ def _browser_args(browser_path, display, debug_port, profile, window_size, extra
             f'--window-size={window_size}',
             '--autoplay-policy=no-user-gesture-required',
             # a fake audio device: examples start audio on load; it still runs, but
-            # nothing reaches PipeWire/PulseAudio or the speakers
+            # it doesn't reach PipeWire/PulseAudio or the speakers
             '--disable-audio-output',
             *(['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] if display == 'headless' else []),
             *(['--ozone-platform=x11', '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=vulkan']
@@ -580,5 +580,5 @@ def console_until(url, mark, browser_path, timeout=120, name='page'):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('browser.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('browser.py: a module the other tools import: there isn\'t anything to run')

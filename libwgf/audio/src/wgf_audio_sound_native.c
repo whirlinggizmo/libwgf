@@ -76,7 +76,7 @@ static bool ends_with(const char *s, const char *suffix)
 }
 
 /* The format of `data` by its content, trying first what its name says, with its
- * channels, rate, and length; NONE when no decoder takes it. */
+ * channels, rate, and length; NONE when a decoder doesn't take it. */
 static wgf_audio_priv_format_t probe(const unsigned char *data, size_t size, const char *path, prepared_t *out)
 {
     const wgf_audio_priv_format_t first = ends_with(path, ".ogg")   ? WGF_AUDIO_PRIV_FORMAT_OGG
@@ -502,7 +502,7 @@ wgf_core_priv_load_step_t wgf_audio_priv_sound_finish(void *data, wgf_handle_t s
     prepared_t *prepared = (prepared_t *)data;
     wgf_audio_priv_lock();
     if (record->pcm != NULL || record->reader.bytes != NULL || record->reader.blocks != NULL ||
-        record->arriving != NULL) { /* loaded again: what it held let go of, once no mixer reads it */
+        record->arriving != NULL) { /* loaded again: what it held let go of, once the mixer doesn't read it */
         if (!wgf_audio_priv_mix_let_go(sound)) {
             wgf_audio_priv_unlock();
             return WGF_CORE_PRIV_LOAD_MORE;

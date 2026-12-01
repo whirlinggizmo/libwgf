@@ -23,8 +23,8 @@
 /* A view (wgf_texture_create_view) drawn shows its region alone: a texture red on its left
  * half and green on its right, its right half a view, drawn into a render target four ways
  * (a texture drawn, a 2D sprite, a nine-slice as the UI's art draws, a texture tiled) and
- * read back, each green, none of the red beside it. Sampled nearest, so no texel of the
- * left half is blended in. The halves are left and right, so a target drawn flipped (in a
+ * read back, each green, none of the red beside it. Sampled nearest, so a texel of the
+ * left half isn't blended in. The halves are left and right, so a target drawn flipped (in a
  * window, tools/run_in_xvfb.py) reads the same. wgf_gfx_texture_view_web_test is this file
  * on WebGL2. */
 

@@ -25,8 +25,8 @@ extern "C" {
  * frame drew before.
  *
  * The screen is the root: a column of every widget given, centered both ways, in the safe area
- * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners cover none of
- * it; a modal's dimmed screen covers all of the visible area. A box lays its
+ * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any
+ * of it; a modal's dimmed screen covers all of the visible area. A box lays its
  * children out in a column or a row, sized to fit them unless set otherwise. A button's answer
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
@@ -41,7 +41,7 @@ extern "C" {
  * or a text field.
  * - The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as
  *   last laid out. A grid of tiles moves in two dimensions.
- * - With no widget that way, they move it through the frame's widgets in the order they were
+ * - Without a widget that way, they move it through the frame's widgets in the order they were
  *   given: Down and Right to the next, Up and Left to the one before, wrapping.
  * - Tab and Shift+Tab always go in that order.
  * - The first press of one puts the focus on the first or the last widget.
@@ -52,8 +52,8 @@ extern "C" {
  * - The pointer activates the widget it is pressed and released over, and gives it the focus.
  * - A focus moved by keys or pads is drawn. One given by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, answers nothing, and is never
- *   focused.
+ * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
+ *   never focused.
  *
  * The UI says when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
@@ -62,8 +62,8 @@ extern "C" {
  * - A frame without wgf_ui_end lets both go.
  *
  * Ids name boxes, panels, groups, and widgets, and are unique in a frame. A second
- * one is refused (logged). A box, panel, or group may have no id (NULL or ""). Text is copied, so
- * it may change or go after the call.
+ * one is refused (logged). A box, panel, or group doesn't need an id (NULL or ""). Text is copied,
+ * so it may change or go after the call.
  *
  * Outside a begun UI, every call but the style's and the skins' returns false, and a widget's
  * call returns its value as given.
@@ -99,7 +99,7 @@ typedef enum wgf_ui_sizing_t {
 WGF_API bool wgf_ui_begin(void);
 
 /* Lays out, answers, and draws the frame's UI. Boxes left open are closed, and the call then
- * returns false (logged). Also returns false with no UI begun.
+ * returns false (logged). Also returns false without a UI begun.
  *
  * The layout starts small, 128 elements (a box, a label, a button's face each one or two), and
  * grows: a frame that outgrows it is answered but not drawn, and the next frame's layout fits
@@ -118,8 +118,8 @@ WGF_API bool wgf_ui_end(void);
  *   scrolling, and its last frame's layout are kept for the target from frame to frame, apart
  *   from the screen's. The style is the one style.
  * - It answers only the pointer given it (wgf_ui_set_pointer), pressed by the mouse's left
- *   button. No keys or pads reach it: they stay the screen's UI's.
- * - It captures no input, and wants no on-screen keyboard.
+ *   button. Keys and pads don't reach it: they stay the screen's UI's.
+ * - It doesn't capture input, or want an on-screen keyboard.
  * - The screen's UI is begun before or after it in the frame, as is another target's.
  * - Each target's UI has a layout of its own, which starts small and grows as the screen's
  *   does (wgf_ui_end): about 0.16 MB for 128 elements, from its first begin until the target is
@@ -137,8 +137,8 @@ WGF_API bool wgf_ui_begin_target(wgf_texture_t target);
  * _direction), met with the quad's plane, as a point across its width and down its height,
  * times the target's size.
  *
- * Give it each frame the pointer is on the quad. A target's UI begun without it has no
- * pointer: nothing in it is pointed at. It is that UI's alone, spent as it begins.
+ * Give it each frame the pointer is on the quad. A target's UI begun without it doesn't
+ * have a pointer: its widgets aren't pointed at. It is that UI's alone, spent as it begins.
  *
  * Returns false for a place that isn't finite. */
 WGF_API bool wgf_ui_set_pointer(float x, float y);
@@ -146,7 +146,7 @@ WGF_API bool wgf_ui_set_pointer(float x, float y);
 /* Begins a grid, closed by wgf_ui_end_grid.
  *
  * Its children are laid out in rows of `columns`, left to right, then top to bottom. They are
- * gapped by the style's gap both ways. Nothing else wraps a row: the grid makes them. Also
+ * gapped by the style's gap both ways. A row doesn't wrap otherwise: the grid makes them. Also
  * returns false for fewer than 1 column.
  *
  * - The columns line up. Each is as wide as its widest child, and each row as tall as its
@@ -189,13 +189,13 @@ WGF_API bool wgf_ui_end_group(void);
  *   isn't pressed, unless that widget is a slider. Let go while moving, it flings.
  * - Its scroll bars. Drag the thumb, or press the track for a page. Each bar is shown while
  *   there is more to scroll to that way. With the style's WGF_UI_VALUE_SCROLL_BAR_ALWAYS it
- *   is always shown, and with no more to scroll it is disabled, its thumb the whole track.
+ *   is always shown, and without more to scroll it is disabled, its thumb the whole track.
  *
  * Focus:
  * - Focus moved to a widget in it, by keys, a pad, or wgf_ui_set_focus, scrolls the widget
  *   into view.
  * - Page Up and Page Down page while the focus is in it.
- * - An area with no widget in it to focus (a page of text), and more than it shows, is focused
+ * - An area without a widget in it to focus (a page of text), and more than it shows, is focused
  *   itself, by its id. That starts from the frame after it was first laid out so. Focused, its
  *   arrows scroll it a row at a time, and the page keys a page.
  *
@@ -225,7 +225,7 @@ WGF_API wgf_vec2_t wgf_ui_get_scroll(const char *id);
  * scrolled as wgf_ui_begin_scroll says, by its id. Its text is in the style's text size and
  * color, broken at each newline and before a word that would pass its width.
  *
- * A frame passes no text: libwgf holds the buffer, and the view keeps its lines.
+ * A frame doesn't pass text: libwgf holds the buffer, and the view keeps its lines.
  * - The text is broken into lines again only when the buffer's version, the view's width, or
  *   the style's size or font changes.
  * - Only the lines in view are laid out and drawn, so a long text costs what its visible
@@ -234,14 +234,14 @@ WGF_API wgf_vec2_t wgf_ui_get_scroll(const char *id);
  * With `follow`, a view scrolled to its end stays at it as its text grows, as a chat's does.
  * Scrolled up, it stays where it is.
  *
- * A buffer that isn't READY shows nothing. Its lines are laid out from its second frame, when
- * its width is known. Returns false for no id, the text buffer 0, or a size below 0. */
+ * A buffer that isn't READY doesn't show anything. Its lines are laid out from its second frame,
+ * when its width is known. Returns false for no id, the text buffer 0, or a size below 0. */
 WGF_API bool wgf_ui_text_view(const char *id, wgf_text_buffer_t text, float width, float height, bool follow);
 
 /* Sets the open box's or panel's layout, before its first child.
  *
- * Your game describes the open box each frame, so nothing keeps it to read back. A color draws
- * its background, and 0 (the default) draws none.
+ * Your game describes the open box each frame, so libwgf doesn't keep it to read back. A color
+ * draws its background, and 0 (the default) doesn't draw one.
  *
  * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
  * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
@@ -280,7 +280,7 @@ WGF_API bool wgf_ui_set_stretch(bool stretch);
  * - `x_align` and `y_align` say which point of the box is at (x, y): START its left or top,
  *   CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom
  *   middle on the point.
- * - It takes no room in its parent. It is drawn over the boxes laid out, in the order given,
+ * - It doesn't take room in its parent. It is drawn over the boxes laid out, in the order given,
  *   and under popups and a modal. It isn't clipped to its parent, or kept on the screen.
  * - Whether it shows is the game's: a head behind the camera has a depth below 0
  *   (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.
@@ -312,7 +312,7 @@ WGF_API bool wgf_ui_separator(void);
 WGF_API bool wgf_ui_image(wgf_texture_t texture, float width, float height);
 
 /* Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).
- * Draw where wgf_ui_get_bounds says it was laid out. Use it for what no widget draws. Also
+ * Draw where wgf_ui_get_bounds says it was laid out. Use it for what a widget doesn't draw. Also
  * returns false for no id, or a size below 0. */
 WGF_API bool wgf_ui_custom(const char *id, float width, float height);
 
@@ -409,8 +409,8 @@ WGF_API bool wgf_ui_tile(const char *id, wgf_texture_t picture, const char *text
 
 /* Sets or gets whether the widgets given after it, until it is changed, are disabled.
  *
- * A disabled widget is drawn in its disabled state, answers nothing, and is never focused.
- * Each UI begins with no widget disabled. Returns false with no UI begun. */
+ * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
+ * focused. Each UI begins without a disabled widget. Returns false without a UI begun. */
 WGF_API bool wgf_ui_set_disabled(bool disabled);
 WGF_API bool wgf_ui_is_disabled(void);
 
@@ -420,7 +420,7 @@ WGF_API bool wgf_ui_is_disabled(void);
  *   answered.
  * - For a list: whether its chosen item was activated (see wgf_ui_list).
  *
- * Returns false for any other widget, with no widget before it in the frame, and outside a
+ * Returns false for any other widget, without a widget before it in the frame, and outside a
  * begun UI. */
 WGF_API bool wgf_ui_is_activated(void);
 
@@ -432,7 +432,7 @@ WGF_API bool wgf_ui_is_activated(void);
  * - `selected` is the chosen item (-1 for none).
  *
  * Choosing:
- * - A press and release on an item chooses it. A drag scrolls, choosing none.
+ * - A press and release on an item chooses it. A drag scrolls, without choosing one.
  * - When focused, Up and Down (a pad's too) step, and held ones repeat. Page Up and Page Down
  *   step a page. The chosen item is scrolled into view.
  *
@@ -457,7 +457,7 @@ WGF_API int wgf_ui_list(const char *id, const char *items, int selected, int row
  *   wgf_text_buffer_get_text, at Enter or any time.
  * - A text set on the buffer (or added, or loaded again) is shown at the field's next call,
  *   its caret at the end and its undo forgotten.
- * - A buffer that isn't READY (loading, failed, released) shows "" and takes nothing typed.
+ * - A buffer that isn't READY (loading, failed, released) shows "" and doesn't take anything typed.
  * - The field holds 4095 bytes of a line. A longer text in the buffer is cut, in the buffer
  *   too, as is one longer than `max_length`.
  *
@@ -504,24 +504,24 @@ WGF_API bool wgf_ui_password_field(const char *id, wgf_text_buffer_t text, const
  * as refused.
  *
  * Whatever reads the text decides, as for a name already taken. An invalid field's text is
- * drawn in the style's invalid color, and outlined in it. Each UI begins with no field invalid.
- * Returns false with no UI begun. */
+ * drawn in the style's invalid color, and outlined in it. Each UI begins without an invalid
+ * field. Returns false without a UI begun. */
 WGF_API bool wgf_ui_set_invalid(bool invalid);
 WGF_API bool wgf_ui_is_invalid(void);
 
-/* The popup layer: widgets drawn over every other widget, clipped by none, and placed by the
+/* The popup layer: widgets drawn over every other widget, not clipped by any, and placed by the
  * layer.
  *
  * A dropdown shows the chosen one of `labels`, and returns the one chosen. `labels` holds one
  * label a line, up to 32.
  * - When activated, it opens a list of the labels over everything. The list hangs below it, or
- *   above when the screen has no room below and more above. It is moved in to stay on the
- *   screen.
+ *   above when the screen doesn't have room below and has more above. It is moved in to stay
+ *   on the screen.
  * - A press and release on a label chooses it.
  * - When focused, Up and Down (a pad's too) step through the labels. Enter, Space, or a pad's
  *   south button chooses the one stepped to.
  * - It keeps every arrow while open.
- * - A press anywhere off it closes it, and does nothing else.
+ * - A press anywhere off it closes it, and doesn't do anything else.
  * - Escape and a pad's east button close it. So does the dropdown losing the focus, being
  *   disabled, or not being given in a frame.
  * - One dropdown is open at a time.
@@ -534,8 +534,8 @@ WGF_API int wgf_ui_dropdown(const char *id, const char *labels, int selected);
  * "Quit? Yes / No".
  *
  * - Its layout, its skin, and its children are a panel's.
- * - It is drawn over the screen, dimmed in the style's dim color. Nothing under it answers the
- *   pointer.
+ * - It is drawn over the screen, dimmed in the style's dim color. Widgets under it don't answer
+ *   the pointer.
  * - While it is given, the focus moves among its own widgets alone. The focus is put on its
  *   first widget when it opens.
  * - When it closes (is no longer given), the focus goes back to the widget that had it.
@@ -546,10 +546,10 @@ WGF_API int wgf_ui_dropdown(const char *id, const char *labels, int selected);
  *
  * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
  * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
- * with a modal begun and no dropdown open (the press closes the dropdown instead). It is false
- * in the frame the modal first appears, so the press that opened it (Escape pausing a game)
- * doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when it
- * is true. */
+ * with a modal begun and without a dropdown open (the press closes the dropdown instead). It is
+ * false in the frame the modal first appears, so the press that opened it (Escape pausing a
+ * game) doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when
+ * it is true. */
 WGF_API bool wgf_ui_begin_modal(const char *id);
 WGF_API bool wgf_ui_end_modal(void);
 WGF_API bool wgf_ui_is_modal_cancelled(void);
@@ -559,7 +559,7 @@ WGF_API bool wgf_ui_is_modal_cancelled(void);
  * - It shows once the pointer has rested on the widget half a second, or once the focus is
  *   moved to it by keys or a pad.
  * - It is drawn in a box in the style's popup color, below the widget, or above when the screen
- *   has no room below and more above. It is moved in to stay on the screen.
+ *   doesn't have room below and has more above. It is moved in to stay on the screen.
  * - The pointer passes through it, and a press hides it.
  *
  * Also returns false for no text, or no widget given before it in the frame. */
@@ -656,7 +656,7 @@ WGF_API void wgf_ui_reset_style(void);
  *   make a bar with caps at its ends. Borders of 0 left and right make one up and down.
  * - Multiplied by its tint (white until set).
  *
- * A state with no skin of its own draws the normal state's skin, dimmed if disabled. A part
+ * A state without a skin of its own draws the normal state's skin, dimmed if disabled. A part
  * drawn from art has its art's corners, not the corner radius.
  *
  * The parts each widget draws:
@@ -841,7 +841,7 @@ WGF_API wgf_font_t wgf_ui_get_document_font(const char *family);
  * - The nearest weight. A tie goes to the heavier above 400, and to the lighter at or below.
  * - The family's font (wgf_ui_set_document_font) is its face at 400, upright.
  *
- * A face no font is set for is never made up: no bold is drawn from a regular. 0 unsets a
+ * A face that a font isn't set for is never made up: a bold isn't drawn from a regular. 0 unsets a
  * face. The UI holds a reference to `font`.
  *
  * Returns false for no family, a weight outside 1 to 1000, or a handle that isn't a font. */

@@ -17,7 +17,7 @@
 /* Models: actors showing a mesh, holding references to it and to their own materials,
  * libwgt's. A model of a file's mesh (wgf_mesh_create) is the file's root, its tree made by
  * the file part (wgf_gfx_model_file.c), reached through its hooks, set as glTF's file links:
- * an application without glTF links none of it. */
+ * an application without glTF doesn't link any of it. */
 
 static const wgf_gfx_priv_model_file_t *file_part; /* glTF's, when the application links it */
 
@@ -151,8 +151,8 @@ static bool set_path(wgf_actor_t model, const char *path)
 {
     wgf_mesh_t mesh;
     if (file_part == NULL) {
-        wgf_log_error("wgf_scene: model path=%s: the application has no glTF loading (a game: \"gltf\" in wgf.json's "
-                      "features; C: call wgf_mesh_create)",
+        wgf_log_error("wgf_scene: model path=%s: the application doesn't have glTF loading (a game: \"gltf\" in "
+                      "wgf.json's features; C: call wgf_mesh_create)",
                       path);
         return false;
     }

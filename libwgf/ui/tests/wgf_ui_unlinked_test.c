@@ -5,7 +5,7 @@
 #include "wgf_window.h"
 
 /* A UI of panels, labels, buttons, and a progress bar, styled in colors: on the web its
- * link map (tools/check_link_map.py, wgf_ui_unlinked_check) holds none of the skins or the
+ * link map (tools/check_link_map.py, wgf_ui_unlinked_check) doesn't hold any of the skins or the
  * widgets it doesn't call, which the frame's code reaches only through what the test's
  * calls give it. */
 

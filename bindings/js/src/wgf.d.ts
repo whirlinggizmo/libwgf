@@ -77,17 +77,17 @@ export declare class Behavior {
     onScreenExit(to: wgf_actor_t | 0): void;
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
     onDestroy(): void;
-    /** Returns this behavior's parameter `key` as text, or "" if it has none. */
+    /** Returns this behavior's parameter `key` as text, or "" if it doesn't have one. */
     getParam(key: string): string;
-    /** Returns this behavior's parameter `key` as a number, or 0 if it has none or it isn't a number. */
+    /** Returns this behavior's parameter `key` as a number, or 0 if it doesn't have one or it isn't a number. */
     getParamNumber(key: string): number;
-    /** Returns the actor this behavior's parameter `key` names ("@name"), or 0 if it names none. */
+    /** Returns the actor this behavior's parameter `key` names ("@name"), or 0 if it doesn't name one. */
     getParamActor(key: string): wgf_actor_t;
     /** Returns whether this behavior has the parameter `key`. */
     hasParam(key: string): boolean;
     /** Makes a `type` for each behavior named `name`. A second call for a name replaces the first. */
     static register(name: string, type: new (actor: wgf_actor_t, id: number, name: string) => Behavior): void;
-    /** Marks `name` as a tag: a behavior name with no class, which gets no object and no warning. */
+    /** Marks `name` as a tag: a behavior name with no class, which doesn't get an object or a warning. */
     static tag(name: string): void;
     /** Returns the first behavior on `actor` named `name` (any name if omitted), or null. */
     static of<T extends Behavior = Behavior>(actor: wgf_actor_t | 0, name?: string | null): T | null;

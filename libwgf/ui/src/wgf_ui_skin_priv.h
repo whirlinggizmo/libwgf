@@ -8,11 +8,11 @@
 
 /* The Clay UI's skins (wgf_ui.h), a file of their own (wgf_ui_skin.c) that the frame's
  * drawing reaches through these hooks, set by the first skin call: a UI drawn in its
- * colors alone links none of it. */
+ * colors alone doesn't link any of it. */
 
 typedef struct wgf_ui_priv_skins_t {
     /* The widget's part in `state` drawn from its skin into the rectangle (a state with no
-     * skin of its own: the normal state's, dimmed when disabled); false, drawing nothing,
+     * skin of its own: the normal state's, dimmed when disabled); false, not drawing anything,
      * for a part with no skin; its tint's alpha times `alpha`, the whole UI's. */
     bool (*draw)(int widget, int part, int state, float x, float y, float width, float height, float alpha);
     /* The same, at its art's size, centered on (x, y): a progress bar's edge. */
@@ -29,7 +29,7 @@ typedef struct wgf_ui_priv_skins_t {
 void wgf_ui_priv_set_skins(const wgf_ui_priv_skins_t *skins);
 
 /* A skin's nine patches drawn with its edges and middle tiled (`fit`: a whole number of
- * times), from `texture`'s region `source` by its `borders`; false, drawing nothing, for a
+ * times), from `texture`'s region `source` by its `borders`; false, not drawing anything, for a
  * rectangle smaller than its borders. wgf_ui_skin_patch.c's, set as a skin is first given a
  * tiled fill. */
 typedef bool (*wgf_ui_priv_patch_draw_t)(wgf_texture_t texture, const float source[4], const float borders[4], float x,

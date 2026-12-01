@@ -4,8 +4,8 @@
 /* An image file's decode to RGBA8, rows from the top, unpremultiplied: PNG, JPEG, BMP, TGA, and
  * GIF (its first frame). Natively, and in a headless web build, stb_image's, done as it starts
  * (wgf_gfx_decode_stb.c), on whatever thread starts it; in a page the browser's, done in a later
- * update (wgf_gfx_decode_web.c: createImageBitmap, its pixels read back through WebGL so none
- * is premultiplied), started and polled on the main thread. So a loader starts one in its
+ * update (wgf_gfx_decode_web.c: createImageBitmap, its pixels read back through WebGL so they
+ * aren't premultiplied), started and polled on the main thread. So a loader starts one in its
  * preparation and, when it isn't done, waits for it in its finish. */
 
 typedef struct wgf_gfx_priv_decode_t wgf_gfx_priv_decode_t;

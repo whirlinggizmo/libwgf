@@ -10,7 +10,7 @@
 
 /* Characters (WGF_BODY3D_TYPE_CHARACTER), reached by physics3d through the hooks their file sets
  * (wgf_physics3d_character.c, linked by wgf_physics3d_enable_characters), so an application that
- * makes none links none of Jolt's CharacterVirtual: the Jolt layer's character calls
+ * doesn't make one doesn't link any of Jolt's CharacterVirtual: the Jolt layer's character calls
  * (wgf_physics3d_jolt_priv.h). NULL until set; a character type set without them is refused. */
 typedef struct wgf_physics3d_priv_characters_t {
     int (*create)(const wgf_physics3d_priv_body_desc_t *desc, float max_slope);
@@ -23,8 +23,8 @@ typedef struct wgf_physics3d_priv_characters_t {
 void wgf_physics3d_priv_set_characters(const wgf_physics3d_priv_characters_t *characters);
 
 /* Vehicles (WGF_COMPONENT_VEHICLE), reached by physics3d through the hooks their file sets
- * (wgf_physics3d_vehicle.c, linked by wgf_physics3d_enable_vehicles), so an application that makes none
- * links none of Jolt's VehicleConstraint: their component made as physics starts (at once, when
+ * (wgf_physics3d_vehicle.c, linked by wgf_physics3d_enable_vehicles), so an application that doesn't make one
+ * doesn't link any of Jolt's VehicleConstraint: their component made as physics starts (at once, when
  * linked after), let go of as it stops; before each step each made where it changed and given its
  * driver's input, after it its wheels set; a body made again (its vehicle with it); and the debug
  * view's wheels, drawn with its ring. NULL until set; a vehicle component is refused without. */
@@ -40,7 +40,7 @@ void wgf_physics3d_priv_set_vehicles(const wgf_physics3d_priv_vehicles_t *vehicl
 
 /* What the vehicles take from physics3d: physics started (as a body's setter starts it),
  * whether it is; a body's Jolt id, whether it waits to be made again, and its type (false: the
- * actor has no body); and a scene line's value read as its keys say. */
+ * actor doesn't have a body); and a scene line's value read as its keys say. */
 bool wgf_physics3d_priv_start(void);
 bool wgf_physics3d_priv_is_started(void);
 bool wgf_physics3d_priv_body_info(wgf_actor_t actor, uint32_t *id, bool *dirty, int *type);

@@ -21,7 +21,7 @@
 #include "wgf_time.h"
 #include "wgf_window.h"
 
-/* Many models that share a mesh and a material. Nothing here asks for instancing: it is
+/* Many models that share a mesh and a material. This application doesn't ask for instancing: it is
  * what a stage does when models agree on everything but where they stand and their tint.
  * A field of cubes shares one mesh and one material, so it is one draw; six walkers share
  * one file, each at its own point in the walk; a few cubes are see-through, and

@@ -15,11 +15,12 @@
 extern "C" {
 #endif
 
-/* Immediate mode 2D drawing: each call draws once, in the frame it is made in, and keeps nothing.
+/* Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't keep
+ * anything.
  *
  * - Calls draw in the order made, along with everything else drawn that frame.
  * - Coordinates are logical pixels from the frame's top-left, with y down (wgf_render.h).
- * - A draw outside a frame draws nothing.
+ * - A draw outside a frame doesn't draw anything.
  *
  * Outlines and lines have a thickness in logical pixels, centered on the line. A thickness
  * of 0 or less draws a hairline one logical pixel wide. A polyline's corners are mitred.
@@ -50,14 +51,15 @@ WGF_API void wgf_draw_triangle(float x0, float y0, float x1, float y1, float x2,
  *
  * `points` holds x and y in turn: `count` floats, so count / 2 points.
  *
- * Returns false, drawing nothing, for an odd `count`, fewer than 2 points, or a NULL `points`. */
+ * Returns false, without drawing anything, for an odd `count`, fewer than 2 points, or a NULL
+ * `points`. */
 WGF_API bool wgf_draw_polyline(const float *points, int count, bool closed, float thickness, wgf_color_t color);
 /* Draws a spline (wgf_spline.h) through or near `points`, as its `kind` makes it.
  *
  * The spline is drawn as a polyline of `steps` points for each segment. A `steps` of 0 or
  * less uses 24.
  *
- * Returns false for points that make no segment. */
+ * Returns false for points that don't make a segment. */
 WGF_API bool wgf_draw_spline(wgf_spline_kind_t kind, const float *points, int count, int steps, float thickness,
                              wgf_color_t color);
 /* Draws the polygon through `points`, filled.
@@ -66,7 +68,8 @@ WGF_API bool wgf_draw_spline(wgf_spline_kind_t kind, const float *points, int co
  * - The polygon may be convex or not, in either winding, as long as its edges don't cross.
  * - A polygon that crosses itself is filled as the fan from its first point.
  *
- * Returns false, drawing nothing, for an odd `count`, fewer than 3 points, or a NULL `points`. */
+ * Returns false, without drawing anything, for an odd `count`, fewer than 3 points, or a NULL
+ * `points`. */
 WGF_API bool wgf_draw_polygon(const float *points, int count, wgf_color_t color);
 
 /* Draws UTF-8 `text` with its top-left at (x, y). Newlines break lines.
@@ -77,7 +80,7 @@ WGF_API void wgf_draw_text(wgf_font_t font, const char *text, float x, float y, 
 /* Sets or gets how immediate mode drawing after this call blends with what is under it.
  *
  * The modes are wgf_material.h's alpha modes: BLEND (the default), OPAQUE, ADD, MULTIPLY,
- * and PREMULTIPLIED. MASK draws as BLEND, because immediate mode cuts nothing out. The mode
+ * and PREMULTIPLIED. MASK draws as BLEND, because immediate mode doesn't cut anything out. The mode
  * stays as set from frame to frame, until it is set again.
  *
  * The setter returns false for a `mode` that isn't an alpha mode. */
@@ -97,7 +100,7 @@ WGF_API wgf_vec2_t wgf_draw_get_text_spacing(void);
  *
  * `horizontal` aligns the text's left, center, or right to x. `vertical` aligns its top,
  * middle, or bottom to y (wgf_text.h's alignments). A HUD anchored to the visible area's
- * right edge (wgf_presentation_get_visible) then needs no guessed width. */
+ * right edge (wgf_presentation_get_visible) then doesn't need a guessed width. */
 WGF_API void wgf_draw_text_aligned(wgf_font_t font, const char *text, float x, float y, float size, wgf_color_t color,
                                    wgf_text_halign_t horizontal, wgf_text_valign_t vertical);
 
@@ -105,7 +108,7 @@ WGF_API void wgf_draw_text_aligned(wgf_font_t font, const char *text, float x, f
  *
  * - A white `tint` leaves the texture as it is.
  * - A width or height of 0 or less draws the texture at its own size.
- * - Nothing is drawn while the texture is PENDING.
+ * - The texture isn't drawn while it is PENDING.
  * - The placeholder checker is drawn once the texture has FAILED. */
 WGF_API void wgf_draw_texture(wgf_texture_t texture, float x, float y, float width, float height, wgf_color_t tint);
 
@@ -206,7 +209,7 @@ WGF_API void wgf_draw_texture_fill(wgf_texture_t texture, float x, float y, floa
  * - Between begin_3d and end_3d, the 3D calls draw in the world as `camera` (a 3D camera,
  *   wgf_camera3d.h) sees it, into the presentation's visible area, under the clip.
  * - They are depth tested against each other, and against the frame's 3D drawn before them.
- * - A 3D call outside begin_3d and end_3d draws nothing.
+ * - A 3D call outside begin_3d and end_3d doesn't draw anything.
  * - A frame starts in 2D. A frame left in 3D ends there.
  * - A 2D call between them lands in the world's x-y plane.
  *
@@ -260,15 +263,15 @@ WGF_API void wgf_draw_circle_3d(float cx, float cy, float cz, float radius, floa
  * - Wires draw every triangle's three edges.
  * - Points draw every vertex, a few pixels wide.
  * - Skeleton draws each joint of each skin of a file's root, or of a node's skin when given
- *   a node. Each joint gets a line from the nearest joint above it, and a joint with none
+ *   a node. Each joint gets a line from the nearest joint above it, and a joint without one
  *   above it gets a small cross.
  *
  * Drawing is unlit, in `color`, with lines a pixel wide. A crowd's costs add up: wires
  * record 6 vertices for each triangle.
  *
- * Returns false, drawing nothing, outside begin_3d and end_3d, for a handle that isn't a
+ * Returns false, without drawing anything, outside begin_3d and end_3d, for a handle that isn't a
  * model, or for a model whose mesh isn't READY (such as a file's root before its tree is
- * made). A model with no skin has no skeleton, and draws none. */
+ * made). A model without a skin doesn't have a skeleton, and doesn't draw one. */
 WGF_API bool wgf_draw_model_wires(wgf_actor_t model, wgf_color_t color);
 WGF_API bool wgf_draw_model_points(wgf_actor_t model, wgf_color_t color);
 WGF_API bool wgf_draw_model_skeleton(wgf_actor_t model, wgf_color_t color);

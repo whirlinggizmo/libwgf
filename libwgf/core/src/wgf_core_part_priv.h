@@ -8,7 +8,7 @@
  * frame, the runtime, and the stops never call a part by name: a part installs itself
  * the first time the application creates one of it, and they run it through this list, so
  * an application that never creates one doesn't link it. wgrender's registered modules
- * (wgri_module_t, its src/wgr_module.c) without the constructors: nothing runs before
+ * (wgri_module_t, its src/wgr_module.c) without the constructors: code doesn't run before
  * main but a static table's filling (WGF_CORE_PRIV_ON_LINK). A layer's other hooks
  * (gfx's draw and pick hooks, its actor kinds) stay its own. */
 
@@ -21,7 +21,7 @@ typedef enum wgf_core_priv_part_layer_t {
 } wgf_core_priv_part_layer_t;
 
 /* Where a part runs among the others: update, flush, end_frame, restore, and stop run in
- * this order. Naming a part here links nothing. */
+ * this order. Naming a part here doesn't link anything. */
 typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_ECS,       /* actors' components and their systems (ecs/), whose actors the rest draw */
     WGF_CORE_PRIV_PART_PHYSICS3D, /* bodies and vehicles (physics3d/): ticked after the ecs's systems */

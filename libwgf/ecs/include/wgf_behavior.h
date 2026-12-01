@@ -21,11 +21,11 @@ extern "C" {
  * - The triggers of its actor's colliders.
  *
  * Your game's binding pops those events and calls its behaviors' create, destroy, trigger
- * enter, and trigger exit. It calls their tick and frame from its own tick and frame. Nothing
- * in C calls a behavior.
+ * enter, and trigger exit. It calls their tick and frame from its own tick and frame. Code
+ * in C doesn't call a behavior.
  *
  * A behavior whose actor is paused in the tree (wgf_actor_is_paused_in_tree: it, or one above
- * it, paused; or the game suspended and the actor suspendable) gets no tick and no frame until
+ * it, paused; or the game suspended and the actor suspendable) doesn't get a tick or a frame until
  * the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
  * actors that aren't suspendable tick while the game is suspended, and skips the game's own
  * tick then (wgf_loop_is_suspended_now).
@@ -77,8 +77,8 @@ WGF_API const char *wgf_behavior_get_name(wgf_actor_t actor, int behavior);
  * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
  * - "@./flame" is a path from this actor, and "@../gun" a path from its parent.
  *
- * get_param_actor returns 0 for a parameter that isn't a reference, a reference that found no
- * actor, or an actor since destroyed. */
+ * get_param_actor returns 0 for a parameter that isn't a reference, a reference that didn't find
+ * an actor, or an actor since destroyed. */
 WGF_API bool wgf_behavior_set_param(wgf_actor_t actor, int behavior, const char *key, const char *value);
 WGF_API const char *wgf_behavior_get_param(wgf_actor_t actor, int behavior, const char *key);
 WGF_API double wgf_behavior_get_param_number(wgf_actor_t actor, int behavior, const char *key);
@@ -95,7 +95,7 @@ WGF_API const char *wgf_behavior_get_param_key(wgf_actor_t actor, int behavior, 
  * An actor's age is when its first component or behavior was added. find_with_behavior fills
  * `out` with as many as fit in `count`, and returns how many it filled. count_with_behavior
  * returns how many there are, to size `out`. An actor with two behaviors of that name counts
- * once. Each name is indexed, so neither call looks at every actor. */
+ * once. Each name is indexed, so the calls don't look at every actor. */
 WGF_API int wgf_actor_find_with_behavior(const char *name, wgf_actor_t *out, int count);
 WGF_API int wgf_actor_count_with_behavior(const char *name);
 

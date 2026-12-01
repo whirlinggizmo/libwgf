@@ -4,8 +4,8 @@ file(GLOB_RECURSE rmlui_sources CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/deps/rm
 
 # RmlUi and the one C++ file, a target of their own, which the archive collects, as
 # physics3d's Jolt is (libwgf/physics3d/CMakeLists.txt): C++ sees only RmlUi and the
-# bridge's C header, never the other layers' include paths. A program that creates no
-# document links none of it: only wgf_ui_document.c calls in.
+# bridge's C header, never the other layers' include paths. A program that doesn't create a
+# document doesn't link any of it: only wgf_ui_document.c calls in.
 add_library(wgf_ui_rmlui OBJECT src/wgf_ui_rmlui.cpp ${rmlui_sources})
 target_include_directories(wgf_ui_rmlui PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_include_directories(wgf_ui_rmlui SYSTEM PRIVATE "${PROJECT_SOURCE_DIR}/deps/rmlui/Include")
@@ -57,8 +57,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ui wgf_ui_text_test)
     wgf_test(ui wgf_ui_text_view_test)
     if(EMSCRIPTEN)
-        # a UI of the plain widgets links none of the skins or the other widgets: its link map
-        # read by tools/check_link_map.py (wasm-ld drops what nothing reaches in any build)
+        # a UI of the plain widgets doesn't link any of the skins or the other widgets: its link map
+        # read by tools/check_link_map.py (wasm-ld drops what isn't reached in any build)
         wgf_test(ui wgf_ui_unlinked_test)
         target_link_options(wgf_ui_unlinked_test PRIVATE "-Wl,--Map=$<TARGET_FILE_DIR:wgf_ui_unlinked_test>/wgf_ui_unlinked_test.map")
         find_package(Python3 COMPONENTS Interpreter)

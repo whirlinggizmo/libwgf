@@ -52,7 +52,7 @@ wgf_gfx_priv_bitmap_t *wgf_gfx_priv_bitmap_parse_fnt(const unsigned char *data, 
 /* The glyphs of an image (RGBA, `width` by `height`) as raylib's LoadFontFromImage reads
  * them: rows of glyphs as high as the first, separated and surrounded by `key` (0xRRGGBBAA),
  * the first `first_codepoint`; the key's pixels made transparent in place. Its one page is
- * the image. NULL, logged, when there are none, or more than IMAGE_GLYPHS_MAX. */
+ * the image. NULL, logged, when there aren't any, or more than IMAGE_GLYPHS_MAX. */
 wgf_gfx_priv_bitmap_t *wgf_gfx_priv_bitmap_from_image(unsigned char *rgba, int width, int height, uint32_t key,
                                                       uint32_t first_codepoint, const char *path);
 

@@ -1,6 +1,6 @@
 // Checkpoints in order and lap times. Each checkpoint is a collider (a trigger sphere
 // across the track) with a Checkpoint behavior and its index as a parameter; the car
-// passing it raises a trigger, and a checkpoint passed out of order counts for nothing.
+// passing it raises a trigger, and a checkpoint passed out of order doesn't count.
 // The race starts behind checkpoint 0, the line: the first pass of it starts lap 1's
 // checkpoints, and each pass after all the others ends a lap.
 import { Behavior, Body3d, Probe, Vehicle, Actor } from "./wgf-typed.js";

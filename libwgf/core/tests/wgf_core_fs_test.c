@@ -43,7 +43,7 @@ int main(void)
     expect(wgf_fs_read("") == 0, "an empty path is refused");
     expect(wgf_fs_read("/etc/passwd") == 0, "an absolute path is refused");
     expect(wgf_fs_read("../x") == 0 && wgf_fs_read("a\\..\\..\\x") == 0 && wgf_fs_read("a/..") == 0,
-           "paths climbing above the root, or naming nothing, are refused");
+           "paths climbing above the root, or not naming anything, are refused");
     expect(wgf_fs_read("C:x") == 0 && wgf_fs_read("cache:x") == 0 && wgf_fs_read("a\nb") == 0,
            "paths with : or control characters are refused");
     t = wgf_fs_read(".\\textures//..\\models/./box.glb");
@@ -66,7 +66,7 @@ int main(void)
     expect(wgf_fs_task_get_data(t) == NULL && strcmp(wgf_fs_task_get_text(t), "") == 0, "no data for NOT_FOUND");
     expect(wgf_fs_task_destroy(t), "destroy");
     expect(!wgf_fs_task_destroy(t), "a destroyed task is stale");
-    expect(wgf_fs_task_get_status(t) == WGF_FS_TASK_STATUS_NONE, "a stale task has no status");
+    expect(wgf_fs_task_get_status(t) == WGF_FS_TASK_STATUS_NONE, "a stale task doesn't have a status");
 
     /* text, in a directory that doesn't exist yet */
     w = wgf_fs_write_text("saves/slot1.json", "{\"level\": 3}");

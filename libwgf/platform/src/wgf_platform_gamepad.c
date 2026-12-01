@@ -60,7 +60,7 @@ static void send_rumble(int pad, float low, float high, float seconds)
 }
 
 /* The pads joined to the loop (wgf_platform_input_priv.h), by whatever first reaches them:
- * an application that never reads one links none of this. */
+ * an application that never reads one doesn't link any of this. */
 static void install(void)
 {
     static const wgf_platform_priv_pads_t hooks = {wgf_platform_priv_gamepad_open, wgf_platform_priv_gamepad_close,
@@ -345,7 +345,7 @@ bool wgf_gamepad_rumble(int pad, float low, float high, float seconds)
     if (!(seconds > 0.0f)) return false; /* NaN too */
     if (!wgf_gamepad_can_rumble(pad)) {
         if (!pads.rumble_warned && pad >= 0 && pad < WGF_PLATFORM_PRIV_GAMEPADS && pads.real[pad].connected) {
-            wgf_log_warn("wgf_gamepad_rumble: pad %d can't rumble: it has no motors, or none libwgf can reach "
+            wgf_log_warn("wgf_gamepad_rumble: pad %d can't rumble: it doesn't have motors, or any libwgf can reach "
                          "(Linux: its device not writable; web: a browser with no vibration)",
                          pad);
             pads.rumble_warned = true;

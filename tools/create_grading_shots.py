@@ -97,7 +97,8 @@ def main():
     args = parser.parse_args()
     entrant = args.entrant.resolve()
     if not (entrant / 'index.html').exists() or not (entrant / 'dist' / 'app.js').exists():
-        sys.exit(f'create_grading_shots: {entrant} has no index.html and dist/app.js (a page entrant, bundled)')
+        sys.exit(f'create_grading_shots: {entrant} doesn\'t have an index.html and dist/app.js '
+                 '(a page entrant, bundled)')
     browser_path = browser.find_browser()
     out = entrant / 'grading'
     out.mkdir(exist_ok=True)

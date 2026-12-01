@@ -49,7 +49,7 @@ static void on_frame(void *user)
         sound = wgf_sound_create_streamed(MUSIC);
         voice = wgf_voice_create(sound);
         wgf_resource_release(sound);
-        wgf_voice_set_volume(voice, 0.0f); /* heard by no one */
+        wgf_voice_set_volume(voice, 0.0f); /* not heard by anyone */
         wgf_voice_set_loop(voice, true);
         wgf_voice_play(voice);
         started = wgf_time_get_seconds();

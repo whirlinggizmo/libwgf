@@ -15,7 +15,7 @@
  * and takes one step when the step before it is finished.
  *
  *   1. writes files, one with metadata, and a directory; waits until stored
- *   2. a fresh page, whose memory holds none of them: the store's list says they
+ *   2. a fresh page, whose memory doesn't hold any of them: the store's list says they
  *      are there, a read brings one in, the metadata came back, and rmdir removes
  *      a directory known only to the store
  *   3. the removed directory stayed removed; clears the store */
@@ -92,7 +92,7 @@ static void visit_2(void)
     switch (step) {
         case 0:
             if (!wgf_core_priv_fs_is_ready()) return; /* the store's list read */
-            expect(!wgf_core_priv_fs_exists("saves/keep.txt"), "a fresh page has no copy in memory");
+            expect(!wgf_core_priv_fs_exists("saves/keep.txt"), "a fresh page doesn't have a copy in memory");
             expect(wgf_core_priv_fs_is_cached("saves/keep.txt"), "the store lists keep.txt");
             expect(wgf_core_priv_fs_is_cached("doomed/inner/a.txt"), "the store lists doomed/inner/a.txt");
             expect(wgf_core_priv_fs_meta_get("saves/meta.bin", &meta) && strcmp(meta.etag, "\"v7\"") == 0 &&
@@ -145,7 +145,7 @@ static void visit_3(void)
             if (!wgf_core_priv_fs_is_ready()) return;
             expect(!wgf_core_priv_fs_is_cached("doomed/inner/a.txt"), "the removed directory stayed removed");
             expect(wgf_core_priv_fs_is_cached("saves/keep.txt"), "keep.txt is still stored");
-            wgf_core_priv_fs_clear(); /* leave nothing behind */
+            wgf_core_priv_fs_clear(); /* don't leave anything behind */
             expect(!wgf_core_priv_fs_is_cached("saves/keep.txt"), "clear forgets the store");
             step++;
             break;

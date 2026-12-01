@@ -12,7 +12,7 @@
 #include "wgf_window.h"
 
 /* The UI's layout, which starts small and grows, headless, frame by frame: a UI of a few boxes
- * kept in its first 128 elements; one of 300 outgrows it, isn't drawn that frame, and logs no
+ * kept in its first 128 elements; one of 300 outgrows it, isn't drawn that frame, and doesn't log an
  * error; the next frame's layout fits it, drawn whole, a scroll area in it scrolled where it
  * was; text of more words than Clay's cache holds grows that too; a render target's own UI
  * starts small, apart from the screen's. */

@@ -3,7 +3,7 @@
 #include "wgf_core_priv.h"
 #include "wgf_window.h"
 
-/* The window's safe area and orientation where nothing covers or turns it (headless, as
+/* The window's safe area and orientation where it isn't covered or turned (headless, as
  * natively): every inset 0; the orientation its shape, landscape when as wide as tall; a
  * lock refused, none held, none offered, and a value that isn't one refused. The web's
  * are wgf_platform_device_web_test's. */

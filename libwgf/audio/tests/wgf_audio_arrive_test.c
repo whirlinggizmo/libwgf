@@ -93,7 +93,7 @@ static void advance(double seconds)
     }
 }
 
-/* The next download asked for, its destination in `dest`; 0 when none comes. */
+/* The next download asked for, its destination in `dest`; 0 when one doesn't come. */
 static wgf_handle_t take(char *dest, size_t dest_size)
 {
     for (int i = 0; i < 100; i++) {
@@ -142,7 +142,7 @@ static void capture(wgf_handle_t sound, float *out, int frames)
     tick();
 }
 
-/* An Ogg says nothing of its length until whole; it plays from what has come, the same
+/* An Ogg doesn't say anything of its length until whole; it plays from what has come, the same
  * samples as a whole file's, waits where the file runs out, and holds its place paused
  * across the moment the file is whole, where its decoder could seek from then on. */
 static void test_ogg(const unsigned char *ogg, size_t size)
@@ -330,7 +330,7 @@ static void test_manifest(void)
 }
 
 /* The mixer on a thread of its own, as a device's, decoding a file as it arrives a
- * piece an update: for the tsan preset, nothing may race. */
+ * piece an update: for the tsan preset, the threads may not race. */
 static wgf_core_priv_mutex_t flag_lock;
 static int mixing = 1;
 

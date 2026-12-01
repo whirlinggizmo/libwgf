@@ -100,7 +100,7 @@ export declare const Action: {
      * - is_stick_held: whether a finger holds it.
      * - get_stick_origin: where the finger landed.
      * - get_stick_knob: where its knob is.
-     * Positions are in logical pixels, and 0, 0 while no finger holds it.
+     * Positions are in logical pixels, and 0, 0 while a finger doesn't hold it.
      */
     readonly bindTouchStick: typeof raw.wgf_action_bind_touch_stick;
     /**
@@ -125,7 +125,7 @@ export declare const Action: {
      * Removes every binding of `action` and keeps the action, so a remap screen can bind it
      * again.
      *
-     * Returns false if there is no such action.
+     * Returns false if the action doesn't exist.
      */
     readonly clear: typeof raw.wgf_action_clear;
     /**
@@ -208,7 +208,7 @@ export type Actor = raw.wgf_actor_t;
  *
  * An actor is an object. Whoever created it owns it, and ends it with wgf_actor_destroy (see
  * docs/ARCHITECTURE.md, "Resources and objects"). Every call on a handle that isn't an actor
- * does nothing, and returns false or 0.
+ * doesn't do anything, and returns false or 0.
  *
  * Behaviors: your game's own code on an actor, named here and written in your game's
  * language.
@@ -221,11 +221,11 @@ export type Actor = raw.wgf_actor_t;
  * - The triggers of its actor's colliders.
  *
  * Your game's binding pops those events and calls its behaviors' create, destroy, trigger
- * enter, and trigger exit. It calls their tick and frame from its own tick and frame. Nothing
- * in C calls a behavior.
+ * enter, and trigger exit. It calls their tick and frame from its own tick and frame. Code
+ * in C doesn't call a behavior.
  *
  * A behavior whose actor is paused in the tree (wgf_actor_is_paused_in_tree: it, or one above
- * it, paused; or the game suspended and the actor suspendable) gets no tick and no frame until
+ * it, paused; or the game suspended and the actor suspendable) doesn't get a tick or a frame until
  * the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
  * actors that aren't suspendable tick while the game is suspended, and skips the game's own
  * tick then (wgf_loop_is_suspended_now).
@@ -243,9 +243,9 @@ export type Actor = raw.wgf_actor_t;
  */
 export declare const Actor: {
     /**
-     * Creates a plain actor: a transform, with no parent.
+     * Creates a plain actor: a transform, without a parent.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_actor_create;
     /**
@@ -287,7 +287,7 @@ export declare const Actor: {
      */
     readonly getChildCount: typeof raw.wgf_actor_get_child_count;
     /**
-     * Returns the child at `index`, 0 first. Returns 0 if there is none.
+     * Returns the child at `index`, 0 first. Returns 0 if there isn't one.
      */
     readonly getChild: typeof raw.wgf_actor_get_child;
     /**
@@ -296,7 +296,7 @@ export declare const Actor: {
      * On a 2D stage this is the drawing order: later children draw over earlier ones. An index
      * past either end is clamped to that end, so a large index moves the actor to the front.
      *
-     * set_index returns false if the actor has no parent.
+     * set_index returns false if the actor doesn't have a parent.
      */
     readonly setIndex: typeof raw.wgf_actor_set_index;
     /**
@@ -309,7 +309,7 @@ export declare const Actor: {
      * Moves `actor` to the last place among its parent's children, or the first.
      *
      * On a 2D stage the last child draws over the others (the front), and the first under them
-     * (the back). Each returns false if the actor has no parent.
+     * (the back). Each returns false if the actor doesn't have a parent.
      */
     readonly moveToFront: typeof raw.wgf_actor_move_to_front;
     /**
@@ -370,7 +370,7 @@ export declare const Actor: {
      * smoothly at any frame rate. A change made in a tick is smoothed into the frames after it.
      * Snap ends that smoothing: an actor put somewhere new isn't seen sweeping there.
      *
-     * Returns false if `actor` isn't an actor. Returns true, and does nothing, for an actor that
+     * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
      * isn't simulated.
      */
     readonly snap: typeof raw.wgf_actor_snap;
@@ -395,7 +395,7 @@ export declare const Actor: {
     /**
      * Turns a direction in the actor's own space into its tree's root's space, at unit length.
      *
-     * For example, (0, 0, -1) gives the actor's heading in the world, with no angles to read back
+     * For example, (0, 0, -1) gives the actor's heading in the world, without angles to read back
      * (get_rotation's angles may not be the ones set). The world direction is the simulation's,
      * and the drawn direction is this frame's, as with the positions above.
      *
@@ -445,7 +445,7 @@ export declare const Actor: {
      * "wheel_rl". Each step looks only among one actor's children, never through the tree, and
      * takes the first child so named, in order.
      *
-     * Returns 0 if no actor is found, if a step is empty ("a//b"), or if `path` is empty or
+     * Returns 0 if an actor isn't found, if a step is empty ("a//b"), or if `path` is empty or
      * NULL.
      */
     readonly find: typeof raw.wgf_actor_find;
@@ -460,7 +460,7 @@ export declare const Actor: {
      *             kept, so enabling the actor again brings each back as it was set.
      *   visible   off: the actor's own output is off. A sprite, shape, text, or emitter isn't
      *             drawn. The actor is still placed, and its children are as they are. A glTF
-     *             file's root (wgf_model.h) draws nothing itself, and stands for its file:
+     *             file's root (wgf_model.h) doesn't draw anything itself, and stands for its file:
      *             hidden, its file's nodes aren't drawn or picked either. Actors a game put under
      *             those nodes are as they are. To hide a whole tree, turn enabled off.
      *   paused    on: the actor and every actor under it are stopped, but still drawn. Their
@@ -473,7 +473,7 @@ export declare const Actor: {
      *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
      *             still be hit, as a panel that isn't clickable can hold buttons that are. Only
      *             actors with a surface to hit are ever picked: a sprite, a 2D shape, a text, a
-     *             model, or a 3D shape. For any other kind this flag changes nothing.
+     *             model, or a 3D shape. For any other kind this flag doesn't change anything.
      *
      * Defaults: enabled, visible, not paused, pickable.
      */
@@ -504,7 +504,7 @@ export declare const Actor: {
      * - wgf_actor_is_enabled_in_tree: the actor and every actor above it are enabled.
      * - wgf_actor_is_paused_in_tree: the actor is stopped. It, or an actor above it, is paused;
      *   or the game is suspended (wgf_loop_set_suspended, or by libwgf) and the actor is
-     *   suspendable. A behavior gets no tick or frame while this is true.
+     *   suspendable. A behavior doesn't get a tick or frame while this is true.
      *
      * Both return false for a handle that isn't an actor.
      */
@@ -599,10 +599,10 @@ export declare const Actor: {
      *
      * An actor's age is when its first component or behavior was added. find_with_component fills
      * `out` with as many as fit in `count`, and returns how many it filled. count_with_component
-     * returns how many there are, to size `out`. Each component is indexed, so neither call looks
-     * at every actor. NONE, or a value that isn't a component, finds none.
+     * returns how many there are, to size `out`. Each component is indexed, so the calls don't look
+     * at every actor. NONE, or a value that isn't a component, doesn't find any.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly findWithComponent: typeof raw.wgf_actor_find_with_component;
     /**
@@ -647,9 +647,9 @@ export declare const Actor: {
      * An actor's age is when its first component or behavior was added. find_with_behavior fills
      * `out` with as many as fit in `count`, and returns how many it filled. count_with_behavior
      * returns how many there are, to size `out`. An actor with two behaviors of that name counts
-     * once. Each name is indexed, so neither call looks at every actor.
+     * once. Each name is indexed, so the calls don't look at every actor.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly findWithBehavior: typeof raw.wgf_actor_find_with_behavior;
     /**
@@ -659,8 +659,8 @@ export declare const Actor: {
      */
     readonly countWithBehavior: typeof raw.wgf_actor_count_with_behavior;
     /**
-     * Returns how many actors have a component or a behavior: the simulated ones. An actor with
-     * neither, such as a text or a sprite that only draws, isn't counted. For the actors a scene
+     * Returns how many actors have a component or a behavior: the simulated ones. An actor without
+     * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene
      * file holds, see wgf_scene_get_actor_count.
      */
     readonly getCount: typeof raw.wgf_actor_get_count;
@@ -698,7 +698,7 @@ export declare const App: {
      * everything before its end in shutdown. On the desktop it returns when the application has
      * quit, but on the web it returns at once and the browser runs the frames.
      *
-     * Returns false, doing nothing, if the application is already running.
+     * Returns false, without doing anything, if the application is already running.
      *
      * This is the one public call that takes callbacks, since the window system owns the
      * loop.
@@ -713,8 +713,8 @@ export declare const App: {
      * - See BUILDING.md, "Autopilot files".
      *
      * This call is what links the autopilot's runner. An application that never calls it, such as
-     * a game's web export by default, carries none of it. Given an autopilot all the same, such
-     * an application logs that it has no runner and quits.
+     * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such
+     * an application logs that it doesn't have a runner and quits.
      *
      * Returns false once the application is running.
      */
@@ -787,7 +787,7 @@ export type Arcade2d = raw.wgf_actor_t;
  *
  * It slides along what is solid, and its velocity stops against it. It keeps what it touches:
  * the ground under it, a wall on either side, and a ceiling. Use it for a platformer's player
- * or enemy, or, with no gravity, for a top-down character. It works on a 2D stage, where y
+ * or enemy, or, without gravity, for a top-down character. It works on a 2D stage, where y
  * points down: positive gravity pulls down, and the ground is under it.
  *
  * Its box is `size`, centered on the actor's position and scaled by the actor's scale. The
@@ -803,7 +803,7 @@ export type Arcade2d = raw.wgf_actor_t;
  * - The parent's grid of solid cells (see wgf_arcade2d_set_grid), such as a tilemap's walls
  *   and floors.
  *
- * The arcade body moves its actor itself, so an actor with one should have no motion. The
+ * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *
  * Defaults:
@@ -921,7 +921,7 @@ export declare const Arcade2d: {
      * `size` that isn't above 0.
      *
      * clear_grid removes the grid. get_grid_cell reads a cell, and returns 0 outside the grid or
-     * when there is none. set_grid_cell sets one, such as a door opened or a block broken, and
+     * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
      * returns false outside the grid.
      */
     readonly setGrid: typeof raw.wgf_arcade2d_set_grid;
@@ -967,9 +967,9 @@ export declare const Arcade2d: {
  * A path is an asset. Creating a resource from a path goes through here, as does every
  * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
  * scene's files. Those calls are what link this layer, so an application that only makes
- * generated content links none of it.
+ * generated content doesn't link any of it.
  *
- * A relative path is looked for under the asset host, which needs no setting:
+ * A relative path is looked for under the asset host, which doesn't need setting:
  *
  *   natively  the host is the application's own directory (where its executable is,
  *             wherever it was started from), which is the file storage's root
@@ -979,9 +979,9 @@ export declare const Arcade2d: {
  *             cached is fetched from beside the page and cached in the browser's
  *             storage. On later visits it is checked again as the cache mode says. A
  *             file asked for before that storage has opened (the first frames) waits
- *             for it. So no kept file is lost, and a game needs no wait of its own
+ *             for it. So a kept file isn't lost, and a game doesn't need a wait of its own
  *
- * So a web page loads its files with no call here at all. A page that should never fetch
+ * So a web page loads its files without a call here at all. A page that should never fetch
  * bundles what it loads.
  *
  * - Set another host to fetch from elsewhere, such as a CDN, or natively to download (see
@@ -997,7 +997,7 @@ export declare const Arcade2d: {
  * - to read the file itself
  *
  * An ensure is a task: a handle whose status, local path, and progress the application reads.
- * Nothing is called back. Destroy the task when you are done with it. A path ensured from
+ * There isn't a callback. Destroy the task when you are done with it. A path ensured from
  * an explicit source is what a later create of that path loads, wherever it was found.
  *
  * A file in a format that names other files is ensured with them, when the layer that
@@ -1010,9 +1010,9 @@ export declare const Arcade2d: {
  *
  * Downloads, natively, done by the application.
  *
- * libwgf has no HTTP client on native platforms. So an application that turns fetching on is
- * asked for each download: a file missing under a URL host, a URL path, a fetch_url, or a
- * "://" redirect. Without fetching, such a load fails.
+ * libwgf doesn't have an HTTP client on native platforms. So an application that turns
+ * fetching on is asked for each download: a file missing under a URL host, a URL path, a
+ * fetch_url, or a "://" redirect. Without fetching, such a load fails.
  *
  * Poll for work once a frame, on the main thread:
  *
@@ -1028,7 +1028,7 @@ export declare const Arcade2d: {
  *
  * - At most 6 requests are out at once, a browser's limit per server. The rest wait their
  *   turn.
- * - A request nobody takes waits, and so does every task behind it.
+ * - A request that isn't taken waits, and so does every task behind it.
  * - A request taken and not answered within the fetch timeout fails.
  *
  * Bytes never cross this boundary: a downloader deals in files, as curl, WinHTTP, and
@@ -1038,7 +1038,7 @@ export declare const Arcade2d: {
  *   into place when told it succeeded, and deletes it when not. So a failed or broken-off
  *   download never leaves half a file to be read, and never costs the copy that was there.
  * - Success with nothing written is a failure, except for a ping (wgf_asset_fetch_is_ping).
- *   A ping asks only whether the host answered, and has no destination (see
+ *   A ping asks only whether the host answered, and doesn't have a destination (see
  *   wgf_asset_ping_host).
  */
 export declare const Asset: {
@@ -1054,7 +1054,7 @@ export declare const Asset: {
      *   against the working directory. So the same line in an application means the same
      *   everywhere, and a double-clicked application finds its files.
      * - A file: URL ("file:///opt/game/assets") names a local directory too, natively only. A
-     *   browser reads no file: URLs.
+     *   browser doesn't read file: URLs.
      * - NULL or "" puts back the default above, the application's directory, as "." does.
      *
      * A local host is only ever read. A file downloaded under one, such as a fetch_url's file
@@ -1082,7 +1082,7 @@ export declare const Asset: {
      * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
      * - On macOS it is ~/Library/Caches.
      * - On Windows the directory is %LOCALAPPDATA%'s <company>/<product>/cache.
-     * - Where there is no user cache directory, it is ".wgf-cache" in the storage root.
+     * - Where there isn't a user cache directory, it is ".wgf-cache" in the storage root.
      *
      * Set it before the first download. Returns false on the web, which caches in the
      * browser, and for a path of 512 bytes or more.
@@ -1108,7 +1108,7 @@ export declare const Asset: {
      */
     readonly isFetching: typeof raw.wgf_asset_is_fetching;
     /**
-     * Returns the next download to do, oldest first, or 0 if there is none. Each one is handed
+     * Returns the next download to do, oldest first, or 0 if there isn't one. Each one is handed
      * out once.
      */
     readonly fetchNext: typeof raw.wgf_asset_fetch_next;
@@ -1128,7 +1128,7 @@ export declare const Asset: {
     /**
      * Returns whether a request is a ping.
      *
-     * For a ping, ask the URL, as a HEAD request does, and write nothing. Answer
+     * For a ping, ask the URL, as a HEAD request does, and don't write anything. Answer
      * wgf_asset_fetch_done with whether the host replied at all, with any status counting.
      *
      * Returns false for a handle that isn't a request waiting on its answer.
@@ -1147,12 +1147,12 @@ export declare const Asset: {
      * the downloader has taken it, before it fails (default: 0, which waits for ever).
      *
      * Only a downloader can tell a slow download from a stalled one, as curl's low-speed limit
-     * does. So the default hides nothing: a downloader that drops requests is a bug that shows
+     * does. So the default doesn't hide anything: a downloader that drops requests is a bug that shows
      * as tasks staying PENDING.
      *
      * The setter returns false for a negative or non-finite value. It also returns false on
-     * the web, where the browser fetches and the fetch has no timeout of its own, and stores
-     * nothing there.
+     * the web, where the browser fetches and the fetch doesn't have a timeout of its
+     * own, and doesn't store anything there.
      */
     readonly setFetchTimeout: typeof raw.wgf_asset_set_fetch_timeout;
     /**
@@ -1173,7 +1173,7 @@ export declare const Asset: {
      * libwgf also drops a cached file itself when a loader rejects it, and fetches it once
      * more.
      *
-     * Returns false if there was no cached file, or for a path that isn't under the host (as
+     * Returns false if there wasn't a cached file, or for a path that isn't under the host (as
      * wgf_asset_ensure reads a path).
      */
     readonly evict: typeof raw.wgf_asset_evict;
@@ -1187,7 +1187,7 @@ export declare const Asset: {
      * - Natively, with a local host, the files loaded are watched: a file saved, or one a loaded
      *   file names, loads again by itself (wgf_asset_reload) once its save has settled, within
      *   half a second. On the web `wgf serve` tells the page instead.
-     * - Without it, nothing is kept for a reload, and an application doesn't pay for one.
+     * - Without it, libwgf doesn't keep anything for a reload, and an application doesn't pay for one.
      *
      * Returns true.
      */
@@ -1217,8 +1217,8 @@ export declare const Asset: {
      *   kind's header says what is kept across it.
      * - A resource still loading is left as it is.
      *
-     * Returns the number of resources set loading. Returns 0 if nothing was made from `path`,
-     * for a path that isn't under the host, or when reload isn't enabled (logged once).
+     * Returns the number of resources set loading. Returns 0 if libwgf didn't make anything from
+     * `path`, for a path that isn't under the host, or when reload isn't enabled (logged once).
      */
     readonly reload: typeof raw.wgf_asset_reload;
     /**
@@ -1228,7 +1228,7 @@ export declare const Asset: {
      * the application again for a file it can't load again in place.
      *
      * Returns false if any resource made from it is of a kind that doesn't load again, if
-     * nothing was made from it (a file not loaded yet),
+     * libwgf didn't make anything from it (a file not loaded yet),
      * for a path that isn't under the host, or when reload isn't enabled.
      */
     readonly canReload: typeof raw.wgf_asset_can_reload;
@@ -1240,8 +1240,8 @@ export declare const Asset: {
      * metadata and the directories that leaves empty. libwgf keeps a list of its downloads
      * there (".wgf-downloads"), and never deletes a file it didn't download.
      *
-     * Resources already made stay as they are. Call it while nothing is loading, since a load
-     * in flight may fail.
+     * Resources already made stay as they are. Call it while there aren't any loads in flight,
+     * since a load in flight may fail.
      */
     readonly clearCache: typeof raw.wgf_asset_clear_cache;
     /**
@@ -1257,7 +1257,7 @@ export declare const Asset: {
     /**
      * Sets the asset manifest, which holds a hash of each file's contents.
      *
-     * With a manifest, a cached copy whose hash still matches is used with no request, and a
+     * With a manifest, a cached copy whose hash still matches is used without a request, and a
      * file that changed is fetched once. tools/gen_manifest.py writes manifests, and `wgf
      * export` writes them into a game's web export.
      *
@@ -1266,16 +1266,16 @@ export declare const Asset: {
      *   directory's own manifest.json. That manifest is fetched only when a file under it is
      *   first needed, and only if its hash changed.
      * - The root is asked about once a run, as REVALIDATE asks, whatever the mode. Without an
-     *   answer the cached root is used. Without either, nothing is listed.
+     *   answer the cached root is used. Without either, the manifest doesn't list anything.
      * - A listed file is fetched past the browser's cache, and hashed before it is kept.
      *   Bytes that don't match, such as from a host still serving the old file or a deploy
      *   half done, are not kept, and the load fails (logged).
-     * - These files are cached as the cache mode says: a file no manifest lists, a file
+     * - These files are cached as the cache mode says: a file that isn't listed in any manifest, a file
      *   ensured with a fetch_url, and every file under a manifest that couldn't be read or
      *   didn't match its hash.
      * - Natively a manifest needs a URL host and fetching.
      *
-     * NULL or "" sets no manifest (the default). Set it before the loads it should cover.
+     * NULL or "" doesn't set a manifest (the default). Set it before the loads it should cover.
      * Setting it again forgets what was read of the last one.
      *
      * Returns false for a path that isn't relative (one starting with "/" or holding "://"),
@@ -1283,7 +1283,7 @@ export declare const Asset: {
      */
     readonly setManifest: typeof raw.wgf_asset_set_manifest;
     /**
-     * Returns the root manifest's path, as set, or "" if there is none.
+     * Returns the root manifest's path, as set, or "" if there isn't one.
      */
     readonly getManifest: typeof raw.wgf_asset_get_manifest;
     /**
@@ -1305,7 +1305,7 @@ export declare const Asset: {
      *   flags      WGF_ASSET_ENSURE_* flags
      *
      * The task is kept until wgf_asset_task_destroy. Returns 0 if a path is refused as above,
-     * or if there is no room for another task.
+     * or if there isn't room for another task.
      */
     readonly ensure: typeof raw.wgf_asset_ensure;
     /**
@@ -1367,12 +1367,12 @@ export declare const Asset: {
      * - A `timeout_ms` of 0 or less means 5000.
      * - NULL pings the current host.
      * - On the web it is a HEAD request. Any response counts, even a 404, and another origin
-     *   needs no CORS headers.
+     *   doesn't need CORS headers.
      * - Natively, a local host is DONE if its directory exists. A URL host is asked through
      *   the application's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
      *   the task is FAILED.
      *
-     * Returns 0 if there is no room for another task.
+     * Returns 0 if there isn't room for another task.
      */
     readonly pingHost: typeof raw.wgf_asset_ping_host;
     /**
@@ -1527,8 +1527,8 @@ export declare const BehaviorComponent: {
      * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
      * - "@./flame" is a path from this actor, and "@../gun" a path from its parent.
      *
-     * get_param_actor returns 0 for a parameter that isn't a reference, a reference that found no
-     * actor, or an actor since destroyed.
+     * get_param_actor returns 0 for a parameter that isn't a reference, a reference that didn't find
+     * an actor, or an actor since destroyed.
      */
     readonly setParam: typeof raw.wgf_behavior_set_param;
     /**
@@ -1652,7 +1652,7 @@ export declare const Body3d: {
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
      * - `x`, `y`, `z` mean what the shape says (see wgf_body3d_shape_t). Each is at least 0.01.
-     * - CONVEX and MESH take no size. Their models' meshes are read when the body is made, and
+     * - CONVEX and MESH don't take a size. Their models' meshes are read when the body is made, and
      *   a model not yet loaded is left out.
      * - A mesh can only be static. On another type it is its convex hull.
      *
@@ -1965,7 +1965,7 @@ export declare const Bus: {
     /**
      * Destroys `bus`. Its voices, and the buses under it, move to its parent.
      *
-     * Does nothing for the three buses that always exist, or a handle that isn't a bus.
+     * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus.
      */
     readonly destroy: typeof raw.wgf_bus_destroy;
     /**
@@ -2038,13 +2038,13 @@ export type Camera2d = raw.wgf_actor_t;
  * - Give it to a stage with wgf_stage2d_set_camera.
  * - Its rotation about z turns the view.
  * - Its world position is what counts, so a camera parented to the player follows the player.
- * - It draws nothing itself.
+ * - It doesn't draw anything itself.
  */
 export declare const Camera2d: {
     /**
      * Creates a 2D camera, at zoom 1.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_camera2d_create;
     /**
@@ -2072,19 +2072,19 @@ export type Camera3d = raw.wgf_actor_t;
  * - It looks down its -z, with +y up.
  * - Place and aim it with the actor calls (wgf_actor_look_at), or parent it to the actor it
  *   should follow. Its scale is ignored.
- * - It sees in perspective by default. It can instead see orthographically, with no shrinking
+ * - It sees in perspective by default. It can instead see orthographically, without shrinking
  *   with distance, for a plan view or an editor.
  * - What it sees fills the presentation's visible area (wgf_presentation.h). The horizontal
  *   field of view follows from that area's shape.
  * - Space is right-handed, with y up.
- * - It draws nothing itself.
+ * - It doesn't draw anything itself.
  */
 export declare const Camera3d: {
     /**
      * Creates a 3D camera with a 60 degree vertical field of view, seeing from 0.1 to 1000 units
      * in front of it.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_camera3d_create;
     /**
@@ -2172,7 +2172,7 @@ export declare const Camera3d: {
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
- * 2D collision as plain math, with no actor or collider.
+ * 2D collision as plain math, without an actor or collider.
  *
  * - Shapes are tested against each other: rectangles, circles, segments, and polygons.
  * - Rays are cast, and moving shapes swept.
@@ -2197,25 +2197,25 @@ export declare const Collide2d: {
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly rectRect: typeof raw.wgf_collide2d_rect_rect;
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly circleCircle: typeof raw.wgf_collide2d_circle_circle;
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly circleRect: typeof raw.wgf_collide2d_circle_rect;
     /**
      * Tests a circle against the segment from x0, y0 to x1, y1, such as a wall or a slope.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly circleSegment: typeof raw.wgf_collide2d_circle_segment;
     /**
@@ -2223,7 +2223,7 @@ export declare const Collide2d: {
      *
      * The polygon may be convex or not, as long as its edges don't cross.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly circlePolygon: typeof raw.wgf_collide2d_circle_polygon;
     /**
@@ -2231,7 +2231,7 @@ export declare const Collide2d: {
      *
      * Either polygon may be a segment of two points. The hit's point is always 0, 0.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly polygonPolygon: typeof raw.wgf_collide2d_polygon_polygon;
     /**
@@ -2267,7 +2267,7 @@ export declare const Collide2d: {
      * Only a true crossing counts: touching, or lying along b, doesn't. The hit holds the time
      * along a, the point, and b's normal, facing a's start.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly segmentSegment: typeof raw.wgf_collide2d_segment_segment;
     /**
@@ -2276,7 +2276,7 @@ export declare const Collide2d: {
      * The ray is dx, dy long: time 1 is its end. The hit holds the time, the point, and the
      * normal.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly rayRect: typeof raw.wgf_collide2d_ray_rect;
     /**
@@ -2284,16 +2284,16 @@ export declare const Collide2d: {
      *
      * See Collide2d.rayRect for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly rayCircle: typeof raw.wgf_collide2d_ray_circle;
     /**
      * Sweeps a rectangle, or a circle, by dx, dy, and tests whether it meets another on the way.
      *
      * The hit holds the time, the moving shape's top-left (for a circle, its center) at that
-     * time, and the normal. If they already overlap, the time is 0 and there is no normal.
+     * time, and the normal. If they already overlap, the time is 0 and there isn't a normal.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly sweepRectRect: typeof raw.wgf_collide2d_sweep_rect_rect;
     /**
@@ -2301,7 +2301,7 @@ export declare const Collide2d: {
      *
      * See Collide2d.sweepRectRect for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly sweepCircleCircle: typeof raw.wgf_collide2d_sweep_circle_circle;
     /**
@@ -2322,9 +2322,9 @@ export declare const Collide2d: {
      *   row. A nonzero cell is solid. Each cell is `size` square, and cell 0's top-left is at
      *   0, 0. Outside the grid is open.
      *
-     * Returns false if there is no `out` (NULL, or an `out_count` of 0).
+     * Returns false if there isn't an `out` (NULL, or an `out_count` of 0).
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly moveRects: typeof raw.wgf_collide2d_move_rects;
     /**
@@ -2332,12 +2332,12 @@ export declare const Collide2d: {
      *
      * See Collide2d.moveRects for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly moveCells: typeof raw.wgf_collide2d_move_cells;
 };
 /**
- * 3D collision as plain math, with no actor or body.
+ * 3D collision as plain math, without an actor or body.
  *
  * It tests boxes and spheres against each other, and casts rays against them and against
  * triangles. To cast against a physics world instead, see wgf_physics3d.h.
@@ -2370,7 +2370,7 @@ export declare const Collide3d: {
      *
      * Touching doesn't count as overlapping.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly boxBox: typeof raw.wgf_collide3d_box_box;
     /**
@@ -2378,7 +2378,7 @@ export declare const Collide3d: {
      *
      * See Collide3d.boxBox for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly sphereSphere: typeof raw.wgf_collide3d_sphere_sphere;
     /**
@@ -2386,7 +2386,7 @@ export declare const Collide3d: {
      *
      * See Collide3d.boxBox for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly sphereBox: typeof raw.wgf_collide3d_sphere_box;
     /**
@@ -2397,9 +2397,9 @@ export declare const Collide3d: {
      * - The ray goes on without end. The time in the hit says how far it went, so a game that
      *   wants a segment keeps only a time of 1 or less.
      *
-     * Returns false if the ray meets none.
+     * Returns false if the ray doesn't meet any.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly raySphere: typeof raw.wgf_collide3d_ray_sphere;
     /**
@@ -2407,7 +2407,7 @@ export declare const Collide3d: {
      *
      * See Collide3d.raySphere for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly rayBox: typeof raw.wgf_collide3d_ray_box;
     /**
@@ -2415,7 +2415,7 @@ export declare const Collide3d: {
      *
      * See Collide3d.raySphere for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly rayTriangle: typeof raw.wgf_collide3d_ray_triangle;
 };
@@ -2432,7 +2432,7 @@ export type Collider = raw.wgf_actor_t;
  * Two colliders overlap only where one's layer meets the other's mask: (a's layer & b's mask)
  * or (b's layer & a's mask).
  *
- * A collider pushes nothing apart. You can read how far apart would part a pair (see
+ * A collider doesn't push anything apart. You can read how far apart would part a pair (see
  * wgf_collider_get_push), and the arcade body (wgf_arcade2d.h) is stopped by solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
@@ -2505,7 +2505,7 @@ export declare const Collider: {
      *
      * See Collider.getShape for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getPoints: typeof raw.wgf_collider_get_points;
     /**
@@ -2524,7 +2524,7 @@ export declare const Collider: {
      *
      * A pair meets when either side's mask has the other's layer. Clearing one collider's mask
      * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
-     * meet nothing, switch it off (see wgf_collider_set_enabled).
+     * not meet anything, switch it off (see wgf_collider_set_enabled).
      */
     readonly setLayer: typeof raw.wgf_collider_set_layer;
     /**
@@ -2551,7 +2551,7 @@ export declare const Collider: {
     /**
      * Switches the collider on or off, or gets whether it is on (default: on).
      *
-     * A collider switched off meets nothing, from either side. A pair it was in ends, raising
+     * A collider switched off doesn't meet anything, from either side. A pair it was in ends, raising
      * TRIGGER_EXIT at the next tick. Its radius, layer, and mask are kept, so when it is switched
      * on again it meets as they say. Use it for a ship that can't be hit while it blinks.
      */
@@ -2566,7 +2566,7 @@ export declare const Collider: {
      * Fills `out` with the actors whose colliders this one overlaps as of the last tick, as many
      * as fit in `count`. Returns how many it filled.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getOverlaps: typeof raw.wgf_collider_get_overlaps;
     /**
@@ -2582,7 +2582,7 @@ export declare const Collider: {
 };
 export declare const Color: {
     /**
-     * Returns the stock color `stock` names, or 0 (transparent) for a value that names none.
+     * Returns the stock color `stock` names, or 0 (transparent) for a value that doesn't name one.
      */
     readonly get: typeof raw.wgf_color_get;
     /**
@@ -2709,9 +2709,9 @@ export declare const Cubemap: {
      *   the layout the first create gave. Another layout is warned about.
      * - An image whose shape isn't exactly the layout's (such as a 6 by 1 row of square faces)
      *   FAILS.
-     * - AUTO also FAILS for a shape that is none of the layouts.
+     * - AUTO also FAILS for a shape that isn't any of the layouts.
      *
-     * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there is no room
+     * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there isn't room
      * for another cubemap.
      */
     readonly create: typeof raw.wgf_cubemap_create;
@@ -2723,7 +2723,7 @@ export declare const Cubemap: {
      * - Each call makes a new cubemap, never shared.
      * - wgf_resource_get_path gives +X's file.
      *
-     * Returns 0 for a NULL path, or if there is no room for another cubemap.
+     * Returns 0 for a NULL path, or if there isn't room for another cubemap.
      */
     readonly createFaces: typeof raw.wgf_cubemap_create_faces;
     /**
@@ -2750,11 +2750,11 @@ export declare const Debug: {
      *
      * - (x, y) is its position, in logical pixels.
      * - `font` is the font to draw it in. 0 is the built-in font.
-     * - `size` is its size. A size of 0 or less draws nothing, so it isn't shown.
+     * - `size` is its size. A size of 0 or less doesn't draw anything, so it isn't shown.
      * - `color` is its color.
      *
      * It is off by default. Showing it again moves or restyles it. An application that never shows
-     * it links none of it.
+     * it doesn't link any of it.
      */
     readonly showFps: typeof raw.wgf_debug_show_fps;
     /**
@@ -2774,7 +2774,7 @@ export declare const Debug: {
      *
      * Frames are counted from the first call of this or wgf_debug_start_frame_recording. So
      * the first call returns 0, and later ones cover the frames since then, up to the last half
-     * second. An application that never asks counts no frames.
+     * second. An application that never asks doesn't count any frames.
      *
      * Returns 0 for a value of `stat` that isn't a stat.
      */
@@ -2787,7 +2787,7 @@ export declare const Debug: {
      * - Starting again drops what the recording held.
      * - Once stopped, its stats are kept for reading (wgf_debug_get_recorded_frame_stat) until
      *   the next start.
-     * - Stop returns false, and keeps nothing, if no recording was started.
+     * - Stop returns false, and doesn't keep anything, if a recording wasn't started.
      * - Recording doesn't change the stats of the last half second.
      */
     readonly startFrameRecording: typeof raw.wgf_debug_start_frame_recording;
@@ -2805,14 +2805,14 @@ export declare const Debug: {
     readonly isFrameRecording: typeof raw.wgf_debug_is_frame_recording;
     /**
      * Returns a stat of the stopped recording's frames. Returns 0 while a recording runs, or if
-     * there is none.
+     * there isn't one.
      */
     readonly getRecordedFrameStat: typeof raw.wgf_debug_get_recorded_frame_stat;
     /**
      * Copies the stopped recording's frame times, or their costs if `costs` is true, into `out`,
      * oldest first. Writes at most `count`, and returns the number written.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getRecordedFrameTimes: typeof raw.wgf_debug_get_recorded_frame_times;
 };
@@ -2831,11 +2831,11 @@ export type Document = raw.wgf_document_t;
  * - It loads with every file it names: its style sheets, images, and templates. They are made
  *   local first, so it loads the same from a web page as from a disk.
  * - It is READY once it is parsed.
- * - It is FAILED (logged) when it can't be read or isn't a document: it has no <rml>
- *   element, or RmlUi's parser finds it malformed (a tag left open, as in a file cut short,
+ * - It is FAILED (logged) when it can't be read or isn't a document: it doesn't have an
+ *   <rml> element, or RmlUi's parser finds it malformed (a tag left open, as in a file cut short,
  *   or a close tag that doesn't match), which RmlUi logs, naming the line.
  *
- * A game that never creates a document links none of RmlUi.
+ * A game that never creates a document doesn't link any of RmlUi.
  *
  * Shown documents are drawn by wgf_ui_draw_documents (wgf_ui.h), called in the frame
  * callback. They are drawn at that point in the frame, over what was drawn before.
@@ -2862,7 +2862,7 @@ export type Document = raw.wgf_document_t;
  * Documents say when they have the pointer and the keyboard (wgf_input_set_pointer_captured):
  * - The pointer, while it is over an element of a shown document other than its body.
  * - The keyboard, while an element of a shown document has the focus.
- * - A frame that draws no document lets both go.
+ * - A frame that doesn't draw a document lets both go.
  *
  * Text is drawn in libwgf's fonts.
  * - RCSS's `font-family` names a family your game set (wgf_ui_set_document_font, in
@@ -2920,7 +2920,7 @@ export declare const Document: {
      * is hidden until shown.
      *
      * A path created before returns the same document, with one more reference. Returns 0 only
-     * when there is no room for another document (at most 4096).
+     * when there isn't room for another document (at most 4096).
      */
     readonly create: typeof raw.wgf_document_create;
     /**
@@ -2941,7 +2941,7 @@ export declare const Document: {
     readonly isVisible: typeof raw.wgf_document_is_visible;
     /**
      * Returns the element of `document` whose id is `id`. The same element returns the same
-     * handle. Returns 0 if no element has that id, or the document isn't READY.
+     * handle. Returns 0 if there isn't an element with that id, or the document isn't READY.
      */
     readonly find: typeof raw.wgf_document_find;
     /**
@@ -2952,7 +2952,7 @@ export declare const Document: {
      *
      * The setter returns false for a handle that isn't a document, an element of another
      * document, or an element that can't take the focus. An element can't take it if it is
-     * hidden, disabled, or neither a form control nor `tab-index: auto`.
+     * hidden, disabled, or isn't a form control or `tab-index: auto`.
      */
     readonly setFocus: typeof raw.wgf_document_set_focus;
     /**
@@ -2968,10 +2968,10 @@ export declare const Document: {
      * element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
      * first, and returns how many ints it filled; what didn't fit waits for the next call.
      *
-     * An event's element is the one it happened to. If that element has no id, it is the nearest
-     * element around it that has one: a click on a button's label is the button's.
+     * An event's element is the one it happened to. If that element doesn't have an id, it is the
+     * nearest element around it that has one: a click on a button's label is the button's.
      *
-     * Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
+     * Events wait while they aren't popped. Past 1024, the oldest are dropped. Returns 0 for a
      * handle that isn't a document, or no array.
      */
     readonly getEventCount: typeof raw.wgf_document_get_event_count;
@@ -2980,18 +2980,19 @@ export declare const Document: {
      *
      * See Document.getEventCount for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly popEvents: typeof raw.wgf_document_pop_events;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
- * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and keeps nothing.
+ * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't keep
+ * anything.
  *
  * - Calls draw in the order made, along with everything else drawn that frame.
  * - Coordinates are logical pixels from the frame's top-left, with y down (wgf_render.h).
- * - A draw outside a frame draws nothing.
+ * - A draw outside a frame doesn't draw anything.
  *
  * Outlines and lines have a thickness in logical pixels, centered on the line. A thickness
  * of 0 or less draws a hairline one logical pixel wide. A polyline's corners are mitred.
@@ -2999,11 +3000,12 @@ export declare const Document: {
  */
 export declare const Draw: {
     /**
-     * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and keeps nothing.
+     * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't keep
+     * anything.
      *
      * - Calls draw in the order made, along with everything else drawn that frame.
      * - Coordinates are logical pixels from the frame's top-left, with y down (wgf_render.h).
-     * - A draw outside a frame draws nothing.
+     * - A draw outside a frame doesn't draw anything.
      *
      * Outlines and lines have a thickness in logical pixels, centered on the line. A thickness
      * of 0 or less draws a hairline one logical pixel wide. A polyline's corners are mitred.
@@ -3011,7 +3013,8 @@ export declare const Draw: {
      */
     readonly rectangle: typeof raw.wgf_draw_rectangle;
     /**
-     * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and keeps nothing.
+     * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't keep
+     * anything.
      *
      * See Draw.rectangle for the rest.
      */
@@ -3055,7 +3058,8 @@ export declare const Draw: {
      *
      * `points` holds x and y in turn: `count` floats, so count / 2 points.
      *
-     * Returns false, drawing nothing, for an odd `count`, fewer than 2 points, or a NULL `points`.
+     * Returns false, without drawing anything, for an odd `count`, fewer than 2 points, or a NULL
+     * `points`.
      */
     readonly polyline: typeof raw.wgf_draw_polyline;
     /**
@@ -3064,7 +3068,7 @@ export declare const Draw: {
      * The spline is drawn as a polyline of `steps` points for each segment. A `steps` of 0 or
      * less uses 24.
      *
-     * Returns false for points that make no segment.
+     * Returns false for points that don't make a segment.
      */
     readonly spline: typeof raw.wgf_draw_spline;
     /**
@@ -3074,7 +3078,8 @@ export declare const Draw: {
      * - The polygon may be convex or not, in either winding, as long as its edges don't cross.
      * - A polygon that crosses itself is filled as the fan from its first point.
      *
-     * Returns false, drawing nothing, for an odd `count`, fewer than 3 points, or a NULL `points`.
+     * Returns false, without drawing anything, for an odd `count`, fewer than 3 points, or a NULL
+     * `points`.
      */
     readonly polygon: typeof raw.wgf_draw_polygon;
     /**
@@ -3088,7 +3093,7 @@ export declare const Draw: {
      * Sets or gets how immediate mode drawing after this call blends with what is under it.
      *
      * The modes are wgf_material.h's alpha modes: BLEND (the default), OPAQUE, ADD, MULTIPLY,
-     * and PREMULTIPLIED. MASK draws as BLEND, because immediate mode cuts nothing out. The mode
+     * and PREMULTIPLIED. MASK draws as BLEND, because immediate mode doesn't cut anything out. The mode
      * stays as set from frame to frame, until it is set again.
      *
      * The setter returns false for a `mode` that isn't an alpha mode.
@@ -3120,7 +3125,7 @@ export declare const Draw: {
      *
      * `horizontal` aligns the text's left, center, or right to x. `vertical` aligns its top,
      * middle, or bottom to y (wgf_text.h's alignments). A HUD anchored to the visible area's
-     * right edge (wgf_presentation_get_visible) then needs no guessed width.
+     * right edge (wgf_presentation_get_visible) then doesn't need a guessed width.
      */
     readonly textAligned: typeof raw.wgf_draw_text_aligned;
     /**
@@ -3128,7 +3133,7 @@ export declare const Draw: {
      *
      * - A white `tint` leaves the texture as it is.
      * - A width or height of 0 or less draws the texture at its own size.
-     * - Nothing is drawn while the texture is PENDING.
+     * - The texture isn't drawn while it is PENDING.
      * - The placeholder checker is drawn once the texture has FAILED.
      */
     readonly texture: typeof raw.wgf_draw_texture;
@@ -3238,7 +3243,7 @@ export declare const Draw: {
      * - Between begin_3d and end_3d, the 3D calls draw in the world as `camera` (a 3D camera,
      *   wgf_camera3d.h) sees it, into the presentation's visible area, under the clip.
      * - They are depth tested against each other, and against the frame's 3D drawn before them.
-     * - A 3D call outside begin_3d and end_3d draws nothing.
+     * - A 3D call outside begin_3d and end_3d doesn't draw anything.
      * - A frame starts in 2D. A frame left in 3D ends there.
      * - A 2D call between them lands in the world's x-y plane.
      *
@@ -3347,15 +3352,15 @@ export declare const Draw: {
      * - Wires draw every triangle's three edges.
      * - Points draw every vertex, a few pixels wide.
      * - Skeleton draws each joint of each skin of a file's root, or of a node's skin when given
-     *   a node. Each joint gets a line from the nearest joint above it, and a joint with none
+     *   a node. Each joint gets a line from the nearest joint above it, and a joint without one
      *   above it gets a small cross.
      *
      * Drawing is unlit, in `color`, with lines a pixel wide. A crowd's costs add up: wires
      * record 6 vertices for each triangle.
      *
-     * Returns false, drawing nothing, outside begin_3d and end_3d, for a handle that isn't a
+     * Returns false, without drawing anything, outside begin_3d and end_3d, for a handle that isn't a
      * model, or for a model whose mesh isn't READY (such as a file's root before its tree is
-     * made). A model with no skin has no skeleton, and draws none.
+     * made). A model without a skin doesn't have a skeleton, and doesn't draw one.
      */
     readonly modelWires: typeof raw.wgf_draw_model_wires;
     /**
@@ -3408,7 +3413,7 @@ export declare const Element: {
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
-     * - set_text shows `text` as it is, with no markup.
+     * - set_text shows `text` as it is, without markup.
      * - set_rml parses `rml` and makes its elements.
      * - get_text returns the text of every element inside it, in order.
      * - get_rml returns its content as RML.
@@ -3506,8 +3511,8 @@ export declare const Element: {
      * - A tabset's number is its chosen tab, from 0 in its `<tabs>`' order. Set it as a whole
      *   number among them. A tab chosen by the player raises the tabset's CHANGE.
      *
-     * Setting either raises no event. Returns false (and "", or 0) for a handle that isn't a form
-     * control or a tabset. set_value takes a form control only.
+     * Setting either doesn't raise an event. Returns false (and "", or 0) for a handle that isn't a
+     * form control or a tabset. set_value takes a form control only.
      */
     readonly setValue: typeof raw.wgf_element_set_value;
     /**
@@ -3540,13 +3545,13 @@ export declare const Element: {
     readonly isChecked: typeof raw.wgf_element_is_checked;
     /**
      * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
-     * `:disabled` says, and takes no input or focus. Returns false for a handle that isn't a form
+     * `:disabled` says, and doesn't take input or focus. Returns false for a handle that isn't a form
      * control.
      */
     readonly setDisabled: typeof raw.wgf_element_set_disabled;
     /**
      * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
-     * `:disabled` says, and takes no input or focus. Returns false for a handle that isn't a form
+     * `:disabled` says, and doesn't take input or focus. Returns false for a handle that isn't a form
      * control.
      */
     readonly isDisabled: typeof raw.wgf_element_is_disabled;
@@ -3565,7 +3570,7 @@ export type Emitter2d = raw.wgf_actor_t;
  * it moves, how long it lives, how big it is, and how it spins. The GPU then works out where it
  * is from its age, so thousands of particles cost about what spawning them does.
  *
- * Particles are unlit: they draw the texture times their color. With no texture, they are white
+ * Particles are unlit: they draw the texture times their color. Without a texture, they are white
  * squares.
  *
  * Every emitter is advanced once a frame, by the frame's time, before the frame is drawn. It
@@ -3579,7 +3584,7 @@ export type Emitter2d = raw.wgf_actor_t;
  * - Particles' velocity is turned as the actor is, so an exhaust leaves a ship's back however it
  *   faces.
  *
- * A hidden emitter still spawns, but draws nothing. Its particles are drawn in tree order,
+ * A hidden emitter still spawns, but doesn't draw anything. Its particles are drawn in tree order,
  * unsorted.
  *
  * An emitter's random numbers are its own, seeded from wgf_random as it is made. So an autopilot
@@ -3593,17 +3598,17 @@ export declare const Emitter2d: {
      * Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 8-unit squares
      * that live a second, drawn added (ADD).
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_emitter2d_create;
     /**
-     * Sets or gets the texture each particle shows (0: a white square). A texture still loading shows
-     * nothing until it is READY. The setter returns false if `texture` isn't a texture.
+     * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
+     * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
     readonly setTexture: typeof raw.wgf_emitter2d_set_texture;
     /**
-     * Sets or gets the texture each particle shows (0: a white square). A texture still loading shows
-     * nothing until it is READY. The setter returns false if `texture` isn't a texture.
+     * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
+     * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
     readonly getTexture: typeof raw.wgf_emitter2d_get_texture;
     /**
@@ -3660,8 +3665,8 @@ export declare const Emitter2d: {
      */
     readonly getFrameRate: typeof raw.wgf_emitter2d_get_frame_rate;
     /**
-     * Makes the actor's next move not count as a move, as for a teleport. Nothing spawns along the
-     * way, and particles inherit none of it.
+     * Makes the actor's next move not count as a move, as for a teleport. Particles don't spawn along
+     * the way, and don't inherit any of it.
      */
     readonly skipTrail: typeof raw.wgf_emitter2d_skip_trail;
     /**
@@ -3972,7 +3977,7 @@ export declare const Emitter2d: {
      * - Each particle is moved as far as its actor has moved since the particle's birth. Only the
      *   actor's place counts, not its turn.
      * - An orbit circles where the emitter is now.
-     * - Inherited velocity then does nothing.
+     * - Inherited velocity then doesn't do anything.
      *
      * When off, each particle keeps to its own path as the emitter moves.
      */
@@ -3993,7 +3998,7 @@ export declare const Emitter2d: {
      * - For more keys, clear the keys and add up to 8, each at `t` (0..1 of a life).
      *
      * Between two keys, the value moves in a line. Before the first key and after the last, it holds.
-     * Keys at the same time make a step. An emitter with no size keys, or with no color keys, draws nothing.
+     * Keys at the same time make a step. An emitter without size keys, or without color keys, doesn't draw anything.
      * Defaults: size 8 to 8, and white to white.
      *
      * The calls return false for a negative size, a `t` outside 0..1, or a ninth key. The getters
@@ -4182,10 +4187,10 @@ export declare const Emitter2d: {
      * does (default: off).
      *
      * The emitter's actor is destroyed, with the actors under it, once both are true:
-     * - it has nothing left to emit: it isn't emitting, or its rate is 0;
+     * - it doesn't have anything left to emit: it isn't emitting, or its rate is 0;
      * - the last particle it made has died.
      *
-     * That happens in the update before a frame. An emitter that has made no particle yet waits for
+     * That happens in the update before a frame. An emitter that hasn't made a particle yet waits for
      * its first.
      */
     readonly setEnding: typeof raw.wgf_emitter2d_set_ending;
@@ -4238,7 +4243,7 @@ export type Emitter3d = raw.wgf_actor_t;
  * it moves, how long it lives, how big it is, and how it spins. The GPU then works out where it
  * is from its age, so thousands of particles cost about what spawning them does.
  *
- * Particles are unlit: they draw the texture times their color. With no texture, they are white
+ * Particles are unlit: they draw the texture times their color. Without a texture, they are white
  * squares.
  *
  * Every emitter is advanced once a frame, by the frame's time, before the frame is drawn. It
@@ -4252,14 +4257,14 @@ export type Emitter3d = raw.wgf_actor_t;
  * - Particles' velocity is turned as the actor is, so a car's dust leaves its back however it
  *   faces.
  *
- * A hidden emitter still spawns, but draws nothing. On its stage, particles draw by their alpha
- * mode:
+ * A hidden emitter still spawns, but doesn't draw anything. On its stage, particles draw by their
+ * alpha mode:
  * - OPAQUE and MASK particles are drawn with the opaque models, writing depth.
  * - BLEND particles are drawn among the see-through models. The emitter is sorted back to front
  *   by where it is.
  * - ADD particles are drawn after those.
  *
- * An emitter's own particles are unsorted. They cast no shadow, and aren't culled.
+ * An emitter's own particles are unsorted. They don't cast a shadow, and aren't culled.
  *
  * An emitter's random numbers are its own, seeded from wgf_random as it is made. So an autopilot
  * run's particles are the same every time.
@@ -4272,17 +4277,17 @@ export declare const Emitter3d: {
      * Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 1-unit squares
      * that live a second, drawn added (ADD).
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_emitter3d_create;
     /**
-     * Sets or gets the texture each particle shows (0: a white square). A texture still loading shows
-     * nothing until it is READY. The setter returns false if `texture` isn't a texture.
+     * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
+     * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
     readonly setTexture: typeof raw.wgf_emitter3d_set_texture;
     /**
-     * Sets or gets the texture each particle shows (0: a white square). A texture still loading shows
-     * nothing until it is READY. The setter returns false if `texture` isn't a texture.
+     * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
+     * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
     readonly getTexture: typeof raw.wgf_emitter3d_get_texture;
     /**
@@ -4339,8 +4344,8 @@ export declare const Emitter3d: {
      */
     readonly getFrameRate: typeof raw.wgf_emitter3d_get_frame_rate;
     /**
-     * Makes the actor's next move not count as a move, as for a teleport. Nothing spawns along the
-     * way, and particles inherit none of it.
+     * Makes the actor's next move not count as a move, as for a teleport. Particles don't spawn along
+     * the way, and don't inherit any of it.
      */
     readonly skipTrail: typeof raw.wgf_emitter3d_skip_trail;
     /**
@@ -4607,7 +4612,7 @@ export declare const Emitter3d: {
      * (default: none).
      *
      * The line runs along the emitter's velocity (set_velocity's direction) at the particle's
-     * birth, or up if it has none, turned as its actor was then.
+     * birth, or up if it doesn't have one, turned as its actor was then.
      *
      * Each particle's speed is picked between `min` and `max`, in radians a second, positive
      * counterclockwise seen from where that line points. Its whole path turns, its own motion
@@ -4657,7 +4662,7 @@ export declare const Emitter3d: {
      * - Each particle is moved as far as its actor has moved since the particle's birth. Only the
      *   actor's place counts, not its turn.
      * - An orbit circles where the emitter is now.
-     * - Inherited velocity then does nothing.
+     * - Inherited velocity then doesn't do anything.
      *
      * When off, each particle keeps to its own path as the emitter moves.
      */
@@ -4678,7 +4683,7 @@ export declare const Emitter3d: {
      * - For more keys, clear the keys and add up to 8, each at `t` (0..1 of a life).
      *
      * Between two keys, the value moves in a line. Before the first key and after the last, it holds.
-     * Keys at the same time make a step. An emitter with no size keys, or with no color keys, draws nothing.
+     * Keys at the same time make a step. An emitter without size keys, or without color keys, doesn't draw anything.
      * Defaults: size 1 to 1, and white to white.
      *
      * The calls return false for a negative size, a `t` outside 0..1, or a ninth key. The getters
@@ -4867,10 +4872,10 @@ export declare const Emitter3d: {
      * does (default: off).
      *
      * The emitter's actor is destroyed, with the actors under it, once both are true:
-     * - it has nothing left to emit: it isn't emitting, or its rate is 0;
+     * - it doesn't have anything left to emit: it isn't emitting, or its rate is 0;
      * - the last particle it made has died.
      *
-     * That happens in the update before a frame. An emitter that has made no particle yet waits for
+     * That happens in the update before a frame. An emitter that hasn't made a particle yet waits for
      * its first.
      */
     readonly setEnding: typeof raw.wgf_emitter3d_set_ending;
@@ -4929,22 +4934,22 @@ export type Environment = raw.wgf_environment_t;
  *
  * Its preparation takes about 0.2 seconds of a desktop CPU for a 1024 by 512 image.
  * - Natively, it runs on a worker thread.
- * - On the web, which has no threads, it runs a step of about a millisecond at a time,
- *   within the load budget (wgf_resource_set_load_budget). It lengthens no frame, and takes
+ * - On the web, which doesn't have threads, it runs a step of about a millisecond at a time,
+ *   within the load budget (wgf_resource_set_load_budget). It doesn't lengthen a frame, and takes
  *   a few hundred of them.
  * - A PNG or JPEG's decoding is one step, as a texture's is.
  *
  * While it is PENDING, or once it has FAILED (logged once, naming the file), a stage it is
- * set on is lit and drawn as if it had none.
+ * set on is lit and drawn as if it didn't have one.
  *
- * A backend that can't filter half-float textures has no environments: each one FAILS, with
+ * A backend that can't filter half-float textures doesn't have environments: each one FAILS, with
  * a warning.
  */
 export declare const Environment: {
     /**
      * Creates an environment from a panorama image file.
      *
-     * Returns 0 only if there is no room for another environment. A path or file that can't be
+     * Returns 0 only if there isn't room for another environment. A path or file that can't be
      * loaded gives an environment that FAILED.
      */
     readonly create: typeof raw.wgf_environment_create;
@@ -5123,7 +5128,7 @@ export declare const Follow: {
      *
      * At 0 or less, it catches up at once.
      *
-     * This setter, and every setter below, returns false for a camera that follows no actor.
+     * This setter, and every setter below, returns false for a camera that doesn't follow an actor.
      */
     readonly setSmoothing: typeof raw.wgf_follow_set_smoothing;
     /**
@@ -5223,7 +5228,7 @@ export type Font = raw.wgf_font_t;
  * Sizes are chosen where text is drawn, not here.
  *
  * Font 0 means the default font, everywhere a font is taken. It starts as the built-in
- * font, JetBrains Mono with printable ASCII only, so text works with no font file at all.
+ * font, JetBrains Mono with printable ASCII only, so text works without a font file at all.
  * A font not yet ready, or one that failed, draws as the default font.
  */
 export declare const Font: {
@@ -5251,7 +5256,7 @@ export declare const Font: {
      *   file says from then on. Text actors, the UI, and documents lay their text out again.
      * - A file that can't be loaded keeps the font as it was, with one error logged.
      *
-     * Returns 0 only if there is no room for another font. A font that can't be loaded FAILED.
+     * Returns 0 only if there isn't room for another font. A font that can't be loaded FAILED.
      * A bitmap font also FAILED for a channel-packed .fnt, a page or number out of range, a
      * character given twice, or no glyphs.
      */
@@ -5261,7 +5266,7 @@ export declare const Font: {
      * they are enabled.
      *
      * Bitmap fonts are linked on purpose. This call links the code that reads their files, so an
-     * application with TrueType fonts alone carries none of it. A game enables them with
+     * application with TrueType fonts alone doesn't carry any of it. A game enables them with
      * "bitmap_fonts" in wgf.json's features.
      *
      * Call it before the first bitmap font is created. Without it, a bitmap font FAILED (logged).
@@ -5329,7 +5334,7 @@ export declare const Font: {
      *   presentation's scale), as it is drawn.
      * - A bitmap font is measured with its advances, kerning, and letter spacing, as its glyphs
      *   are placed.
-     * - Newlines break lines, and nothing wraps.
+     * - Newlines break lines, and a line doesn't wrap.
      * - A line keeps its spaces, so " " measures a space's advance.
      *
      * Returns 0, 0 for empty text, or before gfx is set up.
@@ -5352,7 +5357,7 @@ export declare const Font: {
  * - ".." removes the part before it, so "textures\\..\\models/box.glb" is "models/box.glb".
  *
  * A path is refused if it is absolute, has a ":" or a control character, climbs above the
- * root, or names nothing. So a path can only name a file under the root, or in the data
+ * root, or doesn't name anything. So a path can only name a file under the root, or in the data
  * directory (below). A task's path is the normalized one, with "user:" before a plain
  * write's, removal's, or directory's.
  *
@@ -5374,8 +5379,8 @@ export declare const Font: {
  *   Support on macOS, and %APPDATA% on Windows.
  * - On the web it is in the browser's store, beside the root's other files.
  * - The rest of a path follows the rules above, under that directory.
- * - A write, and a "user:" request, is refused with a warning where no data directory
- *   can be found (no HOME).
+ * - A write, and a "user:" request, is refused with a warning where a data directory
+ *   can't be found (no HOME).
  *
  * A symbolic link you put under the root or in the data directory is followed by read and
  * write. remove and rmdir remove the link itself, never what it points to. Text is UTF-8.
@@ -5445,7 +5450,7 @@ export declare const Fs: {
      * Removes a directory and everything in it.
      *
      * - DONE once it is removed.
-     * - NOT_FOUND if there is no such directory. A link to a directory isn't one: remove the
+     * - NOT_FOUND if the directory doesn't exist. A link to a directory isn't one: remove the
      *   link instead.
      * - FAILED if a file or directory in it couldn't be removed.
      */
@@ -5457,7 +5462,7 @@ export declare const Fs: {
      * a slash after it: "levels/\nsave.json\n". An empty directory gives "". On the web the
      * list also includes the files kept only in the browser's store.
      *
-     * The task is NOT_FOUND if there is no such directory.
+     * The task is NOT_FOUND if the directory doesn't exist.
      */
     readonly list: typeof raw.wgf_fs_list;
 };
@@ -5511,7 +5516,7 @@ export declare const FsTask: {
  *   pad 0 stays player one until it is unplugged.
  * - Pads are read once a frame, before its ticks. Reading starts with the first call that
  *   reaches the pads: any call here, a pad binding, or the UI's. An application that never makes
- *   one links none of the pads' code.
+ *   one doesn't link any of the pads' code.
  *
  * Each platform reads pads its own way:
  * - Linux: evdev, the kernel's input devices, checked for new pads every couple of seconds.
@@ -5528,7 +5533,7 @@ export declare const Gamepad: {
     /**
      * Returns the platform's name for the pad, such as "Microsoft X-Box 360 pad".
      *
-     * Returns "" if no pad is there.
+     * Returns "" if a pad isn't there.
      */
     readonly getName: typeof raw.wgf_gamepad_get_name;
     /**
@@ -5560,7 +5565,7 @@ export declare const Gamepad: {
      * Returns the button of `pad` pressed in this frame (in a tick, in that tick).
      *
      * When several were pressed, returns the lowest-numbered. Returns WGF_GAMEPAD_BUTTON_NONE if
-     * none was, or if `pad` is out of range. A rebinding screen's "press a button" uses it, beside
+     * one wasn't, or if `pad` is out of range. A rebinding screen's "press a button" uses it, beside
      * wgf_keyboard_get_last_pressed.
      */
     readonly getLastPressed: typeof raw.wgf_gamepad_get_last_pressed;
@@ -5604,7 +5609,7 @@ export declare const Gamepad: {
      * - Linux: evdev's FF_RUMBLE, where the pad's device could be opened for writing.
      * - Windows: XInput.
      * - Web: the Gamepad API's vibration actuator ("dual-rumble"), or a haptic actuator's pulse,
-     *   where the browser has one. Firefox has neither.
+     *   where the browser has one. Firefox doesn't have either.
      *
      * Returns false for a pad that isn't connected or can't rumble, or if `seconds` isn't above 0.
      * The first such refusal in a run is warned about.
@@ -5633,7 +5638,7 @@ export declare const Gamepad: {
      * - Buttons, axes (`+a2`, `-a2`, `a2~`), and hats (`h0.4`) use SDL's numbering. A target's
      *   halves (`+leftx:b3`) are read too.
      * - A line for another platform and a comment (`#`) are left out.
-     * - A target libwgf has no place for (misc1, the paddles, the touchpad) is left out.
+     * - A target libwgf doesn't have a place for (misc1, the paddles, the touchpad) is left out.
      * - A line that isn't a mapping is skipped, with a warning giving its line number.
      * - A GUID given again replaces its mapping.
      *
@@ -5645,13 +5650,14 @@ export declare const Gamepad: {
      *
      * Mappings apply on Linux, where pads are read raw. Windows' pads are XInput's, and the web's
      * use the browser's standard mapping, both already in libwgf's order. There a mapping is kept
-     * but drives no pad.
+     * but doesn't drive a pad.
      */
     readonly addMappings: typeof raw.wgf_gamepad_add_mappings;
     /**
      * Returns pad `pad`'s GUID as SDL writes it, 32 hex digits, for writing a mapping of its own.
      *
-     * Returns "" if there is no pad, and where the platform makes no GUID (Windows, the web).
+     * Returns "" if there isn't a pad, and where the platform doesn't make a GUID (Windows, the
+     * web).
      */
     readonly getGuid: typeof raw.wgf_gamepad_get_guid;
     /**
@@ -5685,14 +5691,14 @@ export declare const Handle: {
      * Returns the kind of `handle` as "<layer>.<type>", such as "gfx.texture".
      *
      * The kind is read from the handle alone, so a handle whose object or resource was already
-     * destroyed still names its kind. Returns "" for 0, or for a number that no kind has.
+     * destroyed still names its kind. Returns "" for 0, or for a number that isn't any kind's.
      */
     readonly getKindName: typeof raw.wgf_handle_get_kind_name;
     /**
      * Returns whether `handle` refers to an object or a resource that is still alive.
      *
      * Returns false for:
-     * - 0, or a number that no kind has.
+     * - 0, or a number that isn't any kind's.
      * - A handle that was destroyed or released.
      * - A resource whose last reference was released.
      *
@@ -5710,7 +5716,7 @@ export declare const Identity: {
      * On the desktop, the identity names the application's own directories:
      * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
      * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
-     * - The company is "DefaultCompany" until set, so that no unset name looks like anyone's.
+     * - The company is "DefaultCompany" until set, so that an unset name doesn't look like anyone's.
      * - The product is the executable's name without its extension. Where that can't be
      *   told, it is "DefaultApp".
      *
@@ -5724,10 +5730,10 @@ export declare const Identity: {
      * - A Windows device name, such as "CON", gets a "_" in front.
      *
      * NULL or "" puts the default back. A setter returns false, and keeps the last name, if
-     * nothing is left of the name after that, or if it is 128 bytes or more. A long name is
+     * there isn't anything left of the name after that, or if it is 128 bytes or more. A long name is
      * refused, never cut short.
      *
-     * On the web nothing is kept by these names, since the browser keeps each site's files
+     * On the web libwgf doesn't keep anything by these names, since the browser keeps each site's files
      * apart itself.
      */
     readonly setCompany: typeof raw.wgf_identity_set_company;
@@ -5762,7 +5768,7 @@ export type Image = raw.wgf_image_t;
  * - read and write it a pixel at a time;
  * - make a texture from it, or save it as a PNG.
  *
- * libwgf has no other pixel formats, and no editing beyond a pixel (drawing, resizing,
+ * libwgf doesn't have other pixel formats, or editing beyond a pixel (drawing, resizing,
  * cropping).
  *
  * An image is a resource (wgf_resource.h), a handle of kind "gfx.image".
@@ -5777,7 +5783,7 @@ export type Image = raw.wgf_image_t;
  *
  * Creates images in code, `width` by `height` pixels, READY at once.
  *
- * Each returns 0 for a size of 0 or less or over 16384, or if there is no memory for it
+ * Each returns 0 for a size of 0 or less or over 16384, or if there isn't memory for it
  * (logged).
  *
  * Creates noise images, in opaque gray.
@@ -5793,7 +5799,7 @@ export declare const Image: {
      * has the file's pixels and size, and a pixel set on it is gone. A texture or a mesh
      * already made from the image keeps what it was made with.
      *
-     * Returns 0 only if there is no room for another image. A path or file that can't be loaded
+     * Returns 0 only if there isn't room for another image. A path or file that can't be loaded
      * gives an image that FAILED (logged once, naming the file).
      */
     readonly create: typeof raw.wgf_image_create;
@@ -5903,7 +5909,7 @@ export declare const Image: {
      * the file is kept in the browser's store. The image is encoded on the calling thread.
      *
      * Returns the write's task. Returns 0 for an image that isn't READY, a NULL or refused
-     * `path`, or if there is no memory to encode it.
+     * `path`, or if there isn't memory to encode it.
      */
     readonly save: typeof raw.wgf_image_save;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
@@ -5917,10 +5923,10 @@ export declare const Input: {
      * This is what a text field appends. A character can be several bytes.
      * - The characters come after the keyboard layout and any input method: Shift and A give "A".
      * - A held key repeats.
-     * - Backspace, Enter, and the arrows type no characters. Read them as keys.
+     * - Backspace, Enter, and the arrows don't type characters. Read them as keys.
      *
-     * Returns "" if nothing was typed. Reading doesn't use the characters up: they stay until the
-     * next tick or frame.
+     * Returns "" if the player didn't type anything. Reading doesn't use the characters up: they
+     * stay until the next tick or frame.
      */
     readonly getChars: typeof raw.wgf_input_get_chars;
     /**
@@ -5987,7 +5993,7 @@ export declare const Keyboard: {
      * or RELEASED.
      *
      * A key the keyboard doesn't have is UP. A key pressed and released between two reads is
-     * PRESSED for one read, so no tap is missed.
+     * PRESSED for one read, so a tap isn't missed.
      */
     readonly getState: typeof raw.wgf_keyboard_get_state;
     /**
@@ -6012,7 +6018,7 @@ export declare const Keyboard: {
     /**
      * Returns the last key pressed in this frame (in a tick, in that tick), not counting repeats.
      *
-     * Returns WGF_KEY_NONE if none was. A rebinding screen's "press a key" uses it.
+     * Returns WGF_KEY_NONE if one wasn't. A rebinding screen's "press a key" uses it.
      */
     readonly getLastPressed: typeof raw.wgf_keyboard_get_last_pressed;
 };
@@ -6039,13 +6045,13 @@ export declare const Lifetime: {
 export type Light = raw.wgf_actor_t;
 export declare const Light: {
     /**
-     * Creates a white light of intensity 1, with no range limit, and a spot cone of pi/6 to pi/4.
+     * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
      *
-     * Returns 0 if `type` isn't a light type, or if there is no room for another actor.
+     * Returns 0 if `type` isn't a light type, or if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_light_create;
     /**
-     * Creates a white light of intensity 1, with no range limit, and a spot cone of pi/6 to pi/4.
+     * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
      *
      * See Light.create for the rest.
      */
@@ -6086,7 +6092,7 @@ export declare const Light: {
      * Sets or gets a spot light's cone, in radians from its direction.
      *
      * - Inside `inner`, the light is full.
-     * - Past `outer`, there is none.
+     * - Past `outer`, there isn't any.
      * - Between them, it fades smoothly.
      *
      * These are glTF's innerConeAngle and outerConeAngle. `outer` is clamped to 0..pi/2, and
@@ -6113,7 +6119,8 @@ export declare const Light: {
      * memory.
      *
      * - Models cast and receive shadows (wgf_model_set_shadow_casting and
-     *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts cast nothing.
+     *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast
+     *   anything.
      * - Directional and spot lights cast. A point light doesn't: turning it on is refused (returns
      *   false, warned), since it would need six maps, one each way.
      * - Up to 4 lights cast at once: the first ones a stage's draw finds in its tree. Past that, a
@@ -6137,7 +6144,7 @@ export declare const Light: {
      *   sharper shadow.
      * - A spot light covers its cone out to this distance or its range, whichever is nearer.
      *
-     * set_shadow_distance returns false, and changes nothing, for a distance of 0 or less.
+     * set_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less.
      */
     readonly setShadowDistance: typeof raw.wgf_light_set_shadow_distance;
     /**
@@ -6196,7 +6203,7 @@ export declare const Light: {
      * Too little bias and lit surfaces stripe ("shadow acne"). Too much, and a shadow creeps away
      * from its caster.
      *
-     * set_shadow_bias returns false, and changes nothing, if either is negative.
+     * set_shadow_bias returns false, and doesn't change anything, if either is negative.
      */
     readonly setShadowBias: typeof raw.wgf_light_set_shadow_bias;
     /**
@@ -6348,7 +6355,7 @@ export declare const Loop: {
      *
      * - 1 is normal speed.
      * - 0.5 is slow motion.
-     * - 0 stops ticks, while frames still draw and read input. It stops nothing that moves on
+     * - 0 stops ticks, while frames still draw and read input. It doesn't stop anything that moves on
      *   frames (animations, particles, voices): to pause a game, suspend it
      *   (wgf_loop_set_suspended).
      */
@@ -6382,7 +6389,7 @@ export declare const Loop: {
      * held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
      * wgf_loop_set_suspend_unfocused, while the window isn't focused (wgf_window_is_focused).
      *
-     * Nothing builds up while suspended: each thing's own clock stops (an animation's time, a
+     * Suspending doesn't build up a backlog: each thing's own clock stops (an animation's time, a
      * voice's position, an emitter's), and the ticks that pass are spent, not run later, so the
      * game picks up where it stopped.
      *
@@ -6542,14 +6549,15 @@ export type Material = raw.wgf_material_t;
  *   A name the shader doesn't have, or a value of another type, is then dropped with a
  *   warning.
  * - Its alpha mode, cutoff, and double-sided setting work as they do for any material.
- * - It draws nothing until its shader is READY, and nothing at all if the shader FAILED.
+ * - It doesn't draw anything until its shader is READY, or anything at all if the shader
+ *   FAILED.
  *   That failure is warned about once.
  */
 export declare const Material: {
     /**
      * Creates a material with glTF's defaults.
      *
-     * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there is no room for another
+     * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there isn't room for another
      * material.
      */
     readonly create: typeof raw.wgf_material_create;
@@ -6561,7 +6569,7 @@ export declare const Material: {
      * - With a screen effect's shader, the material is added to the frame's effects
      *   (wgf_render_add_effect).
      *
-     * Returns 0 if `shader` isn't a shader (logged), or if there is no room for another
+     * Returns 0 if `shader` isn't a shader (logged), or if there isn't room for another
      * material.
      */
     readonly createCustom: typeof raw.wgf_material_create_custom;
@@ -6838,7 +6846,7 @@ export declare const Mesh: {
      * - The GPU takes one change a frame. Of several changes in a frame, it draws the last, the
      *   next frame.
      *
-     * Each call returns true when it changed the mesh. It returns false, and changes nothing:
+     * Each call returns true when it changed the mesh. It returns false, and doesn't change anything:
      * - For a mesh not made from numbers. A generated shape is shared by its parameters, and a
      *   file's mesh is its file's.
      * - For a count that isn't the mesh's corners times 3 (positions and normals), 2 (texture
@@ -6888,7 +6896,7 @@ export declare const Mesh: {
      *   READY mesh, and for a mesh of several parts or none, as a file's own mesh is.
      * - The others copy the corners' positions, normals, texture coordinates (set 0), or colors
      *   into your array, as many whole corners as fit. Colors are sRGB, as wgf_mesh_set_colors
-     *   takes them: a file's COLOR_0, or white where it has none.
+     *   takes them: a file's COLOR_0, or white where it doesn't have one.
      *
      * Each copy returns how many numbers it filled.
      */
@@ -6898,7 +6906,7 @@ export declare const Mesh: {
      *
      * See Mesh.getVertexCount for the rest.
      *
-     * Here `positions` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `positions` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getPositions: typeof raw.wgf_mesh_get_positions;
     /**
@@ -6906,7 +6914,7 @@ export declare const Mesh: {
      *
      * See Mesh.getVertexCount for the rest.
      *
-     * Here `normals` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `normals` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getNormals: typeof raw.wgf_mesh_get_normals;
     /**
@@ -6914,7 +6922,7 @@ export declare const Mesh: {
      *
      * See Mesh.getVertexCount for the rest.
      *
-     * Here `uvs` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `uvs` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getUvs: typeof raw.wgf_mesh_get_uvs;
     /**
@@ -6922,7 +6930,7 @@ export declare const Mesh: {
      *
      * See Mesh.getVertexCount for the rest.
      *
-     * Here `colors` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `colors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getColors: typeof raw.wgf_mesh_get_colors;
     /**
@@ -6942,12 +6950,13 @@ export declare const Mesh: {
      * node tree is made the model's children:
      * - A model of the mesh each node shows (wgf_model_get_mesh). Nodes sharing one mesh share
      *   one handle.
-     * - A plain actor for a node with no mesh.
+     * - A plain actor for a node without a mesh.
      * - Each named and placed as in the file, and found as any actor is (wgf_actor_find).
      * - A light under a node that carries one.
      *
-     * The file's own mesh holds the tree and the materials, and no triangles. A model of a PENDING
-     * mesh draws nothing. A model of a FAILED one draws the placeholder checker on a unit cube.
+     * The file's own mesh holds the tree and the materials, but not triangles. A model of a
+     * PENDING mesh doesn't draw anything. A model of a FAILED one draws the placeholder checker on
+     * a unit cube.
      *
      * The file's skins and animations are read too: a model of the mesh poses and plays them (see
      * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
@@ -6965,7 +6974,7 @@ export declare const Mesh: {
      * `meshes`, `count` of them (1 to 64), are glTF files' meshes or meshes made in code. Each is
      * held until the merged mesh is made, so you may let go of them at once. The merged mesh is
      * PENDING until every one of them, and `skeleton`, is READY. Then it is made. It is FAILED if
-     * one of them FAILED, or if the skeleton has no skin.
+     * one of them FAILED, or if the skeleton doesn't have a skin.
      *
      * Merging materials:
      * - Primitives whose materials differ only in base color become one primitive. Each color is
@@ -6983,22 +6992,22 @@ export declare const Mesh: {
      * - The skeleton's own meshes are not drawn, except as pieces.
      * - Each piece's skinned primitives are bound to the skeleton's first skin, by their joints'
      *   names. A joint the skeleton hasn't follows its nearest ancestor the skeleton has. A vertex
-     *   following no joint follows the skin's first joint.
+     *   that doesn't follow a joint follows the skin's first joint.
      * - A piece bound in another bind pose is bound again to the skeleton's.
      * - A piece's primitive that isn't skinned follows the joint its node, or its nearest
      *   ancestor, is named as (a helmet under "Head"). It is placed as its file placed it under
      *   that node.
-     * - A primitive under no such node, and a mesh made in code, stays where it is, under the
+     * - A primitive that isn't under such a node, and a mesh made in code, stays where it is, under the
      *   root.
      *
-     * With a `skeleton` of 0, the merged mesh is a plain one, with no tree. Every primitive is
+     * With a `skeleton` of 0, the merged mesh is a plain one, without a tree. Every primitive is
      * placed where its file put it at rest, and a skinned one at its bind pose.
      *
      * Lights, and a piece's own animations, aren't carried. A piece loaded again
      * (wgf_asset_reload) doesn't change the merged mesh.
      *
-     * Returns 0 (logged) if there are no meshes or more than 64, if a handle isn't a mesh, or if
-     * `skeleton` isn't a glTF file's mesh.
+     * Returns 0 (logged) if there aren't any meshes or there are more than 64, if a handle isn't a
+     * mesh, or if `skeleton` isn't a glTF file's mesh.
      */
     readonly createMerged: typeof raw.wgf_mesh_create_merged;
     /**
@@ -7040,7 +7049,7 @@ export type Model = raw.wgf_actor_t;
  *   model's own (wgf_material.h).
  * - The model holds a reference to its mesh and to its own materials.
  * - Place it with the actor calls.
- * - On a 2D stage it draws nothing.
+ * - On a 2D stage it doesn't draw anything.
  */
 export declare const Model: {
     /**
@@ -7048,11 +7057,11 @@ export declare const Model: {
      *
      * The model is tinted white, so it draws as its materials are.
      *
-     * Returns 0 if `mesh` isn't a mesh, or if there is no room for another actor.
+     * Returns 0 if `mesh` isn't a mesh, or if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_model_create;
     /**
-     * Sets or gets the model's mesh. 0 means none, and nothing is drawn.
+     * Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
      *
      * A glTF file's mesh (wgf_mesh_create) makes the model the file's root. Once the mesh is
      * READY, the file's node tree is made the model's children. The mesh is then the model's for
@@ -7060,7 +7069,7 @@ export declare const Model: {
      *
      * To tell that a model has loaded, test its mesh's status (wgf_resource_get_status of
      * wgf_model_get_mesh). The moment it reads READY, the model's children are made and its
-     * animations are there, so there is no need to test their counts.
+     * animations are there, so you don't need to test their counts.
      *
      * When the file is loaded again (wgf_asset_reload), the tree is made again in place:
      * - A node's actor is kept, found by its name under its parent's actor, and moved.
@@ -7081,7 +7090,7 @@ export declare const Model: {
      */
     readonly setMesh: typeof raw.wgf_model_set_mesh;
     /**
-     * Sets or gets the model's mesh. 0 means none, and nothing is drawn.
+     * Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
      *
      * See Model.setMesh for the rest.
      */
@@ -7091,7 +7100,7 @@ export declare const Model: {
      *
      * Alpha below 255 makes the model see-through, blended back to front.
      *
-     * A glTF file's root draws nothing itself, and stands for its file. Its tint multiplies its
+     * A glTF file's root doesn't draw anything itself, and stands for its file. Its tint multiplies its
      * nodes' own, so one call tints the whole file: an enemy in red, or a hit's flash.
      */
     readonly setTint: typeof raw.wgf_model_set_tint;
@@ -7153,7 +7162,7 @@ export declare const Model: {
      * - Receiving (default: on): shadows darken the model.
      *
      * Each setting is the model's own. In a glTF file's tree, each node's model has its own
-     * setting. A hidden model casts nothing, and its see-through parts never cast.
+     * setting. A hidden model doesn't cast anything, and its see-through parts never cast.
      */
     readonly setShadowCasting: typeof raw.wgf_model_set_shadow_casting;
     /**
@@ -7209,8 +7218,8 @@ export declare const Model: {
      *                    hasn't
      *   get_animation    the animation played (or stopped at, or paused in); -1 for none
      *   weight           how much of the pose is the played animation's: 0 as its crossfade
-     *                    begins, to 1 when it is through. 1 with no crossfade, 0 with no
-     *                    animation
+     *                    begins, to 1 when it is through. 1 without a crossfade, 0 without
+     *                    an animation
      *   pause, resume    pause works only from PLAYING, and resume only from PAUSED. The
      *                    animation is held where it was, its crossfade too
      *   stop             goes to STOPPED from any state, at time 0, showing the clip's first
@@ -7372,7 +7381,7 @@ export declare const Model: {
      * again. For example, a part model swapped in, with each part given the same clips
      * (wgf_model_set_animations).
      *
-     * Returns false if `model` isn't a file's root, if `from` has no animation, or if `model`
+     * Returns false if `model` isn't a file's root, if `from` doesn't have an animation, or if `model`
      * hasn't `from`'s clips.
      */
     readonly syncAnimation: typeof raw.wgf_model_sync_animation;
@@ -7382,7 +7391,7 @@ export declare const Model: {
      * A file's joints are actors, so `name` can be a bone such as "Hand.R" or "Head". A sword
      * parented to the hand (wgf_actor_set_parent) follows it through every clip.
      *
-     * Returns 0 if there is no such node, or if `model` isn't a file's root.
+     * Returns 0 if there isn't a node named `name`, or if `model` isn't a file's root.
      */
     readonly findNode: typeof raw.wgf_model_find_node;
     /**
@@ -7411,7 +7420,7 @@ export declare const Model: {
      * Each mesh's box is placed as the model is now, in the tree's root's space. Use it to place
      * a glTF file's tree on the ground, or to frame it in a camera.
      *
-     * Returns 0, 0, 0 for both if no model there has a READY mesh.
+     * Returns 0, 0, 0 for both if there isn't a model there with a READY mesh.
      */
     readonly getBoundsMin: typeof raw.wgf_model_get_bounds_min;
     /**
@@ -7435,7 +7444,7 @@ export declare const Model: {
      * Returns false for a miss, a handle that isn't a model, a mesh that isn't READY, or a
      * direction of 0 or not finite.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly pickRay: typeof raw.wgf_model_pick_ray;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
@@ -7477,12 +7486,12 @@ export declare const Motion: {
     readonly getSpin: typeof raw.wgf_motion_get_spin;
     /**
      * Sets or gets the damping: the part of its velocity the actor loses each second
-     * (default: 0). 0 loses none and 1 loses all of it. It is clamped to 0 to 1.
+     * (default: 0). 0 doesn't lose any and 1 loses all of it. It is clamped to 0 to 1.
      */
     readonly setDamping: typeof raw.wgf_motion_set_damping;
     /**
      * Sets or gets the damping: the part of its velocity the actor loses each second
-     * (default: 0). 0 loses none and 1 loses all of it. It is clamped to 0 to 1.
+     * (default: 0). 0 doesn't lose any and 1 loses all of it. It is clamped to 0 to 1.
      */
     readonly getDamping: typeof raw.wgf_motion_get_damping;
     /**
@@ -7575,7 +7584,7 @@ export declare const Mouse: {
      * wgf_mouse_get_cursor.
      *
      * DEFAULT is the system's cursor. The others include a hand over a button, an I-beam over
-     * text, and the resizing arrows. Setting it does nothing on a phone. wgf_mouse_set_cursor
+     * text, and the resizing arrows. Setting it doesn't do anything on a phone. wgf_mouse_set_cursor
      * returns false for a value that isn't a cursor.
      */
     readonly setCursor: typeof raw.wgf_mouse_set_cursor;
@@ -7584,7 +7593,7 @@ export declare const Mouse: {
      * wgf_mouse_get_cursor.
      *
      * DEFAULT is the system's cursor. The others include a hand over a button, an I-beam over
-     * text, and the resizing arrows. Setting it does nothing on a phone. wgf_mouse_set_cursor
+     * text, and the resizing arrows. Setting it doesn't do anything on a phone. wgf_mouse_set_cursor
      * returns false for a value that isn't a cursor.
      */
     readonly getCursor: typeof raw.wgf_mouse_get_cursor;
@@ -7599,7 +7608,7 @@ export declare const Mouse: {
  * - The same steps make the same world, to the bit, on every target. An autopilot's lap is
  *   the same on the desktop and in a browser.
  *
- * Physics is an optional part: a game that never starts it links none of it. It starts with
+ * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with
  * the first call in this header, or in wgf_body3d.h or wgf_vehicle.h. Until then, a body or
  * vehicle component is refused (logged once), whether it is added or is a scene's line. A
  * game whose scene has bodies sets the gravity before it loads the scene.
@@ -7609,8 +7618,8 @@ export declare const Physics3d: {
      * Enables characters (WGF_BODY3D_TYPE_CHARACTER in wgf_body3d.h, Jolt's CharacterVirtual), or
      * gets whether they are enabled.
      *
-     * Characters are linked on purpose. This call links them, so a game with no characters carries
-     * none of their code (about 42 KB). A game enables them with "characters" in wgf.json's
+     * Characters are linked on purpose. This call links them, so a game without characters doesn't
+     * carry any of their code (about 42 KB). A game enables them with "characters" in wgf.json's
      * features. Without it, a character type is refused (logged), in a scene too. Call it any time
      * before the first character.
      */
@@ -7626,10 +7635,10 @@ export declare const Physics3d: {
      * Enables vehicles (wgf_vehicle.h, Jolt's VehicleConstraint), or gets whether they are
      * enabled.
      *
-     * Vehicles are linked on purpose. This call links them, so a game with physics and no car
-     * carries none of their code (about 46 KB). A game enables them with "vehicles" in wgf.json's
-     * features. Without it, a vehicle component is refused (logged), in a scene too. Call it any
-     * time before the first vehicle.
+     * Vehicles are linked on purpose. This call links them, so a game with physics but without a
+     * car doesn't carry any of their code (about 46 KB). A game enables them with "vehicles" in
+     * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene too.
+     * Call it any time before the first vehicle.
      */
     readonly enableVehicles: typeof raw.wgf_physics3d_enable_vehicles;
     /**
@@ -7656,8 +7665,8 @@ export declare const Physics3d: {
      *
      * - A sensor is outlined at half the color's alpha.
      * - A mesh is drawn by its triangles' edges.
-     * - It draws into the 3D drawing begun (wgf_draw_begin_3d, wgf_draw.h). It draws nothing
-     *   outside one, or before physics starts.
+     * - It draws into the 3D drawing begun (wgf_draw_begin_3d, wgf_draw.h). It doesn't draw
+     *   anything outside one, or before physics starts.
      */
     readonly drawBodies: typeof raw.wgf_physics3d_draw_bodies;
     /**
@@ -7678,9 +7687,9 @@ export declare const Physics3d: {
      * Returns how many hits. Returns 0 for nothing hit, a direction of no length, a distance or
      * radius not above 0, or no array.
      *
-     * Here `actors` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      *
-     * Here `hits` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly castRay: typeof raw.wgf_physics3d_cast_ray;
     /**
@@ -7688,9 +7697,9 @@ export declare const Physics3d: {
      *
      * See Physics3d.castRay for the rest.
      *
-     * Here `actors` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      *
-     * Here `hits` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly castSphere: typeof raw.wgf_physics3d_cast_sphere;
     /**
@@ -7703,7 +7712,7 @@ export declare const Physics3d: {
      * see the bodies as of their last tick, meet only those whose layer is in `mask` and never a
      * sensor, and start physics. Returns 0 for none, a size not above 0, or no array.
      *
-     * Here `actors` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly overlapSphere: typeof raw.wgf_physics3d_overlap_sphere;
     /**
@@ -7711,7 +7720,7 @@ export declare const Physics3d: {
      *
      * See Physics3d.overlapSphere for the rest.
      *
-     * Here `actors` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly overlapBox: typeof raw.wgf_physics3d_overlap_box;
 };
@@ -7732,8 +7741,8 @@ export type Pointer = raw.wgf_actor_t;
  * - A stage not drawn in the last frame is skipped.
  * - Actors are hit as those picks hit them. A glTF file's node is hit as its file's root.
  *
- * While the game's UI has the pointer (wgf_input_set_pointer_captured), no actor is under it,
- * and no press starts on an actor.
+ * While the game's UI has the pointer (wgf_input_set_pointer_captured), an actor isn't under it,
+ * and a press doesn't start on an actor.
  *
  * - A press on a 2D stage's actor captures the pointer (wgf_input_is_pointer_captured) until it
  *   is let go, through the frame it is let go in. So camera drags and the game's own clicks
@@ -7760,7 +7769,7 @@ export declare const Pointer: {
      */
     readonly isInteractive: typeof raw.wgf_pointer_is_interactive;
     /**
-     * Returns the topmost actor under the pointer, or 0 if there is none.
+     * Returns the topmost actor under the pointer, or 0 if there isn't one.
      */
     readonly getHovered: typeof raw.wgf_pointer_get_hovered;
     /**
@@ -7786,7 +7795,7 @@ export declare const Pointer: {
      */
     readonly isClicked: typeof raw.wgf_pointer_is_clicked;
     /**
-     * Returns the actor a held press started on: the actor being dragged. Returns 0 if no press is
+     * Returns the actor a held press started on: the actor being dragged. Returns 0 if a press isn't
      * held.
      */
     readonly getHeld: typeof raw.wgf_pointer_get_held;
@@ -7797,7 +7806,7 @@ export declare const Pointer: {
 export type Prefab = raw.wgf_prefab_t;
 /**
  * One of a scene's prefabs, found once by its name (wgf_scene_find_prefab) and kept. You spawn
- * it as often as you want, with no lookup. It is valid while its scene is.
+ * it as often as you want, without a lookup. It is valid while its scene is.
  */
 export declare const Prefab: {
     /**
@@ -7858,10 +7867,11 @@ export declare const Presentation: {
      *
      * wgf_presentation_set sets the mode and the design size.
      * - Set it any time. It takes effect at the next frame.
-     * - An application that never sets a mode links none of the fitting code.
+     * - An application that never sets a mode doesn't link any of the fitting code.
      * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
      *   design size.
-     * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
+     * - It returns false for a size under 1 (except with NONE, which doesn't take a size), or a
+     *   mode
      *   that isn't one.
      */
     readonly set: typeof raw.wgf_presentation_set;
@@ -7888,18 +7898,19 @@ export declare const Presentation: {
      *
      * wgf_presentation_set sets the mode and the design size.
      * - Set it any time. It takes effect at the next frame.
-     * - An application that never sets a mode links none of the fitting code.
+     * - An application that never sets a mode doesn't link any of the fitting code.
      * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
      *   design size.
-     * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
+     * - It returns false for a size under 1 (except with NONE, which doesn't take a size), or a
+     *   mode
      *   that isn't one.
      */
     readonly getMode: typeof raw.wgf_presentation_get_mode;
     /**
      * Sets or gets the color of the bars (default: black).
      *
-     * The bars, under FIT and INTEGER, are the framebuffer outside the visible area. Nothing is
-     * drawn in them.
+     * The bars, under FIT and INTEGER, are the framebuffer outside the visible area. They
+     * aren't drawn in.
      */
     readonly setBarColor: typeof raw.wgf_presentation_set_bar_color;
     /**
@@ -7935,12 +7946,12 @@ export declare const Presentation: {
      * home indicator cover, in logical coordinates, as x, y, width, height.
      *
      * - The world and backgrounds draw to the visible area, to the screen's edges; a HUD, buttons,
-     *   and text go in this, where nothing covers them. The immediate UI lays out in it
+     *   and text go in this, where they aren't covered. The immediate UI lays out in it
      *   (wgf_ui.h).
      * - It is the window's safe insets (wgf_window_get_safe_inset_top and the rest, in the window's
      *   pixels) mapped into the design's coordinates: under FIT and INTEGER, bars take what
      *   they cover first.
-     * - It is the visible area where nothing covers the screen: on a desktop, and in a page
+     * - It is the visible area where the screen isn't covered: on a desktop, and in a page
      *   outside fullscreen on most phones.
      */
     readonly getSafeVisible: typeof raw.wgf_presentation_get_safe_visible;
@@ -7951,11 +7962,11 @@ export declare const Presentation: {
      * A game made for one orientation sets it, and libwgf keeps a phone to it:
      * - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
      *   Android's Chrome grants it once the page is in fullscreen.
-     * - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
+     * - Where there isn't a lock (iOS, or outside fullscreen), while a device with touch is held the
      *   other way (wgf_presentation_is_orientation_correct is false), libwgf suspends the game as
      *   wgf_loop_set_suspended does, and over the frame draws the phone as held, faint, a curved
      *   arrow the way to turn it, and the phone turning that way to a check mark. It is drawn, not
-     *   an image, with no text.
+     *   an image, without text.
      * - A desktop's window is never held the wrong way, whatever its shape.
      * - A game that draws its own "turn your device" asks for the lock with
      *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
@@ -7973,8 +7984,8 @@ export declare const Presentation: {
     /**
      * Returns whether the device is held the way the game is made for
      * (wgf_presentation_set_orientation). False only while a device with touch is held the other
-     * way, when libwgf suspends the game and draws the turn screen over it; true with no
-     * orientation set, and always on a desktop.
+     * way, when libwgf suspends the game and draws the turn screen over it; true without
+     * an orientation set, and always on a desktop.
      */
     readonly isOrientationCorrect: typeof raw.wgf_presentation_is_orientation_correct;
     /**
@@ -8021,7 +8032,7 @@ export declare const Probe: {
     /**
      * Sets probe `name` to the number `value`, adding the probe the first time.
      *
-     * Returns false, and sets nothing, if `name` breaks the rules above, if `value` isn't
+     * Returns false, and doesn't set anything, if `name` breaks the rules above, if `value` isn't
      * finite, if it would be a 257th probe, or if core isn't running.
      */
     readonly setValue: typeof raw.wgf_probe_set_value;
@@ -8038,7 +8049,7 @@ export declare const Probe: {
      * Sets or gets probe `name` as text (UTF-8, at most 255 bytes).
      *
      * set_text adds the probe the first time. From then on the probe is text, and its number
-     * is 0, until a number is set again. It returns false, and sets nothing, if:
+     * is 0, until a number is set again. It returns false, and doesn't set anything, if:
      * - `name` breaks the rules above.
      * - `text` is NULL or longer than 255 bytes.
      * - It would be a 257th probe.
@@ -8108,7 +8119,7 @@ export declare const Random: {
      * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
      * such as for a deck of cards or a bag of pieces. Returns how many were shuffled.
      *
-     * Here `values` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly shuffle: typeof raw.wgf_random_shuffle;
     /**
@@ -8158,7 +8169,7 @@ export declare const Random: {
      * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      *
-     * Here `values` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly nextShuffle: typeof raw.wgf_random_next_shuffle;
 };
@@ -8181,9 +8192,9 @@ export declare const Render: {
      *
      * - The DPI scale is 2 on most high-density displays.
      * - Drawing is in logical pixels: the frame is get_width() / get_dpi_scale() of them wide.
-     * - While there is no surface, these return 0, 0, and 1.
+     * - While there isn't a surface, these return 0, 0, and 1.
      * - Inside a render target (wgf_render_begin_target), they return the target's size, and 1.
-     *   Drawing there is in the target's own pixels, with no presentation (wgf_presentation.h).
+     *   Drawing there is in the target's own pixels, without a presentation (wgf_presentation.h).
      *   A stage's camera sees the target at its aspect ratio.
      */
     readonly getWidth: typeof raw.wgf_render_get_width;
@@ -8207,15 +8218,16 @@ export declare const Render: {
      *   pixels. Above 1, it is drawn larger and scaled down, smoothing its edges.
      * - Only stages' views on the screen are scaled (wgf_stage3d_draw and _draw_with). 2D, text,
      *   and the UI stay at the screen's pixels, so a HUD stays sharp, and the pointer and the
-     *   game's coordinates are as they were. 2D drawn before a view shows where it draws nothing.
+     *   game's coordinates are as they were. 2D drawn before a view shows where it doesn't draw
+     *   anything.
      * - Each view is drawn into a target of its own, at the scale of the visible area, and drawn
      *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
      *   view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
      * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
      *   unscaled: its size is the application's.
-     * - An application that never sets it links none of this.
+     * - An application that never sets it doesn't link any of this.
      *
-     * Returns false, changing nothing, for a scale below 0.25 or above 2.
+     * Returns false, without changing anything, for a scale below 0.25 or above 2.
      */
     readonly set3dScale: typeof raw.wgf_render_set_3d_scale;
     /**
@@ -8256,10 +8268,10 @@ export declare const Render: {
      * and gives it back later. Natively the context is never lost, and both calls always return
      * false.
      *
-     * While the context is lost (is_context_lost), nothing is drawn and nothing is sent to the
-     * GPU. Frames, ticks, input, and sound go on.
-     * - A draw, a stage's draw, a document's draw, or a target begun does nothing, silently.
-     * - A UI is laid out and its buttons answer, but nothing is drawn.
+     * While the context is lost (is_context_lost), libwgf doesn't draw anything or send
+     * anything to the GPU. Frames, ticks, input, and sound go on.
+     * - A draw, a stage's draw, a document's draw, or a target begun doesn't do anything, silently.
+     * - A UI is laid out and its buttons answer, but it isn't drawn.
      * - A texture, mesh, shader, font, or other resource that is loading finishes once the
      *   context is back.
      * - A target or blank texture made meanwhile gets its GPU side then.
@@ -8296,8 +8308,8 @@ export declare const Render: {
      *   drew this frame.
      * - A target begun again in the same frame keeps what it drew before.
      * - Targets don't nest.
-     * - A target isn't read while it is drawn into. Used inside its own pass, it draws nothing
-     *   there (warned once).
+     * - A target isn't read while it is drawn into. Used inside its own pass, it doesn't draw
+     *   anything there (warned once).
      * - A frame that ends inside a target ends the target (warned).
      *
      * Returns false (logged) outside a frame, inside another target, for a texture that isn't
@@ -8320,7 +8332,7 @@ export declare const Render: {
      * - In a headless build, the read FAILED.
      * - With wgf_texture_read_save, this takes a screenshot.
      *
-     * Returns 0 if there is no room for another read (logged).
+     * Returns 0 if there isn't room for another read (logged).
      */
     readonly readScreen: typeof raw.wgf_render_read_screen;
     /**
@@ -8380,11 +8392,11 @@ export declare const Render: {
      *   inside a panel stays inside the panel.
      * - A width or height of 0 clips everything away.
      * - A render target's pass starts unclipped. The screen's clips apply again when it ends.
-     * - Clips go up to 32 deep. A push past that clips nothing more (warned once).
+     * - Clips go up to 32 deep. A push past that doesn't clip anything more (warned once).
      *
      * Pop every push within the frame, and a target's within its pass. Unmatched pushes are
      * dropped at the end, with a warning, as is a pop without a push. Outside a frame, both
-     * calls do nothing (warned).
+     * calls don't do anything (warned).
      */
     readonly pushClip: typeof raw.wgf_render_push_clip;
     /**
@@ -8407,15 +8419,15 @@ export declare const Render: {
  *
  * The application keeps a recording as it likes, such as saving it with wgf_fs_write and reading
  * it back with wgf_fs_read and wgf_fs_task_get_text. An autopilot run can fly a recording too, and any
- * autopilot plays as a replay. Replays work the same natively, on the web, and headless. A
- * application that never calls one of these links none of it.
+ * autopilot plays as a replay. Replays work the same natively, on the web, and headless. An
+ * application that never calls one of these doesn't link any of it.
  *
  * A replay reproduces the input, frame by frame. A frame of the replay gives the application
  * what that frame of the recording got, before the frame's ticks. Every input call reads it
  * as it reads real input (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h, wgf_gamepad.h,
  * wgf_input.h, wgf_action.h).
  *
- * A replay reproduces nothing else:
+ * A replay doesn't reproduce anything else:
  * - The application's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
  *   way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
@@ -8446,12 +8458,12 @@ export declare const Replay: {
     readonly isRecording: typeof raw.wgf_replay_is_recording;
     /**
      * Returns the recording as an autopilot's text: so far, while recording. Returns "" if there
-     * is none. Valid until the next start or clear.
+     * isn't one. Valid until the next start or clear.
      */
     readonly getRecording: typeof raw.wgf_replay_get_recording;
     /**
-     * Returns the number of frames recorded: so far, while recording. Returns 0 if there is
-     * none.
+     * Returns the number of frames recorded: so far, while recording. Returns 0 if there
+     * isn't one.
      */
     readonly getRecordingFrameCount: typeof raw.wgf_replay_get_recording_frame_count;
     /**
@@ -8476,7 +8488,7 @@ export declare const Replay: {
      *   was pressed meanwhile, so an attract mode can end on one.
      *
      * Everything held is released as a replay starts, and as it ends (stopped or complete). So
-     * it starts from nothing held and leaves nothing held, and the releases are that frame's
+     * it starts from nothing held and doesn't leave anything held, and the releases are that frame's
      * edges. While paused, it keeps held what it holds.
      *
      * Its state is a wgf_play_state_t, with play, pause, resume, and stop as wgf_play_state.h
@@ -8499,7 +8511,7 @@ export declare const Replay: {
      */
     readonly stop: typeof raw.wgf_replay_stop;
     /**
-     * Returns the replay's state: STOPPED when none plays.
+     * Returns the replay's state: STOPPED when it isn't playing.
      */
     readonly getState: typeof raw.wgf_replay_get_state;
     /**
@@ -8518,7 +8530,7 @@ export declare const Replay: {
      * finger, or a pad button this frame.
      *
      * It covers the presses since the previous frame, and reads the same through the whole
-     * frame and its ticks. Returns false while nothing plays.
+     * frame and its ticks. Returns false while a replay isn't playing.
      */
     readonly hasRealPress: typeof raw.wgf_replay_has_real_press;
 };
@@ -8534,7 +8546,7 @@ export declare const Replay: {
  * - wgf_<kind>_create(path) takes a path under fs's root, and returns the handle at once,
  *   PENDING.
  * - A worker prepares the file, and the main thread finishes it. The handle turns READY
- *   or FAILED in a later update. Nothing is called back.
+ *   or FAILED in a later update. There isn't a callback.
  * - Creating the same path again gives the same handle, with one more reference, whatever
  *   its status.
  * - Releasing the last reference of a resource that is still loading stops the load.
@@ -8579,7 +8591,7 @@ export declare const Resource: {
      * loading doesn't stall the frames it runs beside (default: 4).
      *
      * - The budget covers finishing loads on the main thread, such as GPU uploads.
-     * - On the web, where there are no worker threads, it also covers preparing the
+     * - On the web, where there aren't worker threads, it also covers preparing the
      *   resources that prepare in steps, such as an environment.
      * - At least one step runs each frame, however small the budget. So one large file can
      *   exceed it: a 4096x4096 texture is one upload of about 45 ms.
@@ -8591,7 +8603,7 @@ export declare const Resource: {
      * once loaded. A measurement of every frame of a run, such as tools/bench/measure_frames.py,
      * counts those as slow frames too.
      *
-     * The setter returns false, and changes nothing, for a negative or non-finite value.
+     * The setter returns false, and doesn't change anything, for a negative or non-finite value.
      */
     readonly setLoadBudget: typeof raw.wgf_resource_set_load_budget;
     /**
@@ -8626,7 +8638,7 @@ export type Scene = raw.wgf_scene_t;
  *
  * A block under a glTF file's model (`model path=`) that names one of the file's nodes is
  * that node. Its lines are applied to the node, and the blocks under it are made, once the
- * file has loaded. A block that names no node is a new actor there, also made then. The scene
+ * file has loaded. A block that doesn't name a node is a new actor there, also made then. The scene
  * is held until then, and the references in that tree are found then.
  *
  * A scene loads again in place (wgf_asset_reload) when its file is saved, where scene reload
@@ -8647,7 +8659,7 @@ export type Scene = raw.wgf_scene_t;
  * Every refusal FAILS the scene, logging the line with its number. The refusals are:
  * - an unknown line, kind, component, or key
  * - a value of the wrong shape
- * - a path with no parent above it
+ * - a path without a parent above it
  * - a block inside another
  * - a file at version 1 (tools/update_scene.py updates one)
  */
@@ -8657,8 +8669,8 @@ export declare const Scene: {
      *
      * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload
      *   needs: an application that reloads only its other assets calls that alone.
-     * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
-     *   reload's code where the linker drops what nothing calls (the web).
+     * - The wgf tool's own builds call it; a game's export doesn't, and doesn't carry any of
+     *   scene reload's code where the linker drops what isn't called (the web).
      * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
      * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
      *   itself, or starts over.
@@ -8674,7 +8686,7 @@ export declare const Scene: {
     readonly isReloadEnabled: typeof raw.wgf_scene_is_reload_enabled;
     /**
      * Creates the scene at `path`, and starts loading it. The same path again returns the same
-     * scene, with one more reference. Returns 0 only when there is no room for another scene.
+     * scene, with one more reference. Returns 0 only when there isn't room for another scene.
      */
     readonly create: typeof raw.wgf_scene_create;
     /**
@@ -8696,7 +8708,7 @@ export declare const Scene: {
     /**
      * Returns what the file holds, once the scene is READY.
      *
-     * - get_actor_count returns the number of top actors in the file: those with no parent
+     * - get_actor_count returns the number of top actors in the file: those without a parent
      *   there, whatever they are. It is not how many actors are simulated now
      *   (wgf_actor_get_count).
      * - get_prefab_count returns the number of prefabs.
@@ -8738,8 +8750,8 @@ export declare const Scene: {
      *   on its top actor (wgf_tilemap_get_property). A value starting with '@' is a reference
      *   (wgf_behavior.h). This happens before the binding takes their CREATED.
      *
-     * Objects with no class, or a class the scene has no prefab of, are left for your game to
-     * read.
+     * Objects without a class, or a class the scene doesn't have a prefab of, are left for your
+     * game to read.
      *
      * Returns the number spawned. Returns 0 for a scene that isn't READY, or an actor that isn't
      * a placed object layer.
@@ -8754,7 +8766,7 @@ export declare const Scene: {
 };
 /**
  * Screens and scene flow: a game as a stack of screens, such as a title, play, a pause menu,
- * and game over. Nothing is called back.
+ * and game over. There isn't a callback.
  *
  * A screen is an actor, and your game's behaviors for it go on it. Its stages, 2D and 3D, are
  * added to it in the order they draw. Stages are always roots: they belong to the screen
@@ -8770,13 +8782,13 @@ export declare const Scene: {
  *   (wgf_actor_set_paused: drawn, but stopped).
  * - A screen under one that doesn't pause, such as a HUD laid over play, runs on.
  * - What a paused screen's stages hold waits with them: their actors' motion, behaviors, and
- *   tweens. A number's tween (wgf_tween_create) belongs to no stage, and runs on.
+ *   tweens. A number's tween (wgf_tween_create) doesn't belong to a stage, and runs on.
  * - A screen off the stack is switched off and paused, with its stages (wgf_actor_set_enabled:
  *   not drawn, and nothing under them moving). It is kept for your game to push again or
  *   destroy.
  *
  * wgf_screen_draw draws what is shown. It draws from the bottom up, each screen's stages in
- * their order, but no screen under an opaque one (the default). It then draws the
+ * their order, but not a screen under an opaque one (the default). It then draws the
  * transition's cover.
  *
  * A change runs through the transition that is set (none to start, so changes happen at once).
@@ -8799,7 +8811,7 @@ export declare const Scene: {
 export declare const Screen: {
     /**
      * Creates a screen: an actor at the top of its own tree, off the stack and switched off.
-     * Returns 0 when there is no room for another actor.
+     * Returns 0 when there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_screen_create;
     /**
@@ -8834,8 +8846,8 @@ export declare const Screen: {
      * Changes the stack, through the transition.
      *
      * - push returns false for an actor that isn't a screen, or one already on the stack.
-     * - pop returns false with no screen, or with the bottom screen alone.
-     * - replace returns false as push does, or with no screen to replace.
+     * - pop returns false without a screen, or with the bottom screen alone.
+     * - replace returns false as push does, or without a screen to replace.
      *
      * All of them return false while a change runs.
      */
@@ -8877,7 +8889,7 @@ export declare const Screen: {
     /**
      * Sets or gets whether a screen is opaque, and whether it is pausing.
      *
-     * - opaque: no screen under it is drawn (default: on). Turn it off for a pause menu over the
+     * - opaque: a screen under it isn't drawn (default: on). Turn it off for a pause menu over the
      *   game.
      * - pausing: the screens under it are paused (default: on). Turn it off for a HUD over play.
      *
@@ -8959,7 +8971,7 @@ export declare const Screen: {
      * - 0.5: covered. The change is made there, or it is waiting on a load.
      * - 0.5 to 1: uncovering.
      *
-     * The progress is 0 with no change running.
+     * The progress is 0 without a change running.
      */
     readonly isChanging: typeof raw.wgf_screen_is_changing;
     /**
@@ -9044,10 +9056,10 @@ export declare const Shader: {
     /**
      * Creates a shader from the .wgfshader file at `path`, under fs's root.
      *
-     * Returns 0 only if there is no room for another shader. A shader that can't be loaded
+     * Returns 0 only if there isn't room for another shader. A shader that can't be loaded
      * FAILED (logged once, saying why). The reasons are:
      * - a file made by another version of wgf-pack-shader;
-     * - a file with no program for this graphics backend;
+     * - a file without a program for this graphics backend;
      * - a file the graphics backend refused.
      */
     readonly create: typeof raw.wgf_shader_create;
@@ -9067,7 +9079,7 @@ export declare const Shape2d: {
     /**
      * Creates a shape with nothing to draw yet, white and filled.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_shape2d_create;
     /**
@@ -9151,7 +9163,7 @@ export declare const Shape2d: {
      *
      * See Shape2d.getSize for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getPoints: typeof raw.wgf_shape2d_get_points;
     /**
@@ -9226,7 +9238,7 @@ export declare const Shape2d: {
 export type Shape3d = raw.wgf_actor_t;
 export declare const Shape3d: {
     /**
-     * Creates a shape with nothing to draw yet, white. Returns 0 if there is no room for another
+     * Creates a shape with nothing to draw yet, white. Returns 0 if there isn't room for another
      * actor.
      */
     readonly create: typeof raw.wgf_shape3d_create;
@@ -9292,7 +9304,7 @@ export declare const Shape3d: {
      *
      * See Shape3d.setLineStrip for the rest.
      *
-     * Here `points` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `points` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getPoints: typeof raw.wgf_shape3d_get_points;
     /**
@@ -9348,7 +9360,7 @@ export type Sheet = raw.wgf_sheet_t;
  * - a grid cut from a texture, READY at once;
  * - an atlas from a texture packer, read from its file.
  *
- * A sheet holds a reference to its texture. A sprite playing a sheet holds no reference to
+ * A sheet holds a reference to its texture. A sprite playing a sheet doesn't hold a reference to
  * it, so releasing a sheet's last reference stops the sprites playing it.
  *
  * An atlas is TexturePacker's JSON (a hash or an array of frames) or Aseprite's JSON. Its
@@ -9391,7 +9403,7 @@ export declare const Sheet: {
     readonly createGrid: typeof raw.wgf_sheet_create_grid;
     /**
      * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
-     * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there is no
+     * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
      * room for another sheet.
      */
     readonly create: typeof raw.wgf_sheet_create;
@@ -9407,13 +9419,13 @@ export declare const Sheet: {
     readonly getTexture: typeof raw.wgf_sheet_get_texture;
     /**
      * Returns how many frames the sheet has, and one frame's region of the texture (x, y, width,
-     * and height in texels). There are none while the texture isn't READY. Returns 0 for a handle
+     * and height in texels). There aren't any while the texture isn't READY. Returns 0 for a handle
      * that isn't a sheet, or an `index` outside it.
      */
     readonly getFrameCount: typeof raw.wgf_sheet_get_frame_count;
     /**
      * Returns how many frames the sheet has, and one frame's region of the texture (x, y, width,
-     * and height in texels). There are none while the texture isn't READY. Returns 0 for a handle
+     * and height in texels). There aren't any while the texture isn't READY. Returns 0 for a handle
      * that isn't a sheet, or an `index` outside it.
      */
     readonly getFrame: typeof raw.wgf_sheet_get_frame;
@@ -9421,7 +9433,7 @@ export declare const Sheet: {
      * Returns a frame's name, and the index of the frame named `name`.
      *
      * - get_frame_name returns "" for a grid's frame, or an `index` outside the sheet.
-     * - find_frame returns -1 if no frame has that name.
+     * - find_frame returns -1 if there isn't a frame with that name.
      */
     readonly getFrameName: typeof raw.wgf_sheet_get_frame_name;
     /**
@@ -9522,7 +9534,7 @@ export declare const Sound: {
      * The sound is PENDING at once, then READY. It is FAILED in a later update for a file that is
      * missing or won't decode. The same path again gives the same sound, with one more reference.
      *
-     * Returns 0 only if there is no room for another sound.
+     * Returns 0 only if there isn't room for another sound.
      */
     readonly create: typeof raw.wgf_sound_create;
     /**
@@ -9553,7 +9565,7 @@ export declare const Sound: {
      *
      * A streamed sound is a sound of its own: the same path made with wgf_sound_create is another
      * sound. Streaming is asked for, never chosen by a file's size, since a streamed sound plays
-     * differently: on one voice at a time, with no segments and no negative pitch.
+     * differently: on one voice at a time, without segments or negative pitch.
      */
     readonly createStreamed: typeof raw.wgf_sound_create_streamed;
     /**
@@ -9564,14 +9576,14 @@ export declare const Sound: {
      * - `sample_rate` is in frames a second.
      * - The sound plays as a file's does: its plays, polyphony, segments, and voices are the same.
      * - It is READY at once. The samples are copied, so the caller's can go.
-     * - It has no path, so another call makes another sound.
+     * - It doesn't have a path, so another call makes another sound.
      *
      * Returns 0 for any of these:
      * - `samples` is NULL
      * - `count` is below 1, or not a whole number of frames
      * - `channels` is other than 1 or 2
      * - `sample_rate` is outside 8,000 to 192,000 (what every browser's buffers take)
-     * - there is no room for another sound
+     * - there isn't room for another sound
      *
      * For samples made as they play, use a pushed voice (wgf_voice_create_pushed).
      */
@@ -9601,7 +9613,7 @@ export declare const Sound: {
      * natively and in Chromium and Firefox (Safari not tested yet). The delay is written in a
      * Xing/Info frame with a LAME extension, as LAME and FFmpeg write. An MP3 without one plays
      * its segments 25 ms late everywhere. That is the encoder's and the decoder's delay, which
-     * nothing in the file states. So a file of many effects is best as WAV or Ogg.
+     * the file doesn't state. So a file of many effects is best as WAV or Ogg.
      */
     readonly addSegment: typeof raw.wgf_sound_add_segment;
     /**
@@ -9614,7 +9626,7 @@ export declare const Sound: {
      * - The sound's polyphony is how many plays of it sound at once. Past that, its oldest play
      *   starts again with these values.
      * - At most 64 plays sound at once, across every sound. Past that, the oldest is let go of.
-     * - A game's own voices (wgf_voice.h) count toward neither limit. A loop, or a sound the game
+     * - A game's own voices (wgf_voice.h) don't count toward either limit. A loop, or a sound the game
      *   must stop, needs one of those.
      *
      * Returns false for any of these:
@@ -9627,7 +9639,7 @@ export declare const Sound: {
     /**
      * Sets how many plays of `sound` (wgf_sound_play) sound at once, 1 to 64 (default: 8).
      *
-     * A lower count stops none already playing: each play past it takes the oldest. Returns false
+     * A lower count doesn't stop any already playing: each play past it takes the oldest. Returns false
      * for a handle that isn't a decoded sound, or a count outside 1 to 64.
      */
     readonly setPolyphony: typeof raw.wgf_sound_set_polyphony;
@@ -9686,7 +9698,7 @@ export declare const Sound: {
  *
  * The kinds, and how many points each needs:
  *   LINEAR            straight from each point to the next (2 points or more)
- *   BASIS             a cubic B-spline, near its points but through none (4 or more)
+ *   BASIS             a cubic B-spline, near its points but not through any (4 or more)
  *   CATMULL_ROM       through every point but the first and last, which steer its ends (4 or more)
  *   BEZIER_QUADRATIC  start, control, end; each next one starts at the last's end (3, 5, 7...)
  *   BEZIER_CUBIC      start, control, control, end, and so on in the same way (4, 7, 10...)
@@ -9702,7 +9714,7 @@ export declare const Spline: {
     /**
      * Returns the point at `t`, which is held to 0..1.
      *
-     * Returns 0, 0 if the points make no segment.
+     * Returns 0, 0 if the points don't make a segment.
      */
     readonly getPoint: typeof raw.wgf_spline_get_point;
 };
@@ -9716,7 +9728,7 @@ export type Sprite = raw.wgf_actor_t;
  * actor calls. A sprite holds a reference to its texture. It drops that reference when it is
  * given another texture or is destroyed.
  *
- * - While its texture is PENDING, a sprite draws nothing.
+ * - While its texture is PENDING, a sprite doesn't draw anything.
  * - Once its texture has FAILED, it draws the placeholder checker.
  *
  * On a 2D stage, a sprite is drawn in the stage's units through immediate mode.
@@ -9730,13 +9742,13 @@ export type Sprite = raw.wgf_actor_t;
  * - BLEND sprites are drawn among the see-through models, back to front.
  * - ADD sprites are drawn after those.
  *
- * A sprite on a 3D stage casts no shadow, and is unlit.
+ * A sprite on a 3D stage doesn't cast a shadow, and is unlit.
  */
 export declare const Sprite: {
     /**
-     * Creates a sprite showing `texture`. With 0 for no texture, it draws nothing.
+     * Creates a sprite showing `texture`. With 0 for no texture, it doesn't draw anything.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_sprite_create;
     /**
@@ -9766,11 +9778,11 @@ export declare const Sprite: {
     /**
      * Sets or gets the sprite's size, in its own units.
      *
-     * A width or height of 0 or less (the default) means no size is set. The sprite then draws
+     * A width or height of 0 or less (the default) means a size isn't set. The sprite then draws
      * at its region's size in pixels on a 2D stage, and at 1 by 1 on a 3D stage.
      *
      * get_size returns the size set, or else the region's size in pixels, on either stage. It
-     * returns 0, 0 while the texture isn't READY and no size is set. The setter returns false
+     * returns 0, 0 while the texture isn't READY and a size isn't set. The setter returns false
      * for a handle that isn't a sprite.
      */
     readonly setSize: typeof raw.wgf_sprite_set_size;
@@ -9838,7 +9850,7 @@ export declare const Sprite: {
      *
      * - OPAQUE draws without blending.
      * - ADD adds its color.
-     * - MASK draws blended on a 2D stage, since immediate mode cuts nothing out.
+     * - MASK draws blended on a 2D stage, since immediate mode doesn't cut anything out.
      *
      * The setter returns false for a handle that isn't a sprite, or a `mode` that isn't an alpha
      * mode.
@@ -9878,8 +9890,8 @@ export declare const Sprite: {
      *   the sprite's cutoff.
      * - The sprite's facing, size, pivot, and depth offset still say where it draws.
      *
-     * A sprite with a material casts no shadow, and is drawn whole (no nine-slice). Sprites with
-     * the same texture, material, and lights go up as one draw. A 2D stage has no lights, so
+     * A sprite with a material doesn't cast a shadow, and is drawn whole (no nine-slice). Sprites with
+     * the same texture, material, and lights go up as one draw. A 2D stage doesn't have lights, so
      * there the material isn't used and the sprite draws as it would without one.
      *
      * The sprite holds a reference to the material. The setter returns false for a handle that
@@ -9940,8 +9952,8 @@ export declare const Sprite: {
      *   back's left, its width the share left, with an offset of 0.01.
      *
      * A bar of art with round ends keeps them at any width as a nine-slice
-     * (wgf_sprite_set_nine_slice). Facing the camera, a bar has no left in the world: a centered
-     * back's fill is placed with it, pivoted half the back's width left of its own
+     * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
+     * centered back's fill is placed with it, pivoted half the back's width left of its own
      * (examples/c/ui-in-world). A bar sharp and one size at any distance, over walls, is the UI's
      * instead (wgf_ui_set_position).
      *
@@ -10037,9 +10049,9 @@ export declare const Sprite: {
      * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
      * are gone, so a second call doesn't return them again. At most the last 16 are kept.
      *
-     * Returns how many events it wrote, or 0 for a sprite with no sheet.
+     * Returns how many events it wrote, or 0 for a sprite without a sheet.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly popClipEvents: typeof raw.wgf_sprite_pop_clip_events;
     /**
@@ -10051,7 +10063,7 @@ export declare const Sprite: {
      * If the facing changes while a clip plays, the clip for the new facing goes on from the same
      * place and time.
      *
-     * "" or NULL means no facing. The setter returns false for a sprite with no sheet, or a
+     * "" or NULL means no facing. The setter returns false for a sprite without a sheet, or a
      * `facing` over 15 bytes.
      */
     readonly setClipFacing: typeof raw.wgf_sprite_set_clip_facing;
@@ -10078,9 +10090,9 @@ export type SpriteBatch = raw.wgf_actor_t;
  * A batch is an actor (wgf_actor.h): place, turn, scale, and parent it with the actor calls.
  * A quad's position is in the actor's units. The batch holds a reference to its texture.
  *
- * - While the texture is PENDING, the batch draws nothing.
+ * - While the texture is PENDING, the batch doesn't draw anything.
  * - Once the texture has FAILED, it draws the placeholder checker over every quad.
- * - A batch on a 3D stage draws nothing.
+ * - A batch on a 3D stage doesn't draw anything.
  *
  * A quad made by set_count starts like this, until written:
  * - at 0, 0;
@@ -10089,9 +10101,9 @@ export type SpriteBatch = raw.wgf_actor_t;
  */
 export declare const SpriteBatch: {
     /**
-     * Creates a batch of `texture` with no quads. With 0 for no texture, it draws nothing.
+     * Creates a batch of `texture` without quads. With 0 for no texture, it doesn't draw anything.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_sprite_batch_create;
     /**
@@ -10137,7 +10149,7 @@ export declare const SpriteBatch: {
      *
      * See SpriteBatch.setPositions for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getPositions: typeof raw.wgf_sprite_batch_get_positions;
     /**
@@ -10153,7 +10165,7 @@ export declare const SpriteBatch: {
      *
      * See SpriteBatch.setSizes for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getSizes: typeof raw.wgf_sprite_batch_get_sizes;
     /**
@@ -10167,7 +10179,7 @@ export declare const SpriteBatch: {
      * (`count` floats, for `count` quads). On a 2D stage they turn clockwise, as an actor's turn
      * does.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getRotations: typeof raw.wgf_sprite_batch_get_rotations;
     /**
@@ -10175,7 +10187,7 @@ export declare const SpriteBatch: {
      * from the top-left.
      *
      * - There are four floats a quad, for count / 4 quads. A `count` that isn't a multiple of 4
-     *   writes none.
+     *   doesn't write any.
      * - Each value is rounded to a whole pixel and clamped to 0..32767.
      * - A width or height of 0 shows the whole texture.
      */
@@ -10186,7 +10198,7 @@ export declare const SpriteBatch: {
      *
      * See SpriteBatch.setRegions for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getRegions: typeof raw.wgf_sprite_batch_get_regions;
     /**
@@ -10196,7 +10208,7 @@ export declare const SpriteBatch: {
     /**
      * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getTints: typeof raw.wgf_sprite_batch_get_tints;
     /**
@@ -10259,13 +10271,13 @@ export type Stage2d = raw.wgf_actor_t;
  */
 export declare const Stage2d: {
     /**
-     * Creates a 2D stage, with no camera.
+     * Creates a 2D stage, without a camera.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_stage2d_create;
     /**
-     * Draws the stage into this frame. Outside a frame, it does nothing.
+     * Draws the stage into this frame. Outside a frame, it doesn't do anything.
      */
     readonly draw: typeof raw.wgf_stage2d_draw;
     /**
@@ -10275,8 +10287,8 @@ export declare const Stage2d: {
      *   turned and zoomed as the camera is. Use it for a 2D world.
      * - Without one (0, the default), stage units are the frame's logical pixels. Use it for a HUD.
      *
-     * The camera can be anywhere: on this stage, parented to the player so it follows, or in no
-     * tree at all. A camera that is destroyed leaves the stage with none.
+     * The camera can be anywhere: on this stage, parented to the player so it follows, or not in
+     * a tree at all. A camera that is destroyed leaves the stage without one.
      *
      * set_camera returns false if `camera` isn't a 2D camera.
      */
@@ -10332,10 +10344,10 @@ export declare const Stage2d: {
      *
      * All values are 0 after a miss.
      *
-     * Returns the actor hit. Returns 0 if nothing is hit, or if `stage` isn't a 2D stage. It works
-     * outside a frame, with the stage as it is placed now.
+     * Returns the actor hit. Returns 0 if the point doesn't hit anything, or if `stage` isn't a 2D
+     * stage. It works outside a frame, with the stage as it is placed now.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly pick: typeof raw.wgf_stage2d_pick;
     /**
@@ -10344,7 +10356,7 @@ export declare const Stage2d: {
      * It looks the name up in an index, rather than walking the tree.
      *
      * Returns 0 if:
-     * - No actor has that name.
+     * - There isn't an actor with that name.
      * - `stage` isn't a 2D stage.
      * - Two of its actors share the name (warned). Find it by its path from an actor above it
      *   instead (see wgf_actor_find).
@@ -10368,16 +10380,16 @@ export type Stage3d = raw.wgf_actor_t;
  * A 3D stage is an actor (wgf_actor.h). Its own transform moves every actor in it. It is
  * always a root, and wgf_actor_destroy ends it. Space is right-handed, with y up.
  *
- * Nothing is lit implicitly. A new stage has no lights and no ambient light, so its lit
+ * Lighting isn't implicit. A new stage doesn't have lights or ambient light, so its lit
  * models are black until it has some. Lighting happens in linear space, and is tone mapped
  * to the screen.
  */
 export declare const Stage3d: {
     /**
-     * Creates a 3D stage, with no camera, no ambient light, and NEUTRAL tone mapping at an
-     * exposure of 0.
+     * Creates a 3D stage, without a camera or ambient light, and with NEUTRAL tone mapping
+     * at an exposure of 0.
      *
-     * Returns 0 if there is no room for another actor.
+     * Returns 0 if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_stage3d_create;
     /**
@@ -10392,7 +10404,7 @@ export declare const Stage3d: {
      * All are depth tested against each other, and against the frame's 3D drawn before them. Each
      * model is lit by the up to 8 lights that reach it most.
      *
-     * Outside a frame, or with no camera, it does nothing.
+     * Outside a frame, or without a camera, it doesn't do anything.
      */
     readonly draw: typeof raw.wgf_stage3d_draw;
     /**
@@ -10404,20 +10416,20 @@ export declare const Stage3d: {
      * The frame's shadows are fit around one view: the first drawn on the screen, or else the
      * first drawn. The stage's other views are shaded with those shadows where they reach.
      *
-     * Does nothing if `camera` isn't a 3D camera, or outside a frame.
+     * Doesn't do anything if `camera` isn't a 3D camera, or outside a frame.
      */
     readonly drawWith: typeof raw.wgf_stage3d_draw_with;
     /**
-     * Sets or gets the camera the stage is seen through (default: 0, none, so nothing is drawn).
+     * Sets or gets the camera the stage is seen through (default: 0, none, so the stage isn't drawn).
      *
      * It can be a 3D camera anywhere, on this stage or not. A camera that is destroyed leaves the
-     * stage with none.
+     * stage without one.
      *
      * set_camera returns false if `camera` isn't a 3D camera.
      */
     readonly setCamera: typeof raw.wgf_stage3d_set_camera;
     /**
-     * Sets or gets the camera the stage is seen through (default: 0, none, so nothing is drawn).
+     * Sets or gets the camera the stage is seen through (default: 0, none, so the stage isn't drawn).
      *
      * See Stage3d.setCamera for the rest.
      */
@@ -10427,8 +10439,8 @@ export declare const Stage3d: {
      *
      * It looks the name up in an index, never by walking the tree.
      *
-     * Returns 0 if no actor has that name, if `stage` isn't a 3D stage, or if the name is shared
-     * (warned).
+     * Returns 0 if there isn't an actor with that name, if `stage` isn't a 3D stage, or if the name
+     * is shared (warned).
      */
     readonly find: typeof raw.wgf_stage3d_find;
     /**
@@ -10442,7 +10454,7 @@ export declare const Stage3d: {
      *
      * What can be hit:
      * - A model, by its triangles as it is drawn now. Its box is tested first. A skinned model is
-     *   tested in its pose this frame, with no box test first.
+     *   tested in its pose this frame, without a box test first.
      * - A glTF file's node, which is reported as its file's root (the model wgf_model_create
      *   made).
      * - A 3D shape's cube or sphere.
@@ -10463,14 +10475,14 @@ export declare const Stage3d: {
      * All values are 0 after a miss.
      *
      * Returns the actor hit. Returns 0 if:
-     * - Nothing is hit.
+     * - The ray doesn't hit anything.
      * - `stage` isn't a 3D stage.
-     * - The stage has no camera (pick only).
+     * - The stage doesn't have a camera (pick only).
      * - The direction is 0, or not finite (pick_ray only).
      *
      * It works outside a frame, with the stage as it is placed now.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly pick: typeof raw.wgf_stage3d_pick;
     /**
@@ -10478,7 +10490,7 @@ export declare const Stage3d: {
      *
      * See Stage3d.pick for the rest.
      *
-     * Here `hit` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly pickRay: typeof raw.wgf_stage3d_pick_ray;
     /**
@@ -10537,8 +10549,8 @@ export declare const Stage3d: {
      * - `rotation` turns it about +y, in radians.
      * - An `environment` of 0 removes it.
      *
-     * The stage holds a reference of its own. An environment that isn't READY lights nothing
-     * until it is.
+     * The stage holds a reference of its own. An environment that isn't READY doesn't light
+     * anything until it is.
      *
      * set_environment returns false if `environment` isn't an environment.
      */
@@ -10568,7 +10580,7 @@ export declare const Stage3d: {
      * Sets or gets an environment drawn behind everything the stage draws, as a sky (default:
      * none).
      *
-     * It is drawn before the stage's models, where nothing drawn before it in the frame's 3D is
+     * It is drawn before the stage's models, where the frame's 3D drawn before it isn't
      * nearer. It is tone mapped as the stage is.
      *
      * - If it is the same environment as the stage's, it uses the stage's environment intensity
@@ -10576,8 +10588,8 @@ export declare const Stage3d: {
      * - `blur` runs from 0, sharp, to 1, fully blurred (clamped).
      * - An `environment` of 0 removes it.
      *
-     * The stage holds a reference of its own. An environment that isn't READY draws nothing until
-     * it is.
+     * The stage holds a reference of its own. An environment that isn't READY doesn't draw anything
+     * until it is.
      *
      * set_background returns false if `environment` isn't an environment.
      */
@@ -10632,9 +10644,9 @@ export type Text = raw.wgf_actor_t;
  */
 export declare const Text: {
     /**
-     * Creates a text actor in `font` (0: the default font), with no string yet.
+     * Creates a text actor in `font` (0: the default font), without a string yet.
      *
-     * Returns 0 if `font` isn't a font, or if there is no room for another actor.
+     * Returns 0 if `font` isn't a font, or if there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_text_create;
     /**
@@ -10690,7 +10702,7 @@ export declare const Text: {
      *
      * - Lines wrap at spaces and tabs to fit `width`.
      * - A word wider than `width` keeps a line to itself.
-     * - 0 wraps nothing.
+     * - 0 doesn't wrap anything.
      * - Newlines always break a line.
      * - For its alignment, a wrapped block is `width` wide, or as wide as its widest line where
      *   a word is wider.
@@ -10808,14 +10820,14 @@ export declare const TextBuffer: {
      * Creates a text buffer from a file, read as UTF-8 (a byte order mark at its start is
      * dropped).
      *
-     * Returns 0 only if there is no room for another buffer. A path or file that can't be loaded
+     * Returns 0 only if there isn't room for another buffer. A path or file that can't be loaded
      * gives a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails.
      */
     readonly create: typeof raw.wgf_text_buffer_create;
     /**
      * Creates a text buffer holding `text` (NULL is ""), READY at once.
      *
-     * Returns 0 if there is no room for another buffer, no memory, or `text` is over 16 MiB
+     * Returns 0 if there isn't room for another buffer or enough memory, or `text` is over 16 MiB
      * (logged).
      */
     readonly createText: typeof raw.wgf_text_buffer_create_text;
@@ -10825,7 +10837,7 @@ export declare const TextBuffer: {
      * The text read is the buffer's own: valid until the buffer's text next changes or it is
      * released. Copy it to keep it.
      *
-     * set_text returns false, changing nothing, for a buffer that isn't READY, or a text that
+     * set_text returns false, without changing anything, for a buffer that isn't READY, or a text that
      * would take it over 16 MiB (logged). NULL is "".
      */
     readonly setText: typeof raw.wgf_text_buffer_set_text;
@@ -10838,8 +10850,8 @@ export declare const TextBuffer: {
     /**
      * Adds `text` to the end of the buffer: a chat's new message, a log's new line.
      *
-     * Returns false, changing nothing, as set_text does. Adding "" or NULL changes nothing and
-     * returns true.
+     * Returns false, without changing anything, as set_text does. Adding "" or NULL doesn't change
+     * anything and returns true.
      */
     readonly append: typeof raw.wgf_text_buffer_append;
     /**
@@ -10868,7 +10880,7 @@ export type Texture = raw.wgf_texture_t;
  * - It is uploaded during the runtime's update at the start of a frame.
  * - Creating the same path again gives the same texture, with one more reference.
  *
- * While a texture is PENDING it draws nothing. Once it has FAILED (logged once, naming the
+ * While a texture is PENDING it doesn't draw anything. Once it has FAILED (logged once, naming the
  * file), it draws a magenta and black checker in its place, which is hard to miss.
  */
 export declare const Texture: {
@@ -10880,15 +10892,15 @@ export declare const Texture: {
      * beside name.png.
      * - The first of these that this GPU can sample is loaded: name.bc7.ktx (desktops),
      *   name.astc.ktx (phones), then name.etc2.ktx (older phones).
-     * - It is loaded as it is, with no decoding, in a quarter of the memory.
-     * - If the GPU can sample none, or the file is missing or can't be used (warned), name.png
+     * - It is loaded as it is, without decoding, in a quarter of the memory.
+     * - If the GPU can't sample any, or the file is missing or can't be used (warned), name.png
      *   is loaded instead.
-     * - A texture made before the window opens has no GPU to ask, so it loads name.png.
-     * - A variant named outright (name.bc7.ktx) is loaded or FAILED, with no PNG in its place.
+     * - A texture made before the window opens doesn't have a GPU to ask, so it loads name.png.
+     * - A variant named outright (name.bc7.ktx) is loaded or FAILED, without a PNG in its place.
      *
      * wgf_resource_get_path gives the file it read.
      *
-     * Returns 0 only if there is no room for another texture. A path or file that can't be
+     * Returns 0 only if there isn't room for another texture. A path or file that can't be
      * loaded gives a texture that FAILED.
      */
     readonly create: typeof raw.wgf_texture_create;
@@ -10900,8 +10912,8 @@ export declare const Texture: {
      * - You then use it as any texture: drawn (wgf_draw_texture), on a sprite, or on a material.
      * - It has the screen's pixel format and samples (wgf_window_get_msaa_samples), and a depth buffer of
      *   its own, so whatever draws to the screen draws into it.
-     * - It has no mipmaps.
-     * - It is made from numbers: READY at once, with no path.
+     * - It doesn't have mipmaps.
+     * - It is made from numbers: READY at once, without a path.
      * - What was drawn into it is gone when the web's GPU context is lost
      *   (wgf_render_is_context_lost). It comes back blank.
      *
@@ -10914,7 +10926,7 @@ export declare const Texture: {
      * written.
      *
      * Use it for a minimap, fog of war, or a picture the application works out. It is made from
-     * numbers: READY at once, with no path, and no mipmaps.
+     * numbers: READY at once, without a path or mipmaps.
      *
      * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged).
      */
@@ -10928,7 +10940,7 @@ export declare const Texture: {
      *   refused.
      * - On the web, the last write is also kept, a copy the texture's size. The texture then
      *   comes back as it was when the GPU's context does (wgf_render.h).
-     * - The frame the context comes back in takes no other write.
+     * - The frame the context comes back in doesn't take another write.
      * - While the context is lost, every write is kept and taken.
      *
      * Returns false for a texture not made blank, a `size` that isn't the texture's, a NULL
@@ -10942,13 +10954,13 @@ export declare const Texture: {
      *
      * - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
      *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
-     *   batch, a document, a render target, a read back) it is refused or draws nothing (logged
-     *   once).
-     * - It is made from numbers: READY at once, with no path. Its size is its region's.
+     *   batch, a document, a render target, a read back) it is refused or doesn't draw anything
+     *   (logged once).
+     * - It is made from numbers: READY at once, without a path. Its size is its region's.
      * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
      *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
      * - It samples clamped to its region, with its texture's filter when made. A region
-     *   repeated or mirrored would show its neighbours, so a view takes no other wrap.
+     *   repeated or mirrored would show its neighbours, so a view doesn't take another wrap.
      * - A view of a view is a view of that view's texture, within that view's region.
      * - It holds a reference to its texture, dropped when it is released.
      *
@@ -11009,7 +11021,7 @@ export declare const Texture: {
      * `texture` may be a render target, a texture made in code, or one loaded from a file (its
      * largest level is read). The read holds a reference to the texture until it is read.
      *
-     * Returns 0 for a handle that isn't a texture, or if there is no room for another read
+     * Returns 0 for a handle that isn't a texture, or if there isn't room for another read
      * (logged).
      */
     readonly read: typeof raw.wgf_texture_read;
@@ -11018,7 +11030,7 @@ export declare const Texture: {
      * are now.
      *
      * - The pixels are seen from the next frame drawn.
-     * - The texture has no mipmaps.
+     * - The texture doesn't have mipmaps.
      * - You can write it again with wgf_texture_write or wgf_texture_write_image. You can't in
      *   the frame it is made, because this is that frame's one write.
      *
@@ -11047,8 +11059,8 @@ export type TextureRead = raw.wgf_texture_read_t;
  * - It is PENDING as it is made.
  * - In the runtime's update at the start of the next frame, it becomes DONE. It then holds
  *   what the texture held once the frame the read was asked in was drawn.
- * - It becomes FAILED instead where there is no GPU to read (a headless build), for a
- *   texture that isn't READY by then or is compressed (a .ktx), or with no memory for its
+ * - It becomes FAILED instead where there isn't a GPU to read (a headless build), for a
+ *   texture that isn't READY by then or is compressed (a .ktx), or without memory for its
  *   pixels.
  *
  * Reading stalls that update until the GPU has drawn the frame. That is fine for a
@@ -11098,7 +11110,7 @@ export declare const TextureRead: {
      *   for a 1280 x 720 frame.
      *
      * Returns the write's task. Returns 0 for a read that isn't DONE, a NULL or refused `path`,
-     * or if there is no memory to encode it.
+     * or if there isn't memory to encode it.
      */
     readonly save: typeof raw.wgf_texture_read_save;
     /**
@@ -11169,7 +11181,7 @@ export declare const Tilemap: {
      *
      * It loads as a resource does: it is PENDING at once, and READY or FAILED in a later update.
      * The same path again returns the same map, with one more reference. Returns 0 only if there
-     * is no room for another map.
+     * isn't room for another map.
      */
     readonly create: typeof raw.wgf_tilemap_create;
     /**
@@ -11189,7 +11201,7 @@ export declare const Tilemap: {
      */
     readonly getTileHeight: typeof raw.wgf_tilemap_get_tile_height;
     /**
-     * Returns the map's background color, as Tiled sets it, or 0 if it has none.
+     * Returns the map's background color, as Tiled sets it, or 0 if it doesn't have one.
      */
     readonly getBackgroundColor: typeof raw.wgf_tilemap_get_background_color;
     /**
@@ -11283,7 +11295,7 @@ export declare const Tilemap: {
     readonly findLayer: typeof raw.wgf_tilemap_find_layer;
     /**
      * Returns an image layer's image: a texture sampled nearest, whose reference is the map's.
-     * Returns 0 for a layer of another kind, or one with no image.
+     * Returns 0 for a layer of another kind, or one without an image.
      */
     readonly getLayerTexture: typeof raw.wgf_tilemap_get_layer_texture;
     /**
@@ -11410,7 +11422,7 @@ export declare const Tilemap: {
      * returns how many floats it filled, or 0 for another shape. get_object_point_count returns
      * how many points the object has.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getObjectPoints: typeof raw.wgf_tilemap_get_object_points;
     /**
@@ -11587,7 +11599,7 @@ export declare const Tilemap: {
      *   A tile larger than the map's cells reaches up and right, as Tiled draws it.
      * - Animated tiles step each frame. They hold still under a paused actor
      *   (wgf_actor_set_paused).
-     * - Where no tile can reach past its cell, there is a batch for each tileset the layer uses.
+     * - Where tiles can't reach past their cells, there is a batch for each tileset the layer uses.
      *   That is an orthogonal map whose tiles are its cells' size, unmoved by their tilesets'
      *   offsets.
      * - Where a tile can reach past its cell, the cells are drawn in Tiled's order, with a batch
@@ -11630,7 +11642,7 @@ export type TilemapLayer = raw.wgf_actor_t;
  * The map's file is unchanged.
  *
  * Every call returns false, 0, or -1 for an actor that isn't a placed layer. A layer of
- * objects or an image has no cells.
+ * objects or an image doesn't have cells.
  *
  * A cell is a tile's gid (0 for empty) and its flips (wgf_tilemap_flip_t's bits). In bulk
  * (get_cells and set_cells), a cell is one int: its gid plus its flips times 0x10000000.
@@ -11663,8 +11675,8 @@ export declare const TilemapLayer: {
      * Sets a cell to tile `gid`, flipped by `flips`. A `gid` of 0 empties the cell.
      *
      * The cell draws so from the next frame. An animated tile's animation starts in step with the
-     * others. Returns false for a cell outside the layer, a `gid` that none of the map's tilesets
-     * holds, or `flips` past the three bits.
+     * others. Returns false for a cell outside the layer, a `gid` that isn't in any of the map's
+     * tilesets, or `flips` past the three bits.
      */
     readonly setCell: typeof raw.wgf_tilemap_layer_set_cell;
     /**
@@ -11673,12 +11685,12 @@ export declare const TilemapLayer: {
      *
      * The cells are written into `out`, as many as fit in `count`. Returns how many it filled.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly getCells: typeof raw.wgf_tilemap_layer_get_cells;
     /**
-     * Sets every cell at once, in the form get_cells gives them. Returns false, and changes
-     * nothing, for a `count` other than the map's columns times its rows, or a cell set_cell
+     * Sets every cell at once, in the form get_cells gives them. Returns false, and doesn't
+     * change anything, for a `count` other than the map's columns times its rows, or a cell set_cell
      * refuses.
      */
     readonly setCells: typeof raw.wgf_tilemap_layer_set_cells;
@@ -11713,14 +11725,15 @@ export declare const TilemapLayer: {
      * - The cell, and the neighbors sharing those corners or edges, take the set's tile that fits
      *   what is around them. That is the first such tile in the set's order. Flips are never
      *   chosen.
-     * - Where none of the set's tiles fits, a cell is left as it was.
-     * - Where no terrain of the set is left, a cell showing a tile of the set's tileset is emptied.
+     * - Where the set doesn't have a tile that fits, a cell is left as it was.
+     * - Where there isn't a terrain of the set left, a cell showing a tile of the set's tileset is
+     *   emptied.
      *
      * The terrains around a cell are read from the layer's cells the first time a set is painted.
      * They are kept as painted until a cell is set another way (set_cell or set_cells), and then
      * read again.
      *
-     * Returns false, and paints nothing, for a cell outside the layer, a set or terrain the map
+     * Returns false, and doesn't paint anything, for a cell outside the layer, a set or terrain the map
      * doesn't have, a mixed set, or a staggered or hexagonal map. Returns true once painted,
      * whether every cell found its tile or not. Each cell does when the set has a tile for every
      * arrangement.
@@ -11752,15 +11765,15 @@ export declare const TilemapLayer: {
  * - Level is measured once the device is held within 3 degrees for half a second. That happens
  *   as the tilt starts, after the screen turns, and after wgf_tilt_calibrate. The tilt reads 0
  *   meanwhile.
- * - Once asked for, readings are taken as each frame ends. An application that never asks links
- *   none of the tilt's code.
+ * - Once asked for, readings are taken as each frame ends. An application that never asks doesn't
+ *   link any of the tilt's code.
  */
 export declare const Tilt: {
     /**
      * Asks for the tilt.
      *
      * Returns false if it can't be had at once (UNAVAILABLE, NEEDS_HTTPS). Returns true once asked,
-     * and the status then says how it goes. Asking again while asked does nothing.
+     * and the status then says how it goes. Asking again while asked doesn't do anything.
      */
     readonly request: typeof raw.wgf_tilt_request;
     /**
@@ -11855,11 +11868,11 @@ export declare const Touch: {
      * Returns the state of finger `id`: PRESSED (touched down since the previous tick or frame),
      * DOWN, or RELEASED.
      *
-     * A tap within one read is PRESSED. Returns UP for an id with no finger.
+     * A tap within one read is PRESSED. Returns UP for an id without a finger.
      */
     readonly getState: typeof raw.wgf_touch_get_state;
     /**
-     * Returns where the finger is, or where it lifted. Returns (0, 0) for an id with no finger.
+     * Returns where the finger is, or where it lifted. Returns (0, 0) for an id without a finger.
      */
     readonly getPosition: typeof raw.wgf_touch_get_position;
     /**
@@ -11871,7 +11884,7 @@ export declare const Touch: {
      * (default: on).
      *
      * The finger moves the pointer and holds the left button. A second finger cancels that press:
-     * the pointer lets go off the window, at (-1, -1), so nothing under it is clicked. The mouse
+     * the pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse
      * then stays up until every finger has lifted.
      */
     readonly setMouseEmulated: typeof raw.wgf_touch_set_mouse_emulated;
@@ -12035,7 +12048,7 @@ export declare const Tween: {
      * - It ends with the actor: a tween of a destroyed actor is let go of.
      * - It waits while its actor is paused (wgf_actor_is_paused_in_tree), which counts the game
      *   suspended (wgf_loop_set_suspended).
-     * - A number's tween has no actor, so it runs on under an actor's pause; pause it yourself
+     * - A number's tween doesn't have an actor, so it runs on under an actor's pause; pause it yourself
      *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is
      *   suspended, unless it is set not suspendable (wgf_tween_set_suspendable): a pause menu's
      *   fade.
@@ -12069,8 +12082,8 @@ export declare const Tween: {
      */
     readonly scale: typeof raw.wgf_tween_scale;
     /**
-     * Lets go of a tween at once, leaving its value, or its actor, where it is. Does nothing, and
-     * logs nothing, for a handle that isn't a tween or a tween that has finished.
+     * Lets go of a tween at once, leaving its value, or its actor, where it is. Doesn't do anything,
+     * or log anything, for a handle that isn't a tween or a tween that has finished.
      */
     readonly destroy: typeof raw.wgf_tween_destroy;
     /**
@@ -12135,14 +12148,14 @@ export declare const Tween: {
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
      * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
-     * (wgf_actor_set_suspendable), and this changes nothing for it. Returns false only for a
+     * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
      * handle that isn't a tween.
      */
     readonly setSuspendable: typeof raw.wgf_tween_set_suspendable;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
      * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
-     * (wgf_actor_set_suspendable), and this changes nothing for it. Returns false only for a
+     * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
      * handle that isn't a tween.
      */
     readonly isSuspendable: typeof raw.wgf_tween_is_suspendable;
@@ -12159,8 +12172,8 @@ export declare const Tween: {
  * frame drew before.
  *
  * The screen is the root: a column of every widget given, centered both ways, in the safe area
- * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners cover none of
- * it; a modal's dimmed screen covers all of the visible area. A box lays its
+ * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any
+ * of it; a modal's dimmed screen covers all of the visible area. A box lays its
  * children out in a column or a row, sized to fit them unless set otherwise. A button's answer
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
@@ -12175,7 +12188,7 @@ export declare const Tween: {
  * or a text field.
  * - The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as
  *   last laid out. A grid of tiles moves in two dimensions.
- * - With no widget that way, they move it through the frame's widgets in the order they were
+ * - Without a widget that way, they move it through the frame's widgets in the order they were
  *   given: Down and Right to the next, Up and Left to the one before, wrapping.
  * - Tab and Shift+Tab always go in that order.
  * - The first press of one puts the focus on the first or the last widget.
@@ -12186,8 +12199,8 @@ export declare const Tween: {
  * - The pointer activates the widget it is pressed and released over, and gives it the focus.
  * - A focus moved by keys or pads is drawn. One given by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, answers nothing, and is never
- *   focused.
+ * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
+ *   never focused.
  *
  * The UI says when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
@@ -12196,8 +12209,8 @@ export declare const Tween: {
  * - A frame without wgf_ui_end lets both go.
  *
  * Ids name boxes, panels, groups, and widgets, and are unique in a frame. A second
- * one is refused (logged). A box, panel, or group may have no id (NULL or ""). Text is copied, so
- * it may change or go after the call.
+ * one is refused (logged). A box, panel, or group doesn't need an id (NULL or ""). Text is copied,
+ * so it may change or go after the call.
  *
  * Outside a begun UI, every call but the style's and the skins' returns false, and a widget's
  * call returns its value as given.
@@ -12220,7 +12233,7 @@ export declare const Ui: {
     readonly begin: typeof raw.wgf_ui_begin;
     /**
      * Lays out, answers, and draws the frame's UI. Boxes left open are closed, and the call then
-     * returns false (logged). Also returns false with no UI begun.
+     * returns false (logged). Also returns false without a UI begun.
      *
      * The layout starts small, 128 elements (a box, a label, a button's face each one or two), and
      * grows: a frame that outgrows it is answered but not drawn, and the next frame's layout fits
@@ -12240,8 +12253,8 @@ export declare const Ui: {
      *   scrolling, and its last frame's layout are kept for the target from frame to frame, apart
      *   from the screen's. The style is the one style.
      * - It answers only the pointer given it (wgf_ui_set_pointer), pressed by the mouse's left
-     *   button. No keys or pads reach it: they stay the screen's UI's.
-     * - It captures no input, and wants no on-screen keyboard.
+     *   button. Keys and pads don't reach it: they stay the screen's UI's.
+     * - It doesn't capture input, or want an on-screen keyboard.
      * - The screen's UI is begun before or after it in the frame, as is another target's.
      * - Each target's UI has a layout of its own, which starts small and grows as the screen's
      *   does (wgf_ui_end): about 0.16 MB for 128 elements, from its first begin until the target is
@@ -12260,8 +12273,8 @@ export declare const Ui: {
      * _direction), met with the quad's plane, as a point across its width and down its height,
      * times the target's size.
      *
-     * Give it each frame the pointer is on the quad. A target's UI begun without it has no
-     * pointer: nothing in it is pointed at. It is that UI's alone, spent as it begins.
+     * Give it each frame the pointer is on the quad. A target's UI begun without it doesn't
+     * have a pointer: its widgets aren't pointed at. It is that UI's alone, spent as it begins.
      *
      * Returns false for a place that isn't finite.
      */
@@ -12270,7 +12283,7 @@ export declare const Ui: {
      * Begins a grid, closed by wgf_ui_end_grid.
      *
      * Its children are laid out in rows of `columns`, left to right, then top to bottom. They are
-     * gapped by the style's gap both ways. Nothing else wraps a row: the grid makes them. Also
+     * gapped by the style's gap both ways. A row doesn't wrap otherwise: the grid makes them. Also
      * returns false for fewer than 1 column.
      *
      * - The columns line up. Each is as wide as its widest child, and each row as tall as its
@@ -12345,13 +12358,13 @@ export declare const Ui: {
      *   isn't pressed, unless that widget is a slider. Let go while moving, it flings.
      * - Its scroll bars. Drag the thumb, or press the track for a page. Each bar is shown while
      *   there is more to scroll to that way. With the style's WGF_UI_VALUE_SCROLL_BAR_ALWAYS it
-     *   is always shown, and with no more to scroll it is disabled, its thumb the whole track.
+     *   is always shown, and without more to scroll it is disabled, its thumb the whole track.
      *
      * Focus:
      * - Focus moved to a widget in it, by keys, a pad, or wgf_ui_set_focus, scrolls the widget
      *   into view.
      * - Page Up and Page Down page while the focus is in it.
-     * - An area with no widget in it to focus (a page of text), and more than it shows, is focused
+     * - An area without a widget in it to focus (a page of text), and more than it shows, is focused
      *   itself, by its id. That starts from the frame after it was first laid out so. Focused, its
      *   arrows scroll it a row at a time, and the page keys a page.
      *
@@ -12393,7 +12406,7 @@ export declare const Ui: {
      * scrolled as wgf_ui_begin_scroll says, by its id. Its text is in the style's text size and
      * color, broken at each newline and before a word that would pass its width.
      *
-     * A frame passes no text: libwgf holds the buffer, and the view keeps its lines.
+     * A frame doesn't pass text: libwgf holds the buffer, and the view keeps its lines.
      * - The text is broken into lines again only when the buffer's version, the view's width, or
      *   the style's size or font changes.
      * - Only the lines in view are laid out and drawn, so a long text costs what its visible
@@ -12402,15 +12415,15 @@ export declare const Ui: {
      * With `follow`, a view scrolled to its end stays at it as its text grows, as a chat's does.
      * Scrolled up, it stays where it is.
      *
-     * A buffer that isn't READY shows nothing. Its lines are laid out from its second frame, when
-     * its width is known. Returns false for no id, the text buffer 0, or a size below 0.
+     * A buffer that isn't READY doesn't show anything. Its lines are laid out from its second frame,
+     * when its width is known. Returns false for no id, the text buffer 0, or a size below 0.
      */
     readonly textView: typeof raw.wgf_ui_text_view;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
-     * Your game describes the open box each frame, so nothing keeps it to read back. A color draws
-     * its background, and 0 (the default) draws none.
+     * Your game describes the open box each frame, so libwgf doesn't keep it to read back. A color
+     * draws its background, and 0 (the default) doesn't draw one.
      *
      * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it takes the root's room, the safe area.
      * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
@@ -12471,7 +12484,7 @@ export declare const Ui: {
      * - `x_align` and `y_align` say which point of the box is at (x, y): START its left or top,
      *   CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom
      *   middle on the point.
-     * - It takes no room in its parent. It is drawn over the boxes laid out, in the order given,
+     * - It doesn't take room in its parent. It is drawn over the boxes laid out, in the order given,
      *   and under popups and a modal. It isn't clipped to its parent, or kept on the screen.
      * - Whether it shows is the game's: a head behind the camera has a depth below 0
      *   (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.
@@ -12515,7 +12528,7 @@ export declare const Ui: {
     readonly image: typeof raw.wgf_ui_image;
     /**
      * Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).
-     * Draw where wgf_ui_get_bounds says it was laid out. Use it for what no widget draws. Also
+     * Draw where wgf_ui_get_bounds says it was laid out. Use it for what a widget doesn't draw. Also
      * returns false for no id, or a size below 0.
      */
     readonly custom: typeof raw.wgf_ui_custom;
@@ -12642,8 +12655,8 @@ export declare const Ui: {
     /**
      * Sets or gets whether the widgets given after it, until it is changed, are disabled.
      *
-     * A disabled widget is drawn in its disabled state, answers nothing, and is never focused.
-     * Each UI begins with no widget disabled. Returns false with no UI begun.
+     * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
+     * focused. Each UI begins without a disabled widget. Returns false without a UI begun.
      */
     readonly setDisabled: typeof raw.wgf_ui_set_disabled;
     /**
@@ -12659,7 +12672,7 @@ export declare const Ui: {
      *   answered.
      * - For a list: whether its chosen item was activated (see wgf_ui_list).
      *
-     * Returns false for any other widget, with no widget before it in the frame, and outside a
+     * Returns false for any other widget, without a widget before it in the frame, and outside a
      * begun UI.
      */
     readonly isActivated: typeof raw.wgf_ui_is_activated;
@@ -12672,7 +12685,7 @@ export declare const Ui: {
      * - `selected` is the chosen item (-1 for none).
      *
      * Choosing:
-     * - A press and release on an item chooses it. A drag scrolls, choosing none.
+     * - A press and release on an item chooses it. A drag scrolls, without choosing one.
      * - When focused, Up and Down (a pad's too) step, and held ones repeat. Page Up and Page Down
      *   step a page. The chosen item is scrolled into view.
      *
@@ -12698,7 +12711,7 @@ export declare const Ui: {
      *   wgf_text_buffer_get_text, at Enter or any time.
      * - A text set on the buffer (or added, or loaded again) is shown at the field's next call,
      *   its caret at the end and its undo forgotten.
-     * - A buffer that isn't READY (loading, failed, released) shows "" and takes nothing typed.
+     * - A buffer that isn't READY (loading, failed, released) shows "" and doesn't take anything typed.
      * - The field holds 4095 bytes of a line. A longer text in the buffer is cut, in the buffer
      *   too, as is one longer than `max_length`.
      *
@@ -12752,8 +12765,8 @@ export declare const Ui: {
      * as refused.
      *
      * Whatever reads the text decides, as for a name already taken. An invalid field's text is
-     * drawn in the style's invalid color, and outlined in it. Each UI begins with no field invalid.
-     * Returns false with no UI begun.
+     * drawn in the style's invalid color, and outlined in it. Each UI begins without an invalid
+     * field. Returns false without a UI begun.
      */
     readonly setInvalid: typeof raw.wgf_ui_set_invalid;
     /**
@@ -12764,19 +12777,19 @@ export declare const Ui: {
      */
     readonly isInvalid: typeof raw.wgf_ui_is_invalid;
     /**
-     * The popup layer: widgets drawn over every other widget, clipped by none, and placed by the
+     * The popup layer: widgets drawn over every other widget, not clipped by any, and placed by the
      * layer.
      *
      * A dropdown shows the chosen one of `labels`, and returns the one chosen. `labels` holds one
      * label a line, up to 32.
      * - When activated, it opens a list of the labels over everything. The list hangs below it, or
-     *   above when the screen has no room below and more above. It is moved in to stay on the
-     *   screen.
+     *   above when the screen doesn't have room below and has more above. It is moved in to stay
+     *   on the screen.
      * - A press and release on a label chooses it.
      * - When focused, Up and Down (a pad's too) step through the labels. Enter, Space, or a pad's
      *   south button chooses the one stepped to.
      * - It keeps every arrow while open.
-     * - A press anywhere off it closes it, and does nothing else.
+     * - A press anywhere off it closes it, and doesn't do anything else.
      * - Escape and a pad's east button close it. So does the dropdown losing the focus, being
      *   disabled, or not being given in a frame.
      * - One dropdown is open at a time.
@@ -12790,8 +12803,8 @@ export declare const Ui: {
      * "Quit? Yes / No".
      *
      * - Its layout, its skin, and its children are a panel's.
-     * - It is drawn over the screen, dimmed in the style's dim color. Nothing under it answers the
-     *   pointer.
+     * - It is drawn over the screen, dimmed in the style's dim color. Widgets under it don't answer
+     *   the pointer.
      * - While it is given, the focus moves among its own widgets alone. The focus is put on its
      *   first widget when it opens.
      * - When it closes (is no longer given), the focus goes back to the widget that had it.
@@ -12802,10 +12815,10 @@ export declare const Ui: {
      *
      * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
      * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
-     * with a modal begun and no dropdown open (the press closes the dropdown instead). It is false
-     * in the frame the modal first appears, so the press that opened it (Escape pausing a game)
-     * doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when it
-     * is true.
+     * with a modal begun and without a dropdown open (the press closes the dropdown instead). It is
+     * false in the frame the modal first appears, so the press that opened it (Escape pausing a
+     * game) doesn't close it again. Ask it after wgf_ui_begin_modal, and stop giving the modal when
+     * it is true.
      */
     readonly beginModal: typeof raw.wgf_ui_begin_modal;
     /**
@@ -12828,7 +12841,7 @@ export declare const Ui: {
      * - It shows once the pointer has rested on the widget half a second, or once the focus is
      *   moved to it by keys or a pad.
      * - It is drawn in a box in the style's popup color, below the widget, or above when the screen
-     *   has no room below and more above. It is moved in to stay on the screen.
+     *   doesn't have room below and has more above. It is moved in to stay on the screen.
      * - The pointer passes through it, and a press hides it.
      *
      * Also returns false for no text, or no widget given before it in the frame.
@@ -13067,7 +13080,7 @@ export declare const Ui: {
      * - The nearest weight. A tie goes to the heavier above 400, and to the lighter at or below.
      * - The family's font (wgf_ui_set_document_font) is its face at 400, upright.
      *
-     * A face no font is set for is never made up: no bold is drawn from a regular. 0 unsets a
+     * A face that a font isn't set for is never made up: a bold isn't drawn from a regular. 0 unsets a
      * face. The UI holds a reference to `font`.
      *
      * Returns false for no family, a weight outside 1 to 1000, or a handle that isn't a font.
@@ -13315,8 +13328,8 @@ export type Voice = raw.wgf_voice_t;
  * at once. Music is a looping voice.
  *
  * Voices work the same on both platforms. Natively libwgf's mixer plays them, on its own
- * thread. On the web the browser does (Web Audio), on its audio thread. So on neither does a
- * slow frame stop the sound.
+ * thread. On the web the browser does (Web Audio), on its audio thread. So on either, a slow
+ * frame doesn't stop the sound.
  *
  * A voice's state is wgf_play_state_t (wgf_play_state.h), with play, pause, resume, and stop
  * as that header says.
@@ -13330,7 +13343,7 @@ export type Voice = raw.wgf_voice_t;
  * Pushed voices: a pushed voice plays samples the game makes as it goes.
  *
  * Use one for a synth, a tracker, an emulator, procedural sound, or a voice chat. The game
- * pushes samples into the voice's queue, and the voice plays from it. Nothing calls back for
+ * pushes samples into the voice's queue, and the voice plays from it. There isn't a callback for
  * more: each frame the game asks how much room the queue has (wgf_voice_get_room) and fills it.
  *
  * - Samples are at the voice's own rate, any rate, played at the mixer's rate. They are
@@ -13340,21 +13353,21 @@ export type Voice = raw.wgf_voice_t;
  * A pushed voice is a voice: play, pause, resume, stop, volume, pan, its bus, and spatial work
  * as any voice's do. Its pitch is 0 to 16: a negative one is refused, since a queue runs
  * forwards only.
- * - It has no sound (set_sound refuses), no segments, and no position to set.
+ * - It doesn't have a sound (set_sound refuses), segments, or a position to set.
  * - Its position is the seconds it has played since its last play or stop.
- * - Looping means nothing to it.
+ * - Looping doesn't mean anything to it.
  * - PLAYING, it takes what is queued as the mixer needs it. When the queue runs out it plays
  *   silence, still PLAYING, and goes on once more is pushed.
  * - Each time the queue ran out, after having had samples to play, is an underrun
  *   (wgf_voice_get_underruns).
- * - Paused, or with audio paused, it takes nothing and the queue waits.
+ * - Paused, or with audio paused, it doesn't take anything and the queue waits.
  * - Stop empties the queue. Play from STOPPED plays what was pushed meanwhile, so a queue
  *   filled before play starts without a gap.
  *
  * Natively libwgf's mixer takes from the queue on its own thread. On the web a
  * ScriptProcessorNode on the page's own thread does, so a long frame there can starve it. Keep
- * a tenth of a second or more queued. On the web, too, nothing is taken before the page's
- * first input (see the top of this header).
+ * a tenth of a second or more queued. On the web, too, it doesn't take anything before the
+ * page's first input (see the top of this header).
  */
 export declare const Voice: {
     /**
@@ -13363,12 +13376,12 @@ export declare const Voice: {
      * Pass 0 for no sound yet, and set one later with wgf_voice_set_sound. The voice holds a
      * reference to the sound.
      *
-     * Returns 0 for a handle that isn't a sound, or if there is no room for another voice.
+     * Returns 0 for a handle that isn't a sound, or if there isn't room for another voice.
      */
     readonly create: typeof raw.wgf_voice_create;
     /**
-     * Destroys `voice` at once, letting go of its sound. Does nothing for a handle that isn't a
-     * voice.
+     * Destroys `voice` at once, letting go of its sound. Doesn't do anything for a handle that isn't
+     * a voice.
      */
     readonly destroy: typeof raw.wgf_voice_destroy;
     /**
@@ -13396,7 +13409,7 @@ export declare const Voice: {
      * Plays the voice from the start (the end, with a negative pitch), from any state: PLAYING.
      *
      * Returns false for any of these:
-     * - a voice with no sound, unless it is a pushed voice
+     * - a voice without a sound, unless it is a pushed voice
      * - a voice whose sound FAILED
      * - a streamed sound that another voice is playing or holding paused (one voice at a time)
      */
@@ -13592,8 +13605,8 @@ export declare const Voice: {
      * - PAUSED waits there.
      * - STOPPED or COMPLETE is STOPPED there.
      *
-     * Returns false for a name the sound has no segment of (a streamed sound has none), NULL, a
-     * pushed voice, or a handle that isn't a voice.
+     * Returns false for a name the sound doesn't have a segment of (a streamed sound doesn't
+     * have any), NULL, a pushed voice, or a handle that isn't a voice.
      */
     readonly setSegment: typeof raw.wgf_voice_set_segment;
     /**
@@ -13678,7 +13691,7 @@ export declare const Window: {
      *
      * On the web the window is the page's canvas, and the page sizes it:
      *
-     * - Setting the size changes nothing there, and returns true.
+     * - Setting the size doesn't change anything there, and returns true.
      * - The getters return the canvas's size on the page, before the run and during it.
      * - A page that wants a fixed size gives the canvas one in its CSS.
      *
@@ -13703,7 +13716,7 @@ export declare const Window: {
      * Asks for the window to fill the screen, or to stop (default: off).
      *
      * The answer is wgf_window_is_fullscreen, not the return value.
-     * - Returns false if there is nothing to request (see wgf_window_can_fullscreen).
+     * - Returns false if there isn't anything to request (see wgf_window_can_fullscreen).
      * - Returns true if the request was made. That doesn't mean it was granted. Even on the
      *   desktop, the switch has not happened yet when this returns.
      *
@@ -13881,7 +13894,7 @@ export declare const Window: {
      *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
      *                density.
      *
-     * Returns false, changing nothing, once the window has opened (logged), or for a bit that
+     * Returns false, without changing anything, once the window has opened (logged), or for a bit that
      * isn't a flag.
      */
     readonly setFlags: typeof raw.wgf_window_set_flags;
@@ -13935,7 +13948,7 @@ export declare const Window: {
      * - On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what
      *   lies outside the canvas, each at most the window's size. A browser reports them only to a
      *   page whose viewport meta has viewport-fit=cover, as libwgf's pages do.
-     * - Natively they are 0, since nothing covers a desktop's window.
+     * - Natively they are 0, since a desktop's window isn't covered.
      *
      * They are read as they are now, and change as the device turns or the window is resized.
      * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
@@ -13975,7 +13988,7 @@ export declare const Window: {
      *   (wgf_window_request_fullscreen).
      * - A refusal in fullscreen is warned about at the next frame, with the browser's reason.
      *
-     * Returns false for a value that isn't an orientation, and where nothing can lock: natively,
+     * Returns false for a value that isn't an orientation, and where it can't be locked: natively,
      * and in a browser without screen.orientation.lock (iOS).
      *
      * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
@@ -13984,7 +13997,7 @@ export declare const Window: {
      */
     readonly requestOrientation: typeof raw.wgf_window_request_orientation;
     /**
-     * Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY with no lock.
+     * Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.
      *
      * The browser lets go of the lock as the page leaves fullscreen, so outside fullscreen it reads
      * ANY. It changes only at a frame's start.
@@ -14054,7 +14067,7 @@ export declare const World: {
      *
      * See World.getEventCount for the rest.
      *
-     * Here `out` is an array, and its length is the count: size it first. An empty array is filled with nothing.
+     * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly popEvents: typeof raw.wgf_world_pop_events;
     /**
@@ -14080,7 +14093,7 @@ export declare const World: {
      * Returns the simulated actors as a scene's text, in wgf_scene.h's format.
      *
      * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
-     *   or a behavior, and its parent has none.
+     *   or a behavior, and its parent doesn't have any.
      * - Each block holds the actor's kind, its transform, its components, its behaviors, and the
      *   actors under it, as they are now. Loading the text as a scene and instantiating it makes
      *   the same actors again.
@@ -14089,8 +14102,8 @@ export declare const World: {
      * - A node of the file is written only with what it has beyond what the file gives it: its
      *   transform, components, behaviors, and the actors under it. Its kind is left to the file.
      *
-     * libwgf owns the string, valid until the next dump. Returns "" when no actor ever had a
-     * component or a behavior.
+     * libwgf owns the string, valid until the next dump. Returns "" when there was never an actor
+     * with a component or a behavior.
      */
     readonly dump: typeof raw.wgf_world_dump;
 };

@@ -7,7 +7,7 @@ Serves TEST_JS's directory, then loads the test in a Chromium-based browser (hea
 by default) N times in one browser context, so what one visit stores is there for the
 next, as for a returning visitor. Visit k passes k as the test's one argument, so
 the test knows which visit it is. Each visit must end with exit code 0; the page's
-console is printed as it comes. Exits 77 (ctest's skip) when no browser is found.
+console is printed as it comes. Exits 77 (ctest's skip) when a browser isn't found.
 Standard library only.
 """
 import argparse

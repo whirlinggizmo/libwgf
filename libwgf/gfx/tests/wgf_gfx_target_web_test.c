@@ -25,8 +25,8 @@
  * as drawn (a GL target is drawn flipped, so stored top-down), and the plane seen (its
  * winding turned with the flip, else culled). A target begun twice in a frame keeps the
  * first pass's drawing; a clip inside a target clips there, and the screen's doesn't; a
- * target drawn into itself draws nothing; and the stage through another camera (looking
- * away) shows none of the plane, its own camera left as it was. */
+ * target drawn into itself doesn't draw anything; and the stage through another camera (looking
+ * away) doesn't show any of the plane, its own camera left as it was. */
 
 static int failures;
 static wgf_actor_t stage, away;
@@ -103,7 +103,7 @@ static void on_frame(void *user)
     show_target();
     expect_pixel(2, 2, WGF_COLOR_YELLOW, 0, "begun again: the first pass's drawing kept");
     expect_pixel(28, 28, WGF_COLOR_GREEN, 0, "and the second's over it");
-    expect_pixel(16, 16, WGF_COLOR_DARKGRAY, 0, "a target drawn into itself draws nothing");
+    expect_pixel(16, 16, WGF_COLOR_DARKGRAY, 0, "a target drawn into itself doesn't draw anything");
 
     begin_frame();
     wgf_render_push_clip(40, 0, 4, 4); /* the screen's, which the target's pass doesn't see */

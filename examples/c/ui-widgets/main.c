@@ -161,8 +161,8 @@ static void init(void *user)
         snprintf(path, sizeof(path), "ui/kenney/%s.png", names[i]);
         tex[i] = wgf_texture_create(path);
     }
-    /* the button sheet's cells drawn smaller than they are: from the full image, so no
-       mipmap blends a cell's edge with the next's */
+    /* the button sheet's cells drawn smaller than they are: from the full image, so a
+       mipmap doesn't blend a cell's edge with the next's */
     wgf_texture_set_sampling(tex[BUTTON], WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
                              WGF_TEXTURE_FILTER_LINEAR_NO_MIPMAPS);
     star_mask = wgf_image_create("ui/kenney/star_button.png");

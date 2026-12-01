@@ -558,7 +558,7 @@ struct State {
     std::vector<int> free_slots;
     std::unordered_map<Rml::Element *, int> slot_of;
     std::string text; /* what a call returning text returns */
-    bool quiet = false; /* an application's own change (a tabset's tab set): it raises no event */
+    bool quiet = false; /* an application's own change (a tabset's tab set): it doesn't raise an event */
 };
 
 State *state = nullptr;
@@ -601,7 +601,7 @@ void sweep(int document)
     }
 }
 
-/* The element's handle, made the first time; 0 when there is no room. */
+/* The element's handle, made the first time; 0 when there isn't room. */
 uint32_t handle_of(Rml::Element *element, int document)
 {
     auto found = state->slot_of.find(element);
@@ -755,7 +755,7 @@ bool wgf_ui_priv_rml_start(void)
     }
     state->context = Rml::CreateContext("wgf", Rml::Vector2i(1, 1), &state->render);
     if (state->context == nullptr) {
-        wgf_ui_priv_doc_log(3, "wgf_document: RmlUi made no context");
+        wgf_ui_priv_doc_log(3, "wgf_document: RmlUi didn't make a context");
         Rml::Shutdown();
         delete state;
         state = nullptr;
@@ -780,7 +780,7 @@ void wgf_ui_priv_rml_stop(void)
     state = nullptr;
 }
 
-/* `rml` read as a document of the context: nullptr when RmlUi made none, or its parser
+/* `rml` read as a document of the context: nullptr when RmlUi didn't make one, or its parser
  * complained (the one it made closed). */
 Rml::ElementDocument *parse(const char *rml, int size, const char *path)
 {

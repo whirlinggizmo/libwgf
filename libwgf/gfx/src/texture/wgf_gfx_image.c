@@ -19,7 +19,7 @@
  * from a file is decoded as a texture's is (wgf_gfx_decode_priv.h: on a worker natively, by the
  * browser in a page), and moved into
  * its record on the main thread; one made in code is READY as it is added. A part of its
- * own, installed by the first image, so an application that makes none links none of it; the
+ * own, installed by the first image, so an application that doesn't make one doesn't link any of it; the
  * generators (wgf_gfx_image_gen.c) and the texture calls (wgf_gfx_image_texture.c) are
  * files of their own, linked only where called. */
 

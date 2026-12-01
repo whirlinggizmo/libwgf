@@ -15,7 +15,7 @@
 wgf_gfx_priv_sprite_view_t wgf_gfx_priv_sprite_view_of(wgf_mat4_t camera_world);
 
 /* A sprite actor (`actor_ptr`) placed by `world` as the batch takes it, and its texture's
- * binding; false while it has nothing to draw (no texture, or its texture PENDING). */
+ * binding; false while it doesn't have anything to draw (no texture, or its texture PENDING). */
 bool wgf_gfx_priv_sprite_quad(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world,
                               wgf_gfx_priv_sprite_quad_t *quad, sg_view *view, sg_sampler *sampler);
 
@@ -30,7 +30,7 @@ float wgf_gfx_priv_sprite_radius(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4
 
 /* A nine-slice sprite's quad `whole` (its sprite at `world`) cut into its pieces, up to nine,
  * each placed by its own size, pivot, and region (wgf_gfx_sprite_nine3d.c); how many. 0 draws
- * it whole: its texture isn't READY, or its quad has no size. */
+ * it whole: its texture isn't READY, or its quad doesn't have a size. */
 int wgf_gfx_priv_sprite_nine3d(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world,
                                const wgf_gfx_priv_sprite_quad_t *whole, wgf_gfx_priv_sprite_quad_t *pieces);
 

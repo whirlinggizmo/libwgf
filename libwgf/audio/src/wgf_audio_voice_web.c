@@ -9,8 +9,8 @@
  * waits, suspended, for the page's first input, which resumes it unless audio is
  * paused. A pushed voice's queue is a ring in JS, taken from by a ScriptProcessorNode of
  * its own into its gain, resampled as the native mixer does (wgf_audio_mix.c's
- * pushed_pull, line for line): it runs on the page's thread, between frames, so nothing
- * here calls back into C. The voices' platform half (wgf_audio_priv.h). */
+ * pushed_pull, line for line): it runs on the page's thread, between frames, so this code
+ * doesn't call back into C. The voices' platform half (wgf_audio_priv.h). */
 #include <emscripten.h>
 
 #include "wgf_audio_priv.h"

@@ -36,8 +36,8 @@
  *   R            stream the yard again (every piece let go of, and asked for anew)
  *   Esc          quit, where quitting means anything
  *
- * It mixes streaming, glTF files, physics, shadows, and the UI in one frame, which no
- * example does; what it found is in docs/HISTORY.md ("Milestone 2, step 13"). */
+ * It mixes streaming, glTF files, physics, shadows, and the UI in one frame, which other
+ * examples don't; what it found is in docs/HISTORY.md ("Milestone 2, step 13"). */
 
 #define S 4.0f                /* the kit's pieces are a meter a tile: four here */
 #define PIECES_MAX 64

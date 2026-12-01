@@ -366,7 +366,7 @@ static void test_placed(wgf_tilemap_t m)
     expect(!wgf_tilemap_layer_set_cell(ground, 3, 0, 1, 0) && !wgf_tilemap_layer_set_cell(ground, 0, 0, 9, 0) &&
                !wgf_tilemap_layer_set_cell(ground, 0, 0, 1, 8) && !wgf_tilemap_layer_set_cell(things, 0, 0, 1, 0) &&
                !wgf_tilemap_layer_set_cell(root, 0, 0, 1, 0),
-           "set outside, a gid no tileset holds, flips past three bits, no cells, not a layer: refused");
+           "set outside, a gid the tilesets don't hold, flips past three bits, no cells, not a layer: refused");
     expect(wgf_tilemap_layer_get_cells(ground, cells, 6) == 6 && cells[0] == 6 && cells[2] == 2 + (1 << 28) &&
                cells[4] == 7 + (2 << 28) && wgf_tilemap_layer_get_cells(ground, cells, 2) == 2,
            "every cell in bulk, a cell's flips times 0x10000000");

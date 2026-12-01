@@ -99,7 +99,7 @@ int main(void)
     expect(told(WGF_WORLD_EVENT_SCREEN_ENTER, play, pause) == 1, "play's coming back told, with the menu it was under");
     expect(wgf_screen_set_pausing(hud, false) && wgf_screen_push(hud) && !wgf_actor_is_paused(play),
            "a HUD that doesn't pause: play runs on under it");
-    wgf_screen_draw(); /* outside a frame: nothing, and nothing goes wrong */
+    wgf_screen_draw(); /* outside a frame: nothing, and it doesn't go wrong */
     expect(wgf_screen_pop() && wgf_screen_get_top() == play, "the HUD popped");
 
     /* refused */
@@ -132,7 +132,7 @@ int main(void)
     /* the loading screen, and progress with nothing waiting */
     expect(wgf_screen_set_loading_screen(loading) && wgf_screen_get_loading_screen() == loading &&
                near(wgf_screen_get_load_progress(), 1.0f) && !wgf_actor_is_enabled(loading),
-           "a loading screen, off while nothing waits");
+           "a loading screen, off while loads aren't waiting");
     expect(!wgf_screen_set_assets(play, 12345) && wgf_screen_set_assets(play, 0) && wgf_screen_get_assets(play) == 0,
            "assets: a task, or none");
     expect(!wgf_screen_set_transition((wgf_transition_t)99, 1) &&

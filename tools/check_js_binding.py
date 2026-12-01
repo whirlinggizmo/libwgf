@@ -15,7 +15,7 @@ The steps, in order:
               under node on the full headless host (wasm32-debug-headless)
   examples    each JS example (examples/js/<name>/) built as a site on the full web host
               (wasm32-debug), loaded in a headless Chromium-based browser, and flown by
-              its autopilot (example.json's; else 120 frames) to a PASS with no error;
+              its autopilot (example.json's; else 120 frames) to a PASS without an error;
               then again trimmed, as a release export is (its host and both binding
               layers cut to what it names), so a call the trimming lost is caught
   input       text typed into the Clay UI's text field in a browser, as a person's would be
@@ -57,7 +57,7 @@ TYPESCRIPT = '7.0.2'  # the one CI installs (.github/workflows/ci.yml)
 def tsc():
     """How to run tsc here, or None: TSC's, else one on PATH, else TYPESCRIPT from npm's
     cache, offline (never fetched here). A tsc on PATH is a node script: run through node
-    where one is found, since its `#!/usr/bin/env node` may find none (emsdk's)."""
+    where one is found, since its `#!/usr/bin/env node` may not find one (emsdk's)."""
     found = os.environ.get('TSC') or shutil.which('tsc')
     if found:
         node = shutil.which('node') or os.environ.get('EMSDK_NODE')
@@ -122,7 +122,7 @@ def check_input(found):
         x, y = js('(() => { const b = wgf.wgf_ui_get_bounds("name"), r = document.getElementById("canvas")'
                   '.getBoundingClientRect(); return [r.left + b.x + b.z / 2, r.top + b.y + b.w / 2]; })()')
         problems = []
-        # a press with no move before it: the pointer has never been over the page
+        # a press without a move before it: the pointer has never been over the page
         session.send('Input.dispatchMouseEvent', {'type': 'mousePressed', 'x': x, 'y': y, 'button': 'left',
                                                   'buttons': 1, 'clickCount': 1})
         frames(3)

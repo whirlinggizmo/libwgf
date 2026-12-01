@@ -4,7 +4,7 @@
 #include "wgf_spline.h"
 
 /* Splines: their segments counted, points along each kind at known places, t held to 0..1,
- * and points that make no segment. */
+ * and points that don't make a segment. */
 
 static int failures;
 

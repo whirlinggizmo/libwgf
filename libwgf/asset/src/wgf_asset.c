@@ -35,7 +35,7 @@ static wgf_core_priv_locate_t locate(wgf_handle_t request, char *path, size_t pa
         if (wgf_asset_priv_has_scheme(path)) { /* a URL: kept under its key, fetched from it */
             char key[WGF_ASSET_PRIV_PATH_MAX];
             if (!wgf_asset_priv_url_key(path, key, sizeof(key))) {
-                wgf_log_warn("wgf_asset: %s: a URL naming no file", path);
+                wgf_log_warn("wgf_asset: %s: a URL not naming a file", path);
                 return WGF_CORE_PRIV_LOCATE_FAILED;
             }
             slot = wgf_asset_priv_task_new(key, path, false, flags);
@@ -89,7 +89,7 @@ static void arrival_end(wgf_handle_t arrival)
     const wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
     if (task_ptr == NULL || !task_ptr->arrival) return;
     if (task_ptr->streaming) {
-        wgf_asset_priv_task_free(slot); /* nothing here fetches it */
+        wgf_asset_priv_task_free(slot); /* it isn't fetched here */
     } else {
         wgf_asset_priv_task_let_go(slot); /* the download goes on, cached */
     }
@@ -122,7 +122,7 @@ static void forget(wgf_handle_t request)
 /* A file that won't load may be a bad copy rather than a bad file: a host that
  * compresses once served gzip bytes under a file's name, and a cache keeps what it was
  * given. Forget a cached copy and fetch once more before calling it a failure, as
- * wgrender's refetch_once; natively the file is the application's, and nothing is fetched
+ * wgrender's refetch_once; natively the file is the application's, and it isn't fetched
  * again. */
 static bool refetch(const char *path)
 {
@@ -130,7 +130,7 @@ static bool refetch(const char *path)
 }
 
 /* Set by wgf_asset_enable_reload: the files loaded, watched (natively, from a local host), so
- * an application that never enables reload links none of it. */
+ * an application that never enables reload doesn't link any of it. */
 static void (*watching)(void);
 
 static void update(void)
@@ -259,7 +259,7 @@ static void watch_files(void)
     watch.load_count = 0;
     wgf_core_priv_resource_each_file(look_at_resource, NULL);
     for (i = 0; i < name_count; i++) look(names[i].named, names[i].named, NULL);
-    for (i = 0; i < watch.count; i++) { /* a file no resource is made from any more: forgotten */
+    for (i = 0; i < watch.count; i++) { /* a file resources aren't made from any more: forgotten */
         if (watch.at[i].seen) watch.at[kept++] = watch.at[i];
     }
     watch.count = kept;

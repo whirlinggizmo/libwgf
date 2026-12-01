@@ -10,7 +10,7 @@ In this order. Each milestone leaves everything before it working, and every gam
 
 1. **Asteroids** (2D). Ship, rocks that split, bullets, wraparound, score, lives, audio, particles, a title screen and a game-over screen built with the UI. This proves the loop, input, 2D drawing, audio, UI, entities, and export.
 2. **A chase-camera racing game** (3D). One track from glTF, a car with real vehicle physics, a chase camera with smoothing, lap timing, a HUD, shadows, and an environment map. This proves 3D rendering, physics, asset streaming, and performance.
-2.5. **Jam-ready: the framework's breadth.** libwgf is a framework, not one game's library: a game jam must not have to stop and add a feature under a deadline. Games drive the order of work, but breadth defines done. After the racer, restore what was trimmed from wgrender-c and libwgt and no game has brought back yet, each feature with a showcase example (wgrender-c's suite is the model).
+2.5. **Jam-ready: the framework's breadth.** libwgf is a framework, not one game's library: a game jam must not have to stop and add a feature under a deadline. Games drive the order of work, but breadth defines done. After the racer, restore what was trimmed from wgrender-c and libwgt and games haven't brought back yet, each feature with a showcase example (wgrender-c's suite is the model).
    - **Already trimmed** (keep this list in ROADMAP's catalog, and re-check it each milestone):
      - render targets and post-process effects
      - rounded rectangles, borders, nine-slice textures
@@ -32,7 +32,7 @@ In this order. Each milestone leaves everything before it working, and every gam
    - **The player** is the modular character below dressed as a noir investigator, the gumshoe, through wearables on the shared skeleton: a fedora, a trench coat, perhaps a lantern on a socket. (Rob's earlier gumshoe was a Unity Asset Store model, not redistributable, so it isn't used.)
    - **The enemies** (three types) include the cultists: Rob's cultist model (`~/media/models/cultist`, his to publish), re-rigged to Quaternius's Universal Animation Library's skeleton and animated with its clips (CC0, `~/media/models/quaternius/universal-animation-library`). Its Mixamo rig and animations (`cultist-mixamo-reference.glb`) stay out of every public repository, a game's import into libwgf's `games/` included: Adobe's terms allow Mixamo's animations in a shipped project but not as redistributed files, and the auto-rig's output is a grey area, so the retarget removes both; the Mixamo file may serve as a private reference for how it should move. A townsperson turning cultist by putting on the red hooded cloak is a wearable swap, replicated as an item id, so the modular-character and replication work shows in play.
    - **One co-op puzzle**, chosen because it tests the replication of shared world state rather than of entities: a rune-locked crypt door at the town's edge that the players open together (runes found, placed in order; two players reaching for the same rune resolved by the server). The crypt's inside is outside the slice.
-   - **Art:** the period is 1920s New England. Rob's existing village (a Unity Asset Store pack's, `village.blend`, its materials `Spooky_Village*`) is out: the Asset Store's licence forbids redistributing its files, as with the gumshoe and Mixamo, and it is one monolithic mesh where the slice wants modular pieces that instance. No CC0 kit of that period is known, so the proposed direction, to confirm with Rob at planning: a small owned kit of about a dozen low-poly modular pieces (clapboard houses in two or three sizes, a steepled church, a general store, picket fences, gas lamps, the university gate), modelled in Blender with Rob directing, so it is consistent, redistributable, and instances; and the people as one base body and a wardrobe, the modular character with period wearables (flat caps, waistcoats, cloche hats, long skirts), the gumshoe's fedora and trench coat, and the cultists' red hooded cloak. Fallbacks: CC-BY period models from Sketchfab, credited, or a commissioned CC0 kit.
+   - **Art:** the period is 1920s New England. Rob's existing village (a Unity Asset Store pack's, `village.blend`, its materials `Spooky_Village*`) is out: the Asset Store's licence forbids redistributing its files, as with the gumshoe and Mixamo, and it is one monolithic mesh where the slice wants modular pieces that instance. A CC0 kit of that period isn't known, so the proposed direction, to confirm with Rob at planning: a small owned kit of about a dozen low-poly modular pieces (clapboard houses in two or three sizes, a steepled church, a general store, picket fences, gas lamps, the university gate), modelled in Blender with Rob directing, so it is consistent, redistributable, and instances; and the people as one base body and a wardrobe, the modular character with period wearables (flat caps, waistcoats, cloche hats, long skirts), the gumshoe's fedora and trench coat, and the cultists' red hooded cloak. Fallbacks: CC-BY period models from Sketchfab, credited, or a commissioned CC0 kit.
    - The full WITS (more kinds of puzzle, the investigation loop) is a candidate game after milestone 3, written outside libwgf by a game session as the racer is; not part of the slice.
 
    The slice's characters are **modular**:
@@ -45,29 +45,29 @@ In this order. Each milestone leaves everything before it working, and every gam
 
    - **Pieces as separate files.** A character is dressed from per-piece files, never from one file holding every piece, so a player downloads only what they wear.
      - The rig file holds the skeleton and the clips, in sets (locomotion, combat) fetched when needed.
-     - Each piece's glTF holds just its skinned mesh, with its own joint list and inverse bind matrices, and no animation.
+     - Each piece's glTF holds just its skinned mesh, with its own joint list and inverse bind matrices, and not an animation.
      - A piece is bound to the character's skeleton instance by joint name: a remap table built once per piece and skeleton, and the skeleton posed once per character per frame and shared by every piece.
      - A rig id in the glTF extras, plus a bind-pose check within a tolerance, refuses a piece from another rig.
      - Pieces are listed in the asset manifest (rig id, slot, palette, file) and fetched on demand. The old piece stays drawn until the new one is ready, so equipping never pops.
      - Pieces follow the body-region convention (each piece *is* its region of the body, as Quaternius's are). Masks for clothing over a full body wait until an asset needs them.
-     - Rigid items (weapons, shields) carry no skin; they hang on sockets.
+     - Rigid items (weapons, shields) don't carry a skin; they hang on sockets.
      - Retargeting animation to a different rig (other proportions, a second character) is out of v1: later, when a second rig exists.
      - The exporter writes the rig with its clip sets, plus one file per piece, from `woman-src.blend`. Later, artists will author pieces as separate .blend files that link the rig file.
 
-   Done when equipping a different helmet, chest piece and weapon from the inventory changes the character for every player in the session, mid-animation, with no pop.
+   Done when equipping a different helmet, chest piece and weapon from the inventory changes the character for every player in the session, mid-animation, without a pop.
 
    **Gameplay is behaviors first; ECS is the engine's inside and an escape hatch.** ARPG logic (buffs, procs, abilities, bosses, loot) is varied, rule-heavy and small in count. Writing it as pure ECS bends it out of shape (two poisons become effect entities with relationships and table fragmentation), so it is written as behaviors:
    - **More than one of the same behavior per entity.** Two `Poison`s, each with its own state.
-   - **Typed fields, not string params.** Declared in the application's language (JS or TS), with the layout generated, so scene files (`poison dps=4 remaining=6`), `dump`, autopilot `expect` and co-op replication work for game state with no hand-written code.
+   - **Typed fields, not string params.** Declared in the application's language (JS or TS), with the layout generated, so scene files (`poison dps=4 remaining=6`), `dump`, autopilot `expect` and co-op replication work for game state without hand-written code.
    - **Event hooks:** `onHit`, `onDamaged`, `onEquipped`, `onTrigger`, and so on. A sword's proc is a behavior on the sword, listening for its wielder's hits.
-   - **Effects belong to their target, not their source.** A poison on the player, or a slow on a car, runs until its own duration ends or it's cured, whatever happens to whoever applied it. The source is held as a weak handle (its generation checked, so a dead or reused entity reads as gone) plus a snapshot taken when the effect was applied: damage per tick, team, display name, and who gets kill credit. Players are referred to by a stable player id, never by an entity handle, so dying, respawning or logging out changes nothing.
+   - **Effects belong to their target, not their source.** A poison on the player, or a slow on a car, runs until its own duration ends or it's cured, whatever happens to whoever applied it. The source is held as a weak handle (its generation checked, so a dead or reused entity reads as gone) plus a snapshot taken when the effect was applied: damage per tick, team, display name, and who gets kill credit. Players are referred to by a stable player id, never by an entity handle, so dying, respawning or logging out doesn't change anything.
    - **Behaviors talk through a typed pub/sub bus, which lives in the application's language's runtime (the JS binding's, for JS), not in C.**
-     - An event is a typed class (`Hit { attacker, target, amount, kind }`, its subject fields marked). Subject fields are indexed, so `bus.subscribe(Hit, {attacker: wielder}, …)` checks only that entity's subscribers. A predicate filters further (`h -> h.amount > 100`). A subscription with no subject filter is global.
+     - An event is a typed class (`Hit { attacker, target, amount, kind }`, its subject fields marked). Subject fields are indexed, so `bus.subscribe(Hit, {attacker: wielder}, …)` checks only that entity's subscribers. A predicate filters further (`h -> h.amount > 100`). A subscription without a subject filter is global.
      - Delivery is queued by default, at phase boundaries, in a deterministic order, so the co-op server matches the browser. Immediate delivery is an opt-in, mainly for UI.
      - A subscription is owned by its subscriber and ends when that behavior or its entity goes away. A publisher dying never cancels anyone's subscription; it just stops publishing.
      - Events have typed fields, so they can be logged, checked by autopilot (`expect event Hit{target: player} count >= 3`), and replicated when co-op needs a game event to reach the server.
      - Engine events (hit, trigger, spawned, destroyed, animation markers, sound ended) still come through C's polled queue, and the runtime publishes them on the bus.
-     - Why not in C: wgrender-c removed its C event bus (`wgr_event_on`/`emit`: callbacks across the binding, untyped `void *` payloads, nothing used it). See its HISTORY, "The event bus goes". Its verdict stands for the C core. What's new is game code that needs to talk, and that code all lives in one language.
+     - Why not in C: wgrender-c removed its C event bus (`wgr_event_on`/`emit`: callbacks across the binding, untyped `void *` payloads, it wasn't used). See its HISTORY, "The event bus goes". Its verdict stands for the C core. What's new is game code that needs to talk, and that code all lives in one language.
    - **Phases.** Each tick runs Input (engine), Update (game), Simulate (engine: motion, physics, collision), React (game: hits and triggers), and Finalize (engine: queued spawns and destroys applied, nodes synced). Structural changes inside a phase are queued until it ends.
    - **The dispatch stays in one language.** The application's runtime (the JS binding's, for JS) owns its behavior instances and is entered once per game phase. Inside, it's a loop in that language calling its own methods. C never calls into script code once per entity.
    - **The engine's hot, uniform work stays data-oriented in C:** transforms, motion, collision, particles, physics, animation.
@@ -89,7 +89,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 
 - **A separate game developer.** Each game is built, or rebuilt clean-room, by a session that can use only the public API, the docs and `wgf new`. It works in its own directory, and edits to libwgf are denied to it.
   - **The public surface only, enforced.** This tests libwgf as an SDK, not whether a determined developer could finish a game. The session may read what ships to a user: the docs, the public headers, the bindings (what users import, with their generated declarations), the `wgf` tool and its template, and the examples. Its settings deny reads of the library's source (`*/src/**`), `deps/`, the tests, HISTORY, ROADMAP and SPEC, and any existing game that would give the answer away.
-  - **Anything only the source could answer is a failure.** It is logged with a severity: a docs gap at least, or a missing API when no documentation would fix it. When something is missing or awkward, it files the gap. It may work around it only by logging the workaround.
+  - **Anything only the source could answer is a failure.** It is logged with a severity: a docs gap at least, or a missing API when documentation wouldn't fix it. When something is missing or awkward, it files the gap. It may work around it only by logging the workaround.
 - **A friction log.** `docs/FRICTION.md` lists each workaround and each awkward use: the game, the file, what was missing, and what it cost. A milestone closes only when each entry has become a framework task or a recorded decision that the workaround is fine.
 - **Game code first.** Each new feature in a milestone's plan starts with the game-side code you'd want to write, committed in the plan. The framework is then made to fit that code, and any gap is recorded. The framework bends to the game, not the other way round.
 - **An adversarial review at each milestone's end.** A fresh session reads the game looking for framework work done in game code (hand-written hit tests, timers, tweens, pools, collision, layout). Each finding is justified or becomes a task.
@@ -100,7 +100,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 ## Dev workflow
 
 - Work autonomously. Ask questions only when truly blocked. Start by proposing the plan for milestone 1 in `docs/ROADMAP.md`, then build it.
-- Read the reference repos (below) freely, but treat them as read-only. Look nowhere else on this machine.
+- Read the reference repos (below) freely, but treat them as read-only. Don't look anywhere else on this machine.
 - Before building any feature, read how the references did it, along with their `docs/HISTORY.md` entries for it. Carry over what works, redesign what doesn't, and record the decision in libwgf's `docs/HISTORY.md` with the reason.
 - Testing comes first. Unit tests for logic. A headless smoke run of every game and example that fails on a crash, a hang, or an error log. A browser check that loads every game in headless Chromium. Image comparison for rendering once a regression slips past smoke.
 - A feature-test scene that exercises every component and the whole public API, run in CI on Linux, Windows, and the web.
@@ -124,31 +124,31 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 
 ## Invariants (proven by measurement; change only with a new measurement)
 
-- **Handle-only public C API.** Values and handles cross the API, never pointers into the library's memory. No backend identifier (sokol, flecs, Jolt) appears in a public header.
+- **Handle-only public C API.** Values and handles cross the API, never pointers into the library's memory. A backend identifier (sokol, flecs, Jolt) never appears in a public header.
 - **An application links only what it uses.** Optional subsystems never get named by the core. Web size is measured per example in CI, with a budget per game.
-- **Bulk calls for hot paths.** A call that reads or writes many objects takes a caller-owned array and a count, filled or read in one call. This means no shared scratch area (librl's, dropped: results overwrote each other between calls, and views broke when wasm memory grew), and no command stream within a process (wg-vf's, which wins only across a process or network boundary; libwgt's LINEAGE.md). Heavy per-entity loops run as C systems (ECS, physics). Scripts set intent; they don't drive every transform every frame.
+- **Bulk calls for hot paths.** A call that reads or writes many objects takes a caller-owned array and a count, filled or read in one call. This rules out a shared scratch area (librl's, dropped: results overwrote each other between calls, and views broke when wasm memory grew), and a command stream within a process (wg-vf's, which wins only across a process or network boundary; libwgt's LINEAGE.md). Heavy per-entity loops run as C systems (ECS, physics). Scripts set intent; they don't drive every transform every frame.
 - **One async model.** Tasks polled from the frame. No synchronous twins, and no callbacks across a binding.
 - **Bindings generated from the headers.** One name per C call, with sugar on top. Exports are called by quoted key so minification can't break them. Binding marshalling never piles up on the wasm stack.
 - **Web first.** WebGL2 is the default, with WebGPU behind a build option until the condition in libwgt's ROADMAP holds. Threads are optional, and every game runs without cross-origin isolation.
-- **Failures are visible.** A failed load logs once and draws a placeholder. Nothing fails silently.
+- **Failures are visible.** A failed load logs once and draws a placeholder. A failure is never silent.
 - **"Later" has a checkable condition**, never "when we need it".
 
 ## Tech stack
 
 - **Core: C (C11).** It gives the tightest wasm, the C ABI that bindings need, and the best tooling (sanitizers, clang checks). Nim and Zig were considered; C won on wasm size, ABI simplicity, and reliability for the agent.
 - **Platform and graphics: sokol** (app, gfx, audio, fetch), vendored. One backend layer, never our own abstraction over several.
-- **Games: JavaScript and TypeScript, and C.** A JS or TS game runs on the web host through the JS binding; a C application builds against the library natively or for the web (`wgf_app`). The `wgf` tool makes, runs, serves, and exports a JS game. No other language goes into the core.
+- **Games: JavaScript and TypeScript, and C.** A JS or TS game runs on the web host through the JS binding; a C application builds against the library natively or for the web (`wgf_app`). The `wgf` tool makes, runs, serves, and exports a JS game. The core doesn't include any other language.
 - **Other languages are bindings, in repositories of their own.** Each is generated from `libwgf-api.json`, the public API as JSON, and builds against the SDK; libwgf doesn't know about any of them. A language that compiles to JS reaches the host through the JS binding, and libwgf's staged trim step links it a host of only its calls.
 - **JS/TS binding: the one way JS reaches the wasm host.** It is generated from the headers: ES modules, `.d.ts` declarations, and each header comment as its JSDoc. It is the public API JS and TypeScript games are written against, and a language that compiles to JS goes through it too. When one needs something the JS binding can't express cheaply, extend the JS binding; never bypass it.
   - Source: wgrender-c's `bindings/js` (generator, runtime, guest, type tests, examples), proven there and not yet carried into libwgt. Its runtime rules carry over: records through one fixed slot, strings released per call, getters that fill a caller's object or array, quoted keys.
   - Checked by: a TypeScript type test, JS examples in the browser checks, the JS-to-wasm call benchmark, and the binding's size in the size table. Its cost was about 3% of download in wgrender; it stays measured, not assumed.
   - Versioned like the C API, with the version stamps checked at startup.
-- **One kind of object: the actor** (Rob's decision, before the racer). This is Godot's tree with Unity-style components, named like the theatre it plays in: **actors** on a **stage**, loaded from **scene** files. Unreal's Actor-with-components is the same model, and wg-core's `actor` the same word. The roots are `stage2d` and `stage3d`, like the other 2d/3d pairs (camera, shape, emitter) and Flash's Stage and Stage3D. The old names (`wgf_node`, `canvas`, `stage`) go, with no aliases.
-  - Everything is an actor in one tree, with a transform and a place in the hierarchy. There is no separate entity object.
+- **One kind of object: the actor** (Rob's decision, before the racer). This is Godot's tree with Unity-style components, named like the theatre it plays in: **actors** on a **stage**, loaded from **scene** files. Unreal's Actor-with-components is the same model, and wg-core's `actor` the same word. The roots are `stage2d` and `stage3d`, like the other 2d/3d pairs (camera, shape, emitter) and Flash's Stage and Stage3D. The old names (`wgf_node`, `canvas`, `stage`) go, without aliases.
+  - Everything is an actor in one tree, with a transform and a place in the hierarchy. There isn't a separate entity object.
   - Visuals are actor kinds: sprite, shape, text, emitter, model, light, camera.
   - Any actor can carry behaviors (several, even of one type) and data components (motion, collider, game data), UI actors and cameras included.
   - Simulation and drawing are split inside the actor: an actor with simulated components keeps a transform at the tick rate and draws an interpolated one, so determinism, interpolation and co-op replication keep what they need.
-  - A headless server runs the same tree with no GPU resources behind the visual actors.
+  - A headless server runs the same tree without GPU resources behind the visual actors.
   - Scene files and prefabs describe actor trees with their components.
   - The pub/sub bus's subjects are actors, and an event may bubble up the actor tree, Flash-style (capture down, then bubble up, either one stoppable), so a click inside a panel reaches the panel and a hit on a weapon reaches its wielder. Bubbling is opt-in per event type.
   - **Actors stay light, by rule and by measurement.** Godot's nodes are known to struggle at scale for four reasons: each node is a heavy object (signals, notifications, name, metadata); the engine calls into a script once per node, every frame; transforms propagate through the tree; and its C# binding allocated on every call. libwgf avoids all four by design and holds itself to that:
@@ -168,7 +168,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
   - **An actor benchmark** is recorded beside sizes and frame times: 10k and 50k actors, static and moving, in deep and flat trees, with and without behaviors, and churn (1,000 spawned and destroyed a second). It records bytes and time per actor, and CI fails a regression the way the size table does.
   - The internals stay data-oriented C behind handles (Godot's servers are the same shape). flecs, or plain arrays, store the components; milestone 3 settles which by measurement.
 - **Physics:** Box2D v3 (C) for 2D. Jolt (through its C API) for 3D, which brings vehicles for the racing game. Each is an optional module.
-- **Game UI: Clay for layout, plus libwgf's own widget layer.** Clay only lays out boxes and hit-tests them; it has no widgets. libwgf's ui module adds:
+- **Game UI: Clay for layout, plus libwgf's own widget layer.** Clay only lays out boxes and hit-tests them; it doesn't have widgets. libwgf's ui module adds:
   - buttons, sliders, toggles, and text fields with the clipboard
   - focus, with keyboard and gamepad navigation
   - drag and drop (the ARPG inventory) and tooltips
@@ -176,7 +176,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
   It is immediate-mode, drawn by libwgf, and small enough for the web budget. Each widget is added when a milestone needs it, starting with Asteroids' menus.
 - **Developer UI: Dear ImGui through cimgui**, as an optional module linked only into development builds. Use it for inspectors and debugging; it never ships in a game.
 - **Assets:** cgltf, stb, dr_libs and fontstash, as in the references. Fetch over HTTP on the web, and a fetch hook on the desktop.
-- **Networking: an optional module.** WebSocket client (browser and desktop) plus a headless server running the game's own simulation with no window or GPU: a JS game's under node on the headless web host (as `wgf run` runs one), a C application's natively on a headless variant. The server is authoritative, clients predict their own player, and everything else is interpolated.
+- **Networking: an optional module.** WebSocket client (browser and desktop) plus a headless server running the game's own simulation without a window or GPU: a JS game's under node on the headless web host (as `wgf run` runs one), a C application's natively on a headless variant. The server is authoritative, clients predict their own player, and everything else is interpolated.
 - **Distribution: an SDK.** libwgf ships as one tree an application builds against, found by `WGF_HOME`: the headers, the library by platform and configuration, the web host, the JS binding, the CMake, the tools, and the API file, staged in a checkout's `dist/` and released as one archive per developer's system. libwgf is under the zlib license; an application ships the vendored code's notices, which libwgf's tools put beside it.
 
 ## Architecture
@@ -189,7 +189,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 
 ## Agent-drivable
 
-An agent must be able to build and check a game with no human looking:
+An agent must be able to build and check a game without a human looking:
 
 - `wgf` CLI: create a project from a template, build, run headless for N frames, screenshot, dump the scene as text, and run a scripted input sequence.
 - Each game ships a scripted playthrough (inputs over time with assertions) that runs in CI.

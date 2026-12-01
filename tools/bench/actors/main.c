@@ -30,7 +30,7 @@
  *           component, an actor found)
  *
  * Flown by an autopilot (measure_actors.py writes one), so each frame is one tick and
- * none waits for a display. Each line it prints is "bench_actors: <row> key=value ...".
+ * doesn't wait for a display. Each line it prints is "bench_actors: <row> key=value ...".
  * Linux alone: mallinfo2 is glibc's. */
 
 #define DEEP 32         /* a deep tree: chains of 32, each actor its predecessor's child */

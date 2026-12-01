@@ -43,7 +43,7 @@ typedef void (*wgf_app_callback_t)(void *user);
  * everything before its end in shutdown. On the desktop it returns when the application has
  * quit, but on the web it returns at once and the browser runs the frames.
  *
- * Returns false, doing nothing, if the application is already running.
+ * Returns false, without doing anything, if the application is already running.
  *
  * This is the one public call that takes callbacks, since the window system owns the
  * loop. */
@@ -58,8 +58,8 @@ WGF_API bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_a
  * - See BUILDING.md, "Autopilot files".
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as
- * a game's web export by default, carries none of it. Given an autopilot all the same, such
- * an application logs that it has no runner and quits.
+ * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such
+ * an application logs that it doesn't have a runner and quits.
  *
  * Returns false once the application is running. */
 WGF_API bool wgf_app_enable_autopilot(void);

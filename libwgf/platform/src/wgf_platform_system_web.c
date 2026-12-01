@@ -53,10 +53,10 @@ bool wgf_platform_priv_get_unopened_size(int *width, int *height)
 
 bool wgf_platform_priv_can_quit(void)
 {
-    return false; /* a page has nothing to quit to */
+    return false; /* a page doesn't have anything to quit to */
 }
 
-/* The canvas is the window: it has no position, and there is one monitor, the
+/* The canvas is the window: it doesn't have a position, and there is one monitor, the
  * screen. */
 bool wgf_platform_priv_set_position(int x, int y)
 {
@@ -161,9 +161,9 @@ bool wgf_platform_priv_has_touch(void)
  * something to delete: what it is given past the space is typed, the space gone is a
  * Backspace, each queued for the next frame. A desktop's keys reach the window's handlers
  * as before, which keep them from the input. A paste goes into it as any text does, and is
- * typed: a phone's, from its keyboard or a long press, arrives no other way; a desktop's
+ * typed: a phone's, from its keyboard or a long press, doesn't arrive another way; a desktop's
  * Ctrl+V is also the window's paste (sokol_app's, the clipboard a field reads), and a text
- * field takes the one or the other, never both (it types nothing in a frame Ctrl or Cmd is
+ * field takes the one or the other, never both (it doesn't type anything in a frame Ctrl or Cmd is
  * down, and pastes only in one). Phones show a keyboard only for a focus given while the
  * user touches the page, so a keyboard asked for is focused again at every touch's end or
  * click until it isn't wanted. */
@@ -468,8 +468,8 @@ bool wgf_platform_priv_can_lock_orientation(void)
 /* The canvas's WebGL context: lost now, asked of the context itself (Emscripten's GLctx, the
  * one sokol_app made current), and the restores counted by a listener of the canvas's,
  * added at the first ask; sokol_app's own listener cancels the loss, so the browser gives
- * it back. Under quoted keys of Module, as the asset part's state is, so nothing is
- * exported. */
+ * it back. Under quoted keys of Module, as the asset part's state is, so C doesn't
+ * export anything. */
 EM_JS(int, gpu_state, (void), {
     if (typeof GLctx === "undefined" || !GLctx) return 0;
     if (!Module["wgfGpuWatched"]) {
@@ -482,7 +482,7 @@ EM_JS(int, gpu_state, (void), {
 EM_JS(int, gpu_restores, (void), { return Module["wgfGpuRestores"] | 0; })
 
 /* Emscripten's side of a context given back: its tables' objects, the lost context's, let
- * go of (never deleted: they belong to no context now, and sokol makes its own again), and
+ * go of (never deleted: they don't belong to a context now, and sokol makes its own again), and
  * the extensions it enables at a context's creation enabled again on the new one. */
 EM_JS(void, gpu_reset, (void), {
     /* each table by name in the code, not as a string, so a closure build's renaming reaches it */

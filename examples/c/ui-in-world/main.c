@@ -181,7 +181,7 @@ static void walk(float dt)
         wgf_actor_set_position(walkers[i].body, sinf(phase) * 5.0f, 0.8f, -1.5f - 1.6f * (float)i);
         walkers[i].health = 0.55f + 0.45f * sinf(t * 0.7f + 2.0f * (float)i);
         /* the rail centered over the head; the fill from the rail's left edge, its own
-           pivot that far left of the same point (a camera-facing bar has no world left) */
+           pivot that far left of the same point (a camera-facing bar doesn't have a world left) */
         wgf_sprite_set_size(walkers[i].rail, BAR_WIDTH, 0.16f);
         wgf_sprite_set_size(walkers[i].fill, fmaxf(width, 0.33f), 0.16f);
         wgf_sprite_set_pivot(walkers[i].fill, 0.5f * BAR_WIDTH / fmaxf(width, 0.33f), 0.5f);

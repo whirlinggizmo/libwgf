@@ -68,7 +68,7 @@ static void refuse_autopilot(void)
     char *text = wgf_app_priv_autopilot_read_source(&named);
     if (text != NULL || named) {
         /* in the autopilot's own words, so whatever waits on its result (a check) has one at once */
-        wgf_log_error("wgf_autopilot: FAIL (an autopilot was given, but this build has no autopilot runner: "
+        wgf_log_error("wgf_autopilot: FAIL (an autopilot was given, but this build doesn't have an autopilot runner: "
                       "wgf_app_enable_autopilot; a game's export, wgf export --keep-autopilot); quitting");
         wgf_platform_priv_request_quit();
     }
@@ -113,7 +113,7 @@ static void on_init(void)
     if (app.autopilot == NULL) refuse_autopilot();
     app.recording = !app.flown && app.recorder != NULL && app.recorder->start();
     if (app.recording && app.target_fps <= 0) app.target_fps = 60; /* a sixtieth a frame, as it will be played */
-    wgf_platform_priv_set_paced(!app.flown);  /* a headless run flown by an autopilot waits for no display */
+    wgf_platform_priv_set_paced(!app.flown);  /* a headless run flown by an autopilot doesn't wait for a display */
     app.started = true;
     wgf_platform_priv_input_reset();
     wgf_platform_priv_pads_open();
@@ -181,7 +181,7 @@ static double time_frame(void)
 }
 
 /* Whether the game is suspended this frame: by wgf_loop_set_suspended; unfocused with
- * suspend_unfocused (but not flown: an autopilot's run has no focus to lose); or held against
+ * suspend_unfocused (but not flown: an autopilot's run doesn't have a focus to lose); or held against
  * the presentation's orientation (wgf_presentation_set_orientation). */
 static bool suspended_now(void)
 {
@@ -205,7 +205,7 @@ static void run_ticks(double elapsed)
             wgf_core_priv_part_tick_begin();
             wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time());
         }
-        wgf_platform_priv_input_end_tick(); /* nothing reads tick edges: don't let them pile up */
+        wgf_platform_priv_input_end_tick(); /* tick edges aren't read: don't let them pile up */
         wgf_platform_priv_pads_end_tick();
         return;
     }

@@ -61,7 +61,7 @@
  * immediate mode drawn before and after the stage, its background first. An environment's
  * lighting and background are the environment part's (wgf_gfx_environment.c), reached
  * through its hooks: an application with
- * none links none of it. A part, installed by the first stage made: its end of frame
+ * none doesn't link any of it. A part, installed by the first stage made: its end of frame
  * forgets the frame's items, and its stop frees its pipelines and default textures. */
 
 typedef wgf_gfx_priv_stage3d_item_t item_t;
@@ -94,7 +94,7 @@ typedef struct sort_key_t {
 } sort_key_t;
 
 /* The actors gather found that a visitor draws, each with its record and its world matrix,
- * in the walk's order. Its room is kept between frames. Drawing creates no actor, so a
+ * in the walk's order. Its room is kept between frames. Drawing doesn't create an actor, so a
  * record stays where gather found it until the draw ends. */
 typedef struct seen_t {
     wgf_actor_t actor;
@@ -124,7 +124,7 @@ static struct {
 
 static wgf_gfx_priv_environment_hooks_t environment_hooks; /* the environment part's, once installed */
 /* What makes a sprite with a material an item, wgf_gfx_sprite_material.c's once a sprite is
- * given one: a stage whose sprites have none links none of it. */
+ * given one: a stage whose sprites don't have one doesn't link any of it. */
 static wgf_gfx_priv_sprite_item_t material_sprite_item;
 /* What cuts a nine-slice sprite into its pieces, wgf_gfx_sprite_nine3d.c's once a sprite is
  * given borders. */
@@ -500,7 +500,7 @@ static bool drawn(int type)
 /* Walks the tree from `root`, depth first, as a 2D stage walks it. A disabled actor is skipped
  * with its children. Each visible actor a visitor draws is kept in `seen`, with its world
  * matrix. One walk serves every visitor, because an animated model's tree is mostly joints,
- * which none draws. If memory runs out, what it found stays. */
+ * which visitors don't draw. If memory runs out, what it found stays. */
 static void gather(wgf_actor_t root)
 {
     int count = 0;
@@ -678,8 +678,8 @@ static uint64_t key_hash(const group_key_t *key)
  * matrix taken back into the root's space times its inverse bind matrix (a joint not made, or
  * destroyed, the identity), and the box around the skin's posed vertices, in the root's space
  * (libwgt's joint bounds: each weighting joint's bind place moved by its matrix, its reach
- * scaled by its longest axis). Its first matrix into `base`; false when there is none (the
- * root has no tree, or no room). */
+ * scaled by its longest axis). Its first matrix into `base`; false when there isn't one (the
+ * root doesn't have a tree, or no room). */
 static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *base, wgf_vec3_t *lo, wgf_vec3_t *hi)
 {
     wgf_gfx_priv_actor_t *root_ptr = wgf_gfx_priv_actor_of_silently(root);
@@ -724,7 +724,7 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
             any = true;
         }
     }
-    if (!any) *lo = *hi = wgf_vec3_make(0.0f, 0.0f, 0.0f); /* it weights nothing */
+    if (!any) *lo = *hi = wgf_vec3_make(0.0f, 0.0f, 0.0f); /* it doesn't weight anything */
     tree->joint_base[skin] = *base = frame.joint_count;
     tree->skin_lo[skin] = *lo;
     tree->skin_hi[skin] = *hi;
@@ -777,7 +777,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
         skinned = has_skin && place_skin(actor_ptr->as.model.skin_root, actor_ptr->as.model.skin, &skin_world,
                                          &joint_base, &skin_lo, &skin_hi);
-        actor_ptr = wgf_gfx_priv_actor_of_silently(actor); /* nothing was made, but read it again all the same */
+        /* this didn't make anything, but read it again all the same */
+        actor_ptr = wgf_gfx_priv_actor_of_silently(actor);
         if (actor_ptr == NULL) return;
         if (skinned) { /* its skinned parts' box, posed, in the stage; with its static parts' */
             wgf_vec3_t a, b;
@@ -799,12 +800,12 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         const wgf_gfx_priv_material_t *material;
         item_t *item;
         if (!wgf_gfx_priv_mesh_get_primitive(mesh, p, &primitive)) continue;
-        if (has_skin && primitive.skin.id != SG_INVALID_ID && !skinned) continue; /* its joints had no room */
+        if (has_skin && primitive.skin.id != SG_INVALID_ID && !skinned) continue; /* its joints didn't have room */
         if (!grow((void **)&frame.items, &frame.item_capacity, frame.item_count + 1, sizeof(item_t))) return;
         item = &frame.items[frame.item_count];
         item->material = forced != 0 ? forced : material_of(actor_ptr, mesh, primitive.material);
         material = wgf_gfx_priv_material_get(item->material);
-        if (material == NULL) continue; /* a slot with none draws nothing */
+        if (material == NULL) continue; /* a slot with none doesn't draw anything */
         item->sided_known = true;
         item->double_sided = material->double_sided;
         /* a skinned part is placed by its root, posed by its joints (glTF ignores its node's own
@@ -846,7 +847,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
 
 /* A 3D emitter's particles, recorded through the particles part's hook: an item drawn
  * with the opaque parts (OPAQUE, MASK), among the see-through ones by where it is (BLEND),
- * or after them (ADD). Not culled, casting and receiving nothing. */
+ * or after them (ADD). Not culled, not casting or receiving anything. */
 static void visit_emitter(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
@@ -884,7 +885,7 @@ static item_t *new_item(void)
 /* A sprite with a material (wgf_sprite_set_material): an item as a model's part is, which
  * the sprites' material file fills (its quad, placed where the sprite's own drawing would
  * put it, its region and its alpha), lit by the lights that reach it; a see-through one
- * drawn among the see-through parts. It casts no shadow. */
+ * drawn among the see-through parts. It doesn't cast a shadow. */
 static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *actor_ptr,
                             const wgf_gfx_priv_sprite_quad_t *quad, sg_view view, sg_sampler sampler, wgf_vec3_t at,
                             wgf_vec3_t reach)
@@ -1016,7 +1017,7 @@ static void sprite_pass_item(bool additive, int camera)
 }
 
 /* After the sort: the see-through sprites recorded in its order, neighbours alike in one
- * batch (the items after the first of a batch keeping none of their own). */
+ * batch (the items after the first of a batch not keeping any of their own). */
 static void record_sprites(const stage_draw_t *draw, int camera)
 {
     int i, last = -2;
@@ -1288,7 +1289,7 @@ static void draw_through(wgf_actor_t stage, wgf_actor_t camera, bool screen)
     draw->count = frame.item_count - draw->first;
     sort_items(draw->first, draw->count);
     if (frame.sprite_count > 0) record_sprites(draw, w.sprite_camera);
-    visit_each(visit_shape, NULL); /* immediate mode: they move nothing in the pool */
+    visit_each(visit_shape, NULL); /* immediate mode: they don't move anything in the pool */
     draw = &frame.draws[frame.draw_count];
     if (draw->shapes >= 0) wgf_gfx_priv_render_end_side_layer();
     if (frame.text_count > 0) record_texts(draw);
@@ -1351,7 +1352,7 @@ static void ensure_ready(void)
     frame.flat_normal_image = one_pixel(128, 128, 255, 255, &frame.flat_normal_view);
     frame.sampler = wgf_gfx_priv_texture_sampler(WGF_TEXTURE_WRAP_REPEAT, WGF_TEXTURE_WRAP_REPEAT,
                                                  WGF_TEXTURE_FILTER_LINEAR, true);
-    { /* what the shader's shadow map is when nothing casts: never read, but bound */
+    { /* what the shader's shadow map is when actors don't cast: never read, but bound */
         sg_image_desc image;
         sg_sampler_desc sampler;
         sg_view_desc view;
@@ -1751,7 +1752,7 @@ static bool ensure_instance_texture(int rows)
 }
 
 /* The frame's joint matrices up, before its passes: whole rows, the tail unwritten, into a
- * texture grown by doubling up to the GPU's limit. When they don't fit no skinned part is
+ * texture grown by doubling up to the GPU's limit. When they don't fit a skinned part isn't
  * drawn, said once. */
 static void flush_joints(void)
 {
@@ -1805,8 +1806,8 @@ static void flush_joints(void)
 
 /* The part's flush, before the frame's passes (the shadow part's among them): each model
  * part's record, numbered in drawing order so a run's are consecutive, written whole rows at
- * a time, the tail unwritten. Sprites and particles take none (a field of 16,000 sprites
- * would otherwise upload 2 MB of records nothing reads, a frame). */
+ * a time, the tail unwritten. Sprites and particles don't take any (a field of 16,000 sprites
+ * would otherwise upload 2 MB of records that aren't read, a frame). */
 static void flush(void)
 {
     int rows, wanted, records = 0, i;
@@ -1814,7 +1815,7 @@ static void flush(void)
     for (i = 0; i < frame.item_count; i++) {
         frame.items[i].record = frame.items[i].mesh != 0 ? records++ : -1;
     }
-    if (records == 0) { /* no model part: nothing reads a record */
+    if (records == 0) { /* no model part: a record isn't read */
         frame.instances_written = frame.item_count > 0;
         return;
     }
@@ -1872,7 +1873,7 @@ bool wgf_gfx_priv_stage3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out)
             casters = casters || (frame.items[i].casting && !frame.items[i].blended);
             receivers = receivers || (frame.items[i].receiving && !frame.items[i].shadow_only);
         }
-        if (!casters || !receivers) return false; /* a map nothing would show */
+        if (!casters || !receivers) return false; /* a map that wouldn't show anything */
         out->camera = draw->shadow_camera;
         out->light_count = draw->shadow_count;
         for (s = 0; s < draw->shadow_count; s++) out->lights[s] = &frame.lights[draw->shadow_lights[s]];

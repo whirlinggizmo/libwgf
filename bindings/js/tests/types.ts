@@ -43,7 +43,7 @@ export function frame(): void {
     wgf.wgf_actor_set_position(sprite, 1, 2);
     // @ts-expect-error 42 is not a wgf_resource_status_t
     const wrong: wgf.wgf_resource_status_t = 42;
-    // @ts-expect-error a vector has no w
+    // @ts-expect-error a vector doesn't have a w
     where.w;
     // @ts-expect-error an array of strings is not one of actors
     wgf.wgf_actor_find_with_component(wgf.WGF_COMPONENT_MOTION, ['a']);
@@ -91,7 +91,7 @@ export function behaviors(actor: Actor): void {
     const size: number = rock ? rock.getParamNumber('size') : 0;
     const on: Actor | undefined = rock?.actor;
     const live: number = Behavior.count() + Behavior.all(actor).length;
-    // @ts-expect-error a class that is no behavior
+    // @ts-expect-error a class that isn't a behavior
     Behavior.register('Date', Date);
     // @ts-expect-error a behavior's actor is read only
     if (rock) rock.actor = actor;

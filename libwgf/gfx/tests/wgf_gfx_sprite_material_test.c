@@ -84,7 +84,7 @@ int main(void)
         wgf_actor_set_parent(sprites[i], stage);
     }
 
-    expect(wgf_sprite_get_material(sprites[0]) == 0, "a sprite has no material");
+    expect(wgf_sprite_get_material(sprites[0]) == 0, "a sprite doesn't have a material");
     expect(drawn(stage, &draws, &batched) == 0 && draws == 0 && batched == 3,
            "without one: three quads of the sprites' batch, no part");
     expect(!wgf_sprite_set_material(sprites[0], sheet) && !wgf_sprite_set_material(stage, lit) &&
@@ -113,7 +113,7 @@ int main(void)
     wgf_actor_destroy(sprites[1], WGF_ACTOR_DESTROY_CHILDREN);
     expect(!wgf_handle_is_alive(lit), "the last sprite holding it gone: let go");
 
-    /* a 2D stage has no lights: drawn as without one */
+    /* a 2D stage doesn't have lights: drawn as without one */
     flat = wgf_stage2d_create();
     wgf_actor_set_parent(sprites[2], flat);
     wgf_gfx_priv_begin_frame();

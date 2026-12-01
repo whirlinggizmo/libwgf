@@ -39,7 +39,7 @@ WGF_API float wgf_loop_get_tick_fraction(void);
  *
  * - 1 is normal speed.
  * - 0.5 is slow motion.
- * - 0 stops ticks, while frames still draw and read input. It stops nothing that moves on
+ * - 0 stops ticks, while frames still draw and read input. It doesn't stop anything that moves on
  *   frames (animations, particles, voices): to pause a game, suspend it
  *   (wgf_loop_set_suspended). */
 WGF_API void wgf_loop_set_time_scale(float scale);
@@ -66,7 +66,7 @@ WGF_API float wgf_loop_get_time_scale(void);
  * held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
  * wgf_loop_set_suspend_unfocused, while the window isn't focused (wgf_window_is_focused).
  *
- * Nothing builds up while suspended: each thing's own clock stops (an animation's time, a
+ * Suspending doesn't build up a backlog: each thing's own clock stops (an animation's time, a
  * voice's position, an emitter's), and the ticks that pass are spent, not run later, so the
  * game picks up where it stopped.
  *

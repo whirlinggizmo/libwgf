@@ -4,7 +4,7 @@
 #include "wgf_core_fs_priv.h"
 
 /* fs's private side as it is natively: a cached file's metadata is a sidecar
- * under the root's .meta/, removed with its directory, and nothing is ever
+ * under the root's .meta/, removed with its directory, and a file is never
  * "cached" to read in later. Native only (CMake builds it there). Files land
  * under fs_native_test_root/ and fs_native_test_cache/ in the working dir. */
 
@@ -35,7 +35,7 @@ int main(void)
     expect(wgf_core_priv_fs_meta_get("cache:x/y.bin", &got) && strcmp(got.etag, "\"v1\"") == 0 &&
                got.fresh_until == 123.5 && strcmp(got.hash, "sha256:ab") == 0,
            "meta read back");
-    expect(!wgf_core_priv_fs_meta_get("a/b.txt", &got), "a file without meta has none");
+    expect(!wgf_core_priv_fs_meta_get("a/b.txt", &got), "a file without meta doesn't have any");
     strcpy(meta.etag, "\"v2\"");
     expect(wgf_core_priv_fs_meta_set("cache:x/y.bin", &meta), "meta replaced");
     expect(wgf_core_priv_fs_meta_get("cache:x/y.bin", &got) && strcmp(got.etag, "\"v2\"") == 0, "new meta read back");
@@ -49,7 +49,7 @@ int main(void)
     expect(wgf_core_priv_fs_rmdir("cache:d"), "rmdir d/");
     expect(!wgf_core_priv_fs_is_dir("cache:d") && !wgf_core_priv_fs_is_dir("cache:.meta/d"), "both gone");
     expect(!wgf_core_priv_fs_rmdir("cache:d"), "rmdir again fails");
-    /* natively nothing is ever "cached" */
+    /* natively a file is never "cached" */
     expect(!wgf_core_priv_fs_is_cached("cache:x/y.bin"), "not cached");
     expect(wgf_core_priv_fs_cache_read_begin("cache:x/y.bin") == 0, "no cache read to begin");
     expect(wgf_core_priv_fs_cache_read_poll(0) == -1, "polling nothing fails");

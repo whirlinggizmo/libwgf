@@ -11,7 +11,7 @@ example fails on a non-zero exit, on running past its time, or on an [ERROR] or
 [FATAL] line, a sokol panic ([panic]), or ABORTING in its log: sokol can panic and
 still exit 0. --runner runs each under a command; a Windows variant built elsewhere
 (windows-x64-mingw-debug-headless on Linux) runs under tools/run_wine.py unless told
-otherwise. Headless means no window and no GPU, so nothing is drawn: tools/check_web.py
+otherwise. Headless means there isn't a window or a GPU, so it doesn't draw anything: tools/check_web.py
 runs the examples on the web, with screenshots. Standard library only. From
 wgrender's tools/run_smoke_test.py.
 """

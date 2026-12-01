@@ -4,7 +4,7 @@
 /* What the Jolt layer's other C++ files (wgf_physics3d_jolt_character.cpp) take from its
  * world (wgf_physics3d_jolt.cpp), C++ alone: the system and its scratch, a body's shape and
  * layer made as a body's are, and a hook for the world's end, so a part an application may never
- * use is a file of its own that nothing else names (characters: Jolt's CharacterVirtual;
+ * use is a file of its own that other files don't name (characters: Jolt's CharacterVirtual;
  * vehicles: its VehicleConstraint). */
 
 #include "wgf_physics3d_jolt_priv.h"

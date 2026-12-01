@@ -20,7 +20,7 @@
  * differences:
  *   - the title and the big text say libwgf where libwgt's say libwgt;
  *   - wgf_actor_look_at takes the target and up direction as numbers, libwgf's public
- *     calls taking no vectors;
+ *     calls not taking vectors;
  *   - the readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
  *     wgt_loop_draw_fps, at the same place. */
 

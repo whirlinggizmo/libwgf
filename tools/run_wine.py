@@ -10,7 +10,7 @@ Library > Tools). The Wine prefix, its fake C: drive and registry, shared by eve
 build, is wine/ in the per-user cache (tools/usercache.py: ~/.cache/libwgf/wine on
 Linux) unless WINEPREFIX says otherwise; it is made on first use, which takes a few
 seconds. Wine's own debug output is off unless WINEDEBUG is set. Exits with the
-executable's exit code, or 127 when there is no Wine.
+executable's exit code, or 127 when it doesn't find Wine.
 
 Wine sometimes fails to start an executable at all, right after its server restarts
 ("Application could not be started, or no application associated with the specified

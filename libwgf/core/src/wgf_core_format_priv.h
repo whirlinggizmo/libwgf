@@ -37,7 +37,7 @@ int wgf_core_priv_scan(const char *text, const char *pattern, ...);
  * nearest double) for up to 19 significant digits and a power of ten that is exact itself
  * (up to 10^22 either way, as most numbers a game reads are), else within a few units in
  * its last place. `*end`, when not NULL, is where reading stopped: `text` itself when it
- * holds no number. Infinities, nan, and hexadecimal aren't read. */
+ * doesn't hold a number. Infinities, nan, and hexadecimal aren't read. */
 double wgf_core_priv_parse_double(const char *text, char **end);
 
 #ifdef __cplusplus

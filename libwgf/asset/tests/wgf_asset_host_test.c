@@ -51,7 +51,7 @@ int main(void)
     expect(wgf_core_priv_fs_write("beside_the_program.txt", (const unsigned char *)"here", 4),
            "a file beside the executable");
 
-    /* the working directory somewhere else: nothing below may depend on it */
+    /* the working directory somewhere else: the code below may not depend on it */
     snprintf(elsewhere, sizeof(elsewhere), "%s/host_test_assets/sub", exe_dir);
     expect(wgf_core_priv_os_chdir(elsewhere), "the working directory moved");
 

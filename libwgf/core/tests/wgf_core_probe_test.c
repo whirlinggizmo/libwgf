@@ -60,7 +60,7 @@ int main(void)
     expect(wgf_probe_set_value("012345678901234567890123456789012345678901234567890123456789012", 1),
            "a 63-byte one isn't");
     expect(!wgf_probe_set_value("nan", NAN) && !wgf_probe_set_value("inf", INFINITY), "a value that isn't finite");
-    expect(!wgf_probe_has_value("nan"), "and nothing was added for it");
+    expect(!wgf_probe_has_value("nan"), "and a value wasn't added for it");
 
     for (i = wgf_probe_get_count(); i < 256; i++) {
         snprintf(name, sizeof(name), "p%d", i);

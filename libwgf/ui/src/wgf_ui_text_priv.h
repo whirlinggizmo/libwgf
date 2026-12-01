@@ -7,7 +7,7 @@
  * and undo, kept by id, and their editing are a file of its own (wgf_ui_text.c). The frame's
  * end, which shows the on-screen keyboard while a field wants it and hides it after, and the
  * UI's stop, which frees the texts, reach it through hooks its first field sets from there,
- * so a UI without one links none of it. */
+ * so a UI without one doesn't link any of it. */
 
 #define WGF_UI_PRIV_TEXT_MAX 4096 /* a field's bytes, with its NUL */
 #define WGF_UI_PRIV_UNDO_MAX 32   /* the steps kept each way */
@@ -44,7 +44,7 @@ typedef struct wgf_ui_priv_edit_t {
     bool word, shift;                       /* moves extend the selection with `shift` */
     bool all, copy, cut, paste, undo, redo; /* the shortcuts */
     int most;                               /* the characters it may hold: 0 or less, any */
-    bool masked;                            /* a password's: words are the whole, nothing is copied */
+    bool masked;                            /* a password's: words are the whole, the text isn't copied */
 } wgf_ui_priv_edit_t;
 
 /* The hooks the UI's frame calls. `end`: at a frame's end, whether a field wants the
@@ -56,7 +56,7 @@ typedef struct wgf_ui_priv_text_hooks_t {
 
 void wgf_ui_priv_set_text_hooks(const wgf_ui_priv_text_hooks_t *hooks); /* wgf_ui.c's */
 
-/* wgf_ui_text.c's. The field `id`, made (empty) with `make` if there is none, the hooks set
+/* wgf_ui_text.c's. The field `id`, made (empty) with `make` if there isn't one, the hooks set
  * with the first: NULL for no id, one of 64 bytes or more, or out of memory. A field stays
  * where it is until the UI stops. */
 wgf_ui_priv_field_t *wgf_ui_priv_field(const char *id, bool make);

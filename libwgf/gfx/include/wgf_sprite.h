@@ -24,7 +24,7 @@ extern "C" {
  * actor calls. A sprite holds a reference to its texture. It drops that reference when it is
  * given another texture or is destroyed.
  *
- * - While its texture is PENDING, a sprite draws nothing.
+ * - While its texture is PENDING, a sprite doesn't draw anything.
  * - Once its texture has FAILED, it draws the placeholder checker.
  *
  * On a 2D stage, a sprite is drawn in the stage's units through immediate mode.
@@ -38,11 +38,11 @@ extern "C" {
  * - BLEND sprites are drawn among the see-through models, back to front.
  * - ADD sprites are drawn after those.
  *
- * A sprite on a 3D stage casts no shadow, and is unlit. */
+ * A sprite on a 3D stage doesn't cast a shadow, and is unlit. */
 
-/* Creates a sprite showing `texture`. With 0 for no texture, it draws nothing.
+/* Creates a sprite showing `texture`. With 0 for no texture, it doesn't draw anything.
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_sprite_create(wgf_texture_t texture);
 
 /* Sets or gets the sprite's texture (0 is none). The setter returns false for a handle that
@@ -59,11 +59,11 @@ WGF_API wgf_vec4_t wgf_sprite_get_source(wgf_actor_t sprite);
 
 /* Sets or gets the sprite's size, in its own units.
  *
- * A width or height of 0 or less (the default) means no size is set. The sprite then draws
+ * A width or height of 0 or less (the default) means a size isn't set. The sprite then draws
  * at its region's size in pixels on a 2D stage, and at 1 by 1 on a 3D stage.
  *
  * get_size returns the size set, or else the region's size in pixels, on either stage. It
- * returns 0, 0 while the texture isn't READY and no size is set. The setter returns false
+ * returns 0, 0 while the texture isn't READY and a size isn't set. The setter returns false
  * for a handle that isn't a sprite. */
 WGF_API bool wgf_sprite_set_size(wgf_actor_t sprite, float width, float height);
 WGF_API wgf_vec2_t wgf_sprite_get_size(wgf_actor_t sprite);
@@ -106,7 +106,7 @@ WGF_API wgf_color_t wgf_sprite_get_tint(wgf_actor_t sprite);
  *
  * - OPAQUE draws without blending.
  * - ADD adds its color.
- * - MASK draws blended on a 2D stage, since immediate mode cuts nothing out.
+ * - MASK draws blended on a 2D stage, since immediate mode doesn't cut anything out.
  *
  * The setter returns false for a handle that isn't a sprite, or a `mode` that isn't an alpha
  * mode. */
@@ -133,8 +133,8 @@ WGF_API float wgf_sprite_get_alpha_cutoff(wgf_actor_t sprite);
  *   the sprite's cutoff.
  * - The sprite's facing, size, pivot, and depth offset still say where it draws.
  *
- * A sprite with a material casts no shadow, and is drawn whole (no nine-slice). Sprites with
- * the same texture, material, and lights go up as one draw. A 2D stage has no lights, so
+ * A sprite with a material doesn't cast a shadow, and is drawn whole (no nine-slice). Sprites with
+ * the same texture, material, and lights go up as one draw. A 2D stage doesn't have lights, so
  * there the material isn't used and the sprite draws as it would without one.
  *
  * The sprite holds a reference to the material. The setter returns false for a handle that
@@ -183,8 +183,8 @@ WGF_API wgf_sprite_facing_t wgf_sprite_get_facing(wgf_actor_t sprite);
  *   back's left, its width the share left, with an offset of 0.01.
  *
  * A bar of art with round ends keeps them at any width as a nine-slice
- * (wgf_sprite_set_nine_slice). Facing the camera, a bar has no left in the world: a centered
- * back's fill is placed with it, pivoted half the back's width left of its own
+ * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
+ * centered back's fill is placed with it, pivoted half the back's width left of its own
  * (examples/c/ui-in-world). A bar sharp and one size at any distance, over walls, is the UI's
  * instead (wgf_ui_set_position).
  *
@@ -228,7 +228,7 @@ WGF_API float wgf_sprite_get_clip_speed(wgf_actor_t sprite);
  * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
  * are gone, so a second call doesn't return them again. At most the last 16 are kept.
  *
- * Returns how many events it wrote, or 0 for a sprite with no sheet. */
+ * Returns how many events it wrote, or 0 for a sprite without a sheet. */
 WGF_API int wgf_sprite_pop_clip_events(wgf_actor_t sprite, int *out, int count);
 
 /* Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
@@ -239,7 +239,7 @@ WGF_API int wgf_sprite_pop_clip_events(wgf_actor_t sprite, int *out, int count);
  * If the facing changes while a clip plays, the clip for the new facing goes on from the same
  * place and time.
  *
- * "" or NULL means no facing. The setter returns false for a sprite with no sheet, or a
+ * "" or NULL means no facing. The setter returns false for a sprite without a sheet, or a
  * `facing` over 15 bytes. */
 WGF_API bool wgf_sprite_set_clip_facing(wgf_actor_t sprite, const char *facing);
 WGF_API const char *wgf_sprite_get_clip_facing(wgf_actor_t sprite);

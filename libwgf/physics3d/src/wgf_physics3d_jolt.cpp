@@ -146,7 +146,7 @@ public:
     }
 };
 
-// Which broadphase tree a body looks in: both, since a body whose own mask has nothing may be
+// Which broadphase tree a body looks in: both, since a body whose own mask doesn't have anything may be
 // in another's; but a static never looks among the statics.
 class EitherTree final : public ObjectVsBroadPhaseLayerFilter {
 public:

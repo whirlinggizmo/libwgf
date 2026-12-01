@@ -22,24 +22,24 @@ extern "C" {
  * - Level is measured once the device is held within 3 degrees for half a second. That happens
  *   as the tilt starts, after the screen turns, and after wgf_tilt_calibrate. The tilt reads 0
  *   meanwhile.
- * - Once asked for, readings are taken as each frame ends. An application that never asks links
- *   none of the tilt's code. */
+ * - Once asked for, readings are taken as each frame ends. An application that never asks doesn't
+ *   link any of the tilt's code. */
 
 typedef enum wgf_tilt_status_t {
     WGF_TILT_STATUS_OFF = 0,             /* not asked for, or released */
     WGF_TILT_STATUS_WAITING_FOR_TAP = 1, /* the browser's permission will be asked at the next tap */
-    WGF_TILT_STATUS_STARTING = 2,        /* asked for, with no reading yet */
+    WGF_TILT_STATUS_STARTING = 2,        /* asked for, without a reading yet */
     WGF_TILT_STATUS_ON = 3,
     WGF_TILT_STATUS_REFUSED = 4,     /* the player refused the permission */
     WGF_TILT_STATUS_UNAVAILABLE = 5, /* no sensor: natively, or no reading 1.5 s after the page has focus
                                         (a later reading still turns it ON) */
-    WGF_TILT_STATUS_NEEDS_HTTPS = 6  /* the page isn't secure, so the browser reads no orientation */
+    WGF_TILT_STATUS_NEEDS_HTTPS = 6  /* the page isn't secure, so the browser doesn't read an orientation */
 } wgf_tilt_status_t;
 
 /* Asks for the tilt.
  *
  * Returns false if it can't be had at once (UNAVAILABLE, NEEDS_HTTPS). Returns true once asked,
- * and the status then says how it goes. Asking again while asked does nothing. */
+ * and the status then says how it goes. Asking again while asked doesn't do anything. */
 WGF_API bool wgf_tilt_request(void);
 /* Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
  * stays granted. */

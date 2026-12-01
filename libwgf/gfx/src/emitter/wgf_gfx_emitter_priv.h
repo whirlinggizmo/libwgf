@@ -82,12 +82,12 @@ typedef struct wgf_gfx_priv_emitter_t {
     uint32_t seed;           /* as last set (or given) */
     uint32_t rng;
     float time;              /* the emitter's clock, seconds (rebased now and then) */
-    bool ending;             /* its actor destroyed once it has nothing left to show */
+    bool ending;             /* its actor destroyed once it doesn't have anything left to show */
     bool lingering;          /* destroyed with particles alive: they finish first */
     bool emitted;            /* it has had a particle: an ending emitter that never had one doesn't end */
 } wgf_gfx_priv_emitter_t;
 
-/* A new emitter actor, 2D or 3D; 0 when there is no room. Its default seed is drawn from
+/* A new emitter actor, 2D or 3D; 0 when there isn't room. Its default seed is drawn from
  * wgf_random, so an autopilot run's particles are its seed's. */
 wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d);
 /* The emitter a 2D (two_d) or 3D emitter actor holds; NULL for any other handle. */

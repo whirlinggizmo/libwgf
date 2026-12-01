@@ -36,7 +36,7 @@ int main(void)
     wgf_gfx_priv_begin_frame();
     expect(!wgf_gfx_priv_is_in_frame(), "no frame before gfx starts");
     expect(wgf_gfx_priv_start(), "start");
-    expect(wgf_gfx_priv_start(), "start again while running does nothing, and says it runs");
+    expect(wgf_gfx_priv_start(), "start again while running doesn't do anything, and says it runs");
     for (i = 0; i < 10; i++) {
         wgf_platform_priv_set_size(320 + i, 200);
         wgf_platform_priv_headless_set_dpi_scale(2.0f);
@@ -73,7 +73,7 @@ int main(void)
         wgf_gfx_priv_end_frame(); /* one left pushed: dropped, warned */
         wgf_gfx_priv_begin_frame();
         expect(!wgf_gfx_priv_render_get_clip(&x, &y, &w, &h), "the next frame starts unclipped");
-        wgf_render_pop_clip(); /* without a push: warned, nothing changes */
+        wgf_render_pop_clip(); /* without a push: warned, the clip doesn't change */
         for (int n = 0; n < 40; n++) wgf_render_push_clip(0, 0, 100, 100);
         for (int n = 0; n < 40; n++) wgf_render_pop_clip();
         expect(!wgf_gfx_priv_render_get_clip(&x, &y, &w, &h), "pushes past 32 deep pop back to none");

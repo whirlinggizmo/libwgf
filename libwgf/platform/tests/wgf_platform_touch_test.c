@@ -51,7 +51,7 @@ static void touches(sapp_event_type type, int count, const float *fingers, float
 
 static void next_frame(void)
 {
-    wgf_platform_priv_input_end_tick(); /* a tick ran, and read nothing */
+    wgf_platform_priv_input_end_tick(); /* a tick ran, and didn't read anything */
     wgf_platform_priv_input_end_frame();
 }
 
@@ -144,7 +144,7 @@ static void from_mouse(void)
     next_frame();
     expect(!wgf_touch_is_from_mouse(), "the mouse no finger by default");
     mouse(SAPP_EVENTTYPE_MOUSE_DOWN, 30, 40);
-    expect(wgf_touch_get_count() == 0, "so a press touches nothing");
+    expect(wgf_touch_get_count() == 0, "so a press doesn't touch anything");
     mouse(SAPP_EVENTTYPE_MOUSE_UP, 30, 40);
     next_frame();
     next_frame();
@@ -152,7 +152,7 @@ static void from_mouse(void)
     wgf_touch_set_from_mouse(true);
     expect(wgf_touch_is_from_mouse(), "the left button a finger");
     mouse(SAPP_EVENTTYPE_MOUSE_MOVE, 30, 40);
-    expect(wgf_touch_get_count() == 0, "a pointer moved without a press touches nothing");
+    expect(wgf_touch_get_count() == 0, "a pointer moved without a press doesn't touch anything");
     mouse(SAPP_EVENTTYPE_MOUSE_DOWN, 30, 40);
     id = wgf_touch_get_id(0);
     expect(wgf_touch_get_count() == 1 && wgf_touch_get_state(id) == WGF_INPUT_STATE_PRESSED &&
@@ -175,7 +175,7 @@ static void from_mouse(void)
     next_frame();
     expect(!wgf_touch_is_from_mouse() && wgf_touch_get_count() == 0, "turned off while pressed: the finger lifts");
     mouse(SAPP_EVENTTYPE_MOUSE_UP, 60, 60);
-    expect(wgf_touch_get_count() == 0, "and the button's release lifts nothing more");
+    expect(wgf_touch_get_count() == 0, "and the button's release doesn't lift anything more");
     next_frame();
 }
 

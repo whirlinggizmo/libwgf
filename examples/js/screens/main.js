@@ -41,7 +41,7 @@ function init() {
 
     Screen.setTransitionColor(Color.make(12, 12, 20, 255));
     Screen.setTransitionEase(Easing.CUBIC_IN_OUT);
-    Screen.push(title); // no transition is set yet, so this happens at once
+    Screen.push(title); // a transition isn't set yet, so this happens at once
 }
 
 // A screen with the behavior `name` on it, which fills it.
@@ -58,7 +58,7 @@ function frame() {
 }
 
 // The numbers the autopilot checks (smoke.autopilot). They are set here, not in a behavior,
-// as play's behavior gets no onFrame while it is frozen.
+// as play's behavior doesn't get an onFrame while it is frozen.
 const frozenAt = { y: 0, charge: 0, was: false };
 const at = { x: 0, y: 0, z: 0 };
 

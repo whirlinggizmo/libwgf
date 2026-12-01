@@ -83,8 +83,8 @@ void wgf_ecs_priv_scene_resolve(wgf_actor_t actor);
 /* The scene whose blocks are being made, set: the one before. */
 wgf_scene_t wgf_ecs_priv_scene_set_making(wgf_scene_t scene);
 /* Scene reload's side (wgf_ecs_scene_reload.c), handed to the scene file by
- * wgf_scene_enable_reload: until then scenes don't load again, nothing is kept for it, and
- * none of it is linked. `again`: a scene's file loaded again, what it made changed to the
+ * wgf_scene_enable_reload: until then scenes don't load again, it doesn't keep anything, and
+ * it isn't linked. `again`: a scene's file loaded again, what it made changed to the
  * new file. `remember`: an actor made from block `thing` of `scene` (a glTF file's node:
  * `node`). `remember_parent`: a parent an instantiate of `scene` put its top actors under.
  * `forget`: a scene let go of. `shutdown`: the records freed. */

@@ -1,7 +1,7 @@
 """libwgf's public API as JSON, for a binding made outside libwgf (one for another language,
 in a repository of its own): bindings/libwgf-api.json, written by tools/gen_binding.py from the headers as
 tools/headers.py reads them, and staged with the library (libwgf-api.json at the top of the staged tree). It holds what
-a binding is generated from, and nothing of how libwgf's own bindings place it:
+a binding is generated from, and not how libwgf's own bindings place it:
 
   format          this file's layout, raised when a field changes meaning or goes
   version         libwgf's (VERSION); headers_digest, the digest its own bindings stamp (of
@@ -23,8 +23,8 @@ a binding is generated from, and nothing of how libwgf's own bindings place it:
   macros          each function-like macro (wgf_log_debug): its header
 
 A header's order puts its functions and enums among each other, as a binding that keeps the
-header's order needs; typedefs and macros have none. It is a list on the header, not a position
-on each item, so a change touches one line of it, and a doc comment's growing moves nothing.
+header's order needs; typedefs and macros don't have one. It is a list on the header, not a position
+on each item, so a change touches one line of it, and a doc comment's growing doesn't move anything.
 Format 2 (format 1 gave each function and enum its byte offset in its header instead). A binding
 that calls libwgf through an export table takes the exported functions alone; one that
 compiles C can declare the static ones too. Standard library only.

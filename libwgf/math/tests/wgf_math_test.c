@@ -61,7 +61,8 @@ int main(void)
     expect(near3(wgf_vec3_cross(wgf_vec3_make(1, 0, 0), wgf_vec3_make(0, 1, 0)), 0, 0, 1), "x cross y is z");
 
     /* quaternions */
-    expect(near3(wgf_quat_rotate(wgf_quat_identity(), wgf_vec3_make(1, 2, 3)), 1, 2, 3), "identity rotates nothing");
+    expect(near3(wgf_quat_rotate(wgf_quat_identity(), wgf_vec3_make(1, 2, 3)), 1, 2, 3),
+           "identity doesn't rotate anything");
     expect(near3(wgf_quat_rotate(quarter, wgf_vec3_make(1, 0, 0)), 0, 1, 0), "a quarter turn about z takes x to y");
     expect(near3(wgf_quat_rotate(wgf_quat_mul(quarter, quarter), wgf_vec3_make(1, 0, 0)), -1, 0, 0),
            "two quarter turns make a half");

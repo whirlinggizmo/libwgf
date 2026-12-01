@@ -20,14 +20,14 @@ extern "C" {
  * - a filled rectangle, or a circle's outline, in its local x-y plane;
  * - a line, or a line strip.
  *
- * On a 2D stage it draws nothing. For 2D shapes, see wgf_shape2d.h. Place, turn, scale, and
+ * On a 2D stage it doesn't draw anything. For 2D shapes, see wgf_shape2d.h. Place, turn, scale, and
  * parent it with the actor calls.
  *
  * On a stage, shapes are drawn after its opaque models and before its see-through ones,
  * depth tested. A see-through color blends over what is behind it, in the order the shapes
  * are found. Lines are a pixel wide. */
 typedef enum wgf_shape3d_kind_t {
-    WGF_SHAPE3D_KIND_NONE = 0, /* nothing yet: draws nothing */
+    WGF_SHAPE3D_KIND_NONE = 0, /* nothing yet: doesn't draw anything */
     WGF_SHAPE3D_KIND_CUBE = 1,
     WGF_SHAPE3D_KIND_SPHERE = 2,
     WGF_SHAPE3D_KIND_RECTANGLE = 3,
@@ -36,7 +36,7 @@ typedef enum wgf_shape3d_kind_t {
     WGF_SHAPE3D_KIND_LINE_STRIP = 6
 } wgf_shape3d_kind_t;
 
-/* Creates a shape with nothing to draw yet, white. Returns 0 if there is no room for another
+/* Creates a shape with nothing to draw yet, white. Returns 0 if there isn't room for another
  * actor. */
 WGF_API wgf_actor_t wgf_shape3d_create(void);
 

@@ -61,7 +61,7 @@ WGF_API void wgf_log_message_source(wgf_log_level_t level, const char *file, int
 #define WGF_LOG_FORMAT_MAX 2048
 
 /* What formats it: an application's vsnprintf; inside libwgf (WGF_LIBRARY, defined for its own
- * sources alone) core's small formatter, so a page links no printf for libwgf's log lines. */
+ * sources alone) core's small formatter, so a page doesn't link a printf for libwgf's log lines. */
 #ifdef WGF_LIBRARY
 int wgf_core_priv_vformat(char *out, size_t size, const char *format, va_list args);
 #define WGF_LOG_VFORMAT wgf_core_priv_vformat
@@ -87,7 +87,7 @@ static inline void wgf_log_format(wgf_log_level_t level, const char *file, int l
 /* The file a line is logged from.
  *
  * Where the compiler gives the base name alone (__FILE_NAME__, in clang and GCC 12 and
- * later), that is used. It is all the log prints, so a build carries no source paths and is
+ * later), that is used. It is all the log prints, so a build doesn't carry source paths and is
  * the same bytes wherever it is made. Other compilers use __FILE__. */
 #ifdef __FILE_NAME__
 #define WGF_LOG_FILE __FILE_NAME__

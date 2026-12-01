@@ -201,7 +201,7 @@ int wgf_platform_priv_get_os(void)
 #endif
 }
 
-/* Nothing covers a desktop's window, and nothing turns it: its shape is its orientation. */
+/* A desktop's window isn't covered or turned: its shape is its orientation. */
 void wgf_platform_priv_get_safe_insets(int insets[4])
 {
     insets[0] = insets[1] = insets[2] = insets[3] = 0;

@@ -41,8 +41,8 @@ void wgf_gfx_priv_render_get_presentation(float *offset_x, float *offset_y, floa
 bool wgf_gfx_priv_render_is_running(void);
 
 /* The GPU's context (wgf_render.h's is_context_lost), asked of the platform by app's runtime
- * at a frame's start, before anything (a load's finish) can reach the GPU: lost, nothing
- * reaches it until it is back, and a frame begun draws nothing (in_frame stays false); back,
+ * at a frame's start, before anything (a load's finish) can reach the GPU: lost, a call
+ * doesn't reach it until it is back, and a frame begun doesn't draw anything (in_frame stays false); back,
  * sokol's objects are made again in place, then every part's restore and the textures' run,
  * before that frame. While lost, a load that would make GPU objects waits
  * (WGF_CORE_PRIV_LOAD_WAIT), and a call that would make them now leaves them to the restore. */
@@ -79,8 +79,8 @@ void wgf_gfx_priv_render_end_3d(void);
  * under the clip it was made under, in the open pass. False outside a frame, or out of
  * memory. */
 bool wgf_gfx_priv_render_add_command(void (*replay)(int index), int index);
-/* Whether a draw can join command `replay(index)`: it is the frame's last, and no immediate
- * mode was recorded since, so the pass, clip, viewport, and 2D projection are the ones it was
+/* Whether a draw can join command `replay(index)`: it is the frame's last, and immediate
+ * mode wasn't recorded since, so the pass, clip, viewport, and 2D projection are the ones it was
  * made under. Drawn by that command, the draw lands where a command of its own would. */
 bool wgf_gfx_priv_render_is_last_command(void (*replay)(int index), int index);
 /* A target's pass, its layers and commands, into the open sokol pass (the targets'
@@ -124,7 +124,7 @@ void wgf_gfx_priv_render_set_targets(void (*hook)(bool draw));
  * BEGIN as a frame starts (true: its screen's pass goes through the effects and is
  * recorded flipped, as a target's is on GL), SCREEN before the screen's pass begins
  * (`pass` turned into the frame's texture), and END after it ends, before the commit
- * (the effects drawn, the last onto the screen); the last two do nothing in a frame
+ * (the effects drawn, the last onto the screen); the last two don't do anything in a frame
  * without effects. */
 typedef enum wgf_gfx_priv_render_effects_t {
     WGF_GFX_PRIV_RENDER_EFFECTS_BEGIN,
@@ -170,7 +170,7 @@ void wgf_gfx_priv_render_set_overlay(void (*draw)(void));
 void wgf_gfx_priv_render_get_safe_visible(float *x, float *y, float *width, float *height);
 
 /* The clip drawing is under now (wgf_render_push_clip), in logical pixels; the whole
- * frame when none is pushed, which is when this is false. */
+ * frame when one isn't pushed, which is when this is false. */
 bool wgf_gfx_priv_render_get_clip(float *x, float *y, float *width, float *height);
 
 /* The immediate mode recording's room, for tests: it starts at 65536 vertices and
@@ -197,8 +197,8 @@ sg_image wgf_gfx_priv_render_make_image(const sg_image_desc *desc, const void *c
 /* Bytes sent to a buffer or an image that keeps them (one made with usage.copy_dst), the
  * way sokol takes a write that outlasts its frame: written to a staging buffer and copied
  * from it (wgf_gfx_render_send.c, linked by what sends). The staging buffer is this file's,
- * one for each thing sent to, made at its first send and let go of once nothing has been
- * sent to it for half a second of frames: what is written once doesn't keep one, and what
+ * one for each thing sent to, made at its first send and let go of once it hasn't been
+ * sent to for half a second of frames: what is written once doesn't keep one, and what
  * is written every frame doesn't make one every frame. `size` is the same every time for
  * the same buffer or image. One send a frame for each, and none while a pass is open,
  * where sokol can't copy: false then, with nothing sent. A buffer takes `size` bytes at its

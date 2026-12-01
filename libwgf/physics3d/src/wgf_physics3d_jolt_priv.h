@@ -9,7 +9,7 @@ extern "C" {
 #endif
 
 /* physics3d's way into Jolt (wgf_physics3d_jolt.cpp): the calls physics3d makes, and no
- * more, in C, so C++ stays in that one file and no header outside it names Jolt (SPEC.md).
+ * more, in C, so C++ stays in that one file and a header outside it doesn't name Jolt (SPEC.md).
  * A body is Jolt's body id; 0xFFFFFFFF none. One world, stepped on the calling thread
  * (one thread on the web, the same everywhere for determinism), with Jolt's cross-platform
  * determinism on: the same steps give the same bits on every target. */

@@ -21,7 +21,7 @@ extern "C" {
  * - The same steps make the same world, to the bit, on every target. An autopilot's lap is
  *   the same on the desktop and in a browser.
  *
- * Physics is an optional part: a game that never starts it links none of it. It starts with
+ * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with
  * the first call in this header, or in wgf_body3d.h or wgf_vehicle.h. Until then, a body or
  * vehicle component is refused (logged once), whether it is added or is a scene's line. A
  * game whose scene has bodies sets the gravity before it loads the scene. */
@@ -29,8 +29,8 @@ extern "C" {
 /* Enables characters (WGF_BODY3D_TYPE_CHARACTER in wgf_body3d.h, Jolt's CharacterVirtual), or
  * gets whether they are enabled.
  *
- * Characters are linked on purpose. This call links them, so a game with no characters carries
- * none of their code (about 42 KB). A game enables them with "characters" in wgf.json's
+ * Characters are linked on purpose. This call links them, so a game without characters doesn't
+ * carry any of their code (about 42 KB). A game enables them with "characters" in wgf.json's
  * features. Without it, a character type is refused (logged), in a scene too. Call it any time
  * before the first character. */
 WGF_API bool wgf_physics3d_enable_characters(void);
@@ -39,10 +39,10 @@ WGF_API bool wgf_physics3d_is_characters_enabled(void);
 /* Enables vehicles (wgf_vehicle.h, Jolt's VehicleConstraint), or gets whether they are
  * enabled.
  *
- * Vehicles are linked on purpose. This call links them, so a game with physics and no car
- * carries none of their code (about 46 KB). A game enables them with "vehicles" in wgf.json's
- * features. Without it, a vehicle component is refused (logged), in a scene too. Call it any
- * time before the first vehicle. */
+ * Vehicles are linked on purpose. This call links them, so a game with physics but without a
+ * car doesn't carry any of their code (about 46 KB). A game enables them with "vehicles" in
+ * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene too.
+ * Call it any time before the first vehicle. */
 WGF_API bool wgf_physics3d_enable_vehicles(void);
 WGF_API bool wgf_physics3d_is_vehicles_enabled(void);
 
@@ -56,8 +56,8 @@ WGF_API wgf_vec3_t wgf_physics3d_get_gravity(void);
  *
  * - A sensor is outlined at half the color's alpha.
  * - A mesh is drawn by its triangles' edges.
- * - It draws into the 3D drawing begun (wgf_draw_begin_3d, wgf_draw.h). It draws nothing
- *   outside one, or before physics starts. */
+ * - It draws into the 3D drawing begun (wgf_draw_begin_3d, wgf_draw.h). It doesn't draw
+ *   anything outside one, or before physics starts. */
 WGF_API void wgf_physics3d_draw_bodies(wgf_color_t color);
 
 /* Casts a ray or a sphere through the world, and returns what it hits.

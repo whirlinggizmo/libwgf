@@ -13,7 +13,7 @@ each visit is judged by every request it made for the file (and its HTTP status)
 libwgf logged, and what the screen shows: the replacement sheet, solid cyan, or, for a
 load that fails, the placeholder, libwgf's magenta checker. Without a manifest (the page
 asks for manifest.json, and gets a 404), each cached copy is asked about (the server
-says no-store, so no copy is ever fresh):
+says no-store, so a copy is never fresh):
 
   first          downloaded (200), the real sheet on screen
   unchanged      asked about and kept (304)
@@ -42,7 +42,7 @@ root manifest is asked about:
 sees it, so a listed download is hashed by libwgf's C, a slice an update, rather than by
 the browser.
 
-Exits 77 (ctest's skip) when no browser is found. Standard library only.
+Exits 77 (ctest's skip) when a browser isn't found. Standard library only.
 """
 import argparse
 import base64
@@ -215,7 +215,7 @@ class Visitor:
                 v['inflight'].discard(params['requestId'])
                 v['activity'] = now
                 # a 304's body is never read, and DevTools calls that a failed load: only
-                # a request that got no answer at all failed
+                # a request that didn't get an answer at all failed
                 if method == 'Network.loadingFailed' and params['requestId'] not in v['answered']:
                     url = v['urls'].get(params['requestId'], '')
                     v['status'].setdefault(urllib.parse.urlsplit(url).path, []).append('failed')

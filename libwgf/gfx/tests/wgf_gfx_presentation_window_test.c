@@ -20,7 +20,7 @@
  * and a square drawn at the design's corner landing at the fitted corner. Then the same
  * design expanded, and fullscreen: the design centered in the screen with bars. The
  * pixels are read back from the frame just drawn. Fullscreen needs a window manager to
- * honor it, which Xvfb has none of: when the window doesn't take the screen's size, that
+ * honor it, which Xvfb doesn't have any of: when the window doesn't take the screen's size, that
  * part is said to be skipped, not passed. */
 
 static int failures;

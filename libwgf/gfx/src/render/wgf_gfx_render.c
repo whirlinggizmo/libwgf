@@ -280,7 +280,7 @@ void wgf_gfx_priv_render_update_context(void)
         if (!context_lost) {
             context_lost = true;
             wgf_platform_priv_gpu_lost();
-            wgf_log_warn("wgf_gfx: the GPU's context was lost: nothing is drawn until it is given back");
+            wgf_log_warn("wgf_gfx: the GPU's context was lost: libwgf doesn't draw anything until it is given back");
         }
         return;
     }
@@ -398,7 +398,7 @@ void wgf_render_push_clip(float x, float y, float width, float height)
     clip_rect_t *clip;
 
     if (!in_frame) {
-        if (!context_lost) warn_clips("wgf_render_push_clip outside a frame does nothing");
+        if (!context_lost) warn_clips("wgf_render_push_clip outside a frame doesn't do anything");
         return;
     }
     if (clip_depth >= MAX_CLIPS) {
@@ -417,7 +417,7 @@ void wgf_render_push_clip(float x, float y, float width, float height)
 void wgf_render_pop_clip(void)
 {
     if (!in_frame) {
-        if (!context_lost) warn_clips("wgf_render_pop_clip outside a frame does nothing");
+        if (!context_lost) warn_clips("wgf_render_pop_clip outside a frame doesn't do anything");
         return;
     }
     if (clip_overflow > 0) {
@@ -446,7 +446,7 @@ bool wgf_gfx_priv_render_get_clip(float *x, float *y, float *width, float *heigh
 
 void wgf_gfx_priv_begin_frame(void)
 {
-    if (!setup || in_frame || context_lost) return; /* lost: no frame, so every draw does nothing */
+    if (!setup || in_frame || context_lost) return; /* lost: no frame, so every draw doesn't do anything */
     frame_width = wgf_platform_priv_get_framebuffer_width();
     frame_height = wgf_platform_priv_get_framebuffer_height();
     frame_dpi_scale = wgf_platform_priv_get_dpi_scale();
@@ -501,7 +501,7 @@ void wgf_gfx_priv_end_frame(void)
     stats.triangles = 0;
     in_frame = false;
     last_frame = frame_number;
-    if (staging != NULL) staging(false); /* the staging buffers nothing was sent through lately go */
+    if (staging != NULL) staging(false); /* the staging buffers not sent through lately go */
     grow_draw_context(error);
     for (part = wgf_core_priv_part_list(); part != NULL; part = part->next) {
         if (part->end_frame != NULL) part->end_frame();
@@ -629,7 +629,8 @@ sgl_pipeline wgf_gfx_priv_render_pipeline_2d(int mode)
 bool wgf_draw_set_blend_mode(wgf_alpha_mode_t mode)
 {
     if ((int)mode < WGF_ALPHA_MODE_OPAQUE || mode > WGF_ALPHA_MODE_PREMULTIPLIED) return false;
-    draw_mode = mode == WGF_ALPHA_MODE_MASK ? WGF_ALPHA_MODE_BLEND : (int)mode; /* immediate mode cuts out nothing */
+    /* immediate mode doesn't cut out anything */
+    draw_mode = mode == WGF_ALPHA_MODE_MASK ? WGF_ALPHA_MODE_BLEND : (int)mode;
     if (setup && wgf_gfx_priv_is_in_frame()) {
         sgl_set_context(draw_context);
         sgl_load_pipeline(wgf_gfx_priv_render_pipeline_2d(draw_mode));
@@ -927,7 +928,7 @@ void wgf_gfx_priv_render_get_visible(float *x, float *y, float *width, float *he
 void wgf_gfx_priv_render_get_safe_visible(float *x, float *y, float *width, float *height)
 {
     float safe[4];
-    if (current_pass != 0) { /* a target: nothing covers it */
+    if (current_pass != 0) { /* a target: it isn't covered */
         wgf_gfx_priv_render_get_visible(x, y, width, height);
         return;
     }

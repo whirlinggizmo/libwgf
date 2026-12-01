@@ -519,7 +519,7 @@ double wgf_core_priv_parse_double(const char *text, char **end)
         value = 1e308 * 10.0; /* inf */
     } else { /* the mantissa and its scaling as double-doubles: within a hair of the nearest */
         /* near either end of a double's range, worked 2^64 away from it and brought back by
-           an exact power of two, so no step overflows or loses bits to subnormals */
+           an exact power of two, so a step doesn't overflow or lose bits to subnormals */
         const double two_64 = 18446744073709551616.0;
         const double shift = exponent > 250 ? 1.0 / two_64 : exponent < -250 ? two_64 : 1.0;
         double hi = (double)mantissa, lo;

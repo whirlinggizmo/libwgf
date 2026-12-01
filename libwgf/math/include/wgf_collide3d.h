@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* 3D collision as plain math, with no actor or body.
+/* 3D collision as plain math, without an actor or body.
  *
  * It tests boxes and spheres against each other, and casts rays against them and against
  * triangles. To cast against a physics world instead, see wgf_physics3d.h.
@@ -50,7 +50,7 @@ WGF_API bool wgf_collide3d_sphere_box(float cx, float cy, float cz, float r, flo
  * - The ray goes on without end. The time in the hit says how far it went, so a game that
  *   wants a segment keeps only a time of 1 or less.
  *
- * Returns false if the ray meets none. */
+ * Returns false if the ray doesn't meet any. */
 WGF_API bool wgf_collide3d_ray_sphere(float ox, float oy, float oz, float dx, float dy, float dz, float cx, float cy,
                                       float cz, float r, float *hit, int hit_count);
 WGF_API bool wgf_collide3d_ray_box(float ox, float oy, float oz, float dx, float dy, float dz, float x0, float y0,

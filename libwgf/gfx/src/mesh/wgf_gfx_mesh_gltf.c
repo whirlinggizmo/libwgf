@@ -31,7 +31,7 @@
  * its loader (prepare on a worker, finish on the main thread a step at a time), the files
  * it names for the asset part (the lister, registered when this object is linked), and
  * wgf_mesh_create, the one call that references this object, so an application with no glTF
- * links none of cgltf (libwgt's design; its HISTORY, "The glTF leak"). libwgt's
+ * doesn't link any of cgltf (libwgt's design; its HISTORY, "The glTF leak"). libwgt's
  * wgt_gfx_mesh_gltf.c, with every skin (libwgt read the first) and the file's animations,
  * and with the file's lights (KHR_lights_punctual), which libwgt didn't read. The file's
  * node tree is kept in the mesh, for a model to make actors of, and each of the file's
@@ -180,7 +180,7 @@ static const cgltf_image *ktx_image(const cgltf_data *g, const cgltf_texture *t)
 }
 
 /* The variant this GPU can use of a texture's compressed image read (any thread): false
- * when there is none, or it can't be used (warned), so the texture's own image is
+ * when there isn't one, or it can't be used (warned), so the texture's own image is
  * decoded instead. */
 static bool read_ktx(prepared_t *prepared, const cgltf_image *img)
 {
@@ -233,8 +233,8 @@ static void set_texture(prepared_t *prepared, wgf_material_t material, const cha
         if (compressed != NULL) texture = prepared->images[compressed - prepared->gltf->images].texture;
     }
     if (texture == 0 && view->texture->image == NULL) {
-        wgf_log_warn("wgf_gfx_mesh: %s: a texture has no image in a format it reads (PNG, JPEG); using the "
-                     "placeholder texture",
+        wgf_log_warn("wgf_gfx_mesh: %s: a texture doesn't have an image in a format it reads (PNG, JPEG); "
+                     "using the placeholder texture",
                      prepared->path);
     } else if (texture == 0) {
         texture = prepared->images[view->texture->image - prepared->gltf->images].texture;
@@ -450,7 +450,7 @@ static bool build_primitive(const cgltf_data *g, const cgltf_primitive *prim, in
             cgltf_accessor_read_float(wgt, i, k + 4, 4);
             for (j = 0; j < 4; j++) {
                 k[j] = (float)joints[j];
-                if (!(k[4 + j] > 0.0f)) k[4 + j] = 0.0f; /* NaN and negatives weigh nothing */
+                if (!(k[4 + j] > 0.0f)) k[4 + j] = 0.0f; /* NaN and negatives don't weigh anything */
             }
             /* glTF asks the weights to sum to 1, and exported files often miss: a vertex
                would be drawn pulled toward the origin (libwgt's) */
@@ -458,7 +458,7 @@ static bool build_primitive(const cgltf_data *g, const cgltf_primitive *prim, in
             if (sum > 0.0f) {
                 for (j = 4; j < 8; j++) k[j] /= sum;
             } else {
-                k[4] = 1.0f; /* weighing nothing: its first joint's */
+                k[4] = 1.0f; /* not weighing anything: its first joint's */
             }
         }
     }
@@ -547,7 +547,7 @@ static void add_node(mesh_t *mesh, const cgltf_data *g, const cgltf_node *n, int
 }
 
 /* The file's lights (KHR_lights_punctual): their type, linear color, intensity, range, and
- * cone, as the extension gives them (its defaults where it gives none: a cone of 0 to a
+ * cone, as the extension gives them (its defaults where it doesn't give one: a cone of 0 to a
  * quarter turn's half). */
 static bool parse_lights(mesh_t *mesh, const cgltf_data *g)
 {
@@ -574,7 +574,7 @@ static bool parse_lights(mesh_t *mesh, const cgltf_data *g)
 /* The file's skins (libwgt read the first alone): each joint the node it is in the tree
  * (`built`, -1 outside it), its inverse bind matrix, and what bounds the skin: its place in
  * the bind pose, and the reach of the vertices it weights, over every skinned primitive a
- * node shows with it. A joint index past the skin's joints weighs nothing (a broken file). */
+ * node shows with it. A joint index past the skin's joints doesn't weigh anything (a broken file). */
 static bool parse_skins(prepared_t *prepared, const cgltf_data *g, const int *built)
 {
     mesh_t *mesh = &prepared->mesh;
@@ -751,7 +751,7 @@ static void merge_bounds(mesh_t *mesh)
 
 /* A glTF file parsed into a mesh's primitives, tree, and lights (any thread): the default
  * scene's nodes (or, with no scene, every node without a parent), depth first. A file whose
- * nodes show no mesh gets a node for each of its meshes instead. On success the parsed file
+ * nodes don't show a mesh gets a node for each of its meshes instead. On success the parsed file
  * stays, for its images and materials. */
 static bool parse_model(prepared_t *prepared, int size)
 {
@@ -818,7 +818,7 @@ static bool parse_model(prepared_t *prepared, int size)
     free(built);
     shown = false;
     for (i = 0; i < mesh->node_count; i++) shown = shown || mesh->nodes[i].mesh >= 0;
-    if (!shown) { /* no node shows a mesh: a node for each mesh */
+    if (!shown) { /* the nodes don't show a mesh: a node for each mesh */
         for (m = 0; m < g->meshes_count; m++) {
             wgf_gfx_priv_mesh_node_t *node;
             if (prepared->mesh_count[m] == 0) continue;

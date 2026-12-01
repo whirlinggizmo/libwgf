@@ -40,7 +40,7 @@ float wgf_platform_priv_get_dpi_scale(void); /* 1 or more */
 /* The presentation (wgf_presentation.h) as a transform: a framebuffer pixel is
  * offset + logical * scale, on each axis; the visible area is in logical coordinates;
  * `bars` when what is outside it is the presentation's bars (FIT, INTEGER), which
- * nothing is drawn in. */
+ * aren't drawn in. */
 typedef struct wgf_platform_priv_presentation_t {
     float scale_x, scale_y;
     float offset_x, offset_y;
@@ -55,7 +55,7 @@ typedef void (*wgf_platform_priv_fitting_t)(int framebuffer_width, int framebuff
 /* Now's transform: the fitting's, else NONE's (the DPI scale, no offset, the whole
  * framebuffer visible). */
 void wgf_platform_priv_get_presentation(wgf_platform_priv_presentation_t *out);
-/* Set by wgf_presentation_set, so an application that never sets a mode links none of the
+/* Set by wgf_presentation_set, so an application that never sets a mode doesn't link any of the
  * fitting; NULL for NONE. With a design size, a window whose size the application didn't
  * set opens at it. */
 void wgf_platform_priv_set_fitting(wgf_platform_priv_fitting_t fitting, int design_width, int design_height);
@@ -75,11 +75,11 @@ sg_swapchain wgf_platform_priv_get_swapchain(void);
 /* An image's pixels into `rgba` (width * height * 4 bytes, the bottom row of GL's
  * framebuffer first: a render target's top row, since gfx stores them top row first),
  * read on the GPU's own thread outside any pass. Here, not in gfx, since only the file
- * compiling sokol sees the GL calls it loads. False where nothing can be read: the dummy
+ * compiling sokol sees the GL calls it loads. False where it can't be read: the dummy
  * backend (headless) or an image GL doesn't have. */
 bool wgf_platform_priv_read_image(sg_image image, int width, int height, unsigned char *rgba);
 /* The window's framebuffer as the frame left it (after its last pass, before it is shown),
- * `width` by `height` into `rgba`, GL's bottom row first. False where nothing can be read
+ * `width` by `height` into `rgba`, GL's bottom row first. False where it can't be read
  * (headless). */
 bool wgf_platform_priv_read_screen(int width, int height, unsigned char *rgba);
 /* Seconds the display shows a frame for, measured. */
@@ -88,8 +88,8 @@ double wgf_platform_priv_get_frame_duration(void);
 /* The GPU's context, which the web's WebGL loses (a phone backgrounding the page, a GPU
  * reset) and the browser may give back: sokol_app cancels the loss's event (its listener
  * returns true to Emscripten, which calls preventDefault), so the browser restores it; it
- * also sends SUSPENDED and RESUMED, which nothing needs, since the canvas's context is asked
- * here directly (the loss shows there before its event). Natively there is no loss (false
+ * also sends SUSPENDED and RESUMED, which aren't needed, since the canvas's context is asked
+ * here directly (the loss shows there before its event). Natively there isn't a loss (false
  * and 0 always); a headless build is lost when a test says so
  * (wgf_platform_priv_headless_set_gpu_lost). */
 bool wgf_platform_priv_gpu_is_lost(void);
@@ -101,8 +101,8 @@ unsigned wgf_platform_priv_gpu_get_restores(void);
  * defined on the web alone. */
 void wgf_platform_priv_gpu_reset(void);
 /* sokol_gfx's objects on a context lost, then given back (WebGL2 only; elsewhere these do
- * nothing, and restore returns true): `lost` reads the context's one lost error, so no
- * sokol check trips on it (nothing on the GPU is called after it until restore); `restore`
+ * nothing, and restore returns true): `lost` reads the context's one lost error, so a
+ * sokol check doesn't trip on it (the GPU isn't called after it until restore); `restore`
  * makes every live buffer, image, sampler, shader, and view again under its own id, so
  * every handle gfx, sokol_gl, and sokol_fontstash hold stays good: sokol's own objects,
  * every shader from what was kept of its description, and every buffer and image empty but
@@ -114,7 +114,7 @@ void wgf_platform_priv_gpu_lost(void);
 bool wgf_platform_priv_gpu_restore(void);
 /* What restore needs, kept from sokol_gfx's creates from now on (true, at gfx's start, on
  * sokol's trace hooks, calling on to those installed before), or let go of (false, at its
- * stop). WebGL2 only: elsewhere nothing is kept. */
+ * stop). WebGL2 only: elsewhere it doesn't keep anything. */
 void wgf_platform_priv_gpu_keep(bool keep);
 
 /* sokol_app only: keep the application alive while the loop runs (true), and let it
@@ -138,11 +138,11 @@ void wgf_platform_priv_set_paced(bool paced);
 
 void wgf_platform_priv_set_title(const char *title);
 /* The window's icon from RGBA pixels, `width` by `height` (`size` bytes, width x height x 4):
- * false where there is none to set (headless keeps nothing). */
+ * false where there isn't one to set (headless doesn't keep anything). */
 bool wgf_platform_priv_set_icon(const unsigned char *rgba, int size, int width, int height);
 /* Each frame's end: the window's size kept, for wgf_window_is_resized. */
 void wgf_platform_priv_window_end_frame(void);
-/* On the web the page sizes the canvas, so this changes nothing and returns true. */
+/* On the web the page sizes the canvas, so this doesn't change anything and returns true. */
 bool wgf_platform_priv_set_size(int width, int height); /* logical */
 /* Gets the size (logical) the window has before it opens, where the platform knows it: on the
  * web, the canvas's on the page. False natively, where it is the size the application set. */
@@ -223,7 +223,7 @@ bool wgf_platform_priv_is_turned(void);
  * wgf_window_set_size; on the web the canvas's size on the page, set in its style. */
 void wgf_platform_priv_rotate(void);
 /* The run a phone's from now (wgf_platform_priv_rotate's, which is in a file of its own,
- * wgf_platform_rotate.c: only an autopilot's runner names it, so no other application links it or
+ * wgf_platform_rotate.c: only an autopilot's runner names it, so another application doesn't link it or
  * the web's script under it). */
 void wgf_platform_priv_set_rotated(void);
 /* The window resized for wgf_platform_priv_rotate, as each platform can. */
@@ -245,7 +245,7 @@ void wgf_platform_priv_headless_set_framebuffer(int width, int height);
 bool wgf_platform_priv_headless_push_event(const sapp_event *event);
 
 /* Headless builds only, for tests: the GPU's context lost (true) or given back (false, which
- * counts a restore), as the web's is; nothing on the dummy backend is really lost. */
+ * counts a restore), as the web's is; the dummy backend doesn't really lose anything. */
 void wgf_platform_priv_headless_set_gpu_lost(bool lost);
 
 /* A named point in startup, for measuring it: on the web a performance mark

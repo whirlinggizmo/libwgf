@@ -23,10 +23,10 @@ typedef enum wgf_input_state_t {
  * This is what a text field appends. A character can be several bytes.
  * - The characters come after the keyboard layout and any input method: Shift and A give "A".
  * - A held key repeats.
- * - Backspace, Enter, and the arrows type no characters. Read them as keys.
+ * - Backspace, Enter, and the arrows don't type characters. Read them as keys.
  *
- * Returns "" if nothing was typed. Reading doesn't use the characters up: they stay until the
- * next tick or frame. */
+ * Returns "" if the player didn't type anything. Reading doesn't use the characters up: they
+ * stay until the next tick or frame. */
 WGF_API const char *wgf_input_get_chars(void);
 
 /* Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it

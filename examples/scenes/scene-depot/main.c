@@ -33,7 +33,7 @@
  *   SPACE        the camera stopped and started
  *   Esc          quit, where quitting means anything
  *
- * It mixes instancing, shadows, 3D text, and a moving camera at a size no example does;
+ * It mixes instancing, shadows, 3D text, and a moving camera at a size other examples don't;
  * what it found is in docs/HISTORY.md ("Milestone 2, step 13"). */
 
 #define FONT_PATH "fonts/JetBrainsMono/JetBrainsMono-Regular.ttf"

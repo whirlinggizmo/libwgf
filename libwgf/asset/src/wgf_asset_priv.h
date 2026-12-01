@@ -139,7 +139,7 @@ typedef struct wgf_asset_priv_manifest_t {
 /* Read a manifest. False, with nothing to free, for anything that isn't one exactly:
  * not JSON, another version, a hash that isn't "sha256:" + 64 lowercase hex, a name
  * that is empty, "." or "..", or has a "/", or the same name twice. A manifest wrong
- * anywhere is trusted nowhere. */
+ * anywhere isn't trusted anywhere. */
 bool wgf_asset_priv_manifest_parse(const char *json, size_t size, wgf_asset_priv_manifest_t *out);
 /* The hash a manifest gives a file (dir false) or a subdirectory's manifest (dir
  * true), or NULL when it doesn't list the name. */
@@ -273,7 +273,7 @@ bool wgf_asset_priv_platform_set_host(char *host);
 
 /* A file that didn't load given one more try: in a browser its cached copy forgotten
  * and fetched again (true), when there was one; natively the file is the application's, and
- * nothing is fetched again (false). */
+ * it isn't fetched again (false). */
 bool wgf_asset_priv_platform_refetch(const char *path);
 
 /* The copy of `logical` the cache keeps, forgotten; false when it can't be. */

@@ -15,21 +15,21 @@ probes -- and which logs "streaming" (an autopilot's `log streaming` line) where
 starts. Every visit is on Chrome DevTools' "Fast 4G" network (9 Mbps down, 1.5 up, 165 ms
 of latency, as DevTools sets it):
 
-  first    nothing cached: the autopilot passes; and no frame from its "streaming" on
-           (the race, with the track still arriving) takes over 33 ms of main-thread work,
+  first    nothing cached: the autopilot passes; and from its "streaming" on (the race, with
+           the track still arriving) a frame never takes over 33 ms of main-thread work,
            the frame budget's worst frame (docs/HISTORY.md, "Milestone 2's plan")
-  again    the autopilot passes, with no file under assets/ downloaded: each one is the
+  again    the autopilot passes, without a file under assets/ downloaded: each one is the
            cache's, a 304 at most (a manifest, the root one alone)
   offline  every file under assets/ blocked: the race starts from the cache, and the
            autopilot passes
 
 The reference machine's settings are the default, as tools/bench/measure_frames.py's: the
 GPU through ANGLE under Xvfb (--display xvfb) and the CPU throttled 4 times (--throttle 4).
---display headless draws on SwiftShader, whose frames are no measure of the budget: there
+--display headless draws on SwiftShader, whose frames don't measure the budget: there
 the frames aren't held to it, and the run says so.
 
 A game folder other than libwgf's games/racer is --game's (the racer's own repository).
-Exits 77 (ctest's skip) with no browser or Emscripten, or with no
+Exits 77 (ctest's skip) without a browser or Emscripten, or without
 autopilot/stream.autopilot in the game, each said as a skip. Standard library only.
 """
 import argparse
@@ -81,7 +81,8 @@ def why_not(game, browser_path):
     except RuntimeError:
         return 'no Emscripten'
     if not stream_autopilot(game).is_file():
-        return f'{game.name} has no autopilot/stream.autopilot (the game\'s: its lap, logging "streaming" as it races)'
+        return (f'{game.name} doesn\'t have autopilot/stream.autopilot (the game\'s: its lap, logging "streaming" '
+                'as it races)')
     return None
 
 

@@ -1,6 +1,6 @@
 """The variants, as CMakePresets.json defines them: one configure preset each, named
-<platform>-<config>[-<feature>]. For the tools that build or stage one, so none spells
-a preset or a directory itself.
+<platform>-<config>[-<feature>]. For the tools that build or stage one, so they don't
+spell a preset or a directory themselves.
 
     from variants import native, web, home, lib, applications, work
     native('debug-headless')      # 'linux-x64-debug-headless' on Linux
@@ -15,7 +15,7 @@ Every variant is staged into one tree, dist/, libwgf's SDK, laid out as a releas
 "What staging makes"): what is the same for all of them once (include/, js/, shaders/,
 cmake/, web/, libwgf-api.json), the library by variant (lib/<platform>/<variant>/), and the
 tools for a machine by its system (bin/<os>-<cpu>/). The applications built against a variant
-(the examples, the benchmarks) are scratch, in build/applications/, and no part of it.
+(the examples, the benchmarks) are scratch, in build/applications/, and not part of it.
 
 A preset's fields follow its `inherits` chain, with ${sourceDir} and ${presetName}
 filled in; a name these compose is refused unless the presets define it. Standard
@@ -53,7 +53,7 @@ def _chain(name):
 
 
 def field(name, key):
-    """A field, such as binaryDir or installDir; None when no preset in the chain sets it."""
+    """A field, such as binaryDir or installDir; None when the chain's presets don't set it."""
     for preset in _chain(name):
         if key in preset:
             return preset[key].replace('${sourceDir}', str(ROOT)).replace('${presetName}', name)
@@ -61,7 +61,7 @@ def field(name, key):
 
 
 def cache_variable(name, variable):
-    """A cache variable the preset sets, as text; None when none in the chain does."""
+    """A cache variable the preset sets, as text; None when the chain's presets don't."""
     for preset in _chain(name):
         value = preset.get('cacheVariables', {}).get(variable)
         if value is not None:
@@ -73,7 +73,7 @@ def cache_variable(name, variable):
 HOST = {'Linux': 'linux-x64', 'Darwin': 'macos-arm64', 'Windows': 'windows-x64-msvc'}.get(platform.system(), 'linux-x64')
 # the platforms a preset's name starts with, the longest first
 PLATFORMS = ('windows-x64-mingw', 'windows-x64-msvc', 'macos-arm64', 'linux-x64', 'wasm32')
-# a platform's tools' folder, bin/<os>-<cpu>/: a system, never its compiler (the web has none)
+# a platform's tools' folder, bin/<os>-<cpu>/: a system, never its compiler (the web doesn't have one)
 TOOLS = {'linux-x64': 'linux-x64', 'macos-arm64': 'macos-arm64', 'windows-x64-mingw': 'windows-x64',
          'windows-x64-msvc': 'windows-x64'}
 HOME = ROOT / 'dist'  # where staging puts every variant, libwgf's SDK: a checkout's WGF_HOME
@@ -115,14 +115,14 @@ def lib(name):
 
 
 def tools(name=None):
-    """The tools staged for a variant's system (this machine's, with no name):
-    dist/bin/<os>-<cpu>/; None for the web, which runs none."""
+    """The tools staged for a variant's system (this machine's, without a name):
+    dist/bin/<os>-<cpu>/; None for the web, which doesn't run any."""
     platform_name = split(_defined(name))[0] if name else HOST
     return HOME / 'bin' / TOOLS[platform_name] if platform_name in TOOLS else None
 
 
 def pack_shader(name=None):
-    """The staged wgf-pack-shader for a variant's system (this machine's, with no name), in
+    """The staged wgf-pack-shader for a variant's system (this machine's, without a name), in
     dist/bin/<os>-<cpu>/, beside the sokol-shdc it runs (tools/stage_variant.py)."""
     folder = tools(name)
     return folder / ('wgf-pack-shader.exe' if folder.name.startswith('windows') else 'wgf-pack-shader')
@@ -147,7 +147,7 @@ def work(name):
 
 def configuration(name):
     """The configuration a variant's build preset builds (Debug), for a generator that
-    builds several in one directory (Visual Studio's); None when it names none."""
+    builds several in one directory (Visual Studio's); None when it doesn't name one."""
     presets = json.loads((ROOT / 'CMakePresets.json').read_text()).get('buildPresets', [])
     return next((b.get('configuration') for b in presets if b.get('configurePreset') == name), None)
 
@@ -163,5 +163,5 @@ def is_headless(name):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('variants.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('variants.py: a module the other tools import: there isn\'t anything to run')

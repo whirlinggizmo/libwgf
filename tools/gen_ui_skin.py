@@ -9,7 +9,7 @@ stretched): a button in each state (normal, hovered, pressed, focused, disabled)
 a check box empty and checked (each also focused), a slider's track and its thumb, and a
 tab, chosen and not. Drawn with antialiased edges from their distance to each shape, so
 the same pixels come out every time (the file's bytes may differ with zlib's version, so
-there is no --check: it is made once and committed). Standard library only.
+there isn't a --check: it is made once and committed). Standard library only.
 """
 import argparse
 import math

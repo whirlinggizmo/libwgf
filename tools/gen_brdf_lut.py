@@ -12,7 +12,7 @@ wgrender-c's tools/gen_brdf_lut.c and libwgt's table. Stored as RG8, a byte each
 B (both 0..1): steps of 1/255, far finer than a reflection shows, where libwgt's half floats
 cost every application with an environment 14.4 KB of gzip against these 4.9 (half floats
 barely compress). Committed: building libwgf never computes it (it costs tens of
-milliseconds, a load apiece). The same bytes every run; --check writes nothing and fails
+milliseconds, a load apiece). The same bytes every run; --check doesn't write anything, and fails
 when the committed header is stale. Standard library only.
 """
 import argparse
@@ -88,7 +88,8 @@ def header():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--check', action='store_true', help='write nothing; fail when the committed header is stale')
+    ap.add_argument('--check', action='store_true',
+                    help='don\'t write anything; fail when the committed header is stale')
     args = ap.parse_args()
     text = header()
     if args.check:

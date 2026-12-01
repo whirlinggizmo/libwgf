@@ -130,7 +130,7 @@ typedef enum wgf_tilemap_property_type_t {
  *
  * It loads as a resource does: it is PENDING at once, and READY or FAILED in a later update.
  * The same path again returns the same map, with one more reference. Returns 0 only if there
- * is no room for another map. */
+ * isn't room for another map. */
 WGF_API wgf_tilemap_t wgf_tilemap_create(const char *path);
 
 /* Returns the map's size in tiles, and a tile's size in pixels. */
@@ -138,7 +138,7 @@ WGF_API int wgf_tilemap_get_columns(wgf_tilemap_t map);
 WGF_API int wgf_tilemap_get_rows(wgf_tilemap_t map);
 WGF_API int wgf_tilemap_get_tile_width(wgf_tilemap_t map);
 WGF_API int wgf_tilemap_get_tile_height(wgf_tilemap_t map);
-/* Returns the map's background color, as Tiled sets it, or 0 if it has none. */
+/* Returns the map's background color, as Tiled sets it, or 0 if it doesn't have one. */
 WGF_API wgf_color_t wgf_tilemap_get_background_color(wgf_tilemap_t map);
 
 /* Returns how the map's cells are laid out, and whether it is infinite. Returns NONE and false
@@ -182,7 +182,7 @@ WGF_API const char *wgf_tilemap_get_layer_name(wgf_tilemap_t map, int layer);
 WGF_API wgf_tilemap_layer_kind_t wgf_tilemap_get_layer_kind(wgf_tilemap_t map, int layer);
 WGF_API int wgf_tilemap_find_layer(wgf_tilemap_t map, const char *name);
 /* Returns an image layer's image: a texture sampled nearest, whose reference is the map's.
- * Returns 0 for a layer of another kind, or one with no image. */
+ * Returns 0 for a layer of another kind, or one without an image. */
 WGF_API wgf_texture_t wgf_tilemap_get_layer_texture(wgf_tilemap_t map, int layer);
 
 /* Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
@@ -315,7 +315,7 @@ WGF_API int wgf_tilemap_get_tile_terrain(wgf_tilemap_t map, int set, int gid, in
  *   A tile larger than the map's cells reaches up and right, as Tiled draws it.
  * - Animated tiles step each frame. They hold still under a paused actor
  *   (wgf_actor_set_paused).
- * - Where no tile can reach past its cell, there is a batch for each tileset the layer uses.
+ * - Where tiles can't reach past their cells, there is a batch for each tileset the layer uses.
  *   That is an orthogonal map whose tiles are its cells' size, unmoved by their tilesets'
  *   offsets.
  * - Where a tile can reach past its cell, the cells are drawn in Tiled's order, with a batch

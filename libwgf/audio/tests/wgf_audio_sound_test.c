@@ -34,7 +34,7 @@ static void expect(int ok, const char *what)
     }
 }
 
-/* Update until nothing is pending, as a frame loop would: a long file decodes on a
+/* Update until loads aren't pending, as a frame loop would: a long file decodes on a
  * worker for a while (90 s of MP3, in a debug build), so up to a minute. */
 static void settle(void)
 {
@@ -121,7 +121,7 @@ static void test_pair(const char *path, float least, float most)
            "released: gone");
 }
 
-/* Update until neither sound is loading again (wgf_asset_reload). */
+/* Update until both sounds have loaded again (wgf_asset_reload). */
 static void settle_reload(wgf_handle_t a, wgf_handle_t b)
 {
     const double start = wgf_time_get_seconds();
@@ -218,7 +218,7 @@ int main(void)
     expect(wgf_resource_get_status(missing) == WGF_RESOURCE_STATUS_FAILED, "a missing file: FAILED");
     expect(wgf_resource_get_status(garbage) == WGF_RESOURCE_STATUS_FAILED &&
                wgf_resource_get_status(garbage_streamed) == WGF_RESOURCE_STATUS_FAILED,
-           "a file no decoder takes: FAILED, decoded or streamed");
+           "a file decoders don't take: FAILED, decoded or streamed");
     expect(wgf_sound_get_duration(0) == 0.0f && wgf_sound_get_duration(12345) == 0.0f,
            "a handle that isn't a sound: no length");
 

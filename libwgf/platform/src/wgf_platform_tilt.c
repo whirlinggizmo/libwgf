@@ -8,8 +8,8 @@
 #include "wgf_time.h"
 
 /* The tilt, helix's Tilt service in C: the platform's readings (its web or none file) taken
- * as each frame ends once it is asked for (the loop's hook: an application that never asks links
- * none of it), level measured once the device is held steady, and each reading taken
+ * as each frame ends once it is asked for (the loop's hook: an application that never asks doesn't link
+ * any of it), level measured once the device is held steady, and each reading taken
  * from level, turned with the screen, and scaled by the range. */
 
 #define STEADY_DEGREES 3.0

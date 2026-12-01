@@ -4,7 +4,7 @@
 //
 // C takes four function pointers, so four trampolines enter the wasm table, once: each
 // reads its handler when it fires, so a handler changed by a later wgf_app_run (a hot
-// reload's) is the one that runs, and no second function enters the table, which can't
+// reload's) is the one that runs, and a second function doesn't enter the table, which can't
 // take one back. Each also owns what C can't do for a JS application:
 //
 // - it catches: a throw unwinding into the host's frames freezes the page on an opaque
@@ -62,7 +62,7 @@ export function matchesHost() {
  * `frame` every frame, and `shutdown` after the last; any may be null. False when the
  * host is another major or minor version than the binding (said on the console), or C
  * refuses (a run already going). On the web it returns at once and the browser runs
- * the frames. C's `user` pointer has no use in JS, where a closure carries its state.
+ * the frames. C's `user` pointer doesn't have a use in JS, where a closure carries its state.
  */
 export function wgf_app_run(init, tick, frame, shutdown) {
     handlers[0] = init || null;
@@ -75,10 +75,10 @@ export function wgf_app_run(init, tick, frame, shutdown) {
     }
     faulted = false;
     // a host with the autopilot's runner lets an autopilot fly the run; a game's web export
-    // leaves it out (`wgf export`), so its host has none
+    // leaves it out (`wgf export`), so its host doesn't have one
     if (typeof host["_wgf_app_enable_autopilot"] === "function") host["_wgf_app_enable_autopilot"]();
     // a host that can load assets again in place keeps what a reload needs; a game's web
-    // export leaves the call out (`wgf export`), so its host keeps nothing for one
+    // export leaves the call out (`wgf export`), so its host doesn't keep anything for one
     if (typeof host["_wgf_scene_enable_reload"] === "function") host["_wgf_scene_enable_reload"]();
     else if (typeof host["_wgf_asset_enable_reload"] === "function") host["_wgf_asset_enable_reload"]();
     return host["_wgf_app_run"](trampolines[0], trampolines[1], trampolines[2], trampolines[3], 0) !== 0;

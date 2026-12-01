@@ -61,11 +61,11 @@ struct wgf_gfx_priv_env_lighting_t;
 
 /* A custom material's calls, the custom part's (material/wgf_gfx_material_custom.c), set
  * by wgf_material_create_custom on the material it makes: the setters and the stage reach
- * them through the material, so an application without a custom material links none. */
+ * them through the material, so an application without a custom material doesn't link any. */
 typedef struct wgf_gfx_priv_material_custom_hooks_t {
     /* The 4 floats value `name` of `kind` is kept in (an int's bits in the first), made
-     * when `make` (a setter's: refused, logged, when the shader is READY and has no
-     * parameter of that name and type); NULL when there is none. A getter's (not `make`)
+     * when `make` (a setter's: refused, logged, when the shader is READY and doesn't have a
+     * parameter of that name and type); NULL when there isn't one. A getter's (not `make`)
      * of VEC3 or VEC4 finds a COLOR too. */
     float *(*value)(struct wgf_gfx_priv_material_t *material, const char *name, wgf_gfx_priv_material_kind_t kind,
                     bool make);

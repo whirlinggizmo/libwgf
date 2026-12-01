@@ -239,7 +239,7 @@ static int record(const wgf_gfx_priv_sprite_quad_t *instance, uint32_t view, uin
         return -1;
     }
     last = extend && batch.batch_count > 0 ? &batch.batches[batch.batch_count - 1] : NULL;
-    /* extend the open batch when nothing else was drawn since and everything matches */
+    /* extend the open batch when another draw wasn't made since and everything matches */
     if (last == NULL || last->view != view || last->sampler != sampler || last->pipeline != pipeline ||
         last->camera != camera) {
         if (!reserve((void **)&batch.batches, &batch.batch_capacity, batch.batch_count, sizeof(batch_t),

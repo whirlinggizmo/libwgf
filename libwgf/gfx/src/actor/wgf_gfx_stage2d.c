@@ -14,7 +14,7 @@
 /* 2D stages: a 2D tree drawn depth first through the frame's immediate mode recording,
  * each actor's world transform computed on the way down, with a list rather than C
  * recursion so a deep tree can't run out of stack. Each type with something to draw
- * draws through its kind (wgf_gfx_actor_priv.h), so the stage names no part. libwgt's,
+ * draws through its kind (wgf_gfx_actor_priv.h), so the stage doesn't name a part. libwgt's,
  * without picking or clip actors. */
 
 wgf_actor_t wgf_stage2d_create(void)
@@ -91,7 +91,7 @@ static int frame_capacity;
 
 /* `actor` drawn, its world matrix made clean under `parent_ptr` (NULL for the stage); its
  * children, if it has any, then the next frame of the walk (`*count` one more). False when
- * there is no room for that frame: its children aren't drawn. */
+ * there isn't room for that frame: its children aren't drawn. */
 static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_gfx_priv_actor_t *parent_ptr,
                   const wgf_mat4_t *view, bool viewed, int *count)
 {
@@ -156,7 +156,7 @@ void wgf_stage2d_draw(wgf_actor_t stage)
     while (count > 0) {
         frame_t *top = &frames[count - 1];
         wgf_actor_t child;
-        /* looked up once: drawing creates no actor, so the record stays where it is */
+        /* looked up once: drawing doesn't create an actor, so the record stays where it is */
         wgf_gfx_priv_actor_t *child_ptr;
         if (top->next == top->count) {
             count--;

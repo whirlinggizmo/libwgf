@@ -15,7 +15,7 @@
 /* A stage's frame as wgf_gfx_stage3d.c records it -- its items, its draws, and the GPU's
  * objects they are drawn with -- for the code that draws an item it doesn't: a custom
  * material's (wgf_gfx_stage3d_custom.c), reached through the material's hooks
- * (material/wgf_gfx_material_priv.h), so an application without one links none of it. */
+ * (material/wgf_gfx_material_priv.h), so an application without one doesn't link any of it. */
 
 typedef struct wgf_gfx_priv_stage3d_item_t {
     wgf_mat4_t world;
@@ -23,7 +23,7 @@ typedef struct wgf_gfx_priv_stage3d_item_t {
     int primitive;
     wgf_material_t material;
     float tint[4];   /* linear */
-    float value;     /* its model's instance value (wgf_model_set_instance_value); 0 for what has none */
+    float value;     /* its model's instance value (wgf_model_set_instance_value); 0 for what doesn't have one */
     bool blended;    /* drawn after the opaque ones, back to front, depth not written */
     bool additive;   /* an ADD emitter's: after the blended ones */
     int particles;   /* an emitter's draw (the particles part's); -1, a model's part */
@@ -97,7 +97,7 @@ typedef struct wgf_gfx_priv_stage3d_frame_t {
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;
-    sg_image no_shadow_image; /* an empty depth array, bound when nothing casts */
+    sg_image no_shadow_image; /* an empty depth array, bound when actors don't cast */
     sg_view no_shadow_view;
     sg_sampler no_shadow_sampler;
     sg_image no_environment_image; /* a black cube, bound with no environment */

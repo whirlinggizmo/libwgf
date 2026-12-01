@@ -41,7 +41,7 @@ def stop_server(prefix):
     """The Wine server of `prefix` stopped, with the services and desktop it keeps running
     (wineserver -k): Wine stops it a few seconds after its last process, but not always (one
     stayed a week, its services using about 2% of a core, after a run of the MinGW tests).
-    Nothing when there is no Wine or no server."""
+    It doesn't do anything when there isn't a Wine or a server."""
     wine = find_wine()
     if not wine:
         return
@@ -54,5 +54,5 @@ def stop_server(prefix):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('wine.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('wine.py: a module the other tools import: there isn\'t anything to run')

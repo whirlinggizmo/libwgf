@@ -19,7 +19,7 @@
 /* Gamepads on Linux, through evdev: the /dev/input/event* devices that have gamepad
  * buttons, opened non-blocking, and checked for new ones every couple of seconds. A
  * desktop session can read and write its own joysticks (logind grants it); without
- * that, no pad is found. A device is opened for writing where it can be, else for
+ * that, a pad isn't found. A device is opened for writing where it can be, else for
  * reading alone: rumble (force feedback's FF_RUMBLE, an effect uploaded once and played
  * again with each rumble's motors and length) needs writing, so a pad opened read-only
  * reads as one without motors. A pad whose GUID (SDL's, from its bus, vendor, product, and

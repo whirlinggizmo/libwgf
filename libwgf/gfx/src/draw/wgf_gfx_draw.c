@@ -157,8 +157,8 @@ static bool inside(const float *pts, int a, int b, int c, int p, float sign)
 }
 
 /* Fill a simple polygon by ear clipping: each corner that turns the polygon's way and
- * holds no other point is a triangle cut off, until one is left. O(n^2), for the small
- * polygons a game draws. False when no ear is found (the edges cross): the caller fans. */
+ * doesn't hold another point is a triangle cut off, until one is left. O(n^2), for the small
+ * polygons a game draws. False when an ear isn't found (the edges cross): the caller fans. */
 static bool fill_by_ears(const float *pts, int n)
 {
     int *left = (int *)malloc(sizeof(int) * (size_t)n);
@@ -232,7 +232,7 @@ static void normal_of(float ax, float ay, float bx, float by, float *nx, float *
 
 /* Immediate mode's scratch (a polyline's points with repeats dropped, a model's posed
  * vertices), kept between calls and grown as needed, so drawing shapes every frame
- * allocates nothing once warm. The main thread's. */
+ * doesn't allocate anything once warm. The main thread's. */
 static float *scratch;
 static int scratch_capacity;
 
@@ -250,7 +250,7 @@ float *wgf_gfx_priv_draw_scratch(int count)
 bool wgf_draw_polyline(const float *points, int count, bool closed, float thickness, wgf_color_t color)
 {
     const float h = half_width(thickness);
-    float *p; /* the points, with any repeated one dropped: a segment of no length has no normal */
+    float *p; /* the points, with any repeated one dropped: a segment of no length doesn't have a normal */
     int n = 0, segments, i;
     if (points == NULL || count < 4 || count % 2 != 0) return false;
     if (!wgf_gfx_priv_is_in_frame()) return true;

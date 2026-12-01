@@ -17,20 +17,20 @@ static void expect(int ok, const char *what)
 
 int main(void)
 {
-    wgf_core_priv_update(); /* before init: does nothing */
-    wgf_core_priv_shutdown(); /* before init: does nothing */
+    wgf_core_priv_update(); /* before init: doesn't do anything */
+    wgf_core_priv_shutdown(); /* before init: doesn't do anything */
 
     wgf_core_priv_init();
     expect(wgf_core_priv_fs_is_ready(), "fs ready after init");
     wgf_core_priv_fs_set_root("custom");
-    wgf_core_priv_init(); /* again while running: does nothing */
+    wgf_core_priv_init(); /* again while running: doesn't do anything */
     expect(strcmp(wgf_core_priv_fs_root(), "custom") == 0, "a second init leaves fs alone");
     wgf_core_priv_update();
 
     wgf_core_priv_shutdown();
     expect(strcmp(wgf_core_priv_fs_root(), "") == 0, "shutdown stops fs");
-    wgf_core_priv_shutdown(); /* again: does nothing */
-    wgf_core_priv_update(); /* after shutdown: does nothing */
+    wgf_core_priv_shutdown(); /* again: doesn't do anything */
+    wgf_core_priv_update(); /* after shutdown: doesn't do anything */
 
     wgf_core_priv_init();
     expect(wgf_core_priv_fs_is_ready(), "init starts core again");

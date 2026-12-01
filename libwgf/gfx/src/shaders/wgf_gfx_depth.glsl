@@ -6,8 +6,8 @@
  * texture, as the model shader poses it. Written once in sokol-shdc's annotated
  * GLSL; tools/gen_shaders.py makes wgf_gfx_depth.glsl.h, committed.
  *
- * Only depth is written: the pass has no color attachment, so the fragment shader has
- * nothing to say unless the material is alpha-tested, where a cut-out texel must not
+ * Only depth is written: the pass doesn't have a color attachment, so the fragment shader doesn't have
+ * anything to say unless the material is alpha-tested, where a cut-out texel must not
  * cast (a leaf casts its shape, not its quad).
  *
  * vs_depth_params  light_view_proj, and instance_base (x: the draw's first record)

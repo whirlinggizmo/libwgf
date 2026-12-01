@@ -7,7 +7,7 @@ tools/browser.py starts one per run, detached. It waits for the process TOOL_PID
 exit, however it went (a crash, a kill), then kills every process the run recorded in
 PROFILE.pids (with its children) and every process whose command line names PROFILE, the
 run's browser profile directory, and removes the profile and its files. When the run
-cleaned up after itself, there is nothing left for it to do.
+cleaned up after itself, there isn't anything left for it to do.
 """
 import argparse
 import os

@@ -165,7 +165,7 @@ void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor)
             if (param->value[0] != '@') continue;
             param->actor = resolve(actor, param->value + 1);
             if (param->actor == 0) {
-                wgf_log_warn("wgf_scene: %s's %s=%s refers to no actor (a name on the stage, unique there, or a "
+                wgf_log_warn("wgf_scene: %s's %s=%s doesn't refer to an actor (a name on the stage, unique there, or a "
                              "path from one)",
                              behavior->name, param->key, param->value);
             }

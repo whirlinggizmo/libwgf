@@ -12,8 +12,8 @@
 /* Native storage: files are files under the root, by default the application's own
  * directory (the executable's; Rob, 2026-10-04: a double-clicked application finds its
  * files, wherever it was started from), never the working directory; "" where the
- * executable's directory can't be told, so paths resolve as-is. There is no cache to
- * read from, so nothing is ever "cached"; a file's metadata is a sidecar under the
+ * executable's directory can't be told, so paths resolve as-is. There isn't a cache to
+ * read from, so a file is never "cached"; a file's metadata is a sidecar under the
  * root's ".meta/". */
 
 const char *wgf_core_priv_fs_platform_default_root(void)

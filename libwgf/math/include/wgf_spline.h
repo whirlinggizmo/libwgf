@@ -17,7 +17,7 @@ extern "C" {
  *
  * The kinds, and how many points each needs:
  *   LINEAR            straight from each point to the next (2 points or more)
- *   BASIS             a cubic B-spline, near its points but through none (4 or more)
+ *   BASIS             a cubic B-spline, near its points but not through any (4 or more)
  *   CATMULL_ROM       through every point but the first and last, which steer its ends (4 or more)
  *   BEZIER_QUADRATIC  start, control, end; each next one starts at the last's end (3, 5, 7...)
  *   BEZIER_CUBIC      start, control, control, end, and so on in the same way (4, 7, 10...) */
@@ -38,7 +38,7 @@ WGF_API int wgf_spline_get_segment_count(wgf_spline_kind_t kind, const float *po
 
 /* Returns the point at `t`, which is held to 0..1.
  *
- * Returns 0, 0 if the points make no segment. */
+ * Returns 0, 0 if the points don't make a segment. */
 WGF_API wgf_vec2_t wgf_spline_get_point(wgf_spline_kind_t kind, const float *points, int count, float t);
 
 #ifdef __cplusplus

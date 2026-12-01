@@ -11,14 +11,14 @@ Builds the variant (default wasm32-debug), stages it, builds the examples agains
 (tools/examples.py, with WGF_CHECK_EXPORTS: the loader's pending count and log exported
 for this check alone), serves the variant's site (build/applications/wasm32/<variant>/site/, where they are built), and loads each in a Chromium-based browser
 (tools/browser.py), --jobs at a time (default 4), each in a browser context of its own,
-so no example sees another's storage: headless, with WebGL2 on the CPU (--headed: on
+so an example doesn't see another's storage: headless, with WebGL2 on the CPU (--headed: on
 the screen).
 
 An example has started when gfx logs its backend ("wgf_gfx: ..."), within --startup ms
 (default 30000), and must have started on the variant's (else the build is stale). It
-is then checked once nothing is loading -- the loader has no request pending and the
-page no request in flight -- and nothing has changed for --quiet ms (default 1500). One
-whose loads make no progress for --settle ms (default 20000: the pending count the same,
+is then checked once it isn't loading anything -- the loader doesn't have a request pending,
+and the page doesn't have one in flight -- and it hasn't changed for --quiet ms (default 1500).
+One whose loads don't make progress for --settle ms (default 20000: the pending count the same,
 no request begun or ended) fails, and so does one still loading --limit ms after it
 started (default 60000); the loader names what is stuck and where. A slow machine (CI's
 software WebGL, 4 pages at once) still loads a heavy scene in time, where a load that is
@@ -103,7 +103,7 @@ def check(browser_session, debug_base, url, opts, shot_path):
                 details = params['exceptionDetails']
                 text = (details.get('exception') or {}).get('description') or details.get('text') or 'exception'
                 lines = text.strip().split('\n')
-                # where it was thrown, too: a wasm fault says nothing without its stack
+                # where it was thrown, too: a wasm fault doesn't say anything without its stack
                 result['errors'].append('\n          '.join([lines[0]] + [l.strip() for l in lines[1:13]]))
             elif method == 'Log.entryAdded':
                 entry = params['entry']
@@ -123,11 +123,11 @@ def check(browser_session, debug_base, url, opts, shot_path):
         session.send('Page.navigate', {'url': url})
         startup_deadline = state['loaded'] + opts.startup / 1000
         while result['started'] is None and time.monotonic() < startup_deadline:
-            time.sleep(0.1)  # nothing is asked of the page before it runs: an exported call before then aborts it
+            time.sleep(0.1)  # the page isn't asked anything before it runs: an exported call before then aborts it
         if result['started'] is not None:
             limit_deadline = state['loaded'] + result['started'] + opts.limit / 1000
             pending = -1
-            # until nothing has moved for --settle ms (stuck), or --limit ms in all
+            # until it hasn't moved for --settle ms (stuck), or --limit ms in all
             while time.monotonic() < limit_deadline and time.monotonic() - state['activity'] < opts.settle / 1000:
                 value = session.send('Runtime.evaluate', {'expression': PENDING, 'returnByValue': True})['result'].get('value')
                 with lock:

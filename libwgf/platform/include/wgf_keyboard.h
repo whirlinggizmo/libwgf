@@ -144,7 +144,7 @@ typedef enum wgf_keyboard_key_t {
  * or RELEASED.
  *
  * A key the keyboard doesn't have is UP. A key pressed and released between two reads is
- * PRESSED for one read, so no tap is missed. */
+ * PRESSED for one read, so a tap isn't missed. */
 WGF_API wgf_input_state_t wgf_keyboard_get_state(wgf_keyboard_key_t key);
 
 /* Returns whether `key` is PRESSED or DOWN. */
@@ -160,7 +160,7 @@ WGF_API bool wgf_keyboard_is_released(wgf_keyboard_key_t key);
 WGF_API bool wgf_keyboard_is_repeated(wgf_keyboard_key_t key);
 /* Returns the last key pressed in this frame (in a tick, in that tick), not counting repeats.
  *
- * Returns WGF_KEY_NONE if none was. A rebinding screen's "press a key" uses it. */
+ * Returns WGF_KEY_NONE if one wasn't. A rebinding screen's "press a key" uses it. */
 WGF_API wgf_keyboard_key_t wgf_keyboard_get_last_pressed(void);
 
 #ifdef __cplusplus

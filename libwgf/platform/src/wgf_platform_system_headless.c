@@ -9,7 +9,7 @@
 /* No window, for a headless build: frames run until the application quits, into a
  * framebuffer of the window's size at a DPI scale of 1, at most 60 a second, as a
  * display would show them, so code that runs on time runs as it would in a window.
- * The window's settings are kept and read back; there is nothing to show them on.
+ * The window's settings are kept and read back; there isn't anything to show them on.
  * Events come only from tests (wgf_platform_priv_headless_push_event).
  *
  * LIBWGF_HEADLESS_FRAMES=<n> in the environment quits after n frames, so an application
@@ -354,7 +354,7 @@ int wgf_platform_priv_get_os(void)
 #endif
 }
 
-/* Nothing covers a desktop's window but what a test sets, and nothing turns it: its shape is
+/* A desktop's window isn't covered except by what a test sets, and it isn't turned: its shape is
  * its orientation. */
 static int safe_insets[4];
 

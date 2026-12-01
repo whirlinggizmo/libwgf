@@ -26,7 +26,7 @@
  * should sit flat on every surface and catch the light the same way. The camera turns
  * around them; O stops it, and Escape quits where quitting means anything.
  *
- * wgrender-c's meshes example done 1:1 for the size table (libwgt has none). The
+ * wgrender-c's meshes example done 1:1 for the size table (libwgt doesn't have one). The
  * differences:
  *   - the stage is an actor: the models are its children, and the sun is a light actor
  *     aimed with wgf_actor_look_at, where wgrender's is given a direction;

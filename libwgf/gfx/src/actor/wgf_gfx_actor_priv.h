@@ -132,7 +132,7 @@ typedef struct wgf_gfx_priv_model_t {
     wgf_color_t tint;
     float instance_value;      /* wgf_model_set_instance_value: its record's, a shader's to read */
     wgf_handle_t *materials;   /* its own, a slot each, referenced (0: the mesh's); malloc'd, NULL for none */
-    bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it draws nothing itself */
+    bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it doesn't draw anything itself */
     bool shadow_off, receive_off; /* casting and receiving shadows, each on unless set off (wgf_gfx_shadow.c) */
     /* a file root's, once its tree is made (stage/wgf_gfx_model_priv.h): its nodes' actors and
        its skins' joints for the frame; malloc'd, NULL for any other model */
@@ -172,7 +172,7 @@ typedef struct wgf_gfx_priv_actor_t {
     /* Simulated (it has a component the ticks move, ecs/): `position`, `rotation`, and
      * `scale` are the simulation's, at the tick rate, and the actor is drawn between
      * `previous`, kept as the last tick began, and them, at the frame's tick fraction.
-     * malloc'd; NULL for an actor nothing simulates, so it carries none of it (the actor
+     * malloc'd; NULL for an actor that isn't simulated, so it doesn't carry any of it (the actor
      * benchmark's: 40 bytes an actor, and its pool's slack). */
     wgf_gfx_priv_previous_t *previous;
     wgf_vec3_t position;
@@ -228,7 +228,7 @@ bool wgf_gfx_priv_sprite_quad_2d(const wgf_gfx_priv_actor_t *actor_ptr, float qu
 const wgf_actor_t *wgf_gfx_priv_actor_children(wgf_actor_t actor, int *count);
 
 /* A new actor of `type`, with the shared fields at their defaults and the rest
- * zeroed; 0 when there is no room. */
+ * zeroed; 0 when there isn't room. */
 wgf_actor_t wgf_gfx_priv_actor_create(wgf_actor_kind_t type);
 
 /* Its slot in the actors' pool: what a part keeping something for some actors indexes by. */
@@ -238,7 +238,7 @@ int wgf_gfx_priv_actor_index_of(const wgf_gfx_priv_actor_t *actor_ptr);
  * counted, found by the names' index; 0 for none, and 0 (warned) for two or more. */
 wgf_actor_t wgf_gfx_priv_actor_find_on_stage(wgf_actor_t stage, const char *name);
 
-/* The root of the tree `actor` is in: its stage, or the actor itself when it has no parent. */
+/* The root of the tree `actor` is in: its stage, or the actor itself when it doesn't have a parent. */
 wgf_actor_t wgf_gfx_priv_actor_get_root(wgf_actor_t actor);
 
 /* The actor `actor` names; NULL for anything else. The pointer moves when an actor is
@@ -248,7 +248,7 @@ wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_at(wgf_actor_t actor, const char *ca
 wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_silently(wgf_actor_t actor);
 /* The actor's record, NULL for a handle that isn't a live actor (a dead one warned of in a
  * debug build, naming the call it reached: wgf_core_priv_handle_stale). A release build,
- * which warns of nothing, resolves without the caller: a find resolves one an actor it
+ * which doesn't warn of anything, resolves without the caller: a find resolves one an actor it
  * passes, and the caller's argument and warning branch cost a name find 14%. */
 #ifdef NDEBUG
 #define wgf_gfx_priv_actor_of(actor) wgf_gfx_priv_actor_of_silently(actor)
@@ -266,7 +266,7 @@ wgf_mat4_t wgf_gfx_priv_actor_get_local_matrix(const wgf_gfx_priv_actor_t *actor
 wgf_mat4_t wgf_gfx_priv_actor_get_world_matrix(wgf_actor_t actor);
 
 /* For a walk of the tree that already holds `actor`'s record (its pointer, good while
- * no actor is created): its world matrix and its children, without looking it up again.
+ * an actor isn't created): its world matrix and its children, without looking it up again.
  * Its world, when its parent's is clean (a walk top down has made it so), is one
  * composing; otherwise as get_world_matrix. */
 wgf_mat4_t wgf_gfx_priv_actor_world_of(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr);
@@ -285,8 +285,8 @@ void wgf_gfx_priv_actor_transform_changed(wgf_actor_t actor);
 wgf_actor_kind_t wgf_gfx_priv_actor_get_root_type(wgf_actor_t actor);
 
 /* What only the part making an actor type knows, set by that part at its first create,
- * so freeing or drawing an actor names no part: an application that makes no emitter links no
- * emitter. NULL again after gfx's stop, and a NULL member does nothing. */
+ * so freeing or drawing an actor doesn't name a part: an application that doesn't make an emitter doesn't link an
+ * emitter. NULL again after gfx's stop, and a NULL member doesn't do anything. */
 /* A 3D camera's axes for things facing it (wgf_gfx_sprite3d.c's wgf_gfx_priv_sprite_view_of):
  * spherical (facing CAMERA, parallel to the view plane, `right` and `up`) and cylindrical
  * (CAMERA_FIXED_Y: turning about world Y, staying upright, `upright` its right; the
@@ -311,7 +311,7 @@ typedef struct wgf_gfx_priv_actor_kind_t {
     void (*draw_3d)(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *plane);
     /* a 2D stage's fast way for one with no children (a sprite's): drawn as `draw` would
        draw it, placed in its parent, `parent` the parent's world matrix through the view,
-       without making its own world matrix. False, having drawn nothing, when it can't
+       without making its own world matrix. False, not having drawn anything, when it can't
        (turned, simulated, its quad not kept): the walk then draws it the usual way. */
     bool (*draw_leaf_2d)(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *parent);
 } wgf_gfx_priv_actor_kind_t;
@@ -324,7 +324,7 @@ const wgf_gfx_priv_actor_kind_t *wgf_gfx_priv_actor_get_kind(wgf_actor_kind_t ty
 wgf_mat4_t wgf_gfx_priv_camera3d_view_projection(wgf_actor_t camera, float aspect, wgf_vec3_t *position);
 
 /* The ecs's model component's way to models (wgf_gfx_model.c), installed by the first
- * stage made, so an application loading scenes links no 3D until it makes a stage: a model
+ * stage made, so an application loading scenes doesn't link 3D until it makes a stage: a model
  * actor made; given the generated mesh `shape` names ("cube") with its create call's
  * parameters (false for a shape that isn't one); its mesh described so (NULL for one of
  * no generated shape); and its tint. NULL before a stage is made. */
@@ -344,7 +344,7 @@ void wgf_gfx_priv_set_model_hooks(const wgf_gfx_priv_model_hooks_t *hooks);
 const wgf_gfx_priv_model_hooks_t *wgf_gfx_priv_get_model_hooks(void);
 
 /* A scene's way to emitters (wgf_gfx_emitter_scene.c), set as the emitter part's file is
- * linked, so an application loading scenes links no particles unless it makes an emitter (or,
+ * linked, so an application loading scenes doesn't link particles unless it makes an emitter (or,
  * a game, its scenes name one: tools/wgf/game.py keeps them): an emitter made, 2D or 3D;
  * a key of its scene line applied, its value parsed (numbers, colors, a truth, or text);
  * what is done once it is placed (a prewarm, a burst); and its line, as a scene writes it,
@@ -366,7 +366,7 @@ void wgf_gfx_priv_model_install(void);
  * file loaded again), or its file FAILED (its mesh's status says which). Called by the file
  * part, it calls each hook added (up to 4, each once): the ecs's, by a scene with blocks
  * under such a root, made then; physics', whose bodies over the tree are made again. False
- * when there is no room for another. */
+ * when there isn't room for another. */
 bool wgf_gfx_priv_add_model_built_hook(void (*built)(wgf_actor_t root));
 void wgf_gfx_priv_model_built(wgf_actor_t root);
 /* A file's mesh done loading, or loaded again, told to each of the other files' roots: the

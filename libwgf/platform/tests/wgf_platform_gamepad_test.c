@@ -333,7 +333,7 @@ static void mappings(void)
     next_frame();
     expect(strcmp(wgf_gamepad_get_guid(2), "") == 0 && !wgf_gamepad_is_mapped(2) &&
                strcmp(wgf_gamepad_get_guid(9), "") == 0,
-           "none where the platform makes none, or no such pad");
+           "none where the platform doesn't make any, or no such pad");
     wgf_platform_priv_gamepad_set_test_pad(2, NULL);
 }
 

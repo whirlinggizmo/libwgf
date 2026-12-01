@@ -49,7 +49,7 @@ static bool starts_with_ci(const char *text, const char *prefix)
 }
 
 /* How much of `text` is a scheme and its ":" (a letter, then letters, digits, "+", "-"
- * or "."), or 0 when it has none. */
+ * or "."), or 0 when it doesn't have one. */
 static size_t scheme_length(const char *text)
 {
     size_t i = 0;

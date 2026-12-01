@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Write the racer's track from its layout below, the same bytes every time (--check: write
-nothing, fail when a file is stale):
+"""Write the racer's track from its layout below, the same bytes every time (--check: don't
+write anything, fail when a file is stale):
 
     python3 tools/gen_track.py [--check]
 
@@ -290,8 +290,8 @@ def checkpoint_sample(index, count):
 # ---- triangles ---------------------------------------------------------------------
 
 class Solid:
-    """Triangles for a body alone, never drawn: shared corners and no normals (glTF allows
-    none), a third the size of a drawn mesh's."""
+    """Triangles for a body alone, never drawn: shared corners and no normals (glTF doesn't
+    require them), a third the size of a drawn mesh's."""
 
     def __init__(self):
         self.parts = {}  # material -> (positions, None, indices)
@@ -365,7 +365,7 @@ def barrier_fits(xs, zs, hs, i, sign):
 
 
 def clear_of_track(xs, zs, hs, i, offset):
-    """Whether the point `offset` to the right of sample i is no nearer any sample than it is
+    """Whether the point `offset` to the right of sample i isn't nearer any sample than it is
     to i, less a metre."""
     p = side_point(xs, zs, hs, i, offset, 0.0)
     near = (abs(offset) - 1.0) * (abs(offset) - 1.0)

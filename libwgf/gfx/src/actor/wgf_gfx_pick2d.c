@@ -21,7 +21,7 @@
  * walked as it is drawn, so the last hit is the topmost. A sprite's texels come from an
  * image (wgf_image.h) of its texture's file, made the first time a pick needs them and kept
  * here, one a texture, while the texture lives: a part of its own, which lets them go at
- * gfx's stop, before the images. Its own file, so an application that never picks links none of
+ * gfx's stop, before the images. Its own file, so an application that never picks doesn't link any of
  * it. */
 
 #define HIT_FLOATS 4 /* the point in the stage's units, then in the actor's own */
@@ -207,7 +207,8 @@ wgf_actor_t wgf_stage2d_pick(wgf_actor_t stage, float x, float y, float *hit, in
                     found[2] = local.x;
                     found[3] = local.y;
                 }
-                actor_ptr = wgf_gfx_priv_actor_of_silently(next); /* an image made moves no actor, but all the same */
+                /* an image made doesn't move an actor, but all the same */
+                actor_ptr = wgf_gfx_priv_actor_of_silently(next);
                 if (actor_ptr == NULL) continue;
             }
             dense = wgf_gfx_priv_actor_children_of(actor_ptr, &dense_count);

@@ -32,7 +32,7 @@ WGF_API bool wgf_motion_set_spin(wgf_actor_t actor, float x, float y, float z);
 WGF_API wgf_vec3_t wgf_motion_get_spin(wgf_actor_t actor);
 
 /* Sets or gets the damping: the part of its velocity the actor loses each second
- * (default: 0). 0 loses none and 1 loses all of it. It is clamped to 0 to 1. */
+ * (default: 0). 0 doesn't lose any and 1 loses all of it. It is clamped to 0 to 1. */
 WGF_API bool wgf_motion_set_damping(wgf_actor_t actor, float damping);
 WGF_API float wgf_motion_get_damping(wgf_actor_t actor);
 

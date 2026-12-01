@@ -32,9 +32,9 @@ if(CMAKE_HOST_WIN32)
     foreach(program gcc.exe g++.exe windres.exe)
         if(NOT EXISTS "${WGF_MINGW_BIN}/${program}")
             if(wgf_mingw_from)
-                message(FATAL_ERROR "libwgf: LIBWGF_MINGW_BIN is ${wgf_mingw_from}, which has no ${program}")
+                message(FATAL_ERROR "libwgf: LIBWGF_MINGW_BIN is ${wgf_mingw_from}, which doesn't have ${program}")
             endif()
-            message(FATAL_ERROR "libwgf: the pinned MinGW-w64 in ${WGF_MINGW_BIN} has no ${program} "
+            message(FATAL_ERROR "libwgf: the pinned MinGW-w64 in ${WGF_MINGW_BIN} doesn't have ${program} "
                                 "(tools/setup_mingw.py)")
         endif()
     endforeach()

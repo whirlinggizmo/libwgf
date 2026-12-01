@@ -17,7 +17,7 @@
  * window delivers them, recorded by the application, then played back in another run, the input
  * calls reading the same thing frame by frame; real input held back while a replay plays,
  * and noticed; pause and resume; the end; and what is refused: malformed text, playing
- * while recording, recording while playing. Nothing is written to a file: a recording is
+ * while recording, recording while playing. A file isn't written: a recording is
  * the application's text. */
 
 static int failures;

@@ -35,10 +35,10 @@ typedef wgf_handle_t wgf_shader_t;
 
 /* Creates a shader from the .wgfshader file at `path`, under fs's root.
  *
- * Returns 0 only if there is no room for another shader. A shader that can't be loaded
+ * Returns 0 only if there isn't room for another shader. A shader that can't be loaded
  * FAILED (logged once, saying why). The reasons are:
  * - a file made by another version of wgf-pack-shader;
- * - a file with no program for this graphics backend;
+ * - a file without a program for this graphics backend;
  * - a file the graphics backend refused. */
 WGF_API wgf_shader_t wgf_shader_create(const char *path);
 

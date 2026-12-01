@@ -24,7 +24,7 @@
  * foot (with the slack taken in depth units it started 2.21 units past it); under a
  * directional light the same. Then a caster out of view: a cube high over the floor, out
  * of the camera's sight, still shadows the floor in it; one that doesn't cast, doesn't; and
- * a floor that doesn't receive shows no shadow. WebGL2, through app's runtime, the frame's
+ * a floor that doesn't receive doesn't show a shadow. WebGL2, through app's runtime, the frame's
  * pixels read back before the browser shows them. */
 
 static int failures;

@@ -24,7 +24,7 @@ typedef struct wgf_gfx_priv_texture_uv_t {
 } wgf_gfx_priv_texture_uv_t;
 
 /* What to bind to draw `texture`: its view, sampler, and size; the placeholder
- * checker's once it has FAILED (*is_placeholder set). False -- draw nothing -- while it
+ * checker's once it has FAILED (*is_placeholder set). False -- don't draw anything -- while it
  * is PENDING, for a handle that isn't a texture, or before gfx is set up.
  *
  * get_binding is for drawing that shows whole textures: it refuses a view (warned once a
@@ -42,7 +42,7 @@ bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view,
 void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x, float y, float width, float height,
                                     int tw, int th, float uv[4]);
 
-/* On while a 2D stage walks its actors, which loads and changes no texture: get_binding
+/* On while a 2D stage walks its actors, which doesn't load or change a texture: get_binding
  * gives the binding it gave last again, for the same texture, without its lookups. Off
  * again when the walk ends. */
 void wgf_gfx_priv_texture_hold_bindings(bool on);
@@ -95,7 +95,7 @@ struct wgf_gfx_priv_ktx_t; /* texture/wgf_gfx_ktx_priv.h */
 
 /* Compressed textures (KTX). The file to read for `path`, a texture's "name.ktx": this
  * GPU's variant (name.bc7.ktx, name.astc.ktx, name.etc2.ktx, the first it can sample),
- * or name.png when it can sample none; a variant named outright is itself. False for a
+ * or name.png when it can't sample any; a variant named outright is itself. False for a
  * path that isn't a .ktx, or too long for `out`. Before gfx runs: name.png. The main
  * thread asks the GPU the first time; a worker may call it only after the main thread
  * has, once gfx runs (a glTF's prepare, after its lister). */

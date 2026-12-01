@@ -88,7 +88,7 @@ static double start_of(const wgf_audio_priv_voice_t *voice_ptr)
     return voice_ptr->pitch < 0.0f ? end : start;
 }
 
-/* Where it is, from its segment's start (the sound's when it has none). */
+/* Where it is, from its segment's start (the sound's when it doesn't have one). */
 static double relative(const wgf_audio_priv_voice_t *voice_ptr, double position)
 {
     double start, end;
@@ -170,8 +170,8 @@ void wgf_voice_destroy(wgf_handle_t voice)
     voice_ptr = wgf_audio_priv_voice_of(voice);
     busy = voice_ptr != NULL && voice_ptr->busy;
     if (voice_ptr != NULL) {
-        /* dying while the lock that found it idle is held: the mixer copies no dying
-         * voice, so none takes its decoder before free_voice closes it */
+        /* dying while the lock that found it idle is held: the mixer doesn't copy a dying
+         * voice, so its decoder isn't taken before free_voice closes it */
         voice_ptr->dying = true; /* if busy, freed by the next sweep */
         voice_ptr->state = WGF_PLAY_STATE_STOPPED;
     }
@@ -188,7 +188,7 @@ bool wgf_voice_set_sound(wgf_handle_t voice, wgf_handle_t sound)
     if (sound != 0 && wgf_audio_priv_sound_of(sound) == NULL) return false;
     wgf_audio_priv_lock();
     voice_ptr = wgf_audio_priv_voice_of(voice);
-    if (voice_ptr == NULL || voice_ptr->dying || voice_ptr->pushed_rate > 0) { /* a pushed voice has no sound */
+    if (voice_ptr == NULL || voice_ptr->dying || voice_ptr->pushed_rate > 0) { /* a pushed voice doesn't have a sound */
         wgf_audio_priv_unlock();
         return false;
     }
@@ -810,7 +810,7 @@ void wgf_audio_priv_voice_sweep(void)
 /* ------------------------------------------------------------------- plays ---- */
 
 /* wgf_sound_play's: each a voice marked played, let go of by the sweep once COMPLETE, so
- * a game needs no pool of its own (FRICTION.md: Asteroids' voice pool). */
+ * a game doesn't need a pool of its own (FRICTION.md: Asteroids' voice pool). */
 
 typedef struct oldest_t {
     wgf_handle_t sound; /* the plays of this sound, or 0 for every sound's */
@@ -902,7 +902,7 @@ void wgf_audio_priv_voice_stop_all(void)
     for (uint16_t i = 1; i < vp.pool.capacity; i++) {
         const wgf_handle_t voice = wgf_core_priv_handle_pool_handle_from_index(&vp.pool, i);
         if (voice != 0) {
-            vp.voices[i].busy = false; /* the device is stopped: nothing mixes */
+            vp.voices[i].busy = false; /* the device is stopped: it doesn't mix */
             free_voice(voice);
         }
     }

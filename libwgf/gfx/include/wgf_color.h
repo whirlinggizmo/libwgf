@@ -11,10 +11,10 @@ extern "C" {
 
 /* A color: 8-bit RGBA packed as 0xRRGGBBAA. It is a value, not a handle.
  *
- * 0xFF0000FF is opaque red, and 0 is fully transparent. There is nothing to create or
+ * 0xFF0000FF is opaque red, and 0 is fully transparent. There isn't anything to create or
  * destroy: write a literal, take a stock color, or build one.
  *
- * 0 is transparent black, not "unset". A tint that changes nothing is white. */
+ * 0 is transparent black, not "unset". A tint that doesn't change anything is white. */
 typedef uint32_t wgf_color_t;
 
 /* The stock colors' names. A name isn't a color: wgf_color_get turns a name into its color.
@@ -49,7 +49,7 @@ typedef enum wgf_color_stock_t {
     WGF_COLOR_STOCK_RAYWHITE = 25   /* 0xF5F5F5FF */
 } wgf_color_stock_t;
 
-/* Returns the stock color `stock` names, or 0 (transparent) for a value that names none. */
+/* Returns the stock color `stock` names, or 0 (transparent) for a value that doesn't name one. */
 WGF_API wgf_color_t wgf_color_get(wgf_color_stock_t stock);
 
 /* Each stock color as a value, for C, such as WGF_COLOR_SKYBLUE. A binding calls

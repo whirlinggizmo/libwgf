@@ -5,7 +5,7 @@
 #include <stddef.h>
 
 /* The few OS calls that differ between POSIX (native and the web) and
- * Windows, so the code above them has no platform #if.
+ * Windows, so the code above them doesn't have a platform #if.
  * wgf_core_os_posix.c and wgf_core_os_windows.c implement them. */
 
 /* Create one directory; false if it couldn't be made (it may already exist). */
@@ -26,7 +26,7 @@ bool wgf_core_priv_os_file_stamp(const char *path, long long *modified, long lon
 bool wgf_core_priv_os_is_real_dir(const char *path);
 
 /* Remove the real directory `path` and everything in it. A link inside it is
- * removed itself, never followed, so nothing outside `path` is touched. False
+ * removed itself, never followed, so a file outside `path` isn't touched. False
  * when anything couldn't be removed. */
 bool wgf_core_priv_os_remove_tree(const char *path);
 
@@ -47,12 +47,12 @@ bool wgf_core_priv_os_list(const char *path, wgf_core_priv_names_t *names);
 bool wgf_core_priv_os_rmdir(const char *path);
 
 /* The user's cache directory, into `out`: $XDG_CACHE_HOME or ~/.cache on Linux,
- * ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows. False where there is none (the
+ * ~/Library/Caches on macOS, %LOCALAPPDATA% on Windows. False where there isn't one (the
  * web, or no home). */
 bool wgf_core_priv_os_user_cache_dir(char *out, size_t out_size);
 /* The user's own data directory, where an application keeps what must last (saves,
  * settings): $XDG_DATA_HOME or ~/.local/share on Linux, ~/Library/Application Support
- * on macOS, %APPDATA% on Windows; false where there is none (the web). */
+ * on macOS, %APPDATA% on Windows; false where there isn't one (the web). */
 bool wgf_core_priv_os_user_data_dir(char *out, size_t out_size);
 
 /* The running application's executable's name, without its directory or extension

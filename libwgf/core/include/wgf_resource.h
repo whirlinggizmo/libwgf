@@ -21,7 +21,7 @@ extern "C" {
  * - wgf_<kind>_create(path) takes a path under fs's root, and returns the handle at once,
  *   PENDING.
  * - A worker prepares the file, and the main thread finishes it. The handle turns READY
- *   or FAILED in a later update. Nothing is called back.
+ *   or FAILED in a later update. There isn't a callback.
  * - Creating the same path again gives the same handle, with one more reference, whatever
  *   its status.
  * - Releasing the last reference of a resource that is still loading stops the load.
@@ -68,7 +68,7 @@ WGF_API bool wgf_resource_release(wgf_handle_t resource);
  * loading doesn't stall the frames it runs beside (default: 4).
  *
  * - The budget covers finishing loads on the main thread, such as GPU uploads.
- * - On the web, where there are no worker threads, it also covers preparing the
+ * - On the web, where there aren't worker threads, it also covers preparing the
  *   resources that prepare in steps, such as an environment.
  * - At least one step runs each frame, however small the budget. So one large file can
  *   exceed it: a 4096x4096 texture is one upload of about 45 ms.
@@ -80,7 +80,7 @@ WGF_API bool wgf_resource_release(wgf_handle_t resource);
  * once loaded. A measurement of every frame of a run, such as tools/bench/measure_frames.py,
  * counts those as slow frames too.
  *
- * The setter returns false, and changes nothing, for a negative or non-finite value. */
+ * The setter returns false, and doesn't change anything, for a negative or non-finite value. */
 WGF_API bool wgf_resource_set_load_budget(float milliseconds);
 WGF_API float wgf_resource_get_load_budget(void);
 

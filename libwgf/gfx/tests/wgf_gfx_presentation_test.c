@@ -131,7 +131,7 @@ int main(void)
            "fit: the left bar takes the left inset, the top and bottom cut into the design");
     wgf_platform_priv_headless_set_safe_insets(600, 0, 600, 0);
     safe = wgf_presentation_get_safe_visible();
-    expect(near(safe.w, 0) && safe.y >= 0 && safe.y <= 600, "insets that cross leave none, not less than none");
+    expect(near(safe.w, 0) && safe.y >= 0 && safe.y <= 600, "insets that cross don't leave any, not less than none");
     wgf_platform_priv_headless_set_safe_insets(0, 0, 0, 0);
     safe = wgf_presentation_get_safe_visible();
     expect(near(safe.x, 0) && near(safe.y, 0) && near(safe.z, 800) && near(safe.w, 600),
@@ -153,7 +153,7 @@ int main(void)
     p = over(200, 100);
     expect(near(p.scale_x, 1), "integer: never below 1");
 
-    /* back to none, and the window: a design is its size when the application set none */
+    /* back to none, and the window: a design is its size when the application didn't set one */
     expect(wgf_presentation_set(WGF_PRESENTATION_MODE_NONE, 0, 0) &&
                wgf_presentation_get_mode() == WGF_PRESENTATION_MODE_NONE,
            "back to none");
@@ -169,7 +169,7 @@ int main(void)
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     p = over(640, 480);
     expect(wgf_window_get_width() == 320 && wgf_window_get_height() == 180,
-           "a window whose size the application set none of opens at the last design's size");
+           "a window whose size the application didn't set any of opens at the last design's size");
     expect(wgf_window_set_size(1000, 700), "a size of the application's own");
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
     expect(wgf_window_get_width() == 1000 && wgf_window_get_height() == 700, "which a design doesn't change");

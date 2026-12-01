@@ -49,7 +49,7 @@ static void test_normalize(void)
     check_normalize("../secret", NULL);        /* above the root */
     check_normalize("textures/../../secret", NULL);
     check_normalize("a\\..\\..\\secret", NULL);
-    check_normalize("", NULL); /* names nothing */
+    check_normalize("", NULL); /* doesn't name anything */
     check_normalize(".", NULL);
     check_normalize("a/..", NULL);
     check_normalize("a\nb", NULL); /* a control character */
@@ -59,7 +59,7 @@ static void test_normalize(void)
     /* the application's own files: the prefix kept, the rest under its root */
     check_normalize("user:saves/high.txt", "user:saves/high.txt");
     check_normalize("user:./saves\\..\\settings.txt", "user:settings.txt");
-    check_normalize("user:", NULL);           /* names nothing */
+    check_normalize("user:", NULL);           /* doesn't name anything */
     check_normalize("user:../escape", NULL);  /* above its root */
     check_normalize("user:/etc/passwd", NULL); /* absolute under it */
     check_normalize("user:a:b", NULL);        /* a second ":" */

@@ -14,7 +14,7 @@
 /* More of immediate mode's 2D, raylib's that libwgf lacked (the parity checklist): rings,
  * sectors, and arcs, ellipses, gradients, a texture turned about a pivot, and a texture
  * filled up to an amount (a cooldown's sweep, a health bar). A file of its own, so an
- * application drawing none of them links none of it. Angles are radians from +x, toward +y
+ * application not drawing any of them doesn't link any of it. Angles are radians from +x, toward +y
  * (clockwise on the screen, as y runs down). */
 
 #define TAU 6.28318530717958647692f
@@ -140,7 +140,7 @@ void wgf_draw_circle_gradient(float center_x, float center_y, float radius, wgf_
 }
 
 /* The texture's region and its uvs: what wgf_draw_texture_region draws. False when it
- * draws nothing (PENDING, or no texture). Never inlined: five drawing calls share it. */
+ * doesn't draw anything (PENDING, or no texture). Never inlined: five drawing calls share it. */
 #if defined(__GNUC__) || defined(__clang__)
 __attribute__((noinline))
 #elif defined(_MSC_VER)

@@ -42,11 +42,11 @@ extern "C" {
  *   SCREEN_EXIT      a screen leaving the top: the screen, the one now there (0 for none)
  *
  * Notes:
- * - An actor destroyed while it overlaps another raises no TRIGGER_EXIT.
+ * - An actor destroyed while it overlaps another doesn't raise a TRIGGER_EXIT.
  * - Events popped in a batch can name an actor your game destroyed while handling an earlier
  *   event of the batch. A binding's runtime drops a trigger whose actor or other actor is gone
  *   by then.
- * - Nothing is called back. A binding pops the events at its tick's start and calls its
+ * - There isn't a callback. A binding pops the events at its tick's start and calls its
  *   behaviors itself.
  * - At most 65536 events wait. Past that the oldest are dropped, with a warning once. */
 typedef enum wgf_world_event_t {
@@ -69,8 +69,8 @@ typedef enum wgf_world_event_t {
 WGF_API int wgf_world_get_event_count(void);
 WGF_API int wgf_world_pop_events(int *out, int count);
 
-/* Returns how many actors have a component or a behavior: the simulated ones. An actor with
- * neither, such as a text or a sprite that only draws, isn't counted. For the actors a scene
+/* Returns how many actors have a component or a behavior: the simulated ones. An actor without
+ * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene
  * file holds, see wgf_scene_get_actor_count. */
 WGF_API int wgf_actor_get_count(void);
 
@@ -89,7 +89,7 @@ WGF_API wgf_actor_t wgf_world_get_listener(void);
 /* Returns the simulated actors as a scene's text, in wgf_scene.h's format.
  *
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
- *   or a behavior, and its parent has none.
+ *   or a behavior, and its parent doesn't have any.
  * - Each block holds the actor's kind, its transform, its components, its behaviors, and the
  *   actors under it, as they are now. Loading the text as a scene and instantiating it makes
  *   the same actors again.
@@ -98,8 +98,8 @@ WGF_API wgf_actor_t wgf_world_get_listener(void);
  * - A node of the file is written only with what it has beyond what the file gives it: its
  *   transform, components, behaviors, and the actors under it. Its kind is left to the file.
  *
- * libwgf owns the string, valid until the next dump. Returns "" when no actor ever had a
- * component or a behavior. */
+ * libwgf owns the string, valid until the next dump. Returns "" when there was never an actor
+ * with a component or a behavior. */
 WGF_API const char *wgf_world_dump(void);
 
 #ifdef __cplusplus

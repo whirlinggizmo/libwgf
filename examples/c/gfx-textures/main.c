@@ -25,7 +25,7 @@
  * libwgt's gfx-textures (wgrender's textures) done 1:1, so the two compare in the size
  * table: the same window, files, layout, and text. Where it differs, and why:
  *   - "libwgt" reads "libwgf" in the window's title and the heading: the library's name.
- *   - A texture not ready yet draws nothing, where libwgt's draws the magenta and black
+ *   - A texture not ready yet doesn't draw anything, where libwgt's draws the magenta and black
  *     checker: libwgf draws the checker only for one that FAILED (wgf_draw.h). */
 
 enum { TEXTURES = 3 };

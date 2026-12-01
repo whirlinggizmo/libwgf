@@ -64,7 +64,7 @@ freely, subject to the following restrictions:
 
 - **Jolt Physics** (`deps/jolt/`): Copyright 2021 Jorrit Rouwe; in an application that makes a
   physics body (physics3d), and in the web host that has every call
-- **Box2D** (`deps/box2d/`): Copyright (c) 2022 Erin Catto; in no application yet (physics2d, to come)
+- **Box2D** (`deps/box2d/`): Copyright (c) 2022 Erin Catto; not in an application yet (physics2d, to come)
 - **RmlUi** (`deps/rmlui/`): Copyright (c) 2008-2014 CodePoint Ltd, Shift Technology Ltd,
   and contributors; Copyright (c) 2019-2026 The RmlUi Team, and contributors; in an application
   that makes a document (wgf_document_create), and in the web host that has every call
@@ -134,13 +134,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Public domain, or MIT No Attribution (the user's choice)
 
-No notice is required under either alternative; listed for credit. Native builds only: the web build decodes audio in the browser.
+A notice isn't required under either alternative; listed for credit. Native builds only: the web build decodes audio in the browser.
 
 - **dr_wav, dr_mp3** (`deps/dr/`): David Reid, from mackron/dr_libs
 
 ## Public domain, or MIT (the user's choice)
 
-No notice is required under either alternative; listed for credit.
+A notice isn't required under either alternative; listed for credit.
 
 - **stb_image, stb_truetype** (`deps/stb/`): Sean Barrett, public domain or MIT
 
@@ -149,7 +149,7 @@ No notice is required under either alternative; listed for credit.
 - **JetBrains Mono** (`deps/jetbrains-mono/`), embedded as the default font: a subset
   of its glyphs, as wgrender's `tools/gen_default_font.py` made it, which keeps its
   copyright and license records (also in `deps/jetbrains-mono/OFL.txt`). A subset is a
-  Modified Version under the license; JetBrains Mono declares no Reserved Font Name, so
+  Modified Version under the license; JetBrains Mono doesn't declare a Reserved Font Name, so
   it keeps its name
 
 ```

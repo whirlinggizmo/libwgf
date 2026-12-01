@@ -50,7 +50,7 @@ int main(void)
     other = wgf_texture_create("textures/none.png"); /* a texture, but not a target */
     expect(!wgf_render_set_target_clear_color(other, WGF_COLOR_RED) &&
                wgf_render_get_target_clear_color(other) == 0x00000000u,
-           "a texture that isn't a target has no clear color");
+           "a texture that isn't a target doesn't have a clear color");
     expect(!wgf_render_begin_target(target), "no target outside a frame");
 
     wgf_platform_priv_set_size(400, 300);

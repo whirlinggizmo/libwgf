@@ -21,11 +21,11 @@
  * waits for it; a file is decoded, uploaded, and READY at its size; the same path is
  * the same texture; the last reference frees it; a missing or broken file FAILED;
  * sampling reads back and refuses what isn't one; and drawing: a READY texture draws,
- * a PENDING one draws nothing, a FAILED one draws the placeholder. Loaded again
+ * a PENDING one doesn't draw anything, a FAILED one draws the placeholder. Loaded again
  * (wgf_asset_reload): the same handle, READY all the while, at the new file's size once
  * it is in; a broken file keeps what it had; a FAILED one whose file is there now is READY.
- * Compressed: "name.ktx" is this GPU's variant, or the PNG beside it where it has none,
- * the variant is missing, or it can't be used; a variant named outright has no fallback.
+ * Compressed: "name.ktx" is this GPU's variant, or the PNG beside it where it doesn't have one,
+ * the variant is missing, or it can't be used; a variant named outright doesn't have a fallback.
  * Pixels: wgf_gfx_texture_web_test. */
 
 static int failures;
@@ -61,7 +61,7 @@ static void begin_frame(void)
     wgf_gfx_priv_begin_frame();
 }
 
-/* Update until none of `textures` is pending, as a frame loop would; a worker decodes,
+/* Update until `textures` aren't pending, as a frame loop would; a worker decodes,
  * so wait on time, not on a count of updates. */
 static void settle(const wgf_texture_t *textures, int count)
 {
@@ -121,7 +121,7 @@ static void compressed(void)
     wgf_texture_t texture;
 
     expect(wgf_gfx_priv_texture_ktx_path("a/rock.ktx", out, sizeof(out)) && strcmp(out, "a/rock.png") == 0,
-           "the dummy GPU samples no compressed format: name.ktx is name.png");
+           "the dummy GPU doesn't sample a compressed format: name.ktx is name.png");
     wgf_gfx_priv_texture_set_ktx_support(1 | 2 | 4);
     expect(wgf_gfx_priv_texture_ktx_path("a/rock.ktx", out, sizeof(out)) && strcmp(out, "a/rock.bc7.ktx") == 0,
            "BC7 first");
@@ -152,7 +152,7 @@ static void compressed(void)
     wgf_resource_release(texture);
     expect(load("images/stone.ktx", &texture) == WGF_RESOURCE_STATUS_READY &&
                strcmp(wgf_resource_get_path(texture), "images/stone.png") == 0,
-           "its variant there but not one the GPU takes (the dummy samples none): the PNG");
+           "its variant there but not one the GPU takes (the dummy doesn't sample any): the PNG");
     wgf_resource_release(texture);
     wgf_gfx_priv_texture_set_ktx_support(-1);
     expect(load("images/stone.bc7.ktx", &texture) == WGF_RESOURCE_STATUS_FAILED,
@@ -252,7 +252,7 @@ int main(void)
     {
         const wgf_texture_t pending = wgf_texture_create("images/rock.png#another"); /* a new path: a new load */
         expect(wgf_resource_get_status(pending) == WGF_RESOURCE_STATUS_PENDING && drawn(pending) == 0,
-               "a PENDING one draws nothing");
+               "a PENDING one doesn't draw anything");
         wgf_resource_release(pending);
     }
     expect(drawn(12345) == 0 && drawn(0) == 0, "nothing for a handle that isn't a texture");

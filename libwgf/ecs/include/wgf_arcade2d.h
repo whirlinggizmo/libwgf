@@ -16,7 +16,7 @@ extern "C" {
  *
  * It slides along what is solid, and its velocity stops against it. It keeps what it touches:
  * the ground under it, a wall on either side, and a ceiling. Use it for a platformer's player
- * or enemy, or, with no gravity, for a top-down character. It works on a 2D stage, where y
+ * or enemy, or, without gravity, for a top-down character. It works on a 2D stage, where y
  * points down: positive gravity pulls down, and the ground is under it.
  *
  * Its box is `size`, centered on the actor's position and scaled by the actor's scale. The
@@ -32,7 +32,7 @@ extern "C" {
  * - The parent's grid of solid cells (see wgf_arcade2d_set_grid), such as a tilemap's walls
  *   and floors.
  *
- * The arcade body moves its actor itself, so an actor with one should have no motion. The
+ * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *
  * Defaults:
@@ -101,7 +101,7 @@ WGF_API float wgf_arcade2d_get_air_time(wgf_actor_t actor);
  * `size` that isn't above 0.
  *
  * clear_grid removes the grid. get_grid_cell reads a cell, and returns 0 outside the grid or
- * when there is none. set_grid_cell sets one, such as a door opened or a block broken, and
+ * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
  * returns false outside the grid. */
 WGF_API bool wgf_arcade2d_set_grid(wgf_actor_t parent, const int *cells, int count, int columns, float size, float x,
                                  float y);

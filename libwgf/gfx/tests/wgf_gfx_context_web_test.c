@@ -31,12 +31,12 @@
 
 /* A lost WebGL context, in a browser (tools/run_in_browser.py): a scene of every part it is
  * practical to show -- a texture from a file and the same image as a glTF file's, each over
- * 16 KB (so neither is one sokol's restore keeps), a blank texture written in code, a mesh
+ * 16 KB (so sokol's restore doesn't keep either), a blank texture written in code, a mesh
  * made from numbers, lit by a directional light whose shadow a cube casts on a plane, a
  * custom shader's material (shaders/flat.wgfshader) with the file's texture, text, a sprite
  * batch, particles, and a render target drawn once -- read whole, then the context lost
- * (WEBGL_lose_context) from outside a frame. While lost: frames and ticks go on, nothing is
- * drawn, a target and a blank texture made then are READY, and a texture loading then waits.
+ * (WEBGL_lose_context) from outside a frame. While lost: frames and ticks go on, a frame doesn't
+ * draw anything, a target and a blank texture made then are READY, and a texture loading then waits.
  * Given back: the frame it is back in redraws the target (wgf_render_is_context_restored),
  * the texture that waited loads, and once every load is done the canvas reads as before,
  * every pixel, with no GL error. */
@@ -307,7 +307,7 @@ static void on_frame(void *user)
         if (++waited < 10) return;
         read_canvas(before);
         expect(any_drawn(before), "the scene drawn");
-        expect(!wgf_render_is_context_lost() && !wgf_render_is_context_restored(), "neither lost nor restored");
+        expect(!wgf_render_is_context_lost() && !wgf_render_is_context_restored(), "not lost or restored");
         if (!lose_context()) {
             printf("wgf_gfx_context_web_test: SKIPPING (no WEBGL_lose_context)\n");
             finish_test();

@@ -49,7 +49,7 @@ static void init(void *user)
     wgf_actor_set_position(pedestal, 0.0f, 0.25f, 0.0f);
     wgf_actor_set_parent(pedestal, stage);
 
-    texture = wgf_texture_create(LOGO_PATH); /* nothing shows until it has loaded */
+    texture = wgf_texture_create(LOGO_PATH); /* it isn't shown until it has loaded */
     sprite = wgf_sprite_create(texture);
     wgf_resource_release(texture); /* the sprite holds its own reference */
     wgf_sprite_set_size(sprite, 6.0f, 6.0f);

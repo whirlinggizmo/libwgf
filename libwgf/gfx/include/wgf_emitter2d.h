@@ -24,7 +24,7 @@ extern "C" {
  * it moves, how long it lives, how big it is, and how it spins. The GPU then works out where it
  * is from its age, so thousands of particles cost about what spawning them does.
  *
- * Particles are unlit: they draw the texture times their color. With no texture, they are white
+ * Particles are unlit: they draw the texture times their color. Without a texture, they are white
  * squares.
  *
  * Every emitter is advanced once a frame, by the frame's time, before the frame is drawn. It
@@ -38,7 +38,7 @@ extern "C" {
  * - Particles' velocity is turned as the actor is, so an exhaust leaves a ship's back however it
  *   faces.
  *
- * A hidden emitter still spawns, but draws nothing. Its particles are drawn in tree order,
+ * A hidden emitter still spawns, but doesn't draw anything. Its particles are drawn in tree order,
  * unsorted.
  *
  * An emitter's random numbers are its own, seeded from wgf_random as it is made. So an autopilot
@@ -50,11 +50,11 @@ extern "C" {
 /* Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 8-unit squares
  * that live a second, drawn added (ADD).
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_emitter2d_create(void);
 
-/* Sets or gets the texture each particle shows (0: a white square). A texture still loading shows
- * nothing until it is READY. The setter returns false if `texture` isn't a texture. */
+/* Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
+ * show anything until it is READY. The setter returns false if `texture` isn't a texture. */
 WGF_API bool wgf_emitter2d_set_texture(wgf_actor_t emitter, wgf_texture_t texture);
 WGF_API wgf_texture_t wgf_emitter2d_get_texture(wgf_actor_t emitter);
 
@@ -80,8 +80,8 @@ WGF_API int wgf_emitter2d_get_frame_rows(wgf_actor_t emitter);
 WGF_API int wgf_emitter2d_get_frame_count(wgf_actor_t emitter);
 WGF_API float wgf_emitter2d_get_frame_rate(wgf_actor_t emitter);
 
-/* Makes the actor's next move not count as a move, as for a teleport. Nothing spawns along the
- * way, and particles inherit none of it. */
+/* Makes the actor's next move not count as a move, as for a teleport. Particles don't spawn along
+ * the way, and don't inherit any of it. */
 WGF_API bool wgf_emitter2d_skip_trail(wgf_actor_t emitter);
 
 /* Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
@@ -215,7 +215,7 @@ WGF_API float wgf_emitter2d_get_pulse_depth(wgf_actor_t emitter);
  * - Each particle is moved as far as its actor has moved since the particle's birth. Only the
  *   actor's place counts, not its turn.
  * - An orbit circles where the emitter is now.
- * - Inherited velocity then does nothing.
+ * - Inherited velocity then doesn't do anything.
  *
  * When off, each particle keeps to its own path as the emitter moves. */
 WGF_API bool wgf_emitter2d_set_local_space(wgf_actor_t emitter, bool on);
@@ -229,7 +229,7 @@ WGF_API bool wgf_emitter2d_is_local_space(wgf_actor_t emitter);
  * - For more keys, clear the keys and add up to 8, each at `t` (0..1 of a life).
  *
  * Between two keys, the value moves in a line. Before the first key and after the last, it holds.
- * Keys at the same time make a step. An emitter with no size keys, or with no color keys, draws nothing.
+ * Keys at the same time make a step. An emitter without size keys, or without color keys, doesn't draw anything.
  * Defaults: size 8 to 8, and white to white.
  *
  * The calls return false for a negative size, a `t` outside 0..1, or a ninth key. The getters
@@ -297,10 +297,10 @@ WGF_API int wgf_emitter2d_get_seed(wgf_actor_t emitter);
  * does (default: off).
  *
  * The emitter's actor is destroyed, with the actors under it, once both are true:
- * - it has nothing left to emit: it isn't emitting, or its rate is 0;
+ * - it doesn't have anything left to emit: it isn't emitting, or its rate is 0;
  * - the last particle it made has died.
  *
- * That happens in the update before a frame. An emitter that has made no particle yet waits for
+ * That happens in the update before a frame. An emitter that hasn't made a particle yet waits for
  * its first. */
 WGF_API bool wgf_emitter2d_set_ending(wgf_actor_t emitter, bool ending);
 WGF_API bool wgf_emitter2d_is_ending(wgf_actor_t emitter);

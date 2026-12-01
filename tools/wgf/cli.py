@@ -4,7 +4,7 @@
                                          a game, from libwgf's template for its language
                                          (templates/<lang>/; JS by default). The other
                                          commands are a JS game's (in a page, or headless
-                                         under node on the headless web host; it has no
+                                         under node on the headless web host; it doesn't have a
                                          desktop build); a C one builds with CMake, as its
                                          README says
     wgf build [--web|--headless] [--release]
@@ -72,8 +72,8 @@ def say(text):
 
 def launcher():
     """How to run this wgf from anywhere: `wgf` when it is the one on PATH, else its path
-    (on Windows wgf.cmd's, the launcher that finds Python, since Windows runs no script by
-    its first line)."""
+    (on Windows wgf.cmd's, the launcher that finds Python, since Windows doesn't run a script
+    by its first line)."""
     found = shutil.which('wgf')
     mine = ROOT / ('wgf.cmd' if os.name == 'nt' else 'wgf')
     if found and Path(found).resolve() == mine.resolve():
@@ -266,8 +266,8 @@ def cmd_dump(args):
     if code != 0 or 'wgf_autopilot: DUMP ecs BEGIN' not in output:
         if code != 0:
             print(output)
-        raise games.GameError(f'no dump at frame {frame}: the run ended early, or the game has no entities (an ecs '
-                              'to dump)' if code == 0 else f'the run failed (exit {code})')
+        raise games.GameError(f'no dump at frame {frame}: the run ended early, or the game doesn\'t have entities '
+                              '(an ecs to dump)' if code == 0 else f'the run failed (exit {code})')
     print(text)
     return 0
 

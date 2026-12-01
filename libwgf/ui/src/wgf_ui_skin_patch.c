@@ -6,7 +6,7 @@
 
 /* The Clay UI's skins' tiled patches (wgf_ui.h's wgf_ui_patch_t): their drawing, a file of
  * its own that a skin's drawing reaches through the hook the first tiled fill sets from
- * here, so skins that only stretch link none of it. */
+ * here, so skins that only stretch don't link any of it. */
 
 #define TILES_MOST 256 /* along an edge: art a texel wide over a screen isn't drawn a quad a texel */
 
@@ -33,7 +33,7 @@ static void tile(wgf_texture_t texture, float sx, float sy, float sw, float sh, 
 }
 
 /* A skin's nine patches with its edges and middle tiled, not stretched: the corners at
- * their size, each edge repeated along it, the middle both ways. False, drawing nothing,
+ * their size, each edge repeated along it, the middle both ways. False, not drawing anything,
  * for a rectangle smaller than its borders (drawn stretched, its corners scaled down). */
 static bool draw_tiled(wgf_texture_t texture, const float source[4], const float borders[4], float x, float y,
                        float width, float height, bool fit, wgf_color_t tint)

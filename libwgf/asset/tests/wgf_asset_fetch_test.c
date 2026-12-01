@@ -105,7 +105,7 @@ static void directory_fetcher(wgf_handle_t request, const char *url, const char 
     fetch_calls++;
     snprintf(fetched_url, sizeof(fetched_url), "%s", url);
     if (wgf_asset_fetch_is_ping(request)) {
-        CHECK(dest[0] == '\0'); /* a ping wants no file */
+        CHECK(dest[0] == '\0'); /* a ping doesn't want a file */
         wgf_asset_fetch_done(request, true);
         return;
     }
@@ -175,7 +175,7 @@ static void test_fetch_hook(void)
     /* a cached copy can be dropped, so the next ensure fetches again */
     succeed = true;
     fetch_calls = 0;
-    CHECK(!wgf_asset_evict("textures/rock.png")); /* a failed download leaves nothing behind */
+    CHECK(!wgf_asset_evict("textures/rock.png")); /* a failed download doesn't leave anything behind */
     ensure_and_tick("textures/rock.png", NULL, WGF_ASSET_ENSURE_NONE);
     CHECK(fetch_calls == 1 && read_back(TEST_DIR "/cache/textures/rock.png", "fetched"));
     CHECK(wgf_asset_evict("textures/rock.png") && !read_back(TEST_DIR "/cache/textures/rock.png", "fetched"));

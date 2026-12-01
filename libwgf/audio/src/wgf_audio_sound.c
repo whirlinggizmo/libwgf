@@ -16,7 +16,7 @@
 /* Sounds: the resource half of audio, the same on both platforms; what loading one
  * means is each platform's (wgf_audio_priv.h). Decoded and streamed sounds are two
  * handle kinds, each a pool of its own, so a path made both ways is two sounds. The
- * first sound installs audio (wgf_audio.c): until then nothing of it is linked or
+ * first sound installs audio (wgf_audio.c): until then it isn't linked or
  * running. */
 
 /* --------------------------------------------------------------- the pools ---- */
@@ -102,8 +102,8 @@ static const wgf_core_priv_loader_t *streamed_loader(const char *path)
     return &loaders[1];
 }
 
-/* Under the lock (the resource core takes it): the mixer may be reading the record. No
- * voice points at its segments now: a voice holds a reference to its sound. */
+/* Under the lock (the resource core takes it): the mixer may be reading the record. A
+ * voice doesn't point at its segments now: a voice holds a reference to its sound. */
 static void free_sound(wgf_handle_t sound, void *record)
 {
     wgf_audio_priv_sound_t *sound_ptr = (wgf_audio_priv_sound_t *)record;

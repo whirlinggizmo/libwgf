@@ -53,7 +53,7 @@ int main(void)
     expect(wgf_actor_get_kind(shape) == WGF_ACTOR_KIND_SHAPE2D && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_NONE,
            "a shape of no kind yet");
     expect(wgf_shape2d_get_color(shape) == 0xFFFFFFFFu && wgf_shape2d_get_outline(shape) == 0.0f, "white, filled");
-    expect(drawn(stage) == 0, "which draws nothing");
+    expect(drawn(stage) == 0, "which doesn't draw anything");
 
     expect(wgf_shape2d_set_rectangle(shape, 40, 20) && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_RECTANGLE &&
                wgf_shape2d_get_size(shape).x == 40 && wgf_shape2d_get_size(shape).y == 20,
@@ -112,7 +112,7 @@ int main(void)
     expect(wgf_shape2d_set_pivot(shape, 0, 0) && wgf_shape2d_get_pivot(shape).x == 0, "a pivot set");
     expect(wgf_shape2d_set_color(shape, 0x12345678u) && wgf_shape2d_get_color(shape) == 0x12345678u, "a color");
     wgf_actor_set_visible(shape, false);
-    expect(drawn(stage) == 0, "a hidden shape draws nothing");
+    expect(drawn(stage) == 0, "a hidden shape doesn't draw anything");
 
     {
         const wgf_actor_t plain = wgf_actor_create();

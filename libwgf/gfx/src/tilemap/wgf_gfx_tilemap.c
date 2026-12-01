@@ -698,7 +698,7 @@ static bool read_layers(reading_t *r, const wgf_core_priv_json_t *list, float of
             const char *image = wgf_core_priv_json_get_string(json, "image");
             char resolved[WGF_CORE_PRIV_FS_PATH_MAX];
             l->kind = WGF_TILEMAP_LAYER_KIND_IMAGE;
-            if (image[0] == '\0') continue; /* an image layer without one draws nothing */
+            if (image[0] == '\0') continue; /* an image layer without one doesn't draw anything */
             if (!beside(r->path, image, resolved, sizeof(resolved))) {
                 wgf_log_warn("wgf_tilemap: %s: layer %s names an image outside the host: %s", r->path, l->name, image);
                 return false;

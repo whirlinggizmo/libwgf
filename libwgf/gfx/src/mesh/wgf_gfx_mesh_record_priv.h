@@ -112,7 +112,7 @@ typedef struct wgf_gfx_priv_mesh_record_t {
     int node_count;
     /* A file's meshes, one a glTF mesh, each a mesh of its own (READY, its primitives, the
      * file's materials), referenced: the nodes showing one share it. The file's own record
-     * has no primitives. */
+     * doesn't have primitives. */
     wgf_mesh_t *parts;
     int part_count;
     wgf_gfx_priv_mesh_light_t *lights;

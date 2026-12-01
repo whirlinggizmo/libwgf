@@ -2,7 +2,7 @@
 //
 // This is the C example gfx-skinning made small, on the JS binding's
 // typed layer (wgf-typed.js). It shows a glTF file loaded without waiting, and played once it is there:
-// - The model is made at once, and draws nothing while its file loads. The text shows the status.
+// - The model is made at once, and doesn't draw anything while its file loads. The text shows the status.
 // - Once the file is READY, its clips are found by name, and the idle clip plays.
 // - Every few seconds, or on N, the next clip crossfades in.
 // - The sun casts shadows on a ground made in code, with a material of its own.

@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* 2D collision as plain math, with no actor or collider.
+/* 2D collision as plain math, without an actor or collider.
  *
  * - Shapes are tested against each other: rectangles, circles, segments, and polygons.
  * - Rays are cast, and moving shapes swept.
@@ -82,7 +82,7 @@ WGF_API bool wgf_collide2d_ray_circle(float ox, float oy, float dx, float dy, fl
 /* Sweeps a rectangle, or a circle, by dx, dy, and tests whether it meets another on the way.
  *
  * The hit holds the time, the moving shape's top-left (for a circle, its center) at that
- * time, and the normal. If they already overlap, the time is 0 and there is no normal. */
+ * time, and the normal. If they already overlap, the time is 0 and there isn't a normal. */
 WGF_API bool wgf_collide2d_sweep_rect_rect(float ax, float ay, float aw, float ah, float dx, float dy, float bx,
                                            float by, float bw, float bh, float *hit, int hit_count);
 WGF_API bool wgf_collide2d_sweep_circle_circle(float ax, float ay, float ar, float dx, float dy, float bx, float by,
@@ -105,7 +105,7 @@ WGF_API bool wgf_collide2d_sweep_circle_circle(float ax, float ay, float ar, flo
  *   row. A nonzero cell is solid. Each cell is `size` square, and cell 0's top-left is at
  *   0, 0. Outside the grid is open.
  *
- * Returns false if there is no `out` (NULL, or an `out_count` of 0). */
+ * Returns false if there isn't an `out` (NULL, or an `out_count` of 0). */
 WGF_API bool wgf_collide2d_move_rects(float x, float y, float w, float h, float dx, float dy, const float *rects,
                                       int count, float *out, int out_count);
 WGF_API bool wgf_collide2d_move_cells(float x, float y, float w, float h, float dx, float dy, float size,

@@ -59,9 +59,9 @@ typedef enum wgf_cubemap_layout_t {
  *   the layout the first create gave. Another layout is warned about.
  * - An image whose shape isn't exactly the layout's (such as a 6 by 1 row of square faces)
  *   FAILS.
- * - AUTO also FAILS for a shape that is none of the layouts.
+ * - AUTO also FAILS for a shape that isn't any of the layouts.
  *
- * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there is no room
+ * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there isn't room
  * for another cubemap. */
 WGF_API wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout);
 
@@ -72,7 +72,7 @@ WGF_API wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t 
  * - Each call makes a new cubemap, never shared.
  * - wgf_resource_get_path gives +X's file.
  *
- * Returns 0 for a NULL path, or if there is no room for another cubemap. */
+ * Returns 0 for a NULL path, or if there isn't room for another cubemap. */
 WGF_API wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negative_x,
                                                const char *positive_y, const char *negative_y,
                                                const char *positive_z, const char *negative_z);

@@ -197,7 +197,7 @@ static void settle(wgf_handle_t resource)
     }
 }
 
-/* Update until nothing is loading: a cubemap of six files loading again is six requests. */
+/* Update until loading has finished: a cubemap of six files loading again is six requests. */
 static void settle_all(void)
 {
     const double start = wgf_time_get_seconds();
@@ -404,7 +404,7 @@ static void test_binding(void)
     CHECK(wgf_material_get_cubemap(early, "tint_tex") == 0);
 
     plain = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
-    CHECK(!wgf_material_set_cubemap(plain, "base_color_texture", cube)); /* a built-in material has none */
+    CHECK(!wgf_material_set_cubemap(plain, "base_color_texture", cube)); /* a built-in material doesn't have one */
     CHECK(!wgf_material_set_cubemap(0, "sky", cube));
 
     /* the material holds its reference: the cubemap outlives the caller's */

@@ -4,7 +4,7 @@ links it, and the C call an application makes instead.
 A part a game's data needs, though its code never names it (a scene's model path=, its emitter
 lines), is a feature it declares in wgf.json ("features"): a fact about the game, the same in
 every build. The autopilot's runner and reload are the build's instead: the tool's own builds
-have them, and an export doesn't (the runner unless --keep-autopilot). Nothing is read from a game's files to guess: an
+have them, and an export doesn't (the runner unless --keep-autopilot). The tool doesn't read a game's files to guess: an
 application that reaches a part it didn't declare says so, naming the feature, and an export's
 smoke run and playthrough fly the trimmed build, so a miss fails there, before it ships.
 Standard library only."""
@@ -55,5 +55,5 @@ def exports(names):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the wgf tool imports: there is nothing to run.').parse_args()
-    raise SystemExit('features.py: a module the wgf tool imports: there is nothing to run')
+                            epilog='A module the wgf tool imports: there isn\'t anything to run.').parse_args()
+    raise SystemExit('features.py: a module the wgf tool imports: there isn\'t anything to run')

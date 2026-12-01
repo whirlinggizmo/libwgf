@@ -15,7 +15,7 @@
 
 /* The audio lock: what the mixer shares with the game thread (voices, sounds, the
  * reader's count, the mixer's settings, the pools) changes only under it. Not
- * recursive: no audio call takes it inside another. Set up by the first sound. */
+ * recursive: an audio call doesn't take it inside another. Set up by the first sound. */
 void wgf_audio_priv_lock(void);
 void wgf_audio_priv_unlock(void);
 
@@ -33,8 +33,8 @@ typedef enum wgf_audio_priv_format_t {
 
 /* A streamed sound's file, natively: its bytes, and how many have arrived. A file that
  * is local has them all, held at once (bytes); one still arriving (core's arrival) is
- * read into blocks as it comes, behind a table made once, so nothing the mixer reads
- * ever moves. Copied under the lock; the bytes below `available` never change. */
+ * read into blocks as it comes, behind a table made once, so what the mixer reads
+ * never moves. Copied under the lock; the bytes below `available` never change. */
 #define WGF_AUDIO_PRIV_BLOCK (256 * 1024)
 #define WGF_AUDIO_PRIV_BLOCKS 8192 /* 2 GB: the most a file arriving can be */
 typedef struct wgf_audio_priv_reader_t {

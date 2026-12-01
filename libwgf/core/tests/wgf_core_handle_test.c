@@ -29,7 +29,7 @@ int main(void)
     uint16_t index = 0;
     int i;
 
-    expect(strcmp(wgf_handle_get_kind_name(0), "") == 0, "0 has no kind");
+    expect(strcmp(wgf_handle_get_kind_name(0), "") == 0, "0 doesn't have a kind");
 
     expect(wgf_core_priv_handle_pool_init(&textures, WGF_CORE_PRIV_HANDLE_KIND_TEST_A, (void **)&texture_items,
                                           sizeof(item_t), 2, 8),
@@ -48,7 +48,7 @@ int main(void)
                   "gfx.texture") == 0,
            "every kind libwgf has is named, whether or not its pool exists yet");
     expect(strcmp(wgf_handle_get_kind_name(WGF_CORE_PRIV_HANDLE_MAKE(39, 1, 1)), "") == 0,
-           "a number no kind has has no name");
+           "a number that kinds don't have doesn't have a name");
 
     expect(wgf_core_priv_handle_pool_resolve(&textures, a, &index) && index > 0, "a resolves");
     texture_items[index].value = 42;
@@ -60,7 +60,7 @@ int main(void)
     expect(!wgf_core_priv_handle_pool_free(&textures, a), "a can't be freed twice");
     {
         /* while a's slot is free, even the handle its next item will get doesn't resolve:
-           the stored generation carries the free bit, which no handle has */
+           the stored generation carries the free bit, which a handle doesn't have */
         const uint16_t slot = WGF_CORE_PRIV_HANDLE_INDEX(a);
         const wgf_handle_t next = WGF_CORE_PRIV_HANDLE_MAKE(WGF_CORE_PRIV_HANDLE_KIND(a), slot,
                                                             WGF_CORE_PRIV_HANDLE_GENERATION(a) + 1u);
@@ -68,7 +68,7 @@ int main(void)
                    (textures.generations[slot] & WGF_CORE_PRIV_HANDLE_GENERATION_MASK) ==
                        WGF_CORE_PRIV_HANDLE_GENERATION(next),
                "a free slot: its next generation, and the free bit");
-        expect(!wgf_core_priv_handle_pool_resolve(&textures, next, NULL), "a free slot resolves no handle");
+        expect(!wgf_core_priv_handle_pool_resolve(&textures, next, NULL), "a free slot doesn't resolve a handle");
     }
     expect(strcmp(wgf_handle_get_kind_name(a), "test.a") == 0, "a stale handle still names its kind");
 
@@ -90,14 +90,14 @@ int main(void)
            "texture pool made again");
     expect(!wgf_core_priv_handle_pool_resolve(&again, b, NULL), "an old handle doesn't resolve in a new pool");
     for (uint16_t generation = 0; generation < 3; generation++) {
-        /* a slot never used resolves no handle, generation 0 included: a binding or a JS
+        /* a slot never used doesn't resolve a handle, generation 0 included: a binding or a JS
            guest can hand back any integer */
         expect(!wgf_core_priv_handle_pool_resolve(
                    &again, WGF_CORE_PRIV_HANDLE_MAKE(WGF_CORE_PRIV_HANDLE_KIND_TEST_A, 1, generation), NULL),
-               "a never-used slot resolves no handle, whatever its generation");
+               "a never-used slot doesn't resolve a handle, whatever its generation");
     }
     {
-        /* a reset: no handle from before it matches one after it */
+        /* a reset: a handle from before it doesn't match one after it */
         const wgf_handle_t before = wgf_core_priv_handle_pool_alloc(&again);
         wgf_handle_t after;
         wgf_core_priv_handle_pool_reset(&again);
@@ -109,7 +109,7 @@ int main(void)
     expect(!wgf_core_priv_handle_pool_init(&textures, WGF_CORE_PRIV_HANDLE_KIND_NONE, (void **)&texture_items,
                                            sizeof(item_t), 2, 8),
            "none's kind is refused");
-#ifndef NDEBUG /* a release build carries no kind names to know one by */
+#ifndef NDEBUG /* a release build doesn't carry kind names to know one by */
     expect(!wgf_core_priv_handle_pool_init(&textures, (wgf_core_priv_handle_kind_t)39, (void **)&texture_items,
                                            sizeof(item_t), 2, 8),
            "a kind that isn't one is refused");

@@ -5,7 +5,7 @@ wgf.js is one ES module: the version it was made from, the runtime and the run w
 by hand (bindings/js/src/runtime.js and app.js, put in whole), the enums, and every call
 under its C name, each header comment its JSDoc. wgf.d.ts declares the same for
 TypeScript: each handle kind its own branded type (a texture is not a node, and a plain
-number is neither; 0, none, is any), each enum the union of its values. Every section
+number isn't either; 0, none, is any), each enum the union of its values. Every section
 after the hand-written head starts with a `// wgf: ` line, so trim() can keep the calls an
 application makes without reading the JS.
 
@@ -306,15 +306,15 @@ TYPED = 'wgf-typed'
 def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
     one, in the typed layer's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
-    Each type is a frozen namespace of the raw binding's own functions -- no wrapper, so
-    nothing allocates and nothing costs a call -- taking the handle first where the raw
+    Each type is a frozen namespace of the raw binding's own functions -- without a wrapper,
+    so it doesn't allocate anything or cost a call -- taking the handle first where the raw
     call does; each handle kind is also a type, the raw binding's branded one, so an actor
     can't go where a prefab does; each enum an object of its values, literal numbers. Every
     member starts with a `// wgf: call` line naming the raw calls it reaches, so an application's
     copy can be trimmed to what it names (trim_typed)."""
     js = [f'// {MARK}\n// libwgf\'s typed JS layer (bindings/js/README.md): the raw binding\'s calls (wgf.js) in the '
           'typed layer\'s names.\n\nimport * as raw from "./wgf.js";\n'
-          '/** The host handed over, as the raw binding takes it: an application on this layer imports nothing else. */\n'
+          '/** The host handed over, as the raw binding takes it: an application on this layer doesn\'t import anything else. */\n'
           'export { attach, isAttached } from "./wgf.js";\n']
     dts = [f'// {MARK}\n\nimport * as raw from "./wgf.js";\nexport {{ attach, isAttached }} from "./wgf.js";\n']
     for typed in sorted(set(members) | set(extras) | set(handle_types)):
@@ -366,7 +366,7 @@ def typed_names_in(application, typed):
             layout.setdefault(current, {})
             if stripped.startswith(SECTION + 'enum '):
                 pending = 'enum'
-        elif pending == 'enum' and current is not None:  # its one line: each value a member, reaching no call
+        elif pending == 'enum' and current is not None:  # its one line: each value a member, not reaching a call
             body = stripped.split('({', 1)[1].rsplit('})', 1)[0]
             layout[current] = {pair.split(':')[0].strip(): [] for pair in body.split(',') if ':' in pair}
             pending = None
@@ -390,14 +390,14 @@ def typed_names_in(application, typed):
         if sep == '.' and a in layout and b in layout[a]:
             used.add((a, b))
             calls.update(layout[a][b])
-    if behavior_calls(application):  # the class, which is no namespace of calls: kept whole
+    if behavior_calls(application):  # the class, which isn't a namespace of calls: kept whole
         used.add((BEHAVIOR, ''))
         calls.update(behavior_calls(application))
     return used, calls
 
 
 def behavior_calls(application):
-    """The calls the Behavior class makes for a JS application: none unless the application names
+    """The calls the Behavior class makes for a JS application: empty unless the application names
     Behavior, as a word of its own; then its run's, and those of each parameter method the
     application names."""
     words, word = set(), []
@@ -414,7 +414,7 @@ def behavior_calls(application):
 
 def trim_typed(typed, used):
     """wgf-typed.js with only the members `used` names ((type, member), as typed_names_in
-    gives them): the types holding none of them left out, and each enum cut to the values
+    gives them): the types not holding any of them left out, and each enum cut to the values
     named."""
     keep_types = {a for a, _ in used}
     out, keep_type, in_head = [], False, True
@@ -481,7 +481,7 @@ def current_type(lines, at):
 
 def trim(text, names, constants=False, behaviors=False):
     """wgf.js with only the calls `names` lists (C names, with or without the host's
-    leading _), and no comments: a release application's copy. Its enums too when
+    leading _), and without comments: a release application's copy. Its enums too when
     `constants` is true, or those of them `constants` names when it is a set. The Behavior
     class with `behaviors`, for an application that names it."""
     wanted = {n.lstrip('_') for n in names}
@@ -552,5 +552,5 @@ def names_in(application):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('jsbinding.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('jsbinding.py: a module the other tools import: there isn\'t anything to run')

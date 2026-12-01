@@ -106,7 +106,7 @@ static bool quad_in(const wgf_gfx_priv_sprite_t *sprite, int tw, int th, bool pl
 }
 
 /* Its quad for a texture of `tw` by `th`: the one kept, or one made and kept (not a
- * placeholder's); whether it is a nine-slice, which is neither. */
+ * placeholder's); whether it is a nine-slice, which isn't either. */
 static bool kept_quad_in(const wgf_gfx_priv_actor_t *actor_ptr, int tw, int th, bool placeholder,
                          const wgf_gfx_priv_texture_uv_t *at, float rect[4], float uv[4], float region[4])
 {
@@ -140,7 +140,7 @@ static int drawn_mode(const wgf_gfx_priv_sprite_t *sprite)
 
 /* Its one quad added to the stage's run (wgf_gfx_sprite_run.c), through `placed`, the six
  * numbers of its matrix a 2D quad reads: both ways a stage draws a sprite come here. True
- * when that is done, or nothing is to be drawn; false for a nine-slice, drawn in nine. */
+ * when that is done, or there isn't anything to draw; false for a nine-slice, drawn in nine. */
 static bool add_quad(const wgf_gfx_priv_actor_t *actor_ptr, const float placed[6])
 {
     const wgf_gfx_priv_sprite_t *sprite = &actor_ptr->as.sprite;

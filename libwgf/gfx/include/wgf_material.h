@@ -78,7 +78,8 @@ extern "C" {
  *   A name the shader doesn't have, or a value of another type, is then dropped with a
  *   warning.
  * - Its alpha mode, cutoff, and double-sided setting work as they do for any material.
- * - It draws nothing until its shader is READY, and nothing at all if the shader FAILED.
+ * - It doesn't draw anything until its shader is READY, or anything at all if the shader
+ *   FAILED.
  *   That failure is warned about once. */
 typedef wgf_handle_t wgf_material_t;
 
@@ -109,7 +110,7 @@ typedef enum wgf_alpha_mode_t {
 
 /* Creates a material with glTF's defaults.
  *
- * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there is no room for another
+ * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there isn't room for another
  * material. */
 WGF_API wgf_material_t wgf_material_create(wgf_material_shading_t shading);
 
@@ -120,7 +121,7 @@ WGF_API wgf_material_t wgf_material_create(wgf_material_shading_t shading);
  * - With a screen effect's shader, the material is added to the frame's effects
  *   (wgf_render_add_effect).
  *
- * Returns 0 if `shader` isn't a shader (logged), or if there is no room for another
+ * Returns 0 if `shader` isn't a shader (logged), or if there isn't room for another
  * material. */
 WGF_API wgf_material_t wgf_material_create_custom(wgf_shader_t shader);
 

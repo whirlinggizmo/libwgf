@@ -9,7 +9,7 @@ wgf autopilot autopilot/smoke.autopilot   # an autopilot run, headless under nod
 wgf export --web            # export/web: a static folder, the host and binding trimmed to what its modules call, smoke-tested
 ```
 
-It runs in a page, or headless under node on libwgf's headless web host (`wgf run --headless`, `wgf autopilot`, `wgf dump`): it has no desktop build. `src/` holds its modules, copied as they are beside libwgf's web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, and its typed layer, `wgf-typed.js`); `src/main.js` is the one the page loads. The binding's types are libwgf's `bindings/js/wgf-typed.d.ts`, for an editor that reads them.
+It runs in a page, or headless under node on libwgf's headless web host (`wgf run --headless`, `wgf autopilot`, `wgf dump`): it doesn't have a desktop build. `src/` holds its modules, copied as they are beside libwgf's web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, and its typed layer, `wgf-typed.js`); `src/main.js` is the one the page loads. The binding's types are libwgf's `bindings/js/wgf-typed.d.ts`, for an editor that reads them.
 
 `src/main.js` sets an 800 by 600 design, fitted to the page with bars (`Presentation.set`; libwgf's `wgf_presentation.h` has the other modes): draw in those coordinates whatever the page's size.
 

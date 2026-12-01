@@ -96,7 +96,7 @@ static sg_shader_stage stage_of(const char *s)
     return strcmp(s, "vertex") == 0 ? SG_SHADERSTAGE_VERTEX : SG_SHADERSTAGE_FRAGMENT;
 }
 
-/* The name wgf-pack-shader gives this backend's sources; NULL when there are none. */
+/* The name wgf-pack-shader gives this backend's sources; NULL when there aren't any. */
 static const char *backend_slang(void)
 {
     switch (sg_query_backend()) {

@@ -1,6 +1,6 @@
 #include "wgf_core_os_priv.h"
 
-#include <direct.h>  /* _mkdir: Windows' mkdir takes no mode; _getcwd, _rmdir */
+#include <direct.h>  /* _mkdir: Windows' mkdir doesn't take a mode; _getcwd, _rmdir */
 #include <io.h>      /* _findfirst and friends, to walk a directory */
 #include <stdio.h>
 #include <stdlib.h>

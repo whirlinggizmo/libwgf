@@ -4,13 +4,13 @@
 #include <stdbool.h>
 
 /* Threads for library internals, such as the load pipeline's workers: POSIX
- * threads, or Win32 on Windows. A web build without threads has none:
+ * threads, or Win32 on Windows. A web build without threads doesn't have any:
  * wgf_core_priv_thread_is_available is false, create fails, and the mutex and
- * condition calls do nothing, which is safe with one thread. Cribbed from
+ * condition calls don't do anything, which is safe with one thread. Cribbed from
  * wgrender's wgr_thread.
  *
- * The types are storage of a fixed size, the same everywhere, so this header has
- * no platform #if; each platform's file asserts its own types fit. */
+ * The types are storage of a fixed size, the same everywhere, so this header doesn't have a
+ * platform #if; each platform's file asserts its own types fit. */
 
 typedef union wgf_core_priv_thread_t {
     void *align;

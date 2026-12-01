@@ -72,7 +72,7 @@ def environment():
 
 def pack_shader():
     """The staged wgf-pack-shader for this machine (dist/bin/<os>-<cpu>/), ready to run: this
-    machine's debug-headless variant staged first where none is, and the pinned sokol-shdc
+    machine's debug-headless variant staged first where there isn't one, and the pinned sokol-shdc
     fetched (tools/shdc.py) and put beside it where it isn't, as the tools that pack a shader
     did before it was C. A RuntimeError, saying why, where either can't be had."""
     import shdc
@@ -183,5 +183,5 @@ def build_at(variant, example, source, defines=None, into=None):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('examples.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('examples.py: a module the other tools import: there isn\'t anything to run')

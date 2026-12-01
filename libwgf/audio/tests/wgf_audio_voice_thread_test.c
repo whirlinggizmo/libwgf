@@ -16,7 +16,7 @@
  * a break, the game's thread creates and destroys voices, plays, pauses, stops, moves,
  * and retargets them between a decoded sound and a streamed one, and sweeps, as wgrender's
  * concurrency test; and pushes into pushed voices, asks about their queues, and makes and
- * destroys them, while the mixer takes from them. Nothing may crash, and under the tsan preset nothing may race; the
+ * destroys them, while the mixer takes from them. It may not crash, and under the tsan preset it may not race; the
  * longest a game call took (waiting on the lock, behind the mixer's copy or write-back,
  * never its mixing) is printed. The examples' music is the streamed sound, so the mixer
  * decodes MP3 outside the lock throughout. */

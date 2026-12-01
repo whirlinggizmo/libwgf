@@ -65,7 +65,7 @@ function init() {
     bindActions();
     for (let i = 0; i < Action.getCount(); i++) help.push(describe(Action.getName(i)));
 
-    // Textures load in the background. A sprite draws nothing until its texture is ready.
+    // Textures load in the background. A sprite doesn't draw anything until its texture is ready.
     black = Texture.create("wg-logo-bw-alpha.png");
     white = Texture.create("wg-logo-white-alpha.png");
     stage = Stage2d.create();

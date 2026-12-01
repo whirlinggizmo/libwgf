@@ -28,8 +28,8 @@
 /* The ecs (wgf_world.h): the store (wgf_ecs_store_priv.h) made with the first actor given
  * a component or a behavior, the records of those actors, the systems run each tick over
  * the actors' simulated transforms, and the events. A part (wgf_core_part_priv.h):
- * installed by the first record, so an application that gives no actor a component links
- * none of it. */
+ * installed by the first record, so an application that doesn't give an actor a component doesn't link
+ * any of it. */
 
 #define EVENTS_MAX 65536
 #define EVENT_INTS 4 /* an event, and its three ints */
@@ -409,7 +409,7 @@ static void collide(void)
         const wgf_ecs_priv_collider_t *c = (const wgf_ecs_priv_collider_t *)fields[0];
         const wgf_ecs_priv_ref_t *ref = (const wgf_ecs_priv_ref_t *)fields[1];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(ref->actor);
-        if (actor_ptr == NULL || !c->enabled) continue; /* switched off: it meets nothing */
+        if (actor_ptr == NULL || !c->enabled) continue; /* switched off: it doesn't meet anything */
         if (body_count == body_capacity) {
             const int capacity = body_capacity > 0 ? body_capacity * 2 : 64;
             body_t *grown = (body_t *)realloc(bodies, sizeof(body_t) * (size_t)capacity);
@@ -651,7 +651,7 @@ static void note_name(const char *name)
 
 /* The probes the ecs publishes: the actors with components or behaviors (named
  * `ecs.entities`, as milestone 1's autopilots read it), and each behavior's actors (0 once
- * none is left, so an expectation reads 0 rather than a probe never set). */
+ * they are all gone, so an expectation reads 0 rather than a probe never set). */
 static void publish(void)
 {
     int i, n, p, b;

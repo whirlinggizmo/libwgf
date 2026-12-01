@@ -11,7 +11,7 @@
 
 /* The Clay UI's skins (wgf_ui.h): each widget's parts in each state drawn from a game's
  * art, helix-raylib's gui skins (its RGuiSkins). A file of its own, reached through the
- * hooks its first call sets (wgf_ui_skin_priv.h): a UI drawn in its colors links none of
+ * hooks its first call sets (wgf_ui_skin_priv.h): a UI drawn in its colors doesn't link any of
  * it. */
 
 #define WIDGETS 16 /* wgf_ui_widget_t's */
@@ -56,7 +56,7 @@ static wgf_color_t tint_of(const skin_t *skin, bool dim, float alpha)
 }
 
 /* Tiled patches' drawing (wgf_ui_skin_patch.c), set by the first skin given a tiled fill:
- * stretched skins link none of it. */
+ * stretched skins don't link any of it. */
 static wgf_ui_priv_patch_draw_t patch_draw;
 
 void wgf_ui_priv_set_patch_draw(wgf_ui_priv_patch_draw_t draw_patches)

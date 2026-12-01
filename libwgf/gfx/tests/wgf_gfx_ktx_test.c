@@ -30,7 +30,7 @@ static void put32(size_t at, uint32_t value)
 
 /* A KTX 1 file of `format` (a GL internal format), `width` by `height`, with `mips`
  * levels (each its blocks of 16 bytes; 0 writes one, as the header's 0 means) and
- * `key_value` bytes of key/value data; its size. A size too big for the buffer has no
+ * `key_value` bytes of key/value data; its size. A size too big for the buffer doesn't have
  * levels written: the header refuses it first. */
 static size_t make(uint32_t format, int width, int height, int mips, int key_value)
 {

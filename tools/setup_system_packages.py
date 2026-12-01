@@ -8,8 +8,8 @@ sokol links the system's OpenGL, X11, and ALSA (audio's device) libraries on Lin
 under deps/: their development packages come from the system's package manager. They
 are found through pkg-config. Configuring a Linux desktop preset runs the check, so a
 missing one stops the build there, with the command that installs it, rather than at
-the link. Windows and macOS need nothing beyond their compiler, and a headless or web
-build links none of these, so there it does nothing. Standard library only. From
+the link. Windows and macOS don't need anything beyond their compiler, and a headless or
+web build doesn't link any of these, so there it doesn't do anything. Standard library only. From
 wgrender's tools/setup_system_packages.py.
 """
 import argparse

@@ -8,7 +8,7 @@
 /* Drawing's trigonometry: a circle's points, a particle's turn, a light's cone, what is drawn
  * and never read back, so its last bit may be the target's. It is the C library's, or libwgf's
  * own (wgf_trig.h) in a build with WGF_EXACT_DRAW_TRIG, which the web's is: there libwgf's is
- * as fast, and a page whose drawing calls it carries none of the C library's (its reduction
+ * as fast, and a page whose drawing calls it doesn't carry any of the C library's (its reduction
  * of huge angles is a table and 4 KB of gzip). Natively glibc's is five times as fast.
  * What the simulation reads (a collider's turn, a camera's place, an easing curve) calls
  * wgf_trig.h itself, on every target. */

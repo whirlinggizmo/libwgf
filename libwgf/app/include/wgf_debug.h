@@ -18,11 +18,11 @@ extern "C" {
  *
  * - (x, y) is its position, in logical pixels.
  * - `font` is the font to draw it in. 0 is the built-in font.
- * - `size` is its size. A size of 0 or less draws nothing, so it isn't shown.
+ * - `size` is its size. A size of 0 or less doesn't draw anything, so it isn't shown.
  * - `color` is its color.
  *
  * It is off by default. Showing it again moves or restyles it. An application that never shows
- * it links none of it. */
+ * it doesn't link any of it. */
 WGF_API void wgf_debug_show_fps(wgf_font_t font, float x, float y, float size, wgf_color_t color);
 WGF_API void wgf_debug_hide_fps(void);
 WGF_API bool wgf_debug_is_fps_shown(void);
@@ -36,7 +36,7 @@ WGF_API bool wgf_debug_is_fps_shown(void);
  * - Times and costs are in seconds.
  * - A percentile is the least of the slowest share: P95 is the least of the slowest 5%. So
  *   a single slow frame in twenty shows.
- * - Every stat is 0 when there are no frames. */
+ * - Every stat is 0 when there aren't any frames. */
 typedef enum wgf_frame_stat_t {
     WGF_FRAME_STAT_FRAMES = 0,       /* the frames counted */
     WGF_FRAME_STAT_FPS = 1,          /* the frames over their total time */
@@ -54,7 +54,7 @@ typedef enum wgf_frame_stat_t {
  *
  * Frames are counted from the first call of this or wgf_debug_start_frame_recording. So
  * the first call returns 0, and later ones cover the frames since then, up to the last half
- * second. An application that never asks counts no frames.
+ * second. An application that never asks doesn't count any frames.
  *
  * Returns 0 for a value of `stat` that isn't a stat. */
 WGF_API float wgf_debug_get_frame_stat(wgf_frame_stat_t stat);
@@ -66,13 +66,13 @@ WGF_API float wgf_debug_get_frame_stat(wgf_frame_stat_t stat);
  * - Starting again drops what the recording held.
  * - Once stopped, its stats are kept for reading (wgf_debug_get_recorded_frame_stat) until
  *   the next start.
- * - Stop returns false, and keeps nothing, if no recording was started.
+ * - Stop returns false, and doesn't keep anything, if a recording wasn't started.
  * - Recording doesn't change the stats of the last half second. */
 WGF_API void wgf_debug_start_frame_recording(void);
 WGF_API bool wgf_debug_stop_frame_recording(void);
 WGF_API bool wgf_debug_is_frame_recording(void);
 /* Returns a stat of the stopped recording's frames. Returns 0 while a recording runs, or if
- * there is none. */
+ * there isn't one. */
 WGF_API float wgf_debug_get_recorded_frame_stat(wgf_frame_stat_t stat);
 /* Copies the stopped recording's frame times, or their costs if `costs` is true, into `out`,
  * oldest first. Writes at most `count`, and returns the number written. */

@@ -27,10 +27,10 @@
  * what is behind something. The stage is a floor, a wall, some generated shapes, and a
  * walking character, so the shadows fall across each other and across themselves. A spot light circling
  * overhead casts through its own cone: two lights casting at once, a layer of the map each.
- * The ball on the left casts nothing (wgf_model_set_shadow_casting), so it floats as
- * everything did before shadows; the one on the right receives nothing
+ * The ball on the left doesn't cast anything (wgf_model_set_shadow_casting), so it floats as
+ * everything did before shadows; the one on the right doesn't receive anything
  * (wgf_model_set_shadow_receiving), so the wall's shadow passes over it; a small sphere, a
- * 3D shape, marks the spot, casting nothing, as shapes don't.
+ * 3D shape, marks the spot, not casting anything, as shapes don't.
  *
  *   1 / 2        the sun's / the spot's shadows on and off
  *   UP / DOWN    shadow distance: less covers less of the stage with the same map, so the
@@ -125,7 +125,7 @@ static void init(void *user)
     place(wgf_mesh_create_capsule(0.4f, 1.6f, 16, 32), 1.2f, 0.8f, 1.8f, 0.35f, 0.75f, 0.45f, 0.5f);
     place(wgf_mesh_create_cube(1.0f, 1.0f, 1.0f), 3.8f, 0.5f, 1.4f, 0.3f, 0.5f, 0.85f, 0.6f);
 
-    /* one that casts nothing, and one that nothing shadows */
+    /* one that doesn't cast anything, and one that isn't shadowed */
     wgf_model_set_shadow_casting(
         place(wgf_mesh_create_sphere(0.6f, 24, 48), -2.0f, 0.6f, 2.4f, 0.95f, 0.85f, 0.3f, 0.35f), false);
     wgf_model_set_shadow_receiving(
@@ -193,7 +193,7 @@ static void frame(void *user)
     snprintf(line, sizeof(line), "[S] strength %.2f   [T] tint %s", (double)g.strength, TINT_NAMES[g.tint_index]);
     wgf_draw_text(0, line, 12, 86, 16, WGF_COLOR_LIGHTGRAY);
     wgf_draw_text(0, "UP/DOWN distance   [ ] bias   M map size   O camera", 12, 108, 16, WGF_COLOR_GRAY);
-    wgf_draw_text(0, "left ball casts nothing; right ball receives nothing", 12, 130, 16, WGF_COLOR_GRAY);
+    wgf_draw_text(0, "left ball doesn't cast; right ball doesn't receive", 12, 130, 16, WGF_COLOR_GRAY);
 }
 
 int main(void)

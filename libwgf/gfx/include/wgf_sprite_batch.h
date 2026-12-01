@@ -24,18 +24,18 @@ extern "C" {
  * A batch is an actor (wgf_actor.h): place, turn, scale, and parent it with the actor calls.
  * A quad's position is in the actor's units. The batch holds a reference to its texture.
  *
- * - While the texture is PENDING, the batch draws nothing.
+ * - While the texture is PENDING, the batch doesn't draw anything.
  * - Once the texture has FAILED, it draws the placeholder checker over every quad.
- * - A batch on a 3D stage draws nothing.
+ * - A batch on a 3D stage doesn't draw anything.
  *
  * A quad made by set_count starts like this, until written:
  * - at 0, 0;
  * - with size 0 (the region's size) and region 0 (the whole texture);
  * - unturned, and white. */
 
-/* Creates a batch of `texture` with no quads. With 0 for no texture, it draws nothing.
+/* Creates a batch of `texture` without quads. With 0 for no texture, it doesn't draw anything.
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_sprite_batch_create(wgf_texture_t texture);
 
 /* Sets or gets the batch's texture (0 is none). The setter returns false for a handle that
@@ -81,7 +81,7 @@ WGF_API int wgf_sprite_batch_get_rotations(wgf_actor_t batch, int first, float *
  * from the top-left.
  *
  * - There are four floats a quad, for count / 4 quads. A `count` that isn't a multiple of 4
- *   writes none.
+ *   doesn't write any.
  * - Each value is rounded to a whole pixel and clamped to 0..32767.
  * - A width or height of 0 shows the whole texture. */
 WGF_API int wgf_sprite_batch_set_regions(wgf_actor_t batch, int first, const float *regions, int count);

@@ -54,7 +54,7 @@ endif()
 
 if(WGF_TESTS AND NOT EMSCRIPTEN)
     # broken, cut-short, and byte-flipped WAV, MP3, and Ogg files, the examples' music and
-    # sound as the whole ones: under the sanitizer presets, nothing reads past a file
+    # sound as the whole ones: under the sanitizer presets, a decoder doesn't read past a file
     wgf_test(audio wgf_audio_decoders_test)
     target_compile_definitions(wgf_audio_decoders_test PRIVATE WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
     # sounds natively: each format decoded and streamed, from the examples' music and sound

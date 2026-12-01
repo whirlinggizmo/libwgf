@@ -513,7 +513,7 @@ static void pointer(void)
     expect(!wgf_input_is_pointer_captured(), "the frame after: let go");
     end();
 
-    /* the UI has the pointer: nothing of the game's under it, and no press starts */
+    /* the UI has the pointer: nothing of the game's under it, and a press doesn't start */
     mouse(SAPP_EVENTTYPE_MOUSE_MOVE, 75, 75);
     frame();
     wgf_input_set_pointer_captured(true);

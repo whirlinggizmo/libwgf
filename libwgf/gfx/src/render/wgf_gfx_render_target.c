@@ -12,7 +12,7 @@
  * its begin and its end (wgf_gfx_render_commands.c). At the frame's end each target's
  * pass is drawn, in the order begun, before the screen's: cleared to the target's color,
  * or, a target drawn into earlier this frame, keeping it. Its own file, set as the
- * frame's hooks by the first target begun, so an application that draws into none links none
+ * frame's hooks by the first target begun, so an application that doesn't draw into one doesn't link any
  * of it. */
 
 #define MAX_TARGET_PASSES 256 /* documents' layers and filters take a pass each */
@@ -82,7 +82,7 @@ bool wgf_render_begin_target(wgf_texture_t target)
     sg_attachments attachments;
     int width, height;
     if (!wgf_gfx_priv_is_in_frame()) {
-        if (!wgf_gfx_priv_render_is_lost()) { /* lost: there is no frame, and nothing to say */
+        if (!wgf_gfx_priv_render_is_lost()) { /* lost: there isn't a frame, or anything to say */
             wgf_log_warn("wgf_render_begin_target: not in a frame (draw in a frame callback)");
         }
         return false;

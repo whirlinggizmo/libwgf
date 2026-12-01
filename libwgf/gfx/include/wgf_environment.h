@@ -24,21 +24,21 @@ extern "C" {
  *
  * Its preparation takes about 0.2 seconds of a desktop CPU for a 1024 by 512 image.
  * - Natively, it runs on a worker thread.
- * - On the web, which has no threads, it runs a step of about a millisecond at a time,
- *   within the load budget (wgf_resource_set_load_budget). It lengthens no frame, and takes
+ * - On the web, which doesn't have threads, it runs a step of about a millisecond at a time,
+ *   within the load budget (wgf_resource_set_load_budget). It doesn't lengthen a frame, and takes
  *   a few hundred of them.
  * - A PNG or JPEG's decoding is one step, as a texture's is.
  *
  * While it is PENDING, or once it has FAILED (logged once, naming the file), a stage it is
- * set on is lit and drawn as if it had none.
+ * set on is lit and drawn as if it didn't have one.
  *
- * A backend that can't filter half-float textures has no environments: each one FAILS, with
+ * A backend that can't filter half-float textures doesn't have environments: each one FAILS, with
  * a warning. */
 typedef wgf_handle_t wgf_environment_t;
 
 /* Creates an environment from a panorama image file.
  *
- * Returns 0 only if there is no room for another environment. A path or file that can't be
+ * Returns 0 only if there isn't room for another environment. A path or file that can't be
  * loaded gives an environment that FAILED. */
 WGF_API wgf_environment_t wgf_environment_create(const char *path);
 

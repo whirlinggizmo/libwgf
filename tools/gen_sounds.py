@@ -9,7 +9,7 @@ out every time (16-bit mono at 22,050 Hz), then encoded as Ogg Vorbis by ffmpeg'
 libvorbis (quality 4), which libwgf's mixer decodes natively (Xiph's decoder) and the
 browser on the web. The samples' SHA-256 for each sound is in sounds.json beside them,
 committed with them: --check makes the samples again and fails when one differs from what
-the manifest says its Ogg was made from, needing no encoder (an encoder's version may
+the manifest says its Ogg was made from, without needing an encoder (an encoder's version may
 change the bytes of the same sound). Standard library, and ffmpeg to write.
 """
 import argparse
@@ -116,7 +116,7 @@ def encode(wav, path):
     encoder version or date in the file)."""
     ffmpeg = shutil.which('ffmpeg')
     if ffmpeg is None:
-        raise SystemExit('gen_sounds: writing the sounds needs ffmpeg (with libvorbis); --check needs none')
+        raise SystemExit('gen_sounds: writing the sounds needs ffmpeg (with libvorbis); --check doesn\'t need it')
     with tempfile.TemporaryDirectory() as scratch:
         source = Path(scratch) / 'sound.wav'
         source.write_bytes(wav)
@@ -126,7 +126,8 @@ def encode(wav, path):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--check', action='store_true', help='write nothing; fail when a sound isn\'t what its samples make')
+    ap.add_argument('--check', action='store_true',
+                    help='don\'t write anything; fail when a sound isn\'t what its samples make')
     ap.add_argument('--out', type=Path, default=OUT, help='where to write them (default: the game\'s assets)')
     args = ap.parse_args()
     manifest_path = args.out / 'sounds.json'

@@ -19,8 +19,8 @@
 #include "wgf_texture.h"
 
 /* A lost GPU context's bookkeeping on sokol's dummy backend (a headless build), the loss a
- * test's (wgf_platform_priv_headless_set_gpu_lost): while lost no frame begins, so a draw,
- * a stage's draw, and a target begun do nothing; a target or blank texture made meanwhile
+ * test's (wgf_platform_priv_headless_set_gpu_lost): while lost a frame doesn't begin, so a draw,
+ * a stage's draw, and a target begun don't do anything; a target or blank texture made meanwhile
  * is READY with no GPU objects, and a blank texture's writes are taken; given back, the
  * parts' restores run once, before the frame, which is_context_restored marks alone; a
  * mesh's buffers are dropped and sent again by its next draw, and the target's objects
@@ -106,7 +106,7 @@ int main(void)
     wgf_gfx_priv_render_update_context();
     expect(wgf_render_is_context_lost() && wgf_gfx_priv_render_is_lost(), "lost, once asked");
     wgf_gfx_priv_begin_frame();
-    expect(!wgf_gfx_priv_is_in_frame(), "no frame begins while lost");
+    expect(!wgf_gfx_priv_is_in_frame(), "a frame doesn't begin while lost");
     expect(!wgf_render_begin_target(target), "a target isn't begun while lost");
     wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED); /* nothing, and nothing said */
     wgf_render_push_clip(0, 0, 4, 4);
@@ -135,7 +135,7 @@ int main(void)
     wgf_gfx_priv_begin_frame();
     expect(wgf_gfx_priv_is_in_frame(), "a frame begins once back");
     expect(!wgf_texture_write(blank, pixels, (int)sizeof(pixels)) || !wgf_gfx_priv_render_can_be_lost(),
-           "the frame it is back in takes no write where the last was kept");
+           "the frame it is back in doesn't take a write where the last was kept");
     wgf_stage3d_draw(stage);
     wgf_gfx_priv_end_frame();
     record = wgf_gfx_priv_mesh_record(mesh);

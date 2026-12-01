@@ -6,7 +6,7 @@
 // - Never hold a heap view. The host grows its memory, which replaces HEAPF32 and the
 //   rest; every read goes through host["HEAPF32"] where it is used. A pointer survives
 //   growth; a view doesn't.
-// - Nothing piles up on the wasm stack. A string goes on the stack for its call alone
+// - Values don't pile up on the wasm stack. A string goes on the stack for its call alone
 //   (the call saves and restores it): an arena kept for a whole frame overflowed the
 //   64 KB stack at 5,000 getters. A returned vector comes back through one result slot,
 //   and an array through its own slot, each _malloc'd once, grown when too small, and
@@ -71,7 +71,7 @@ function result(bytes) {
 }
 
 /** A vector of `count` floats at `pointer`: into `into` (an array or typed array by
- * index, any other object by x, y, z, w), or a new object when there is none. */
+ * index, any other object by x, y, z, w), or a new object when there isn't one. */
 function vector(pointer, count, into) {
     const heap = host["HEAPF32"];
     const at = pointer >> 2;

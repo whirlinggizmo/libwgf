@@ -91,7 +91,7 @@ wgf_gfx_priv_shader_t *wgf_gfx_priv_shader_get(wgf_shader_t shader);
 bool wgf_gfx_priv_shader_is(wgf_shader_t shader);
 
 /* A custom material drawn now (material/wgf_gfx_material_custom.c): its shader when that
- * is READY (NULL otherwise: it draws nothing), `params` its parameter blocks (the fragment
+ * is READY (NULL otherwise: it doesn't draw anything), `params` its parameter blocks (the fragment
  * block's block_size bytes, then the vertex block's), and `textures[t]` the material's
  * texture for the shader's texture t (NULL: none set). */
 struct wgf_gfx_priv_material_texture_t;
@@ -108,7 +108,7 @@ void wgf_gfx_priv_material_custom_texture_binding(const wgf_gfx_priv_shader_t *s
                                                   sg_view white_cube, sg_view *view, sg_sampler *sampler);
 
 /* What a cubemap is bound as (texture/wgf_gfx_cubemap.c sets it as its part installs, so a
- * program with none links none of it): its view READY, a checker's FAILED; false while it
+ * program with none doesn't link any of it): its view READY, a checker's FAILED; false while it
  * loads, or for what isn't one. NULL until a cubemap is made. */
 extern bool (*wgf_gfx_priv_cubemap_bind)(wgf_handle_t cubemap, sg_view *view);
 

@@ -24,7 +24,7 @@ extern "C" {
  * A 3D stage is an actor (wgf_actor.h). Its own transform moves every actor in it. It is
  * always a root, and wgf_actor_destroy ends it. Space is right-handed, with y up.
  *
- * Nothing is lit implicitly. A new stage has no lights and no ambient light, so its lit
+ * Lighting isn't implicit. A new stage doesn't have lights or ambient light, so its lit
  * models are black until it has some. Lighting happens in linear space, and is tone mapped
  * to the screen. */
 
@@ -38,10 +38,10 @@ typedef enum wgf_stage3d_tonemap_t {
     WGF_STAGE3D_TONEMAP_ACES = 2     /* filmic: more contrast, and highlights shift toward white */
 } wgf_stage3d_tonemap_t;
 
-/* Creates a 3D stage, with no camera, no ambient light, and NEUTRAL tone mapping at an
- * exposure of 0.
+/* Creates a 3D stage, without a camera or ambient light, and with NEUTRAL tone mapping
+ * at an exposure of 0.
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_stage3d_create(void);
 
 /* Draws the stage into this frame, through its camera.
@@ -55,7 +55,7 @@ WGF_API wgf_actor_t wgf_stage3d_create(void);
  * All are depth tested against each other, and against the frame's 3D drawn before them. Each
  * model is lit by the up to 8 lights that reach it most.
  *
- * Outside a frame, or with no camera, it does nothing. */
+ * Outside a frame, or without a camera, it doesn't do anything. */
 WGF_API void wgf_stage3d_draw(wgf_actor_t stage);
 
 /* Draws the stage as wgf_stage3d_draw does, but through `camera` in place of its own.
@@ -66,13 +66,13 @@ WGF_API void wgf_stage3d_draw(wgf_actor_t stage);
  * The frame's shadows are fit around one view: the first drawn on the screen, or else the
  * first drawn. The stage's other views are shaded with those shadows where they reach.
  *
- * Does nothing if `camera` isn't a 3D camera, or outside a frame. */
+ * Doesn't do anything if `camera` isn't a 3D camera, or outside a frame. */
 WGF_API void wgf_stage3d_draw_with(wgf_actor_t stage, wgf_actor_t camera);
 
-/* Sets or gets the camera the stage is seen through (default: 0, none, so nothing is drawn).
+/* Sets or gets the camera the stage is seen through (default: 0, none, so the stage isn't drawn).
  *
  * It can be a 3D camera anywhere, on this stage or not. A camera that is destroyed leaves the
- * stage with none.
+ * stage without one.
  *
  * set_camera returns false if `camera` isn't a 3D camera. */
 WGF_API bool wgf_stage3d_set_camera(wgf_actor_t stage, wgf_actor_t camera);
@@ -82,8 +82,8 @@ WGF_API wgf_actor_t wgf_stage3d_get_camera(wgf_actor_t stage);
  *
  * It looks the name up in an index, never by walking the tree.
  *
- * Returns 0 if no actor has that name, if `stage` isn't a 3D stage, or if the name is shared
- * (warned). */
+ * Returns 0 if there isn't an actor with that name, if `stage` isn't a 3D stage, or if the name
+ * is shared (warned). */
 WGF_API wgf_actor_t wgf_stage3d_find(wgf_actor_t stage, const char *name);
 
 /* Returns the nearest actor on this stage that a ray meets.
@@ -96,7 +96,7 @@ WGF_API wgf_actor_t wgf_stage3d_find(wgf_actor_t stage, const char *name);
  *
  * What can be hit:
  * - A model, by its triangles as it is drawn now. Its box is tested first. A skinned model is
- *   tested in its pose this frame, with no box test first.
+ *   tested in its pose this frame, without a box test first.
  * - A glTF file's node, which is reported as its file's root (the model wgf_model_create
  *   made).
  * - A 3D shape's cube or sphere.
@@ -117,9 +117,9 @@ WGF_API wgf_actor_t wgf_stage3d_find(wgf_actor_t stage, const char *name);
  * All values are 0 after a miss.
  *
  * Returns the actor hit. Returns 0 if:
- * - Nothing is hit.
+ * - The ray doesn't hit anything.
  * - `stage` isn't a 3D stage.
- * - The stage has no camera (pick only).
+ * - The stage doesn't have a camera (pick only).
  * - The direction is 0, or not finite (pick_ray only).
  *
  * It works outside a frame, with the stage as it is placed now. */
@@ -156,8 +156,8 @@ WGF_API float wgf_stage3d_get_exposure(wgf_actor_t stage);
  * - `rotation` turns it about +y, in radians.
  * - An `environment` of 0 removes it.
  *
- * The stage holds a reference of its own. An environment that isn't READY lights nothing
- * until it is.
+ * The stage holds a reference of its own. An environment that isn't READY doesn't light
+ * anything until it is.
  *
  * set_environment returns false if `environment` isn't an environment. */
 WGF_API bool wgf_stage3d_set_environment(wgf_actor_t stage, wgf_environment_t environment, float intensity,
@@ -169,7 +169,7 @@ WGF_API float wgf_stage3d_get_environment_rotation(wgf_actor_t stage);
 /* Sets or gets an environment drawn behind everything the stage draws, as a sky (default:
  * none).
  *
- * It is drawn before the stage's models, where nothing drawn before it in the frame's 3D is
+ * It is drawn before the stage's models, where the frame's 3D drawn before it isn't
  * nearer. It is tone mapped as the stage is.
  *
  * - If it is the same environment as the stage's, it uses the stage's environment intensity
@@ -177,8 +177,8 @@ WGF_API float wgf_stage3d_get_environment_rotation(wgf_actor_t stage);
  * - `blur` runs from 0, sharp, to 1, fully blurred (clamped).
  * - An `environment` of 0 removes it.
  *
- * The stage holds a reference of its own. An environment that isn't READY draws nothing until
- * it is.
+ * The stage holds a reference of its own. An environment that isn't READY doesn't draw anything
+ * until it is.
  *
  * set_background returns false if `environment` isn't an environment. */
 WGF_API bool wgf_stage3d_set_background(wgf_actor_t stage, wgf_environment_t environment, float blur);

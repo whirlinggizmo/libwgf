@@ -67,7 +67,7 @@ static uint16_t new_slot(void)
 void wgf_asset_priv_task_free(uint16_t slot)
 {
     if (wgf_asset_priv_task_at(slot) == NULL) return;
-    for (uint16_t i = 1; i < pool.capacity; i++) { /* its dependencies finish on their own, telling no one */
+    for (uint16_t i = 1; i < pool.capacity; i++) { /* its dependencies finish on their own, not telling anyone */
         if (pool.occupied[i] && tasks[i].parent == slot) tasks[i].parent = 0;
     }
     wgf_asset_priv_platform_task_freed(&tasks[slot], wgf_core_priv_handle_pool_handle_from_index(&pool, slot));
@@ -285,7 +285,7 @@ static void add_dependency(const char *uri, const char *fallback_uri, bool requi
     }
     parent_ptr = wgf_asset_priv_task_at(parent); /* the new task may have moved the tasks */
     child_ptr = wgf_asset_priv_task_at(child);
-    if (parent_ptr == NULL) return; /* never: making a task frees none */
+    if (parent_ptr == NULL) return; /* never: making a task doesn't free any */
     if (child_ptr == NULL) {
         wgf_log_warn("wgf_asset: %s: no room to make %s local with it", parent_ptr->path, path);
         parent_ptr->dependency_failed = parent_ptr->dependency_failed || required;

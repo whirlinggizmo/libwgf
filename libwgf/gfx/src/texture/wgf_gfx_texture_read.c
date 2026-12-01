@@ -39,9 +39,9 @@ EM_JS(void, wgf_gfx_js_offer_download, (const char *name, const unsigned char *b
  * the frame's end, so one asked in a tick, before the update, waits a frame), outside any
  * pass, through platform's GL (wgf_platform_priv_read_image).
  * A target is stored top row first (wgf_gfx_render.c's flipped passes), which is GL's
- * first row read, so the rows need no flipping; so is any other texture, uploaded top row
+ * first row read, so the rows don't need flipping; so is any other texture, uploaded top row
  * first. A part of its own, installed by the first
- * read, so an application that reads none links none of it.
+ * read, so an application that doesn't read one doesn't link any of it.
  * The screen is read too (wgf_render_read_screen): at the end of the frame, after its last
  * pass and before it is shown, the only time the window's framebuffer holds it; its rows,
  * GL's bottom first, are turned over. */
@@ -81,7 +81,7 @@ static void read_target(read_t *read_ptr)
         if (data != NULL && !wgf_platform_priv_read_image(image, width, height, data)) {
             free(data);
             data = NULL;
-            if (!warned) wgf_log_warn("wgf_texture_read: there is no GPU to read here (a headless build)");
+            if (!warned) wgf_log_warn("wgf_texture_read: there isn't a GPU to read here (a headless build)");
             warned = true;
         }
     }
@@ -105,7 +105,7 @@ static void read_screen(read_t *read_ptr)
     int y;
     if (swap == NULL || !wgf_platform_priv_read_screen(width, height, data)) {
         if (swap != NULL && !warned)
-            wgf_log_warn("wgf_render_read_screen: there is no GPU to read here (a headless build)");
+            wgf_log_warn("wgf_render_read_screen: there isn't a GPU to read here (a headless build)");
         if (swap != NULL) warned = true;
         free(data);
         free(swap);

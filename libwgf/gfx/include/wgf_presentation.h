@@ -46,10 +46,11 @@ extern "C" {
  *
  * wgf_presentation_set sets the mode and the design size.
  * - Set it any time. It takes effect at the next frame.
- * - An application that never sets a mode links none of the fitting code.
+ * - An application that never sets a mode doesn't link any of the fitting code.
  * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
  *   design size.
- * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
+ * - It returns false for a size under 1 (except with NONE, which doesn't take a size), or a
+ *   mode
  *   that isn't one. */
 typedef enum wgf_presentation_mode_t {
     WGF_PRESENTATION_MODE_NONE = 0,
@@ -65,8 +66,8 @@ WGF_API wgf_presentation_mode_t wgf_presentation_get_mode(void);
 
 /* Sets or gets the color of the bars (default: black).
  *
- * The bars, under FIT and INTEGER, are the framebuffer outside the visible area. Nothing is
- * drawn in them. */
+ * The bars, under FIT and INTEGER, are the framebuffer outside the visible area. They
+ * aren't drawn in. */
 WGF_API void wgf_presentation_set_bar_color(wgf_color_t color);
 WGF_API wgf_color_t wgf_presentation_get_bar_color(void);
 /* Returns the design resolution in use (the portrait one while the window is taller than wide,
@@ -89,12 +90,12 @@ WGF_API wgf_vec4_t wgf_presentation_get_visible(void);
  * home indicator cover, in logical coordinates, as x, y, width, height.
  *
  * - The world and backgrounds draw to the visible area, to the screen's edges; a HUD, buttons,
- *   and text go in this, where nothing covers them. The immediate UI lays out in it
+ *   and text go in this, where they aren't covered. The immediate UI lays out in it
  *   (wgf_ui.h).
  * - It is the window's safe insets (wgf_window_get_safe_inset_top and the rest, in the window's
  *   pixels) mapped into the design's coordinates: under FIT and INTEGER, bars take what
  *   they cover first.
- * - It is the visible area where nothing covers the screen: on a desktop, and in a page
+ * - It is the visible area where the screen isn't covered: on a desktop, and in a page
  *   outside fullscreen on most phones. */
 WGF_API wgf_vec4_t wgf_presentation_get_safe_visible(void);
 
@@ -104,11 +105,11 @@ WGF_API wgf_vec4_t wgf_presentation_get_safe_visible(void);
  * A game made for one orientation sets it, and libwgf keeps a phone to it:
  * - It asks for the screen to be locked that way (wgf_window_request_orientation). On the web
  *   Android's Chrome grants it once the page is in fullscreen.
- * - Where there is no lock (iOS, or outside fullscreen), while a device with touch is held the
+ * - Where there isn't a lock (iOS, or outside fullscreen), while a device with touch is held the
  *   other way (wgf_presentation_is_orientation_correct is false), libwgf suspends the game as
  *   wgf_loop_set_suspended does, and over the frame draws the phone as held, faint, a curved
  *   arrow the way to turn it, and the phone turning that way to a check mark. It is drawn, not
- *   an image, with no text.
+ *   an image, without text.
  * - A desktop's window is never held the wrong way, whatever its shape.
  * - A game that draws its own "turn your device" asks for the lock with
  *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
@@ -119,8 +120,8 @@ WGF_API wgf_window_orientation_t wgf_presentation_get_orientation(void);
 
 /* Returns whether the device is held the way the game is made for
  * (wgf_presentation_set_orientation). False only while a device with touch is held the other
- * way, when libwgf suspends the game and draws the turn screen over it; true with no
- * orientation set, and always on a desktop. */
+ * way, when libwgf suspends the game and draws the turn screen over it; true without
+ * an orientation set, and always on a desktop. */
 WGF_API bool wgf_presentation_is_orientation_correct(void);
 
 /* Sets or gets a second design, for portrait, as its width and height: used while the window is

@@ -17,7 +17,7 @@
  * ticks stopped and the turn screen drawn over its frames, and turned back runs on; the window's turns seen once
  * each (wgf_window_is_orientation_changed); a portrait design used while the window is
  * taller (wgf_presentation_set_portrait); the autopilot's window.orientation and
- * window.orientation_correct probes; and a desktop's window, which no autopilot turned, never held wrong
+ * window.orientation_correct probes; and a desktop's window, which an autopilot didn't turn, never held wrong
  * however tall it is. */
 
 static int failures;

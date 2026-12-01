@@ -1,6 +1,6 @@
 #include "wgf_platform_tilt_priv.h"
 
-/* No tilt to read: natively (sokol_app reads no sensors), and headless. */
+/* No tilt to read: natively (sokol_app doesn't read sensors), and headless. */
 
 wgf_tilt_status_t wgf_platform_priv_tilt_start(void)
 {

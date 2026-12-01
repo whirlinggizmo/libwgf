@@ -351,7 +351,7 @@ static wgf_mesh_t create_generated(const char *key, wgf_gfx_priv_mesh_shape_t *s
     return handle;
 }
 
-/* A float's bits, in a key: the same sizes are the same key, and no float formatting is linked. */
+/* A float's bits, in a key: the same sizes are the same key, and float formatting isn't linked. */
 static unsigned bits_of(float value)
 {
     uint32_t bits;

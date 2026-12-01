@@ -91,7 +91,7 @@ def basisu():
     run(['cmake', '-S', str(source), '-B', str(build), '-DCMAKE_BUILD_TYPE=Release'])
     run(['cmake', '--build', str(build), '--config', 'Release', '--target', 'basisu', '--parallel'])
     if built() is None:
-        sys.exit(f'compress_textures: built basisu, but found no {exe} under {source / "bin"} or {build}')
+        sys.exit(f'compress_textures: built basisu, but didn\'t find {exe} under {source / "bin"} or {build}')
     (build / '.done').write_text(BASISU_COMMIT + '\n')
     return built()
 

@@ -19,7 +19,7 @@
 /* The UI's widgets past buttons, headless, frame by frame through the runtime: a toggle and
  * a checkbox turned by the pointer and by Enter; a slider set by a press, dragged past its
  * end, and moved by its arrows while the others move the focus, then standing up; an image
- * button answering only on its mask; disabled widgets answering nothing and skipped by the
+ * button answering only on its mask; disabled widgets not answering anything and skipped by the
  * focus; an image, a separator, a group, and a custom room laid out; and skins: set, read
  * back, drawn in place of the colors, a fill clipped, a state standing in for another, and
  * every refusal. */
@@ -134,7 +134,7 @@ static void card_row(void)
     expect(wgf_ui_set_stretch(true), "a row stretched");
     wgf_ui_tile("short", 0, "Speed");
     wgf_ui_tile("long", 0, "Armor\nTakes 10%\nless damage");
-    wgf_ui_label("between", 0); /* text, not a face: stretches nothing, and isn't the next child's */
+    wgf_ui_label("between", 0); /* text, not a face: doesn't stretch anything, and isn't the next child's */
     wgf_ui_end_box();
     wgf_ui_begin_box("plain", WGF_UI_DIRECTION_ROW);
     wgf_ui_tile("loose", 0, "Speed");

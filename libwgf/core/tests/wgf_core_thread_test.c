@@ -3,7 +3,7 @@
 #include "wgf_core_thread_priv.h"
 
 /* Threads where there are any: workers adding under a mutex reach the exact total,
- * and a condition variable hands work over. Where there are none (the web build
+ * and a condition variable hands work over. Where there aren't any (the web build
  * without threads), create refuses and the locks are harmless. */
 
 #define WORKERS 4

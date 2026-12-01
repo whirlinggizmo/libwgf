@@ -87,7 +87,7 @@ static void init(void *user)
     wgf_resource_release(ground);
     wgf_actor_set_parent(floor, g.stage);
 
-    mesh = wgf_mesh_create(MODEL_PATH); /* loading: its model draws nothing until it is READY */
+    mesh = wgf_mesh_create(MODEL_PATH); /* loading: its model doesn't draw anything until it is READY */
     g.car = wgf_model_create(mesh);
     wgf_resource_release(mesh);
     wgf_actor_set_parent(g.car, g.stage);

@@ -8,7 +8,7 @@
  * joins once however often it installs, in its order whatever the order of installing;
  * update and tick run every part's in order; a layer's stop stops and forgets that layer's parts
  * alone, so the next run's first create installs them again; core's shutdown stops what
- * no layer did. gfx's own parts and hooks are tested in gfx (wgf_gfx_part_test). */
+ * a layer didn't. gfx's own parts and hooks are tested in gfx (wgf_gfx_part_test). */
 
 static int failures;
 
@@ -92,7 +92,7 @@ int main(void)
     wgf_core_priv_part_install(&text);
     expect(listed() == 2 && wgf_core_priv_part_list() == &text, "the next run's first create installs it again");
 
-    /* core's shutdown: what no layer stopped */
+    /* core's shutdown: what a layer didn't stop */
     trail[0] = '\0';
     wgf_core_priv_shutdown();
     expect(strcmp(trail, "AT") == 0, "core's shutdown stops every part left: audio's, then any of gfx's");

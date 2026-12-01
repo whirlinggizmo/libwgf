@@ -60,8 +60,8 @@ enum { KIND_ROOT, KIND_BOX, KIND_PANEL, KIND_GROUP, KIND_GRID, KIND_SCROLL, KIND
 /* The arrows a focused widget keeps for itself, not the focus's. */
 enum { ARROWS_NONE, ARROWS_ACROSS, ARROWS_DOWN, ARROWS_ALL };
 
-/* A widget's look this frame (see the top). widget is -1 for an image's, which no skin or
- * text offset reaches. */
+/* A widget's look this frame (see the top). widget is -1 for an image's, which a skin or
+ * text offset doesn't reach. */
 typedef struct piece_t piece_t;
 typedef void (*piece_draw_t)(const piece_t *piece, Clay_BoundingBox box);
 struct piece_t {
@@ -117,7 +117,7 @@ struct level_t {
     bool row_open;                        /* a grid's row is open in Clay */
     bool cell_open;                       /* a grid's cell is open in Clay: two elements */
     uint32_t grid_id;                     /* a grid's own element, which its cells' ids are made from */
-    int grid;                             /* a grid's record among ui.here.grids, -1 when it has none */
+    int grid;                             /* a grid's record among ui.here.grids, -1 when it doesn't have one */
     void (*close)(level_t *level);        /* a scroll area's or a modal's own close */
     Clay_ElementId window, bars[2];       /* a scroll area's window, and its bars across and down */
     int first_focusable;                  /* a scroll area's: the frame's first widget in it */
@@ -497,7 +497,7 @@ static bool add_focusable(const char *id, uint32_t element, int arrows)
 }
 
 /* A piece for the frame, as the custom data its element carries (its index plus one: NULL,
- * drawing nothing, when out of memory). */
+ * not drawing anything, when out of memory). */
 static void *add_piece(piece_draw_t draw, int widget, int state)
 {
     piece_t *piece;
@@ -665,7 +665,7 @@ static void let_go(void)
     }
 }
 
-/* After each frame: a frame that described no UI lets the pointer and keyboard go, and
+/* After each frame: a frame that didn't describe a UI lets the pointer and keyboard go, and
  * one that began without ending is told so. */
 static void end_frame(void)
 {
@@ -788,7 +788,7 @@ float wgf_ui_get_alpha(void)
 
 /* A stretching box's child's own declaration, sized to fill the box across (its height in a
  * row, its width in a column) where it would fit its content. Set by the first
- * wgf_ui_set_stretch, so an application that stretches nothing links none of it. */
+ * wgf_ui_set_stretch, so an application that doesn't stretch anything doesn't link any of it. */
 static void stretch_child(Clay_ElementDeclaration *declaration)
 {
     Clay_SizingAxis *axis = ui.stretching == 1 ? &declaration->layout.sizing.height : &declaration->layout.sizing.width;
@@ -1208,7 +1208,7 @@ static bool text_slice(const char *text, size_t length, float size, wgf_color_t 
     config.wrapMode = wrap;
     config.userData = piece;
     config.fontId = font_key();
-    ui.stretching = 0; /* text, not an element: it stretches nothing */
+    ui.stretching = 0; /* text, not an element: it doesn't stretch anything */
     if (piece_at(piece) != NULL) { /* a face's text: its lines as its widget's text sits */
         static const Clay_TextAlignment lines[3] = {CLAY_TEXT_ALIGN_LEFT, CLAY_TEXT_ALIGN_CENTER,
                                                     CLAY_TEXT_ALIGN_RIGHT};
@@ -1392,7 +1392,7 @@ typedef struct answer_t {
 
 /* A widget's answer, `over` whether the pointer is over it, `arrows` those it keeps when
  * focused, `drags` whether a press on it holds it wherever the pointer goes (a slider's).
- * A disabled widget answers nothing and isn't focusable. */
+ * A disabled widget doesn't answer anything and isn't focusable. */
 static void answer(const char *id, Clay_ElementId element, bool over, int arrows, bool drags, answer_t *out)
 {
     memset(out, 0, sizeof(*out));
@@ -2297,7 +2297,7 @@ static void close_scroll(level_t *level)
     Clay__CloseElement(); /* the area */
 }
 
-/* An area that had nothing in it to focus, and more than it shows (both as the frame before
+/* An area that didn't have anything in it to focus, and more than it shows (both as the frame before
  * laid it out), takes the focus itself: focused, its arrows scroll it a row and the page
  * keys a page (helix-legacy's). Whether it is focused. */
 static bool bare_area(const char *id, Clay_ElementId element, Clay_ElementId window)
@@ -2380,7 +2380,7 @@ wgf_vec2_t wgf_ui_get_scroll(const char *id)
 
 static float line_height(float size);
 
-/* The view `id`'s lines, made (empty) if it has none: NULL when out of memory. */
+/* The view `id`'s lines, made (empty) if it doesn't have one: NULL when out of memory. */
 static text_view_t *text_view_named(const char *id)
 {
     int i;
@@ -2682,7 +2682,7 @@ int wgf_ui_list(const char *id, const char *items, int selected, int rows)
 #define TOOLTIP_WAIT 0.5f /* seconds the pointer or the focus rests on a widget before its tooltip shows */
 
 /* A popup `width` by `height` hung from `anchor`, as it was last laid out: below it, or above
- * when the screen has no room below and more above; its left at the anchor's (`centered`: its
+ * when the screen doesn't have room below and more above; its left at the anchor's (`centered`: its
  * center at the anchor's), moved across to stay on the screen. */
 static void hang(Clay_ElementId anchor, float width, float height, bool centered, Clay_FloatingElementConfig *floating)
 {
@@ -2866,7 +2866,7 @@ bool wgf_ui_begin_modal(const char *id)
     dim_screen.layout.childAlignment.y = CLAY_ALIGN_Y_CENTER;
     dim_screen.layout.padding = ui.safe; /* the dim over the whole screen, its panel in the safe area */
     dim_screen.backgroundColor = clay_color(ui.colors[WGF_UI_COLOR_DIM]);
-    dim_screen.floating.attachTo = CLAY_ATTACH_TO_ROOT; /* capturing the pointer: nothing under it answers */
+    dim_screen.floating.attachTo = CLAY_ATTACH_TO_ROOT; /* capturing the pointer: what is under it doesn't answer */
     dim_screen.floating.zIndex = MODAL_Z;
     open_element_with_id(screen);
     configure_element(&dim_screen);
@@ -3074,7 +3074,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
     }
     /* the buffer's text taken when it changed outside the field: set, added to, loaded, or another buffer */
     version = wgf_text_buffer_get_version(buffer);
-    editable = version != 0; /* READY: a buffer loading, failed, or released shows "" and takes nothing */
+    editable = version != 0; /* READY: a buffer loading, failed, or released shows "" and doesn't take anything */
     if (field->buffer != buffer || field->version != version) {
         if (!wgf_ui_priv_field_take(field, wgf_text_buffer_get_text(buffer))) {
             wgf_log_error("wgf_ui: out of memory for a text field");
@@ -3093,7 +3093,7 @@ static bool text_field(const char *what, const char *id, wgf_text_buffer_t buffe
         inside = fmaxf(laid.boundingBox.width - padding * 2.0f, 0.0f);
     }
     if (answered.focused) {
-        ui.here.focus_visible = visible; /* Space and Enter type in it, moving no focus */
+        ui.here.focus_visible = visible; /* Space and Enter type in it, not moving the focus */
         if (ui.pointer_pressed && !answered.over) { /* a press off it lets the focus go */
             ui.here.focus[0] = '\0';
             answered.focused = false;
@@ -3523,7 +3523,7 @@ static void flat(Clay_BoundingBox box, float radius, wgf_color_t color)
     wgf_draw_polygon(points, rounded(box, corners(radius), 0.0f, points), faded(color));
 }
 
-/* A widget's part drawn from its skin; false, drawing nothing, for one without. */
+/* A widget's part drawn from its skin; false, not drawing anything, for one without. */
 static bool skinned(int widget, int which, int state, Clay_BoundingBox box)
 {
     return skins != NULL && widget >= 0 &&
@@ -3532,7 +3532,7 @@ static bool skinned(int widget, int which, int state, Clay_BoundingBox box)
 
 /* A widget's part painted from its skin, else in `color`, rounded by `radius`: but for a
  * widget whose base is art, whose other parts are drawn from art alone (a skinned slider
- * with no fill skin has none, as helix-raylib's). */
+ * with no fill skin doesn't have one, as helix-raylib's). */
 static void paint(int widget, int which, int state, Clay_BoundingBox box, wgf_color_t color, float radius)
 {
     if (skinned(widget, which, state, box)) return;
@@ -3862,7 +3862,7 @@ static void draw(Clay_RenderCommandArray commands)
         }
         case CLAY_RENDER_COMMAND_TYPE_SCISSOR_START: wgf_render_push_clip(box.x, box.y, box.width, box.height); break;
         case CLAY_RENDER_COMMAND_TYPE_SCISSOR_END: wgf_render_pop_clip(); break;
-        default: break; /* images and overlays: libwgf's UI makes none */
+        default: break; /* images and overlays: libwgf's UI doesn't make any */
         }
     }
 }

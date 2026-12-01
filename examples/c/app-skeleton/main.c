@@ -9,7 +9,7 @@
  * alone, since every optional part is linked by the call that creates one of it
  * (docs/ARCHITECTURE.md, "Optional parts"). No keys.
  *
- * libwgt's app-skeleton (libwgt's own; wgrender has none) done 1:1 for the size table.
+ * libwgt's app-skeleton (libwgt's own; wgrender doesn't have one) done 1:1 for the size table.
  * The one difference: the title says libwgf where libwgt's says libwgt. */
 
 static void init(void *user)

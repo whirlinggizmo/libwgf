@@ -23,11 +23,11 @@ extern "C" {
  * - It loads with every file it names: its style sheets, images, and templates. They are made
  *   local first, so it loads the same from a web page as from a disk.
  * - It is READY once it is parsed.
- * - It is FAILED (logged) when it can't be read or isn't a document: it has no <rml>
- *   element, or RmlUi's parser finds it malformed (a tag left open, as in a file cut short,
+ * - It is FAILED (logged) when it can't be read or isn't a document: it doesn't have an
+ *   <rml> element, or RmlUi's parser finds it malformed (a tag left open, as in a file cut short,
  *   or a close tag that doesn't match), which RmlUi logs, naming the line.
  *
- * A game that never creates a document links none of RmlUi.
+ * A game that never creates a document doesn't link any of RmlUi.
  *
  * Shown documents are drawn by wgf_ui_draw_documents (wgf_ui.h), called in the frame
  * callback. They are drawn at that point in the frame, over what was drawn before.
@@ -54,7 +54,7 @@ extern "C" {
  * Documents say when they have the pointer and the keyboard (wgf_input_set_pointer_captured):
  * - The pointer, while it is over an element of a shown document other than its body.
  * - The keyboard, while an element of a shown document has the focus.
- * - A frame that draws no document lets both go.
+ * - A frame that doesn't draw a document lets both go.
  *
  * Text is drawn in libwgf's fonts.
  * - RCSS's `font-family` names a family your game set (wgf_ui_set_document_font, in
@@ -112,7 +112,7 @@ typedef enum wgf_document_event_t {
  * is hidden until shown.
  *
  * A path created before returns the same document, with one more reference. Returns 0 only
- * when there is no room for another document (at most 4096). */
+ * when there isn't room for another document (at most 4096). */
 WGF_API wgf_document_t wgf_document_create(const char *path);
 
 /* Shows or hides a document, or gets whether it is shown.
@@ -126,7 +126,7 @@ WGF_API bool wgf_document_set_visible(wgf_document_t document, bool visible);
 WGF_API bool wgf_document_is_visible(wgf_document_t document);
 
 /* Returns the element of `document` whose id is `id`. The same element returns the same
- * handle. Returns 0 if no element has that id, or the document isn't READY. */
+ * handle. Returns 0 if there isn't an element with that id, or the document isn't READY. */
 WGF_API wgf_element_t wgf_document_find(wgf_document_t document, const char *id);
 
 /* Sets or gets the element of `document` that has the focus (0 for none).
@@ -136,7 +136,7 @@ WGF_API wgf_element_t wgf_document_find(wgf_document_t document, const char *id)
  *
  * The setter returns false for a handle that isn't a document, an element of another
  * document, or an element that can't take the focus. An element can't take it if it is
- * hidden, disabled, or neither a form control nor `tab-index: auto`. */
+ * hidden, disabled, or isn't a form control or `tab-index: auto`. */
 WGF_API bool wgf_document_set_focus(wgf_document_t document, wgf_element_t element);
 WGF_API wgf_element_t wgf_document_get_focus(wgf_document_t document);
 
@@ -146,10 +146,10 @@ WGF_API wgf_element_t wgf_document_get_focus(wgf_document_t document);
  * element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
  * first, and returns how many ints it filled; what didn't fit waits for the next call.
  *
- * An event's element is the one it happened to. If that element has no id, it is the nearest
- * element around it that has one: a click on a button's label is the button's.
+ * An event's element is the one it happened to. If that element doesn't have an id, it is the
+ * nearest element around it that has one: a click on a button's label is the button's.
  *
- * Events wait while nobody pops them. Past 1024, the oldest are dropped. Returns 0 for a
+ * Events wait while they aren't popped. Past 1024, the oldest are dropped. Returns 0 for a
  * handle that isn't a document, or no array. */
 WGF_API int wgf_document_get_event_count(wgf_document_t document);
 WGF_API int wgf_document_pop_events(wgf_document_t document, int *out, int count);
@@ -175,7 +175,7 @@ WGF_API const char *wgf_element_get_id(wgf_element_t element);
 
 /* Sets or gets an element's content, as plain text or as RML.
  *
- * - set_text shows `text` as it is, with no markup.
+ * - set_text shows `text` as it is, without markup.
  * - set_rml parses `rml` and makes its elements.
  * - get_text returns the text of every element inside it, in order.
  * - get_rml returns its content as RML.
@@ -226,8 +226,8 @@ WGF_API const char *wgf_element_get_property(wgf_element_t element, const char *
  * - A tabset's number is its chosen tab, from 0 in its `<tabs>`' order. Set it as a whole
  *   number among them. A tab chosen by the player raises the tabset's CHANGE.
  *
- * Setting either raises no event. Returns false (and "", or 0) for a handle that isn't a form
- * control or a tabset. set_value takes a form control only. */
+ * Setting either doesn't raise an event. Returns false (and "", or 0) for a handle that isn't a
+ * form control or a tabset. set_value takes a form control only. */
 WGF_API bool wgf_element_set_value(wgf_element_t element, const char *value);
 WGF_API const char *wgf_element_get_value(wgf_element_t element);
 WGF_API bool wgf_element_set_number(wgf_element_t element, float value);
@@ -239,7 +239,7 @@ WGF_API bool wgf_element_set_checked(wgf_element_t element, bool checked);
 WGF_API bool wgf_element_is_checked(wgf_element_t element);
 
 /* Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` says, and takes no input or focus. Returns false for a handle that isn't a form
+ * `:disabled` says, and doesn't take input or focus. Returns false for a handle that isn't a form
  * control. */
 WGF_API bool wgf_element_set_disabled(wgf_element_t element, bool disabled);
 WGF_API bool wgf_element_is_disabled(wgf_element_t element);

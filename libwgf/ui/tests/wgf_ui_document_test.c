@@ -34,8 +34,8 @@
  * there FAILED; and every refusal. And what RCSS does over time: a transition, an
  * animation, and a tooltip shown by `:hover` on its parent; a finger dragging a list,
  * which scrolls; a text field's on-screen keyboard; and a family's bold and italic faces.
- * And what RmlUi draws past triangles, counted as it is drawn (the dummy backend draws
- * nothing): gradients, a clip mask for rounded corners, a box shadow made on layers and
+ * And what RmlUi draws past triangles, counted as it is drawn (the dummy backend doesn't draw
+ * anything): gradients, a clip mask for rounded corners, a box shadow made on layers and
  * saved, filters and a backdrop filter composited, a mask image; and inside an application's
  * own render target, where layers can't be, the documents drawn without them. */
 
@@ -227,7 +227,7 @@ static void add_named(const char *uri, const char *fallback, bool required, void
 {
     (void)fallback;
     (void)context;
-    expect(!required, "nothing a document names is required");
+    expect(!required, "what a document names isn't required");
     if (named_count < 8) snprintf(named[named_count++], sizeof(named[0]), "%s", uri);
 }
 
@@ -304,7 +304,7 @@ static void before_ready(void)
                    wgf_ui_priv_document_face_font("Mono", 900, true) == bold &&
                    wgf_ui_priv_document_face_font("Mono", 300, true) == font &&
                    wgf_ui_priv_document_face_font("Serif", 400, false) == 0,
-               "a face drawn in the nearest the family has; another style's when it has none of its own");
+               "a face drawn in the nearest the family has; another style's when it doesn't have one of its own");
         expect(wgf_ui_set_document_font_face("Mono", 400, true, bold) &&
                    wgf_ui_priv_document_face_font("Mono", 700, true) == bold &&
                    wgf_ui_priv_document_face_font("Mono", 700, false) == bold &&
@@ -414,7 +414,7 @@ static void ready(void)
     expect(!wgf_element_set_number(tabs, 2) && !wgf_element_set_number(tabs, -1) &&
                !wgf_element_set_number(tabs, 0.5f) &&
                wgf_element_get_number(tabs) == 1 && !wgf_element_set_value(tabs, "0"),
-           "a tab it hasn't, or not a whole one, refused; and it has no value");
+           "a tab it hasn't, or not a whole one, refused; and it doesn't have a value");
     expect(!wgf_element_set_text(0, "x") && !wgf_element_set_text(title, NULL) &&
                strcmp(wgf_element_get_text(0), "") == 0 &&
                !wgf_element_set_class(title, "", true) && !wgf_element_set_attribute(title, NULL, "x") &&
@@ -483,7 +483,7 @@ static void on_frame(void *user)
         expect(wgf_ui_priv_document_element_bounds(logo, &x, &y, &w, &h) && w == 2 && h == 2,
                "an image the document names, its size its file's");
         /* an image named at run time that isn't local: the change held until its load settles
-           (here it fails: there is no such file), and a later change to the same name drops it */
+           (here it fails: the file doesn't exist), and a later change to the same name drops it */
         expect(wgf_element_set_attribute(logo, "src", "late.png") &&
                    strcmp(wgf_element_get_attribute(logo, "src"), "dot.png") == 0,
                "an image not local: the change held, the element as it was");
@@ -504,7 +504,7 @@ static void on_frame(void *user)
     case 3:
         take();
         expect(happened(WGF_DOCUMENT_EVENT_CLICK, play), "a click on the button's label is the button's");
-        expect(!happened(WGF_DOCUMENT_EVENT_CHANGE, tabs), "a tab set by the application raised no event");
+        expect(!happened(WGF_DOCUMENT_EVENT_CHANGE, tabs), "a tab set by the application didn't raise an event");
         expect(happened(WGF_DOCUMENT_EVENT_FOCUS, play) && wgf_document_get_focus(document) == play,
                "pressed, it took the focus");
         expect(wgf_input_is_keyboard_captured(), "an element focused: the keyboard the document's");

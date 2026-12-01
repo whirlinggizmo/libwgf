@@ -20,7 +20,7 @@
  * is a 48-byte record, made then, added to the run drawn last when it can join it
  * (wgf_gfx_priv_render_is_last_command) and to a new run, a command of its own, when not.
  * The frame's records go up to one buffer in its first run's replay, and each run binds it
- * from its first record, so no base instance is needed (WebGL2). A run's textures are a
+ * from its first record, so a base instance isn't needed (WebGL2). A run's textures are a
  * slot each, so sprites over 8 textures in any order are one draw. The part is installed by
  * the first sprite drawn. */
 
@@ -239,7 +239,7 @@ static int slot_of(run_t *r, sg_view view, sg_sampler sampler)
     return r->textures++;
 }
 
-/* A new run, a command of its own; NULL when there is no room. */
+/* A new run, a command of its own; NULL when there isn't room. */
 static run_t *begin_run(int pipeline)
 {
     const wgf_mat4_t projection = wgf_gfx_priv_render_projection_2d();

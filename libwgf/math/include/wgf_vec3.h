@@ -8,7 +8,7 @@
 extern "C" {
 #endif
 
-/* A vector of 3 floats, in order, with no padding.
+/* A vector of 3 floats, in order, without padding.
  *
  * The layout is a contract with every binding, and never changes. */
 typedef struct wgf_vec3_t {

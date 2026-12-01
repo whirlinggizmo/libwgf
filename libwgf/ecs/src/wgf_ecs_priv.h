@@ -54,7 +54,7 @@ typedef struct wgf_ecs_priv_collider_t {
     int32_t point_count; /* a polygon's points, or a segment's 2 */
     float points[WGF_COLLIDER_POLYGON_MAX * 2];
     int32_t layer, mask;
-    bool enabled; /* off: it meets nothing, its settings kept */
+    bool enabled; /* off: it doesn't meet anything, its settings kept */
 } wgf_ecs_priv_collider_t;
 
 typedef struct wgf_ecs_priv_arcade2d_t {
@@ -112,7 +112,7 @@ const wgf_ecs_priv_ids_t *wgf_ecs_priv_ids(void);
 bool wgf_ecs_priv_start(void);
 
 /* `actor`'s record, made the first time (the actor then simulated); NULL for a handle that
- * isn't an actor, or no room. And the record of an actor, or NULL when it has none: records
+ * isn't an actor, or no room. And the record of an actor, or NULL when it doesn't have one: records
  * move when one is made, so don't keep the pointer across a make. */
 wgf_ecs_priv_record_t *wgf_ecs_priv_record_make(wgf_actor_t actor);
 wgf_ecs_priv_record_t *wgf_ecs_priv_record_of_at(wgf_actor_t actor, const char *caller);
@@ -132,16 +132,16 @@ wgf_actor_t *wgf_ecs_priv_actors(int *count);
 
 /* The tag an actor with a behavior named `name` carries in the store, so finding them is
  * the tag's set rather than a look at every record; made the first time when `make`, else
- * 0 for a name no actor has had. */
+ * 0 for a name an actor hasn't had. */
 wgf_ecs_priv_id_t wgf_ecs_priv_behavior_tag(const char *name, bool make);
 
 /* Every reference ("@name", "@path") in the parameters of `actor`'s behaviors found again,
- * as a scene's actors are all made: one found by none warned. */
+ * as a scene's actors are all made: one not found warned. */
 void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor);
 
 /* A component an optional part keeps (physics3d's body and vehicle), its data a store
  * component of the part's own: the ecs reaches it through these, set by the part as it
- * starts (NULL as it stops), so an application that never starts the part links none of it. */
+ * starts (NULL as it stops), so an application that never starts the part doesn't link any of it. */
 typedef struct wgf_ecs_priv_part_component_t {
     wgf_ecs_priv_id_t id;                 /* its store component: what has and the finds read */
     void (*add)(wgf_actor_t actor);       /* its data made, with its defaults */
@@ -156,7 +156,7 @@ const wgf_ecs_priv_part_component_t *wgf_ecs_priv_get_part_component(wgf_compone
 /* An event raised: queued for the application to take (wgf_world_pop_events). */
 void wgf_ecs_priv_raise(wgf_world_event_t event, int a, int b, int c);
 
-/* An actor's collider pairs dropped as it goes, or as its collider does, raising nothing. */
+/* An actor's collider pairs dropped as it goes, or as its collider does, not raising anything. */
 void wgf_ecs_priv_forget_pairs(wgf_actor_t actor);
 
 /* The last dump freed, with the ecs's stop. */

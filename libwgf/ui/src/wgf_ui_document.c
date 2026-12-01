@@ -37,8 +37,8 @@
 /* Documents (wgf_document.h): RmlUi's documents as libwgf's resources, their elements as
  * handles, and what RmlUi asks of libwgf (wgf_ui_rmlui_priv.h's C side): files read through
  * fs, textures made by gfx, glyphs laid out by fontstash, and the frame's input; drawing is
- * wgf_ui_document_draw.c's. A part, installed by the first document created, so an application that makes
- * none links none of RmlUi (whose C++ is wgf_ui_rmlui.cpp alone). Loaded again in place
+ * wgf_ui_document_draw.c's. A part, installed by the first document created, so an application that doesn't make
+ * one doesn't link any of RmlUi (whose C++ is wgf_ui_rmlui.cpp alone). Loaded again in place
  * (wgf_asset_reload), the new file takes the old document's place, its elements' handles kept
  * by their ids, and the changes the application made to them made again (kept as they are made,
  * where reload is enabled). */
@@ -114,7 +114,7 @@ typedef struct kept_t {
 
 typedef struct texture_t {
     bool used;
-    bool dying;         /* let go of: freed in the next update, once no frame draws it */
+    bool dying;         /* let go of: freed in the next update, once a frame doesn't draw it */
     bool premultiplied; /* a layer saved */
     wgf_texture_t texture;
     sg_image image;
@@ -244,7 +244,7 @@ static bool fonts_loading(void)
 static void replay(wgf_document_t document, int number);
 
 /* Whether `bytes` have an <rml> element (any case): RmlUi makes a document of any text, and
- * says nothing of one without it, so a file that isn't RML would be an empty document. */
+ * doesn't say anything of one without it, so a file that isn't RML would be an empty document. */
 static bool has_rml(const unsigned char *bytes, int size)
 {
     int i;
@@ -259,7 +259,7 @@ static bool has_rml(const unsigned char *bytes, int size)
 
 /* A READY document's file loaded again (wgf_asset_reload): the new document in its place, the
  * application's changes made again, the focus on the element of the id it was on. FAILED, the
- * document as it was, when the file has no <rml> element or RmlUi's parser complains of it. */
+ * document as it was, when the file doesn't have an <rml> element or RmlUi's parser complains of it. */
 static wgf_core_priv_load_step_t finish_again(const loaded_t *loaded, wgf_document_t document, int number)
 {
     char focus[256] = "";
@@ -296,7 +296,7 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
     number = has_rml(loaded->bytes, loaded->size)
                  ? wgf_ui_priv_rml_load((const char *)loaded->bytes, loaded->size, loaded->path, resource)
                  : 0;
-    /* loading may have made element handles: nothing moves documents, but be sure */
+    /* loading may have made element handles: documents don't move, but be sure */
     document_ptr = document_of(resource);
     if (number == 0 || document_ptr == NULL) {
         wgf_log_warn("wgf_document: %s: not a document RmlUi can read", loaded->path);
@@ -1497,7 +1497,7 @@ bool wgf_ui_draw_documents(void)
         return false;
     }
     if (!doc.started) return false;
-    if (!doc.rml) return true; /* none has loaded yet: nothing to draw */
+    if (!doc.rml) return true; /* one hasn't loaded yet: nothing to draw */
     wgf_gfx_priv_render_get_visible(&visible_x, &visible_y, &visible_w, &visible_h);
     memset(&input, 0, sizeof(input));
     input.width = visible_w;

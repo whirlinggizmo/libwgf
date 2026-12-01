@@ -133,7 +133,7 @@ wgf_mat4_t wgf_gfx_priv_actor_get_local_matrix(const wgf_gfx_priv_actor_t *actor
 
 /* Its world matrix from the simulation's transforms, its own and every one above it: the
  * cached world matrix is the drawn one, which for a simulated actor is between its ticks.
- * The cached one when nothing in the chain is simulated, as it then is the same. */
+ * The cached one when the actors in the chain aren't simulated, as it then is the same. */
 wgf_mat4_t wgf_gfx_priv_actor_get_simulated_world(wgf_actor_t actor)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor), *at;

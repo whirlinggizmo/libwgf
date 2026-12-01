@@ -5,7 +5,7 @@
 /* The page's device orientation (helix's DomTiltAdapter): where the browser asks permission
  * (iOS, and Chrome on Android), asked inside the next tap's own event, the only place it may
  * be; otherwise listened to at once. STARTING until the first reading with numbers; a second
- * and a half without one, counted from when the page has its focus (Chrome reads none
+ * and a half without one, counted from when the page has its focus (Chrome doesn't read any
  * without it), UNAVAILABLE, though it goes on listening, as a phone's sensor may start late.
  * The status and newest reading wait in Module.wgf_tilt for the frame's take. */
 

@@ -11,8 +11,8 @@
  * MP3, and Ogg file decodes; cut short at every length through its header and at
  * steps after, with its header's fields made nonsense, and with bytes flipped through
  * it, each either fails to open or decodes what it can. Run under the sanitizer
- * presets, nothing may read past a file or overflow: the test passing elsewhere only
- * says nothing crashed. The MP3 and Ogg are the examples' (examples/assets/, CC0); Ogg
+ * presets, a decoder may not read past a file or overflow: the test passing elsewhere only
+ * says it didn't crash. The MP3 and Ogg are the examples' (examples/assets/, CC0); Ogg
  * through Xiph's vorbisfile. */
 
 static int failures;
@@ -25,7 +25,7 @@ static void expect(int ok, const char *what)
     }
 }
 
-#define MOST_FRAMES (1 << 20) /* a broken header can claim hours: decode no more than this */
+#define MOST_FRAMES (1 << 20) /* a broken header can claim hours: don't decode more than this */
 
 static float scratch[4096 * 8];
 

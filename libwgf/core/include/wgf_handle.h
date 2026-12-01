@@ -23,13 +23,13 @@ typedef uint32_t wgf_handle_t;
 /* Returns the kind of `handle` as "<layer>.<type>", such as "gfx.texture".
  *
  * The kind is read from the handle alone, so a handle whose object or resource was already
- * destroyed still names its kind. Returns "" for 0, or for a number that no kind has. */
+ * destroyed still names its kind. Returns "" for 0, or for a number that isn't any kind's. */
 WGF_API const char *wgf_handle_get_kind_name(wgf_handle_t handle);
 
 /* Returns whether `handle` refers to an object or a resource that is still alive.
  *
  * Returns false for:
- * - 0, or a number that no kind has.
+ * - 0, or a number that isn't any kind's.
  * - A handle that was destroyed or released.
  * - A resource whose last reference was released.
  *

@@ -7,7 +7,7 @@
 /* The Clay UI's popup layer (wgf_ui.h: dropdowns, modals, tooltips): what every frame does
  * for it, as the frame begins, ends, and moves the focus, is a file of its own
  * (wgf_ui_popup.c) that the frame reaches through hooks the first dropdown, modal, or
- * tooltip sets from there, so a UI with none links none of it. The widgets themselves are
+ * tooltip sets from there, so a UI with none doesn't link any of it. The widgets themselves are
  * wgf_ui.c's, linked from their calls. */
 
 /* The popups' state, the ui's. */

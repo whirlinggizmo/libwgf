@@ -125,7 +125,7 @@ typedef struct wgf_gfx_priv_tilemap_data_t {
 const wgf_gfx_priv_tilemap_data_t *wgf_gfx_priv_tilemap_data(wgf_tilemap_t map);
 
 /* The tileset gid's tile (its flips apart) is in, and the tile's index there; -1 for 0 or a
- * gid none holds. */
+ * gid the tilesets don't hold. */
 int wgf_gfx_priv_tilemap_find_tileset(const wgf_gfx_priv_tilemap_data_t *data, uint32_t gid, int *tile);
 
 /* Cell `column`, `row`'s box (its tile's bottom-left is the box's): its top-left in the
@@ -155,10 +155,10 @@ void wgf_gfx_priv_tilemap_object_middle(const wgf_gfx_priv_tilemap_data_t *data,
                                         const wgf_gfx_priv_tilemap_object_t *object, float *x, float *y);
 
 /* Told when a map has loaded again in place (wgf_asset_reload), its new data in: the placed
- * layers' part sets it as the first map is placed, so an application placing none links none. */
+ * layers' part sets it as the first map is placed, so an application not placing one doesn't link any. */
 extern void (*wgf_gfx_priv_tilemap_reloaded)(wgf_tilemap_t map);
 
-/* The index in `set` of its tileset's tile `tile`, -1 for one that takes no part. */
+/* The index in `set` of its tileset's tile `tile`, -1 for one that doesn't take part. */
 int wgf_gfx_priv_tilemap_terrain_tile(const wgf_gfx_priv_tilemap_terrain_set_t *set, int tile);
 
 /* A placed layer held a reference to its map, and let go of it; let go of when the maps are

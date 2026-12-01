@@ -40,7 +40,7 @@ static const unsigned char png_2x2[] = {
 /* The ground tileset (gids 1 to 16): tile i's corners grass (2) where its bits say -- 1 its
  * top-left, 2 its top-right, 4 its bottom-right, 8 its bottom-left -- and dirt (1) elsewhere.
  * The roads tileset (gids 17 to 32): tile i's edges road (1) where its bits say -- 1 its top,
- * 2 its right, 4 its bottom, 8 its left -- and none elsewhere (tile 0 takes no part). */
+ * 2 its right, 4 its bottom, 8 its left -- and none elsewhere (tile 0 doesn't take part). */
 static char tilesets[8192];
 
 static void write_tilesets(void)

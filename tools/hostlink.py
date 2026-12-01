@@ -1,7 +1,7 @@
 """Linking libwgf's web host from a staged archive, and minifying JS, as every tool that does
 either does it: libwgf's own (tools/webhost.py, for staging, the examples, and a game's export)
 and the staged trim step (tools/trim_host.py, for an application compiled to JS from another
-language), so a host is linked one way wherever it is linked. It reads no checkout: staged
+language), so a host is linked one way wherever it is linked. It doesn't read a checkout: staged
 with trim_host.py in a release's tools/. Standard library only.
 
     import hostlink
@@ -112,5 +112,5 @@ def minify(files):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('hostlink.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('hostlink.py: a module the other tools import: there isn\'t anything to run')

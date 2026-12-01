@@ -15,7 +15,7 @@
 #include "wgf_render.h"
 
 /* Immediate mode on sokol's dummy backend (a headless build): what can be checked
- * without pixels. A draw outside a frame records nothing, and a frame that runs out
+ * without pixels. A draw outside a frame doesn't record anything, and a frame that runs out
  * of room grows it for the next. Pixels: wgf_gfx_frame_web_test. */
 
 static int failures;
@@ -49,7 +49,7 @@ int main(void)
 
     wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED); /* outside a frame */
     begin_frame(640, 480, 1.0f);
-    expect(sgl_num_vertices() == 0, "a draw outside a frame records nothing");
+    expect(sgl_num_vertices() == 0, "a draw outside a frame doesn't record anything");
     wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED);
     wgf_draw_rectangle_lines(0, 0, 10, 10, 2, WGF_COLOR_RED);
     wgf_draw_line(0, 0, 10, 10, 0, WGF_COLOR_RED);

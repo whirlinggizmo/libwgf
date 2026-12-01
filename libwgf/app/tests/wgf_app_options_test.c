@@ -33,6 +33,6 @@ int main(void)
                wgf_app_get_option_float("missing", 2.5f) == 2.5f && !wgf_app_has_option(NULL),
            "not given, and NULL");
     wgf_app_priv_set_options(NULL);
-    expect(!wgf_app_has_option("enemies"), "the application's own again: this test was given none");
+    expect(!wgf_app_has_option("enemies"), "the application's own again: this test wasn't given any");
     return failures == 0 ? 0 : 1;
 }

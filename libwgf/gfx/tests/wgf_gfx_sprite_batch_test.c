@@ -106,7 +106,7 @@ int main(void)
                wgf_sprite_batch_set_positions(batch, 4, xy, 2) == 0 &&
                wgf_sprite_batch_set_positions(batch, -1, xy, 2) == 0 &&
                wgf_sprite_batch_set_positions(batch, 0, NULL, 2) == 0,
-           "an odd count, a first outside, and NULL write none");
+           "an odd count, a first outside, and NULL don't write any");
     expect(wgf_sprite_batch_set_sizes(batch, 0, xy, 4) == 2 && wgf_sprite_batch_get_sizes(batch, 0, out, 4) == 4 &&
                out[3] == 4.0f,
            "sizes");
@@ -153,7 +153,7 @@ int main(void)
         wgf_gfx_priv_begin_frame();
         wgf_stage3d_draw(world);
         wgf_gfx_priv_end_frame();
-        expect(wgf_gfx_priv_sprite_batch2d_get_drawn() == 0, "a batch on a 3D stage draws nothing");
+        expect(wgf_gfx_priv_sprite_batch2d_get_drawn() == 0, "a batch on a 3D stage doesn't draw anything");
         wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     }
     { /* destroyed in the frame it was drawn: its buffer kept until the frame's end */

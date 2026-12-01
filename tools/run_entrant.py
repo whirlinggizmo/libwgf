@@ -41,7 +41,7 @@ worktree's staged linux-x64-debug variant, with libwgf's headers (docs/include/)
 index (docs/llms.txt). They only read the worktree, so they share one.
 
 --libwgf names the worktree of libwgf the entrant builds against, at the commit being
-tried: a checkout of the entrant's own, so nothing changes under it, its wasm32-debug
+tried: a checkout of the entrant's own, so it doesn't change under it, its wasm32-debug
 variant built and staged (`wgf build` in any game does it). Its build/ and dist/
 are writable to the entrant, as `wgf build` stages the variant again, fresh, each time:
 two entrants on one worktree would replace each other's staged host as the other builds, so
@@ -53,7 +53,7 @@ toolchains (Emscripten, node), and libwgf's user cache (sokol-shdc) read-only, a
 session), the worktree's build/ and dist/, its directory, and its saves (.home/<name>
 beside it) writable; ~/.claude.json copied in. /dev's devices, the user's /run sockets
 (PulseAudio, D-Bus) and /tmp are hidden but for a private display's socket: Xvfb, drawn
-by Mesa on the CPU, with no sound (ALSA's default device null, no PulseAudio server). The
+by Mesa on the CPU, without sound (ALSA's default device null, no PulseAudio server). The
 JSON result (usage, cost, turns, duration) goes to result.json, stderr to stderr.log, the
 start and end to run.log.
 
@@ -328,7 +328,7 @@ def native_sandbox(entrant, libwgf, claude_json):
 
 
 def environment(entrant, libwgf, display):
-    """The entrant's environment: the private display's, with no sound, D-Bus, or parent
+    """The entrant's environment: the private display's, without sound, D-Bus, or a parent
     session, `wgf` on its PATH, and saves and a cache of its own (libwgf's user cache
     linked in, read-only)."""
     env = dict(os.environ, DISPLAY=display, LIBGL_ALWAYS_SOFTWARE='1', XDG_SESSION_TYPE='x11')
@@ -365,7 +365,7 @@ def web_environment(entrant, helix, display):
 
 def web_sandbox(entrant, helix, claude_json):
     """bubblewrap's arguments for a JS engine's entrant: the libwgf entrant's walls, with
-    Playwright and its browsers read-only, and no libwgf."""
+    Playwright and its browsers read-only, and without libwgf."""
     home = Path.home()
     args = ['bwrap', '--ro-bind', '/', '/', '--dev', '/dev', '--proc', '/proc', '--tmpfs', '/tmp', '--ro-bind', '/tmp/.X11-unix',
             '/tmp/.X11-unix', '--tmpfs', f'/run/user/{os.getuid()}', '--tmpfs', str(home)]
@@ -408,7 +408,7 @@ def main():
     args = parser.parse_args()
     entrant, helix = args.entrant.resolve(), args.helix.resolve()
     if not (helix / 'docs/trials/templates/wardens/spec.md').exists():
-        sys.exit(f"run_entrant: {helix} has no docs/trials/templates/wardens/spec.md (helix's checkout: --helix)")
+        sys.exit(f"run_entrant: {helix} doesn't have docs/trials/templates/wardens/spec.md (helix's checkout: --helix)")
     if args.engine in ('pixi', 'three'):
         return run_web(entrant, args, helix)
     if args.engine == 'c':
@@ -417,7 +417,8 @@ def main():
         sys.exit('run_entrant: --libwgf names the worktree a libwgf entrant builds against')
     libwgf = args.libwgf.resolve()
     if not (libwgf / VARIANT_OUT / 'lib').is_dir():
-        sys.exit(f'run_entrant: {libwgf} has no staged {VARIANT_OUT.as_posix()}: run `wgf build` in a game there first')
+        sys.exit(f'run_entrant: {libwgf} doesn\'t have a staged {VARIANT_OUT.as_posix()}: '
+                 'run `wgf build` in a game there first')
     if not BRIEF.exists():
         sys.exit(f'run_entrant: no JS entrant\'s brief ({BRIEF.relative_to(ROOT).as_posix()}): one is written before '
                  'a JS entrant runs')
@@ -451,7 +452,8 @@ def run_native(entrant, args, helix):
         sys.exit('run_entrant: --libwgf names the worktree a libwgf entrant builds against')
     libwgf = args.libwgf.resolve()
     if not (libwgf / NATIVE_OUT / 'lib').is_dir():
-        sys.exit(f'run_entrant: {libwgf} has no staged {NATIVE_OUT.as_posix()} (tools/stage_variant.py linux-x64-debug)')
+        sys.exit(f'run_entrant: {libwgf} doesn\'t have a staged {NATIVE_OUT.as_posix()} '
+                 '(tools/stage_variant.py linux-x64-debug)')
     if not shutil.which('bwrap') or not browser.find_xvfb():
         sys.exit('run_entrant: needs bubblewrap (bwrap) and Xvfb')
     probe = entrant if entrant.exists() else entrant.parent

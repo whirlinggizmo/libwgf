@@ -10,7 +10,7 @@
 /* The presentation modes (wgf_presentation.h): the fitting each makes of a design over
  * a framebuffer, installed by wgf_presentation_set in platform's transform (which the
  * pointer and touches go through) and, for the bars, in gfx's frame. In gfx, above
- * platform, so one call installs both, and an application that sets no mode links neither. */
+ * platform, so one call installs both, and an application that doesn't set a mode doesn't link either. */
 
 static struct {
     wgf_presentation_mode_t mode;
@@ -231,7 +231,8 @@ bool wgf_presentation_set_orientation(wgf_window_orientation_t orientation)
 {
     if ((int)orientation < WGF_WINDOW_ORIENTATION_ANY || orientation > WGF_WINDOW_ORIENTATION_PORTRAIT) return false;
     if (orientation != WGF_WINDOW_ORIENTATION_ANY || presentation.orientation != WGF_WINDOW_ORIENTATION_ANY) {
-        wgf_window_request_orientation(orientation); /* refused where nothing locks: the turn screen is the answer */
+        /* refused where the screen doesn't lock: the turn screen is the answer */
+        wgf_window_request_orientation(orientation);
     }
     presentation.orientation = orientation;
     wgf_platform_priv_set_held_orientation((int)orientation);

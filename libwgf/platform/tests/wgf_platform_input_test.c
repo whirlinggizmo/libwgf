@@ -177,7 +177,7 @@ static void tick_edges(void)
     wgf_platform_priv_input_end_frame();
     expect(!wgf_keyboard_is_pressed(WGF_KEY_J), "until the frame ends");
 
-    /* a frame that runs no tick carries its edges to the next tick */
+    /* a frame that doesn't run a tick carries its edges to the next tick */
     event.type = SAPP_EVENTTYPE_KEY_UP;
     wgf_platform_priv_input_handle_event(&event, 1.0f);
     wgf_platform_priv_input_end_frame();

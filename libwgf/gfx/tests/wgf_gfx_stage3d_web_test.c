@@ -64,7 +64,7 @@ static void draw_frame(void)
 {
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_draw_rectangle(0, 28, 64, 4, WGF_COLOR_YELLOW); /* under the stage, where nothing of it covers */
+    wgf_draw_rectangle(0, 28, 64, 4, WGF_COLOR_YELLOW); /* under the stage, where the stage doesn't cover it */
     wgf_stage3d_draw(stage);
     wgf_draw_rectangle(0, 0, 2, 2, WGF_COLOR_WHITE); /* after it, over it */
     wgf_gfx_priv_end_frame();
@@ -95,7 +95,7 @@ static void on_frame(void *user)
     draw_frame();
     expect_pixel(24, 16, WGF_COLOR_RED, 0, "the unlit cube: its color as it is");
     expect_pixel(40, 16, WGF_COLOR_BLACK, 0, "the lit cube, with no light: black");
-    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "2D drawn before the stage, where it draws nothing");
+    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "2D drawn before the stage, where it doesn't draw anything");
     expect_pixel(1, 1, WGF_COLOR_WHITE, 0, "2D drawn after it, over it");
     expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "the clear color past the models");
     expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "a 3D shape on the stage");
@@ -169,7 +169,7 @@ static void on_frame(void *user)
         expect(wgf_render_get_gpu_bytes() > before, "scaled: a target made for the view");
     }
     expect_pixel(24, 16, WGF_COLOR_RED, 0, "scaled: the unlit cube, its color as it is");
-    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "scaled: 2D drawn before the stage, where it draws nothing");
+    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "scaled: 2D drawn before the stage, where it doesn't draw anything");
     expect_pixel(1, 1, WGF_COLOR_WHITE, 0, "scaled: 2D drawn after it, over it");
     expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "scaled: the clear color past the models");
     expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "scaled: a 3D shape on the stage");

@@ -9,7 +9,7 @@
 #include "wgf_log.h"
 
 /* Bitmap fonts' files, read on a worker (wgf_gfx_font_bitmap_priv.h), a file of its own so an
- * application that never enables bitmap fonts links none of it. BMFont's formats are
+ * application that never enables bitmap fonts doesn't link any of it. BMFont's formats are
  * AngelCode's (angelcode.com/products/bmfont/doc/file_format.html); the image of glyphs is
  * raylib's LoadFontFromImage, as helix-raylib reads it: a pixel past the image is the key. */
 
@@ -309,7 +309,7 @@ static bool number_of(const reading_t *r, const line_t *line, const char *key, l
     }
     if (i < value->length && (value->at[i] == '-' || value->at[i] == '+')) negative = value->at[i++] == '-';
     if (i == value->length) {
-        WARN(r, "wgf_gfx_font: %s: %s has no number", r->path, key);
+        WARN(r, "wgf_gfx_font: %s: %s doesn't have a number", r->path, key);
         return false;
     }
     for (; i < value->length; i++) {

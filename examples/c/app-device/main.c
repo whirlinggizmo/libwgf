@@ -38,7 +38,7 @@ static void ask_orientation(wgf_window_orientation_t orientation)
                 : orientation == WGF_WINDOW_ORIENTATION_PORTRAIT ? "asked for portrait"
                                                                  : "let go";
     } else {
-        asked = "refused: nothing here locks the screen";
+        asked = "refused: the screen doesn't lock here";
     }
 }
 
@@ -98,7 +98,7 @@ static void frame(void *user)
     wgf_draw_text(0, line, x, y, 16, WGF_COLOR_LIGHTGRAY);
     y += 24.0f;
     snprintf(line, sizeof(line), "lock held: %s; %s; %s", orientation_name(wgf_window_get_orientation_lock()),
-             wgf_window_can_lock_orientation() ? "a lock can be asked for" : "nothing here locks", asked);
+             wgf_window_can_lock_orientation() ? "a lock can be asked for" : "it doesn't lock here", asked);
     wgf_draw_text(0, line, x, y, 16, WGF_COLOR_LIGHTGRAY);
     y += 24.0f;
     wgf_draw_text(0, "L landscape, P portrait, A let go, F fullscreen", x, y, 16, WGF_COLOR_GRAY);

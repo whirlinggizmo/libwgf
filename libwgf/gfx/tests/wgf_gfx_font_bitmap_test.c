@@ -310,7 +310,7 @@ int main(void)
             n = wgf_gfx_priv_font_quads(font, accented, accented + 3, 10, 0, 8, -1, quads, 4);
         }
         expect(n == 1 && near(quads[1], -1) && near(quads[3], 8) && near(quads[2], 3),
-               "UTF-8: é above the line; a space has no quad");
+               "UTF-8: é above the line; a space doesn't have a quad");
     }
 
     /* measured: advances, kerning, spacing */
@@ -368,7 +368,7 @@ int main(void)
            "an image of glyphs loads: its size its glyphs' height");
     expect(near(wgf_font_measure(image, " !", 5).x, 5) && near(wgf_font_measure(image, "!!", 10).x, 8),
            "each glyph as wide as its cell, from the space");
-    expect(near(wgf_font_measure(image, "!?", 5).x, 2), "what it lacks, with no ?, takes no room");
+    expect(near(wgf_font_measure(image, "!?", 5).x, 2), "what it lacks, with no ?, doesn't take room");
 
     /* drawn: what is recorded */
     {

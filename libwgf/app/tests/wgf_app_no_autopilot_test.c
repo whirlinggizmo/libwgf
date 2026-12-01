@@ -7,8 +7,8 @@
 #include "wgf_app.h"
 #include "wgf_window.h"
 
-/* An application that never enables the autopilot, headless, given one all the same: it links
- * none of the runner, says so, and quits before its first frame, rather than running on
+/* An application that never enables the autopilot, headless, given one all the same: it doesn't link
+ * any of the runner, says so, and quits before its first frame, rather than running on
  * as if flown while a check waits for a result. */
 
 static int failures, frames;

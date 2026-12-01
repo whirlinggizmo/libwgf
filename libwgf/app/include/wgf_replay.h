@@ -22,15 +22,15 @@ extern "C" {
  *
  * The application keeps a recording as it likes, such as saving it with wgf_fs_write and reading
  * it back with wgf_fs_read and wgf_fs_task_get_text. An autopilot run can fly a recording too, and any
- * autopilot plays as a replay. Replays work the same natively, on the web, and headless. A
- * application that never calls one of these links none of it.
+ * autopilot plays as a replay. Replays work the same natively, on the web, and headless. An
+ * application that never calls one of these doesn't link any of it.
  *
  * A replay reproduces the input, frame by frame. A frame of the replay gives the application
  * what that frame of the recording got, before the frame's ticks. Every input call reads it
  * as it reads real input (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h, wgf_gamepad.h,
  * wgf_input.h, wgf_action.h).
  *
- * A replay reproduces nothing else:
+ * A replay doesn't reproduce anything else:
  * - The application's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
  *   way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
@@ -53,10 +53,10 @@ WGF_API bool wgf_replay_stop_recording(void);
 /* Returns whether it is recording. */
 WGF_API bool wgf_replay_is_recording(void);
 /* Returns the recording as an autopilot's text: so far, while recording. Returns "" if there
- * is none. Valid until the next start or clear. */
+ * isn't one. Valid until the next start or clear. */
 WGF_API const char *wgf_replay_get_recording(void);
-/* Returns the number of frames recorded: so far, while recording. Returns 0 if there is
- * none. */
+/* Returns the number of frames recorded: so far, while recording. Returns 0 if there
+ * isn't one. */
 WGF_API int wgf_replay_get_recording_frame_count(void);
 /* Clears the recording, stopping it first if it is recording. */
 WGF_API void wgf_replay_clear_recording(void);
@@ -78,7 +78,7 @@ WGF_API void wgf_replay_clear_recording(void);
  *   was pressed meanwhile, so an attract mode can end on one.
  *
  * Everything held is released as a replay starts, and as it ends (stopped or complete). So
- * it starts from nothing held and leaves nothing held, and the releases are that frame's
+ * it starts from nothing held and doesn't leave anything held, and the releases are that frame's
  * edges. While paused, it keeps held what it holds.
  *
  * Its state is a wgf_play_state_t, with play, pause, resume, and stop as wgf_play_state.h
@@ -93,7 +93,7 @@ WGF_API bool wgf_replay_pause(void);
 WGF_API bool wgf_replay_resume(void);
 /* Stops the replay, releasing its input with it. Returns false if it is STOPPED. */
 WGF_API bool wgf_replay_stop(void);
-/* Returns the replay's state: STOPPED when none plays. */
+/* Returns the replay's state: STOPPED when it isn't playing. */
 WGF_API wgf_play_state_t wgf_replay_get_state(void);
 /* Returns how many of the replay's frames have played so far.
  *
@@ -106,7 +106,7 @@ WGF_API int wgf_replay_get_frame_count(void);
  * finger, or a pad button this frame.
  *
  * It covers the presses since the previous frame, and reads the same through the whole
- * frame and its ticks. Returns false while nothing plays. */
+ * frame and its ticks. Returns false while a replay isn't playing. */
 WGF_API bool wgf_replay_has_real_press(void);
 
 #ifdef __cplusplus

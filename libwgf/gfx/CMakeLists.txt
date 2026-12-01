@@ -1,6 +1,6 @@
 # 2D drawing, on sokol_gfx and sokol_gl, whose implementations platform compiles.
 # An image file's decode: the browser's in a page, stb_image's everywhere else (a headless web
-# build runs under node, which has no image decoder).
+# build runs under node, which doesn't have an image decoder).
 if(WGF_BROWSER)
     set(gfx_decode_source src/texture/wgf_gfx_decode_web.c)
     set(gfx_glyph_source src/text/wgf_gfx_glyph_web.c)
@@ -127,7 +127,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_environment_test)
         wgf_test(gfx wgf_gfx_shape3d_test)
         wgf_test(gfx wgf_gfx_text_test)
-        # the examples' other typeface, to load a font again as; under node, which has no disk
+        # the examples' other typeface, to load a font again as; under node, which doesn't have a disk
         # of the host's, packed into the program's own files at the same path
         set(other_font "${PROJECT_SOURCE_DIR}/examples/assets/fonts/Komika/KOMIKAH_.ttf")
         target_compile_definitions(wgf_gfx_text_test PRIVATE WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
@@ -187,8 +187,8 @@ if(WGF_TESTS)
     wgf_web_test(gfx wgf_gfx_stage3d_web_test 1)
     wgf_web_test(gfx wgf_gfx_shadow_web_test 1)
     if(TARGET wgf_gfx_shadow_web_test)
-        # a 3D stage whose sprites have no borders and no material links neither's code: its
-        # link map read by tools/check_link_map.py (wasm-ld drops what nothing reaches in any build)
+        # a 3D stage whose sprites don't have borders or a material doesn't link either's code: its
+        # link map read by tools/check_link_map.py (wasm-ld drops what isn't reached in any build)
         target_link_options(wgf_gfx_shadow_web_test PRIVATE
                             "-Wl,--Map=$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map")
         find_package(Python3 COMPONENTS Interpreter)
@@ -226,7 +226,7 @@ endif()
 # Custom shaders' tool and interface (wgf_shader.h), staged as libwgt's are: a program outside
 # libwgf packs its shaders with wgf-pack-shader, a native variant's, staged in bin/<os>-<cpu>/
 # (beside sokol-shdc, which tools/stage_variant.py puts there), and it finds shaders/wgf.glsl
-# from there. The web builds no tools.
+# from there. The web doesn't build tools.
 if(NOT EMSCRIPTEN)
     add_executable(wgf_pack_shader pack_shader/wgf_pack_shader.c)
     set_target_properties(wgf_pack_shader PROPERTIES OUTPUT_NAME wgf-pack-shader)

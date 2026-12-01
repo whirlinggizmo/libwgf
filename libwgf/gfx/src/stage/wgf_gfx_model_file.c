@@ -122,7 +122,7 @@ static void drop_untaken(wgf_actor_t actor, const wgf_actor_t *taken, int taken_
     }
 }
 
-/* A tree for `node_count` nodes and `skin_count` skins, its joints placed in no frame yet;
+/* A tree for `node_count` nodes and `skin_count` skins, its joints not placed in a frame yet;
  * NULL out of memory. */
 static wgf_gfx_priv_model_tree_t *make_tree(int node_count, int skin_count)
 {

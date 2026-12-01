@@ -21,7 +21,7 @@ its application's (every module), and the binding's share is given too.
                 commits, go in the baseline. Without it, the baseline's are kept.
   --write       write docs/benchmarks.json (the baseline: every number, and where each
                 library was measured from) and docs/benchmarks.md (the tables)
-  --render      write docs/benchmarks.md from docs/benchmarks.json, measuring nothing (what
+  --render      write docs/benchmarks.md from docs/benchmarks.json, without measuring anything (what
                 tools/bench/measure_frames.py runs after recording its frame times there)
   --check       measure libwgf's applications and compare each with the baseline: one more
                 than TOLERANCE larger (gzip, wasm and JS together) fails; one smaller
@@ -76,7 +76,7 @@ ROWS = [
      "libwgf's spheres are generated and a gold torus stands where wgrender-c's animated character is"),
     ('gfx-lights', None, 'lights',
      "libwgf's models are generated capsules where wgrender-c's are animated characters, and its lit "
-     "billboards have no normal map"),
+     "billboards don't have a normal map"),
     ('gfx-shadows', 'gfx-shadows', 'shadows', ''),
     ('gfx-instancing', 'gfx-instancing', 'instancing', ''),
     ('gfx-environment', 'gfx-environment', 'environment', ''),
@@ -413,7 +413,7 @@ def markdown(baseline):
                   f'{actors.get("runs", 1)} runs, on {actors.get("cpu", "?")}, `{actors.get("variant", "?")}`, '
                   f'{actors.get("commit", "?")}. A check fails a row past its bytes by 5%, or past its time by twice the run\'s own speed against these (the median of its rows\' ratios), and on this machine past 1.5 times its time. '
                   + (f'Before: the same application on the nodes and entities actors replaced, {before.get("commit", "?")} '
-                     '(docs/HISTORY.md, "One kind of object, the actor"); a dash where there was no such call. The store- rows are the ecs\'s store on its own '
+                     '(docs/HISTORY.md, "One kind of object, the actor"); a dash where the call didn\'t exist. The store- rows are the ecs\'s store on its own '
                      '(`ecs/bench/wgf_ecs_store_bench.c`), each storage\'s worst case among them.'
                      if before else '')
                   + (' The flecs columns: the same on the store step 3b replaced (docs/HISTORY.md, "flecs or sparse '

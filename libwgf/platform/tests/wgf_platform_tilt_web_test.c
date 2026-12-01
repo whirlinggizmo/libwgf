@@ -9,8 +9,8 @@
  * and a player would: asked for; where the browser asks permission (Chrome has
  * requestPermission), WAITING_FOR_TAP, asked at a tap (the browser's prompt stood in for by
  * one that grants, and the tap's user activation by one that is active, as a script's click
- * has none); STARTING; ON at the first reading, level measured as it is held, then a tilt
- * read from level; released, OFF, and events after read nothing. wgf_platform_tilt_test is
+ * doesn't have one); STARTING; ON at the first reading, level measured as it is held, then a tilt
+ * read from level; released, OFF, and events after don't read anything. wgf_platform_tilt_test is
  * the logic's. */
 
 static int failures;

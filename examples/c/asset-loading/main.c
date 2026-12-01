@@ -23,7 +23,7 @@
  * frame's duration. Resources load on create: each comes back PENDING at once and is
  * READY or FAILED a few frames later, so this application creates them all, uses them at
  * once, and only reads their statuses, for the progress bar and a row per file.
- * Nothing is called back, and nothing waits. The other way to wait is for files alone
+ * It doesn't use callbacks, and it doesn't wait. The other way to wait is for files alone
  * (E): a group of ensures makes them local, and everything is created once the group
  * is DONE.
  *
@@ -42,7 +42,7 @@
  * Starts with a spread-out load.
  *
  * wgrender's loading example, done for the size table. Its differences, all because
- * libwgf has no 3D:
+ * libwgf doesn't have 3D:
  *   - Its two HDR environments (about 330 ms of decoding each) are two sounds decoded
  *     whole as they load: the music (1.4 MB of MP3, the heavy one) and a click (4 KB
  *     of Ogg, as heavy as libwgf's examples have). A sound isn't drawn, so they show
@@ -55,7 +55,7 @@
  *   - The wire cube bobbing over them is a square outline bobbing.
  *   - The logo is created and not drawn, as in wgrender's.
  *   - The second line says libwgf's version, where wgrender's named the renderer and
- *     whether decoding runs on worker threads: libwgf has no call for either. */
+ *     whether decoding runs on worker threads: libwgf doesn't have a call for either. */
 
 enum { SOUNDS = 2, MODELS = 2, TEXTURES = 2, FILES = SOUNDS + MODELS + TEXTURES + 1, GRAPH = 300 };
 enum { MISSING = FILES - 1 }; /* created only on F */

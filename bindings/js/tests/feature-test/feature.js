@@ -123,7 +123,7 @@ export function run(host, assets) {
         Log.message(LogLevel.ERROR, "feature test: the run was refused");
 }
 
-// ---- init: everything that needs no frame ------------------------------------------
+// ---- init: everything that doesn't need a frame ------------------------------------------
 
 function init() {
     core();
@@ -339,13 +339,13 @@ function assetsSection() {
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
     expect(Asset.enableReload() && Asset.isReloadEnabled(), "reload enabled");
     expect(Scene.enableReload() && Scene.isReloadEnabled(), "scene reload enabled");
-    expect(Asset.reload("nothing/made/from.png") === 0, "a reload of a path nothing was made from: none");
-    expect(!Asset.canReload("nothing/made/from.png"), "a path nothing was made from can't load again");
+    expect(Asset.reload("nothing/made/from.png") === 0, "a reload of a path that wasn't loaded: none");
+    expect(!Asset.canReload("nothing/made/from.png"), "a path that wasn't loaded can't load again");
     Asset.setCacheDir("feature-cache");
     Asset.getCacheDir();
     Asset.setFetching(false);
     expect(!Asset.isFetching(), "fetching off");
-    // the web's fetch has no timeout of its own: there the call stores nothing, and says so
+    // the web's fetch doesn't have a timeout of its own: there the call doesn't store anything, and says so
     const timed = Asset.setFetchTimeout(10);
     expect(timed ? near(Asset.getFetchTimeout(), 10) : Asset.getFetchTimeout() >= 0, "the fetch timeout");
     Asset.setCacheMode(AssetCacheMode.REVALIDATE);
@@ -358,7 +358,7 @@ function assetsSection() {
     group = Asset.groupCreate();
     expect(Asset.groupAdd(group, Asset.ensure("sounds/click_004.ogg", null, 0)), "a group");
     ping = Asset.pingHost(assetsHost, 1000);
-    const request = Asset.fetchNext(); // nothing is fetched natively by an application that didn't ask
+    const request = Asset.fetchNext(); // an application that didn't ask doesn't fetch anything natively
     Asset.fetchGetUrl(request);
     Asset.fetchGetDest(request);
     Asset.fetchIsPing(request);
@@ -422,7 +422,7 @@ function audio() {
         && Voice.setRange(voice, 2, 30) && near(Voice.getRange(voice).y, 30) && Voice.setSpatial(voice, false), "a spatial voice");
     expect(Audio.setListenerPosition(0, 1, 0) && near(Audio.getListenerPosition().y, 1) && Audio.setListenerFacing(0, 0, -1)
         && near(Audio.getListenerFacing().z, -1), "the listener");
-    // a pushed voice: STOPPED, nothing is taken from its queue, so its fill is the same everywhere
+    // a pushed voice: STOPPED, its queue isn't consumed, so its fill is the same everywhere
     const pushed = Voice.createPushed(22050, 2, 100);
     expect(pushed !== 0 && Voice.push(pushed, [0.5, -0.5, 0.25, -0.25]) === 2 && Voice.pushInt16(pushed, [16384, -16384]) === 1
         && Voice.getQueued(pushed) === 3 && Voice.getRoom(pushed) === 97 && Voice.getUnderruns(pushed) === 0, "a pushed voice's queue");
@@ -750,8 +750,8 @@ function gfx() {
     pixelFont = Font.create("fonts/gizmo5/gizmo5.fnt");
     expect(Font.getFilter(pixelFont) === TextureFilter.NEAREST && Font.setFilter(pixelFont, TextureFilter.LINEAR)
         && Font.getFilter(pixelFont) === TextureFilter.LINEAR && Font.setFilter(pixelFont, TextureFilter.NEAREST)
-        && !Font.setFilter(font, TextureFilter.LINEAR), "a bitmap font's filter; a TrueType font has none");
-    expect(Font.getSize(font) === 0, "a TrueType font has no size of its own");
+        && !Font.setFilter(font, TextureFilter.LINEAR), "a bitmap font's filter; a TrueType font doesn't have one");
+    expect(Font.getSize(font) === 0, "a TrueType font doesn't have a size of its own");
     expect(Ui.setDocumentFont("Mono", font) && Ui.getDocumentFont("mono") === font, "a document's font family");
     expect(Ui.setDocumentFontFace("Mono", 700, false, font) && Ui.getDocumentFontFace("mono", 700, false) === font
         && Ui.setDocumentFontFace("Mono", 700, false, 0) && Ui.getDocumentFontFace("mono", 700, false) === 0,
@@ -1048,7 +1048,7 @@ function ecs() {
             && near(Arcade2d.getMaxFallSpeed(body), 600) && Arcade2d.setSolidMask(body, 1) && Arcade2d.getSolidMask(body) === 1,
             "its gravity, fall, mask");
         expect(!Arcade2d.isGrounded(body) && !Arcade2d.isBlockedLeft(body) && !Arcade2d.isBlockedRight(body)
-            && !Arcade2d.isBlockedAbove(body) && Arcade2d.getAirTime(body) === 0, "touching nothing yet");
+            && !Arcade2d.isBlockedAbove(body) && Arcade2d.getAirTime(body) === 0, "not touching anything yet");
         const ground = Actor.create();
         expect(Arcade2d.setGrid(ground, [0, 1, 1, 1], 2, 16, 0, 0) && Arcade2d.getGridCell(ground, 1, 0) === 1
             && Arcade2d.setGridCell(ground, 0, 0, 1) && Arcade2d.clearGrid(ground), "a grid of solid cells");
@@ -1303,7 +1303,7 @@ function frame() {
     expect(Draw.setBlendMode(AlphaMode.MULTIPLY) && Draw.getBlendMode() === AlphaMode.MULTIPLY && Draw.setBlendMode(AlphaMode.BLEND),
         "immediate mode's blend mode");
     expect(Render.getDrawCalls() >= 0 && Render.getTriangleCount() >= 0 && Render.getGpuBytes() >= 0, "frame stats");
-    expect(!Render.isContextLost() && !Render.isContextRestored(), "the GPU's context neither lost nor given back");
+    expect(!Render.isContextLost() && !Render.isContextRestored(), "the GPU's context not lost or given back");
     expect(Draw.polygon([100, 100, 120, 100, 110, 115], Color.get(ColorStock.WHITE)), "a polygon drawn");
     Render.pushClip(0, 0, 200, 200);
     Draw.text(font, "feature-test", 4, 120, 14, Color.get(ColorStock.WHITE));
@@ -1680,7 +1680,7 @@ function finish() {
         expect(Sprite.setSheet(gem, gems) && Sprite.playClip(gem, "gem", true) && Sprite.popClipEvents(gem, taken) === 1 && taken[0] === 5,
             "played: its first frame's event");
         expect(Sprite.setClipFacing(gem, "left") && Sprite.getClipFacing(gem) === "left" && Sprite.getClip(gem) === "gem",
-            "a facing it has no clip for");
+            "a facing it doesn't have a clip for");
         Actor.destroy(gem, ActorDestroy.DESTROY_CHILDREN);
         Resource.release(gems);
     }
@@ -1773,7 +1773,7 @@ function tilemap() {
     const walls = things;
     expect(Arcade2d.setGridFromLayer(walls, props) && Arcade2d.getGridCell(walls, 21, 9) === 1 && Arcade2d.getGridCell(walls, 4, 9) === 0,
         "a layer's cells a 2D body's solid grid");
-    expect(Scene.spawnObjects(scene, things) === 0, "the field's scene has no prefab of the map's classes");
+    expect(Scene.spawnObjects(scene, things) === 0, "the field's scene doesn't have a prefab of the map's classes");
     Actor.destroy(root, ActorDestroy.DESTROY_CHILDREN);
     Resource.release(island);
 }

@@ -5,7 +5,7 @@ For a game developer choosing between them, and for Rob deciding which to carry 
 ## What each is
 
 - **libwgf** is a game framework in C, retained mode: an application makes actors (sprites, models, text, lights, cameras) in trees under stages, and the library keeps them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
-- **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: an application draws what it wants each frame (`DrawTexture`, `DrawModel`) and keeps its own structure. In a page it is JS on WebGL2, no wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
+- **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: an application draws what it wants each frame (`DrawTexture`, `DrawModel`) and keeps its own structure. In a page it is JS on WebGL2, without wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
 - **A retained engine on helix** would be a second helix engine beside helix-raylib, over the same libraries and adapters. It doesn't exist. helix-legacy was retained (a `Sprite2D` an object, its bunnymark the slow row), and helix-render, the drawing library such an engine would likely want, is set aside: helix-raylib's rebuild on it failed its size and speed gates. Its column below is what it would need building.
 
 ## What it comes with
@@ -21,7 +21,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 | **2D drawing** | immediate shapes and textures; sprites as actors (size, pivot, tint, alpha modes, nine-slice, trimmed atlas frames); sprite batches; 2D cameras; render targets; clip regions | raylib's shapes, splines, textures, `Camera2D`, render textures, blend modes; the Sprites extra's instanced draw; the Textures extra's fills, tiled draws, nine-patches; a bulk sprite batch in progress | to build |
 | **Text and fonts** | TTF and OTF, bitmap fonts; text actors with wrapping and alignment, in 2D and 3D; a text buffer and view | TTF and OTF, BMFont, image fonts, SDF; raylib's measuring; no layout beyond it | to build (helix-render's `TextLayout2D`, set aside) |
 | **Textures and images** | PNG, JPEG, BMP, TGA, GIF, and KTX (compressed, the variant the GPU samples); CPU images (raylib's Image calls); cubemaps; sprite sheets from a grid or TexturePacker or Aseprite JSON | PNG, JPEG, BMP, TGA, QOI, GIF (animated); raylib's CPU image editing; cubemaps; atlases from TexturePacker JSON and Starling XML; no compressed formats | helix-raylib's readers |
-| **3D drawing** | models from glTF as actor trees; generated meshes; metallic-roughness materials and unlit; custom shaders; directional, point, and spot lights; shadows; environments (image-based light, a sky); instancing; frustum culling; 3D sprites and text | meshes, par_shapes, heightmaps; glTF and OBJ models; the Lighting extra's Phong and PBR shaders; shadows for up to 4 lights; skybox from a cubemap; instanced meshes; VR stereo; no fog or frustum culling (libwgf has no fog either) | to build |
+| **3D drawing** | models from glTF as actor trees; generated meshes; metallic-roughness materials and unlit; custom shaders; directional, point, and spot lights; shadows; environments (image-based light, a sky); instancing; frustum culling; 3D sprites and text | meshes, par_shapes, heightmaps; glTF and OBJ models; the Lighting extra's Phong and PBR shaders; shadows for up to 4 lights; skybox from a cubemap; instanced meshes; VR stereo; no fog or frustum culling (libwgf doesn't have fog either) | to build |
 | **Animation** | glTF skeletal on the GPU, layers, blends, shared clips; sprite sheet clips; tweens on the tick clock | glTF skeletal on the GPU, a two-clip blend and per-bone masks; the tweens extra; no sprite clip system | to build |
 | **Particles** | 2D and 3D emitters on the GPU | the Particles extra: 3D on the GPU (lit), 2D on the CPU | helix-raylib's extra |
 | **Audio** | WAV, MP3, Ogg, whole or streamed; voices with pitch and pan; buses (master, music, effects); spatial voices and a listener | WAV, Ogg, MP3, QOA; sounds, music, procedural streams; groups with fades in helix-services; no 3D audio; effects specified, their adapters not built | helix-services' |
@@ -37,7 +37,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 
 ## Size
 
-A page's code gzipped (the page, its JS, its wasm), as helix counts it, no assets.
+A page's code gzipped (the page, its JS, its wasm), as helix counts it, without assets.
 
 | | libwgf | helix-raylib |
 |---|---:|---:|
@@ -82,7 +82,7 @@ helix-raylib's API is raylib 5.5's, which a model already knows; libwgf's is lea
 - **It didn't save mistakes:** its runs failed to build most often and met the fewest items. Where helix-raylib differs from the raylib a model remembers (`...Async` loads, a waiting call refused in a lambda, shaders compiled ahead), what the model knows points the wrong way.
 - **Told where the extras are, helix-raylib's agents were cheaper still.** helix's own trial (2026-11-13, `docs/trials/results/2026-11-13-wardens-extras.md`, its findings in helix's commit `65a19b02`): Wardens built natively by 18 fresh agents, 3 on raylib's docs alone and 15 with one line pointing at the extras and their API page. With the extras: $2.17 a run against $2.61, 18.4 minutes against 22.1, 66 turns against 77, every run using them (`Models`, `Lighting`, `GuiSkins`, `VirtualGamepad`, `Device`), all 18 built natively and in a page. Without the pointer, agents built their own; libwgf's did the same with libwgf's parts (bars over actors, skinned menus, a model's nodes walked by hand).
 
-**The comparison still missing** is libwgf's under the same terms: its Wardens entrants given an index of what libwgf has, beside helix's $2.17. libwgf's three runs (2026-11-20) had its docs but no index, nearer helix's blind runs than its runs with the extras.
+**The comparison still missing** is libwgf's under the same terms: its Wardens entrants given an index of what libwgf has, beside helix's $2.17. libwgf's three runs (2026-11-20) had its docs but not an index, nearer helix's blind runs than its runs with the extras.
 
 **The model for that index is PixiJS's** ([pixijs.com/llms](https://pixijs.com/llms)), better laid out than either engine's docs: `llms.txt`, an index of every page by group with a line on what each is for, loaded first; a medium file of the guides without the reference; the full reference; and skills for coding agents, its preferred route, installed in one command. Its site puts core concepts first, opens each area with an overview and then a page a class, and keeps guides, tutorials, examples, a playground, and the API apart. libwgf's own is on its ROADMAP (jam-ready's "Docs for agents", and Distribution's docs site).
 

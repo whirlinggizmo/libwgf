@@ -239,7 +239,7 @@ static fly_t *fly_of_at(wgf_actor_t camera, const char *caller)
     return NULL;
 }
 
-/* The entry of a live 3D camera, made with the defaults when it has none; NULL for anything
+/* The entry of a live 3D camera, made with the defaults when it doesn't have one; NULL for anything
  * else, or 64 taken. */
 static fly_t *fly_made_at(wgf_actor_t camera, const char *caller)
 {

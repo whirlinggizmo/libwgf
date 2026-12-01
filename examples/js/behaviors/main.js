@@ -58,7 +58,7 @@ class Spawner extends Behavior {
         this.clock += dt;
         while (this.clock >= SPAWN_EVERY) {
             this.clock -= SPAWN_EVERY;
-            const p = Actor.getPosition(this.actor, this.at); // fills `at`, so no object is made each tick
+            const p = Actor.getPosition(this.actor, this.at); // fills `at`, so an object isn't made each tick
             spawnBall(p.x, p.y, Random.getRange(0, Math.PI * 2), Random.getRange(140, 220));
         }
     }

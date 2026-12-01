@@ -13,7 +13,7 @@
 // - Escape quits, where quitting means anything (not in a browser).
 //
 // A text field's text is a text buffer, made once: the field writes what is typed into it, and
-// the game reads or sets it when it wants. The default style is used, so nothing is loaded.
+// the game reads or sets it when it wants. The default style is used, so a file isn't loaded.
 //
 // Its probes: ui.volume, ui.sound (1 on), ui.difficulty, ui.lives, ui.clicks (Apply pressed),
 // and ui.modal (1 while the modal is open). libwgf publishes ui.focus.
@@ -87,7 +87,7 @@ function settingsPanel() {
     }
     if (Ui.button("reset", "Reset...")) confirming = true;
     Ui.endBox();
-    // The log: its text is the buffer's, given as a handle, so a frame passes no text. It follows
+    // The log: its text is the buffer's, given as a handle, so a frame doesn't pass any text. It follows
     // its end as lines are added.
     Ui.textView("log", log, 0, 72, true);
     Ui.endPanel();

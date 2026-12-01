@@ -12,11 +12,11 @@
  * WebGL2 context of the decoder's own (a 2D canvas would premultiply them, losing a level or so
  * at a partly transparent edge), never the application's, whose state stays as it was. Done in a
  * later update. helix's page decoder, read back exactly. Its context is let go of (lost on
- * purpose) once no decode is under way, so a page holds it only while it decodes: a browser
+ * purpose) once a decode isn't under way, so a page holds it only while it decodes: a browser
  * keeps few WebGL contexts at once, and past them it loses the oldest, which may be a page's
  * own. Whatever throws reading one back is that decode FAILED, never one left pending. */
 
-/* The decoder's context let go of when nothing is decoding. */
+/* The decoder's context let go of when it isn't decoding. */
 EM_JS(void, wgf_gfx_js_decode_idle, (void), {
     const gl = Module.wgfDecodeGl;
     if (!gl || (Module.wgfDecodes && Module.wgfDecodes.size > 0)) return;

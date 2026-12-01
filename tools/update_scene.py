@@ -17,7 +17,7 @@ The rule (BUILDING.md, "Scene files"):
 
 A block starting `from` a prefab and adding a kind its prefab hasn't is refused (in
 version 2 it would make a second part): the file is left as it is, and the line named.
---check changes nothing and fails naming each file still at version 1. Standard library
+--check doesn't change anything, and fails naming each file still at version 1. Standard library
 only; words are split as the scene parser splits them, by spaces, a comment's `#`
 outside quotes.
 """
@@ -126,7 +126,8 @@ def update(text):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('files', nargs='+', type=Path)
-    parser.add_argument('--check', action='store_true', help='change nothing; fail naming each file at version 1')
+    parser.add_argument('--check', action='store_true',
+                        help='don\'t change anything; fail naming each file at version 1')
     args = parser.parse_args()
     failed = 0
     for path in args.files:

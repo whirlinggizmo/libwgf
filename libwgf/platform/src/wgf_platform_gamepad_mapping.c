@@ -108,7 +108,7 @@ static bool equals(const char *text, size_t length, const char *word)
 }
 
 /* One `target:source` field into `binding`; false for a field that isn't one (`platform:`, a
- * target libwgf has no place for, as misc1 and the paddles, or a source it can't read). */
+ * target libwgf doesn't have a place for, as misc1 and the paddles, or a source it can't read). */
 static bool read_binding(const char *field, size_t length, binding_t *binding)
 {
     const char *colon = memchr(field, ':', length), *at, *end = field + length;

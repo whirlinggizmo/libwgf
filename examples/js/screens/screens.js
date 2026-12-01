@@ -105,7 +105,7 @@ const METER_WIDTH = 300;
 //
 // When the pause screen covers play, the screen stack pauses play and its stage. The tweens
 // of actors on it freeze with them, and so does this behavior: its onFrame isn't called.
-// A number's tween belongs to no actor, so this pauses it.
+// A number's tween doesn't belong to an actor, so this pauses it.
 export class Play extends ScreenBehavior {
     charge = 0;
 

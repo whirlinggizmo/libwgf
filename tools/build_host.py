@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the web host a JS application runs on: libwgf linked for the web with no main,
+"""Build the web host a JS application runs on: libwgf linked for the web without a main,
 exporting its calls.
 
     tools/build_host.py [--variant NAME] [--exports FILE] [--out DIR] [--no-stage]

@@ -82,7 +82,7 @@ function frame() {
     const viewed = viewFrames.slice(WARM).sort((a, b) => a - b);
     console.log(`calls: chat ${Math.round(timed[FRAMES >> 1])}`);
     console.log(`calls: chat-view ${Math.round(viewed[FRAMES >> 1])}`);
-    console.log(Main.sink !== 0 ? "calls done: PASS" : "calls done: FAIL (nothing was called)");
+    console.log(Main.sink !== 0 ? "calls done: PASS" : "calls done: FAIL (the calls didn't run)");
     wgf.wgf_app_quit();
 }
 

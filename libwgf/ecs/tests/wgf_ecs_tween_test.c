@@ -66,7 +66,7 @@ int main(void)
     expect(!wgf_handle_is_alive(t) && wgf_tween_get_value(t) == 0.0f, "ended: let go of");
     wgf_log_set_history(8);
     wgf_tween_destroy(t);
-    expect(wgf_log_get_history_count() == 0, "destroying a finished tween logs nothing");
+    expect(wgf_log_get_history_count() == 0, "destroying a finished tween doesn't log anything");
     wgf_log_set_history(0);
 
     { /* the game suspended (wgf_loop_set_suspended): a number's tween waits, one not suspendable runs on */

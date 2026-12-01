@@ -41,7 +41,7 @@
  * place (wgf_asset_reload), where wgf_scene_enable_reload was called: what each actor's block
  * changed in the file is changed on it, blocks gone are removed and new ones made, by their
  * paths: wgf_ecs_scene_reload.c, a file of its own, reached through the pointer
- * wgf_scene_enable_reload sets, so an application that never calls it links none of it. */
+ * wgf_scene_enable_reload sets, so an application that never calls it doesn't link any of it. */
 
 #define FILE_MAX (4 << 20)
 #define LINE_MAX_BYTES 4096
@@ -138,7 +138,7 @@ static const kind_t kinds[] = {
      false},
     {"behavior", ROLE_BEHAVIOR, 0, {{"name", V_TEXT}}, true},
     /* physics3d's (wgf_body3d.h, wgf_vehicle.h): any key, its text handed to physics, which
-       reads it, so an application without physics carries none of its keys */
+       reads it, so an application without physics doesn't carry any of its keys */
     {"body3d", ROLE_COMPONENT, WGF_COMPONENT_BODY3D, {{NULL, 0}}, true},
     {"vehicle", ROLE_COMPONENT, WGF_COMPONENT_VEHICLE, {{NULL, 0}}, true},
     {"shape2d",
@@ -691,7 +691,7 @@ wgf_ecs_priv_scene_data_t *wgf_ecs_priv_scene_parse(const char *text, size_t siz
             open = data->count++;
         } else if (strcmp(words[0], "end") == 0) {
             if (open < 0 || words[1] != NULL) {
-                fail(&parser, open < 0 ? "an `end` with nothing to end" : "`end` takes nothing", NULL);
+                fail(&parser, open < 0 ? "an `end` with nothing to end" : "`end` doesn't take anything", NULL);
                 break;
             }
             open = -1;
@@ -843,7 +843,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             else wgf_arcade2d_set_solid_mask(e, (int)v->n[0]);
             break;
         case WGF_COMPONENT_BODY3D:
-        case WGF_COMPONENT_VEHICLE: { /* through physics' hooks: none was added without them */
+        case WGF_COMPONENT_VEHICLE: { /* through physics' hooks: one wasn't added without them */
             const wgf_ecs_priv_part_component_t *part = wgf_ecs_priv_get_part_component((wgf_component_t)what_of(kind));
             if (part != NULL && wgf_actor_has_component(e, (wgf_component_t)what_of(kind))) {
                 part->set(e, key, v->text);
@@ -895,7 +895,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             else if (strcmp(key, "facing") == 0) wgf_text_set_facing(actor, (wgf_sprite_facing_t)(int)v->n[0]);
             else wgf_text_set_align(actor, (wgf_text_halign_t)(int)v->n[0], (wgf_text_valign_t)(int)v->n[1]);
             break;
-        case KIND + WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: no model was made without one */
+        case KIND + WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: a model wasn't made without one */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             float params[4];
             int i;
@@ -977,7 +977,8 @@ static void apply_thing(const wgf_ecs_priv_scene_data_t *data, const thing_t *th
                     *behavior = wgf_actor_add_behavior(actor, line->settings[j].value);
             }
             if (*behavior == 0) {
-                wgf_log_warn("wgf_scene: line %d: parameters for a behavior, but the actor has none yet", line->number);
+                wgf_log_warn("wgf_scene: line %d: parameters for a behavior, but the actor doesn't have one yet",
+                             line->number);
                 continue;
             }
         }
@@ -1002,11 +1003,11 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_data_t *data, int thing)
             /* through the particles part's hooks: an application makes emitters to link them */
             const wgf_gfx_priv_emitter_scene_t *hooks = wgf_gfx_priv_get_emitter_scene();
             if (hooks != NULL) return hooks->create(kinds[kind].what == WGF_ACTOR_KIND_EMITTER2D);
-            wgf_log_error("wgf_scene: the application has no particles (a game: \"emitters\" in wgf.json's features; "
-                          "C: call wgf_emitter2d_create): a plain actor made in its place");
+            wgf_log_error("wgf_scene: the application doesn't have particles (a game: \"emitters\" in wgf.json's "
+                          "features; C: call wgf_emitter2d_create): a plain actor made in its place");
             return wgf_actor_create();
         }
-        case WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: an application with no stage links no 3D */
+        case WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: an application with no stage doesn't link 3D */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             if (hooks != NULL) return hooks->create();
             wgf_log_warn("wgf_scene: a model is drawn on a stage: make one first (a plain actor made in its place)");
@@ -1175,7 +1176,7 @@ static void *prepare(const char *path)
 }
 
 /* Set by wgf_scene_enable_reload: what a scene's file loaded again changes, and what it keeps
- * to change (wgf_ecs_scene_reload.c). NULL: scenes don't load again, and nothing is kept. */
+ * to change (wgf_ecs_scene_reload.c). NULL: scenes don't load again, and it doesn't keep anything. */
 static const wgf_ecs_priv_scene_reload_t *scene_reload;
 
 /* The file's data the scene's, READY; in place of what it held when it loads again, what it
@@ -1352,7 +1353,7 @@ static bool defer(int thing, wgf_actor_t root, int depth)
 }
 
 /* The references in the behaviors of `actor` and everything under it found, as it and all
- * made with it are there: the actors a scene just made, so no other tree is walked. A file's
+ * made with it are there: the actors a scene just made, so another tree isn't walked. A file's
  * root that waits for its file is left until its tree is made, so it can refer into it. */
 static void resolve_tree(wgf_actor_t actor)
 {

@@ -15,7 +15,7 @@ extern "C" {
  *
  * Place and aim it with the actor calls (wgf_actor_look_at). A light shines down its -z.
  *
- * - Nothing is lit implicitly. A stage with no lights and no ambient light is black.
+ * - Lighting isn't implicit. A stage without lights or ambient light is black.
  * - Each model is lit by the up to 8 lights that reach it most, by their brightness and their
  *   falloff at its box. Point and spot lights whose range doesn't reach a model are skipped
  *   for it.
@@ -38,9 +38,9 @@ typedef enum wgf_light_type_t {
     WGF_LIGHT_TYPE_SPOT = 2         /* from a point, in a cone down its -z: a flashlight */
 } wgf_light_type_t;
 
-/* Creates a white light of intensity 1, with no range limit, and a spot cone of pi/6 to pi/4.
+/* Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
  *
- * Returns 0 if `type` isn't a light type, or if there is no room for another actor. */
+ * Returns 0 if `type` isn't a light type, or if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_light_create(wgf_light_type_t type);
 WGF_API wgf_light_type_t wgf_light_get_type(wgf_actor_t light);
 
@@ -63,7 +63,7 @@ WGF_API float wgf_light_get_range(wgf_actor_t light);
 /* Sets or gets a spot light's cone, in radians from its direction.
  *
  * - Inside `inner`, the light is full.
- * - Past `outer`, there is none.
+ * - Past `outer`, there isn't any.
  * - Between them, it fades smoothly.
  *
  * These are glTF's innerConeAngle and outerConeAngle. `outer` is clamped to 0..pi/2, and
@@ -79,7 +79,8 @@ WGF_API float wgf_light_get_spot_outer_angle(wgf_actor_t light);
  * memory.
  *
  * - Models cast and receive shadows (wgf_model_set_shadow_casting and
- *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts cast nothing.
+ *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast
+ *   anything.
  * - Directional and spot lights cast. A point light doesn't: turning it on is refused (returns
  *   false, warned), since it would need six maps, one each way.
  * - Up to 4 lights cast at once: the first ones a stage's draw finds in its tree. Past that, a
@@ -97,7 +98,7 @@ WGF_API bool wgf_light_is_shadow_casting(wgf_actor_t light);
  *   sharper shadow.
  * - A spot light covers its cone out to this distance or its range, whichever is nearer.
  *
- * set_shadow_distance returns false, and changes nothing, for a distance of 0 or less. */
+ * set_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less. */
 WGF_API bool wgf_light_set_shadow_distance(wgf_actor_t light, float distance);
 WGF_API float wgf_light_get_shadow_distance(wgf_actor_t light);
 
@@ -132,7 +133,7 @@ WGF_API wgf_color_t wgf_light_get_shadow_color(wgf_actor_t light);
  * Too little bias and lit surfaces stripe ("shadow acne"). Too much, and a shadow creeps away
  * from its caster.
  *
- * set_shadow_bias returns false, and changes nothing, if either is negative. */
+ * set_shadow_bias returns false, and doesn't change anything, if either is negative. */
 WGF_API bool wgf_light_set_shadow_bias(wgf_actor_t light, float constant, float slope);
 WGF_API float wgf_light_get_shadow_bias_constant(wgf_actor_t light);
 WGF_API float wgf_light_get_shadow_bias_slope(wgf_actor_t light);

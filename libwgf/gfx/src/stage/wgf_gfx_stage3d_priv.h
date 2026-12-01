@@ -43,15 +43,15 @@ int wgf_gfx_priv_light_select(const wgf_gfx_priv_stage3d_light_t *lights, int co
                               wgf_vec3_t world_max, int *out_indices, int max_out);
 
 /* The particles part's hooks (wgf_gfx_emitter.c), set by the first emitter, so a stage
- * names no part: `record` records a 3D emitter's particles for the frame through
+ * doesn't name a part: `record` records a 3D emitter's particles for the frame through
  * `view_proj` with the camera's right and up, giving its alpha mode (wgf_alpha_mode_t),
  * and returns the draw's number (-1: nothing to draw); `draw` draws it in the open pass. */
 /* A sprite drawn with a material, made a stage's item (wgf_gfx_sprite_material.c): `item`
  * (zeroed) given its quad as its mesh (one unit across in x and y, facing +z, its texture
  * coordinates 0, 0 at its top left), placed where `quad` would be drawn seen through `view`,
  * its material, its region of its texture, and how its alpha draws; false for a quad with
- * no face. Set by the first sprite given a material, so a stage whose sprites have none
- * links none of it. */
+ * no face. Set by the first sprite given a material, so a stage whose sprites don't have one
+ * doesn't link any of it. */
 struct wgf_gfx_priv_stage3d_item_t;
 struct wgf_gfx_priv_sprite_quad_t;
 typedef bool (*wgf_gfx_priv_sprite_item_t)(const wgf_gfx_priv_actor_t *sprite,
@@ -61,7 +61,7 @@ typedef bool (*wgf_gfx_priv_sprite_item_t)(const wgf_gfx_priv_actor_t *sprite,
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill);
 
 /* A nine-slice sprite cut into its pieces (wgf_gfx_priv_sprite_nine3d), into nine at `pieces`: set by the first
- * sprite given borders, so a stage whose sprites have none links none of it. */
+ * sprite given borders, so a stage whose sprites don't have them doesn't link any of it. */
 typedef int (*wgf_gfx_priv_sprite_nine_t)(const wgf_gfx_priv_actor_t *sprite, wgf_mat4_t world,
                                           const struct wgf_gfx_priv_sprite_quad_t *whole,
                                           struct wgf_gfx_priv_sprite_quad_t *pieces);

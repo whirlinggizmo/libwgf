@@ -171,7 +171,7 @@ int main(void)
     expect(run.first_random == seeded_first, "the same seed, the same numbers");
 
     run_autopilot("wgf-autopilot 1\n"
-               "at 3 expect presses == 1\n" /* nothing was pressed */
+               "at 3 expect presses == 1\n" /* a key wasn't pressed */
                "at 3 expect never_set > 0\n"
                "at 4 expect ticks == 5\n"
                "at 5 end\n",
@@ -260,7 +260,7 @@ int main(void)
             "wgf-autopilot 1\nat 1 wait score == 1 2\n", /* more than the command takes */
             "wgf-autopilot 1\nat 1 wait score == 1 within\n",    /* within no time */
             "wgf-autopilot 1\nat 1 wait score == 1 within 0\n",  /* within 0 seconds */
-            "wgf-autopilot 1\nat 1 expect score == 1 within 5\n", /* an expect has no longest */
+            "wgf-autopilot 1\nat 1 expect score == 1 within 5\n", /* an expect doesn't have a longest */
             "wgf-autopilot 1\nat 1 text\n",              /* nothing to type */
             "wgf-autopilot 1\nat 1 log \x01\n",          /* a control character */
             "wgf-autopilot 1\nat 1 expect screen < \"a\"\n",     /* text compared with < */

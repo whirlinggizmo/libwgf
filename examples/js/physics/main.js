@@ -9,7 +9,7 @@
 //
 // Controls:
 // - Point at a body to highlight it.
-// - Space kicks the highlighted body up, or the next one in the pile when none is.
+// - Space kicks the highlighted body up, or the next one in the pile when one isn't.
 // - R puts the pile back where it started.
 // - Escape quits, where quitting means anything (not in a browser).
 //
@@ -53,7 +53,7 @@ function body(mesh, tint, x, y, z) {
     return model;
 }
 
-// The sensor's behavior: it counts the bodies that enter it. A sensor body meets no body, so
+// The sensor's behavior: it counts the bodies that enter it. A sensor body doesn't meet any body, so
 // the pile falls straight through it.
 class Sensor extends Behavior {
     count = 0; // how many bodies have entered, since the last reset
@@ -186,7 +186,7 @@ function frame() {
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
     Stage3d.draw(stage);
 
-    // The sensor has no model: its outline is drawn, bright for a moment after each entry.
+    // The sensor doesn't have a model: its outline is drawn, bright for a moment after each entry.
     if (Draw.begin3d(camera)) {
         const lit = counter() && counter().sinceLast < 0.2;
         Draw.cubeWires(0, 2.6, 0, 5, 0.8, 5, Color.get(lit ? ColorStock.LIME : ColorStock.DARKGREEN));

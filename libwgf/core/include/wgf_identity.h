@@ -14,7 +14,7 @@ extern "C" {
  * On the desktop, the identity names the application's own directories:
  * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
  * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
- * - The company is "DefaultCompany" until set, so that no unset name looks like anyone's.
+ * - The company is "DefaultCompany" until set, so that an unset name doesn't look like anyone's.
  * - The product is the executable's name without its extension. Where that can't be
  *   told, it is "DefaultApp".
  *
@@ -28,10 +28,10 @@ extern "C" {
  * - A Windows device name, such as "CON", gets a "_" in front.
  *
  * NULL or "" puts the default back. A setter returns false, and keeps the last name, if
- * nothing is left of the name after that, or if it is 128 bytes or more. A long name is
+ * there isn't anything left of the name after that, or if it is 128 bytes or more. A long name is
  * refused, never cut short.
  *
- * On the web nothing is kept by these names, since the browser keeps each site's files
+ * On the web libwgf doesn't keep anything by these names, since the browser keeps each site's files
  * apart itself. */
 WGF_API bool wgf_identity_set_company(const char *company);
 WGF_API const char *wgf_identity_get_company(void);

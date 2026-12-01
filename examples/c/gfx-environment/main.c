@@ -27,7 +27,7 @@
  * world around them; rougher surfaces blur it. The environment is prepared on a worker
  * as it loads (on the web, a step at a time within the load budget, which this application
  * raises while one is loading, as a loading screen would); until it is READY the stage is
- * lit by nothing.
+ * unlit.
  *
  *   E            environment: sunset, studio, none
  *   B            background: sharp, soft, blurred, off
@@ -58,7 +58,7 @@ static struct {
     int blur;        /* an index into BLURS; BLUR_COUNT: no background */
     wgf_stage3d_tonemap_t tonemap;
     float exposure, rotation, time;
-    float load_budget; /* the default, given back once nothing loads */
+    float load_budget; /* the default, given back once loading stops */
 } g;
 
 static void apply_environment(void)

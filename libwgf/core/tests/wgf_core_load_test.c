@@ -130,7 +130,7 @@ static wgf_handle_t make(const char *path)
     return make_with(&loader, path);
 }
 
-/* Update until nothing is pending, as a frame loop would; the updates it took. */
+/* Update until loads aren't pending, as a frame loop would; the updates it took. */
 static int settle(void)
 {
     int updates = 0;
@@ -160,7 +160,7 @@ static void run(const char *label, int workers)
     bad = make("things/bad.txt");
     unfinishable = make("things/unfinishable.txt");
     cancelled = make("things/cancelled.txt");
-    expect(thing(missing)->status == 0 && thing(bad_path)->status == 0, "nothing fails inside the request");
+    expect(thing(missing)->status == 0 && thing(bad_path)->status == 0, "a load doesn't fail inside the request");
     expect(wgf_core_priv_load_request(&loader, "things/cancelled.txt", cancelled), "a second request, same resource");
     expect(wgf_core_priv_load_cancel(cancelled), "cancel");
     expect(!wgf_core_priv_load_cancel(cancelled), "cancel again: none left, both requests went");
@@ -216,7 +216,7 @@ static void run(const char *label, int workers)
         expect(live_prepared == 0, "the failed one's data discarded");
         wgf_core_priv_handle_pool_free(&thing_pool, stepped);
         wgf_core_priv_handle_pool_free(&thing_pool, unpreparable);
-        if (workers == 0) { /* a long one in steps holds no other load back */
+        if (workers == 0) { /* a long one in steps doesn't hold another load back */
             int guard = 0;
             stepped = make_with(&stepped_loader, "things/a.txt");
             after = make("things/b.txt");
@@ -298,7 +298,7 @@ int main(void)
         wgf_core_priv_handle_pool_free(&thing_pool, after);
     }
 
-    /* shutdown with requests in flight discards their data and calls no one */
+    /* shutdown with requests in flight discards their data and doesn't call anyone */
     make("things/a.txt");
     make("things/slow.txt");
     wgf_core_priv_load_set_worker_count(0); /* and one partway through its steps here */

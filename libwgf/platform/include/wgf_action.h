@@ -81,7 +81,7 @@ WGF_API bool wgf_action_bind_touch(const char *action, float x, float y, float w
  * - is_stick_held: whether a finger holds it.
  * - get_stick_origin: where the finger landed.
  * - get_stick_knob: where its knob is.
- * Positions are in logical pixels, and 0, 0 while no finger holds it. */
+ * Positions are in logical pixels, and 0, 0 while a finger doesn't hold it. */
 WGF_API bool wgf_action_bind_touch_stick(const char *action_x, const char *action_y, float x, float y, float width,
                                          float height, float radius);
 WGF_API bool wgf_action_is_stick_held(const char *action_x);
@@ -91,7 +91,7 @@ WGF_API wgf_vec2_t wgf_action_get_stick_knob(const char *action_x);
 /* Removes every binding of `action` and keeps the action, so a remap screen can bind it
  * again.
  *
- * Returns false if there is no such action. */
+ * Returns false if the action doesn't exist. */
 WGF_API bool wgf_action_clear(const char *action);
 
 /* Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.

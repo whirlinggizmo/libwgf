@@ -253,7 +253,7 @@ static double step(int index)
                "\"\" once COMPLETE: the whole sound again, STOPPED at its start");
         {
             const wgf_handle_t third = wgf_voice_create(streamed);
-            expect(!wgf_voice_set_segment(third, "mid"), "a streamed sound has no segments");
+            expect(!wgf_voice_set_segment(third, "mid"), "a streamed sound doesn't have segments");
             wgf_voice_destroy(third);
         }
         wgf_voice_destroy(voice);
@@ -270,7 +270,7 @@ static double step(int index)
                    !wgf_sound_play(sound, -1.0f, 1.0f, 0.0f) && !wgf_sound_play(sound, 1.0f, NAN, 0.0f) &&
                    !wgf_sound_play(sound, 1.0f, 1.0f, INFINITY),
                "play refused: a streamed sound, a non-sound, a volume below 0, a pitch or pan not finite");
-        expect(wgf_audio_priv_play_count(0) == 0, "nothing refused plays");
+        expect(wgf_audio_priv_play_count(0) == 0, "a refused voice doesn't play");
         expect(wgf_sound_set_polyphony(sound, 2) && wgf_sound_get_polyphony(sound) == 2, "polyphony set to 2");
         expect(wgf_sound_play(sound, 0.5f, 1.0f, -1.0f) && wgf_sound_play(sound, 0.5f, 2.0f, 0.0f) &&
                    wgf_sound_play(sound, 0.5f, 1.0f, 1.0f),
@@ -288,7 +288,7 @@ static double step(int index)
             for (int i = 0; i < 65; i++) played += wgf_sound_play(sound, 0.01f, 1.0f, 0.0f);
             expect(played == 65 && wgf_audio_priv_play_count(0) == 64,
                    "65 plays: 64 sounding, every sound's cap, the oldest let go of");
-            expect(wgf_voice_get_state(kept) == WGF_PLAY_STATE_PLAYING, "the game's own voice counts in neither");
+            expect(wgf_voice_get_state(kept) == WGF_PLAY_STATE_PLAYING, "the game's own voice doesn't count in either");
             wgf_voice_destroy(kept);
         }
         expect(wgf_sound_set_polyphony(sound, 8), "polyphony 8 again");

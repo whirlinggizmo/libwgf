@@ -1,10 +1,10 @@
 """libwgf's public API as clang reads it: every function, enum, struct, typedef, and
 #define the public headers declare, with the doc comment above each. The tools that need
-to know what is in the headers ask this, never the headers' text (CONVENTIONS: no tool
-scans source).
+to know what is in the headers ask this, never the headers' text (CONVENTIONS: a tool doesn't
+scan source).
 
     from headers import read
-    api = read()                   # None when there is no clang (see find_clang)
+    api = read()                   # None when there isn't a clang (see find_clang)
     api.functions['wgf_model_create'].params   # [Param(name='mesh', type='wgf_handle_t', ...)]
 
 One translation unit includes every public header (include/ and each layer's
@@ -46,7 +46,7 @@ class Function:
     doc: str         # the comment above it, as text ('' when none)
     variadic: bool = False
     exported: bool = False   # marked WGF_API: clang's visibility attribute
-    static: bool = False     # static inline: C sugar no binding sees
+    static: bool = False     # static inline: C sugar a binding doesn't see
     offset: int = -1         # where its name is in the header, in bytes (-1 when unknown)
 
 
@@ -84,7 +84,7 @@ class Api:
     macros: dict = field(default_factory=dict)      # name -> header: function-like (wgf_log_debug)
     headers: list = field(default_factory=list)     # every public header, from the root
     type_docs: dict = field(default_factory=dict)   # typedef name -> the comment above it ('' when none)
-    overviews: dict = field(default_factory=dict)   # header -> its overview: a first comment no declaration owns
+    overviews: dict = field(default_factory=dict)   # header -> its overview: a first comment a declaration doesn't own
 
 
 def find_clang(emcc=None):
@@ -195,9 +195,9 @@ def _doc(node, sources):
 
 
 def _overview(text):
-    """A header's overview: its comments no declaration owns (a top-level comment a blank
+    """A header's overview: its comments a declaration doesn't own (a top-level comment a blank
     line follows: what the header is, and its sections' notes), in order, each as _doc
-    keeps its lines, apart by a blank line; '' when it has none."""
+    keeps its lines, apart by a blank line; '' when it doesn't have one."""
     lines = text.replace('\r\n', '\n').split('\n')
     parts, i = [], 0
     while i < len(lines):
@@ -271,7 +271,7 @@ _cache = {}
 
 
 def read(root=ROOT, headers=None, emcc=None):
-    """The public API of the libwgf at `root`, read by clang; None when there is no
+    """The public API of the libwgf at `root`, read by clang; None when there isn't a
     clang. `headers` (default: every public header) is what the translation unit
     includes; `emcc`, Emscripten's compiler to find clang beside (find_clang). Raises
     ClangError when clang can't parse it. Cached per process."""
@@ -361,7 +361,7 @@ def read(root=ROOT, headers=None, emcc=None):
     for line in _run(clang, sysroot, ['-E', '-dD', *flags], source, root).splitlines():
         if line.startswith('# ') and '"' in line:
             # a line marker: the file, its backslashes escaped (Windows); or a pseudo-file
-            # such as <built-in> or <command line>, which names nothing on disk
+            # such as <built-in> or <command line>, which doesn't name anything on disk
             named = line.split('"')[1].replace('\\\\', '\\')
             current = None if named.startswith('<') else Path(named).resolve()
         elif line.startswith('#define ') and current in ours:
@@ -381,5 +381,5 @@ def read(root=ROOT, headers=None, emcc=None):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('headers.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('headers.py: a module the other tools import: there isn\'t anything to run')

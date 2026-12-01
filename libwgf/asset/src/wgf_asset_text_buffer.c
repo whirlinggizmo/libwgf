@@ -16,7 +16,7 @@
 /* Text buffers: a resource of a pool of its own ("asset.text_buffer"), text in memory. One
  * from a file is read on a worker and moved into its record on the main thread; one made in
  * code is READY as it is added. A part of its own, installed by the first buffer, so an
- * application that makes none links none of it. */
+ * application that doesn't make one doesn't link any of it. */
 
 enum { TEXT_MAX = 16 * 1024 * 1024 }; /* bytes, without the NUL */
 
@@ -164,7 +164,7 @@ static void free_buffer(wgf_handle_t buffer, void *record)
 }
 
 /* Its loader is set by the first buffer from a path (wgf_text_buffer_create), so an application that
- * makes them only in code links no loading. */
+ * makes them only in code doesn't link loading. */
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_text_buffer_create", .free = free_buffer};
 
 /* --- the part --------------------------------------------------------------- */

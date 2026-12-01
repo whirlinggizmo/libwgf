@@ -19,7 +19,7 @@
  * is then recorded flipped, as a target's is, so every one is stored top row first and an
  * effect reads it as it is (wgf.glsl). A part of its own, installed by the first effect
  * added: render reaches it through one hook (wgf_gfx_priv_render_set_effects), so an
- * application without effects links none of it. */
+ * application without effects doesn't link any of it. */
 
 #define MAX_EFFECTS 8
 

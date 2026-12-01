@@ -12,14 +12,14 @@
 # On the web an example is a folder of the site, <site>/<name>/: its page, index.html,
 # and its application, <name>.js and <name>.wasm. The page is the example's own,
 # examples/c/<name>/index.html: written once from examples/c/wgf_page.html when the
-# example has none, never overwritten, and copied beside the application at each build.
+# example doesn't have one, never overwritten, and copied beside the application at each build.
 # tools/finish_site.py then stamps the versions in and writes the site's launcher.
 # tools/run_smoke.py, check_desktop.py, and check_web.py stage a variant and build
 # every example against it.
 # For tools/check_web.py alone: exports four of libwgf's private functions from the web
 # build, by name at the link, so the check can ask how many loads are pending and which
-# are stuck, and how many failed and which. The library exports nothing it doesn't declare; an application of one's own
-# leaves this off.
+# are stuck, and how many failed and which. The library doesn't export anything it doesn't
+# declare; an application of one's own leaves this off.
 option(WGF_CHECK_EXPORTS "Export the loader's pending count and log, for tools/check_web.py" OFF)
 set(wgf_example_dir "${CMAKE_CURRENT_LIST_DIR}") # this file's: inside the function, the list dir is the caller's
 # wgf_link_libwgf: the library and what it needs from the system, as an application of one's own

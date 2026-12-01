@@ -39,7 +39,7 @@
  *   Esc          quit, where quitting means anything
  *
  * It mixes the stage, shadows, particles, the UI, the 3D scale, and an effect in one frame,
- * which no example does; what it found is in docs/HISTORY.md ("Milestone 2, step 13"). It
+ * which other examples don't; what it found is in docs/HISTORY.md ("Milestone 2, step 13"). It
  * drew into a target of its own once, the menu with it, so below 100% a click missed the
  * button it showed; the 3D scale leaves the menu at the screen's pixels, so it doesn't. */
 

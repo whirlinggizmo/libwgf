@@ -34,7 +34,7 @@ typedef enum wgf_component_t {
     WGF_COMPONENT_BOUNDS = 2,   /* a rectangle the actor wraps around, is clamped to, or dies outside (wgf_bounds.h) */
     WGF_COMPONENT_LIFETIME = 3, /* seconds until the actor is destroyed (wgf_lifetime.h) */
     WGF_COMPONENT_COLLIDER = 4, /* a shape that overlaps other colliders, as triggers (wgf_collider.h) */
-    WGF_COMPONENT_VOICE = 5,    /* a voice with no sound yet (wgf_voice.h), destroyed with the actor, ending a loop */
+    WGF_COMPONENT_VOICE = 5,    /* a voice without a sound yet (wgf_voice.h), destroyed with the actor, ending a loop */
     WGF_COMPONENT_BODY3D = 6,     /* a rigid body in the physics world (wgf_body3d.h); start physics first */
     WGF_COMPONENT_VEHICLE = 7,  /* wheels, an engine, and a gearbox on a body (wgf_vehicle.h); start physics first */
     WGF_COMPONENT_ARCADE2D = 8    /* the arcade body: a box that moves and slides against solids (wgf_arcade2d.h) */
@@ -67,8 +67,8 @@ WGF_API wgf_voice_t wgf_actor_get_voice(wgf_actor_t actor);
  *
  * An actor's age is when its first component or behavior was added. find_with_component fills
  * `out` with as many as fit in `count`, and returns how many it filled. count_with_component
- * returns how many there are, to size `out`. Each component is indexed, so neither call looks
- * at every actor. NONE, or a value that isn't a component, finds none. */
+ * returns how many there are, to size `out`. Each component is indexed, so the calls don't look
+ * at every actor. NONE, or a value that isn't a component, doesn't find any. */
 WGF_API int wgf_actor_find_with_component(wgf_component_t component, wgf_actor_t *out, int count);
 WGF_API int wgf_actor_count_with_component(wgf_component_t component);
 

@@ -1,7 +1,7 @@
 #include "wgf_core_thread_priv.h"
 
-/* The web build without threads: one thread, so there is nothing to start, and
- * nothing for a lock to keep out. A web build with threads uses
+/* The web build without threads: one thread, so there isn't anything to start, or
+ * anything for a lock to keep out. A web build with threads uses
  * wgf_core_thread_posix.c instead. */
 
 bool wgf_core_priv_thread_is_available(void)
@@ -64,7 +64,7 @@ void wgf_core_priv_cond_destroy(wgf_core_priv_cond_t *cond)
 
 void wgf_core_priv_cond_wait(wgf_core_priv_cond_t *cond, wgf_core_priv_mutex_t *mutex)
 {
-    /* With one thread nothing could ever broadcast, so a wait would hang forever:
+    /* With one thread a broadcast could never happen, so a wait would hang forever:
        callers check is_available and don't wait. */
     (void)cond;
     (void)mutex;

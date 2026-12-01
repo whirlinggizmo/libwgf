@@ -285,7 +285,7 @@ static bool is_key(int key)
     return key >= WGF_KEY_SPACE && key <= WGF_KEY_MENU;
 }
 
-/* `action`'s next binding, the action made the first time; NULL when there is no room or
+/* `action`'s next binding, the action made the first time; NULL when there isn't room or
  * the name breaks the rule. */
 static binding_t *add(const char *name)
 {

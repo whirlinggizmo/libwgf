@@ -24,7 +24,7 @@ extern "C" {
 
 /* Sets probe `name` to the number `value`, adding the probe the first time.
  *
- * Returns false, and sets nothing, if `name` breaks the rules above, if `value` isn't
+ * Returns false, and doesn't set anything, if `name` breaks the rules above, if `value` isn't
  * finite, if it would be a 257th probe, or if core isn't running. */
 WGF_API bool wgf_probe_set_value(const char *name, double value);
 
@@ -38,7 +38,7 @@ WGF_API bool wgf_probe_has_value(const char *name);
 /* Sets or gets probe `name` as text (UTF-8, at most 255 bytes).
  *
  * set_text adds the probe the first time. From then on the probe is text, and its number
- * is 0, until a number is set again. It returns false, and sets nothing, if:
+ * is 0, until a number is set again. It returns false, and doesn't set anything, if:
  * - `name` breaks the rules above.
  * - `text` is NULL or longer than 255 bytes.
  * - It would be a 257th probe.

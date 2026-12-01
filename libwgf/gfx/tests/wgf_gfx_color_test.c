@@ -21,7 +21,7 @@ int main(void)
     expect(WGF_COLOR_RAYWHITE == 0xF5F5F5FFu, "sugar gives the color itself");
     expect(wgf_color_get(WGF_COLOR_STOCK_BLANK) == 0, "blank is 0, transparent");
     expect(wgf_color_get((wgf_color_stock_t)99) == 0 && wgf_color_get((wgf_color_stock_t)-1) == 0,
-           "a value that names no color gives 0");
+           "a value that doesn't name a color gives 0");
     expect(c == 0x0A141E28u, "make packs RRGGBBAA");
     expect(wgf_color_get_red(c) == 10 && wgf_color_get_green(c) == 20 && wgf_color_get_blue(c) == 30 &&
                wgf_color_get_alpha(c) == 40,

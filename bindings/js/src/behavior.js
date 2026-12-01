@@ -3,7 +3,7 @@
 // keeps it only for an application that names Behavior, and the host each parameter call only for
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
-// Nothing in C calls a behavior. The run takes the ecs's events before each of the application's
+// C doesn't call a behavior. The run takes the ecs's events before each of the application's
 // ticks and frames (wgf_world_pop_events) and makes, tells, and ends the objects from them.
 // It starts doing so at the first Behavior.register or Behavior.tag, so an application with no
 // behaviors can still take the events itself.
@@ -36,7 +36,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
  * `actor` is the behavior's actor, `id` its id among that actor's behaviors, and `name` the
- * name it was made for. A behavior of a name never registered is logged once and gets no object.
+ * name it was made for. A behavior of a name never registered is logged once and doesn't get an object.
  * A class with its own constructor passes its arguments on: `constructor(...args) { super(...args); }`.
  */
 export class Behavior {
@@ -67,11 +67,11 @@ export class Behavior {
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
     onDestroy() {}
 
-    /** Returns this behavior's parameter `key` as text, or "" if it has none. */
+    /** Returns this behavior's parameter `key` as text, or "" if it doesn't have one. */
     getParam(key) { return wgf_behavior_get_param(this.actor, this.id, key); }
-    /** Returns this behavior's parameter `key` as a number, or 0 if it has none or it isn't a number. */
+    /** Returns this behavior's parameter `key` as a number, or 0 if it doesn't have one or it isn't a number. */
     getParamNumber(key) { return wgf_behavior_get_param_number(this.actor, this.id, key); }
-    /** Returns the actor this behavior's parameter `key` names ("@name"), or 0 if it names none. */
+    /** Returns the actor this behavior's parameter `key` names ("@name"), or 0 if it doesn't name one. */
     getParamActor(key) { return wgf_behavior_get_param_actor(this.actor, this.id, key); }
     /** Returns whether this behavior has the parameter `key`. */
     hasParam(key) { return wgf_behavior_has_param(this.actor, this.id, key); }
@@ -82,7 +82,7 @@ export class Behavior {
         behaviorsOn();
     }
 
-    /** Marks `name` as a tag: a behavior name with no class, which gets no object and no warning. */
+    /** Marks `name` as a tag: a behavior name with no class, which doesn't get an object or a warning. */
     static tag(name) {
         behaviorTags.add(name);
         behaviorsOn();

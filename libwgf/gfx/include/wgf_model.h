@@ -20,16 +20,16 @@ extern "C" {
  *   model's own (wgf_material.h).
  * - The model holds a reference to its mesh and to its own materials.
  * - Place it with the actor calls.
- * - On a 2D stage it draws nothing. */
+ * - On a 2D stage it doesn't draw anything. */
 
 /* Creates a model of `mesh`. A `mesh` of 0 means none yet.
  *
  * The model is tinted white, so it draws as its materials are.
  *
- * Returns 0 if `mesh` isn't a mesh, or if there is no room for another actor. */
+ * Returns 0 if `mesh` isn't a mesh, or if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_model_create(wgf_mesh_t mesh);
 
-/* Sets or gets the model's mesh. 0 means none, and nothing is drawn.
+/* Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
  *
  * A glTF file's mesh (wgf_mesh_create) makes the model the file's root. Once the mesh is
  * READY, the file's node tree is made the model's children. The mesh is then the model's for
@@ -37,7 +37,7 @@ WGF_API wgf_actor_t wgf_model_create(wgf_mesh_t mesh);
  *
  * To tell that a model has loaded, test its mesh's status (wgf_resource_get_status of
  * wgf_model_get_mesh). The moment it reads READY, the model's children are made and its
- * animations are there, so there is no need to test their counts.
+ * animations are there, so you don't need to test their counts.
  *
  * When the file is loaded again (wgf_asset_reload), the tree is made again in place:
  * - A node's actor is kept, found by its name under its parent's actor, and moved.
@@ -62,7 +62,7 @@ WGF_API wgf_mesh_t wgf_model_get_mesh(wgf_actor_t model);
  *
  * Alpha below 255 makes the model see-through, blended back to front.
  *
- * A glTF file's root draws nothing itself, and stands for its file. Its tint multiplies its
+ * A glTF file's root doesn't draw anything itself, and stands for its file. Its tint multiplies its
  * nodes' own, so one call tints the whole file: an enemy in red, or a hit's flash. */
 WGF_API bool wgf_model_set_tint(wgf_actor_t model, wgf_color_t color);
 WGF_API wgf_color_t wgf_model_get_tint(wgf_actor_t model);
@@ -105,7 +105,7 @@ WGF_API wgf_material_t wgf_model_get_material(wgf_actor_t model, int slot);
  * - Receiving (default: on): shadows darken the model.
  *
  * Each setting is the model's own. In a glTF file's tree, each node's model has its own
- * setting. A hidden model casts nothing, and its see-through parts never cast. */
+ * setting. A hidden model doesn't cast anything, and its see-through parts never cast. */
 WGF_API bool wgf_model_set_shadow_casting(wgf_actor_t model, bool casting);
 WGF_API bool wgf_model_is_shadow_casting(wgf_actor_t model);
 WGF_API bool wgf_model_set_shadow_receiving(wgf_actor_t model, bool receiving);
@@ -142,8 +142,8 @@ WGF_API bool wgf_model_is_shadow_receiving(wgf_actor_t model);
  *                    hasn't
  *   get_animation    the animation played (or stopped at, or paused in); -1 for none
  *   weight           how much of the pose is the played animation's: 0 as its crossfade
- *                    begins, to 1 when it is through. 1 with no crossfade, 0 with no
- *                    animation
+ *                    begins, to 1 when it is through. 1 without a crossfade, 0 without
+ *                    an animation
  *   pause, resume    pause works only from PLAYING, and resume only from PAUSED. The
  *                    animation is held where it was, its crossfade too
  *   stop             goes to STOPPED from any state, at time 0, showing the clip's first
@@ -205,7 +205,7 @@ WGF_API float wgf_model_get_animation_time(wgf_actor_t model);
  * play_layer_animation returns false if:
  * - `index` is outside the layers.
  * - The model isn't a file's root.
- * - Its file isn't READY, or has no animation playing yet.
+ * - Its file isn't READY, or doesn't have an animation playing yet.
  * - The file hasn't `animation`, or hasn't `bone`.
  * - `fade` isn't finite. */
 #define WGF_MODEL_LAYERS 4
@@ -225,7 +225,7 @@ WGF_API float wgf_model_get_layer_weight(wgf_actor_t model, int index);
  * again. For example, a part model swapped in, with each part given the same clips
  * (wgf_model_set_animations).
  *
- * Returns false if `model` isn't a file's root, if `from` has no animation, or if `model`
+ * Returns false if `model` isn't a file's root, if `from` doesn't have an animation, or if `model`
  * hasn't `from`'s clips. */
 WGF_API bool wgf_model_sync_animation(wgf_actor_t model, wgf_actor_t from);
 
@@ -234,7 +234,7 @@ WGF_API bool wgf_model_sync_animation(wgf_actor_t model, wgf_actor_t from);
  * A file's joints are actors, so `name` can be a bone such as "Hand.R" or "Head". A sword
  * parented to the hand (wgf_actor_set_parent) follows it through every clip.
  *
- * Returns 0 if there is no such node, or if `model` isn't a file's root. */
+ * Returns 0 if there isn't a node named `name`, or if `model` isn't a file's root. */
 WGF_API wgf_actor_t wgf_model_find_node(wgf_actor_t model, const char *name);
 
 /* Sets or gets where the model's animations come from: another glTF file, `clips`.
@@ -256,7 +256,7 @@ WGF_API wgf_mesh_t wgf_model_get_animations(wgf_actor_t model);
  * Each mesh's box is placed as the model is now, in the tree's root's space. Use it to place
  * a glTF file's tree on the ground, or to frame it in a camera.
  *
- * Returns 0, 0, 0 for both if no model there has a READY mesh. */
+ * Returns 0, 0, 0 for both if there isn't a model there with a READY mesh. */
 WGF_API wgf_vec3_t wgf_model_get_bounds_min(wgf_actor_t actor);
 WGF_API wgf_vec3_t wgf_model_get_bounds_max(wgf_actor_t actor);
 

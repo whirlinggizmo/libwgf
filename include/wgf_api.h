@@ -4,7 +4,7 @@
 /* WGF_API marks every public function as exported from the library.
  *
  * The library hides its symbols by default, and every public header includes this one.
- * On Windows the library is static and nothing is exported, so WGF_API expands to nothing.
+ * On Windows the library is static and doesn't export anything, so WGF_API expands to nothing.
  * tools/headers.py parses with WGF_API_PARSE defined, so it sees the mark on every
  * platform. */
 

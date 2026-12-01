@@ -14,7 +14,7 @@ extern "C" {
 #endif
 
 /* Screens and scene flow: a game as a stack of screens, such as a title, play, a pause menu,
- * and game over. Nothing is called back.
+ * and game over. There isn't a callback.
  *
  * A screen is an actor, and your game's behaviors for it go on it. Its stages, 2D and 3D, are
  * added to it in the order they draw. Stages are always roots: they belong to the screen
@@ -30,13 +30,13 @@ extern "C" {
  *   (wgf_actor_set_paused: drawn, but stopped).
  * - A screen under one that doesn't pause, such as a HUD laid over play, runs on.
  * - What a paused screen's stages hold waits with them: their actors' motion, behaviors, and
- *   tweens. A number's tween (wgf_tween_create) belongs to no stage, and runs on.
+ *   tweens. A number's tween (wgf_tween_create) doesn't belong to a stage, and runs on.
  * - A screen off the stack is switched off and paused, with its stages (wgf_actor_set_enabled:
  *   not drawn, and nothing under them moving). It is kept for your game to push again or
  *   destroy.
  *
  * wgf_screen_draw draws what is shown. It draws from the bottom up, each screen's stages in
- * their order, but no screen under an opaque one (the default). It then draws the
+ * their order, but not a screen under an opaque one (the default). It then draws the
  * transition's cover.
  *
  * A change runs through the transition that is set (none to start, so changes happen at once).
@@ -68,7 +68,7 @@ typedef enum wgf_transition_t {
 } wgf_transition_t;
 
 /* Creates a screen: an actor at the top of its own tree, off the stack and switched off.
- * Returns 0 when there is no room for another actor. */
+ * Returns 0 when there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_screen_create(void);
 
 /* Adds, removes, or lists a screen's stages, drawn in the order added (at most 8).
@@ -86,8 +86,8 @@ WGF_API wgf_actor_t wgf_screen_get_stage(wgf_actor_t screen, int index);
 /* Changes the stack, through the transition.
  *
  * - push returns false for an actor that isn't a screen, or one already on the stack.
- * - pop returns false with no screen, or with the bottom screen alone.
- * - replace returns false as push does, or with no screen to replace.
+ * - pop returns false without a screen, or with the bottom screen alone.
+ * - replace returns false as push does, or without a screen to replace.
  *
  * All of them return false while a change runs. */
 WGF_API bool wgf_screen_push(wgf_actor_t screen);
@@ -107,7 +107,7 @@ WGF_API wgf_actor_t wgf_screen_get(int index);
 
 /* Sets or gets whether a screen is opaque, and whether it is pausing.
  *
- * - opaque: no screen under it is drawn (default: on). Turn it off for a pause menu over the
+ * - opaque: a screen under it isn't drawn (default: on). Turn it off for a pause menu over the
  *   game.
  * - pausing: the screens under it are paused (default: on). Turn it off for a HUD over play.
  *
@@ -141,7 +141,7 @@ WGF_API wgf_easing_t wgf_screen_get_transition_ease(void);
  * - 0.5: covered. The change is made there, or it is waiting on a load.
  * - 0.5 to 1: uncovering.
  *
- * The progress is 0 with no change running. */
+ * The progress is 0 without a change running. */
 WGF_API bool wgf_screen_is_changing(void);
 WGF_API float wgf_screen_get_change_progress(void);
 

@@ -35,7 +35,7 @@ uint32_t wgf_ui_priv_document_face_font(const char *family, int weight, bool ita
 
 /* What documents drew this frame past triangles, for tests: gradients, clip mask parts,
  * layers pushed, layers composited, layers saved (as a texture or a mask), and layers
- * refused (drawn inside an application's render target, where none can be). */
+ * refused (drawn inside an application's render target, where one can't be). */
 void wgf_ui_priv_document_draw_counts(int counts[6]);
 
 #endif

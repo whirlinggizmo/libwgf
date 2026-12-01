@@ -135,7 +135,7 @@ static void ring_free(ring_t *ring)
 /* --- workers -------------------------------------------------------------- */
 
 /* Preparations in steps, reached through these once wgf_core_priv_load_enable_steps has
- * set them (by the part whose loader steps), so an application with no such loader links none
+ * set them (by the part whose loader steps), so an application with no such loader doesn't link any
  * of it: in a worker, the steps run to the end; with no workers, `here` prepares on the
  * main thread in its place. Not static, as wgf_core_priv_load_hooks isn't: a static one,
  * set in one place, the compiler turns into direct calls behind a flag, which links them
@@ -514,7 +514,7 @@ static void worker_steps(job_t *job)
  * as prepare_here takes one -- a whole one prepared, or a stepped one begun -- while one is
  * stepping, the stepped ones waiting their turn behind the rest, the others keeping their
  * order; and the stepping one's steps within the budget, at least one, so a long
- * preparation holds no other load back. One begun here is ended here, should workers start
+ * preparation doesn't hold another load back. One begun here is ended here, should workers start
  * meanwhile. */
 static void steps_here(void)
 {

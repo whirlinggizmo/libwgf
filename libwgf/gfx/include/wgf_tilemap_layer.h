@@ -19,7 +19,7 @@ extern "C" {
  * The map's file is unchanged.
  *
  * Every call returns false, 0, or -1 for an actor that isn't a placed layer. A layer of
- * objects or an image has no cells.
+ * objects or an image doesn't have cells.
  *
  * A cell is a tile's gid (0 for empty) and its flips (wgf_tilemap_flip_t's bits). In bulk
  * (get_cells and set_cells), a cell is one int: its gid plus its flips times 0x10000000.
@@ -40,8 +40,8 @@ WGF_API int wgf_tilemap_layer_get_cell_flips(wgf_actor_t layer, int column, int 
 /* Sets a cell to tile `gid`, flipped by `flips`. A `gid` of 0 empties the cell.
  *
  * The cell draws so from the next frame. An animated tile's animation starts in step with the
- * others. Returns false for a cell outside the layer, a `gid` that none of the map's tilesets
- * holds, or `flips` past the three bits. */
+ * others. Returns false for a cell outside the layer, a `gid` that isn't in any of the map's
+ * tilesets, or `flips` past the three bits. */
 WGF_API bool wgf_tilemap_layer_set_cell(wgf_actor_t layer, int column, int row, int gid, int flips);
 
 /* Gets every cell, row by row from the top-left, as one int each (see above). This is what a
@@ -49,8 +49,8 @@ WGF_API bool wgf_tilemap_layer_set_cell(wgf_actor_t layer, int column, int row, 
  *
  * The cells are written into `out`, as many as fit in `count`. Returns how many it filled. */
 WGF_API int wgf_tilemap_layer_get_cells(wgf_actor_t layer, int *out, int count);
-/* Sets every cell at once, in the form get_cells gives them. Returns false, and changes
- * nothing, for a `count` other than the map's columns times its rows, or a cell set_cell
+/* Sets every cell at once, in the form get_cells gives them. Returns false, and doesn't
+ * change anything, for a `count` other than the map's columns times its rows, or a cell set_cell
  * refuses. */
 WGF_API bool wgf_tilemap_layer_set_cells(wgf_actor_t layer, const int *cells, int count);
 
@@ -76,14 +76,15 @@ WGF_API wgf_vec2_t wgf_tilemap_layer_get_cell_middle(wgf_actor_t layer, int colu
  * - The cell, and the neighbors sharing those corners or edges, take the set's tile that fits
  *   what is around them. That is the first such tile in the set's order. Flips are never
  *   chosen.
- * - Where none of the set's tiles fits, a cell is left as it was.
- * - Where no terrain of the set is left, a cell showing a tile of the set's tileset is emptied.
+ * - Where the set doesn't have a tile that fits, a cell is left as it was.
+ * - Where there isn't a terrain of the set left, a cell showing a tile of the set's tileset is
+ *   emptied.
  *
  * The terrains around a cell are read from the layer's cells the first time a set is painted.
  * They are kept as painted until a cell is set another way (set_cell or set_cells), and then
  * read again.
  *
- * Returns false, and paints nothing, for a cell outside the layer, a set or terrain the map
+ * Returns false, and doesn't paint anything, for a cell outside the layer, a set or terrain the map
  * doesn't have, a mixed set, or a staggered or hexagonal map. Returns true once painted,
  * whether every cell found its tile or not. Each cell does when the set has a tile for every
  * arrangement. */

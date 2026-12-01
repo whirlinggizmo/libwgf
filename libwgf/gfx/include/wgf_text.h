@@ -36,9 +36,9 @@ typedef enum wgf_text_valign_t {
     WGF_TEXT_VALIGN_BOTTOM = 2
 } wgf_text_valign_t;
 
-/* Creates a text actor in `font` (0: the default font), with no string yet.
+/* Creates a text actor in `font` (0: the default font), without a string yet.
  *
- * Returns 0 if `font` isn't a font, or if there is no room for another actor. */
+ * Returns 0 if `font` isn't a font, or if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_text_create(wgf_font_t font);
 
 /* Sets or gets the text's font. The setter returns false if `font` isn't a font. 0 is a
@@ -71,7 +71,7 @@ WGF_API wgf_color_t wgf_text_get_color(wgf_actor_t text);
  *
  * - Lines wrap at spaces and tabs to fit `width`.
  * - A word wider than `width` keeps a line to itself.
- * - 0 wraps nothing.
+ * - 0 doesn't wrap anything.
  * - Newlines always break a line.
  * - For its alignment, a wrapped block is `width` wide, or as wide as its widest line where
  *   a word is wider.

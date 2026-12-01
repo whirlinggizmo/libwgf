@@ -21,7 +21,7 @@ extern "C" {
  * Two colliders overlap only where one's layer meets the other's mask: (a's layer & b's mask)
  * or (b's layer & a's mask).
  *
- * A collider pushes nothing apart. You can read how far apart would part a pair (see
+ * A collider doesn't push anything apart. You can read how far apart would part a pair (see
  * wgf_collider_get_push), and the arcade body (wgf_arcade2d.h) is stopped by solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
@@ -95,7 +95,7 @@ WGF_API wgf_vec2_t wgf_collider_get_offset(wgf_actor_t actor);
  *
  * A pair meets when either side's mask has the other's layer. Clearing one collider's mask
  * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
- * meet nothing, switch it off (see wgf_collider_set_enabled). */
+ * not meet anything, switch it off (see wgf_collider_set_enabled). */
 WGF_API bool wgf_collider_set_layer(wgf_actor_t actor, int layer);
 WGF_API int wgf_collider_get_layer(wgf_actor_t actor);
 WGF_API bool wgf_collider_set_mask(wgf_actor_t actor, int mask);
@@ -103,7 +103,7 @@ WGF_API int wgf_collider_get_mask(wgf_actor_t actor);
 
 /* Switches the collider on or off, or gets whether it is on (default: on).
  *
- * A collider switched off meets nothing, from either side. A pair it was in ends, raising
+ * A collider switched off doesn't meet anything, from either side. A pair it was in ends, raising
  * TRIGGER_EXIT at the next tick. Its radius, layer, and mask are kept, so when it is switched
  * on again it meets as they say. Use it for a ship that can't be hit while it blinks. */
 WGF_API bool wgf_collider_set_enabled(wgf_actor_t actor, bool enabled);

@@ -33,7 +33,7 @@ extern "C" {
  *
  * A block under a glTF file's model (`model path=`) that names one of the file's nodes is
  * that node. Its lines are applied to the node, and the blocks under it are made, once the
- * file has loaded. A block that names no node is a new actor there, also made then. The scene
+ * file has loaded. A block that doesn't name a node is a new actor there, also made then. The scene
  * is held until then, and the references in that tree are found then.
  *
  * A scene loads again in place (wgf_asset_reload) when its file is saved, where scene reload
@@ -54,21 +54,21 @@ extern "C" {
  * Every refusal FAILS the scene, logging the line with its number. The refusals are:
  * - an unknown line, kind, component, or key
  * - a value of the wrong shape
- * - a path with no parent above it
+ * - a path without a parent above it
  * - a block inside another
  * - a file at version 1 (tools/update_scene.py updates one) */
 typedef wgf_handle_t wgf_scene_t;
 
 /* One of a scene's prefabs, found once by its name (wgf_scene_find_prefab) and kept. You spawn
- * it as often as you want, with no lookup. It is valid while its scene is. */
+ * it as often as you want, without a lookup. It is valid while its scene is. */
 typedef wgf_handle_t wgf_prefab_t;
 
 /* Enables loading scenes again in place, or says whether it is enabled.
  *
  * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload
  *   needs: an application that reloads only its other assets calls that alone.
- * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
- *   reload's code where the linker drops what nothing calls (the web).
+ * - The wgf tool's own builds call it; a game's export doesn't, and doesn't carry any of
+ *   scene reload's code where the linker drops what isn't called (the web).
  * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
  * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
  *   itself, or starts over.
@@ -78,7 +78,7 @@ WGF_API bool wgf_scene_enable_reload(void);
 WGF_API bool wgf_scene_is_reload_enabled(void);
 
 /* Creates the scene at `path`, and starts loading it. The same path again returns the same
- * scene, with one more reference. Returns 0 only when there is no room for another scene. */
+ * scene, with one more reference. Returns 0 only when there isn't room for another scene. */
 WGF_API wgf_scene_t wgf_scene_create(const char *path);
 
 /* Makes the scene's top actors' trees, in file order, under `parent` (0 for none).
@@ -97,7 +97,7 @@ WGF_API wgf_prefab_t wgf_scene_find_prefab(wgf_scene_t scene, const char *name);
 
 /* Returns what the file holds, once the scene is READY.
  *
- * - get_actor_count returns the number of top actors in the file: those with no parent
+ * - get_actor_count returns the number of top actors in the file: those without a parent
  *   there, whatever they are. It is not how many actors are simulated now
  *   (wgf_actor_get_count).
  * - get_prefab_count returns the number of prefabs.
@@ -141,8 +141,8 @@ WGF_API wgf_actor_t wgf_prefab_spawn_at(wgf_prefab_t prefab, wgf_actor_t parent,
  *   on its top actor (wgf_tilemap_get_property). A value starting with '@' is a reference
  *   (wgf_behavior.h). This happens before the binding takes their CREATED.
  *
- * Objects with no class, or a class the scene has no prefab of, are left for your game to
- * read.
+ * Objects without a class, or a class the scene doesn't have a prefab of, are left for your
+ * game to read.
  *
  * Returns the number spawned. Returns 0 for a scene that isn't READY, or an actor that isn't
  * a placed object layer. */

@@ -21,11 +21,11 @@
  * helix-raylib's skeleton: a model as it stands this frame, its skinned parts posed on the
  * CPU with the joint matrices the stage poses them with on the GPU
  * (wgf_gfx_priv_model_joint_matrix), recorded through the 3D camera's view. Its own file,
- * so an application drawing no model this way links none of it. */
+ * so an application not drawing a model this way doesn't link any of it. */
 
 #define POINT_SIZE 3.0f      /* a point's width, in pixels */
 #define MARK_SHARE 0.02f     /* a skeleton's cross, beside the model's size: helix-raylib's */
-#define MARK_SMALLEST 0.01f  /* a cross's arm when the model has no size */
+#define MARK_SMALLEST 0.01f  /* a cross's arm when the model doesn't have a size */
 
 static void set_color(wgf_color_t color)
 {
@@ -43,7 +43,7 @@ static void add_point(const float *m, const float *p, float weight, float *out)
 }
 
 /* The skin placing the skinned parts of `actor_ptr` (a file's node), and its root's tree
- * and world matrix: NULL for a model with none, or whose root has no tree. */
+ * and world matrix: NULL for a model with none, or whose root doesn't have a tree. */
 static const wgf_gfx_priv_mesh_skin_t *skin_of(const wgf_gfx_priv_actor_t *actor_ptr,
                                                const wgf_gfx_priv_model_tree_t **tree, wgf_mat4_t *root_world)
 {
@@ -125,7 +125,7 @@ bool wgf_gfx_priv_draw_model_pose(wgf_actor_t model, wgf_gfx_priv_draw_posed_t p
     if (!actor_ptr->as.model.file_root) return pose_mesh(model, actor_ptr, posed, user);
     tree = actor_ptr->as.model.tree;
     if (tree == NULL || wgf_resource_get_status(actor_ptr->as.model.mesh) != WGF_RESOURCE_STATUS_READY) return false;
-    for (i = 0; i < tree->node_count; i++) { /* nothing is made below: the pointers hold */
+    for (i = 0; i < tree->node_count; i++) { /* this loop doesn't make anything: the pointers hold */
         const wgf_actor_t node = tree->nodes[i];
         const wgf_gfx_priv_actor_t *node_ptr = node != 0 ? wgf_gfx_priv_actor_of_silently(node) : NULL;
         if (node_ptr == NULL || node_ptr->type != WGF_ACTOR_KIND_MODEL || node_ptr->as.model.mesh == 0 ||

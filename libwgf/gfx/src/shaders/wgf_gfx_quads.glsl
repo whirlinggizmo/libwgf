@@ -4,8 +4,8 @@
  * makes wgf_gfx_quads.glsl.h, committed.
  *
  * A record's attributes: where its pivot is and its size, its turn, its region of the
- * texture in texels, and its tint. A batch binds its records at an offset, so it needs no
- * base instance (WebGL2 has none); a size or region of 0 is the region's or the texture's,
+ * texture in texels, and its tint. A batch binds its records at an offset, so it doesn't need a
+ * base instance (WebGL2 doesn't have one); a size or region of 0 is the region's or the texture's,
  * and a negative size mirrors the quad across that axis, about its pivot.
  * Colors are sRGB values, like immediate mode's: texture x tint. */
 

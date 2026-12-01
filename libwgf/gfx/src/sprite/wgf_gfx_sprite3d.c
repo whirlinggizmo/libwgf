@@ -10,7 +10,7 @@
  * wgrender-c's sprite3d), with wgrender-c's facing fix of 2026-09-18 (CAMERA spherical,
  * CAMERA_FIXED_Y cylindrical, neither tilting, and FIXED_Y never collapsing to no width
  * when the camera looks straight down). Linked by the stage3d, which records its sprites
- * into the instanced batch (wgf_gfx_sprite_batch.c): a 2D-only application links none of it. */
+ * into the instanced batch (wgf_gfx_sprite_batch.c): a 2D-only application doesn't link any of it. */
 
 wgf_gfx_priv_sprite_view_t wgf_gfx_priv_sprite_view_of(wgf_mat4_t camera_world)
 {

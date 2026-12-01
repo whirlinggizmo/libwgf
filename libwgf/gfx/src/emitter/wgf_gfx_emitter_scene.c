@@ -12,8 +12,8 @@
 /* An emitter's scene line (BUILDING.md, "Scene files": emitter2d, emitter3d): its keys
  * applied and its line written, on the emitter core's own record, reached by the scene
  * through the hooks this file sets as it is linked (wgf_gfx_actor_priv.h), so an application
- * loading scenes links no particles unless it makes an emitter. The rules are the public
- * calls' (wgf_emitter2d.h): a value they would refuse changes nothing. */
+ * loading scenes doesn't link particles unless it makes an emitter. The rules are the public
+ * calls' (wgf_emitter2d.h): a value they would refuse doesn't change anything. */
 
 static wgf_gfx_priv_emitter_t *emitter_of(wgf_actor_t actor)
 {

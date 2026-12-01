@@ -124,7 +124,7 @@ function(wgf_target_defaults target)
         C_VISIBILITY_PRESET hidden)
     if(MSVC)
         # /wd4324: a struct padded for an alignment it asked for, as a shader's uniform
-        # blocks (sokol-shdc's, aligned to 16) are; nothing is wrong
+        # blocks (sokol-shdc's, aligned to 16) are; it isn't wrong
         target_compile_options(${target} PRIVATE /W4 /wd4324)
         # fopen, strncpy, and the like are standard C; MSVC's _s replacements aren't portable
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -144,7 +144,7 @@ endfunction()
 
 # wgf_web_test(<layer> <name> <visits>) builds <layer>/tests/<name>.c for the web
 # and runs it in a real browser through tools/run_in_browser.py, loading it <visits>
-# times in one browser context. Skipped (exit 77) when no browser is found.
+# times in one browser context. Skipped (exit 77) when a browser isn't found.
 function(wgf_web_test layer name visits)
     find_package(Python3 COMPONENTS Interpreter)
     if(NOT WGF_BROWSER OR NOT Python3_FOUND)
@@ -184,7 +184,7 @@ endfunction()
 # wgf_window_test(<layer> <name>) builds <layer>/tests/<name>.c natively, with a
 # window, and runs it in one on a private virtual display through
 # tools/run_in_xvfb.py, where it can read its window's pixels back with OpenGL.
-# Linux only, for Xvfb; skipped (exit 77) where there is none.
+# Linux only, for Xvfb; skipped (exit 77) where there isn't one.
 function(wgf_window_test layer name)
     find_package(Python3 COMPONENTS Interpreter)
     if(EMSCRIPTEN OR WGF_HEADLESS OR NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT Python3_FOUND)

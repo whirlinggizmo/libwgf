@@ -15,10 +15,10 @@
  * each casting light of the frame's first stage draw with any (up to 4) draws the casters
  * into its layer of one depth array, and the model shader compares each surface against it
  * through a comparison sampler. A part (wgf_gfx_shadow.c), installed by the first light set
- * to cast, so an application that never casts links none of it: the stage records what the pass
+ * to cast, so an application that never casts doesn't link any of it: the stage records what the pass
  * needs as it draws (each light's shadow settings, each part's casting and receiving, and
  * the casters out of view whose shadows reach it), and binds what the pass made, or an
- * empty map when nothing cast. */
+ * empty map when actors didn't cast. */
 
 #define WGF_GFX_PRIV_MAX_SHADOW_LIGHTS 4
 
@@ -87,7 +87,7 @@ typedef struct wgf_gfx_priv_shadow_binding_t {
 /* The stage draw the pass draws for, from the stage (wgf_gfx_stage3d.c): the frame's first
  * with a casting light, something that casts, and something that receives. Its camera, its
  * casting lights a slot each, its items (into the frame's), and where the pass puts its
- * maps. False when there is none. */
+ * maps. False when there isn't one. */
 typedef struct wgf_gfx_priv_shadow_frame_t {
     wgf_gfx_priv_shadow_camera_t camera;
     const wgf_gfx_priv_stage3d_light_t *lights[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
@@ -109,11 +109,11 @@ bool wgf_gfx_priv_stage3d_same_caster(int a, int b);
 /* Item `item`'s record in the frame's instance texture (model parts are numbered in drawing
  * order, so a run's are consecutive); -1 for an item with none. */
 int wgf_gfx_priv_stage3d_record(int item);
-/* The frame's instance records, written before the passes: false when there are none, or
- * they didn't fit (nothing is drawn then). */
+/* The frame's instance records, written before the passes: false when there aren't any, or
+ * they didn't fit (models aren't drawn then). */
 bool wgf_gfx_priv_stage3d_instances(sg_view *view, sg_sampler *sampler);
 /* The frame's joint matrices, which a skinned caster's are among (its record says where):
- * false when none were written (no skin drawn, or they didn't fit: no skinned part is drawn). */
+ * false when they weren't written (no skin drawn, or they didn't fit: a skinned part isn't drawn). */
 bool wgf_gfx_priv_stage3d_joints(sg_view *view, sg_sampler *sampler);
 
 /* The part installed: the first light set to cast. */

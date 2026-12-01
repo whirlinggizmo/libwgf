@@ -57,7 +57,7 @@ def pinned_commit():
 
 
 def download(path, sha256, commit):
-    """The tool's bytes from the first source that gives the pinned one; None if none does."""
+    """The tool's bytes from the first source that gives the pinned one; None if the sources don't."""
     failures = []
     for source in SOURCES:
         url = f'https://github.com/{source}/raw/{commit}/bin/{path}'
@@ -73,7 +73,7 @@ def download(path, sha256, commit):
             failures.append(f'{url}: SHA-256 {digest}, not the pinned {sha256}')
             continue
         return data
-    say('no source gave the pinned sokol-shdc:\n  ' + '\n  '.join(failures))
+    say('the sources didn\'t give the pinned sokol-shdc:\n  ' + '\n  '.join(failures))
     return None
 
 
@@ -121,5 +121,5 @@ def fetch(system=None):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('shdc.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('shdc.py: a module the other tools import: there isn\'t anything to run')

@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-/* A 4 by 4 matrix: 16 floats, column by column (m[column * 4 + row]), with no padding.
+/* A 4 by 4 matrix: 16 floats, column by column (m[column * 4 + row]), without padding.
  *
  * This is the layout OpenGL and shaders take. A point is a column vector on the right, so
  * mul(a, b) applied to a point applies b first, then a.
@@ -109,7 +109,7 @@ static inline float wgf_mat4_determinant(wgf_mat4_t a)
 
 /* Returns the inverse of `a`.
  *
- * Returns the identity if there is none: a determinant within 1e-12 of 0, as from a scale
+ * Returns the identity if there isn't one: a determinant within 1e-12 of 0, as from a scale
  * of 0. */
 static inline wgf_mat4_t wgf_mat4_invert(wgf_mat4_t a)
 {

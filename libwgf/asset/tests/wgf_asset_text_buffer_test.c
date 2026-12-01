@@ -31,7 +31,7 @@ static void write_text(const char *path, const char *text)
     CHECK(wgf_core_priv_fs_write(path, (const unsigned char *)text, (int)strlen(text)));
 }
 
-/* Until nothing is loading: reads run on workers, so updates alone don't wait. */
+/* Until loading has finished: reads run on workers, so updates alone don't wait. */
 static void settle(void)
 {
     for (int i = 0; i < 1000000 && wgf_core_priv_load_get_pending_count() > 0; i++) wgf_core_priv_update();
@@ -123,7 +123,7 @@ static void test_loaded(void)
     version = wgf_text_buffer_get_version(credits);
     write_text("text/credits.txt", "Made by Rob, again.");
     CHECK(!wgf_asset_is_reload_enabled() && !wgf_asset_can_reload("text/credits.txt") &&
-          wgf_asset_reload("text/credits.txt") == 0); /* not enabled: nothing loads again */
+          wgf_asset_reload("text/credits.txt") == 0); /* not enabled: it doesn't load again */
     CHECK(wgf_asset_enable_reload() && wgf_asset_is_reload_enabled());
     CHECK(wgf_asset_can_reload("text/credits.txt"));
     CHECK(!wgf_asset_can_reload("text/unloaded.txt") && !wgf_asset_can_reload("../outside.txt") &&

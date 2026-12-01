@@ -23,7 +23,7 @@ else emcc on PATH): a release archive is LLVM bitcode, which only that version l
 Exit codes: 0 written; 3 no Emscripten here, or not the pinned one, or no node beside it (an
 application then ships the full host, lib/wasm32/<variant>/, and js/wgf.js whole); 1 anything
 else (a call that isn't libwgf's, a failed link), said on stderr; 2 a usage error. Standard
-library only, and no libwgf checkout.
+library only, and it doesn't need a libwgf checkout.
 """
 import argparse
 import json

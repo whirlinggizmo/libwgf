@@ -7,7 +7,7 @@
 #include "wgf_texture.h"
 
 /* Images to textures and back, a file of its own so an image that is never made a texture
- * links none of the texture calls, and a texture never read into an image none of this:
+ * doesn't link any of the texture calls, and a texture never read into an image doesn't link any of this:
  * through the public calls alone, a texture made in code (wgf_texture_create_blank) written
  * with an image's pixels, and an image of a texture's read. */
 

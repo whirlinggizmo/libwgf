@@ -20,7 +20,7 @@
  * typing. Its own test, apart from the autopilot test: an application that writes its
  * keystrokes to a file is one antivirus may take for a keylogger, and this keeps that
  * question to the one test that has to. An application that doesn't install the recorder
- * records nothing. */
+ * doesn't record anything. */
 
 static int failures;
 
@@ -178,7 +178,7 @@ int main(void)
     memset(&played, 0, sizeof(played));
     wgf_app_run(NULL, on_tick, quit_at_twelve, NULL, &played);
     f = fopen(recording_path, "rb");
-    expect(f == NULL, "an application that doesn't install the recorder records nothing");
+    expect(f == NULL, "an application that doesn't install the recorder doesn't record anything");
     if (f != NULL) fclose(f);
 
     wgf_app_priv_record_install();

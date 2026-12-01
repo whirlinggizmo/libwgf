@@ -327,7 +327,7 @@ static void on_frame(void *user)
         expect(list_activations == 2, "Enter with the list focused: activated");
         extras = true;
         break;
-    case 35: form(); break; /* laid out: the page has nothing to focus, and more than it shows */
+    case 35: form(); break; /* laid out: the page doesn't have anything to focus, and more than it shows */
     case 36:
         form();
         expect(bounds("inside").z == 120, "all in view: no bar");

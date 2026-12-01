@@ -8,7 +8,7 @@ parse (tools/headers.py), and checks each exported function -- the ones a bindin
 
   name        wgf_<section>_<action>, and is marked WGF_API (exported). A layer
               (math, core, platform, gfx, app...) isn't a section: only the runtime's
-              calls in wgf_app.h keep their layer's name. No _priv_ name is public
+              calls in wgf_app.h keep their layer's name. A _priv_ name isn't public
   types       parameters and the return are void, bool, numbers, enums, handles,
               math values (returned by value, never taken), or const char *; a
               handle is its kind's type (a typedef of wgf_handle_t), but in the
@@ -26,20 +26,20 @@ parse (tools/headers.py), and checks each exported function -- the ones a bindin
   predicates  is_, has_, and can_ return bool
   prefixes    a call named for a kind of handle (wgf_<kind>_*), or for one of ACTOR_FACETS
               (a kind of actor, or a component or behavior an actor has), takes that
-              kind first among its handles -- an actor, for a facet -- or, taking none,
-              returns one; MADE_FROM lists the calls that take what they are made from
+              kind first among its handles -- an actor, for a facet -- or, if it doesn't take
+              one, returns one; MADE_FROM lists the calls that take what they are made from
               (a sprite's texture). A name says what it acts on (CONVENTIONS.md,
               "Naming")
   lists       an entry in GETTERS_EXEMPT, GETTERS_PAIRED, CALLBACKS_ALLOWED, ANY_HANDLE, or MADE_FROM that
-              names no public call fails, and so does an exempt setter with a getter,
+              doesn't name a public call fails, and so does an exempt setter with a getter,
               so the lists can't go stale
   macros      every macro a public header defines is WGF_ (or wgf_, for the log
               calls'): every application that includes the header gets the name
 
-static inline functions are C conveniences no binding sees (math's operations are
+static inline functions are C conveniences a binding doesn't see (math's operations are
 among them), so they aren't checked. clang comes with Emscripten:
-$EMSDK, or the emcc on PATH, or a clang on PATH. Exits 77 (ctest's skip) when there is
-none. --self-test checks the checker against a header that breaks every rule.
+$EMSDK, or the emcc on PATH, or a clang on PATH. Exits 77 (ctest's skip) when there isn't
+one. --self-test checks the checker against a header that breaks every rule.
 Standard library only.
 """
 import argparse
@@ -54,11 +54,11 @@ import headers  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 SKIP = 77
 
-# Setters with no getter on purpose, and why. A decision, not a backlog.
-UI_OPEN_BOX = 'immediate mode: it describes the open box for this frame alone, and nothing keeps it to read back'
+# Setters without a getter on purpose, and why. A decision, not a backlog.
+UI_OPEN_BOX = 'immediate mode: it describes the open box for this frame alone, and it isn\'t kept to read back'
 GETTERS_EXEMPT = {
     'wgf_vehicle_set_input': 'the driver\'s intent, a tick\'s: what it did is read back (speed, rpm, gear, slip)',
-    'wgf_window_set_icon': 'pixels handed to the window or page, kept by neither for reading back',
+    'wgf_window_set_icon': 'pixels handed to the window or page, which doesn\'t keep them for reading back',
     'wgf_ui_set_width': UI_OPEN_BOX,
     'wgf_ui_set_height': UI_OPEN_BOX,
     'wgf_ui_set_padding': UI_OPEN_BOX,
@@ -268,7 +268,7 @@ def check_function(fn, errors, callbacks, handles, any_handle):
 
 def check_prefix(fn, errors, handles, made_from, facets=ACTOR_FACETS):
     """A call named for a kind, or an actor's facet, acts on that kind: its first handle
-    parameter, or with none the handle it returns, is of that kind (an actor, for a facet),
+    parameter, or without one the handle it returns, is of that kind (an actor, for a facet),
     unless MADE_FROM lists it."""
     kinds = {h[len('wgf_'):-len('_t')] for h in handles} - {'handle'}
     prefix = next((k for k in sorted(kinds | set(facets), key=len, reverse=True) if fn.name.startswith(f'wgf_{k}_')),
@@ -297,7 +297,7 @@ def check_functions(functions, errors, exempt, paired):
         if name in paired:
             for getter in paired[name]:
                 if getter not in functions:
-                    errors.append(f'{name}: GETTERS_PAIRED lists {getter}, which no public header declares')
+                    errors.append(f'{name}: GETTERS_PAIRED lists {getter}, which a public header doesn\'t declare')
         elif '_set_' in name:
             head, value = name.rsplit('_set_', 1)
             getters = [f'{head}_get_{value}', f'{head}_is_{value}', f'{head}_has_{value}']
@@ -309,14 +309,14 @@ def check_functions(functions, errors, exempt, paired):
         # a resource's path is wgf_resource_get_path's (wgf_resource.h), for every kind
         if name.endswith('_create') and any(p.name == 'path' for p in fn.params) and \
                 name[:-len('_create')] + '_get_path' not in functions and 'wgf_resource_get_path' not in functions:
-            errors.append(f'{name}: made from a file, with no {name[:-len("_create")]}_get_path '
+            errors.append(f'{name}: made from a file, without a {name[:-len("_create")]}_get_path '
                           '(or wgf_resource_get_path) beside it')
         if name.endswith('_get_data') and name[:-len('_get_data')] + '_get_size' not in functions:
             errors.append(f'{name}: returns bytes with no {name[:-len("_get_data")]}_get_size beside it')
 
 
 def check_lists(functions, errors, exempt, paired, callbacks, any_handle, made_from):
-    """A list entry that names no public call fails, so the lists can't go stale."""
+    """A list entry that doesn't name a public call fails, so the lists can't go stale."""
     for list_name, entries in (('GETTERS_EXEMPT', exempt), ('GETTERS_PAIRED', paired),
                                ('CALLBACKS_ALLOWED', callbacks), ('ANY_HANDLE', any_handle),
                                ('MADE_FROM', made_from)):
@@ -348,7 +348,7 @@ def handle_types(api):
 
 def check_tree(root, exempt=None, paired=None, callbacks=None, any_handle=None, made_from=None):
     """Every rule broken in the public headers under `root`, and the public functions,
-    or None when there is no clang."""
+    or None when there isn't a clang."""
     exempt = GETTERS_EXEMPT if exempt is None else exempt
     paired = GETTERS_PAIRED if paired is None else paired
     callbacks = CALLBACKS_ALLOWED if callbacks is None else callbacks
@@ -358,7 +358,7 @@ def check_tree(root, exempt=None, paired=None, callbacks=None, any_handle=None, 
     if api is None:
         return None
     errors = []
-    # static inline functions are C sugar no binding sees
+    # static inline functions are C sugar a binding doesn't see
     functions = {name: fn for name, fn in api.functions.items() if not fn.static}
     handles = handle_types(api)
     TYPEDEFS.clear()
@@ -463,17 +463,17 @@ EXPECTED = ['bad_unprefixed: a public function is named', 'wgf_bad_not_exported:
             'wgf_widget_makes_tool: named for widget, it returns wgf_tool_t first',
             'wgf_bad_gone_made: listed in MADE_FROM, but no public header']
 
-# The self-test's own lists: one entry each that names nothing, and one exempt setter with a getter
-SELF_TEST_EXEMPT = {'wgf_bad_set_loud': 'it has a getter', 'wgf_bad_gone_set_x': 'there is no such call'}
+# The self-test's own lists: one entry each that doesn't name a call, and one exempt setter with a getter
+SELF_TEST_EXEMPT = {'wgf_bad_set_loud': 'it has a getter', 'wgf_bad_gone_set_x': 'the call doesn\'t exist'}
 SELF_TEST_PAIRED = {'wgf_bad_gone_set_y': ('wgf_bad_gone_get_y',)}
-SELF_TEST_CALLBACKS = {'wgf_bad_gone_run': ('wgf_bad_fn', 'there is no such call')}
-SELF_TEST_ANY = {'wgf_good_any_use': 'takes any kind', 'wgf_bad_gone_any': 'there is no such call'}
-SELF_TEST_MADE = {'wgf_good_make': 'a good is made from a tool', 'wgf_bad_gone_made': 'there is no such call'}
+SELF_TEST_CALLBACKS = {'wgf_bad_gone_run': ('wgf_bad_fn', 'the call doesn\'t exist')}
+SELF_TEST_ANY = {'wgf_good_any_use': 'takes any kind', 'wgf_bad_gone_any': 'the call doesn\'t exist'}
+SELF_TEST_MADE = {'wgf_good_make': 'a good is made from a tool', 'wgf_bad_gone_made': 'the call doesn\'t exist'}
 
 
 def self_test():
     """The checker against a header that breaks every rule: each break is caught, and
-    nothing that keeps the rules is."""
+    what keeps the rules isn't."""
     with tempfile.TemporaryDirectory() as tmp:
         tree = Path(tmp)
         (tree / 'libwgf' / 'core' / 'include').mkdir(parents=True)
@@ -493,7 +493,7 @@ def self_test():
         print(f'check_api self-test: flagged a good one: {e}')
     if missed or false:
         return 1
-    print(f'check_api self-test: all {len(EXPECTED)} kinds of break caught, none of the good ones flagged')
+    print(f'check_api self-test: all {len(EXPECTED)} kinds of break caught, the good ones not flagged')
     return 0
 
 

@@ -33,7 +33,7 @@
  *   1024, 2048, 4096   the sun casts, at three map sizes: the pass over every caster is
  *                      the same CPU work each time, so what changes is the map's fill
  *   two 1024           the sun and a spot cast: two passes, two layers
- *   no receive         the sun casts but nothing receives: the pass is skipped, so this
+ *   no receive         the sun casts but the models don't receive: the pass is skipped, so this
  *                      should land on "off"
  *   shared             every model the same mesh and material, as a forest or a crowd:
  *                      one instanced draw (and one into the map), where the other cases'
@@ -44,7 +44,7 @@
  *                      submit almost nothing
  *   away, no cull      the same with the stage's culling off: what culling is worth
  *
- * at four model counts, to see what scales with casters and what doesn't. Nothing is loaded:
+ * at four model counts, to see what scales with casters and what doesn't. It doesn't load anything:
  * the shapes are generated, so the numbers are the renderer's. Natively it runs too, and
  * prints its own frame times (no trace there), so a desktop run can be read beside libwgt's. */
 
@@ -161,7 +161,7 @@ static void setup(void)
     }
 
     wgf_light_set_shadow_casting(b.sun, which != CASE_OFF);
-    /* "wide" reaches the whole grid, so nothing is culled out of the map */
+    /* "wide" reaches the whole grid, so a model isn't culled out of the map */
     wgf_light_set_shadow_distance(b.sun, which == CASE_WIDE_EACH || which == CASE_WIDE_SHARED ? 400.0f : 40.0f);
     wgf_light_set_shadow_casting(b.spot, which == CASE_TWO_LIGHTS);
     wgf_stage3d_set_culling(b.stage, which != CASE_AWAY_NO_CULL);

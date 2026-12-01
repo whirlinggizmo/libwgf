@@ -16,11 +16,11 @@
 #include "wgf_window.h"
 
 /* The desktop pulls its files from the same site the browser does. On the web the
- * browser downloads a missing file and caches it; natively libwgf has no HTTP client
- * (and no TLS), so it asks the application: with a URL as the asset host and fetching on, a
+ * browser downloads a missing file and caches it; natively libwgf doesn't have an HTTP client
+ * (or TLS), so it asks the application: with a URL as the asset host and fetching on, a
  * cache miss becomes a request the application takes once a frame, writing the file it
- * names (wgf_asset.h). The downloader here shells out to curl, so the example needs
- * nothing built or linked; it is synchronous, fine for a few small files, where a real
+ * names (wgf_asset.h). The downloader here shells out to curl, so the example doesn't need
+ * anything built or linked; it is synchronous, fine for a few small files, where a real
  * one starts a download and answers wgf_asset_fetch_done from its own thread.
  *
  * Natively it downloads only when asked: WGF_ASSET_HOST names the host (python3
@@ -38,7 +38,7 @@
  *     back as a ping request this application answers with curl (a HEAD of the logo, as
  *     wgrender's host check did), not with a curl call in init: the asking is libwgf's.
  *   - The web is told from the desktop by wgf_asset_set_fetching refusing there, not by
- *     a platform #if, so this file has none; the curl code is in the web build, unused.
+ *     a platform #if, so this file doesn't have one; the curl code is in the web build, unused.
  *   - Natively it stays offline unless WGF_ASSET_HOST asks, in a window too, where
  *     wgrender's went online by default and its headless build stayed offline: an
  *     application can't tell it runs headless, and the checks mustn't need the network.
@@ -46,7 +46,7 @@
  *     application's identity), not build/asset-cache, beside the application, which a clean build deletes.
  *   - The buttons are libwgf's UI, in a row where wgrender's widgets were; Fetch asset
  *     is ignored while a fetch is under way rather than drawn disabled, which libwgf's
- *     UI has no call for.
+ *     UI doesn't have a call for.
  *   - The FPS counter is libwgf's overlay (wgf_debug_show_fps), as wgrender-c's is
  *     wgr_debug_enable_fps, with the frame's cost in milliseconds beside the rate.
  *   - Text is ASCII ("--" for the em dash): the built-in font is not known to have it. */
@@ -107,7 +107,7 @@ static void fetch(void)
         was_cached = file != NULL;
         if (file != NULL) fclose(file);
     }
-    /* nothing may hold the old texture, or creating the path again finds it loaded */
+    /* the old texture may not be held, or creating the path again finds it loaded */
     wgf_resource_release(texture);
     texture = wgf_texture_create(TEXTURE_PATH); /* PENDING: made local (from the cache, or downloaded), then loaded */
     waiting = true;

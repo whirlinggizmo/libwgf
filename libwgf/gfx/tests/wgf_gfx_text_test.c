@@ -79,7 +79,7 @@ int main(void)
 
     wgf_core_priv_init();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
-    expect(wgf_font_measure(0, "x", 16).x == 0, "nothing measures before setup");
+    expect(wgf_font_measure(0, "x", 16).x == 0, "measuring doesn't work before setup");
     expect(wgf_gfx_priv_start(), "setup");
 
     /* the built-in font, with no file */
@@ -125,7 +125,7 @@ int main(void)
                "a word wider than the wrap width widens the block");
         expect(!wgf_gfx_priv_font_block_bounds(0, "", 16, 0, WGF_TEXT_HALIGN_LEFT, WGF_TEXT_VALIGN_TOP, &left, &top,
                                                &width, &height),
-               "empty text has no block");
+               "empty text doesn't have a block");
         /* a dense display: laid out at twice the pixels, as it is drawn there (fontstash
            rounds advances at the size it rasterizes, so this isn't one's width) */
         {
@@ -280,7 +280,7 @@ int main(void)
         wgf_actor_set_parent(empty, stage);
         wgf_draw_text(0, "outside", 0, 0, 16, WGF_COLOR_WHITE); /* outside a frame */
         begin_frame(64, 64, 1.0f);
-        expect(sgl_num_vertices() == 0, "text outside a frame records nothing");
+        expect(sgl_num_vertices() == 0, "text outside a frame doesn't record anything");
         wgf_draw_text(0, "Hi", 0, 0, 16, WGF_COLOR_WHITE);
         expect(sgl_num_vertices() > 0, "draw_text records glyphs");
         before = sgl_num_vertices();
@@ -292,7 +292,7 @@ int main(void)
         wgf_stage2d_draw(stage);
         after_text = sgl_num_vertices();
         wgf_gfx_priv_end_frame();
-        expect(after_empty == before, "an empty or hidden text actor draws nothing");
+        expect(after_empty == before, "an empty or hidden text actor doesn't draw anything");
         expect(after_text > after_empty, "a text actor on a 2D stage draws its string");
         wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
     }

@@ -107,8 +107,8 @@ class Binding:
                 element = self.element(p.type)
                 if element is None or nxt is None or nxt.type != 'int' or not (
                         nxt.name == 'count' or nxt.name.endswith('_count')):
-                    raise MapError(f'{f.name}: parameter {p.name} ({p.type}) is neither text, a byte span, '
-                                   f'nor an array of numbers, handles, or colors with its count')
+                    raise MapError(f'{f.name}: parameter {p.name} ({p.type}) isn\'t text, a byte span, '
+                                   f'or an array of numbers, handles, or colors with its count')
                 out.append(('array_in' if p.type.startswith('const ') else 'array_out', p.name, p.type, element))
                 i += 2
                 continue
@@ -174,7 +174,7 @@ class Binding:
     def over(self):
         """The sections that are over a handle kind: type -> the kind's type. A
         section is over a kind when every call of it takes that kind first or makes one (a
-        shape's create), and isn't the kind's own; any handle (wgf_handle_t) has none."""
+        shape's create), and isn't the kind's own; any handle (wgf_handle_t) doesn't have one."""
         calls = {}
         for f in self.functions:
             if f.name in SKIPPED:
@@ -193,7 +193,7 @@ class Binding:
 
     def class_docs(self):
         """Each type's own doc: a handle kind's typedef's comment, then the overview of the
-        header whose first call it holds (headers.py's: the comments no declaration owns),
+        header whose first call it holds (headers.py's: the comments a declaration doesn't own),
         so an application reading the binding reads what the header says of the whole."""
         out, placed = {}, set()
         for ctype, typed in self.kinds.items():
@@ -252,7 +252,7 @@ class Binding:
                 for kind, name, _, _ in self.params_of(f):
                     if kind == 'array_out':
                         out[f.name] += (f'\n\nHere `{name}` is an array, and its length is the count: size it first. '
-                                        f'An empty array is filled with nothing.')
+                                        f'An empty array isn\'t filled.')
         return out
 
     def typed_name(self, cname):
@@ -283,5 +283,5 @@ def enum_members(binding, cname):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('mapping.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('mapping.py: a module the other tools import: there isn\'t anything to run')

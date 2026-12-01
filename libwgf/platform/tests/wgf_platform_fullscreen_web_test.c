@@ -126,17 +126,17 @@ static void on_frame(void *user)
                 expect(js("Module.fullLog.locks.length === 1 && Module.fullLog.locks[0] === 'landscape'"),
                        "the held lock asked as fullscreen began");
                 expect(wgf_window_request_fullscreen(false), "leaving asked for");
-                expect(js("Module.fullLog.exits === 1"), "left at once, needing no tap");
+                expect(js("Module.fullLog.exits === 1"), "left at once, not needing a tap");
                 since = now;
                 phase = 3;
             }
             break;
-        case 3: /* out, and a tap now asks for nothing: let go of, it isn't held */
+        case 3: /* out, and a tap now doesn't ask for anything: let go of, it isn't held */
             if (!wgf_window_is_fullscreen()) {
                 expect(wgf_window_get_orientation_lock() == WGF_WINDOW_ORIENTATION_ANY,
                        "the lock gone with fullscreen");
                 js("Module.before = Module.fullLog.asked; Module.tap()");
-                expect(js("Module.fullLog.asked === Module.before"), "a tap asks for nothing let go of");
+                expect(js("Module.fullLog.asked === Module.before"), "a tap doesn't ask for anything let go of");
                 expect(wgf_window_request_fullscreen(true), "asked again, at once");
                 js("Module.tap()");
                 expect(js("Module.fullLog.granted === 2"), "granted by the next tap");
@@ -154,7 +154,8 @@ static void on_frame(void *user)
         case 5:
             if (!wgf_window_is_fullscreen()) {
                 js("Module.before = Module.fullLog.asked; Module.tap()");
-                expect(js("Module.fullLog.asked === Module.before"), "left by the player: a tap asks for nothing");
+                expect(js("Module.fullLog.asked === Module.before"),
+                       "left by the player: a tap doesn't ask for anything");
                 done();
             }
             break;

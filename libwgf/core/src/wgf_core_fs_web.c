@@ -18,7 +18,7 @@
 
 /* Bump to invalidate every cached file on the next visit. The last resort, not how
  * a changed file reaches a returning visitor: revalidation does that. This is for a
- * cached file that is wrong in a way nothing can detect -- wgrender once stored a
+ * cached file that is wrong in a way that can't be detected -- wgrender once stored a
  * compressing host's gzip bytes under an asset's name, and a font made of those is
  * accepted and then fails later rather than at once. */
 #define FS_CACHE_EPOCH 1
@@ -28,7 +28,7 @@ static bool fs_transient; /* wgf_core_priv_fs_set_persistent(false) */
 /* Open the store and read its keys (full MEMFS paths). It can't be awaited (JSPI
  * can't suspend inside a RAF-driven callback), so this is a polled barrier:
  * Module.wgf_core_fs_state is 0 pending / 1 ready / 2 no store (files still work in
- * MEMFS, nothing persists), surfaced by wgf_core_priv_fs_is_ready(). */
+ * MEMFS, they don't persist), surfaced by wgf_core_priv_fs_is_ready(). */
 EM_JS(void, wgf_core_priv_fs_js_open, (const char *root_c, int epoch), {
     const root = UTF8ToString(root_c);
     Module.wgf_core_fs_state = 0;
@@ -211,7 +211,7 @@ EM_JS(void, wgf_core_priv_fs_js_put, (const char *full_c, const unsigned char *d
     }
 })
 
-/* Copy a cached file's metadata into C's buffers; 0 when it has none. A value that
+/* Copy a cached file's metadata into C's buffers; 0 when it doesn't have one. A value that
  * doesn't fit is left empty, not cut (wgf_core_priv_fs_meta_t). */
 EM_JS(int, wgf_core_priv_fs_js_meta_get, (const char *full_c, char *etag, int etag_size, char *modified,
                                          int modified_size, char *hash, int hash_size, double *fresh_until), {
@@ -253,7 +253,7 @@ EM_JS(int, wgf_core_priv_fs_js_meta_set, (const char *full_c, const char *etag_c
     return 1;
 })
 
-/* Forget one cached file. A cached file can be wrong, and without this there is no
+/* Forget one cached file. A cached file can be wrong, and without this there isn't a
  * way back: the bad copy is read in preference to the network, for good. */
 EM_JS(void, wgf_core_priv_fs_js_delete, (const char *full_c), {
     const full = UTF8ToString(full_c);

@@ -31,13 +31,13 @@ typedef wgf_handle_t wgf_text_buffer_t;
 /* Creates a text buffer from a file, read as UTF-8 (a byte order mark at its start is
  * dropped).
  *
- * Returns 0 only if there is no room for another buffer. A path or file that can't be loaded
+ * Returns 0 only if there isn't room for another buffer. A path or file that can't be loaded
  * gives a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails. */
 WGF_API wgf_text_buffer_t wgf_text_buffer_create(const char *path);
 
 /* Creates a text buffer holding `text` (NULL is ""), READY at once.
  *
- * Returns 0 if there is no room for another buffer, no memory, or `text` is over 16 MiB
+ * Returns 0 if there isn't room for another buffer or enough memory, or `text` is over 16 MiB
  * (logged). */
 WGF_API wgf_text_buffer_t wgf_text_buffer_create_text(const char *text);
 
@@ -46,15 +46,15 @@ WGF_API wgf_text_buffer_t wgf_text_buffer_create_text(const char *text);
  * The text read is the buffer's own: valid until the buffer's text next changes or it is
  * released. Copy it to keep it.
  *
- * set_text returns false, changing nothing, for a buffer that isn't READY, or a text that
+ * set_text returns false, without changing anything, for a buffer that isn't READY, or a text that
  * would take it over 16 MiB (logged). NULL is "". */
 WGF_API bool wgf_text_buffer_set_text(wgf_text_buffer_t buffer, const char *text);
 WGF_API const char *wgf_text_buffer_get_text(wgf_text_buffer_t buffer);
 
 /* Adds `text` to the end of the buffer: a chat's new message, a log's new line.
  *
- * Returns false, changing nothing, as set_text does. Adding "" or NULL changes nothing and
- * returns true. */
+ * Returns false, without changing anything, as set_text does. Adding "" or NULL doesn't change
+ * anything and returns true. */
 WGF_API bool wgf_text_buffer_append(wgf_text_buffer_t buffer, const char *text);
 
 /* Returns the text's length in bytes, without its ending NUL: 0 for a buffer that isn't

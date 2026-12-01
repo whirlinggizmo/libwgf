@@ -15,11 +15,11 @@ extern "C" {
  * - Give it to a stage with wgf_stage2d_set_camera.
  * - Its rotation about z turns the view.
  * - Its world position is what counts, so a camera parented to the player follows the player.
- * - It draws nothing itself. */
+ * - It doesn't draw anything itself. */
 
 /* Creates a 2D camera, at zoom 1.
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_camera2d_create(void);
 
 /* Sets or gets the camera's zoom: how big actors look. A zoom of 2 draws everything twice as

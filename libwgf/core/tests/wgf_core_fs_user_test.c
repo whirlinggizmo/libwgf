@@ -71,7 +71,7 @@ int main(void)
     expect(wgf_fs_set_root("fs_user_test_root"), "set_root");
 
     expect(wgf_fs_write_text("user:../escape.txt", "no") == 0, "a user: path above its root is refused");
-    expect(wgf_fs_write_text("user:", "no") == 0, "a user: path naming nothing is refused");
+    expect(wgf_fs_write_text("user:", "no") == 0, "a user: path not naming anything is refused");
 
     t = wgf_fs_write_text("user:saves/high.txt", "12345");
     expect(t != 0 && strcmp(wgf_fs_task_get_path(t), "user:saves/high.txt") == 0, "a user: write, its path kept");

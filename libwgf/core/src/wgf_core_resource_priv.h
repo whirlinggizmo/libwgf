@@ -21,7 +21,7 @@
 typedef struct wgf_core_priv_resource_t {
     int refs;
     wgf_resource_status_t status;
-    bool permanent;                         /* a built-in: never freed, and release does nothing */
+    bool permanent;                         /* a built-in: never freed, and release doesn't do anything */
     bool reloading;                         /* its file loading again (wgf_core_priv_resource_reload): its status
                                                kept */
     char path[WGF_CORE_PRIV_FS_PATH_MAX];  /* the path it was created from, normalized, which finds it again; "" none */
@@ -119,7 +119,7 @@ bool wgf_core_priv_resource_can_reload(const char *path, int *made);
  * which fills it in place as a reload does (its finish freeing the old only once the new is
  * made): how a part sends its resources to a GPU context given back (gfx's). Its status and
  * handle kept; a failure leaves it as it was, logged. False when it isn't READY, is loading
- * already, has no file, or the request can't be held. */
+ * already, doesn't have a file, or the request can't be held. */
 bool wgf_core_priv_resource_load_again(wgf_handle_t resource, const wgf_core_priv_loader_t *loader);
 
 /* Whether `resource` is loading again (its loader replaces what it holds, freeing the old

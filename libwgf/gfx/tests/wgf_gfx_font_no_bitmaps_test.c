@@ -11,7 +11,7 @@
 #include "wgf_time.h"
 
 /* An application that never enables bitmap fonts (wgf_font_enable_bitmaps): what reads their files
- * isn't linked, so a .fnt's font FAILED, said, and no lister names its pages. */
+ * isn't linked, so a .fnt's font FAILED, said, and a lister doesn't name its pages. */
 
 static int failures;
 

@@ -98,7 +98,7 @@ static void init(void *user)
     wgf_resource_release(ground);
     wgf_actor_set_parent(floor, g.stage);
 
-    mesh = wgf_mesh_create(MODEL_PATH); /* loading: the robots draw nothing until it is READY */
+    mesh = wgf_mesh_create(MODEL_PATH); /* loading: the robots don't draw anything until it is READY */
     for (i = 0; i < ROBOTS; i++) {
         g.robots[i] = wgf_model_create(mesh); /* the file's root: each its own tree, the one mesh */
         wgf_actor_set_parent(g.robots[i], g.stage);

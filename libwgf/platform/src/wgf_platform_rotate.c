@@ -2,7 +2,7 @@
 #include "wgf_window.h"
 
 /* An autopilot's rotate (wgf_platform_priv.h), in a file of its own: only the autopilot's
- * runner names it, so an application without the runner links neither this nor the web's script
+ * runner names it, so an application without the runner doesn't link either this or the web's script
  * that resizes the canvas (wgf_platform_rotate_web.c). */
 
 void wgf_platform_priv_rotate(void)

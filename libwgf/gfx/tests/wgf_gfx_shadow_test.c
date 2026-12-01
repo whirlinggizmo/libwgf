@@ -68,7 +68,7 @@ static void test_state(void)
     CHECK(wgf_light_set_shadow_strength(sun, 1.5f) && wgf_light_get_shadow_strength(sun) == 1.0f);
     CHECK(wgf_light_set_shadow_color(sun, blue) && wgf_light_get_shadow_color(sun) == blue);
     CHECK(wgf_light_get_shadow_map_size(0) == 0 && wgf_light_get_shadow_strength(0) == 0.0f);
-    /* and nothing works on a handle that isn't a light */
+    /* and a call doesn't work on a handle that isn't a light */
     CHECK(!wgf_light_set_shadow_casting(0, true) && !wgf_light_is_shadow_casting(0));
     CHECK(!wgf_light_set_shadow_distance(model, 10.0f) && !wgf_light_set_shadow_map_size(model, 1024));
     CHECK(!wgf_light_set_shadow_bias(0, 1.0f, 1.0f) && !wgf_light_set_shadow_strength(0, 0.5f));
@@ -247,7 +247,7 @@ static void test_casters(void)
     wgf_model_set_tint(glass, wgf_color_make(255, 255, 255, 100));
     CHECK(shadow_draws(stage, NULL, NULL) == 3);
 
-    /* a map nothing samples is a pass for nothing */
+    /* a map that isn't sampled is a pass for nothing */
     wgf_model_set_shadow_receiving(floor, false);
     wgf_model_set_shadow_receiving(a, false);
     wgf_model_set_shadow_receiving(b, false);
@@ -264,7 +264,7 @@ static void test_casters(void)
     wgf_actor_set_parent(spot, stage);
     CHECK(shadow_draws(stage, &layers, NULL) == 6 && layers == 2);
     CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2); /* the cubes as one draw a layer */
-    /* a hidden light doesn't shine, so it casts nothing */
+    /* a hidden light doesn't shine, so it doesn't cast anything */
     wgf_actor_set_visible(spot, false);
     CHECK(shadow_draws(stage, &layers, NULL) == 3 && layers == 1);
 

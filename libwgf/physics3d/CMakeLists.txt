@@ -1,6 +1,6 @@
 # physics3d: bodies, sensors, and wheeled vehicles on Jolt (deps/jolt), an optional
-# module. Its one C++ file (src/wgf_physics3d_jolt.cpp) is its way into Jolt; no header
-# outside it names Jolt, and a program that never starts physics links none of it.
+# module. Its one C++ file (src/wgf_physics3d_jolt.cpp) is its way into Jolt; a header
+# outside it doesn't name Jolt, and a program that never starts physics doesn't link any of it.
 file(GLOB_RECURSE jolt_sources CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/deps/jolt/src/Jolt/*.cpp")
 
 # Jolt and the one C++ file, a target of their own, which the archive collects: C++ sees only

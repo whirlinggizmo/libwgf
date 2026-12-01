@@ -19,13 +19,13 @@ element, Media, or by asset, Fetch), the element's source, and the asset cache's
              404 fallen through; one request for the file, and nothing cached
   again      the same: what the element fetched was never cached
   ensured    the page ensures the file first (asset fetches it, cached), then makes the
-             sound: it plays from a blob, with no request by the element (the mod's
+             sound: it plays from a blob, without a request by the element (the mod's
              file is asked about by each, as every load asks about a path rule's)
   unchanged  the cached copy asked about: a 304, it plays from a blob
   changed    the file touched: a 200, dropped at its headers, and the element streams it,
              playing while it is sent
 
-Exits 77 (ctest's skip) when no browser is found. Standard library only.
+Exits 77 (ctest's skip) when a browser isn't found. Standard library only.
 """
 import argparse
 import email.utils
@@ -209,7 +209,7 @@ class Visitor:
                 v['console'].append(('exception: ' + params['exceptionDetails'].get('text', ''), False))
 
     def visit(self, hash_='', longest=40.0):
-        """Load the page; watch until its voice has played 1.5 s and no slow send is open
+        """Load the page; watch until its voice has played 1.5 s and every slow send has closed
         (or `longest`); then ask it its element's source and its cache."""
         with self.lock:
             self.v = {'requests': {}, 'console': []}

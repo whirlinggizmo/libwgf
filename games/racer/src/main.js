@@ -11,7 +11,7 @@
 // The race starts on the throttle, not when loading ends: loading takes real time, which
 // differs between runs, and an autopilot's inputs are counted in frames, so a start the
 // player makes is one a recorded lap replays at the same point. The track streams in from
-// then on (Stream): the loading screen holds only what the grid needs, and nothing loads
+// then on (Stream): the loading screen holds only what the grid needs, and the game doesn't load anything
 // between it and the start, so a recording's count, which starts where the loads end, starts
 // before the grid's frames on every run.
 //

@@ -12,7 +12,7 @@
 /* Environments, for gfx's own code: the CPU preparation of an environment map (libwgt's
  * wgt_gfx_environment, wgrender's wgr_environment), and how a stage reaches one. An
  * optional part (wgf_gfx_environment.c), installed by the first wgf_environment_create,
- * which sets the stage's hooks (below): a 3D application with no environment links none of it.
+ * which sets the stage's hooks (below): a 3D application with no environment doesn't link any of it.
  *
  * Conventions:
  * - Directions are world space, +y up.

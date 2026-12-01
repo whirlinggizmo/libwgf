@@ -66,7 +66,7 @@ presets there (windows-msvc) -- push_steps below; without --windows, windows-msv
 reported as a skip. What CI's other jobs would find after the push, found before it.
 
 --only runs the steps named (a preset's name, or a check's); --list prints the steps it
-would run, and runs nothing. Stops at the first step that fails; a PASS names what was
+would run, and doesn't run anything. Stops at the first step that fails; a PASS names what was
 skipped for want of a tool, so it can't be misread.
 
 --wait-quiet waits, before the first step, for a quiet machine: no headless browser running
@@ -119,10 +119,10 @@ def headless_browsers():
 
 
 def wait_quiet(seconds):
-    """Wait until no headless browser has run and the load has been under QUIET_LOAD for
+    """Wait until a headless browser hasn't run and the load has been under QUIET_LOAD for
     `seconds` on end, saying why while it waits."""
     if not Path('/proc/loadavg').exists():
-        sys.exit('verify_builds: --wait-quiet reads /proc, which this machine has none of')
+        sys.exit('verify_builds: --wait-quiet reads /proc, which this machine doesn\'t have')
     said, start, quiet_since = None, time.monotonic(), None
     while True:
         load = float(Path('/proc/loadavg').read_text().split()[0])
@@ -225,7 +225,7 @@ def steps(with_web, windows):
         out = [(native(v), True) for v in NATIVE if v in names_of_host()]
     else:
         out = []
-        notes.append(f'every preset (libwgf has none for {sys.platform} yet)')
+        notes.append(f'every preset (libwgf doesn\'t have one for {sys.platform} yet)')
     if with_web:
         out += [(p, True) for p in WEB]
     for name, (command, needs_web, need) in CHECKS.items():
@@ -241,7 +241,7 @@ def steps(with_web, windows):
 
 
 def why_skipped(preset, tests):
-    """Each skipped test's own SKIPPING line: ctest shows no output of a test it skipped,
+    """Each skipped test's own SKIPPING line: ctest doesn't show the output of a test it skipped,
     so those few run again, verbosely (a skip exits at once)."""
     pattern = '|'.join(re.escape(t) for t in tests)  # a test's name, never a pattern
     done = subprocess.run(['ctest', '--preset', preset, '-V', '-R', f'^({pattern})$'], cwd=ROOT, capture_output=True,
@@ -277,9 +277,9 @@ def main():
                     help='the push tier: the quick tier, the sanitizer presets, the size check, and with '
                          '--windows HOST the MSVC presets there (push_steps)')
     ap.add_argument('--only', help='comma-separated steps to run')
-    ap.add_argument('--list', action='store_true', help='print the steps, and run nothing')
+    ap.add_argument('--list', action='store_true', help='print the steps, and don\'t run anything')
     ap.add_argument('--wait-quiet', type=int, nargs='?', const=QUIET_SECONDS, metavar='SECONDS',
-                    help=f'first wait for no headless browser and a load under {QUIET_LOAD}, '
+                    help=f'first wait until there isn\'t a headless browser and the load is under {QUIET_LOAD}, '
                          f'for SECONDS on end (default {QUIET_SECONDS})')
     args = ap.parse_args()
     only = set(args.only.split(',')) if args.only else None

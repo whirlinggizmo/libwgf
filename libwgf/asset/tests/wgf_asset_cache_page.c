@@ -23,7 +23,7 @@ static wgf_handle_t tiles;
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_manifest("manifest.json"); /* a host without one answers 404, and nothing is listed */
+    wgf_asset_set_manifest("manifest.json"); /* a host without one answers 404, and it doesn't list anything */
     wgf_asset_ensure("wgf_asset_cache_page.js", NULL, 0);
     tiles = wgf_texture_create("textures/tiles.png");
 }

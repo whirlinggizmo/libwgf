@@ -6,7 +6,7 @@ save a screenshot of each.
 
 Builds the variant (default linux-x64-debug), stages it, builds the examples against
 it (tools/examples.py), then runs each in a window on a
-private virtual display (Xvfb), so nothing shows on the real screen, with OpenGL on
+private virtual display (Xvfb), so the real screen doesn't show anything, with OpenGL on
 the CPU (Mesa's llvmpipe). After --seconds (default 3) its screen is saved as a PNG
 in --out (default build/<preset>/check_desktop/<example>.png), cut to what was drawn,
 and it is stopped. An example fails if it exits before then, or logs an [ERROR] or
@@ -90,7 +90,7 @@ def main():
     opts.variant = opts.variant or variants.native('debug')
     opts.out = opts.out or variants.work(opts.variant) / 'check_desktop'
     if variants.is_web(opts.variant) or variants.is_headless(opts.variant):
-        sys.exit(f'check_desktop: {opts.variant} has no windows; use a native variant')
+        sys.exit(f'check_desktop: {opts.variant} doesn\'t have windows; use a native variant')
     names = opts.examples or examples.names()
     unknown = [n for n in names if n not in examples.names()]
     if unknown:

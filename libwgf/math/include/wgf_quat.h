@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-/* A rotation, as a unit quaternion: 4 floats, x y z w, with no padding.
+/* A rotation, as a unit quaternion: 4 floats, x y z w, without padding.
  *
  * The identity is (0, 0, 0, 1). */
 typedef struct wgf_quat_t {
@@ -153,8 +153,8 @@ static inline wgf_quat_t wgf_quat_slerp(wgf_quat_t a, wgf_quat_t b, float t)
 
 /* Returns the rotation that turns the -z axis to `forward`, and +y as near to `up` as it can.
  *
- * This is how a camera or a light, which looks down its -z, is aimed. Neither `forward` nor
- * `up` needs unit length. Returns the identity if `forward` is zero, or along `up`. */
+ * This is how a camera or a light, which looks down its -z, is aimed. `forward` and `up`
+ * don't need unit length. Returns the identity if `forward` is zero, or along `up`. */
 static inline wgf_quat_t wgf_quat_look_rotation(wgf_vec3_t forward, wgf_vec3_t up)
 {
     const wgf_vec3_t z = wgf_vec3_normalize(wgf_vec3_scale(forward, -1.0f));

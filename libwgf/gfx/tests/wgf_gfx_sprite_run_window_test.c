@@ -153,7 +153,7 @@ static void on_frame(void *user)
             expect_pixel(54, 4, "a MULTIPLY over it");
             expect_pixel(60, 4, "the MULTIPLY alone");
             expect_pixel(4, 12, "an OPAQUE: its color and alpha as they are");
-            expect_pixel(30, 12, "the clear color, where none is");
+            expect_pixel(30, 12, "the clear color, where one isn't");
         }
         wgf_texture_read_destroy(read);
         finish(failures == 0 ? 0 : 1);

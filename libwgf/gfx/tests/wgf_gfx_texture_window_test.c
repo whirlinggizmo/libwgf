@@ -18,7 +18,7 @@
  * virtual display), their pixels read back: the examples' flame from its PNG and from
  * each variant this GL samples (tools/compress_textures.py's, beside it), drawn alike,
  * within a little of each other as compression leaves them; and "textures/flame.ktx" is
- * the first of them, or the PNG where it samples none. libwgt's GL test's BC7 against its
+ * the first of them, or the PNG where it doesn't sample any. libwgt's GL test's BC7 against its
  * PNG, for every variant. */
 
 #define SIZE 64
@@ -87,7 +87,8 @@ static void check(void)
         snprintf(what, sizeof(what), "%s drawn as its PNG is", VARIANTS[v].path);
         expect(total / (SIZE * SIZE * 4) <= 3 && worst <= 48, what);
     }
-    if (sampled == 0) printf("this GL samples none of the compressed formats: only the PNG fallback is checked\n");
+    if (sampled == 0) printf("this GL doesn't sample any of the compressed formats: "
+                             "only the PNG fallback is checked\n");
     {
         const char *expected = "textures/flame.png";
         for (v = 0; v < VARIANT_COUNT; v++) {

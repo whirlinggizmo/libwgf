@@ -18,8 +18,8 @@
  * runtime: the application changes a document's elements (text, a class, an attribute, a
  * checkbox, an element's RML, the focus), and its file is saved changed, an element gone, one
  * new, the file's own text changed. The same handles, the elements of their ids, the
- * application's changes made again (the last of each), the file's text where the application set
- * none, the focus and visibility kept, the gone element's handle refused. Then its style
+ * application's changes made again (the last of each), the file's text where the application didn't
+ * set any, the focus and visibility kept, the gone element's handle refused. Then its style
  * sheet saved, read again rather than cached; then the file saved half-written, keeping it as
  * it was. And first loads of files that aren't documents FAILED: one cut short, which RmlUi
  * would make a document of, and one with no <rml>. */
@@ -122,7 +122,7 @@ static void after_the_save(void)
 {
     expect(wgf_resource_get_status(document) == WGF_RESOURCE_STATUS_READY, "READY, the same handle");
     expect(wgf_handle_is_alive(title) && strcmp(wgf_element_get_text(title), "Options, again") == 0,
-           "the title's handle on the new title, its text the file's: the application set none");
+           "the title's handle on the new title, its text the file's: the application didn't set any");
     expect(strcmp(wgf_element_get_text(score), "43") == 0, "the application's text made again, the last of it");
     expect(wgf_element_has_class(title, "hot") && strcmp(wgf_element_get_attribute(title, "data-x"), "7") == 0,
            "its class and attribute made again");

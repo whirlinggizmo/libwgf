@@ -26,7 +26,7 @@ typedef wgf_handle_t wgf_sheet_t;
  * - a grid cut from a texture, READY at once;
  * - an atlas from a texture packer, read from its file.
  *
- * A sheet holds a reference to its texture. A sprite playing a sheet holds no reference to
+ * A sheet holds a reference to its texture. A sprite playing a sheet doesn't hold a reference to
  * it, so releasing a sheet's last reference stops the sprites playing it.
  *
  * An atlas is TexturePacker's JSON (a hash or an array of frames) or Aseprite's JSON. Its
@@ -66,7 +66,7 @@ typedef wgf_handle_t wgf_sheet_t;
 WGF_API wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int frame_width, int frame_height, int count,
                                           int margin, int spacing);
 /* Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
- * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there is no
+ * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
  * room for another sheet. */
 WGF_API wgf_sheet_t wgf_sheet_create(const char *path);
 /* Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
@@ -74,14 +74,14 @@ WGF_API wgf_sheet_t wgf_sheet_create(const char *path);
 WGF_API void wgf_sheet_destroy(wgf_sheet_t sheet);
 WGF_API wgf_texture_t wgf_sheet_get_texture(wgf_sheet_t sheet);
 /* Returns how many frames the sheet has, and one frame's region of the texture (x, y, width,
- * and height in texels). There are none while the texture isn't READY. Returns 0 for a handle
+ * and height in texels). There aren't any while the texture isn't READY. Returns 0 for a handle
  * that isn't a sheet, or an `index` outside it. */
 WGF_API int wgf_sheet_get_frame_count(wgf_sheet_t sheet);
 WGF_API wgf_vec4_t wgf_sheet_get_frame(wgf_sheet_t sheet, int index);
 /* Returns a frame's name, and the index of the frame named `name`.
  *
  * - get_frame_name returns "" for a grid's frame, or an `index` outside the sheet.
- * - find_frame returns -1 if no frame has that name. */
+ * - find_frame returns -1 if there isn't a frame with that name. */
 WGF_API const char *wgf_sheet_get_frame_name(wgf_sheet_t sheet, int index);
 WGF_API int wgf_sheet_find_frame(wgf_sheet_t sheet, const char *name);
 

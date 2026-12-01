@@ -8,9 +8,9 @@
 /* The components' store: what the ecs keeps its plain data in, behind one interface so
  * the storage could be chosen by measurement: plain sparse sets (wgf_ecs_store.c), which
  * replaced flecs (docs/HISTORY.md, "flecs or sparse sets, measured"). An entity is a row of
- * components; a component is a size (0: a tag, carrying nothing); a query walks the
+ * components; a component is a size (0: a tag, not carrying anything); a query walks the
  * entities that have every one of up to 3 components, a row at a time, with a pointer to
- * each one's data. The store is the main thread's. Nothing may be added to or removed
+ * each one's data. The store is the main thread's. A component may not be added to or removed
  * from an entity, or an entity deleted, while a query walks. */
 
 #define WGF_ECS_PRIV_STORE_TERMS_MAX 3

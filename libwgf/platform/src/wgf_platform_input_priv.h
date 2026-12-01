@@ -11,7 +11,7 @@
  *
  *   frame edges  since the previous frame callback; cleared after it runs
  *   tick edges   since the previous tick; cleared after each tick. A frame that
- *                runs no tick carries them over, so every press is seen by
+ *                doesn't run a tick carries them over, so every press is seen by
  *                exactly one tick
  *
  * The loop says which set the getters read before each callback. Cribbed from
@@ -37,16 +37,16 @@ void wgf_platform_priv_input_release_all(void);
 
 /* Called as a tick's or a frame's edges end, before they are cleared: input actions'
  * (wgf_platform_action.c) keep each action's state there, set by the first binding, so an
- * application with no actions links none of them. */
+ * application with no actions doesn't link any of them. */
 void wgf_platform_priv_input_set_edges_hook(void (*ended)(wgf_platform_priv_input_context_t context));
 
 /* The optional input parts the loop drives, each through hooks its first call sets, so an
- * application that never reads a pad or asks for tilt links neither (wgf_platform_gamepad.c,
+ * application that never reads a pad or asks for tilt doesn't link either (wgf_platform_gamepad.c,
  * wgf_platform_tilt.c): the pads opened with the window (at once, and read then, when it is
  * open already: the call that reached them sees them),
  * read at each frame's start, their edges ended with the tick's and the frame's, and closed;
  * tilt taken in at each frame's end. The loop (app) calls the wrappers; one with no part set
- * does nothing. */
+ * doesn't do anything. */
 typedef struct wgf_platform_priv_pads_t {
     void (*open)(void);
     void (*close)(void);

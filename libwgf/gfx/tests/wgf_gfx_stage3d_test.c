@@ -85,7 +85,7 @@ static void test_instancing(void)
     expect(drawn_in(stage, &draws) == 50 && draws == 2, "mirrored ones apart: two draws");
     for (i = 0; i < 10; i++) wgf_actor_set_scale(cubes[i], 1, 1, 1);
     for (i = 0; i < 10; i++) wgf_model_set_shadow_receiving(cubes[i], false);
-    expect(drawn_in(stage, &draws) == 50 && draws == 2, "ones that receive no shadows apart");
+    expect(drawn_in(stage, &draws) == 50 && draws == 2, "ones that don't receive shadows apart");
     for (i = 0; i < 10; i++) wgf_model_set_shadow_receiving(cubes[i], true);
     { /* a point light that reaches only the left of them: two sets of lights */
         const wgf_actor_t light = wgf_light_create(WGF_LIGHT_TYPE_POINT);
@@ -165,7 +165,7 @@ int main(void)
     expect(wgf_model_set_material(model, -1, 0) && wgf_model_get_material(model, 0) == wgf_mesh_get_material(cube, 0),
            "0: back to the mesh's");
     wgf_resource_release(gold);
-    expect(wgf_resource_get_status(gold) == WGF_RESOURCE_STATUS_NONE, "a material no model holds is freed");
+    expect(wgf_resource_get_status(gold) == WGF_RESOURCE_STATUS_NONE, "a material that models don't hold is freed");
     wgf_actor_set_parent(model, stage);
 
     /* the draw: in view, out of view, culling off */
@@ -220,7 +220,7 @@ int main(void)
     wgf_actor_set_visible(light, false);
     wgf_gfx_priv_begin_frame();
     wgf_stage3d_draw(stage);
-    expect(wgf_gfx_priv_stage3d_get_item_lights(0) == 1, "a hidden light shines on nothing");
+    expect(wgf_gfx_priv_stage3d_get_item_lights(0) == 1, "a hidden light doesn't shine on anything");
     wgf_gfx_priv_end_frame();
 
     /* a spot facing away from the model's center: it reaches a model only as large as to be
@@ -244,7 +244,7 @@ int main(void)
         wgf_actor_set_scale(model, 1, 1, 1);
     }
 
-    /* destroyed: its camera gone, the stage has none; a model lets go of its mesh */
+    /* destroyed: its camera gone, the stage doesn't have one; a model lets go of its mesh */
     wgf_actor_destroy(camera, WGF_ACTOR_DESTROY_CHILDREN);
     expect(wgf_stage3d_get_camera(stage) == 0, "a destroyed camera leaves the stage with none");
     wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);

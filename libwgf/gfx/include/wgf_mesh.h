@@ -113,7 +113,7 @@ WGF_API wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_co
  * - The GPU takes one change a frame. Of several changes in a frame, it draws the last, the
  *   next frame.
  *
- * Each call returns true when it changed the mesh. It returns false, and changes nothing:
+ * Each call returns true when it changed the mesh. It returns false, and doesn't change anything:
  * - For a mesh not made from numbers. A generated shape is shared by its parameters, and a
  *   file's mesh is its file's.
  * - For a count that isn't the mesh's corners times 3 (positions and normals), 2 (texture
@@ -144,7 +144,7 @@ WGF_API bool wgf_mesh_set_colors(wgf_mesh_t mesh, const float *colors, int color
  *   READY mesh, and for a mesh of several parts or none, as a file's own mesh is.
  * - The others copy the corners' positions, normals, texture coordinates (set 0), or colors
  *   into your array, as many whole corners as fit. Colors are sRGB, as wgf_mesh_set_colors
- *   takes them: a file's COLOR_0, or white where it has none.
+ *   takes them: a file's COLOR_0, or white where it doesn't have one.
  *
  * Each copy returns how many numbers it filled. */
 WGF_API int wgf_mesh_get_vertex_count(wgf_mesh_t mesh);
@@ -169,12 +169,13 @@ WGF_API int wgf_mesh_get_colors(wgf_mesh_t mesh, float *colors, int color_count)
  * node tree is made the model's children:
  * - A model of the mesh each node shows (wgf_model_get_mesh). Nodes sharing one mesh share
  *   one handle.
- * - A plain actor for a node with no mesh.
+ * - A plain actor for a node without a mesh.
  * - Each named and placed as in the file, and found as any actor is (wgf_actor_find).
  * - A light under a node that carries one.
  *
- * The file's own mesh holds the tree and the materials, and no triangles. A model of a PENDING
- * mesh draws nothing. A model of a FAILED one draws the placeholder checker on a unit cube.
+ * The file's own mesh holds the tree and the materials, but not triangles. A model of a
+ * PENDING mesh doesn't draw anything. A model of a FAILED one draws the placeholder checker on
+ * a unit cube.
  *
  * The file's skins and animations are read too: a model of the mesh poses and plays them (see
  * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
@@ -191,7 +192,7 @@ WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
  * `meshes`, `count` of them (1 to 64), are glTF files' meshes or meshes made in code. Each is
  * held until the merged mesh is made, so you may let go of them at once. The merged mesh is
  * PENDING until every one of them, and `skeleton`, is READY. Then it is made. It is FAILED if
- * one of them FAILED, or if the skeleton has no skin.
+ * one of them FAILED, or if the skeleton doesn't have a skin.
  *
  * Merging materials:
  * - Primitives whose materials differ only in base color become one primitive. Each color is
@@ -209,22 +210,22 @@ WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
  * - The skeleton's own meshes are not drawn, except as pieces.
  * - Each piece's skinned primitives are bound to the skeleton's first skin, by their joints'
  *   names. A joint the skeleton hasn't follows its nearest ancestor the skeleton has. A vertex
- *   following no joint follows the skin's first joint.
+ *   that doesn't follow a joint follows the skin's first joint.
  * - A piece bound in another bind pose is bound again to the skeleton's.
  * - A piece's primitive that isn't skinned follows the joint its node, or its nearest
  *   ancestor, is named as (a helmet under "Head"). It is placed as its file placed it under
  *   that node.
- * - A primitive under no such node, and a mesh made in code, stays where it is, under the
+ * - A primitive that isn't under such a node, and a mesh made in code, stays where it is, under the
  *   root.
  *
- * With a `skeleton` of 0, the merged mesh is a plain one, with no tree. Every primitive is
+ * With a `skeleton` of 0, the merged mesh is a plain one, without a tree. Every primitive is
  * placed where its file put it at rest, and a skinned one at its bind pose.
  *
  * Lights, and a piece's own animations, aren't carried. A piece loaded again
  * (wgf_asset_reload) doesn't change the merged mesh.
  *
- * Returns 0 (logged) if there are no meshes or more than 64, if a handle isn't a mesh, or if
- * `skeleton` isn't a glTF file's mesh. */
+ * Returns 0 (logged) if there aren't any meshes or there are more than 64, if a handle isn't a
+ * mesh, or if `skeleton` isn't a glTF file's mesh. */
 WGF_API wgf_mesh_t wgf_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_t skeleton);
 
 /* Returns how many materials the mesh has, and the material at a slot (wgf_material.h).

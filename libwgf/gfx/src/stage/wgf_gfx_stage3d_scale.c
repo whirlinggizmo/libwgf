@@ -17,10 +17,10 @@
  * view was drawn, so 2D, text, and the UI before and after it stay at the screen's pixels.
  * The target's colors are premultiplied by their alpha (the stage's pipelines add alpha as
  * premultiplying does), so it is drawn back PREMULTIPLIED, and 2D under it shows where it
- * drew nothing. Each view drawn in a frame has a target of its own, as every target's pass
+ * didn't draw anything. Each view drawn in a frame has a target of its own, as every target's pass
  * is drawn before the screen's. A view drawn into the application's own target is drawn as it
  * is: its size is the application's. Its own file, set as stage3d's hook by the first call, so
- * an application that sets no scale links none of it. */
+ * an application that doesn't set a scale doesn't link any of it. */
 
 #define LEAST_SCALE 0.25f
 #define MOST_SCALE 2.0f
@@ -49,7 +49,7 @@ static void release_targets(void)
     scaling.count = scaling.capacity = scaling.used = 0;
 }
 
-/* This frame's next target, at width by height: 0 when none can be had. */
+/* This frame's next target, at width by height: 0 when one can't be had. */
 static wgf_texture_t next_target(int width, int height)
 {
     view_target_t *target;

@@ -1,7 +1,7 @@
 /* What fontstash includes as stb_truetype.h in a page (this folder is ahead of deps/stb there,
  * and nowhere else): stb_truetype as it comes, then fontstash's three calls that draw a glyph
  * turned to the browser (text/wgf_gfx_glyph_priv.h), so the vendored files stay as they are and
- * stb_truetype's outline code (its rasterizer, its CFF charstrings) is linked into no page. Its
+ * stb_truetype's outline code (its rasterizer, its CFF charstrings) isn't linked into a page. Its
  * table reading stays: metrics, advances, kerning, which glyph a codepoint is, and a TrueType
  * glyph's box, so a glyph is placed and sized as natively. */
 #ifndef WGF_GFX_STB_TRUETYPE_WEB_H

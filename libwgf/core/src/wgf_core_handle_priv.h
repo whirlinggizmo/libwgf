@@ -135,7 +135,7 @@ bool wgf_core_priv_handle_pool_free(wgf_core_priv_handle_pool_t *pool, wgf_handl
 
 /* `handle`'s slot in `pool` when it is live; false for 0, another kind, a slot out of
  * range or free (never used included), or an old generation. `pool` must not be NULL;
- * a pool not set up (or destroyed) has no slots and resolves nothing. Inline: every
+ * a pool not set up (or destroyed) doesn't have slots and doesn't resolve anything. Inline: every
  * handle call resolves one, and the library is built without link-time optimization. */
 static inline bool wgf_core_priv_handle_pool_resolve(const wgf_core_priv_handle_pool_t *pool, wgf_handle_t handle,
                                                      uint16_t *index_out)
@@ -150,7 +150,7 @@ static inline bool wgf_core_priv_handle_pool_resolve(const wgf_core_priv_handle_
 }
 
 /* A public call's name where it resolves a handle, for the warning below: __func__ in a
- * debug build, NULL in a release one, so a shipped application carries no call names. */
+ * debug build, NULL in a release one, so a shipped application doesn't carry call names. */
 #ifdef NDEBUG
 #define WGF_CORE_PRIV_CALLER NULL
 #else

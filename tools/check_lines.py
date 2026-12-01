@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that no line of libwgf's C and C++ is over 120 columns, and that none has a tab.
+"""Check that libwgf's C and C++ doesn't have a line over 120 columns, or a tab.
 
     tools/check_lines.py [file ...]
 

@@ -19,7 +19,7 @@ extern "C" {
  * actor, but an outline's thickness stays in the frame's logical pixels. */
 
 typedef enum wgf_shape2d_kind_t {
-    WGF_SHAPE2D_KIND_NONE = 0, /* nothing yet: draws nothing */
+    WGF_SHAPE2D_KIND_NONE = 0, /* nothing yet: doesn't draw anything */
     WGF_SHAPE2D_KIND_RECTANGLE = 1,
     WGF_SHAPE2D_KIND_CIRCLE = 2,
     WGF_SHAPE2D_KIND_LINE = 3,
@@ -28,7 +28,7 @@ typedef enum wgf_shape2d_kind_t {
 
 /* Creates a shape with nothing to draw yet, white and filled.
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_shape2d_create(void);
 
 /* Returns the shape's kind, set by the calls below, or NONE for a handle that isn't a 2D

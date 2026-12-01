@@ -5,9 +5,9 @@
  * as it goes), then writes each voice's position back under the lock, unless the game
  * changed the voice meanwhile (its generation moved on), and marks it not busy. A
  * voice's decoder is the mixer's while it's busy, and the main thread's otherwise.
- * Without a window (a headless build) there is no device: tests pull the mixer
+ * Without a window (a headless build) there isn't a device: tests pull the mixer
  * themselves (wgf_audio_priv_mix). This file is also voices' platform half natively
- * (wgf_audio_priv.h): the mixer reads the voices, so there's nothing to carry over. */
+ * (wgf_audio_priv.h): the mixer reads the voices, so there isn't anything to carry over. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -270,7 +270,7 @@ static void pushed_reset(wgf_audio_priv_pushed_t *pushed)
     pushed->starved = true;
 }
 
-/* The oldest frame taken into `to`, as stereo; false when none is queued. */
+/* The oldest frame taken into `to`, as stereo; false when one isn't queued. */
 static bool pushed_pop(wgf_audio_priv_pushed_t *pushed, float *to)
 {
     const float *frame;
@@ -703,7 +703,7 @@ static void close_over(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, vo
 {
     (void)voice;
     if (voice_ptr->sound != ((const letting_go_t *)user)->sound) return;
-    decoder_close(voice_ptr->decoder); /* the main thread's: no voice is busy */
+    decoder_close(voice_ptr->decoder); /* the main thread's: voices aren't busy */
     voice_ptr->decoder = NULL;
 }
 

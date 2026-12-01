@@ -12,7 +12,7 @@
 
 /* 2 to the power `x`, the same bits on every target: its whole part an exact scale (ldexp),
  * the rest e^(f ln 2) by a Taylor polynomial in double whose next term is below a double's
- * precision, rounded to float once; each step its own statement, so no compiler fuses an FMA
+ * precision, rounded to float once; each step its own statement, so a compiler doesn't fuse an FMA
  * in (wgf_math_trig.c's way). Exact at whole powers. */
 static float exp2_of(float x)
 {

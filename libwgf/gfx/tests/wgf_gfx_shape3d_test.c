@@ -86,7 +86,7 @@ int main(void)
     camera = wgf_camera3d_create();
     wgf_actor_set_position(camera, 0, 0, 10);
     wgf_stage3d_set_camera(stage, camera);
-    expect(recorded(stage) == 0, "a stage of nothing records nothing");
+    expect(recorded(stage) == 0, "a stage of nothing doesn't record anything");
     wgf_actor_set_parent(shape, stage);
     expect(recorded(stage) == 3, "a strip of three points");
     wgf_shape3d_set_cube(shape, 1, 1, 1);

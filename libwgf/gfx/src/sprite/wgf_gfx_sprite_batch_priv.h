@@ -29,14 +29,14 @@ typedef struct wgf_gfx_priv_sprite_quad_t {
 } wgf_gfx_priv_sprite_quad_t;
 
 /* A camera sprites are seen through this frame: its view-projection (OpenGL's clip
- * space), and the billboards' axes. The index to add sprites with; -1 when there is no
+ * space), and the billboards' axes. The index to add sprites with; -1 when there isn't
  * room. */
 int wgf_gfx_priv_sprite_batch_add_camera(const float view_proj[16], wgf_vec3_t right, wgf_vec3_t up,
                                          wgf_vec3_t upright);
 
 /* Record a 3D sprite seen through `camera`, drawn by its alpha mode (the quad's `alpha`
  * says how the shader treats alpha). extend: it may join the batch recorded last, as
- * nothing else was recorded since. The batch it went into; -1 when it was dropped.
+ * another draw wasn't recorded since. The batch it went into; -1 when it was dropped.
  * Between begin_unordered and end_unordered it is held back instead, and -1 returned. */
 int wgf_gfx_priv_sprite_batch_add_3d(const wgf_gfx_priv_sprite_quad_t *instance, sg_view view, sg_sampler sampler,
                                      wgf_alpha_mode_t mode, int camera, bool extend);

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the tools: named for what they do, never importing a command, and answering
---help with their usage and doing nothing else.
+--help with their usage and not doing anything else.
 
     tools/check_tools.py
 
@@ -9,12 +9,12 @@ binding's tools/; tools.py lists them). A module is one the others import (MODUL
 every other is a command. Checks, as wgrender's check_rules.py does with its own:
 
   names     a command is <verb>_<noun>, its verb from VERBS: what it does, and to what;
-            a module is one word. A MODULES entry with no file fails, so the list
+            a module is one word. A MODULES entry without a file fails, so the list
             can't go stale
-  imports   no file imports a command, read with Python's own parser (ast): what tools
+  imports   a file doesn't import a command, read with Python's own parser (ast): what tools
             share goes in a module
   --help    each tool, run with --help, exits 0 with a usage line within SECONDS and
-            leaves nothing in the per-user cache (tools/usercache.py), which it points
+            doesn't leave anything in the per-user cache (tools/usercache.py), which it points
             at an empty folder of the tool's own; run with an argument it doesn't
             take, it exits non-zero. A tool that takes --help as a name or a ref, or
             runs anyway, shows here before it downloads or changes something
@@ -42,7 +42,7 @@ FOLDERS, MODULES, tool_files = tools.FOLDERS, tools.MODULES, tools.tool_files
 
 
 def check_names(files):
-    problems = [f'{m}: listed in MODULES, but there is no such file' for m in sorted(MODULES - set(files))]
+    problems = [f'{m}: listed in MODULES, but the file doesn\'t exist' for m in sorted(MODULES - set(files))]
     for tool in files:
         stem = Path(tool).stem
         if tool in MODULES:
@@ -86,7 +86,7 @@ def check_answers(tool):
             if done.returncode != 0:
                 problems.append(f'{tool}: --help exited {done.returncode}')
             elif not done.stdout.lstrip().startswith('usage:'):
-                problems.append(f'{tool}: --help printed no usage line: {done.stdout.strip()[:80]!r}')
+                problems.append(f'{tool}: --help didn\'t print a usage line: {done.stdout.strip()[:80]!r}')
             if run('--no-such-argument').returncode == 0:
                 problems.append(f'{tool}: an argument it does not take is accepted')
         except subprocess.TimeoutExpired as expired:
@@ -110,8 +110,8 @@ def main():
         print(f'check_tools: FAIL, {len(failures)} problems in {len(files)} tools')
         return 1
     commands = len(files) - len(MODULES)
-    print(f'check_tools: {commands} commands named <verb>_<noun> and {len(MODULES)} modules one word, none importing '
-          'a command; each answers --help, does nothing else, and refuses an argument it does not take')
+    print(f'check_tools: {commands} commands named <verb>_<noun> and {len(MODULES)} modules one word; they don\'t '
+          'import a command, each answers --help, doesn\'t do anything else, and refuses an argument it does not take')
     return 0
 
 

@@ -49,7 +49,7 @@ void wgf_core_priv_init(void)
 void wgf_core_priv_shutdown(void)
 {
     if (!running) return;
-    /* the parts no layer stopped first (audio's), before what they use */
+    /* the parts a layer didn't stop first (audio's), before what they use */
     wgf_core_priv_part_stop(WGF_CORE_PRIV_PART_LAYER_AUDIO);
     wgf_core_priv_part_stop(WGF_CORE_PRIV_PART_LAYER_GFX);
     wgf_core_priv_part_stop(WGF_CORE_PRIV_PART_LAYER_ASSET); /* after the layers loading through it */

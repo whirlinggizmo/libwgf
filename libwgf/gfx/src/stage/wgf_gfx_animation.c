@@ -548,7 +548,8 @@ static void update(float dt)
         anim = root_ptr->as.model.animation;
         if (anim->state == WGF_PLAY_STATE_PLAYING && !wgf_gfx_priv_actor_is_paused_in_tree(model))
             advance(model, root_ptr, dt);
-        root_ptr = wgf_gfx_priv_actor_of_silently(model); /* posing makes nothing, but read it again all the same */
+        /* posing doesn't make anything, but read it again all the same */
+        root_ptr = wgf_gfx_priv_actor_of_silently(model);
         anim = root_ptr->as.model.animation;
         if (anim->state == WGF_PLAY_STATE_PLAYING) {
             playing.models[kept++] = model;
@@ -645,7 +646,7 @@ static void built(wgf_actor_t model)
     }
     keep_name(anim->clip, record, anim->animation);
     if (!anim->fresh) anim->time = wrap(anim->time, duration_of(record, anim->animation), anim->loop);
-    anim->fading = false; /* nothing was shown to fade from */
+    anim->fading = false; /* a clip wasn't shown to fade from */
     pose(model);
 }
 
@@ -890,7 +891,7 @@ float wgf_model_get_animation_time(wgf_actor_t model)
 /* ------------------------------------------------------------ the layer ---- */
 
 /* The nodes at and under the file's node named `bone`, into a mask a node at a time; false
- * when it has none of that name. */
+ * when it doesn't have one of that name. */
 static bool mask_of(const wgf_gfx_priv_mesh_record_t *record, const char *bone, unsigned char *mask)
 {
     int n, top = -1;

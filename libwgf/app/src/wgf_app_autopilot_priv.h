@@ -16,7 +16,7 @@
  * files"), a game developer's doc, stated only there; wgf_app_autopilot.c parses it. */
 
 /* The runner, as the runtime reaches it: through the hook wgf_app_enable_autopilot sets, so
- * an application that never enables it links none of it (wgf_app.c). */
+ * an application that never enables it doesn't link any of it (wgf_app.c). */
 typedef struct wgf_app_priv_autopilot_t {
     bool (*start)(void);
     void (*begin_frame)(long frame);
@@ -43,7 +43,7 @@ int wgf_app_priv_autopilot_get_failures(void);
 bool wgf_app_priv_autopilot_has_passed(void);
 
 /* The autopilot's name for a key, a mouse button, a pad button, or a pad axis (its lines'
- * words); NULL for a code it has no name for. */
+ * words); NULL for a code it doesn't have a name for. */
 typedef enum {
     WGF_APP_PRIV_NAME_KEY,
     WGF_APP_PRIV_NAME_MOUSE_BUTTON,
@@ -103,7 +103,7 @@ void wgf_app_priv_writer_take(wgf_app_priv_writer_t *writer);
 void wgf_app_priv_writer_free(wgf_app_priv_writer_t *writer);
 
 /* A replay (wgf_app_replay.c), reached by the runtime through the hook its first call sets,
- * so an application that never replays links none of it: whether a real event is held back
+ * so an application that never replays doesn't link any of it: whether a real event is held back
  * from the application (true), noting a press; a real event the application had (to record it);
  * the frame's inputs, before the pads are read; the frame's input done, after; and the
  * application ending. */
@@ -117,7 +117,7 @@ typedef struct wgf_app_priv_replay_t {
 void wgf_app_priv_set_replay(const wgf_app_priv_replay_t *replay);
 
 /* Recording, natively (wgf_app_record_native.c): when LIBWGF_AUTOPILOT_RECORD names a file
- * and no autopilot flies the run, every input is written there as an autopilot as it
+ * and an autopilot doesn't fly the run, every input is written there as an autopilot as it
  * reaches the application, frame by frame. Linked only into an application built to record (`wgf
  * autopilot --record` builds the game with it), never a shipped one: an application writing
  * keystrokes to a file is what antivirus calls a keylogger (Windows Defender quarantined

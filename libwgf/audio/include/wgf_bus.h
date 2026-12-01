@@ -38,7 +38,7 @@ WGF_API wgf_bus_t wgf_bus_get_effects(void);
 WGF_API wgf_bus_t wgf_bus_create(wgf_bus_t parent);
 /* Destroys `bus`. Its voices, and the buses under it, move to its parent.
  *
- * Does nothing for the three buses that always exist, or a handle that isn't a bus. */
+ * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus. */
 WGF_API void wgf_bus_destroy(wgf_bus_t bus);
 /* Returns the bus's parent. Returns 0 for the master, and for a handle that isn't a bus. */
 WGF_API wgf_bus_t wgf_bus_get_parent(wgf_bus_t bus);

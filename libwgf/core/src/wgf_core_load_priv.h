@@ -20,14 +20,14 @@
  *      resource, such as its GPU upload, and a big one can spread over updates.
  *
  * A failure at any step -- a bad path, a missing file, a prepare or finish that
- * fails -- calls the loader's fail on the resource. Nothing is ever called back
+ * fails -- calls the loader's fail on the resource. The loader is never called back
  * inside the request: every outcome is in a later update. Cribbed from the
  * worker half of wgrender's wgr_asset. */
 
 typedef enum wgf_core_priv_load_step_t {
     WGF_CORE_PRIV_LOAD_DONE = 0,  /* the resource is ready */
     WGF_CORE_PRIV_LOAD_MORE = 1,  /* call finish again, in this update or a later one */
-    WGF_CORE_PRIV_LOAD_FAILED = 2, /* nothing was made (logged why) */
+    WGF_CORE_PRIV_LOAD_FAILED = 2, /* the resource wasn't made (logged why) */
     /* waiting on something outside the frame (the browser decoding audio): call finish
        again in a later update, and finish the others meanwhile */
     WGF_CORE_PRIV_LOAD_WAIT = 3
@@ -61,7 +61,7 @@ typedef struct wgf_core_priv_loader_t {
        preparation too long for a frame is spread over many. A step is as short as the
        loader can keep it: a millisecond or so. NULL: prepare is the whole preparation. The
        part whose loader steps calls wgf_core_priv_load_enable_steps first (as it installs):
-       the stepping is reached through it, so an application with no such loader links none. */
+       the stepping is reached through it, so an application with no such loader doesn't link any. */
     wgf_core_priv_load_step_t (*prepare_step)(void *prepared);
 } wgf_core_priv_loader_t;
 
@@ -109,7 +109,7 @@ typedef struct wgf_core_priv_load_hooks_t {
        fs's rule for a file read while it arrives (wgf_core_fs_priv.h): from its
        partial path while that is there, then from its path. */
     wgf_core_priv_arrival_t (*arrival)(wgf_handle_t arrival);
-    /* The loader is done with it: told nothing more, and let go of. */
+    /* The loader is done with it: not told anything more, and let go of. */
     void (*arrival_end)(wgf_handle_t arrival);
     /* The `index`th URL it may come from into `url`, false past the last: its own, then
        the redirects' still to try. On the web the loader fetches a file arriving itself
@@ -123,7 +123,7 @@ extern wgf_core_priv_load_hooks_t wgf_core_priv_load_hooks;
  * which the layer that reads the format registers and the asset part asks, so a file is
  * made local with what it names (wgf_asset_ensure) without asset knowing the format. `add`
  * is called for each URI as the file writes it: `fallback_uri` (or NULL) a file to look
- * for when `uri` is missing, `required` whether the file is no good without it. */
+ * for when `uri` is missing, `required` whether the file isn't any good without it. */
 typedef void (*wgf_core_priv_load_add_fn)(const char *uri, const char *fallback_uri, bool required, void *context);
 typedef void (*wgf_core_priv_load_lister_fn)(const unsigned char *data, int size, wgf_core_priv_load_add_fn add,
                                              void *context);
@@ -165,8 +165,8 @@ bool wgf_core_priv_load_is_reload(wgf_handle_t request);
 
 /* Forget every request for `resource`, released while it loads -- a resource can
  * have more than one, such as a texture's image and its alpha: their prepared data
- * is discarded whenever it arrives, and neither finish nor fail is called. False
- * when there is no request for it. */
+ * is discarded whenever it arrives, and finish and fail aren't called. False
+ * when there isn't a request for it. */
 bool wgf_core_priv_load_cancel(wgf_handle_t resource);
 
 /* Milliseconds of finishing per update (default 4); 0 or less still finishes one

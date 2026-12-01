@@ -48,7 +48,7 @@ typedef struct finger_t {
     unsigned order; /* when it touched down: fingers are listed oldest first */
     double began;   /* when, for its gestures: a tap, a hold, a swipe */
     float start_x, start_y, travel; /* where it began, and the farthest it went from there */
-    bool alone;     /* no other finger came down while it was */
+    bool alone;     /* another finger didn't come down while it was */
 } finger_t;
 
 static struct {
@@ -334,7 +334,7 @@ static void touch_pointer_emulated(sapp_event_type type, uintptr_t system_id, co
             input.touch_id = system_id;
             pointer_event(SAPP_EVENTTYPE_MOUSE_DOWN, finger->x, finger->y);
         } else if (input.touching) {
-            input.touching = false; /* let go off the window: nothing under it is clicked */
+            input.touching = false; /* let go off the window: what is under it isn't clicked */
             input.touch_cancelled = true;
             pointer_event(SAPP_EVENTTYPE_MOUSE_UP, -1.0f, -1.0f);
         }

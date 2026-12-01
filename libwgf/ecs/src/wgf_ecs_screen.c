@@ -19,7 +19,7 @@
  * change running, moved on each frame by a part on real time (a paused game still changes
  * screens). helix-legacy's Transition, its callbacks replaced by the change itself: the stack
  * knows what it is to do at the middle. Installed by the first screen call, so an application
- * with none links none of it. */
+ * without screens doesn't link any of it. */
 
 #define STACK_MAX 32
 #define STAGES_MAX 8

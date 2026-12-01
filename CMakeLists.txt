@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.21)
 
 # The wasm32 presets set WGF_WEB: Emscripten's toolchain, from $EMSDK or else the emcc
-# on PATH (as emsdk_env or an installed Emscripten puts it), so no preset names a path.
+# on PATH (as emsdk_env or an installed Emscripten puts it), so a preset doesn't name a path.
 if(WGF_WEB AND NOT CMAKE_TOOLCHAIN_FILE)
     if(DEFINED ENV{EMSDK})
         set(emscripten "$ENV{EMSDK}/upstream/emscripten")
@@ -21,8 +21,8 @@ project(libwgf VERSION ${WGF_VERSION} LANGUAGES C CXX) # C++ in physics3d alone 
 # MSVC: the static release runtime (/MT) in every configuration, the one a binding's native
 # applications commonly link (-MT): a debug build's C++ (Jolt's) calls the debug runtime's own
 # (_CrtDbgReport), and C++ of two runtimes in one application doesn't link (LNK2038), where
-# libwgf's C alone got by on either. A debug build keeps its debug information and no
-# optimization; it loses the debug heap.
+# libwgf's C alone got by on either. A debug build keeps its debug information and isn't
+# optimized; it loses the debug heap.
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
 
 # The web builds use exactly the Emscripten cmake/emscripten-version.txt pins: its
@@ -51,8 +51,8 @@ option(WGF_HEADLESS "No window or GPU: gfx on sokol's dummy backend, for tests a
 # Trigonometry (wgf_trig.h, docs/ARCHITECTURE.md's "Trigonometry"). The simulation's is
 # libwgf's own, the same bits on every target, unless WGF_STANDARD_TRIG makes all of it the C
 # library's (helix's helix-math-standard-trig): faster natively, its last bit the target's.
-# Drawing's, which nothing reads back, is libwgf's own where WGF_EXACT_DRAW_TRIG is on: by
-# default on the web, where it is as fast and a page then carries no C library trigonometry
+# Drawing's, which isn't read back, is libwgf's own where WGF_EXACT_DRAW_TRIG is on: by
+# default on the web, where it is as fast and a page then doesn't carry C library trigonometry
 # (4 KB of gzip), and not natively, where glibc's is five times as fast.
 option(WGF_STANDARD_TRIG "wgf_trig.h's calls are the C library's: faster natively, not the same bits on every target" OFF)
 if(EMSCRIPTEN)
@@ -106,8 +106,8 @@ else()
 endif()
 
 # One library, built in layers (cmake/wgf_library.cmake): each adds its objects here.
-# A page in a browser: the web without WGF_HEADLESS. A headless web build has no canvas,
-# no Web Audio, and no fetch; it runs under node (the binding's tests), and takes the
+# A page in a browser: the web without WGF_HEADLESS. A headless web build doesn't have a canvas,
+# Web Audio, or fetch; it runs under node (the binding's tests), and takes the
 # native mixer (no device) and the native asset layer (files in the wasm's own storage).
 if(EMSCRIPTEN AND NOT WGF_HEADLESS)
     set(WGF_BROWSER ON)
@@ -152,7 +152,7 @@ install(FILES bindings/js/wgf.js bindings/js/wgf-typed.js bindings/js/wgf.d.ts b
         DESTINATION js)
 
 # The public API's shape (tools/check_api.py), and the checker against a header that
-# breaks every rule; every tool answers --help and does nothing else
+# breaks every rule; every tool answers --help and doesn't do anything else
 # (tools/check_tools.py). check_api is skipped (77) without a clang, which Emscripten
 # brings.
 if(WGF_TESTS)

@@ -20,7 +20,7 @@ extern "C" {
  *   pad 0 stays player one until it is unplugged.
  * - Pads are read once a frame, before its ticks. Reading starts with the first call that
  *   reaches the pads: any call here, a pad binding, or the UI's. An application that never makes
- *   one links none of the pads' code.
+ *   one doesn't link any of the pads' code.
  *
  * Each platform reads pads its own way:
  * - Linux: evdev, the kernel's input devices, checked for new pads every couple of seconds.
@@ -83,7 +83,7 @@ WGF_API bool wgf_gamepad_is_connected(int pad);
 
 /* Returns the platform's name for the pad, such as "Microsoft X-Box 360 pad".
  *
- * Returns "" if no pad is there. */
+ * Returns "" if a pad isn't there. */
 WGF_API const char *wgf_gamepad_get_name(int pad);
 
 /* Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
@@ -97,7 +97,7 @@ WGF_API bool wgf_gamepad_is_released(int pad, wgf_gamepad_button_t button);
 /* Returns the button of `pad` pressed in this frame (in a tick, in that tick).
  *
  * When several were pressed, returns the lowest-numbered. Returns WGF_GAMEPAD_BUTTON_NONE if
- * none was, or if `pad` is out of range. A rebinding screen's "press a button" uses it, beside
+ * one wasn't, or if `pad` is out of range. A rebinding screen's "press a button" uses it, beside
  * wgf_keyboard_get_last_pressed. */
 WGF_API wgf_gamepad_button_t wgf_gamepad_get_last_pressed(int pad);
 
@@ -131,7 +131,7 @@ WGF_API float wgf_gamepad_get_deadzone(void);
  * - Linux: evdev's FF_RUMBLE, where the pad's device could be opened for writing.
  * - Windows: XInput.
  * - Web: the Gamepad API's vibration actuator ("dual-rumble"), or a haptic actuator's pulse,
- *   where the browser has one. Firefox has neither.
+ *   where the browser has one. Firefox doesn't have either.
  *
  * Returns false for a pad that isn't connected or can't rumble, or if `seconds` isn't above 0.
  * The first such refusal in a run is warned about. */
@@ -153,7 +153,7 @@ WGF_API bool wgf_gamepad_can_rumble(int pad);
  * - Buttons, axes (`+a2`, `-a2`, `a2~`), and hats (`h0.4`) use SDL's numbering. A target's
  *   halves (`+leftx:b3`) are read too.
  * - A line for another platform and a comment (`#`) are left out.
- * - A target libwgf has no place for (misc1, the paddles, the touchpad) is left out.
+ * - A target libwgf doesn't have a place for (misc1, the paddles, the touchpad) is left out.
  * - A line that isn't a mapping is skipped, with a warning giving its line number.
  * - A GUID given again replaces its mapping.
  *
@@ -165,11 +165,12 @@ WGF_API bool wgf_gamepad_can_rumble(int pad);
  *
  * Mappings apply on Linux, where pads are read raw. Windows' pads are XInput's, and the web's
  * use the browser's standard mapping, both already in libwgf's order. There a mapping is kept
- * but drives no pad. */
+ * but doesn't drive a pad. */
 WGF_API int wgf_gamepad_add_mappings(const char *text);
 /* Returns pad `pad`'s GUID as SDL writes it, 32 hex digits, for writing a mapping of its own.
  *
- * Returns "" if there is no pad, and where the platform makes no GUID (Windows, the web). */
+ * Returns "" if there isn't a pad, and where the platform doesn't make a GUID (Windows, the
+ * web). */
 WGF_API const char *wgf_gamepad_get_guid(int pad);
 /* Returns whether a mapping drives pad `pad`. */
 WGF_API bool wgf_gamepad_is_mapped(int pad);

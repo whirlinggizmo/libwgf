@@ -13,8 +13,8 @@
 /* The UI's popup layer, headless, frame by frame through the runtime: a dropdown opened by a
  * press and release, its list over the widget under it (which a press on the list doesn't
  * reach), chosen by a press and release on an item, or by Down and Enter, closed by Escape
- * choosing none, by a press off it that does nothing else, and by not being given; a modal
- * that nothing under answers, the focus put on its first widget, kept among its own, and
+ * choosing none, by a press off it that doesn't do anything else, and by not being given; a modal
+ * that the widgets under don't answer, the focus put on its first widget, kept among its own, and
  * given back as it closes; a tooltip shown once the pointer rests on its widget, below it;
  * and the whole UI's alpha. */
 
@@ -151,7 +151,7 @@ static void on_frame(void *user)
         break;
     case 6:
         form();
-        expect(others == 0, "a press off the list closes it and does nothing else");
+        expect(others == 0, "a press off the list closes it and doesn't do anything else");
         click_on("other");
         break;
     case 7:
@@ -216,7 +216,7 @@ static void on_frame(void *user)
         break;
     case 22:
         form();
-        expect(opened == 1, "nothing under a modal answers the pointer");
+        expect(opened == 1, "a widget under a modal doesn't answer the pointer");
         box = bounds("modal");
         expect(fabsf(box.x + box.z * 0.5f - 400) < 1 && fabsf(box.y + box.w * 0.5f - 400) < 1,
                "at the screen's center");

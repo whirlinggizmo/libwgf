@@ -18,7 +18,7 @@ Writes, under examples/assets/:
                            map (in chunks, over maps/tiles.tsj), with tall tiles drawn in
                            Tiled's order and tile objects
 The maps are Tiled's JSON as Tiled writes it; the drawing is the same every time (the PNGs'
-bytes may differ with zlib's version, so there is no --check: they are made once and
+bytes may differ with zlib's version, so there isn't a --check: they are made once and
 committed). Standard library only.
 """
 import argparse

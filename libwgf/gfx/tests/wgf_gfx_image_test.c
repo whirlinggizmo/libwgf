@@ -64,7 +64,7 @@ static void write_file(const char *path, const unsigned char *data, int size)
     wgf_fs_task_destroy(task);
 }
 
-/* Updated until none of `images` is PENDING; a worker decodes, so on time, not a count. */
+/* Updated until `images` aren't PENDING; a worker decodes, so on time, not a count. */
 static void settle(const wgf_image_t *images, int count)
 {
     const double start = wgf_time_get_seconds();

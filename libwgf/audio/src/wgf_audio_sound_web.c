@@ -3,7 +3,7 @@
  * AudioBuffer kept in a JS table by the sound's handle; a streamed one made a blob URL,
  * which an <audio> element plays (the same element reads its length now). The browser
  * works outside the frame, so finish asks in each update until it's done
- * (WGF_CORE_PRIV_LOAD_WAIT). No decoder is in the wasm. A streamed sound whose file
+ * (WGF_CORE_PRIV_LOAD_WAIT). The wasm doesn't have a decoder. A streamed sound whose file
  * isn't in the cache (core's arrival, phase 3) is fetched by its element alone, from
  * its URL, playing as it arrives: the redirects' URLs tried in turn while one fails
  * before it starts, READY at its metadata, its length 0 until the browser knows it,
@@ -77,7 +77,7 @@ EM_JS(void, wgf_audio_js_sound_stream, (int handle, const char *urls_c), {
 })
 
 /* A sound from samples: an AudioBuffer of `frames` frames of `channels`, interleaved at `samples`,
- * READY at once. False where the browser makes no buffer of that rate. */
+ * READY at once. False where the browser doesn't make a buffer of that rate. */
 EM_JS(int, wgf_audio_js_sound_from_samples, (int handle, const float *samples, int frames, int channels, int rate), {
     var audio = Module.wgf_audio || (Module.wgf_audio = {context: null, sounds: new Map()});
     var buffer, c, i, data;

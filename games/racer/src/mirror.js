@@ -9,7 +9,7 @@
 //
 // Probes: racer.mirror (1 on a frame it is drawn, 0 else); once, half a second into the
 // countdown, its pixels are read back (Texture.read): racer.mirror_read (2 DONE, 3 FAILED,
-// as headless builds have no GPU to read), racer.mirror_seen (the share of its pixels
+// as headless builds don't have a GPU to read), racer.mirror_seen (the share of its pixels
 // unlike its clear color; -1 where it couldn't be read).
 import { Actor, AlphaMode, Camera3d, Color, Draw, Probe, Render, Sprite, Stage2d, Stage3d, Texture, TextureRead,
     TextureReadStatus } from "./wgf-typed.js";

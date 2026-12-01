@@ -3,7 +3,7 @@
  * loaded from its JSON file (read and parsed on a worker, its image made a texture as it
  * finishes; loaded again in place, what the application added kept and its players going on).
  * What each sprite plays is a record in a table of its own (the sprite's record
- * keeps nothing of it but a trim, wgf_gfx_priv_sprite_set_trim), stepped once a frame by a
+ * doesn't keep anything of it but a trim, wgf_gfx_priv_sprite_set_trim), stepped once a frame by a
  * part installed by the first sheet, which sets the sprite's region (wgf_sprite_set_source) as
  * its frames go by. */
 #include "wgf_sheet.h"
@@ -256,7 +256,7 @@ static bool read_frame(const wgf_core_priv_json_t *data, const char *name, const
     memset(out, 0, sizeof(*out));
     wgf_core_priv_format(out->name, sizeof(out->name), "%s", name);
     if (!wgf_core_priv_json_is_object(rect)) {
-        wgf_log_warn("wgf_sheet: %s: frame %s has no rectangle", path, name);
+        wgf_log_warn("wgf_sheet: %s: frame %s doesn't have a rectangle", path, name);
         return false;
     }
     if (wgf_core_priv_json_truth(wgf_core_priv_json_get(data, "rotated"))) {
@@ -427,7 +427,7 @@ static void *prepare(const char *path)
     }
     numbered_clips(a);
     if (wgf_core_priv_json_get_string(meta, "image")[0] == '\0') { /* read before the tree is freed */
-        wgf_log_warn("wgf_sheet: %s: its meta names no image", path);
+        wgf_log_warn("wgf_sheet: %s: its meta doesn't name an image", path);
         free_atlas(a);
         wgf_core_priv_json_free(json);
         return NULL;
@@ -472,8 +472,8 @@ static void keep(sheet_t *s, atlas_t *a)
 }
 
 /* The sprites playing a sheet that has loaded again: each on its new texture, and going on in
- * the clip of the name it played, from the same place; stopped where the sheet has it no
- * more. */
+ * the clip of the name it played, from the same place; stopped where the sheet doesn't have it
+ * any more. */
 static void replay(wgf_sheet_t sheet, sheet_t *s)
 {
     int k;

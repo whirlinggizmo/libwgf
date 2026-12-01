@@ -23,7 +23,7 @@ extern "C" {
  * - read and write it a pixel at a time;
  * - make a texture from it, or save it as a PNG.
  *
- * libwgf has no other pixel formats, and no editing beyond a pixel (drawing, resizing,
+ * libwgf doesn't have other pixel formats, or editing beyond a pixel (drawing, resizing,
  * cropping).
  *
  * An image is a resource (wgf_resource.h), a handle of kind "gfx.image".
@@ -43,13 +43,13 @@ typedef wgf_handle_t wgf_image_t;
  * has the file's pixels and size, and a pixel set on it is gone. A texture or a mesh
  * already made from the image keeps what it was made with.
  *
- * Returns 0 only if there is no room for another image. A path or file that can't be loaded
+ * Returns 0 only if there isn't room for another image. A path or file that can't be loaded
  * gives an image that FAILED (logged once, naming the file). */
 WGF_API wgf_image_t wgf_image_create(const char *path);
 
 /* Creates images in code, `width` by `height` pixels, READY at once.
  *
- * Each returns 0 for a size of 0 or less or over 16384, or if there is no memory for it
+ * Each returns 0 for a size of 0 or less or over 16384, or if there isn't memory for it
  * (logged). */
 
 /* Creates an image with every pixel `color`. */
@@ -139,14 +139,14 @@ WGF_API int wgf_image_get_size(wgf_image_t image);
  * the file is kept in the browser's store. The image is encoded on the calling thread.
  *
  * Returns the write's task. Returns 0 for an image that isn't READY, a NULL or refused
- * `path`, or if there is no memory to encode it. */
+ * `path`, or if there isn't memory to encode it. */
 WGF_API wgf_fs_task_t wgf_image_save(wgf_image_t image, const char *path);
 
 /* Creates a texture in code (as wgf_texture_create_blank) holding the image's pixels as they
  * are now.
  *
  * - The pixels are seen from the next frame drawn.
- * - The texture has no mipmaps.
+ * - The texture doesn't have mipmaps.
  * - You can write it again with wgf_texture_write or wgf_texture_write_image. You can't in
  *   the frame it is made, because this is that frame's one write.
  *

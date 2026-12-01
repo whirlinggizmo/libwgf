@@ -7,7 +7,7 @@
 
 /* The Clay UI's popup layer, what each frame does for it (wgf_ui_popup_priv.h): reached
  * through the hooks the first dropdown, modal, or tooltip installs, so a UI without one
- * links none of it. */
+ * doesn't link any of it. */
 
 static void begin(wgf_ui_priv_popups_t *popups, bool *pressed, bool *down, bool *released)
 {

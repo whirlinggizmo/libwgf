@@ -7,7 +7,7 @@
  * a blank texture's pixels, a changed mesh's vertices. sokol takes one through a staging
  * buffer, which it keeps two of on the GPU, so each is kept only while it is in use. */
 
-#define IDLE_FRAMES 30 /* frames nothing was sent through one before it goes */
+#define IDLE_FRAMES 30 /* frames one wasn't sent through before it goes */
 
 typedef struct staging_t {
     uint32_t to;       /* the buffer's or image's id it sends to */

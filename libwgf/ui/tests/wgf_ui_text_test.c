@@ -16,7 +16,7 @@
  * selection, copy and paste (newlines stripped), a word deleted, the maximum length; a double
  * press selecting a word, a triple the whole, a drag, and a Shift press; Tab into one
  * selecting the whole; a password never copied; Enter's answer; a press off it letting the
- * focus and the keyboard go; a disabled one answering nothing; a text set on its buffer shown,
+ * focus and the keyboard go; a disabled one not answering anything; a text set on its buffer shown,
  * a longer one cut in the buffer too, a buffer released showing ""; and the refusals. */
 
 static int failures;
@@ -165,7 +165,7 @@ static void on_frame(void *user)
         expect(is("name", "hello world"), "typed");
         chord(SAPP_KEYCODE_LEFT_CONTROL, SAPP_KEYCODE_LEFT); /* before "world" */
         break;
-    case 4: form(); type("big "); break; /* a frame Ctrl was down in types nothing */
+    case 4: form(); type("big "); break; /* a frame Ctrl was down in doesn't type anything */
     case 5:
         form();
         expect(is("name", "hello big world"), "Ctrl+Left: a word back");
@@ -269,7 +269,7 @@ static void on_frame(void *user)
     case 31:
         form();
         expect(submits == 1, "Enter: true");
-        expect(is("name", "a+"), "Enter types nothing");
+        expect(is("name", "a+"), "Enter doesn't type anything");
         tap(SAPP_KEYCODE_TAB);
         break;
     case 32:
@@ -306,7 +306,7 @@ static void on_frame(void *user)
     case 39: form(); type("x"); break;
     case 40:
         form();
-        expect(is("off", "") && wgf_ui_get_focus()[0] == '\0', "a disabled field answers nothing");
+        expect(is("off", "") && wgf_ui_get_focus()[0] == '\0', "a disabled field doesn't answer anything");
         expect(wgf_ui_begin(), "begun");
         expect(!wgf_ui_text_field(NULL, name_text, "x", 0) && !wgf_ui_password_field("", pass_text, NULL, 0) &&
                    !wgf_ui_text_field("none", 0, NULL, 0),

@@ -1,4 +1,4 @@
-"""Linking libwgf's web host: libwgf for the web with no main, exporting its calls, as
+"""Linking libwgf's web host: libwgf for the web without a main, exporting its calls, as
 tools/build_host.py and tools/stage_variant.py build it, with the JS binding (wgf.js) every
 JS application reaches it through beside it. Standard library only."""
 import json
@@ -133,5 +133,5 @@ def build_js_example(example, variant, out, trimmed=False):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run.').parse_args()
-    raise SystemExit('webhost.py: a module the other tools import: there is nothing to run')
+                            epilog='A module the other tools import: there isn\'t anything to run.').parse_args()
+    raise SystemExit('webhost.py: a module the other tools import: there isn\'t anything to run')

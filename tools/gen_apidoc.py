@@ -24,7 +24,7 @@ llms.txt, at the root, is an index for agents (tools/llms.py's): a line a type o
 JS layer, by layer, and a line a C example, each linking its page or its source.
 
 The root's index.html opens the two and searches every one of them by name, in the page,
-with no server (api-index.json); each language's index searches its own. The out directory
+without a server (api-index.json); each language's index searches its own. The out directory
 (default build/apidoc/) also holds api.css and api.js; tools/build_pages.py puts it in the
 GitHub Pages site at api/. The JS runtime's own exports (attach, Behavior) are written by
 hand in bindings/js/src/ and described in bindings/js/README.md, not here. Standard library
@@ -94,7 +94,7 @@ td, th { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
 """
 
 JS = """// The search: every name in api-index.json (the root's), or one language's (the box's
-// data-lang), shown as you type; nothing is fetched but that file.
+// data-lang), shown as you type; it doesn't fetch anything but that file.
 (async () => {
   const box = document.querySelector('.search'), list = document.querySelector('.results');
   if (!box) return;

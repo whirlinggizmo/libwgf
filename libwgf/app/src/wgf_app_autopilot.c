@@ -78,7 +78,7 @@ typedef struct command_t {
 struct wgf_app_priv_script_t {
     command_t *commands;
     int count, capacity, next;
-    long end_frame; /* the end's frame, -1 when the autopilot has none */
+    long end_frame; /* the end's frame, -1 when the autopilot doesn't have one */
     long last_frame; /* the last command's frame, -1 for none */
     bool seeded;
     int seed;
@@ -886,7 +886,7 @@ bool wgf_app_priv_autopilot_is_running(void)
     return autopilot.running;
 }
 
-/* The inputs due by `frame` not yet played; a replay's (which reads nothing else) passed
+/* The inputs due by `frame` not yet played; a replay's (which doesn't read anything else) passed
  * for good. */
 static void play_inputs(wgf_app_priv_script_t *script, long frame)
 {

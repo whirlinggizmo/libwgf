@@ -9,7 +9,7 @@
 /* A render target's own UI (wgf_ui_target.c), and what of wgf_ui.c it needs: a surface is
  * what a UI keeps from frame to frame (its layout, focus, popups, scroll), the screen's or a
  * target's, swapped in while the target's UI is begun. Only wgf_ui_begin_target reaches
- * these, so an application that never calls it links none of its file. */
+ * these, so an application that never calls it doesn't link any of its file. */
 
 /* A surface's bytes, to allocate one (zeroed: one never begun). */
 size_t wgf_ui_priv_surface_size(void);

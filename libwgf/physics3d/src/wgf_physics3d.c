@@ -28,8 +28,8 @@
  * ecs's systems, the world made to match them (a body or vehicle whose settings changed made
  * again, one the application moved put where it is), stepped, and the actors set where it put
  * them; then the sensors' overlaps raised as the ecs's triggers. A part (wgf_core_part_priv.h):
- * installed by the first call that starts physics, so an application that makes no body links
- * none of it, Jolt included. */
+ * installed by the first call that starts physics, so an application that doesn't make a body doesn't link
+ * any of it, Jolt included. */
 
 #define GRAVITY_DEFAULT -9.81f
 
@@ -415,7 +415,7 @@ static int read_value(const char *line, const line_key_t *keys, int key_count, c
     for (i = 0; i < key_count && strcmp(keys[i].key, key) != 0; i++) {
     }
     if (i == key_count) {
-        wgf_log_warn("wgf_physics3d: a %s line has no key \"%s\"", line, key);
+        wgf_log_warn("wgf_physics3d: a %s line doesn't have a key \"%s\"", line, key);
         return -1;
     }
     if (keys[i].count == 0) return 0;

@@ -10,7 +10,7 @@ and wgf.d.ts, the JS binding, and wgf-typed.js and wgf-typed.d.ts, its typed lay
 libwgf (tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name
 per C call: every exported call is exactly one member of the typed layer, or listed in
 SKIPPED (tools/mapping.py, the model the generator writes from) with its reason
-(docs/BINDINGS.md). Every generated file says so at its top; --check writes nothing and
+(docs/BINDINGS.md). Every generated file says so at its top; --check doesn't write anything, and
 fails when one is stale or missing. A call it can't map stops it, named. Standard library
 only.
 """
@@ -92,7 +92,7 @@ def outputs(api):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('--check', action='store_true', help='write nothing; fail when a generated file is stale')
+    ap.add_argument('--check', action='store_true', help='don\'t write anything; fail when a generated file is stale')
     args = ap.parse_args()
     api = headers.read(ROOT, None, None)
     if api is None:

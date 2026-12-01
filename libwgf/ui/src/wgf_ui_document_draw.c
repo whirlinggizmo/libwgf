@@ -944,7 +944,7 @@ static void compose(const float *a, float *m)
     memcpy(m, out, sizeof(out));
 }
 
-/* A spare target that is neither `a` nor `b`. */
+/* A spare target that isn't `a` or `b`. */
 static wgf_texture_t spare(wgf_texture_t a, wgf_texture_t b)
 {
     int i;

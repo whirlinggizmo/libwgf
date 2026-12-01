@@ -9,14 +9,14 @@ Each example built for the web is a folder in the site, <name>/, holding its own
 <name>.wasm. This stamps each page's /*wgf:versions*/ mark with a short hash of its
 .js and .wasm, so the page loads name.js?v=<hash> and name.wasm?v=<hash>: a host can
 then let browsers keep those for good (they change name when they change;
-tools/serve_site.py --cache does), and a returning visit fetches no code at all. The
+tools/serve_site.py --cache does), and a returning visit doesn't fetch any code at all. The
 versions are in the page itself, not a file beside it, which would be one more round
 trip before the code could start downloading. A page whose mark is gone (edited away) is left as it is,
 and said so; one stamped before is stamped again, as its application is now.
 
 Also writes the site's examples.json, the examples built, and its launcher,
 index.html, from examples/c/wgf_launcher.html, a dropdown of them each shown in a frame;
-no example depends on it. tools/examples.py runs this after building a web variant's
+the examples don't depend on it. tools/examples.py runs this after building a web variant's
 examples. Standard library only.
 """
 import argparse
@@ -76,7 +76,7 @@ def main():
         sys.exit(f'finish_site: no site at {opts.site} (build a web variant\'s examples first: tools/examples.py)')
     names, unmarked = finish(opts.site, opts.launcher)
     for name in unmarked:
-        print(f'finish_site: {name}/index.html has no {MARK} mark: left unversioned')
+        print(f'finish_site: {name}/index.html doesn\'t have a {MARK} mark: left unversioned')
     print(f'finish_site: {opts.site}: {len(names)} example(s), the launcher at index.html')
     return 0
 

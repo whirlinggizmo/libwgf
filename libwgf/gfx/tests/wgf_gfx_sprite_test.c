@@ -110,7 +110,7 @@ int main(void)
     expect(wgf_sprite_get_pivot(sprite).x == 0.5f && wgf_sprite_get_pivot(sprite).y == 0.5f &&
                wgf_sprite_get_tint(sprite) == WGF_COLOR_WHITE && wgf_sprite_get_source(sprite).z == 0.0f,
            "defaults: centered, white, the whole texture");
-    expect(wgf_sprite_get_size(sprite).x == 0.0f, "no size while its texture is PENDING and none is set");
+    expect(wgf_sprite_get_size(sprite).x == 0.0f, "no size while its texture is PENDING and one isn't set");
     expect(drawn(stage) == 0, "and nothing drawn");
     settle(texture);
     expect(wgf_sprite_get_size(sprite).x == 2.0f && wgf_sprite_get_size(sprite).y == 2.0f, "READY: the texture's size");

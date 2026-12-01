@@ -2,7 +2,7 @@
 for the wgf tool (tools/wgf/cli.py). What the page then does is the mode's:
 
   reload   (the default) the page loads again: the game starts over with the new build
-  none     (--no-reload) nothing: the new build is there for when the page is loaded again
+  none     (--no-reload) the page doesn't load again: the new build is there for when it is
 
 The first build is on the variant's staged web host and JS binding; a rebuild copies the
 game's modules again, as they are. A failed one is reported here, and the page keeps what
@@ -169,7 +169,7 @@ class Server:
                     since = int(urllib.parse.parse_qs(parts.query).get('since', ['0'])[0] or 0)
                 except ValueError:
                     since = 0
-                # a page with no number yet is told the latest at once
+                # a page without a number yet is told the latest at once
                 version = reloads.version if since < 0 else reloads.wait_newer(since, POLL_SECONDS)
                 body = json.dumps({'version': version}).encode()
                 self.send_response(200)
@@ -209,8 +209,8 @@ class Server:
 
 
 class Watch:
-    """Files watched by their stamps: once a change has settled (nothing moved since the last
-    look, and no file empty, which is one being saved), `then(changed)` is called with every
+    """Files watched by their stamps: once a change has settled (the files haven't moved since
+    the last look, and aren't empty: an empty one is being saved), `then(changed)` is called with every
     path that moved or went."""
 
     def __init__(self, stamp, then):
@@ -233,5 +233,6 @@ class Watch:
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the wgf tool imports: there is nothing to run (wgf serve serves).').parse_args()
-    raise SystemExit('devserver.py: a module the wgf tool imports: there is nothing to run (wgf serve serves)')
+                            epilog='A module the wgf tool imports: there isn\'t anything to run '
+                                   '(wgf serve serves).').parse_args()
+    raise SystemExit('devserver.py: a module the wgf tool imports: there isn\'t anything to run (wgf serve serves)')

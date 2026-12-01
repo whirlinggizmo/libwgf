@@ -14,11 +14,11 @@
  * current one (`sgl_context_draw_layer_range`, libwgf's sokol fork), not by a scan of the
  * frame's whole list a layer, which costs layers times commands (wgrender-c measured 3,000
  * switches at 5.4 ms against 0.6 ms by range).
- * A command made with no replay closes a layer and draws nothing: a render target's
+ * A command made with no replay closes a layer and doesn't draw anything: a render target's
  * begin or end (wgf_gfx_render_target.c), so each layer is drawn in the pass it was
  * recorded in, as libwgt's.
- * Its own file, reached only by a command's maker, so an application that draws no stage
- * links none of it: render.c only calls the drawing installed here. */
+ * Its own file, reached only by a command's maker, so an application that doesn't draw a stage
+ * doesn't link any of it: render.c only calls the drawing installed here. */
 
 typedef struct command_t {
     void (*replay)(int index); /* NULL: a pass begun or ended */
@@ -65,7 +65,7 @@ void wgf_gfx_priv_render_draw_pass(int pass)
 
 /* Cheap, as it is asked once a sprite: a clip, a viewport, or a pass entered each record a
  * sokol_gl command (render.c's apply_clip, sgl_viewport), and the 2D projection changes only
- * with the pass or the frame, so none of them changed while no command was recorded. */
+ * with the pass or the frame, so they didn't change while commands weren't recorded. */
 bool wgf_gfx_priv_render_is_last_command(void (*replay)(int index), int index)
 {
     const command_t *c;
@@ -132,7 +132,7 @@ void wgf_gfx_priv_render_draw_side_layer(int layer)
     if (n >= 0 && n < side_layers && n < side_capacity) {
         sgl_context_draw_layer_range(context, layer, side_ranges[n * 2], side_ranges[n * 2 + 1] - side_ranges[n * 2]);
     } else {
-        sgl_context_draw_layer(context, layer); /* no room was had to keep its range: found by a scan */
+        sgl_context_draw_layer(context, layer); /* there wasn't room to keep its range: found by a scan */
     }
 }
 

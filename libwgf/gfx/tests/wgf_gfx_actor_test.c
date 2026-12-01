@@ -93,11 +93,11 @@ static void test_tree(void)
     expect(wgf_actor_set_index(a, 99) && wgf_actor_get_index(a) == 2 && wgf_actor_get_child(stage, 0) == b,
            "a large index moves it to the front of the drawing");
     expect(wgf_actor_set_index(a, -5) && wgf_actor_get_index(a) == 0, "a negative one to the back");
-    expect(!wgf_actor_set_index(d, 0), "a detached actor has no place to move");
+    expect(!wgf_actor_set_index(d, 0), "a detached actor doesn't have a place to move");
     expect(wgf_actor_move_to_front(a) && wgf_actor_get_index(a) == wgf_actor_get_child_count(stage) - 1,
            "moved to the front: the last child");
     expect(wgf_actor_move_to_back(a) && wgf_actor_get_index(a) == 0, "moved to the back: the first");
-    expect(!wgf_actor_move_to_front(d) && !wgf_actor_move_to_back(d), "a detached actor has no front or back");
+    expect(!wgf_actor_move_to_front(d) && !wgf_actor_move_to_back(d), "a detached actor doesn't have a front or back");
 
     expect(wgf_actor_set_parent(d, a) && wgf_actor_get_parent(d) == a, "a grandchild");
     expect(!wgf_actor_set_parent(a, d), "an actor can't go under its own child");
@@ -213,7 +213,7 @@ static void test_cached_transforms(void)
     wgf_actor_set_transform(a, 0, 0, 0, 0, 0, 0, 1, 1, 1);
     expect(near3(wgf_actor_get_world_position(c), 0, 1, 0), "set_transform");
     wgf_actor_set_position(other, 100, 100, 0);
-    expect(near3(wgf_actor_get_world_position(c), 0, 1, 0), "an actor elsewhere moving changes nothing here");
+    expect(near3(wgf_actor_get_world_position(c), 0, 1, 0), "an actor elsewhere moving doesn't change anything here");
     wgf_actor_set_parent(b, other);
     expect(near3(wgf_actor_get_world_position(c), 100, 101, 0), "reparented: the subtree follows its new parent");
     wgf_actor_set_position(c, 2, 0, 0);
@@ -340,7 +340,7 @@ static void test_sprites_and_references(void)
         wgf_actor_set_visible(hidden, false);
         wgf_stage2d_draw(stage);
         two = sgl_num_vertices();
-        expect(two - one == one - empty, "a hidden actor's children still draw (it draws nothing itself)");
+        expect(two - one == one - empty, "a hidden actor's children still draw (it doesn't draw anything itself)");
         wgf_actor_set_enabled(hidden, false);
         wgf_stage2d_draw(stage);
         three = sgl_num_vertices();
@@ -439,8 +439,8 @@ static void test_many_children(void)
     wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
     {
         /* a parent never read whole (never drawn): a child among 100 siblings leaving, a
-           hole where it was, and another joining at the end, 10,000 times; nothing reads
-           the children, so only the joining closes the holes: its array stays within
+           hole where it was, and another joining at the end, 10,000 times; the children
+           aren't read, so only the joining closes the holes: its array stays within
            twice its children, where without that it would hold every one ever added */
         const wgf_handle_t idle = wgf_actor_create();
         wgf_handle_t kids[100];
@@ -488,7 +488,7 @@ static void test_finding(void)
            "none, and not from an actor that isn't a stage of that kind");
     wgf_actor_set_parent(twin, stage);
     wgf_actor_set_name(twin, "smoke");
-    expect(wgf_stage2d_find(stage, "smoke") == 0, "a name shared on a stage finds none");
+    expect(wgf_stage2d_find(stage, "smoke") == 0, "a name shared on a stage doesn't find one");
     wgf_actor_set_name(twin, "twin");
     expect(wgf_stage2d_find(stage, "smoke") == smoke && wgf_stage2d_find(stage, "twin") == twin, "renamed, found anew");
     wgf_actor_set_parent(wheel, other);

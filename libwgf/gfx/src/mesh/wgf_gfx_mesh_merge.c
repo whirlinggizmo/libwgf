@@ -108,7 +108,7 @@ static void base_color_of(wgf_material_t material, float out[4])
     for (i = 0; i < 4; i++) out[i] = m != NULL && m->custom == NULL ? m->base_color[i] : 1.0f;
 }
 
-/* The group drawing `material` (skinned or not), made when there is none yet; -1 out of memory. */
+/* The group drawing `material` (skinned or not), made when there isn't one yet; -1 out of memory. */
 static int group_for(group_t **groups, int *count, int *capacity, wgf_material_t material, bool skinned)
 {
     float color[4];
@@ -298,7 +298,7 @@ static bool bring(group_t *group, const bring_t *b)
                     moved += weight;
                 }
             }
-            if (total <= 0.0f) { /* follows none of the skeleton's joints: its first */
+            if (total <= 0.0f) { /* doesn't follow any of the skeleton's joints: its first */
                 memset(s, 0, sizeof(float) * SKIN);
                 s[4] = 1.0f;
                 continue;
@@ -336,7 +336,7 @@ static char *copy_text(const char *text)
     return copy;
 }
 
-/* The skeleton's tree, skin, and animations, copied into `out` (its nodes showing nothing),
+/* The skeleton's tree, skin, and animations, copied into `out` (its nodes not showing anything),
  * with `extra` nodes more at the top for the merged meshes; false out of memory. */
 static bool copy_skeleton(const mesh_t *skeleton, int extra, mesh_t *out)
 {
@@ -819,7 +819,7 @@ static void update(float dt)
             } else if (waiting) {
                 done = false;
             } else if (job->skeleton != 0 && wgf_gfx_priv_mesh_record(job->skeleton)->skin_count == 0) {
-                wgf_log_warn("wgf_mesh_create_merged: its skeleton has no skin, so the merged mesh FAILED");
+                wgf_log_warn("wgf_mesh_create_merged: its skeleton doesn't have a skin, so the merged mesh FAILED");
                 wgf_core_priv_resource_failed(job->merged);
             } else if (make(job)) {
                 const bool file = wgf_gfx_priv_mesh_record(job->merged)->from_file;

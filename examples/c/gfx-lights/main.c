@@ -36,11 +36,11 @@
  * wgrender-c's lights example, which differs for the size table: its models are a
  * glTF character, animated, and behind them stand lit billboard sprites with a normal
  * map. Here the models are generated capsules, white, at the characters' places, and the
- * billboards are lit by a material with no normal map (the sheet has none). And:
+ * billboards are lit by a material with no normal map (the sheet doesn't have one). And:
  *   - a light is switched with wgf_actor_set_visible, and aimed with wgf_actor_look_at
  *     where wgrender's is given a direction;
  *   - the grid is immediate mode in 3D, as wgrender's is;
- *   - the status line is three draws, no snprintf, so the application links no formatting;
+ *   - the status line is three draws, no snprintf, so the application doesn't link formatting;
  *   - the readout is libwgf's overlay (wgf_debug_show_fps), at wgrender's place. */
 
 enum { MODEL_COUNT = 5 };

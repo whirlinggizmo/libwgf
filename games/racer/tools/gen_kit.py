@@ -6,7 +6,7 @@ file with its triangles as they are and three things changed, the same bytes eve
     python3 tools/gen_kit.py KIT.zip [--check]
 
 KIT.zip is the kit's download (kenney_racing-kit.zip, checked by its sha256). --check:
-write nothing, fail when a piece is stale.
+don't write anything, fail when a piece is stale.
 
 What changes, in each file's JSON alone (its binary chunk is the kit's):
 
@@ -17,7 +17,7 @@ What changes, in each file's JSON alone (its binary chunk is the kit's):
                 look is unlit), taken from sRGB to the linear factor glTF means; its
                 roughness, so the sun lights it as what it is; no metal. Written out
                 below, not computed, since pow() is the C library's (gen_track's rule)
-    unlit       KHR_materials_unlit, which the files list as used and no material uses,
+    unlit       KHR_materials_unlit, which the files list as used and the materials don't use,
                 left out
 
 Standard library only.

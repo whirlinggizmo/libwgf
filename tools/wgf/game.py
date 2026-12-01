@@ -11,7 +11,7 @@ A game's directory:
                   playthrough.autopilot by default; its frame times fly
                   autopilot/bench.autopilot when it has one)
   src/ assets/ autopilot/
-  web/index.html  its page: written once from templates/js/ when it has none, never
+  web/index.html  its page: written once from templates/js/ when it doesn't have one, never
                   overwritten; the game's to change
   build/<target>/ what `wgf build` makes, for web and headless: the application, with its
                   assets beside it, as `Asset.setHost("assets")` finds them
@@ -19,8 +19,8 @@ A game's directory:
 
 A JS application runs in a page, or headless under node on the headless web host: its modules
 are copied as they are beside the web host and the JS binding (the variant's staged ones,
-or a host and binding trimmed to what they call, for an export). It has no desktop build.
-libwgf is the one this tool is part of: a game names none. Standard library only.
+or a host and binding trimmed to what they call, for an export). It doesn't have a desktop build.
+libwgf is the one this tool is part of: a game doesn't name one. Standard library only.
 """
 import json
 import os
@@ -120,7 +120,7 @@ def place_assets(game, beside):
 
 
 def page(game):
-    """The game's page, web/index.html: written once from libwgf's when it has none."""
+    """The game's page, web/index.html: written once from libwgf's when it doesn't have one."""
     path = game.root / 'web' / 'index.html'
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -130,7 +130,7 @@ def page(game):
 
 def titled(text, title):
     """A page's text with its <title>'s text made `title` (wgf.json's), escaped; as it
-    was when it has no <title>."""
+    was when it doesn't have a <title>."""
     start = text.find('<title>')
     end = text.find('</title>', start)
     if start < 0 or end < 0:
@@ -347,15 +347,15 @@ def autopilot_seconds(text):
 
 
 def why_failed(output):
-    """What a failed run said of why: its error and FAIL lines, or that it said nothing
+    """What a failed run said of why: its error and FAIL lines, or that it didn't say anything
     of a verdict."""
     lines = output if isinstance(output, list) else output.splitlines()
     said = [line for line in lines if '[ERROR]' in line or '[FATAL]' in line or AUTOPILOT_FAIL in line]
-    return said or ['the run ended with no PASS or FAIL from its autopilot']
+    return said or ['the run ended without a PASS or FAIL from its autopilot']
 
 
 def judged(output):
-    """An autopilot run's verdict from what it logged: True for PASS with no error, False
+    """An autopilot run's verdict from what it logged: True for PASS without an error, False
     for FAIL or an error, None for no verdict."""
     lines = output if isinstance(output, list) else output.splitlines()
     errors = [line for line in lines if '[ERROR]' in line or '[FATAL]' in line]
@@ -388,5 +388,5 @@ def wait_for(predicate, timeout, step=0.1):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the wgf tool imports: there is nothing to run.').parse_args()
-    raise SystemExit('game.py: a module the wgf tool imports: there is nothing to run')
+                            epilog='A module the wgf tool imports: there isn\'t anything to run.').parse_args()
+    raise SystemExit('game.py: a module the wgf tool imports: there isn\'t anything to run')

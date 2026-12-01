@@ -52,7 +52,7 @@ def main():
         sys.exit(f'stage_variant: no preset "{name}" in CMakePresets.json')
     build = variants.field(name, 'binaryDir')
     if build is None:
-        sys.exit(f'stage_variant: preset "{name}" has no binaryDir')
+        sys.exit(f'stage_variant: preset "{name}" doesn\'t have a binaryDir')
     build, home = Path(build).resolve(), variants.home()
     if not (build / 'CMakeCache.txt').exists():
         sys.exit(f'stage_variant: {build} isn\'t built; run cmake --preset {name} and build it first')
@@ -82,8 +82,8 @@ def main():
         tools = variants.tools(name)
         compiler = shdc.cached(tools.name)
         if compiler is None:
-            print(f'stage_variant: no sokol-shdc for {tools.name} in the cache, so none beside wgf-pack-shader: '
-                  f'tools/setup_shdc.py --for {tools.name} fetches it')
+            print(f'stage_variant: no sokol-shdc for {tools.name} in the cache, so there isn\'t one beside '
+                  f'wgf-pack-shader: tools/setup_shdc.py --for {tools.name} fetches it')
         else:
             shutil.copy2(compiler, tools / compiler.name)
     print(f'stage_variant: {name} staged in {home.relative_to(ROOT)} ({lib.relative_to(home).as_posix()})')

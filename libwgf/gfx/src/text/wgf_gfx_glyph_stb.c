@@ -1,7 +1,7 @@
 #include "text/wgf_gfx_glyph_priv.h"
 
 /* Glyphs drawn by stb_truetype (wgf_gfx_glyph_priv.h), inside fontstash: a font is ready as its
- * bytes are, and there is no face to keep. */
+ * bytes are, and there isn't a face to keep. */
 
 wgf_gfx_priv_face_state_t wgf_gfx_priv_face_wait(const unsigned char *bytes, int size)
 {

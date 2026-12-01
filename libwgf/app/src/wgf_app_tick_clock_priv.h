@@ -23,7 +23,7 @@ bool wgf_app_priv_tick_clock_enabled(const wgf_app_priv_tick_clock_t *clock);
  * dropped (keeping the phase) so a stall can't snowball. */
 int wgf_app_priv_tick_clock_advance(wgf_app_priv_tick_clock_t *clock, double elapsed, int max_ticks);
 
-/* How far into the next tick we are, 0..1 (0 when no tick is set). */
+/* How far into the next tick we are, 0..1 (0 when a tick isn't set). */
 float wgf_app_priv_tick_clock_fraction(const wgf_app_priv_tick_clock_t *clock);
 
 #endif

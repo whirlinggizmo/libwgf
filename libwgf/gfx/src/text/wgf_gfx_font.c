@@ -32,7 +32,7 @@
  * released for the last time is parked, bytes and all, and a later create of the
  * same file takes it back at once. Cribbed from wgrender's wgr_font and wgr_text.
  * A font loaded again in place is given to fontstash as a new font; the one it was is
- * retired (parked under no path, so nothing takes it back), the atlas is emptied of its
+ * retired (parked under no path, so it isn't taken back), the atlas is emptied of its
  * glyphs, and what laid text out in it is told (the atlas's version, and the fonts'
  * reloads).
  *
@@ -140,7 +140,7 @@ static uint32_t read_u32(const unsigned char *p)
 
 /* Whether `bytes` are a font whose table directory fits inside them. stb_truetype
  * trusts the offsets a file gives it, and reads past the end of a short or broken
- * one, so nothing reaches it that hasn't passed this. A collection (ttcf) is
+ * one, so data doesn't reach it without passing this. A collection (ttcf) is
  * checked down to its first font, the one fontstash reads. */
 static bool is_whole_font(const unsigned char *bytes, int size)
 {
@@ -443,7 +443,7 @@ static wgf_core_priv_load_step_t finish_bitmap(void *prepared, wgf_handle_t reso
         }
         wgf_texture_set_sampling(pages[page], WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP, font_ptr->filter);
     }
-    font_ptr = font_of(resource); /* making textures made no fonts, but ask again */
+    font_ptr = font_of(resource); /* making textures didn't make fonts, but ask again */
     if (font_ptr->bitmap != NULL) { /* loaded again: the glyphs and pages it had, let go of */
         for (page = 0; page < font_ptr->bitmap->page_count; page++) wgf_resource_release(font_ptr->pages[page]);
         wgf_gfx_priv_bitmap_free(font_ptr->bitmap);
@@ -485,7 +485,7 @@ static wgf_core_priv_load_step_t finish_pages(void *prepared, wgf_handle_t resou
 static const wgf_core_priv_loader_t pages_loader = {"bitmap font's pages", prepare_bitmap, finish_pages, discard_bitmap,
                                                     fail, NULL, false, NULL};
 /* Set by wgf_font_create, the only way a bitmap font comes: text drawn in the built-in font
- * alone links no image decoder. */
+ * alone doesn't link an image decoder. */
 static const wgf_core_priv_loader_t *pages_again;
 
 /* --- the public API --------------------------------------------------------- */
@@ -863,7 +863,7 @@ static int walk_lines(const char *text, const char *end, float max_width, float 
             line_start = newline + 1;
         }
     }
-    for (;;) { /* wrapping: spaces at a break belong to neither line's width */
+    for (;;) { /* wrapping: spaces at a break don't belong to either line's width */
         const char *word_start, *word_end;
         /* spaces stay with the line before them */
         while (cursor < end && (*cursor == ' ' || *cursor == '\t')) cursor++;
@@ -1140,7 +1140,7 @@ void wgf_gfx_priv_font_draw_block_3d(wgf_handle_t font, const char *text, float 
     sgl_pop_matrix();
     /* the glyphs the quads rasterized into fontstash's atlas go to sokol_fontstash's
        texture only when fontstash flushes, which fonsDrawText does and its iterator
-       doesn't: an empty string flushes them, drawing nothing (libwgt's fix of wgrender's
+       doesn't: an empty string flushes them, not drawing anything (libwgt's fix of wgrender's
        text3d, which showed only in frames that also drew 2D text) */
     fonsDrawText(fons, 0.0f, 0.0f, "", NULL);
 }
@@ -1220,7 +1220,7 @@ int wgf_gfx_priv_font_quads(wgf_handle_t font, const char *start, const char *en
         n++;
     }
     /* the glyphs rasterized go to sokol_fontstash's texture only when fontstash flushes
-       (text in 3D's fix, above): an empty string flushes them, drawing nothing */
+       (text in 3D's fix, above): an empty string flushes them, not drawing anything */
     fonsDrawText(fons, 0.0f, 0.0f, "", NULL);
     return n;
 }
@@ -1282,7 +1282,7 @@ static void setup(void)
     desc.height = ATLAS_START;
     fons = sfons_create(&desc);
     if (fons == NULL) {
-        wgf_log_error("wgf_gfx_font: no fontstash; no text will draw");
+        wgf_log_error("wgf_gfx_font: no fontstash; text won't draw");
         return;
     }
     fonsSetErrorCallback(fons, on_fons_error, NULL);
@@ -1340,7 +1340,7 @@ static void shutdown(void)
         wgf_resource_release(default_font);
         default_font = 0;
     }
-    if (fons != NULL) { /* first: nothing reads the fonts' bytes after this */
+    if (fons != NULL) { /* first: the fonts' bytes aren't read after this */
         sfons_destroy(fons);
         fons = NULL;
     }
@@ -1385,7 +1385,7 @@ static wgf_core_priv_part_t part = {.name = "text",
                                     .stop = shutdown};
 
 /* Text joins the frame (render/wgf_gfx_part_priv.h), and fontstash is made once gfx
- * runs; false while there is no fontstash. */
+ * runs; false while there isn't a fontstash. */
 static bool ensure(void)
 {
     wgf_core_priv_part_install(&part);

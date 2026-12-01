@@ -5,7 +5,7 @@
 #   wgf_platform        wasm32, windows-x64-msvc, windows-x64-mingw, macos-arm64, linux-x64:
 #                       lib/<platform>/ (a library is its compiler's, so MSVC's and MinGW's apart)
 #   wgf_tools_platform  the system a native build's tools run on, bin/<os>-<cpu>/: a system,
-#                       never its compiler; empty on the web, which builds none
+#                       never its compiler; empty on the web, which doesn't build any
 #   wgf_variant_suffix  what follows the configuration in a variant's name: -headless, or a
 #                       sanitizer's -tsan, -asan, -ubsan (WGF_HEADLESS, WGF_SANITIZE), or nothing
 

@@ -42,7 +42,7 @@ typedef wgf_handle_t wgf_sound_t;
  * The sound is PENDING at once, then READY. It is FAILED in a later update for a file that is
  * missing or won't decode. The same path again gives the same sound, with one more reference.
  *
- * Returns 0 only if there is no room for another sound. */
+ * Returns 0 only if there isn't room for another sound. */
 WGF_API wgf_sound_t wgf_sound_create(const char *path);
 
 /* Creates the sound at `path`, decoded while it plays rather than all at once.
@@ -72,7 +72,7 @@ WGF_API wgf_sound_t wgf_sound_create(const char *path);
  *
  * A streamed sound is a sound of its own: the same path made with wgf_sound_create is another
  * sound. Streaming is asked for, never chosen by a file's size, since a streamed sound plays
- * differently: on one voice at a time, with no segments and no negative pitch. */
+ * differently: on one voice at a time, without segments or negative pitch. */
 WGF_API wgf_sound_t wgf_sound_create_streamed(const char *path);
 
 /* Creates a decoded sound from `count` samples, for a sound made in code, such as a tone, a
@@ -82,14 +82,14 @@ WGF_API wgf_sound_t wgf_sound_create_streamed(const char *path);
  * - `sample_rate` is in frames a second.
  * - The sound plays as a file's does: its plays, polyphony, segments, and voices are the same.
  * - It is READY at once. The samples are copied, so the caller's can go.
- * - It has no path, so another call makes another sound.
+ * - It doesn't have a path, so another call makes another sound.
  *
  * Returns 0 for any of these:
  * - `samples` is NULL
  * - `count` is below 1, or not a whole number of frames
  * - `channels` is other than 1 or 2
  * - `sample_rate` is outside 8,000 to 192,000 (what every browser's buffers take)
- * - there is no room for another sound
+ * - there isn't room for another sound
  *
  * For samples made as they play, use a pushed voice (wgf_voice_create_pushed). */
 WGF_API wgf_sound_t wgf_sound_create_from_samples(const float *samples, int count, int channels, int sample_rate);
@@ -118,7 +118,7 @@ WGF_API wgf_sound_t wgf_sound_create_from_samples(const float *samples, int coun
  * natively and in Chromium and Firefox (Safari not tested yet). The delay is written in a
  * Xing/Info frame with a LAME extension, as LAME and FFmpeg write. An MP3 without one plays
  * its segments 25 ms late everywhere. That is the encoder's and the decoder's delay, which
- * nothing in the file states. So a file of many effects is best as WAV or Ogg. */
+ * the file doesn't state. So a file of many effects is best as WAV or Ogg. */
 WGF_API bool wgf_sound_add_segment(wgf_sound_t sound, const char *name, float start, float end);
 
 /* Plays `sound` once and forgets it, on a voice the mixer owns and lets go of when it ends.
@@ -130,7 +130,7 @@ WGF_API bool wgf_sound_add_segment(wgf_sound_t sound, const char *name, float st
  * - The sound's polyphony is how many plays of it sound at once. Past that, its oldest play
  *   starts again with these values.
  * - At most 64 plays sound at once, across every sound. Past that, the oldest is let go of.
- * - A game's own voices (wgf_voice.h) count toward neither limit. A loop, or a sound the game
+ * - A game's own voices (wgf_voice.h) don't count toward either limit. A loop, or a sound the game
  *   must stop, needs one of those.
  *
  * Returns false for any of these:
@@ -141,7 +141,7 @@ WGF_API bool wgf_sound_add_segment(wgf_sound_t sound, const char *name, float st
 WGF_API bool wgf_sound_play(wgf_sound_t sound, float volume, float pitch, float pan);
 /* Sets how many plays of `sound` (wgf_sound_play) sound at once, 1 to 64 (default: 8).
  *
- * A lower count stops none already playing: each play past it takes the oldest. Returns false
+ * A lower count doesn't stop any already playing: each play past it takes the oldest. Returns false
  * for a handle that isn't a decoded sound, or a count outside 1 to 64. */
 WGF_API bool wgf_sound_set_polyphony(wgf_sound_t sound, int count);
 /* Returns the sound's polyphony. Returns 0 for a handle that isn't a decoded sound. */

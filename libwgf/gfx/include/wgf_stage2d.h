@@ -20,12 +20,12 @@ extern "C" {
  * A stage is an actor (wgf_actor.h). Its own transform moves every actor on it, and
  * wgf_actor_destroy ends it. */
 
-/* Creates a 2D stage, with no camera.
+/* Creates a 2D stage, without a camera.
  *
- * Returns 0 if there is no room for another actor. */
+ * Returns 0 if there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_stage2d_create(void);
 
-/* Draws the stage into this frame. Outside a frame, it does nothing. */
+/* Draws the stage into this frame. Outside a frame, it doesn't do anything. */
 WGF_API void wgf_stage2d_draw(wgf_actor_t stage);
 
 /* Sets or gets the stage's camera (wgf_camera2d.h).
@@ -34,8 +34,8 @@ WGF_API void wgf_stage2d_draw(wgf_actor_t stage);
  *   turned and zoomed as the camera is. Use it for a 2D world.
  * - Without one (0, the default), stage units are the frame's logical pixels. Use it for a HUD.
  *
- * The camera can be anywhere: on this stage, parented to the player so it follows, or in no
- * tree at all. A camera that is destroyed leaves the stage with none.
+ * The camera can be anywhere: on this stage, parented to the player so it follows, or not in
+ * a tree at all. A camera that is destroyed leaves the stage without one.
  *
  * set_camera returns false if `camera` isn't a 2D camera. */
 WGF_API bool wgf_stage2d_set_camera(wgf_actor_t stage, wgf_actor_t camera);
@@ -78,8 +78,8 @@ WGF_API wgf_vec2_t wgf_stage2d_screen_to_world(wgf_actor_t stage, float x, float
  *
  * All values are 0 after a miss.
  *
- * Returns the actor hit. Returns 0 if nothing is hit, or if `stage` isn't a 2D stage. It works
- * outside a frame, with the stage as it is placed now. */
+ * Returns the actor hit. Returns 0 if the point doesn't hit anything, or if `stage` isn't a 2D
+ * stage. It works outside a frame, with the stage as it is placed now. */
 WGF_API wgf_actor_t wgf_stage2d_pick(wgf_actor_t stage, float x, float y, float *hit, int hit_count);
 
 /* Returns the actor on this stage named `name` (wgf_actor_set_name), at any depth.
@@ -87,7 +87,7 @@ WGF_API wgf_actor_t wgf_stage2d_pick(wgf_actor_t stage, float x, float y, float 
  * It looks the name up in an index, rather than walking the tree.
  *
  * Returns 0 if:
- * - No actor has that name.
+ * - There isn't an actor with that name.
  * - `stage` isn't a 2D stage.
  * - Two of its actors share the name (warned). Find it by its path from an actor above it
  *   instead (see wgf_actor_find). */

@@ -575,7 +575,7 @@ static void test_behavior_settings(void)
                !wgf_emitter3d_set_pulse(deep, NAN, 0.5f),
            "refused: a negative wander, course, or pulse rate");
     expect(wgf_emitter2d_get_wander_distance(flat) == 12 && wgf_emitter2d_get_pulse_rate(flat) == 3,
-           "a refusal changes nothing");
+           "a refusal doesn't change anything");
     expect(!wgf_emitter2d_set_orbit(deep, 1, 1) && !wgf_emitter3d_set_local_space(flat, true) &&
                !wgf_emitter3d_is_spawn_shell(flat) && wgf_emitter3d_get_pulse_rate(flat) == 0,
            "a 2D call on a 3D emitter, and the other way, refused");
@@ -810,7 +810,7 @@ static void test_shells(void)
 }
 
 /* Local space: particles follow a moved emitter (paused, they hold, as it does); in world
- * space they stay; and in local space no velocity is inherited. */
+ * space they stay; and in local space velocity isn't inherited. */
 static void test_local_space(void)
 {
     float now[6], born[4], motion[4], shape[4];

@@ -47,7 +47,7 @@ out float alpha_mode;
    into it. It manages that only when the index is a constant it can see -- a divided
    index it can't bound, and a *branch* around the read hides the index from it just as
    well. Either way the link fails with `cannot compute gv size for oob` and the emitter
-   silently draws nothing. A plain `params[i + 17]` is fine, and so is the dynamic
+   silently doesn't draw anything. A plain `params[i + 17]` is fine, and so is the dynamic
    component `q[i % 4]`; it is the array index alone that has to be constant and
    unconditional. `mix`/`step` keeps it that way through shdc -- check the generated
    glsl300es stays branch-free if you touch this. (libwgt's note.) */

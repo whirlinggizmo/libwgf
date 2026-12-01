@@ -7,7 +7,7 @@
 
 /* Generated mesh geometry (wgf_gfx_mesh_shapes_priv.h). Every shape is built from
  * vertices and triangles through one builder, which also makes each triangle face the
- * way its vertices' normals point (so no shape has to get its winding right by hand)
+ * way its vertices' normals point (so a shape doesn't have to get its winding right by hand)
  * and drops degenerate ones (a sphere's poles). libwgt's (wgrender's
  * wgr_mesh_shapes). */
 
@@ -52,7 +52,7 @@ static int vertex(builder_t *b, float px, float py, float pz, float nx, float ny
     return s->vertex_count++;
 }
 
-/* A triangle, turned to face along its vertices' normals; skipped if it has no area. */
+/* A triangle, turned to face along its vertices' normals; skipped if it doesn't have an area. */
 static void triangle(builder_t *b, int i0, int i1, int i2)
 {
     wgf_gfx_priv_mesh_shape_t *s = b->shape;

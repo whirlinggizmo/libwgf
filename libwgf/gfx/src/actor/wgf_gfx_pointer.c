@@ -122,7 +122,7 @@ static void begin_frame(void)
         wgf_platform_priv_input_set_pointer_held(false);
     }
     if (pointer.hovered != 0 && wgf_gfx_priv_actor_of_silently(pointer.hovered) == NULL) pointer.hovered = 0;
-    if (!ui) hit = pick(at.x, at.y, &in_2d); /* the UI has it: nothing of the game's is under it */
+    if (!ui) hit = pick(at.x, at.y, &in_2d); /* the UI has it: the game's actors aren't under it */
     if (hit != pointer.hovered) {
         left = pointer.hovered;
         entered = hit;

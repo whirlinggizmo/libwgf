@@ -22,7 +22,7 @@ typedef wgf_handle_t wgf_font_t;
  * Sizes are chosen where text is drawn, not here.
  *
  * Font 0 means the default font, everywhere a font is taken. It starts as the built-in
- * font, JetBrains Mono with printable ASCII only, so text works with no font file at all.
+ * font, JetBrains Mono with printable ASCII only, so text works without a font file at all.
  * A font not yet ready, or one that failed, draws as the default font. */
 
 /* Creates a font from a file under fs's root.
@@ -48,7 +48,7 @@ typedef wgf_handle_t wgf_font_t;
  *   file says from then on. Text actors, the UI, and documents lay their text out again.
  * - A file that can't be loaded keeps the font as it was, with one error logged.
  *
- * Returns 0 only if there is no room for another font. A font that can't be loaded FAILED.
+ * Returns 0 only if there isn't room for another font. A font that can't be loaded FAILED.
  * A bitmap font also FAILED for a channel-packed .fnt, a page or number out of range, a
  * character given twice, or no glyphs. */
 WGF_API wgf_font_t wgf_font_create(const char *path);
@@ -57,7 +57,7 @@ WGF_API wgf_font_t wgf_font_create(const char *path);
  * they are enabled.
  *
  * Bitmap fonts are linked on purpose. This call links the code that reads their files, so an
- * application with TrueType fonts alone carries none of it. A game enables them with
+ * application with TrueType fonts alone doesn't carry any of it. A game enables them with
  * "bitmap_fonts" in wgf.json's features.
  *
  * Call it before the first bitmap font is created. Without it, a bitmap font FAILED (logged). */
@@ -104,7 +104,7 @@ WGF_API wgf_font_t wgf_font_get_default(void);
  *   presentation's scale), as it is drawn.
  * - A bitmap font is measured with its advances, kerning, and letter spacing, as its glyphs
  *   are placed.
- * - Newlines break lines, and nothing wraps.
+ * - Newlines break lines, and a line doesn't wrap.
  * - A line keeps its spaces, so " " measures a space's advance.
  *
  * Returns 0, 0 for empty text, or before gfx is set up. */

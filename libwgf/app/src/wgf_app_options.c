@@ -1,6 +1,6 @@
 /* The application's options (wgf_app.h): its arguments natively, its page's query on the web,
  * read once into name and value pairs. Natively the arguments come from the system, as
- * wgf_app_run is given none: /proc/self/cmdline on Linux, the C runtime's on Windows, and
+ * wgf_app_run isn't given any: /proc/self/cmdline on Linux, the C runtime's on Windows, and
  * _NSGetArgv on macOS. */
 #include "wgf_app.h"
 
@@ -82,7 +82,7 @@ static void add_query(const char *query)
 
 #if defined(__EMSCRIPTEN__)
 /* The page's query into `out` (size bytes, ended), as the autopilot's text is read; its
- * helpers named, so an application linking nothing else of Emscripten's has them. */
+ * helpers named, so an application not linking anything else of Emscripten's has them. */
 EM_JS_DEPS(wgf_app_options, "$stringToUTF8,$lengthBytesUTF8")
 EM_JS(void, page_query, (char *out, int size), {
     var q = (typeof location !== "undefined" && location.search) ? location.search : "";

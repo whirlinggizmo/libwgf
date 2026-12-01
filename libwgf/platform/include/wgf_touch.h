@@ -36,10 +36,10 @@ WGF_API int wgf_touch_get_id(int index);
 /* Returns the state of finger `id`: PRESSED (touched down since the previous tick or frame),
  * DOWN, or RELEASED.
  *
- * A tap within one read is PRESSED. Returns UP for an id with no finger. */
+ * A tap within one read is PRESSED. Returns UP for an id without a finger. */
 WGF_API wgf_input_state_t wgf_touch_get_state(int id);
 
-/* Returns where the finger is, or where it lifted. Returns (0, 0) for an id with no finger. */
+/* Returns where the finger is, or where it lifted. Returns (0, 0) for an id without a finger. */
 WGF_API wgf_vec2_t wgf_touch_get_position(int id);
 
 /* Returns how far the finger moved since the previous tick or frame. */
@@ -49,7 +49,7 @@ WGF_API wgf_vec2_t wgf_touch_get_delta(int id);
  * (default: on).
  *
  * The finger moves the pointer and holds the left button. A second finger cancels that press:
- * the pointer lets go off the window, at (-1, -1), so nothing under it is clicked. The mouse
+ * the pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse
  * then stays up until every finger has lifted. */
 WGF_API void wgf_touch_set_mouse_emulated(bool emulated);
 WGF_API bool wgf_touch_is_mouse_emulated(void);

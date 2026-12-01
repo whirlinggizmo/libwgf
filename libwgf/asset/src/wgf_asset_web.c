@@ -12,7 +12,7 @@
 
 /* On the web: a file in this visit's store is local; one in the cache (IndexedDB) is
  * read into it once the cache mode says it is current, else the host is asked first;
- * one in neither is fetched, and kept with what its response said (wgf_asset.h).
+ * one not in either is fetched, and kept with what its response said (wgf_asset.h).
  * Ported from wgrender's wgr_asset.c, but polled: its JS called back into C, which had
  * to be exported (EMSCRIPTEN_KEEPALIVE) and so was linked into every application, loading
  * files or not. Here a fetch's answer waits in JS until the task's step asks for it.
@@ -40,9 +40,9 @@ void wgf_asset_priv_platform_default_host(char *out, size_t out_size)
 }
 
 /* Fetch `url` for the task whose handle is `id` (a reused slot's generation differs, so
- * a late answer finds no task), keeping what comes back under Module["wgf_asset_fetches"]
+ * a late answer doesn't find a task), keeping what comes back under Module["wgf_asset_fetches"]
  * until the task's step takes it (wgf_asset_js_fetch_poll): JS never calls into C, so
- * nothing is exported, and an application that loads no file links none of this.
+ * C doesn't export anything, and an application that doesn't load a file doesn't link any of this.
  *
  * `mode` FETCH_PLAIN: a GET the browser's cache may answer. FETCH_REVALIDATE: a cached
  * copy exists, so this asks whether it is still current: on the page's own origin a
@@ -339,7 +339,7 @@ static bool later_local(const wgf_asset_priv_task_t *task_ptr)
 
 /* A file with no usable copy here, to be downloaded. A streamed sound's is its
  * <audio> element's to fetch, as it plays, the only download (Rob's: streaming is for a
- * big file), never entering the cache, checked by no manifest; at once when nothing
+ * big file), never entering the cache, not checked by a manifest; at once when nothing
  * after it could be local, else asked about first (headers only), so a redirect's file
  * missing falls through to a copy here, which wins. */
 static void download(uint16_t slot)
@@ -358,7 +358,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
     if (task_ptr == NULL || task_ptr->streaming) return; /* its loader's element fetches it */
-    /* Nothing is asked of the cache or kept in it before the store has opened: on a new
+    /* The cache isn't asked anything or added to before the store has opened: on a new
        build's first visit it clears an older build's files as it opens, a file kept
        before then with them (the root manifest, fetched at the first update). */
     if (!wgf_core_priv_fs_is_ready()) return;
@@ -442,7 +442,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
     download(slot);                      /* a miss, or forced: downloaded, cached, resolved in a later step */
 }
 
-/* A HEAD request to `url`, timed; any response counts (no-cors: a CDN needs no CORS
+/* A HEAD request to `url`, timed; any response counts (no-cors: a CDN doesn't need CORS
  * headers for this). An id for wgf_asset_js_ping_poll. */
 EM_JS(int, wgf_asset_js_ping_begin, (const char *url_c, int timeout_ms), {
     if (!Module["wgf_asset_pings"]) {
@@ -485,9 +485,9 @@ float wgf_asset_priv_platform_ping_poll(wgf_asset_priv_task_t *task_ptr)
     return (float)wgf_asset_js_ping_poll(task_ptr->ping_id);
 }
 
-/* ------------------------------------------- what the web has no use for ---- */
+/* ------------------------------------------- what the web doesn't use ---- */
 
-/* The browser downloads and caches: there is no application downloader, cache directory, or
+/* The browser downloads and caches: there isn't an application downloader, cache directory, or
  * download list here, and the calls for them answer so (wgf_asset.h). */
 void wgf_asset_priv_platform_update(void)
 {
@@ -591,7 +591,7 @@ bool wgf_asset_fetch_done(wgf_asset_task_t request, bool ok)
 
 bool wgf_asset_set_fetch_timeout(float seconds)
 {
-    (void)seconds; /* the browser's fetch has no timeout of its own to apply it to */
+    (void)seconds; /* the browser's fetch doesn't have a timeout of its own to apply it to */
     return false;
 }
 

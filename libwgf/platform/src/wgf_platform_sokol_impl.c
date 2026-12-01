@@ -3,7 +3,7 @@
  * app, app_utils (window size, style, visibility, and focus, from
  * deps/sokol_utils), and glue. The backend is the build's (CMakeLists.txt):
  * OpenGL core natively, WebGL2 or WebGPU on the web, and the dummy backend, with no
- * GPU, in a headless build, which has no window either. Compiled with warnings off:
+ * GPU, in a headless build, which doesn't have a window either. Compiled with warnings off:
  * they aren't libwgf's to fix. fontstash and stb are gfx's (wgf_gfx_*_impl.c), and
  * sokol_time core's (wgf_core_sokol_impl.c). */
 #define _POSIX_C_SOURCE 200809L /* clock_gettime, under strict C11 */
@@ -70,15 +70,15 @@ bool wgf_platform_priv_read_image(sg_image image, int width, int height, unsigne
 
 /* ---- a lost GPU context (wgf_platform_priv.h, "The GPU's context") ----------------------
  *
- * WebGL2 alone loses its context. sokol_gfx has nothing for it, so its objects are made
+ * WebGL2 alone loses its context. sokol_gfx doesn't have anything for it, so its objects are made
  * again here in place, under their ids, by the GL backend's own creates on the slots sokol
  * keeps: the ids gfx, sokol_gl, and sokol_fontstash hold stay good, and a pipeline (on GL
- * only state, its shader's program found again by name) needs nothing. What a create needs
+ * only state, its shader's program found again by name) doesn't need anything. What a create needs
  * that sokol doesn't keep is kept from the creates, on sokol's trace hooks: every shader's
  * description, its strings copied (a custom shader frees its sources once made), and the
  * data an immutable buffer or image was made with when it is small; everything else comes
- * back empty for its owner to fill. Natively, and on the web's other backends, nothing is
- * kept and nothing is done. */
+ * back empty for its owner to fill. Natively, and on the web's other backends, it doesn't
+ * keep or do anything. */
 #if defined(SOKOL_GLES3)
 #include <stdlib.h>
 
@@ -113,7 +113,7 @@ static void forget(void **table, int count, uint32_t id)
     table[slot] = NULL;
 }
 
-/* `data` copied, or NULL when there is none or more than KEPT_MAX bytes of it. */
+/* `data` copied, or NULL when there isn't one or more than KEPT_MAX bytes of it. */
 static kept_bytes_t *copy_data(const sg_range *data)
 {
     kept_bytes_t *copy;
@@ -247,7 +247,7 @@ void wgf_platform_priv_gpu_keep(bool keep)
         kept.buffers = kept.images = NULL;
         kept.shaders = NULL;
         kept.buffer_count = kept.image_count = kept.shader_count = 0;
-        return; /* the hooks stay, doing nothing more, until sokol stops */
+        return; /* the hooks stay, not doing anything more, until sokol stops */
     }
     kept.buffer_count = _sg.pools.buffer_pool.size;
     kept.image_count = _sg.pools.image_pool.size;

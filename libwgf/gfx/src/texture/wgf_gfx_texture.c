@@ -248,7 +248,7 @@ static void *prepare(const char *path)
 }
 
 /* The binding last given while a 2D stage walks its actors (wgf_gfx_priv_texture_hold_bindings):
- * neighbouring sprites mostly share a texture, and nothing in a walk loads or changes one,
+ * neighbouring sprites mostly share a texture, and a walk doesn't load or change one,
  * so the same answer is given again without its lookups. Anything here that changes what a
  * texture binds forgets it. */
 static struct {
@@ -259,7 +259,7 @@ static struct {
     sg_sampler sampler;
     int width, height;
     wgf_gfx_priv_texture_uv_t uv;
-    bool whole; /* given to a caller that takes no region: uv not set */
+    bool whole; /* given to a caller that doesn't take a region: uv not set */
 } held;
 
 static void forget_binding(void)
@@ -333,9 +333,9 @@ enum { KTX_VARIANT_COUNT = sizeof(KTX_VARIANTS) / sizeof(KTX_VARIANTS[0]) };
 
 /* Bit i: variant i usable; -1 not asked yet. Asked of the GPU on the main thread, the
  * first time a path is mapped once gfx runs (a create, or a glTF's lister, which runs in
- * a frame), not at gfx's setup, so an application that loads no texture links none of this.
+ * a frame), not at gfx's setup, so an application that doesn't load a texture doesn't link any of this.
  * A glTF's prepare on a worker maps again only after its lister did, so it reads what
- * its job's queueing published. Before gfx runs there is no GPU to ask: the PNG loads,
+ * its job's queueing published. Before gfx runs there isn't a GPU to ask: the PNG loads,
  * and it is asked later. A test's mask, when set (>= 0), in its place. */
 static int ktx_supported = -1;
 static int ktx_override = -1;
@@ -461,9 +461,9 @@ static wgf_core_priv_load_step_t finish_ktx(void *prepared, wgf_handle_t resourc
 
 /* This GPU's variant of a plain "name.ktx" missing or unusable: the PNG beside it, a
  * load of its own, the texture PENDING all the while. Here, where the file was looked
- * for, so the web (where nothing is known to exist before it is fetched) falls back as
+ * for, so the web (where a file isn't known to exist before it is fetched) falls back as
  * natively. libwgt asked the file system first, at the create. A variant named outright
- * has no fallback. */
+ * doesn't have a fallback. */
 static void fail_ktx(wgf_handle_t resource)
 {
     texture_t *texture_ptr = texture_of(resource);
@@ -646,7 +646,7 @@ wgf_texture_t wgf_gfx_priv_texture_get_placeholder(void)
 /* --- the public API --------------------------------------------------------- */
 
 /* The file to read for `path`: for a plain "name.ktx", this GPU's variant, or the PNG
- * when it has none. */
+ * when it doesn't have one. */
 static void map_path(const char *path, char *out, size_t out_size)
 {
     if (!wgf_gfx_priv_texture_ktx_path(path, out, out_size)) wgf_core_priv_format(out, out_size, "%s", path);
@@ -666,12 +666,12 @@ static void init_texture(void *record)
 }
 
 /* A target's own GPU objects, freed through a hook wgf_texture_create_target sets, so an
- * application that makes none links none of it. */
+ * application that doesn't make one doesn't link any of it. */
 static void (*free_target)(texture_t *texture_ptr);
 
 /* What a record holds past the header: its GPU image once it has one. */
 /* A view's parts (wgf_texture_create_view's), reached through these, which it sets, so an
- * application that makes no view links none of them. */
+ * application that doesn't make a view doesn't link any of them. */
 static void (*release_view_source)(texture_t *view);
 static bool (*view_binding)(texture_t *view, sg_view *bound, sg_sampler *sampler, int *width, int *height,
                             bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
@@ -690,7 +690,7 @@ static void free_texture(wgf_handle_t texture, void *record)
 
 /* Its file side (map, loader) is set by wgf_texture_create, the only way a texture comes
  * from a file: gfx's start makes the placeholder, so a kind naming the loader from the
- * start would link the image decoder into every application, those that load no image too
+ * start would link the image decoder into every application, those that don't load an image too
  * (libwgt's measurement, its HISTORY's "Release web sizes"). */
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_texture_create",
                                                       .init = init_texture,
@@ -748,7 +748,7 @@ void wgf_gfx_priv_texture_frame_drawn(void)
 
 static void free_target_objects(texture_t *texture_ptr)
 {
-    int i; /* invalid ids are ignored: a texture that isn't a target has none */
+    int i; /* invalid ids are ignored: a texture that isn't a target doesn't have any */
     const sg_image none = {SG_INVALID_ID};
     const sg_view nothing = {SG_INVALID_ID};
     for (i = 0; i < 3; i++) wgf_gfx_priv_destroy_later(texture_ptr->attachments[i], none);
@@ -896,7 +896,7 @@ static bool bind_view(texture_t *texture_ptr, sg_view *view, sg_sampler *sampler
     if (uv == NULL) {
         if (!texture_ptr->warned)
             wgf_log_warn("wgf_gfx_texture: a texture view (wgf_texture_create_view) draws only in 2D drawing, "
-                         "sprites, and the UI: here it draws nothing");
+                         "sprites, and the UI: here it doesn't draw anything");
         texture_ptr->warned = true;
         return false;
     }
@@ -1031,8 +1031,8 @@ void wgf_gfx_priv_texture_restore(void)
             }
             continue;
         }
-        /* through the kind's hook, which wgf_texture_create sets: an application that loads no
-           file links no image decoder */
+        /* through the kind's hook, which wgf_texture_create sets: an application that doesn't load a
+           file doesn't link an image decoder */
         if (t->resource.path[0] != '\0' && !t->resource.permanent && resource_kind.loader != NULL) {
             wgf_core_priv_resource_load_again(texture, resource_kind.loader(t->resource.found));
         }
@@ -1151,13 +1151,13 @@ static bool binding_of(wgf_texture_t texture, sg_view *view, sg_sampler *sampler
     }
     if (texture_ptr->target && texture == wgf_gfx_priv_render_get_target()) {
         static bool warned; /* a pass can't read the target it draws into */
-        if (!warned) wgf_log_warn("wgf_gfx_texture: a render target drawn into itself draws nothing");
+        if (!warned) wgf_log_warn("wgf_gfx_texture: a render target drawn into itself doesn't draw anything");
         warned = true;
         return false;
     }
     if (texture_ptr->resource.status == WGF_RESOURCE_STATUS_READY) {
         *view = texture_ptr->view;
-        /* a target or a blank has no mipmaps */
+        /* a target or a blank doesn't have mipmaps */
         *sampler = wgf_gfx_priv_texture_sampler(texture_ptr->wrap_u, texture_ptr->wrap_v, texture_ptr->filter,
                                                 !texture_ptr->target && !texture_ptr->blank);
         *width = texture_ptr->width;

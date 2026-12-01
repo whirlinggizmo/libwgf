@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build and test this checkout on a Windows machine over SSH, as it is, committed
-or not, and leave nothing behind there.
+or not, and don't leave anything behind there.
 
     tools/run_remote_windows.py HOST [--msvc] [--variant NAME ...] [--then TOOL ...] [--path DIR ...] [--keep]
 
@@ -8,7 +8,7 @@ Packs the working tree (every tracked file, and new ones git doesn't ignore), co
 it to HOST with scp into a scratch folder in the remote user's profile, configures,
 builds, and tests each variant there with its CMake preset (default: both
 windows-x64-mingw ones, or with --msvc both windows-x64-msvc ones), and prints how it
-went, every compile error of a variant, not the first. Nothing is set up first: the
+went, every compile error of a variant, not the first. It doesn't set anything up first: the
 MSVC presets use Visual Studio's generator, which finds the compiler itself, and the
 MinGW ones' toolchain file sets up the pinned gcc. The scratch folder and the copied
 files are deleted afterwards, also when a step fails, unless --keep. --then runs a
@@ -56,7 +56,7 @@ def script(folder, archive, variants, paths, keep, then=()):
              'cd /d "%ROOT%"',
              f'tar -xzf "%USERPROFILE%\\{archive}"',
              'if errorlevel 1 (echo run_remote_windows: unpacking failed & set FAILED=1 & goto done)']
-    # Nothing to set up first: MSVC's presets use Visual Studio's generator, which finds the
+    # There isn't anything to set up first: MSVC's presets use Visual Studio's generator, which finds the
     # compiler, and MinGW's toolchain file sets up the pinned gcc (cmake/mingw-w64.cmake)
     for variant in variants:
         lines += [f'echo run_remote_windows: {variant}',

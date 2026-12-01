@@ -44,7 +44,7 @@ typedef enum wgf_body3d_type_t {
     WGF_BODY3D_TYPE_STATIC = 0,    /* never moves, such as the track or the ground */
     WGF_BODY3D_TYPE_DYNAMIC = 1,   /* moved by the world: falling, pushed, a car */
     WGF_BODY3D_TYPE_KINEMATIC = 2, /* moved by your game, pushing dynamic bodies aside */
-    WGF_BODY3D_TYPE_SENSOR = 3,    /* meets no body, but tells of overlaps, such as a checkpoint (see below) */
+    WGF_BODY3D_TYPE_SENSOR = 3,    /* doesn't meet a body, but tells of overlaps, such as a checkpoint (see below) */
     WGF_BODY3D_TYPE_CHARACTER = 4  /* moved by its velocity, sliding and climbing, such as a player (see below) */
 } wgf_body3d_type_t;
 
@@ -62,7 +62,7 @@ WGF_API wgf_body3d_type_t wgf_body3d_get_type(wgf_actor_t actor);
 /* Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
  *
  * - `x`, `y`, `z` mean what the shape says (see wgf_body3d_shape_t). Each is at least 0.01.
- * - CONVEX and MESH take no size. Their models' meshes are read when the body is made, and
+ * - CONVEX and MESH don't take a size. Their models' meshes are read when the body is made, and
  *   a model not yet loaded is left out.
  * - A mesh can only be static. On another type it is its convex hull.
  *

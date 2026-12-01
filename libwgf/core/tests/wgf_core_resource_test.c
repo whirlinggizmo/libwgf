@@ -202,7 +202,7 @@ int main(void)
            "a built-in: never freed");
 
     {
-        /* released while it loads: the load stops, and nothing is called back */
+        /* released while it loads: the load stops, and the loader isn't called back */
         const wgf_handle_t gone = wgf_core_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TEST_A, "notes/a.txt");
         expect(wgf_resource_release(gone) && wgf_core_priv_load_get_pending_count() == 0, "its load cancelled");
     }

@@ -5,7 +5,7 @@
     tools/gen_noise.py
 
 Made from a fixed seed, so the same pixels come out every time (the file's bytes may
-differ with zlib's version, so there is no --check: it is made once and committed).
+differ with zlib's version, so there isn't a --check: it is made once and committed).
 wgrender's tools/gen_noise_texture.py (libwgt's noise.png), written again on
 tools/gltf.py's PNG writer. Standard library only.
 """

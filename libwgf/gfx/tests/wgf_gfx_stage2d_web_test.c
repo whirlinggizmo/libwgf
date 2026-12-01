@@ -51,8 +51,8 @@ static void expect(int ok, const char *what)
     }
 }
 
-/* A frame of the test's own: the runtime's, under way, is ended first (it drew
- * nothing), and the test reads its pixels as soon as it ends, before the browser
+/* A frame of the test's own: the runtime's, under way, is ended first (it didn't draw
+ * anything), and the test reads its pixels as soon as it ends, before the browser
  * shows them. */
 static void begin_frame(void)
 {
@@ -139,7 +139,7 @@ static void draw_and_check(void)
     expect_pixel(48, 24, wgf_color_make(255, 255, 255, 255), "a turned parent carries its child round");
     expect_pixel(56, 16, wgf_color_make(0, 0, 0, 255), "and not where it would be unturned");
     expect_pixel(44, 44, wgf_color_make(0, 0, 255, 255), "a later sibling draws over an earlier one");
-    expect_pixel(8, 44, wgf_color_make(0, 0, 0, 255), "a hidden actor draws nothing");
+    expect_pixel(8, 44, wgf_color_make(0, 0, 0, 255), "a hidden actor doesn't draw anything");
     expect_pixel(32, 32, wgf_color_make(255, 255, 255, 255), "a camera shows its point at the center");
     expect_pixel(34, 34, wgf_color_make(255, 255, 255, 255), "zoomed: 4 units drawn 8 pixels across");
     expect_pixel(37, 32, wgf_color_make(0, 0, 0, 255), "and no wider");

@@ -162,7 +162,7 @@ function buildArena() {
         Actor.setTransform(p, c[0] * corner, 0, c[1] * corner, 0, 0, 0, 0.6, 0.45, 0.6);
         Actor.setParent(p, stage);
     }
-    // props stand about outside the walls: they change nothing
+    // props stand about outside the walls: they don't change anything
     const spots = [
         [-23.0, -8.0, 0.0], [-23.5, 6.0, 1.0], [23.0, -12.0, 2.0], [23.5, 4.0, 3.0], [-10.0, -23.0, 4.0], [8.0, -23.5, 0.0],
         [-14.0, 23.0, 1.0], [12.0, 23.5, 2.0], [-23.0, 15.0, 3.0], [23.0, 16.0, 0.0], [0.0, -23.5, 2.0], [-2.0, 23.5, 3.0],

@@ -2,7 +2,7 @@
  * TiledInstance2D and TiledTileLayer2D. A plain root actor and a layer actor under it for each
  * of the map's layers (WGF_ACTOR_KIND_TILEMAP_LAYER), its record its own copy of a tile
  * layer's cells. A tile layer's cells are quads of sprite batches under it:
- *   - loose, where no tile reaches past its cell (an orthogonal map of tiles its cells' size):
+ *   - loose, where a tile doesn't reach past its cell (an orthogonal map of tiles its cells' size):
  *     one batch for each tileset it uses, each cell its quad's in its batch (moved by a swap
  *     with the last when a cell leaves a batch), so a set costs a few writes;
  *   - ordered, where one does (and every isometric, staggered, or hexagonal map): Tiled's
@@ -231,7 +231,7 @@ static bool reaches_out(const wgf_gfx_priv_tilemap_data_t *d, int tileset)
 
 /* ---- a loose layer: a batch a tileset -------------------------------------------------- */
 
-/* The batch of `tileset` under the layer, made after the others when it has none; -1 when
+/* The batch of `tileset` under the layer, made after the others when it doesn't have one; -1 when
  * it can't be. */
 static int batch_for(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d, int tileset)
 {
@@ -475,7 +475,7 @@ static void clear_drawn(layer_t *l)
     l->image = 0;
 }
 
-/* Its cells drawn: ordered where a tile can reach past its cell, loose where none can. */
+/* Its cells drawn: ordered where a tile can reach past its cell, loose where one can't. */
 static void draw_cells(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d)
 {
     const int cells = l->columns * l->rows;

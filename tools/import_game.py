@@ -8,11 +8,11 @@ they cover every game in games/.
 
 SOURCE is the game's directory (its wgf.json); the copy is games/<NAME> (default: the
 name in its wgf.json). A copy there already is replaced whole, its build/ and export/
-kept; nothing else in games/ is touched. IMPORTED.md names the source as given, and its
+kept; the rest of games/ isn't touched. IMPORTED.md names the source as given, and its
 git commit when it is in a repository (git is asked, if it is there), and whether the
 source had changes not committed. The copy is not edited here: a change is made in the
 source and imported again. The one exception is --playthrough, for a game whose own
-wgf.json names none: the copy's wgf.json is given "playthrough" (the autopilot file
+wgf.json doesn't name one: the copy's wgf.json is given "playthrough" (the autopilot file
 libwgf's checks fly, in its autopilot folder), and IMPORTED.md says so. Standard library
 only.
 """
@@ -66,7 +66,7 @@ def main():
     try:
         data = json.loads((source / 'wgf.json').read_text(encoding='utf-8'))
     except (OSError, ValueError) as e:
-        sys.exit(f'import_game: {source} is no game: {e}')
+        sys.exit(f'import_game: {source} isn\'t a game: {e}')
     name = args.name or data.get('name', '')
     if not name or not name.replace('-', '').replace('_', '').isalnum():
         sys.exit(f'import_game: a name of letters, digits, - and _ is needed ("{name}")')

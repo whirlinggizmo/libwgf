@@ -26,8 +26,8 @@ static void expect(int ok, const char *what)
     }
 }
 
-/* A frame of the test's own: the runtime's, under way, is ended first (it drew
- * nothing), and the test reads its pixels as soon as it ends, before the browser
+/* A frame of the test's own: the runtime's, under way, is ended first (it didn't draw
+ * anything), and the test reads its pixels as soon as it ends, before the browser
  * shows them. */
 static void begin_frame(void)
 {

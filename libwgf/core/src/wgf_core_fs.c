@@ -24,7 +24,7 @@ static bool fs_running;
 
 /* The root user: paths are under, found the first time: natively the application's data
  * directory, on the web the root's ".user/", since the root is what the browser keeps.
- * "" when there is none. */
+ * "" when there isn't one. */
 static const char *user_root(void)
 {
     if (fs_user_root[0] == '\0') {
@@ -431,7 +431,7 @@ bool wgf_core_priv_fs_normalize_path(const char *path, char *out, size_t out_siz
         len += n;
         out[len] = '\0';
     }
-    return len > base; /* else nothing is left to name a file */
+    return len > base; /* else there isn't anything left to name a file */
 }
 
 /* The task `task` names, or NULL for anything else, a detached task included:
@@ -470,8 +470,8 @@ static wgf_handle_t new_task(op_t op, const char *path)
         memcpy(normalized, own, sizeof(normalized));
     }
     if (strncmp(normalized, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0 && user_root()[0] == '\0') {
-        wgf_log_warn("wgf_fs: %s refused: this machine has no user data directory to keep the application's own "
-                     "files in", normalized);
+        wgf_log_warn("wgf_fs: %s refused: this machine doesn't have a user data directory to keep the "
+                     "application's own files in", normalized);
         return 0;
     }
     task = wgf_core_priv_handle_pool_alloc(&task_pool);

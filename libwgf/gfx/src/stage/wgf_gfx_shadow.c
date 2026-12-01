@@ -20,7 +20,7 @@
 
 /* Shadow maps, libwgt's wgt_gfx_shadow.c and its scene's depth pass (wgrender's
  * wgr_shadow): the light and model calls that turn them on and tune them, which install
- * the part, so an application that never casts links none of this (wgrender's lesson: its
+ * the part, so an application that never casts doesn't link any of this (wgrender's lesson: its
  * setters in the light's file kept the module linked); the fits; the depth array, a layer a
  * casting light, and its comparison sampler; and the pass, as the frame flushes, drawing the
  * stage's casters into each layer, one caster a draw (libwgt batches them through its

@@ -16,7 +16,7 @@ the game's directory as a developer would:
               BROWSER_FLIGHTS names for a game whose playthrough a software renderer can't
               fly in time
   web         wgf export --web: the trimmed host, the budget, the smoke run in a browser
-A game is JS, so it has no desktop export.
+A game is JS, so it doesn't have a desktop export.
 
 A step that can't run here (no node, Emscripten, or browser) says
 `check_games: SKIPPING <step> (<why>)`, and the last line repeats every skip. Standard

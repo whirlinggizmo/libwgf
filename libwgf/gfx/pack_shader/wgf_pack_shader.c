@@ -678,7 +678,7 @@ static node_t *get(const node_t *node, const char *key)
     return NULL;
 }
 
-/* a scalar's text, or `otherwise` where there is none */
+/* a scalar's text, or `otherwise` where there isn't one */
 static const char *str_of(const node_t *node, const char *key, const char *otherwise)
 {
     const node_t *item = get(node, key);
@@ -689,7 +689,7 @@ static const char *need(const node_t *node, const char *key)
 {
     const char *value = str_of(node, key, NULL);
     if (!value) {
-        fail("sokol-shdc's reflection has no '%s' where it was expected", key);
+        fail("sokol-shdc's reflection doesn't have '%s' where it was expected", key);
     }
     return value;
 }
@@ -922,7 +922,7 @@ static int param_size(const char *type)
 }
 
 /* the parameter block at `binding`, from the first SPIR-V module sokol-shdc saved that has
- * one, by name; members->count 0 when none has */
+ * one, by name; members->count 0 when a module doesn't have one */
 static block_t parameters(const char *work, uint32_t binding, const char *where)
 {
     block_t block = {0};
@@ -1308,7 +1308,7 @@ static void pack(const char *source, const char *out_path)
     bool vertex_hook = map_get(&blocks, "vertex") != NULL;
     bool screen = own_lines_meet(&blocks, "wgf_screen", fs_lines);
     if (screen && vertex_hook) {
-        fail("%s: a screen effect has no vertex hook (it draws over the finished frame)", source);
+        fail("%s: a screen effect doesn't have a vertex hook (it draws over the finished frame)", source);
     }
     text_t generated = {0};
     if (screen) {
@@ -1348,7 +1348,7 @@ static void pack(const char *source, const char *out_path)
     char *reflection_path = join(work, "out_reflection.yaml");
     char *reflection_text = read_text(reflection_path);
     if (!reflection_text) {
-        fail("sokol-shdc wrote no reflection (%s)", reflection_path);
+        fail("sokol-shdc didn't write a reflection (%s)", reflection_path);
     }
     node_t *reflection = parse_yaml(reflection_text);
 

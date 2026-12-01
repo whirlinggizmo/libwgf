@@ -10,7 +10,7 @@ extern "C" {
 #endif
 
 /* The ui module's way into RmlUi (wgf_ui_rmlui.cpp), as physics3d's into Jolt: C both
- * ways, so C++ stays in that one file and no header outside it names RmlUi. The C++ side
+ * ways, so C++ stays in that one file and a header outside it doesn't name RmlUi. The C++ side
  * (wgf_ui_priv_rml_*) is RmlUi: its one context, its documents and elements, and the
  * interfaces RmlUi asks the application for, each of which calls the C side
  * (wgf_ui_priv_doc_*, in wgf_ui_document.c), which reads files, makes textures, measures
@@ -135,7 +135,7 @@ unsigned char *wgf_ui_priv_doc_file_read(const char *path, int *size);
 void wgf_ui_priv_doc_file_free(unsigned char *data);
 
 /* An element was given a slot by the C++ side: its handle, of document `owner` (0 when there
- * is no room: the element then has none); and an element with one gone. */
+ * isn't room: the element then doesn't have one); and an element with one gone. */
 uint32_t wgf_ui_priv_doc_element_made(int slot, uint32_t owner);
 void wgf_ui_priv_doc_element_gone(uint32_t element);
 
@@ -168,8 +168,8 @@ void wgf_ui_priv_doc_transform(const float *matrix);
  * optional calls ask.
  *
  * The clip mask: on or off; set to triangles (operation 0), to what is outside them (1),
- * or narrowed to them (2), moved by tx, ty and the transform. While it is on, nothing
- * drawn (triangles, gradients, a layer composited) falls outside it. */
+ * or narrowed to them (2), moved by tx, ty and the transform. While it is on, what is
+ * drawn (triangles, gradients, a layer composited) doesn't fall outside it. */
 void wgf_ui_priv_doc_clip_mask(bool enable);
 void wgf_ui_priv_doc_clip_mask_draw(int operation, const wgf_ui_priv_vertex_t *vertices, int vertex_count,
                                     const int *indices, int index_count, float tx, float ty);
@@ -190,7 +190,7 @@ uintptr_t wgf_ui_priv_doc_layer_save_mask(void);
 /* Filters, each a few numbers: a color matrix (16, column by column, on premultiplied
  * colors: opacity and CSS's color filters), a blur (its sigma, in the context's pixels),
  * or a shadow (its sigma, its offset x and y, its color r, g, b, a, 0 to 1, straight). 0
- * when there is no room. */
+ * when there isn't room. */
 typedef enum wgf_ui_priv_filter_t {
     WGF_UI_PRIV_FILTER_MATRIX,
     WGF_UI_PRIV_FILTER_BLUR,
@@ -205,7 +205,7 @@ void wgf_ui_priv_doc_filter_release(uintptr_t filter);
  * element's pixels (a vertex's u, v); their stops, five floats each (where along it, then
  * r, g, b, a, 0 to 1, premultiplied), up to 16. Drawn on a geometry's triangles, which
  * the C side keeps on the GPU by `geometry` (any number the C++ side names it by) until
- * told it is gone. 0 when there is no room. */
+ * told it is gone. 0 when there isn't room. */
 uintptr_t wgf_ui_priv_doc_gradient_make(int kind, bool repeating, float px, float py, float vx, float vy,
                                         const float *stops, int stop_count);
 void wgf_ui_priv_doc_gradient_draw(uintptr_t gradient, uintptr_t geometry, const wgf_ui_priv_vertex_t *vertices,
@@ -213,7 +213,7 @@ void wgf_ui_priv_doc_gradient_draw(uintptr_t gradient, uintptr_t geometry, const
 void wgf_ui_priv_doc_gradient_release(uintptr_t gradient);
 void wgf_ui_priv_doc_geometry_gone(uintptr_t geometry);
 
-/* Fonts: a face, a family at a size in pixels (1.. ; 0 when none can be had), a weight (1 to
+/* Fonts: a face, a family at a size in pixels (1.. ; 0 when one can't be had), a weight (1 to
  * 1000; another, 400), and a style, its metrics,
  * a line's width, and its glyphs' quads (8 floats each: x0, y0, x1, y1, s0, t0, s1, t1 in
  * the atlas) from x along the baseline y, as many as fit in max; and the version the

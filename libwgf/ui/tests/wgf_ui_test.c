@@ -147,7 +147,7 @@ static void on_frame(void *user)
         break;
     case 4:
         menu();
-        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, 2, 2); /* an up carries no position: moved first */
+        mouse(SAPP_EVENTTYPE_MOUSE_MOVE, 2, 2); /* an up doesn't carry a position: moved first */
         mouse(SAPP_EVENTTYPE_MOUSE_UP, 2, 2);
         break;
     case 5:
@@ -331,7 +331,7 @@ static void on_frame(void *user)
                "the style holds its own reference");
         break;
     }
-    case 18: { /* the art let go in a frame that drew none of it */
+    case 18: { /* the art let go in a frame that didn't draw any of it */
         wgf_ui_reset_style();
         expect(wgf_ui_get_style_texture(WGF_UI_COLOR_PANEL) == 0 &&
                    wgf_ui_get_style_texture(WGF_UI_COLOR_BUTTON) == 0 &&

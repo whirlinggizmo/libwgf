@@ -206,7 +206,7 @@ int main(void)
             expect(told(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, ball) == (pass < 2),
                    pass == 0 ? "the gate's mask alone has the ball's layer: they meet"
                              : pass == 1 ? "the ball's mask alone has the gate's layer: they meet"
-                                         : "neither mask has the other's layer: they don't");
+                                         : "the masks don't have each other's layer: they don't");
             for (i = 0; i < 120; i++) step(1); /* through, and settled on the floor */
             take();
         }
@@ -395,7 +395,7 @@ int main(void)
         if (getenv("WGF_TEST_SHOW"))
             printf("on the deck %g, beside %g\n", wgf_actor_get_position(on_deck).y, wgf_actor_get_position(beside).y);
         expect(fabsf(wgf_actor_get_position(beside).y - 0.5f) < 0.05f,
-               "and none of it is anywhere else: one beside falls past");
+               "and it isn't anywhere else: one beside falls past");
         /* the file saved again, its node 2 lower, and loaded again: the body made again from it */
         write_file("models/deck.gltf",
                    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],"

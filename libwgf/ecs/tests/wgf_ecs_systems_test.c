@@ -268,7 +268,7 @@ int main(void)
     step(0.0f);
     expect(count_events(WGF_WORLD_EVENT_TRIGGER_EXIT, a, b) == 1, "switched off: its pair ended");
     step(0.0f);
-    expect(wgf_world_get_event_count() == 0, "switched off: meets nothing, from either side");
+    expect(wgf_world_get_event_count() == 0, "switched off: doesn't meet anything, from either side");
     expect(wgf_collider_get_radius(a) == 5 && wgf_collider_get_layer(a) == 1 && wgf_collider_get_mask(a) == 0,
            "switched off: its settings kept");
     wgf_collider_set_enabled(a, true);

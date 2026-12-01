@@ -6,8 +6,8 @@
 Starts Xvfb on a free display, runs TEST there with OpenGL on the CPU (Mesa's
 llvmpipe), as tools/check_desktop.py runs the examples, prints what it prints, and
 exits with its exit code. A test that opens a window through wgf_app_run reads its
-pixels back from the window, as an application would draw them, with nothing shown on
-the real screen. Exits 77 (ctest's skip) where there is no Xvfb (it is Linux's).
+pixels back from the window, as an application would draw them, without showing anything on
+the real screen. Exits 77 (ctest's skip) where there isn't an Xvfb (it is Linux's).
 Everything it starts is stopped, also when it is interrupted. Standard library only.
 """
 import argparse

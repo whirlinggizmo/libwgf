@@ -73,7 +73,7 @@ static void write_file(const char *path, const void *data, int size)
     wgf_fs_task_destroy(task);
 }
 
-/* Update until none of `meshes` is pending, as a frame loop would: a worker parses. */
+/* Update until `meshes` aren't pending, as a frame loop would: a worker parses. */
 static void settle(const wgf_mesh_t *meshes, int count)
 {
     const double start = wgf_time_get_seconds();
@@ -256,7 +256,7 @@ int main(void)
     early_root = wgf_model_create(early);
     expect(early_root != 0 && wgf_actor_get_child_count(early_root) == 0, "a model of it: no tree yet");
     wgf_actor_set_parent(early_root, stage);
-    expect(drawn(stage) == 0, "a pending file draws nothing");
+    expect(drawn(stage) == 0, "a pending file doesn't draw anything");
     settle(&early, 1);
     expect(wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_READY, "then READY");
     expect_tree(early_root, early, "made while pending");
@@ -292,7 +292,7 @@ int main(void)
            "its material, the file's");
     {
         /* the file's one glTF mesh, one mesh resource: its primitive and its box; the file's own
-           record holds no triangles; and it is shared, referenced by the file and by each node
+           record doesn't hold triangles; and it is shared, referenced by the file and by each node
            showing it (early_root's body and wheel), one more a node of each further model */
         const wgf_gfx_priv_mesh_record_t *record = wgf_gfx_priv_mesh_record(mesh);
         part = record != NULL && record->part_count == 1 ? record->parts[0] : 0;
@@ -300,7 +300,7 @@ int main(void)
                    wgf_gfx_priv_mesh_get_bounds(part, &lo, &hi) && near(hi.x, 1.0f) && near(hi.y, 1.0f) &&
                    wgf_gfx_priv_mesh_get_primitive_count(mesh) == 0 &&
                    wgf_model_get_mesh(wgf_actor_find(early_root, "body")) == part,
-               "the file's glTF mesh is one mesh of its own, the file's record holding no triangles");
+               "the file's glTF mesh is one mesh of its own, the file's record not holding triangles");
         expect(part != 0 && wgf_core_priv_resource_get(part)->refs == 1 + 2,
                "referenced by the file, and once a node showing it");
     }
@@ -310,7 +310,7 @@ int main(void)
     {
         const wgf_actor_t other = wgf_model_create(0);
         wgf_actor_set_parent(wgf_actor_create(), other);
-        expect(!wgf_model_set_mesh(other, mesh), "a file's mesh goes on no model with children");
+        expect(!wgf_model_set_mesh(other, mesh), "a file's mesh doesn't go on a model with children");
         wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
     }
     wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
@@ -336,7 +336,7 @@ int main(void)
         record = wgf_gfx_priv_mesh_record(file);
         part = record != NULL && record->part_count == 1 ? record->parts[0] : 0;
         expect(wgf_mesh_get_vertex_count(file) == 0 && wgf_mesh_get_vertex_count(part) == 3,
-               "a file's own mesh has no corners; its part, three");
+               "a file's own mesh doesn't have corners; its part, three");
         expect(wgf_mesh_get_colors(part, colors, 12) == 12 && near(colors[0], 1) && near(colors[1], 0) &&
                    near(colors[5], 1) && near(colors[10], 1) && near(colors[11], 0.5f),
                "its COLOR_0, a color a corner");
@@ -433,7 +433,7 @@ int main(void)
         remove_file("models/missing.gltf"); /* missing again for the next run */
     }
 
-    /* a compressed texture's image: its own where there is no variant to use */
+    /* a compressed texture's image: its own where there isn't a variant to use */
     {
         static const int masks[2] = {0, 1}; /* no variant sampled; BC7, whose file is missing */
         static const char *const paths[2] = {"models/crated.gltf", "models/crated_bc7.gltf"};

@@ -4,7 +4,7 @@
 #include "wgf_ui_scroll_priv.h"
 
 /* The Clay UI's scrolling, its frame's start (wgf_ui_scroll_priv.h): reached through the
- * hook the first scroll area or list installs, so a UI without one links none of it, nor
+ * hook the first scroll area or list installs, so a UI without one doesn't link any of it, or
  * Clay's update of its scroll containers. */
 
 static void frame(wgf_ui_priv_scroll_t *scroll, bool pressed, bool down)

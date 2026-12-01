@@ -210,5 +210,7 @@ def serve(site, port=0, host='127.0.0.1', handler=None, **options):
 if __name__ == '__main__':
     import argparse
     argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-                            epilog='A module the other tools import: there is nothing to run (tools/serve_site.py serves).').parse_args()
-    raise SystemExit('server.py: a module the other tools import: there is nothing to run (tools/serve_site.py serves)')
+                            epilog='A module the other tools import: there isn\'t anything to run '
+                                   '(tools/serve_site.py serves).').parse_args()
+    raise SystemExit('server.py: a module the other tools import: there isn\'t anything to run '
+                     '(tools/serve_site.py serves)')

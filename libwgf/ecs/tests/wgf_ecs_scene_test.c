@@ -655,9 +655,9 @@ int main(void)
     }
 
     /* blocks under a glTF file's model: one naming a node of the file is that node, its lines
-       applied once the file has loaded (and its references found then); one naming none is a
+       applied once the file has loaded (and its references found then); one that doesn't name one is a
        new actor under it; a dump writes the file's root and only what was added to its nodes,
-       and loads again as the same tree; a file that fails makes none of them */
+       and loads again as the same tree; a file that fails doesn't make any of them */
     {
         static const char *const track_scene = "wgf-scene 2\n"
                                                "actor track\n"
@@ -722,7 +722,7 @@ int main(void)
                    wgf_actor_get_parent(gate) == gate_0 && wgf_actor_has_component(gate, WGF_COMPONENT_LIFETIME),
                "a node left where the file put it, and a new actor made under it");
         expect(sign != 0 && wgf_actor_get_parent(sign) == track && near(wgf_actor_get_position(sign).y, 2),
-               "a block naming no node: a new actor under the root");
+               "a block not naming a node: a new actor under the root");
         expect(wgf_behavior_get_param_actor(road, wgf_actor_find_behavior(road, "Surface"), "next") == gate &&
                    wgf_behavior_get_param_actor(gate, wgf_actor_find_behavior(gate, "Gate"), "road") == road,
                "references into and out of the file's tree found once it is made");
@@ -765,7 +765,7 @@ int main(void)
                "the same tree");
         {   /* the file READY: a block under it made at once */
             const wgf_actor_t twin = wgf_prefab_spawn(wgf_scene_find_prefab(again, "kit"), stage);
-            expect(twin == 0, "a dump has no prefabs");
+            expect(twin == 0, "a dump doesn't have prefabs");
         }
         wgf_actor_destroy(track, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_world_clear();
@@ -800,7 +800,7 @@ int main(void)
     expect(refused("prefabkind", "wgf-scene 2\nprefab p\n  text\nend\nactor\n  from p\n  sprite\nend\n"),
            "a kind other than its prefab's");
     expect(refused("inner", "wgf-scene 2\nactor\n  prefab p\n  end\nend\n"), "a block inside another");
-    expect(refused("orphan", "wgf-scene 2\nactor a/b\nend\n"), "a part whose parent's path is no block above");
+    expect(refused("orphan", "wgf-scene 2\nactor a/b\nend\n"), "a part whose parent's path isn't a block above");
     expect(refused("paths", "wgf-scene 2\nactor a\nend\nactor a\nend\n"), "two blocks at one path");
     expect(refused("empty", ""), "no header");
     expect(refused("line", "wgf-scene 2\nwobble\n"), "an unknown line");

@@ -33,9 +33,9 @@
  * libwgf's own: an emitter's velocity is turned by its actor's world rotation (milestone
  * 1's 2D emitter's, a ship's exhaust leaving its back); its default seed is drawn from
  * wgf_random, so an autopilot run's particles are its seed's; with no texture it draws
- * white squares; and an emitter can end its actor once it has nothing left to show, and
+ * white squares; and an emitter can end its actor once it doesn't have anything left to show, and
  * let its particles finish when it is destroyed (FRICTION.md: Asteroids' explosions). The
- * part is installed by the first emitter, so an application with none links none of it. */
+ * part is installed by the first emitter, so an application with none doesn't link any of it. */
 
 #define DEFAULT_MAX 1024
 #define REBASE_SECONDS 4096.0f /* the shader's time is a float: keep it small */
@@ -228,7 +228,7 @@ static wgf_vec3_t spawn_offset(wgf_gfx_priv_emitter_t *e)
 }
 
 /* The axis a new particle orbits: the emitter's velocity's direction, turned as its actor
- * is (up, turned, when it has none); on a 2D stage, +z, so clockwise on screen. */
+ * is (up, turned, when it doesn't have one); on a 2D stage, +z, so clockwise on screen. */
 static wgf_vec3_t orbit_axis(const wgf_gfx_priv_emitter_t *e)
 {
     const wgf_vec3_t v = e->velocity;
@@ -281,7 +281,7 @@ static void spawn(wgf_gfx_priv_emitter_t *e, float when, wgf_vec3_t at)
 {
     const wgf_vec3_t v = birth_velocity(e);
     const wgf_vec3_t offset = spawn_offset(e);
-    /* in local space, particles move with the emitter: none of its motion is thrown in too */
+    /* in local space, particles move with the emitter: its motion isn't thrown in too */
     const wgf_vec3_t moving = wgf_vec3_scale(e->movement_velocity, e->local ? 0.0f : e->inherit);
     wgf_gfx_priv_particle_t *p = &e->ring[e->next];
     wgf_vec3_t axis;
@@ -325,7 +325,7 @@ static int oldest(const wgf_gfx_priv_emitter_t *e)
     return (e->next - e->live + e->max) % e->max;
 }
 
-/* Drop particles from the old end of the window once none of them can be alive. */
+/* Drop particles from the old end of the window once they can't be alive. */
 static void retire(wgf_gfx_priv_emitter_t *e)
 {
     while (e->live > 0) {

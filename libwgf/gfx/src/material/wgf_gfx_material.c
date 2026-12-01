@@ -15,7 +15,7 @@
 /* Materials, libwgt's (wgrender's wgr_material): a resource made from numbers, its
  * parameters set by name from a table; a custom material's, by its shader's names, are the
  * custom part's (wgf_gfx_material_custom.c), reached through the material's hooks. A part, installed by the
- * first material made, so an application that makes none links none of it; its stop at
+ * first material made, so an application that doesn't make one doesn't link any of it; its stop at
  * gfx's frees every material, after the meshes holding theirs. */
 
 #define MATERIALS_INITIAL 64 /* slots to start with; the pool doubles as needed */
@@ -115,7 +115,8 @@ static wgf_gfx_priv_material_texture_t *lookup_texture(wgf_material_t material, 
         return material_ptr->custom->texture(material_ptr, name, log, want);
     }
     if (material_ptr != NULL && want == WGF_GFX_PRIV_MATERIAL_WANT_CUBE) {
-        if (log) wgf_log_warn("wgf_gfx_material: a built-in material has no cubemap '%s'", name != NULL ? name : "");
+        if (log) wgf_log_warn("wgf_gfx_material: a built-in material doesn't have a cubemap '%s'",
+                              name != NULL ? name : "");
         return NULL;
     }
     param_ptr = lookup(material_ptr, name, PARAM_TEXTURE, PARAM_TEXTURE, log);

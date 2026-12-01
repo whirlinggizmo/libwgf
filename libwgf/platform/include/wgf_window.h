@@ -28,7 +28,7 @@ WGF_API const char *wgf_window_get_title(void);
  *
  * On the web the window is the page's canvas, and the page sizes it:
  *
- * - Setting the size changes nothing there, and returns true.
+ * - Setting the size doesn't change anything there, and returns true.
  * - The getters return the canvas's size on the page, before the run and during it.
  * - A page that wants a fixed size gives the canvas one in its CSS.
  *
@@ -42,7 +42,7 @@ WGF_API int wgf_window_get_height(void);
 /* Asks for the window to fill the screen, or to stop (default: off).
  *
  * The answer is wgf_window_is_fullscreen, not the return value.
- * - Returns false if there is nothing to request (see wgf_window_can_fullscreen).
+ * - Returns false if there isn't anything to request (see wgf_window_can_fullscreen).
  * - Returns true if the request was made. That doesn't mean it was granted. Even on the
  *   desktop, the switch has not happened yet when this returns.
  *
@@ -147,7 +147,7 @@ typedef enum wgf_window_flag_t {
  *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
  *                density.
  *
- * Returns false, changing nothing, once the window has opened (logged), or for a bit that
+ * Returns false, without changing anything, once the window has opened (logged), or for a bit that
  * isn't a flag. */
 WGF_API bool wgf_window_set_flags(int flags);
 WGF_API int wgf_window_get_flags(void);
@@ -180,7 +180,7 @@ WGF_API bool wgf_window_open_url(const char *url);
  * - On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what
  *   lies outside the canvas, each at most the window's size. A browser reports them only to a
  *   page whose viewport meta has viewport-fit=cover, as libwgf's pages do.
- * - Natively they are 0, since nothing covers a desktop's window.
+ * - Natively they are 0, since a desktop's window isn't covered.
  *
  * They are read as they are now, and change as the device turns or the window is resized.
  * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
@@ -192,7 +192,7 @@ WGF_API int wgf_window_get_safe_inset_left(void);
 
 /* Which way up the screen is held. */
 typedef enum wgf_window_orientation_t {
-    WGF_WINDOW_ORIENTATION_ANY = 0,       /* as the device is held, with no lock */
+    WGF_WINDOW_ORIENTATION_ANY = 0,       /* as the device is held, without a lock */
     WGF_WINDOW_ORIENTATION_LANDSCAPE = 1, /* wider than tall */
     WGF_WINDOW_ORIENTATION_PORTRAIT = 2   /* taller than wide */
 } wgf_window_orientation_t;
@@ -208,14 +208,14 @@ typedef enum wgf_window_orientation_t {
  *   (wgf_window_request_fullscreen).
  * - A refusal in fullscreen is warned about at the next frame, with the browser's reason.
  *
- * Returns false for a value that isn't an orientation, and where nothing can lock: natively,
+ * Returns false for a value that isn't an orientation, and where it can't be locked: natively,
  * and in a browser without screen.orientation.lock (iOS).
  *
  * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
  * is the wrong one, or holds itself to an orientation with wgf_presentation_set_orientation,
  * which asks for the lock and draws that screen itself. */
 WGF_API bool wgf_window_request_orientation(wgf_window_orientation_t orientation);
-/* Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY with no lock.
+/* Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.
  *
  * The browser lets go of the lock as the page leaves fullscreen, so outside fullscreen it reads
  * ANY. It changes only at a frame's start. */

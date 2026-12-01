@@ -18,7 +18,7 @@
  * value of another type, is warned about and dropped); after, each as it is set; and all
  * again when the shader has loaded again. A part of
  * its own, reached through the hooks wgf_material_create_custom sets on the material it
- * makes (material.c's setters, and the stage's draw), so an application without one links none
+ * makes (material.c's setters, and the stage's draw), so an application without one doesn't link any
  * of it. */
 
 #define CUSTOM_VALUES WGF_GFX_PRIV_SHADER_MAX_PARAMS
@@ -86,7 +86,7 @@ static int find_texture(const wgf_gfx_priv_material_custom_t *custom, const char
 }
 
 /* The material's shader when it is READY, its values checked against it the first time:
- * what it has no parameter or texture for, or holds of another type, warned about and
+ * what it doesn't have a parameter or texture for, or holds of another type, warned about and
  * dropped. NULL while it loads, and once it has FAILED (warned once). */
 static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
 {
@@ -97,7 +97,7 @@ static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
     if (shader == NULL) {
         if (!custom->told && wgf_resource_get_status(material_ptr->shader) == WGF_RESOURCE_STATUS_FAILED) {
             const wgf_core_priv_resource_t *resource = wgf_core_priv_resource_get(material_ptr->shader);
-            wgf_log_warn("wgf_gfx_material: its shader (%s) failed to load: it draws nothing",
+            wgf_log_warn("wgf_gfx_material: its shader (%s) failed to load: it doesn't draw anything",
                          resource != NULL ? resource->path : "");
             custom->told = true;
         }
@@ -115,7 +115,7 @@ static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
     for (i = kept = 0; i < custom->value_count; i++) {
         p = wgf_gfx_priv_shader_find_param(shader, custom->values[i].name);
         if (p < 0) {
-            wgf_log_warn("wgf_gfx_material: its shader has no parameter '%s'", custom->values[i].name);
+            wgf_log_warn("wgf_gfx_material: its shader doesn't have a parameter '%s'", custom->values[i].name);
         } else if (!kind_fits(custom->values[i].kind, shader->params[p].type)) {
             wgf_log_warn("wgf_gfx_material: its shader's parameter '%s' is of another type", custom->values[i].name);
         } else {
@@ -126,7 +126,7 @@ static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
     for (i = kept = 0; i < custom->texture_count; i++) {
         const int t = wgf_gfx_priv_shader_find_texture(shader, custom->texture_names[i]);
         if (t < 0) {
-            wgf_log_warn("wgf_gfx_material: its shader has no texture '%s'", custom->texture_names[i]);
+            wgf_log_warn("wgf_gfx_material: its shader doesn't have a texture '%s'", custom->texture_names[i]);
             if (custom->textures[i].texture != 0) wgf_resource_release(custom->textures[i].texture);
             continue;
         }
@@ -174,7 +174,7 @@ static float *value(wgf_gfx_priv_material_t *material_ptr, const char *name, wgf
     if (shader != NULL) {
         p = wgf_gfx_priv_shader_find_param(shader, name);
         if (p < 0) {
-            wgf_log_warn("wgf_gfx_material: its shader has no parameter '%s'", name);
+            wgf_log_warn("wgf_gfx_material: its shader doesn't have a parameter '%s'", name);
             return NULL;
         }
         if (!kind_fits(kind, shader->params[p].type)) {
@@ -215,7 +215,7 @@ static wgf_gfx_priv_material_texture_t *texture(wgf_gfx_priv_material_t *materia
     if (!make) return NULL;
     if (name == NULL || name[0] == '\0' || strlen(name) >= WGF_GFX_PRIV_SHADER_NAME_MAX ||
         (shader != NULL && t < 0)) {
-        wgf_log_warn("wgf_gfx_material: its shader has no texture '%s'", name != NULL ? name : "(null)");
+        wgf_log_warn("wgf_gfx_material: its shader doesn't have a texture '%s'", name != NULL ? name : "(null)");
         return NULL;
     }
     if (shader != NULL && !wanted(shader->texture_cube[t], want)) { /* its type is the shader's */

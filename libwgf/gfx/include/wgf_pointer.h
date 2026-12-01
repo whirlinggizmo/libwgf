@@ -25,8 +25,8 @@ extern "C" {
  * - A stage not drawn in the last frame is skipped.
  * - Actors are hit as those picks hit them. A glTF file's node is hit as its file's root.
  *
- * While the game's UI has the pointer (wgf_input_set_pointer_captured), no actor is under it,
- * and no press starts on an actor.
+ * While the game's UI has the pointer (wgf_input_set_pointer_captured), an actor isn't under it,
+ * and a press doesn't start on an actor.
  *
  * - A press on a 2D stage's actor captures the pointer (wgf_input_is_pointer_captured) until it
  *   is let go, through the frame it is let go in. So camera drags and the game's own clicks
@@ -45,7 +45,7 @@ extern "C" {
 WGF_API bool wgf_pointer_set_interactive(wgf_actor_t stage, bool interactive);
 WGF_API bool wgf_pointer_is_interactive(wgf_actor_t stage);
 
-/* Returns the topmost actor under the pointer, or 0 if there is none. */
+/* Returns the topmost actor under the pointer, or 0 if there isn't one. */
 WGF_API wgf_actor_t wgf_pointer_get_hovered(void);
 
 /* Returns whether `actor` is under the pointer.
@@ -67,7 +67,7 @@ WGF_API wgf_input_state_t wgf_pointer_get_press_state(wgf_actor_t actor);
 /* Returns true for a click: a press let go while still over the actor it started on. */
 WGF_API bool wgf_pointer_is_clicked(wgf_actor_t actor);
 
-/* Returns the actor a held press started on: the actor being dragged. Returns 0 if no press is
+/* Returns the actor a held press started on: the actor being dragged. Returns 0 if a press isn't
  * held. */
 WGF_API wgf_actor_t wgf_pointer_get_held(void);
 

@@ -581,7 +581,7 @@ int main(void)
     expect(!wgf_model_play_animation(plain, 0, 0.0f) && wgf_model_get_animation_count(plain) == 0 &&
                wgf_model_get_animation(plain) == -1 && !wgf_model_stop_animation(plain) &&
                !wgf_model_set_animation_speed(plain, 1.0f),
-           "a model that isn't a file's root has none");
+           "a model that isn't a file's root doesn't have any");
     expect(!wgf_model_play_animation(body, 0, 0.0f), "nor a node of a file");
     expect(!wgf_model_play_animation(root, 3, 0.0f) && !wgf_model_play_animation(root, -1, 0.0f),
            "an animation the file hasn't refused");

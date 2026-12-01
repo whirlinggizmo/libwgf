@@ -55,7 +55,7 @@ WGF_API wgf_actor_t wgf_follow_get_target(wgf_actor_t camera);
  *
  * At 0 or less, it catches up at once.
  *
- * This setter, and every setter below, returns false for a camera that follows no actor. */
+ * This setter, and every setter below, returns false for a camera that doesn't follow an actor. */
 WGF_API bool wgf_follow_set_smoothing(wgf_actor_t camera, float rate);
 WGF_API float wgf_follow_get_smoothing(wgf_actor_t camera);
 /* Sets or gets the dead zone around the point, which the target moves in freely: its width

@@ -38,7 +38,7 @@
  *   - a light is switched with wgf_actor_set_visible, libwgf's lights shining while
  *     visible, where wgrender's have an enabled flag of their own;
  *   - the sun is aimed with wgf_actor_look_at, and the lamp and its marker moved as actors;
- *   - the status line is two draws, no snprintf, so the application links no formatting. */
+ *   - the status line is two draws, no snprintf, so the application doesn't link formatting. */
 
 #define NORMAL_MAP_PATH "textures/tiles_normal.png"
 

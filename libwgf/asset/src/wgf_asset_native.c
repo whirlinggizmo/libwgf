@@ -14,7 +14,7 @@
 /* Natively, files are on disk: a local host is the storage's root (wgf_fs.h), read where
  * it is. A file that has to be downloaded (under a URL host, a URL path, a fetch_url, a
  * "://" redirect for a file the host hasn't) is downloaded by the application, which libwgf
- * asks (wgf_asset_set_fetching): libwgf has no HTTP client natively. Ported from
+ * asks (wgf_asset_set_fetching): libwgf doesn't have an HTTP client natively. Ported from
  * wgrender's wgr_asset.c, with a timeout for an answer that never comes, pings through
  * the fetcher, and a listed download hashed a slice an update. */
 
@@ -35,7 +35,7 @@ static struct {
  * in the storage's root. */
 /* The cache directory: set, or the application's under the user's cache,
  * <user cache>/<company>/<app> (wgf.h's identity), or ".wgf-cache" in the storage root
- * where there is no user cache directory to name. */
+ * where there isn't a user cache directory to name. */
 static const char *cache_dir(void)
 {
     static char derived[512];
@@ -188,7 +188,7 @@ static int delete_downloads(void)
     }
     fclose(f);
     remove(list);
-    wgf_core_priv_os_rmdir(meta_root); /* if nothing else was described there */
+    wgf_core_priv_os_rmdir(meta_root); /* if only this file was described there */
     return deleted;
 }
 
@@ -223,7 +223,7 @@ static void open_answers(bool open)
     }
     wgf_core_priv_mutex_lock(&answers.lock);
     answers.open = open;
-    free(answers.list); /* none carries over a restart */
+    free(answers.list); /* they don't carry over a restart */
     answers.list = NULL;
     answers.count = answers.capacity = 0;
     wgf_core_priv_mutex_unlock(&answers.lock);
@@ -324,7 +324,7 @@ static void apply_answer(wgf_handle_t request, bool ok)
     written = wgf_core_priv_fs_partial_path(task_ptr->path, partial, sizeof(partial)) &&
               wgf_core_priv_fs_exists(partial);
     if (ok && !written) {
-        wgf_log_warn("wgf_asset: the application said %s downloaded, but wrote nothing", task_ptr->path);
+        wgf_log_warn("wgf_asset: the application said %s downloaded, but didn't write anything", task_ptr->path);
         ok = false;
     } else if (ok && !wgf_core_priv_fs_replace(partial, task_ptr->path)) {
         wgf_log_warn("wgf_asset: couldn't move the download of %s into place", task_ptr->path);
@@ -335,7 +335,7 @@ static void apply_answer(wgf_handle_t request, bool ok)
         wgf_core_priv_fs_meta_set(task_ptr->path, &none);
     }
     if (!ok && written) wgf_core_priv_fs_remove(partial); /* the copy that was there stays */
-    if (written) { /* downloads are the cache's: its .part/ keeps no empty directories */
+    if (written) { /* downloads are the cache's: its .part/ doesn't keep empty directories */
         const size_t prefix = strncmp(partial, WGF_CORE_PRIV_FS_CACHE, sizeof(WGF_CORE_PRIV_FS_CACHE) - 1) == 0
                                   ? sizeof(WGF_CORE_PRIV_FS_CACHE) - 1
                                   : 0;
@@ -566,7 +566,7 @@ bool wgf_asset_set_fetching(bool enabled)
 {
     wgf_asset_priv_install();
     native.fetching = enabled;
-    if (!enabled) { /* nobody will take these now: they fail at the next update */
+    if (!enabled) { /* these won't be taken now: they fail at the next update */
         for (uint16_t slot = 1; slot < wgf_asset_priv_task_capacity(); slot++) {
             const wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
             if (task_ptr != NULL && task_ptr->state == WGF_ASSET_PRIV_FETCHING && !task_ptr->fetch_taken &&

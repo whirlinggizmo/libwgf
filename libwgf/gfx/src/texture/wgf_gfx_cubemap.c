@@ -26,9 +26,9 @@
  * of the same resource (decoded, checked square, and its mipmaps built on a worker; kept by
  * the record as each finishes, and the cube made by the last). A part, installed by the first
  * cubemap made, which sets the custom materials' hook for binding one, so an application with none
- * links none of it. Loaded again in place (wgf_asset_reload): one image through the kind's
+ * doesn't link any of it. Loaded again in place (wgf_asset_reload): one image through the kind's
  * loader, its layout read again from its shape; six files by the kind's reload hook, a request
- * a face again, the cube made again once all six are in and none failed. */
+ * a face again, the cube made again once all six are in and they didn't fail. */
 
 #define MAX_SIZE 8192 /* a face's side, at most: the GPUs libwgf runs on take this */
 #define CHECKER 8     /* the FAILED placeholder's face, in texels */
@@ -518,7 +518,7 @@ static void fail_face(wgf_handle_t resource)
 /* Face `face` of six files in: kept by the record, and the cube made once all six are,
  * FAILED (warned) when their sizes differ. A face of a cubemap that has FAILED is dropped,
  * but while it loads again. Loading again, the cube is made once the six requests are in,
- * none failed; what it had is kept when one did, or when their sizes differ. */
+ * and they didn't fail; what it had is kept when one did, or when their sizes differ. */
 static wgf_core_priv_load_step_t finish_face(void *data, wgf_handle_t resource, int face)
 {
     prepared_t *face_ptr = (prepared_t *)data;
@@ -639,7 +639,7 @@ static int reload(wgf_handle_t cubemap, void *record, const char *key, bool go)
         wgf_core_priv_format(face, sizeof(face), "%s", cubemap_of(cubemap)->faces->paths[f]);
         if (!wgf_core_priv_load_request_reload(&face_loaders[f], face, cubemap)) {
             wgf_log_warn("wgf_asset_reload: %s: nothing to load it with", face);
-            cubemap_ptr = cubemap_of(cubemap); /* the requests made may have moved nothing, but ask again */
+            cubemap_ptr = cubemap_of(cubemap); /* the requests made may not have moved anything, but ask again */
             cubemap_ptr->again -= 6 - f;
             cubemap_ptr->again_failed = true;
             if (cubemap_ptr->again == 0) again_failed(cubemap, cubemap_ptr);
@@ -699,7 +699,7 @@ static wgf_core_priv_part_t part = {.name = "cubemaps",
                                     .restore = restore,
                                     .stop = stop};
 
-/* The pool and the part, at the first create; false when there is no room. */
+/* The pool and the part, at the first create; false when there isn't room. */
 static bool ensure_part(void)
 {
     if (!pool_ready) {

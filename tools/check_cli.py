@@ -504,7 +504,7 @@ def step_export(game):
     if not count < len(full) / 10:
         return problem(f'wgf export: the host wasn\'t trimmed ({count} of {len(full)} calls)', out)
     if not (site / 'assets' / 'manifest.json').exists() or (game / 'assets' / 'manifest.json').exists():
-        return problem('wgf export: the web export\'s assets have no manifest, or the game\'s were written', out)
+        return problem('wgf export: the web export\'s assets don\'t have a manifest, or the game\'s were written', out)
     if not (site / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
         return problem('wgf export: libwgf\'s third-party notices aren\'t in the export', out)
     if (game / 'export' / 'desktop').exists():

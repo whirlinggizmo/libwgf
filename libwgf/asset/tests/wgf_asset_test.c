@@ -94,7 +94,7 @@ static void test_paths(void)
     check_normalize("textures/a:b.png", NULL);       /* any ":" */
     check_normalize("../secret", NULL);              /* above the root */
     check_normalize("textures/../../secret", NULL);
-    check_normalize("", NULL);                       /* names nothing */
+    check_normalize("", NULL);                       /* doesn't name anything */
     check_normalize(".", NULL);
     check_normalize("a/..", NULL);
     check_normalize("0123456789/0123456789/0123456789/0123456789/0123456789/0123456789", NULL); /* too long */
@@ -148,7 +148,7 @@ static void test_resolve_source(void)
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "HTTPS://other.example.org/a.mp3", url,
                  "HTTPS://other.example.org/a.mp3");
 
-    /* on desktop an absolute source is http or https: nothing handed over names a local file */
+    /* on desktop an absolute source is http or https: a source handed over doesn't name a local file */
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "file:///etc/passwd", refused, NULL);
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "data:application/octet-stream,AAAA", refused, NULL);
     check_source(cdn, WGF_ASSET_PRIV_HOST_URL, "C:/Windows/win.ini", refused, NULL); /* "c:" is a scheme */
@@ -391,7 +391,7 @@ static void updates(int n)
     for (int i = 0; i < n; i++) wgf_core_priv_update();
 }
 
-/* Until nothing is loading: prepares run on workers, so updates alone don't wait. */
+/* Until loading has finished: prepares run on workers, so updates alone don't wait. */
 static void settle(void)
 {
     for (int i = 0; i < 1000000 && wgf_core_priv_load_get_pending_count() > 0; i++) wgf_core_priv_update();
@@ -447,7 +447,7 @@ static void test_ensure(void)
           !wgf_asset_task_destroy(done));
     wgf_asset_task_destroy(missing);
 
-    /* redirects: a mod over the file, then the file itself; a mod without it is no error */
+    /* redirects: a mod over the file, then the file itself; a mod without it isn't an error */
     CHECK(wgf_asset_add_redirect("textures/", "mods/hd/textures/"));
     CHECK(wgf_asset_add_redirect("./textures/", "mods/sd/../none/")); /* normalized: mods/none/ */
     done = wgf_asset_ensure("textures/rock.png", NULL, WGF_ASSET_ENSURE_NONE);
@@ -470,7 +470,7 @@ static void test_ensure(void)
         wgf_resource_release(note);
     }
     wgf_asset_task_destroy(done);
-    /* natively nothing is downloaded yet: a URL source fails, logged */
+    /* natively a file isn't downloaded yet: a URL source fails, logged */
     done = wgf_asset_ensure("textures/rock.png", "https://cdn.example.com/rock.png", WGF_ASSET_ENSURE_NONE);
     updates(1);
     CHECK(wgf_asset_task_get_status(done) == WGF_ASSET_TASK_STATUS_FAILED);
