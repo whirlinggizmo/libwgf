@@ -9,11 +9,11 @@
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
 
-/* The program's identity for what libwgf keeps for it on the desktop (wgf.h): the
+/* The application's identity for what libwgf keeps for it on the desktop (wgf.h): the
  * company and the app, each one safe path component, and the directory they name under
  * the user's cache. Ported from wgrender's wgr.c (wgri_app_clean_name, wgri_app_join,
  * wgri_app_cache_dir); its setters returned void and warned, libwgf's refuse with false
- * (CONVENTIONS.md, "Say clamp or refuse"). Outside core's reset: a program names itself
+ * (CONVENTIONS.md, "Say clamp or refuse"). Outside core's reset: an application names itself
  * first, once. */
 
 #define NAME_SIZE 128

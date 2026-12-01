@@ -16,7 +16,7 @@
  * blocks wgf.glsl declares -- the camera and time, the frame's lights, environment, and
  * shadows as the built-in shading gets them, and the material's parameters -- with its
  * textures and libwgf's bound by the slots its program has them at. The custom material's
- * hooks reach it, so a program without one links none of it. */
+ * hooks reach it, so an application without one links none of it. */
 
 /* The vertex block (wgf_object in wgf.glsl), std140. */
 typedef struct object_block_t {

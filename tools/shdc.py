@@ -57,7 +57,7 @@ def pinned_commit():
 
 
 def download(path, sha256, commit):
-    """The program's bytes from the first source that gives the pinned one; None if none does."""
+    """The tool's bytes from the first source that gives the pinned one; None if none does."""
     failures = []
     for source in SOURCES:
         url = f'https://github.com/{source}/raw/{commit}/bin/{path}'
@@ -84,9 +84,9 @@ def cached(system=None):
     if system not in BINARIES or pinned_commit() != HASHES_PIN:
         return None
     path, sha256 = BINARIES[system]
-    program = cache_dir('sokol-shdc', HASHES_PIN[:12], system) / Path(path).name
-    if program.exists() and hashlib.sha256(program.read_bytes()).hexdigest() == sha256:
-        return program
+    tool = cache_dir('sokol-shdc', HASHES_PIN[:12], system) / Path(path).name
+    if tool.exists() and hashlib.sha256(tool.read_bytes()).hexdigest() == sha256:
+        return tool
     return None
 
 
@@ -102,20 +102,20 @@ def fetch(system=None):
         say(f'deps/sokol/VERSION pins sokol-tools-bin {commit}, but the hashes here are for {HASHES_PIN}; '
             'change them together')
         return None
-    program = cached(system)
-    if program:
-        return program
+    tool = cached(system)
+    if tool:
+        return tool
     path, sha256 = BINARIES[system]
-    program = cache_dir('sokol-shdc', commit[:12], system) / Path(path).name
+    tool = cache_dir('sokol-shdc', commit[:12], system) / Path(path).name
     data = download(path, sha256, commit)  # a cached copy that doesn't match is replaced
     if data is None:
         return None
-    partial = program.with_name(program.name + '.part')
+    partial = tool.with_name(tool.name + '.part')
     partial.write_bytes(data)
     if os.name != 'nt':
         partial.chmod(partial.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
-    partial.replace(program)
-    return program
+    partial.replace(tool)
+    return tool
 
 
 if __name__ == '__main__':

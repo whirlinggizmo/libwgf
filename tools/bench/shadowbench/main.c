@@ -23,7 +23,7 @@
 /* The shadow benchmark: what a casting light costs a frame, libwgt's shadowbench (ported
  * case for case from wgrender's), run in a browser by tools/bench/measure_frames.py
  * (`bench:shadowbench`), which traces each frame's main-thread work and reads the cases
- * apart by the marks this program leaves in the trace (console.timeStamp): "shadowbench
+ * apart by the marks this application leaves in the trace (console.timeStamp): "shadowbench
  * <case> <models>" as a case's measured frames begin, "shadowbench rest" as they end.
  *
  * The same stage each time -- a floor and a grid of generated shapes, half of them turning,

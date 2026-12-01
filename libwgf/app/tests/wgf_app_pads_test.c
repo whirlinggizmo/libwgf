@@ -7,7 +7,7 @@
 #include "wgf_window.h"
 
 /* The pads through the loop's hook, headless: none joined to the loop until a pad is first
- * reached mid-run (here a test pad, as a program's first wgf_gamepad call would), read at
+ * reached mid-run (here a test pad, as an application's first wgf_gamepad call would), read at
  * once, then at each frame's start, its press an edge for one frame, as from the first frame. */
 
 static int failures, frame;

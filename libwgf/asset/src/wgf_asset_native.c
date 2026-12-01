@@ -13,19 +13,19 @@
 
 /* Natively, files are on disk: a local host is the storage's root (wgf_fs.h), read where
  * it is. A file that has to be downloaded (under a URL host, a URL path, a fetch_url, a
- * "://" redirect for a file the host hasn't) is downloaded by the program, which libwgf
+ * "://" redirect for a file the host hasn't) is downloaded by the application, which libwgf
  * asks (wgf_asset_set_fetching): libwgf has no HTTP client natively. Ported from
  * wgrender's wgr_asset.c, with a timeout for an answer that never comes, pings through
  * the fetcher, and a listed download hashed a slice an update. */
 
-#define MAX_DOWNLOADS 6               /* the program's downloads at once: a browser's limit per server */
+#define MAX_DOWNLOADS 6               /* the application's downloads at once: a browser's limit per server */
 #define DOWNLOADS_LIST ".wgf-downloads" /* what libwgf downloaded into the cache directory, a path a line */
 #define HASH_SLICE_MS 2.0             /* of an update, at the most, hashing one download */
 #define HASH_SLICE (64 * 1024)
 
 static struct {
-    char cache_dir[512]; /* set by the program; "" = the default */
-    bool fetching;       /* the program downloads (wgf_asset_set_fetching) */
+    char cache_dir[512]; /* set by the application; "" = the default */
+    bool fetching;       /* the application downloads (wgf_asset_set_fetching) */
     uint32_t order;      /* the last request made */
     int out;             /* downloads asked for and not answered */
     float timeout;       /* seconds a taken request may go unanswered; 0: for ever */
@@ -33,7 +33,7 @@ static struct {
 
 /* Where downloads go: set, or <the user's cache>/<the executable's name>, or ".wgf-cache"
  * in the storage's root. */
-/* The cache directory: set, or the program's under the user's cache,
+/* The cache directory: set, or the application's under the user's cache,
  * <user cache>/<company>/<app> (wgf.h's identity), or ".wgf-cache" in the storage root
  * where there is no user cache directory to name. */
 static const char *cache_dir(void)
@@ -66,8 +66,8 @@ bool wgf_asset_priv_platform_set_host(char *host)
 {
     if (host[0] != '\0' && !wgf_asset_priv_host_is_url()) {
         /* a local host is the storage's root, named as a path or a file: URL; a relative
-           path against the program's own directory, never the working directory, so a
-           double-clicked program finds its files and a host named in code means the same
+           path against the application's own directory, never the working directory, so a
+           double-clicked application finds its files and a host named in code means the same
            thing here as on the web (Rob, 2026-10-04) */
         char local[512], joined[WGF_CORE_PRIV_FS_PATH_MAX];
         const char *root = local;
@@ -81,7 +81,7 @@ bool wgf_asset_priv_platform_set_host(char *host)
             if (wgf_core_priv_format(joined, sizeof(joined), "%s/%s", wgf_core_priv_fs_platform_default_root(),
                                                                                                              local) >=
                 (int)sizeof(joined)) {
-                wgf_log_warn("wgf_asset_set_host: %s is too long a path under the program's directory", local);
+                wgf_log_warn("wgf_asset_set_host: %s is too long a path under the application's directory", local);
                 return false;
             }
             root = joined;
@@ -89,7 +89,8 @@ bool wgf_asset_priv_platform_set_host(char *host)
         wgf_core_priv_fs_set_root(root);
         host[0] = '\0'; /* the root, read live from now on */
     } else if (host[0] == '\0') {
-        wgf_core_priv_fs_set_root(wgf_core_priv_fs_platform_default_root()); /* the default: the program's directory */
+        /* the default: the application's directory */
+        wgf_core_priv_fs_set_root(wgf_core_priv_fs_platform_default_root());
     }
     wgf_asset_priv_platform_host_set(wgf_asset_priv_host_is_url()); /* a URL host's files: the cache directory */
     return true;
@@ -199,7 +200,7 @@ void wgf_asset_priv_platform_clear(void)
 
 /* ----------------------------------------------------------- the answers ---- */
 
-/* The program's answers, from whatever thread it answers on, applied at the next update
+/* The application's answers, from whatever thread it answers on, applied at the next update
  * on the main thread, as a browser's fetch reports back. The lock is made once and never
  * destroyed, so an answer coming after libwgf stops finds it and is turned away. */
 typedef struct answer_t {
@@ -323,7 +324,7 @@ static void apply_answer(wgf_handle_t request, bool ok)
     written = wgf_core_priv_fs_partial_path(task_ptr->path, partial, sizeof(partial)) &&
               wgf_core_priv_fs_exists(partial);
     if (ok && !written) {
-        wgf_log_warn("wgf_asset: the program said %s downloaded, but wrote nothing", task_ptr->path);
+        wgf_log_warn("wgf_asset: the application said %s downloaded, but wrote nothing", task_ptr->path);
         ok = false;
     } else if (ok && !wgf_core_priv_fs_replace(partial, task_ptr->path)) {
         wgf_log_warn("wgf_asset: couldn't move the download of %s into place", task_ptr->path);
@@ -402,7 +403,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
         hash_slice(slot);
         return;
     }
-    if (task_ptr->state != WGF_ASSET_PRIV_NEW) return; /* the program answers with wgf_asset_fetch_done */
+    if (task_ptr->state != WGF_ASSET_PRIV_NEW) return; /* the application answers with wgf_asset_fetch_done */
     if (!task_ptr->manifest_checked) {
         char hash[WGF_ASSET_PRIV_SHA256_TEXT];
         const int listed = wgf_asset_priv_manifest_lookup(slot, hash);
@@ -450,7 +451,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
         if (native.fetching && (wgf_asset_priv_host_is_url() || task_ptr->fetch_url[0] != '\0')) {
             char partial[600], dest[1024];
             if (native.out >= MAX_DOWNLOADS) return; /* waits for a download to finish, as a browser queues them */
-            /* the program writes a partial file (.part/), which takes the file's place only
+            /* the application writes a partial file (.part/), which takes the file's place only
                when it says it worked: a failed or broken-off download never leaves half a
                file where one is read, and never costs the copy that was there */
             if (!wgf_core_priv_fs_partial_path(task_ptr->path, partial, sizeof(partial))) {
@@ -459,7 +460,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
                 return;
             }
             wgf_core_priv_fs_resolve(partial, dest, sizeof(dest));
-            wgf_core_priv_fs_make_parents(partial);         /* the program only has to write */
+            wgf_core_priv_fs_make_parents(partial);         /* the application only has to write */
             wgf_core_priv_fs_make_parents(task_ptr->path);  /* and the file has somewhere to go */
             remove(dest);                                   /* what a broken-off run left */
             task_ptr->state = WGF_ASSET_PRIV_FETCHING;      /* a request, for wgf_asset_fetch_next */
@@ -482,7 +483,7 @@ void wgf_asset_priv_platform_step(uint16_t slot)
     }
 }
 
-/* Once its first byte is written, not when the program takes it: a request that fails
+/* Once its first byte is written, not when the application takes it: a request that fails
  * before any byte (a path rule's candidate missing, a mod's file over a CDN) falls through
  * to the next candidate, as a file missing under a path rule should. */
 bool wgf_asset_priv_platform_arriving(const wgf_asset_priv_task_t *task_ptr)
@@ -516,7 +517,7 @@ void wgf_asset_priv_platform_ping(wgf_asset_priv_task_t *task_ptr, const char *h
         task_ptr->ping_ms = -1.0f; /* not a directory on this machine */
     } else if (strstr(host, "://") != NULL && strncmp(host, "file:", 5) != 0) {
         if (!native.fetching) {
-            wgf_log_warn("wgf_asset_ping_host: %s: natively a URL host is pinged by the program's downloader "
+            wgf_log_warn("wgf_asset_ping_host: %s: natively a URL host is pinged by the application's downloader "
                          "(wgf_asset_set_fetching)",
                          host);
             task_ptr->ping_ms = -1.0f;
@@ -582,7 +583,7 @@ bool wgf_asset_is_fetching(void)
     return native.fetching;
 }
 
-/* A request waiting on the program's answer, or NULL. */
+/* A request waiting on the application's answer, or NULL. */
 static wgf_asset_priv_task_t *request_of(wgf_handle_t request)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(wgf_asset_priv_task_slot(request));

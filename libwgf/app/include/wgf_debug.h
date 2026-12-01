@@ -11,17 +11,17 @@
 extern "C" {
 #endif
 
-/* Shows, hides, or reports the frame-rate overlay, for a program under development.
+/* Shows, hides, or reports the frame-rate overlay, for an application under development.
  *
  * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
- * (see wgf_loop.h). The runtime draws it every frame, over everything the program drew.
+ * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
  *
  * - (x, y) is its position, in logical pixels.
  * - `font` is the font to draw it in. 0 is the built-in font.
  * - `size` is its size. A size of 0 or less draws nothing, so it isn't shown.
  * - `color` is its color.
  *
- * It is off by default. Showing it again moves or restyles it. A program that never shows
+ * It is off by default. Showing it again moves or restyles it. An application that never shows
  * it links none of it. */
 WGF_API void wgf_debug_show_fps(wgf_font_t font, float x, float y, float size, wgf_color_t color);
 WGF_API void wgf_debug_hide_fps(void);
@@ -54,7 +54,7 @@ typedef enum wgf_frame_stat_t {
  *
  * Frames are counted from the first call of this or wgf_debug_start_frame_recording. So
  * the first call returns 0, and later ones cover the frames since then, up to the last half
- * second. A program that never asks counts no frames.
+ * second. An application that never asks counts no frames.
  *
  * Returns 0 for a value of `stat` that isn't a stat. */
 WGF_API float wgf_debug_get_frame_stat(wgf_frame_stat_t stat);

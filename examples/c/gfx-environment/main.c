@@ -25,7 +25,7 @@
  * above, gold below, roughness 0 to 1 left to right), a normal-mapped sphere, and a walking
  * character, lit by an environment alone -- no lights, no ambient light. Metals mirror the
  * world around them; rougher surfaces blur it. The environment is prepared on a worker
- * as it loads (on the web, a step at a time within the load budget, which this program
+ * as it loads (on the web, a step at a time within the load budget, which this application
  * raises while one is loading, as a loading screen would); until it is READY the stage is
  * lit by nothing.
  *
@@ -36,7 +36,7 @@
  *   LEFT / RIGHT turn the environment
  *   Escape       quit, where quitting means anything
  *
- * libwgt's gfx-environment (wgrender's environment), the same program for the size table:
+ * libwgt's gfx-environment (wgrender's environment), the same application for the size table:
  * "libwgt" reads "libwgf", its scene is a stage3d, the animation is named in the call that
  * plays it, and the load budget is raised while an environment loads (libwgt prepares one on
  * threads on the web too; libwgf steps it within the budget there). */
@@ -94,7 +94,7 @@ static void init(void *user)
     wgf_actor_t tiles;
     int c, i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
     g.tonemap = WGF_STAGE3D_TONEMAP_NEUTRAL;
     g.load_budget = wgf_resource_get_load_budget();

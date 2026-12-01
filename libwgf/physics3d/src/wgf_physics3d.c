@@ -26,9 +26,9 @@
 /* physics3d (wgf_physics3d.h): the body and vehicle components, the ecs's through its hooks
  * for a part's components (wgf_ecs_priv.h), their data the store's; each tick, after the
  * ecs's systems, the world made to match them (a body or vehicle whose settings changed made
- * again, one the program moved put where it is), stepped, and the actors set where it put
+ * again, one the application moved put where it is), stepped, and the actors set where it put
  * them; then the sensors' overlaps raised as the ecs's triggers. A part (wgf_core_part_priv.h):
- * installed by the first call that starts physics, so a program that makes no body links
+ * installed by the first call that starts physics, so an application that makes no body links
  * none of it, Jolt included. */
 
 #define GRAVITY_DEFAULT -9.81f
@@ -573,7 +573,7 @@ static void tick(float dt)
     int n, i;
     if (wgf_core_priv_is_suspended()) return; /* the game paused (wgf_loop_set_suspended): the world doesn't step */
     physics.dt = dt;
-    /* the world made to match: a body made again, one the program moved put there, a
+    /* the world made to match: a body made again, one the application moved put there, a
        kinematic one (or a sensor) taken where its actor is */
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
@@ -694,7 +694,7 @@ bool wgf_body3d_set_type(wgf_actor_t actor, wgf_body3d_type_t type)
     body_t *b;
     if ((int)type < WGF_BODY3D_TYPE_STATIC || type > WGF_BODY3D_TYPE_CHARACTER) return false;
     if (type == WGF_BODY3D_TYPE_CHARACTER && physics.characters == NULL) {
-        wgf_log_error("wgf_body3d_set_type: characters aren't linked in this program (a game: \"characters\" in "
+        wgf_log_error("wgf_body3d_set_type: characters aren't linked in this application (a game: \"characters\" in "
                       "wgf.json's features; C: wgf_physics3d_enable_characters)");
         return false;
     }

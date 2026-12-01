@@ -61,7 +61,7 @@ typedef struct wgf_core_priv_loader_t {
        preparation too long for a frame is spread over many. A step is as short as the
        loader can keep it: a millisecond or so. NULL: prepare is the whole preparation. The
        part whose loader steps calls wgf_core_priv_load_enable_steps first (as it installs):
-       the stepping is reached through it, so a program with no such loader links none. */
+       the stepping is reached through it, so an application with no such loader links none. */
     wgf_core_priv_load_step_t (*prepare_step)(void *prepared);
 } wgf_core_priv_loader_t;
 
@@ -135,7 +135,7 @@ wgf_core_priv_load_lister_fn wgf_core_priv_load_lister(const char *path);
 
 /* `static void name(void)`, defined after it, run before main whenever its file is
  * linked: how a format's file registers its listers, so a file ensured before the
- * program's first create of that format is made local with what it names. The one
+ * application's first create of that format is made local with what it names. The one
  * code that runs before main (CONVENTIONS.md, "An optional part is reached through its
  * hook"): it may only fill a static table, such as the listers', never touch state a
  * run sets up. It runs only if something else pulls its file from the archive. */

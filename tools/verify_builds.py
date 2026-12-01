@@ -23,7 +23,7 @@ then the checks of what is built on them (CHECKS below; each names what it needs
 With --web, also (needs Emscripten; the browser tests need a Chromium-based browser):
   wasm32-debug-headless, wasm32-debug, wasm32-release
                   configured, built, and tested (node, and the browser tests; the
-                  headless one under node alone, as the JS programs' headless runs are)
+                  headless one under node alone, as the JS applications' headless runs are)
 and the web's checks:
   web             every example in a browser (tools/check_web.py)
   features        the feature test, every public call reached, under node and in a browser
@@ -145,7 +145,7 @@ NATIVE = ['debug-headless', 'debug', 'release', 'release-headless', 'debug-ubsan
 MINGW = ['windows-x64-mingw-debug-headless', 'windows-x64-mingw-debug']
 WEB = [web(headless=True), web(), web(debug=False)]
 # The checks after the presets: name -> (command, needs the web, what else it needs:
-# None, or (a program on PATH, or a platform prefix such as 'linux', and why it's needed)).
+# None, or (a tool on PATH, or a platform prefix such as 'linux', and why it's needed)).
 CHECKS = {
     'smoke': (['tools/run_smoke.py'], False, None),
     'smoke-mingw': (['tools/run_smoke.py', '--variant', 'windows-x64-mingw-debug-headless'], False,

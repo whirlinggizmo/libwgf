@@ -10,7 +10,7 @@
 #include <emscripten.h>
 #endif
 
-/* where it runs, in its JSON line: a page or a native program */
+/* where it runs, in its JSON line: a page or a native application */
 #ifdef __EMSCRIPTEN__
 #define TARGET "page"
 #else
@@ -98,7 +98,7 @@ static void init(void *user)
     wgf_mesh_t mesh;
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(0xF5F5F5FFu);
     r.stage = wgf_stage3d_create();
     r.camera = wgf_camera3d_create();

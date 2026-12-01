@@ -20,8 +20,8 @@ In this order. Each milestone leaves everything before it working, and every gam
      - public pointer capture, and cursor capture
      - debug drawing
      - whatever 3D milestone 2 didn't need
-   - **An exception, to look into later and not restore by default:** Clay used directly, as wgrender-c's `clay` example did. libwgf's ui owns Clay, so a program driving Clay itself would be a second way to do UI. Whether to expose it, wrap it, or leave it out is an open question, not a catalog item.
-   - Breadth stays cheap: only what a program calls is linked, and the size table shows that a small game doesn't pay for it.
+   - **An exception, to look into later and not restore by default:** Clay used directly, as wgrender-c's `clay` example did. libwgf's ui owns Clay, so an application driving Clay itself would be a second way to do UI. Whether to expose it, wrap it, or leave it out is an open question, not a catalog item.
+   - Breadth stays cheap: only what an application calls is linked, and the size table shows that a small game doesn't pay for it.
    - **Done when:**
      - every catalog feature has an example in the browser check and the size table
      - `wgf new` offers a few starter templates (top-down, platformer, menu-driven)
@@ -58,10 +58,10 @@ In this order. Each milestone leaves everything before it working, and every gam
 
    **Gameplay is behaviors first; ECS is the engine's inside and an escape hatch.** ARPG logic (buffs, procs, abilities, bosses, loot) is varied, rule-heavy and small in count. Writing it as pure ECS bends it out of shape (two poisons become effect entities with relationships and table fragmentation), so it is written as behaviors:
    - **More than one of the same behavior per entity.** Two `Poison`s, each with its own state.
-   - **Typed fields, not string params.** Declared in the program's language (JS or TS), with the layout generated, so scene files (`poison dps=4 remaining=6`), `dump`, autopilot `expect` and co-op replication work for game state with no hand-written code.
+   - **Typed fields, not string params.** Declared in the application's language (JS or TS), with the layout generated, so scene files (`poison dps=4 remaining=6`), `dump`, autopilot `expect` and co-op replication work for game state with no hand-written code.
    - **Event hooks:** `onHit`, `onDamaged`, `onEquipped`, `onTrigger`, and so on. A sword's proc is a behavior on the sword, listening for its wielder's hits.
    - **Effects belong to their target, not their source.** A poison on the player, or a slow on a car, runs until its own duration ends or it's cured, whatever happens to whoever applied it. The source is held as a weak handle (its generation checked, so a dead or reused entity reads as gone) plus a snapshot taken when the effect was applied: damage per tick, team, display name, and who gets kill credit. Players are referred to by a stable player id, never by an entity handle, so dying, respawning or logging out changes nothing.
-   - **Behaviors talk through a typed pub/sub bus, which lives in the program's language's runtime (the JS binding's, for JS), not in C.**
+   - **Behaviors talk through a typed pub/sub bus, which lives in the application's language's runtime (the JS binding's, for JS), not in C.**
      - An event is a typed class (`Hit { attacker, target, amount, kind }`, its subject fields marked). Subject fields are indexed, so `bus.subscribe(Hit, {attacker: wielder}, …)` checks only that entity's subscribers. A predicate filters further (`h -> h.amount > 100`). A subscription with no subject filter is global.
      - Delivery is queued by default, at phase boundaries, in a deterministic order, so the co-op server matches the browser. Immediate delivery is an opt-in, mainly for UI.
      - A subscription is owned by its subscriber and ends when that behavior or its entity goes away. A publisher dying never cancels anyone's subscription; it just stops publishing.
@@ -69,7 +69,7 @@ In this order. Each milestone leaves everything before it working, and every gam
      - Engine events (hit, trigger, spawned, destroyed, animation markers, sound ended) still come through C's polled queue, and the runtime publishes them on the bus.
      - Why not in C: wgrender-c removed its C event bus (`wgr_event_on`/`emit`: callbacks across the binding, untyped `void *` payloads, nothing used it). See its HISTORY, "The event bus goes". Its verdict stands for the C core. What's new is game code that needs to talk, and that code all lives in one language.
    - **Phases.** Each tick runs Input (engine), Update (game), Simulate (engine: motion, physics, collision), React (game: hits and triggers), and Finalize (engine: queued spawns and destroys applied, nodes synced). Structural changes inside a phase are queued until it ends.
-   - **The dispatch stays in one language.** The program's runtime (the JS binding's, for JS) owns its behavior instances and is entered once per game phase. Inside, it's a loop in that language calling its own methods. C never calls into script code once per entity.
+   - **The dispatch stays in one language.** The application's runtime (the JS binding's, for JS) owns its behavior instances and is entered once per game phase. Inside, it's a loop in that language calling its own methods. C never calls into script code once per entity.
    - **The engine's hot, uniform work stays data-oriented in C:** transforms, motion, collision, particles, physics, animation.
    - **The escape hatch:** batch query systems (components with field layouts, read and written a column at a time through caller-owned arrays) for the rare case of thousands of similar things. A system moves there, or into C, only when a measurement forces it, and HISTORY records the numbers.
    - **Prior art:** `~/projects/github/whirlinggizmo/flecs_wrapper-c` and `~/projects/github/robknopf/flecs_wrapper-hx` (read its `docs/PLAN-component-storage.md`). Keep their runtime components and per-table batching. Avoid what broke them: raw column pointers and callbacks handed to the host language.
@@ -83,7 +83,7 @@ In this order. Each milestone leaves everything before it working, and every gam
 
 The full ARPG is a game, not a framework milestone. The vertical slice is what libwgf must be able to carry.
 
-Each game lives in `games/<name>/`, uses only libwgf's public API, and is deployed to GitHub Pages. libwgf's games are JS, so they are web games; a program in C, or in a language whose binding builds natively, builds for the desktop too.
+Each game lives in `games/<name>/`, uses only libwgf's public API, and is deployed to GitHub Pages. libwgf's games are JS, so they are web games; an application in C, or in a language whose binding builds natively, builds for the desktop too.
 
 **Games test the framework only if they can't bend it.** Isolated examples prove a feature works; they don't prove it works with other features, over a session's lifetime, under load, or comfortably. A game built by the framework's own author tends to route around gaps quietly. So:
 
@@ -115,7 +115,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 
 ## Reference repos (read-only north star)
 
-- `~/projects/github/whirlinggizmo/libwgt`: the latest. Layers, nodes (keep the idea), handles checked by clang, linking only what a program uses, the tools, and the Haxe binding plan. Its `docs/LINEAGE.md` is the summary of the whole line.
+- `~/projects/github/whirlinggizmo/libwgt`: the latest. Layers, nodes (keep the idea), handles checked by clang, linking only what an application uses, the tools, and the Haxe binding plan. Its `docs/LINEAGE.md` is the summary of the whole line.
 - `~/projects/github/whirlinggizmo/wgrender-c`: the most complete. glTF with skinning, scenes, picking, audio, async assets, the web harness, the JS and Haxe bindings, and Clay UI. Its `docs/HISTORY.md` is the deep record. It was the proving ground: what succeeded there was fed into libwgt, and some of it hasn't arrived yet (the JS binding, for one). When wgrender-c has something libwgt lacks, treat it as proven, not as abandoned.
 - `~/projects/github/whirlinggizmo/wgrender-hx`, `hotreload-hx`, `hotreload-nim`: bindings and hot reload.
 - `~/projects/github/whirlinggizmo/flecs_wrapper-c`, `wgutils-c` (WebSocket client for desktop and wasm), `experiments/`.
@@ -125,7 +125,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 ## Invariants (proven by measurement; change only with a new measurement)
 
 - **Handle-only public C API.** Values and handles cross the API, never pointers into the library's memory. No backend identifier (sokol, flecs, Jolt) appears in a public header.
-- **A program links only what it uses.** Optional subsystems never get named by the core. Web size is measured per example in CI, with a budget per game.
+- **An application links only what it uses.** Optional subsystems never get named by the core. Web size is measured per example in CI, with a budget per game.
 - **Bulk calls for hot paths.** A call that reads or writes many objects takes a caller-owned array and a count, filled or read in one call. This means no shared scratch area (librl's, dropped: results overwrote each other between calls, and views broke when wasm memory grew), and no command stream within a process (wg-vf's, which wins only across a process or network boundary; libwgt's LINEAGE.md). Heavy per-entity loops run as C systems (ECS, physics). Scripts set intent; they don't drive every transform every frame.
 - **One async model.** Tasks polled from the frame. No synchronous twins, and no callbacks across a binding.
 - **Bindings generated from the headers.** One name per C call, with sugar on top. Exports are called by quoted key so minification can't break them. Binding marshalling never piles up on the wasm stack.
@@ -137,8 +137,8 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 
 - **Core: C (C11).** It gives the tightest wasm, the C ABI that bindings need, and the best tooling (sanitizers, clang checks). Nim and Zig were considered; C won on wasm size, ABI simplicity, and reliability for the agent.
 - **Platform and graphics: sokol** (app, gfx, audio, fetch), vendored. One backend layer, never our own abstraction over several.
-- **Games: JavaScript and TypeScript, and C.** A JS or TS game runs on the web host through the JS binding; a C program builds against the library natively or for the web (`wgf_app`). The `wgf` tool makes, runs, serves, and exports a JS game. No other language goes into the core.
-- **Other languages are bindings, in repositories of their own.** Each is generated from `libwgf-api.json`, the public API as JSON, and builds against the SDK; libwgf knows nothing of any of them. A language that compiles to JS reaches the host through the JS binding, and libwgf's staged trim step links it a host of only its calls.
+- **Games: JavaScript and TypeScript, and C.** A JS or TS game runs on the web host through the JS binding; a C application builds against the library natively or for the web (`wgf_app`). The `wgf` tool makes, runs, serves, and exports a JS game. No other language goes into the core.
+- **Other languages are bindings, in repositories of their own.** Each is generated from `libwgf-api.json`, the public API as JSON, and builds against the SDK; libwgf doesn't know about any of them. A language that compiles to JS reaches the host through the JS binding, and libwgf's staged trim step links it a host of only its calls.
 - **JS/TS binding: the one way JS reaches the wasm host.** It is generated from the headers: ES modules, `.d.ts` declarations, and each header comment as its JSDoc. It is the public API JS and TypeScript games are written against, and a language that compiles to JS goes through it too. When one needs something the JS binding can't express cheaply, extend the JS binding; never bypass it.
   - Source: wgrender-c's `bindings/js` (generator, runtime, guest, type tests, examples), proven there and not yet carried into libwgt. Its runtime rules carry over: records through one fixed slot, strings released per call, getters that fill a caller's object or array, quoted keys.
   - Checked by: a TypeScript type test, JS examples in the browser checks, the JS-to-wasm call benchmark, and the binding's size in the size table. Its cost was about 3% of download in wgrender; it stays measured, not assumed.
@@ -176,16 +176,16 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
   It is immediate-mode, drawn by libwgf, and small enough for the web budget. Each widget is added when a milestone needs it, starting with Asteroids' menus.
 - **Developer UI: Dear ImGui through cimgui**, as an optional module linked only into development builds. Use it for inspectors and debugging; it never ships in a game.
 - **Assets:** cgltf, stb, dr_libs and fontstash, as in the references. Fetch over HTTP on the web, and a fetch hook on the desktop.
-- **Networking: an optional module.** WebSocket client (browser and desktop) plus a headless server running the game's own simulation with no window or GPU: a JS game's under node on the headless web host (as `wgf run` runs one), a C program's natively on a headless variant. The server is authoritative, clients predict their own player, and everything else is interpolated.
-- **Distribution: an SDK.** libwgf ships as one tree a program builds against, found by `WGF_HOME`: the headers, the library by platform and configuration, the web host, the JS binding, the CMake, the tools, and the API file, staged in a checkout's `dist/` and released as one archive per developer's system. libwgf is under the zlib license; a program ships the vendored code's notices, which libwgf's tools put beside it.
+- **Networking: an optional module.** WebSocket client (browser and desktop) plus a headless server running the game's own simulation with no window or GPU: a JS game's under node on the headless web host (as `wgf run` runs one), a C application's natively on a headless variant. The server is authoritative, clients predict their own player, and everything else is interpolated.
+- **Distribution: an SDK.** libwgf ships as one tree an application builds against, found by `WGF_HOME`: the headers, the library by platform and configuration, the web host, the JS binding, the CMake, the tools, and the API file, staged in a checkout's `dist/` and released as one archive per developer's system. libwgf is under the zlib license; an application ships the vendored code's notices, which libwgf's tools put beside it.
 
 ## Architecture
 
 - **Layers with dependencies pointing down:** core, platform, gfx, audio, asset, then the optional modules (ecs, physics2d, physics3d, ui, net), then app. Each is listed in `docs/ARCHITECTURE.md`.
 - **Scenes as data:** a text scene format (diffable) holding entities, components and prefabs. Prefabs get spawned at runtime.
-- **Behavior in the program's language** (JS or TS for libwgf's games), attached to actors. Lifecycle: create, tick (fixed rate), frame (interpolated), destroy, trigger enter and exit.
-- **Reloading assets and scenes while a program runs:** a program can choose to reload changed assets and scenes at run time. It enables it with `wgf_asset_enable_reload` (and `wgf_scene_enable_reload`, for scenes), and `wgf_asset_reload(path)` then loads a changed asset or scene again in place, each resource keeping its handle. Natively, with reload enabled, libwgf also watches the files it loaded and reloads one when it is saved. A program's code is not libwgf's to reload. `wgf serve` uses this for a JS game in the browser, the everyday loop: an asset or a scene saved is reloaded in the running page, and a module saved loads the page again.
-- **Export:** one command (`wgf export`) builds a JS game for the web, a static folder with its host trimmed to the calls it makes, then smoke-tests the result. A C program builds natively with CMake.
+- **Behavior in the application's language** (JS or TS for libwgf's games), attached to actors. Lifecycle: create, tick (fixed rate), frame (interpolated), destroy, trigger enter and exit.
+- **Reloading assets and scenes while an application runs:** an application can choose to reload changed assets and scenes at run time. It enables it with `wgf_asset_enable_reload` (and `wgf_scene_enable_reload`, for scenes), and `wgf_asset_reload(path)` then loads a changed asset or scene again in place, each resource keeping its handle. Natively, with reload enabled, libwgf also watches the files it loaded and reloads one when it is saved. An application's code is not libwgf's to reload. `wgf serve` uses this for a JS game in the browser, the everyday loop: an asset or a scene saved is reloaded in the running page, and a module saved loads the page again.
+- **Export:** one command (`wgf export`) builds a JS game for the web, a static folder with its host trimmed to the calls it makes, then smoke-tests the result. A C application builds natively with CMake.
 
 ## Agent-drivable
 

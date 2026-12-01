@@ -10,7 +10,7 @@ bias B that turn F0 into the specular reflectance of a GGX surface under uniform
 Schlick-GGX geometry for image-based lighting (k = alpha / 2) and Schlick's Fresnel, as
 wgrender-c's tools/gen_brdf_lut.c and libwgt's table. Stored as RG8, a byte each of A and
 B (both 0..1): steps of 1/255, far finer than a reflection shows, where libwgt's half floats
-cost every program with an environment 14.4 KB of gzip against these 4.9 (half floats
+cost every application with an environment 14.4 KB of gzip against these 4.9 (half floats
 barely compress). Committed: building libwgf never computes it (it costs tens of
 milliseconds, a load apiece). The same bytes every run; --check writes nothing and fails
 when the committed header is stale. Standard library only.

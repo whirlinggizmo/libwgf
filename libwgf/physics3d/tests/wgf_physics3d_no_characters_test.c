@@ -9,7 +9,7 @@
 #include "wgf_physics3d.h"
 #include "wgf_stage3d.h"
 
-/* A program that never names characters or vehicles (wgf_physics3d_enable_characters, _vehicles):
+/* An application that never names characters or vehicles (wgf_physics3d_enable_characters, _vehicles):
  * their files aren't linked, so the character type and a vehicle component are refused, said,
  * while every other body still is one. */
 

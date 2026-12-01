@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """Web sizes, measured: every example and every game export, beside libwgt's and
-wgrender-c's same programs, in docs/benchmarks.md; and a check against the committed
+wgrender-c's same applications, in docs/benchmarks.md; and a check against the committed
 baseline.
 
     tools/measure_sizes.py [--references] [--write] [--check] [--render] [--only NAME[,NAME...] | --shard K/N]
 
-libwgf's programs are built in wasm32-release, as a page ships them: each C example
+libwgf's applications are built in wasm32-release, as a page ships them: each C example
 (tools/examples.py), each game's web export and the game rung's (examples/sizes/game/,
 helix-raylib's 10-game) (wgf export --web: its trimmed host, its
-page, its program), and each JS example (examples/js/, its host and JS binding trimmed
+page, its application), and each JS example (examples/js/, its host and JS binding trimmed
 alike: js:<name>). For each, the wasm and the JS, raw, gzip -9, and brotli -q 11 (when
 the brotli tool or module is there); a game's JS is its host's, the JS binding's, and
-its program's (every module), and the binding's share is given too.
+its application's (every module), and the binding's share is given too.
 
   --references  build libwgt's and wgrender-c's release web examples from their
                 checkouts beside this one (../libwgt, ../wgrender-c), read-only: each is
@@ -23,16 +23,16 @@ its program's (every module), and the binding's share is given too.
                 library was measured from) and docs/benchmarks.md (the tables)
   --render      write docs/benchmarks.md from docs/benchmarks.json, measuring nothing (what
                 tools/bench/measure_frames.py runs after recording its frame times there)
-  --check       measure libwgf's programs and compare each with the baseline: one more
+  --check       measure libwgf's applications and compare each with the baseline: one more
                 than TOLERANCE larger (gzip, wasm and JS together) fails; one smaller
                 says to --write a new baseline. CI runs this.
-  --shard K/N   only the K-th of N shares of libwgf's programs (every N-th by name, from
+  --shard K/N   only the K-th of N shares of libwgf's applications (every N-th by name, from
                 the K-th), so N machines measure them all at once: CI's sizes jobs
 
 ROWS puts libwgf's examples beside the references': each with libwgt's and wgrender-c's
-program nearest it, for the reader, not as a target (libwgf does more than either now:
+application nearest it, for the reader, not as a target (libwgf does more than either now:
 docs/HISTORY.md, "The size table beside its references"), and a note where libwgf's is a
-different program. LADDER is the feature cost ladder: programs in examples/sizes/ that each
+different application. LADDER is the feature cost ladder: applications in examples/sizes/ that each
 add one thing. Standard library only.
 """
 import argparse
@@ -56,8 +56,8 @@ LIBWGT = ROOT.parent / 'libwgt'
 WGRENDER = ROOT.parent / 'wgrender-c'
 TOLERANCE = (0.01, 1024)  # a regression is more than 1%, and more than 1 KB, of gzip
 
-# (libwgf's program, libwgt's, wgrender-c's, a note): the program of each reference nearest
-# libwgf's, for the reader to set beside it; the note, where libwgf's is a different program,
+# (libwgf's application, libwgt's, wgrender-c's, a note): the application of each reference nearest
+# libwgf's, for the reader to set beside it; the note, where libwgf's is a different application,
 # says how, so its size isn't read as a like-for-like one (each example's header has the rest).
 ROWS = [
     ('app-skeleton', 'app-skeleton', None, ''),
@@ -129,7 +129,7 @@ def brotli_size(data):
 
 
 def measure(wasm_files, js_files):
-    """One program's sizes, bytes: raw, gzip -9, and brotli, for its wasm and its JS; and
+    """One application's sizes, bytes: raw, gzip -9, and brotli, for its wasm and its JS; and
     of its JS, the JS binding's (wgf.js, and its typed layer, wgf-typed.js), when it has one."""
     out = {}
     binding = [f for f in js_files if Path(f).name in ('wgf.js', 'wgf-typed.js')]
@@ -172,7 +172,7 @@ def toolchain():
 def libwgf_examples(only):
     variant = variants.web(debug=False)
     examples.prepare(variant)
-    site = variants.programs(variant)
+    site = variants.applications(variant)
     out = {}
     for name in examples.names():
         if only and name not in only:
@@ -189,7 +189,7 @@ def libwgf_examples(only):
 
 
 def game_dirs():
-    """Every program measured as a game's web export is: each game, and the game rung
+    """Every application measured as a game's web export is: each game, and the game rung
     (examples/sizes/game/, helix-raylib's game rung written on libwgf)."""
     found = []
     for parent in (ROOT / 'games', LADDER_DIR):
@@ -225,8 +225,8 @@ def libwgf_js_examples(only):
     return out
 
 
-def program_names():
-    """Every program of libwgf's measured: the C examples, the ladder, each game, each JS
+def application_names():
+    """Every application of libwgf's measured: the C examples, the ladder, each game, each JS
     example, by the names their rows have."""
     names = list(examples.names())
     names += [d.name for d in LADDER_DIR.iterdir() if (d / 'CMakeLists.txt').exists()] if LADDER_DIR.is_dir() else []
@@ -236,11 +236,11 @@ def program_names():
 
 
 def shard(text):
-    """--shard K/N's programs: every N-th of them by name, from the K-th."""
+    """--shard K/N's applications: every N-th of them by name, from the K-th."""
     k, n = (int(part) for part in text.split('/'))
     if not 1 <= k <= n:
         raise SystemExit(f'measure_sizes: --shard {text}: K must be 1 to N')
-    return set(program_names()[k - 1::n])
+    return set(application_names()[k - 1::n])
 
 
 # ---- the references --------------------------------------------------------------------
@@ -258,7 +258,7 @@ def build_wgrender():
 
 def build_libwgt():
     """libwgt's release web examples: its library built and installed into build/compare/,
-    each example built against that, as a program outside libwgt is."""
+    each example built against that, as an application outside libwgt is."""
     work, staged, site = COMPARE / 'libwgt-wasm', COMPARE / 'libwgt-out', COMPARE / 'libwgt-site'
     run(['cmake', '-S', LIBWGT, '-B', work, '-G', 'Ninja', f'-DCMAKE_TOOLCHAIN_FILE={toolchain()}', '-DWGT_WEB=ON',
          '-DCMAKE_BUILD_TYPE=Release', f'-DCMAKE_INSTALL_PREFIX={staged}'], what='configuring libwgt')
@@ -285,7 +285,7 @@ def references():
             continue
         before = run(['git', '-C', repo, 'status', '--porcelain'], what='git status')
         print(f'measure_sizes: building {name} ({commit(repo)}) under {COMPARE}', flush=True)
-        found[name] = {'commit': commit(repo), 'programs': build()}
+        found[name] = {'commit': commit(repo), 'applications': build()}
         if run(['git', '-C', repo, 'status', '--porcelain'], what='git status') != before:
             raise RuntimeError(f'building {name} changed its checkout ({repo}): it must be read only')
     return found
@@ -298,24 +298,24 @@ def kb(n):
 
 
 def markdown(baseline):
-    lib = baseline['libwgf']['programs']
+    lib = baseline['libwgf']['applications']
     refs = baseline.get('references', {})
-    wgt = refs.get('libwgt', {}).get('programs', {})
-    wgr = refs.get('wgrender-c', {}).get('programs', {})
+    wgt = refs.get('libwgt', {}).get('applications', {})
+    wgr = refs.get('wgrender-c', {}).get('applications', {})
     lines = ['# Benchmarks: web sizes', '',
              'Generated by `tools/measure_sizes.py --write` from `benchmarks.json`, the baseline CI holds libwgf to '
-             '(`--check`: a program more than 1% and 1 KB larger, gzipped, fails). Every program is a release web build, '
+             '(`--check`: an application more than 1% and 1 KB larger, gzipped, fails). Every application is a release web build, '
              'as a page ships it; sizes in KB. Why each number is what it is, and how it was found, is HISTORY.md\'s '
              '("Web sizes, measured" and after).', '',
              f'Measured from libwgf {baseline["libwgf"]["commit"]}'
              + ''.join(f', {n} {r["commit"]}' for n, r in refs.items()) + ', with Emscripten '
              + baseline.get('emscripten', '?') + '.', '',
              '## Beside the references', '',
-             'Each libwgf example beside the nearest program of libwgt and of wgrender-c, the two libraries it was '
+             'Each libwgf example beside the nearest application of libwgt and of wgrender-c, the two libraries it was '
              'made from: gzip -9, its wasm and its JS together; brotli -q 11 in brackets. They are for reference, not '
-             'targets: libwgf does more than either now. Most rows are the same program in each; a row marked with '
-             'a note is a different program in libwgf, so its size is not like for like.', '',
-             '| program | libwgf | libwgt | wgrender-c | |', '|---|---:|---:|---:|---|']
+             'targets: libwgf does more than either now. Most rows are the same application in each; a row marked with '
+             'a note is a different application in libwgf, so its size is not like for like.', '',
+             '| application | libwgf | libwgt | wgrender-c | |', '|---|---:|---:|---:|---|']
 
     def cell(sizes):
         if sizes is None:
@@ -333,9 +333,9 @@ def markdown(baseline):
         if note:
             lines.append(f'- <a id="note-{ours}"></a>**{ours}**: {note} ([its header](../examples/c/{ours}/main.c)).')
     lines += ['', '## The feature cost ladder', '',
-              'Programs that each add one thing to the one before (`examples/sizes/`): what each feature costs on its own '
+              'Applications that each add one thing to the one before (`examples/sizes/`): what each feature costs on its own '
               'is its row\'s increment, wasm and JS together, in gzip and in brotli. Rows to come say what brings them.',
-              '', '| program | adds | total.gz | total.br | increment.gz | increment.br |', '|---|---|---:|---:|---:|---:|']
+              '', '| application | adds | total.gz | total.br | increment.gz | increment.br |', '|---|---|---:|---:|---:|---:|']
     before = before_br = None
     for name, adds in LADDER:
         sizes = lib.get(name) if name else None
@@ -350,8 +350,8 @@ def markdown(baseline):
         before, before_br = now, br
     games = sorted(n for n in lib if n.startswith('game:'))
     if games:
-        lines += ['', '## Games', '', 'Each game\'s web export: its host trimmed to the calls it makes, and its program '
-                  '(the JS column is the host\'s, the JS binding\'s, and the program\'s); its page and assets aren\'t '
+        lines += ['', '## Games', '', 'Each game\'s web export: its host trimmed to the calls it makes, and its application '
+                  '(the JS column is the host\'s, the JS binding\'s, and the application\'s); its page and assets aren\'t '
                   'counted.', '',
                   '| game | wasm | wasm.gz | js | js.gz | total.gz | total.br | budget |', '|---|---:|---:|---:|---:|---:|---:|---:|']
         for name in games:
@@ -362,12 +362,12 @@ def markdown(baseline):
     bound = sorted((n for n in lib if 'binding' in lib[n]), key=lambda n: total(lib[n]))
     if bound:
         lines += ['', '## The JS binding\'s share', '',
-                  'Every program on the JS binding (`bindings/js/wgf.js`, and its typed layer, `wgf-typed.js`): a game reaches the host '
-                  'through it, and a JS example is written on it. Its share is its trimmed copy\'s, the calls the program '
+                  'Every application on the JS binding (`bindings/js/wgf.js`, and its typed layer, `wgf-typed.js`): a game reaches the host '
+                  'through it, and a JS example is written on it. Its share is its trimmed copy\'s, the calls the application '
                   'makes; '
-                  'gzip, brotli in brackets. Beside the same program on C (app-hello), it is what '
+                  'gzip, brotli in brackets. Beside the same application on C (app-hello), it is what '
                   'the layer costs.', '',
-                  '| program | total | wgf.js | share |', '|---|---:|---:|---:|']
+                  '| application | total | wgf.js | share |', '|---|---:|---:|---:|']
         for name in bound:
             s = lib[name]
             binding = kb(s["binding"]["gz"]) + (f' ({kb(s["binding"]["br"])})' if s["binding"].get("br") is not None else '')
@@ -380,7 +380,7 @@ def markdown(baseline):
                   'each frame\'s main-thread work, in milliseconds, as Chrome traced it, every frame of the run its '
                   'loading among them; and the garbage collections. Each row names the machine, the display, and the '
                   'CPU throttle it was measured on, and the commit: a row from another machine is not comparable.', '',
-                  '| program | frames | mean | median | 95th | 99th | worst | over 16.7 | over 33 | collections (ms, longest) '
+                  '| application | frames | mean | median | 95th | 99th | worst | over 16.7 | over 33 | collections (ms, longest) '
                   '| on |', '|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|']
         for name, f in sorted(frames.items()):
             lines.append(f'| {name} | {f["frames"]} | {f["mean"]} | {f["median"]} | {f["p95"]} | {f["p99"]} | {f["worst"]} | '
@@ -393,7 +393,7 @@ def markdown(baseline):
         lines += ['', f'## {name[len("bench:"):]}', '',
                   f'`tools/bench/{name[len("bench:"):]}/` in a browser (`tools/bench/measure_frames.py {name}`): each '
                   'case\'s frames\' main-thread work, its mean in milliseconds by how many models it draws (the 95th '
-                  'percentile after it), traced by Chrome. The program\'s header says what each case is. On '
+                  'percentile after it), traced by Chrome. The application\'s header says what each case is. On '
                   f'{bench["cpu"]}, {bench["gpu"]}, {bench["display"]}, CPU throttled {bench["throttle"]:g}x, '
                   f'the median of {bench["runs"]} run(s), {bench["commit"]}: another machine\'s are not comparable.', '',
                   '| case | ' + ' | '.join(f'{c} models' for c in counts) + ' |',
@@ -407,12 +407,12 @@ def markdown(baseline):
         old = before.get('rows', {})
         flecs = actors.get('flecs', {}).get('rows', {})
         lines += ['', '## Actors', '',
-                  'What an actor costs (`tools/bench/measure_actors.py`, the program `tools/bench/actors/main.c`, whose '
+                  'What an actor costs (`tools/bench/measure_actors.py`, the application `tools/bench/actors/main.c`, whose '
                   'header says what each row and number is): the heap\'s growth an actor, its pools\' slack included, and '
                   'the frames\' own cost an actor a frame (a find\'s rows: a find, or an actor found), the median of '
                   f'{actors.get("runs", 1)} runs, on {actors.get("cpu", "?")}, `{actors.get("variant", "?")}`, '
                   f'{actors.get("commit", "?")}. A check fails a row past its bytes by 5%, or past its time by twice the run\'s own speed against these (the median of its rows\' ratios), and on this machine past 1.5 times its time. '
-                  + (f'Before: the same program on the nodes and entities actors replaced, {before.get("commit", "?")} '
+                  + (f'Before: the same application on the nodes and entities actors replaced, {before.get("commit", "?")} '
                      '(docs/HISTORY.md, "One kind of object, the actor"); a dash where there was no such call. The store- rows are the ecs\'s store on its own '
                      '(`ecs/bench/wgf_ecs_store_bench.c`), each storage\'s worst case among them.'
                      if before else '')
@@ -430,12 +430,12 @@ def markdown(baseline):
             lines.append(f'| {name} | {number(row, "bytes", 1)} | {number(row, "ns", 2)} | '
                          f'{number(other, "bytes", 1)} | {number(other, "ns", 2)} | '
                          f'{number(was, "bytes", 1)} | {number(was, "ns", 2)} |')
-    for title, programs in (('libwgf', lib), ('libwgt', wgt), ('wgrender-c', wgr)):
-        if not programs:
+    for title, applications in (('libwgf', lib), ('libwgt', wgt), ('wgrender-c', wgr)):
+        if not applications:
             continue
-        lines += ['', f'## Every {title} program', '', '| program | wasm | js | wasm.gz | js.gz | wasm.br | js.br | total.gz | total.br |',
+        lines += ['', f'## Every {title} application', '', '| application | wasm | js | wasm.gz | js.gz | wasm.br | js.br | total.gz | total.br |',
                   '|---|---:|---:|---:|---:|---:|---:|---:|---:|']
-        for name, s in sorted(programs.items(), key=lambda kv: total(kv[1]) or 0):
+        for name, s in sorted(applications.items(), key=lambda kv: total(kv[1]) or 0):
             lines.append(f'| {name} | {kb(s["wasm"]["raw"])} | {kb(s["js"]["raw"])} | {kb(s["wasm"]["gz"])} | '
                          f'{kb(s["js"]["gz"])} | {kb(s["wasm"]["br"])} | {kb(s["js"]["br"])} | {kb(total(s))} | '
                          f'{kb(total(s, "br"))} |')
@@ -447,10 +447,10 @@ def emscripten_version():
 
 
 def check(measured, baseline):
-    """The programs grown past the tolerance, and those that shrank."""
+    """The applications grown past the tolerance, and those that shrank."""
     worse, better = [], []
     for name, sizes in measured.items():
-        old = baseline['libwgf']['programs'].get(name)
+        old = baseline['libwgf']['applications'].get(name)
         if old is None:
             better.append(f'{name}: new ({kb(total(sizes))} KB): --write it into the baseline')
             continue
@@ -467,10 +467,10 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--references', action='store_true', help="build and measure libwgt's and wgrender-c's too")
     ap.add_argument('--write', action='store_true', help='write docs/benchmarks.json and docs/benchmarks.md')
-    ap.add_argument('--check', action='store_true', help='fail on a program grown past the baseline')
+    ap.add_argument('--check', action='store_true', help='fail on an application grown past the baseline')
     ap.add_argument('--render', action='store_true', help='write docs/benchmarks.md from the baseline alone')
-    ap.add_argument('--only', help='comma-separated programs (game:<name> for a game)')
-    ap.add_argument('--shard', metavar='K/N', help='the K-th of N shares of the programs, for parallel checks')
+    ap.add_argument('--only', help='comma-separated applications (game:<name> for a game)')
+    ap.add_argument('--shard', metavar='K/N', help='the K-th of N shares of the applications, for parallel checks')
     args = ap.parse_args()
     if args.render:
         TABLE.write_text(markdown(json.loads(BASELINE.read_text())))
@@ -492,7 +492,7 @@ def main():
     except RuntimeError as e:
         print(f'measure_sizes: {e}', file=sys.stderr)
         return 1
-    baseline = json.loads(BASELINE.read_text()) if BASELINE.exists() else {'libwgf': {'programs': {}}}
+    baseline = json.loads(BASELINE.read_text()) if BASELINE.exists() else {'libwgf': {'applications': {}}}
     for name in sorted(measured, key=lambda n: total(measured[n])):
         s = measured[name]
         print(f'{name:<20} wasm {kb(s["wasm"]["gz"]):>8} js {kb(s["js"]["gz"]):>7} total {kb(total(s)):>8} KB gz')
@@ -504,16 +504,16 @@ def main():
         for line in worse:
             print(f'measure_sizes: FAIL {line}')
         status = 1 if worse else 0
-        print(f'measure_sizes: {"FAIL" if worse else "PASS"}: {len(measured)} program(s) against the baseline')
+        print(f'measure_sizes: {"FAIL" if worse else "PASS"}: {len(measured)} application(s) against the baseline')
     if args.write:
-        programs = dict(baseline['libwgf']['programs']) if only else {}
-        programs.update(measured)
+        applications = dict(baseline['libwgf']['applications']) if only else {}
+        applications.update(measured)
         budgets = {}
         for game in (ROOT / 'games').glob('*/wgf.json'):
             info = json.loads(game.read_text())
             if info.get('web_budget_kb'):
                 budgets[f'game:{info["name"]}'] = info['web_budget_kb']
-        baseline['libwgf'] = {'commit': commit(ROOT), 'programs': programs, 'budgets': budgets}
+        baseline['libwgf'] = {'commit': commit(ROOT), 'applications': applications, 'budgets': budgets}
         baseline['emscripten'] = emscripten_version()
         if refs is not None:
             baseline['references'] = refs

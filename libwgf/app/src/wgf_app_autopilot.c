@@ -94,7 +94,7 @@ static struct {
     bool passed;
     wgf_app_priv_script_t script;
     int failures, expectations;
-    long shift;     /* the program's frames waited (wait): the autopilot's frame is the program's less this */
+    long shift;     /* the application's frames waited (wait): the autopilot's frame is the application's less this */
     double waiting; /* when the wait under way began, in real seconds; -1 for none */
 } autopilot;
 
@@ -259,7 +259,7 @@ static bool parse_long(const char *word, long min, long max, long *out)
 
 /* A decimal number, [-+]digits[.digits][e[-+]digits], and nothing more: an autopilot's
  * thresholds and axis values. Read here rather than with strtod, whose full parse (hex
- * floats, infinities, exact rounding through long doubles) every program would link
+ * floats, infinities, exact rounding through long doubles) every application would link
  * for an autopilot's few numbers, about 14 KB of wasm (docs/HISTORY.md, "Web sizes"). */
 static bool parse_number(const char *word, double *out)
 {
@@ -643,7 +643,7 @@ static bool parse(wgf_app_priv_script_t *script, const char *text, const char *w
 /* ---- playing ---------------------------------------------------------------- */
 
 /* An autopilot run's input is real input, as the window's is (held back while a replay
- * plays); a replay's goes straight to the program. */
+ * plays); a replay's goes straight to the application. */
 static void deliver(const wgf_app_priv_script_t *script, sapp_event *event)
 {
     if (script->real) {
@@ -788,7 +788,7 @@ static bool holds(op_t op, double got, double want)
 
 /* Whether an expect's or a wait's probe holds: its number, or its text (== or != alone). */
 /* The number an expect or a wait reads: the probe's, or for `core.loading`, which the
- * autopilot answers itself in every program, the loads in flight. False for a probe not set. */
+ * autopilot answers itself in every application, the loads in flight. False for a probe not set. */
 static bool number_of(const char *name, double *value)
 {
     if (strcmp(name, "core.loading") == 0) {
@@ -932,7 +932,7 @@ static void dump(long frame)
 }
 
 /* A wait at the autopilot's frame: true once its probe holds, so the autopilot goes on;
- * false while it doesn't, so the autopilot stays at this frame for the program's next
+ * false while it doesn't, so the autopilot stays at this frame for the application's next
  * one; past WAIT_SECONDS of real time (or its own, `within`), it fails and the autopilot
  * goes on. */
 static bool waited(const command_t *command)
@@ -942,7 +942,7 @@ static bool waited(const command_t *command)
     const bool met = probe_holds(command);
     if (!met && autopilot.waiting < 0.0) autopilot.waiting = now;
     if (!met && now - autopilot.waiting <= longest) {
-        autopilot.shift++; /* this autopilot frame again, for the program's next */
+        autopilot.shift++; /* this autopilot frame again, for the application's next */
         return false;
     }
     if (!met) {
@@ -985,12 +985,12 @@ void wgf_app_priv_autopilot_end_frame(long program_frame)
 void wgf_app_priv_autopilot_stop(long frames)
 {
     if (autopilot.running && autopilot.script.end_frame >= 0) {
-        wgf_log_error("wgf_autopilot: FAIL: the program quit at frame %ld, before the end at %ld",
+        wgf_log_error("wgf_autopilot: FAIL: the application quit at frame %ld, before the end at %ld",
                       frames, autopilot.script.end_frame);
         autopilot.failures++;
         finish(frames);
     } else if (autopilot.running) {
-        finish(frames); /* no end: the program decided when */
+        finish(frames); /* no end: the application decided when */
     }
     autopilot.running = false;
 }

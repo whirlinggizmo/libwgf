@@ -4,7 +4,7 @@
 #include "wgf_app.h"
 #include "wgf_app_priv.h"
 
-/* The program's options, from a page's query as a test gives it: present or not, with a
+/* The application's options, from a page's query as a test gives it: present or not, with a
  * value or without, numbers or not, decoded, the last of a name winning; and NULL. */
 
 static int failures;
@@ -33,6 +33,6 @@ int main(void)
                wgf_app_get_option_float("missing", 2.5f) == 2.5f && !wgf_app_has_option(NULL),
            "not given, and NULL");
     wgf_app_priv_set_options(NULL);
-    expect(!wgf_app_has_option("enemies"), "the program's own again: this test was given none");
+    expect(!wgf_app_has_option("enemies"), "the application's own again: this test was given none");
     return failures == 0 ? 0 : 1;
 }

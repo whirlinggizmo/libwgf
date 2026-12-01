@@ -132,7 +132,7 @@ static void init(void *user)
 {
     int t;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(38, 42, 54, 255));
     for (t = 0; t < TEXTURES; t++) {
         slots[t].asked = wgf_time_get_seconds();

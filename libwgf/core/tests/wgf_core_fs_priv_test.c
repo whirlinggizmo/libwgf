@@ -56,7 +56,7 @@ static void test_normalize(void)
     check_normalize("0123456789/0123456789/0123456789/0123456789/0123456789/0123456789", NULL); /* too long */
     check_normalize(NULL, NULL);
 
-    /* the program's own files: the prefix kept, the rest under its root */
+    /* the application's own files: the prefix kept, the rest under its root */
     check_normalize("user:saves/high.txt", "user:saves/high.txt");
     check_normalize("user:./saves\\..\\settings.txt", "user:settings.txt");
     check_normalize("user:", NULL);           /* names nothing */

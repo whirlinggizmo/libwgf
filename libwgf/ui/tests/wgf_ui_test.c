@@ -22,7 +22,7 @@
  * drawn; the pointer hovering, pressing, and releasing a button, which activates it and
  * gives it the focus, undrawn; the focus moved by arrow keys, Tab and Shift+Tab, and the
  * D-pad, wrapping, and a button activated by Enter and by the pad; the focus lost with
- * its button and given by the program; the captures; the layout setters and every
+ * its button and given by the application; the captures; the layout setters and every
  * refusal; a progress bar; and the style. */
 
 static int failures;
@@ -221,7 +221,7 @@ static void on_frame(void *user)
         expect(!wgf_ui_label("outside", 0) && !wgf_ui_button("b", "B") && !wgf_ui_end() && !wgf_ui_end_box(),
                "outside a UI: refused");
         expect(wgf_ui_begin() && !wgf_ui_begin(), "a second begin refused");
-        expect(!wgf_ui_set_gap(4), "the screen's layout isn't the program's");
+        expect(!wgf_ui_set_gap(4), "the screen's layout isn't the application's");
         expect(wgf_ui_begin_box("row", WGF_UI_DIRECTION_ROW), "a row");
         expect(wgf_ui_set_width(WGF_UI_SIZING_FIXED, 300) && wgf_ui_set_height(WGF_UI_SIZING_PERCENT, 0.5f) &&
                    wgf_ui_set_padding(4, 2) && wgf_ui_set_gap(6) &&

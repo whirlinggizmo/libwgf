@@ -5,7 +5,7 @@
     name.astc.ktx   ASTC 4x4   phones
     name.etc2.ktx   ETC2 RGBA  older phones
 
-each with its mipmaps, KTX 1. A program loads "name.ktx" (wgf_texture_create) and libwgf
+each with its mipmaps, KTX 1. An application loads "name.ktx" (wgf_texture_create) and libwgf
 picks the file this GPU can sample, falling back to name.png: keep the PNG.
 
     tools/compress_textures.py [--linear] image.png...
@@ -27,7 +27,7 @@ buffer view) is left uncompressed, with a note.
 Encodes with Basis Universal (UASTC, level 2, then transcoded to each format), built the
 first time from the pinned commit (BASISU_COMMIT, its 1.16.4 release) into the per-user
 cache (tools/usercache.py: ~/.cache/libwgf/basisu-<commit>/ on Linux); that needs git,
-CMake, and a C++ compiler. Only making the files needs it, never a build or a program.
+CMake, and a C++ compiler. Only making the files needs it, never a build or an application.
 wgrender's tools/compress_textures.py and compress_model_textures.py, as one tool.
 """
 import argparse
@@ -64,12 +64,12 @@ def run(args, cwd=None):
 
 
 def basisu():
-    """The basisu program, built from the pinned commit the first time."""
+    """The basisu tool, built from the pinned commit the first time."""
     root = cache_dir(f'basisu-{BASISU_COMMIT[:12]}')
     exe = 'basisu.exe' if os.name == 'nt' else 'basisu'
     source, build = root / 'source', root / 'build'
 
-    def built():  # its CMake writes the program into the source's bin/ (as wgrender's tool found)
+    def built():  # its CMake writes the tool into the source's bin/ (as wgrender's tool found)
         return next((p for p in (source / 'bin' / exe, *sorted(build.rglob(exe))) if p.is_file()), None)
 
     if built() is not None and (build / '.done').is_file():

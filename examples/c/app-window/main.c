@@ -17,7 +17,7 @@
  *   H        hide it for two seconds (it keeps running)
  *   Esc      quit, where quitting means anything
  *
- * Where programs don't place their windows -- the web, a Wayland desktop -- moving
+ * Where applications don't place their windows -- the web, a Wayland desktop -- moving
  * and changing monitor say "not supported here".
  *
  * libwgt's app-window (wgrender's window) done 1:1 for the size table. The one

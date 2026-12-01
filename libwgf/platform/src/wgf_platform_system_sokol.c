@@ -32,7 +32,7 @@ static void sokol_log(const char *tag, uint32_t level, uint32_t item, const char
 
 static void on_init(void)
 {
-    /* sokol_app opens the window shown and styled its own way: the program's style
+    /* sokol_app opens the window shown and styled its own way: the application's style
        now, as soon as there is one */
     wgf_platform_priv_set_style(run_desc.resizable, run_desc.decorated);
     if (!run_desc.visible) sapp_set_window_visible(false);
@@ -41,7 +41,7 @@ static void on_init(void)
 
 static void on_shutdown(void)
 {
-    /* let go first: the program may end itself in its shutdown, as the web's exit() does */
+    /* let go first: the application may end itself in its shutdown, as the web's exit() does */
     wgf_platform_priv_sokol_hold(false);
     run_desc.shutdown();
 }

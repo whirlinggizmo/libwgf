@@ -1,6 +1,6 @@
 // The calls the JS binding works itself rather than crossing into the host (LOCAL in
 // tools/jsbinding.py): arithmetic on their arguments alone, which a crossing into wasm
-// costs more than, for any program on this binding, worked here to the same
+// costs more than, for any application on this binding, worked here to the same
 // bits C gives -- the colors' (libwgf/gfx/src/color/wgf_gfx_color.c) and the trigonometry's
 // (libwgf/math/src/wgf_math_trig.c). Each step rounds where C's does: to a 32-bit float after every
 // float operation (Math.fround: a double operation on floats, then rounded, is the float

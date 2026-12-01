@@ -5,7 +5,7 @@
 #include "wgf_render.h"
 #include "wgf_window.h"
 
-/* A window cleared each frame, and nothing drawn: what every program pays, the core
+/* A window cleared each frame, and nothing drawn: what every application pays, the core
  * alone, since every optional part is linked by the call that creates one of it
  * (docs/ARCHITECTURE.md, "Optional parts"). No keys.
  *

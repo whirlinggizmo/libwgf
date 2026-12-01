@@ -24,10 +24,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--for', dest='system', choices=sorted(shdc.BINARIES),
                         help="the system whose sokol-shdc (default: this machine's)")
-    program = shdc.fetch(parser.parse_args().system)
-    if program is None:
+    tool = shdc.fetch(parser.parse_args().system)
+    if tool is None:
         return 1
-    print(program)
+    print(tool)
     return 0
 
 

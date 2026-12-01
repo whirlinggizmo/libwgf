@@ -22,7 +22,7 @@ extern "C" {
  * - Level is measured once the device is held within 3 degrees for half a second. That happens
  *   as the tilt starts, after the screen turns, and after wgf_tilt_calibrate. The tilt reads 0
  *   meanwhile.
- * - Once asked for, readings are taken as each frame ends. A program that never asks links
+ * - Once asked for, readings are taken as each frame ends. An application that never asks links
  *   none of the tilt's code. */
 
 typedef enum wgf_tilt_status_t {

@@ -5,7 +5,7 @@
 #include "wgf_core_os_priv.h"
 #include "wgf_core_priv.h"
 
-/* The program's identity (wgf.h): the defaults, each name made one safe path component
+/* The application's identity (wgf.h): the defaults, each name made one safe path component
  * as wgrender's wgri_app_clean_name makes it, what is refused and left as it was, and
  * the cache directory they name. */
 

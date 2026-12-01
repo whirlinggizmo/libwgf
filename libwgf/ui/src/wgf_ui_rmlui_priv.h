@@ -12,7 +12,7 @@ extern "C" {
 /* The ui module's way into RmlUi (wgf_ui_rmlui.cpp), as physics3d's into Jolt: C both
  * ways, so C++ stays in that one file and no header outside it names RmlUi. The C++ side
  * (wgf_ui_priv_rml_*) is RmlUi: its one context, its documents and elements, and the
- * interfaces RmlUi asks the program for, each of which calls the C side
+ * interfaces RmlUi asks the application for, each of which calls the C side
  * (wgf_ui_priv_doc_*, in wgf_ui_document.c), which reads files, makes textures, measures
  * and lays out glyphs, and draws, through libwgf. A document is a number the C++ side
  * gives (0 none); an element is known to the C++ side by the handle the C side made for

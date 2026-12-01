@@ -14,7 +14,7 @@
 #include "wgf_stage2d.h"
 #include "wgf_window.h"
 
-/* @NAME@, a program on libwgf in C: a ship that the ecs turns, its turn reversed by Space. */
+/* @NAME@, an application on libwgf in C: a ship that the ecs turns, its turn reversed by Space. */
 
 static int frames, flips;
 static wgf_actor_t world, ship;
@@ -23,10 +23,10 @@ static void init(void *user)
 {
     static const float outline[8] = {18.0f, 0.0f, -12.0f, -10.0f, -6.0f, 0.0f, -12.0f, 10.0f};
     (void)user;
-    wgf_asset_set_host("assets"); /* the program's files, beside it everywhere */
+    wgf_asset_set_host("assets"); /* the application's files, beside it everywhere */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
     world = wgf_stage2d_create();
-    /* an actor: a shape, which the ecs moves (its motion's spin); the program only sets its intent */
+    /* an actor: a shape, which the ecs moves (its motion's spin); the application only sets its intent */
     ship = wgf_shape2d_create();
     wgf_shape2d_set_polygon(ship, outline, 8);
     wgf_shape2d_set_outline(ship, 2.0f);

@@ -42,8 +42,8 @@ def say(text):
 
 
 def package_manager():
-    for manager, program in (('apt', 'apt-get'), ('dnf', 'dnf'), ('pacman', 'pacman')):
-        if shutil.which(program):
+    for manager, tool in (('apt', 'apt-get'), ('dnf', 'dnf'), ('pacman', 'pacman')):
+        if shutil.which(tool):
             return manager
     return None
 

@@ -34,7 +34,7 @@ typedef struct wgf_ui_priv_scroll_t {
     uint32_t flung;    /* the area let go of moving */
     float velocity[2]; /* its scroll's, in logical pixels a second */
     float wheel[2];
-    bool reveal, reveal_next; /* the focus moved by keys, a pad, or the program: the area it is in scrolls to it */
+    bool reveal, reveal_next; /* the focus moved by keys, a pad, or the application: the area it is in scrolls to it */
 } wgf_ui_priv_scroll_t;
 
 /* The frame's start for scrolling, after Clay is told the pointer and before its layout

@@ -82,7 +82,7 @@ bool wgf_gfx_priv_texture_decoded_build_mipmaps(void *decoded);
 void wgf_gfx_priv_texture_decoded_free(void *decoded);
 /* The same, decoded now on every target by stb_image, for a caller that can't wait for one
  * (RmlUi asks for a document's images as it lays out): what keeps stb_image's decoders in a page,
- * so only a program with documents links them there. */
+ * so only an application with documents links them there. */
 void *wgf_gfx_priv_texture_decode_now(const unsigned char *bytes, int size, const char *what);
 /* Whether a decode is done (its pixels and, unless it is a decode_base's, its mipmaps in),
  * pending (the browser's), or FAILED (warned, naming `what`). Natively always DONE. */

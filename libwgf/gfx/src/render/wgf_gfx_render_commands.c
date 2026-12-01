@@ -17,7 +17,7 @@
  * A command made with no replay closes a layer and draws nothing: a render target's
  * begin or end (wgf_gfx_render_target.c), so each layer is drawn in the pass it was
  * recorded in, as libwgt's.
- * Its own file, reached only by a command's maker, so a program that draws no stage
+ * Its own file, reached only by a command's maker, so an application that draws no stage
  * links none of it: render.c only calls the drawing installed here. */
 
 typedef struct command_t {

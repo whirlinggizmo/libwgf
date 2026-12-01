@@ -34,8 +34,8 @@ extern "C" {
  * Other meshes:
  *
  * - A mesh from a file is a glTF file's (wgf_mesh_create, below).
- * - A mesh made from numbers is its own, never shared, and can be changed in place. That is a
- *   program's own triangles (wgf_mesh_create_triangles) or heights
+ * - A mesh made from numbers is its own, never shared, and can be changed in place. That is an
+ *   application's own triangles (wgf_mesh_create_triangles) or heights
  *   (wgf_mesh_create_heightmap).
  *
  *   plane     flat in x and z, facing +y. subdivisions: 0..256 more cells each way.
@@ -59,7 +59,7 @@ WGF_API wgf_mesh_t wgf_mesh_create_cone(float radius, float height, int segments
 WGF_API wgf_mesh_t wgf_mesh_create_capsule(float radius, float height, int rings, int segments);
 WGF_API wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int rings, int segments);
 
-/* Creates a mesh of the program's own triangles, such as a road along a centerline, or a
+/* Creates a mesh of the application's own triangles, such as a road along a centerline, or a
  * terrain.
  *
  * - `positions`: the corners' positions, x, y, z each. `position_count` floats, a multiple

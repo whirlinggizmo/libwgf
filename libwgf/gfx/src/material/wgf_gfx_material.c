@@ -15,7 +15,7 @@
 /* Materials, libwgt's (wgrender's wgr_material): a resource made from numbers, its
  * parameters set by name from a table; a custom material's, by its shader's names, are the
  * custom part's (wgf_gfx_material_custom.c), reached through the material's hooks. A part, installed by the
- * first material made, so a program that makes none links none of it; its stop at
+ * first material made, so an application that makes none links none of it; its stop at
  * gfx's frees every material, after the meshes holding theirs. */
 
 #define MATERIALS_INITIAL 64 /* slots to start with; the pool doubles as needed */

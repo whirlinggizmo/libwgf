@@ -19,7 +19,7 @@ extern "C" {
  * - A pad keeps its number while it is connected. A new pad takes the lowest free number, so
  *   pad 0 stays player one until it is unplugged.
  * - Pads are read once a frame, before its ticks. Reading starts with the first call that
- *   reaches the pads: any call here, a pad binding, or the UI's. A program that never makes
+ *   reaches the pads: any call here, a pad binding, or the UI's. An application that never makes
  *   one links none of the pads' code.
  *
  * Each platform reads pads its own way:

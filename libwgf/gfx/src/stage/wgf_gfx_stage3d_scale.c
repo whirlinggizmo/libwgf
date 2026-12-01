@@ -18,9 +18,9 @@
  * The target's colors are premultiplied by their alpha (the stage's pipelines add alpha as
  * premultiplying does), so it is drawn back PREMULTIPLIED, and 2D under it shows where it
  * drew nothing. Each view drawn in a frame has a target of its own, as every target's pass
- * is drawn before the screen's. A view drawn into the program's own target is drawn as it
- * is: its size is the program's. Its own file, set as stage3d's hook by the first call, so
- * a program that sets no scale links none of it. */
+ * is drawn before the screen's. A view drawn into the application's own target is drawn as it
+ * is: its size is the application's. Its own file, set as stage3d's hook by the first call, so
+ * an application that sets no scale links none of it. */
 
 #define LEAST_SCALE 0.25f
 #define MOST_SCALE 2.0f

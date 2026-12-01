@@ -18,7 +18,7 @@
 #include "wgf_core_format_priv.h"
 
 /* Vehicles (wgf_vehicle.h): the vehicle component, a file of its own linked on purpose
- * (wgf_physics3d_enable_vehicles, or a game's "vehicles" feature), so a program with physics and
+ * (wgf_physics3d_enable_vehicles, or a game's "vehicles" feature), so an application with physics and
  * no car carries none of Jolt's VehicleConstraint. physics3d (wgf_physics3d.c) reaches it
  * through the hooks this file sets as it is linked: its component made as physics starts, each
  * vehicle made where it changed and given its driver's input before each step, its wheels set

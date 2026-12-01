@@ -1,11 +1,11 @@
 ---
 name: add-example
-description: Add a C example to libwgf (examples/c/<layer>-<name>/) that builds against a staged variant, runs in the smoke run, a window, and the browser check; or a JS example under examples/js/. Use when a feature needs showing, or a check needs a program to run.
+description: Add a C example to libwgf (examples/c/<layer>-<name>/) that builds against a staged variant, runs in the smoke run, a window, and the browser check; or a JS example under examples/js/. Use when a feature needs showing, or a check needs an application to run.
 ---
 
 # Adding an example
 
-Examples are programs outside libwgf, built against `dist/` as anyone's would be (CONVENTIONS.md, "Tests and examples"). Every one runs headless (`tools/run_smoke.py`), in a window (`tools/check_desktop.py`), and in a browser (`tools/check_web.py`); none may log an error.
+Examples are applications outside libwgf, built against `dist/` as anyone's would be (CONVENTIONS.md, "Tests and examples"). Every one runs headless (`tools/run_smoke.py`), in a window (`tools/check_desktop.py`), and in a browser (`tools/check_web.py`); none may log an error.
 
 ## A C example
 

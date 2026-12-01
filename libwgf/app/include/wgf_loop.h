@@ -49,7 +49,7 @@ WGF_API float wgf_loop_get_time_scale(void);
  * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
  * wgf_voice_pause); the game is suspended.
  *
- * - The program's tick isn't called. Frames run and draw, and the frame callback is called,
+ * - The application's tick isn't called. Frames run and draw, and the frame callback is called,
  *   so a pause menu works. Code there that moves the game moves it by wgf_loop_get_delta_time,
  *   which is 0 while suspended.
  * - Actors stop, as if paused: their behaviors, systems, and tweens, and what moves by itself
@@ -78,15 +78,15 @@ WGF_API bool wgf_loop_is_suspended(void);
 
 /* Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
  * phone held against the game's orientation, or by the window unfocused with
- * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
- * the run, what it set. */
+ * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the application set.
+ * Before the run, what it set. */
 WGF_API bool wgf_loop_is_suspended_now(void);
 
 /* Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
  * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
  * while the game is suspended, and the runtime skips the game's own tick while
  * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
- * registered. A program that sets it runs its tick while suspended, and checks itself. */
+ * registered. An application that sets it runs its tick while suspended, and checks itself. */
 WGF_API void wgf_loop_set_tick_while_suspended(bool tick);
 WGF_API bool wgf_loop_is_tick_while_suspended(void);
 

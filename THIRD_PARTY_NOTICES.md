@@ -1,18 +1,19 @@
 # Third-party notices
 
-libwgf's own code is under the zlib license ([LICENSE](LICENSE)), which asks nothing of a
-program built with it. It vendors the code below, each under its own license, kept in or
-next to its files in `deps/` ([deps/README.md](deps/README.md) says where each comes
-from, what it is pinned to, and how it is updated). A program built with libwgf contains
-some of it, so **ship this file with a program**: the MIT and BSD licenses ask that their
-notice go with copies, and the SIL Open Font License that its text go with the font, which
-the library embeds as its default. It credits everything libwgf vendors, whether a program
-uses it or not, so a program never has to work out which parts it has. libwgf's tools put
-it there: `wgf export` copies it into a JS game's export (`libwgf-THIRD_PARTY_NOTICES.md`),
-and `wgf_app` (`cmake/wgf_app.cmake`) beside a C program at each build. The zlib licenses
-ask nothing of a program, and the public-domain code nothing at all; they are listed for
-credit, and because their notices must stay in the sources. libwgf's staged tree, and a
-release of it, has this file at its top, beside libwgf's LICENSE.
+libwgf's own code is under the zlib license ([LICENSE](LICENSE)), which doesn't ask anything
+of an application built with it. It vendors the code below, each under its own license, kept
+in or next to its files in `deps/` ([deps/README.md](deps/README.md) says where each comes
+from, what it is pinned to, and how it is updated). An application built with libwgf
+contains some of it, so **ship this file with an application**: the MIT and BSD licenses ask
+that their notice go with copies, and the SIL Open Font License that its text go with the
+font, which the library embeds as its default. It credits everything libwgf vendors, whether
+an application uses it or not, so an application never has to work out which parts it has.
+libwgf's tools put it there: `wgf export` copies it into a JS game's export
+(`libwgf-THIRD_PARTY_NOTICES.md`), and `wgf_app` (`cmake/wgf_app.cmake`) beside a C
+application at each build. The zlib licenses don't ask anything of an application, and the
+public-domain code doesn't ask anything at all; they are listed for credit, and because
+their notices must stay in the sources. libwgf's staged tree, and a release of it, has this
+file at its top, beside libwgf's LICENSE.
 
 Assets of the examples and games that are not libwgf's own are credited, with their
 licenses, in a `CREDITS.md` beside them; they are not part of the library.
@@ -61,17 +62,17 @@ freely, subject to the following restrictions:
 
 ## MIT license
 
-- **Jolt Physics** (`deps/jolt/`): Copyright 2021 Jorrit Rouwe; in a program that makes a
+- **Jolt Physics** (`deps/jolt/`): Copyright 2021 Jorrit Rouwe; in an application that makes a
   physics body (physics3d), and in the web host that has every call
-- **Box2D** (`deps/box2d/`): Copyright (c) 2022 Erin Catto; in no program yet (physics2d, to come)
+- **Box2D** (`deps/box2d/`): Copyright (c) 2022 Erin Catto; in no application yet (physics2d, to come)
 - **RmlUi** (`deps/rmlui/`): Copyright (c) 2008-2014 CodePoint Ltd, Shift Technology Ltd,
-  and contributors; Copyright (c) 2019-2026 The RmlUi Team, and contributors; in a program
+  and contributors; Copyright (c) 2019-2026 The RmlUi Team, and contributors; in an application
   that makes a document (wgf_document_create), and in the web host that has every call
-- **cgltf** (`deps/cgltf/`): Copyright (c) 2018-2021 Johannes Kuhlmann; in a program that
+- **cgltf** (`deps/cgltf/`): Copyright (c) 2018-2021 Johannes Kuhlmann; in an application that
   makes a mesh from a glTF file (wgf_mesh_create), and in the web host that has every call
 - **jsmn** (inside `deps/cgltf/cgltf.h`): Copyright (c) 2010 Serge Zaitsev; with cgltf
-- **cJSON** (`deps/cjson/`): Copyright (c) 2009-2017 Dave Gamble and cJSON contributors; in a
-  program that reads a sprite sheet's atlas or a Tiled map, and in the web host that has every call
+- **cJSON** (`deps/cjson/`): Copyright (c) 2009-2017 Dave Gamble and cJSON contributors; in an
+  application that reads a sprite sheet's atlas or a Tiled map, and in the web host that has every call
 - **The UTF-8 decoder in fontstash** (`deps/fontstash/fontstash.h`): Copyright (c)
   2008-2010 Bjoern Hoehrmann
 

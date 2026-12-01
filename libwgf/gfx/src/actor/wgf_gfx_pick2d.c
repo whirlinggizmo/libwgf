@@ -21,7 +21,7 @@
  * walked as it is drawn, so the last hit is the topmost. A sprite's texels come from an
  * image (wgf_image.h) of its texture's file, made the first time a pick needs them and kept
  * here, one a texture, while the texture lives: a part of its own, which lets them go at
- * gfx's stop, before the images. Its own file, so a program that never picks links none of
+ * gfx's stop, before the images. Its own file, so an application that never picks links none of
  * it. */
 
 #define HIT_FLOATS 4 /* the point in the stage's units, then in the actor's own */

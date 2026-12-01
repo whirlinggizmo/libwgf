@@ -4,7 +4,7 @@
 
 /* Bitmap fonts, as drawn and measured (wgf_gfx_font_bitmap_priv.h): a glyph and a kerning
  * looked up, the text's codepoints, a font let go of. What reads a font's file is a file of
- * its own (wgf_gfx_font_bitmap_read.c), linked only by a program that enables bitmap fonts. */
+ * its own (wgf_gfx_font_bitmap_read.c), linked only by an application that enables bitmap fonts. */
 
 /* ---- using one ------------------------------------------------------------------------ */
 

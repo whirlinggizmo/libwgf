@@ -33,7 +33,7 @@ import game as games  # noqa: E402  (the wgf tool's: a page run until a line)
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
-PROGRAM = Path(__file__).resolve().parent / 'calls'
+APPLICATION = Path(__file__).resolve().parent / 'calls'
 MARK = 'calls: '
 VERDICT = 'calls done: '
 SHAPES = ('set', 'get', 'transform', 'string', 'string-80', 'chat', 'chat-view')
@@ -67,7 +67,7 @@ def main():
         print(f'measure_calls: {e}')
         return 1
     site = Path(variants.work(variants.web(debug=False))) / 'calls-js' / 'site'
-    webhost.build_js_example(PROGRAM, variants.web(debug=False), site)
+    webhost.build_js_example(APPLICATION, variants.web(debug=False), site)
     runs = []
     for _ in range(max(args.runs, 1)):
         lines = games.run_page(site, 'index.html', None, until=(VERDICT,), browser_path=found, echo=False,

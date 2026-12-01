@@ -13,7 +13,7 @@ What the handler does:
   registry, where .js is often text/plain, and a browser refuses to run a module script
   served as that.
 - The shared asset tree mounted at the site's root (examples/assets/ at /assets/: one
-  level above every program's page, which names its host "../assets"), so assets are
+  level above every application's page, which names its host "../assets"), so assets are
   never copied or symlinked into a site: one source of truth, on every platform. A path
   that climbs out of it is refused.
 - Cross-Origin-Opener-Policy: same-origin and Cross-Origin-Embedder-Policy: require-corp
@@ -42,7 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / 'examples' / 'assets'
-MOUNT = '/assets/'  # one level above every program's page, which names its host "../assets"
+MOUNT = '/assets/'  # one level above every application's page, which names its host "../assets"
 
 GZIP_TYPES = ('.html', '.js', '.wasm', '.json', '.css', '.txt', '.glb', '.gltf', '.ttf')
 

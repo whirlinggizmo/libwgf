@@ -42,7 +42,7 @@ void wgf_core_priv_thread_detach(wgf_core_priv_thread_t *thread);
 /* On the main thread, run what the other threads asked of it. Natively nothing. On the
  * web with threads, Emscripten proxies a worker's file reads (the JS file system is the
  * main thread's) to the main thread, which runs them when it returns to the event loop:
- * a program that waits in a loop instead (a test in main) would never see its workers
+ * an application that waits in a loop instead (a test in main) would never see its workers
  * finish, so core's update calls this. */
 void wgf_core_priv_thread_service(void);
 

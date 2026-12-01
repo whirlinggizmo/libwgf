@@ -13,8 +13,8 @@
  * rectangle's outline with its corners' arcs, filled as a fan from its middle (it is
  * convex), or outlined as the band between that outline grown and shrunk by half the
  * thickness, centered on the edge as immediate mode's other outlines are. A corner radius
- * in logical pixels, where raylib's is a share of the shorter side. Its own file, so a
- * program drawing none links none of it; a 2D shape's corner radius reads the outline
+ * in logical pixels, where raylib's is a share of the shorter side. Its own file, so an
+ * application drawing none links none of it; a 2D shape's corner radius reads the outline
  * too. */
 
 #define HALF_PI 1.57079632679489661923f

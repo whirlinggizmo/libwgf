@@ -1,4 +1,4 @@
-"""Finding Wine, for the tools that run Windows programs on Linux or macOS
+"""Finding Wine, for the tools that run Windows executables on Linux or macOS
 (run_wine.py, verify_builds.py).
 
     from wine import find_wine, stop_server
@@ -39,7 +39,7 @@ def find_wine():
 
 def stop_server(prefix):
     """The Wine server of `prefix` stopped, with the services and desktop it keeps running
-    (wineserver -k): Wine stops it a few seconds after its last program, but not always (one
+    (wineserver -k): Wine stops it a few seconds after its last process, but not always (one
     stayed a week, its services using about 2% of a core, after a run of the MinGW tests).
     Nothing when there is no Wine or no server."""
     wine = find_wine()

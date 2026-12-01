@@ -29,7 +29,7 @@ extern "C" {
  * - CHASE: the offset is turned with the target's heading (its turn about y). It swings round
  *   to it, smoothed, so it stays behind a car.
  * - FIXED: the offset isn't turned.
- * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the program sets, from a
+ * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the application sets, from a
  *   stick or the pointer.
  *
  * Either kind of camera shakes. wgf_follow_shake adds trauma (0 to 1), which is lost over

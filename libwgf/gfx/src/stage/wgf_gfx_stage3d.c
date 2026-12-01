@@ -60,7 +60,7 @@
  * (wgf_gfx_shadow.c); then the command draws the items with sokol_gfx, between the
  * immediate mode drawn before and after the stage, its background first. An environment's
  * lighting and background are the environment part's (wgf_gfx_environment.c), reached
- * through its hooks: a program with
+ * through its hooks: an application with
  * none links none of it. A part, installed by the first stage made: its end of frame
  * forgets the frame's items, and its stop frees its pipelines and default textures. */
 

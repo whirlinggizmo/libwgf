@@ -28,7 +28,7 @@ typedef struct wgf_platform_priv_desc_t {
     bool msaa; /* ask for 4 samples a pixel */
 } wgf_platform_priv_desc_t;
 
-/* Open the window and run: returns once the program has quit (desktop,
+/* Open the window and run: returns once the application has quit (desktop,
  * headless), or at once with the browser running frames (web). */
 void wgf_platform_priv_run(const wgf_platform_priv_desc_t *desc);
 void wgf_platform_priv_request_quit(void);
@@ -55,8 +55,8 @@ typedef void (*wgf_platform_priv_fitting_t)(int framebuffer_width, int framebuff
 /* Now's transform: the fitting's, else NONE's (the DPI scale, no offset, the whole
  * framebuffer visible). */
 void wgf_platform_priv_get_presentation(wgf_platform_priv_presentation_t *out);
-/* Set by wgf_presentation_set, so a program that never sets a mode links none of the
- * fitting; NULL for NONE. With a design size, a window whose size the program didn't
+/* Set by wgf_presentation_set, so an application that never sets a mode links none of the
+ * fitting; NULL for NONE. With a design size, a window whose size the application didn't
  * set opens at it. */
 void wgf_platform_priv_set_fitting(wgf_platform_priv_fitting_t fitting, int design_width, int design_height);
 /* Whether a mode is set: input maps through the presentation then, else through the
@@ -93,7 +93,7 @@ double wgf_platform_priv_get_frame_duration(void);
  * and 0 always); a headless build is lost when a test says so
  * (wgf_platform_priv_headless_set_gpu_lost). */
 bool wgf_platform_priv_gpu_is_lost(void);
-/* How many times the context has come back since the program started: a loss and its
+/* How many times the context has come back since the application started: a loss and its
  * return between two frames show here alone. */
 unsigned wgf_platform_priv_gpu_get_restores(void);
 /* Emscripten's side of a context given back: its tables' objects let go of, and its
@@ -117,9 +117,9 @@ bool wgf_platform_priv_gpu_restore(void);
  * stop). WebGL2 only: elsewhere nothing is kept. */
 void wgf_platform_priv_gpu_keep(bool keep);
 
-/* sokol_app only: keep the program alive while the loop runs (true), and let it
+/* sokol_app only: keep the application alive while the loop runs (true), and let it
  * end (false). On the web, main returns while the browser runs the frames, which
- * would otherwise end the program before the first; natively, nothing to do. */
+ * would otherwise end the application before the first; natively, nothing to do. */
 void wgf_platform_priv_sokol_hold(bool hold);
 /* sokol_app only: before each frame, what the page's own elements were given since (the
  * web's on-screen keyboard: wgf_platform_priv_show_keyboard), delivered as the window's
@@ -145,7 +145,7 @@ void wgf_platform_priv_window_end_frame(void);
 /* On the web the page sizes the canvas, so this changes nothing and returns true. */
 bool wgf_platform_priv_set_size(int width, int height); /* logical */
 /* Gets the size (logical) the window has before it opens, where the platform knows it: on the
- * web, the canvas's on the page. False natively, where it is the size the program set. */
+ * web, the canvas's on the page. False natively, where it is the size the application set. */
 bool wgf_platform_priv_get_unopened_size(int *width, int *height);
 bool wgf_platform_priv_has_fullscreen(void);
 void wgf_platform_priv_set_fullscreen(bool fullscreen);
@@ -223,7 +223,7 @@ bool wgf_platform_priv_is_turned(void);
  * wgf_window_set_size; on the web the canvas's size on the page, set in its style. */
 void wgf_platform_priv_rotate(void);
 /* The run a phone's from now (wgf_platform_priv_rotate's, which is in a file of its own,
- * wgf_platform_rotate.c: only an autopilot's runner names it, so no other program links it or
+ * wgf_platform_rotate.c: only an autopilot's runner names it, so no other application links it or
  * the web's script under it). */
 void wgf_platform_priv_set_rotated(void);
 /* The window resized for wgf_platform_priv_rotate, as each platform can. */

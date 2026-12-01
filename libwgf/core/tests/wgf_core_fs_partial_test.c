@@ -6,7 +6,7 @@
 #include "wgf_core_thread_priv.h"
 
 /* A download read while it arrives, by fs's rule (wgf_core_fs_priv.h): a writer thread
- * appends to a file under .part/ in pieces of many sizes, as a program's fetcher does,
+ * appends to a file under .part/ in pieces of many sizes, as an application's fetcher does,
  * while the main thread reads on from what it has; then the main thread moves it into
  * place and reads on under the final path. Every read must be the start of the whole
  * file. Its point is a build with tsan. Native only (CMake builds it there); files land

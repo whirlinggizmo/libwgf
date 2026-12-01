@@ -17,7 +17,7 @@ libwgf/
       include/    public headers
       src/        implementation and private headers
       tests/
-  hosts/web/      the web host JS programs run on
+  hosts/web/      the web host JS applications run on
   bindings/js/    the JS binding (wgf.js, wgf.d.ts), the one way JS reaches the host
   examples/c/<layer>-<name>/ C examples; examples/js/<name>/ JS examples
   games/<name>/   the games
@@ -32,7 +32,7 @@ libwgf/
 
 ## Layers and dependencies
 
-libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and modules: directories under `libwgf/` that depend on each other in one direction. A program runs through app's runtime (`wgf_app_run`), which starts and drives everything below it.
+libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and modules: directories under `libwgf/` that depend on each other in one direction. An application runs through app's runtime (`wgf_app_run`), which starts and drives everything below it.
 
 | Layer | Role | May depend on |
 |------|------|---------------|
@@ -50,7 +50,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 - Dependencies point down only. A layer never includes a header of a layer it may not depend on; each layer is one CMake object target (`wgf_layer()`) that sees only its dependencies' headers, so a forbidden include fails to build.
 - A layer may use the private headers of the layers it depends on, through their never-installed `wgf_<layer>_priv` targets.
 - A layer asks the layers under it for what it needs; nothing is pushed down into it from above.
-- **An optional part is reached through its hook.** The frame, the runtime, and the stops never call an optional part by name: the part installs itself (`wgf_core_priv_part_install`, and a layer's own hooks) the first time a program creates one of it, and they call through the hook, so a program links only the parts it creates. Nothing runs before `main` except a constructor that only fills a static table (`WGF_CORE_PRIV_ON_LINK`), in an object only its part references. A module is a part.
+- **An optional part is reached through its hook.** The frame, the runtime, and the stops never call an optional part by name: the part installs itself (`wgf_core_priv_part_install`, and a layer's own hooks) the first time an application creates one of it, and they call through the hook, so an application links only the parts it creates. Nothing runs before `main` except a constructor that only fills a static table (`WGF_CORE_PRIV_ON_LINK`), in an object only its part references. A module is a part.
 - core has no window. sokol's implementations are compiled once, in the platform layer (`wgf_platform_sokol_impl.c`), and audio's in audio; sokol's log goes to core's log.
 
 ## Naming
@@ -96,7 +96,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 **One exception: `wgf_app_run`**, whose callbacks are `wgf_app_callback_t`, `void (*)(void *user)`, because the window system owns the loop. `tools/check_api.py` lists it in `CALLBACKS_ALLOWED`; another is a decision recorded in HISTORY.md, not a convenience.
 
-**Handles are typed by kind.** A public handle parameter or return uses the kind's typedef (`wgf_texture_t`), never bare `wgf_handle_t`, except a call that takes any kind (`wgf_handle_get_kind_name`, `wgf_resource_release`). Actors of every kind are `wgf_actor_t`. A handle is valid only in the running program: never saved, never sent. 0 is none.
+**Handles are typed by kind.** A public handle parameter or return uses the kind's typedef (`wgf_texture_t`), never bare `wgf_handle_t`, except a call that takes any kind (`wgf_handle_get_kind_name`, `wgf_resource_release`). Actors of every kind are `wgf_actor_t`. A handle is valid only in the running application: never saved, never sent. 0 is none.
 
 **A dead handle is refused, and said.** A call on a handle whose thing was destroyed or released refuses (false, 0, or nothing), as it does 0; in a debug build it also warns, once a call, naming the call and the handle (`wgf_core_priv_handle_stale`, through `WGF_CORE_PRIV_CALLER` where a call resolves). Code that expects a handle may be dead asks `wgf_handle_is_alive` (every typed handle's `isAlive()`) first; the checks themselves (`is_alive`, an actor's `get_kind`) never warn.
 
@@ -130,7 +130,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Build
 
 - CMake, with every variant defined once in `CMakePresets.json`, named `<platform>-<config>[-<feature>]`: platforms `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `wasm32`; configs `debug`, `release`; features `headless` (no window or GPU), `asan`, `ubsan`, `tsan`.
-- `build/<preset>/` holds scratch trees: delete freely. `dist/` holds the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Programs built against it go to `build/programs/`. Bindings, examples, and games read `dist/`, never `build/`, and find it by `WGF_HOME` alone.
+- `build/<preset>/` holds scratch trees: delete freely. `dist/` holds the staged tree, laid out as a release of libwgf (BUILDING.md, "What staging makes"): what every variant shares once, the library by variant in `lib/<platform>/<config>[-<feature>]/`, a machine's tools in `bin/<os>-<cpu>/`; written by `tools/stage_variant.py <preset>` after a successful build. Applications built against it go to `build/applications/`. Bindings, examples, and games read `dist/`, never `build/`, and find it by `WGF_HOME` alone.
 - The web uses exactly the Emscripten in `cmake/emscripten-version.txt`.
 - MSVC builds use the static C runtime (`/MT`, `/MTd`).
 
@@ -158,7 +158,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 ## Tooling
 
 - Tools are Python 3.12 or newer, standard library only, and run on Linux, macOS, and Windows. Nothing shell-only. The one exception is `wgf.cmd`, Windows' launcher for `wgf`, whose only job is finding Python (`py -3`, else `python`) and running `wgf` with every argument, returning its exit code.
-- A tool libwgf ships for a program's own work, which a program in any language runs, is C, built and staged with every native variant in `bin/<os>-<cpu>/`, so a release needs no Python: `wgf-pack-shader` (`libwgf/gfx/pack_shader/`). It answers `--help` and `--version`, and finds what it needs beside it in the staged tree. The tools that work on libwgf itself stay Python, and so does a shipped tool that runs Emscripten, which is Python itself: the trim step (`tools/trim_host.py`), staged in `tools/` with the modules it imports, which read no checkout.
+- A tool libwgf ships for an application's own work, which an application in any language runs, is C, built and staged with every native variant in `bin/<os>-<cpu>/`, so a release needs no Python: `wgf-pack-shader` (`libwgf/gfx/pack_shader/`). It answers `--help` and `--version`, and finds what it needs beside it in the staged tree. The tools that work on libwgf itself stay Python, and so does a shipped tool that runs Emscripten, which is Python itself: the trim step (`tools/trim_host.py`), staged in `tools/` with the modules it imports, which read no checkout.
 - Every tool answers `--help` with its usage, from its docstring, and does nothing else; it refuses an argument it doesn't take. `tools/check_tools.py` checks every one.
 - A tool you run is named `<verb>_<noun>.py`, its verb from check_tools' `VERBS`; a module that tools import is one word, listed in `MODULES`. No file imports a command.
 - A check that can't run here (no compiler, browser, Wine, Xvfb) says `<tool>: SKIPPING <what> (<why>)` before running anything, and a driver of checks repeats every skip in its last line. A skipped check is reported as skipped, never as passed.
@@ -185,6 +185,8 @@ How libwgf's prose reads: public header comments first (they are the API referen
 - **Results and failures as sentences:** "Returns 0 if `path` is empty (logged)." Not "0 (logged) for an empty path". "(logged)" marks a failure the log explains.
 - **One order:** what it does, then details, then what it returns and when it fails, then notes. A setter and its getter are documented together, as "Sets or gets".
 - **Defaults and units the same way every time:** "(default: OPAQUE)" after what it sets, and a unit wherever a number has one (radians, seconds, pixels).
+- **Negate the verb** (not-negation), not a noun (no-negation): "doesn't ask for anything", not "asks nothing"; "doesn't need restoring", not "needs no restoring"; "libwgf doesn't know about it", not "knows nothing of it".
+- **The precise verb** for what a call or a tool does, Latinate, not a general Germanic verb used as if the API were a person: "accepts a path", not "takes a path"; "returns 0", not "gives 0 back"; "requires reload to be enabled", not "needs reload"; "refuses", "expects", "provides". A Germanic verb stays where it is literal ("takes a second", "draws", "loads").
 - **Plain words, active voice, and the parameter's name.** "You" is fine. A short example where use isn't obvious.
 - **Cross-references in the sentence,** as "see wgf_resource_release", rather than a call's name in brackets every few words.
 - **No lineage in public comments.** Where a design came from (libwgt, wgrender, helix) is HISTORY.md's or ARCHITECTURE.md's.
@@ -192,8 +194,9 @@ How libwgf's prose reads: public header comments first (they are the API referen
 
 The nouns, each with one meaning:
 
+- **application:** what a developer builds on libwgf, and runs: a game, an example, a benchmark, in any language. Its files are the application's (its `.js` and `.wasm`, its executable). Never "program", which means only a GPU program (a shader's, sokol-shdc's `@program`); a test is a test, and a tool a tool.
 - **actor:** an object placed in a scene tree, such as a sprite, model, light, camera, text, or emitter.
-- **object:** what a program creates and ends with its own destroy call, and that isn't shared: an actor, a voice, a bus, a tween, a scene, a document, a file task (ARCHITECTURE.md, "Resources and objects").
+- **object:** what an application creates and ends with its own destroy call, and that isn't shared: an actor, a voice, a bus, a tween, a scene, a document, a file task (ARCHITECTURE.md, "Resources and objects").
 - **component:** data an actor carries that a system runs, such as motion, a collider, or a body.
 - **resource:** shared, reference-counted data, loaded or made, such as a texture, mesh, material, font, sound, or shader.
 - **asset:** a file a game ships (an image, a glTF file, a sound), loaded as a resource.

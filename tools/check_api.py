@@ -34,7 +34,7 @@ parse (tools/headers.py), and checks each exported function -- the ones a bindin
               names no public call fails, and so does an exempt setter with a getter,
               so the lists can't go stale
   macros      every macro a public header defines is WGF_ (or wgf_, for the log
-              calls'): every program that includes the header gets the name
+              calls'): every application that includes the header gets the name
 
 static inline functions are C conveniences no binding sees (math's operations are
 among them), so they aren't checked. clang comes with Emscripten:
@@ -325,7 +325,7 @@ def check_lists(functions, errors, exempt, paired, callbacks, any_handle, made_f
 
 
 def check_macros(api, errors):
-    """Every macro a public header defines is a libwgf name: every program that includes
+    """Every macro a public header defines is a libwgf name: every application that includes
     the header gets it."""
     for name, (_, header) in sorted(api.defines.items()):
         if not name.startswith('WGF_'):

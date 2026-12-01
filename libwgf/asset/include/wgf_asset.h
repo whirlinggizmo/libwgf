@@ -11,19 +11,19 @@ extern "C" {
 #endif
 
 /* An asset task: a handle of kind "asset.task". It is an ensure, a group, a ping, or a
- * download that the program answers (a fetch request). */
+ * download that the application answers (a fetch request). */
 typedef wgf_handle_t wgf_asset_task_t;
 
 /* Assets: where a resource's file comes from.
  *
  * A path is an asset. Creating a resource from a path goes through here, as does every
  * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
- * scene's files. Those calls are what link this layer, so a program that only makes
+ * scene's files. Those calls are what link this layer, so an application that only makes
  * generated content links none of it.
  *
  * A relative path is looked for under the asset host, which needs no setting:
  *
- *   natively  the host is the program's own directory (where its executable is,
+ *   natively  the host is the application's own directory (where its executable is,
  *             wherever it was started from), which is the file storage's root
  *             (wgf_fs.h). Files are read where they are, as without this layer
  *   web       the host is the page's own directory: its document's base URL, so a
@@ -42,20 +42,20 @@ typedef wgf_handle_t wgf_asset_task_t;
  *   name. Natively that needs fetching turned on. Without it the load fails, logged with
  *   the URL.
  *
- * A resource makes its own file local as it loads (wgf_resource.h). So a program only
+ * A resource makes its own file local as it loads (wgf_resource.h). So an application only
  * ENSURES a file to have it local without loading it:
  * - to fetch ahead, such as a level's files during a menu
  * - to fetch from an explicit source (a fetch_url)
  * - to read the file itself
  *
- * An ensure is a task: a handle whose status, local path, and progress the program reads.
+ * An ensure is a task: a handle whose status, local path, and progress the application reads.
  * Nothing is called back. Destroy the task when you are done with it. A path ensured from
  * an explicit source is what a later create of that path loads, wherever it was found.
  *
  * A file in a format that names other files is ensured with them, when the layer that
  * reads the format registers how to list them (core's lister, wgf_core_load_priv.h). The
  * task is DONE once all of them are local.
- * - A glTF file's buffers and images are listed, in a program with glTF (one that calls
+ * - A glTF file's buffers and images are listed, in an application with glTF (one that calls
  *   wgf_mesh_create).
  * - A scene's files aren't listed yet. To ensure a scene ahead, also ensure the files its
  *   lines name. */
@@ -78,34 +78,34 @@ enum {
  *
  * - A URL ("https://host/assets") is a fetch origin on both platforms. A missing file is
  *   downloaded from it and cached: on the web in the browser's storage, and natively in
- *   the cache directory, by the program (see fetching, below).
+ *   the cache directory, by the application (see fetching, below).
  * - Anything else is a local directory. An absolute path is used as it is.
- * - A relative path ("../assets") is read against the program's own directory on both
+ * - A relative path ("../assets") is read against the application's own directory on both
  *   platforms: the executable's natively, and the page's on the web. It is never read
- *   against the working directory. So the same line in a program means the same
- *   everywhere, and a double-clicked program finds its files.
+ *   against the working directory. So the same line in an application means the same
+ *   everywhere, and a double-clicked application finds its files.
  * - A file: URL ("file:///opt/game/assets") names a local directory too, natively only. A
  *   browser reads no file: URLs.
- * - NULL or "" puts back the default above, the program's directory, as "." does.
+ * - NULL or "" puts back the default above, the application's directory, as "." does.
  *
  * A local host is only ever read. A file downloaded under one, such as a fetch_url's file
  * or a "://" redirect's, goes in the cache directory, so a shipped file is never
  * overwritten. The paths are the same everywhere, and only the host differs.
  *
  * Returns false for a host of 512 bytes or more, or for a relative one that makes too long
- * a path under the program's directory. */
+ * a path under the application's directory. */
 WGF_API bool wgf_asset_set_host(const char *host);
 /* Returns the host, as set or the default, without a trailing slash.
  *
- * - Natively it is the storage root: the program's directory or the directory set, as a
- *   path. A relative one is joined to the program's directory.
+ * - Natively it is the storage root: the application's directory or the directory set, as a
+ *   path. A relative one is joined to the application's directory.
  * - On the web it is the directory of the document's base URL. */
 WGF_API const char *wgf_asset_get_host(void);
 
 /* Sets the cache directory, natively: where downloads land and later runs find them.
  *
- * It is a local directory, made as needed. By default it is the program's own directory
- * under the user's cache directory: <user cache>/<company>/<product>, by the program's
+ * It is a local directory, made as needed. By default it is the application's own directory
+ * under the user's cache directory: <user cache>/<company>/<product>, by the application's
  * identity (see wgf_identity.h: set it for anything you ship).
  * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
  * - On macOS it is ~/Library/Caches.
@@ -119,9 +119,9 @@ WGF_API bool wgf_asset_set_cache_dir(const char *dir);
  * web. */
 WGF_API const char *wgf_asset_get_cache_dir(void);
 
-/* Downloads, natively, done by the program.
+/* Downloads, natively, done by the application.
  *
- * libwgf has no HTTP client on native platforms. So a program that turns fetching on is
+ * libwgf has no HTTP client on native platforms. So an application that turns fetching on is
  * asked for each download: a file missing under a URL host, a URL path, a fetch_url, or a
  * "://" redirect. Without fetching, such a load fails.
  *
@@ -152,7 +152,7 @@ WGF_API const char *wgf_asset_get_cache_dir(void);
  *   A ping asks only whether the host answered, and has no destination (see
  *   wgf_asset_ping_host). */
 
-/* Sets or gets whether the program does downloads (default: off).
+/* Sets or gets whether the application does downloads (default: off).
  *
  * Turning it off fails the requests not yet taken, at the next update. Requests already
  * taken are still answered. The setter returns false on the web, where the browser
@@ -213,11 +213,11 @@ WGF_API bool wgf_asset_evict(const char *path);
  * - The wgf tool's own builds enable it (`wgf serve`, `build`, and `run`); a game's export
  *   doesn't. On the web the host decides: it is enabled when the host exports this call.
  * - Call it before the assets are made. What a reload keeps is kept from then on: the
- *   changes a program makes to a document's elements, the name of a model's clip playing.
+ *   changes an application makes to a document's elements, the name of a model's clip playing.
  * - Natively, with a local host, the files loaded are watched: a file saved, or one a loaded
  *   file names, loads again by itself (wgf_asset_reload) once its save has settled, within
  *   half a second. On the web `wgf serve` tells the page instead.
- * - Without it, nothing is kept for a reload, and a program pays nothing for one.
+ * - Without it, nothing is kept for a reload, and an application doesn't pay for one.
  *
  * Returns true. */
 WGF_API bool wgf_asset_enable_reload(void);
@@ -248,7 +248,7 @@ WGF_API int wgf_asset_reload(const char *path);
 /* Returns true if wgf_asset_reload(path) would bring the saved file into everything made
  * from it: at least one resource was made from `path` or from a file that names it, and
  * each is of a kind that loads again. A tool that watches files asks this first, and starts
- * the program again for a file it can't load again in place.
+ * the application again for a file it can't load again in place.
  *
  * Returns false if any resource made from it is of a kind that doesn't load again, if
  * nothing was made from it (a file not loaded yet),
@@ -282,13 +282,13 @@ WGF_API void wgf_asset_clear_cache(void);
  *               CORS consent. So a changed file is always noticed, and an unchanged one
  *               is stored again.
  *   TRUST       a cached copy is used without asking, however old. For offline-first
- *               play, a deploy whose files never change, or a program that evicts by
+ *               play, a deploy whose files never change, or an application that evicts by
  *               itself.
  *   OFF         nothing is kept between runs, and what earlier runs kept is neither
  *               used nor deleted. For development.
  *
  * Natively, downloads in the cache directory are used as they are, in every mode. Asking
- * the server needs headers the program's fetcher doesn't carry. (Manifests do work
+ * the server needs headers the application's fetcher doesn't carry. (Manifests do work
  * natively; see below.)
  *
  * FORCE_FETCH is a plain GET in every mode, and fails without an answer. A mode applies to
@@ -397,7 +397,7 @@ WGF_API bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task);
  *       textures/rock.png loads mods/hd/textures/rock.png if it exists, else its own
  *   wgf_asset_add_redirect("models/", "https://cdn.example.com/game/models/");
  *       a target with "://" is where the file downloads from (by the browser, or
- *       natively by the program's fetcher). It is still cached and loaded as models/...
+ *       natively by the application's fetcher). It is still cached and loaded as models/...
  *
  * - Path rules stack. Every matching rule is tried, the last added first, then the file's
  *   own path. So later rules sit on top: a mod over a mod, or fr-CA over fr.
@@ -426,7 +426,7 @@ WGF_API void wgf_asset_clear_redirects(void);
  * - On the web it is a HEAD request. Any response counts, even a 404, and another origin
  *   needs no CORS headers.
  * - Natively, a local host is DONE if its directory exists. A URL host is asked through
- *   the program's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
+ *   the application's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
  *   the task is FAILED.
  *
  * Returns 0 if there is no room for another task. */

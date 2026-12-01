@@ -12,7 +12,7 @@
  * desktop. */
 
 /* The canvas's size on the page, in CSS pixels (logical), into `out`: whether there is a
- * canvas. The page sizes it, never the program. */
+ * canvas. The page sizes it, never the application. */
 EM_JS(int, canvas_get_size, (int *out), {
     const canvas = Module.canvas;
     if (!canvas) return 0;
@@ -334,7 +334,7 @@ void wgf_platform_priv_get_safe_insets(int insets[4])
 }
 
 /* Fullscreen on the web: the canvas sokol_app draws to, asked at once; refused (no tap
- * this frame: the program asks in its frame, after the tap's event has ended, and only
+ * this frame: the application asks in its frame, after the tap's event has ended, and only
  * Chrome lets that through, for a few seconds after a tap), the request is held, and asked
  * again inside the next pointer up, touch end, click, or key press, caught first (the
  * capture phase, on the window), so a game's Play tap, or its first tap anywhere when it
@@ -349,7 +349,7 @@ EM_JS(void, web_request_fullscreen, (int on), {
             const canvas = Module.sapp_emsc_target || Module.canvas;
             if (!canvas || typeof canvas.requestFullscreen !== "function") return;
             /* granted, the hold ends: a player leaving fullscreen (Escape, the back gesture)
-               stays out until the program asks again */
+               stays out until the application asks again */
             canvas.requestFullscreen().then(() => { state.wanted = false; }, () => {});
         };
         for (const type of [ "pointerup", "touchend", "click", "keydown" ]) {

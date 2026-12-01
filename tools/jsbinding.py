@@ -6,8 +6,8 @@ by hand (bindings/js/src/runtime.js and app.js, put in whole), the enums, and ev
 under its C name, each header comment its JSDoc. wgf.d.ts declares the same for
 TypeScript: each handle kind its own branded type (a texture is not a node, and a plain
 number is neither; 0, none, is any), each enum the union of its values. Every section
-after the hand-written head starts with a `// wgf: ` line, so trim() can keep the calls a
-program makes without reading the JS.
+after the hand-written head starts with a `// wgf: ` line, so trim() can keep the calls an
+application makes without reading the JS.
 
 How each C type crosses (bindings/js/README.md says it for the binding's users):
   numbers, enums           as they are; a uint32_t (a handle, a color) back unsigned
@@ -32,7 +32,7 @@ LIBRARY = ['_malloc', '_free']
 RUNTIME = ['addFunction', 'stackSave', 'stackRestore', 'stackAlloc', 'stringToUTF8', 'lengthBytesUTF8',
            'UTF8ToString', 'HEAPU8', 'HEAP32', 'HEAPU32', 'HEAPF32']
 # The calls the binding works itself rather than crossing into the host, and why: arithmetic
-# on their arguments alone, which a crossing into wasm costs more than, for any program on
+# on their arguments alone, which a crossing into wasm costs more than, for any application on
 # this binding (one compiled to JS from another language too). Each is worked in
 # bindings/js/src/local.js to the same bits as C's, its block put where its call goes in
 # wgf.js, a group's helpers (`// wgf: local <group>`, the call's section: color, trig) kept by
@@ -58,9 +58,9 @@ LOCAL = {
     'wgf_trig_acos': "a polynomial in double: C's bits on every target",
 }
 # The behaviors (src/behavior.js, wgf.js's `// wgf: behaviors` section, the typed layer's
-# `// wgf: class Behavior`): the class a program extends, and the calls it makes, which a host
-# trimmed for a program that names Behavior must export. Its run's calls always, and each
-# parameter method's only for a program that names the method (behavior_calls).
+# `// wgf: class Behavior`): the class an application extends, and the calls it makes, which a host
+# trimmed for an application that names Behavior must export. Its run's calls always, and each
+# parameter method's only for an application that names the method (behavior_calls).
 BEHAVIOR = 'Behavior'
 BEHAVIOR_CALLS = ['wgf_world_pop_events', 'wgf_handle_is_alive', 'wgf_actor_is_paused_in_tree',
                   'wgf_loop_set_tick_while_suspended', 'wgf_loop_is_suspended_now', 'wgf_behavior_get_name',
@@ -310,11 +310,11 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     nothing allocates and nothing costs a call -- taking the handle first where the raw
     call does; each handle kind is also a type, the raw binding's branded one, so an actor
     can't go where a prefab does; each enum an object of its values, literal numbers. Every
-    member starts with a `// wgf: call` line naming the raw calls it reaches, so a program's
+    member starts with a `// wgf: call` line naming the raw calls it reaches, so an application's
     copy can be trimmed to what it names (trim_typed)."""
     js = [f'// {MARK}\n// libwgf\'s typed JS layer (bindings/js/README.md): the raw binding\'s calls (wgf.js) in the '
           'typed layer\'s names.\n\nimport * as raw from "./wgf.js";\n'
-          '/** The host handed over, as the raw binding takes it: a program on this layer imports nothing else. */\n'
+          '/** The host handed over, as the raw binding takes it: an application on this layer imports nothing else. */\n'
           'export { attach, isAttached } from "./wgf.js";\n']
     dts = [f'// {MARK}\n\nimport * as raw from "./wgf.js";\nexport {{ attach, isAttached }} from "./wgf.js";\n']
     for typed in sorted(set(members) | set(extras) | set(handle_types)):
@@ -351,8 +351,8 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     return {BINDING / f'{TYPED}.js': ''.join(js), BINDING / f'{TYPED}.d.ts': ''.join(dts)}
 
 
-def typed_names_in(program, typed):
-    """The typed layer's members a program names (`Actor.setPosition`), read from its text
+def typed_names_in(application, typed):
+    """The typed layer's members an application names (`Actor.setPosition`), read from its text
     as a type, a dot, and a member, and the raw calls they reach: (members as
     (type, member), calls). `typed` is wgf-typed.js's text."""
     layout, current = {}, None
@@ -377,7 +377,7 @@ def typed_names_in(program, typed):
             pending = None
     used, calls = set(), set()
     words, word, last = [], [], ''
-    for ch in program + ' ':
+    for ch in application + ' ':
         if ch.isalnum() or ch == '_':
             word.append(ch)
             continue
@@ -390,18 +390,18 @@ def typed_names_in(program, typed):
         if sep == '.' and a in layout and b in layout[a]:
             used.add((a, b))
             calls.update(layout[a][b])
-    if behavior_calls(program):  # the class, which is no namespace of calls: kept whole
+    if behavior_calls(application):  # the class, which is no namespace of calls: kept whole
         used.add((BEHAVIOR, ''))
-        calls.update(behavior_calls(program))
+        calls.update(behavior_calls(application))
     return used, calls
 
 
-def behavior_calls(program):
-    """The calls the Behavior class makes for a JS program: none unless the program names
+def behavior_calls(application):
+    """The calls the Behavior class makes for a JS application: none unless the application names
     Behavior, as a word of its own; then its run's, and those of each parameter method the
-    program names."""
+    application names."""
     words, word = set(), []
-    for ch in program + ' ':
+    for ch in application + ' ':
         if ch.isalnum() or ch == '_':
             word.append(ch)
             continue
@@ -430,7 +430,7 @@ def trim_typed(typed, used):
         in_head = False
         if stripped.startswith(SECTION + 'enum '):
             name = stripped.split()[-1]
-            if name in keep_types:  # its values the program names, alone
+            if name in keep_types:  # its values the application names, alone
                 body = lines[i + 1].split('({', 1)[1].rsplit('})', 1)[0]
                 kept = [pair.strip() for pair in body.split(',') if (name, pair.split(':')[0].strip()) in used]
                 out.append(f'export const {name} = Object.freeze({{ {", ".join(kept)} }});')
@@ -481,9 +481,9 @@ def current_type(lines, at):
 
 def trim(text, names, constants=False, behaviors=False):
     """wgf.js with only the calls `names` lists (C names, with or without the host's
-    leading _), and no comments: a release program's copy. Its enums too when
+    leading _), and no comments: a release application's copy. Its enums too when
     `constants` is true, or those of them `constants` names when it is a set. The Behavior
-    class with `behaviors`, for a program that names it."""
+    class with `behaviors`, for an application that names it."""
     wanted = {n.lstrip('_') for n in names}
     out, keep, in_doc, in_constants = [], True, False, False
     for line in text.splitlines():
@@ -516,7 +516,7 @@ def host_calls(text, names):
     """`names` (the host's calls, with their leading _) and every host call the binding's
     calls among them make besides their own (a byte span's _get_data reads its length with
     its _get_size), read from wgf.js's `text`: what a host trimmed to `names` must export,
-    since the program calls the binding and the binding calls the host."""
+    since the application calls the binding and the binding calls the host."""
     wanted = {n.lstrip('_') for n in names}
     calls, current = set(names), None
     for line in text.splitlines():
@@ -531,12 +531,12 @@ def host_calls(text, names):
     return sorted(calls)
 
 
-def names_in(program):
-    """The calls and the enums a JS program names (`wgf.wgf_draw_text`, `wgf.WGF_KEY_UP`),
-    read from its text: identifiers, which a program can't make at run time; a name that
+def names_in(application):
+    """The calls and the enums a JS application names (`wgf.wgf_draw_text`, `wgf.WGF_KEY_UP`),
+    read from its text: identifiers, which an application can't make at run time; a name that
     isn't the binding's is ignored by whatever reads these."""
     calls, constants, word = set(), set(), []
-    for ch in program + ' ':
+    for ch in application + ' ':
         if ch.isalnum() or ch == '_':
             word.append(ch)
             continue

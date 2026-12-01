@@ -17,8 +17,8 @@
 
 /* The desktop pulls its files from the same site the browser does. On the web the
  * browser downloads a missing file and caches it; natively libwgf has no HTTP client
- * (and no TLS), so it asks the program: with a URL as the asset host and fetching on, a
- * cache miss becomes a request the program takes once a frame, writing the file it
+ * (and no TLS), so it asks the application: with a URL as the asset host and fetching on, a
+ * cache miss becomes a request the application takes once a frame, writing the file it
  * names (wgf_asset.h). The downloader here shells out to curl, so the example needs
  * nothing built or linked; it is synchronous, fine for a few small files, where a real
  * one starts a download and answers wgf_asset_fetch_done from its own thread.
@@ -30,20 +30,20 @@
  * forgets what was downloaded, so the next fetch downloads it again. The line under
  * them says what happened: natively, whether the file came from the cache or was
  * downloaded, told by looking in the cache directory first; the web keeps its cache in
- * the browser, where the program can't look, so there it says loaded. Escape quits
+ * the browser, where the application can't look, so there it says loaded. Escape quits
  * where quitting means anything.
  *
  * wgrender's fetch example, done for the size table. Its differences:
  *   - Whether a host answers is asked with wgf_asset_ping_host, which natively comes
- *     back as a ping request this program answers with curl (a HEAD of the logo, as
+ *     back as a ping request this application answers with curl (a HEAD of the logo, as
  *     wgrender's host check did), not with a curl call in init: the asking is libwgf's.
  *   - The web is told from the desktop by wgf_asset_set_fetching refusing there, not by
  *     a platform #if, so this file has none; the curl code is in the web build, unused.
  *   - Natively it stays offline unless WGF_ASSET_HOST asks, in a window too, where
- *     wgrender's went online by default and its headless build stayed offline: a
- *     program can't tell it runs headless, and the checks mustn't need the network.
+ *     wgrender's went online by default and its headless build stayed offline: an
+ *     application can't tell it runs headless, and the checks mustn't need the network.
  *   - Downloads go in libwgf's default cache directory (the user's cache, by the
- *     program's identity), not build/asset-cache, beside the program, which a clean build deletes.
+ *     application's identity), not build/asset-cache, beside the application, which a clean build deletes.
  *   - The buttons are libwgf's UI, in a row where wgrender's widgets were; Fetch asset
  *     is ignored while a fetch is under way rather than drawn disabled, which libwgf's
  *     UI has no call for.
@@ -53,10 +53,10 @@
 
 #define TEXTURE_PATH "sprites/logo/wg-logo-white-alpha.png"
 #define DEFAULT_HOST "https://raw.githubusercontent.com/whirlinggizmo/libwgf/main/examples/assets"
-#define LOCAL_HOST "../assets" /* the examples' files, one level above every program */
+#define LOCAL_HOST "../assets" /* the examples' files, one level above every application */
 
 /* Where the files come from: the browser's own fetching, a host being asked whether it
- * answers, a URL host this program downloads from, or the local files. */
+ * answers, a URL host this application downloads from, or the local files. */
 enum { BROWSER, ASKING, REMOTE, LOCAL };
 
 static int source = BROWSER;
@@ -120,7 +120,7 @@ static void init(void *user)
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
     if (wanted != NULL && wanted[0] == '\0') wanted = NULL;
-    if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, asked: this program downloads */
+    if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, asked: this application downloads */
         snprintf(host, sizeof host, "%s", wanted[0] == '-' ? DEFAULT_HOST : wanted);
         ping = wgf_asset_ping_host(host, 2000);
         source = ASKING;

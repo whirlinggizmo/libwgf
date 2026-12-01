@@ -22,7 +22,7 @@ static char fs_cache_root[512]; /* native: where WGF_CORE_PRIV_FS_CACHE paths ar
 static char fs_user_root[512];  /* where WGF_CORE_PRIV_FS_USER paths are; "" until the first is asked for */
 static bool fs_running;
 
-/* The root user: paths are under, found the first time: natively the program's data
+/* The root user: paths are under, found the first time: natively the application's data
  * directory, on the web the root's ".user/", since the root is what the browser keeps.
  * "" when there is none. */
 static const char *user_root(void)
@@ -31,7 +31,7 @@ static const char *user_root(void)
         char dir[sizeof(fs_user_root)];
         if (wgf_core_priv_fs_platform_user_root(fs_root, dir, sizeof(dir))) {
             wgf_core_priv_format(fs_user_root, sizeof(fs_user_root), "%s", dir);
-            wgf_log_info("wgf_core_fs: the program's own files (user:) under %s", fs_user_root);
+            wgf_log_info("wgf_core_fs: the application's own files (user:) under %s", fs_user_root);
         }
     }
     return fs_user_root;
@@ -123,7 +123,7 @@ bool wgf_core_priv_fs_own_path(const char *path, char *out, size_t out_size)
 void wgf_core_priv_fs_resolve_read(const char *path, char *out, size_t out_size)
 {
     char own[WGF_CORE_PRIV_FS_PATH_MAX], full[1100];
-    /* a plain key (no prefix, not absolute) names the program's own copy where it has one */
+    /* a plain key (no prefix, not absolute) names the application's own copy where it has one */
     if (path != NULL && path[0] != '/' && strchr(path, ':') == NULL &&
         wgf_core_priv_fs_own_path(path, own, sizeof(own))) {
         wgf_core_priv_fs_resolve(own, full, sizeof(full));
@@ -395,7 +395,7 @@ bool wgf_core_priv_fs_normalize_path(const char *path, char *out, size_t out_siz
     if (path == NULL || out == NULL || out_size == 0) return false;
     out[0] = '\0';
     if (strncmp(path, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0) {
-        /* the program's own files: the prefix kept, the rest a path under their root */
+        /* the application's own files: the prefix kept, the rest a path under their root */
         base = sizeof(WGF_CORE_PRIV_FS_USER) - 1;
         if (base >= out_size) return false;
         memcpy(out, path, base);
@@ -460,7 +460,7 @@ static wgf_handle_t new_task(op_t op, const char *path)
     task_t *task_ptr;
     char normalized[WGF_CORE_PRIV_FS_PATH_MAX];
     if (!fs_running || !wgf_core_priv_fs_normalize_path(path, normalized, sizeof(normalized))) return 0;
-    /* what a program writes is its own, in its data directory: a plain path's write,
+    /* what an application writes is its own, in its data directory: a plain path's write,
        removal, or directory is the user: one, so a shipped file is never changed */
     if (!is_own(normalized) && op != OP_READ && op != OP_EXISTS && op != OP_LIST) {
         char own[sizeof(normalized)];
@@ -470,7 +470,7 @@ static wgf_handle_t new_task(op_t op, const char *path)
         memcpy(normalized, own, sizeof(normalized));
     }
     if (strncmp(normalized, WGF_CORE_PRIV_FS_USER, sizeof(WGF_CORE_PRIV_FS_USER) - 1) == 0 && user_root()[0] == '\0') {
-        wgf_log_warn("wgf_fs: %s refused: this machine has no user data directory to keep the program's own "
+        wgf_log_warn("wgf_fs: %s refused: this machine has no user data directory to keep the application's own "
                      "files in", normalized);
         return 0;
     }
@@ -492,7 +492,7 @@ static void run(task_t *task_ptr)
     const char *path = task_ptr->path;
     const bool plain = !is_own(path) && wgf_core_priv_fs_own_path(path, own, sizeof(own));
     switch (task_ptr->op) {
-        case OP_READ: /* a plain path reads the program's own copy first (resolve_read) */
+        case OP_READ: /* a plain path reads the application's own copy first (resolve_read) */
             if (task_ptr->cache_read != 0) {
                 const int state = wgf_core_priv_fs_cache_read_poll(task_ptr->cache_read);
                 if (state == 0) return; /* still reading */
@@ -535,7 +535,7 @@ static void run(task_t *task_ptr)
                                                            : WGF_FS_TASK_STATUS_FAILED;
             return;
         case OP_LIST: {
-            /* a plain path: the shipped directory's names and the program's own, each once */
+            /* a plain path: the shipped directory's names and the application's own, each once */
             wgf_core_priv_names_t names = {NULL, 0, 0};
             bool found = false;
             int k;

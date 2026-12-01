@@ -4,10 +4,10 @@
 #include <stdbool.h>
 
 /* libwgf's optional parts (CONVENTIONS.md, "An optional part is reached through its
- * hook"; ARCHITECTURE.md, "What a program links"), every layer's on one list. The
+ * hook"; ARCHITECTURE.md, "Optional parts"), every layer's on one list. The
  * frame, the runtime, and the stops never call a part by name: a part installs itself
- * the first time the program creates one of it, and they run it through this list, so
- * a program that never creates one doesn't link it. wgrender's registered modules
+ * the first time the application creates one of it, and they run it through this list, so
+ * an application that never creates one doesn't link it. wgrender's registered modules
  * (wgri_module_t, its src/wgr_module.c) without the constructors: nothing runs before
  * main but a static table's filling (WGF_CORE_PRIV_ON_LINK). A layer's other hooks
  * (gfx's draw and pick hooks, its actor kinds) stay its own. */
@@ -78,9 +78,9 @@ typedef struct wgf_core_priv_part_t {
     /* every frame, before its ticks, once its input is in: what the ticks and the frame read
        (the pointer over actors) */
     void (*begin_frame)(void);
-    /* every tick, just before the program's: a module's state as the tick begins (ecs) */
+    /* every tick, just before the application's: a module's state as the tick begins (ecs) */
     void (*tick_begin)(void);
-    /* every tick, after the program's, with the tick's dt: a module's systems (ecs) */
+    /* every tick, after the application's, with the tick's dt: a module's systems (ecs) */
     void (*tick)(float dt);
     void (*flush)(void);     /* gfx's frame end, before any pass: the frame's records to the GPU */
     void (*end_frame)(void); /* after gfx's frame is submitted */

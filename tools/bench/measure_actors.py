@@ -3,9 +3,9 @@
 hold it to the baseline.
 
     tools/bench/measure_actors.py [--runs N] [--write [--as before|flecs]] [--check]
-                                  [--program PATH] [row ...]
+                                  [--application PATH] [row ...]
 
-The program (tools/bench/actors/main.c, whose header says what each row and number is)
+The application (tools/bench/actors/main.c, whose header says what each row and number is)
 is built against linux-x64-release-headless, staged, and run once a row (default: every
 row it lists), flown by an autopilot so each frame is one tick and none waits for a
 display. Its rows: 10k and 50k actors static and moving, in flat and deep trees, with and
@@ -20,8 +20,8 @@ CPU of fast and slow cores doesn't mix them.
 --write records the rows, the machine, and the commit in docs/benchmarks.json ("actors")
 and renders docs/benchmarks.md again (tools/measure_sizes.py --render); --as before
 records them as the measurement from before actors (the nodes and entities they
-replaced), kept beside the current one, with --program naming that build of the
-program (and no store- rows); --as flecs as the store on flecs, which step 3b measured
+replaced), kept beside the current one, with --application naming that build of the
+application (and no store- rows); --as flecs as the store on flecs, which step 3b measured
 against sparse sets before removing it (kept for the record). --check fails a row past
 its baseline: its bytes by more than BYTES_TOLERANCE, exactly as on any machine; its time
 by more than ROW_TOLERANCE times this machine's own speed against the baseline's (the
@@ -29,7 +29,7 @@ median of the rows' ratios), so a row slower than the rest fails on a runner of 
 speed; every row, when the machine is MACHINE_TOLERANCE times slower in all; and on the
 machine that recorded the baseline (its CPU named the same), any row past LOCAL_TOLERANCE
 times its own, so a slowdown of every row alike fails there. Linux
-alone: the program reads glibc's mallinfo2. Standard library only.
+alone: the application reads glibc's mallinfo2. Standard library only.
 """
 import argparse
 import json
@@ -65,14 +65,14 @@ def build():
     return examples.build_at(VARIANT, 'bench_actors', SOURCE, into=WORK)
 
 
-def run(program, row):
+def run(application, row):
     """One row's numbers: {"<row>": {"bytes": .., "ns": ..}, ...} (a lookup row gives
     several)."""
     WORK.mkdir(parents=True, exist_ok=True)
     autopilot = WORK / 'bench.autopilot'
     autopilot.write_text('wgf-autopilot 1\nat 1000000 end\n')
     env = dict(os.environ, LIBWGF_AUTOPILOT=str(autopilot))
-    done = subprocess.run([str(program), row], capture_output=True, text=True, env=env, timeout=SECONDS)
+    done = subprocess.run([str(application), row], capture_output=True, text=True, env=env, timeout=SECONDS)
     if done.returncode != 0:
         raise RuntimeError(f'{row}: exit {done.returncode}\n' + (done.stdout + done.stderr)[-2000:])
     found = {}
@@ -107,10 +107,10 @@ def store_rows(runs):
     return results
 
 
-def measure(program, rows, runs):
+def measure(application, rows, runs):
     results = {}
     for row in rows:
-        each = [run(program, row) for _ in range(runs)]
+        each = [run(application, row) for _ in range(runs)]
         for name in each[0]:
             results[name] = dict(each[0][name])
             results[name]['ns'] = round(statistics.median(r[name]['ns'] for r in each), 2)
@@ -169,29 +169,29 @@ def commit():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('rows', nargs='*', help='rows to run (default: every row the program lists)')
+    ap.add_argument('rows', nargs='*', help='rows to run (default: every row the application lists)')
     ap.add_argument('--runs', type=int, default=3, help='runs of each row, the median taken (default 3)')
     ap.add_argument('--write', action='store_true', help='record the rows in docs/benchmarks.json and .md')
     ap.add_argument('--as', dest='label', choices=['current', 'before', 'flecs'], default='current',
                     help='with --write: the current measurement (default), the one from before actors, or flecs\'s')
     ap.add_argument('--check', action='store_true', help='fail a row past its baseline')
-    ap.add_argument('--program', type=Path, help='run this build of the program instead of building it')
+    ap.add_argument('--application', type=Path, help='run this build of the application instead of building it')
     args = ap.parse_args()
     if not sys.platform.startswith('linux'):
-        print('measure_actors: SKIPPING (the program reads glibc\'s mallinfo2: Linux alone)')
+        print('measure_actors: SKIPPING (the application reads glibc\'s mallinfo2: Linux alone)')
         return 77 if args.check else 0
     os.sched_setaffinity(0, {min(os.sched_getaffinity(0))})  # one core, the runs' too
     try:
-        program = args.program.resolve() if args.program else build()
-        listed = subprocess.run([str(program), '--list'], capture_output=True, text=True, check=True).stdout.split()
+        application = args.application.resolve() if args.application else build()
+        listed = subprocess.run([str(application), '--list'], capture_output=True, text=True, check=True).stdout.split()
         rows = args.rows or listed
         unknown = set(rows) - set(listed)
         if unknown:
-            print(f'measure_actors: no row {", ".join(sorted(unknown))} (the program has {", ".join(listed)})',
+            print(f'measure_actors: no row {", ".join(sorted(unknown))} (the application has {", ".join(listed)})',
                   file=sys.stderr)
             return 2
-        measured = measure(program, rows, args.runs)
-        if args.program is None and not args.rows:
+        measured = measure(application, rows, args.runs)
+        if args.application is None and not args.rows:
             measured.update(store_rows(args.runs))
     except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
         print(f'measure_actors: {e}', file=sys.stderr)

@@ -14,7 +14,7 @@
 /* 2D shapes: each its outline's points in its own units, placed through its actor into
  * the frame's logical pixels, then filled or outlined by immediate mode (wgf_draw.h),
  * so a turned, scaled shape is drawn exactly as a plain one. The kind (its free and its
- * draw) is set at the first create, so a program with no shape links none of this. */
+ * draw) is set at the first create, so an application with no shape links none of this. */
 
 #define TAU 6.28318530717958647692f
 #define MAX_POINTS 1024

@@ -58,7 +58,7 @@ static size_t utf8_whole_length(const char *text)
     return (lead + need > n) ? lead : n;
 }
 
-/* The last lines logged, kept for the program to read (wgf_log_set_history): a ring of
+/* The last lines logged, kept for the application to read (wgf_log_set_history): a ring of
  * `capacity`, `count` of them from `first`, guarded once core has started (the load workers
  * log too). */
 #define HISTORY_MAX 1024

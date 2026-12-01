@@ -13,12 +13,12 @@
 #include "wgf_replay.h"
 #include "wgf_touch.h"
 
-/* Replays, headless, through wgf_app_run as a program runs: a run played by events as a
- * window delivers them, recorded by the program, then played back in another run, the input
+/* Replays, headless, through wgf_app_run as an application runs: a run played by events as a
+ * window delivers them, recorded by the application, then played back in another run, the input
  * calls reading the same thing frame by frame; real input held back while a replay plays,
  * and noticed; pause and resume; the end; and what is refused: malformed text, playing
  * while recording, recording while playing. Nothing is written to a file: a recording is
- * the program's text. */
+ * the application's text. */
 
 static int failures;
 
@@ -312,7 +312,7 @@ int main(void)
            "complete: the key it held let go of");
     expect(replayed.seen[recorded_frames].mouse_x != 250.0f, "a real move held back is not caught up later");
     expect(wgf_replay_get_state() == WGF_PLAY_STATE_STOPPED && wgf_replay_get_recording()[0] == '\0',
-           "the program's end lets go of the replay and the recording");
+           "the application's end lets go of the replay and the recording");
 
     memset(&paused, 0, sizeof(paused));
     paused.complete_frame = -1;

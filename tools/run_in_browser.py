@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Run a wasm test program in a real browser: what node can't, such as IndexedDB.
+"""Run a wasm test in a real browser: what node can't, such as IndexedDB.
 
     tools/run_in_browser.py TEST_JS [--visits N] [--browser PATH] [--display headless|xvfb|screen]
 
 Serves TEST_JS's directory, then loads the test in a Chromium-based browser (headless
 by default) N times in one browser context, so what one visit stores is there for the
-next, as for a returning visitor. Visit k passes k as the program's one argument, so
-the program knows which visit it is. Each visit must end with exit code 0; the page's
+next, as for a returning visitor. Visit k passes k as the test's one argument, so
+the test knows which visit it is. Each visit must end with exit code 0; the page's
 console is printed as it comes. Exits 77 (ctest's skip) when no browser is found.
 Standard library only.
 """

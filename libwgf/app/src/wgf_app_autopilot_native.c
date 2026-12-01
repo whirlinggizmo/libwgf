@@ -6,7 +6,7 @@
 #include "wgf_log.h"
 
 /* An autopilot, natively: the file LIBWGF_AUTOPILOT names, read at the runtime's start. A
- * tool's way in, not the program's, so it is read before the first frame rather than
+ * tool's way in, not the application's, so it is read before the first frame rather than
  * as a task. */
 
 #define AUTOPILOT_MAX_BYTES (1 << 20)

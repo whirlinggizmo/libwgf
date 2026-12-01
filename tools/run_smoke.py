@@ -30,7 +30,7 @@ import examples  # noqa: E402
 import variants  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-PROBLEM = re.compile(r'\[(ERROR|FATAL)|\[panic\]|ABORTING')  # in the program's output
+PROBLEM = re.compile(r'\[(ERROR|FATAL)|\[panic\]|ABORTING')  # in the application's output
 
 
 def run(binary, frames, timeout, runner):

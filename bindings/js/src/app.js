@@ -5,13 +5,13 @@
 // C takes four function pointers, so four trampolines enter the wasm table, once: each
 // reads its handler when it fires, so a handler changed by a later wgf_app_run (a hot
 // reload's) is the one that runs, and no second function enters the table, which can't
-// take one back. Each also owns what C can't do for a JS program:
+// take one back. Each also owns what C can't do for a JS application:
 //
 // - it catches: a throw unwinding into the host's frames freezes the page on an opaque
 //   "Uncaught [object WebAssembly.Exception]". It is logged and ends the run, so it is seen
 //   rather than repeated every frame;
-// - it runs the behaviors (behavior.js) before the program's tick, frame, and shutdown, once
-//   the program has registered one;
+// - it runs the behaviors (behavior.js) before the application's tick, frame, and shutdown, once
+//   the application has registered one;
 // - it restores the wasm stack when the callback ends, fault or not, so a call that
 //   threw between saving and restoring the stack can't leave it moved.
 
@@ -32,7 +32,7 @@ function dispatch(which) {
             else if (which === 3) behaviors.end();
         }
         const handler = handlers[which];
-        // ticked while suspended for the behaviors' sake: the program's own tick waits
+        // ticked while suspended for the behaviors' sake: the application's own tick waits
         if (handler && !(which === 1 && behaviors !== null && behaviors.suspended())) handler();
     } catch (e) {
         faulted = true;

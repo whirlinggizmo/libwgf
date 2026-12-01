@@ -14,7 +14,7 @@ It is done when it ships three games ([SPEC.md](SPEC.md)): Asteroids, a chase-ca
 - [games/wardens/](games/wardens/README.md): helix's engine trial Wardens, its spec and assets unchanged, built in JS on the public API, played at <https://whirlinggizmo.github.io/libwgf/wardens/>.
 - [BUILDING.md](BUILDING.md#games-the-wgf-tool): making a game with the `wgf` tool: `./wgf new`, then `wgf serve`.
 - [docs/BINDINGS.md](docs/BINDINGS.md): how a binding maps libwgf's calls; the JS binding is [bindings/js/](bindings/js/README.md).
-- [docs/benchmarks.md](docs/benchmarks.md): every program's web size, beside libwgt's and wgrender-c's, which CI holds libwgf to.
+- [docs/benchmarks.md](docs/benchmarks.md): every application's web size, beside libwgt's and wgrender-c's, which CI holds libwgf to.
 - [docs/HISTORY.md](docs/HISTORY.md): what was built and decided, and why.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is left, in order.
 - [docs/COMPARISON.md](docs/COMPARISON.md): libwgf beside helix, for a developer choosing: what each comes with, size, speed, limits, and the same tasks on each.
@@ -34,4 +34,4 @@ Every preset, platform, and tool: [BUILDING.md](BUILDING.md).
 
 ## License
 
-zlib ([LICENSE](LICENSE)). The vendored code's licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which a program built with libwgf ships: `wgf export` and `wgf_app` put it beside the program.
+zlib ([LICENSE](LICENSE)). The vendored code's licenses are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), which an application built with libwgf ships: `wgf export` and `wgf_app` put it beside the application.

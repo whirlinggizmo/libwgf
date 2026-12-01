@@ -44,7 +44,7 @@
     ((uint8_t)(((handle) >> WGF_CORE_PRIV_HANDLE_KIND_SHIFT) & WGF_CORE_PRIV_HANDLE_KIND_MASK))
 
 /* Every kind of handle libwgf has, one list for the whole library, as wgrender's
- * wgr_handle.h did: a kind keeps its number in every program and run. The numbers are
+ * wgr_handle.h did: a kind keeps its number in every application and run. The numbers are
  * private; wgf_handle_get_kind_name gives each one's name, "<layer>.<type>".
  * Kinds fit in 6 bits, and 0 is "none". Each layer has a block of numbers. */
 typedef enum wgf_core_priv_handle_kind_t {
@@ -150,7 +150,7 @@ static inline bool wgf_core_priv_handle_pool_resolve(const wgf_core_priv_handle_
 }
 
 /* A public call's name where it resolves a handle, for the warning below: __func__ in a
- * debug build, NULL in a release one, so a shipped program carries no call names. */
+ * debug build, NULL in a release one, so a shipped application carries no call names. */
 #ifdef NDEBUG
 #define WGF_CORE_PRIV_CALLER NULL
 #else

@@ -70,7 +70,7 @@ function init() {
     publish();
 }
 
-// The scene is READY: its actors made, and what the program needs from it found once.
+// The scene is READY: its actors made, and what the application needs from it found once.
 function start() {
     loaded = true;
     Scene.instantiate(scene, stage);

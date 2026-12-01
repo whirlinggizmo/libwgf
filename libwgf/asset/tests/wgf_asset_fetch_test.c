@@ -11,7 +11,7 @@
 #include "wgf_core_thread_priv.h"
 #include "wgf_time.h"
 
-/* The program's downloads, natively (wgf_asset_set_fetching): wgrender's fetcher tests,
+/* The application's downloads, natively (wgf_asset_set_fetching): wgrender's fetcher tests,
  * ported (a fetch hook, a host only ever read, a broken download, answers from another
  * thread, six out at once), and libwgf's own: answers out of order, one never answered
  * (and the timeout that gives it up), a ping through the fetcher, and manifests served
@@ -30,7 +30,7 @@ static int failures;
         }                                                                                                            \
     } while (0)
 
-/* A program's downloader: handed each request, as a program's loop would. */
+/* An application's downloader: handed each request, as an application's loop would. */
 typedef void (*fetcher_t)(wgf_handle_t request, const char *url, const char *dest, void *user);
 static fetcher_t fetcher;
 static void *fetcher_user;
@@ -439,7 +439,7 @@ static void test_ping(void)
     fetcher = NULL;
 }
 
-/* Manifests natively: a URL host and the program's downloads. A listed file whose
+/* Manifests natively: a URL host and the application's downloads. A listed file whose
  * recorded hash matches is used without a request; one that doesn't match what the
  * manifest lists is refused; only the root is asked about again. */
 static void write_manifest(const char *dir, const char *files_json, const char *dirs_json)

@@ -36,7 +36,7 @@
  * which scrolls; a text field's on-screen keyboard; and a family's bold and italic faces.
  * And what RmlUi draws past triangles, counted as it is drawn (the dummy backend draws
  * nothing): gradients, a clip mask for rounded corners, a box shadow made on layers and
- * saved, filters and a backdrop filter composited, a mask image; and inside a program's
+ * saved, filters and a backdrop filter composited, a mask image; and inside an application's
  * own render target, where layers can't be, the documents drawn without them. */
 
 static int failures;
@@ -138,7 +138,7 @@ static wgf_element_t play, sound, volume, name, quit, first, logo, help, tip, fa
 static double hold_until; /* the steps wait until then: what RCSS does over time */
 static double faded_at;
 static float pulse_width, row_x, row_y;
-static wgf_texture_t own_target; /* a program's own render target, which documents are drawn into */
+static wgf_texture_t own_target; /* an application's own render target, which documents are drawn into */
 static int frame_number, ready_frame = -1;
 static double started;
 static wgf_platform_priv_gamepad_t pad;
@@ -352,7 +352,7 @@ static void ready(void)
     expect(play && sound && volume && name && quit && first && title && list && logo, "every element found");
     expect(help && tip && fade && pulse && row, "and those for what RCSS does over time");
     own_target = wgf_texture_create_target(200, 100);
-    expect(own_target != 0, "a render target of the program's own");
+    expect(own_target != 0, "a render target of the application's own");
     expect(wgf_document_find(document, "play") == play, "the same element, the same handle");
     expect(strcmp(wgf_handle_get_kind_name(play), "ui.element") == 0, "an element's kind");
     expect(wgf_document_find(document, "nothing") == 0 && wgf_document_find(document, "") == 0 &&
@@ -474,11 +474,11 @@ static void on_frame(void *user)
         expect(sgl_num_vertices() > before, "its boxes and text recorded");
         wgf_ui_priv_document_draw_counts(counts);
         expect(counts[4] >= 2 && counts[2] >= 8, "drawn again: its filters again, its box shadow kept");
-        expect(wgf_render_begin_target(own_target), "into the program's own target");
+        expect(wgf_render_begin_target(own_target), "into the application's own target");
         expect(wgf_ui_draw_documents(), "documents drawn inside it");
         wgf_render_end_target();
         wgf_ui_priv_document_draw_counts(counts);
-        expect(counts[5] > 0, "inside a program's target: layers refused, drawn into it instead");
+        expect(counts[5] > 0, "inside an application's target: layers refused, drawn into it instead");
         expect(wgf_ui_priv_document_element_bounds(play, &x, &y, &w, &h) && w == 200 && h == 32, "laid out by RCSS");
         expect(wgf_ui_priv_document_element_bounds(logo, &x, &y, &w, &h) && w == 2 && h == 2,
                "an image the document names, its size its file's");
@@ -504,7 +504,7 @@ static void on_frame(void *user)
     case 3:
         take();
         expect(happened(WGF_DOCUMENT_EVENT_CLICK, play), "a click on the button's label is the button's");
-        expect(!happened(WGF_DOCUMENT_EVENT_CHANGE, tabs), "a tab set by the program raised no event");
+        expect(!happened(WGF_DOCUMENT_EVENT_CHANGE, tabs), "a tab set by the application raised no event");
         expect(happened(WGF_DOCUMENT_EVENT_FOCUS, play) && wgf_document_get_focus(document) == play,
                "pressed, it took the focus");
         expect(wgf_input_is_keyboard_captured(), "an element focused: the keyboard the document's");
@@ -653,7 +653,7 @@ int main(void)
         int i, released = 0;
         for (i = 0; i < wgf_log_get_history_count(); i++)
             if (strstr(wgf_log_get_history_line(i), "isn't a resource") != NULL) released++;
-        expect(released == 0, "nothing let go of twice as the program ended");
+        expect(released == 0, "nothing let go of twice as the test ended");
     }
     return failures == 0 ? 0 : 1;
 }

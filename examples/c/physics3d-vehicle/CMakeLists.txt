@@ -1,5 +1,5 @@
 # physics3d-vehicle, built against a staged libwgf (../wgf_example.cmake). C++ too: the
-# library's physics is Jolt, which a program making a body links with C++'s runtime.
+# library's physics is Jolt, which an application making a body links with C++'s runtime.
 cmake_minimum_required(VERSION 3.21)
 project(physics3d_vehicle LANGUAGES C CXX)
 include(../wgf_example.cmake)

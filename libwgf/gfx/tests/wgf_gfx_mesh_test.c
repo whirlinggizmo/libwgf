@@ -101,7 +101,7 @@ int main(void)
     expect_shape(wgf_mesh_create_capsule(0.5f, 3.0f, 8, 16), "capsule");
     expect_shape(wgf_mesh_create_torus(2.0f, 0.5f, 24, 12), "torus");
 
-    /* a mesh of the program's own triangles: a strip of two quads, its normals made smooth */
+    /* a mesh of the application's own triangles: a strip of two quads, its normals made smooth */
     {
         const float strip[] = {0, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 2, 0.5f, 0, 2, 0.5f, 1};
         const float uvs[] = {0, 0, 0, 1, 0.5f, 0, 0.5f, 1, 1, 0, 1, 1};
@@ -111,7 +111,7 @@ int main(void)
         const float *v;
         expect(road != 0 && wgf_resource_get_status(road) == WGF_RESOURCE_STATUS_READY &&
                    wgf_mesh_create_triangles(strip, 18, NULL, 0, uvs, 12, indices, 12) != road,
-               "the program's own triangles: ready at once, and its own, never shared");
+               "the application's own triangles: ready at once, and its own, never shared");
         expect_shape(road, "triangles");
         v = wgf_gfx_priv_mesh_get_vertices(road, &count);
         expect(count == 6 && near(v[3 + 1], 1.0f) && v[2 * WGF_GFX_PRIV_MESH_VERTEX_FLOATS + 4] < 0.99f &&
@@ -222,7 +222,7 @@ int main(void)
             const float moved[] = {0, 1, 0, 0, 1, 1, 1, 1, 0};
             const wgf_mesh_t made = wgf_mesh_create_triangles(strip, 9, NULL, 0, NULL, 0, NULL, 0);
             expect(wgf_mesh_set_positions(made, moved, 9) && near(wgf_mesh_get_bounds_min(made).y, 1),
-                   "the program's own triangles, changed in place");
+                   "the application's own triangles, changed in place");
         }
     }
 

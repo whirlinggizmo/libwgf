@@ -23,7 +23,7 @@
 #include "shaders/wgf_gfx_quads.glsl.h"
 
 /* Sprite batches on a 2D stage: an actor holding many quads as 32-byte records, the
- * program's to write in bulk, drawn as one instanced draw among the frame's immediate mode
+ * application's to write in bulk, drawn as one instanced draw among the frame's immediate mode
  * (a command, as 2D particles are). A batch owns a GPU buffer its records go up to in the
  * frame it is first drawn, written once that frame however many stages draw it; each draw
  * binds it from its start, so no base instance is needed (WebGL2). The part is installed by

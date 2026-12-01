@@ -10,7 +10,7 @@
 
 /* Replays (wgf_replay.h): a recording written as the autopilot recorder writes a file
  * (wgf_app_record.c), into memory, and an autopilot's inputs played by the autopilot's own
- * parser and player (wgf_app_autopilot.c), straight to the program, with real input held
+ * parser and player (wgf_app_autopilot.c), straight to the application, with real input held
  * back meanwhile. The runtime reaches it through the hook its first call sets. */
 
 static struct {
@@ -118,8 +118,8 @@ bool wgf_replay_start_recording(void)
     replay.recorded = 0;
     at = wgf_mouse_get_position();
     wgf_app_priv_writer_line(&replay.writer,
-                             "wgf-autopilot 1\n# recorded by the program (wgf_replay.h): every input as it reached it,"
-                             " frame by frame\nat 0 mouse move %g %g\n",
+                             "wgf-autopilot 1\n# recorded by the application (wgf_replay.h): every input as it reached"
+                             " it, frame by frame\nat 0 mouse move %g %g\n",
                              at.x, at.y);
     replay.writer.mouse_x = at.x;
     replay.writer.mouse_y = at.y;

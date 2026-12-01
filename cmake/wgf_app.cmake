@@ -1,14 +1,14 @@
-# wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): a program on libwgf in C, outside libwgf,
+# wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): an application on libwgf in C, outside libwgf,
 # built against the libwgf this file is staged in, $WGF_HOME/cmake/: an unpacked release of
 # libwgf, or a checkout's dist/ (tools/stage_variant.py stages it). A project includes it once
 # and calls wgf_app; `wgf new --lang c` makes one (templates/c/CMakeLists.txt, which reads
 # WGF_HOME). A binding for another language, in its own repository, can hand it the C it makes.
 #
-# - ASSETS: the program's files, copied beside it at each build (natively <build>/assets, on the
+# - ASSETS: the application's files, copied beside it at each build (natively <build>/assets, on the
 #   web <build>/<name>/assets), so wgf_asset_set_host("assets") finds them everywhere.
-# - The vendored code's notices (THIRD_PARTY_NOTICES.md), which a program ships, are copied
+# - The vendored code's notices (THIRD_PARTY_NOTICES.md), which an application ships, are copied
 #   beside it at each build as libwgf-THIRD_PARTY_NOTICES.md.
-# - On the web (emcmake) the program is <build>/<name>/<name>.js and .wasm, beside its page:
+# - On the web (emcmake) the application is <build>/<name>/<name>.js and .wasm, beside its page:
 #   the app's web/index.html, written once from libwgf's (web/page.html) when it has none, and
 #   the app's own from then on.
 #
@@ -23,7 +23,7 @@
 #   wgf_home   the libwgf this file is staged in ($WGF_HOME)
 #   wgf_lib    the variant's folder, $WGF_HOME/lib/<platform>/<variant>/ (its archive, and on the
 #              web its full host)
-#   wgf_page   the page a web program is shown in, $WGF_HOME/web/page.html
+#   wgf_page   the page a web application is shown in, $WGF_HOME/web/page.html
 
 get_filename_component(wgf_home "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(wgf_page "${wgf_home}/web/page.html")
@@ -106,7 +106,7 @@ function(wgf_app name)
     else()
         set(beside "$<TARGET_FILE_DIR:${name}>")
     endif()
-    # the vendored code's notices, which a program ships (THIRD_PARTY_NOTICES.md says why),
+    # the vendored code's notices, which an application ships (THIRD_PARTY_NOTICES.md says why),
     # copied beside it at each build, as wgf export copies them into a JS game's
     add_custom_target(${name}_notices ALL
                       COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${wgf_home}/THIRD_PARTY_NOTICES.md"

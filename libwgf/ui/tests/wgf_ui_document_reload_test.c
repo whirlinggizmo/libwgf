@@ -15,10 +15,10 @@
 #include "wgf_window.h"
 
 /* Documents loaded again in place (wgf_asset_reload), headless, frame by frame through the
- * runtime: the program changes a document's elements (text, a class, an attribute, a
+ * runtime: the application changes a document's elements (text, a class, an attribute, a
  * checkbox, an element's RML, the focus), and its file is saved changed, an element gone, one
  * new, the file's own text changed. The same handles, the elements of their ids, the
- * program's changes made again (the last of each), the file's text where the program set
+ * application's changes made again (the last of each), the file's text where the application set
  * none, the focus and visibility kept, the gone element's handle refused. Then its style
  * sheet saved, read again rather than cached; then the file saved half-written, keeping it as
  * it was. And first loads of files that aren't documents FAILED: one cut short, which RmlUi
@@ -114,7 +114,7 @@ static void changed_by_the_program(void)
                wgf_element_set_attribute(title, "data-x", "7") && wgf_element_set_checked(on, true) &&
                wgf_element_set_rml(list, "<p id=\"item\">a</p>") && wgf_element_set_text(score, "43") &&
                wgf_document_set_focus(document, go),
-           "changed by the program");
+           "changed by the application");
     expect(width_of(box) == 100.0f, "its box as its style sheet says");
 }
 
@@ -122,8 +122,8 @@ static void after_the_save(void)
 {
     expect(wgf_resource_get_status(document) == WGF_RESOURCE_STATUS_READY, "READY, the same handle");
     expect(wgf_handle_is_alive(title) && strcmp(wgf_element_get_text(title), "Options, again") == 0,
-           "the title's handle on the new title, its text the file's: the program set none");
-    expect(strcmp(wgf_element_get_text(score), "43") == 0, "the program's text made again, the last of it");
+           "the title's handle on the new title, its text the file's: the application set none");
+    expect(strcmp(wgf_element_get_text(score), "43") == 0, "the application's text made again, the last of it");
     expect(wgf_element_has_class(title, "hot") && strcmp(wgf_element_get_attribute(title, "data-x"), "7") == 0,
            "its class and attribute made again");
     expect(wgf_element_is_checked(on), "the checkbox checked again");

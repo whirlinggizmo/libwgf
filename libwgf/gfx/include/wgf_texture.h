@@ -79,7 +79,7 @@ WGF_API wgf_texture_t wgf_texture_create_target(int width, int height);
 /* Creates a texture in code, `width` by `height` pixels of RGBA, transparent black until
  * written.
  *
- * Use it for a minimap, fog of war, or a picture the program works out. It is made from
+ * Use it for a minimap, fog of war, or a picture the application works out. It is made from
  * numbers: READY at once, with no path, and no mipmaps.
  *
  * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged). */
@@ -192,7 +192,7 @@ WGF_API int wgf_texture_read_get_size(wgf_texture_read_t read);
  *
  * With wgf_render_read_screen, this takes a screenshot.
  *
- * - The path works as for wgf_fs_write: the file is the program's own, in its data
+ * - The path works as for wgf_fs_write: the file is the application's own, in its data
  *   directory, with its directories made, and a read by the same path finds it. On the
  *   web it is kept in the browser's store.
  * - On the web a screenshot (a read of wgf_render_read_screen) is also offered to the

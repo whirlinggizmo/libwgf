@@ -11,14 +11,14 @@
 #include "wgf_random.h"
 
 /* Recording an autopilot, natively (wgf_app_autopilot_priv.h; BUILDING.md, "Autopilot
- * files"), in a program built to record alone: the window's events written as an
+ * files"), in an application built to record alone: the window's events written as an
  * autopilot is (wgf_app_record.c), each frame's lines going to the file as the frame
  * starts, so a crash keeps what was played; the end and the probes' last values are
  * written as it stops.
  *
- * A program whose loads are in flight as recording starts (its init's) is recorded from
+ * An application whose loads are in flight as recording starts (its init's) is recorded from
  * their end: the file waits for them (`wait core.loading == 0`), its frames count from
- * the program's frame they ended in, and what was given during them is written at 0, so
+ * the application's frame they ended in, and what was given during them is written at 0, so
  * a replay holds it through its own load, however long that takes. */
 
 static struct {
@@ -26,7 +26,7 @@ static struct {
     wgf_app_priv_writer_t writer;
     bool decided;    /* whether it waits, decided at the first event or frame (the init's loads made) */
     bool waits;      /* the start's loads were in flight: frames count from their end */
-    long start;      /* waiting: the program's frame they ended in; -1 until they have */
+    long start;      /* waiting: the application's frame they ended in; -1 until they have */
 } rec;
 
 /* The writer's lines so far, to the file. */
@@ -36,7 +36,7 @@ static void write_out(void)
     wgf_app_priv_writer_take(&rec.writer);
 }
 
-/* Whether the recording waits for the start's loads, decided once, after the program's init. */
+/* Whether the recording waits for the start's loads, decided once, after the application's init. */
 static void decide(void)
 {
     if (rec.decided) return;
@@ -49,7 +49,7 @@ static void decide(void)
     }
 }
 
-/* The program's frame `frame` as the recording's: itself, or when the recording waits,
+/* The application's frame `frame` as the recording's: itself, or when the recording waits,
  * counted from the frame the start's loads ended in (0 until then). */
 static long at(long frame)
 {
@@ -66,7 +66,7 @@ static bool record_start(void)
         wgf_log_error("wgf_autopilot: LIBWGF_AUTOPILOT_RECORD names %s, which can't be written", path);
         return false;
     }
-    fprintf(rec.file, "wgf-autopilot 1\n# recorded by hand: every input as it reached the program, frame by frame\n"
+    fprintf(rec.file, "wgf-autopilot 1\n# recorded by hand: every input as it reached the application, frame by frame\n"
                       "seed %d\n",
             wgf_random_get_seed());
     wgf_log_info("wgf_autopilot: recording to %s", path);

@@ -173,13 +173,13 @@ function bytesOut(pointer, size) {
 // C takes four function pointers, so four trampolines enter the wasm table, once: each
 // reads its handler when it fires, so a handler changed by a later wgf_app_run (a hot
 // reload's) is the one that runs, and no second function enters the table, which can't
-// take one back. Each also owns what C can't do for a JS program:
+// take one back. Each also owns what C can't do for a JS application:
 //
 // - it catches: a throw unwinding into the host's frames freezes the page on an opaque
 //   "Uncaught [object WebAssembly.Exception]". It is logged and ends the run, so it is seen
 //   rather than repeated every frame;
-// - it runs the behaviors (behavior.js) before the program's tick, frame, and shutdown, once
-//   the program has registered one;
+// - it runs the behaviors (behavior.js) before the application's tick, frame, and shutdown, once
+//   the application has registered one;
 // - it restores the wasm stack when the callback ends, fault or not, so a call that
 //   threw between saving and restoring the stack can't leave it moved.
 
@@ -200,7 +200,7 @@ function dispatch(which) {
             else if (which === 3) behaviors.end();
         }
         const handler = handlers[which];
-        // ticked while suspended for the behaviors' sake: the program's own tick waits
+        // ticked while suspended for the behaviors' sake: the application's own tick waits
         if (handler && !(which === 1 && behaviors !== null && behaviors.suspended())) handler();
     } catch (e) {
         faulted = true;
@@ -253,13 +253,13 @@ export function wgf_app_run(init, tick, frame, shutdown) {
 }
 
 // wgf: behaviors
-// The JS binding's behaviors: the program's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
-// keeps it only for a program that names Behavior, and the host each parameter call only for
+// The JS binding's behaviors: the application's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
+// keeps it only for an application that names Behavior, and the host each parameter call only for
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
-// Nothing in C calls a behavior. The run takes the ecs's events before each of the program's
+// Nothing in C calls a behavior. The run takes the ecs's events before each of the application's
 // ticks and frames (wgf_world_pop_events) and makes, tells, and ends the objects from them.
-// It starts doing so at the first Behavior.register or Behavior.tag, so a program with no
+// It starts doing so at the first Behavior.register or Behavior.tag, so an application with no
 // behaviors can still take the events itself.
 
 const behaviorTypes = new Map(); // name -> the class made for it
@@ -270,7 +270,7 @@ let behaviorOrder = [];
 const behaviorEvents = new Int32Array(4 * 64);
 
 /**
- * A behavior: the program's code on an actor. Extend it, and register the class by name:
+ * A behavior: the application's code on an actor. Extend it, and register the class by name:
  *
  *     class Rock extends Behavior {
  *         onTick(dt) { Motion.setVelocity(this.actor, ...); }
@@ -282,7 +282,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
- * - `onTick` and `onFrame` before the program's own, skipped while the actor is paused in the
+ * - `onTick` and `onFrame` before the application's own, skipped while the actor is paused in the
  *   tree (`wgf_actor_is_paused_in_tree`).
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
@@ -441,7 +441,7 @@ function behaviorsOn() {
 
 // What the run calls (app.js's `behaviors`), once a behavior is registered.
 const behaviorRun = {
-    // Whether the game is suspended now, for any reason: the program's tick is skipped then.
+    // Whether the game is suspended now, for any reason: the application's tick is skipped then.
     suspended() {
         return wgf_loop_is_suspended_now();
     },
@@ -591,8 +591,8 @@ export const WGF_PLAY_STATE_COMPLETE = 3;
  *   from the start.
  *
  * An object, such as an actor or a voice, takes a resource in any status. Until the
- * resource is READY it draws or plays a stand-in, or nothing, as each kind's header says. So a
- * program can create everything at once and never wait. The status is for what a program
+ * resource is READY it draws or plays a stand-in, or nothing, as each kind's header says. So an
+ * application can create everything at once and never wait. The status is for what an application
  * wants to show, such as a loading screen.
  */
 export const WGF_RESOURCE_STATUS_NONE = 0;
@@ -826,7 +826,7 @@ export const WGF_MOUSE_CURSOR_NOT_ALLOWED = 10;
  * - Level is measured once the device is held within 3 degrees for half a second. That happens
  *   as the tilt starts, after the screen turns, and after wgf_tilt_calibrate. The tilt reads 0
  *   meanwhile.
- * - Once asked for, readings are taken as each frame ends. A program that never asks links
+ * - Once asked for, readings are taken as each frame ends. An application that never asks links
  *   none of the tilt's code.
  */
 export const WGF_TILT_STATUS_OFF = 0;
@@ -873,12 +873,12 @@ export const WGF_WINDOW_OS_IOS = 6;
  *
  * A path is an asset. Creating a resource from a path goes through here, as does every
  * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
- * scene's files. Those calls are what link this layer, so a program that only makes
+ * scene's files. Those calls are what link this layer, so an application that only makes
  * generated content links none of it.
  *
  * A relative path is looked for under the asset host, which needs no setting:
  *
- *   natively  the host is the program's own directory (where its executable is,
+ *   natively  the host is the application's own directory (where its executable is,
  *             wherever it was started from), which is the file storage's root
  *             (wgf_fs.h). Files are read where they are, as without this layer
  *   web       the host is the page's own directory: its document's base URL, so a
@@ -897,20 +897,20 @@ export const WGF_WINDOW_OS_IOS = 6;
  *   name. Natively that needs fetching turned on. Without it the load fails, logged with
  *   the URL.
  *
- * A resource makes its own file local as it loads (wgf_resource.h). So a program only
+ * A resource makes its own file local as it loads (wgf_resource.h). So an application only
  * ENSURES a file to have it local without loading it:
  * - to fetch ahead, such as a level's files during a menu
  * - to fetch from an explicit source (a fetch_url)
  * - to read the file itself
  *
- * An ensure is a task: a handle whose status, local path, and progress the program reads.
+ * An ensure is a task: a handle whose status, local path, and progress the application reads.
  * Nothing is called back. Destroy the task when you are done with it. A path ensured from
  * an explicit source is what a later create of that path loads, wherever it was found.
  *
  * A file in a format that names other files is ensured with them, when the layer that
  * reads the format registers how to list them (core's lister, wgf_core_load_priv.h). The
  * task is DONE once all of them are local.
- * - A glTF file's buffers and images are listed, in a program with glTF (one that calls
+ * - A glTF file's buffers and images are listed, in an application with glTF (one that calls
  *   wgf_mesh_create).
  * - A scene's files aren't listed yet. To ensure a scene ahead, also ensure the files its
  *   lines name.
@@ -937,13 +937,13 @@ export const WGF_ASSET_TASK_STATUS_FAILED = 3;
  *               CORS consent. So a changed file is always noticed, and an unchanged one
  *               is stored again.
  *   TRUST       a cached copy is used without asking, however old. For offline-first
- *               play, a deploy whose files never change, or a program that evicts by
+ *               play, a deploy whose files never change, or an application that evicts by
  *               itself.
  *   OFF         nothing is kept between runs, and what earlier runs kept is neither
  *               used nor deleted. For development.
  *
  * Natively, downloads in the cache directory are used as they are, in every mode. Asking
- * the server needs headers the program's fetcher doesn't carry. (Manifests do work
+ * the server needs headers the application's fetcher doesn't carry. (Manifests do work
  * natively; see below.)
  *
  * FORCE_FETCH is a plain GET in every mode, and fails without an answer. A mode applies to
@@ -1124,12 +1124,12 @@ export const WGF_DRAW_FILL_CLOCKWISE = 2;
  *   Left Control or Q    FREE: down. So does a pad's left bumper
  *
  * - FREE moves where the camera looks.
- * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The program sets
+ * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The application sets
  *   that height, for stairs or a jump.
  * - Every pad is read, and the one pushed furthest wins.
  * - Keys aren't read while the keyboard is captured. The mouse doesn't look while the pointer
  *   is captured, as when a UI has it (wgf_input.h).
- * - The camera's position is read each frame, so the program may move it. While it flies, only
+ * - The camera's position is read each frame, so the application may move it. While it flies, only
  *   the look (wgf_fly_set_look) turns it.
  * - Every flown camera moves by the same input, so fly one at a time.
  * - A camera that also follows (wgf_follow.h) is placed by both.
@@ -1155,7 +1155,7 @@ export const WGF_FLY_MODE_FIRST_PERSON = 2;
  * - CHASE: the offset is turned with the target's heading (its turn about y). It swings round
  *   to it, smoothed, so it stays behind a car.
  * - FIXED: the offset isn't turned.
- * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the program sets, from a
+ * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the application sets, from a
  *   stick or the pointer.
  *
  * Either kind of camera shakes. wgf_follow_shake adds trauma (0 to 1), which is lost over
@@ -1215,8 +1215,8 @@ export const WGF_LIGHT_TYPE_SPOT = 2;
  *
  * wgf_presentation_set sets the mode and the design size.
  * - Set it any time. It takes effect at the next frame.
- * - A program that never sets a mode links none of the fitting code.
- * - Natively, a window whose size the program didn't set (wgf_window_set_size) opens at the
+ * - An application that never sets a mode links none of the fitting code.
+ * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
  *   design size.
  * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
  *   that isn't one.
@@ -2540,7 +2540,7 @@ export function wgf_handle_is_alive(handle) {
  * Sets or gets the root that paths resolve against.
  *
  * - Natively the root is a directory, absolute or relative to the working directory. The
- *   default is the program's own directory, where its executable is. Where that can't be
+ *   default is the application's own directory, where its executable is. Where that can't be
  *   told, the default is the working directory.
  * - On the web the default is "/wgf". Another root is another browser store, and requests
  *   wait while it opens.
@@ -2731,16 +2731,16 @@ export function wgf_fs_task_destroy(task) {
 
 // wgf: call wgf_identity_set_company
 /**
- * Sets or gets the program's identity: its company and product names.
+ * Sets or gets the application's identity: its company and product names.
  *
- * On the desktop, the identity names the program's own directories:
+ * On the desktop, the identity names the application's own directories:
  * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
  * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
  * - The company is "DefaultCompany" until set, so that no unset name looks like anyone's.
  * - The product is the executable's name without its extension. Where that can't be
  *   told, it is "DefaultApp".
  *
- * Set both for anything you ship. Two programs left with the defaults and the same name
+ * Set both for anything you ship. Two applications left with the defaults and the same name
  * share a cache, and renaming the executable would leave its cache behind. Set them before
  * libwgf keeps any files.
  *
@@ -2765,7 +2765,7 @@ export function wgf_identity_set_company(company) {
 
 // wgf: call wgf_identity_get_company
 /**
- * Sets or gets the program's identity: its company and product names.
+ * Sets or gets the application's identity: its company and product names.
  *
  * See wgf_identity_set_company for the rest.
  */
@@ -2776,7 +2776,7 @@ export function wgf_identity_get_company() {
 
 // wgf: call wgf_identity_set_product
 /**
- * Sets or gets the program's identity: its company and product names.
+ * Sets or gets the application's identity: its company and product names.
  *
  * See wgf_identity_set_company for the rest.
  */
@@ -2789,7 +2789,7 @@ export function wgf_identity_set_product(name) {
 
 // wgf: call wgf_identity_get_product
 /**
- * Sets or gets the program's identity: its company and product names.
+ * Sets or gets the application's identity: its company and product names.
  *
  * See wgf_identity_set_company for the rest.
  */
@@ -2829,7 +2829,7 @@ export function wgf_log_get_level() {
 
 // wgf: call wgf_log_set_history
 /**
- * Keeps the last lines logged for the program to read, such as for a game's console or a
+ * Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * - set_history keeps the last `count` lines, at most 1024 (default: 0, none). It forgets
@@ -2849,7 +2849,7 @@ export function wgf_log_set_history(count) {
 
 // wgf: call wgf_log_get_history
 /**
- * Keeps the last lines logged for the program to read, such as for a game's console or a
+ * Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * See wgf_log_set_history for the rest.
@@ -2861,7 +2861,7 @@ export function wgf_log_get_history() {
 
 // wgf: call wgf_log_get_history_count
 /**
- * Keeps the last lines logged for the program to read, such as for a game's console or a
+ * Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * See wgf_log_set_history for the rest.
@@ -2873,7 +2873,7 @@ export function wgf_log_get_history_count() {
 
 // wgf: call wgf_log_get_history_line
 /**
- * Keeps the last lines logged for the program to read, such as for a game's console or a
+ * Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * See wgf_log_set_history for the rest.
@@ -2885,7 +2885,7 @@ export function wgf_log_get_history_line(index) {
 
 // wgf: call wgf_log_get_history_level
 /**
- * Keeps the last lines logged for the program to read, such as for a game's console or a
+ * Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * See wgf_log_set_history for the rest.
@@ -2897,7 +2897,7 @@ export function wgf_log_get_history_level(index) {
 
 // wgf: call wgf_log_clear_history
 /**
- * Keeps the last lines logged for the program to read, such as for a game's console or a
+ * Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * See wgf_log_set_history for the rest.
@@ -3086,8 +3086,8 @@ export function wgf_random_shuffle(values) {
  * Creates a generator of the game's own, seeded with `seed`, and destroys one.
  *
  * Use one where a part of the game should draw its own numbers, such as a world's layout.
- * Then the program's sequence, which an autopilot seeds, stays the game's. A generator
- * takes the same steps as the program's, so a seed gives the same numbers everywhere.
+ * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
+ * takes the same steps as the application's, so a seed gives the same numbers everywhere.
  *
  * Returns 0 if there are already 4096 generators.
  */
@@ -3130,7 +3130,7 @@ export function wgf_random_get_generator_seed(generator) {
 
 // wgf: call wgf_random_next_float
 /**
- * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+ * Returns a generator's next numbers, as the application's calls above do, and shuffles as
  * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
  */
 export function wgf_random_next_float(generator) {
@@ -3140,7 +3140,7 @@ export function wgf_random_next_float(generator) {
 
 // wgf: call wgf_random_next_range
 /**
- * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+ * Returns a generator's next numbers, as the application's calls above do, and shuffles as
  * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
  */
 export function wgf_random_next_range(generator, min, max) {
@@ -3150,7 +3150,7 @@ export function wgf_random_next_range(generator, min, max) {
 
 // wgf: call wgf_random_next_int
 /**
- * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+ * Returns a generator's next numbers, as the application's calls above do, and shuffles as
  * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
  */
 export function wgf_random_next_int(generator, min, max) {
@@ -3160,7 +3160,7 @@ export function wgf_random_next_int(generator, min, max) {
 
 // wgf: call wgf_random_next_shuffle
 /**
- * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+ * Returns a generator's next numbers, as the application's calls above do, and shuffles as
  * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
  *
  * Here `values` is an array, and its length is the count: size it first. An empty array is filled with nothing.
@@ -4550,7 +4550,7 @@ export function wgf_window_can_fullscreen() {
  * Sets or gets where the window is: its top-left in the desktop's coordinates.
  *
  * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
- * returns false, and getting returns 0, where programs don't place their windows: the web, and
+ * returns false, and getting returns 0, where applications don't place their windows: the web, and
  * a Wayland desktop, whose compositor places them.
  */
 export function wgf_window_set_position(x, y) {
@@ -4585,7 +4585,7 @@ export function wgf_window_get_y() {
  * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
  *
  * - There is at least one monitor: the screen.
- * - Moving the window to another monitor returns false where programs don't place their
+ * - Moving the window to another monitor returns false where applications don't place their
  *   windows.
  * - A monitor's size is in logical pixels, and its position in the desktop's coordinates.
  * - A monitor that isn't there gives 0 and "".
@@ -4678,7 +4678,7 @@ export function wgf_window_get_monitor_name(monitor) {
 /**
  * Sets or gets whether the window is shown or hidden (default: shown).
  *
- * The program runs either way. Hiding the window at open, then showing it once loaded, avoids
+ * The application runs either way. Hiding the window at open, then showing it once loaded, avoids
  * showing an empty window.
  */
 export function wgf_window_set_visible(visible) {
@@ -5049,7 +5049,7 @@ export function wgf_window_get_os() {
 
 // wgf: call wgf_window_is_web
 /**
- * Returns whether the program runs in a web page.
+ * Returns whether the application runs in a web page.
  */
 export function wgf_window_is_web() {
     const value = host["_wgf_window_is_web"]();
@@ -5062,22 +5062,22 @@ export function wgf_window_is_web() {
  *
  * - A URL ("https://host/assets") is a fetch origin on both platforms. A missing file is
  *   downloaded from it and cached: on the web in the browser's storage, and natively in
- *   the cache directory, by the program (see fetching, below).
+ *   the cache directory, by the application (see fetching, below).
  * - Anything else is a local directory. An absolute path is used as it is.
- * - A relative path ("../assets") is read against the program's own directory on both
+ * - A relative path ("../assets") is read against the application's own directory on both
  *   platforms: the executable's natively, and the page's on the web. It is never read
- *   against the working directory. So the same line in a program means the same
- *   everywhere, and a double-clicked program finds its files.
+ *   against the working directory. So the same line in an application means the same
+ *   everywhere, and a double-clicked application finds its files.
  * - A file: URL ("file:///opt/game/assets") names a local directory too, natively only. A
  *   browser reads no file: URLs.
- * - NULL or "" puts back the default above, the program's directory, as "." does.
+ * - NULL or "" puts back the default above, the application's directory, as "." does.
  *
  * A local host is only ever read. A file downloaded under one, such as a fetch_url's file
  * or a "://" redirect's, goes in the cache directory, so a shipped file is never
  * overwritten. The paths are the same everywhere, and only the host differs.
  *
  * Returns false for a host of 512 bytes or more, or for a relative one that makes too long
- * a path under the program's directory.
+ * a path under the application's directory.
  */
 export function wgf_asset_set_host(host_) {
     const mark = host["stackSave"]();
@@ -5090,8 +5090,8 @@ export function wgf_asset_set_host(host_) {
 /**
  * Returns the host, as set or the default, without a trailing slash.
  *
- * - Natively it is the storage root: the program's directory or the directory set, as a
- *   path. A relative one is joined to the program's directory.
+ * - Natively it is the storage root: the application's directory or the directory set, as a
+ *   path. A relative one is joined to the application's directory.
  * - On the web it is the directory of the document's base URL.
  */
 export function wgf_asset_get_host() {
@@ -5103,8 +5103,8 @@ export function wgf_asset_get_host() {
 /**
  * Sets the cache directory, natively: where downloads land and later runs find them.
  *
- * It is a local directory, made as needed. By default it is the program's own directory
- * under the user's cache directory: <user cache>/<company>/<product>, by the program's
+ * It is a local directory, made as needed. By default it is the application's own directory
+ * under the user's cache directory: <user cache>/<company>/<product>, by the application's
  * identity (see wgf_identity.h: set it for anything you ship).
  * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
  * - On macOS it is ~/Library/Caches.
@@ -5133,7 +5133,7 @@ export function wgf_asset_get_cache_dir() {
 
 // wgf: call wgf_asset_set_fetching
 /**
- * Sets or gets whether the program does downloads (default: off).
+ * Sets or gets whether the application does downloads (default: off).
  *
  * Turning it off fails the requests not yet taken, at the next update. Requests already
  * taken are still answered. The setter returns false on the web, where the browser
@@ -5146,7 +5146,7 @@ export function wgf_asset_set_fetching(enabled) {
 
 // wgf: call wgf_asset_is_fetching
 /**
- * Sets or gets whether the program does downloads (default: off).
+ * Sets or gets whether the application does downloads (default: off).
  *
  * See wgf_asset_set_fetching for the rest.
  */
@@ -5274,11 +5274,11 @@ export function wgf_asset_evict(path) {
  * - The wgf tool's own builds enable it (`wgf serve`, `build`, and `run`); a game's export
  *   doesn't. On the web the host decides: it is enabled when the host exports this call.
  * - Call it before the assets are made. What a reload keeps is kept from then on: the
- *   changes a program makes to a document's elements, the name of a model's clip playing.
+ *   changes an application makes to a document's elements, the name of a model's clip playing.
  * - Natively, with a local host, the files loaded are watched: a file saved, or one a loaded
  *   file names, loads again by itself (wgf_asset_reload) once its save has settled, within
  *   half a second. On the web `wgf serve` tells the page instead.
- * - Without it, nothing is kept for a reload, and a program pays nothing for one.
+ * - Without it, nothing is kept for a reload, and an application doesn't pay for one.
  *
  * Returns true.
  */
@@ -5333,7 +5333,7 @@ export function wgf_asset_reload(path) {
  * Returns true if wgf_asset_reload(path) would bring the saved file into everything made
  * from it: at least one resource was made from `path` or from a file that names it, and
  * each is of a kind that loads again. A tool that watches files asks this first, and starts
- * the program again for a file it can't load again in place.
+ * the application again for a file it can't load again in place.
  *
  * Returns false if any resource made from it is of a kind that doesn't load again, if
  * nothing was made from it (a file not loaded yet),
@@ -5541,7 +5541,7 @@ export function wgf_asset_group_add(group, task) {
  *       textures/rock.png loads mods/hd/textures/rock.png if it exists, else its own
  *   wgf_asset_add_redirect("models/", "https://cdn.example.com/game/models/");
  *       a target with "://" is where the file downloads from (by the browser, or
- *       natively by the program's fetcher). It is still cached and loaded as models/...
+ *       natively by the application's fetcher). It is still cached and loaded as models/...
  *
  * - Path rules stack. Every matching rule is tried, the last added first, then the file's
  *   own path. So later rules sit on top: a mod over a mod, or fr-CA over fr.
@@ -5589,7 +5589,7 @@ export function wgf_asset_clear_redirects() {
  * - On the web it is a HEAD request. Any response counts, even a 404, and another origin
  *   needs no CORS headers.
  * - Natively, a local host is DONE if its directory exists. A URL host is asked through
- *   the program's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
+ *   the application's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
  *   the task is FAILED.
  *
  * Returns 0 if there is no room for another task.
@@ -6709,7 +6709,7 @@ export function wgf_texture_create_target(width, height) {
  * Creates a texture in code, `width` by `height` pixels of RGBA, transparent black until
  * written.
  *
- * Use it for a minimap, fog of war, or a picture the program works out. It is made from
+ * Use it for a minimap, fog of war, or a picture the application works out. It is made from
  * numbers: READY at once, with no path, and no mipmaps.
  *
  * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged).
@@ -6930,7 +6930,7 @@ export function wgf_texture_read_get_size(read) {
  *
  * With wgf_render_read_screen, this takes a screenshot.
  *
- * - The path works as for wgf_fs_write: the file is the program's own, in its data
+ * - The path works as for wgf_fs_write: the file is the application's own, in its data
  *   directory, with its directories made, and a read by the same path finds it. On the
  *   web it is kept in the browser's store.
  * - On the web a screenshot (a read of wgf_render_read_screen) is also offered to the
@@ -7000,8 +7000,8 @@ export function wgf_font_create(path) {
  * Enables bitmap fonts (a .fnt, or an image of glyphs: see wgf_font_create), or says whether
  * they are enabled.
  *
- * Bitmap fonts are linked on purpose. This call links the code that reads their files, so a
- * program with TrueType fonts alone carries none of it. A game enables them with
+ * Bitmap fonts are linked on purpose. This call links the code that reads their files, so an
+ * application with TrueType fonts alone carries none of it. A game enables them with
  * "bitmap_fonts" in wgf.json's features.
  *
  * Call it before the first bitmap font is created. Without it, a bitmap font FAILED (logged).
@@ -12190,7 +12190,7 @@ export function wgf_mesh_create_torus(radius, thickness, rings, segments) {
 
 // wgf: call wgf_mesh_create_triangles
 /**
- * Creates a mesh of the program's own triangles, such as a road along a centerline, or a
+ * Creates a mesh of the application's own triangles, such as a road along a centerline, or a
  * terrain.
  *
  * - `positions`: the corners' positions, x, y, z each. `position_count` floats, a multiple
@@ -13258,8 +13258,8 @@ export function wgf_pointer_get_held() {
  *
  * wgf_presentation_set sets the mode and the design size.
  * - Set it any time. It takes effect at the next frame.
- * - A program that never sets a mode links none of the fitting code.
- * - Natively, a window whose size the program didn't set (wgf_window_set_size) opens at the
+ * - An application that never sets a mode links none of the fitting code.
+ * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
  *   design size.
  * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
  *   that isn't one.
@@ -13293,8 +13293,8 @@ export function wgf_presentation_set(mode, width, height) {
  *
  * wgf_presentation_set sets the mode and the design size.
  * - Set it any time. It takes effect at the next frame.
- * - A program that never sets a mode links none of the fitting code.
- * - Natively, a window whose size the program didn't set (wgf_window_set_size) opens at the
+ * - An application that never sets a mode links none of the fitting code.
+ * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
  *   design size.
  * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
  *   that isn't one.
@@ -13542,8 +13542,8 @@ export function wgf_render_get_dpi_scale() {
  *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
  *   view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
  * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
- *   unscaled: its size is the program's.
- * - A program that never sets it links none of this.
+ *   unscaled: its size is the application's.
+ * - An application that never sets it links none of this.
  *
  * Returns false, changing nothing, for a scale below 0.25 or above 2.
  */
@@ -16248,7 +16248,7 @@ export function wgf_sound_create(path) {
  * A local file is READY once its length is known. A file still to be fetched plays as it
  * arrives:
  *
- *   natively  a file the program is downloading (wgf_asset_set_fetching) is READY once
+ *   natively  a file the application is downloading (wgf_asset_set_fetching) is READY once
  *             its start has arrived and decodes, and plays while the rest comes. A
  *             voice that catches up with the download waits where the file runs out,
  *             still PLAYING, until more comes. A decoder keeps 128 KB ahead of where it
@@ -17875,11 +17875,11 @@ export function wgf_motion_get_max_speed(actor) {
  * Enables loading scenes again in place, or says whether it is enabled.
  *
  * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload
- *   needs: a program that reloads only its other assets calls that alone.
+ *   needs: an application that reloads only its other assets calls that alone.
  * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
  *   reload's code where the linker drops what nothing calls (the web).
  * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
- * - Without it, a scene's file saved isn't loaded again in place: the program loads it again
+ * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
  *   itself, or starts over.
  *
  * Returns true.
@@ -21479,11 +21479,11 @@ export function wgf_element_is_disabled(element) {
  * - On the web it is the one the page gives the module.
  * - See BUILDING.md, "Autopilot files".
  *
- * This call is what links the autopilot's runner. A program that never calls it, such as
+ * This call is what links the autopilot's runner. An application that never calls it, such as
  * a game's web export by default, carries none of it. Given an autopilot all the same, such
- * a program logs that it has no runner and quits.
+ * an application logs that it has no runner and quits.
  *
- * Returns false once the program is running.
+ * Returns false once the application is running.
  */
 export function wgf_app_enable_autopilot() {
     const value = host["_wgf_app_enable_autopilot"]();
@@ -21504,7 +21504,7 @@ export function wgf_app_is_autopilot_enabled() {
 
 // wgf: call wgf_app_quit
 /**
- * Asks the program to quit. The frame under way finishes, then shutdown runs.
+ * Asks the application to quit. The frame under way finishes, then shutdown runs.
  */
 export function wgf_app_quit() {
     host["_wgf_app_quit"]();
@@ -21514,7 +21514,7 @@ export function wgf_app_quit() {
 /**
  * Returns whether quitting means anything on this platform.
  *
- * Returns false on the web, where the page stays when the program would end, and the
+ * Returns false on the web, where the page stays when the application would end, and the
  * browser owns Escape. Offer a quit key or button only where this is true.
  */
 export function wgf_app_can_quit() {
@@ -21524,7 +21524,7 @@ export function wgf_app_can_quit() {
 
 // wgf: call wgf_app_is_running
 /**
- * Returns whether the program is running: from wgf_app_run starting it until shutdown
+ * Returns whether the application is running: from wgf_app_run starting it until shutdown
  * finishes.
  */
 export function wgf_app_is_running() {
@@ -21534,16 +21534,16 @@ export function wgf_app_is_running() {
 
 // wgf: call wgf_app_has_option
 /**
- * Reads the program's options by name, the same way on both platforms.
+ * Reads the application's options by name, the same way on both platforms.
  *
- * - Natively an option is `--name=value`, or `--name`, among the program's arguments.
+ * - Natively an option is `--name=value`, or `--name`, among the application's arguments.
  * - On the web it is `name=value`, or `name`, in the page's address after the `?`. For
  *   example, Wardens' `enemies=200`, or a benchmark's `count=10000`.
  * - If a name is given more than once, the last one wins.
  *
  * The calls:
  * - has_option returns whether the option was given.
- * - get_option returns its value, valid for the program's life. It returns "" for an
+ * - get_option returns its value, valid for the application's life. It returns "" for an
  *   option given without a value, or not given.
  * - get_option_int and get_option_float return the value as a number. They return
  *   `otherwise` if the option wasn't given or isn't a number.
@@ -21559,7 +21559,7 @@ export function wgf_app_has_option(name) {
 
 // wgf: call wgf_app_get_option
 /**
- * Reads the program's options by name, the same way on both platforms.
+ * Reads the application's options by name, the same way on both platforms.
  *
  * See wgf_app_has_option for the rest.
  */
@@ -21572,7 +21572,7 @@ export function wgf_app_get_option(name) {
 
 // wgf: call wgf_app_get_option_int
 /**
- * Reads the program's options by name, the same way on both platforms.
+ * Reads the application's options by name, the same way on both platforms.
  *
  * See wgf_app_has_option for the rest.
  */
@@ -21585,7 +21585,7 @@ export function wgf_app_get_option_int(name, otherwise) {
 
 // wgf: call wgf_app_get_option_float
 /**
- * Reads the program's options by name, the same way on both platforms.
+ * Reads the application's options by name, the same way on both platforms.
  *
  * See wgf_app_has_option for the rest.
  */
@@ -21598,17 +21598,17 @@ export function wgf_app_get_option_float(name, otherwise) {
 
 // wgf: call wgf_debug_show_fps
 /**
- * Shows, hides, or reports the frame-rate overlay, for a program under development.
+ * Shows, hides, or reports the frame-rate overlay, for an application under development.
  *
  * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
- * (see wgf_loop.h). The runtime draws it every frame, over everything the program drew.
+ * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
  *
  * - (x, y) is its position, in logical pixels.
  * - `font` is the font to draw it in. 0 is the built-in font.
  * - `size` is its size. A size of 0 or less draws nothing, so it isn't shown.
  * - `color` is its color.
  *
- * It is off by default. Showing it again moves or restyles it. A program that never shows
+ * It is off by default. Showing it again moves or restyles it. An application that never shows
  * it links none of it.
  */
 export function wgf_debug_show_fps(font, x, y, size, color) {
@@ -21617,7 +21617,7 @@ export function wgf_debug_show_fps(font, x, y, size, color) {
 
 // wgf: call wgf_debug_hide_fps
 /**
- * Shows, hides, or reports the frame-rate overlay, for a program under development.
+ * Shows, hides, or reports the frame-rate overlay, for an application under development.
  *
  * See wgf_debug_show_fps for the rest.
  */
@@ -21627,7 +21627,7 @@ export function wgf_debug_hide_fps() {
 
 // wgf: call wgf_debug_is_fps_shown
 /**
- * Shows, hides, or reports the frame-rate overlay, for a program under development.
+ * Shows, hides, or reports the frame-rate overlay, for an application under development.
  *
  * See wgf_debug_show_fps for the rest.
  */
@@ -21642,7 +21642,7 @@ export function wgf_debug_is_fps_shown() {
  *
  * Frames are counted from the first call of this or wgf_debug_start_frame_recording. So
  * the first call returns 0, and later ones cover the frames since then, up to the last half
- * second. A program that never asks counts no frames.
+ * second. An application that never asks counts no frames.
  *
  * Returns 0 for a value of `stat` that isn't a stat.
  */
@@ -21800,7 +21800,7 @@ export function wgf_loop_get_time_scale() {
  * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
  * wgf_voice_pause); the game is suspended.
  *
- * - The program's tick isn't called. Frames run and draw, and the frame callback is called,
+ * - The application's tick isn't called. Frames run and draw, and the frame callback is called,
  *   so a pause menu works. Code there that moves the game moves it by wgf_loop_get_delta_time,
  *   which is 0 while suspended.
  * - Actors stop, as if paused: their behaviors, systems, and tweens, and what moves by itself
@@ -21846,8 +21846,8 @@ export function wgf_loop_is_suspended() {
 /**
  * Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
  * phone held against the game's orientation, or by the window unfocused with
- * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
- * the run, what it set.
+ * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the application set.
+ * Before the run, what it set.
  */
 export function wgf_loop_is_suspended_now() {
     const value = host["_wgf_loop_is_suspended_now"]();
@@ -21860,7 +21860,7 @@ export function wgf_loop_is_suspended_now() {
  * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
  * while the game is suspended, and the runtime skips the game's own tick while
  * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
- * registered. A program that sets it runs its tick while suspended, and checks itself.
+ * registered. An application that sets it runs its tick while suspended, and checks itself.
  */
 export function wgf_loop_set_tick_while_suspended(tick) {
     host["_wgf_loop_set_tick_while_suspended"]((tick ? 1 : 0));
@@ -21872,7 +21872,7 @@ export function wgf_loop_set_tick_while_suspended(tick) {
  * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
  * while the game is suspended, and the runtime skips the game's own tick while
  * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
- * registered. A program that sets it runs its tick while suspended, and checks itself.
+ * registered. An application that sets it runs its tick while suspended, and checks itself.
  */
 export function wgf_loop_is_tick_while_suspended() {
     const value = host["_wgf_loop_is_tick_while_suspended"]();
@@ -21977,7 +21977,7 @@ export function wgf_loop_get_frame_cost() {
 /**
  * Starts recording, from the next frame.
  *
- * Each input that reaches the program is written at the frame it reached it, counting
+ * Each input that reaches the application is written at the frame it reached it, counting
  * frames from 0. The pointer is written first, where it is. A recording starts with
  * nothing held, so a key that is down as it starts is not in it.
  *
@@ -22038,14 +22038,14 @@ export function wgf_replay_clear_recording() {
 /**
  * Plays `text`, an autopilot such as a recording, as a replay from the next frame.
  *
- * - Each frame of the program's plays one frame of the replay.
+ * - Each frame of the application's plays one frame of the replay.
  * - It plays in place of whatever is playing.
  * - Only its inputs are played. An autopilot's seed, expectations, waits, logs,
  *   screenshots, and dumps belong to an autopilot run, so a replay passes over them.
  * - It lasts until its `end`, or without one, until its last line's frame. Then it is
  *   COMPLETE.
  *
- * While it plays, and while it is paused, the program's input is the replay's alone:
+ * While it plays, and while it is paused, the application's input is the replay's alone:
  * - Real input, from the window or an autopilot run, is held back and never reaches an
  *   input call.
  * - Every gamepad is the replay's. A gamepad is disconnected unless the replay connects it.

@@ -26,7 +26,7 @@ what it said:
   export      export/web: a trimmed host, its assets' manifests written (none in the
               game's), no link in it, flown by the autopilot --autopilot names (the smoke
               one, here, by its name alone); a desktop export refused
-  langs       `wgf new --lang c`: the program's name in it, built with CMake against the
+  langs       `wgf new --lang c`: the application's name in it, built with CMake against the
               headless variant (templates/c/, cmake/wgf_app.cmake), and run 120 frames: its
               own log line at the last, its assets beside it, no error; and a language the
               tool doesn't make refused
@@ -392,7 +392,7 @@ def write_assets(game, assets, which):
 
 
 def step_serve(game):
-    """The page in a browser, its program loading one asset of each kind served_assets lists
+    """The page in a browser, its application loading one asset of each kind served_assets lists
     (a texture, a glTF, a sound, a TrueType font, an image, a bitmap font, a cubemap, a
     custom shader, and, where the packer has sokol-shdc, a shader's source that the server
     packs). Under `wgf serve`: src/main.js edited while it runs, and the page loads again
@@ -531,7 +531,7 @@ def wait(predicate, seconds):
 
 
 def step_langs(game):
-    """A C program made by `wgf new --lang c`, built with CMake and run headless; a language
+    """A C application made by `wgf new --lang c`, built with CMake and run headless; a language
     the tool doesn't make refused."""
     code, out = wgf(game.parent, 'new', str(game.parent / 'clitest-none'), '--lang', 'cobol')
     if code == 0 or (game.parent / 'clitest-none').exists():
@@ -558,18 +558,18 @@ def step_langs(game):
                               env=examples.environment())
         if done.returncode != 0:
             return problem(f'c: {" ".join(command[:2])} failed', done.stdout)
-    programs = [p for p in build.rglob(name + ('.exe' if os.name == 'nt' else ''))
+    applications = [p for p in build.rglob(name + ('.exe' if os.name == 'nt' else ''))
                 if p.is_file() and os.access(p, os.X_OK)]
-    if not programs:
-        return problem('c: no program built')
-    ran = subprocess.run([str(programs[0])], cwd=programs[0].parent, stdout=subprocess.PIPE,
+    if not applications:
+        return problem('c: no application built')
+    ran = subprocess.run([str(applications[0])], cwd=applications[0].parent, stdout=subprocess.PIPE,
                          stderr=subprocess.STDOUT, text=True, errors='replace', timeout=120,
                          env=dict(os.environ, LIBWGF_HEADLESS_FRAMES='120'))
     if ran.returncode != 0 or 'hello, frame 120' not in ran.stdout or '[ERROR]' in ran.stdout:
         return problem(f'c: its run didn\'t end well (exit {ran.returncode})', ran.stdout)
-    if not (programs[0].parent / 'assets' / 'CREDITS.md').is_file():
+    if not (applications[0].parent / 'assets' / 'CREDITS.md').is_file():
         return problem('c: its assets aren\'t beside it')
-    if not (programs[0].parent / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
+    if not (applications[0].parent / 'libwgf-THIRD_PARTY_NOTICES.md').is_file():
         return problem('c: libwgf\'s third-party notices aren\'t beside it')
     print('check_cli: langs: C made, built with CMake, and run; a language the tool doesn\'t make refused', flush=True)
     return True

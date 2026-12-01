@@ -26,7 +26,7 @@
 /* The sprite benchmark: where the time goes in sprite-heavy frames, libwgt's spritebench
  * (wgrender-c's tools/bench/spritebench.c), its cases carried as libwgf grows them, run in a
  * browser by tools/bench/measure_frames.py (`bench:spritebench`), which traces each frame's
- * main-thread work and reads the cases apart by the marks this program leaves in the trace
+ * main-thread work and reads the cases apart by the marks this application leaves in the trace
  * (console.timeStamp): "spritebench <case> <sprites>" as a case's measured frames begin,
  * "spritebench rest" as they end.
  *
@@ -240,7 +240,7 @@ static void init(void *user)
                                          "sprites/logo/wg-logo-bw-alpha.png"};
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(0x101420FFu);
     b.stage = wgf_stage2d_create();
     b.world = wgf_stage3d_create();

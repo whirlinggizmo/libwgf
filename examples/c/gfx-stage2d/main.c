@@ -36,7 +36,7 @@ static void init(void *user)
     wgf_texture_t tiles;
     wgf_actor_t ring, box, label;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
 
     world = wgf_stage2d_create();

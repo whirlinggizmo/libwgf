@@ -37,10 +37,10 @@
 /* Documents (wgf_document.h): RmlUi's documents as libwgf's resources, their elements as
  * handles, and what RmlUi asks of libwgf (wgf_ui_rmlui_priv.h's C side): files read through
  * fs, textures made by gfx, glyphs laid out by fontstash, and the frame's input; drawing is
- * wgf_ui_document_draw.c's. A part, installed by the first document created, so a program that makes
+ * wgf_ui_document_draw.c's. A part, installed by the first document created, so an application that makes
  * none links none of RmlUi (whose C++ is wgf_ui_rmlui.cpp alone). Loaded again in place
  * (wgf_asset_reload), the new file takes the old document's place, its elements' handles kept
- * by their ids, and the changes the program made to them made again (kept as they are made,
+ * by their ids, and the changes the application made to them made again (kept as they are made,
  * where reload is enabled). */
 
 #define DOCUMENTS_MAX 4096
@@ -65,7 +65,7 @@ typedef struct loaded_t {
     char path[WGF_CORE_PRIV_FS_PATH_MAX];
 } loaded_t;
 
-/* A family's face the program set: its font at a weight and style. */
+/* A family's face the application set: its font at a weight and style. */
 typedef struct family_t {
     char name[FAMILY_MAX]; /* lowercase */
     int weight;            /* 1 to 1000 */
@@ -97,7 +97,7 @@ typedef struct held_t {
     int image_count;
 } held_t;
 
-/* A change the program made to an element with an id, kept to make again when its document
+/* A change the application made to an element with an id, kept to make again when its document
  * loads again in place, where reload is enabled: the last of each (element, kind, name), in
  * the order made. */
 enum { KEPT_TEXT, KEPT_RML, KEPT_VALUE, KEPT_ATTRIBUTE, KEPT_PROPERTY, KEPT_CLASS, KEPT_NUMBER, KEPT_CHECKED,
@@ -144,7 +144,7 @@ static struct {
     held_t *held; /* changes waiting on their images, in the order made */
     int held_count, held_capacity;
 
-    kept_t *kept; /* the program's changes, made again when a document loads again */
+    kept_t *kept; /* the application's changes, made again when a document loads again */
     int kept_count, kept_capacity;
 
     /* the frame's drawing */
@@ -258,7 +258,7 @@ static bool has_rml(const unsigned char *bytes, int size)
 }
 
 /* A READY document's file loaded again (wgf_asset_reload): the new document in its place, the
- * program's changes made again, the focus on the element of the id it was on. FAILED, the
+ * application's changes made again, the focus on the element of the id it was on. FAILED, the
  * document as it was, when the file has no <rml> element or RmlUi's parser complains of it. */
 static wgf_core_priv_load_step_t finish_again(const loaded_t *loaded, wgf_document_t document, int number)
 {
@@ -528,7 +528,7 @@ static bool change(wgf_element_t element, int slot, int what, const char *name, 
     return true;
 }
 
-/* ---- the program's changes, kept for a document loaded again -------------------------- */
+/* ---- the application's changes, kept for a document loaded again -------------------------- */
 
 static void free_kept(kept_t *k)
 {
@@ -537,7 +537,7 @@ static void free_kept(kept_t *k)
     free(k->value);
 }
 
-/* A change the program made to `element` (slot `slot`), kept where reload is enabled and the
+/* A change the application made to `element` (slot `slot`), kept where reload is enabled and the
  * element has an id (one without is never found again): in place of the last of its kind and
  * name, at the end. */
 static void keep(wgf_element_t element, int slot, int what, const char *name, const char *value, bool on,
@@ -1280,7 +1280,7 @@ uintptr_t wgf_ui_priv_doc_texture_load(const char *path, int *width, int *height
     memset(&t, 0, sizeof(t));
     *width = *height = 0;
     if (path == NULL || !wgf_core_priv_fs_normalize_path(path, normalized, sizeof(normalized))) return 0;
-    /* a texture the program has at the path, loaded */
+    /* a texture the application has at the path, loaded */
     t.texture = wgf_core_priv_resource_find(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE, normalized);
     if (t.texture != 0 && wgf_resource_get_status(t.texture) != WGF_RESOURCE_STATUS_READY) {
         wgf_resource_release(t.texture);

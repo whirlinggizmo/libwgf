@@ -43,7 +43,7 @@ static int visible(const wgf_platform_priv_presentation_t *p, float x, float y, 
     return near(p->visible_x, x) && near(p->visible_y, y) && near(p->visible_width, w) && near(p->visible_height, h);
 }
 
-/* A mouse at framebuffer pixel (x, y), as the window delivers one; where the program reads it. */
+/* A mouse at framebuffer pixel (x, y), as the window delivers one; where the application reads it. */
 static wgf_vec2_t mouse_at(float x, float y)
 {
     sapp_event event;
@@ -153,7 +153,7 @@ int main(void)
     p = over(200, 100);
     expect(near(p.scale_x, 1), "integer: never below 1");
 
-    /* back to none, and the window: a design is its size when the program set none */
+    /* back to none, and the window: a design is its size when the application set none */
     expect(wgf_presentation_set(WGF_PRESENTATION_MODE_NONE, 0, 0) &&
                wgf_presentation_get_mode() == WGF_PRESENTATION_MODE_NONE,
            "back to none");
@@ -169,8 +169,8 @@ int main(void)
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     p = over(640, 480);
     expect(wgf_window_get_width() == 320 && wgf_window_get_height() == 180,
-           "a window whose size the program set none of opens at the last design's size");
-    expect(wgf_window_set_size(1000, 700), "a size of the program's own");
+           "a window whose size the application set none of opens at the last design's size");
+    expect(wgf_window_set_size(1000, 700), "a size of the application's own");
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
     expect(wgf_window_get_width() == 1000 && wgf_window_get_height() == 700, "which a design doesn't change");
     return failures == 0 ? 0 : 1;

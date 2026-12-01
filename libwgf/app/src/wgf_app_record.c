@@ -12,7 +12,7 @@
 #include "wgf_core_format_priv.h"
 
 /* Writing the window's events as an autopilot (wgf_app_autopilot_priv.h; BUILDING.md,
- * "Autopilot files"): what a program built to record writes to its file
+ * "Autopilot files"): what an application built to record writes to its file
  * (wgf_app_record_native.c), and what a replay records (wgf_app_replay.c). The window's
  * events as they arrive, each written for the frame it reaches; the pointer's position, and
  * each finger's, once a frame, where it ended up; and the pads' buttons and axes at each

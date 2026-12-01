@@ -175,7 +175,7 @@ static void make_pipelines(void)
 static void install(void);
 
 /* The shader, pipelines, and quad, made with the first sprite drawn rather than at startup:
- * a program without sprites doesn't compile them. */
+ * an application without sprites doesn't compile them. */
 static void ensure_gpu(void)
 {
     /* two triangles: the quad's corners, x right, y up */

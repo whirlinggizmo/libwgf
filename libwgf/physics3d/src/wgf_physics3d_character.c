@@ -6,7 +6,7 @@
 
 /* Characters linked on purpose (wgf_physics3d_enable_characters, or a game's "characters"
  * feature, which links this file): the hooks physics3d reaches Jolt's CharacterVirtual
- * through, set as this file is linked, so a program that names it has them from its start. */
+ * through, set as this file is linked, so an application that names it has them from its start. */
 
 static const wgf_physics3d_priv_characters_t characters = {
     wgf_physics3d_priv_jolt_character_create, wgf_physics3d_priv_jolt_character_destroy,

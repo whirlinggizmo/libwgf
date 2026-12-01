@@ -74,7 +74,7 @@ int main(void)
            "long message cut before a split character");
     expect(strstr(text, "[WARN ] broken tail \n") != NULL, "a cut-off character at the end is dropped");
 
-    { /* the last lines kept for the program */
+    { /* the last lines kept for the application */
         int i;
         expect(wgf_log_get_history() == 0 && wgf_log_get_history_count() == 0, "no history to start");
         expect(wgf_log_set_history(3) && wgf_log_get_history() == 3 && !wgf_log_set_history(-1) &&

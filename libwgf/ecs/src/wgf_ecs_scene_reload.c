@@ -13,7 +13,7 @@
 /* A scene loaded again in place (wgf_scene.h): what changed between a block as its actors were
  * made and as the file has it now, changed on them, block by block, matched by their paths.
  * A file of its own, linked by wgf_scene_enable_reload alone, which hands the scene file its
- * side (wgf_ecs_priv_scene_set_reload): a program that never calls it links none of this, the
+ * side (wgf_ecs_priv_scene_set_reload): an application that never calls it links none of this, the
  * records of what scenes made among it. */
 
 typedef wgf_ecs_priv_scene_setting_t setting_t;

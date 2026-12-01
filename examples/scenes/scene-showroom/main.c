@@ -94,7 +94,7 @@ static void init(void *user)
     wgf_actor_t sun, floor, wall;
     wgf_texture_t particle;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
 
     g.stage = wgf_stage3d_create();
     g.camera = wgf_camera3d_create();

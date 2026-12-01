@@ -14,7 +14,7 @@ extern "C" {
 
 /* The frame gfx draws into: the window.
  *
- * A frame is recorded while the program's frame callback runs, and drawn when it returns. */
+ * A frame is recorded while the application's frame callback runs, and drawn when it returns. */
 
 /* Sets or gets the color each frame starts cleared to (default: black). */
 WGF_API void wgf_render_set_clear_color(wgf_color_t color);
@@ -45,8 +45,8 @@ WGF_API float wgf_render_get_dpi_scale(void);
  *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
  *   view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
  * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
- *   unscaled: its size is the program's.
- * - A program that never sets it links none of this.
+ *   unscaled: its size is the application's.
+ * - An application that never sets it links none of this.
  *
  * Returns false, changing nothing, for a scale below 0.25 or above 2. */
 WGF_API bool wgf_render_set_3d_scale(float scale);

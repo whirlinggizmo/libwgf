@@ -35,7 +35,7 @@
  * wgf_random, so an autopilot run's particles are its seed's; with no texture it draws
  * white squares; and an emitter can end its actor once it has nothing left to show, and
  * let its particles finish when it is destroyed (FRICTION.md: Asteroids' explosions). The
- * part is installed by the first emitter, so a program with none links none of it. */
+ * part is installed by the first emitter, so an application with none links none of it. */
 
 #define DEFAULT_MAX 1024
 #define REBASE_SECONDS 4096.0f /* the shader's time is a float: keep it small */
@@ -984,7 +984,7 @@ static sg_backend shader_backend(void)
 }
 
 /* The shader, pipelines, quad, and white texture, made with the first emitter (or, made
- * before gfx runs, its first draw) rather than at startup: a program without particles
+ * before gfx runs, its first draw) rather than at startup: an application without particles
  * doesn't compile them, as wgrender's. */
 static void ensure_gpu(void)
 {

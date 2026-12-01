@@ -15,7 +15,7 @@
  * each casting light of the frame's first stage draw with any (up to 4) draws the casters
  * into its layer of one depth array, and the model shader compares each surface against it
  * through a comparison sampler. A part (wgf_gfx_shadow.c), installed by the first light set
- * to cast, so a program that never casts links none of it: the stage records what the pass
+ * to cast, so an application that never casts links none of it: the stage records what the pass
  * needs as it draws (each light's shadow settings, each part's casting and receiving, and
  * the casters out of view whose shadows reach it), and binds what the pass made, or an
  * empty map when nothing cast. */

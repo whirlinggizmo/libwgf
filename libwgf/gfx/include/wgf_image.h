@@ -32,7 +32,7 @@ extern "C" {
  *   image becomes READY or FAILED in a later update.
  * - Creating the same path again gives the same image. A pixel set on it is seen through
  *   every handle of it.
- * - One made in code is the program's own, and READY at once.
+ * - One made in code is the application's own, and READY at once.
  * - Release it with wgf_resource_release.
  * - A getter returns 0 or NULL for an image that isn't READY. */
 typedef wgf_handle_t wgf_image_t;

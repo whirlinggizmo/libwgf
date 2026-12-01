@@ -10,7 +10,7 @@
 extern "C" {
 #endif
 
-/* Random numbers from one seeded generator for the whole program, so a run can be repeated.
+/* Random numbers from one seeded generator for the whole application, so a run can be repeated.
  *
  * The same seed gives the same numbers in the same order on every platform. The generator
  * is PCG32, O'Neill's permuted congruential generator.
@@ -45,8 +45,8 @@ typedef wgf_handle_t wgf_generator_t;
 /* Creates a generator of the game's own, seeded with `seed`, and destroys one.
  *
  * Use one where a part of the game should draw its own numbers, such as a world's layout.
- * Then the program's sequence, which an autopilot seeds, stays the game's. A generator
- * takes the same steps as the program's, so a seed gives the same numbers everywhere.
+ * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
+ * takes the same steps as the application's, so a seed gives the same numbers everywhere.
  *
  * Returns 0 if there are already 4096 generators. */
 WGF_API wgf_generator_t wgf_random_create(int seed);
@@ -56,7 +56,7 @@ WGF_API void wgf_random_destroy(wgf_generator_t generator);
  * that isn't a generator. */
 WGF_API bool wgf_random_set_generator_seed(wgf_generator_t generator, int seed);
 WGF_API int wgf_random_get_generator_seed(wgf_generator_t generator);
-/* Returns a generator's next numbers, as the program's calls above do, and shuffles as
+/* Returns a generator's next numbers, as the application's calls above do, and shuffles as
  * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator. */
 WGF_API float wgf_random_next_float(wgf_generator_t generator);
 WGF_API float wgf_random_next_range(wgf_generator_t generator, float min, float max);

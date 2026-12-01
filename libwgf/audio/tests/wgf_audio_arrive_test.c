@@ -15,7 +15,7 @@
 #include "wgf_voice.h"
 
 /* A streamed sound played while its file arrives, natively (ROADMAP.md, phase 3): the
- * program's downloads (wgf_asset_set_fetching) answered by the test, which writes each
+ * application's downloads (wgf_asset_set_fetching) answered by the test, which writes each
  * file under .part/ a piece at a time, as a downloader does. Headless: the mixer pulled
  * by the test at 48 kHz, 10 ms at a time, the updates between. Checked: an Ogg READY
  * with its start, its length 0 until whole, its samples a whole file's, a voice waiting

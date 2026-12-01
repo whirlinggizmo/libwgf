@@ -13,8 +13,8 @@
 #include "wgf_texture.h"
 #include "wgf_vec3.h"
 
-/* A mesh's record, shared by the mesh's own file (wgf_gfx_mesh.c: generated meshes, a
- * program's triangles, and the calls on every mesh) and glTF's (wgf_gfx_mesh_gltf.c, which
+/* A mesh's record, shared by the mesh's own file (wgf_gfx_mesh.c: generated meshes, an
+ * application's triangles, and the calls on every mesh) and glTF's (wgf_gfx_mesh_gltf.c, which
  * fills one from a file), as libwgt's wgt_gfx_mesh_record_priv.h. */
 
 #define WGF_GFX_PRIV_MESH_KEY_MAX 64 /* a generated mesh's: its shape and its parameters' bits */

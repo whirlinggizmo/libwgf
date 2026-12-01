@@ -240,7 +240,7 @@ float wgf_text_get_depth_offset(wgf_actor_t text)
 /* On a 3D stage, libwgt's (wgrender-c's text3d): the block's plane (x right, y down, world
  * units, about its position by its alignment) along its facing's axes, scaled by its actor,
  * and its corners (top-left, top-right, bottom-right, bottom-left). Drawn by the stage3d,
- * which reaches these through the kind, so a 3D program that makes no text links no font. */
+ * which reaches these through the kind, so a 3D application that makes no text links no font. */
 static bool text_place_3d(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world,
                           const wgf_gfx_priv_sprite_view_t *view, wgf_mat4_t *plane, wgf_vec3_t corners[4])
 {

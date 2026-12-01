@@ -161,7 +161,7 @@ void wgf_gfx_priv_render_fill_visible(void);
 /* What the frame shows, in logical pixels (the presentation's visible area,
  * wgf_presentation.h): where a 2D stage centers its view and the UI lays out. */
 void wgf_gfx_priv_render_get_visible(float *x, float *y, float *width, float *height);
-/* What is drawn over each frame on the screen, after everything the program drew: the turn
+/* What is drawn over each frame on the screen, after everything the application drew: the turn
  * screen (wgf_presentation_set_orientation's); NULL for nothing. */
 void wgf_gfx_priv_render_set_overlay(void (*draw)(void));
 /* The frame's safe area, as wgf_presentation_get_safe_visible: on the screen its visible

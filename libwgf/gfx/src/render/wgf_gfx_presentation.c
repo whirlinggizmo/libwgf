@@ -10,7 +10,7 @@
 /* The presentation modes (wgf_presentation.h): the fitting each makes of a design over
  * a framebuffer, installed by wgf_presentation_set in platform's transform (which the
  * pointer and touches go through) and, for the bars, in gfx's frame. In gfx, above
- * platform, so one call installs both, and a program that sets no mode links neither. */
+ * platform, so one call installs both, and an application that sets no mode links neither. */
 
 static struct {
     wgf_presentation_mode_t mode;

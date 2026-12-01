@@ -30,7 +30,7 @@
 /* A mesh from a glTF file (`.gltf` with its buffers and images, or `.glb`), read by cgltf:
  * its loader (prepare on a worker, finish on the main thread a step at a time), the files
  * it names for the asset part (the lister, registered when this object is linked), and
- * wgf_mesh_create, the one call that references this object, so a program with no glTF
+ * wgf_mesh_create, the one call that references this object, so an application with no glTF
  * links none of cgltf (libwgt's design; its HISTORY, "The glTF leak"). libwgt's
  * wgt_gfx_mesh_gltf.c, with every skin (libwgt read the first) and the file's animations,
  * and with the file's lights (KHR_lights_punctual), which libwgt didn't read. The file's
@@ -1176,7 +1176,7 @@ static void list_gltf_dependencies(const unsigned char *data, int size, wgf_core
 }
 
 /* What the asset part ensures with a glTF, from the start: this file is linked by
- * wgf_mesh_create, so glTF loading in the program is enough, before its first create. */
+ * wgf_mesh_create, so glTF loading in the application is enough, before its first create. */
 WGF_CORE_PRIV_ON_LINK(register_gltf_listers)
 {
     wgf_core_priv_load_set_lister(".gltf", list_gltf_dependencies);

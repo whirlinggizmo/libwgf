@@ -2,20 +2,20 @@
 <platform>-<config>[-<feature>]. For the tools that build or stage one, so none spells
 a preset or a directory itself.
 
-    from variants import native, web, home, lib, programs, work
+    from variants import native, web, home, lib, applications, work
     native('debug-headless')      # 'linux-x64-debug-headless' on Linux
     web(debug=False)              # 'wasm32-release'
     web(headless=True)            # 'wasm32-debug-headless'
     home()                        # where every variant is staged: dist/, a checkout's WGF_HOME
     lib('wasm32-debug')           # what differs by variant: dist/lib/wasm32/debug
-    programs('wasm32-debug')      # its programs: build/programs/wasm32/debug/site
+    applications('wasm32-debug')  # its applications: build/applications/wasm32/debug/site
     work('wasm32-debug')          # its work: the preset's binaryDir
 
 Every variant is staged into one tree, dist/, libwgf's SDK, laid out as a release of libwgf is (BUILDING.md,
 "What staging makes"): what is the same for all of them once (include/, js/, shaders/,
 cmake/, web/, libwgf-api.json), the library by variant (lib/<platform>/<variant>/), and the
-tools for a machine by its system (bin/<os>-<cpu>/). The programs built against a variant
-(the examples, the benchmarks) are scratch, in build/programs/, and no part of it.
+tools for a machine by its system (bin/<os>-<cpu>/). The applications built against a variant
+(the examples, the benchmarks) are scratch, in build/applications/, and no part of it.
 
 A preset's fields follow its `inherits` chain, with ${sourceDir} and ${presetName}
 filled in; a name these compose is refused unless the presets define it. Standard
@@ -128,16 +128,16 @@ def pack_shader(name=None):
     return folder / ('wgf-pack-shader.exe' if folder.name.startswith('windows') else 'wgf-pack-shader')
 
 
-def programs_root(name):
-    """Where the programs built against a variant are kept: build/programs/<platform>/<variant>/,
-    with their assets beside bin/ or site/."""
-    return ROOT.joinpath('build', 'programs', *split(_defined(name)))
+def applications_root(name):
+    """Where the applications built against a variant are kept:
+    build/applications/<platform>/<variant>/, with their assets beside bin/ or site/."""
+    return ROOT.joinpath('build', 'applications', *split(_defined(name)))
 
 
-def programs(name):
-    """Where the programs built against a variant go: build/programs/<platform>/<variant>/bin, or
-    for the web its site, build/programs/wasm32/<variant>/site."""
-    return programs_root(name) / ('site' if is_web(name) else 'bin')
+def applications(name):
+    """Where the applications built against a variant go: build/applications/<platform>/<variant>/bin,
+    or for the web its site, build/applications/wasm32/<variant>/site."""
+    return applications_root(name) / ('site' if is_web(name) else 'bin')
 
 
 def work(name):

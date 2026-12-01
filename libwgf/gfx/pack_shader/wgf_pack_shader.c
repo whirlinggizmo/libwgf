@@ -21,7 +21,7 @@
  * A fragment shader that includes wgf_screen instead of wgf_surface is a screen effect
  * (wgf_render_add_effect): it gets one program, drawn over the finished frame.
  *
- * libwgt's tools/pack_shader.py (wgrender's), in C so a program on libwgf in any language packs
+ * libwgt's tools/pack_shader.py (wgrender's), in C so an application on libwgf in any language packs
  * its shaders with no Python: a surface shader's static and skinned model programs, where
  * libwgt has two sprite ones too (libwgf draws a sprite with a custom material as a model's
  * quad, by these).
@@ -298,14 +298,14 @@ static const char *base_name(const char *path)
     return name;
 }
 
-/* this program's folder, with / between its parts */
+/* this tool's folder, with / between its parts */
 static char *own_dir(void)
 {
     char path[4096];
 #if defined(_WIN32)
     DWORD length = GetModuleFileNameA(NULL, path, (DWORD)sizeof path);
     if (length == 0 || length >= sizeof path) {
-        fail("can't find where this program is");
+        fail("can't find where this tool is");
     }
     for (DWORD i = 0; i < length; i++) {
         if (path[i] == '\\') {
@@ -316,18 +316,18 @@ static char *own_dir(void)
     uint32_t size = sizeof path;
     char found[4096];
     if (_NSGetExecutablePath(found, &size) != 0 || !realpath(found, path)) {
-        fail("can't find where this program is");
+        fail("can't find where this tool is");
     }
 #else
     ssize_t length = readlink("/proc/self/exe", path, sizeof path - 1);
     if (length <= 0) {
-        fail("can't find where this program is");
+        fail("can't find where this tool is");
     }
     path[length] = '\0';
 #endif
     char *slash = strrchr(path, '/');
     if (!slash) {
-        fail("can't find where this program is");
+        fail("can't find where this tool is");
     }
     return copy_text(path, (size_t)(slash - path));
 }
@@ -500,7 +500,7 @@ static void quote_argument(text_t *line, const char *argument)
 }
 #endif
 
-/* the program's exit code: what it wrote out in out_path, its errors in err_path */
+/* the tool's exit code: what it wrote out in out_path, its errors in err_path */
 static int run(const char *const *argv, const char *out_path, const char *err_path)
 {
 #if defined(_WIN32)
@@ -1265,11 +1265,11 @@ static void pack(const char *source, const char *out_path)
     char *shdc = join(home_bin, "sokol-shdc");
 #endif
     if (!is_file(interface_path)) {
-        fail("no wgf.glsl in libwgf's staged tree (%s): this program runs from $WGF_HOME/bin/<os>-<cpu>/",
+        fail("no wgf.glsl in libwgf's staged tree (%s): this tool runs from $WGF_HOME/bin/<os>-<cpu>/",
              interface_path);
     }
     if (!is_file(shdc)) {
-        fail("no sokol-shdc beside this program (%s): a release of libwgf has it; in a checkout, staging puts it "
+        fail("no sokol-shdc beside this tool (%s): a release of libwgf has it; in a checkout, staging puts it "
              "there (tools/stage_variant.py, which fetches it with tools/setup_shdc.py)",
              shdc);
     }

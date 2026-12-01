@@ -84,7 +84,7 @@ static void frame(void *user)
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(24, 24, 36, 255));
     fnt = wgf_font_create(FNT_PATH);
     image = wgf_font_create(IMAGE_PATH);

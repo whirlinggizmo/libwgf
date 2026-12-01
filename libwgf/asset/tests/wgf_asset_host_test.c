@@ -7,7 +7,7 @@
 #include "wgf_core_priv.h"
 
 /* The asset host natively, with the working directory elsewhere (Rob, 2026-10-04): the
- * default host is the program's own directory, where its executable is, and a relative
+ * default host is the application's own directory, where its executable is, and a relative
  * host resolves against it, never against the working directory; "" puts the default
  * back. Native only (CMake builds it there). Files land beside the test's executable,
  * under host_test_assets/, and go when it ends. */

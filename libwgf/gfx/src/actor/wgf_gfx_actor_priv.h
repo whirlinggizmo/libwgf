@@ -197,7 +197,7 @@ typedef struct wgf_gfx_priv_actor_t {
     wgf_actor_t parent;
     int slot; /* where it is in its parent's children */
     /* Its children, in drawing order. A child that leaves leaves a hole (0), so leaving
-     * costs nothing however many siblings it has; the holes are closed in one pass when
+     * doesn't cost more however many siblings it has; the holes are closed in one pass when
      * the array is next read whole (wgf_gfx_priv_actor_children). */
     wgf_actor_t *children;
     int child_count;    /* slots in use, holes included */
@@ -285,7 +285,7 @@ void wgf_gfx_priv_actor_transform_changed(wgf_actor_t actor);
 wgf_actor_kind_t wgf_gfx_priv_actor_get_root_type(wgf_actor_t actor);
 
 /* What only the part making an actor type knows, set by that part at its first create,
- * so freeing or drawing an actor names no part: a program that makes no emitter links no
+ * so freeing or drawing an actor names no part: an application that makes no emitter links no
  * emitter. NULL again after gfx's stop, and a NULL member does nothing. */
 /* A 3D camera's axes for things facing it (wgf_gfx_sprite3d.c's wgf_gfx_priv_sprite_view_of):
  * spherical (facing CAMERA, parallel to the view plane, `right` and `up`) and cylindrical
@@ -324,7 +324,7 @@ const wgf_gfx_priv_actor_kind_t *wgf_gfx_priv_actor_get_kind(wgf_actor_kind_t ty
 wgf_mat4_t wgf_gfx_priv_camera3d_view_projection(wgf_actor_t camera, float aspect, wgf_vec3_t *position);
 
 /* The ecs's model component's way to models (wgf_gfx_model.c), installed by the first
- * stage made, so a program loading scenes links no 3D until it makes a stage: a model
+ * stage made, so an application loading scenes links no 3D until it makes a stage: a model
  * actor made; given the generated mesh `shape` names ("cube") with its create call's
  * parameters (false for a shape that isn't one); its mesh described so (NULL for one of
  * no generated shape); and its tint. NULL before a stage is made. */
@@ -344,7 +344,7 @@ void wgf_gfx_priv_set_model_hooks(const wgf_gfx_priv_model_hooks_t *hooks);
 const wgf_gfx_priv_model_hooks_t *wgf_gfx_priv_get_model_hooks(void);
 
 /* A scene's way to emitters (wgf_gfx_emitter_scene.c), set as the emitter part's file is
- * linked, so a program loading scenes links no particles unless it makes an emitter (or,
+ * linked, so an application loading scenes links no particles unless it makes an emitter (or,
  * a game, its scenes name one: tools/wgf/game.py keeps them): an emitter made, 2D or 3D;
  * a key of its scene line applied, its value parsed (numbers, colors, a truth, or text);
  * what is done once it is placed (a prewarm, a burst); and its line, as a scene writes it,

@@ -112,7 +112,7 @@ static void frame(void *user)
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(24, 24, 36, 255));
     generate();
     scrolling = wgf_texture_create_blank(SIDE, SIDE);

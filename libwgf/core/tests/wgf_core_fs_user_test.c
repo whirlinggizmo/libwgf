@@ -10,8 +10,8 @@
 #include "wgf_fs.h"
 #include "wgf_identity.h"
 
-/* The program's own files, "user:" paths: written and read back under the user's data
- * directory by the program's identity natively (pointed here at a folder in the
+/* The application's own files, "user:" paths: written and read back under the user's data
+ * directory by the application's identity natively (pointed here at a folder in the
  * working dir), and in the browser's store on the web. */
 
 static int failures;
@@ -31,7 +31,7 @@ static wgf_fs_task_status_t settle(wgf_fs_task_t task)
     return wgf_fs_task_get_status(task);
 }
 
-/* A file the program shipped with, made under the root as an installer would. */
+/* A file the application shipped with, made under the root as an installer would. */
 static void put(const char *path, const char *text)
 {
     FILE *f = fopen(path, "wb");
@@ -85,10 +85,10 @@ int main(void)
 
     t = wgf_fs_read("saves/high.txt");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "12345") == 0,
-           "a plain path reads the program's own copy");
+           "a plain path reads the application's own copy");
     wgf_fs_task_destroy(t);
 
-    /* a shipped file, under the root, and the program's own by the same path */
+    /* a shipped file, under the root, and the application's own by the same path */
     wgf_core_priv_os_mkdir("fs_user_test_root");
     wgf_core_priv_os_mkdir("fs_user_test_root/levels");
     put("fs_user_test_root/config.txt", "shipped");
@@ -98,7 +98,7 @@ int main(void)
            "no copy of its own: the shipped file");
     wgf_fs_task_destroy(t);
     t = wgf_fs_write_text("config.txt", "mine");
-    expect(t != 0 && strcmp(wgf_fs_task_get_path(t), "user:config.txt") == 0, "a plain write is the program's own");
+    expect(t != 0 && strcmp(wgf_fs_task_get_path(t), "user:config.txt") == 0, "a plain write is the application's own");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "written");
     wgf_fs_task_destroy(t);
     expect(got("fs_user_test_root/config.txt", "shipped"), "the shipped file not changed");

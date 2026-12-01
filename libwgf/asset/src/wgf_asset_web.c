@@ -14,7 +14,7 @@
  * read into it once the cache mode says it is current, else the host is asked first;
  * one in neither is fetched, and kept with what its response said (wgf_asset.h).
  * Ported from wgrender's wgr_asset.c, but polled: its JS called back into C, which had
- * to be exported (EMSCRIPTEN_KEEPALIVE) and so was linked into every program, loading
+ * to be exported (EMSCRIPTEN_KEEPALIVE) and so was linked into every application, loading
  * files or not. Here a fetch's answer waits in JS until the task's step asks for it.
  * The JS keeps its state under quoted keys of Module (Module["wgf_asset_fetches"]), so
  * a minifier renaming properties leaves them alone. */
@@ -42,7 +42,7 @@ void wgf_asset_priv_platform_default_host(char *out, size_t out_size)
 /* Fetch `url` for the task whose handle is `id` (a reused slot's generation differs, so
  * a late answer finds no task), keeping what comes back under Module["wgf_asset_fetches"]
  * until the task's step takes it (wgf_asset_js_fetch_poll): JS never calls into C, so
- * nothing is exported, and a program that loads no file links none of this.
+ * nothing is exported, and an application that loads no file links none of this.
  *
  * `mode` FETCH_PLAIN: a GET the browser's cache may answer. FETCH_REVALIDATE: a cached
  * copy exists, so this asks whether it is still current: on the page's own origin a
@@ -487,7 +487,7 @@ float wgf_asset_priv_platform_ping_poll(wgf_asset_priv_task_t *task_ptr)
 
 /* ------------------------------------------- what the web has no use for ---- */
 
-/* The browser downloads and caches: there is no program downloader, cache directory, or
+/* The browser downloads and caches: there is no application downloader, cache directory, or
  * download list here, and the calls for them answer so (wgf_asset.h). */
 void wgf_asset_priv_platform_update(void)
 {

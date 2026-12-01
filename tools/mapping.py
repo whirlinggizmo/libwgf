@@ -194,7 +194,7 @@ class Binding:
     def class_docs(self):
         """Each type's own doc: a handle kind's typedef's comment, then the overview of the
         header whose first call it holds (headers.py's: the comments no declaration owns),
-        so a program reading the binding reads what the header says of the whole."""
+        so an application reading the binding reads what the header says of the whole."""
         out, placed = {}, set()
         for ctype, typed in self.kinds.items():
             if self.api.type_docs.get(ctype):

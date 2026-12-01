@@ -1,5 +1,5 @@
 // The bunnymark in JS, on the JS binding's typed layer, as a libwgf game runs in a page:
-// main.c's program (its header says what it draws and how it is timed), each call crossing from
+// main.c's application (its header says what it draws and how it is timed), each call crossing from
 // JS into libwgf's wasm. Its Bunny is helix-raylib's (../helix's
 // tools/speed/contenders/helix-raylib/bunnymark/Main.hx).
 //

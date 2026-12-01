@@ -1,7 +1,7 @@
 /* A placed Tiled map in the ecs (wgf_scene_spawn_objects, wgf_arcade2d_set_grid_from_layer):
  * its objects spawned as a scene's prefabs by their class, and a tile layer's cells as a 2D
  * body's solid grid. Through the map's public calls (wgf_tilemap.h, wgf_tilemap_layer.h); in
- * a file of its own, so a program that places no map links no map through the ecs. */
+ * a file of its own, so an application that places no map links no map through the ecs. */
 #include "wgf_arcade2d.h"
 #include "wgf_scene.h"
 

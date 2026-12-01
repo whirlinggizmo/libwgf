@@ -17,9 +17,9 @@
 
 /* Recording an autopilot, headless: a run played by events as a window delivers them,
  * written frame by frame, then flown back with the same frames, ticks, presses, and
- * typing. Its own program, apart from the autopilot test: a program that writes its
+ * typing. Its own test, apart from the autopilot test: an application that writes its
  * keystrokes to a file is one antivirus may take for a keylogger, and this keeps that
- * question to the one program that has to. A program that doesn't install the recorder
+ * question to the one test that has to. An application that doesn't install the recorder
  * records nothing. */
 
 static int failures;
@@ -88,7 +88,7 @@ static void set(const char *name, const char *value)
 #endif
 }
 
-/* A load in flight from the program's init until its frame `load_frames`, then done: what a
+/* A load in flight from the application's init until its frame `load_frames`, then done: what a
  * recording waits for. */
 static int load_frames, loaded_at;
 static int load_marker;
@@ -178,7 +178,7 @@ int main(void)
     memset(&played, 0, sizeof(played));
     wgf_app_run(NULL, on_tick, quit_at_twelve, NULL, &played);
     f = fopen(recording_path, "rb");
-    expect(f == NULL, "a program that doesn't install the recorder records nothing");
+    expect(f == NULL, "an application that doesn't install the recorder records nothing");
     if (f != NULL) fclose(f);
 
     wgf_app_priv_record_install();
@@ -203,7 +203,7 @@ int main(void)
     remove(recording_path);
 
     {
-        /* a recording made while the program's init's load is in flight waits for it, and
+        /* a recording made while the application's init's load is in flight waits for it, and
          * counts its frames from its end: flown back with a load of another length, what
          * was held through the load is held as long after it */
         loading_run_t played_run, flown_run;

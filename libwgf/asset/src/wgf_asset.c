@@ -122,7 +122,7 @@ static void forget(wgf_handle_t request)
 /* A file that won't load may be a bad copy rather than a bad file: a host that
  * compresses once served gzip bytes under a file's name, and a cache keeps what it was
  * given. Forget a cached copy and fetch once more before calling it a failure, as
- * wgrender's refetch_once; natively the file is the program's, and nothing is fetched
+ * wgrender's refetch_once; natively the file is the application's, and nothing is fetched
  * again. */
 static bool refetch(const char *path)
 {
@@ -130,12 +130,12 @@ static bool refetch(const char *path)
 }
 
 /* Set by wgf_asset_enable_reload: the files loaded, watched (natively, from a local host), so
- * a program that never enables reload links none of it. */
+ * an application that never enables reload links none of it. */
 static void (*watching)(void);
 
 static void update(void)
 {
-    wgf_asset_priv_platform_update(); /* natively, the program's answers */
+    wgf_asset_priv_platform_update(); /* natively, the application's answers */
     wgf_asset_priv_tasks_step(0);
     if (watching != NULL) watching();
 }

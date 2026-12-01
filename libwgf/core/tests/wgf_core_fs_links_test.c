@@ -12,7 +12,7 @@
 #include "wgf_handle.h"
 #include "wgf_identity.h"
 
-/* The program's own files are a jail for removal too: a symbolic link among them to a
+/* The application's own files are a jail for removal too: a symbolic link among them to a
  * directory outside is followed by read, but remove and rmdir take the link, never what
  * it points to. They are in its data directory, where every write and removal goes
  * (wgf_fs.h), pointed here at a folder in the working directory. POSIX only (CMake

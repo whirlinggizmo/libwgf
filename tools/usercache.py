@@ -8,7 +8,7 @@ not per checkout. One copy per user, safe to delete, made again on first use.
 $LIBWGF_CACHE_DIR if set, else the OS's per-user cache, in a libwgf folder there:
 $XDG_CACHE_HOME or ~/.cache on Linux, ~/Library/Caches on macOS, %LOCALAPPDATA% on
 Windows -- except under the Microsoft Store's Python, which redirects what it writes in
-%LOCALAPPDATA% to a long path of its own that other programs don't look in: there it is
+%LOCALAPPDATA% to a long path of its own that other software doesn't look in: there it is
 %USERPROFILE%\.cache. Standard library only. From wgrender's tools/hostcache.py.
 """
 import os

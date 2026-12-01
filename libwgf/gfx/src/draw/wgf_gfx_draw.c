@@ -65,7 +65,7 @@ void wgf_draw_rectangle(float x, float y, float width, float height, wgf_color_t
     sgl_end();
 }
 
-/* Drawn as its own quads, not a polyline, so a program drawing outlines and lines alone
+/* Drawn as its own quads, not a polyline, so an application drawing outlines and lines alone
  * doesn't link the polyline's joins (docs/HISTORY.md, "Same rows, a target"): four bands
  * centered on the edges, meeting at the corners without overlapping, as a mitred closed
  * polyline's are. */

@@ -11,12 +11,12 @@
   html, body { margin: 0; height: 100%; overflow: hidden; background: #101218;
     color: #cdd3de; font: 14px/1.4 system-ui, sans-serif; }
   /* the canvas fills the page; sokol manages the drawing buffer. Touches on it are the
-     program's: the browser doesn't scroll or zoom the page for them. dvh is the visible
+     application's: the browser doesn't scroll or zoom the page for them. dvh is the visible
      height, without a phone's browser bars; vh before it is the fallback. */
   #canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block;
     background: #000; outline: none; touch-action: none; }
   #status { position: fixed; left: 10px; bottom: 8px; z-index: 10; color: #7b8494; pointer-events: none; }
-  /* A console on the page, because a phone has no easy one: what the program logs, and
+  /* A console on the page, because a phone has no easy one: what the application logs, and
      anything the browser refuses to do. Opens itself on the first error. */
   #log { position: fixed; inset: auto 0 0 0; max-height: 45vh; z-index: 11; display: none;
     overflow-y: auto; padding: 6px 10px; margin: 0; background: #0b0d11ee;
@@ -29,9 +29,9 @@
     border: 1px solid #3a4150; border-radius: 6px; padding: 4px 8px; font: inherit; cursor: pointer; }
   #logbtn.alert { border-color: #ff8080; color: #ff8080; }
   /* Tap to start, on a page whose body says data-start="tap": one tap before play, over the
-     program loading and running behind it, which starts its sound and grants what waits
+     application loading and running behind it, which starts its sound and grants what waits
      for a tap (fullscreen asked for at start, wgf_window_request_fullscreen), and lands on
-     this layer, never on the program's own buttons. */
+     this layer, never on the application's own buttons. */
   #start { position: fixed; inset: 0; z-index: 20; display: none; flex-direction: column; align-items: center;
     justify-content: center; gap: 14px; background: #101218e6; cursor: pointer; touch-action: none;
     user-select: none; -webkit-user-select: none; }
@@ -98,19 +98,19 @@
       new MutationObserver(() => {
         if (statusEl.textContent === "") startReady();
       }).observe(statusEl, { childList: true, characterData: true, subtree: true });
-      // the tap's release ends it, so the press under it doesn't reach the program; or a key
+      // the tap's release ends it, so the press under it doesn't reach the application; or a key
       const start = () => {
         if (startEl.classList.contains("ready")) startEl.classList.add("gone");
       };
       startEl.addEventListener("pointerup", start);
       addEventListener("keydown", start);
 
-      // What this program needs from the browser, said plainly: a missing WebGL2 is a blank
+      // What this application needs from the browser, said plainly: a missing WebGL2 is a blank
       // canvas otherwise.
       const missing = !window.WebAssembly ? "WebAssembly"
         : !document.createElement("canvas").getContext("webgl2") ? "WebGL2" : null;
       if (missing) {
-        statusEl.textContent = "this browser has no " + missing + ", which this program needs";
+        statusEl.textContent = "this browser has no " + missing + ", which this application needs";
         startText.textContent = statusEl.textContent;
       }
     })();

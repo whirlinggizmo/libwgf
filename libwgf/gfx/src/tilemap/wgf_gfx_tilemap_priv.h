@@ -155,7 +155,7 @@ void wgf_gfx_priv_tilemap_object_middle(const wgf_gfx_priv_tilemap_data_t *data,
                                         const wgf_gfx_priv_tilemap_object_t *object, float *x, float *y);
 
 /* Told when a map has loaded again in place (wgf_asset_reload), its new data in: the placed
- * layers' part sets it as the first map is placed, so a program placing none links none. */
+ * layers' part sets it as the first map is placed, so an application placing none links none. */
 extern void (*wgf_gfx_priv_tilemap_reloaded)(wgf_tilemap_t map);
 
 /* The index in `set` of its tileset's tile `tile`, -1 for one that takes no part. */

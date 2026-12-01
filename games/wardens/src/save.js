@@ -1,5 +1,5 @@
 // The best time survived and the volume, kept between runs in `user:wardens.save` (natively
-// under the user's data directory, by the program's identity; on the web in the browser's
+// under the user's data directory, by the application's identity; on the web in the browser's
 // store), as two lines of text: `best=<seconds>` and `volume=<0 to 1>`.
 import { Fs, FsTask, FsTaskStatus } from "./wgf-typed.js";
 

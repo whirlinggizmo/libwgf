@@ -85,7 +85,7 @@ def index(api, type_link, example_link, readme_link, root=ROOT):
              '`wgf-typed.js` (`import { Actor, Window, attach } from "./wgf-typed.js";`), with TypeScript\'s declarations '
              'beside it: each kind of handle is an object of its calls, the handle first (`Actor.setPosition(actor, x, y, '
              'z)`), each header\'s other calls an object of its own (`Window.setTitle`, `Keyboard.isDown`), and each enum '
-             'an object of its values (`KeyboardKey.SPACE`). A program makes the web host (`createWgfHost` from '
+             'an object of its values (`KeyboardKey.SPACE`). An application makes the web host (`createWgfHost` from '
              '`./wgf-host.js`), attaches the binding to it (`attach(host)`), and starts with '
              '`App.run(init, tick, frame, shutdown)`.', '',
              'Each line names a type, links its page (every call there with its doc comment), and says what it is for. '
@@ -132,7 +132,7 @@ def index_c(api, header_link, example_link, root=ROOT):
         if f.doc:
             first.setdefault(f.header, f.doc)
     lines = ['# libwgf', '',
-             '> libwgf is a C framework for games, natively and on the web. A program includes the headers it uses '
+             '> libwgf is a C framework for games, natively and on the web. An application includes the headers it uses '
              '(`#include "wgf_app.h"`), and starts with `wgf_app_run(init, tick, frame, shutdown, user)`. A handle is '
              'an integer typed by its kind (`wgf_actor_t`, `wgf_texture_t`); 0 is none.', '',
              'Each line names a header, links it (every call there with its comment above it), and says what it is '

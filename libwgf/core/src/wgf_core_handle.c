@@ -7,7 +7,7 @@
 #include "wgf_log.h"
 
 /* Each kind's name, by number; "" for a number no kind has. Read in a release build only
- * by wgf_handle_get_kind_name, so a program that never asks carries no kind's name, as it
+ * by wgf_handle_get_kind_name, so an application that never asks carries no kind's name, as it
  * carries no call's (WGF_CORE_PRIV_CALLER): a pool says its kind by number there. */
 static const char *const kind_names[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1] = {
     [WGF_CORE_PRIV_HANDLE_KIND_FS_TASK] = "core.fs_task",

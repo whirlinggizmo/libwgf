@@ -13,8 +13,8 @@
 
 /* More of immediate mode's 2D, raylib's that libwgf lacked (the parity checklist): rings,
  * sectors, and arcs, ellipses, gradients, a texture turned about a pivot, and a texture
- * filled up to an amount (a cooldown's sweep, a health bar). A file of its own, so a
- * program drawing none of them links none of it. Angles are radians from +x, toward +y
+ * filled up to an amount (a cooldown's sweep, a health bar). A file of its own, so an
+ * application drawing none of them links none of it. Angles are radians from +x, toward +y
  * (clockwise on the screen, as y runs down). */
 
 #define TAU 6.28318530717958647692f

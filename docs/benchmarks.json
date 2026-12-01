@@ -858,7 +858,7 @@
  "libwgf": {
   "budgets": {},
   "commit": "71b1227 2026-11-30",
-  "programs": {
+  "applications": {
    "app-device": {
     "js": {
      "br": 18133,
@@ -1817,7 +1817,7 @@
  "references": {
   "libwgt": {
    "commit": "ee14ef4 2026-10-10",
-   "programs": {
+   "applications": {
     "app-gamepad": {
      "js": {
       "br": 16390,
@@ -2122,7 +2122,7 @@
   },
   "wgrender-c": {
    "commit": "c861662 2026-10-13",
-   "programs": {
+   "applications": {
     "audio": {
      "js": {
       "br": 19042,

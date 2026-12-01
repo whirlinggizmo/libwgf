@@ -9,8 +9,8 @@
 #include "wgf_core_priv.h"
 #include "wgf_core_format_priv.h"
 
-/* Native storage: files are files under the root, by default the program's own
- * directory (the executable's; Rob, 2026-10-04: a double-clicked program finds its
+/* Native storage: files are files under the root, by default the application's own
+ * directory (the executable's; Rob, 2026-10-04: a double-clicked application finds its
  * files, wherever it was started from), never the working directory; "" where the
  * executable's directory can't be told, so paths resolve as-is. There is no cache to
  * read from, so nothing is ever "cached"; a file's metadata is a sidecar under the
@@ -235,7 +235,7 @@ bool wgf_core_priv_fs_platform_has_stored_dir(const char *full)
     return false;
 }
 
-/* The program's own files: its data directory, by its identity (wgf_core_identity.c). */
+/* The application's own files: its data directory, by its identity (wgf_core_identity.c). */
 bool wgf_core_priv_fs_platform_user_root(const char *root, char *out, size_t out_size)
 {
     (void)root;

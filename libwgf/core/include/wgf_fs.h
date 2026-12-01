@@ -13,9 +13,9 @@ extern "C" {
 
 /* Local file storage that works the same on every platform.
  *
- * - Natively, files live under the root. By default the root is the program's own
+ * - Natively, files live under the root. By default the root is the application's own
  *   directory, where its executable is, wherever it was started from. So a double-clicked
- *   program finds its files. The root is never the working directory.
+ *   application finds its files. The root is never the working directory.
  * - On the web, files are kept in the browser between visits.
  *
  * Paths are relative to the root, and are normalized:
@@ -28,20 +28,20 @@ extern "C" {
  * directory (below). A task's path is the normalized one, with "user:" before a plain
  * write's, removal's, or directory's.
  *
- * The files a program ships with are only read, and what it writes is its own, kept
+ * The files an application ships with are only read, and what it writes is its own, kept
  * apart in its data directory, as Godot's user:// and helix's data directory are. So a
- * shipped file is never changed, and a save or a screenshot lasts where the program's
+ * shipped file is never changed, and a save or a screenshot lasts where the application's
  * own directory can't be written (an installed game's).
  * - A write, a removal, or a directory made by a plain path ("shots/1.png") is the
- *   program's own: it goes to the data directory, never under the root.
- * - A read or exists by a plain path finds the program's own copy first, then the
+ *   application's own: it goes to the data directory, never under the root.
+ * - A read or exists by a plain path finds the application's own copy first, then the
  *   shipped one under the root. So a file written by a path reads back by it, and a
  *   texture or a sound loaded by it loads it too. Removing the copy uncovers the shipped
  *   file again.
  * - A list by a plain path names both, each once.
- * - A path starting with "user:" names the program's own file alone ("user:save.json"):
+ * - A path starting with "user:" names the application's own file alone ("user:save.json"):
  *   a read of it never falls back to a shipped one.
- * - Natively the data directory is <data>/<company>/<product>, by the program's identity
+ * - Natively the data directory is <data>/<company>/<product>, by the application's identity
  *   (see wgf_identity.h). <data> is ~/.local/share on Linux, ~/Library/Application
  *   Support on macOS, and %APPDATA% on Windows.
  * - On the web it is in the browser's store, beside the root's other files.
@@ -74,7 +74,7 @@ typedef enum wgf_fs_task_status_t {
 /* Sets or gets the root that paths resolve against.
  *
  * - Natively the root is a directory, absolute or relative to the working directory. The
- *   default is the program's own directory, where its executable is. Where that can't be
+ *   default is the application's own directory, where its executable is. Where that can't be
  *   told, the default is the working directory.
  * - On the web the default is "/wgf". Another root is another browser store, and requests
  *   wait while it opens.

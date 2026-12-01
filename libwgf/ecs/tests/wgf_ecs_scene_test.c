@@ -616,7 +616,7 @@ int main(void)
     }
 
     /* a model of a glTF file: its path, its tree made under it once loaded, and dumped as the
-       one line that makes it again (in a program with glTF: one that calls wgf_mesh_create) */
+       one line that makes it again (in an application with glTF: one that calls wgf_mesh_create) */
     {
         wgf_scene_t showroom;
         wgf_actor_t car;

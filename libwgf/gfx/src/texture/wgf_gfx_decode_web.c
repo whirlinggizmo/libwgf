@@ -10,7 +10,7 @@
 /* Images decoded by the browser (wgf_gfx_decode_priv.h), in a page: createImageBitmap, with no
  * premultiplying and no color conversion, so its pixels are the file's; read back through a
  * WebGL2 context of the decoder's own (a 2D canvas would premultiply them, losing a level or so
- * at a partly transparent edge), never the program's, whose state stays as it was. Done in a
+ * at a partly transparent edge), never the application's, whose state stays as it was. Done in a
  * later update. helix's page decoder, read back exactly. Its context is let go of (lost on
  * purpose) once no decode is under way, so a page holds it only while it decodes: a browser
  * keeps few WebGL contexts at once, and past them it loses the oldest, which may be a page's

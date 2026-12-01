@@ -40,7 +40,7 @@ typedef struct texture_t {
     wgf_color_t clear_color; /* what a pass into it starts cleared to */
     sg_image images[2];     /* its samples (with MSAA), its depth */
     sg_view attachments[3]; /* color, resolve (with MSAA), depth */
-    /* made blank (wgf_texture_create_blank): written by the program */
+    /* made blank (wgf_texture_create_blank): written by the application */
     bool blank;
     uint32_t written; /* the frame it was last written in, + 1 */
     unsigned char *kept; /* its last write, where the GPU's context can be lost (the web): sent again on its return */
@@ -333,7 +333,7 @@ enum { KTX_VARIANT_COUNT = sizeof(KTX_VARIANTS) / sizeof(KTX_VARIANTS[0]) };
 
 /* Bit i: variant i usable; -1 not asked yet. Asked of the GPU on the main thread, the
  * first time a path is mapped once gfx runs (a create, or a glTF's lister, which runs in
- * a frame), not at gfx's setup, so a program that loads no texture links none of this.
+ * a frame), not at gfx's setup, so an application that loads no texture links none of this.
  * A glTF's prepare on a worker maps again only after its lister did, so it reads what
  * its job's queueing published. Before gfx runs there is no GPU to ask: the PNG loads,
  * and it is asked later. A test's mask, when set (>= 0), in its place. */
@@ -665,13 +665,13 @@ static void init_texture(void *record)
     texture_ptr->filter = WGF_TEXTURE_FILTER_LINEAR;
 }
 
-/* A target's own GPU objects, freed through a hook wgf_texture_create_target sets, so a
- * program that makes none links none of it. */
+/* A target's own GPU objects, freed through a hook wgf_texture_create_target sets, so an
+ * application that makes none links none of it. */
 static void (*free_target)(texture_t *texture_ptr);
 
 /* What a record holds past the header: its GPU image once it has one. */
-/* A view's parts (wgf_texture_create_view's), reached through these, which it sets, so a
- * program that makes no view links none of them. */
+/* A view's parts (wgf_texture_create_view's), reached through these, which it sets, so an
+ * application that makes no view links none of them. */
 static void (*release_view_source)(texture_t *view);
 static bool (*view_binding)(texture_t *view, sg_view *bound, sg_sampler *sampler, int *width, int *height,
                             bool *is_placeholder, wgf_gfx_priv_texture_uv_t *uv);
@@ -690,7 +690,7 @@ static void free_texture(wgf_handle_t texture, void *record)
 
 /* Its file side (map, loader) is set by wgf_texture_create, the only way a texture comes
  * from a file: gfx's start makes the placeholder, so a kind naming the loader from the
- * start would link the image decoder into every program, those that load no image too
+ * start would link the image decoder into every application, those that load no image too
  * (libwgt's measurement, its HISTORY's "Release web sizes"). */
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_texture_create",
                                                       .init = init_texture,
@@ -839,7 +839,7 @@ wgf_texture_t wgf_texture_create_target(int width, int height)
     return texture;
 }
 
-/* A blank texture's GPU objects: an image the program writes, and its view. */
+/* A blank texture's GPU objects: an image the application writes, and its view. */
 static bool make_blank_objects(texture_t *t)
 {
     sg_image_desc image;
@@ -1031,7 +1031,7 @@ void wgf_gfx_priv_texture_restore(void)
             }
             continue;
         }
-        /* through the kind's hook, which wgf_texture_create sets: a program that loads no
+        /* through the kind's hook, which wgf_texture_create sets: an application that loads no
            file links no image decoder */
         if (t->resource.path[0] != '\0' && !t->resource.permanent && resource_kind.loader != NULL) {
             wgf_core_priv_resource_load_again(texture, resource_kind.loader(t->resource.found));

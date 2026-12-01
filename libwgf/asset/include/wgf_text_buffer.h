@@ -23,7 +23,7 @@ extern "C" {
  *   at once, and READY or FAILED in a later update. Creating the same path again gives the
  *   same buffer, so a change to its text is seen through every handle of it.
  * - wgf_asset_reload loads it again in place, replacing its text, changes and all.
- * - One made in code is the program's own, and READY at once.
+ * - One made in code is the application's own, and READY at once.
  * - Release it with wgf_resource_release.
  * - A buffer that isn't READY, and the handle 0, read as "". */
 typedef wgf_handle_t wgf_text_buffer_t;

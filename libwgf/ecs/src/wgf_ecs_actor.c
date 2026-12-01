@@ -64,7 +64,7 @@ bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
         static bool told;
         if (parts[component] == NULL && component == WGF_COMPONENT_VEHICLE && parts[WGF_COMPONENT_BODY3D] != NULL) {
             /* physics running, its vehicles not linked */
-            wgf_log_error("wgf_ecs: a vehicle, but vehicles aren't linked in this program (a game: \"vehicles\" in "
+            wgf_log_error("wgf_ecs: a vehicle, but vehicles aren't linked in this application (a game: \"vehicles\" in "
                           "wgf.json's features; C: wgf_physics3d_enable_vehicles); refused");
             return false;
         }

@@ -22,7 +22,7 @@ static struct {
     bool high_dpi;
     bool vsync;
     bool mouse_locked; /* asked for before the window opened */
-    bool size_set;     /* by the program, not the default */
+    bool size_set;     /* by the application, not the default */
     bool msaa;
 } window = {false, "libwgf", 1024, 768, false, true, true, true, false, true, true, false, false, false};
 

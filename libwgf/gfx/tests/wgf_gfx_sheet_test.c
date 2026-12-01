@@ -18,7 +18,7 @@
 /* Sprite sheets and 2D animation, headless: a 2 by 2 image cut into four 1 by 1 frames once
  * READY, clips forward, backward, and ping-pong, looping and once (COMPLETE, holding its last
  * frame), paused and sped up, the sprite's region following, and what is refused; and an
- * atlas loaded again in place, its players going on and what the program added kept. */
+ * atlas loaded again in place, its players going on and what the application added kept. */
 
 static int failures;
 

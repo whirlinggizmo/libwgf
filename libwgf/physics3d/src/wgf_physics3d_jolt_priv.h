@@ -98,7 +98,7 @@ int wgf_physics3d_priv_jolt_cast_shape(int shape, const float size[3], const flo
 int wgf_physics3d_priv_jolt_overlap(int shape, const float size[3], const float center[3], uint32_t mask, uint64_t *out,
                                     int count);
 
-/* A character (Jolt's CharacterVirtual): a shape moved by the program, sliding along what
+/* A character (Jolt's CharacterVirtual): a shape moved by the application, sliding along what
  * it meets, with a body of its shape in the world so rays, sensors, and queries find it.
  * An index from 0, or -1. update moves it by `velocity` over dt, climbing steps up to
  * `step` and kept on the floor going down them, and gives where it went and its velocity

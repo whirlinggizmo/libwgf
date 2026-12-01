@@ -32,7 +32,7 @@
  *   SPACE    a material each, or one shared
  *   Escape   quit, where quitting means anything
  *
- * libwgt's gfx-instancing (wgrender's), the same program for the size table: "libwgt" reads
+ * libwgt's gfx-instancing (wgrender's), the same application for the size table: "libwgt" reads
  * "libwgf", its scene is a stage3d, a walker's clip is played held (a speed of 0) and its
  * time set each frame, where libwgt's is set without playing, and the frame rate is libwgf's
  * overlay. */
@@ -81,7 +81,7 @@ static void init(void *user)
     wgf_material_t floor_material;
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
     stage = wgf_stage3d_create();
     camera = wgf_camera3d_create();

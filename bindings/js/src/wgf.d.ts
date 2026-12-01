@@ -27,7 +27,7 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
                                     frame: (() => void) | null, shutdown: (() => void) | null): boolean;
 
 /**
- * A behavior: the program's code on an actor. Extend it, and register the class by name:
+ * A behavior: the application's code on an actor. Extend it, and register the class by name:
  *
  *     class Rock extends Behavior {
  *         onTick(dt: number) { Motion.setVelocity(this.actor, ...); }
@@ -39,14 +39,14 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
- * - `onTick` and `onFrame` before the program's own, skipped while the actor is frozen.
+ * - `onTick` and `onFrame` before the application's own, skipped while the actor is frozen.
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
  * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
  * The run takes the ecs's events itself (wgf_world_pop_events) from the first `register` or
- * `tag` on. A program with behaviors doesn't take them too. A class with its own constructor
+ * `tag` on. An application with behaviors doesn't take them too. A class with its own constructor
  * passes its arguments on: `constructor(...args: [wgf_actor_t, number, string]) { super(...args); }`.
  */
 export declare class Behavior {

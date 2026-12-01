@@ -19,8 +19,8 @@ endif()
 file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/VERSION" WGF_VERSION LIMIT_COUNT 1)
 project(libwgf VERSION ${WGF_VERSION} LANGUAGES C CXX) # C++ in physics3d alone (Jolt)
 # MSVC: the static release runtime (/MT) in every configuration, the one a binding's native
-# programs commonly link (-MT): a debug build's C++ (Jolt's) calls the debug runtime's own
-# (_CrtDbgReport), and C++ of two runtimes in one program doesn't link (LNK2038), where
+# applications commonly link (-MT): a debug build's C++ (Jolt's) calls the debug runtime's own
+# (_CrtDbgReport), and C++ of two runtimes in one application doesn't link (LNK2038), where
 # libwgf's C alone got by on either. A debug build keeps its debug information and no
 # optimization; it loses the debug heap.
 set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
@@ -83,7 +83,7 @@ if(WGF_EXACT_DRAW_TRIG AND NOT WGF_STANDARD_TRIG)
 endif()
 # A release web build is compiled for link-time optimization (docs/HISTORY.md, "Link-time
 # optimization for release pages"), its cold files for size (cmake/wgf_library.cmake's
-# WGF_SIZE_SOURCES): its pages 2 to 13% faster and most programs smaller, for a program's
+# WGF_SIZE_SOURCES): its pages 2 to 13% faster and most applications smaller, for an application's
 # link taking 1 to 6 s longer. The archive then holds LLVM bitcode, which only the pinned
 # Emscripten links. Native builds and debug web builds are compiled as before.
 if(EMSCRIPTEN AND CMAKE_BUILD_TYPE STREQUAL "Release")
@@ -135,15 +135,15 @@ wgf_compile_for_size(core platform asset gfx audio ecs physics3d ui app)
 # the library by variant, lib/<platform>/<variant>/; everything else the same for every variant.
 install(TARGETS wgf ARCHIVE DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")
 install(FILES include/wgf_api.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
-# libwgf's license and the vendored code's (a program built with it ships
+# libwgf's license and the vendored code's (an application built with it ships
 # THIRD_PARTY_NOTICES.md, which says why), its version, and the public API as JSON
 # (tools/apijson.py), for a binding's generator
 install(FILES LICENSE THIRD_PARTY_NOTICES.md VERSION bindings/libwgf-api.json DESTINATION .)
-# the page a web program is shown in (@WGF_EXAMPLE@ its name)
+# the page a web application is shown in (@WGF_EXAMPLE@ its name)
 install(FILES examples/c/wgf_page.html DESTINATION web RENAME page.html)
-# the CMake a C program on libwgf builds with (wgf_app, wgf_link_libwgf)
+# the CMake a C application on libwgf builds with (wgf_app, wgf_link_libwgf)
 install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake cmake/emscripten-version.txt DESTINATION cmake)
-# the trim step for a program compiled to JS from another language (tools/trim_host.py), with
+# the trim step for an application compiled to JS from another language (tools/trim_host.py), with
 # the two modules it imports: what libwgf's own export does, from the staged tree alone
 install(FILES tools/trim_host.py tools/hostlink.py tools/jsbinding.py DESTINATION tools)
 # the JS binding, whole, and its typed layer, with their declarations; a web variant stages the

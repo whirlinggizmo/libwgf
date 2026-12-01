@@ -21,7 +21,7 @@
  * helix-raylib's skeleton: a model as it stands this frame, its skinned parts posed on the
  * CPU with the joint matrices the stage poses them with on the GPU
  * (wgf_gfx_priv_model_joint_matrix), recorded through the 3D camera's view. Its own file,
- * so a program drawing no model this way links none of it. */
+ * so an application drawing no model this way links none of it. */
 
 #define POINT_SIZE 3.0f      /* a point's width, in pixels */
 #define MARK_SHARE 0.02f     /* a skeleton's cross, beside the model's size: helix-raylib's */

@@ -293,7 +293,7 @@ static void on_frame(void *user)
     case 35: form(); type("q"); break;
     case 36:
         form();
-        expect(is("name", "q"), "focus by the program: the whole selected");
+        expect(is("name", "q"), "focus by the application: the whole selected");
         click(10, 10); /* off it */
         break;
     case 37:

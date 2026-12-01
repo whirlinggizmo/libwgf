@@ -39,7 +39,7 @@
 
 static wgf_voice_t music, click;
 
-/* A voice of `sound`, which holds the sound's reference: the program's own is let go of. */
+/* A voice of `sound`, which holds the sound's reference: the application's own is let go of. */
 static wgf_voice_t voice_of(wgf_sound_t sound)
 {
     const wgf_voice_t voice = wgf_voice_create(sound);
@@ -56,7 +56,7 @@ static bool loaded(wgf_voice_t voice)
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(18, 20, 28, 255));
     music = voice_of(wgf_sound_create_streamed("music/a_hero_is_born.mp3"));
     wgf_voice_set_volume(music, 0.5f);

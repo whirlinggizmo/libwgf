@@ -33,11 +33,11 @@ const char *wgf_core_priv_fs_root(void);
  * the web, whose root is the cache. */
 #define WGF_CORE_PRIV_FS_CACHE "cache:"
 
-/* A public path starting with WGF_CORE_PRIV_FS_USER names the program's own file that
+/* A public path starting with WGF_CORE_PRIV_FS_USER names the application's own file that
  * lasts (wgf_fs.h): natively under its data directory (wgf_core_priv_app_data_dir),
  * found the first time one is asked for; on the web under the root's ".user/". */
 #define WGF_CORE_PRIV_FS_USER "user:"
-/* A plain path's own copy, WGF_CORE_PRIV_FS_USER and the path, into `out`: what the program
+/* A plain path's own copy, WGF_CORE_PRIV_FS_USER and the path, into `out`: what the application
  * wrote by that path, read before the shipped file. False where there is no data
  * directory, or it doesn't fit. */
 bool wgf_core_priv_fs_own_path(const char *path, char *out, size_t out_size);
@@ -55,7 +55,7 @@ bool wgf_core_priv_fs_normalize_path(const char *path, char *out, size_t out_siz
 
 /* Build the directly-openable local path for `path` (root + path). */
 void wgf_core_priv_fs_resolve(const char *path, char *out, size_t out_size);
-/* The same, for reading: a plain key names the program's own copy (its WGF_CORE_PRIV_FS_USER
+/* The same, for reading: a plain key names the application's own copy (its WGF_CORE_PRIV_FS_USER
  * one) where it has one, so what it wrote by that path is read before the shipped file. */
 void wgf_core_priv_fs_resolve_read(const char *path, char *out, size_t out_size);
 /* Whether the file at a resolved path is there: natively on disk; on the web in this

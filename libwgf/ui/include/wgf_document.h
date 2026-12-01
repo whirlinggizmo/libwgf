@@ -73,7 +73,7 @@ extern "C" {
  * - It keeps its handle, its visibility, and its events not yet popped.
  * - An element's handle is kept on the new document's element of the same id. A handle to an
  *   element without an id, or whose id the new file hasn't, is refused from then on.
- * - The changes the program made to elements with an id are made again, in the order made:
+ * - The changes the application made to elements with an id are made again, in the order made:
  *   text, RML, attributes, classes, properties, values, checked, and disabled. The last of
  *   each is kept, from wgf_asset_enable_reload on.
  * - The focus is on the element of the id it was on.

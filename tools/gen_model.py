@@ -3,7 +3,7 @@
 
     tools/gen_model.py [--check] [--out DIR]
 
-A toy car of a few boxes and cylinders, its parts named glTF nodes so a program finds them
+A toy car of a few boxes and cylinders, its parts named glTF nodes so an application finds them
 (wgf_actor_find: "toy_car/body/wheel_fl"): a body with a checker texture, a see-through cabin,
 four wheels sharing one mesh, two emissive headlight lenses, and a spot light at each
 (KHR_lights_punctual) shining forward, down +z. Made from these lines alone (tools/gltf.py),

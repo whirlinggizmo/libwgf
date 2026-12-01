@@ -669,11 +669,11 @@ export declare const Actor: {
 };
 /**
  * The runtime. app opens the window, starts and drives the layers below it, and runs the
- * frame loop. A program runs through it. See docs/ARCHITECTURE.md, "app".
+ * frame loop. An application runs through it. See docs/ARCHITECTURE.md, "app".
  */
 export declare const App: {
     /**
-     * Opens the window and runs the program until it quits, calling:
+     * Opens the window and runs the application until it quits, calling:
      *
      *   init      once, when the window is open and core and gfx have started
      *   tick      0 or more times before each frame, at the fixed tick rate
@@ -681,7 +681,7 @@ export declare const App: {
      *             wgf_loop_get_tick_delta_time seconds. Never draw here
      *   frame     once per displayed frame. For drawing, and whatever runs at the frame
      *             rate (wgf_loop_get_frame_delta_time)
-     *   shutdown  once, as the program quits, before gfx and core stop
+     *   shutdown  once, as the application quits, before gfx and core stop
      *
      * Any of them may be NULL.
      *
@@ -694,11 +694,11 @@ export declare const App: {
      * Input read in a tick sees what changed since the previous tick. Input read in a frame
      * sees what changed since the previous frame.
      *
-     * Make this the last call in main. Put everything after the program's start in init, and
-     * everything before its end in shutdown. On the desktop it returns when the program has
+     * Make this the last call in main. Put everything after the application's start in init, and
+     * everything before its end in shutdown. On the desktop it returns when the application has
      * quit, but on the web it returns at once and the browser runs the frames.
      *
-     * Returns false, doing nothing, if the program is already running.
+     * Returns false, doing nothing, if the application is already running.
      *
      * This is the one public call that takes callbacks, since the window system owns the
      * loop.
@@ -712,11 +712,11 @@ export declare const App: {
      * - On the web it is the one the page gives the module.
      * - See BUILDING.md, "Autopilot files".
      *
-     * This call is what links the autopilot's runner. A program that never calls it, such as
+     * This call is what links the autopilot's runner. An application that never calls it, such as
      * a game's web export by default, carries none of it. Given an autopilot all the same, such
-     * a program logs that it has no runner and quits.
+     * an application logs that it has no runner and quits.
      *
-     * Returns false once the program is running.
+     * Returns false once the application is running.
      */
     readonly enableAutopilot: typeof raw.wgf_app_enable_autopilot;
     /**
@@ -727,32 +727,32 @@ export declare const App: {
      */
     readonly isAutopilotEnabled: typeof raw.wgf_app_is_autopilot_enabled;
     /**
-     * Asks the program to quit. The frame under way finishes, then shutdown runs.
+     * Asks the application to quit. The frame under way finishes, then shutdown runs.
      */
     readonly quit: typeof raw.wgf_app_quit;
     /**
      * Returns whether quitting means anything on this platform.
      *
-     * Returns false on the web, where the page stays when the program would end, and the
+     * Returns false on the web, where the page stays when the application would end, and the
      * browser owns Escape. Offer a quit key or button only where this is true.
      */
     readonly canQuit: typeof raw.wgf_app_can_quit;
     /**
-     * Returns whether the program is running: from wgf_app_run starting it until shutdown
+     * Returns whether the application is running: from wgf_app_run starting it until shutdown
      * finishes.
      */
     readonly isRunning: typeof raw.wgf_app_is_running;
     /**
-     * Reads the program's options by name, the same way on both platforms.
+     * Reads the application's options by name, the same way on both platforms.
      *
-     * - Natively an option is `--name=value`, or `--name`, among the program's arguments.
+     * - Natively an option is `--name=value`, or `--name`, among the application's arguments.
      * - On the web it is `name=value`, or `name`, in the page's address after the `?`. For
      *   example, Wardens' `enemies=200`, or a benchmark's `count=10000`.
      * - If a name is given more than once, the last one wins.
      *
      * The calls:
      * - has_option returns whether the option was given.
-     * - get_option returns its value, valid for the program's life. It returns "" for an
+     * - get_option returns its value, valid for the application's life. It returns "" for an
      *   option given without a value, or not given.
      * - get_option_int and get_option_float return the value as a number. They return
      *   `otherwise` if the option wasn't given or isn't a number.
@@ -761,19 +761,19 @@ export declare const App: {
      */
     readonly hasOption: typeof raw.wgf_app_has_option;
     /**
-     * Reads the program's options by name, the same way on both platforms.
+     * Reads the application's options by name, the same way on both platforms.
      *
      * See App.hasOption for the rest.
      */
     readonly getOption: typeof raw.wgf_app_get_option;
     /**
-     * Reads the program's options by name, the same way on both platforms.
+     * Reads the application's options by name, the same way on both platforms.
      *
      * See App.hasOption for the rest.
      */
     readonly getOptionInt: typeof raw.wgf_app_get_option_int;
     /**
-     * Reads the program's options by name, the same way on both platforms.
+     * Reads the application's options by name, the same way on both platforms.
      *
      * See App.hasOption for the rest.
      */
@@ -966,12 +966,12 @@ export declare const Arcade2d: {
  *
  * A path is an asset. Creating a resource from a path goes through here, as does every
  * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
- * scene's files. Those calls are what link this layer, so a program that only makes
+ * scene's files. Those calls are what link this layer, so an application that only makes
  * generated content links none of it.
  *
  * A relative path is looked for under the asset host, which needs no setting:
  *
- *   natively  the host is the program's own directory (where its executable is,
+ *   natively  the host is the application's own directory (where its executable is,
  *             wherever it was started from), which is the file storage's root
  *             (wgf_fs.h). Files are read where they are, as without this layer
  *   web       the host is the page's own directory: its document's base URL, so a
@@ -990,27 +990,27 @@ export declare const Arcade2d: {
  *   name. Natively that needs fetching turned on. Without it the load fails, logged with
  *   the URL.
  *
- * A resource makes its own file local as it loads (wgf_resource.h). So a program only
+ * A resource makes its own file local as it loads (wgf_resource.h). So an application only
  * ENSURES a file to have it local without loading it:
  * - to fetch ahead, such as a level's files during a menu
  * - to fetch from an explicit source (a fetch_url)
  * - to read the file itself
  *
- * An ensure is a task: a handle whose status, local path, and progress the program reads.
+ * An ensure is a task: a handle whose status, local path, and progress the application reads.
  * Nothing is called back. Destroy the task when you are done with it. A path ensured from
  * an explicit source is what a later create of that path loads, wherever it was found.
  *
  * A file in a format that names other files is ensured with them, when the layer that
  * reads the format registers how to list them (core's lister, wgf_core_load_priv.h). The
  * task is DONE once all of them are local.
- * - A glTF file's buffers and images are listed, in a program with glTF (one that calls
+ * - A glTF file's buffers and images are listed, in an application with glTF (one that calls
  *   wgf_mesh_create).
  * - A scene's files aren't listed yet. To ensure a scene ahead, also ensure the files its
  *   lines name.
  *
- * Downloads, natively, done by the program.
+ * Downloads, natively, done by the application.
  *
- * libwgf has no HTTP client on native platforms. So a program that turns fetching on is
+ * libwgf has no HTTP client on native platforms. So an application that turns fetching on is
  * asked for each download: a file missing under a URL host, a URL path, a fetch_url, or a
  * "://" redirect. Without fetching, such a load fails.
  *
@@ -1047,37 +1047,37 @@ export declare const Asset: {
      *
      * - A URL ("https://host/assets") is a fetch origin on both platforms. A missing file is
      *   downloaded from it and cached: on the web in the browser's storage, and natively in
-     *   the cache directory, by the program (see fetching, below).
+     *   the cache directory, by the application (see fetching, below).
      * - Anything else is a local directory. An absolute path is used as it is.
-     * - A relative path ("../assets") is read against the program's own directory on both
+     * - A relative path ("../assets") is read against the application's own directory on both
      *   platforms: the executable's natively, and the page's on the web. It is never read
-     *   against the working directory. So the same line in a program means the same
-     *   everywhere, and a double-clicked program finds its files.
+     *   against the working directory. So the same line in an application means the same
+     *   everywhere, and a double-clicked application finds its files.
      * - A file: URL ("file:///opt/game/assets") names a local directory too, natively only. A
      *   browser reads no file: URLs.
-     * - NULL or "" puts back the default above, the program's directory, as "." does.
+     * - NULL or "" puts back the default above, the application's directory, as "." does.
      *
      * A local host is only ever read. A file downloaded under one, such as a fetch_url's file
      * or a "://" redirect's, goes in the cache directory, so a shipped file is never
      * overwritten. The paths are the same everywhere, and only the host differs.
      *
      * Returns false for a host of 512 bytes or more, or for a relative one that makes too long
-     * a path under the program's directory.
+     * a path under the application's directory.
      */
     readonly setHost: typeof raw.wgf_asset_set_host;
     /**
      * Returns the host, as set or the default, without a trailing slash.
      *
-     * - Natively it is the storage root: the program's directory or the directory set, as a
-     *   path. A relative one is joined to the program's directory.
+     * - Natively it is the storage root: the application's directory or the directory set, as a
+     *   path. A relative one is joined to the application's directory.
      * - On the web it is the directory of the document's base URL.
      */
     readonly getHost: typeof raw.wgf_asset_get_host;
     /**
      * Sets the cache directory, natively: where downloads land and later runs find them.
      *
-     * It is a local directory, made as needed. By default it is the program's own directory
-     * under the user's cache directory: <user cache>/<company>/<product>, by the program's
+     * It is a local directory, made as needed. By default it is the application's own directory
+     * under the user's cache directory: <user cache>/<company>/<product>, by the application's
      * identity (see wgf_identity.h: set it for anything you ship).
      * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
      * - On macOS it is ~/Library/Caches.
@@ -1094,7 +1094,7 @@ export declare const Asset: {
      */
     readonly getCacheDir: typeof raw.wgf_asset_get_cache_dir;
     /**
-     * Sets or gets whether the program does downloads (default: off).
+     * Sets or gets whether the application does downloads (default: off).
      *
      * Turning it off fails the requests not yet taken, at the next update. Requests already
      * taken are still answered. The setter returns false on the web, where the browser
@@ -1102,7 +1102,7 @@ export declare const Asset: {
      */
     readonly setFetching: typeof raw.wgf_asset_set_fetching;
     /**
-     * Sets or gets whether the program does downloads (default: off).
+     * Sets or gets whether the application does downloads (default: off).
      *
      * See Asset.setFetching for the rest.
      */
@@ -1183,11 +1183,11 @@ export declare const Asset: {
      * - The wgf tool's own builds enable it (`wgf serve`, `build`, and `run`); a game's export
      *   doesn't. On the web the host decides: it is enabled when the host exports this call.
      * - Call it before the assets are made. What a reload keeps is kept from then on: the
-     *   changes a program makes to a document's elements, the name of a model's clip playing.
+     *   changes an application makes to a document's elements, the name of a model's clip playing.
      * - Natively, with a local host, the files loaded are watched: a file saved, or one a loaded
      *   file names, loads again by itself (wgf_asset_reload) once its save has settled, within
      *   half a second. On the web `wgf serve` tells the page instead.
-     * - Without it, nothing is kept for a reload, and a program pays nothing for one.
+     * - Without it, nothing is kept for a reload, and an application doesn't pay for one.
      *
      * Returns true.
      */
@@ -1225,7 +1225,7 @@ export declare const Asset: {
      * Returns true if wgf_asset_reload(path) would bring the saved file into everything made
      * from it: at least one resource was made from `path` or from a file that names it, and
      * each is of a kind that loads again. A tool that watches files asks this first, and starts
-     * the program again for a file it can't load again in place.
+     * the application again for a file it can't load again in place.
      *
      * Returns false if any resource made from it is of a kind that doesn't load again, if
      * nothing was made from it (a file not loaded yet),
@@ -1332,7 +1332,7 @@ export declare const Asset: {
      *       textures/rock.png loads mods/hd/textures/rock.png if it exists, else its own
      *   wgf_asset_add_redirect("models/", "https://cdn.example.com/game/models/");
      *       a target with "://" is where the file downloads from (by the browser, or
-     *       natively by the program's fetcher). It is still cached and loaded as models/...
+     *       natively by the application's fetcher). It is still cached and loaded as models/...
      *
      * - Path rules stack. Every matching rule is tried, the last added first, then the file's
      *   own path. So later rules sit on top: a mod over a mod, or fr-CA over fr.
@@ -1369,7 +1369,7 @@ export declare const Asset: {
      * - On the web it is a HEAD request. Any response counts, even a 404, and another origin
      *   needs no CORS headers.
      * - Natively, a local host is DONE if its directory exists. A URL host is asked through
-     *   the program's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
+     *   the application's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
      *   the task is FAILED.
      *
      * Returns 0 if there is no room for another task.
@@ -1385,7 +1385,7 @@ export declare const Asset: {
 export type AssetTask = raw.wgf_asset_task_t;
 /**
  * An asset task: a handle of kind "asset.task". It is an ensure, a group, a ping, or a
- * download that the program answers (a fetch request).
+ * download that the application answers (a fetch request).
  */
 export declare const AssetTask: {
     /**
@@ -2743,28 +2743,28 @@ export declare const Cubemap: {
 };
 export declare const Debug: {
     /**
-     * Shows, hides, or reports the frame-rate overlay, for a program under development.
+     * Shows, hides, or reports the frame-rate overlay, for an application under development.
      *
      * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
-     * (see wgf_loop.h). The runtime draws it every frame, over everything the program drew.
+     * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
      *
      * - (x, y) is its position, in logical pixels.
      * - `font` is the font to draw it in. 0 is the built-in font.
      * - `size` is its size. A size of 0 or less draws nothing, so it isn't shown.
      * - `color` is its color.
      *
-     * It is off by default. Showing it again moves or restyles it. A program that never shows
+     * It is off by default. Showing it again moves or restyles it. An application that never shows
      * it links none of it.
      */
     readonly showFps: typeof raw.wgf_debug_show_fps;
     /**
-     * Shows, hides, or reports the frame-rate overlay, for a program under development.
+     * Shows, hides, or reports the frame-rate overlay, for an application under development.
      *
      * See Debug.showFps for the rest.
      */
     readonly hideFps: typeof raw.wgf_debug_hide_fps;
     /**
-     * Shows, hides, or reports the frame-rate overlay, for a program under development.
+     * Shows, hides, or reports the frame-rate overlay, for an application under development.
      *
      * See Debug.showFps for the rest.
      */
@@ -2774,7 +2774,7 @@ export declare const Debug: {
      *
      * Frames are counted from the first call of this or wgf_debug_start_frame_recording. So
      * the first call returns 0, and later ones cover the frames since then, up to the last half
-     * second. A program that never asks counts no frames.
+     * second. An application that never asks counts no frames.
      *
      * Returns 0 for a value of `stat` that isn't a stat.
      */
@@ -2881,7 +2881,7 @@ export type Document = raw.wgf_document_t;
  * - It keeps its handle, its visibility, and its events not yet popped.
  * - An element's handle is kept on the new document's element of the same id. A handle to an
  *   element without an id, or whose id the new file hasn't, is refused from then on.
- * - The changes the program made to elements with an id are made again, in the order made:
+ * - The changes the application made to elements with an id are made again, in the order made:
  *   text, RML, attributes, classes, properties, values, checked, and disabled. The last of
  *   each is kept, from wgf_asset_enable_reload on.
  * - The focus is on the element of the id it was on.
@@ -4970,12 +4970,12 @@ export type Fly = raw.wgf_actor_t;
  *   Left Control or Q    FREE: down. So does a pad's left bumper
  *
  * - FREE moves where the camera looks.
- * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The program sets
+ * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The application sets
  *   that height, for stairs or a jump.
  * - Every pad is read, and the one pushed furthest wins.
  * - Keys aren't read while the keyboard is captured. The mouse doesn't look while the pointer
  *   is captured, as when a UI has it (wgf_input.h).
- * - The camera's position is read each frame, so the program may move it. While it flies, only
+ * - The camera's position is read each frame, so the application may move it. While it flies, only
  *   the look (wgf_fly_set_look) turns it.
  * - Every flown camera moves by the same input, so fly one at a time.
  * - A camera that also follows (wgf_follow.h) is placed by both.
@@ -5095,7 +5095,7 @@ export type Follow = raw.wgf_actor_t;
  * - CHASE: the offset is turned with the target's heading (its turn about y). It swings round
  *   to it, smoothed, so it stays behind a car.
  * - FIXED: the offset isn't turned.
- * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the program sets, from a
+ * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the application sets, from a
  *   stick or the pointer.
  *
  * Either kind of camera shakes. wgf_follow_shake adds trauma (0 to 1), which is lost over
@@ -5260,8 +5260,8 @@ export declare const Font: {
      * Enables bitmap fonts (a .fnt, or an image of glyphs: see wgf_font_create), or says whether
      * they are enabled.
      *
-     * Bitmap fonts are linked on purpose. This call links the code that reads their files, so a
-     * program with TrueType fonts alone carries none of it. A game enables them with
+     * Bitmap fonts are linked on purpose. This call links the code that reads their files, so an
+     * application with TrueType fonts alone carries none of it. A game enables them with
      * "bitmap_fonts" in wgf.json's features.
      *
      * Call it before the first bitmap font is created. Without it, a bitmap font FAILED (logged).
@@ -5341,9 +5341,9 @@ export declare const Font: {
 /**
  * Local file storage that works the same on every platform.
  *
- * - Natively, files live under the root. By default the root is the program's own
+ * - Natively, files live under the root. By default the root is the application's own
  *   directory, where its executable is, wherever it was started from. So a double-clicked
- *   program finds its files. The root is never the working directory.
+ *   application finds its files. The root is never the working directory.
  * - On the web, files are kept in the browser between visits.
  *
  * Paths are relative to the root, and are normalized:
@@ -5356,20 +5356,20 @@ export declare const Font: {
  * directory (below). A task's path is the normalized one, with "user:" before a plain
  * write's, removal's, or directory's.
  *
- * The files a program ships with are only read, and what it writes is its own, kept
+ * The files an application ships with are only read, and what it writes is its own, kept
  * apart in its data directory, as Godot's user:// and helix's data directory are. So a
- * shipped file is never changed, and a save or a screenshot lasts where the program's
+ * shipped file is never changed, and a save or a screenshot lasts where the application's
  * own directory can't be written (an installed game's).
  * - A write, a removal, or a directory made by a plain path ("shots/1.png") is the
- *   program's own: it goes to the data directory, never under the root.
- * - A read or exists by a plain path finds the program's own copy first, then the
+ *   application's own: it goes to the data directory, never under the root.
+ * - A read or exists by a plain path finds the application's own copy first, then the
  *   shipped one under the root. So a file written by a path reads back by it, and a
  *   texture or a sound loaded by it loads it too. Removing the copy uncovers the shipped
  *   file again.
  * - A list by a plain path names both, each once.
- * - A path starting with "user:" names the program's own file alone ("user:save.json"):
+ * - A path starting with "user:" names the application's own file alone ("user:save.json"):
  *   a read of it never falls back to a shipped one.
- * - Natively the data directory is <data>/<company>/<product>, by the program's identity
+ * - Natively the data directory is <data>/<company>/<product>, by the application's identity
  *   (see wgf_identity.h). <data> is ~/.local/share on Linux, ~/Library/Application
  *   Support on macOS, and %APPDATA% on Windows.
  * - On the web it is in the browser's store, beside the root's other files.
@@ -5393,7 +5393,7 @@ export declare const Fs: {
      * Sets or gets the root that paths resolve against.
      *
      * - Natively the root is a directory, absolute or relative to the working directory. The
-     *   default is the program's own directory, where its executable is. Where that can't be
+     *   default is the application's own directory, where its executable is. Where that can't be
      *   told, the default is the working directory.
      * - On the web the default is "/wgf". Another root is another browser store, and requests
      *   wait while it opens.
@@ -5510,7 +5510,7 @@ export declare const FsTask: {
  * - A pad keeps its number while it is connected. A new pad takes the lowest free number, so
  *   pad 0 stays player one until it is unplugged.
  * - Pads are read once a frame, before its ticks. Reading starts with the first call that
- *   reaches the pads: any call here, a pad binding, or the UI's. A program that never makes
+ *   reaches the pads: any call here, a pad binding, or the UI's. An application that never makes
  *   one links none of the pads' code.
  *
  * Each platform reads pads its own way:
@@ -5677,7 +5677,7 @@ export type Handle = raw.wgf_handle_t;
  * 0 is never a valid handle. Once what a handle refers to is destroyed, the handle stops
  * working, even after libwgf reuses its slot.
  *
- * A handle is valid only in the running program. Never save one, or send one over the
+ * A handle is valid only in the running application. Never save one, or send one over the
  * network.
  */
 export declare const Handle: {
@@ -5705,16 +5705,16 @@ export declare const Handle: {
 };
 export declare const Identity: {
     /**
-     * Sets or gets the program's identity: its company and product names.
+     * Sets or gets the application's identity: its company and product names.
      *
-     * On the desktop, the identity names the program's own directories:
+     * On the desktop, the identity names the application's own directories:
      * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
      * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
      * - The company is "DefaultCompany" until set, so that no unset name looks like anyone's.
      * - The product is the executable's name without its extension. Where that can't be
      *   told, it is "DefaultApp".
      *
-     * Set both for anything you ship. Two programs left with the defaults and the same name
+     * Set both for anything you ship. Two applications left with the defaults and the same name
      * share a cache, and renaming the executable would leave its cache behind. Set them before
      * libwgf keeps any files.
      *
@@ -5732,19 +5732,19 @@ export declare const Identity: {
      */
     readonly setCompany: typeof raw.wgf_identity_set_company;
     /**
-     * Sets or gets the program's identity: its company and product names.
+     * Sets or gets the application's identity: its company and product names.
      *
      * See Identity.setCompany for the rest.
      */
     readonly getCompany: typeof raw.wgf_identity_get_company;
     /**
-     * Sets or gets the program's identity: its company and product names.
+     * Sets or gets the application's identity: its company and product names.
      *
      * See Identity.setCompany for the rest.
      */
     readonly setProduct: typeof raw.wgf_identity_set_product;
     /**
-     * Sets or gets the program's identity: its company and product names.
+     * Sets or gets the application's identity: its company and product names.
      *
      * See Identity.setCompany for the rest.
      */
@@ -5771,7 +5771,7 @@ export type Image = raw.wgf_image_t;
  *   image becomes READY or FAILED in a later update.
  * - Creating the same path again gives the same image. A pixel set on it is seen through
  *   every handle of it.
- * - One made in code is the program's own, and READY at once.
+ * - One made in code is the application's own, and READY at once.
  * - Release it with wgf_resource_release.
  * - A getter returns 0 or NULL for an image that isn't READY.
  *
@@ -6247,7 +6247,7 @@ export declare const Log: {
      */
     readonly getLevel: typeof raw.wgf_log_get_level;
     /**
-     * Keeps the last lines logged for the program to read, such as for a game's console or a
+     * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * - set_history keeps the last `count` lines, at most 1024 (default: 0, none). It forgets
@@ -6262,35 +6262,35 @@ export declare const Log: {
      */
     readonly setHistory: typeof raw.wgf_log_set_history;
     /**
-     * Keeps the last lines logged for the program to read, such as for a game's console or a
+     * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
     readonly getHistory: typeof raw.wgf_log_get_history;
     /**
-     * Keeps the last lines logged for the program to read, such as for a game's console or a
+     * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
     readonly getHistoryCount: typeof raw.wgf_log_get_history_count;
     /**
-     * Keeps the last lines logged for the program to read, such as for a game's console or a
+     * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
     readonly getHistoryLine: typeof raw.wgf_log_get_history_line;
     /**
-     * Keeps the last lines logged for the program to read, such as for a game's console or a
+     * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
     readonly getHistoryLevel: typeof raw.wgf_log_get_history_level;
     /**
-     * Keeps the last lines logged for the program to read, such as for a game's console or a
+     * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
@@ -6365,7 +6365,7 @@ export declare const Loop: {
      * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
      * wgf_voice_pause); the game is suspended.
      *
-     * - The program's tick isn't called. Frames run and draw, and the frame callback is called,
+     * - The application's tick isn't called. Frames run and draw, and the frame callback is called,
      *   so a pause menu works. Code there that moves the game moves it by wgf_loop_get_delta_time,
      *   which is 0 while suspended.
      * - Actors stop, as if paused: their behaviors, systems, and tweens, and what moves by itself
@@ -6402,8 +6402,8 @@ export declare const Loop: {
     /**
      * Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
      * phone held against the game's orientation, or by the window unfocused with
-     * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the program set. Before
-     * the run, what it set.
+     * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the application set.
+     * Before the run, what it set.
      */
     readonly isSuspendedNow: typeof raw.wgf_loop_is_suspended_now;
     /**
@@ -6411,7 +6411,7 @@ export declare const Loop: {
      * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
      * while the game is suspended, and the runtime skips the game's own tick while
      * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
-     * registered. A program that sets it runs its tick while suspended, and checks itself.
+     * registered. An application that sets it runs its tick while suspended, and checks itself.
      */
     readonly setTickWhileSuspended: typeof raw.wgf_loop_set_tick_while_suspended;
     /**
@@ -6419,7 +6419,7 @@ export declare const Loop: {
      * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
      * while the game is suspended, and the runtime skips the game's own tick while
      * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
-     * registered. A program that sets it runs its tick while suspended, and checks itself.
+     * registered. An application that sets it runs its tick while suspended, and checks itself.
      */
     readonly isTickWhileSuspended: typeof raw.wgf_loop_is_tick_while_suspended;
     /**
@@ -6760,8 +6760,8 @@ export type Mesh = raw.wgf_mesh_t;
  * Other meshes:
  *
  * - A mesh from a file is a glTF file's (wgf_mesh_create, below).
- * - A mesh made from numbers is its own, never shared, and can be changed in place. That is a
- *   program's own triangles (wgf_mesh_create_triangles) or heights
+ * - A mesh made from numbers is its own, never shared, and can be changed in place. That is an
+ *   application's own triangles (wgf_mesh_create_triangles) or heights
  *   (wgf_mesh_create_heightmap).
  *
  *   plane     flat in x and z, facing +y. subdivisions: 0..256 more cells each way.
@@ -6785,7 +6785,7 @@ export declare const Mesh: {
     readonly createCapsule: typeof raw.wgf_mesh_create_capsule;
     readonly createTorus: typeof raw.wgf_mesh_create_torus;
     /**
-     * Creates a mesh of the program's own triangles, such as a road along a centerline, or a
+     * Creates a mesh of the application's own triangles, such as a road along a centerline, or a
      * terrain.
      *
      * - `positions`: the corners' positions, x, y, z each. `position_count` floats, a multiple
@@ -7858,8 +7858,8 @@ export declare const Presentation: {
      *
      * wgf_presentation_set sets the mode and the design size.
      * - Set it any time. It takes effect at the next frame.
-     * - A program that never sets a mode links none of the fitting code.
-     * - Natively, a window whose size the program didn't set (wgf_window_set_size) opens at the
+     * - An application that never sets a mode links none of the fitting code.
+     * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
      *   design size.
      * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
      *   that isn't one.
@@ -7888,8 +7888,8 @@ export declare const Presentation: {
      *
      * wgf_presentation_set sets the mode and the design size.
      * - Set it any time. It takes effect at the next frame.
-     * - A program that never sets a mode links none of the fitting code.
-     * - Natively, a window whose size the program didn't set (wgf_window_set_size) opens at the
+     * - An application that never sets a mode links none of the fitting code.
+     * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
      *   design size.
      * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
      *   that isn't one.
@@ -8004,10 +8004,10 @@ export declare const Presentation: {
     readonly getScale: typeof raw.wgf_presentation_get_scale;
 };
 /**
- * Probes: named numbers or text that a program publishes about itself, such as "score",
+ * Probes: named numbers or text that an application publishes about itself, such as "score",
  * "lives", or the screen it is on.
  *
- * Probes are for whatever watches the program from outside: an autopilot run's
+ * Probes are for whatever watches the application from outside: an autopilot run's
  * assertions, the `wgf` tool's dump, or a test. libwgf's modules publish their own probes
  * under their layer's name ("ecs.entities", "ui.focus").
  *
@@ -8069,7 +8069,7 @@ export declare const Probe: {
     readonly getName: typeof raw.wgf_probe_get_name;
 };
 /**
- * Random numbers from one seeded generator for the whole program, so a run can be repeated.
+ * Random numbers from one seeded generator for the whole application, so a run can be repeated.
  *
  * The same seed gives the same numbers in the same order on every platform. The generator
  * is PCG32, O'Neill's permuted congruential generator.
@@ -8115,8 +8115,8 @@ export declare const Random: {
      * Creates a generator of the game's own, seeded with `seed`, and destroys one.
      *
      * Use one where a part of the game should draw its own numbers, such as a world's layout.
-     * Then the program's sequence, which an autopilot seeds, stays the game's. A generator
-     * takes the same steps as the program's, so a seed gives the same numbers everywhere.
+     * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
+     * takes the same steps as the application's, so a seed gives the same numbers everywhere.
      *
      * Returns 0 if there are already 4096 generators.
      */
@@ -8140,22 +8140,22 @@ export declare const Random: {
      */
     readonly getGeneratorSeed: typeof raw.wgf_random_get_generator_seed;
     /**
-     * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      */
     readonly nextFloat: typeof raw.wgf_random_next_float;
     /**
-     * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      */
     readonly nextRange: typeof raw.wgf_random_next_range;
     /**
-     * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      */
     readonly nextInt: typeof raw.wgf_random_next_int;
     /**
-     * Returns a generator's next numbers, as the program's calls above do, and shuffles as
+     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      *
      * Here `values` is an array, and its length is the count: size it first. An empty array is filled with nothing.
@@ -8165,7 +8165,7 @@ export declare const Random: {
 /**
  * The frame gfx draws into: the window.
  *
- * A frame is recorded while the program's frame callback runs, and drawn when it returns.
+ * A frame is recorded while the application's frame callback runs, and drawn when it returns.
  */
 export declare const Render: {
     /**
@@ -8212,8 +8212,8 @@ export declare const Render: {
      *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
      *   view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
      * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
-     *   unscaled: its size is the program's.
-     * - A program that never sets it links none of this.
+     *   unscaled: its size is the application's.
+     * - An application that never sets it links none of this.
      *
      * Returns false, changing nothing, for a scale below 0.25 or above 2.
      */
@@ -8395,28 +8395,28 @@ export declare const Render: {
     readonly popClip: typeof raw.wgf_render_pop_clip;
 };
 /**
- * Input that the program records and plays back itself, as it runs: a demo, an attract
+ * Input that the application records and plays back itself, as it runs: a demo, an attract
  * mode, a ghost, or a bug report's steps.
  *
  * A recording is text, in the form of an autopilot (BUILDING.md, "Autopilot files"). It
- * holds every input as it reached the program, frame by frame:
+ * holds every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel
  * - fingers
  * - each gamepad's buttons and axes
  *
- * The program keeps a recording as it likes, such as saving it with wgf_fs_write and reading
+ * The application keeps a recording as it likes, such as saving it with wgf_fs_write and reading
  * it back with wgf_fs_read and wgf_fs_task_get_text. An autopilot run can fly a recording too, and any
  * autopilot plays as a replay. Replays work the same natively, on the web, and headless. A
- * program that never calls one of these links none of it.
+ * application that never calls one of these links none of it.
  *
- * A replay reproduces the input, frame by frame. A frame of the replay gives the program
+ * A replay reproduces the input, frame by frame. A frame of the replay gives the application
  * what that frame of the recording got, before the frame's ticks. Every input call reads it
  * as it reads real input (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h, wgf_gamepad.h,
  * wgf_input.h, wgf_action.h).
  *
  * A replay reproduces nothing else:
- * - The program's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
+ * - The application's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
  *   way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
  *   frames last as long. wgf_loop_set_target_fps steadies them, and an autopilot run's
@@ -8429,7 +8429,7 @@ export declare const Replay: {
     /**
      * Starts recording, from the next frame.
      *
-     * Each input that reaches the program is written at the frame it reached it, counting
+     * Each input that reaches the application is written at the frame it reached it, counting
      * frames from 0. The pointer is written first, where it is. A recording starts with
      * nothing held, so a key that is down as it starts is not in it.
      *
@@ -8461,14 +8461,14 @@ export declare const Replay: {
     /**
      * Plays `text`, an autopilot such as a recording, as a replay from the next frame.
      *
-     * - Each frame of the program's plays one frame of the replay.
+     * - Each frame of the application's plays one frame of the replay.
      * - It plays in place of whatever is playing.
      * - Only its inputs are played. An autopilot's seed, expectations, waits, logs,
      *   screenshots, and dumps belong to an autopilot run, so a replay passes over them.
      * - It lasts until its `end`, or without one, until its last line's frame. Then it is
      *   COMPLETE.
      *
-     * While it plays, and while it is paused, the program's input is the replay's alone:
+     * While it plays, and while it is paused, the application's input is the replay's alone:
      * - Real input, from the window or an autopilot run, is held back and never reaches an
      *   input call.
      * - Every gamepad is the replay's. A gamepad is disconnected unless the replay connects it.
@@ -8542,8 +8542,8 @@ export declare const Replay: {
  *   from the start.
  *
  * An object, such as an actor or a voice, takes a resource in any status. Until the
- * resource is READY it draws or plays a stand-in, or nothing, as each kind's header says. So a
- * program can create everything at once and never wait. The status is for what a program
+ * resource is READY it draws or plays a stand-in, or nothing, as each kind's header says. So an
+ * application can create everything at once and never wait. The status is for what an application
  * wants to show, such as a loading screen.
  */
 export declare const Resource: {
@@ -8656,11 +8656,11 @@ export declare const Scene: {
      * Enables loading scenes again in place, or says whether it is enabled.
      *
      * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload
-     *   needs: a program that reloads only its other assets calls that alone.
+     *   needs: an application that reloads only its other assets calls that alone.
      * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
      *   reload's code where the linker drops what nothing calls (the web).
      * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
-     * - Without it, a scene's file saved isn't loaded again in place: the program loads it again
+     * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
      *   itself, or starts over.
      *
      * Returns true.
@@ -9495,7 +9495,7 @@ export type Sound = raw.wgf_sound_t;
  *
  * Sounds: audio data, loaded when created.
  *
- * A sound is a resource (wgf_resource.h). A voice plays one (wgf_voice.h). A program pulls in
+ * A sound is a resource (wgf_resource.h). A voice plays one (wgf_voice.h). An application pulls in
  * audio only by creating a sound.
  *
  * Sounds play from WAV (PCM or float), MP3, and Ogg Vorbis files, mono or stereo.
@@ -9532,7 +9532,7 @@ export declare const Sound: {
      * A local file is READY once its length is known. A file still to be fetched plays as it
      * arrives:
      *
-     *   natively  a file the program is downloading (wgf_asset_set_fetching) is READY once
+     *   natively  a file the application is downloading (wgf_asset_set_fetching) is READY once
      *             its start has arrived and decodes, and plays while the rest comes. A
      *             voice that catches up with the download waits where the file runs out,
      *             still PLAYING, until more comes. A decoder keeps 128 KB ahead of where it
@@ -10799,7 +10799,7 @@ export type TextBuffer = raw.wgf_text_buffer_t;
  *   at once, and READY or FAILED in a later update. Creating the same path again gives the
  *   same buffer, so a change to its text is seen through every handle of it.
  * - wgf_asset_reload loads it again in place, replacing its text, changes and all.
- * - One made in code is the program's own, and READY at once.
+ * - One made in code is the application's own, and READY at once.
  * - Release it with wgf_resource_release.
  * - A buffer that isn't READY, and the handle 0, read as "".
  */
@@ -10913,7 +10913,7 @@ export declare const Texture: {
      * Creates a texture in code, `width` by `height` pixels of RGBA, transparent black until
      * written.
      *
-     * Use it for a minimap, fog of war, or a picture the program works out. It is made from
+     * Use it for a minimap, fog of war, or a picture the application works out. It is made from
      * numbers: READY at once, with no path, and no mipmaps.
      *
      * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged).
@@ -11089,7 +11089,7 @@ export declare const TextureRead: {
      *
      * With wgf_render_read_screen, this takes a screenshot.
      *
-     * - The path works as for wgf_fs_write: the file is the program's own, in its data
+     * - The path works as for wgf_fs_write: the file is the application's own, in its data
      *   directory, with its directories made, and a read by the same path finds it. On the
      *   web it is kept in the browser's store.
      * - On the web a screenshot (a read of wgf_render_read_screen) is also offered to the
@@ -11752,7 +11752,7 @@ export declare const TilemapLayer: {
  * - Level is measured once the device is held within 3 degrees for half a second. That happens
  *   as the tilt starts, after the screen turns, and after wgf_tilt_calibrate. The tilt reads 0
  *   meanwhile.
- * - Once asked for, readings are taken as each frame ends. A program that never asks links
+ * - Once asked for, readings are taken as each frame ends. An application that never asks links
  *   none of the tilt's code.
  */
 export declare const Tilt: {
@@ -13651,7 +13651,7 @@ export declare const Voice: {
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
- * The program's window: its size, fullscreen, and the insets a phone's notch covers. On the web
+ * The application's window: its size, fullscreen, and the insets a phone's notch covers. On the web
  * it is the page's canvas, laid out by the page.
  *
  * Set before wgf_app_run, these calls say how the window opens. After it opens, they change it
@@ -13737,7 +13737,7 @@ export declare const Window: {
      * Sets or gets where the window is: its top-left in the desktop's coordinates.
      *
      * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
-     * returns false, and getting returns 0, where programs don't place their windows: the web, and
+     * returns false, and getting returns 0, where applications don't place their windows: the web, and
      * a Wayland desktop, whose compositor places them.
      */
     readonly setPosition: typeof raw.wgf_window_set_position;
@@ -13757,7 +13757,7 @@ export declare const Window: {
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * - There is at least one monitor: the screen.
-     * - Moving the window to another monitor returns false where programs don't place their
+     * - Moving the window to another monitor returns false where applications don't place their
      *   windows.
      * - A monitor's size is in logical pixels, and its position in the desktop's coordinates.
      * - A monitor that isn't there gives 0 and "".
@@ -13810,7 +13810,7 @@ export declare const Window: {
     /**
      * Sets or gets whether the window is shown or hidden (default: shown).
      *
-     * The program runs either way. Hiding the window at open, then showing it once loaded, avoids
+     * The application runs either way. Hiding the window at open, then showing it once loaded, avoids
      * showing an empty window.
      */
     readonly setVisible: typeof raw.wgf_window_set_visible;
@@ -14036,7 +14036,7 @@ export declare const Window: {
      */
     readonly getOs: typeof raw.wgf_window_get_os;
     /**
-     * Returns whether the program runs in a web page.
+     * Returns whether the application runs in a web page.
      */
     readonly isWeb: typeof raw.wgf_window_is_web;
 };

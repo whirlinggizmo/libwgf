@@ -507,7 +507,7 @@ int wgf_core_priv_fs_cache_read_poll(int id)
     return state == 0 ? 0 : (state == 1 ? 1 : -1);
 }
 
-/* The program's own files: under the root's ".user/", which the browser keeps with the
+/* The application's own files: under the root's ".user/", which the browser keeps with the
  * rest of the store. */
 bool wgf_core_priv_fs_platform_user_root(const char *root, char *out, size_t out_size)
 {

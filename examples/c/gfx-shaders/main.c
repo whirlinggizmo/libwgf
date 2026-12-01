@@ -99,7 +99,7 @@ static void init(void *user)
 {
     wgf_material_t material;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
     g.stage = wgf_stage3d_create();
     g.camera = wgf_camera3d_create();

@@ -16,7 +16,7 @@ extern "C" {
  * 0 is never a valid handle. Once what a handle refers to is destroyed, the handle stops
  * working, even after libwgf reuses its slot.
  *
- * A handle is valid only in the running program. Never save one, or send one over the
+ * A handle is valid only in the running application. Never save one, or send one over the
  * network. */
 typedef uint32_t wgf_handle_t;
 

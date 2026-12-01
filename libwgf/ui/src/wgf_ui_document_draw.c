@@ -51,7 +51,7 @@
  * Shaders and passes are the frame's commands (wgf_gfx_priv_render_add_command), drawn
  * in their place among immediate mode. What a frame lets go of (a layer saved, a mask, a
  * geometry's buffers) is freed in the next update, once the frame that drew with it has
- * been drawn. Documents drawn inside a program's own render target can't begin targets of
+ * been drawn. Documents drawn inside an application's own render target can't begin targets of
  * their own: there, layers are the target drawn into (filters and masks not drawn). */
 
 #define LAYERS_MAX 32 /* deep */

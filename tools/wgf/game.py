@@ -13,11 +13,11 @@ A game's directory:
   src/ assets/ autopilot/
   web/index.html  its page: written once from templates/js/ when it has none, never
                   overwritten; the game's to change
-  build/<target>/ what `wgf build` makes, for web and headless: the program, with its
+  build/<target>/ what `wgf build` makes, for web and headless: the application, with its
                   assets beside it, as `Asset.setHost("assets")` finds them
   export/         what `wgf export` makes: web/ (a static folder)
 
-A JS program runs in a page, or headless under node on the headless web host: its modules
+A JS application runs in a page, or headless under node on the headless web host: its modules
 are copied as they are beside the web host and the JS binding (the variant's staged ones,
 or a host and binding trimmed to what they call, for an export). It has no desktop build.
 libwgf is the one this tool is part of: a game names none. Standard library only.
@@ -140,14 +140,14 @@ def titled(text, title):
 
 
 def js_modules(game):
-    """A JS program's modules: each .js under its source folder, as a path from it."""
+    """A JS application's modules: each .js under its source folder, as a path from it."""
     if not game.source.is_dir():
         raise GameError(f'no source folder {game.source} (wgf.json\'s "source")')
     return sorted(p.relative_to(game.source) for p in game.source.rglob('*.js') if p.is_file())
 
 
 def place_modules(game, out):
-    """A JS program's modules copied into `out`, each where it is under its source folder, so
+    """A JS application's modules copied into `out`, each where it is under its source folder, so
     their imports (./wgf-typed.js, ./other.js) find each other and the binding."""
     modules = js_modules(game)
     if Path(game.main) not in modules:
@@ -159,7 +159,7 @@ def place_modules(game, out):
 
 
 def js_trim(game, out, names=()):
-    """What a JS program's modules call, written as a trimmed host's list in `out`: the raw
+    """What a JS application's modules call, written as a trimmed host's list in `out`: the raw
     binding's calls and the typed layer's members its text names, the Behavior class's calls
     when it extends it, and each feature's in `names`. (The listing, the constants it names,
     the typed members, whether it has behaviors.)"""
@@ -197,9 +197,9 @@ def build_web(game, release=False, out=None, exports=None):
 
 
 def build_js_headless(game, out=None):
-    """A JS program built to run headless under node (`build/headless`): its modules and assets
+    """A JS application built to run headless under node (`build/headless`): its modules and assets
     beside the headless web host (its null adapters: no window, GPU, or audio device), which
-    node_host.mjs wraps as the program's wgf-host.js. The directory."""
+    node_host.mjs wraps as the application's wgf-host.js. The directory."""
     out = Path(out) if out else game.build_dir('headless')
     out.mkdir(parents=True, exist_ok=True)
     try:
@@ -214,11 +214,11 @@ def build_js_headless(game, out=None):
 
 
 def run_js_node(out, game, autopilot=None, timeout=600, echo=True):
-    """A JS program's headless build in `out`, run under node, flown by `autopilot` (its text) if
+    """A JS application's headless build in `out`, run under node, flown by `autopilot` (its text) if
     given: (exit code, what it printed)."""
     node = shutil.which('node')
     if node is None:
-        raise GameError('no node on PATH: a JS program runs headless under node')
+        raise GameError('no node on PATH: a JS application runs headless under node')
     with tempfile.TemporaryDirectory() as scratch:
         command = [node, str(TOOLS / 'wgf' / 'node_run.mjs'), str(out), game.main]
         if autopilot is not None:

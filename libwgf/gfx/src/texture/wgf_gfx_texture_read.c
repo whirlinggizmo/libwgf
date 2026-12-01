@@ -16,7 +16,7 @@
 #include <emscripten.h>
 
 /* A screenshot handed to the page's visitor as a download, named `name`, as helix-raylib's
- * TakeScreenshot does in a page: a program's own files are kept in the browser's store,
+ * TakeScreenshot does in a page: an application's own files are kept in the browser's store,
  * where the player can't reach them. */
 EM_JS(void, wgf_gfx_js_offer_download, (const char *name, const unsigned char *bytes, int size), {
     if (typeof document === "undefined") return; /* node: no page to download from */
@@ -41,7 +41,7 @@ EM_JS(void, wgf_gfx_js_offer_download, (const char *name, const unsigned char *b
  * A target is stored top row first (wgf_gfx_render.c's flipped passes), which is GL's
  * first row read, so the rows need no flipping; so is any other texture, uploaded top row
  * first. A part of its own, installed by the first
- * read, so a program that reads none links none of it.
+ * read, so an application that reads none links none of it.
  * The screen is read too (wgf_render_read_screen): at the end of the frame, after its last
  * pass and before it is shown, the only time the window's framebuffer holds it; its rows,
  * GL's bottom first, are turned over. */

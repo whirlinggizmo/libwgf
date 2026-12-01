@@ -351,7 +351,7 @@ class Reference:
                                     f'<pre>{html.escape(c_signature(f))}</pre>{names}{docs.html(f, f.name)}</div>')
                         self.index.append({'lang': 'c', 'name': f.name, 'page': f'c/{pg}#{f.name}', 'where': name})
                 (out / pg).write_text(page(f'{name}: libwgf C API', nav_html('c', groups, pg), ''.join(body)), encoding='utf-8')
-        intro = ('<h1>C</h1><p class="sub">libwgf\'s public headers, as a C program includes them, by layer.</p>'
+        intro = ('<h1>C</h1><p class="sub">libwgf\'s public headers, as a C application includes them, by layer.</p>'
                  + search_box('c', 'Search the C API'))
         listing = []
         for layer, entries in groups:

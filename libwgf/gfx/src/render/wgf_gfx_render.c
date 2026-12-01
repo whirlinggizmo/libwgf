@@ -890,7 +890,7 @@ wgf_color_t wgf_presentation_get_bar_color(void)
 /* The bars: the frame is cleared to their color, so the visible area is filled with
  * the clear color first, and drawing after is clipped to it. Called only through the
  * hook wgf_presentation_set installs (from its own file: a hook set here would be
- * inlined into the frame's start, linking this into every program). */
+ * inlined into the frame's start, linking this into every application). */
 void wgf_gfx_priv_render_fill_visible(void)
 {
     const clip_rect_t frame = frame_rect();

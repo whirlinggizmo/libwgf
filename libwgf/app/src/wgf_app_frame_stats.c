@@ -6,7 +6,7 @@
 
 /* The frames' stats (wgf_debug.h): helix-raylib's Debug extra's GetFrameStats and its
  * recording, as stats read one at a time. The loop calls frame_counted at each frame's end
- * once a call here has set it, so a program that never asks links none of this. */
+ * once a call here has set it, so an application that never asks links none of this. */
 
 #define WINDOW 0.5          /* seconds: the last half second's frames */
 #define WINDOW_MAX 4096     /* frames the window holds: its latest, at above 8,000 a second */

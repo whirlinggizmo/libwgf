@@ -61,7 +61,7 @@ struct wgf_gfx_priv_env_lighting_t;
 
 /* A custom material's calls, the custom part's (material/wgf_gfx_material_custom.c), set
  * by wgf_material_create_custom on the material it makes: the setters and the stage reach
- * them through the material, so a program without a custom material links none. */
+ * them through the material, so an application without a custom material links none. */
 typedef struct wgf_gfx_priv_material_custom_hooks_t {
     /* The 4 floats value `name` of `kind` is kept in (an int's bits in the first), made
      * when `make` (a setter's: refused, logged, when the shader is READY and has no

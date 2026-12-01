@@ -17,7 +17,7 @@ typedef wgf_handle_t wgf_sound_t;
 
 /* Sounds: audio data, loaded when created.
  *
- * A sound is a resource (wgf_resource.h). A voice plays one (wgf_voice.h). A program pulls in
+ * A sound is a resource (wgf_resource.h). A voice plays one (wgf_voice.h). An application pulls in
  * audio only by creating a sound.
  *
  * Sounds play from WAV (PCM or float), MP3, and Ogg Vorbis files, mono or stereo.
@@ -51,7 +51,7 @@ WGF_API wgf_sound_t wgf_sound_create(const char *path);
  * A local file is READY once its length is known. A file still to be fetched plays as it
  * arrives:
  *
- *   natively  a file the program is downloading (wgf_asset_set_fetching) is READY once
+ *   natively  a file the application is downloading (wgf_asset_set_fetching) is READY once
  *             its start has arrived and decodes, and plays while the rest comes. A
  *             voice that catches up with the download waits where the file runs out,
  *             still PLAYING, until more comes. A decoder keeps 128 KB ahead of where it

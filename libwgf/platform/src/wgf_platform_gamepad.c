@@ -25,7 +25,7 @@ typedef struct edges_t {
 static struct {
     bool open;
     wgf_platform_priv_gamepad_t raw[WGF_PLATFORM_PRIV_GAMEPADS];  /* as the platform keeps them */
-    wgf_platform_priv_gamepad_t pads[WGF_PLATFORM_PRIV_GAMEPADS]; /* as the program sees them */
+    wgf_platform_priv_gamepad_t pads[WGF_PLATFORM_PRIV_GAMEPADS]; /* as the application sees them */
     edges_t frame[WGF_PLATFORM_PRIV_GAMEPADS];
     edges_t tick[WGF_PLATFORM_PRIV_GAMEPADS];
     bool testing;
@@ -60,7 +60,7 @@ static void send_rumble(int pad, float low, float high, float seconds)
 }
 
 /* The pads joined to the loop (wgf_platform_input_priv.h), by whatever first reaches them:
- * a program that never reads one links none of this. */
+ * an application that never reads one links none of this. */
 static void install(void)
 {
     static const wgf_platform_priv_pads_t hooks = {wgf_platform_priv_gamepad_open, wgf_platform_priv_gamepad_close,

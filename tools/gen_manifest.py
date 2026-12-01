@@ -6,7 +6,7 @@ each subdirectory's own manifest.json.
 
     tools/gen_manifest.py DIR [--quiet]
 
-A program that calls wgf_asset_set_manifest("manifest.json") with DIR as its asset
+An application that calls wgf_asset_set_manifest("manifest.json") with DIR as its asset
 host then fetches only the files whose hash changed, and asks the host about nothing
 else but the root. Run it on what is deployed, after the last file is in place (a
 file added later is not listed, and is cached as the cache mode says). Idempotent:

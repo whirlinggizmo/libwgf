@@ -1,6 +1,6 @@
 # @NAME@
 
-A program on [libwgf](https://github.com/whirlinggizmo/libwgf), in C.
+An application on [libwgf](https://github.com/whirlinggizmo/libwgf), in C.
 
 ```sh
 cmake -B build && cmake --build build && ./build/@NAME@          # on the desktop
@@ -11,6 +11,6 @@ It builds against the libwgf the `WGF_HOME` environment variable names: an unpac
 
 `src/main.c` sets an 800 by 600 design, fitted to any window or screen with bars (`wgf_presentation_set`; libwgf's `wgf_presentation.h` has the other modes): draw in those coordinates whatever the window's size.
 
-The web build serves as it is from `build-web/@NAME@/` (`python3 -m http.server` there): its page is `web/index.html`, written from libwgf's the first time it builds for the web, and the program's to change. `assets/` is copied beside the program at each build, natively and on the web.
+The web build serves as it is from `build-web/@NAME@/` (`python3 -m http.server` there): its page is `web/index.html`, written from libwgf's the first time it builds for the web, and the application's to change. `assets/` is copied beside the application at each build, natively and on the web.
 
-Ship `libwgf-THIRD_PARTY_NOTICES.md` with the program: the licenses of the code libwgf vendors, a few of which ask that their notice go with every copy. Each build puts it beside the program, natively and on the web. libwgf itself is zlib, which asks nothing.
+Ship `libwgf-THIRD_PARTY_NOTICES.md` with the application: the licenses of the code libwgf vendors, a few of which ask that their notice go with every copy. Each build puts it beside the application, natively and on the web. libwgf itself is zlib, which doesn't ask for anything.

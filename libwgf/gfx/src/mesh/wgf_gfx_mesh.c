@@ -127,7 +127,7 @@ static void free_mesh(wgf_handle_t mesh, void *record)
 }
 
 /* Its file side (the loader) is set by wgf_mesh_create, glTF's: a kind naming the loader
- * from the start would link cgltf into every program that makes a generated mesh. */
+ * from the start would link cgltf into every application that makes a generated mesh. */
 static const wgf_core_priv_loader_t *file_loader;
 
 static const wgf_core_priv_loader_t *loader_of(const char *path)

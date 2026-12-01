@@ -4,7 +4,7 @@ isn't reached by it.
 
     tools/check_features.py [--only STEP[,STEP...]] [--browser PATH]
 
-The feature test (bindings/js/tests/feature-test/) is one program reaching the whole public
+The feature test (bindings/js/tests/feature-test/) is one test reaching the whole public
 API, every component in a scene among it, its host wrapped so every call into it is counted
 (reach.js). It fails naming each call it never made. The steps:
   node        under node, on the headless web host, the examples' assets copied into its
@@ -34,7 +34,7 @@ VERDICT = 'feature test: '
 
 
 def verdict(output, mark):
-    """The program's last `mark` line's verdict (PASS, FAIL ...), and its lines of failure."""
+    """The test's last `mark` line's verdict (PASS, FAIL ...), and its lines of failure."""
     lines = output.splitlines()
     found = [line for line in lines if mark in line]
     fails = [line for line in lines if 'FAIL' in line or '[ERROR]' in line or 'ERROR exception' in line]

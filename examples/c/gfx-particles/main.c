@@ -263,7 +263,7 @@ static void burst_confetti(float x, float y)
 
 static void init(void *user)
 {
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_texture_t particle, flame, rabbit;
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(14, 16, 24, 255));

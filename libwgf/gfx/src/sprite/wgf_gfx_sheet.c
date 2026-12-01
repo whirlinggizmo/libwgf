@@ -1,7 +1,7 @@
 /* Sprite sheets and 2D animation (wgf_sheet.h): helix-legacy's SpriteSheet2D and
  * SpriteAnimator2D. Sheets are resources: a grid made from numbers (READY at once), an atlas
  * loaded from its JSON file (read and parsed on a worker, its image made a texture as it
- * finishes; loaded again in place, what the program added kept and its players going on).
+ * finishes; loaded again in place, what the application added kept and its players going on).
  * What each sprite plays is a record in a table of its own (the sprite's record
  * keeps nothing of it but a trim, wgf_gfx_priv_sprite_set_trim), stepped once a frame by a
  * part installed by the first sheet, which sets the sprite's region (wgf_sprite_set_source) as
@@ -47,7 +47,7 @@ typedef struct clip_t {
     float seconds; /* each frame's; 0: the frames' own */
     int direction;
     int *events; /* by place: raised as it shows, 0 none; NULL for none at all */
-    bool added;  /* the program's (wgf_sheet_add_clip), not its file's: kept when the file loads again */
+    bool added;  /* the application's (wgf_sheet_add_clip), not its file's: kept when the file loads again */
 } clip_t;
 
 typedef struct sheet_t {
@@ -440,7 +440,7 @@ static void *prepare(const char *path)
 static int resolve(sheet_t *s, const player_t *p, const char *name);
 static bool start(player_t *p, sheet_t *s, int i, int step, float elapsed);
 
-/* What the program set on the sheet carried into the atlas read again: a clip it added (in
+/* What the application set on the sheet carried into the atlas read again: a clip it added (in
  * place of the file's of that name, while there is room), and the events it put on the
  * file's clips, by place. */
 static void keep(sheet_t *s, atlas_t *a)

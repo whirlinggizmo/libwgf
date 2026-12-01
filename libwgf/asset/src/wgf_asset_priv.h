@@ -159,7 +159,7 @@ void wgf_asset_priv_manifests_forget(void);
 
 /* ------------------------------------------------------------------ tasks ---- */
 
-/* A request to make a file local: an ensure's (kept for the program), a load's (for
+/* A request to make a file local: an ensure's (kept for the application), a load's (for
  * core's locate hook), a group, or a ping. */
 typedef enum wgf_asset_priv_state_t {
     WGF_ASSET_PRIV_NEW = 0,  /* to be looked at in the next step */
@@ -179,7 +179,7 @@ typedef struct wgf_asset_priv_task_t {
     bool overlay;
     unsigned int flags;
     wgf_asset_priv_state_t state;
-    bool kept;           /* the program's (an ensure, a group, a ping), until destroyed */
+    bool kept;           /* the application's (an ensure, a group, a ping), until destroyed */
     bool dropped;        /* destroyed while pending: freed when it finishes */
     wgf_handle_t request; /* core's load request it locates, or 0 */
     bool arrival;         /* a file a loader reads while it arrives (core's arrival), kept for it */
@@ -207,7 +207,7 @@ typedef struct wgf_asset_priv_task_t {
     bool is_group;
     uint16_t group; /* slot of the group it is in; 0 none */
     int pending, member_count, failed_members;
-    /* natively, a download the program makes (wgf_asset_set_fetching) */
+    /* natively, a download the application makes (wgf_asset_set_fetching) */
     bool fetch_taken;     /* handed out by wgf_asset_fetch_next */
     uint32_t fetch_order; /* requests are handed out oldest first */
     double fetch_taken_at; /* when, for the fetch timeout */
@@ -259,7 +259,7 @@ void wgf_asset_priv_tasks_stop(void);
 
 /* --------------------------------------------------------- per platform ---- */
 
-/* Once an update, before the tasks' steps: natively the program's answers applied, and
+/* Once an update, before the tasks' steps: natively the application's answers applied, and
  * requests past the fetch timeout failed. */
 void wgf_asset_priv_platform_update(void);
 /* The host just set (`url`: a URL): natively a URL host's files are the cache directory's. */
@@ -267,12 +267,12 @@ void wgf_asset_priv_platform_host_set(bool url);
 
 /* A host just set (`host`, the settings' own, its trailing slashes gone) taken by the
  * platform: natively a local one becomes the storage's root, a relative one under the
- * program's directory, and `host` is cleared (the root is read live from then on); in a
+ * application's directory, and `host` is cleared (the root is read live from then on); in a
  * browser a file: URL is warned of. False for a local host too long a path. */
 bool wgf_asset_priv_platform_set_host(char *host);
 
 /* A file that didn't load given one more try: in a browser its cached copy forgotten
- * and fetched again (true), when there was one; natively the file is the program's, and
+ * and fetched again (true), when there was one; natively the file is the application's, and
  * nothing is fetched again (false). */
 bool wgf_asset_priv_platform_refetch(const char *path);
 
@@ -285,7 +285,7 @@ wgf_asset_priv_host_kind_t wgf_asset_priv_platform_host_kind(void);
 /* The part installed: natively the cache directory made the storage's cache root. */
 void wgf_asset_priv_platform_install(void);
 /* Whether a file can be listed by a manifest here: on the web always, natively only when
- * the host is a URL and the program downloads. */
+ * the host is a URL and the application downloads. */
 bool wgf_asset_priv_platform_lists(void);
 /* Forget every download this platform made (wgf_asset_clear_cache): natively the cache
  * directory's own, by its list. */
@@ -294,7 +294,7 @@ void wgf_asset_priv_platform_clear(void);
 /* One step of a file task, on this platform: from the cache, the host, or a download. */
 void wgf_asset_priv_platform_step(uint16_t slot);
 /* Whether a task's file is arriving where it can be read meanwhile: natively a download
- * the program has taken and begun to write (fs's rule for a file read while it
+ * the application has taken and begun to write (fs's rule for a file read while it
  * arrives); on the web, one its loader fetches itself (`streaming`), which would
  * otherwise be downloaded, not being in the cache. */
 bool wgf_asset_priv_platform_arriving(const wgf_asset_priv_task_t *task_ptr);

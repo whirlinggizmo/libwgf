@@ -8,8 +8,8 @@
 #include "wgf_font.h"
 #include "wgf_log.h"
 
-/* Bitmap fonts' files, read on a worker (wgf_gfx_font_bitmap_priv.h), a file of its own so a
- * program that never enables bitmap fonts links none of it. BMFont's formats are
+/* Bitmap fonts' files, read on a worker (wgf_gfx_font_bitmap_priv.h), a file of its own so an
+ * application that never enables bitmap fonts links none of it. BMFont's formats are
  * AngelCode's (angelcode.com/products/bmfont/doc/file_format.html); the image of glyphs is
  * raylib's LoadFontFromImage, as helix-raylib reads it: a pixel past the image is the key. */
 
@@ -590,7 +590,7 @@ void wgf_gfx_priv_bitmap_list_pages(const unsigned char *data, int size, wgf_cor
 static const wgf_gfx_priv_bitmap_reader_t reader = {wgf_gfx_priv_bitmap_parse_fnt, wgf_gfx_priv_bitmap_from_image};
 
 /* Linked (wgf_font_enable_bitmaps, or a game's "bitmap_fonts" feature): the font loader's
- * reader set, and the lister that names a .fnt's pages, from the program's start. */
+ * reader set, and the lister that names a .fnt's pages, from the application's start. */
 WGF_CORE_PRIV_ON_LINK(register_bitmap_fonts)
 {
     wgf_core_priv_load_set_lister(".fnt", wgf_gfx_priv_bitmap_list_pages);

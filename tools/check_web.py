@@ -9,7 +9,7 @@ screenshot of each.
 
 Builds the variant (default wasm32-debug), stages it, builds the examples against it
 (tools/examples.py, with WGF_CHECK_EXPORTS: the loader's pending count and log exported
-for this check alone), serves the variant's site (build/programs/wasm32/<variant>/site/, where they are built), and loads each in a Chromium-based browser
+for this check alone), serves the variant's site (build/applications/wasm32/<variant>/site/, where they are built), and loads each in a Chromium-based browser
 (tools/browser.py), --jobs at a time (default 4), each in a browser context of its own,
 so no example sees another's storage: headless, with WebGL2 on the CPU (--headed: on
 the screen).
@@ -212,7 +212,7 @@ def main():
     opts.out.mkdir(parents=True, exist_ok=True)
     backend = 'WebGL2 / GLES3'  # as gfx names it
 
-    site = variants.programs(opts.variant)
+    site = variants.applications(opts.variant)
     base, httpd = serve(site)
     run = browser.RunProcesses('check-web')
     run.install_handlers()

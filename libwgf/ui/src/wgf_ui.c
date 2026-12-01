@@ -39,7 +39,7 @@
  *
  * A widget's look is a piece: a record of the frame's that its Clay element carries (as
  * its custom data), drawn by the function the widget gave it, so drawing calls only what
- * the program's widgets need. Its parts are drawn from their skins when the program set
+ * the application's widgets need. Its parts are drawn from their skins when the application set
  * any (wgf_ui_skin.c, reached through its hooks), else in the style's colors. */
 
 #define ID_MAX 64       /* an id's bytes, with its NUL */
@@ -177,7 +177,7 @@ static struct {
     bool captured; /* the UI set the captures, to let go of */
     level_t levels[DEPTH_MAX];
     int depth;
-    void (*measure_grids)(void); /* set by the first grid, so only a program with a grid links it */
+    void (*measure_grids)(void); /* set by the first grid, so only an application with a grid links it */
     text_view_t *views; /* the text views' lines */
     int view_count, view_capacity;
     text_block_t *blocks, *block;
@@ -788,7 +788,7 @@ float wgf_ui_get_alpha(void)
 
 /* A stretching box's child's own declaration, sized to fill the box across (its height in a
  * row, its width in a column) where it would fit its content. Set by the first
- * wgf_ui_set_stretch, so a program that stretches nothing links none of it. */
+ * wgf_ui_set_stretch, so an application that stretches nothing links none of it. */
 static void stretch_child(Clay_ElementDeclaration *declaration)
 {
     Clay_SizingAxis *axis = ui.stretching == 1 ? &declaration->layout.sizing.height : &declaration->layout.sizing.width;
@@ -902,7 +902,7 @@ static void panel_layout(level_t *level, int widget, piece_draw_t look)
 }
 
 /* A box, panel, or group opened; `look` draws a panel's or group's (given by the call that
- * opens one, so only a program with groups links a group's drawing). */
+ * opens one, so only an application with groups links a group's drawing). */
 static bool open_level(int kind, const char *id, wgf_ui_direction_t direction, piece_draw_t look)
 {
     level_t *level;
@@ -1080,7 +1080,7 @@ bool wgf_ui_end_panel(void)
     return close_level(KIND_PANEL);
 }
 
-/* The open level, still to be told to Clay: one of the program's, not the screen. */
+/* The open level, still to be told to Clay: one of the application's, not the screen. */
 static level_t *settable(void)
 {
     level_t *level;
@@ -1327,7 +1327,7 @@ bool wgf_ui_image(wgf_texture_t texture, float width, float height)
     return true;
 }
 
-/* The element `id` names, for a widget: false (logged where it is the program's) for no
+/* The element `id` names, for a widget: false (logged where it is the application's) for no
  * id, one of 64 bytes or more, or no UI begun. */
 static bool widget_named(const char *id, const char *what, Clay_ElementId *element, Clay_String *named)
 {
@@ -1441,7 +1441,7 @@ static void ring(Clay_ElementDeclaration *declaration, bool focused)
 
 static void draw_face(const piece_t *piece, Clay_BoundingBox box);
 
-/* An icon in a face, as tall as its text: the icon button's (given by it, so only a program
+/* An icon in a face, as tall as its text: the icon button's (given by it, so only an application
  * with icon buttons links images' drawing). */
 static void icon_element(wgf_texture_t icon, int widget, int state)
 {

@@ -27,7 +27,7 @@
 
 /* Physics, headless: refused before it starts; a ball falling onto a floor and coming to
  * rest, its actor set where the world put it; a sensor telling both of an overlap; a body
- * put somewhere new by the program; a kinematic body pushing a dynamic one; a car on four
+ * put somewhere new by the application; a kinematic body pushing a dynamic one; a car on four
  * wheels driven, steered, its wheels' actors moved, and reset; a scene's body and vehicle
  * lines; the dump writing them back; and a mesh body of a glTF file's nodes. */
 
@@ -114,7 +114,7 @@ int main(void)
            "a body before physics starts: refused");
     expect(wgf_physics3d_get_gravity().y == -9.81f, "its gravity, as it will start");
     expect(wgf_physics3d_enable_vehicles() && wgf_physics3d_is_vehicles_enabled(),
-           "vehicles linked (named here, so installed as the program loaded)");
+           "vehicles linked (named here, so installed as the application loaded)");
 
     /* started; a ball onto a floor */
     expect(wgf_physics3d_set_gravity(0, -9.81f, 0) && wgf_physics3d_get_gravity().y == -9.81f,
@@ -149,11 +149,11 @@ int main(void)
     expect(wgf_body3d_is_sleeping(ball) && !wgf_body3d_is_sleeping(floor_actor) && !wgf_body3d_is_sleeping(stage),
            "still for a while: asleep; a static body, and no body, are not");
 
-    /* put somewhere new by the program, and pushed */
+    /* put somewhere new by the application, and pushed */
     wgf_actor_set_position(ball, 3, 2, 0);
     step(1);
     expect(fabsf(wgf_actor_get_position(ball).x - 3.0f) < 0.01f && wgf_actor_get_position(ball).y < 2.0f,
-           "set by the program: the body there, falling");
+           "set by the application: the body there, falling");
     wgf_body3d_add_impulse(ball, 0, 0, 500);
     step(1);
     expect(wgf_body3d_get_velocity(ball).z > 0.5f && !wgf_body3d_is_sleeping(ball), "an impulse pushed it, awake");
@@ -238,7 +238,7 @@ int main(void)
                "friction set as it slides: taken at once, its motion kept");
     }
 
-    /* a kinematic body moved by the program, pushing */
+    /* a kinematic body moved by the application, pushing */
     pusher = put(stage, 10, 0.5f, 0);
     wgf_actor_add_component(pusher, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(pusher, WGF_BODY3D_TYPE_KINEMATIC);
@@ -542,7 +542,7 @@ int main(void)
 
         wgf_actor_add_component(walker, WGF_COMPONENT_BODY3D);
         expect(wgf_physics3d_enable_characters() && wgf_physics3d_is_characters_enabled(),
-               "characters linked (named here, so installed as the program loaded)");
+               "characters linked (named here, so installed as the application loaded)");
         expect(wgf_body3d_set_type(walker, WGF_BODY3D_TYPE_CHARACTER) &&
                    wgf_body3d_get_type(walker) == WGF_BODY3D_TYPE_CHARACTER &&
                    wgf_body3d_set_shape(walker, WGF_BODY3D_SHAPE_CAPSULE, 0.4f, 1.8f, 0),
@@ -568,7 +568,7 @@ int main(void)
         wgf_body3d_set_velocity(walker, 0, 0, 0);
         wgf_actor_set_position(walker, 66, 0.9f, 3);
         step(1);
-        expect(fabsf(wgf_actor_get_position(walker).z - 3.0f) < 0.05f, "put somewhere new by the program");
+        expect(fabsf(wgf_actor_get_position(walker).z - 3.0f) < 0.05f, "put somewhere new by the application");
         wgf_body3d_set_velocity(walker, 0, 5, 0);
         step(10);
         expect(!wgf_body3d_is_grounded(walker) && wgf_actor_get_position(walker).y > 1.3f,

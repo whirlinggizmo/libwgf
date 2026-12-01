@@ -4,9 +4,9 @@ frame's main-thread work and the garbage collections traced by Chrome, recorded 
 the sizes; and a benchmark's cases, the same way.
 
     tools/bench/measure_frames.py [--display xvfb|headless] [--throttle N] [--runs N]
-                                  [--write] [--browser PATH] [program ...]
+                                  [--write] [--browser PATH] [application ...]
 
-A program is game:<name> (default: every game in games/), or a game's folder anywhere (one
+An application is game:<name> (default: every game in games/), or a game's folder anywhere (one
 with a wgf.json: a game outside libwgf measured as libwgf's are): its web export, made as
 `wgf export --web` makes it (a release build, its host and JS binding trimmed), flown by
 the game's autopilot/bench.autopilot, else its playthrough (wgf.json's "playthrough",
@@ -50,7 +50,7 @@ run unslowed: under a throttle the mean (the time taken as a whole) is the numbe
 scales, while a light frame's median barely moves (measured: Asteroids' median 0.13 ms
 unthrottled, 0.15 at 4x; its 95th 0.32 against 0.87).
 
---write records each program's numbers, with the machine, the throttle, the display,
+--write records each application's numbers, with the machine, the throttle, the display,
 and the commit, in docs/benchmarks.json ("frames"), and renders docs/benchmarks.md again
 (tools/measure_sizes.py --render). Timing, not a check: CI runs it on SwiftShader to keep
 it working and records nothing. Standard library only.
@@ -81,7 +81,7 @@ MARK_EVENTS = ('TimeStamp',)
 BENCHES = ('shadowbench', 'spritebench')
 # A benchmark timed as helix times its contenders (../helix's tools/speed/README.md): each
 # query a page run of its own, unthrottled, its frame rate cap lifted, untraced, the
-# program timing its frames itself and printing helix's JSON line ("contender").
+# application timing its frames itself and printing helix's JSON line ("contender").
 SPEED_BENCHES = {'bunnymark': ('count=10000', 'count=50000', 'incrementCount=1000',
                                'batch=1&count=10000', 'batch=1&count=50000', 'batch=1&count=100000',
                                'batch=1&count=150000', 'batch=1&count=200000', 'batch=1&incrementCount=10000'),
@@ -90,7 +90,7 @@ SPEED_BENCHES = {'bunnymark': ('count=10000', 'count=50000', 'incrementCount=100
 # A speed benchmark in JS: its folder in tools/bench/, whose main.js it is, built as a JS game's
 # web export is (its host and binding trimmed to what it calls), not as C
 JS_BENCHES = {'bunnymark-js': 'bunnymark'}
-SPEED_VIEWPORTS = {'robots': (1280, 720)}  # each program's window as helix's runs it; 800 x 450 otherwise
+SPEED_VIEWPORTS = {'robots': (1280, 720)}  # each application's window as helix's runs it; 800 x 450 otherwise
 NO_ROOM = 'no room for another actor'  # what a sprite past the actor limit logs
 UNCAPPED = ('--disable-gpu-vsync', '--disable-frame-rate-limit')
 NATIVE_VARIANT = 'linux-x64-release'  # a speed benchmark's native runs (--native)
@@ -156,19 +156,19 @@ def build_js_bench(name):
 
 
 def build_native_bench(name):
-    """The benchmark's program, built fresh in linux-x64-release against the variant staged
+    """The benchmark's application, built fresh in linux-x64-release against the variant staged
     again; its path."""
     examples.prepare(NATIVE_VARIANT)
     return examples.build_at(NATIVE_VARIANT, name, ROOT / 'tools' / 'bench' / name)
 
 
-def run_native(program, name, query, timeout=900):
-    """One native run of a speed benchmark: the program in a window on this display (the
+def run_native(application, name, query, timeout=900):
+    """One native run of a speed benchmark: the application in a window on this display (the
     real one, as helix's native rows are), the query's options as its --name=value
     arguments; the JSON line it printed."""
     options = [f'--{option}' for option in query.split('&')]
     try:
-        done = subprocess.run([str(program), *options], cwd=program.parent, stdout=subprocess.PIPE,
+        done = subprocess.run([str(application), *options], cwd=application.parent, stdout=subprocess.PIPE,
                               stderr=subprocess.STDOUT, text=True, errors='replace', timeout=timeout)
     except subprocess.TimeoutExpired:
         raise RuntimeError(f'{query}: still running after {timeout} s')
@@ -241,7 +241,7 @@ def run(site, flown, display, throttle, browser_path, timeout=600, bench=None, a
         page.send('Page.enable')
         if throttle > 1:
             page.send('Emulation.setCPUThrottlingRate', {'rate': throttle})
-        if query is not None:  # helix's viewport, the program's window
+        if query is not None:  # helix's viewport, the application's window
             width, height = SPEED_VIEWPORTS.get(bench, (800, 450))
             page.send('Emulation.setDeviceMetricsOverride', {'width': width, 'height': height, 'deviceScaleFactor': 1,
                                                              'mobile': False})
@@ -265,7 +265,7 @@ def run(site, flown, display, throttle, browser_path, timeout=600, bench=None, a
         raise RuntimeError(f'the autopilot didn\'t end within {timeout} s' if bench is None
                            else f'it didn\'t log "{bench}: done" within {timeout} s')
     failed = [line for line in lines if FAIL in line or '[ERROR]' in line or '[FATAL]' in line]
-    if query is not None and any('"limit":true' in line for line in lines):  # the program said it met the actor limit
+    if query is not None and any('"limit":true' in line for line in lines):  # the application said it met the actor limit
         failed = [line for line in failed if NO_ROOM not in line]
     if failed:
         raise RuntimeError('the run failed, so its numbers mean nothing:\n  ' + '\n  '.join(failed[:5]))
@@ -380,7 +380,7 @@ def run_bench(name, args, found, results):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('programs', nargs='*',
+    ap.add_argument('applications', nargs='*',
                     help='game:<name>, a game\'s folder, scene:<name>, or bench:<name> (default: every game)')
     ap.add_argument('--display', choices=['xvfb', 'headless'], default='xvfb',
                     help='xvfb: the real GPU under Xvfb (the reference); headless: SwiftShader (CI)')
@@ -396,9 +396,9 @@ def main():
     except RuntimeError as e:
         print(f'measure_frames: SKIPPING ({e})')
         return 0
-    programs = args.programs or games()
+    applications = args.applications or games()
     results = {}
-    for name in programs:
+    for name in applications:
         if name.startswith('bench:'):
             code = run_bench(name[len('bench:'):], args, found, results)
             if code != 0:

@@ -6,13 +6,13 @@
 #include "wgf_core_os_priv.h"
 #include "wgf_time.h"
 
-/* No window, for a headless build: frames run until the program quits, into a
+/* No window, for a headless build: frames run until the application quits, into a
  * framebuffer of the window's size at a DPI scale of 1, at most 60 a second, as a
  * display would show them, so code that runs on time runs as it would in a window.
  * The window's settings are kept and read back; there is nothing to show them on.
  * Events come only from tests (wgf_platform_priv_headless_push_event).
  *
- * LIBWGF_HEADLESS_FRAMES=<n> in the environment quits after n frames, so a program
+ * LIBWGF_HEADLESS_FRAMES=<n> in the environment quits after n frames, so an application
  * built headless can be run for a while and checked (tools/run_smoke.py). */
 
 #define MAX_EVENTS 64

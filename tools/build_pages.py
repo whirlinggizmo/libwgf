@@ -109,9 +109,9 @@ def build_examples(out):
             print(e, flush=True)
             failed.append(name)
             continue
-        built = variants.programs(EXAMPLES_VARIANT) / name
+        built = variants.applications(EXAMPLES_VARIANT) / name
         (site / name).mkdir()
-        for file in built.iterdir():  # the page and its program; not the size tools' link map
+        for file in built.iterdir():  # the page and its application; not the size tools' link map
             if file.is_file() and file.suffix != '.map':
                 shutil.copy2(file, site / name / file.name)
         names.append(name)

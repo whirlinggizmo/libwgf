@@ -27,18 +27,18 @@ extern "C" {
  *   Left Control or Q    FREE: down. So does a pad's left bumper
  *
  * - FREE moves where the camera looks.
- * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The program sets
+ * - FIRST_PERSON moves on the ground plane, and keeps the camera's height. The application sets
  *   that height, for stairs or a jump.
  * - Every pad is read, and the one pushed furthest wins.
  * - Keys aren't read while the keyboard is captured. The mouse doesn't look while the pointer
  *   is captured, as when a UI has it (wgf_input.h).
- * - The camera's position is read each frame, so the program may move it. While it flies, only
+ * - The camera's position is read each frame, so the application may move it. While it flies, only
  *   the look (wgf_fly_set_look) turns it.
  * - Every flown camera moves by the same input, so fly one at a time.
  * - A camera that also follows (wgf_follow.h) is placed by both. */
 
 typedef enum wgf_fly_mode_t {
-    WGF_FLY_MODE_NONE = 0,        /* not flown: the program places it (the default) */
+    WGF_FLY_MODE_NONE = 0,        /* not flown: the application places it (the default) */
     WGF_FLY_MODE_FREE = 1,        /* free-fly: forward is where it looks, and keys move it up and down */
     WGF_FLY_MODE_FIRST_PERSON = 2 /* on the ground plane, keeping its height */
 } wgf_fly_mode_t;

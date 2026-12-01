@@ -21,7 +21,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_platform_window_priv.h"
 
-/* The program and its frame loop: the runtime, which starts and drives the layers
+/* The application and its frame loop: the runtime, which starts and drives the layers
  * below it, as libwgt's and wgrender's. */
 
 #define DEFAULT_TICK_RATE 60
@@ -48,14 +48,14 @@ static struct {
     float frame_delta;
     double fps_delta; /* frame deltas, smoothed, for the fps readout; 0 before the first */
     float frame_cost;  /* the last frame's own work in real time, seconds; 0 before the first */
-    wgf_app_priv_overlay_t overlay; /* drawn over the program's frame (wgf_app_priv.h); NULL for none */
+    wgf_app_priv_overlay_t overlay; /* drawn over the application's frame (wgf_app_priv.h); NULL for none */
     wgf_app_priv_frame_counted_t frame_counted; /* the frame stats' (wgf_app_priv.h); NULL before they're asked */
     double frame_ended; /* when the previous frame's drawing ended, for them; 0 before the first */
     bool first_frame_done; /* the first frame's mark made */
     bool flown;            /* an autopilot flies it (wgf_app_autopilot_priv.h): its time, not the clock's */
     bool recording;        /* played by hand and recorded as an autopilot: the autopilot's time, at 60 a second */
-    const wgf_app_priv_recorder_t *recorder; /* set by a program built to record; NULL in every other */
-    const wgf_app_priv_replay_t *replay;     /* set by a program's first replay call; NULL before */
+    const wgf_app_priv_recorder_t *recorder; /* set by an application built to record; NULL in every other */
+    const wgf_app_priv_replay_t *replay;     /* set by an application's first replay call; NULL before */
     const wgf_app_priv_autopilot_t *autopilot; /* set by wgf_app_enable_autopilot; NULL: none linked */
     long frames;           /* frames run since init */
 } app = {.tick_rate = DEFAULT_TICK_RATE, .time_scale = 1.0f};
@@ -109,7 +109,7 @@ static void on_init(void)
     app.frame_cost = 0.0f;
     app.frame_ended = 0.0;
     app.frames = 0;
-    app.flown = app.autopilot != NULL && app.autopilot->start(); /* before the program's init: it sets the seed */
+    app.flown = app.autopilot != NULL && app.autopilot->start(); /* before the application's init: it sets the seed */
     if (app.autopilot == NULL) refuse_autopilot();
     app.recording = !app.flown && app.recorder != NULL && app.recorder->start();
     if (app.recording && app.target_fps <= 0) app.target_fps = 60; /* a sixtieth a frame, as it will be played */
@@ -190,7 +190,7 @@ static bool suspended_now(void)
 }
 
 /* The frame's ticks. Suspended, they run on for what isn't suspendable (the parts skip what is
- * paused in the tree), but the program's tick isn't called, unless it asked to be
+ * paused in the tree), but the application's tick isn't called, unless it asked to be
  * (tick_while_suspended: a binding's runtime, which ticks its behaviors and skips the game's own
  * tick by wgf_loop_is_suspended_now). */
 static void run_ticks(double elapsed)
@@ -213,7 +213,7 @@ static void run_ticks(double elapsed)
     for (i = 0; i < count && app.tick_rate_changes == changes && app.running; i++) {
         wgf_core_priv_part_tick_begin(); /* the parts' state as the tick begins (ecs) */
         call(app.tick);
-        wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time()); /* the parts' systems, after the program's (ecs) */
+        wgf_core_priv_part_tick(wgf_loop_get_tick_delta_time()); /* the parts' systems, after the application's (ecs) */
         wgf_platform_priv_input_end_tick();
         wgf_platform_priv_pads_end_tick();
     }

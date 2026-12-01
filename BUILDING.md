@@ -42,11 +42,11 @@ Every build is a preset in `CMakePresets.json`, named `<platform>-<config>[-<fea
 | Linux, Windows | `wasm32-debug`, `wasm32-release` | the web, WebGL2 and wasm SIMD (a browser of 2023 or later: Safari 16.4, Chrome 91, Firefox 89); tests under node, and in a browser where they need one |
 | Linux, Windows | `wasm32-debug-headless` | the web with no canvas, Web Audio, or fetch: the native mixer (no device), asset layer, and file storage, in the wasm's own file system; every headless test, the binding's, and the feature test, under node |
 
-A preset's CMake work goes to `build/<preset>/`. What it makes for others goes to `dist/` when it is staged (`python3 tools/stage_variant.py <preset>`), so a program or a binding needs no libwgf checkout.
+A preset's CMake work goes to `build/<preset>/`. What it makes for others goes to `dist/` when it is staged (`python3 tools/stage_variant.py <preset>`), so an application or a binding needs no libwgf checkout.
 
 ### What staging makes
 
-Every variant is staged into the one tree, `dist/`, laid out as a release of libwgf is, so a checkout's `dist/` and an unpacked release are used alike: the `WGF_HOME` environment variable names one or the other, and is the one setting a program or a binding reads.
+Every variant is staged into the one tree, `dist/`, laid out as a release of libwgf is, so a checkout's `dist/` and an unpacked release are used alike: the `WGF_HOME` environment variable names one or the other, and is the one setting an application or a binding reads.
 
 ```
 dist/                       ($WGF_HOME)
@@ -58,16 +58,16 @@ dist/                       ($WGF_HOME)
   js/                      the JS binding (wgf.js), its typed layer (wgf-typed.js), their
                            declarations (wgf.d.ts, wgf-typed.d.ts)
   shaders/wgf.glsl         what a custom shader is written against
-  cmake/wgf_app.cmake      the CMake a C program builds with (and emscripten-version.txt, the
+  cmake/wgf_app.cmake      the CMake a C application builds with (and emscripten-version.txt, the
                            Emscripten libwgf is built with)
-  tools/trim_host.py       the trim step for a program compiled to JS from another language,
+  tools/trim_host.py       the trim step for an application compiled to JS from another language,
                            with the two modules it imports (hostlink.py, jsbinding.py)
-  web/page.html            the page a web program is shown in
+  web/page.html            the page a web application is shown in
   libwgf-api.json          the API as JSON, for a binding's generator
   VERSION  LICENSE  THIRD_PARTY_NOTICES.md
 ```
 
-Only `lib/` is by variant: `<platform>` is `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `macos-arm64`, or `wasm32` (a library is its compiler's, so MSVC's and MinGW's apart), and `<variant>` the rest of the preset's name (`debug`, `release-headless`). `bin/` is by system alone, since a tool runs the same whatever compiled the library. Staging a variant writes the shared folders again and its own `lib/`, and keeps the others'. libwgf's own tools copy the web host from there rather than link it again, and set `WGF_HOME` to `dist/` for what they build. A program builds against `dist/`, never `build/`. libwgf's own examples and benchmarks, built against it, are scratch, in `build/programs/<platform>/<variant>/`, and no part of it.
+Only `lib/` is by variant: `<platform>` is `linux-x64`, `windows-x64-mingw`, `windows-x64-msvc`, `macos-arm64`, or `wasm32` (a library is its compiler's, so MSVC's and MinGW's apart), and `<variant>` the rest of the preset's name (`debug`, `release-headless`). `bin/` is by system alone, since a tool runs the same whatever compiled the library. Staging a variant writes the shared folders again and its own `lib/`, and keeps the others'. libwgf's own tools copy the web host from there rather than link it again, and set `WGF_HOME` to `dist/` for what they build. An application builds against `dist/`, never `build/`. libwgf's own examples and benchmarks, built against it, are scratch, in `build/applications/<platform>/<variant>/`, and no part of it.
 
 Every preset treats warnings as errors. A project that builds libwgf as part of its own doesn't, so a newer compiler's new warning can't break it; `-DWGF_WERROR=ON` or `OFF` decides either way.
 
@@ -80,14 +80,14 @@ ctest --preset linux-x64-debug-headless          # unit tests, header checks, ch
 python3 tools/stage_variant.py linux-x64-debug-headless
 ```
 
-The same four steps for any preset. A headless build runs frames at 60 a second until the program quits, or for `LIBWGF_HEADLESS_FRAMES` frames when that is set.
+The same four steps for any preset. A headless build runs frames at 60 a second until the application quits, or for `LIBWGF_HEADLESS_FRAMES` frames when that is set.
 
 Two options choose the trigonometry (docs/ARCHITECTURE.md, "Trigonometry"), given at configure (`cmake --preset <name> -DWGF_STANDARD_TRIG=ON`):
 
 - `WGF_STANDARD_TRIG` (off): `wgf_trig.h`'s calls, and so the rotations', the easing curves', and everything else's, are the C library's: faster natively, and no longer the same bits on every target (the tests that hold those bits to a hash skip that line).
 - `WGF_EXACT_DRAW_TRIG` (on for the web, off natively): drawing's trigonometry is libwgf's own rather than the C library's. On the web that is as fast and takes the C library's out of a page; natively it is a fifth as fast, and gives drawing the same bits as the web's.
 
-The C examples, in `examples/c/<layer>-<name>/`, are built against a staged variant, as a program outside libwgf would be. Three tools build, stage, and run them all, or the ones named:
+The C examples, in `examples/c/<layer>-<name>/`, are built against a staged variant, as an application outside libwgf would be. Three tools build, stage, and run them all, or the ones named:
 
 ```sh
 python3 tools/run_smoke.py        # headless, 180 frames each: fails on a crash, a hang, or an error log
@@ -98,11 +98,11 @@ python3 tools/check_web.py        # in a headless browser: fails one that doesn'
                                   # and saves a screenshot of each in build/<preset>/check_web/
 ```
 
-A program flies an autopilot -- a file of inputs and expectations ("Autopilot files", below) -- when `LIBWGF_AUTOPILOT` names one; on the web a page hands the module the file's text as `Module["wgfAutopilot"]`. Only a program that opts in has the runner: a C program calls `wgf_app_enable_autopilot()` before `wgf_app_run`; one that doesn't links none of it, and given an autopilot says so (`wgf_autopilot: FAIL (... no autopilot runner ...)`) and quits.
+An application flies an autopilot -- a file of inputs and expectations ("Autopilot files", below) -- when `LIBWGF_AUTOPILOT` names one; on the web a page hands the module the file's text as `Module["wgfAutopilot"]`. Only an application that opts in has the runner: a C application calls `wgf_app_enable_autopilot()` before `wgf_app_run`; one that doesn't links none of it, and given an autopilot says so (`wgf_autopilot: FAIL (... no autopilot runner ...)`) and quits.
 
 ## The web
 
-Configuring a web preset finds Emscripten through `$EMSDK` or the `emcc` on PATH, and fails unless it is exactly the pinned version, naming the command that installs it: its patch releases change behavior and output, so a size means something only from the same compiler. `LIBWGF_EMSCRIPTEN_VERSION=<version>` allows another on purpose, said at every configure. The release web preset (`wasm32-release`) compiles for link-time optimization, so its staged archive holds LLVM bitcode: a program links it with the pinned Emscripten, and its link takes a few seconds longer (the examples and the web host link with `-flto`).
+Configuring a web preset finds Emscripten through `$EMSDK` or the `emcc` on PATH, and fails unless it is exactly the pinned version, naming the command that installs it: its patch releases change behavior and output, so a size means something only from the same compiler. `LIBWGF_EMSCRIPTEN_VERSION=<version>` allows another on purpose, said at every configure. The release web preset (`wasm32-release`) compiles for link-time optimization, so its staged archive holds LLVM bitcode: an application links it with the pinned Emscripten, and its link takes a few seconds longer (the examples and the web host link with `-flto`).
 
 ```sh
 cmake --preset wasm32-debug && cmake --build --preset wasm32-debug && ctest --preset wasm32-debug
@@ -114,7 +114,7 @@ The tests run under node; the ones that need a real browser (IndexedDB, WebGL2's
 
 gfx's and the ui's shaders (`libwgf/gfx/src/shaders/*.glsl`, `libwgf/ui/src/shaders/*.glsl`) are written once in sokol-shdc's annotated GLSL and compiled into headers for GL 4.1 and WebGL2 by `gen_shaders.py`, which are committed: building never runs the compiler, the pinned sokol-shdc that `setup_shdc.py` downloads.
 
-Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders/wgf.glsl` and packed into a `.wgfshader` file by `wgf-pack-shader`, a program in C (`libwgf/gfx/pack_shader/`) that every native variant builds and stages in `bin/<os>-<cpu>/`, with the pinned sokol-shdc it runs copied beside it from the per-user cache (staging never fetches it: `setup_shdc.py --for <os>-<cpu>` does). The staged tree carries both, as `bin/<os>-<cpu>/wgf-pack-shader` and `shaders/wgf.glsl`, so a program outside libwgf, in any language, packs its own with no Python: it runs from there, finding them beside it. The examples' (`examples/shaders/*.glsl`) are packed into `examples/assets/shaders/` by `gen_shaders.py` and committed.
+Custom material shaders (`wgf_shader.h`) are written against `libwgf/gfx/shaders/wgf.glsl` and packed into a `.wgfshader` file by `wgf-pack-shader`, a tool in C (`libwgf/gfx/pack_shader/`) that every native variant builds and stages in `bin/<os>-<cpu>/`, with the pinned sokol-shdc it runs copied beside it from the per-user cache (staging never fetches it: `setup_shdc.py --for <os>-<cpu>` does). The staged tree carries both, as `bin/<os>-<cpu>/wgf-pack-shader` and `shaders/wgf.glsl`, so an application outside libwgf, in any language, packs its own with no Python: it runs from there, finding them beside it. The examples' (`examples/shaders/*.glsl`) are packed into `examples/assets/shaders/` by `gen_shaders.py` and committed.
 
 ```sh
 python3 tools/gen_shaders.py           # every shader's header, and the examples' packed shaders, again (--check: fail if stale)
@@ -153,17 +153,17 @@ wgf dump --frame 60 [--autopilot FILE]         # the ecs's world, as a scene's t
 wgf export [--autopilot FILE]       # export/web (a trimmed host and binding, minified), smoke-tested or flown by FILE
 ```
 
-A game is JavaScript: its modules in `src/`, its page in `web/`, and `wgf.json` saying `"lang": "js"`. Its modules are copied beside the web host and the JS binding rather than compiled, and an export trims both to what its modules call and minifies every JS file. Headless (`run`, `autopilot`, `dump`) it runs under node on the headless web host, whose null adapters (no window, GPU, or audio device) let it run at full speed: `tools/wgf/node_run.mjs` runs it, and `node_host.mjs`, its `wgf-host.js` in `build/headless`, makes that host with its assets in the host's storage and its autopilot named by `LIBWGF_AUTOPILOT`. It has no desktop build. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by `wgf serve` (the staged `wgf-pack-shader`, staging this machine's debug-headless variant the first time it is needed). `wgf new <dir> --lang c` makes a program in C (from `templates/c/`): a CMake project whose `wgf_app` (`cmake/wgf_app.cmake` in the staged tree) builds it against the libwgf `WGF_HOME` names (this checkout's `dist/`, or a release), natively or with `emcmake` for the web. The other commands are a JS game's; its README says how to build and run it.
+A game is JavaScript: its modules in `src/`, its page in `web/`, and `wgf.json` saying `"lang": "js"`. Its modules are copied beside the web host and the JS binding rather than compiled, and an export trims both to what its modules call and minifies every JS file. Headless (`run`, `autopilot`, `dump`) it runs under node on the headless web host, whose null adapters (no window, GPU, or audio device) let it run at full speed: `tools/wgf/node_run.mjs` runs it, and `node_host.mjs`, its `wgf-host.js` in `build/headless`, makes that host with its assets in the host's storage and its autopilot named by `LIBWGF_AUTOPILOT`. It has no desktop build. A shader's source saved (the game's `shaders/*.glsl`) is packed again into `assets/shaders/` by `wgf serve` (the staged `wgf-pack-shader`, staging this machine's debug-headless variant the first time it is needed). `wgf new <dir> --lang c` makes an application in C (from `templates/c/`): a CMake project whose `wgf_app` (`cmake/wgf_app.cmake` in the staged tree) builds it against the libwgf `WGF_HOME` names (this checkout's `dist/`, or a release), natively or with `emcmake` for the web. The other commands are a JS game's; its README says how to build and run it.
 
 `wgf --help`, and each command's, says the rest. An autopilot FILE is a path, or a file in the game's autopilot folder by its name (`wgf autopilot lap.autopilot`). The web export writes its assets' manifests (`tools/gen_manifest.py`) over what it exports, so a game that sets the root one (`wgf_asset_set_manifest("manifest.json")`) keeps none in its `assets/`; under `wgf serve` it has none, and its files are cached as the cache mode says. `wgf screenshot` and `wgf dump` with `--autopilot` leave out the file's own screenshot and dump lines, and say so, so the one asked for is the one made. A game names no libwgf: it is built against the libwgf whose `wgf` runs, from its staged variants.
 
 ### Autopilot files
 
-An autopilot flies a program with no one at it: inputs at frames, and expectations on probes (`wgf_probe.h`), the numbers a program publishes. `wgf autopilot`, `wgf run --autopilot`, and the checks run them; natively the file `LIBWGF_AUTOPILOT` names is flown, and on the web a page hands the module the file's text as `Module["wgfAutopilot"]`. The runner is opt in: the `wgf` tool's own builds have it (the full host, which the JS binding's run turns on; a C program's, `wgf_app_enable_autopilot`), and what `wgf export` ships doesn't (each export is smoke-tested with it, then made again without it: 13 KB of gzip off Wardens' page), unless `--keep-autopilot`, so a deployed page can be flown. A line each, `#` starting a comment:
+An autopilot flies an application with no one at it: inputs at frames, and expectations on probes (`wgf_probe.h`), the numbers an application publishes. `wgf autopilot`, `wgf run --autopilot`, and the checks run them; natively the file `LIBWGF_AUTOPILOT` names is flown, and on the web a page hands the module the file's text as `Module["wgfAutopilot"]`. The runner is opt in: the `wgf` tool's own builds have it (the full host, which the JS binding's run turns on; a C application's, `wgf_app_enable_autopilot`), and what `wgf export` ships doesn't (each export is smoke-tested with it, then made again without it: 13 KB of gzip off Wardens' page), unless `--keep-autopilot`, so a deployed page can be flown. A line each, `#` starting a comment:
 
 ```
 wgf-autopilot 1                 the first line: the format and its version
-seed <int>                      wgf_random's seed, set before the program's init
+seed <int>                      wgf_random's seed, set before the application's init
 at <frame> <command>            a command at a frame, frames counted from 0
 ```
 
@@ -188,7 +188,7 @@ expect <probe> == "<text>"      the same against a text probe (wgf_probe_set_tex
                                 focus is `ui.focus`), == or != alone, \" and \\ escaped
 wait <probe> <op> <number> [within <s>]
                                 after the frame, until the probe holds: the autopilot stays at this
-                                frame while the program's frames go on, so every later line keeps its
+                                frame while the application's frames go on, so every later line keeps its
                                 distance from the wait (a load's end, which takes real time, comes at
                                 the same point on every machine); past 30 real seconds (or <s>, for
                                 a wait that can take longer on a slow machine), a failure, and the
@@ -221,11 +221,11 @@ at 101 expect bullets >= 1
 at 120 end
 ```
 
-`wait` takes text as `expect` does. `core.loading`, the loads in flight, is a number every program's autopilot reads as a probe, so `at 0 wait core.loading == 0` waits for the files the program's init asked for. While an autopilot runs, `window.orientation` is `"landscape"` or `"portrait"`, and `window.orientation_correct` is 0 while a game made for one orientation is held the other way (and suspended), so `at 30 rotate` then `at 32 expect window.orientation_correct == 0` checks a game's turn. Inputs at a frame are delivered before its ticks; expectations are checked after it: `at 10 key down space` is seen by frame 10's ticks, so `at 10 expect shots == 1` holds if they fire on the press, and `at 9 expect shots == 1` doesn't. While an autopilot runs, time is the autopilot's: every frame lasts a sixtieth of a second, whatever the display does, so ticks, and the random numbers a seed gives, make the same run everywhere, and a headless run doesn't wait for a display. The run's result is logged, "wgf_autopilot: PASS (0 of <n> expectations failed, <frames> frames)", or FAIL with how many failed, with an error for each expectation that failed, naming the probe and its value; an autopilot that can't be read, or a program that quits before its end, is an error too. Errors are what the tools judge a run by (on the web there is no exit code); `wgf autopilot` prints each one under its FAIL. In a browser a run may take two minutes, and its last frame's at 3 frames a second (a headless browser drawing 3D in software on a CI runner's few cores can be that slow), and each `wait`'s 30 seconds, before it is ended as one that never ended; `--timeout` gives it another.
+`wait` takes text as `expect` does. `core.loading`, the loads in flight, is a number every application's autopilot reads as a probe, so `at 0 wait core.loading == 0` waits for the files the application's init asked for. While an autopilot runs, `window.orientation` is `"landscape"` or `"portrait"`, and `window.orientation_correct` is 0 while a game made for one orientation is held the other way (and suspended), so `at 30 rotate` then `at 32 expect window.orientation_correct == 0` checks a game's turn. Inputs at a frame are delivered before its ticks; expectations are checked after it: `at 10 key down space` is seen by frame 10's ticks, so `at 10 expect shots == 1` holds if they fire on the press, and `at 9 expect shots == 1` doesn't. While an autopilot runs, time is the autopilot's: every frame lasts a sixtieth of a second, whatever the display does, so ticks, and the random numbers a seed gives, make the same run everywhere, and a headless run doesn't wait for a display. The run's result is logged, "wgf_autopilot: PASS (0 of <n> expectations failed, <frames> frames)", or FAIL with how many failed, with an error for each expectation that failed, naming the probe and its value; an autopilot that can't be read, or an application that quits before its end, is an error too. Errors are what the tools judge a run by (on the web there is no exit code); `wgf autopilot` prints each one under its FAIL. In a browser a run may take two minutes, and its last frame's at 3 frames a second (a headless browser drawing 3D in software on a CI runner's few cores can be that slow), and each `wait`'s 30 seconds, before it is ended as one that never ended; `--timeout` gives it another.
 
-**Recording one** (natively): a build made to record (`wgf_app_record_native.c`, which no public call installs yet: ROADMAP.md, "Recording autopilots"; the only build with the recorder in it: a program that writes keystrokes to a file is what antivirus takes for a keylogger, so no other build, and no export, carries it), run in a window with `LIBWGF_AUTOPILOT_RECORD` naming the file, played by hand, every input written as it reaches the program -- keys, typing, the pointer where it ended up each frame, its buttons and scroll, each finger (where it landed, ended up each frame, and lifted), and each pad's buttons and axes (to a hundredth) at each frame's start -- with the seed first, an `end` at the last frame, and the probes' last values as comments to write its expectations from. The run keeps the autopilot's time while it records (a sixtieth of a second a frame, paced to 60 a second), so flown back it gives the program the same inputs at the same ticks, and the same run, as long as the program draws its randomness from `wgf_random` (the seed is the autopilot's). Then add its `expect` lines, and fly it with `wgf autopilot`. A page isn't recorded this way: a page records its own input with `wgf_replay.h` (below). The pads connected are recorded too, a worn stick's drift included, and flown back in place of the real ones: give a stick's binding a threshold above its drift. When the program's init has loads in flight as the recording starts, the recording waits for them (`at 0 wait core.loading == 0`), counts its frames from the frame they ended, and writes what was given during them at 0, so a replay holds it through its own load and every later input lands at the same point after the load, however long that takes; a game whose play starts on its own when its load ends still starts at a different frame than an input would, so start play on an input (a key, a button) where you can.
+**Recording one** (natively): a build made to record (`wgf_app_record_native.c`, which no public call installs yet: ROADMAP.md, "Recording autopilots"; the only build with the recorder in it: an application that writes keystrokes to a file is what antivirus takes for a keylogger, so no other build, and no export, carries it), run in a window with `LIBWGF_AUTOPILOT_RECORD` naming the file, played by hand, every input written as it reaches the application -- keys, typing, the pointer where it ended up each frame, its buttons and scroll, each finger (where it landed, ended up each frame, and lifted), and each pad's buttons and axes (to a hundredth) at each frame's start -- with the seed first, an `end` at the last frame, and the probes' last values as comments to write its expectations from. The run keeps the autopilot's time while it records (a sixtieth of a second a frame, paced to 60 a second), so flown back it gives the application the same inputs at the same ticks, and the same run, as long as the application draws its randomness from `wgf_random` (the seed is the autopilot's). Then add its `expect` lines, and fly it with `wgf autopilot`. A page isn't recorded this way: a page records its own input with `wgf_replay.h` (below). The pads connected are recorded too, a worn stick's drift included, and flown back in place of the real ones: give a stick's binding a threshold above its drift. When the application's init has loads in flight as the recording starts, the recording waits for them (`at 0 wait core.loading == 0`), counts its frames from the frame they ended, and writes what was given during them at 0, so a replay holds it through its own load and every later input lands at the same point after the load, however long that takes; a game whose play starts on its own when its load ends still starts at a different frame than an input would, so start play on an input (a key, a button) where you can.
 
-**Recorded by the program itself** (`wgf_replay.h`): a program records its own input as it runs, into text in this format, on every platform, the web included, and plays any autopilot back as a replay (its inputs; the rest of its lines are an autopilot run's). Its recordings start with `wgf-autopilot 1` and the pointer where it was, count frames from the frame after recording started, and end with an `end` at their last frame; they have no `seed` (the program seeds `wgf_random` itself), so one flown as an autopilot gives the program the same input from its start.
+**Recorded by the application itself** (`wgf_replay.h`): an application records its own input as it runs, into text in this format, on every platform, the web included, and plays any autopilot back as a replay (its inputs; the rest of its lines are an autopilot run's). Its recordings start with `wgf-autopilot 1` and the pointer where it was, count frames from the frame after recording started, and end with an `end` at their last frame; they have no `seed` (the application seeds `wgf_random` itself), so one flown as an autopilot gives the application the same input from its start.
 
 ### Scene files
 
@@ -267,12 +267,12 @@ emitter2d  texture="path"  source=x,y,w,h  frames=columns,rows,count,per_second 
            two)  palette=#..,...  spin=min,max
            alpha=opaque|mask|blend|add  cutoff=c  seed=n  ending=true|false
            lingering=true|false (wgf_emitter2d.h), and as it is made, placed: prewarm=s,
-           burst=n (that many at once) (in a program with emitters: one that makes one,
+           burst=n (that many at once) (in an application with emitters: one that makes one,
            as a game is whose scenes name one; elsewhere a plain actor, warned)
 emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_sphere=r,
            velocity=x,y,z[,spread[,variance]], gravity=x,y,z (wgf_emitter3d.h; made once a
            stage3d has been, as a model is)
-model      a glTF file, path="path" (its nodes made under it once it loads; in a program
+model      a glTF file, path="path" (its nodes made under it once it loads; in an application
            with glTF, one that calls wgf_mesh_create, as a game's exports are), or a
            generated mesh (wgf_mesh.h), its create call's parameters in order:
            plane=w,l,subdivisions | cube=w,h,l | sphere=r,rings,segments |
@@ -323,7 +323,7 @@ actor track/ground
 end
 ```
 
-`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`): refused until the program has started physics (`wgf_physics3d_set_gravity`), so a game sets the gravity before it loads such a scene. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body made once the files have loaded.
+`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`): refused until the application has started physics (`wgf_physics3d_set_gravity`), so a game sets the gravity before it loads such a scene. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body made once the files have loaded.
 
 For example, a ship with its flame, a rock prefab and a smaller one from it, and a ship placed:
 
@@ -406,8 +406,8 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | --- | --- |
 | `check_api.py` | checks the public API's shape against CONVENTIONS through clang's parse of every public header (`headers.py`); `--self-test` runs it against a header that breaks every rule |
 | `gen_binding.py` | writes the JS binding, its typed layer, and `bindings/libwgf-api.json` from the headers (`--check`: writes nothing, fails when one is stale) |
-| `build_host.py` | links the web host a JS program runs on, the full one or a trimmed one (`--exports`), with the JS binding beside it, whole or trimmed alike |
-| `measure_sizes.py` | measures every example's (C and JS) and game export's release web size (wasm and JS, raw, gzip, brotli, and the JS binding's share), beside libwgt's and wgrender-c's (`--references`), into `docs/benchmarks.md` (`--write`); `--check` compares each program with the baseline; `--shard K/N` measures a share of the programs |
+| `build_host.py` | links the web host a JS application runs on, the full one or a trimmed one (`--exports`), with the JS binding beside it, whole or trimmed alike |
+| `measure_sizes.py` | measures every example's (C and JS) and game export's release web size (wasm and JS, raw, gzip, brotli, and the JS binding's share), beside libwgt's and wgrender-c's (`--references`), into `docs/benchmarks.md` (`--write`); `--check` compares each application with the baseline; `--shard K/N` measures a share of the applications |
 | `check_games.py` | checks every game in `games/`: its generated files current, its playthrough headless under node and in a browser, its web export (within its budget, if it has one) |
 | `build_pages.py` | builds the GitHub Pages site: every game's web export, smoke-tested (and within its budget, if it has one), every example in C and JS with the launcher (`finish_site.py`), the API reference (`gen_apidoc.py`), and a page linking them; `--no-games`, `--no-examples`, `--no-api` leave a part out |
 | `gen_apidoc.py` | writes the API reference as HTML from the headers' doc comments, one for each language: C by header, and JS and TypeScript by the typed layer's object, each JS member linked to the C call it wraps, with a search of every name, and `llms.txt`, an index of the Haxe types and the C examples for agents |
@@ -420,7 +420,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `gen_ui_skin.py` | writes the ui-document example's sprite sheet (`examples/assets/ui/skin.png`): rounded nine-patch panels, a button in each state, check boxes, a slider, and tabs, antialiased from their shapes, made once and committed |
 | `pack_sprite_sheet.py` | packs a folder of PNG frames into a sprite sheet, `name.png` and its atlas `name.json` (TexturePacker's JSON hash, as `wgf_sheet_create` reads it): each frame trimmed, packed in rows, never turned, an optional duration for every frame; frames named alike but for a number are a clip when read; standard library only |
 | `gen_brdf_lut.py` | writes the environments' split-sum BRDF table (`libwgf/gfx/src/data/wgf_gfx_brdf_lut.h`, RG8), committed so building never computes it (`--check`: fails when stale; verify's `brdf-lut` step) |
-| `compress_textures.py` | writes each PNG's GPU-compressed variants beside it (`name.bc7.ktx`, `name.astc.ktx`, `name.etc2.ktx`, with their mipmaps), which a program loads as `name.ktx`; `--gltf model.gltf` does a model's textures and writes `model.ktx.gltf` naming them; encodes with Basis Universal, built once from its pinned commit into the per-user cache (needs git, CMake, and a C++ compiler; only to make the files) |
+| `compress_textures.py` | writes each PNG's GPU-compressed variants beside it (`name.bc7.ktx`, `name.astc.ktx`, `name.etc2.ktx`, with their mipmaps), which an application loads as `name.ktx`; `--gltf model.gltf` does a model's textures and writes `model.ktx.gltf` naming them; encodes with Basis Universal, built once from its pinned commit into the per-user cache (needs git, CMake, and a C++ compiler; only to make the files) |
 | `gen_sounds.py` | writes Asteroids' sounds (`games/asteroids/assets/sounds/`) from their synthesis, the same bytes every time (`--check`) |
 | `check_cli.py` | runs each `wgf` command on a JS game it makes from the template, judging what each made and said; `serve` is edited while it runs and must load the page again with the new module, then again with an asset of each kind saved changed (a texture, a glTF, a sound, a TrueType font, an image, a bitmap font, a cubemap, a packed shader, and a shader's source packed by the server); a web export, trimmed and smoke-tested; and `wgf new --lang c`, built with CMake and run |
 | `check_features.py` | runs the feature test (`bindings/js/tests/feature-test/`) under node and in a browser, failing a call it never reached |
@@ -432,24 +432,24 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `check_lines.py` | checks no line of libwgf's C and C++ is over 120 columns and none has a tab (not `deps/`, nor the generated shader headers) |
 | `check_tools.py` | checks every tool is named for what it does, imports no command, answers `--help` and does nothing else, and refuses an argument it doesn't take |
 | `stage_variant.py` | stages a built preset into `dist/`, fresh |
-| `trim_host.py` | links a web host trimmed to the calls a program compiled to JS from another language makes, and `wgf.js` trimmed to them, from the staged tree alone (run as `$WGF_HOME/tools/trim_host.py`; docs/BINDINGS.md, "A language that compiles to JS") |
+| `trim_host.py` | links a web host trimmed to the calls an application compiled to JS from another language makes, and `wgf.js` trimmed to them, from the staged tree alone (run as `$WGF_HOME/tools/trim_host.py`; docs/BINDINGS.md, "A language that compiles to JS") |
 | `verify_builds.py` | every build and check this machine can run, in one command (the full tier with `--web --windows HOST`), or the quick tier's (`--quick`) |
 | `run_in_browser.py` | runs a wasm test in a real browser, over several visits (ctest uses it) |
 | `run_in_xvfb.py` | runs a native test in a real window on a virtual display (ctest uses it) |
 | `run_entrant.py` | runs one entrant of helix's Wardens trial: a fresh `claude -p` building the game from helix's spec, in a bubblewrap sandbox on a private display with no sound. `--engine libwgf` (the default): in JS on the JS binding, given its API (its README and declarations), libwgf's C examples, and an `llms.txt` indexing them, against a worktree of libwgf. `--engine pixi` and `three`: in a page, on PixiJS with PixiJS 3D (given PixiJS's docs for agents, mirrored from its `llms.txt`) or three.js (its sources alone, helix's brief), run by helix's `run.cjs` in a headless Chromium |
 | `create_grading_shots.py` | takes the screenshots helix's Wardens grading names of a page entrant's game (`run_entrant.py --engine pixi` or `three`): title, Play clicked, D held, paused, later, and a crowd of 200, its input the browser's own events, at 1280 x 720 on a private display |
-| `run_wine.py` | runs a Windows program under Wine (the MinGW presets' test runner), starting it again when Wine's launcher failed |
+| `run_wine.py` | runs a Windows test or application under Wine (the MinGW presets' test runner), starting it again when Wine's launcher failed |
 | `run_remote_windows.py` | builds and tests the working tree on a Windows machine over ssh, then runs a tool there with `--then` |
 | `run_smoke.py` | runs every example headless, failing a crash, a hang, an error log, or a sokol panic; a Windows variant on Linux under Wine |
 | `check_desktop.py` | runs every example in a window on Xvfb, a Windows variant under Wine there, with screenshots |
 | `check_web.py` | runs every example in a headless browser, each in a context of its own, checking it once its loads are done, with screenshots |
 | `check_racer_stream.py` | the racer's web export on an emulated "Fast 4G" network, visited three times in one browser context, flying its `stream.autopilot`: first with nothing cached (no frame over 33 ms once its race starts, on the reference machine's settings), again with nothing downloaded, and with its files blocked, starting from the cache; skipped until the racer has the autopilot |
 | `check_asset_cache.py` | visits the asset cache's test page again and again in one browser context, judging each visit by its requests, log, and screen (ctest runs it on the web presets) |
-| `check_link_map.py` | reads a web program's link map (wasm-ld's) and fails when it holds an object file or function named as one it must not link: a part of libwgf a program reaches only by calling it (ctest runs it on the headless web preset, for the Clay UI's skins and widgets) |
+| `check_link_map.py` | reads a web application's link map (wasm-ld's) and fails when it holds an object file or function named as one it must not link: a part of libwgf an application reaches only by calling it (ctest runs it on the headless web preset, for the Clay UI's skins and widgets) |
 | `check_stream.py` | serves a streamed sound slowly to its test page and checks each case: played as it arrives, from the cache, after a 304, through a redirect (ctest runs it on the web presets) |
 | `update_scene.py` | updates scene files from `wgf-scene 1` to `wgf-scene 2`, in place, by the rule in "Scene files" (`--check`: fails naming a file still at version 1) |
 | `gen_manifest.py` | writes the asset manifests for a directory tree (`wgf_asset_set_manifest`) |
-| `finish_site.py` | finishes a web build's site: each example's page stamped with its program's version (`name.js?v=<hash>`), `examples.json`, and the launcher |
+| `finish_site.py` | finishes a web build's site: each example's page stamped with its application's version (`name.js?v=<hash>`), `examples.json`, and the launcher |
 | `watch_browser.py` | the browser tools' watchdog: stops what a run started if the run can't |
 | `setup_mingw.py` | sets up the pinned MinGW-w64 on Windows |
 | `setup_system_packages.py` | checks for, or installs, the packages a Linux desktop build links |

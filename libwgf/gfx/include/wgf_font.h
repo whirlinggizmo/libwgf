@@ -56,8 +56,8 @@ WGF_API wgf_font_t wgf_font_create(const char *path);
 /* Enables bitmap fonts (a .fnt, or an image of glyphs: see wgf_font_create), or says whether
  * they are enabled.
  *
- * Bitmap fonts are linked on purpose. This call links the code that reads their files, so a
- * program with TrueType fonts alone carries none of it. A game enables them with
+ * Bitmap fonts are linked on purpose. This call links the code that reads their files, so an
+ * application with TrueType fonts alone carries none of it. A game enables them with
  * "bitmap_fonts" in wgf.json's features.
  *
  * Call it before the first bitmap font is created. Without it, a bitmap font FAILED (logged). */

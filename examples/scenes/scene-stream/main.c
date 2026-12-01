@@ -168,7 +168,7 @@ static void init(void *user)
 {
     wgf_actor_t sun;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(120, 160, 205, 255)); /* a sky */
     wgf_random_set_seed(7);
     make_layout();

@@ -1,4 +1,4 @@
-// @NAME@, a libwgf program in JavaScript: a ship that the ecs turns, its turn reversed by Space.
+// @NAME@, a libwgf application in JavaScript: a ship that the ecs turns, its turn reversed by Space.
 // `wgf serve` runs it in a browser and reloads it as you save; `wgf export` makes its web folder.
 // It calls libwgf through the JS binding's typed layer (wgf-typed.js), which the build puts
 // beside it with libwgf's web host (wgf-host.js and .wasm).
@@ -21,10 +21,10 @@ let world = 0;
 let ship = 0;
 
 function init() {
-    Asset.setHost("assets"); // the program's files, beside it everywhere
+    Asset.setHost("assets"); // the application's files, beside it everywhere
     Render.setClearColor(Color.make(12, 14, 22, 255));
     world = Stage2d.create();
-    // an actor: a shape, which the ecs moves (its motion's spin); the program only sets its intent
+    // an actor: a shape, which the ecs moves (its motion's spin); the application only sets its intent
     ship = Shape2d.create();
     Shape2d.setPolygon(ship, [18, 0, -12, -10, -6, 0, -12, 10]);
     Shape2d.setOutline(ship, 2);

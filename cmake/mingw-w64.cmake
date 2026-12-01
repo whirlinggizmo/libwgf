@@ -1,4 +1,4 @@
-# Windows programs built with MinGW-w64: the windows-x64-mingw-* presets. On Linux or
+# Windows applications built with MinGW-w64: the windows-x64-mingw-* presets. On Linux or
 # macOS that is a cross build (x86_64-w64-mingw32-gcc from the system's packages), whose
 # tests ctest runs under Wine through tools/run_wine.py; on Windows it is the pinned
 # WinLibs GCC that tools/setup_mingw.py sets up in the per-user cache the first time,
@@ -58,7 +58,7 @@ else()
     set(CMAKE_CROSSCOMPILING_EMULATOR "${CMAKE_CURRENT_LIST_DIR}/../tools/run_wine.py")
 endif()
 
-# MinGW's runtime linked in, so a program runs with no MinGW DLLs beside it, and never
+# MinGW's runtime linked in, so an application runs with no MinGW DLLs beside it, and never
 # picks up another MinGW's from PATH (a mismatched libwinpthread fails at load, 0xc00004bc),
-# as wgrender's programs link
+# as wgrender's applications link
 set(CMAKE_EXE_LINKER_FLAGS_INIT "-static")

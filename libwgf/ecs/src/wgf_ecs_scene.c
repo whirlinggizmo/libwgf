@@ -41,7 +41,7 @@
  * place (wgf_asset_reload), where wgf_scene_enable_reload was called: what each actor's block
  * changed in the file is changed on it, blocks gone are removed and new ones made, by their
  * paths: wgf_ecs_scene_reload.c, a file of its own, reached through the pointer
- * wgf_scene_enable_reload sets, so a program that never calls it links none of it. */
+ * wgf_scene_enable_reload sets, so an application that never calls it links none of it. */
 
 #define FILE_MAX (4 << 20)
 #define LINE_MAX_BYTES 4096
@@ -138,7 +138,7 @@ static const kind_t kinds[] = {
      false},
     {"behavior", ROLE_BEHAVIOR, 0, {{"name", V_TEXT}}, true},
     /* physics3d's (wgf_body3d.h, wgf_vehicle.h): any key, its text handed to physics, which
-       reads it, so a program without physics carries none of its keys */
+       reads it, so an application without physics carries none of its keys */
     {"body3d", ROLE_COMPONENT, WGF_COMPONENT_BODY3D, {{NULL, 0}}, true},
     {"vehicle", ROLE_COMPONENT, WGF_COMPONENT_VEHICLE, {{NULL, 0}}, true},
     {"shape2d",
@@ -998,14 +998,15 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_data_t *data, int thing)
         case WGF_ACTOR_KIND_SPRITE: return wgf_sprite_create(0);
         case WGF_ACTOR_KIND_TEXT: return wgf_text_create(0);
         case WGF_ACTOR_KIND_EMITTER2D:
-        case WGF_ACTOR_KIND_EMITTER3D: { /* through the particles part's hooks: a program makes emitters to link them */
+        case WGF_ACTOR_KIND_EMITTER3D: {
+            /* through the particles part's hooks: an application makes emitters to link them */
             const wgf_gfx_priv_emitter_scene_t *hooks = wgf_gfx_priv_get_emitter_scene();
             if (hooks != NULL) return hooks->create(kinds[kind].what == WGF_ACTOR_KIND_EMITTER2D);
-            wgf_log_error("wgf_scene: the program has no particles (a game: \"emitters\" in wgf.json's features; C: "
-                          "call wgf_emitter2d_create): a plain actor made in its place");
+            wgf_log_error("wgf_scene: the application has no particles (a game: \"emitters\" in wgf.json's features; "
+                          "C: call wgf_emitter2d_create): a plain actor made in its place");
             return wgf_actor_create();
         }
-        case WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: a program with no stage links no 3D */
+        case WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: an application with no stage links no 3D */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             if (hooks != NULL) return hooks->create();
             wgf_log_warn("wgf_scene: a model is drawn on a stage: make one first (a plain actor made in its place)");
@@ -1211,7 +1212,7 @@ static void failed(wgf_handle_t resource)
 }
 
 /* The scene's loader; the second, which says it loads again, once wgf_scene_enable_reload is
- * called: until then a scene's file saved is the program started again. */
+ * called: until then a scene's file saved is the application started again. */
 static const wgf_core_priv_loader_t loader = {"scene", prepare, finish, discard, failed, NULL, false, NULL};
 static const wgf_core_priv_loader_t reloading_loader = {"scene", prepare, finish, discard, failed, NULL, true, NULL};
 

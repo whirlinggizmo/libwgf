@@ -9,16 +9,16 @@
 extern "C" {
 #endif
 
-/* Sets or gets the program's identity: its company and product names.
+/* Sets or gets the application's identity: its company and product names.
  *
- * On the desktop, the identity names the program's own directories:
+ * On the desktop, the identity names the application's own directories:
  * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
  * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
  * - The company is "DefaultCompany" until set, so that no unset name looks like anyone's.
  * - The product is the executable's name without its extension. Where that can't be
  *   told, it is "DefaultApp".
  *
- * Set both for anything you ship. Two programs left with the defaults and the same name
+ * Set both for anything you ship. Two applications left with the defaults and the same name
  * share a cache, and renaming the executable would leave its cache behind. Set them before
  * libwgf keeps any files.
  *

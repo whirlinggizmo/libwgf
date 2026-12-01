@@ -19,7 +19,7 @@ into libwgf's user cache, trial-docs/). A three entrant has three.js's sources a
 helix's had.
 
 A libwgf entrant's directory is made, and must not be there yet unless --command is given,
-as a game `wgf new` makes (wgf.json, src/main.js, web/index.html: a JS program), with:
+as a game `wgf new` makes (wgf.json, src/main.js, web/index.html: a JS application), with:
 - brief.md: games/wardens/trial/js/brief.md, its {DIR} the directory, {NAME} the game's
   name, and {HOME} the staged libwgf, dist/ (shaders/wgf.glsl and bin/<os>-<cpu>/wgf-pack-shader,
   which wgf_shader.h names);
@@ -245,12 +245,12 @@ C_MAIN = """#include <stddef.h>
 #include "wgf_render.h"
 #include "wgf_window.h"
 
-/* A starting program: a window, cleared, with a line of text. Replace it. */
+/* A starting application: a window, cleared, with a line of text. Replace it. */
 
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the game's files: assets/, beside build/ where the program is */
+    wgf_asset_set_host("../assets"); /* the game's files: assets/, beside build/ where the application is */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
 }
 

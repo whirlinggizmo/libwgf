@@ -2,12 +2,12 @@
 examples/scenes/scene-<name>/ (examples mixing features, run and measured as the examples
 are), built against a staged variant, for the tools that run them.
 
-Each example is its own CMake project, built against dist/ as a program outside libwgf
+Each example is its own CMake project, built against dist/ as an application outside libwgf
 would be, with WGF_HOME naming it: the variant is built (cmake --build --preset), staged
 (tools/stage_variant.py), then each example is configured and built, its work in
-build/examples/<example>-<variant>/ and the program in the variant's programs
-directory: build/programs/<platform>/<variant>/bin/, or on the web
-build/programs/wasm32/<variant>/site/ (the page, its script and wasm, and its bundled files).
+build/examples/<example>-<variant>/ and the application in the variant's applications
+directory: build/applications/<platform>/<variant>/bin/, or on the web
+build/applications/wasm32/<variant>/site/ (the page, its script and wasm, and its bundled files).
 Standard library only.
 """
 import os
@@ -65,8 +65,8 @@ def _run(command, what):
 
 
 def environment():
-    """This process's environment, with WGF_HOME the checkout's staged libwgf (dist/), as a
-    program built against it is configured."""
+    """This process's environment, with WGF_HOME the checkout's staged libwgf (dist/), as an
+    application built against it is configured."""
     return dict(os.environ, WGF_HOME=str(variants.home()))
 
 
@@ -91,12 +91,12 @@ def finish(variant):
     """Finish a web variant's site after its examples are built (tools/finish_site.py):
     the versions stamped into the pages, examples.json, and the launcher."""
     if variants.is_web(variant):
-        _run([sys.executable, ROOT / 'tools' / 'finish_site.py', '--site', variants.programs(variant)],
+        _run([sys.executable, ROOT / 'tools' / 'finish_site.py', '--site', variants.applications(variant)],
              f'finishing the site of {variant}')
 
 
 def link_assets(assets):
-    """examples/assets/ as `assets`, one level above the variant's programs (bin/, site/),
+    """examples/assets/ as `assets`, one level above the variant's applications (bin/, site/),
     where each names its host "../assets": a symbolic link, or a copy where this machine
     refuses links (Windows without developer mode), remade when it isn't the link."""
     source = ROOT / 'examples' / 'assets'
@@ -120,11 +120,11 @@ def prepare(variant):
         _run(['cmake', '--preset', variant], f'configuring {variant}')
     _run(['cmake', '--build', '--preset', variant], f'building {variant}')
     _run([sys.executable, ROOT / 'tools' / 'stage_variant.py', variant], f'staging {variant}')
-    variants.programs_root(variant).mkdir(parents=True, exist_ok=True)
-    link_assets(variants.programs_root(variant) / 'assets')
-    # programs of examples that are gone (renamed, removed): never run or published again
-    programs = variants.programs(variant)
-    for path in programs.iterdir() if programs.is_dir() else ():
+    variants.applications_root(variant).mkdir(parents=True, exist_ok=True)
+    link_assets(variants.applications_root(variant) / 'assets')
+    # applications of examples that are gone (renamed, removed): never run or published again
+    applications = variants.applications(variant)
+    for path in applications.iterdir() if applications.is_dir() else ():
         if path.is_file() and path.name.split('.')[0] not in names():
             path.unlink()
 
@@ -133,24 +133,24 @@ def build(variant, example, defines=None, into=None):
     """Build one example against the staged variant: the path of what to run (the
     executable, or the web page). `defines` are more -D options for its configure
     (WGF_CHECK_EXPORTS, say). `into`: a directory of its own for the build and the
-    program, so a build with other options (a full one, say) leaves the usual ones, and
+    application, so a build with other options (a full one, say) leaves the usual ones, and
     their cached options, as they were."""
     return build_at(variant, example, source(example), defines, into)
 
 
 def build_at(variant, example, source, defines=None, into=None):
-    """build(), for a program at `source` (a directory with a CMakeLists.txt that includes
-    examples/c/wgf_example.cmake) named `example`. A web program is linked with a map
+    """build(), for an application at `source` (a directory with a CMakeLists.txt that includes
+    examples/c/wgf_example.cmake) named `example`. A web application is linked with a map
     beside it (<name>.map), for the size tools."""
     build_dir = Path(into) / 'build' if into else ROOT / 'build' / 'examples' / f'{example}-{variant}'
-    programs = Path(into) if into else variants.programs(variant)
+    applications = Path(into) if into else variants.applications(variant)
     defines = dict(defines or {})
     link_map = build_dir / f'{example}.map'
     if variants.is_web(variant) and 'CMAKE_EXE_LINKER_FLAGS' not in defines:
         defines['CMAKE_EXE_LINKER_FLAGS'] = f'-Wl,--Map={link_map}'
     config = variants.configuration(variant) or variants.cache_variable(variant, 'CMAKE_BUILD_TYPE') or 'Debug'
     msvc = '-msvc-' in variant  # Visual Studio's generator, as the variant's: a configuration per build
-    configure = ['cmake', '-S', source, '-B', build_dir, f'-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={programs}',
+    configure = ['cmake', '-S', source, '-B', build_dir, f'-DCMAKE_RUNTIME_OUTPUT_DIRECTORY={applications}',
                  f'-DWGF_HEADLESS={"ON" if variants.is_headless(variant) else "OFF"}',
                  f'-DCMAKE_BUILD_TYPE={config}']
     # a generator of several configurations puts each in a folder of its own, unless told; any
@@ -158,7 +158,7 @@ def build_at(variant, example, source, defines=None, into=None):
     # target's), so one a cache kept from before is dropped
     per_config = f'CMAKE_RUNTIME_OUTPUT_DIRECTORY_{config.upper()}'
     if msvc:
-        configure += [f'-D{per_config}={programs}', '-A', 'x64',
+        configure += [f'-D{per_config}={applications}', '-A', 'x64',
                       f'-DCMAKE_MSVC_RUNTIME_LIBRARY={variants.cache_variable(variant, "CMAKE_MSVC_RUNTIME_LIBRARY")}']
     else:
         configure.append(f'-U{per_config}')
@@ -172,12 +172,12 @@ def build_at(variant, example, source, defines=None, into=None):
     _run(configure, f'configuring {example}')  # each time: cheap with a cache, and the options always apply
     _run(['cmake', '--build', build_dir, '--config', config], f'building {example}')
     if variants.is_web(variant):
-        for stale in (programs / f'{example}.html', programs / f'{example}.js', programs / f'{example}.wasm',
-                      programs / f'{example}.data'):
+        for stale in (applications / f'{example}.html', applications / f'{example}.js', applications / f'{example}.wasm',
+                      applications / f'{example}.data'):
             if stale.exists():
                 stale.unlink()  # from before each example had a folder of the site
-        return programs / example / 'index.html'
-    return programs / (f'{example}.exe' if os.name == 'nt' or variant.startswith('windows-') else example)
+        return applications / example / 'index.html'
+    return applications / (f'{example}.exe' if os.name == 'nt' or variant.startswith('windows-') else example)
 
 
 if __name__ == '__main__':

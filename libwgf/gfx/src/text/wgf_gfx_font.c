@@ -42,7 +42,7 @@
  * are, through the few calls that ask a font (use_font, span_width, vertical_metrics,
  * and the glyphs' quads). */
 
-#define ATLAS_START 512 /* 256 KB, and as much again for fontstash's own: most programs never grow it */
+#define ATLAS_START 512 /* 256 KB, and as much again for fontstash's own: most applications never grow it */
 #define ATLAS_MOST 4096 /* 16 MB of 8-bit coverage at most */
 
 typedef struct font_t {
@@ -295,7 +295,7 @@ static void discard_bitmap(void *prepared)
 }
 
 /* An image of glyphs: its key made transparent before its mipmaps are built from it. */
-/* What reads a bitmap font's file: set as wgf_gfx_font_bitmap_read.c is linked (a program that
+/* What reads a bitmap font's file: set as wgf_gfx_font_bitmap_read.c is linked (an application that
  * enables bitmap fonts); NULL, a bitmap font FAILED. Set before any load, never changed after. */
 static const wgf_gfx_priv_bitmap_reader_t *reader;
 
@@ -398,8 +398,8 @@ static void *prepare_bitmap(const char *path)
     bool ok;
     if (loaded == NULL) return NULL;
     if (reader == NULL) {
-        wgf_log_error("wgf_font_create: %s: bitmap fonts aren't linked in this program (a game: \"bitmap_fonts\" in "
-                      "wgf.json's features; C: wgf_font_enable_bitmaps)",
+        wgf_log_error("wgf_font_create: %s: bitmap fonts aren't linked in this application (a game: \"bitmap_fonts\" "
+                      "in wgf.json's features; C: wgf_font_enable_bitmaps)",
                       path);
         free(loaded);
         return NULL;

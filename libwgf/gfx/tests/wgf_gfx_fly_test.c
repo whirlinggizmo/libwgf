@@ -169,10 +169,10 @@ int main(void)
     hold(SAPP_KEYCODE_SPACE, 30);
     hold(SAPP_KEYCODE_E, 30);
     expect(wgf_actor_get_position(eye).y == 1.7f, "no up or down");
-    wgf_actor_set_position(eye, 0, 3.0f, 0); /* the program moves it: a stair */
+    wgf_actor_set_position(eye, 0, 3.0f, 0); /* the application moves it: a stair */
     hold(SAPP_KEYCODE_A, 30);
     at = wgf_actor_get_position(eye);
-    expect(at.y == 3.0f && near(at.x, -2.7f, 1e-2f), "A: left, at the height the program set");
+    expect(at.y == 3.0f && near(at.x, -2.7f, 1e-2f), "A: left, at the height the application set");
 
     /* the pads: the left stick moves, the right stick looks */
     memset(&pad, 0, sizeof(pad));
@@ -236,7 +236,7 @@ int main(void)
                near(wgf_fly_get_turn_speed(eye), 1.5f, 1e-6f),
            "staying put, the pointer free, its settings kept");
     expect(wgf_fly_set_speed(eye, 2) && near(wgf_fly_get_speed(eye), 2, 1e-6f), "a speed");
-    wgf_actor_look_at(eye, at.x + 1, at.y, at.z, 0, 1, 0); /* the program turns it: facing +x */
+    wgf_actor_look_at(eye, at.x + 1, at.y, at.z, 0, 1, 0); /* the application turns it: facing +x */
     expect(wgf_fly_set_mode(eye, WGF_FLY_MODE_FREE) && near(wgf_fly_get_look(eye).x, -1.5707963f, 1e-4f),
            "flying again: its look taken from where it faces");
     at = wgf_actor_get_position(eye);

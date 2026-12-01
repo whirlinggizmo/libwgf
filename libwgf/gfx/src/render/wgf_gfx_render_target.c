@@ -12,7 +12,7 @@
  * its begin and its end (wgf_gfx_render_commands.c). At the frame's end each target's
  * pass is drawn, in the order begun, before the screen's: cleared to the target's color,
  * or, a target drawn into earlier this frame, keeping it. Its own file, set as the
- * frame's hooks by the first target begun, so a program that draws into none links none
+ * frame's hooks by the first target begun, so an application that draws into none links none
  * of it. */
 
 #define MAX_TARGET_PASSES 256 /* documents' layers and filters take a pass each */

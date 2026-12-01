@@ -24,7 +24,7 @@
 #include "wgf_window.h"
 
 /* Screen-space sprites over a 3D stage, libwgt's gfx-sprite2d (wgrender's sprite2d), the same
- * program for the size table:
+ * application for the size table:
  *   - "sheet": the 256x256 logo treated as a 2x2 sprite sheet; its source steps
  *     through the four quadrants like animation frames
  *   - "spin": turns about its center (the default pivot)
@@ -67,7 +67,7 @@ static void init(void *user)
     wgf_texture_t white;
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
     for (i = 0; i < PALETTE_SIZE; i++) { /* colors are values, so cycle a palette */
         const float a = (float)i / PALETTE_SIZE * 6.2831853f;

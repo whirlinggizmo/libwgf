@@ -25,7 +25,7 @@
  * and it is cut in finish once it has), or from six files, each a request
  * of the same resource (decoded, checked square, and its mipmaps built on a worker; kept by
  * the record as each finishes, and the cube made by the last). A part, installed by the first
- * cubemap made, which sets the custom materials' hook for binding one, so a program with none
+ * cubemap made, which sets the custom materials' hook for binding one, so an application with none
  * links none of it. Loaded again in place (wgf_asset_reload): one image through the kind's
  * loader, its layout read again from its shape; six files by the kind's reload hook, a request
  * a face again, the cube made again once all six are in and none failed. */

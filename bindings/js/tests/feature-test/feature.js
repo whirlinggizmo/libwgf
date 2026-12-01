@@ -1,4 +1,4 @@
-// The feature test in JS: one program reaching every call of libwgf's public API through the
+// The feature test in JS: one application reaching every call of libwgf's public API through the
 // JS binding's typed layer, every component in a scene with them, section by section, with its
 // checks and its messages.
 // It runs under node on the headless web host (node.js) and in a page on the full host
@@ -237,7 +237,7 @@ function core() {
     expect(Probe.getCount() >= 1 && Probe.getName(0) !== "", "the probes listed");
     expect(Probe.setText("feature.screen", "title") && Probe.getText("feature.screen") === "title"
         && Probe.getText("feature.answer") === "", "a text probe");
-    // the root is the program's directory, or "" (the working directory) where that can't be told
+    // the root is the application's directory, or "" (the working directory) where that can't be told
     expect(Fs.setRoot(Fs.getRoot()), "the storage's root, set to itself");
     tasks.push(Fs.mkdir("feature"));
     tasks.push(Fs.list("feature"));
@@ -335,7 +335,7 @@ function platform() {
 
 // The assets section: named apart from the `assets` that run() is handed.
 function assetsSection() {
-    expect(Asset.setHost(assetsHost) && Asset.getHost() !== "", "the asset host (beside the program)");
+    expect(Asset.setHost(assetsHost) && Asset.getHost() !== "", "the asset host (beside the application)");
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
     expect(Asset.enableReload() && Asset.isReloadEnabled(), "reload enabled");
     expect(Scene.enableReload() && Scene.isReloadEnabled(), "scene reload enabled");
@@ -358,7 +358,7 @@ function assetsSection() {
     group = Asset.groupCreate();
     expect(Asset.groupAdd(group, Asset.ensure("sounds/click_004.ogg", null, 0)), "a group");
     ping = Asset.pingHost(assetsHost, 1000);
-    const request = Asset.fetchNext(); // nothing is fetched natively by a program that didn't ask
+    const request = Asset.fetchNext(); // nothing is fetched natively by an application that didn't ask
     Asset.fetchGetUrl(request);
     Asset.fetchGetDest(request);
     Asset.fetchIsPing(request);
@@ -584,7 +584,8 @@ function meshes() {
         Mesh.createCone(1, 2, 12), Mesh.createCapsule(0.5, 2, 8, 12), Mesh.createTorus(1, 0.25, 12, 8)])
         expect(mesh !== 0 && Mesh.getMaterialCount(mesh) === 1 && Resource.release(mesh), "a generated shape");
     const strip = Mesh.createTriangles([0, 0, 0, 0, 0, 1, 1, 0, 0], [], [], [0, 1, 2]);
-    expect(strip !== 0 && Mesh.getMaterialCount(strip) === 1 && Resource.release(strip), "the program's own triangles");
+    expect(strip !== 0 && Mesh.getMaterialCount(strip) === 1 && Resource.release(strip),
+        "the application's own triangles");
     const land = Mesh.createHeightmap([0, 1, 0, 0, 1, 0], 3, 2, 2, 4);
     const corners = zeros(24);
     expect(Mesh.getVertexCount(land) === 6 && Mesh.getPositions(land, corners) === 18 && near(corners[4], 2)
@@ -1438,7 +1439,7 @@ function ui() {
         expect(!Ui.imageButton("picture", tiles, 0, picture), "a disabled image button, its mask an image");
         Ui.setDisabled(false);
         expect(Ui.beginGroup("group", "Group") && Ui.separator() && Ui.image(tiles, 16, 16) && Ui.custom("room", 20, 10)
-            && Ui.endGroup(), "a group of a separator, an image, and a room of the program's");
+            && Ui.endGroup(), "a group of a separator, an image, and a room of the application's");
         expect(Ui.tabs("tabs", "One\nTwo", 1) === 1 && Ui.choice("choice", "A\nB\nC", 2) === 2 && Ui.combo("combo", "X\nY", 0) === 0,
             "tabs, a choice, and a combo, untouched");
         expect(near(Ui.number("number", 0.5, 0, 1, 0.1), 0.5), "a number, untouched");

@@ -18,7 +18,7 @@
  * value of another type, is warned about and dropped); after, each as it is set; and all
  * again when the shader has loaded again. A part of
  * its own, reached through the hooks wgf_material_create_custom sets on the material it
- * makes (material.c's setters, and the stage's draw), so a program without one links none
+ * makes (material.c's setters, and the stage's draw), so an application without one links none
  * of it. */
 
 #define CUSTOM_VALUES WGF_GFX_PRIV_SHADER_MAX_PARAMS

@@ -1,7 +1,7 @@
 // physics3d's way into Jolt (wgf_physics3d_jolt_priv.h): the one C++ file in libwgf, built
 // without exceptions or RTTI, its C interface the calls physics3d makes. Only the shapes it
 // makes are registered with Jolt's collision dispatch, not every type (Jolt's
-// RegisterTypes), which keeps the rest of Jolt out of a program: measured on a car on a
+// RegisterTypes), which keeps the rest of Jolt out of an application: measured on a car on a
 // floor, 191 KB of wasm gzipped against 368 through joltc's API, whose init registers them
 // all (docs/HISTORY.md, "Milestone 2, step 5").
 

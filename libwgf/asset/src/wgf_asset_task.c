@@ -43,7 +43,7 @@ static uint16_t slot_of_at(wgf_handle_t handle, const char *caller)
 }
 #define slot_of(...) slot_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
-/* A task the program holds (an ensure, a group, a ping), or NULL. */
+/* A task the application holds (an ensure, a group, a ping), or NULL. */
 static wgf_asset_priv_task_t *kept_task(wgf_handle_t handle)
 {
     wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot_of(handle));
@@ -196,7 +196,7 @@ static void tell_group(uint16_t group, bool ok)
     if (group_ptr->pending <= 0) complete(group, group_ptr->failed_members == 0);
 }
 
-/* A task has finished: kept (the program's, or a load's, which its locate hook reads),
+/* A task has finished: kept (the application's, or a load's, which its locate hook reads),
  * or freed; its group told. */
 static void complete(uint16_t slot, bool ok)
 {

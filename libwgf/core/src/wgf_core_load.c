@@ -135,11 +135,11 @@ static void ring_free(ring_t *ring)
 /* --- workers -------------------------------------------------------------- */
 
 /* Preparations in steps, reached through these once wgf_core_priv_load_enable_steps has
- * set them (by the part whose loader steps), so a program with no such loader links none
+ * set them (by the part whose loader steps), so an application with no such loader links none
  * of it: in a worker, the steps run to the end; with no workers, `here` prepares on the
  * main thread in its place. Not static, as wgf_core_priv_load_hooks isn't: a static one,
  * set in one place, the compiler turns into direct calls behind a flag, which links them
- * into every program (a 3D program 0.2 KB of gzip larger, measured). */
+ * into every application (a 3D application 0.2 KB of gzip larger, measured). */
 struct wgf_core_priv_load_steps_t {
     void (*worker)(job_t *job);
     void (*here)(void);

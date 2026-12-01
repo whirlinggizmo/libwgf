@@ -4,8 +4,8 @@ For a game developer choosing between them, and for Rob deciding which to carry 
 
 ## What each is
 
-- **libwgf** is a game framework in C, retained mode: a program makes actors (sprites, models, text, lights, cameras) in trees under stages, and the library keeps them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
-- **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: a program draws what it wants each frame (`DrawTexture`, `DrawModel`) and keeps its own structure. In a page it is JS on WebGL2, no wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
+- **libwgf** is a game framework in C, retained mode: an application makes actors (sprites, models, text, lights, cameras) in trees under stages, and the library keeps them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
+- **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: an application draws what it wants each frame (`DrawTexture`, `DrawModel`) and keeps its own structure. In a page it is JS on WebGL2, no wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
 - **A retained engine on helix** would be a second helix engine beside helix-raylib, over the same libraries and adapters. It doesn't exist. helix-legacy was retained (a `Sprite2D` an object, its bunnymark the slow row), and helix-render, the drawing library such an engine would likely want, is set aside: helix-raylib's rebuild on it failed its size and speed gates. Its column below is what it would need building.
 
 ## What it comes with
@@ -33,7 +33,7 @@ Yes, partial, or none, a line each. "Libraries" is what helix offers beside heli
 | **Picking** | the topmost actor at a point (2D, texel-accurate), a ray against a 3D stage; the pointer's hover and press on actors | raylib's screen-to-world ray and ray tests; physics queries | to build |
 | **Debug and testing** | a frame-rate overlay; probes; input recorded and replayed; autopilot runs (inputs and expectations, headless or in a browser) | the Debug extra's frame stats and recording, skeleton drawing; raylib's automation events; parity suites against raylib's C | helix-raylib's, plus its own |
 | **Hot reload** | none with state kept: `wgf serve` loads the page again on a save | helix-services' assets and shaders swapped in a page's dev build through hotreload-hx; none in helix-raylib's own API; none natively | as helix-raylib |
-| **Platform layer** | sokol (app, gfx, audio); a new backend is whatever sokol has | adapters: an interface each for graphics, window, events, input, audio, decoders, fonts, http, sockets, files, export, each with a web and a native adapter; a program names one per interface | the same adapters |
+| **Platform layer** | sokol (app, gfx, audio); a new backend is whatever sokol has | adapters: an interface each for graphics, window, events, input, audio, decoders, fonts, http, sockets, files, export, each with a web and a native adapter; an application names one per interface | the same adapters |
 
 ## Size
 
@@ -41,8 +41,8 @@ A page's code gzipped (the page, its JS, its wasm), as helix counts it, no asset
 
 | | libwgf | helix-raylib |
 |---|---:|---:|
-| the smallest program (a window cleared) | 70.6 KB (app-skeleton) | 35.5 KB (1-window, main, 2026-11-25) |
-| a game's features, one of each (helix's game rung, the same program on each) | 234.2 KB (game-rung, in JS: its wasm 200.0, the host's JS 24.8, the binding 5.5 (its typed layer 1.4), the program 3.4, the page 0.5) | 142.0 KB (10-game, main) |
+| the smallest application (a window cleared) | 70.6 KB (app-skeleton) | 35.5 KB (1-window, main, 2026-11-25) |
+| a game's features, one of each (helix's game rung, the same application on each) | 234.2 KB (game-rung, in JS: its wasm 200.0, the host's JS 24.8, the binding 5.5 (its typed layer 1.4), the application 3.4, the page 0.5) | 142.0 KB (10-game, main) |
 | everything linked | not measured | 363.8 KB (11-everything, main) |
 | Asteroids (2D, UI, sound, particles) | 216.5 KB | not written |
 | Wardens (the same spec on both) | 268.5 KB | **to measure** |

@@ -10,13 +10,13 @@
 
 /* An autopilot run: inputs at frames, and assertions on probes, read from an autopilot --
  * natively the file LIBWGF_AUTOPILOT names, on the web the text the page hands the
- * module as Module["wgfAutopilot"] -- so a program can be driven and checked with no
+ * module as Module["wgfAutopilot"] -- so an application can be driven and checked with no
  * one at it (the `wgf` tool's autopilot, a game's playthrough in CI). The format, its
  * commands, its time, and how its result is logged are BUILDING.md's ("Autopilot
  * files"), a game developer's doc, stated only there; wgf_app_autopilot.c parses it. */
 
 /* The runner, as the runtime reaches it: through the hook wgf_app_enable_autopilot sets, so
- * a program that never enables it links none of it (wgf_app.c). */
+ * an application that never enables it links none of it (wgf_app.c). */
 typedef struct wgf_app_priv_autopilot_t {
     bool (*start)(void);
     void (*begin_frame)(long frame);
@@ -26,7 +26,7 @@ typedef struct wgf_app_priv_autopilot_t {
 void wgf_app_priv_set_autopilot(const wgf_app_priv_autopilot_t *autopilot);
 
 /* Load the autopilot the environment names, if any, at the runtime's init; an autopilot that
- * can't be read is logged and ends the program. True when an autopilot is running. */
+ * can't be read is logged and ends the application. True when an autopilot is running. */
 bool wgf_app_priv_autopilot_start(void);
 /* For tests: run `text` as the autopilot, in place of the environment's. */
 bool wgf_app_priv_autopilot_start_text(const char *text);
@@ -35,7 +35,7 @@ bool wgf_app_priv_autopilot_is_running(void);
 /* Frame `frame`'s inputs, before its ticks; its expectations and end, after it. */
 void wgf_app_priv_autopilot_begin_frame(long frame);
 void wgf_app_priv_autopilot_end_frame(long frame);
-/* The program is quitting: an autopilot not yet at its end fails. */
+/* The application is quitting: an autopilot not yet at its end fails. */
 void wgf_app_priv_autopilot_stop(long frames);
 /* For tests: the expectations failed so far, and whether the autopilot has ended
  * (reached `end`) and passed. */
@@ -52,7 +52,7 @@ typedef enum {
 } wgf_app_priv_name_kind_t;
 const char *wgf_app_priv_autopilot_name(wgf_app_priv_name_kind_t kind, int code);
 
-/* A real input event, the window's or an autopilot run's, as it reaches the program
+/* A real input event, the window's or an autopilot run's, as it reaches the application
  * (wgf_app.c): held back while a replay plays, recorded while one records. */
 void wgf_app_priv_input_event(const sapp_event *event);
 
@@ -60,7 +60,7 @@ void wgf_app_priv_input_event(const sapp_event *event);
  * replay (wgf_replay.h) plays. Its bad lines are logged after `who`, and refused: NULL.
  * Its inputs alone are played (an autopilot's `seed`, expectations, waits, logs,
  * screenshots, and dumps are an autopilot run's, not a replay's), straight to the
- * program, never as real input; its pads are kept in it, to be read in place of the
+ * application, never as real input; its pads are kept in it, to be read in place of the
  * real ones (wgf_platform_priv_gamepad_set_played). */
 typedef struct wgf_app_priv_script_t wgf_app_priv_script_t;
 wgf_app_priv_script_t *wgf_app_priv_script_parse(const char *text, const char *who);
@@ -71,9 +71,9 @@ long wgf_app_priv_script_get_length(const wgf_app_priv_script_t *script);
 void wgf_app_priv_script_play(wgf_app_priv_script_t *script, long frame);
 const wgf_platform_priv_gamepad_t *wgf_app_priv_script_get_pads(const wgf_app_priv_script_t *script);
 
-/* Writing the window's events as an autopilot (wgf_app_record.c): the file a program built
+/* Writing the window's events as an autopilot (wgf_app_record.c): the file an application built
  * to record writes, and a replay's recording. Its lines are kept in `text` as they come;
- * the inputs for frame `frame` written as they arrive (after the program has them), and
+ * the inputs for frame `frame` written as they arrive (after the application has them), and
  * at each frame's start (after the pads are read) where the pointer and each finger
  * ended up, and each pad's buttons and axes, as they changed. */
 typedef struct wgf_app_priv_writer_t {
@@ -103,10 +103,10 @@ void wgf_app_priv_writer_take(wgf_app_priv_writer_t *writer);
 void wgf_app_priv_writer_free(wgf_app_priv_writer_t *writer);
 
 /* A replay (wgf_app_replay.c), reached by the runtime through the hook its first call sets,
- * so a program that never replays links none of it: whether a real event is held back
- * from the program (true), noting a press; a real event the program had (to record it);
+ * so an application that never replays links none of it: whether a real event is held back
+ * from the application (true), noting a press; a real event the application had (to record it);
  * the frame's inputs, before the pads are read; the frame's input done, after; and the
- * program ending. */
+ * application ending. */
 typedef struct wgf_app_priv_replay_t {
     bool (*hold)(const sapp_event *event);
     void (*event)(const sapp_event *event);
@@ -118,13 +118,13 @@ void wgf_app_priv_set_replay(const wgf_app_priv_replay_t *replay);
 
 /* Recording, natively (wgf_app_record_native.c): when LIBWGF_AUTOPILOT_RECORD names a file
  * and no autopilot flies the run, every input is written there as an autopilot as it
- * reaches the program, frame by frame. Linked only into a program built to record (`wgf
- * autopilot --record` builds the game with it), never a shipped one: a program writing
+ * reaches the application, frame by frame. Linked only into an application built to record (`wgf
+ * autopilot --record` builds the game with it), never a shipped one: an application writing
  * keystrokes to a file is what antivirus calls a keylogger (Windows Defender quarantined
  * a test that did). The runtime reaches it through the hook install sets: started at
  * the runtime's init (true: recording, its time the autopilot's), each event as it
  * arrives for frame `frame`, the pads at each frame's start, and the file finished as
- * the program ends. */
+ * the application ends. */
 typedef struct wgf_app_priv_recorder_t {
     bool (*start)(void);
     void (*event)(const void *event, long frame);

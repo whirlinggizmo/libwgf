@@ -40,7 +40,7 @@
  *   - a light is switched with wgf_actor_set_visible, and aimed with wgf_actor_look_at
  *     where wgrender's is given a direction;
  *   - the grid is immediate mode in 3D, as wgrender's is;
- *   - the status line is three draws, no snprintf, so the program links no formatting;
+ *   - the status line is three draws, no snprintf, so the application links no formatting;
  *   - the readout is libwgf's overlay (wgf_debug_show_fps), at wgrender's place. */
 
 enum { MODEL_COUNT = 5 };
@@ -55,7 +55,7 @@ static void init(void *user)
     const wgf_mesh_t capsule = wgf_mesh_create_capsule(0.4f, 1.8f, 16, 32);
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(12, 13, 18, 255));
     g.camera = wgf_camera3d_create();
     wgf_actor_set_position(g.camera, 0, 4.5f, 10);

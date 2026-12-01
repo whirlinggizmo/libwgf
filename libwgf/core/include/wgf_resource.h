@@ -29,8 +29,8 @@ extern "C" {
  *   from the start.
  *
  * An object, such as an actor or a voice, takes a resource in any status. Until the
- * resource is READY it draws or plays a stand-in, or nothing, as each kind's header says. So a
- * program can create everything at once and never wait. The status is for what a program
+ * resource is READY it draws or plays a stand-in, or nothing, as each kind's header says. So an
+ * application can create everything at once and never wait. The status is for what an application
  * wants to show, such as a loading screen. */
 
 typedef enum wgf_resource_status_t {

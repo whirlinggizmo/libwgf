@@ -30,7 +30,7 @@ static float time_passed;
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(16, 18, 26, 255));
     tiles = wgf_texture_create("textures/tiles.png");
     skin = wgf_texture_create("ui/skin.png"); /* ui-document's skin: its panel a nine-slice */

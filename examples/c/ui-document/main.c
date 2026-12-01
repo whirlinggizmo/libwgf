@@ -24,7 +24,7 @@
  * radial-gradient badge, the tooltip's blurred backdrop, the level list clipped to its
  * rounded corners, and locked levels grayed by a filter. The pointer, the wheel, a finger (a list
  * dragged scrolls), Tab and the arrow keys, Enter, and a pad's D-pad and south button all
- * work it, and a text field asks a phone for its keyboard; the program
+ * work it, and a text field asks a phone for its keyboard; the application
  * reads what happened as events each frame and answers by changing the document's text.
  * Escape quits where quitting means anything. */
 

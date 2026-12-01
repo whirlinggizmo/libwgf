@@ -9,7 +9,7 @@
 extern "C" {
 #endif
 
-/* The program's window: its size, fullscreen, and the insets a phone's notch covers. On the web
+/* The application's window: its size, fullscreen, and the insets a phone's notch covers. On the web
  * it is the page's canvas, laid out by the page.
  *
  * Set before wgf_app_run, these calls say how the window opens. After it opens, they change it
@@ -69,7 +69,7 @@ WGF_API bool wgf_window_can_fullscreen(void);
 /* Sets or gets where the window is: its top-left in the desktop's coordinates.
  *
  * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
- * returns false, and getting returns 0, where programs don't place their windows: the web, and
+ * returns false, and getting returns 0, where applications don't place their windows: the web, and
  * a Wayland desktop, whose compositor places them. */
 WGF_API bool wgf_window_set_position(int x, int y);
 WGF_API int wgf_window_get_x(void);
@@ -78,7 +78,7 @@ WGF_API int wgf_window_get_y(void);
 /* Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
  *
  * - There is at least one monitor: the screen.
- * - Moving the window to another monitor returns false where programs don't place their
+ * - Moving the window to another monitor returns false where applications don't place their
  *   windows.
  * - A monitor's size is in logical pixels, and its position in the desktop's coordinates.
  * - A monitor that isn't there gives 0 and "".
@@ -95,7 +95,7 @@ WGF_API const char *wgf_window_get_monitor_name(int monitor);
 
 /* Sets or gets whether the window is shown or hidden (default: shown).
  *
- * The program runs either way. Hiding the window at open, then showing it once loaded, avoids
+ * The application runs either way. Hiding the window at open, then showing it once loaded, avoids
  * showing an empty window. */
 WGF_API void wgf_window_set_visible(bool visible);
 WGF_API bool wgf_window_is_visible(void);
@@ -250,7 +250,7 @@ typedef enum wgf_window_os_t {
 WGF_API bool wgf_window_has_touch(void);
 WGF_API bool wgf_window_has_fine_pointer(void);
 WGF_API wgf_window_os_t wgf_window_get_os(void);
-/* Returns whether the program runs in a web page. */
+/* Returns whether the application runs in a web page. */
 WGF_API bool wgf_window_is_web(void);
 
 #ifdef __cplusplus

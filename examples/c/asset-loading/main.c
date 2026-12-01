@@ -21,7 +21,7 @@
 /* Loading during play without stalling frames. Creates two sounds (the music decoded
  * whole, the heavy one) and four textures while a square bobs and a graph shows every
  * frame's duration. Resources load on create: each comes back PENDING at once and is
- * READY or FAILED a few frames later, so this program creates them all, uses them at
+ * READY or FAILED a few frames later, so this application creates them all, uses them at
  * once, and only reads their statuses, for the progress bar and a row per file.
  * Nothing is called back, and nothing waits. The other way to wait is for files alone
  * (E): a group of ensures makes them local, and everything is created once the group
@@ -147,7 +147,7 @@ static int files_done(void)
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files, one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_asset_set_manifest("manifest.json");
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
     g.bar = wgf_color_make(0, 0, 0, 170);

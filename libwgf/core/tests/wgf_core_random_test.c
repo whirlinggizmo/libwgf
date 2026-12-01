@@ -11,7 +11,7 @@
 #define GOLDEN_2 639511
 #define GOLDEN_3 33612
 
-/* The program's random numbers: a seed's sequence is the same on every platform (the
+/* The application's random numbers: a seed's sequence is the same on every platform (the
  * golden values below, which every preset's run checks), and the ranges are kept. */
 
 static int failures;
@@ -93,7 +93,7 @@ int main(void)
             expect(wgf_random_next_float(gen_b) == first && first >= 0.0f && first < 1.0f,
                    "the same numbers from the same seed");
             wgf_random_set_seed(99);
-            expect(wgf_random_get_int(0, 1000000) == program, "the program's sequence untouched by them");
+            expect(wgf_random_get_int(0, 1000000) == program, "the application's sequence untouched by them");
         }
         wgf_random_set_generator_seed(gen_a, 7);
         wgf_random_set_generator_seed(gen_b, 7);

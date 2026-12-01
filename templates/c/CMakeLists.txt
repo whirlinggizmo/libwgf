@@ -1,4 +1,4 @@
-# @NAME@, a program on libwgf in C, built against the libwgf WGF_HOME names (an unpacked
+# @NAME@, an application on libwgf in C, built against the libwgf WGF_HOME names (an unpacked
 # release of libwgf, or a libwgf checkout's dist/): its cmake/wgf_app.cmake says how, and what can
 # be set.
 cmake_minimum_required(VERSION 3.21)

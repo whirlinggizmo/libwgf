@@ -35,7 +35,7 @@ static void init(void *user)
     wgf_texture_t texture;
     wgf_actor_t pedestal;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(20, 22, 30, 255));
     stage = wgf_stage3d_create();
     camera = wgf_camera3d_create();

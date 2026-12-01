@@ -135,7 +135,7 @@ static void test_loaded(void)
           wgf_text_buffer_get_version(credits) != version);
 
     /* natively the files loaded are watched: a file saved loads again by itself, its save
-       settled, with no call of the program's */
+       settled, with no call of the application's */
     {
         const double start = wgf_time_get_seconds();
         for (int i = 0; i < 40; i++) wgf_core_priv_update(); /* a look, the file as it is seen */

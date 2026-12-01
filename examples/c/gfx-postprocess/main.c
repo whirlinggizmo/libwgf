@@ -44,7 +44,7 @@
  *   O            stop the camera
  *   Esc          quit, where quitting means anything
  *
- * libwgt's gfx-postprocess (wgrender's), the same program for the size table: "libwgt" reads
+ * libwgt's gfx-postprocess (wgrender's), the same application for the size table: "libwgt" reads
  * "libwgf", its scene is a stage3d, and the frame rate is libwgf's overlay. */
 
 #define CHARACTER_PATH "models/woman_casual/woman_casual.glb"
@@ -97,7 +97,7 @@ static void init(void *user)
     wgf_mesh_t mesh;
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(16, 18, 24, 255));
 
     g.stage = wgf_stage3d_create();

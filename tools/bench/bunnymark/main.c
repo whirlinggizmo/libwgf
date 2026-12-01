@@ -9,7 +9,7 @@
 #include <emscripten.h>
 #endif
 
-/* where it runs, in its JSON line: a page or a native program */
+/* where it runs, in its JSON line: a page or a native application */
 #ifdef __EMSCRIPTEN__
 #define TARGET "page"
 #else
@@ -43,7 +43,7 @@
  *
  * The bunny is raylib's wabbit_alpha.png, as helix's is (examples/assets/CREDITS.md).
  * Two ways to draw them: a sprite actor a bunny (the default), of which there are at most
- * 65535, so past about 65000 bunnies the program says so in its line ("limit") instead of
+ * 65535, so past about 65000 bunnies the application says so in its line ("limit") instead of
  * drawing them; or, with batch=1, one sprite batch (wgf_sprite_batch.h) holding every bunny
  * as a quad, its positions written as one array a frame, with no limit but memory's.
  *
@@ -173,7 +173,7 @@ static void finish(void)
 static void init(void *user)
 {
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(0xF5F5F5FFu);
     b.stage = wgf_stage2d_create();
     b.texture = wgf_texture_create("textures/wabbit_alpha.png");

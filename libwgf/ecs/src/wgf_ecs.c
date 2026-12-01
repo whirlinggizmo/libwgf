@@ -28,7 +28,7 @@
 /* The ecs (wgf_world.h): the store (wgf_ecs_store_priv.h) made with the first actor given
  * a component or a behavior, the records of those actors, the systems run each tick over
  * the actors' simulated transforms, and the events. A part (wgf_core_part_priv.h):
- * installed by the first record, so a program that gives no actor a component links
+ * installed by the first record, so an application that gives no actor a component links
  * none of it. */
 
 #define EVENTS_MAX 65536

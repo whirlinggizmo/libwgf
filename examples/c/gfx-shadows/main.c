@@ -42,7 +42,7 @@
  *   O            orbit the camera, or hold it
  *   Escape       quit, where quitting means anything
  *
- * libwgt's gfx-shadows (wgrender's shadows), the same program for the size table: "libwgt"
+ * libwgt's gfx-shadows (wgrender's shadows), the same application for the size table: "libwgt"
  * reads "libwgf", its scene is a stage3d, the animation is named in the call that plays it,
  * and the frame rate is libwgf's overlay. */
 
@@ -83,7 +83,7 @@ static void init(void *user)
 {
     wgf_mesh_t mesh;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(120, 150, 200, 255));
     g.stage = wgf_stage3d_create();
     g.camera = wgf_camera3d_create();

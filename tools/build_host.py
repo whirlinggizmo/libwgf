@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Build the web host a JS program runs on: libwgf linked for the web with no main,
+"""Build the web host a JS application runs on: libwgf linked for the web with no main,
 exporting its calls.
 
     tools/build_host.py [--variant NAME] [--exports FILE] [--out DIR] [--no-stage]
 
 The variant (default wasm32-release; wasm32-debug, or wasm32-debug-headless for node) is
 built and staged (as tools/examples.py stages one), unless --no-stage, then linked from
-its archive, dist/lib/wasm32/<variant>/libwgf.a, as any program outside libwgf links it:
+its archive, dist/lib/wasm32/<variant>/libwgf.a, as any application outside libwgf links it:
 
   <out>/wgf-host.js and wgf-host.wasm   an ES module whose default export,
                                         createWgfHost(options), resolves to the host
 
 The full host (the default) exports every call in hosts/web/exports.json, which
-tools/gen_binding.py writes from the headers: a program may call anything, as hot
+tools/gen_binding.py writes from the headers: an application may call anything, as hot
 reload needs. --exports names a trimmed list (a JSON file of {"exports": [...]}) for a
-game's export, which keeps only what its program calls. Out defaults to the variant's
+game's export, which keeps only what its application calls. Out defaults to the variant's
 work, build/<preset>/host-out/. A headless variant's host is for node: no canvas, its
 module built for node alone. Standard library only.
 """

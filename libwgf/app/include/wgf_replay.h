@@ -10,28 +10,28 @@
 extern "C" {
 #endif
 
-/* Input that the program records and plays back itself, as it runs: a demo, an attract
+/* Input that the application records and plays back itself, as it runs: a demo, an attract
  * mode, a ghost, or a bug report's steps.
  *
  * A recording is text, in the form of an autopilot (BUILDING.md, "Autopilot files"). It
- * holds every input as it reached the program, frame by frame:
+ * holds every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel
  * - fingers
  * - each gamepad's buttons and axes
  *
- * The program keeps a recording as it likes, such as saving it with wgf_fs_write and reading
+ * The application keeps a recording as it likes, such as saving it with wgf_fs_write and reading
  * it back with wgf_fs_read and wgf_fs_task_get_text. An autopilot run can fly a recording too, and any
  * autopilot plays as a replay. Replays work the same natively, on the web, and headless. A
- * program that never calls one of these links none of it.
+ * application that never calls one of these links none of it.
  *
- * A replay reproduces the input, frame by frame. A frame of the replay gives the program
+ * A replay reproduces the input, frame by frame. A frame of the replay gives the application
  * what that frame of the recording got, before the frame's ticks. Every input call reads it
  * as it reads real input (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h, wgf_gamepad.h,
  * wgf_input.h, wgf_action.h).
  *
  * A replay reproduces nothing else:
- * - The program's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
+ * - The application's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
  *   way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
  *   frames last as long. wgf_loop_set_target_fps steadies them, and an autopilot run's
@@ -42,7 +42,7 @@ extern "C" {
 
 /* Starts recording, from the next frame.
  *
- * Each input that reaches the program is written at the frame it reached it, counting
+ * Each input that reaches the application is written at the frame it reached it, counting
  * frames from 0. The pointer is written first, where it is. A recording starts with
  * nothing held, so a key that is down as it starts is not in it.
  *
@@ -63,14 +63,14 @@ WGF_API void wgf_replay_clear_recording(void);
 
 /* Plays `text`, an autopilot such as a recording, as a replay from the next frame.
  *
- * - Each frame of the program's plays one frame of the replay.
+ * - Each frame of the application's plays one frame of the replay.
  * - It plays in place of whatever is playing.
  * - Only its inputs are played. An autopilot's seed, expectations, waits, logs,
  *   screenshots, and dumps belong to an autopilot run, so a replay passes over them.
  * - It lasts until its `end`, or without one, until its last line's frame. Then it is
  *   COMPLETE.
  *
- * While it plays, and while it is paused, the program's input is the replay's alone:
+ * While it plays, and while it is paused, the application's input is the replay's alone:
  * - Real input, from the window or an autopilot run, is held back and never reaches an
  *   input call.
  * - Every gamepad is the replay's. A gamepad is disconnected unless the replay connects it.

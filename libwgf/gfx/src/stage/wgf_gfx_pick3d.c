@@ -20,7 +20,7 @@
  * triangles as they are drawn -- a skinned part in its pose this frame, posed on the CPU as
  * immediate mode's model draws pose it (wgf_gfx_priv_draw_model_pose), with no box first --
  * and 3D shapes' cubes and spheres by their own math. A hit is wgf_collide3d.h's ray hit,
- * the nearest kept. Its own file, so a program that never picks links none of it. */
+ * the nearest kept. Its own file, so an application that never picks links none of it. */
 
 #define HIT_FLOATS 8 /* wgf_collide3d.h's hit: normal, depth, point, time */
 

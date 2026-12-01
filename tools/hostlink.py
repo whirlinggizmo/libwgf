@@ -1,6 +1,6 @@
 """Linking libwgf's web host from a staged archive, and minifying JS, as every tool that does
 either does it: libwgf's own (tools/webhost.py, for staging, the examples, and a game's export)
-and the staged trim step (tools/trim_host.py, for a program compiled to JS from another
+and the staged trim step (tools/trim_host.py, for an application compiled to JS from another
 language), so a host is linked one way wherever it is linked. It reads no checkout: staged
 with trim_host.py in a release's tools/. Standard library only.
 
@@ -49,7 +49,7 @@ def emscripten_version(compiler=None):
 
 def host_exports(whole, listed, trimmed):
     """What a host links: (the calls a trimmed binding keeps, the host's exports). `whole` is
-    wgf.js's text and `listed` the program's calls, with their leading _. A trimmed host adds
+    wgf.js's text and `listed` the application's calls, with their leading _. A trimmed host adds
     the host calls the listed calls' binding makes (FRICTION.md, racer part 8) and leaves out
     the C of the calls the binding works itself; the full host keeps every call's C. Every host
     keeps what the binding's run needs."""
@@ -96,7 +96,7 @@ def link(archive, exports, out, work, release, headless):
 def minify(files):
     """Each JS file minified in place, as a release export ships it: its comments and spaces gone,
     its locals renamed, its exports and the members it names kept (Emscripten's own terser, as
-    a module, beside emcc; node through $EMSDK_NODE, else on PATH). A program written in JS is
+    a module, beside emcc; node through $EMSDK_NODE, else on PATH). An application written in JS is
     copied as written, so without this its comments ship."""
     terser = Path(emcc()).resolve().parent / 'node_modules' / 'terser' / 'bin' / 'terser'
     node = os.environ.get('EMSDK_NODE') or shutil.which('node')

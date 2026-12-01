@@ -20,13 +20,13 @@ static float os_pixels_per_logical(void)
 
 void wgf_platform_priv_sokol_hold(bool hold)
 {
-    (void)hold; /* sapp_run returns when the program has quit */
+    (void)hold; /* sapp_run returns when the application has quit */
 }
 
 bool wgf_platform_priv_get_unopened_size(int *width, int *height)
 {
     (void)width, (void)height;
-    return false; /* sapp_run opens it at the size the program set */
+    return false; /* sapp_run opens it at the size the application set */
 }
 
 bool wgf_platform_priv_set_size(int width, int height)
@@ -46,7 +46,7 @@ bool wgf_platform_priv_can_quit(void)
     return true;
 }
 
-/* Under XWayland the compositor places windows: a program's moves are ignored, and
+/* Under XWayland the compositor places windows: an application's moves are ignored, and
  * the position X11 reports isn't where the window is. */
 static bool can_move(void)
 {

@@ -1,6 +1,6 @@
 /* The ui module's way into RmlUi (deps/rmlui), the C side's interface
  * (wgf_ui_rmlui_priv.h) in C++: RmlUi's one context, the documents in it, the elements the
- * program holds, and the interfaces RmlUi asks for -- system, files, rendering, and fonts --
+ * application holds, and the interfaces RmlUi asks for -- system, files, rendering, and fonts --
  * each passing what it is asked to the C side (wgf_ui_document.c), which does it through
  * libwgf. C++17 without exceptions or RTTI (RmlUi's own type ids serve its casts). */
 
@@ -321,7 +321,7 @@ public:
 
     void ReleaseFilter(Rml::CompiledFilterHandle filter) override { wgf_ui_priv_doc_filter_release((uintptr_t)filter); }
 
-    /* gradients, RmlUi's shaders; another (a "shader" decorator of the program's own) isn't drawn */
+    /* gradients, RmlUi's shaders; another (a "shader" decorator of the application's own) isn't drawn */
     Rml::CompiledShaderHandle CompileShader(const Rml::String &name, const Rml::Dictionary &parameters) override
     {
         int kind;
@@ -400,7 +400,7 @@ public:
         metrics.clear();
     }
 
-    /* faces are libwgf's fonts, which the program sets by family (wgf_ui_set_document_font) */
+    /* faces are libwgf's fonts, which the application sets by family (wgf_ui_set_document_font) */
     bool LoadFontFace(const Rml::String &, int, bool, Rml::Style::FontWeight) override { return true; }
 
     Rml::FontFaceHandle GetFontFaceHandle(const Rml::String &family, Rml::Style::FontStyle style,
@@ -520,7 +520,7 @@ private:
     std::vector<float> quads;
 };
 
-/* ---- documents, their events, and the elements the program holds --------------------- */
+/* ---- documents, their events, and the elements the application holds --------------------- */
 
 struct Document;
 
@@ -558,7 +558,7 @@ struct State {
     std::vector<int> free_slots;
     std::unordered_map<Rml::Element *, int> slot_of;
     std::string text; /* what a call returning text returns */
-    bool quiet = false; /* a program's own change (a tabset's tab set): it raises no event */
+    bool quiet = false; /* an application's own change (a tabset's tab set): it raises no event */
 };
 
 State *state = nullptr;

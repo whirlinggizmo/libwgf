@@ -309,7 +309,7 @@ bool wgf_ui_priv_field_edit(wgf_ui_priv_field_t *field, const wgf_ui_priv_edit_t
     const int was_caret = field->caret, was_anchor = field->anchor;
     bool changed = false;
     int lo, hi;
-    if (field->caret > field->length) field->caret = field->length; /* set by the program since */
+    if (field->caret > field->length) field->caret = field->length; /* set by the application since */
     if (field->anchor > field->length) field->anchor = field->length;
     if (edit->all) {
         field->anchor = 0;

@@ -22,7 +22,7 @@
  * skeleton's joints, appended to a group of what one material draws, a group one primitive.
  * With a skeleton the mesh is a file's, its tree the skeleton's nodes, so a model of it is a
  * file's root (its joints actors, its animations, sockets, and set_animations by name); with
- * none it is a plain mesh of its groups. Linked only by a program that calls it. */
+ * none it is a plain mesh of its groups. Linked only by an application that calls it. */
 
 typedef wgf_gfx_priv_mesh_record_primitive_t primitive_t;
 typedef wgf_gfx_priv_mesh_record_t mesh_t;

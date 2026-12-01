@@ -1,6 +1,6 @@
 """Linking libwgf's web host: libwgf for the web with no main, exporting its calls, as
 tools/build_host.py and tools/stage_variant.py build it, with the JS binding (wgf.js) every
-JS program reaches it through beside it. Standard library only."""
+JS application reaches it through beside it. Standard library only."""
 import json
 import os
 import shutil
@@ -47,13 +47,13 @@ def build(variant, exports_file=None, out=None, stage=True, constants=True, type
     binding = whole if exports_file is None else jsbinding.trim(whole, listed, constants, behaviors)
     (out / 'wgf.js').write_text(binding, encoding='utf-8', newline='\n')
     typed = (jsbinding.BINDING / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8')
-    if exports_file is not None:  # the typed layer beside it, cut to the members a program names, or none
+    if exports_file is not None:  # the typed layer beside it, cut to the members an application names, or none
         typed = jsbinding.trim_typed(typed, typed_used or set())
     (out / f'{jsbinding.TYPED}.js').write_text(typed, encoding='utf-8', newline='\n')
     return out
 
 
-# What a program runs on, as a web variant stages it (tools/stage_variant.py): the full host, in
+# What an application runs on, as a web variant stages it (tools/stage_variant.py): the full host, in
 # its lib/wasm32/<variant>/, and the whole binding, in js/; the declarations beside the binding
 # aren't copied into a site.
 HOST_FILES = ('wgf-host.js', 'wgf-host.wasm')

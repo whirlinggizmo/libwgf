@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Link a web host trimmed to the calls a program makes, and the JS binding trimmed to the same
-calls, for a program compiled to JS from another language: what libwgf's own export does for a
+"""Link a web host trimmed to the calls an application makes, and the JS binding trimmed to the same
+calls, for an application compiled to JS from another language: what libwgf's own export does for a
 JS game (`wgf export`), from libwgf's staged tree alone.
 
     python3 $WGF_HOME/tools/trim_host.py --exports calls.json --out DIR [--variant release]
 
-calls.json is {"exports": ["wgf_actor_create", ...]}: the C names of the calls the program
+calls.json is {"exports": ["wgf_actor_create", ...]}: the C names of the calls the application
 makes (a leading _ is allowed), as hosts/web/exports.json lists them; a binding finds them in
-its program. It may also hold "constants": ["WGF_KEY_UP", ...], the enums the program reads
+its application. It may also hold "constants": ["WGF_KEY_UP", ...], the enums the application reads
 from wgf.js; without it, the trimmed wgf.js keeps every enum.
 
 DIR gets wgf-host.js and wgf-host.wasm, linked from lib/wasm32/<variant>/libwgf.a with only
@@ -20,8 +20,8 @@ It runs where it is staged, $WGF_HOME/tools/, and reads the tree around it: lib/
 the pinned Emscripten in cmake/emscripten-version.txt, which it needs (found through $EMSDK,
 else emcc on PATH): a release archive is LLVM bitcode, which only that version links.
 
-Exit codes: 0 written; 3 no Emscripten here, or not the pinned one, or no node beside it (a
-program then ships the full host, lib/wasm32/<variant>/, and js/wgf.js whole); 1 anything
+Exit codes: 0 written; 3 no Emscripten here, or not the pinned one, or no node beside it (an
+application then ships the full host, lib/wasm32/<variant>/, and js/wgf.js whole); 1 anything
 else (a call that isn't libwgf's, a failed link), said on stderr; 2 a usage error. Standard
 library only, and no libwgf checkout.
 """
@@ -57,7 +57,7 @@ def calls_in(whole):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--exports', required=True, type=Path, help='the calls the program makes (calls.json)')
+    parser.add_argument('--exports', required=True, type=Path, help='the calls the application makes (calls.json)')
     parser.add_argument('--out', required=True, type=Path, help='where to write the host and wgf.js')
     parser.add_argument('--variant', choices=('release', 'debug'), default='release',
                         help='the web variant to link from (default: release)')

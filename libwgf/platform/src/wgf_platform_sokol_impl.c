@@ -8,7 +8,7 @@
  * sokol_time core's (wgf_core_sokol_impl.c). */
 #define _POSIX_C_SOURCE 200809L /* clock_gettime, under strict C11 */
 #define SOKOL_IMPL
-#define SOKOL_NO_ENTRY /* the program has its own main, which calls wgf_app_run */
+#define SOKOL_NO_ENTRY /* the application has its own main, which calls wgf_app_run */
 /* sokol's Windows GL loader, and one call more it doesn't load: a render target read back */
 #define SG_GL_FUNCS_EXT                                                                                                \
     _SG_XMACRO(glReadPixels, void,                                                                                     \

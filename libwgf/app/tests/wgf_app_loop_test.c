@@ -135,7 +135,7 @@ static void on_shutdown(void *user)
     run->ended = wgf_time_get_seconds();
 }
 
-/* The game suspended (wgf_loop_set_suspended) from frame 5 to frame 10: no program ticks, frames
+/* The game suspended (wgf_loop_set_suspended) from frame 5 to frame 10: no application ticks, frames
  * on, and its time standing still (wgf_loop_get_time, a delta time of 0) from the next frame;
  * none of it once resumed, the time going on from where it stood. */
 static int pause_frames, pause_ticks, ticks_while_paused, suspended_seen, suspended_after;
@@ -222,7 +222,7 @@ int main(void)
     expect(wgf_loop_get_time_scale() == 0.0f, "a negative time scale is 0");
     wgf_loop_set_time_scale(1.0f);
     expect(wgf_loop_get_target_fps() == 0, "no frame cap by default");
-    expect(wgf_app_can_quit(), "a headless program can quit");
+    expect(wgf_app_can_quit(), "a headless application can quit");
     expect(!wgf_window_is_msaa() && wgf_window_get_msaa_samples() == 1, "no MSAA by default: 1 sample");
     expect(wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA) && wgf_window_is_msaa() && wgf_window_get_msaa_samples() == 4,
            "MSAA asked for: 4 samples");
@@ -280,7 +280,7 @@ int main(void)
     wgf_loop_set_time_scale(1.0f);
     expect(wgf_app_run(NULL, pause_tick, pause_frame, NULL, NULL), "runs, suspended a while");
     expect(ticks_while_paused == 0 && pause_ticks > 0,
-           "suspended: the program's tick not called; before and after, ticked");
+           "suspended: the application's tick not called; before and after, ticked");
     expect(suspended_seen && !suspended_after && !wgf_loop_is_suspended(), "suspended, and not once resumed");
     expect(delta_at_8 == 0.0f && time_at_9 == time_at_7, "suspended: a delta time of 0, the time standing still");
     expect(delta_at_13 > 0.0f && time_at_13 > time_at_12 && time_at_12 >= time_at_9,

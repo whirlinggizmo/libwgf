@@ -35,7 +35,7 @@
  * Each frame draws the label first, so the views that use it show this frame's label.
  * Escape quits, where quitting means anything.
  *
- * libwgt's gfx-render-target (wgrender's), the same program for the size table: "libwgt"
+ * libwgt's gfx-render-target (wgrender's), the same application for the size table: "libwgt"
  * reads "libwgf", its scene is a stage3d, the minimap's camera is given to the draw
  * (wgf_stage3d_draw_with) where libwgt sets the scene's camera and back, and the frame rate
  * is libwgf's overlay. */
@@ -78,7 +78,7 @@ static void init(void *user)
     wgf_actor_t sun;
     wgf_mesh_t mesh;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(BACKGROUND);
 
     g.pixel_view = wgf_texture_create_target(PIXEL_W, PIXEL_H);

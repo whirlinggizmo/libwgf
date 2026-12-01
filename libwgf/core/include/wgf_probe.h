@@ -9,10 +9,10 @@
 extern "C" {
 #endif
 
-/* Probes: named numbers or text that a program publishes about itself, such as "score",
+/* Probes: named numbers or text that an application publishes about itself, such as "score",
  * "lives", or the screen it is on.
  *
- * Probes are for whatever watches the program from outside: an autopilot run's
+ * Probes are for whatever watches the application from outside: an autopilot run's
  * assertions, the `wgf` tool's dump, or a test. libwgf's modules publish their own probes
  * under their layer's name ("ecs.entities", "ui.focus").
  *

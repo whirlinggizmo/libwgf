@@ -21,7 +21,7 @@
 #include "wgf_window.h"
 
 /* Text in the world, 3D shapes, and picking, libwgt's gfx-text3d (wgrender-c's text3d), the
- * same program for the size table:
+ * same application for the size table:
  *   - labels facing the camera above a cube, a sphere, and a rectangle
  *   - a sign: text facing FREE, turned with its actor
  *   - circle outlines on the ground, and a line-strip spiral
@@ -73,7 +73,7 @@ static void init(void *user)
     static float spiral[SPIRAL_POINTS * 3];
     int i;
     (void)user;
-    wgf_asset_set_host("../assets"); /* the examples' files: one level above every program */
+    wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(22, 24, 30, 255));
     g.grey = wgf_color_make(60, 64, 76, 255);
     g.gold = wgf_color_make(230, 180, 60, 255);

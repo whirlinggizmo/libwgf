@@ -12,7 +12,7 @@
 /* A sprite drawn with a material (wgf_sprite_set_material): on a 3D stage, a quad shaded as
  * a model's part is, an item of the stage's (wgf_gfx_stage3d.c's material_sprite). This file
  * is the quad, the item's making, and the call; the stage reaches it through the hook the
- * call sets, so a program whose sprites have no material links none of it. */
+ * call sets, so an application whose sprites have no material links none of it. */
 
 /* The sprites' quad: one unit across in x and y about its middle, facing +z, its texture
  * coordinates 0, 0 at its top left and 1, 1 at its bottom right, as a sprite's region runs.

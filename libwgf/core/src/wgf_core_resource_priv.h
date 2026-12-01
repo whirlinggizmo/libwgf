@@ -101,7 +101,7 @@ void wgf_core_priv_resource_loaded(wgf_handle_t resource, const char *found);
  * so), and a failure leaving it as it was, with one error logged. A resource still loading,
  * or of a kind that doesn't reload (warned), is left. The number set loading. */
 /* Whether resources may load again in place (wgf_asset_enable_reload): what a reload needs
- * kept while the program runs (a document's changes, a model's clip by its name) is kept only
+ * kept while the application runs (a document's changes, a model's clip by its name) is kept only
  * then. False in a game's export. Set once, and kept across core's shutdown. */
 extern bool wgf_core_priv_resource_reloads;
 

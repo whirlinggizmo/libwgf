@@ -66,11 +66,11 @@ typedef wgf_handle_t wgf_prefab_t;
 /* Enables loading scenes again in place, or says whether it is enabled.
  *
  * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload
- *   needs: a program that reloads only its other assets calls that alone.
+ *   needs: an application that reloads only its other assets calls that alone.
  * - The wgf tool's own builds call it; a game's export doesn't, and carries none of scene
  *   reload's code where the linker drops what nothing calls (the web).
  * - Call it before the scenes' actors are made: what a scene makes is kept from then on.
- * - Without it, a scene's file saved isn't loaded again in place: the program loads it again
+ * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
  *   itself, or starts over.
  *
  * Returns true. */

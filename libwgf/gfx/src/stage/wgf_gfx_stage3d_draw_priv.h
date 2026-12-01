@@ -15,7 +15,7 @@
 /* A stage's frame as wgf_gfx_stage3d.c records it -- its items, its draws, and the GPU's
  * objects they are drawn with -- for the code that draws an item it doesn't: a custom
  * material's (wgf_gfx_stage3d_custom.c), reached through the material's hooks
- * (material/wgf_gfx_material_priv.h), so a program without one links none of it. */
+ * (material/wgf_gfx_material_priv.h), so an application without one links none of it. */
 
 typedef struct wgf_gfx_priv_stage3d_item_t {
     wgf_mat4_t world;

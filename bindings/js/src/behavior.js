@@ -1,11 +1,11 @@
 // wgf: behaviors
-// The JS binding's behaviors: the program's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
-// keeps it only for a program that names Behavior, and the host each parameter call only for
+// The JS binding's behaviors: the application's code on an actor. Written by hand. tools/gen_binding.py puts it in wgf.js after the run, and a release copy
+// keeps it only for an application that names Behavior, and the host each parameter call only for
 // one that names its method (tools/jsbinding.py's behavior_calls).
 //
-// Nothing in C calls a behavior. The run takes the ecs's events before each of the program's
+// Nothing in C calls a behavior. The run takes the ecs's events before each of the application's
 // ticks and frames (wgf_world_pop_events) and makes, tells, and ends the objects from them.
-// It starts doing so at the first Behavior.register or Behavior.tag, so a program with no
+// It starts doing so at the first Behavior.register or Behavior.tag, so an application with no
 // behaviors can still take the events itself.
 
 const behaviorTypes = new Map(); // name -> the class made for it
@@ -16,7 +16,7 @@ let behaviorOrder = [];
 const behaviorEvents = new Int32Array(4 * 64);
 
 /**
- * A behavior: the program's code on an actor. Extend it, and register the class by name:
+ * A behavior: the application's code on an actor. Extend it, and register the class by name:
  *
  *     class Rock extends Behavior {
  *         onTick(dt) { Motion.setVelocity(this.actor, ...); }
@@ -28,7 +28,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
- * - `onTick` and `onFrame` before the program's own, skipped while the actor is paused in the
+ * - `onTick` and `onFrame` before the application's own, skipped while the actor is paused in the
  *   tree (`wgf_actor_is_paused_in_tree`).
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
@@ -187,7 +187,7 @@ function behaviorsOn() {
 
 // What the run calls (app.js's `behaviors`), once a behavior is registered.
 const behaviorRun = {
-    // Whether the game is suspended now, for any reason: the program's tick is skipped then.
+    // Whether the game is suspended now, for any reason: the application's tick is skipped then.
     suspended() {
         return wgf_loop_is_suspended_now();
     },

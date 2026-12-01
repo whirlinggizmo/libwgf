@@ -12,7 +12,7 @@
 /* Environments, for gfx's own code: the CPU preparation of an environment map (libwgt's
  * wgt_gfx_environment, wgrender's wgr_environment), and how a stage reaches one. An
  * optional part (wgf_gfx_environment.c), installed by the first wgf_environment_create,
- * which sets the stage's hooks (below): a 3D program with no environment links none of it.
+ * which sets the stage's hooks (below): a 3D application with no environment links none of it.
  *
  * Conventions:
  * - Directions are world space, +y up.
@@ -87,7 +87,7 @@ bool wgf_gfx_priv_environment_get_lighting(wgf_handle_t environment, wgf_gfx_pri
  * background drawn into the open pass behind everything, seen through `view_projection`
  * (GL's -1..1 clip depth), `blur` 0..1, its intensity and rotation about +y, tone mapped
  * as the stage is (nothing for one not READY). The functions live in the stage
- * (wgf_gfx_stage3d.c), which every 3D program links. */
+ * (wgf_gfx_stage3d.c), which every 3D application links. */
 typedef struct wgf_gfx_priv_environment_hooks_t {
     bool (*lighting)(wgf_handle_t environment, wgf_gfx_priv_env_lighting_t *out);
     void (*background)(wgf_handle_t environment, wgf_mat4_t view_projection, float blur, float intensity,

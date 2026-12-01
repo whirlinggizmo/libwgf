@@ -141,7 +141,7 @@ void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor);
 
 /* A component an optional part keeps (physics3d's body and vehicle), its data a store
  * component of the part's own: the ecs reaches it through these, set by the part as it
- * starts (NULL as it stops), so a program that never starts the part links none of it. */
+ * starts (NULL as it stops), so an application that never starts the part links none of it. */
 typedef struct wgf_ecs_priv_part_component_t {
     wgf_ecs_priv_id_t id;                 /* its store component: what has and the finds read */
     void (*add)(wgf_actor_t actor);       /* its data made, with its defaults */
@@ -153,7 +153,7 @@ typedef struct wgf_ecs_priv_part_component_t {
 void wgf_ecs_priv_set_part_component(wgf_component_t component, const wgf_ecs_priv_part_component_t *part);
 const wgf_ecs_priv_part_component_t *wgf_ecs_priv_get_part_component(wgf_component_t component);
 
-/* An event raised: queued for the program to take (wgf_world_pop_events). */
+/* An event raised: queued for the application to take (wgf_world_pop_events). */
 void wgf_ecs_priv_raise(wgf_world_event_t event, int a, int b, int c);
 
 /* An actor's collider pairs dropped as it goes, or as its collider does, raising nothing. */

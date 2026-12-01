@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""That a program links none of what it doesn't use: a web program's link map (wasm-ld's
+"""That an application links none of what it doesn't use: a web application's link map (wasm-ld's
 -Wl,--Map) read for object files and functions that must not be in it.
 
     tools/check_link_map.py MAP --absent NAME [NAME ...]
 
 Each NAME is an object file's source (`wgf_ui_skin.c`: its `.c.o` in any archive) or a
 function (`wgf_ui_slider`), and fails the check when the map's code holds it: a part of
-libwgf that a program reaches only by calling it (CONVENTIONS.md, "Layers and
+libwgf that an application reaches only by calling it (CONVENTIONS.md, "Layers and
 dependencies") reached anyway, by shared code that names it. wasm-ld drops every function
 nothing reaches in any build, so a debug link answers as a release one does. Standard
 library only.
@@ -36,7 +36,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('map', type=Path)
     ap.add_argument('--absent', nargs='+', required=True, metavar='NAME',
-                    help='an object file\'s source (name.c) or a function the program must not link')
+                    help='an object file\'s source (name.c) or a function the application must not link')
     args = ap.parse_args()
     try:
         text = args.map.read_text(errors='replace')

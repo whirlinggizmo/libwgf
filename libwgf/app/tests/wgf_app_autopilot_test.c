@@ -18,8 +18,8 @@
 #include "wgf_random.h"
 #include "wgf_touch.h"
 
-/* Autopilot runs, headless, through wgf_app_run as a program runs: an autopilot's inputs
- * reach the program's ticks at their frames, its expectations pass and fail as the
+/* Autopilot runs, headless, through wgf_app_run as an application runs: an autopilot's inputs
+ * reach the application's ticks at their frames, its expectations pass and fail as the
  * probes say, its time is a display frame a frame, its seed is the random numbers',
  * its end quits; a dump asks each part for its state; and an autopilot that can't be read
  * doesn't run. */
@@ -181,16 +181,16 @@ int main(void)
     expect(run.frames == 6, "a failing autopilot still runs to its end");
 
     /* a wait: the autopilot's clock held at its frame until the probe holds, the
-       program's frames going on, every later line its distance from the wait */
+       application's frames going on, every later line its distance from the wait */
     run_autopilot("wgf-autopilot 1\n"
-               "at 2 wait ticks >= 10\n" /* frame 2 has had 3 ticks: the program's frame 9 has had 10 */
+               "at 2 wait ticks >= 10\n" /* frame 2 has had 3 ticks: the application's frame 9 has had 10 */
                "at 2 expect ticks == 10\n"
                "at 3 expect ticks == 11\n"
                "at 4 end\n",
                &run);
     expect(wgf_app_priv_autopilot_has_passed() && wgf_app_priv_autopilot_get_failures() == 0,
            "a wait holds until its probe does, and what follows it at its frame runs then");
-    expect(run.frames == 12, "the program's frames went on through the wait, the end its distance after");
+    expect(run.frames == 12, "the application's frames went on through the wait, the end its distance after");
     run_autopilot("wgf-autopilot 1\n"
                "at 2 wait ticks >= 10 within 90 # its own longest\n"
                "at 2 expect ticks == 10\n"
@@ -230,7 +230,7 @@ int main(void)
            "numbers with points, exponents, and signs read as they say");
 
     run_autopilot("wgf-autopilot 1\nat 2 key tap nosuchkey\nat 4 end\n", &run);
-    expect(run.frames == 0, "an autopilot that can't be read ends the program before its first frame");
+    expect(run.frames == 0, "an autopilot that can't be read ends the application before its first frame");
 
     /* what the parser refuses, each alone */
     {

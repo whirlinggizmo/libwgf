@@ -46,8 +46,8 @@ extern "C" {
  *
  * wgf_presentation_set sets the mode and the design size.
  * - Set it any time. It takes effect at the next frame.
- * - A program that never sets a mode links none of the fitting code.
- * - Natively, a window whose size the program didn't set (wgf_window_set_size) opens at the
+ * - An application that never sets a mode links none of the fitting code.
+ * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
  *   design size.
  * - It returns false for a size under 1 (except with NONE, which takes no size), or a mode
  *   that isn't one. */

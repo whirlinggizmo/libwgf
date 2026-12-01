@@ -1,5 +1,5 @@
 // The binding's declarations, checked by TypeScript (tsc --noEmit --strict; tools/
-// check_js_binding.py): what a program should be able to write compiles, and each line
+// check_js_binding.py): what an application should be able to write compiles, and each line
 // marked as an expected error is a mistake the types must catch. Checked, never run.
 import * as wgf from '../wgf.js';
 import { Actor, Behavior, Prefab, Scene, Texture, Sprite, World, Presentation, KeyboardKey, Keyboard }

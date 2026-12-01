@@ -30,7 +30,7 @@ typedef enum wgf_log_level_t {
 WGF_API void wgf_log_set_level(wgf_log_level_t level);
 WGF_API wgf_log_level_t wgf_log_get_level(void);
 
-/* Keeps the last lines logged for the program to read, such as for a game's console or a
+/* Keeps the last lines logged for the application to read, such as for a game's console or a
  * bug report.
  *
  * - set_history keeps the last `count` lines, at most 1024 (default: 0, none). It forgets
@@ -60,7 +60,7 @@ WGF_API void wgf_log_message_source(wgf_log_level_t level, const char *file, int
  * than the buffer is cut, and the cut never splits a UTF-8 character. */
 #define WGF_LOG_FORMAT_MAX 2048
 
-/* What formats it: a program's vsnprintf; inside libwgf (WGF_LIBRARY, defined for its own
+/* What formats it: an application's vsnprintf; inside libwgf (WGF_LIBRARY, defined for its own
  * sources alone) core's small formatter, so a page links no printf for libwgf's log lines. */
 #ifdef WGF_LIBRARY
 int wgf_core_priv_vformat(char *out, size_t size, const char *format, va_list args);
