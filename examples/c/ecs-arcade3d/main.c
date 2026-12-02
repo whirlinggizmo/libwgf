@@ -187,7 +187,9 @@ static void frame(void *user)
         wgf_actor_t met;
         float hit[7];
         float reach = 6;
-        if (wgf_collider_cast_ray(g.stage, at.x, at.y, at.z, g.facing_x, 0, g.facing_z, reach, 1, &met, 1, hit, 7) > 0) {
+        const int seen = wgf_collider_cast_ray(g.stage, at.x, at.y, at.z, g.facing_x, 0, g.facing_z, reach, 1, &met, 1,
+                                               hit, 7);
+        if (seen > 0) {
             reach = hit[6];
             wgf_draw_sphere(hit[0], hit[1], hit[2], 0.08f, WGF_COLOR_RED);
         }
