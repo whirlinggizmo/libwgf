@@ -134,7 +134,7 @@ python3 tools/bench/measure_calls.py   # what a call costs from JS, through the 
 python3 tools/bench/measure_frames.py --write   # each game's frame times, on the reference machine, into the benchmarks
 ```
 
-How the bindings map the C calls is [docs/BINDINGS.md](docs/BINDINGS.md); how to use the JS binding, [bindings/js/README.md](bindings/js/README.md). The JS binding's type test requires TypeScript 7.0.2 (`npm install -g typescript@7.0.2`, or `TSC` naming a tsc), the version CI installs; without it the step is skipped, and reports it.
+How the bindings map the C calls is [BINDINGS.md](BINDINGS.md); how to use the JS binding, [bindings/js/README.md](../bindings/js/README.md). The JS binding's type test requires TypeScript 7.0.2 (`npm install -g typescript@7.0.2`, or `TSC` naming a tsc), the version CI installs; without it the step is skipped, and reports it.
 
 ## Games: the `wgf` tool
 

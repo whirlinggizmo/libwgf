@@ -712,7 +712,7 @@ export declare const App: {
      *
      * - Natively the autopilot is the file LIBWGF_AUTOPILOT names.
      * - On the web it is the one the page passes to the module.
-     * - See https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files".
+     * - See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files".
      *
      * This call is what links the autopilot's runner. An application that never calls it, such as
      * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such
@@ -9158,7 +9158,7 @@ export declare const Render: {
  * mode, a ghost, or a bug report's steps.
  *
  * A recording is text, in the form of an autopilot
- * (https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files"). It contains
+ * (https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files"). It contains
  * every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel
@@ -9378,7 +9378,7 @@ export type Scene = raw.wgf_scene_t;
  * simulated actors in the same format.
  *
  * The format, `wgf-scene 2`, is described in "Scene files" of
- * https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md:
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,

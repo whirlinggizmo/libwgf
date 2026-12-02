@@ -1347,7 +1347,7 @@ export const WGF_TILEMAP_PROPERTY_TYPE_CLASS = 8;
  *
  * Any actor of any kind can carry components, a 2D stage's UI actors and cameras included. libwgf
  * has one kind of object, the actor, arranged like Godot's tree and given components like Unity's
- * (https://github.com/whirlinggizmo/libwgf/blob/main/SPEC.md):
+ * (https://github.com/whirlinggizmo/libwgf/blob/main/docs/SPEC.md):
  * - What an actor draws is its kind: a shape, a sprite, a model.
  * - What moves it, bounds it, ages it, and finds what it overlaps are its components.
  * - What your game does with it are its behaviors (wgf_behavior.h), several to an actor.
@@ -22669,7 +22669,7 @@ export function wgf_element_is_disabled(element) {
  *
  * - Natively the autopilot is the file LIBWGF_AUTOPILOT names.
  * - On the web it is the one the page passes to the module.
- * - See https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files".
+ * - See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files".
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as
  * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such

@@ -26,7 +26,7 @@ extern "C" {
  * simulated actors in the same format.
  *
  * The format, `wgf-scene 2`, is described in "Scene files" of
- * https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md:
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,

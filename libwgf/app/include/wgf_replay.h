@@ -14,7 +14,7 @@ extern "C" {
  * mode, a ghost, or a bug report's steps.
  *
  * A recording is text, in the form of an autopilot
- * (https://github.com/whirlinggizmo/libwgf/blob/main/BUILDING.md, "Autopilot files"). It contains
+ * (https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files"). It contains
  * every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel

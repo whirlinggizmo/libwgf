@@ -118,13 +118,13 @@ def check_cited():
 
 
 def check_tools_named():
-    text = (ROOT / 'BUILDING.md').read_text(encoding='utf-8')
+    text = (ROOT / 'docs' / 'BUILDING.md').read_text(encoding='utf-8')
     return [f'BUILDING.md doesn\'t state what {tool} does' for tool in tools.commands()
             if f'`{Path(tool).name}`' not in text]
 
 
 def check_presets():
-    text = (ROOT / 'BUILDING.md').read_text(encoding='utf-8')
+    text = (ROOT / 'docs' / 'BUILDING.md').read_text(encoding='utf-8')
     presets = json.loads((ROOT / 'CMakePresets.json').read_text())['configurePresets']
     problems = []
     for preset in presets:
