@@ -5,6 +5,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_behavior.h"
 #include "wgf_arcade2d.h"
+#include "wgf_arcade3d.h"
 #include "wgf_bounds.h"
 #include "wgf_stage2d.h"
 #include "wgf_collider.h"
@@ -662,6 +663,141 @@ int main(void)
                "a solid rising into it pushes it up onto it");
         wgf_actor_destroy(platform, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(wall, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(lift, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+        step(0.0f);
+        count_events(0, 0, 0);
+    }
+
+    { /* 3D bodies: a floor, a wall, a ceiling, along z, a heightmap's grid, a moving platform, a push */
+        const wgf_actor_t floor = make(stage), wall = make(stage), roof = make(stage), hero = make(stage);
+        const wgf_actor_t lift = make(stage);
+        const int heights[6] = {1, 1, 2, 1, 1, 1}; /* two rows of three: column 2 of row 0 a step higher */
+        wgf_vec3_t blocked;
+        int i;
+        wgf_actor_add_component(floor, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_box(floor, 40, 2, 40);
+        wgf_actor_set_position(floor, 0, -1, 0); /* its top at 0 */
+        wgf_actor_add_component(wall, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_box(wall, 2, 10, 40);
+        wgf_actor_set_position(wall, 6, 5, 0); /* its -x side at 5 */
+        wgf_actor_add_component(roof, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_box(roof, 40, 2, 40);
+        wgf_actor_set_position(roof, 0, 11, 0); /* its bottom at 10 */
+        wgf_actor_add_component(hero, WGF_COMPONENT_ARCADE3D);
+        expect(near(wgf_arcade3d_get_size(hero).z, 1) && wgf_arcade3d_get_solid_mask(hero) == -1 &&
+                   wgf_arcade3d_get_gravity(hero) == 0 && wgf_arcade3d_get_max_fall_speed(hero) == 0,
+               "a 3D body: 1 by 1 by 1, no gravity, every layer solid");
+        expect(wgf_arcade3d_set_size(hero, 1, 2, 1) && wgf_arcade3d_set_gravity(hero, 30) &&
+                   wgf_arcade3d_set_max_fall_speed(hero, 40) && near(wgf_arcade3d_get_max_fall_speed(hero), 40),
+               "its size, gravity, and fastest fall");
+        wgf_actor_set_position(hero, 0, 3, 0);
+        for (i = 0; i < 120; i++) step(1.0f / 60.0f);
+        blocked = wgf_arcade3d_get_blocked(hero);
+        expect(near(wgf_actor_get_position(hero).y, 1) && wgf_arcade3d_is_grounded(hero) && blocked.y == -1 &&
+                   near(wgf_arcade3d_get_velocity(hero).y, 0) && wgf_arcade3d_get_air_time(hero) == 0,
+               "fallen onto the floor: standing on it, its fall stopped");
+        for (i = 0; i < 60; i++) {
+            wgf_arcade3d_set_velocity(hero, 5, wgf_arcade3d_get_velocity(hero).y, 0);
+            step(1.0f / 60.0f);
+        }
+        blocked = wgf_arcade3d_get_blocked(hero);
+        expect(near(wgf_actor_get_position(hero).x, 4.5f) && blocked.x == 1 && wgf_arcade3d_is_grounded(hero),
+               "into the wall: stopped at its side, still standing");
+        for (i = 0; i < 60; i++) {
+            wgf_arcade3d_set_velocity(hero, 0, wgf_arcade3d_get_velocity(hero).y, -3);
+            step(1.0f / 60.0f);
+        }
+        expect(near(wgf_actor_get_position(hero).z, -3) && wgf_arcade3d_get_blocked(hero).z == 0,
+               "along z, open: three units");
+        wgf_arcade3d_set_velocity(hero, 0, 30, 0);
+        step(1.0f / 60.0f);
+        expect(!wgf_arcade3d_is_grounded(hero) && wgf_arcade3d_get_air_time(hero) > 0, "jumped: in the air");
+        for (i = 0; i < 60 && wgf_arcade3d_get_blocked(hero).y != 1; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).y, 9) && near(wgf_arcade3d_get_velocity(hero).y, 0),
+               "its head against the roof: stopped");
+        wgf_arcade3d_set_gravity(hero, 100000);
+        step(1.0f / 60.0f);
+        expect(near(wgf_arcade3d_get_velocity(hero).y, -40), "its fall held to its fastest");
+        wgf_arcade3d_set_gravity(hero, 30);
+        for (i = 0; i < 60; i++) step(1.0f / 60.0f);
+
+        /* a moving platform: carried across by its motion, then up by the game; a push from below */
+        wgf_actor_add_component(lift, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_box(lift, 4, 1, 4);
+        wgf_actor_set_position(lift, -10, 0.5f, 0); /* its top at 1 */
+        wgf_actor_set_position(hero, -10, 2, 0);
+        for (i = 0; i < 30; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).y, 2) && wgf_arcade3d_is_grounded(hero), "on the platform");
+        wgf_actor_add_component(lift, WGF_COMPONENT_MOTION);
+        wgf_motion_set_velocity(lift, 0, 0, 6);
+        for (i = 0; i < 30; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).z, 3) && near(wgf_arcade3d_get_velocity(hero).z, 0) &&
+                   wgf_arcade3d_is_grounded(hero),
+               "carried along z by its motion, its own velocity still 0");
+        wgf_motion_set_velocity(lift, 0, 0, 0);
+        for (i = 0; i < 30; i++) {
+            const wgf_vec3_t at = wgf_actor_get_position(lift);
+            wgf_actor_set_position(lift, at.x, at.y + 0.1f, at.z);
+            step(1.0f / 60.0f);
+        }
+        expect(near(wgf_actor_get_position(hero).y, 5) && wgf_arcade3d_is_grounded(hero),
+               "carried up as the game raises it, standing on it");
+        wgf_actor_set_position(lift, -10, 0.5f, 3);
+        wgf_actor_set_position(hero, -10, 3, 3);
+        wgf_arcade3d_set_gravity(hero, 0);
+        wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+        step(1.0f / 60.0f);
+        wgf_actor_set_position(lift, -10, 1.75f, 3); /* its top at 2.25, into the box (bottom 2) */
+        wgf_arcade3d_set_gravity(hero, 30);
+        step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).y, 3.25f) && wgf_arcade3d_is_grounded(hero),
+               "a box rising into it pushes it up onto it");
+
+        /* a heightmap's grid: under another parent */
+        wgf_actor_set_parent(hero, other_stage);
+        wgf_actor_set_position(hero, 0.5f, 4, 0.5f);
+        wgf_arcade3d_set_size(hero, 0.5f, 1, 0.5f);
+        expect(wgf_arcade3d_set_grid_from_heights(other_stage, heights, 6, 3, 1, 0, 0, 0) &&
+                   wgf_arcade3d_get_grid_cell(other_stage, 2, 0, 1) == 1 &&
+                   wgf_arcade3d_get_grid_cell(other_stage, 0, 0, 1) == 0 &&
+                   wgf_arcade3d_get_grid_cell(other_stage, 1, 1, 0) == 1 &&
+                   wgf_arcade3d_get_grid_cell(other_stage, 9, 0, 0) == 0,
+               "a grid from heights, its cells read");
+        for (i = 0; i < 60; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).y, 1.5f) && wgf_arcade3d_is_grounded(hero),
+               "standing on the ground's top, a cell up");
+        for (i = 0; i < 60; i++) {
+            wgf_arcade3d_set_velocity(hero, 3, wgf_arcade3d_get_velocity(hero).y, 0);
+            step(1.0f / 60.0f);
+        }
+        expect(near(wgf_actor_get_position(hero).x, 1.75f) && wgf_arcade3d_get_blocked(hero).x == 1,
+               "into the higher column: stopped at its side");
+        expect(wgf_arcade3d_set_grid_cell(other_stage, 1, 0, 0, 0) &&
+                   wgf_arcade3d_set_grid_cell(other_stage, 0, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid_cell(other_stage, 3, 0, 0, 1),
+               "cells under it opened; one outside refused");
+        wgf_arcade3d_set_velocity(hero, 0, 0, 0);
+        for (i = 0; i < 60; i++) step(1.0f / 60.0f);
+        expect(wgf_actor_get_position(hero).y < -1, "fallen through the opening");
+        expect(wgf_arcade3d_clear_grid(other_stage) && wgf_arcade3d_get_grid_cell(other_stage, 2, 0, 1) == 0 &&
+                   !wgf_arcade3d_clear_grid(other_stage),
+               "the grid cleared");
+        expect(!wgf_arcade3d_set_size(hero, -1, 1, 1) && !wgf_arcade3d_set_velocity(hero, 0, NAN, 0) &&
+                   !wgf_arcade3d_set_gravity(hero, INFINITY) &&
+                   !wgf_arcade3d_set_grid(other_stage, heights, 6, 3, 0, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid(other_stage, heights, 5, 3, 2, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid(other_stage, NULL, 6, 3, 2, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid(12345, heights, 6, 3, 2, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid_from_heights(other_stage, heights, 5, 3, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid_from_heights(other_stage, heights, 6, 3, 0, 0, 0, 0),
+               "refusals");
+        expect(!wgf_arcade3d_set_size(floor, 1, 1, 1) && !wgf_arcade3d_is_grounded(floor) &&
+                   near(wgf_arcade3d_get_blocked(floor).y, 0),
+               "no body: false");
+        wgf_actor_destroy(floor, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(wall, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(roof, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(lift, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
         step(0.0f);

@@ -248,6 +248,12 @@ static const char *shapes_scene = "wgf-scene 2\n"
                                   "end\n"
                                   "actor hero\n"
                                   "  arcade2d size=12,20 gravity=900 max_fall=600 solid_mask=3\n"
+                                  "end\n"
+                                  "actor block\n"
+                                  "  collider box=4,2,6\n"
+                                  "end\n"
+                                  "actor walker\n"
+                                  "  arcade3d size=1,2,0.5 velocity=0,0,3 gravity=20 max_fall=30 solid_mask=5\n"
                                   "end\n";
 
 int main(void)
@@ -376,12 +382,18 @@ int main(void)
         char dumped[4096];
         wgf_world_clear();
         shapes = load("scenes/shapes.scene", shapes_scene);
-        expect(wgf_scene_instantiate(shapes, stage) == 4, "three shaped colliders and a body");
+        expect(wgf_scene_instantiate(shapes, stage) == 6, "four shaped colliders and two bodies");
         {
             const wgf_actor_t hero = wgf_actor_find(stage, "hero");
             expect(near(wgf_arcade2d_get_size(hero).y, 20) && near(wgf_arcade2d_get_gravity(hero), 900) &&
                        near(wgf_arcade2d_get_max_fall_speed(hero), 600) && wgf_arcade2d_get_solid_mask(hero) == 3,
                    "a 2D body");
+        }
+        {
+            const wgf_actor_t block = wgf_actor_find(stage, "block"), walker = wgf_actor_find(stage, "walker");
+            expect(wgf_collider_get_shape(block) == WGF_COLLIDER_SHAPE_BOX && near(wgf_collider_get_box(block).z, 6) &&
+                       wgf_actor_has_component(walker, WGF_COMPONENT_ARCADE3D),
+                   "a box collider; a 3D body");
         }
         {
             const wgf_actor_t crate = wgf_actor_find(stage, "crate"), ramp = wgf_actor_find(stage, "ramp"),
@@ -403,11 +415,13 @@ int main(void)
         snprintf(dumped, sizeof(dumped), "%s", wgf_world_dump());
         expect(strstr(dumped, "collider rectangle=16,8 offset=0,-4 layer=4") != NULL &&
                    strstr(dumped, "collider polygon=0,0,32,0,32,-16") != NULL &&
-                   strstr(dumped, "collider segment=0,0,0,64") != NULL,
+                   strstr(dumped, "collider segment=0,0,0,64") != NULL &&
+                   strstr(dumped, "collider box=4,2,6") != NULL &&
+                   strstr(dumped, "arcade3d size=1,2,0.5 velocity=0,0,3 gravity=20 max_fall=30 solid_mask=5") != NULL,
                "dumped as written");
         wgf_world_clear();
         again = load("scenes/shapes_dumped.scene", dumped);
-        expect(wgf_scene_instantiate(again, stage) == 4 && strcmp(wgf_world_dump(), dumped) == 0,
+        expect(wgf_scene_instantiate(again, stage) == 6 && strcmp(wgf_world_dump(), dumped) == 0,
                "loaded again: dumped the same");
         wgf_resource_release(again);
         wgf_resource_release(shapes);

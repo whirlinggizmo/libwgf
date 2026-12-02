@@ -83,6 +83,13 @@ int main(void)
                !wgf_actor_has_component(ship, WGF_COMPONENT_ARCADE2D) &&
                !wgf_actor_add_component(ship, (wgf_component_t)9),
            "a 2D body added and removed; a component that isn't one refused");
+    expect(wgf_actor_add_component(ship, WGF_COMPONENT_ARCADE3D) &&
+               wgf_actor_has_component(ship, WGF_COMPONENT_ARCADE3D) &&
+               wgf_actor_count_with_component(WGF_COMPONENT_ARCADE3D) == 1 &&
+               wgf_actor_remove_component(ship, WGF_COMPONENT_ARCADE3D) &&
+               !wgf_actor_has_component(ship, WGF_COMPONENT_ARCADE3D) &&
+               !wgf_actor_add_component(ship, (wgf_component_t)12),
+           "a 3D body added, found, and removed; past the last component refused");
     expect(wgf_actor_add_component(ship, WGF_COMPONENT_VOICE) && wgf_actor_get_voice(ship) != 0 &&
                wgf_voice_get_sound(wgf_actor_get_voice(ship)) == 0,
            "a voice of no sound yet");

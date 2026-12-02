@@ -39,7 +39,8 @@ typedef enum wgf_component_t {
     WGF_COMPONENT_VEHICLE = 7,  /* wheels, an engine, and a gearbox on a body (wgf_vehicle.h); start physics first */
     WGF_COMPONENT_ARCADE2D = 8,   /* the arcade body: a box that moves and slides against solids (wgf_arcade2d.h) */
     WGF_COMPONENT_BODY2D = 9,     /* a rigid body in the 2D physics world (wgf_body2d.h); start 2D physics first */
-    WGF_COMPONENT_JOINT2D = 10    /* the actor's 2D body held to another's (wgf_joint2d.h); start 2D physics first */
+    WGF_COMPONENT_JOINT2D = 10,   /* the actor's 2D body held to another's (wgf_joint2d.h); start 2D physics first */
+    WGF_COMPONENT_ARCADE3D = 11   /* the 3D arcade body: a box that moves and slides against solids (wgf_arcade3d.h) */
 } wgf_component_t;
 
 /* Adds, removes, or checks for a component on an actor.

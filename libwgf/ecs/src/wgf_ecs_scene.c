@@ -137,6 +137,11 @@ static const kind_t kinds[] = {
      WGF_COMPONENT_ARCADE2D,
      {{"size", V_NUM2}, {"velocity", V_NUM2}, {"gravity", V_NUM}, {"max_fall", V_NUM}, {"solid_mask", V_INT}},
      false},
+    {"arcade3d",
+     ROLE_COMPONENT,
+     WGF_COMPONENT_ARCADE3D,
+     {{"size", V_NUM3}, {"velocity", V_NUM3}, {"gravity", V_NUM}, {"max_fall", V_NUM}, {"solid_mask", V_INT}},
+     false},
     {"behavior", ROLE_BEHAVIOR, 0, {{"name", V_TEXT}}, true},
     /* physics3d's (wgf_body3d.h, wgf_vehicle.h): any key, its text passed to physics, which
        reads it, so an application without physics doesn't carry any of its keys */
@@ -847,6 +852,25 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             else if (strcmp(key, "max_fall") == 0) wgf_arcade2d_set_max_fall_speed(e, f(v, 0));
             else wgf_arcade2d_set_solid_mask(e, (int)v->n[0]);
             break;
+        case WGF_COMPONENT_ARCADE3D: { /* its fields, not its calls, which would link its system */
+            wgf_ecs_priv_arcade3d_t *b =
+                (wgf_ecs_priv_arcade3d_t *)wgf_ecs_priv_get(e, wgf_ecs_priv_ids()->arcade3d);
+            if (b == NULL) break;
+            if (strcmp(key, "size") == 0) {
+                if (f(v, 0) >= 0.0f && f(v, 1) >= 0.0f && f(v, 2) >= 0.0f) {
+                    b->width = f(v, 0), b->height = f(v, 1), b->depth = f(v, 2);
+                }
+            } else if (strcmp(key, "velocity") == 0) {
+                b->vx = f(v, 0), b->vy = f(v, 1), b->vz = f(v, 2);
+            } else if (strcmp(key, "gravity") == 0) {
+                b->gravity = f(v, 0);
+            } else if (strcmp(key, "max_fall") == 0) {
+                b->max_fall = f(v, 0) > 0.0f ? f(v, 0) : 0.0f;
+            } else {
+                b->solid_mask = (int32_t)v->n[0];
+            }
+            break;
+        }
         case WGF_COMPONENT_BODY3D:
         case WGF_COMPONENT_VEHICLE:
         case WGF_COMPONENT_BODY2D:

@@ -44,7 +44,7 @@ typedef struct pair_t {
 static struct {
     bool started; /* the store started, the records' pool made */
     wgf_ecs_priv_ids_t ids;
-    wgf_ecs_priv_query_t *q_motion, *q_bounds, *q_lifetime, *q_collider, *q_arcade2d;
+    wgf_ecs_priv_query_t *q_motion, *q_bounds, *q_lifetime, *q_collider, *q_arcade2d, *q_arcade3d;
     wgf_core_priv_handle_pool_t pool;
     wgf_ecs_priv_record_t *records;
     uint64_t next_order;
@@ -357,6 +357,16 @@ static bool make_body(const wgf_ecs_priv_collider_t *c, const wgf_gfx_priv_actor
     }
 #undef PLACE_X
 #undef PLACE_Y
+    return true;
+}
+
+bool wgf_ecs_priv_collider_box(const wgf_ecs_priv_collider_t *c, const wgf_gfx_priv_actor_t *actor_ptr, float out[6])
+{
+    pool_t pool = {NULL, 0, 0};
+    body_t body;
+    if (c->shape != WGF_COLLIDER_SHAPE_BOX || !make_body(c, actor_ptr, &pool, &body)) return false;
+    out[0] = body.lo_x, out[1] = body.lo_y, out[2] = body.lo_z;
+    out[3] = body.hi_x, out[4] = body.hi_y, out[5] = body.hi_z;
     return true;
 }
 
@@ -730,11 +740,25 @@ static void publish(void)
     }
 }
 
+/* The 3D arcade bodies' system, once one of their calls installs it: kept as the ecs stops and
+ * starts again, as the calls that installed it are linked for good. */
+static struct {
+    wgf_ecs_priv_arcade3d_step_t step;
+    void (*stop)(void);
+} arcade3d;
+
+void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_arcade3d_step_t step, void (*stop)(void))
+{
+    arcade3d.step = step;
+    arcade3d.stop = stop;
+}
+
 static void tick(float dt)
 {
     count_down(dt);
     move(dt);
     wgf_ecs_priv_arcade2d_step(dt, ecs.q_arcade2d, ecs.q_collider);
+    if (arcade3d.step != NULL) arcade3d.step(dt, ecs.q_arcade3d, ecs.q_collider);
     bound();
     collide();
     publish();
@@ -825,7 +849,9 @@ static void stop(void)
     wgf_ecs_priv_store_query_free(ecs.q_lifetime);
     wgf_ecs_priv_store_query_free(ecs.q_collider);
     wgf_ecs_priv_store_query_free(ecs.q_arcade2d);
+    wgf_ecs_priv_store_query_free(ecs.q_arcade3d);
     wgf_ecs_priv_arcade2d_stop();
+    if (arcade3d.stop != NULL) arcade3d.stop();
     wgf_ecs_priv_store_stop();
     wgf_core_priv_handle_pool_destroy(&ecs.pool);
     free(ecs.events);
@@ -886,12 +912,14 @@ bool wgf_ecs_priv_start(void)
     ecs.ids.collider =
         wgf_ecs_priv_store_component(sizeof(wgf_ecs_priv_collider_t), _Alignof(wgf_ecs_priv_collider_t));
     ecs.ids.arcade2d = wgf_ecs_priv_store_component(sizeof(wgf_ecs_priv_arcade2d_t), _Alignof(wgf_ecs_priv_arcade2d_t));
+    ecs.ids.arcade3d = wgf_ecs_priv_store_component(sizeof(wgf_ecs_priv_arcade3d_t), _Alignof(wgf_ecs_priv_arcade3d_t));
     ecs.ids.voice = wgf_ecs_priv_store_component(0, 1);
     ecs.q_motion = query_of(ecs.ids.motion, ecs.ids.ref);
     ecs.q_bounds = query_of(ecs.ids.bounds, ecs.ids.ref);
     ecs.q_lifetime = query_of(ecs.ids.lifetime, ecs.ids.ref);
     ecs.q_collider = query_of(ecs.ids.collider, ecs.ids.ref);
     ecs.q_arcade2d = query_of(ecs.ids.arcade2d, ecs.ids.ref);
+    ecs.q_arcade3d = query_of(ecs.ids.arcade3d, ecs.ids.ref);
     wgf_gfx_priv_actor_set_components_hook(components_gone);
     wgf_core_priv_part_install(&part);
     return true;
@@ -1028,6 +1056,7 @@ static wgf_ecs_priv_id_t component_id(wgf_component_t component)
         case WGF_COMPONENT_LIFETIME: return ecs.ids.lifetime;
         case WGF_COMPONENT_COLLIDER: return ecs.ids.collider;
         case WGF_COMPONENT_ARCADE2D: return ecs.ids.arcade2d;
+        case WGF_COMPONENT_ARCADE3D: return ecs.ids.arcade3d;
         case WGF_COMPONENT_VOICE: return ecs.ids.voice;
         case WGF_COMPONENT_BODY3D:
         case WGF_COMPONENT_VEHICLE:

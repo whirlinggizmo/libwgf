@@ -55,6 +55,7 @@ static wgf_ecs_priv_id_t data_id(wgf_component_t component)
         case WGF_COMPONENT_LIFETIME: return ids()->lifetime;
         case WGF_COMPONENT_COLLIDER: return ids()->collider;
         case WGF_COMPONENT_ARCADE2D: return ids()->arcade2d;
+        case WGF_COMPONENT_ARCADE3D: return ids()->arcade3d;
         default: return 0;
     }
 }
@@ -73,7 +74,7 @@ bool wgf_actor_has_component(wgf_actor_t actor, wgf_component_t component)
 bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
 {
     wgf_ecs_priv_record_t *record;
-    if ((int)component <= WGF_COMPONENT_NONE || component > WGF_COMPONENT_JOINT2D) return false;
+    if ((int)component <= WGF_COMPONENT_NONE || component > WGF_COMPONENT_ARCADE3D) return false;
     if (wgf_actor_has_component(actor, component)) return true;
     if (wgf_ecs_priv_is_part_component(component)) {
         static bool told;
@@ -135,6 +136,14 @@ bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
             b.width = b.height = 1.0f;
             b.solid_mask = -1;
             wgf_ecs_priv_store_set(record->id, ids()->arcade2d, &b);
+            return true;
+        }
+        case WGF_COMPONENT_ARCADE3D: { /* its system installed by its calls (wgf_ecs_arcade3d.c) */
+            wgf_ecs_priv_arcade3d_t b;
+            memset(&b, 0, sizeof(b));
+            b.width = b.height = b.depth = 1.0f;
+            b.solid_mask = -1;
+            wgf_ecs_priv_store_set(record->id, ids()->arcade3d, &b);
             return true;
         }
         default: /* the voice */

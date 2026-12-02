@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "7d686c9d7fe27ffb" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "4c3ab85f1fd7c73a" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1371,6 +1371,7 @@ export const WGF_COMPONENT_VEHICLE = 7;
 export const WGF_COMPONENT_ARCADE2D = 8;
 export const WGF_COMPONENT_BODY2D = 9;
 export const WGF_COMPONENT_JOINT2D = 10;
+export const WGF_COMPONENT_ARCADE3D = 11;
 
 /**
  * Bounds (WGF_COMPONENT_BOUNDS): a rectangle that an actor's position is maintained within.
@@ -17446,6 +17447,234 @@ export function wgf_arcade2d_get_grid_cell(parent, column, row) {
  */
 export function wgf_arcade2d_set_grid_cell(parent, column, row, value_) {
     const value = host["_wgf_arcade2d_set_grid_cell"](parent, column, row, value_);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_set_size
+/**
+ * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
+ * The setter also returns false for a size below 0, or one that isn't finite.
+ */
+export function wgf_arcade3d_set_size(actor, width, height, depth) {
+    const value = host["_wgf_arcade3d_set_size"](actor, width, height, depth);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_size
+/**
+ * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
+ * The setter also returns false for a size below 0, or one that isn't finite.
+ */
+export function wgf_arcade3d_get_size(actor, into) {
+    const ret = result(12);
+    host["_wgf_arcade3d_get_size"](ret, actor);
+    return vector(ret, 3, into);
+}
+
+// wgf: call wgf_arcade3d_set_velocity
+/**
+ * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
+ * numbers that aren't finite.
+ */
+export function wgf_arcade3d_set_velocity(actor, x, y, z) {
+    const value = host["_wgf_arcade3d_set_velocity"](actor, x, y, z);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_velocity
+/**
+ * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
+ * numbers that aren't finite.
+ */
+export function wgf_arcade3d_get_velocity(actor, into) {
+    const ret = result(12);
+    host["_wgf_arcade3d_get_velocity"](ret, actor);
+    return vector(ret, 3, into);
+}
+
+// wgf: call wgf_arcade3d_set_gravity
+/**
+ * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
+ * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
+ * finite.
+ */
+export function wgf_arcade3d_set_gravity(actor, gravity) {
+    const value = host["_wgf_arcade3d_set_gravity"](actor, gravity);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_gravity
+/**
+ * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
+ * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
+ * finite.
+ */
+export function wgf_arcade3d_get_gravity(actor) {
+    const value = host["_wgf_arcade3d_get_gravity"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_set_max_fall_speed
+/**
+ * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
+ * returns false for a number that isn't finite.
+ */
+export function wgf_arcade3d_set_max_fall_speed(actor, speed) {
+    const value = host["_wgf_arcade3d_set_max_fall_speed"](actor, speed);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_max_fall_speed
+/**
+ * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
+ * returns false for a number that isn't finite.
+ */
+export function wgf_arcade3d_get_max_fall_speed(actor) {
+    const value = host["_wgf_arcade3d_get_max_fall_speed"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_set_solid_mask
+/**
+ * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
+ * -1).
+ */
+export function wgf_arcade3d_set_solid_mask(actor, mask) {
+    const value = host["_wgf_arcade3d_set_solid_mask"](actor, mask);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_solid_mask
+/**
+ * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
+ * -1).
+ */
+export function wgf_arcade3d_get_solid_mask(actor) {
+    const value = host["_wgf_arcade3d_get_solid_mask"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_is_grounded
+/**
+ * Returns what the arcade body touched at its last tick, moving into it.
+ *
+ * - is_grounded: it is standing on a box collider or a solid cell. Gravity presses it down each
+ *   tick, so it reads grounded while it stands.
+ * - get_blocked: which way it was stopped along each axis: -1 toward -x, y, or z, 1 toward +x,
+ *   y, or z, and 0 where it wasn't. A y of -1 is the ground, and 1 a ceiling over its head.
+ * - get_air_time: the seconds since it was last grounded, or 0 while it is grounded.
+ *
+ * A side reads blocked only while the arcade body moves that way. A body walking into a wall
+ * each tick, as when a key is held, reads blocked. One stopped there and left still doesn't.
+ *
+ * To allow a jump a moment after walking off a ledge (coyote time), check that the air time
+ * is short.
+ */
+export function wgf_arcade3d_is_grounded(actor) {
+    const value = host["_wgf_arcade3d_is_grounded"](actor);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_blocked
+/**
+ * Returns what the arcade body touched at its last tick, moving into it.
+ *
+ * See wgf_arcade3d_is_grounded for the rest.
+ */
+export function wgf_arcade3d_get_blocked(actor, into) {
+    const ret = result(12);
+    host["_wgf_arcade3d_get_blocked"](ret, actor);
+    return vector(ret, 3, into);
+}
+
+// wgf: call wgf_arcade3d_get_air_time
+/**
+ * Returns what the arcade body touched at its last tick, moving into it.
+ *
+ * See wgf_arcade3d_is_grounded for the rest.
+ */
+export function wgf_arcade3d_get_air_time(actor) {
+    const value = host["_wgf_arcade3d_get_air_time"](actor);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_set_grid
+/**
+ * Sets the grid of solid cells that the arcade bodies under `parent` slide against.
+ *
+ * - `cells` contains `count` cells. They are copied. A nonzero cell is solid.
+ * - `columns` go along x and `rows` along z, and the grid's levels go up along y: the cell at
+ *   a column, row, and level is cells[(level * rows + row) * columns + column]. There are
+ *   count / (columns * rows) levels.
+ * - Cell 0's least corner is at `x`, `y`, `z` in the parent's space. Each cell is a cube
+ *   `size` on a side.
+ * - Outside the grid is open.
+ * - A parent has one grid. Setting it again replaces it.
+ *
+ * Returns false for a parent that isn't an actor, fewer cells than one level, `columns` or
+ * `rows` of 0 or less, or a `size` that isn't above 0.
+ *
+ * clear_grid removes the grid. get_grid_cell reads a cell, and returns 0 outside the grid or
+ * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
+ * returns false outside the grid.
+ */
+export function wgf_arcade3d_set_grid(parent, cells, columns, rows, size, x, y, z) {
+    const cellsPointer = arrayIn(cells, 0, "HEAP32");
+    const value = host["_wgf_arcade3d_set_grid"](parent, cellsPointer, lengthOf(cells), columns, rows, size, x, y, z);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_set_grid_from_heights
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * Its rows go along z, and its cells are placed as set_grid's are. Also returns false for a
+ * `count` that isn't whole rows, or a height below 0.
+ */
+export function wgf_arcade3d_set_grid_from_heights(parent, heights, columns, size, x, y, z) {
+    const heightsPointer = arrayIn(heights, 0, "HEAP32");
+    const value = host["_wgf_arcade3d_set_grid_from_heights"](parent, heightsPointer, lengthOf(heights), columns, size, x, y, z);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_clear_grid
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * See wgf_arcade3d_set_grid_from_heights for the rest.
+ */
+export function wgf_arcade3d_clear_grid(parent) {
+    const value = host["_wgf_arcade3d_clear_grid"](parent);
+    return value !== 0;
+}
+
+// wgf: call wgf_arcade3d_get_grid_cell
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * See wgf_arcade3d_set_grid_from_heights for the rest.
+ */
+export function wgf_arcade3d_get_grid_cell(parent, column, row, level) {
+    const value = host["_wgf_arcade3d_get_grid_cell"](parent, column, row, level);
+    return value;
+}
+
+// wgf: call wgf_arcade3d_set_grid_cell
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * See wgf_arcade3d_set_grid_from_heights for the rest.
+ */
+export function wgf_arcade3d_set_grid_cell(parent, column, row, level, value_) {
+    const value = host["_wgf_arcade3d_set_grid_cell"](parent, column, row, level, value_);
     return value !== 0;
 }
 

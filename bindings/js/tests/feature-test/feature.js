@@ -11,7 +11,7 @@ import { counted, missing } from "./reach.js";
 
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
 const {
-    Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Asset, AssetCacheMode, AssetTask, Audio, Behavior,
+    Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetTask, Audio, Behavior,
     BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
@@ -1065,6 +1065,23 @@ function ecs() {
             && Arcade2d.setGridCell(ground, 0, 0, 1) && Arcade2d.clearGrid(ground), "a grid of solid cells");
         Actor.destroy(ground, ActorDestroy.DESTROY_CHILDREN);
         Actor.destroy(hero, ActorDestroy.DESTROY_CHILDREN);
+    }
+    {
+        const body = Actor.create();
+        expect(Actor.addComponent(body, Component.ARCADE3D), "a 3D body");
+        expect(Arcade3d.setSize(body, 1, 2, 1) && near(Arcade3d.getSize(body).y, 2) && Arcade3d.setVelocity(body, 0, 0, 3)
+            && near(Arcade3d.getVelocity(body).z, 3), "its size and velocity");
+        expect(Arcade3d.setGravity(body, 30) && near(Arcade3d.getGravity(body), 30) && Arcade3d.setMaxFallSpeed(body, 40)
+            && near(Arcade3d.getMaxFallSpeed(body), 40) && Arcade3d.setSolidMask(body, 1) && Arcade3d.getSolidMask(body) === 1,
+            "its gravity, fall, mask");
+        expect(!Arcade3d.isGrounded(body) && Arcade3d.getBlocked(body).y === 0 && Arcade3d.getAirTime(body) === 0,
+            "not touching anything yet");
+        const ground = Actor.create();
+        expect(Arcade3d.setGrid(ground, [1, 1, 1, 1], 2, 2, 1, 0, 0, 0) && Arcade3d.getGridCell(ground, 1, 1, 0) === 1
+            && Arcade3d.setGridCell(ground, 0, 0, 0, 0) && Arcade3d.setGridFromHeights(ground, [1, 2], 2, 1, 0, 0, 0)
+            && Arcade3d.getGridCell(ground, 1, 0, 1) === 1 && Arcade3d.clearGrid(ground), "a grid of solid cells, and heights");
+        Actor.destroy(ground, ActorDestroy.DESTROY_CHILDREN);
+        Actor.destroy(body, ActorDestroy.DESTROY_CHILDREN);
     }
     expect(Collider.isEnabled(collider) && Collider.setEnabled(collider, false) && !Collider.isEnabled(collider)
         && Collider.setEnabled(collider, true), "a collider switched off and on");

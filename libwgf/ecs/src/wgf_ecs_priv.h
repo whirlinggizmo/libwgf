@@ -67,9 +67,18 @@ typedef struct wgf_ecs_priv_arcade2d_t {
     wgf_actor_t ground;                /* the collider it stood on at its last tick, or 0: it carries it */
 } wgf_ecs_priv_arcade2d_t;
 
+typedef struct wgf_ecs_priv_arcade3d_t {
+    float width, height, depth;
+    float vx, vy, vz, gravity, max_fall; /* max_fall 0: no limit */
+    int32_t solid_mask;
+    float air_time;
+    int8_t blocked[3];  /* what it touched at its last tick, along x, y, z: -1, 0, or 1 */
+    wgf_actor_t ground; /* the box collider it stood on at its last tick, or 0: it carries it */
+} wgf_ecs_priv_arcade3d_t;
+
 /* The store's ids of the components, made as it starts. */
 typedef struct wgf_ecs_priv_ids_t {
-    wgf_ecs_priv_id_t ref, motion, bounds, lifetime, collider, arcade2d;
+    wgf_ecs_priv_id_t ref, motion, bounds, lifetime, collider, arcade2d, arcade3d;
     wgf_ecs_priv_id_t voice; /* a tag: the voice itself is in the record */
 } wgf_ecs_priv_ids_t;
 
@@ -179,5 +188,16 @@ bool wgf_ecs_priv_collider_bounds(const wgf_ecs_priv_collider_t *c, const struct
  * solid colliders of `colliders` and its parent's grid; and the grids let go of. */
 void wgf_ecs_priv_arcade2d_step(float dt, wgf_ecs_priv_query_t *bodies, wgf_ecs_priv_query_t *colliders);
 void wgf_ecs_priv_arcade2d_stop(void);
+
+/* A box collider's bounds in its parent's space, its least corner then its greatest; false for
+ * another shape. */
+bool wgf_ecs_priv_collider_box(const wgf_ecs_priv_collider_t *c, const struct wgf_gfx_priv_actor_t *actor_ptr,
+                               float out[6]);
+
+/* The 3D arcade bodies' system (wgf_ecs_arcade3d.c), reached through its hook, which its calls
+ * install, so an application that doesn't make any doesn't link it: each tick, after the 2D
+ * arcade bodies, `step`; as the ecs stops, `stop`. */
+typedef void (*wgf_ecs_priv_arcade3d_step_t)(float dt, wgf_ecs_priv_query_t *bodies, wgf_ecs_priv_query_t *colliders);
+void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_arcade3d_step_t step, void (*stop)(void));
 
 #endif

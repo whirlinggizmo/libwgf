@@ -6,6 +6,7 @@ wgf_layer(ecs
         src/wgf_ecs.c
         src/wgf_ecs_behavior.c
         src/wgf_ecs_arcade2d.c
+        src/wgf_ecs_arcade3d.c
         src/wgf_ecs_components.c
         src/wgf_ecs_dump.c
         src/wgf_ecs_actor.c
@@ -31,6 +32,21 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ecs wgf_ecs_scene_test)
     wgf_test(ecs wgf_ecs_screen_test)
     wgf_test(ecs wgf_ecs_tilemap_test)
+    if(EMSCRIPTEN)
+        # an application of actors and components that doesn't call the 3D arcade body doesn't link
+        # its system: its link map read by tools/check_link_map.py (wasm-ld drops what isn't reached
+        # in any build)
+        wgf_test(ecs wgf_ecs_unlinked_test)
+        target_link_options(wgf_ecs_unlinked_test PRIVATE
+                            "-Wl,--Map=$<TARGET_FILE_DIR:wgf_ecs_unlinked_test>/wgf_ecs_unlinked_test.map")
+        find_package(Python3 COMPONENTS Interpreter)
+        if(Python3_FOUND)
+            add_test(NAME wgf_ecs_unlinked_check
+                     COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_link_map.py"
+                             "$<TARGET_FILE_DIR:wgf_ecs_unlinked_test>/wgf_ecs_unlinked_test.map" --absent
+                             wgf_ecs_arcade3d.c wgf_collide3d_move_boxes wgf_collide3d_move_cells)
+        endif()
+    endif()
 endif()
 
 # The store measured on its own, its worst cases among the rows: built by the native Linux

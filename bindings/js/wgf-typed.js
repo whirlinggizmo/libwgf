@@ -228,6 +228,47 @@ export const Arcade2d = Object.freeze({
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
+// wgf: typed Arcade3d
+export const Arcade3d = Object.freeze({
+    // wgf: call wgf_arcade3d_set_size
+    setSize: raw.wgf_arcade3d_set_size,
+    // wgf: call wgf_arcade3d_get_size
+    getSize: raw.wgf_arcade3d_get_size,
+    // wgf: call wgf_arcade3d_set_velocity
+    setVelocity: raw.wgf_arcade3d_set_velocity,
+    // wgf: call wgf_arcade3d_get_velocity
+    getVelocity: raw.wgf_arcade3d_get_velocity,
+    // wgf: call wgf_arcade3d_set_gravity
+    setGravity: raw.wgf_arcade3d_set_gravity,
+    // wgf: call wgf_arcade3d_get_gravity
+    getGravity: raw.wgf_arcade3d_get_gravity,
+    // wgf: call wgf_arcade3d_set_max_fall_speed
+    setMaxFallSpeed: raw.wgf_arcade3d_set_max_fall_speed,
+    // wgf: call wgf_arcade3d_get_max_fall_speed
+    getMaxFallSpeed: raw.wgf_arcade3d_get_max_fall_speed,
+    // wgf: call wgf_arcade3d_set_solid_mask
+    setSolidMask: raw.wgf_arcade3d_set_solid_mask,
+    // wgf: call wgf_arcade3d_get_solid_mask
+    getSolidMask: raw.wgf_arcade3d_get_solid_mask,
+    // wgf: call wgf_arcade3d_is_grounded
+    isGrounded: raw.wgf_arcade3d_is_grounded,
+    // wgf: call wgf_arcade3d_get_blocked
+    getBlocked: raw.wgf_arcade3d_get_blocked,
+    // wgf: call wgf_arcade3d_get_air_time
+    getAirTime: raw.wgf_arcade3d_get_air_time,
+    // wgf: call wgf_arcade3d_set_grid
+    setGrid: raw.wgf_arcade3d_set_grid,
+    // wgf: call wgf_arcade3d_set_grid_from_heights
+    setGridFromHeights: raw.wgf_arcade3d_set_grid_from_heights,
+    // wgf: call wgf_arcade3d_clear_grid
+    clearGrid: raw.wgf_arcade3d_clear_grid,
+    // wgf: call wgf_arcade3d_get_grid_cell
+    getGridCell: raw.wgf_arcade3d_get_grid_cell,
+    // wgf: call wgf_arcade3d_set_grid_cell
+    setGridCell: raw.wgf_arcade3d_set_grid_cell,
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
+});
 // wgf: typed Asset
 export const Asset = Object.freeze({
     // wgf: call wgf_asset_set_host
@@ -3603,7 +3644,7 @@ export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2
 // wgf: enum ColorStock
 export const ColorStock = Object.freeze({ BLANK: 0, WHITE: 1, BLACK: 2, LIGHTGRAY: 3, GRAY: 4, DARKGRAY: 5, YELLOW: 6, GOLD: 7, ORANGE: 8, PINK: 9, RED: 10, MAROON: 11, GREEN: 12, LIME: 13, DARKGREEN: 14, SKYBLUE: 15, BLUE: 16, DARKBLUE: 17, PURPLE: 18, VIOLET: 19, DARKPURPLE: 20, BEIGE: 21, BROWN: 22, DARKBROWN: 23, MAGENTA: 24, RAYWHITE: 25 });
 // wgf: enum Component
-export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8, BODY2D: 9, JOINT2D: 10 });
+export const Component = Object.freeze({ NONE: 0, MOTION: 1, BOUNDS: 2, LIFETIME: 3, COLLIDER: 4, VOICE: 5, BODY3D: 6, VEHICLE: 7, ARCADE2D: 8, BODY2D: 9, JOINT2D: 10, ARCADE3D: 11 });
 // wgf: enum CubemapLayout
 export const CubemapLayout = Object.freeze({ AUTO: 0, LINE_VERTICAL: 1, LINE_HORIZONTAL: 2, CROSS_THREE_BY_FOUR: 3, CROSS_FOUR_BY_THREE: 4, FACES: 5 });
 // wgf: enum DocumentEvent

@@ -1108,7 +1108,8 @@ export declare const WGF_COMPONENT_VEHICLE: 7;
 export declare const WGF_COMPONENT_ARCADE2D: 8;
 export declare const WGF_COMPONENT_BODY2D: 9;
 export declare const WGF_COMPONENT_JOINT2D: 10;
-export type wgf_component_t = typeof WGF_COMPONENT_NONE | typeof WGF_COMPONENT_MOTION | typeof WGF_COMPONENT_BOUNDS | typeof WGF_COMPONENT_LIFETIME | typeof WGF_COMPONENT_COLLIDER | typeof WGF_COMPONENT_VOICE | typeof WGF_COMPONENT_BODY3D | typeof WGF_COMPONENT_VEHICLE | typeof WGF_COMPONENT_ARCADE2D | typeof WGF_COMPONENT_BODY2D | typeof WGF_COMPONENT_JOINT2D;
+export declare const WGF_COMPONENT_ARCADE3D: 11;
+export type wgf_component_t = typeof WGF_COMPONENT_NONE | typeof WGF_COMPONENT_MOTION | typeof WGF_COMPONENT_BOUNDS | typeof WGF_COMPONENT_LIFETIME | typeof WGF_COMPONENT_COLLIDER | typeof WGF_COMPONENT_VOICE | typeof WGF_COMPONENT_BODY3D | typeof WGF_COMPONENT_VEHICLE | typeof WGF_COMPONENT_ARCADE2D | typeof WGF_COMPONENT_BODY2D | typeof WGF_COMPONENT_JOINT2D | typeof WGF_COMPONENT_ARCADE3D;
 
 /**
  * Bounds (WGF_COMPONENT_BOUNDS): a rectangle that an actor's position is maintained within.
@@ -12156,6 +12157,160 @@ export declare function wgf_arcade2d_get_grid_cell(parent: wgf_actor_t | 0, colu
  * See wgf_arcade2d_set_grid_from_layer for the rest.
  */
 export declare function wgf_arcade2d_set_grid_cell(parent: wgf_actor_t | 0, column: number, row: number, value_: number): boolean;
+
+/**
+ * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
+ * The setter also returns false for a size below 0, or one that isn't finite.
+ */
+export declare function wgf_arcade3d_set_size(actor: wgf_actor_t | 0, width: number, height: number, depth: number): boolean;
+
+/**
+ * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
+ * The setter also returns false for a size below 0, or one that isn't finite.
+ */
+export declare function wgf_arcade3d_get_size<T extends number[] | Float32Array | Float64Array>(actor: wgf_actor_t | 0, into: T): T;
+export declare function wgf_arcade3d_get_size(actor: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
+ * numbers that aren't finite.
+ */
+export declare function wgf_arcade3d_set_velocity(actor: wgf_actor_t | 0, x: number, y: number, z: number): boolean;
+
+/**
+ * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
+ * numbers that aren't finite.
+ */
+export declare function wgf_arcade3d_get_velocity<T extends number[] | Float32Array | Float64Array>(actor: wgf_actor_t | 0, into: T): T;
+export declare function wgf_arcade3d_get_velocity(actor: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
+ * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
+ * finite.
+ */
+export declare function wgf_arcade3d_set_gravity(actor: wgf_actor_t | 0, gravity: number): boolean;
+
+/**
+ * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
+ * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
+ * finite.
+ */
+export declare function wgf_arcade3d_get_gravity(actor: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
+ * returns false for a number that isn't finite.
+ */
+export declare function wgf_arcade3d_set_max_fall_speed(actor: wgf_actor_t | 0, speed: number): boolean;
+
+/**
+ * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
+ * returns false for a number that isn't finite.
+ */
+export declare function wgf_arcade3d_get_max_fall_speed(actor: wgf_actor_t | 0): number;
+
+/**
+ * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
+ * -1).
+ */
+export declare function wgf_arcade3d_set_solid_mask(actor: wgf_actor_t | 0, mask: number): boolean;
+
+/**
+ * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
+ * -1).
+ */
+export declare function wgf_arcade3d_get_solid_mask(actor: wgf_actor_t | 0): number;
+
+/**
+ * Returns what the arcade body touched at its last tick, moving into it.
+ *
+ * - is_grounded: it is standing on a box collider or a solid cell. Gravity presses it down each
+ *   tick, so it reads grounded while it stands.
+ * - get_blocked: which way it was stopped along each axis: -1 toward -x, y, or z, 1 toward +x,
+ *   y, or z, and 0 where it wasn't. A y of -1 is the ground, and 1 a ceiling over its head.
+ * - get_air_time: the seconds since it was last grounded, or 0 while it is grounded.
+ *
+ * A side reads blocked only while the arcade body moves that way. A body walking into a wall
+ * each tick, as when a key is held, reads blocked. One stopped there and left still doesn't.
+ *
+ * To allow a jump a moment after walking off a ledge (coyote time), check that the air time
+ * is short.
+ */
+export declare function wgf_arcade3d_is_grounded(actor: wgf_actor_t | 0): boolean;
+
+/**
+ * Returns what the arcade body touched at its last tick, moving into it.
+ *
+ * See wgf_arcade3d_is_grounded for the rest.
+ */
+export declare function wgf_arcade3d_get_blocked<T extends number[] | Float32Array | Float64Array>(actor: wgf_actor_t | 0, into: T): T;
+export declare function wgf_arcade3d_get_blocked(actor: wgf_actor_t | 0, into?: wgf_vec3_t | null): wgf_vec3_t;
+
+/**
+ * Returns what the arcade body touched at its last tick, moving into it.
+ *
+ * See wgf_arcade3d_is_grounded for the rest.
+ */
+export declare function wgf_arcade3d_get_air_time(actor: wgf_actor_t | 0): number;
+
+/**
+ * Sets the grid of solid cells that the arcade bodies under `parent` slide against.
+ *
+ * - `cells` contains `count` cells. They are copied. A nonzero cell is solid.
+ * - `columns` go along x and `rows` along z, and the grid's levels go up along y: the cell at
+ *   a column, row, and level is cells[(level * rows + row) * columns + column]. There are
+ *   count / (columns * rows) levels.
+ * - Cell 0's least corner is at `x`, `y`, `z` in the parent's space. Each cell is a cube
+ *   `size` on a side.
+ * - Outside the grid is open.
+ * - A parent has one grid. Setting it again replaces it.
+ *
+ * Returns false for a parent that isn't an actor, fewer cells than one level, `columns` or
+ * `rows` of 0 or less, or a `size` that isn't above 0.
+ *
+ * clear_grid removes the grid. get_grid_cell reads a cell, and returns 0 outside the grid or
+ * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
+ * returns false outside the grid.
+ */
+export declare function wgf_arcade3d_set_grid(parent: wgf_actor_t | 0, cells: readonly number[] | Int32Array | null, columns: number, rows: number, size: number, x: number, y: number, z: number): boolean;
+
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * Its rows go along z, and its cells are placed as set_grid's are. Also returns false for a
+ * `count` that isn't whole rows, or a height below 0.
+ */
+export declare function wgf_arcade3d_set_grid_from_heights(parent: wgf_actor_t | 0, heights: readonly number[] | Int32Array | null, columns: number, size: number, x: number, y: number, z: number): boolean;
+
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * See wgf_arcade3d_set_grid_from_heights for the rest.
+ */
+export declare function wgf_arcade3d_clear_grid(parent: wgf_actor_t | 0): boolean;
+
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * See wgf_arcade3d_set_grid_from_heights for the rest.
+ */
+export declare function wgf_arcade3d_get_grid_cell(parent: wgf_actor_t | 0, column: number, row: number, level: number): number;
+
+/**
+ * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
+ * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
+ * open above it. The grid is as many levels high as the greatest height.
+ *
+ * See wgf_arcade3d_set_grid_from_heights for the rest.
+ */
+export declare function wgf_arcade3d_set_grid_cell(parent: wgf_actor_t | 0, column: number, row: number, level: number, value_: number): boolean;
 
 /**
  * Adds a behavior named `name` to `actor`, after the ones it has, and returns its id.

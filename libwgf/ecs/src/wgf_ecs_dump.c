@@ -327,6 +327,15 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
             pad, size.x, size.y, velocity.x, velocity.y, wgf_arcade2d_get_gravity(e),
             wgf_arcade2d_get_max_fall_speed(e), wgf_arcade2d_get_solid_mask(e));
     }
+    { /* its fields, not its calls, which would link its system */
+        const wgf_ecs_priv_arcade3d_t *b =
+            (const wgf_ecs_priv_arcade3d_t *)wgf_ecs_priv_get(e, wgf_ecs_priv_ids()->arcade3d);
+        if (b != NULL) {
+            put(out,
+                "%s    arcade3d size=%.9g,%.9g,%.9g velocity=%.9g,%.9g,%.9g gravity=%.9g max_fall=%.9g solid_mask=%d\n",
+                pad, b->width, b->height, b->depth, b->vx, b->vy, b->vz, b->gravity, b->max_fall, b->solid_mask);
+        }
+    }
     if (wgf_actor_has_component(e, WGF_COMPONENT_VOICE)) {
         put(out, "%s", pad);
         dump_voice(out, wgf_actor_get_voice(e));
