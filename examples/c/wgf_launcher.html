@@ -91,6 +91,23 @@
       show(langSel.value || "c", sel.value);
       remember();
     });
+    // The example has the keyboard once it loads, not the dropdown, which would take Space and
+    // the arrows for itself: focus moves into the frame and its canvas.
+    frame.addEventListener("load", () => {
+      sel.blur();
+      langSel.blur();
+      frame.focus();
+      try {
+        frame.contentWindow.focus();
+        const canvas = frame.contentDocument.querySelector("canvas");
+        if (canvas) {
+          if (!canvas.hasAttribute("tabindex")) canvas.tabIndex = -1;
+          canvas.focus();
+        }
+      } catch (e) {
+        // a page from another origin: the frame's own focus is all there is
+      }
+    });
   </script>
 </body>
 </html>
