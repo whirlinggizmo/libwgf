@@ -2819,3 +2819,46 @@ Found writing the example: `wgf_body2d_set_velocity` doesn't move a kinematic bo
 ## A kinematic body moves by its velocity (2026-12-01)
 
 Rob's: `set_velocity` should move a kinematic body, as it does in Box2D and Jolt, where a kinematic body moves by its velocity and a move to a target is a velocity worked out to reach it. physics2d and physics3d moved every kinematic body and sensor to its actor each tick, which overwrote any velocity set. Now, in 2D and 3D alike, a kinematic body or a sensor moves by its velocity and spin as the game set them, and its actor follows, as a dynamic body's does. A transform the game sets still moves it there over the tick, pushing what it meets, and then its velocity is given back; a move too fast for the world ends with a jump. A static body refuses a velocity. One change in behavior: a kinematic body no longer follows its parent's moves, as a dynamic body never did. Its place is its own in the stage. Also corrected in both headers: Box2D and Jolt don't let a kinematic body touch a static or kinematic one, so a contact requires a dynamic body or a character. `physics2d-platformer` drives its lift by its velocity again.
+
+## Wasm sizes across the bindings' languages (2026-11-30)
+
+Measured by the libwgf-beef session and sent for this record, since its build folders were temporary. Emscripten 7.0.1, release web builds, against libwgf at a hash from 2026-11-30, before the SDK moved to `dist/`. Speed wasn't compared across languages. The only timing figures are tools/bench/measure_calls.py's, from JS into wasm: set 7.8 ns, get 19.9 ns, a transform 34.7 ns, a string 84.6 ns.
+
+**Without libwgf.** "hello" prints a line. "work" sorts, hashes, and fills a map. Bytes:
+
+| Build | wasm | wasm gzip | JS | JS gzip | gzip in all |
+|---|---|---|---|---|---|
+| C hello, -Oz | 1508 | 945 | 3790 | 1944 | 2889 |
+| C work, -Oz | 16801 | 8475 | 3805 | 1952 | 10427 |
+| Zen C hello, tuned | 1678 | 1042 | 3802 | 1954 | 2996 |
+| Zen C work, tuned | 21500 | 10386 | 3833 | 1971 | 12357 |
+| Beef hello, default | 59958 | 25632 | 147115 | 38995 | 64627 |
+| Beef hello, tuned | 45114 | 20545 | 21496 | 8935 | 29480 |
+| Beef work, default | 239727 | 101331 | 147406 | 38842 | 140173 |
+| Beef work, tuned | 183863 | 88295 | 21619 | 8986 | 97281 |
+| daslang hello, tuned | 126704 | 56005 | 4030 | 2131 | 58136 |
+| daslang work, tuned | 174041 | 77313 | 4028 | 2129 | 79442 |
+| Haxe hello, default | 627883 | 186278 | 19815 | 6286 | 192564 |
+| Haxe hello, tuned | 358981 | 103055 | 18416 | 5860 | 108915 |
+| Haxe work, default | 693099 | 197326 | 19814 | 6282 | 203608 |
+| Haxe work, tuned | 394592 | 109975 | 18415 | 5857 | 115832 |
+
+Tuned means:
+- **Beef:** -Oz, emmalloc, `-sFILESYSTEM=0`, minimal reflection, a runtime archive built -Oz, and no debug information. Closure compiles the JS.
+- **daslang:** standalone AOT, its runtime built with `DAS_HEAP_REPORT=0`, `DAS_TRACK_ALLOCATIONS=0`, and `DAS_ENABLE_STACK_WALK=0`, and LTO.
+- **Haxe (hxcpp):** the Haxe session's wasm-size-trim branch, with `HXCPP_COMPACT_SORT`, `HXCPP_OPTIMIZE_LINK`, and `HXCPP_EMSCRIPTEN_NO_EMBIND`.
+- **Zen C:** C, with zc's small runtime.
+
+**Asteroids on libwgf.** libwgf-daslang's game, ported function for function. Its wasm, then the page's wasm and JS gzipped:
+
+| Build | wasm | Page, gzip |
+|---|---|---|
+| libwgf's JS binding, its host trimmed | 465 KB | 217 KB |
+| Zen C | 482 KB | 219 KB |
+| Beef, tuned, without an autopilot | 543 KB | 244 KB |
+| Beef, tuned, with an autopilot | 559 KB | 251 KB |
+| Beef, default | 636 KB | 283 KB |
+| daslang | 659 KB | 286 KB |
+| Haxe to JS, its host not trimmed | 2.86 MB | 1276 KB |
+
+Beef's tuning is the same as above. An autopilot adds 16 KB of wasm. Beef's game flies its playthrough headless (none of 11 checks failed) and plays in a browser. The Haxe to JS figure isn't comparable, since its host exports every call; it was measured before a trimmed host for it existed. daslang's runtime archive has since been rebuilt with the three defines above, so a new measurement would link that one.
