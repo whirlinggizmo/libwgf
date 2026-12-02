@@ -1826,6 +1826,69 @@
   "budgets": {},
   "commit": "2759b06c 2026-12-01"
  },
+ "physics2d": {
+  "commit": "384b4129 2026-12-01",
+  "cpu": "13th Gen Intel(R) Core(TM) i9-13900HX",
+  "references": {
+   "helix-box2d": {
+    "commit": "02476511 2026-11-25",
+    "rows": {
+     "pile-1000": {
+      "count": 1000.0,
+      "ms": 0.395,
+      "ns": 395.03,
+      "settled": 180.0
+     },
+     "pile-250": {
+      "count": 250.0,
+      "ms": 0.1017,
+      "ns": 406.68,
+      "settled": 73.0
+     }
+    }
+   }
+  },
+  "rows": {
+   "movers-arcade-100": {
+    "count": 100.0,
+    "grounded": 70.0,
+    "ms": 0.0081,
+    "ns": 80.56
+   },
+   "movers-arcade-1000": {
+    "count": 1000.0,
+    "grounded": 694.0,
+    "ms": 0.0747,
+    "ns": 74.7
+   },
+   "movers-character-100": {
+    "count": 100.0,
+    "grounded": 74.0,
+    "ms": 0.1308,
+    "ns": 1308.16
+   },
+   "movers-character-1000": {
+    "count": 1000.0,
+    "grounded": 627.0,
+    "ms": 2.2326,
+    "ns": 2232.62
+   },
+   "pile-1000": {
+    "count": 1000.0,
+    "ms": 0.3206,
+    "ns": 320.6,
+    "settled": 210.0
+   },
+   "pile-250": {
+    "count": 250.0,
+    "ms": 0.0787,
+    "ns": 314.82,
+    "settled": 72.0
+   }
+  },
+  "runs": 3,
+  "variant": "linux-x64-release-headless"
+ },
  "references": {
   "libwgt": {
    "applications": {

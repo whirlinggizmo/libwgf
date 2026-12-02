@@ -34,7 +34,6 @@ alone: the application reads glibc's mallinfo2. Standard library only.
 import argparse
 import json
 import os
-import platform
 import statistics
 import subprocess
 import sys
@@ -42,6 +41,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # an embedded Python (Windows) doesn't add it
 import examples  # noqa: E402
+from machine import commit, cpu_name  # noqa: E402
 import variants  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -150,21 +150,6 @@ def check(measured, rows, local=False):
                 worse.append(f'{name}: {measured[name]["ns"]:.2f} ns, was {rows[name]["ns"]:.2f}: {ratio:.2f} times, '
                              f'{ratio / machine:.2f} times this machine\'s (allowed {ROW_TOLERANCE:g})')
     return worse, notes
-
-
-def cpu_name():
-    try:
-        for line in Path('/proc/cpuinfo').read_text().splitlines():
-            if line.startswith('model name'):
-                return line.split(':', 1)[1].strip()
-    except OSError:
-        pass
-    return platform.processor() or platform.machine()
-
-
-def commit():
-    done = subprocess.run(['git', '-C', str(ROOT), 'log', '-1', '--format=%h %cs'], capture_output=True, text=True)
-    return done.stdout.strip()
 
 
 def main():

@@ -57,7 +57,6 @@ it working and records nothing. Standard library only.
 """
 import argparse
 import json
-import platform
 import statistics
 import subprocess
 import sys
@@ -67,6 +66,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
 import examples  # noqa: E402
+from machine import commit, cpu_name  # noqa: E402
 import server  # noqa: E402
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'wgf'))
@@ -289,21 +289,6 @@ def run(site, flown, display, throttle, browser_path, timeout=600, bench=None, a
             'p99': percentile(frames, 0.99), 'worst': frames[-1],
             'over16': sum(1 for f in frames if f > 1000.0 / 60.0), 'over33': sum(1 for f in frames if f > 1000.0 / 30.0),
             'gc': len(collections), 'gcTotal': sum(collections), 'gcWorst': collections[-1] if collections else 0.0}, gpu
-
-
-def cpu_name():
-    try:
-        for line in Path('/proc/cpuinfo').read_text().splitlines():
-            if line.startswith('model name'):
-                return line.split(':', 1)[1].strip()
-    except OSError:
-        pass
-    return platform.processor() or platform.machine()
-
-
-def commit():
-    done = subprocess.run(['git', '-C', str(ROOT), 'log', '-1', '--format=%h %cs'], capture_output=True, text=True)
-    return done.stdout.strip()
 
 
 def run_speed_bench(name, args, found):

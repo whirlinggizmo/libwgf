@@ -170,6 +170,19 @@ What an actor costs (`tools/bench/measure_actors.py`, the application `tools/ben
 | store-walk | - | 2.97 | - | 3.83 | - | - |
 | store-walk-mixed | - | 2.95 | - | 3.85 | - | - |
 
+## 2D physics
+
+What a 2D mover and a crate cost (`tools/bench/measure_physics2d.py`, the application `tools/bench/physics2d/main.c`, whose header states what each row and number is): the frames' own cost, in nanoseconds a mover or a crate a tick, and in milliseconds a tick, the median of 3 runs, on 13th Gen Intel(R) Core(TM) i9-13900HX, `linux-x64-release-headless`, 384b4129 2026-12-01. The movers run, turn, and jump on one level of tiles: on the arcade body (`wgf_arcade2d.h`), a grid of cells, and as physics2d's characters (`wgf_body2d.h`), static boxes. A pile is measured from its drop until every crate is asleep (settled: that tick). helix-box2d: the same pile on helix-box2d alone, natively through hxcpp (`tools/bench/physics2d/helix/Main.hx`, helix 02476511 2026-11-25), Box2D stepped as libwgf steps it and its events read. The two worlds aren't the same to the bit, so they settle at different ticks. Their size, a platformer on each: ecs-platformer 128.3 KB, physics2d-platformer 226.9 KB of gzip (above).
+
+| row | ns | ms a tick | settled | helix-box2d: ns | helix-box2d: ms | helix-box2d: settled |
+|---|---:|---:|---:|---:|---:|---:|
+| movers-arcade-100 | 80.56 | 0.0081 | - | - | - | - |
+| movers-arcade-1000 | 74.70 | 0.0747 | - | - | - | - |
+| movers-character-100 | 1308.16 | 0.1308 | - | - | - | - |
+| movers-character-1000 | 2232.62 | 2.2326 | - | - | - | - |
+| pile-1000 | 320.60 | 0.3206 | 210 | 395.03 | 0.3950 | 180 |
+| pile-250 | 314.82 | 0.0787 | 72 | 406.68 | 0.1017 | 73 |
+
 ## Every libwgf application
 
 | application | wasm | js | wasm.gz | js.gz | wasm.br | js.br | total.gz | total.br |
