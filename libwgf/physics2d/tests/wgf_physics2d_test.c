@@ -262,6 +262,32 @@ int main(void)
     expect(wgf_actor_get_position(pusher).x == 19.0f && wgf_actor_get_position(crate).x > 19.9f,
            "the kinematic body went where it was moved, pushing the crate");
 
+    /* a kinematic body moved by its velocity, its actor following; moved by its actor between, then by its
+       velocity again; a sensor by its velocity; a static body refusing one */
+    expect(wgf_body2d_set_velocity(pusher, 2, 0) && wgf_body2d_get_velocity(pusher).x == 2.0f, "a kinematic velocity");
+    step(30);
+    expect(fabsf(wgf_actor_get_position(pusher).x - 20.0f) < 0.01f && wgf_actor_get_position(crate).x > 20.4f,
+           "moved by it, its actor following, pushing the crate");
+    wgf_actor_set_position(pusher, 30, -0.5f, 0);
+    step(1);
+    expect(fabsf(wgf_actor_get_position(pusher).x - 30.0f) < 0.01f && wgf_body2d_get_velocity(pusher).x == 2.0f,
+           "moved by its actor for a tick, its velocity given back");
+    step(30);
+    expect(fabsf(wgf_actor_get_position(pusher).x - 31.0f) < 0.01f, "then by its velocity again");
+    wgf_body2d_set_velocity(pusher, 0, 0);
+    step(10);
+    expect(fabsf(wgf_actor_get_position(pusher).x - 31.0f) < 0.01f, "stopped");
+    {
+        const wgf_actor_t zone = body(stage, 40, -10, WGF_BODY2D_TYPE_SENSOR, WGF_BODY2D_SHAPE_BOX, 1, 1);
+        expect(wgf_body2d_set_velocity(zone, 0, 3), "a sensor's velocity, before it is created");
+        step(60);
+        expect(fabsf(wgf_actor_get_position(zone).y + 7.05f) < 0.06f, "a sensor moved by it");
+        wgf_actor_destroy(zone, WGF_ACTOR_DESTROY_CHILDREN);
+    }
+    expect(!wgf_body2d_set_velocity(floor_actor, 1, 0) && !wgf_body2d_set_spin(floor_actor, 1) &&
+               wgf_body2d_get_velocity(floor_actor).x == 0.0f,
+           "a static body: refused");
+
     /* a chain, one-sided: listed left to right, its top is solid */
     {
         const float line[] = {20, 0, 30, 0};
@@ -677,6 +703,13 @@ int main(void)
         step(1);
         expect(wgf_body2d_is_grounded(hero) && fabsf(wgf_actor_get_position(hero).y + 3.4f) < 0.06f,
                "carried up 2 on it");
+        wgf_body2d_set_velocity(lift, 0, -1);
+        step(60);
+        wgf_body2d_set_velocity(lift, 0, 0);
+        step(2);
+        expect(wgf_body2d_is_grounded(hero) && fabsf(wgf_actor_get_position(lift).y + 3.25f) < 0.02f &&
+                   fabsf(wgf_actor_get_position(hero).y + 4.4f) < 0.06f,
+               "carried up 1 more, the lift moved by its velocity");
 
         /* through a sensor, which reports it, and a wall of a layer it doesn't meet */
         goal = body(level, 492, -1, WGF_BODY2D_TYPE_SENSOR, WGF_BODY2D_SHAPE_BOX, 2, 2);

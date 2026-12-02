@@ -41,6 +41,13 @@ typedef struct body_t {
     bool dirty; /* created again at the next tick */
     float velocity[3], spin[3], impulse[3];
     bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created */
+    /* a kinematic body's or a sensor's velocity and spin, as the game set them, which it moves by;
+       whether its tick moved it to where its actor was placed instead (Jolt's velocity then the one
+       reaching there, the game's given back after the step); and where that was, which a move
+       faster than Jolt's fastest finishes with a jump */
+    float drive[3], drive_spin[3];
+    bool targeted;
+    float target[3], target_rotation[4];
     wgf_vec3_t placed;            /* its actor's position and rotation as physics last left them */
     wgf_quat_t placed_rotation;
     float *edges; /* a convex or mesh body's triangles, for the debug view: 9 floats each, malloc'd */
@@ -139,6 +146,12 @@ static void put_actor(wgf_actor_t actor, const float position[3], const float ro
     actor_ptr->position = p;
     actor_ptr->rotation = wgf_quat_normalize(q);
     wgf_gfx_priv_actor_transform_changed(actor);
+}
+
+/* A kinematic body or a sensor: moved by its velocity, or by its actor (a Jolt kinematic body). */
+static bool driven(const body_t *b)
+{
+    return b->type == WGF_BODY3D_TYPE_KINEMATIC || b->type == WGF_BODY3D_TYPE_SENSOR;
 }
 
 static bool same_place(const body_t *b, const wgf_gfx_priv_actor_t *actor_ptr)
@@ -339,6 +352,9 @@ static void make_body(wgf_actor_t actor, body_t *b)
             }
         }
     }
+    memcpy(b->drive, b->moving_set ? b->velocity : (const float[3]){0, 0, 0}, sizeof(b->drive));
+    memcpy(b->drive_spin, b->moving_set ? b->spin : (const float[3]){0, 0, 0}, sizeof(b->drive_spin));
+    b->targeted = false;
     b->moving_set = b->impulse_set = false;
     free(soup.points);
     free(soup.indices);
@@ -575,7 +591,7 @@ static void tick(float dt)
     if (wgf_core_priv_is_suspended()) return; /* the game paused (wgf_loop_set_suspended): the world doesn't step */
     physics.dt = dt;
     /* the world made to match: a body created again, one the application moved placed there, a
-       kinematic one (or a sensor) taken where its actor is */
+       kinematic one (or a sensor) moved where the game placed its actor, over the step */
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
         body_t *b = (body_t *)fields[0];
@@ -590,11 +606,13 @@ static void tick(float dt)
             if (b->dirty) make_body(actor, b);
             continue;
         }
-        if (b->type == WGF_BODY3D_TYPE_KINEMATIC || b->type == WGF_BODY3D_TYPE_SENSOR) {
-            float p[3], q[4];
-            world_pose(actor, p, q);
-            wgf_physics3d_priv_jolt_body_move(b->id, p, q, dt);
-            note_place(b, actor);
+        if (driven(b)) { /* by its velocity, or to where the game placed its actor, over the tick */
+            if (!same_place(b, actor_ptr)) {
+                world_pose(actor, b->target, b->target_rotation);
+                wgf_physics3d_priv_jolt_body_move(b->id, b->target, b->target_rotation, dt);
+                note_place(b, actor);
+                b->targeted = true;
+            }
         } else if (!same_place(b, actor_ptr)) {
             float p[3], q[4];
             world_pose(actor, p, q);
@@ -612,7 +630,22 @@ static void tick(float dt)
         body_t *b = (body_t *)fields[0];
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
         float p[3], q[4];
-        if (b->type != WGF_BODY3D_TYPE_DYNAMIC || b->id == WGF_PHYSICS3D_PRIV_NO_BODY) continue;
+        if (b->id == WGF_PHYSICS3D_PRIV_NO_BODY) continue;
+        if (driven(b)) {
+            const bool moved = b->targeted || b->drive[0] != 0.0f || b->drive[1] != 0.0f || b->drive[2] != 0.0f ||
+                               b->drive_spin[0] != 0.0f || b->drive_spin[1] != 0.0f || b->drive_spin[2] != 0.0f;
+            if (b->targeted) { /* there, and the game's velocity again, for the ticks after */
+                wgf_physics3d_priv_jolt_body_get_pose(b->id, p, q);
+                if (memcmp(p, b->target, sizeof(p)) != 0 || memcmp(q, b->target_rotation, sizeof(q)) != 0) {
+                    wgf_physics3d_priv_jolt_body_set_pose(b->id, b->target, b->target_rotation);
+                }
+                wgf_physics3d_priv_jolt_body_set_velocity(b->id, b->drive, b->drive_spin);
+                b->targeted = false;
+            }
+            if (!moved) continue;
+        } else if (b->type != WGF_BODY3D_TYPE_DYNAMIC) {
+            continue;
+        }
         wgf_physics3d_priv_jolt_body_get_pose(b->id, p, q);
         put_actor(actor, p, q);
         note_place(b, actor);
@@ -890,8 +923,13 @@ static bool set_moving(wgf_actor_t actor, const float *linear, const float *angu
         if (linear != NULL) memcpy(b->velocity, linear, sizeof(b->velocity));
         return true;
     }
+    if (b->type == WGF_BODY3D_TYPE_STATIC) return false; /* never moves */
     if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY && !b->dirty) {
         float l[3], a[3];
+        if (driven(b)) { /* its own, given back after a tick that moved it to its actor */
+            if (linear != NULL) memcpy(b->drive, linear, sizeof(b->drive));
+            if (angular != NULL) memcpy(b->drive_spin, angular, sizeof(b->drive_spin));
+        }
         wgf_physics3d_priv_jolt_body_get_velocity(b->id, l, a);
         wgf_physics3d_priv_jolt_body_set_velocity(b->id, linear != NULL ? linear : l, angular != NULL ? angular : a);
         return true;

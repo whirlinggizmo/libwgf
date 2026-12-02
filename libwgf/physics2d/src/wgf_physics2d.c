@@ -47,6 +47,12 @@ typedef struct body_t {
     bool dirty; /* created again at the next tick */
     float velocity[2], spin, impulse[2];
     bool moving_set, impulse_set; /* a velocity or a push waiting for the body to be created */
+    /* a kinematic body's or a sensor's velocity and spin, as the game set them, which it moves by;
+       and whether its tick moved it to where its actor was placed instead (Box2D's velocity then
+       the one reaching there, the game's given back after the step) */
+    float drive[2], drive_spin;
+    bool targeted;
+    b2Transform target; /* where its actor was placed, which a move faster than Box2D's fastest finishes with a jump */
     wgf_vec3_t placed;            /* its actor's position and rotation as physics last left them */
     wgf_quat_t placed_rotation;
     /* a character's: the steps it climbs, the steepest ground it stands on; as its last tick
@@ -186,6 +192,12 @@ static void put_actor(wgf_actor_t actor, const float position[2], float angle)
     actor_ptr->position = p;
     actor_ptr->rotation = wgf_quat_normalize(q);
     wgf_gfx_priv_actor_transform_changed(actor);
+}
+
+/* A kinematic body or a sensor: moved by its velocity, or by its actor (a Box2D kinematic body). */
+static bool driven(const body_t *b)
+{
+    return b->type == WGF_BODY2D_TYPE_KINEMATIC || b->type == WGF_BODY2D_TYPE_SENSOR;
 }
 
 static bool same_place(const body_t *b, const wgf_gfx_priv_actor_t *actor_ptr)
@@ -554,6 +566,10 @@ static void make_body(wgf_actor_t actor, body_t *b)
         }
     }
     if (b->impulse_set && !character) b2Body_ApplyLinearImpulseToCenter(b->id, vec(b->impulse[0], b->impulse[1]), true);
+    b->drive[0] = b->moving_set ? b->velocity[0] : 0.0f; /* created at rest, but for what was set */
+    b->drive[1] = b->moving_set ? b->velocity[1] : 0.0f;
+    b->drive_spin = b->moving_set ? b->spin : 0.0f;
+    b->targeted = false;
     b->moving_set = b->impulse_set = false;
     b->impulse[0] = b->impulse[1] = 0.0f;
     b->dirty = false;
@@ -1095,7 +1111,7 @@ static void tick(float dt)
     wgf_ecs_priv_id_t entity;
     if (wgf_core_priv_is_suspended()) return; /* the game paused (wgf_loop_set_suspended): the world doesn't step */
     /* the world made to match: a body created again, one the application moved placed there, a
-       kinematic one (or a sensor) moved where its actor is over the step */
+       kinematic one (or a sensor) moved where the game placed its actor, over the step */
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
         body_t *b = (body_t *)fields[0];
@@ -1107,9 +1123,13 @@ static void tick(float dt)
             continue;
         }
         if (b->type == WGF_BODY2D_TYPE_CHARACTER) continue; /* below, once every body is in place */
-        if (b->type == WGF_BODY2D_TYPE_KINEMATIC || b->type == WGF_BODY2D_TYPE_SENSOR) {
-            b2Body_SetTargetTransform(b->id, transform_of(actor), dt, true);
-            note_place(b, actor);
+        if (driven(b)) { /* by its velocity, or to where the game placed its actor, over the tick */
+            if (!same_place(b, actor_ptr)) {
+                b->target = transform_of(actor);
+                b2Body_SetTargetTransform(b->id, b->target, dt, true);
+                note_place(b, actor);
+                b->targeted = true;
+            }
         } else if (!same_place(b, actor_ptr)) {
             const b2Transform t = transform_of(actor);
             b2Body_SetTransform(b->id, t.p, t.q);
@@ -1137,7 +1157,23 @@ static void tick(float dt)
         const wgf_actor_t actor = ((const wgf_ecs_priv_ref_t *)fields[1])->actor;
         b2Transform t;
         float p[2];
-        if (b->type != WGF_BODY2D_TYPE_DYNAMIC || !made(b) || !b2Body_IsAwake(b->id)) continue;
+        if (!made(b)) continue;
+        if (driven(b)) {
+            const bool moved = b->targeted || b->drive[0] != 0.0f || b->drive[1] != 0.0f || b->drive_spin != 0.0f;
+            if (b->targeted) { /* there, and the game's velocity again, for the ticks after */
+                const b2Transform at = b2Body_GetTransform(b->id);
+                if (at.p.x != b->target.p.x || at.p.y != b->target.p.y || at.q.c != b->target.q.c ||
+                    at.q.s != b->target.q.s) {
+                    b2Body_SetTransform(b->id, b->target.p, b->target.q);
+                }
+                b2Body_SetLinearVelocity(b->id, vec(b->drive[0], b->drive[1]));
+                b2Body_SetAngularVelocity(b->id, b->drive_spin);
+                b->targeted = false;
+            }
+            if (!moved) continue;
+        } else if (b->type != WGF_BODY2D_TYPE_DYNAMIC || !b2Body_IsAwake(b->id)) {
+            continue;
+        }
         t = b2Body_GetTransform(b->id);
         p[0] = t.p.x;
         p[1] = t.p.y;
@@ -1530,7 +1566,13 @@ static bool set_moving(wgf_actor_t actor, const float *linear, const float *angu
         if (linear != NULL) memcpy(b->velocity, linear, sizeof(b->velocity));
         return true;
     }
+    if (b->type == WGF_BODY2D_TYPE_STATIC) return false; /* never moves */
     if (made(b)) {
+        if (driven(b)) { /* its own, given back after a tick that moved it to its actor */
+            if (linear != NULL) memcpy(b->drive, linear, sizeof(b->drive));
+            if (angular != NULL) b->drive_spin = *angular;
+            if (b->targeted) return true; /* Box2D's, until the step, the one reaching the actor */
+        }
         if (linear != NULL) b2Body_SetLinearVelocity(b->id, vec(linear[0], linear[1]));
         if (angular != NULL) b2Body_SetAngularVelocity(b->id, *angular);
         return true;

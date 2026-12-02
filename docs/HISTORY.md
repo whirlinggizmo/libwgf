@@ -2815,3 +2815,7 @@ Measured (benchmarks.md, "2D physics"; `tools/bench/measure_physics2d.py`), on o
 
 Found writing the example: `wgf_body2d_set_velocity` doesn't move a kinematic body, since its actor's transform places it each tick; the example moves its lift by its actor.
 
+
+## A kinematic body moves by its velocity (2026-12-01)
+
+Rob's: `set_velocity` should move a kinematic body, as it does in Box2D and Jolt, where a kinematic body moves by its velocity and a move to a target is a velocity worked out to reach it. physics2d and physics3d moved every kinematic body and sensor to its actor each tick, which overwrote any velocity set. Now, in 2D and 3D alike, a kinematic body or a sensor moves by its velocity and spin as the game set them, and its actor follows, as a dynamic body's does. A transform the game sets still moves it there over the tick, pushing what it meets, and then its velocity is given back; a move too fast for the world ends with a jump. A static body refuses a velocity. One change in behavior: a kinematic body no longer follows its parent's moves, as a dynamic body never did. Its place is its own in the stage. Also corrected in both headers: Box2D and Jolt don't let a kinematic body touch a static or kinematic one, so a contact requires a dynamic body or a character. `physics2d-platformer` drives its lift by its velocity again.

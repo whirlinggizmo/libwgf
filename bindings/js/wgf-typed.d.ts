@@ -1577,8 +1577,9 @@ export type Body2d = raw.wgf_actor_t;
 /**
  * Contacts and sensors raise world events (wgf_world.h), as 3D bodies' do (wgf_body3d.h).
  *
- * A contact is reported for two solid bodies that begin to touch, one of them moving: dynamic,
- * kinematic, or a character.
+ * A contact is reported for two solid bodies that begin to touch, one of them dynamic or a
+ * character. A kinematic body touches dynamic bodies and characters, but not static or kinematic
+ * ones.
  * - CONTACT_BEGIN is reported to each, with the other's layer.
  * - CONTACT_END is reported when they stop touching, or one is destroyed or created again.
  * - A behavior hears it as onContactBegin.
@@ -1608,9 +1609,12 @@ export declare const Body2d: {
      * created again from them, at rest. Set them together, before the first tick, as a scene does.
      *
      * The actor's transform is the body's: its position's x and y, and its rotation about z.
-     * - Each tick, the actor is set to where the world moved a dynamic body.
+     * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
+     *   sensor moving by its velocity.
      * - A transform your game sets places the body there. A static or dynamic body jumps there. A
-     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets, and
+     *   then moves by its velocity again. A move too fast for the world ends with a jump.
+     * - A parent's move doesn't move the body. Its place is its own in the stage.
      *
      * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
      * the actor may be anywhere in the stage's tree.
@@ -1635,9 +1639,12 @@ export declare const Body2d: {
      * created again from them, at rest. Set them together, before the first tick, as a scene does.
      *
      * The actor's transform is the body's: its position's x and y, and its rotation about z.
-     * - Each tick, the actor is set to where the world moved a dynamic body.
+     * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
+     *   sensor moving by its velocity.
      * - A transform your game sets places the body there. A static or dynamic body jumps there. A
-     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets.
+     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets, and
+     *   then moves by its velocity again. A move too fast for the world ends with a jump.
+     * - A parent's move doesn't move the body. Its place is its own in the stage.
      *
      * A shape's size isn't scaled with its actor. The body's place is in its 2D stage's space, and
      * the actor may be anywhere in the stage's tree.
@@ -1837,6 +1844,10 @@ export declare const Body2d: {
      * - The spin is in radians a second, positive turning as wgf_actor_set_rotation's z does.
      * - add_impulse pushes it through its center, in kilogram units a second.
      *
+     * A kinematic body or a sensor moves by its velocity and spin as you set them, whatever is in its
+     * way: it pushes dynamic bodies aside, and passes through static and kinematic ones. Set it to 0
+     * to stop it. A static body never moves: the setters return false for one.
+     *
      * A body not yet created in the world (before its first tick) reads 0, and receives them when it
      * is created.
      */
@@ -1937,8 +1948,9 @@ export type Body3d = raw.wgf_actor_t;
 /**
  * Contacts and sensors raise world events (wgf_world.h).
  *
- * A contact is reported for two solid bodies that begin to touch, one of them moving: dynamic,
- * kinematic, or a character.
+ * A contact is reported for two solid bodies that begin to touch, one of them dynamic or a
+ * character. A kinematic body touches dynamic bodies and characters, but not static or kinematic
+ * ones.
  * - CONTACT_BEGIN is reported to each, with the other's layer.
  * - CONTACT_END is reported when they stop touching, or one is destroyed.
  * - A behavior hears it as onContactBegin.
@@ -1967,9 +1979,12 @@ export declare const Body3d: {
      * tick, as a scene does.
      *
      * The actor's transform is the body's:
-     * - Each tick, the actor is set to where the world moved a dynamic body.
+     * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
+     *   sensor moving by its velocity.
      * - A transform your game sets places the body there. A static or dynamic body jumps there. A
-     *   kinematic body is moved there over the tick, pushing the bodies it meets.
+     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets, and
+     *   then moves by its velocity again. A move too fast for the world ends with a jump.
+     * - A parent's move doesn't move the body. Its place is its own in the stage.
      *
      * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
      * read from the models at and under the actor, as they are drawn. That includes the actor's
@@ -1998,9 +2013,12 @@ export declare const Body3d: {
      * tick, as a scene does.
      *
      * The actor's transform is the body's:
-     * - Each tick, the actor is set to where the world moved a dynamic body.
+     * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
+     *   sensor moving by its velocity.
      * - A transform your game sets places the body there. A static or dynamic body jumps there. A
-     *   kinematic body is moved there over the tick, pushing the bodies it meets.
+     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets, and
+     *   then moves by its velocity again. A move too fast for the world ends with a jump.
+     * - A parent's move doesn't move the body. Its place is its own in the stage.
      *
      * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
      * read from the models at and under the actor, as they are drawn. That includes the actor's
@@ -2149,6 +2167,10 @@ export declare const Body3d: {
      * - The velocity is in units a second.
      * - The spin is in radians a second about each axis.
      * - add_impulse pushes it through its center, in kilogram units a second.
+     *
+     * A kinematic body or a sensor moves by its velocity and spin as you set them, whatever is in its
+     * way: it pushes dynamic bodies aside, and passes through static and kinematic ones. Set it to 0
+     * to stop it. A static body never moves: the setters return false for one.
      *
      * A body not yet created in the world (before its first tick) reads 0, and receives them when it
      * is created.

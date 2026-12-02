@@ -250,6 +250,25 @@ int main(void)
     }
     expect(wgf_actor_get_position(ball).x > 11.6f, "a kinematic box pushed the ball along");
 
+    /* a kinematic body moved by its velocity, its actor following; moved by its actor between, then by its
+       velocity again; a static body refusing one */
+    expect(wgf_body3d_set_velocity(pusher, 0, 0, 2) && wgf_body3d_get_velocity(pusher).z == 2.0f,
+           "a kinematic velocity");
+    step(30);
+    expect(fabsf(wgf_actor_get_position(pusher).z - 1.0f) < 0.01f, "moved by it, its actor following");
+    wgf_actor_set_position(pusher, 30, 0.5f, 0);
+    step(1);
+    expect(fabsf(wgf_actor_get_position(pusher).x - 30.0f) < 0.01f && wgf_body3d_get_velocity(pusher).z == 2.0f,
+           "moved by its actor for a tick (too fast for Jolt: ended with a jump), its velocity given back");
+    step(30);
+    expect(fabsf(wgf_actor_get_position(pusher).z - 1.0f) < 0.01f, "then by its velocity again");
+    wgf_body3d_set_velocity(pusher, 0, 0, 0);
+    step(10);
+    expect(fabsf(wgf_actor_get_position(pusher).z - 1.0f) < 0.01f, "stopped");
+    expect(!wgf_body3d_set_velocity(floor_actor, 1, 0, 0) && !wgf_body3d_set_spin(floor_actor, 0, 1, 0) &&
+               wgf_body3d_get_velocity(floor_actor).x == 0.0f,
+           "a static body: refused");
+
     /* a car */
     car = put(stage, 0, 1, 20);
     wgf_actor_add_component(car, WGF_COMPONENT_BODY3D);

@@ -41,8 +41,8 @@
 #define COIN 4
 
 static wgf_actor_t stage, hero, lift, lantern, rope, label;
-static int coins_left, coins_taken, facing = 1, lift_direction = -1;
-static float air_time, since_jump, since_check, checked_x, lift_y = LIFT_LOW;
+static int coins_left, coins_taken, facing = 1;
+static float air_time, since_jump, since_check, checked_x;
 static bool played, show_bodies; /* played: a key pressed, so no longer running by itself */
 
 /* A shape drawn, with a body of the same size. */
@@ -113,8 +113,9 @@ static void init(void *user)
     box(314, FLOOR - 30, 108, 60, WGF_BODY2D_TYPE_STATIC, wall);
     box(-200, 30, 120, 12, WGF_BODY2D_TYPE_STATIC, WGF_COLOR_SKYBLUE);
 
-    /* The lift: kinematic, moved by the game each tick, carrying the hero. */
+    /* The lift: kinematic, moved by its velocity, carrying the hero. */
     lift = box(-320, LIFT_LOW, 64, 12, WGF_BODY2D_TYPE_KINEMATIC, WGF_COLOR_SKYBLUE);
+    wgf_body2d_set_velocity(lift, 0, -LIFT_SPEED);
 
     /* A pile of crates, dynamic. */
     for (i = 0; i < 6; i++) {
@@ -181,6 +182,7 @@ static void tick(void *user)
     const bool right = wgf_keyboard_is_down(WGF_KEY_RIGHT) || wgf_keyboard_is_down(WGF_KEY_D);
     bool jump = wgf_keyboard_is_pressed(WGF_KEY_SPACE);
     const float x = wgf_actor_get_position(hero).x;
+    const float lift_y = wgf_actor_get_position(lift).y;
     int events[4 * 32], n, i;
     (void)user;
 
@@ -204,13 +206,9 @@ static void tick(void *user)
         since_jump = 0;
     }
 
-    /* The lift: a kinematic body follows its actor, moved over the tick, turning back at either end. */
-    lift_y += LIFT_SPEED * (float)lift_direction * dt;
-    if (lift_y <= LIFT_HIGH || lift_y >= LIFT_LOW) {
-        lift_y = lift_y <= LIFT_HIGH ? LIFT_HIGH : LIFT_LOW;
-        lift_direction = -lift_direction;
-    }
-    wgf_actor_set_position(lift, -320, lift_y, 0);
+    /* The lift turns back at either end. */
+    if (lift_y <= LIFT_HIGH) wgf_body2d_set_velocity(lift, 0, LIFT_SPEED);
+    if (lift_y >= LIFT_LOW) wgf_body2d_set_velocity(lift, 0, -LIFT_SPEED);
 
     n = wgf_world_pop_events(events, 4 * 32);
     for (i = 0; i < n; i += 4) { /* a coin touched (the other's layer, COIN): taken */
