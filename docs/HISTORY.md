@@ -2862,3 +2862,18 @@ Tuned means:
 | Haxe to JS, its host not trimmed | 2.86 MB | 1276 KB |
 
 Beef's tuning is the same as above. An autopilot adds 16 KB of wasm. Beef's game flies its playthrough headless (none of 11 checks failed) and plays in a browser. The Haxe to JS figure isn't comparable, since its host exports every call; it was measured before a trimmed host for it existed. daslang's runtime archive has since been rebuilt with the three defines above, so a new measurement would link that one.
+
+## Moving platforms for the arcade body (2026-12-01)
+
+Rob's: an arcade body (`wgf_arcade2d.h`) rides a moving platform, as physics2d's character rides a lift. A check had found it wasn't carried. Moving sideways, the platform slid out from under it. Rising, the platform passed up through it, and it fell through the world. Going down, it followed in hops, in the air the whole time.
+
+**Carried, not parented (Rob's).** Rob first proposed parenting it to the platform on landing. It is carried instead, so it stays under its own parent, where its solids and grid are, and its position and velocity keep their meaning in its own space. Godot's character body and Phaser's arcade physics carry the same way.
+
+**What was built.** Each tick the system gathers the solid colliders' bounds, as before, and keeps the last tick's, so each collider's displacement since then is known. An arcade body remembers the collider it stands on at the end of its tick: the one under the most of its bottom. Before its own move:
+- It is moved by that collider's displacement, against the other solids, so a wall stops it while the platform slides on. Whether a motion or the game moved the collider makes no difference. A move by the game of any size carries it, a teleport too.
+- It is set exactly on that collider's top after a carry that ends on it, so the move after it starts outside it (`wgf_collide2d_move_rects` leaves a box that starts inside a solid where it is).
+- A collider that moved into it pushes it out the way that collider moved, on the axis needing the smaller push, against the other solids.
+
+Then it moves as before. A rising platform carries it up and grounds it. A platform going down carries it down, grounded every tick, since gravity then presses it onto the top it was put on. Running off the edge or jumping leaves the platform, since it no longer stands on it. Its velocity isn't changed by a carry.
+
+`ecs-platformer` gained a platform moved by a motion across the level, turning at its ends. Tests: carried across by a motion, its own velocity 0; stopped by a wall while the platform slides on; carried back when the game puts the platform back; carried up and down by the game's moves, grounded each tick; not carried after a jump; pushed up by a collider rising into it from below. The 3D arcade body, still on the ROADMAP, is carried the same way.

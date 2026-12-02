@@ -63,6 +63,7 @@ typedef struct wgf_ecs_priv_arcade2d_t {
     int32_t solid_mask;
     float air_time;
     bool grounded, left, right, above; /* what it touched at its last tick */
+    wgf_actor_t ground;                /* the collider it stood on at its last tick, or 0: it carries it */
 } wgf_ecs_priv_arcade2d_t;
 
 /* The store's ids of the components, made as it starts. */

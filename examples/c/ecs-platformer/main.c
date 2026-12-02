@@ -9,6 +9,7 @@
 #include "wgf_component.h"
 #include "wgf_keyboard.h"
 #include "wgf_loop.h"
+#include "wgf_motion.h"
 #include "wgf_render.h"
 #include "wgf_shape2d.h"
 #include "wgf_stage2d.h"
@@ -17,7 +18,8 @@
 #include "wgf_world.h"
 
 /* 2D collision on actors: a hero (a 2D body, its collider a rectangle) running and jumping
- * over a grid of solid cells and onto a floating platform (a solid rectangle collider), and
+ * over a grid of solid cells, onto a floating platform (a solid rectangle collider), and onto
+ * a moving one (a motion carries it across, and it carries the hero standing on it), and
  * picking up coins of every collider shape -- circles, a polygon, a segment -- as triggers.
  * Left and right (or A and D) run, Space jumps (a moment after leaving a ledge too); with no
  * key down it runs back and forth by itself and jumps now and then. Escape quits where
@@ -31,6 +33,9 @@
 #define RUN 220.0f
 #define JUMP 560.0f
 #define COYOTE 0.1f
+#define FERRY_SPEED 70.0f
+#define FERRY_LEFT -300.0f
+#define FERRY_RIGHT -20.0f
 
 static const char level[ROWS][COLUMNS + 1] = {
     "#########################",
@@ -49,7 +54,7 @@ static const char level[ROWS][COLUMNS + 1] = {
     "#########################",
 };
 
-static wgf_actor_t world, hero, label;
+static wgf_actor_t world, hero, label, ferry;
 static int cells[ROWS * COLUMNS], coins_left, coins_taken, facing = 1;
 static float since_jump;
 static bool played; /* a key pressed: no longer running by itself */
@@ -102,6 +107,13 @@ static void init(void *user)
     wgf_actor_add_component(platform, WGF_COMPONENT_COLLIDER);
     wgf_collider_set_rectangle(platform, 128, 16);
 
+    ferry = block(FERRY_LEFT, 8, 96, 16, WGF_COLOR_LIME); /* the moving platform */
+    wgf_shape2d_set_pivot(ferry, 0.5f, 0.5f);
+    wgf_actor_add_component(ferry, WGF_COMPONENT_COLLIDER);
+    wgf_collider_set_rectangle(ferry, 96, 16);
+    wgf_actor_add_component(ferry, WGF_COMPONENT_MOTION);
+    wgf_motion_set_velocity(ferry, FERRY_SPEED, 0, 0);
+
     for (c = 0; c < 4; c++) { /* coins: circles over the floor, a diamond, a bar */
         shape = wgf_shape2d_create();
         wgf_shape2d_set_circle(shape, 8);
@@ -151,6 +163,11 @@ static void frame(void *user)
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 
+    { /* the moving platform turns at its ends */
+        const float x = wgf_actor_get_position(ferry).x;
+        if (x >= FERRY_RIGHT) wgf_motion_set_velocity(ferry, -FERRY_SPEED, 0, 0);
+        if (x <= FERRY_LEFT) wgf_motion_set_velocity(ferry, FERRY_SPEED, 0, 0);
+    }
     since_jump += dt;
     played = played || left || right || jump;
     if (!played) { /* by itself: turned back at a wall, a jump every second and a half */

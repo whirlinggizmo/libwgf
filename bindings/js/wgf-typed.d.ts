@@ -805,6 +805,13 @@ export type Arcade2d = raw.wgf_actor_t;
  * - The parent's grid of solid cells (see wgf_arcade2d_set_grid), such as a tilemap's walls
  *   and floors.
  *
+ * Before it moves, it is carried by the collider it stood on at its last tick, by however far
+ * that collider moved since then, whether a motion or the game moved it. So it rides a moving
+ * platform: across, up, and down, grounded on it. Running off its edge or jumping leaves it.
+ * A collider that moved into it pushes it out the way that collider moved. A carry or a push
+ * is stopped by the other solids, as its own move is. Its velocity is its own, and the carry
+ * doesn't change it.
+ *
  * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *

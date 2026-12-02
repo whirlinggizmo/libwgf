@@ -539,6 +539,79 @@ int main(void)
         count_events(0, 0, 0);
     }
 
+    { /* 2D bodies on moving platforms: carried across, up, and down, and pushed up by one rising */
+        const wgf_actor_t platform = make(stage), wall = make(stage), hero = make(stage), lift = make(stage);
+        int i;
+        wgf_actor_add_component(platform, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_rectangle(platform, 100, 20);
+        wgf_actor_set_position(platform, 2000, 2100, 0); /* its top at 2090 */
+        wgf_actor_add_component(wall, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_rectangle(wall, 20, 200);
+        wgf_actor_set_position(wall, 2140, 2000, 0); /* its left at 2130 */
+        wgf_actor_add_component(hero, WGF_COMPONENT_ARCADE2D);
+        wgf_arcade2d_set_size(hero, 10, 10);
+        wgf_arcade2d_set_gravity(hero, 1000);
+        wgf_actor_set_position(hero, 2000, 2070, 0);
+        for (i = 0; i < 60; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).y, 2085) && wgf_arcade2d_is_grounded(hero), "on the platform");
+        wgf_actor_add_component(platform, WGF_COMPONENT_MOTION);
+        wgf_motion_set_velocity(platform, 60, 0, 0);
+        for (i = 0; i < 30; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).x, 2030) && near(wgf_actor_get_position(hero).y, 2085) &&
+                   wgf_arcade2d_is_grounded(hero) && near(wgf_arcade2d_get_velocity(hero).x, 0),
+               "carried across by its motion, its own velocity still 0");
+        for (i = 0; i < 120; i++) step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).x, 2125) && wgf_arcade2d_is_grounded(hero),
+               "the wall stops it; the platform slides on under it");
+        wgf_motion_set_velocity(platform, 0, 0, 0);
+        wgf_actor_set_position(platform, 2000, 2100, 0);
+        step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).x, 1975), "the platform put back by the game: carried back with it");
+        wgf_actor_set_position(hero, 2000, 2085, 0);
+        step(1.0f / 60.0f);
+        for (i = 0; i < 30; i++) { /* moved by the game each tick */
+            const wgf_vec3_t at = wgf_actor_get_position(platform);
+            wgf_actor_set_position(platform, at.x, at.y - 2, 0);
+            step(1.0f / 60.0f);
+        }
+        expect(near(wgf_actor_get_position(hero).y, 2025) && wgf_arcade2d_is_grounded(hero),
+               "carried up as the game raises it, standing on it");
+        for (i = 0; i < 30; i++) {
+            const wgf_vec3_t at = wgf_actor_get_position(platform);
+            wgf_actor_set_position(platform, at.x, at.y + 3, 0);
+            step(1.0f / 60.0f);
+            expect(wgf_arcade2d_is_grounded(hero), "carried down, grounded every tick");
+        }
+        expect(near(wgf_actor_get_position(hero).y, 2115), "carried down with it");
+        wgf_arcade2d_set_velocity(hero, 0, -300);
+        step(1.0f / 60.0f);
+        {
+            const wgf_vec3_t at = wgf_actor_get_position(platform);
+            wgf_actor_set_position(platform, at.x + 50, at.y, 0);
+        }
+        step(1.0f / 60.0f);
+        expect(!wgf_arcade2d_is_grounded(hero) && near(wgf_actor_get_position(hero).x, 2000),
+               "jumped off: no longer carried");
+        wgf_actor_add_component(lift, WGF_COMPONENT_COLLIDER);
+        wgf_collider_set_rectangle(lift, 40, 20);
+        wgf_actor_set_position(lift, 2300, 2100, 0);
+        wgf_arcade2d_set_velocity(hero, 0, 0);
+        wgf_arcade2d_set_gravity(hero, 0); /* floating just above it */
+        wgf_actor_set_position(hero, 2300, 2080, 0);
+        step(1.0f / 60.0f);
+        wgf_actor_set_position(lift, 2300, 2092, 0); /* its top at 2082, into the box (bottom 2085) */
+        wgf_arcade2d_set_gravity(hero, 1000);
+        step(1.0f / 60.0f);
+        expect(near(wgf_actor_get_position(hero).y, 2077) && wgf_arcade2d_is_grounded(hero),
+               "a solid rising into it pushes it up onto it");
+        wgf_actor_destroy(platform, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(wall, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(lift, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(hero, WGF_ACTOR_DESTROY_CHILDREN);
+        step(0.0f);
+        count_events(0, 0, 0);
+    }
+
     /* the probes */
     wgf_actor_add_behavior(a, "Rock");
     wgf_actor_add_behavior(a, "Rock"); /* two of a name: the actor counted once */
