@@ -159,6 +159,13 @@ function collide2d() {
         expect(Collide3d.raySphere(-5, 0, 0, 1, 0, 0, 0, 0, 0, 1, hit3) && near(hit3[7], 4)
             && Collide3d.rayBox(0, 5, 0, 0, -1, 0, -1, -1, -1, 1, 1, 1, hit3)
             && Collide3d.rayTriangle(1, 1, 0, 0, 0, 1, [0, 0, 5, 4, 0, 5, 0, 4, 5], hit3) && near(hit3[7], 5), "rays");
+        expect(Collide3d.sweepBoxBox(0, 0, 0, 1, 1, 1, 4, 0, 0, 3, 0, 0, 4, 1, 1, hit3) && near(hit3[7], 0.5)
+            && Collide3d.sweepSphereSphere(0, 0, 0, 1, 0, 0, 10, 0, 0, 5, 1, hit3) && near(hit3[7], 0.3), "3D sweeps");
+        const out3 = zeros(9);
+        expect(Collide3d.moveBoxes(0, 0.5, 0, 1, 1.5, 1, 0, -2, 0, [-10, -1, -10, 10, 0, 10], out3) && near(out3[1], 0)
+            && out3[5] === 1, "a box moved onto a floor");
+        expect(Collide3d.moveCells(0.25, 1.5, 0.25, 0.75, 2.5, 0.75, 0, -3, 0, 1, [1, 1, 1, 1], 2, 2, out3)
+            && near(out3[1], 1) && out3[5] === 1, "a box moved onto a level of cells");
         const path = [0, 0, 5, 10, 10, 0];
         expect(Spline.getSegmentCount(SplineKind.BEZIER_QUADRATIC, path) === 1
             && near(Spline.getPoint(SplineKind.BEZIER_QUADRATIC, path, 0.5).y, 5), "a spline's point");

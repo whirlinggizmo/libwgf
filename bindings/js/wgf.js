@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f60a50a276e49e5d" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "e6d7df93083f71b3" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -2303,6 +2303,89 @@ export function wgf_collide3d_ray_triangle(ox, oy, oz, dx, dy, dz, points, hit) 
     const hitPointer = arrayOut(hit, 1);
     const value = host["_wgf_collide3d_ray_triangle"](ox, oy, oz, dx, dy, dz, pointsPointer, lengthOf(points), hitPointer, lengthOf(hit));
     arrayBack(hitPointer, hit, "HEAPF32");
+    return value !== 0;
+}
+
+// wgf: call wgf_collide3d_sweep_box_box
+/**
+ * Sweeps a box, or a sphere, by dx, dy, dz, and tests whether it meets another on the way.
+ *
+ * Only a meeting within the move counts: a time of 1 or less. The point in the hit is the
+ * moving shape's place at that time: a box's least corner, a sphere's center. If they already
+ * overlap, the time is 0 and the normal is 0, 0, 0.
+ *
+ * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_collide3d_sweep_box_box(ax0, ay0, az0, ax1, ay1, az1, dx, dy, dz, bx0, by0, bz0, bx1, by1, bz1, hit) {
+    const hitPointer = arrayOut(hit, 0);
+    const value = host["_wgf_collide3d_sweep_box_box"](ax0, ay0, az0, ax1, ay1, az1, dx, dy, dz, bx0, by0, bz0, bx1, by1, bz1, hitPointer, lengthOf(hit));
+    arrayBack(hitPointer, hit, "HEAPF32");
+    return value !== 0;
+}
+
+// wgf: call wgf_collide3d_sweep_sphere_sphere
+/**
+ * Sweeps a box, or a sphere, by dx, dy, dz, and tests whether it meets another on the way.
+ *
+ * See wgf_collide3d_sweep_box_box for the rest.
+ *
+ * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_collide3d_sweep_sphere_sphere(ax, ay, az, ar, dx, dy, dz, bx, by, bz, br, hit) {
+    const hitPointer = arrayOut(hit, 0);
+    const value = host["_wgf_collide3d_sweep_sphere_sphere"](ax, ay, az, ar, dx, dy, dz, bx, by, bz, br, hitPointer, lengthOf(hit));
+    arrayBack(hitPointer, hit, "HEAPF32");
+    return value !== 0;
+}
+
+// wgf: call wgf_collide3d_move_boxes
+/**
+ * Moves a box by dx, dy, dz and slides it along the solids it meets.
+ *
+ * The box is axis-aligned: its least corner, then its greatest. It moves along x first, and
+ * stops at the nearest solid's side in the direction it moves. Then it moves along z at its
+ * new x, and then along y, in the same way. A box that starts inside a solid is left where it
+ * is on that axis.
+ *
+ * As many of these values as fit in `out_count` are written to `out`:
+ * - 0, 1, 2: where the box's least corner ended, x, y, and z.
+ * - 3 to 8: whether its side toward -x, +x, -y, +y, -z, and +z met a solid, 1 or 0. With y
+ *   up, a -y side of 1 means the box is standing on a solid, and a +y side of 1 that it hit
+ *   its head.
+ *
+ * The solids are one of these:
+ * - move_boxes: solid boxes in `boxes`, six floats each (least corner, then greatest),
+ *   `count` floats in all.
+ * - move_cells: a grid of `count` cells in `cells`. A nonzero cell is solid. Each cell is a
+ *   cube `size` on a side, and cell 0's least corner is at 0, 0, 0. `columns` go along x and
+ *   `rows` along z, and the grid's levels go up along y: the cell at a column, row, and level
+ *   is cells[(level * rows + row) * columns + column]. Outside the grid is open.
+ *
+ * Returns false if there isn't an `out` (NULL, or an `out_count` of 0).
+ *
+ * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_collide3d_move_boxes(x0, y0, z0, x1, y1, z1, dx, dy, dz, boxes, out) {
+    const boxesPointer = arrayIn(boxes, 0, "HEAPF32");
+    const outPointer = arrayOut(out, 1);
+    const value = host["_wgf_collide3d_move_boxes"](x0, y0, z0, x1, y1, z1, dx, dy, dz, boxesPointer, lengthOf(boxes), outPointer, lengthOf(out));
+    arrayBack(outPointer, out, "HEAPF32");
+    return value !== 0;
+}
+
+// wgf: call wgf_collide3d_move_cells
+/**
+ * Moves a box by dx, dy, dz and slides it along the solids it meets.
+ *
+ * See wgf_collide3d_move_boxes for the rest.
+ *
+ * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_collide3d_move_cells(x0, y0, z0, x1, y1, z1, dx, dy, dz, size, cells, columns, rows, out) {
+    const cellsPointer = arrayIn(cells, 0, "HEAP32");
+    const outPointer = arrayOut(out, 1);
+    const value = host["_wgf_collide3d_move_cells"](x0, y0, z0, x1, y1, z1, dx, dy, dz, size, cellsPointer, lengthOf(cells), columns, rows, outPointer, lengthOf(out));
+    arrayBack(outPointer, out, "HEAPF32");
     return value !== 0;
 }
 

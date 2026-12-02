@@ -183,3 +183,170 @@ bool wgf_collide3d_ray_triangle(float ox, float oy, float oz, float dx, float dy
     fill(hit, hit_count, normal, 0, point, t);
     return true;
 }
+
+bool wgf_collide3d_sweep_box_box(float ax0, float ay0, float az0, float ax1, float ay1, float az1, float dx, float dy,
+                                 float dz, float bx0, float by0, float bz0, float bx1, float by1, float bz1, float *hit,
+                                 int hit_count)
+{
+    float found[FIELDS];
+    if (ax0 < bx1 && ax1 > bx0 && ay0 < by1 && ay1 > by0 && az0 < bz1 && az1 > bz0) {
+        const float zero[3] = {0, 0, 0}, corner[3] = {ax0, ay0, az0};
+        fill(hit, hit_count, zero, 0, corner, 0);
+        return true;
+    }
+    /* a's least corner as a ray against b grown by a's size (their Minkowski sum) */
+    if (!wgf_collide3d_ray_box(ax0, ay0, az0, dx, dy, dz, bx0 - (ax1 - ax0), by0 - (ay1 - ay0), bz0 - (az1 - az0), bx1,
+                               by1, bz1, found, FIELDS) ||
+        found[TIME] > 1.0f || (found[NX] == 0 && found[NY] == 0 && found[NZ] == 0)) {
+        return false; /* not met within the move, or touching and moving away */
+    }
+    fill(hit, hit_count, found, 0, &found[X], found[TIME]);
+    return true;
+}
+
+bool wgf_collide3d_sweep_sphere_sphere(float ax, float ay, float az, float ar, float dx, float dy, float dz, float bx,
+                                       float by, float bz, float br, float *hit, int hit_count)
+{
+    float found[FIELDS];
+    if (!wgf_collide3d_ray_sphere(ax, ay, az, dx, dy, dz, bx, by, bz, ar + br, found, FIELDS) || found[TIME] > 1.0f)
+        return false;
+    fill(hit, hit_count, found, 0, &found[X], found[TIME]);
+    return true;
+}
+
+/* ------------------------------------------------------------ move and slide ---- */
+
+typedef struct solids_t {
+    const float *boxes; /* six floats each; NULL for a grid */
+    const int *cells;
+    int count, columns, rows, levels;
+    float size;
+} solids_t;
+
+#define EPS 1e-4f
+
+/* The grid's cells a span along `axis` covers, clamped to the grid: false for none. */
+static bool span(const solids_t *s, int axis, float lo, float hi, int *first, int *last)
+{
+    const int n = axis == 0 ? s->columns : axis == 1 ? s->levels : s->rows;
+    *first = (int)floorf(lo / s->size);
+    *last = (int)floorf((hi - EPS) / s->size);
+    if (*first < 0) *first = 0;
+    if (*last >= n) *last = n - 1;
+    return *first <= *last;
+}
+
+static bool solid_cell(const solids_t *s, int c, int level, int r)
+{
+    if (c < 0 || r < 0 || level < 0 || c >= s->columns || r >= s->rows || level >= s->levels) return false;
+    return s->cells[((long)level * s->rows + r) * s->columns + c] != 0;
+}
+
+/* Whether any solid overlaps the box (strictly: touching isn't overlapping). */
+static bool blocked(const solids_t *s, const float lo[3], const float hi[3])
+{
+    int i;
+    if (s->boxes != NULL) {
+        for (i = 0; i + 5 < s->count; i += 6) {
+            const float *b = &s->boxes[i];
+            if (lo[0] < b[3] && hi[0] > b[0] && lo[1] < b[4] && hi[1] > b[1] && lo[2] < b[5] && hi[2] > b[2])
+                return true;
+        }
+        return false;
+    } else {
+        int c0, c1, l0, l1, r0, r1, c, l, r;
+        if (!span(s, 0, lo[0], hi[0], &c0, &c1) || !span(s, 1, lo[1], hi[1], &l0, &l1) ||
+            !span(s, 2, lo[2], hi[2], &r0, &r1)) {
+            return false;
+        }
+        for (l = l0; l <= l1; l++) {
+            for (r = r0; r <= r1; r++) {
+                for (c = c0; c <= c1; c++) {
+                    if (solid_cell(s, c, l, r)) return true;
+                }
+            }
+        }
+        return false;
+    }
+}
+
+/* How far along `axis` the box can go toward `delta` before a solid: the solids' sides the way
+ * it moves, the nearest that its span on the other two axes meets. */
+static float travel(const solids_t *s, const float lo[3], const float hi[3], float delta, int axis, bool *met)
+{
+    const int u = (axis + 1) % 3, v = (axis + 2) % 3; /* the other two axes */
+    float best = delta;
+    int i;
+    *met = false;
+    if (delta == 0 || blocked(s, lo, hi)) return 0.0f; /* starting inside a solid: left where it is */
+    if (s->boxes != NULL) {
+        for (i = 0; i + 5 < s->count; i += 6) {
+            const float *b = &s->boxes[i];
+            if (!(lo[u] < b[3 + u] && hi[u] > b[u] && lo[v] < b[3 + v] && hi[v] > b[v])) continue;
+            if (delta > 0 && b[axis] >= hi[axis] && b[axis] - hi[axis] < best) best = b[axis] - hi[axis], *met = true;
+            if (delta < 0 && b[3 + axis] <= lo[axis] && b[3 + axis] - lo[axis] > best) {
+                best = b[3 + axis] - lo[axis];
+                *met = true;
+            }
+        }
+        return best;
+    } else { /* step cell by cell the way it moves, the first solid layer of cells stopping it */
+        const float size = s->size, lead = delta > 0 ? hi[axis] : lo[axis];
+        int line = delta > 0 ? (int)floorf((lead - EPS) / size) + 1 : (int)floorf(lead / size) - 1;
+        const int last = delta > 0 ? (int)floorf((lead + delta - EPS) / size) : (int)floorf((lead + delta) / size);
+        int u0, u1, v0, v1, a, b;
+        if (!span(s, u, lo[u], hi[u], &u0, &u1) || !span(s, v, lo[v], hi[v], &v0, &v1)) return delta;
+        for (; delta > 0 ? line <= last : line >= last; line += delta > 0 ? 1 : -1) {
+            for (a = u0; a <= u1; a++) {
+                for (b = v0; b <= v1; b++) {
+                    int at[3];
+                    at[axis] = line, at[u] = a, at[v] = b;
+                    if (!solid_cell(s, at[0], at[1], at[2])) continue;
+                    *met = true;
+                    return delta > 0 ? (float)line * size - lead : (float)(line + 1) * size - lead;
+                }
+            }
+        }
+        return delta;
+    }
+}
+
+static bool move(const solids_t *s, const float box[6], const float d[3], float *out, int out_count)
+{
+    static const int order[3] = {0, 2, 1}; /* across x, then z, then up or down */
+    float lo[3], hi[3], result[9] = {0};
+    int k, i;
+    if (out == NULL || out_count <= 0) return false;
+    for (k = 0; k < 3; k++) lo[k] = box[k], hi[k] = box[3 + k];
+    for (i = 0; i < 3; i++) {
+        const int axis = order[i];
+        bool met;
+        const float moved = travel(s, lo, hi, d[axis], axis, &met);
+        lo[axis] += moved, hi[axis] += moved;
+        if (met) result[3 + axis * 2 + (d[axis] > 0 ? 1 : 0)] = 1;
+    }
+    for (k = 0; k < 3; k++) result[k] = lo[k];
+    for (i = 0; i < out_count && i < 9; i++) out[i] = result[i];
+    return true;
+}
+
+bool wgf_collide3d_move_boxes(float x0, float y0, float z0, float x1, float y1, float z1, float dx, float dy, float dz,
+                              const float *boxes, int count, float *out, int out_count)
+{
+    const float box[6] = {x0, y0, z0, x1, y1, z1}, d[3] = {dx, dy, dz};
+    static const float none[6] = {0};
+    const solids_t s = {boxes != NULL ? boxes : none, NULL, boxes != NULL ? count : 0, 0, 0, 0, 0};
+    return move(&s, box, d, out, out_count);
+}
+
+bool wgf_collide3d_move_cells(float x0, float y0, float z0, float x1, float y1, float z1, float dx, float dy, float dz,
+                              float size, const int *cells, int count, int columns, int rows, float *out,
+                              int out_count)
+{
+    static const int none[1] = {0};
+    const float box[6] = {x0, y0, z0, x1, y1, z1}, d[3] = {dx, dy, dz};
+    const bool grid = cells != NULL && columns > 0 && rows > 0 && size > 0 && count >= columns * rows;
+    const solids_t s = {NULL, grid ? cells : none, grid ? count : 0, grid ? columns : 1, grid ? rows : 1,
+                        grid ? count / (columns * rows) : 0, grid ? size : 1.0f};
+    return move(&s, box, d, out, out_count);
+}

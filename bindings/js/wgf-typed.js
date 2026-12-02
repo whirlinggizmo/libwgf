@@ -653,6 +653,14 @@ export const Collide3d = Object.freeze({
     rayBox: raw.wgf_collide3d_ray_box,
     // wgf: call wgf_collide3d_ray_triangle
     rayTriangle: raw.wgf_collide3d_ray_triangle,
+    // wgf: call wgf_collide3d_sweep_box_box
+    sweepBoxBox: raw.wgf_collide3d_sweep_box_box,
+    // wgf: call wgf_collide3d_sweep_sphere_sphere
+    sweepSphereSphere: raw.wgf_collide3d_sweep_sphere_sphere,
+    // wgf: call wgf_collide3d_move_boxes
+    moveBoxes: raw.wgf_collide3d_move_boxes,
+    // wgf: call wgf_collide3d_move_cells
+    moveCells: raw.wgf_collide3d_move_cells,
 });
 // wgf: typed Collider
 export const Collider = Object.freeze({
