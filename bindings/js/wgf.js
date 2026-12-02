@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "e6d7df93083f71b3" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "7d686c9d7fe27ffb" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1403,7 +1403,8 @@ export const WGF_BOUNDS_MODE_BOUNCE = 3;
  * or (b's layer & a's mask).
  *
  * A collider doesn't push anything apart. You can read how far apart would part a pair (see
- * wgf_collider_get_push), and the arcade body (wgf_arcade2d.h) is stopped by solid colliders.
+ * wgf_collider_get_push and get_push_3d), and the arcade body (wgf_arcade2d.h) is stopped by
+ * solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
  * bounds, which handles a few thousand at once.
@@ -1413,6 +1414,9 @@ export const WGF_BOUNDS_MODE_BOUNCE = 3;
  *   by the larger of the actor's scale's x and y.
  * - A rectangle, a convex polygon, or a segment, on a 2D stage's plane (x and y, with z
  *   ignored). Each is scaled by the actor's scale and turned by its turn about z.
+ * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
+ *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
+ *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment.
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -1430,6 +1434,7 @@ export const WGF_COLLIDER_SHAPE_CIRCLE = 0;
 export const WGF_COLLIDER_SHAPE_RECTANGLE = 1;
 export const WGF_COLLIDER_SHAPE_POLYGON = 2;
 export const WGF_COLLIDER_SHAPE_SEGMENT = 3;
+export const WGF_COLLIDER_SHAPE_BOX = 4;
 
 /**
  * Screens and scene flow: a game as a stack of screens, such as a title, play, a pause menu,
@@ -17777,6 +17782,29 @@ export function wgf_collider_get_size(actor, into) {
     return vector(ret, 2, into);
 }
 
+// wgf: call wgf_collider_set_box
+/**
+ * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
+ * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+ * for another shape.
+ */
+export function wgf_collider_set_box(actor, width, height, depth) {
+    const value = host["_wgf_collider_set_box"](actor, width, height, depth);
+    return value !== 0;
+}
+
+// wgf: call wgf_collider_get_box
+/**
+ * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
+ * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+ * for another shape.
+ */
+export function wgf_collider_get_box(actor, into) {
+    const ret = result(12);
+    host["_wgf_collider_get_box"](ret, actor);
+    return vector(ret, 3, into);
+}
+
 // wgf: call wgf_collider_set_polygon
 /**
  * Sets the shape to a convex polygon of `points`, about the actor's position.
@@ -17832,7 +17860,7 @@ export function wgf_collider_get_points(actor, out) {
 // wgf: call wgf_collider_set_offset
 /**
  * Sets or gets the offset: how far the shape is moved from the actor's position, before the
- * actor's scale and turn (default: no offset).
+ * actor's scale and turn (default: no offset). It moves a box along x and y.
  */
 export function wgf_collider_set_offset(actor, x, y) {
     const value = host["_wgf_collider_set_offset"](actor, x, y);
@@ -17842,7 +17870,7 @@ export function wgf_collider_set_offset(actor, x, y) {
 // wgf: call wgf_collider_get_offset
 /**
  * Sets or gets the offset: how far the shape is moved from the actor's position, before the
- * actor's scale and turn (default: no offset).
+ * actor's scale and turn (default: no offset). It moves a box along x and y.
  */
 export function wgf_collider_get_offset(actor, into) {
     const ret = result(8);
@@ -17945,11 +17973,26 @@ export function wgf_collider_get_overlaps(actor, out) {
  * The move is out of the other collider, along the direction they meet, as deep as they
  * overlap. Use it as a push out, for a game that pushes. Returns 0, 0 when they don't
  * overlap.
+ *
+ * get_push_3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
+ * stage's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's.
  */
 export function wgf_collider_get_push(actor, other, into) {
     const ret = result(8);
     host["_wgf_collider_get_push"](ret, actor, other);
     return vector(ret, 2, into);
+}
+
+// wgf: call wgf_collider_get_push_3d
+/**
+ * Returns the smallest move of `actor` that would part it from `other`, as of the last tick.
+ *
+ * See wgf_collider_get_push for the rest.
+ */
+export function wgf_collider_get_push_3d(actor, other, into) {
+    const ret = result(12);
+    host["_wgf_collider_get_push_3d"](ret, actor, other);
+    return vector(ret, 3, into);
 }
 
 // wgf: call wgf_lifetime_set_seconds

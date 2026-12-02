@@ -216,6 +216,27 @@ wgf_vec2_t wgf_collider_get_size(wgf_actor_t actor)
                                                                  : wgf_vec2_make(0.0f, 0.0f);
 }
 
+bool wgf_collider_set_box(wgf_actor_t actor, float width, float height, float depth)
+{
+    wgf_ecs_priv_collider_t *c = collider_of(actor);
+    if (c == NULL || !isfinite(width) || !isfinite(height) || !isfinite(depth) || width < 0.0f || height < 0.0f ||
+        depth < 0.0f) {
+        return false;
+    }
+    c->shape = WGF_COLLIDER_SHAPE_BOX;
+    c->width = width;
+    c->height = height;
+    c->depth = depth;
+    return true;
+}
+
+wgf_vec3_t wgf_collider_get_box(wgf_actor_t actor)
+{
+    const wgf_ecs_priv_collider_t *c = collider_of(actor);
+    return c != NULL && c->shape == WGF_COLLIDER_SHAPE_BOX ? wgf_vec3_make(c->width, c->height, c->depth)
+                                                           : wgf_vec3_make(0.0f, 0.0f, 0.0f);
+}
+
 /* `count` floats of `points` finite. */
 static bool finite_points(const float *points, int count)
 {

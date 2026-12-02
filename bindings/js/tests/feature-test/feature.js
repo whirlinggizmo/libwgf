@@ -1045,7 +1045,10 @@ function ecs() {
     expect(Collider.setSegment(collider, 0, 0, 0, 8) && Collider.getShape(collider) === ColliderShape.SEGMENT, "a segment collider");
     expect(Collider.setOffset(collider, 1, 2) && near(Collider.getOffset(collider).y, 2) && Collider.setOffset(collider, 0, 0),
         "an offset");
-    expect(Collider.getPush(collider, ship).x === 0 && Collider.setRadius(collider, 8), "no push from itself; a circle again");
+    expect(Collider.setBox(collider, 8, 8, 8) && Collider.getShape(collider) === ColliderShape.BOX
+        && Collider.getBox(collider).z === 8, "a box collider");
+    expect(Collider.getPush(collider, ship).x === 0 && Collider.getPush3d(collider, ship).z === 0
+        && Collider.setRadius(collider, 8), "no push from itself; a circle again");
     {
         const hero = Actor.create();
         expect(Actor.addComponent(hero, Component.ARCADE2D), "a 2D body");

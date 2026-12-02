@@ -293,7 +293,7 @@ transform  position=x,y,z  rotation=x,y,z (radians)  scale=x,y,z
 motion     velocity=x,y,z  spin=x,y,z  damping=d  max_speed=s
 bounds     rect=x,y,w,h  mode=wrap|clamp|destroy|bounce  margin=m  visible=true|false
 lifetime   seconds=s
-collider   radius=r | rectangle=w,h | polygon=x,y,x,y,... (3 to 16 points) | segment=x0,y0,x1,y1
+collider   radius=r | rectangle=w,h | box=w,h,d | polygon=x,y,x,y,... (3 to 16 points) | segment=x0,y0,x1,y1
            offset=x,y  layer=bits  mask=bits  enabled=true|false
 arcade2d     size=w,h  velocity=x,y  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
 voice      sound="path"  streamed=true|false  volume=v  pitch=p  pan=p  loop=true|false

@@ -359,6 +359,62 @@ int main(void)
         wgf_world_pop_events(NULL, 0);
     }
 
+    { /* boxes, for 3D: against boxes and spheres, with z, never turned; not against the plane's shapes */
+        const wgf_actor_t p = make(stage), q = make(stage);
+        wgf_actor_t met[2];
+        wgf_vec3_t push;
+        wgf_actor_add_component(p, WGF_COMPONENT_COLLIDER);
+        wgf_actor_add_component(q, WGF_COMPONENT_COLLIDER);
+        wgf_actor_set_position(p, 700, 700, 50);
+        expect(wgf_collider_set_box(p, 10, 10, 10) && wgf_collider_get_shape(p) == WGF_COLLIDER_SHAPE_BOX &&
+                   near(wgf_collider_get_box(p).z, 10) && near(wgf_collider_get_size(p).x, 0) &&
+                   near(wgf_collider_get_box(q).x, 0),
+               "a box, its size; not a rectangle's; another shape's 0");
+        wgf_collider_set_box(q, 10, 10, 10);
+        wgf_actor_set_position(q, 700, 700, 58);
+        count_events(0, 0, 0);
+        step(0.0f);
+        push = wgf_collider_get_push_3d(p, q);
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, p, q) == 1 && near(push.z, -2) && near(push.x, 0) &&
+                   near(wgf_collider_get_push_3d(q, p).z, 2) && near(wgf_collider_get_push(p, q).x, 0),
+               "boxes overlapping along z: entered, each pushed out along z");
+        wgf_actor_set_position(q, 700, 700, 61);
+        step(0.0f);
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_EXIT, p, q) == 1, "apart along z: exited");
+        wgf_actor_set_rotation(p, 0, 0, 0.785398f);
+        wgf_actor_set_position(q, 707, 700, 50);
+        step(0.0f);
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, p, q) == 1 && near(wgf_collider_get_push_3d(q, p).x, 3),
+               "turned, it stays axis-aligned: out of its side");
+        wgf_actor_set_rotation(p, 0, 0, 0);
+        wgf_collider_set_radius(q, 2);
+        wgf_actor_set_position(q, 700, 706.5f, 50);
+        step(0.0f);
+        push = wgf_collider_get_push_3d(q, p);
+        expect(near(push.y, 0.5f) && near(push.z, 0) && near(wgf_collider_get_push_3d(p, q).y, -0.5f),
+               "a sphere into its face: out of it");
+        wgf_actor_set_position(q, 700, 700, 56.5f);
+        step(0.0f);
+        expect(near(wgf_collider_get_push_3d(q, p).z, 0.5f), "a sphere into its far side: out along z");
+        wgf_actor_set_scale(p, 1, 1, 0.5f);
+        step(0.0f);
+        expect(wgf_collider_get_overlaps(q, met, 2) == 0 && near(wgf_collider_get_push_3d(q, p).z, 0),
+               "scaled along z: shorter, clear of the sphere");
+        wgf_actor_set_scale(p, 1, 1, 1);
+        wgf_collider_set_rectangle(q, 10, 10);
+        wgf_actor_set_position(q, 700, 700, 50);
+        count_events(0, 0, 0);
+        step(0.0f);
+        expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, p, q) == 0, "a rectangle, of the plane: not met");
+        expect(!wgf_collider_set_box(p, 1, -1, 1) && !wgf_collider_set_box(p, 1, 1, NAN) &&
+                   near(wgf_collider_get_push_3d(p + 999, q).x, 0),
+               "a size below 0, a number that isn't: refused; not a collider: 0");
+        wgf_actor_destroy(p, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(q, WGF_ACTOR_DESTROY_CHILDREN);
+        step(0.0f);
+        wgf_world_pop_events(NULL, 0);
+    }
+
     { /* paused: an actor and everything under it stopped, its systems leaving it */
         const wgf_actor_t level = make(stage), mover = make(level), dying = make(level), faller = make(level);
         int i;

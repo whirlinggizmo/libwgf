@@ -124,6 +124,7 @@ static const kind_t kinds[] = {
      WGF_COMPONENT_COLLIDER,
      {{"radius", V_NUM},
       {"rectangle", V_NUM2},
+      {"box", V_NUM3},
       {"polygon", V_POINTS},
       {"segment", V_NUM4},
       {"offset", V_NUM2},
@@ -825,6 +826,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case WGF_COMPONENT_COLLIDER:
             if (strcmp(key, "radius") == 0) wgf_collider_set_radius(e, f(v, 0));
             else if (strcmp(key, "rectangle") == 0) wgf_collider_set_rectangle(e, f(v, 0), f(v, 1));
+            else if (strcmp(key, "box") == 0) wgf_collider_set_box(e, f(v, 0), f(v, 1), f(v, 2));
             else if (strcmp(key, "polygon") == 0) {
                 float points[WGF_COLLIDER_POLYGON_MAX * 2];
                 int i, n = v->count < WGF_COLLIDER_POLYGON_MAX * 2 ? v->count : WGF_COLLIDER_POLYGON_MAX * 2;

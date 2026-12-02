@@ -6,6 +6,7 @@
 #include "wgf_api.h"
 #include "wgf_component.h"
 #include "wgf_vec2.h"
+#include "wgf_vec3.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,7 +23,8 @@ extern "C" {
  * or (b's layer & a's mask).
  *
  * A collider doesn't push anything apart. You can read how far apart would part a pair (see
- * wgf_collider_get_push), and the arcade body (wgf_arcade2d.h) is stopped by solid colliders.
+ * wgf_collider_get_push and get_push_3d), and the arcade body (wgf_arcade2d.h) is stopped by
+ * solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
  * bounds, which handles a few thousand at once.
@@ -32,6 +34,9 @@ extern "C" {
  *   by the larger of the actor's scale's x and y.
  * - A rectangle, a convex polygon, or a segment, on a 2D stage's plane (x and y, with z
  *   ignored). Each is scaled by the actor's scale and turned by its turn about z.
+ * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
+ *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
+ *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment.
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -49,7 +54,8 @@ typedef enum wgf_collider_shape_t {
     WGF_COLLIDER_SHAPE_CIRCLE = 0,
     WGF_COLLIDER_SHAPE_RECTANGLE = 1,
     WGF_COLLIDER_SHAPE_POLYGON = 2,
-    WGF_COLLIDER_SHAPE_SEGMENT = 3
+    WGF_COLLIDER_SHAPE_SEGMENT = 3,
+    WGF_COLLIDER_SHAPE_BOX = 4
 } wgf_collider_shape_t;
 
 /* The most points a polygon has. */
@@ -65,6 +71,12 @@ WGF_API float wgf_collider_get_radius(wgf_actor_t actor);
  * shape. */
 WGF_API bool wgf_collider_set_rectangle(wgf_actor_t actor, float width, float height);
 WGF_API wgf_vec2_t wgf_collider_get_size(wgf_actor_t actor);
+
+/* Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
+ * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+ * for another shape. */
+WGF_API bool wgf_collider_set_box(wgf_actor_t actor, float width, float height, float depth);
+WGF_API wgf_vec3_t wgf_collider_get_box(wgf_actor_t actor);
 
 /* Sets the shape to a convex polygon of `points`, about the actor's position.
  *
@@ -86,7 +98,7 @@ WGF_API wgf_collider_shape_t wgf_collider_get_shape(wgf_actor_t actor);
 WGF_API int wgf_collider_get_points(wgf_actor_t actor, float *out, int count);
 
 /* Sets or gets the offset: how far the shape is moved from the actor's position, before the
- * actor's scale and turn (default: no offset). */
+ * actor's scale and turn (default: no offset). It moves a box along x and y. */
 WGF_API bool wgf_collider_set_offset(wgf_actor_t actor, float x, float y);
 WGF_API wgf_vec2_t wgf_collider_get_offset(wgf_actor_t actor);
 
@@ -117,8 +129,12 @@ WGF_API int wgf_collider_get_overlaps(wgf_actor_t actor, wgf_actor_t *out, int c
  *
  * The move is out of the other collider, along the direction they meet, as deep as they
  * overlap. Use it as a push out, for a game that pushes. Returns 0, 0 when they don't
- * overlap. */
+ * overlap.
+ *
+ * get_push_3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
+ * stage's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's. */
 WGF_API wgf_vec2_t wgf_collider_get_push(wgf_actor_t actor, wgf_actor_t other);
+WGF_API wgf_vec3_t wgf_collider_get_push_3d(wgf_actor_t actor, wgf_actor_t other);
 
 #ifdef __cplusplus
 }

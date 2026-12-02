@@ -9,6 +9,7 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "wgf_bounds.h"
 #include "wgf_collide2d.h"
+#include "wgf_collide3d.h"
 #include "wgf_collider.h"
 #include "wgf_presentation.h"
 #include "wgf_core_handle_priv.h"
@@ -37,7 +38,7 @@
 typedef struct pair_t {
     wgf_actor_t a, b;          /* a < b */
     int32_t a_layer, b_layer; /* their colliders' layers as they met: what a trigger reports to the other */
-    float push_x, push_y;     /* the least move of a that parts them (b's: its opposite) */
+    float push_x, push_y, push_z; /* the least move of a that parts them (b's: its opposite) */
 } pair_t;
 
 static struct {
@@ -187,6 +188,18 @@ wgf_vec2_t wgf_collider_get_push(wgf_actor_t actor, wgf_actor_t other)
     return wgf_vec2_make(0.0f, 0.0f);
 }
 
+wgf_vec3_t wgf_collider_get_push_3d(wgf_actor_t actor, wgf_actor_t other)
+{
+    int i;
+    if (wgf_ecs_priv_get(actor, ecs.ids.collider) == NULL) return wgf_vec3_make(0.0f, 0.0f, 0.0f);
+    for (i = 0; i < ecs.pair_count; i++) {
+        const pair_t *p = &ecs.pairs[i];
+        if (p->a == actor && p->b == other) return wgf_vec3_make(p->push_x, p->push_y, p->push_z);
+        if (p->b == actor && p->a == other) return wgf_vec3_make(-p->push_x, -p->push_y, -p->push_z);
+    }
+    return wgf_vec3_make(0.0f, 0.0f, 0.0f);
+}
+
 static int by_pair(const void *a, const void *b)
 {
     const pair_t *x = (const pair_t *)a, *y = (const pair_t *)b;
@@ -195,9 +208,10 @@ static int by_pair(const void *a, const void *b)
 }
 
 /* A collider as the sweep has it, in its parent's space: a circle (with its z), a box
- * (a rectangle not turned: its top-left and size), or points (a polygon's, a segment's, a
- * turned rectangle's) in the pass's pool; and its bounds across and down. */
-enum { BODY_CIRCLE, BODY_BOX, BODY_POINTS };
+ * (a rectangle not turned: its top-left and size), points (a polygon's, a segment's, a
+ * turned rectangle's) in the pass's pool, or a 3D box (its bounds, with z); and its bounds
+ * across and down. */
+enum { BODY_CIRCLE, BODY_BOX, BODY_POINTS, BODY_BOX3 };
 typedef struct body_t {
     wgf_actor_t handle;
     wgf_actor_t parent;
@@ -206,6 +220,7 @@ typedef struct body_t {
     float bx, by, bw, bh; /* a box's */
     int first, count;     /* points: the pool's floats from first, count points */
     float lo_x, hi_x, lo_y, hi_y;
+    float lo_z, hi_z; /* a 3D box's */
     int32_t layer, mask;
 } body_t;
 
@@ -216,9 +231,9 @@ static int by_sweep(const void *a, const void *b)
     return x->lo_x < y->lo_x ? -1 : (x->lo_x > y->lo_x ? 1 : 0);
 }
 
-static bool add_pair(pair_t **pairs, int *count, int *capacity, const body_t *a, const body_t *b, float push_x,
-                     float push_y)
+static bool add_pair(pair_t **pairs, int *count, int *capacity, const body_t *a, const body_t *b, const float push[3])
 {
+    float push_x = push[0], push_y = push[1], push_z = push[2];
     if (*count == *capacity) {
         const int grown_capacity = *capacity > 0 ? *capacity * 2 : 64;
         pair_t *grown = (pair_t *)realloc(*pairs, sizeof(pair_t) * (size_t)grown_capacity);
@@ -232,6 +247,7 @@ static bool add_pair(pair_t **pairs, int *count, int *capacity, const body_t *a,
         b = swap;
         push_x = -push_x;
         push_y = -push_y;
+        push_z = -push_z;
     }
     (*pairs)[*count].a = a->handle;
     (*pairs)[*count].b = b->handle;
@@ -239,6 +255,7 @@ static bool add_pair(pair_t **pairs, int *count, int *capacity, const body_t *a,
     (*pairs)[*count].b_layer = b->layer;
     (*pairs)[*count].push_x = push_x;
     (*pairs)[*count].push_y = push_y;
+    (*pairs)[*count].push_z = push_z;
     (*count)++;
     return true;
 }
@@ -289,6 +306,15 @@ static bool make_body(const wgf_ecs_priv_collider_t *c, const wgf_gfx_priv_actor
         body->r = c->radius * (ax > ay ? ax : ay);
         body->lo_x = body->x - body->r, body->hi_x = body->x + body->r;
         body->lo_y = body->y - body->r, body->hi_y = body->y + body->r;
+        return true;
+    }
+    if (c->shape == WGF_COLLIDER_SHAPE_BOX) { /* never turned */
+        const float w = fabsf(c->width * sx), h = fabsf(c->height * sy), d = fabsf(c->depth * actor_ptr->scale.z);
+        const float cx = px + c->offset_x * sx, cy = py + c->offset_y * sy;
+        body->kind = BODY_BOX3;
+        body->lo_x = cx - w * 0.5f, body->hi_x = cx + w * 0.5f;
+        body->lo_y = cy - h * 0.5f, body->hi_y = cy + h * 0.5f;
+        body->lo_z = body->z - d * 0.5f, body->hi_z = body->z + d * 0.5f;
         return true;
     }
     if (c->shape == WGF_COLLIDER_SHAPE_RECTANGLE && !turned) {
@@ -354,17 +380,53 @@ static void box_points(const body_t *b, float out[8])
     out[6] = b->bx, out[7] = b->by + b->bh;
 }
 
-/* Whether `a` and `b` overlap, and the least move of a that parts them into *px, *py: the
- * hit's normal (out of the second shape the test was given) times its depth. */
-static bool meet(const body_t *a, const body_t *b, const float *pool, float *px, float *py)
+/* Whether `a` and `b` meet in 3D: two spheres at different z, or a 3D box and a sphere or
+ * another 3D box, and the least move of a that parts them into push: the hit's normal (out
+ * of the second shape the test was given) times its depth. A 3D box and a shape of the
+ * plane don't meet. */
+static bool meet_3d(const body_t *a, const body_t *b, float push[3])
+{
+    float hit[8] = {0, 0, 0, 0, 0, 0, 0, 0}, sign = 1.0f;
+    if (a->kind == BODY_BOX3 && b->kind == BODY_BOX3) {
+        if (!wgf_collide3d_box_box(a->lo_x, a->lo_y, a->lo_z, a->hi_x, a->hi_y, a->hi_z, b->lo_x, b->lo_y, b->lo_z,
+                                   b->hi_x, b->hi_y, b->hi_z, hit, 8)) {
+            return false;
+        }
+    } else if (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE) {
+        if (!wgf_collide3d_sphere_sphere(a->x, a->y, a->z, a->r, b->x, b->y, b->z, b->r, hit, 8)) return false;
+    } else if (a->kind == BODY_CIRCLE || b->kind == BODY_CIRCLE) {
+        const body_t *sphere = a->kind == BODY_CIRCLE ? a : b, *box = sphere == a ? b : a;
+        if (box->kind != BODY_BOX3) return false;
+        sign = sphere == a ? 1.0f : -1.0f; /* the hit is out of the box: the sphere's way */
+        if (!wgf_collide3d_sphere_box(sphere->x, sphere->y, sphere->z, sphere->r, box->lo_x, box->lo_y, box->lo_z,
+                                      box->hi_x, box->hi_y, box->hi_z, hit, 8)) {
+            return false;
+        }
+    } else {
+        return false;
+    }
+    push[0] = sign * hit[0] * hit[3];
+    push[1] = sign * hit[1] * hit[3];
+    push[2] = sign * hit[2] * hit[3];
+    return true;
+}
+
+/* Whether `a` and `b` overlap, and the least move of a that parts them into push: the hit's
+ * normal (out of the second shape the test was given) times its depth. */
+static bool meet(const body_t *a, const body_t *b, const float *pool, float push[3])
 {
     float hit[6] = {0, 0, 0, 0, 0, 0}, sign = 1.0f, pa[8], pb[8];
     const float *ap, *bp;
     int an, bn;
     bool met;
-    if (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE) { /* spheres: z counts, touching meets */
-        const float dx = a->x - b->x, dy = a->y - b->y, dz = a->z - b->z, reach = a->r + b->r;
-        if (dx * dx + dy * dy + dz * dz > reach * reach) return false;
+    push[2] = 0.0f;
+    if (a->kind == BODY_BOX3 || b->kind == BODY_BOX3 ||
+        (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE && a->z != b->z)) {
+        return meet_3d(a, b, push);
+    }
+    if (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE) { /* touching meets */
+        const float dx = a->x - b->x, dy = a->y - b->y, reach = a->r + b->r;
+        if (dx * dx + dy * dy > reach * reach) return false;
         if (!wgf_collide2d_circle_circle(a->x, a->y, a->r, b->x, b->y, b->r, hit, 6)) hit[2] = 0.0f;
     } else if (a->kind == BODY_CIRCLE || b->kind == BODY_CIRCLE) {
         const body_t *circle = a->kind == BODY_CIRCLE ? a : b, *other = circle == a ? b : a;
@@ -389,8 +451,8 @@ static bool meet(const body_t *a, const body_t *b, const float *pool, float *px,
         else bp = &pool[b->first], bn = b->count;
         if (!wgf_collide2d_polygon_polygon(ap, an * 2, bp, bn * 2, hit, 6)) return false;
     }
-    *px = sign * hit[0] * hit[2];
-    *py = sign * hit[1] * hit[2];
+    push[0] = sign * hit[0] * hit[2];
+    push[1] = sign * hit[1] * hit[2];
     return true;
 }
 
@@ -429,11 +491,11 @@ static void collide(void)
         const body_t *a = &bodies[i];
         for (j = i + 1; j < body_count && bodies[j].parent == a->parent && bodies[j].lo_x <= a->hi_x; j++) {
             const body_t *b = &bodies[j];
-            float push_x = 0.0f, push_y = 0.0f;
+            float push[3] = {0.0f, 0.0f, 0.0f};
             if ((a->layer & b->mask) == 0 && (b->layer & a->mask) == 0) continue;
             if (b->lo_y > a->hi_y || a->lo_y > b->hi_y) continue;
-            if (!meet(a, b, pool.points, &push_x, &push_y)) continue;
-            if (!add_pair(&found, &found_count, &found_capacity, a, b, push_x, push_y)) {
+            if (!meet(a, b, pool.points, push)) continue;
+            if (!add_pair(&found, &found_count, &found_capacity, a, b, push)) {
                 wgf_log_error("wgf_ecs: out of memory finding overlaps");
                 break;
             }

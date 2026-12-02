@@ -672,6 +672,10 @@ export const Collider = Object.freeze({
     setRectangle: raw.wgf_collider_set_rectangle,
     // wgf: call wgf_collider_get_size
     getSize: raw.wgf_collider_get_size,
+    // wgf: call wgf_collider_set_box
+    setBox: raw.wgf_collider_set_box,
+    // wgf: call wgf_collider_get_box
+    getBox: raw.wgf_collider_get_box,
     // wgf: call wgf_collider_set_polygon
     setPolygon: raw.wgf_collider_set_polygon,
     // wgf: call wgf_collider_set_segment
@@ -700,6 +704,8 @@ export const Collider = Object.freeze({
     getOverlaps: raw.wgf_collider_get_overlaps,
     // wgf: call wgf_collider_get_push
     getPush: raw.wgf_collider_get_push,
+    // wgf: call wgf_collider_get_push_3d
+    getPush3d: raw.wgf_collider_get_push_3d,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -3593,7 +3599,7 @@ export const Body3dType = Object.freeze({ STATIC: 0, DYNAMIC: 1, KINEMATIC: 2, S
 // wgf: enum BoundsMode
 export const BoundsMode = Object.freeze({ WRAP: 0, CLAMP: 1, DESTROY: 2, BOUNCE: 3 });
 // wgf: enum ColliderShape
-export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2, SEGMENT: 3 });
+export const ColliderShape = Object.freeze({ CIRCLE: 0, RECTANGLE: 1, POLYGON: 2, SEGMENT: 3, BOX: 4 });
 // wgf: enum ColorStock
 export const ColorStock = Object.freeze({ BLANK: 0, WHITE: 1, BLACK: 2, LIGHTGRAY: 3, GRAY: 4, DARKGRAY: 5, YELLOW: 6, GOLD: 7, ORANGE: 8, PINK: 9, RED: 10, MAROON: 11, GREEN: 12, LIME: 13, DARKGREEN: 14, SKYBLUE: 15, BLUE: 16, DARKBLUE: 17, PURPLE: 18, VIOLET: 19, DARKPURPLE: 20, BEIGE: 21, BROWN: 22, DARKBROWN: 23, MAGENTA: 24, RAYWHITE: 25 });
 // wgf: enum Component

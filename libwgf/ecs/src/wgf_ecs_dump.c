@@ -301,6 +301,11 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
             put(out, " rectangle=%.9g,%.9g", size.x, size.y);
             break;
         }
+        case WGF_COLLIDER_SHAPE_BOX: {
+            const wgf_vec3_t box = wgf_collider_get_box(e);
+            put(out, " box=%.9g,%.9g,%.9g", box.x, box.y, box.z);
+            break;
+        }
         case WGF_COLLIDER_SHAPE_POLYGON:
         case WGF_COLLIDER_SHAPE_SEGMENT: {
             float points[WGF_COLLIDER_POLYGON_MAX * 2];

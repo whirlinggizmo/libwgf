@@ -2880,7 +2880,8 @@ export type Collider = raw.wgf_actor_t;
  * or (b's layer & a's mask).
  *
  * A collider doesn't push anything apart. You can read how far apart would part a pair (see
- * wgf_collider_get_push), and the arcade body (wgf_arcade2d.h) is stopped by solid colliders.
+ * wgf_collider_get_push and get_push_3d), and the arcade body (wgf_arcade2d.h) is stopped by
+ * solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
  * bounds, which handles a few thousand at once.
@@ -2890,6 +2891,9 @@ export type Collider = raw.wgf_actor_t;
  *   by the larger of the actor's scale's x and y.
  * - A rectangle, a convex polygon, or a segment, on a 2D stage's plane (x and y, with z
  *   ignored). Each is scaled by the actor's scale and turned by its turn about z.
+ * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
+ *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
+ *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment.
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -2927,6 +2931,18 @@ export declare const Collider: {
      */
     readonly getSize: typeof raw.wgf_collider_get_size;
     /**
+     * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
+     * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+     * for another shape.
+     */
+    readonly setBox: typeof raw.wgf_collider_set_box;
+    /**
+     * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
+     * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+     * for another shape.
+     */
+    readonly getBox: typeof raw.wgf_collider_get_box;
+    /**
      * Sets the shape to a convex polygon of `points`, about the actor's position.
      *
      * `points` contains x and y in turn: `count` floats, for 3 to WGF_COLLIDER_POLYGON_MAX points.
@@ -2957,12 +2973,12 @@ export declare const Collider: {
     readonly getPoints: typeof raw.wgf_collider_get_points;
     /**
      * Sets or gets the offset: how far the shape is moved from the actor's position, before the
-     * actor's scale and turn (default: no offset).
+     * actor's scale and turn (default: no offset). It moves a box along x and y.
      */
     readonly setOffset: typeof raw.wgf_collider_set_offset;
     /**
      * Sets or gets the offset: how far the shape is moved from the actor's position, before the
-     * actor's scale and turn (default: no offset).
+     * actor's scale and turn (default: no offset). It moves a box along x and y.
      */
     readonly getOffset: typeof raw.wgf_collider_get_offset;
     /**
@@ -3022,8 +3038,17 @@ export declare const Collider: {
      * The move is out of the other collider, along the direction they meet, as deep as they
      * overlap. Use it as a push out, for a game that pushes. Returns 0, 0 when they don't
      * overlap.
+     *
+     * get_push_3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
+     * stage's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's.
      */
     readonly getPush: typeof raw.wgf_collider_get_push;
+    /**
+     * Returns the smallest move of `actor` that would part it from `other`, as of the last tick.
+     *
+     * See Collider.getPush for the rest.
+     */
+    readonly getPush3d: typeof raw.wgf_collider_get_push_3d;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -14936,7 +14961,7 @@ export declare const Body3dType: { readonly STATIC: Body3dType; readonly DYNAMIC
 export type BoundsMode = raw.wgf_bounds_mode_t;
 export declare const BoundsMode: { readonly WRAP: BoundsMode; readonly CLAMP: BoundsMode; readonly DESTROY: BoundsMode; readonly BOUNCE: BoundsMode; };
 export type ColliderShape = raw.wgf_collider_shape_t;
-export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly RECTANGLE: ColliderShape; readonly POLYGON: ColliderShape; readonly SEGMENT: ColliderShape; };
+export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly RECTANGLE: ColliderShape; readonly POLYGON: ColliderShape; readonly SEGMENT: ColliderShape; readonly BOX: ColliderShape; };
 export type ColorStock = raw.wgf_color_stock_t;
 export declare const ColorStock: { readonly BLANK: ColorStock; readonly WHITE: ColorStock; readonly BLACK: ColorStock; readonly LIGHTGRAY: ColorStock; readonly GRAY: ColorStock; readonly DARKGRAY: ColorStock; readonly YELLOW: ColorStock; readonly GOLD: ColorStock; readonly ORANGE: ColorStock; readonly PINK: ColorStock; readonly RED: ColorStock; readonly MAROON: ColorStock; readonly GREEN: ColorStock; readonly LIME: ColorStock; readonly DARKGREEN: ColorStock; readonly SKYBLUE: ColorStock; readonly BLUE: ColorStock; readonly DARKBLUE: ColorStock; readonly PURPLE: ColorStock; readonly VIOLET: ColorStock; readonly DARKPURPLE: ColorStock; readonly BEIGE: ColorStock; readonly BROWN: ColorStock; readonly DARKBROWN: ColorStock; readonly MAGENTA: ColorStock; readonly RAYWHITE: ColorStock; };
 export type Component = raw.wgf_component_t;
