@@ -184,10 +184,6 @@ void wgf_ecs_priv_quote(const char *text, char *out, size_t out_size);
 struct wgf_gfx_priv_actor_t;
 bool wgf_ecs_priv_collider_bounds(const wgf_ecs_priv_collider_t *c, const struct wgf_gfx_priv_actor_t *actor_ptr,
                                   float out[4]);
-/* The 2D bodies (wgf_ecs_arcade2d.c): each moved and slid by a tick of `dt` seconds against the
- * solid colliders of `colliders` and its parent's grid; and the grids let go of. */
-void wgf_ecs_priv_arcade2d_step(float dt, wgf_ecs_priv_query_t *bodies, wgf_ecs_priv_query_t *colliders);
-void wgf_ecs_priv_arcade2d_stop(void);
 
 /* A box collider's bounds in its parent's space, its least corner then its greatest; false for
  * another shape. */
@@ -213,10 +209,17 @@ bool wgf_ecs_priv_collider_shape(const wgf_ecs_priv_collider_t *c, const struct 
 /* The colliders' query: each row a collider and its ref. */
 wgf_ecs_priv_query_t *wgf_ecs_priv_colliders(void);
 
-/* The 3D arcade bodies' system (wgf_ecs_arcade3d.c), reached through its hook, which its calls
- * install, so an application that doesn't make any doesn't link it: each tick, after the 2D
- * arcade bodies, `step`; as the ecs stops, `stop`. */
-typedef void (*wgf_ecs_priv_arcade3d_step_t)(float dt, wgf_ecs_priv_query_t *bodies, wgf_ecs_priv_query_t *colliders);
-void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_arcade3d_step_t step, void (*stop)(void));
+/* The arcade bodies' systems (wgf_ecs_arcade2d.c, wgf_ecs_arcade3d.c), each reached through its
+ * hook, which its calls install, so an application that doesn't make any doesn't link it: each
+ * tick, after motion, `step` moves and slides each body by `dt` seconds against the solid
+ * colliders of `colliders` and its parent's grid, the 2D bodies first; as the ecs stops, `stop`
+ * lets go of the grids. */
+typedef void (*wgf_ecs_priv_bodies_step_t)(float dt, wgf_ecs_priv_query_t *bodies, wgf_ecs_priv_query_t *colliders);
+void wgf_ecs_priv_set_arcade2d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void));
+void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void));
+
+/* Box colliders meeting spheres and boxes in the trigger pass, installed by
+ * wgf_collider_set_box, so an application that doesn't make a box doesn't link it. */
+void wgf_ecs_priv_enable_boxes(void);
 
 #endif

@@ -6,7 +6,6 @@
 #include "wgf_actor.h"
 #include "wgf_behavior.h"
 #include "wgf_bounds.h"
-#include "wgf_arcade2d.h"
 #include "wgf_collider.h"
 #include "wgf_component.h"
 #include "wgf_core_handle_priv.h"
@@ -321,13 +320,16 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
         put(out, " layer=%d mask=%d%s\n", wgf_collider_get_layer(e), wgf_collider_get_mask(e),
             wgf_collider_is_enabled(e) ? "" : " enabled=false");
     }
-    if (wgf_actor_has_component(e, WGF_COMPONENT_ARCADE2D)) {
-        const wgf_vec2_t size = wgf_arcade2d_get_size(e), velocity = wgf_arcade2d_get_velocity(e);
-        put(out, "%s    arcade2d size=%.9g,%.9g velocity=%.9g,%.9g gravity=%.9g max_fall=%.9g solid_mask=%d\n",
-            pad, size.x, size.y, velocity.x, velocity.y, wgf_arcade2d_get_gravity(e),
-            wgf_arcade2d_get_max_fall_speed(e), wgf_arcade2d_get_solid_mask(e));
+    { /* the arcade bodies' fields, not their calls, which would link their systems */
+        const wgf_ecs_priv_arcade2d_t *body2d =
+            (const wgf_ecs_priv_arcade2d_t *)wgf_ecs_priv_get(e, wgf_ecs_priv_ids()->arcade2d);
+        if (body2d != NULL) {
+            put(out, "%s    arcade2d size=%.9g,%.9g velocity=%.9g,%.9g gravity=%.9g max_fall=%.9g solid_mask=%d\n",
+                pad, body2d->width, body2d->height, body2d->vx, body2d->vy, body2d->gravity, body2d->max_fall,
+                body2d->solid_mask);
+        }
     }
-    { /* its fields, not its calls, which would link its system */
+    {
         const wgf_ecs_priv_arcade3d_t *body3d =
             (const wgf_ecs_priv_arcade3d_t *)wgf_ecs_priv_get(e, wgf_ecs_priv_ids()->arcade3d);
         if (body3d != NULL) {

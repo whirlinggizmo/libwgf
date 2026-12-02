@@ -11,7 +11,8 @@
 #include "wgf_log.h"
 
 /* 2D bodies (wgf_arcade2d.h), helix-legacy's Body2D as a component: its calls, the grids of
- * solid cells by parent, and its system, run each tick after motion: every body's box moved
+ * solid cells by parent, and its system, which the calls install through the ecs's hook, so an
+ * application that doesn't make any doesn't link it, run each tick after motion: every body's box moved
  * and slid (wgf_collide2d_move_rects) against the solid colliders' bounds and the grid's
  * solid cells near its way, gathered as rectangles. Before that, a body is carried by the
  * collider it stood on, by however far that collider moved since the last tick, and pushed
@@ -45,8 +46,12 @@ static struct {
     int rect_capacity;
 } bodies;
 
+static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *colliders);
+static void stop(void);
+
 static wgf_ecs_priv_arcade2d_t *body_of(wgf_actor_t actor)
 {
+    wgf_ecs_priv_set_arcade2d(step, stop); /* any call brings the system in */
     return wgf_ecs_priv_started() ? (wgf_ecs_priv_arcade2d_t *)wgf_ecs_priv_get(actor, wgf_ecs_priv_ids()->arcade2d)
                                   : NULL;
 }
@@ -170,6 +175,7 @@ bool wgf_arcade2d_set_grid(wgf_actor_t parent, const int *cells, int count, int 
 {
     grid_t *grid;
     int *copy;
+    wgf_ecs_priv_set_arcade2d(step, stop);
     if (wgf_gfx_priv_actor_of(parent) == NULL || cells == NULL || count <= 0 || columns <= 0 || !isfinite(size) ||
         size <= 0.0f || !isfinite(x) || !isfinite(y)) {
         return false;
@@ -211,6 +217,7 @@ bool wgf_arcade2d_set_grid(wgf_actor_t parent, const int *cells, int count, int 
 bool wgf_arcade2d_clear_grid(wgf_actor_t parent)
 {
     grid_t *grid = grid_of(parent);
+    wgf_ecs_priv_set_arcade2d(step, stop);
     if (grid == NULL) return false;
     free(grid->cells);
     *grid = bodies.grids[--bodies.grid_count];
@@ -221,6 +228,7 @@ int wgf_arcade2d_get_grid_cell(wgf_actor_t parent, int column, int row)
 {
     const grid_t *grid = grid_of(parent);
     long at;
+    wgf_ecs_priv_set_arcade2d(step, stop);
     if (grid == NULL || column < 0 || row < 0 || column >= grid->columns) return 0;
     at = (long)row * grid->columns + column;
     return at < grid->count ? grid->cells[at] : 0;
@@ -230,6 +238,7 @@ bool wgf_arcade2d_set_grid_cell(wgf_actor_t parent, int column, int row, int val
 {
     grid_t *grid = grid_of(parent);
     long at;
+    wgf_ecs_priv_set_arcade2d(step, stop);
     if (grid == NULL || column < 0 || row < 0 || column >= grid->columns) return false;
     at = (long)row * grid->columns + column;
     if (at >= grid->count) return false;
@@ -417,7 +426,7 @@ static wgf_actor_t ground_of(const wgf_ecs_priv_arcade2d_t *b, const wgf_gfx_pri
     return best;
 }
 
-void wgf_ecs_priv_arcade2d_step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *colliders)
+static void step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_priv_query_t *colliders)
 {
     void *fields[2];
     wgf_ecs_priv_id_t entity;
@@ -469,7 +478,7 @@ void wgf_ecs_priv_arcade2d_step(float dt, wgf_ecs_priv_query_t *query, wgf_ecs_p
     }
 }
 
-void wgf_ecs_priv_arcade2d_stop(void)
+static void stop(void)
 {
     int i;
     for (i = 0; i < bodies.grid_count; i++) free(bodies.grids[i].cells);

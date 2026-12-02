@@ -7,6 +7,7 @@
 #include "wgf_actor.h"
 #include "wgf_app.h"
 #include "wgf_arcade2d.h"
+#include "wgf_arcade3d.h"
 #include "wgf_body2d.h"
 #include "wgf_component.h"
 #include "wgf_loop.h"
@@ -21,6 +22,9 @@
  *                       of solid cells
  *   movers-character-N  the same N movers as physics2d's characters (wgf_body2d.h), on the same
  *                       level as static boxes, one for each run of solid cells in a row
+ *   movers-arcade3d-N   the same N movers on the 3D arcade body (wgf_arcade3d.h), y up, on the
+ *                       same level as a grid of cubes, DEPTH rows deep along z, each row the
+ *                       level's; they run along x, in the middle row
  *   pile-N              N crates, dynamic boxes, dropped into a bin and settling
  *
  * Each mover runs one way, turns back where it stopped moving, and jumps now and then, the same
@@ -42,8 +46,9 @@
 #define JUMP 560.0f
 #define GRAVITY 1400.0f
 #define CRATE 28.0f
+#define DEPTH 4 /* the 3D level's rows along z */
 
-typedef enum kind_t { ARCADE, CHARACTER, PILE } kind_t;
+typedef enum kind_t { ARCADE, CHARACTER, ARCADE3D, PILE } kind_t;
 
 typedef struct row_t {
     const char *name;
@@ -54,6 +59,7 @@ typedef struct row_t {
 static const row_t rows[] = {
     {"movers-arcade-100", ARCADE, 100},        {"movers-character-100", CHARACTER, 100},
     {"movers-arcade-1000", ARCADE, 1000},      {"movers-character-1000", CHARACTER, 1000},
+    {"movers-arcade3d-100", ARCADE3D, 100},    {"movers-arcade3d-1000", ARCADE3D, 1000},
     {"pile-250", PILE, 250},                   {"pile-1000", PILE, 1000},
 };
 
@@ -66,6 +72,7 @@ static struct {
     const row_t *row;
     wgf_actor_t stage;
     int cells[ROWS * COLUMNS];
+    int cubes[ROWS * COLUMNS * DEPTH]; /* the 3D level: levels up y, rows along z, columns along x */
     mover_t *movers;
     wgf_actor_t *crates;
     int frame, settled, costed;
@@ -102,6 +109,21 @@ static float top(void)
     return -ROWS * CELL / 2;
 }
 
+/* The level as a grid of cubes for the 3D arcade body: its row r a level up from the bottom
+ * (y up), each of its DEPTH rows along z the same. */
+static void level_cubes(void)
+{
+    int r, c, z;
+    for (r = 0; r < ROWS; r++) {
+        for (z = 0; z < DEPTH; z++) {
+            for (c = 0; c < COLUMNS; c++) {
+                bench.cubes[((ROWS - 1 - r) * DEPTH + z) * COLUMNS + c] = bench.cells[r * COLUMNS + c];
+            }
+        }
+    }
+    wgf_arcade3d_set_grid(bench.stage, bench.cubes, ROWS * COLUMNS * DEPTH, COLUMNS, DEPTH, CELL, left(), 0, 0);
+}
+
 /* The level as static boxes: one for each run of solid cells in a row. */
 static void level_bodies(void)
 {
@@ -133,7 +155,13 @@ static void movers(kind_t kind, int count)
         const float x = random_between(left() + 2 * CELL, -left() - 2 * CELL);
         wgf_actor_set_parent(actor, bench.stage);
         wgf_actor_set_position(actor, x, top() + 1.6f * CELL, 0);
-        if (kind == ARCADE) {
+        if (kind == ARCADE3D) { /* y up: as high as the others, in the middle row */
+            wgf_actor_set_position(actor, x, (ROWS - 1.6f) * CELL, DEPTH * CELL / 2);
+            wgf_actor_add_component(actor, WGF_COMPONENT_ARCADE3D);
+            wgf_arcade3d_set_size(actor, 20, 28, 20);
+            wgf_arcade3d_set_gravity(actor, GRAVITY);
+            wgf_arcade3d_set_max_fall_speed(actor, 900);
+        } else if (kind == ARCADE) {
             wgf_actor_add_component(actor, WGF_COMPONENT_ARCADE2D);
             wgf_arcade2d_set_size(actor, 20, 28);
             wgf_arcade2d_set_gravity(actor, GRAVITY);
@@ -178,12 +206,14 @@ static void init(void *user)
     srand(1);
     bench.stage = wgf_stage2d_create();
     level(row->kind != PILE);
-    if (row->kind != ARCADE) {
+    if (row->kind == ARCADE) {
+        wgf_arcade2d_set_grid(bench.stage, bench.cells, ROWS * COLUMNS, COLUMNS, CELL, left(), top());
+    } else if (row->kind == ARCADE3D) {
+        level_cubes();
+    } else {
         wgf_physics2d_set_units_per_meter(32);
         wgf_physics2d_set_gravity(0, GRAVITY);
         level_bodies();
-    } else {
-        wgf_arcade2d_set_grid(bench.stage, bench.cells, ROWS * COLUMNS, COLUMNS, CELL, left(), top());
     }
     if (row->kind == PILE) {
         pile(row->count);
@@ -192,12 +222,24 @@ static void init(void *user)
     }
 }
 
+/* Whether a mover is standing, on whichever body it has. */
+static bool grounded_now(wgf_actor_t actor)
+{
+    switch (bench.row->kind) {
+        case ARCADE: return wgf_arcade2d_is_grounded(actor);
+        case ARCADE3D: return wgf_arcade3d_is_grounded(actor);
+        default: return wgf_body2d_is_grounded(actor);
+    }
+}
+
 static void steer(mover_t *m, float dt)
 {
-    const bool arcade = bench.row->kind == ARCADE;
+    const kind_t kind = bench.row->kind;
     const float x = wgf_actor_get_position(m->actor).x;
-    const float vy = arcade ? wgf_arcade2d_get_velocity(m->actor).y : wgf_body2d_get_velocity(m->actor).y;
-    const bool grounded = arcade ? wgf_arcade2d_is_grounded(m->actor) : wgf_body2d_is_grounded(m->actor);
+    const float vy = kind == ARCADE     ? wgf_arcade2d_get_velocity(m->actor).y
+                     : kind == ARCADE3D ? wgf_arcade3d_get_velocity(m->actor).y
+                                        : wgf_body2d_get_velocity(m->actor).y;
+    const bool grounded = grounded_now(m->actor);
     float jump = vy;
     m->since_check += dt;
     m->until_jump -= dt;
@@ -207,11 +249,13 @@ static void steer(mover_t *m, float dt)
         m->since_check = 0;
     }
     if (m->until_jump <= 0 && grounded) {
-        jump = -JUMP;
+        jump = kind == ARCADE3D ? JUMP : -JUMP; /* up: -y in 2D, +y in 3D */
         m->until_jump = random_between(0.5f, 2.5f);
     }
-    if (arcade) {
+    if (kind == ARCADE) {
         wgf_arcade2d_set_velocity(m->actor, RUN * m->facing, jump);
+    } else if (kind == ARCADE3D) {
+        wgf_arcade3d_set_velocity(m->actor, RUN * m->facing, jump, 0);
     } else {
         wgf_body2d_set_velocity(m->actor, RUN * m->facing, jump);
     }
@@ -245,10 +289,7 @@ static void frame(void *user)
     }
     if (++bench.frame == warm + MEASURED + 1) {
         int grounded = 0, i;
-        for (i = 0; row->kind != PILE && i < row->count; i++) {
-            grounded += row->kind == ARCADE ? wgf_arcade2d_is_grounded(bench.movers[i].actor)
-                                            : wgf_body2d_is_grounded(bench.movers[i].actor);
-        }
+        for (i = 0; row->kind != PILE && i < row->count; i++) grounded += grounded_now(bench.movers[i].actor);
         printf("bench_physics2d: %s count=%d ns=%.2f ms=%.4f", row->name, row->count,
                bench.cost / bench.costed / row->count * 1e9, bench.cost / bench.costed * 1e3);
         if (row->kind == PILE) {

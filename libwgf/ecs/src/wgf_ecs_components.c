@@ -223,6 +223,7 @@ bool wgf_collider_set_box(wgf_actor_t actor, float width, float height, float de
         depth < 0.0f) {
         return false;
     }
+    wgf_ecs_priv_enable_boxes(); /* a box brings its meetings in */
     c->shape = WGF_COLLIDER_SHAPE_BOX;
     c->width = width;
     c->height = height;

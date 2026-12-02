@@ -1418,7 +1418,9 @@ export const WGF_BOUNDS_MODE_BOUNCE = 3;
  *   ignored). Each is scaled by the actor's scale and turned by its turn about z.
  * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
- *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment.
+ *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
+ *   meetings are in the application once it calls wgf_collider_set_box (a scene's box key
+ *   does), so an application without boxes doesn't link them.
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.

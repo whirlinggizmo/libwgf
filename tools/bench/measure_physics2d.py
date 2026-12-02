@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Measure what a 2D mover and a crate cost in time: the arcade body against physics2d's
-character on one level, and a pile of crates on physics2d.
+character on one level, and the 3D arcade body on the same level as cubes; and a pile of
+crates on physics2d.
 
     tools/bench/measure_physics2d.py [--runs N] [--references] [--write] [--application PATH] [row ...]
 

@@ -433,20 +433,21 @@ def markdown(baseline):
     physics2d = baseline.get('physics2d', {})
     if physics2d.get('rows'):
         helix = physics2d.get('references', {}).get('helix-box2d', {})
-        sizes = {name: total(lib[name]) for name in ('ecs-platformer', 'physics2d-platformer') if name in lib}
+        sizes = {name: total(lib[name]) for name in ('ecs-platformer', 'physics2d-platformer', 'ecs-arcade3d')
+                 if name in lib}
         lines += ['', '## 2D physics', '',
                   'What a 2D mover and a crate cost (`tools/bench/measure_physics2d.py`, the application '
                   '`tools/bench/physics2d/main.c`, whose header states what each row and number is): the frames\' own '
                   'cost, in nanoseconds a mover or a crate a tick, and in milliseconds a tick, the median of '
                   f'{physics2d.get("runs", 1)} runs, on {physics2d.get("cpu", "?")}, `{physics2d.get("variant", "?")}`, '
                   f'{physics2d.get("commit", "?")}. The movers run, turn, and jump on one level of tiles: on the arcade '
-                  'body (`wgf_arcade2d.h`), a grid of cells, and as physics2d\'s characters (`wgf_body2d.h`), static '
-                  'boxes. A pile is measured from its drop until every crate is asleep (settled: that tick).'
+                  'body (`wgf_arcade2d.h`), a grid of cells, as physics2d\'s characters (`wgf_body2d.h`), static '
+                  'boxes, and on the 3D arcade body (`wgf_arcade3d.h`), the same level as a grid of cubes. A pile is measured from its drop until every crate is asleep (settled: that tick).'
                   + (f' helix-box2d: the same pile on helix-box2d alone, natively through hxcpp '
                      f'(`tools/bench/physics2d/helix/Main.hx`, helix {helix.get("commit", "?")}), Box2D stepped as '
                      'libwgf steps it and its events read. The two worlds aren\'t the same to the bit, so they '
                      'settle at different ticks.' if helix else '')
-                  + (' Their size, a platformer on each: ' + ', '.join(f'{n} {kb(v)} KB' for n, v in sizes.items())
+                  + (' Their size, an example on each: ' + ', '.join(f'{n} {kb(v)} KB' for n, v in sizes.items())
                      + ' of gzip (above).' if sizes else ''), '',
                   '| row | ns | ms a tick | settled | helix-box2d: ns | helix-box2d: ms | helix-box2d: settled |',
                   '|---|---:|---:|---:|---:|---:|---:|']

@@ -815,6 +815,10 @@ export type Arcade2d = raw.wgf_actor_t;
  * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *
+ * Its system is in the application once it makes any of this header's calls, so an application
+ * that doesn't make any doesn't link it. Until then, an arcade body added with
+ * wgf_actor_add_component stays where it is. A scene's arcade2d line makes them.
+ *
  * Defaults:
  * - size 1 by 1
  * - still (no velocity)
@@ -3077,7 +3081,9 @@ export type Collider = raw.wgf_actor_t;
  *   ignored). Each is scaled by the actor's scale and turned by its turn about z.
  * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
- *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment.
+ *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
+ *   meetings are in the application once it calls wgf_collider_set_box (a scene's box key
+ *   does), so an application without boxes doesn't link them.
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.

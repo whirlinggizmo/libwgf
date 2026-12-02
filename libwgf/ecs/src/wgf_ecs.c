@@ -422,11 +422,11 @@ static void box_points(const body_t *b, float out[8])
     out[6] = b->bx, out[7] = b->by + b->bh;
 }
 
-/* Whether `a` and `b` meet in 3D: two spheres at different z, or a 3D box and a sphere or
- * another 3D box, and the least move of a that parts them into push: the hit's normal (out
- * of the second shape the test was given) times its depth. A 3D box and a shape of the
- * plane don't meet. */
-static bool meet_3d(const body_t *a, const body_t *b, float push[3])
+/* Whether `a` and `b` meet, one of them a 3D box: a box and a sphere or another box, and the
+ * least move of a that parts them into push, the hit's normal (out of the second shape the
+ * test was given) times its depth. A 3D box and a shape of the plane don't meet. Reached
+ * through boxes_meet, which wgf_collider_set_box installs. */
+static bool meet_boxes(const body_t *a, const body_t *b, float push[3])
 {
     float hit[8] = {0, 0, 0, 0, 0, 0, 0, 0}, sign = 1.0f;
     if (a->kind == BODY_BOX3 && b->kind == BODY_BOX3) {
@@ -434,8 +434,6 @@ static bool meet_3d(const body_t *a, const body_t *b, float push[3])
                                    b->hi_x, b->hi_y, b->hi_z, hit, 8)) {
             return false;
         }
-    } else if (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE) {
-        if (!wgf_collide3d_sphere_sphere(a->x, a->y, a->z, a->r, b->x, b->y, b->z, b->r, hit, 8)) return false;
     } else if (a->kind == BODY_CIRCLE || b->kind == BODY_CIRCLE) {
         const body_t *sphere = a->kind == BODY_CIRCLE ? a : b, *box = sphere == a ? b : a;
         if (box->kind != BODY_BOX3) return false;
@@ -453,6 +451,25 @@ static bool meet_3d(const body_t *a, const body_t *b, float push[3])
     return true;
 }
 
+static bool (*boxes_meet)(const body_t *a, const body_t *b, float push[3]);
+
+void wgf_ecs_priv_enable_boxes(void)
+{
+    boxes_meet = meet_boxes;
+}
+
+/* Two spheres at different z: whether they meet (touching meets), and a's push in 3D. */
+static bool meet_spheres(const body_t *a, const body_t *b, float push[3])
+{
+    const float dx = a->x - b->x, dy = a->y - b->y, dz = a->z - b->z, reach = a->r + b->r;
+    const float apart = sqrtf(dx * dx + dy * dy + dz * dz);
+    if (apart > reach) return false;
+    push[0] = apart > 0.0f ? dx / apart * (reach - apart) : 0.0f;
+    push[1] = apart > 0.0f ? dy / apart * (reach - apart) : 0.0f;
+    push[2] = apart > 0.0f ? dz / apart * (reach - apart) : 0.0f;
+    return true;
+}
+
 /* Whether `a` and `b` overlap, and the least move of a that parts them into push: the hit's
  * normal (out of the second shape the test was given) times its depth. */
 static bool meet(const body_t *a, const body_t *b, const float *pool, float push[3])
@@ -462,10 +479,8 @@ static bool meet(const body_t *a, const body_t *b, const float *pool, float push
     int an, bn;
     bool met;
     push[2] = 0.0f;
-    if (a->kind == BODY_BOX3 || b->kind == BODY_BOX3 ||
-        (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE && a->z != b->z)) {
-        return meet_3d(a, b, push);
-    }
+    if (a->kind == BODY_BOX3 || b->kind == BODY_BOX3) return boxes_meet != NULL && boxes_meet(a, b, push);
+    if (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE && a->z != b->z) return meet_spheres(a, b, push);
     if (a->kind == BODY_CIRCLE && b->kind == BODY_CIRCLE) { /* touching meets */
         const float dx = a->x - b->x, dy = a->y - b->y, reach = a->r + b->r;
         if (dx * dx + dy * dy > reach * reach) return false;
@@ -772,14 +787,21 @@ static void publish(void)
     }
 }
 
-/* The 3D arcade bodies' system, once one of their calls installs it: kept as the ecs stops and
- * starts again, as the calls that installed it are linked for good. */
-static struct {
-    wgf_ecs_priv_arcade3d_step_t step;
+/* The arcade bodies' systems, once one of their calls installs each: kept as the ecs stops and
+ * starts again, as the calls that installed them are linked for good. */
+typedef struct bodies_system_t {
+    wgf_ecs_priv_bodies_step_t step;
     void (*stop)(void);
-} arcade3d;
+} bodies_system_t;
+static bodies_system_t arcade2d, arcade3d;
 
-void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_arcade3d_step_t step, void (*stop)(void))
+void wgf_ecs_priv_set_arcade2d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void))
+{
+    arcade2d.step = step;
+    arcade2d.stop = stop;
+}
+
+void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void))
 {
     arcade3d.step = step;
     arcade3d.stop = stop;
@@ -789,7 +811,7 @@ static void tick(float dt)
 {
     count_down(dt);
     move(dt);
-    wgf_ecs_priv_arcade2d_step(dt, ecs.q_arcade2d, ecs.q_collider);
+    if (arcade2d.step != NULL) arcade2d.step(dt, ecs.q_arcade2d, ecs.q_collider);
     if (arcade3d.step != NULL) arcade3d.step(dt, ecs.q_arcade3d, ecs.q_collider);
     bound();
     collide();
@@ -882,7 +904,7 @@ static void stop(void)
     wgf_ecs_priv_store_query_free(ecs.q_collider);
     wgf_ecs_priv_store_query_free(ecs.q_arcade2d);
     wgf_ecs_priv_store_query_free(ecs.q_arcade3d);
-    wgf_ecs_priv_arcade2d_stop();
+    if (arcade2d.stop != NULL) arcade2d.stop();
     if (arcade3d.stop != NULL) arcade3d.stop();
     wgf_ecs_priv_store_stop();
     wgf_core_priv_handle_pool_destroy(&ecs.pool);

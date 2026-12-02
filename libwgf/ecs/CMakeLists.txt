@@ -34,9 +34,9 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ecs wgf_ecs_screen_test)
     wgf_test(ecs wgf_ecs_tilemap_test)
     if(EMSCRIPTEN)
-        # an application of actors and components that doesn't call the 3D arcade body or the
-        # colliders' query doesn't link either: its link map read by tools/check_link_map.py
-        # (wasm-ld drops what isn't reached in any build)
+        # an application of actors and components that doesn't call the arcade bodies, box
+        # colliders, or the colliders' query doesn't link any of them: its link map read by
+        # tools/check_link_map.py (wasm-ld drops what isn't reached in any build)
         wgf_test(ecs wgf_ecs_unlinked_test)
         target_link_options(wgf_ecs_unlinked_test PRIVATE
                             "-Wl,--Map=$<TARGET_FILE_DIR:wgf_ecs_unlinked_test>/wgf_ecs_unlinked_test.map")
@@ -45,7 +45,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
             add_test(NAME wgf_ecs_unlinked_check
                      COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_link_map.py"
                              "$<TARGET_FILE_DIR:wgf_ecs_unlinked_test>/wgf_ecs_unlinked_test.map" --absent
-                             wgf_ecs_arcade3d.c wgf_collide3d_move_boxes wgf_collide3d_move_cells
+                             wgf_ecs_arcade2d.c wgf_ecs_arcade3d.c wgf_collide2d_move_rects wgf_collide3d_move_boxes
+                             wgf_collide3d_move_cells meet_boxes wgf_collide3d_box_box wgf_collide3d_sphere_box
                              wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray)
         endif()
     endif()
