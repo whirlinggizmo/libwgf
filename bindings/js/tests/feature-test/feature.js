@@ -1083,6 +1083,19 @@ function ecs() {
         Actor.destroy(ground, ActorDestroy.DESTROY_CHILDREN);
         Actor.destroy(body, ActorDestroy.DESTROY_CHILDREN);
     }
+    {
+        const room = Actor.create(), post = Actor.create();
+        Actor.setParent(post, room);
+        Actor.addComponent(post, Component.COLLIDER);
+        Collider.setBox(post, 2, 2, 2);
+        Actor.setPosition(post, 5, 0, 0);
+        const near3 = [0, 0];
+        const hits3 = zeros(7);
+        expect(Collider.overlapSphere(room, 0, 0, 0, 4.5, -1, near3) === 1 && near3[0] === post
+            && Collider.castRay(room, 0, 0, 0, 1, 0, 0, 10, -1, near3, hits3) === 1 && near(hits3[6], 4),
+            "the colliders' query: a box within a radius, and met by a ray");
+        Actor.destroy(room, ActorDestroy.DESTROY_CHILDREN);
+    }
     expect(Collider.isEnabled(collider) && Collider.setEnabled(collider, false) && !Collider.isEnabled(collider)
         && Collider.setEnabled(collider, true), "a collider switched off and on");
     const id = Actor.addBehavior(ship, "Probe");

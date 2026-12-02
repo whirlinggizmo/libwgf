@@ -804,6 +804,63 @@ int main(void)
         count_events(0, 0, 0);
     }
 
+    { /* the colliders' query: what is within a radius, what a ray meets */
+        const wgf_actor_t room = make(stage), ball = make(room), plank = make(room), rail = make(room),
+                          crate = make(room), tri = make(room);
+        const float triangle[6] = {0, -5, 5, 5, -5, 5};
+        wgf_actor_t found[8];
+        float hits[14];
+        wgf_actor_add_component(ball, WGF_COMPONENT_COLLIDER); /* a circle at 10, 0, 0, radius 1 */
+        wgf_actor_set_position(ball, 10, 0, 0);
+        wgf_actor_add_component(plank, WGF_COMPONENT_COLLIDER); /* a rectangle 4 by 2 about 0, 10: y 9 to 11 */
+        wgf_collider_set_rectangle(plank, 4, 2);
+        wgf_actor_set_position(plank, 0, 10, 0);
+        wgf_actor_add_component(rail, WGF_COMPONENT_COLLIDER); /* a segment along y -10 */
+        wgf_collider_set_segment(rail, -5, -10, 5, -10);
+        wgf_actor_add_component(crate, WGF_COMPONENT_COLLIDER); /* a box 2 on a side about 0, 0, 10 */
+        wgf_collider_set_box(crate, 2, 2, 2);
+        wgf_actor_set_position(crate, 0, 0, 10);
+        wgf_actor_add_component(tri, WGF_COMPONENT_COLLIDER); /* a triangle, its top at 20, 15 */
+        wgf_collider_set_polygon(tri, triangle, 6);
+        wgf_actor_set_position(tri, 20, 20, 0);
+        expect(wgf_collider_overlap_sphere(room, 0, 0, 0, 11, -1, found, 8) == 4,
+               "within 11: the circle, the rectangle, the segment, the box; not the triangle");
+        expect(wgf_collider_overlap_sphere(room, 0, 0, 0, 9.2f, -1, found, 8) == 3,
+               "within 9.2: the circle (as a sphere), the rectangle, the box; not the segment");
+        wgf_collider_set_layer(ball, 2);
+        expect(wgf_collider_overlap_sphere(room, 0, 0, 0, 9.2f, 1, found, 8) == 2 &&
+                   wgf_collider_overlap_sphere(room, 0, 0, 0, 9.2f, 2, found, 8) == 1 && found[0] == ball,
+               "by layer: the circle on layer 2 found by its mask alone");
+        expect(wgf_collider_overlap_sphere(room, 0, 0, 0, 11, -1, found, 2) == 2, "as many as fit");
+        expect(wgf_collider_cast_ray(room, -20, 0, 0, 3, 0, 0, 100, -1, found, 8, hits, 14) == 1 && found[0] == ball &&
+                   near(hits[0], 9) && near(hits[3], -1) && near(hits[6], 29),
+               "a ray across: the circle's near side, 29 along, its normal facing back");
+        expect(wgf_collider_cast_ray(room, 0, -20, 0, 0, 1, 0, 100, -1, found, 8, hits, 14) == 2 && found[0] == rail &&
+                   found[1] == plank && near(hits[6], 10) && near(hits[4], -1) && near(hits[13], 29),
+               "a ray up: the segment, then the rectangle, nearest first");
+        expect(wgf_collider_cast_ray(room, 0, -20, 0, 0, 1, 0, 100, -1, found, 1, NULL, 0) == 1 && found[0] == rail,
+               "as many as fit: the nearest");
+        expect(wgf_collider_cast_ray(room, 0, -20, 0, 0, 1, 0, 5, -1, found, 8, NULL, 0) == 0, "too short: none");
+        expect(wgf_collider_cast_ray(room, 20, 0, 0, 0, 1, 0, 100, -1, found, 8, hits, 14) == 1 && found[0] == tri &&
+                   near(hits[6], 15),
+               "the triangle's top");
+        expect(wgf_collider_cast_ray(room, 0, 0, 0, 0, 0, 1, 100, -1, found, 8, hits, 14) == 1 && found[0] == crate &&
+                   near(hits[5], -1) && near(hits[6], 9),
+               "a ray along z: the box, not the shapes of the plane");
+        expect(wgf_collider_cast_ray(room, 0, 10, 0, 0, 0, 1, 100, -1, found, 8, hits, 14) == 1 && found[0] == plank &&
+                   near(hits[6], 0) && near(hits[4], 0),
+               "along z, starting inside the rectangle: at once, without a normal");
+        expect(wgf_collider_cast_ray(room, 0, 0, 0, 0, 0, 0, 100, -1, found, 8, NULL, 0) == 0 &&
+                   wgf_collider_cast_ray(room, 0, 0, 0, 1, 0, 0, 0, -1, found, 8, NULL, 0) == 0 &&
+                   wgf_collider_cast_ray(room, 0, 0, 0, 1, 0, 0, 10, -1, NULL, 8, NULL, 0) == 0 &&
+                   wgf_collider_overlap_sphere(room, 0, 0, 0, -1, -1, found, 8) == 0 &&
+                   wgf_collider_overlap_sphere(room, 0, 0, 0, 5, -1, NULL, 8) == 0,
+               "refusals: no direction, no distance, no array, a radius below 0");
+        wgf_actor_destroy(room, WGF_ACTOR_DESTROY_CHILDREN);
+        step(0.0f);
+        count_events(0, 0, 0);
+    }
+
     /* the probes */
     wgf_actor_add_behavior(a, "Rock");
     wgf_actor_add_behavior(a, "Rock"); /* two of a name: the actor counted once */

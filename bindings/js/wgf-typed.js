@@ -747,6 +747,10 @@ export const Collider = Object.freeze({
     getPush: raw.wgf_collider_get_push,
     // wgf: call wgf_collider_get_push_3d
     getPush3d: raw.wgf_collider_get_push_3d,
+    // wgf: call wgf_collider_overlap_sphere
+    overlapSphere: raw.wgf_collider_overlap_sphere,
+    // wgf: call wgf_collider_cast_ray
+    castRay: raw.wgf_collider_cast_ray,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });

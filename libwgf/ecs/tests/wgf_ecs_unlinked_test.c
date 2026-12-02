@@ -13,7 +13,8 @@
 
 /* Actors with components, the 2D arcade body among them, a box collider, and the world dumped:
  * on the web its link map (tools/check_link_map.py, wgf_ecs_unlinked_check) doesn't contain the
- * 3D arcade body's system, which the ecs reaches only through the hook its calls install. */
+ * 3D arcade body's system, which the ecs reaches only through the hook its calls install, or the
+ * colliders' query, a file of its own. */
 
 static int ticks;
 

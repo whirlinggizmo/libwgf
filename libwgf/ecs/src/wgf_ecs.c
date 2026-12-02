@@ -370,6 +370,38 @@ bool wgf_ecs_priv_collider_box(const wgf_ecs_priv_collider_t *c, const wgf_gfx_p
     return true;
 }
 
+bool wgf_ecs_priv_collider_shape(const wgf_ecs_priv_collider_t *c, const wgf_gfx_priv_actor_t *actor_ptr,
+                                 wgf_ecs_priv_shape_t *out)
+{
+    pool_t pool = {NULL, 0, 0};
+    body_t body;
+    if (!make_body(c, actor_ptr, &pool, &body)) {
+        free(pool.points);
+        return false;
+    }
+    memset(out, 0, sizeof(*out));
+    out->x = body.x, out->y = body.y, out->z = body.z, out->r = body.r;
+    out->lo[0] = body.lo_x, out->lo[1] = body.lo_y, out->lo[2] = body.lo_z;
+    out->hi[0] = body.hi_x, out->hi[1] = body.hi_y, out->hi[2] = body.hi_z;
+    switch (body.kind) {
+        case BODY_CIRCLE: out->kind = WGF_ECS_PRIV_SHAPE_SPHERE; break;
+        case BODY_BOX: out->kind = WGF_ECS_PRIV_SHAPE_RECT; break;
+        case BODY_BOX3: out->kind = WGF_ECS_PRIV_SHAPE_BOX; break;
+        default:
+            out->kind = WGF_ECS_PRIV_SHAPE_POINTS;
+            out->count = body.count;
+            memcpy(out->points, &pool.points[body.first], sizeof(float) * 2 * (size_t)body.count);
+            break;
+    }
+    free(pool.points);
+    return true;
+}
+
+wgf_ecs_priv_query_t *wgf_ecs_priv_colliders(void)
+{
+    return ecs.q_collider;
+}
+
 bool wgf_ecs_priv_collider_bounds(const wgf_ecs_priv_collider_t *c, const wgf_gfx_priv_actor_t *actor_ptr, float out[4])
 {
     pool_t pool = {NULL, 0, 0};

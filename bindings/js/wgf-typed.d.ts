@@ -3067,7 +3067,8 @@ export type Collider = raw.wgf_actor_t;
  * solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
- * bounds, which handles a few thousand at once.
+ * bounds, which handles a few thousand at once. To find colliders without one of your own, see
+ * wgf_collider_overlap_sphere and wgf_collider_cast_ray.
  *
  * Shapes:
  * - A circle, which is a sphere: its z counts against another circle's. Its radius is scaled
@@ -3232,6 +3233,43 @@ export declare const Collider: {
      * See Collider.getPush for the rest.
      */
     readonly getPush3d: typeof raw.wgf_collider_get_push_3d;
+    /**
+     * Finds the colliders under `parent` that overlap a sphere, and returns how many.
+     *
+     * The sphere is `radius` about `x`, `y`, `z`, in the parent's space. A circle meets it as a
+     * sphere, and a box as a box. A rectangle, a polygon, or a segment, of a 2D stage's plane,
+     * meets it as a circle in x and y, its z ignored. The query sees the colliders as they are
+     * now, switched on, whose layer is in `mask`; their own masks don't count. Use it for an
+     * explosion's reach, or what is near a player, without a collider of its own.
+     *
+     * The actors go into `actors` in no order, as many as fit in `count`. Returns 0 for none, a
+     * radius below 0, or no array.
+     *
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly overlapSphere: typeof raw.wgf_collider_overlap_sphere;
+    /**
+     * Casts a ray among the colliders under `parent`, and returns how many it meets.
+     *
+     * The ray starts at `x`, `y`, `z` in the parent's space, and goes along `dx`, `dy`, `dz` for
+     * `distance`. The direction may be any length: it is normalized. A circle meets it as a sphere,
+     * and a box as a box. A rectangle, a polygon, or a segment meets it in x and y, its z ignored;
+     * a ray along z alone meets one only where it starts inside it. A ray starting inside a
+     * collider meets it at once, at a distance of 0, without a normal. Like overlap_sphere, it
+     * sees the colliders as they are now, switched on, whose layer is in `mask`.
+     *
+     * - Hits come nearest first, each collider once (its nearest hit), as many as fit in `count`.
+     * - Each hit's actor goes into `actors`.
+     * - If `hits` is given, each hit also fills 7 floats of it, as many as fit in `hits_count`:
+     *   the point, the surface's normal there, and the distance along the ray.
+     *
+     * Returns 0 for nothing met, a direction of no length, a distance not above 0, or no array.
+     *
+     * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
+     *
+     * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly castRay: typeof raw.wgf_collider_cast_ray;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };

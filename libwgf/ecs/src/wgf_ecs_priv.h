@@ -194,6 +194,25 @@ void wgf_ecs_priv_arcade2d_stop(void);
 bool wgf_ecs_priv_collider_box(const wgf_ecs_priv_collider_t *c, const struct wgf_gfx_priv_actor_t *actor_ptr,
                                float out[6]);
 
+/* A collider's shape as it is now, in its parent's space, for a query (wgf_ecs_query.c):
+ * - SPHERE: a circle, its center (with its z) and radius.
+ * - RECT: a rectangle not turned, of the plane: lo and hi in x and y.
+ * - POINTS: of the plane, `count` points in `points` (a polygon's, a segment's 2, a turned
+ *   rectangle's 4).
+ * - BOX: a 3D box, lo and hi. */
+enum { WGF_ECS_PRIV_SHAPE_SPHERE, WGF_ECS_PRIV_SHAPE_RECT, WGF_ECS_PRIV_SHAPE_POINTS, WGF_ECS_PRIV_SHAPE_BOX };
+typedef struct wgf_ecs_priv_shape_t {
+    int kind;
+    float x, y, z, r;
+    float lo[3], hi[3];
+    int count;
+    float points[WGF_COLLIDER_POLYGON_MAX * 2];
+} wgf_ecs_priv_shape_t;
+bool wgf_ecs_priv_collider_shape(const wgf_ecs_priv_collider_t *c, const struct wgf_gfx_priv_actor_t *actor_ptr,
+                                 wgf_ecs_priv_shape_t *out);
+/* The colliders' query: each row a collider and its ref. */
+wgf_ecs_priv_query_t *wgf_ecs_priv_colliders(void);
+
 /* The 3D arcade bodies' system (wgf_ecs_arcade3d.c), reached through its hook, which its calls
  * install, so an application that doesn't make any doesn't link it: each tick, after the 2D
  * arcade bodies, `step`; as the ecs stops, `stop`. */
