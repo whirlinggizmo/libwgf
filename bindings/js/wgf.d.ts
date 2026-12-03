@@ -1158,8 +1158,9 @@ export type wgf_bounds_mode_t = typeof WGF_BOUNDS_MODE_WRAP | typeof WGF_BOUNDS_
  * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
- *   meetings are in the application once it calls wgf_collider_set_box (a scene's box key
- *   does), so an application without boxes doesn't link them.
+ *   meetings are in the application once it calls wgf_collider_set_box, so an application
+ *   without boxes doesn't link them. A scene's box key calls it, once the application has
+ *   called wgf_scene_enable_arcade3d (wgf_scene.h).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -12782,6 +12783,49 @@ export declare function wgf_scene_enable_reload(): boolean;
  * See wgf_scene_enable_reload for the rest.
  */
 export declare function wgf_scene_is_reload_enabled(): boolean;
+
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * - Call it before the scenes' actors are created.
+ * - Without it, each of those lines and every collider's box is skipped, with one error logged:
+ *   the actor doesn't receive the body, and a collider keeps the shape it had.
+ * - An application that loads scenes without calling one doesn't carry that arcade body's system,
+ *   or box colliders' meetings, where the linker drops what isn't called (the web).
+ * - Each stays enabled until the application exits.
+ *
+ * Returns true.
+ */
+export declare function wgf_scene_enable_arcade2d(): boolean;
+
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_enable_arcade2d for the rest.
+ */
+export declare function wgf_scene_is_arcade2d_enabled(): boolean;
+
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_enable_arcade2d for the rest.
+ */
+export declare function wgf_scene_enable_arcade3d(): boolean;
+
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_enable_arcade2d for the rest.
+ */
+export declare function wgf_scene_is_arcade3d_enabled(): boolean;
 
 /**
  * Creates the scene at `path`, and starts loading it. The same path again returns the same

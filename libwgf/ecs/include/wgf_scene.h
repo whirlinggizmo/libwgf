@@ -80,6 +80,23 @@ typedef wgf_handle_t wgf_prefab_t;
 WGF_API bool wgf_scene_enable_reload(void);
 WGF_API bool wgf_scene_is_reload_enabled(void);
 
+/* Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * - Call it before the scenes' actors are created.
+ * - Without it, each of those lines and every collider's box is skipped, with one error logged:
+ *   the actor doesn't receive the body, and a collider keeps the shape it had.
+ * - An application that loads scenes without calling one doesn't carry that arcade body's system,
+ *   or box colliders' meetings, where the linker drops what isn't called (the web).
+ * - Each stays enabled until the application exits.
+ *
+ * Returns true. */
+WGF_API bool wgf_scene_enable_arcade2d(void);
+WGF_API bool wgf_scene_is_arcade2d_enabled(void);
+WGF_API bool wgf_scene_enable_arcade3d(void);
+WGF_API bool wgf_scene_is_arcade3d_enabled(void);
+
 /* Creates the scene at `path`, and starts loading it. The same path again returns the same
  * scene, with one more reference. Returns 0 only when there isn't room for another scene. */
 WGF_API wgf_scene_t wgf_scene_create(const char *path);

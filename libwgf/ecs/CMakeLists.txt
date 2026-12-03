@@ -13,6 +13,8 @@ wgf_layer(ecs
         src/wgf_ecs_actor.c
         src/wgf_ecs_store.c
         src/wgf_ecs_scene.c
+        src/wgf_ecs_scene_arcade2d.c
+        src/wgf_ecs_scene_arcade3d.c
         src/wgf_ecs_scene_reload.c
         src/wgf_ecs_screen.c
         src/wgf_ecs_tilemap.c
@@ -47,7 +49,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              "$<TARGET_FILE_DIR:wgf_ecs_unlinked_test>/wgf_ecs_unlinked_test.map" --absent
                              wgf_ecs_arcade2d.c wgf_ecs_arcade3d.c wgf_collide2d_move_rects wgf_collide3d_move_boxes
                              wgf_collide3d_move_cells meet_boxes wgf_collide3d_box_box wgf_collide3d_sphere_box
-                             wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray)
+                             wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray
+                             wgf_ecs_scene_arcade2d.c wgf_ecs_scene_arcade3d.c)
         endif()
     endif()
 endif()

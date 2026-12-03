@@ -382,6 +382,32 @@ int main(void)
         char dumped[4096];
         wgf_world_clear();
         shapes = load("scenes/shapes.scene", shapes_scene);
+        { /* before wgf_scene_enable_arcade2d and _arcade3d: the arcade lines and the box skipped, the rest made */
+            const wgf_scene_t early = load("scenes/early.scene", "wgf-scene 2\n"
+                                                                 "actor early_hero\n"
+                                                                 "  arcade2d size=12,20\n"
+                                                                 "end\n"
+                                                                 "actor early_walker\n"
+                                                                 "  arcade3d size=1,2,0.5\n"
+                                                                 "end\n"
+                                                                 "actor early_block\n"
+                                                                 "  collider box=4,2,6 layer=4\n"
+                                                                 "end\n");
+            const wgf_actor_t block = (wgf_scene_instantiate(early, stage), wgf_actor_find(stage, "early_block"));
+            expect(!wgf_scene_is_arcade2d_enabled() && !wgf_scene_is_arcade3d_enabled() && block != 0,
+                   "made without the arcade");
+            expect(!wgf_actor_has_component(wgf_actor_find(stage, "early_hero"), WGF_COMPONENT_ARCADE2D) &&
+                       !wgf_actor_has_component(wgf_actor_find(stage, "early_walker"), WGF_COMPONENT_ARCADE3D),
+                   "an arcade line not enabled: no body");
+            expect(wgf_actor_has_component(block, WGF_COMPONENT_COLLIDER) &&
+                       wgf_collider_get_shape(block) != WGF_COLLIDER_SHAPE_BOX && wgf_collider_get_layer(block) == 4,
+                   "a box not enabled: the collider without it, its other keys as written");
+            wgf_resource_release(early);
+            wgf_world_clear();
+        }
+        expect(wgf_scene_enable_arcade2d() && wgf_scene_is_arcade2d_enabled() && !wgf_scene_is_arcade3d_enabled(),
+               "the 2D arcade enabled alone");
+        expect(wgf_scene_enable_arcade3d() && wgf_scene_is_arcade3d_enabled(), "the 3D arcade and boxes enabled");
         expect(wgf_scene_instantiate(shapes, stage) == 6, "four shaped colliders and two bodies");
         {
             const wgf_actor_t hero = wgf_actor_find(stage, "hero");

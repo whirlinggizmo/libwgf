@@ -347,6 +347,8 @@ function assetsSection() {
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
     expect(Asset.enableReload() && Asset.isReloadEnabled(), "reload enabled");
     expect(Scene.enableReload() && Scene.isReloadEnabled(), "scene reload enabled");
+    expect(Scene.enableArcade2d() && Scene.isArcade2dEnabled(), "a scene's arcade2d lines enabled");
+    expect(Scene.enableArcade3d() && Scene.isArcade3dEnabled(), "a scene's arcade3d lines and boxes enabled");
     expect(Asset.reload("nothing/made/from.png") === 0, "a reload of a path that wasn't loaded: none");
     expect(!Asset.canReload("nothing/made/from.png"), "a path that wasn't loaded can't load again");
     Asset.setCacheDir("feature-cache");

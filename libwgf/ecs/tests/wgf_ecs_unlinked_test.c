@@ -6,15 +6,17 @@
 #include "wgf_collider.h"
 #include "wgf_component.h"
 #include "wgf_motion.h"
+#include "wgf_resource.h"
+#include "wgf_scene.h"
 #include "wgf_stage2d.h"
 #include "wgf_window.h"
 #include "wgf_world.h"
 
-/* Actors with components, colliders of the plane meeting as triggers, and the world dumped: on
- * the web its link map (tools/check_link_map.py, wgf_ecs_unlinked_check) doesn't contain the
- * arcade bodies' systems, which the ecs reaches only through the hooks their calls install, box
- * colliders' meetings, which wgf_collider_set_box installs, or the colliders' query, a file of
- * its own. */
+/* Actors with components, colliders of the plane meeting as triggers, a scene asked for, and the
+ * world dumped: on the web its link map (tools/check_link_map.py, wgf_ecs_unlinked_check) doesn't
+ * contain the arcade bodies' systems, which the ecs reaches only through the hooks their calls
+ * install, box colliders' meetings, which wgf_collider_set_box installs, the colliders' query, a
+ * file of its own, or the scene file's arcade sides, which wgf_scene_enable_arcade2d and _arcade3d alone link. */
 
 static int ticks;
 
@@ -31,6 +33,7 @@ static void init(void *user)
     wgf_actor_set_position(rock, 100, 0, 0);
     wgf_actor_add_component(ship, WGF_COMPONENT_MOTION);
     wgf_motion_set_velocity(ship, 600, 0, 0);
+    wgf_resource_release(wgf_scene_create("none.scene")); /* the scene file linked: it reaches none of them */
 }
 
 static void tick(void *user)

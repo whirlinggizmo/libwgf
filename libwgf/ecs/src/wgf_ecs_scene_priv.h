@@ -96,6 +96,13 @@ typedef struct wgf_ecs_priv_scene_reload_t {
     void (*shutdown)(void);
 } wgf_ecs_priv_scene_reload_t;
 void wgf_ecs_priv_scene_set_reload(const wgf_ecs_priv_scene_reload_t *reload);
+/* The arcade sides (wgf_ecs_scene_arcade2d.c, _arcade3d.c), each passed to the scene file by its
+ * call, wgf_scene_enable_arcade2d or _arcade3d (`three`): one setting of an arcade2d line, or of
+ * an arcade3d line or a collider's box (`component` the collider), its numbers in `n`. Until
+ * then a scene with one is refused, and it isn't linked. */
+typedef void (*wgf_ecs_priv_scene_arcade_t)(wgf_actor_t actor, wgf_component_t component, const char *key,
+                                            const double *n);
+void wgf_ecs_priv_scene_set_arcade(bool three, wgf_ecs_priv_scene_arcade_t set);
 /* `scene`'s file loaded again: its prefabs' handles and what waits for a glTF file following
  * their blocks by their paths. */
 void wgf_ecs_priv_scene_follow(wgf_scene_t scene, const wgf_ecs_priv_scene_data_t *was,

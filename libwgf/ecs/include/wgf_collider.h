@@ -38,8 +38,9 @@ extern "C" {
  * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
- *   meetings are in the application once it calls wgf_collider_set_box (a scene's box key
- *   does), so an application without boxes doesn't link them.
+ *   meetings are in the application once it calls wgf_collider_set_box, so an application
+ *   without boxes doesn't link them. A scene's box key calls it, once the application has
+ *   called wgf_scene_enable_arcade3d (wgf_scene.h).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.

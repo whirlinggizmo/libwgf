@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "28a72428b0f9f6c2" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "3d03fb240b73f23b" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1419,8 +1419,9 @@ export const WGF_BOUNDS_MODE_BOUNCE = 3;
  * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
- *   meetings are in the application once it calls wgf_collider_set_box (a scene's box key
- *   does), so an application without boxes doesn't link them.
+ *   meetings are in the application once it calls wgf_collider_set_box, so an application
+ *   without boxes doesn't link them. A scene's box key calls it, once the application has
+ *   called wgf_scene_enable_arcade3d (wgf_scene.h).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -18409,6 +18410,65 @@ export function wgf_scene_enable_reload() {
  */
 export function wgf_scene_is_reload_enabled() {
     const value = host["_wgf_scene_is_reload_enabled"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_enable_arcade2d
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * - Call it before the scenes' actors are created.
+ * - Without it, each of those lines and every collider's box is skipped, with one error logged:
+ *   the actor doesn't receive the body, and a collider keeps the shape it had.
+ * - An application that loads scenes without calling one doesn't carry that arcade body's system,
+ *   or box colliders' meetings, where the linker drops what isn't called (the web).
+ * - Each stays enabled until the application exits.
+ *
+ * Returns true.
+ */
+export function wgf_scene_enable_arcade2d() {
+    const value = host["_wgf_scene_enable_arcade2d"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_is_arcade2d_enabled
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_enable_arcade2d for the rest.
+ */
+export function wgf_scene_is_arcade2d_enabled() {
+    const value = host["_wgf_scene_is_arcade2d_enabled"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_enable_arcade3d
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_enable_arcade2d for the rest.
+ */
+export function wgf_scene_enable_arcade3d() {
+    const value = host["_wgf_scene_enable_arcade3d"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_is_arcade3d_enabled
+/**
+ * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_enable_arcade2d for the rest.
+ */
+export function wgf_scene_is_arcade3d_enabled() {
+    const value = host["_wgf_scene_is_arcade3d_enabled"]();
     return value !== 0;
 }
 

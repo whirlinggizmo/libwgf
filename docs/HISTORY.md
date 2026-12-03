@@ -2912,3 +2912,17 @@ The size check then found every ecs application about 2.2 KB of gzip larger: the
 
 Not in it: slopes, ramps, and meshes, which are Jolt's character's; a box turned; and a box collider's offset along z.
 
+## A scene's arcade lines, enabled by a call (2026-12-02)
+
+The entry above left one cost: an application that loads scenes linked the 2D arcade body and box colliders' meetings, since the scene parser called their setters. Beef's Asteroids showed it, about 2 KB of gzip larger with no change to its binding.
+
+Now the parser names neither. A scene's `arcade2d` lines are applied through a hook that `wgf_scene_enable_arcade2d` installs, and its `arcade3d` lines and a collider's `box` through `wgf_scene_enable_arcade3d`'s. Each side is a file of its own (`wgf_ecs_scene_arcade2d.c`, `_arcade3d.c`), as scene reload's is. Without its call, a line is skipped and one error names the call: the actor doesn't receive the body, and a collider keeps the shape it had. Each call has its getter (`wgf_scene_is_arcade2d_enabled`, `_arcade3d_enabled`).
+
+The `arcade3d` line had written the body's fields directly, so a 3D body that only a scene described sat still without a message. It is applied by the body's calls now, which install its system.
+
+One call for all three was tried first. It made the two examples whose scenes have an `arcade2d` line about 3 KB larger, since they then linked the 3D body too. So there are two.
+
+**Sizes** (gzip, re-baselined): Asteroids 214.6 to 210.9 KB, below what it was before 3D collision (212.2); `ecs-scene` 167.2 to 163.4; the racer 563.4 to 559.8. `gfx-tilemap` and the JS scene example, which call `wgf_scene_enable_arcade2d`, are as they were. `wgf_ecs_unlinked_test` now asks for a scene too, and its link map has neither arcade side.
+
+A binding's application whose scenes have one of these lines calls the matching function before it creates the scene's actors.
+

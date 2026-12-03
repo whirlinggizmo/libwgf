@@ -2326,6 +2326,14 @@ export const Scene = Object.freeze({
     enableReload: raw.wgf_scene_enable_reload,
     // wgf: call wgf_scene_is_reload_enabled
     isReloadEnabled: raw.wgf_scene_is_reload_enabled,
+    // wgf: call wgf_scene_enable_arcade2d
+    enableArcade2d: raw.wgf_scene_enable_arcade2d,
+    // wgf: call wgf_scene_is_arcade2d_enabled
+    isArcade2dEnabled: raw.wgf_scene_is_arcade2d_enabled,
+    // wgf: call wgf_scene_enable_arcade3d
+    enableArcade3d: raw.wgf_scene_enable_arcade3d,
+    // wgf: call wgf_scene_is_arcade3d_enabled
+    isArcade3dEnabled: raw.wgf_scene_is_arcade3d_enabled,
     // wgf: call wgf_scene_create
     create: raw.wgf_scene_create,
     // wgf: call wgf_scene_instantiate

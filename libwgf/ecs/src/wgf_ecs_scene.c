@@ -12,7 +12,6 @@
 #include "wgf_behavior.h"
 #include "wgf_component.h"
 #include "wgf_bounds.h"
-#include "wgf_arcade2d.h"
 #include "wgf_collider.h"
 #include "wgf_core_fs_priv.h"
 #include "wgf_core_handle_priv.h"
@@ -795,6 +794,26 @@ static void apply_emitter(wgf_actor_t e, const char *key, const value_t *v, afte
     }
 }
 
+/* Set by wgf_scene_enable_arcade2d (wgf_ecs_scene_arcade2d.c) and _arcade3d (_arcade3d.c): the
+ * first an arcade2d line's setting, the second an arcade3d line's or a collider's box, applied by
+ * their calls. NULL: a scene with one is refused, and an application that loads scenes doesn't
+ * link that arcade body, or box colliders' meetings. */
+static wgf_ecs_priv_scene_arcade_t scene_arcade[2];
+
+/* Whether `what` (an arcade line, a collider's box) can be applied: without the hook, an error, once. */
+static bool arcade_enabled(bool three, const char *what)
+{
+    static bool logged[2];
+    if (scene_arcade[three] != NULL) return true;
+    if (!logged[three]) {
+        wgf_log_error("wgf_scene: %s requires wgf_scene_enable_arcade%s, called before the scene's actors are "
+                      "created: skipped, as every %s is",
+                      what, three ? "3d" : "2d", three ? "arcade3d line and collider box" : "arcade2d line");
+        logged[three] = true;
+    }
+    return false;
+}
+
 static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value_t *v, after_t *after, int behavior)
 {
     const wgf_actor_t e = actor;
@@ -831,7 +850,9 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case WGF_COMPONENT_COLLIDER:
             if (strcmp(key, "radius") == 0) wgf_collider_set_radius(e, f(v, 0));
             else if (strcmp(key, "rectangle") == 0) wgf_collider_set_rectangle(e, f(v, 0), f(v, 1));
-            else if (strcmp(key, "box") == 0) wgf_collider_set_box(e, f(v, 0), f(v, 1), f(v, 2));
+            else if (strcmp(key, "box") == 0) { /* through the hook, which links box colliders' meetings */
+                if (arcade_enabled(true, "a collider's box")) scene_arcade[1](e, WGF_COMPONENT_COLLIDER, key, v->n);
+            }
             else if (strcmp(key, "polygon") == 0) {
                 float points[WGF_COLLIDER_POLYGON_MAX * 2];
                 int i, n = v->count < WGF_COLLIDER_POLYGON_MAX * 2 ? v->count : WGF_COLLIDER_POLYGON_MAX * 2;
@@ -846,29 +867,10 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             else wgf_collider_set_mask(e, (int)v->n[0]);
             break;
         case WGF_COMPONENT_ARCADE2D:
-            if (strcmp(key, "size") == 0) wgf_arcade2d_set_size(e, f(v, 0), f(v, 1));
-            else if (strcmp(key, "velocity") == 0) wgf_arcade2d_set_velocity(e, f(v, 0), f(v, 1));
-            else if (strcmp(key, "gravity") == 0) wgf_arcade2d_set_gravity(e, f(v, 0));
-            else if (strcmp(key, "max_fall") == 0) wgf_arcade2d_set_max_fall_speed(e, f(v, 0));
-            else wgf_arcade2d_set_solid_mask(e, (int)v->n[0]);
-            break;
-        case WGF_COMPONENT_ARCADE3D: { /* its fields, not its calls, which would link its system */
-            wgf_ecs_priv_arcade3d_t *b =
-                (wgf_ecs_priv_arcade3d_t *)wgf_ecs_priv_get(e, wgf_ecs_priv_ids()->arcade3d);
-            if (b == NULL) break;
-            if (strcmp(key, "size") == 0) {
-                if (f(v, 0) >= 0.0f && f(v, 1) >= 0.0f && f(v, 2) >= 0.0f) {
-                    b->width = f(v, 0), b->height = f(v, 1), b->depth = f(v, 2);
-                }
-            } else if (strcmp(key, "velocity") == 0) {
-                b->vx = f(v, 0), b->vy = f(v, 1), b->vz = f(v, 2);
-            } else if (strcmp(key, "gravity") == 0) {
-                b->gravity = f(v, 0);
-            } else if (strcmp(key, "max_fall") == 0) {
-                b->max_fall = f(v, 0) > 0.0f ? f(v, 0) : 0.0f;
-            } else {
-                b->solid_mask = (int32_t)v->n[0];
-            }
+        case WGF_COMPONENT_ARCADE3D:
+        { /* through its hook: its line wasn't added without it */
+            const wgf_ecs_priv_scene_arcade_t set = scene_arcade[what_of(kind) == WGF_COMPONENT_ARCADE3D];
+            if (set != NULL) set(e, (wgf_component_t)what_of(kind), key, v->n);
             break;
         }
         case WGF_COMPONENT_BODY3D:
@@ -1000,8 +1002,15 @@ static void apply_thing(const wgf_ecs_priv_scene_data_t *data, const thing_t *th
     }
     for (i = 0; i < thing->count; i++) {
         const line_t *line = &thing->lines[i];
-        if (kinds[line->kind].role == ROLE_COMPONENT)
-            wgf_actor_add_component(actor, (wgf_component_t)kinds[line->kind].what);
+        if (kinds[line->kind].role == ROLE_COMPONENT) {
+            const int what = kinds[line->kind].what;
+            if ((what == WGF_COMPONENT_ARCADE2D || what == WGF_COMPONENT_ARCADE3D) &&
+                !arcade_enabled(what == WGF_COMPONENT_ARCADE3D,
+                                what == WGF_COMPONENT_ARCADE2D ? "an arcade2d line" : "an arcade3d line")) {
+                continue;
+            }
+            wgf_actor_add_component(actor, (wgf_component_t)what);
+        }
         if (kinds[line->kind].role == ROLE_BEHAVIOR) {
             for (j = 0; j < line->count; j++) { /* name= adds one; without it, the last one's parameters */
                 if (strcmp(line->settings[j].key, "name") == 0)
@@ -1465,6 +1474,11 @@ void wgf_ecs_priv_scene_set_reload(const wgf_ecs_priv_scene_reload_t *reload)
     scene_reload = reload;
 }
 
+void wgf_ecs_priv_scene_set_arcade(bool three, wgf_ecs_priv_scene_arcade_t set)
+{
+    scene_arcade[three] = set;
+}
+
 /* `scene`'s file loaded again: its prefabs' handles following them by their names (one gone
  * from the file let go of), and what waits for a glTF file its block by its path, or
  * dropped. */
@@ -1507,6 +1521,16 @@ void wgf_ecs_priv_scene_follow(wgf_scene_t scene, const wgf_ecs_priv_scene_data_
 bool wgf_scene_is_reload_enabled(void)
 {
     return scene_reload != NULL;
+}
+
+bool wgf_scene_is_arcade2d_enabled(void)
+{
+    return scene_arcade[0] != NULL;
+}
+
+bool wgf_scene_is_arcade3d_enabled(void)
+{
+    return scene_arcade[1] != NULL;
 }
 
 int wgf_scene_instantiate(wgf_scene_t scene, wgf_actor_t parent)

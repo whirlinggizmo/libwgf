@@ -44,7 +44,8 @@ extern "C" {
  *
  * Its system is in the application once it makes any of this header's calls, so an application
  * that doesn't make any doesn't link it. Until then, an arcade body added with
- * wgf_actor_add_component stays where it is.
+ * wgf_actor_add_component stays where it is. A scene's arcade3d line makes them, once the
+ * application has called wgf_scene_enable_arcade3d (wgf_scene.h).
  *
  * Defaults:
  * - size 1 by 1 by 1

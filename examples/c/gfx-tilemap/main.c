@@ -71,6 +71,7 @@ static void init(void *user)
     g.camera = wgf_camera2d_create();
     wgf_stage2d_set_camera(g.stage, g.camera);
     g.map = wgf_tilemap_create(MAP_PATH);
+    wgf_scene_enable_arcade2d(); /* the scene's hero has an arcade2d line */
     g.scene = wgf_scene_create(SCENE_PATH);
     g.zoom = 200.0f;
     g.walk = 1.0f;

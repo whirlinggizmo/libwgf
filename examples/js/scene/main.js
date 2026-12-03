@@ -66,6 +66,7 @@ function init() {
     Render.setClearColor(Color.make(150, 196, 230, 255));
     stage = Stage2d.create();
     Behavior.register("Patrol", Patrol);
+    Scene.enableArcade2d(); // the level has an arcade2d line
     scene = Scene.create("level.scene"); // PENDING now: it loads while the frames go on
     publish();
 }
