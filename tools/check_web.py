@@ -10,9 +10,9 @@ screenshot of each.
 Builds the variant (default wasm32-debug), stages it, builds the examples against it
 (tools/examples.py, with WGF_CHECK_EXPORTS: the loader's pending count and log exported
 for this check alone), serves the variant's site (build/applications/wasm32/<variant>/site/, where they are built), and loads each in a Chromium-based browser
-(tools/browser.py), --jobs at a time (default 4), each in a browser context of its own,
-so an example doesn't see another's storage: headless, with WebGL2 on the CPU (--headed: on
-the screen).
+(tools/browser.py), --jobs at a time (default: half the CPUs, 1 to 4), each in a browser
+context of its own, so an example doesn't see another's storage: headless, with WebGL2 on
+the CPU (--headed: on the screen).
 
 An example has started when gfx logs its backend ("wgf_gfx: ..."), within --startup ms
 (default 30000), and must have started on the variant's (else the build is stale). It
@@ -34,6 +34,7 @@ Standard library only.
 import argparse
 import base64
 import json
+import os
 import re
 import sys
 import threading
@@ -124,7 +125,7 @@ def check(browser_session, debug_base, url, opts, shot_path):
         startup_deadline = state['loaded'] + opts.startup / 1000
         while result['started'] is None and time.monotonic() < startup_deadline:
             time.sleep(0.1)  # the page isn't queried before it runs: an exported call before then aborts it
-        if result['started'] is not None:
+        if result['started'] is not None and result['started'] <= opts.startup / 1000:
             limit_deadline = state['loaded'] + result['started'] + opts.limit / 1000
             pending = -1
             # until it hasn't moved for --settle ms (stuck), or --limit ms in all
@@ -160,7 +161,9 @@ def check(browser_session, debug_base, url, opts, shot_path):
 
 def problems_of(result, opts, backend):
     problems = list(result['errors'])
-    if result['started'] is None:
+    if result['started'] is not None and result['started'] > opts.startup / 1000:
+        problems.append(f'started {result["started"]:.1f} s after it loaded, after --startup ({opts.startup} ms)')
+    elif result['started'] is None:
         problems.append(f'never started (no "{STARTED}..." log) in {opts.startup} ms; its last lines:')
         problems += [f'  | {line}' for line in result['console'][-6:]]
     elif result['backend'] != backend:
@@ -187,7 +190,9 @@ def main():
     parser.add_argument('--settle', type=int, default=20000)
     parser.add_argument('--limit', type=int, default=60000)
     parser.add_argument('--quiet', type=int, default=1500)
-    parser.add_argument('--jobs', type=int, default=4)
+    # Every page draws on the CPU (SwiftShader), so more at once than half the CPUs slows the
+    # ones starting: on a 4-CPU runner, 4 at once took up to 35 s to start, against 0.5 here.
+    parser.add_argument('--jobs', type=int, default=max(1, min(4, (os.cpu_count() or 2) // 2)))
     parser.add_argument('--headed', action='store_true', help='show the browser on the screen')
     parser.add_argument('--out', type=Path, help="default: the variant's work, build/<preset>/check_web")
     parser.add_argument('--browser')

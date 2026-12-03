@@ -2926,3 +2926,12 @@ One call for all three was tried first. It made the two examples whose scenes ha
 
 A binding's application whose scenes have one of these lines calls the matching function before it creates the scene's actors.
 
+## The browser check: half the CPUs, and a late start named (2026-12-03)
+
+CI's browser check failed at c795132 on ui-document, "never answered how many loads are pending", which a rerun passed. The examples' start times on CI, from the 21 runs whose logs GitHub kept (1 to 3 December): the median about 2 s throughout, no drift, and a tail that moves between examples from run to run (ui-document 6 to 35 s, scene-stream 0.6 to 23). Here the same check started every example in about 0.5 s.
+
+It was reproduced here on 2 CPUs: 4 pages at once, a median of 2.1 s and a tail to 21 s; 2 at once, 0.6 s and 17.6 s, the whole run 20 s longer. Every page draws on the CPU (SwiftShader), so one starting competes with the others drawing; which example is slow depends on its neighbors. ui-document's 39 MB debug build isn't the cause: 35 MB of it is debug information, and compiling it takes 25 ms.
+
+- **`--jobs` defaults to half the CPUs, 1 to 4**: 2 on CI's 4-CPU runners, 4 here.
+- **A late start is reported as one.** ui-document had missed `--startup` (30 s), but its start line arrived after the check stopped waiting, so the check went on and reported the pending count it never asked for. It now reports that the example started after `--startup`, and when.
+
