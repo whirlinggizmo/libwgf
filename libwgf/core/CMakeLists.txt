@@ -6,6 +6,11 @@ elseif(EMSCRIPTEN)
     set(core_platform_sources src/wgf_core_fs_native.c src/wgf_core_os_posix.c src/wgf_core_thread_web.c)
 elseif(WIN32)
     set(core_platform_sources src/wgf_core_fs_native.c src/wgf_core_os_windows.c src/wgf_core_thread_windows.c)
+elseif(ANDROID)
+    # POSIX, and an APK's files and directories (wgf_core_os_android.c)
+    set(core_platform_sources src/wgf_core_fs_native.c src/wgf_core_os_posix.c src/wgf_core_os_android.c
+                              src/wgf_core_thread_posix.c)
+    find_package(Threads REQUIRED)
 else()
     set(core_platform_sources src/wgf_core_fs_native.c src/wgf_core_os_posix.c src/wgf_core_thread_posix.c)
     find_package(Threads REQUIRED)
@@ -36,7 +41,7 @@ if(NOT WIN32 AND NOT EMSCRIPTEN)
     target_link_libraries(wgf_core PRIVATE m Threads::Threads)
 endif()
 if(ANDROID)
-    target_link_libraries(wgf_core PUBLIC log) # the log, into logcat
+    target_link_libraries(wgf_core PUBLIC log android) # the log, into logcat; an APK's files
 endif()
 target_compile_definitions(wgf_core PRIVATE WGF_VERSION_STRING="${PROJECT_VERSION}" WGF_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
                                              WGF_VERSION_MINOR=${PROJECT_VERSION_MINOR} WGF_VERSION_PATCH=${PROJECT_VERSION_PATCH})

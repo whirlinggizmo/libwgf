@@ -147,7 +147,7 @@ bool wgf_core_priv_fs_exists(const char *path)
     char full[1100];
     FILE *f;
     wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
-    f = (full[0] != '\0') ? fopen(full, "rb") : NULL;
+    f = (full[0] != '\0') ? wgf_core_priv_os_open_read(full) : NULL;
     if (f == NULL) return false;
     fclose(f);
     return true;
@@ -204,7 +204,7 @@ bool wgf_core_priv_fs_read(const char *path, unsigned char **out_data, int *out_
     *out_size = 0;
 
     wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
-    f = (full[0] != '\0') ? fopen(full, "rb") : NULL;
+    f = (full[0] != '\0') ? wgf_core_priv_os_open_read(full) : NULL;
     if (f == NULL) return false;
     fseek(f, 0, SEEK_END);
     size = ftell(f);
@@ -243,7 +243,7 @@ long long wgf_core_priv_fs_read_at(const char *path, unsigned long long offset, 
     if (out == NULL && max > 0) return -1;
     if (offset > (unsigned long long)LONG_MAX) return -1; /* fseek's reach: 2 GB on Windows */
     wgf_core_priv_fs_resolve_read(path, full, sizeof(full));
-    f = (full[0] != '\0') ? fopen(full, "rb") : NULL;
+    f = (full[0] != '\0') ? wgf_core_priv_os_open_read(full) : NULL;
     if (f == NULL) return -1;
     if (fseek(f, (long)offset, SEEK_SET) != 0) {
         fclose(f);

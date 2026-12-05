@@ -3,10 +3,34 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdio.h>
 
 /* The few OS calls that differ between POSIX (native and the web) and
  * Windows, so the code above them doesn't have a platform #if.
  * wgf_core_os_posix.c and wgf_core_os_windows.c implement them. */
+
+/* Open a file to read, as fopen(path, "rb") does; on Android a path under "/apk" is a file in
+ * the APK (wgf_core_os_android.c). NULL when it isn't there. */
+FILE *wgf_core_priv_os_open_read(const char *path);
+
+/* Android: an application its activity started (an APK) reads its files from the APK, under
+ * this root, and has its own directories. The start (platform's sokol_main) records the
+ * activity's asset manager (an AAssetManager) and internal data path before the
+ * application's main runs: what the process was started with, as a program is with its
+ * arguments. A program without an activity (a test over adb) is a POSIX program. */
+#define WGF_CORE_PRIV_OS_APK "/apk"
+#if defined(__ANDROID__)
+void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path);
+/* WGF_CORE_PRIV_OS_APK into `out`, when started from an activity. */
+bool wgf_core_priv_os_android_apk_root(char *out, size_t out_size);
+/* The APK's file at `path` (under "/apk"), or any other file, opened to read. */
+FILE *wgf_core_priv_os_android_open(const char *path);
+/* Whether `path` under "/apk" is a directory of the APK's with a file in it: 1 or 0, or -1 for
+ * a path that isn't the APK's. */
+int wgf_core_priv_os_android_is_dir(const char *path);
+/* The activity's directory: its files directory (`cache` false), or its cache directory. */
+bool wgf_core_priv_os_android_dir(bool cache, char *out, size_t out_size);
+#endif
 
 /* Create one directory; false if it couldn't be made (it may already exist). */
 bool wgf_core_priv_os_mkdir(const char *path);

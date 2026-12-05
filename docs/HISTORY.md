@@ -2955,3 +2955,13 @@ At first 113 of 117 tests passed on the phone: the two piles failed, and the doc
 - **What was the web's alone.** The lost-context restore was guarded by OpenGL ES 3, which only WebGL2 had; it is now the web's alone.
 
 app-hello drew on the moto g power 2021 at 60 FPS. Not yet: the application's files in its APK (an example's assets), gamepads, tilt, orientation, the safe area (the status bar's band), and opening a URL (ROADMAP, "Android").
+
+## Android: an application's files in its APK (2026-12-05)
+
+On the desktop an application's files are under its executable's directory. On Android there isn't one to read: the files are packed in the APK, which Android reads through its asset manager, and the process's executable is Android's `app_process`. An application started by its activity now has its APK as libwgf's default root, a root that isn't a directory, `/apk`. Core joins and reads paths under it as under any root, and its one way to open a file to read (`wgf_core_priv_os_open_read`, which the three reads and the file check go through) opens an APK's file through the asset manager as a `FILE` (`funopen`, seeking for a stream's reads). `..` stops at the APK's top, as a URL's path stops at its host, so the C examples' `wgf_asset_set_host("../assets")` and a `wgf_app`'s `"assets"` both find `assets/` in the APK, where `pack_apk --assets DIR` places DIR. Nothing above core changed.
+
+- **The start gives core what it was started with.** sokol's `sokol_main`, platform's on Android, records the activity's asset manager and its internal data path in core before the application's `main` runs (`wgf_core_priv_os_android_start`). A layer never pushes state into one below it; this is what the process was started with, as a program is with its arguments, and core has no other way to obtain it on Android.
+- **Its own directories.** The data directory (saves, `user:` paths) is under the activity's files directory, and the cache (downloads) under its cache directory, beside it, where the desktop's are under the user's. The identity's product, which names both, is the package name's last part, not `app_process64`.
+- **A test over adb is a POSIX program.** Without an activity, the root is the executable's directory and the directories come from `HOME` and `XDG_DATA_HOME`, which `run_adb.py` sets.
+
+gfx-textures (a PNG and its ETC2 `.ktx` chosen for the phone's GPU), audio-music (an MP3 streamed from the APK, looping), and gfx-model (a `.glb` and its textures) ran on the phone with no error logged; 117 of 117 headless tests passed there.

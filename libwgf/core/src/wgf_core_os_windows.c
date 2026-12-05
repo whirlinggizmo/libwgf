@@ -9,6 +9,11 @@
 #include <windows.h> /* MoveFileExA: rename there won't replace a file */
 #include "wgf_core_format_priv.h"
 
+FILE *wgf_core_priv_os_open_read(const char *path)
+{
+    return fopen(path, "rb");
+}
+
 bool wgf_core_priv_os_mkdir(const char *path)
 {
     return _mkdir(path) == 0;

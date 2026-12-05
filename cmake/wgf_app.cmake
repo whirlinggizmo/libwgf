@@ -69,11 +69,11 @@ function(wgf_link_libwgf target)
         # release library is compiled for
         target_link_options(${target} PRIVATE $<$<CONFIG:Release>:--closure=1 -sENVIRONMENT=web,worker -flto>)
     elseif(ANDROID AND WGF_HEADLESS)
-        target_link_libraries(${target} PRIVATE log m)
+        target_link_libraries(${target} PRIVATE android log m)
     elseif(ANDROID)
         # sokol_app's activity, EGL, OpenGL ES 3, and audio's device (AAudio); the activity's start
         # (ANativeActivity_onCreate) kept, as nothing in the application references it
-        target_link_libraries(${target} PRIVATE android EGL GLESv3 aaudio log m)
+        target_link_libraries(${target} PRIVATE android EGL GLESv3 aaudio log m) # android: its APK's files too
         target_link_options(${target} PRIVATE -u ANativeActivity_onCreate)
     elseif(WGF_HEADLESS)
         find_package(Threads REQUIRED)

@@ -11,12 +11,12 @@ extern "C" {
 
 /* Sets or gets the application's identity: its company and product names.
  *
- * On the desktop, the identity names the application's own directories:
+ * Natively, the identity names the application's own directories:
  * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
  * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
  * - The company is "DefaultCompany" until set, so that an unset name doesn't look like anyone's.
- * - The product is the executable's name without its extension. Where that can't be
- *   determined, it is "DefaultApp".
+ * - The product is the executable's name without its extension (on Android the last part of
+ *   its package's name). Where that can't be determined, it is "DefaultApp".
  *
  * Set both for anything you ship. Two applications left with the defaults and the same name
  * share a cache, and renaming the executable would leave its cache behind. Set them before

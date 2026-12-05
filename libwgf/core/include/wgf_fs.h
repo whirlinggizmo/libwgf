@@ -16,6 +16,7 @@ extern "C" {
  * - Natively, files live under the root. By default the root is the application's own
  *   directory, where its executable is, wherever it was started from. So a double-clicked
  *   application finds its files. The root is never the working directory.
+ * - On Android the default root is the application's APK, its files packed in it (read only).
  * - On the web, files are stored in the browser between visits.
  *
  * Paths are relative to the root, and are normalized:
@@ -43,7 +44,8 @@ extern "C" {
  *   a read of it never falls back to a shipped one.
  * - Natively the data directory is <data>/<company>/<product>, by the application's identity
  *   (see wgf_identity.h). <data> is ~/.local/share on Linux, ~/Library/Application
- *   Support on macOS, and %APPDATA% on Windows.
+ *   Support on macOS, and %APPDATA% on Windows. On Android it is the application's own files
+ *   directory (<package's data>/files).
  * - On the web it is in the browser's store, beside the root's other files.
  * - The rest of a path follows the rules above, under that directory.
  * - A write, and a "user:" request, is refused with a warning where a data directory
@@ -74,8 +76,8 @@ typedef enum wgf_fs_task_status_t {
 /* Sets or gets the root that paths resolve against.
  *
  * - Natively the root is a directory, absolute or relative to the working directory. The
- *   default is the application's own directory, where its executable is. Where that can't be
- *   determined, the default is the working directory.
+ *   default is the application's own directory, where its executable is (on Android its APK).
+ *   Where that can't be determined, the default is the working directory.
  * - On the web the default is "/wgf". Another root is another browser store, and requests
  *   wait while it opens.
  *

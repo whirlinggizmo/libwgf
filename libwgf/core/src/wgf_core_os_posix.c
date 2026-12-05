@@ -15,6 +15,18 @@
 #include <mach-o/dyld.h> /* _NSGetExecutablePath */
 #endif
 
+#if !defined(__ANDROID__)
+FILE *wgf_core_priv_os_open_read(const char *path)
+{
+    return fopen(path, "rb");
+}
+#else
+FILE *wgf_core_priv_os_open_read(const char *path)
+{
+    return wgf_core_priv_os_android_open(path);
+}
+#endif
+
 bool wgf_core_priv_os_mkdir(const char *path)
 {
     return mkdir(path, 0755) == 0;
@@ -48,12 +60,20 @@ void wgf_core_priv_os_sleep(double seconds)
 bool wgf_core_priv_os_is_dir(const char *path)
 {
     struct stat st;
+#if defined(__ANDROID__)
+    const int in_apk = wgf_core_priv_os_android_is_dir(path);
+    if (in_apk >= 0) return in_apk == 1;
+#endif
     return stat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
 bool wgf_core_priv_os_is_real_dir(const char *path)
 {
     struct stat st;
+#if defined(__ANDROID__)
+    const int in_apk = wgf_core_priv_os_android_is_dir(path);
+    if (in_apk >= 0) return in_apk == 1;
+#endif
     return lstat(path, &st) == 0 && S_ISDIR(st.st_mode);
 }
 
@@ -116,6 +136,9 @@ bool wgf_core_priv_os_rmdir(const char *path)
 
 bool wgf_core_priv_os_user_cache_dir(char *out, size_t out_size)
 {
+#if defined(__ANDROID__)
+    if (wgf_core_priv_os_android_dir(true, out, out_size)) return true; /* the activity's */
+#endif
 #if defined(WGF_PRIV_BROWSER)
     (void)out;
     (void)out_size;
@@ -133,6 +156,9 @@ bool wgf_core_priv_os_user_cache_dir(char *out, size_t out_size)
 
 bool wgf_core_priv_os_user_data_dir(char *out, size_t out_size)
 {
+#if defined(__ANDROID__)
+    if (wgf_core_priv_os_android_dir(false, out, out_size)) return true; /* the activity's */
+#endif
 #if defined(WGF_PRIV_BROWSER)
     (void)out;
     (void)out_size;
@@ -186,6 +212,18 @@ bool wgf_core_priv_os_executable_name(char *out, size_t out_size)
 {
     char path[4096];
     const char *name, *dot;
+#if defined(__ANDROID__)
+    { /* an application's process is Android's app_process, named for its package: the package's last part */
+        FILE *f = fopen("/proc/self/cmdline", "rb");
+        const size_t n = f != NULL ? fread(path, 1, sizeof(path) - 1, f) : 0;
+        if (f != NULL) fclose(f);
+        path[n] = '\0';
+        if (n > 0 && strchr(path, '/') == NULL && strchr(path, '.') != NULL) { /* a package, not a path */
+            name = strrchr(path, '.') + 1;
+            return name[0] != '\0' && wgf_core_priv_format(out, out_size, "%s", name) < (int)out_size;
+        }
+    }
+#endif
     if (!executable_path(path, sizeof(path))) return false;
     name = strrchr(path, '/');
     name = name != NULL ? name + 1 : path;

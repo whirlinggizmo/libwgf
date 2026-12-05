@@ -416,10 +416,11 @@ WGF_HOME=$PWD/dist cmake -G Ninja -S examples/c/app-hello -B build/hello-android
     -DCMAKE_TOOLCHAIN_FILE=$PWD/dist/cmake/android.cmake -DCMAKE_BUILD_TYPE=Debug
 cmake --build build/hello-android
 python3 tools/pack_apk.py build/hello-android/libapp-hello.so --out build/hello-android/app-hello.apk --start
+# an application with files: --assets examples/assets (a C example), or its build's assets/ (wgf_app)
 adb logcat -s libwgf   # what it logs
 ```
 
-The APK's activity is Android's NativeActivity, which calls sokol_app's entry, so there isn't any Java. sokol_app owns the entry on Android, so libwgf's `sokol_main` calls the application's `main`, whose `wgf_app_run` returns with the window described, as on the web. An application's files in its APK, and its gamepads, tilt, orientation, and safe area, aren't read yet (ROADMAP, "Android").
+The APK's activity is Android's NativeActivity, which calls sokol_app's entry, so there isn't any Java. sokol_app owns the entry on Android, so libwgf's `sokol_main` calls the application's `main`, whose `wgf_app_run` returns with the window described, as on the web. An application's files are in its APK: libwgf's default root on Android is the APK's own files (`/apk`, read through Android's asset manager), and `--assets DIR` places DIR there as `assets/`, where an example finds `../assets` and a `wgf_app` its `assets`, as on the desktop. Its saved files are in its own files directory and its downloads in its cache directory, which the activity names. Its gamepads, tilt, orientation, and safe area aren't read yet (ROADMAP, "Android").
 
 ## Before calling a change done
 

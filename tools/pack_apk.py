@@ -8,11 +8,16 @@ signed with a debug key, and optionally install and start it on a device over ad
 The APK's activity is Android's own NativeActivity, which loads the library and calls its
 ANativeActivity_onCreate (sokol_app's, in libwgf), so there isn't any Java: a manifest, linked
 with aapt2 against the pinned SDK platform's android.jar, the library under lib/arm64-v8a/,
-and --assets' files under assets/. Then zipalign, and apksigner with the debug key, created
+and --assets' files, where the application reads them (below). Then zipalign, and apksigner with the debug key, created
 once in the per-user cache (tools/usercache.py: android/debug.keystore) with the JDK's keytool.
 --package is the application's id (default org.libwgf.<name>), --label its name on the
 launcher (default <name>). --install installs it on the device (adb install -r), --start
 starts it too. What it logs is in `adb logcat -s libwgf`.
+
+On Android an application's files are in its APK, under libwgf's root ("/apk", where the
+desktop's is the executable's directory). --assets DIR places DIR there as assets/, the folder
+wgf_app copies an application's ASSETS to and the C examples find as "../assets": each reads
+its files as it does on the desktop.
 
 It requires the Android SDK ($ANDROID_HOME) with the build-tools and platform tools/android.py
 pins, and a JDK (keytool, and java for apksigner). Standard library only.
@@ -118,8 +123,11 @@ def main():
                                             library=name, orientation=ORIENTATIONS[opts.orientation],
                                             min_sdk=MIN_SDK, target_sdk=TARGET_SDK))
         linked = work / 'linked.apk'
+        files = work / 'files'  # the APK's assets/, libwgf's root: --assets as its assets/
+        if opts.assets is not None:
+            shutil.copytree(opts.assets, files / 'assets', symlinks=False)
         run([tools['aapt2'], 'link', '--manifest', manifest, '-I', jar, '-o', linked,
-             *(['-A', opts.assets] if opts.assets else [])])
+             *(['-A', files] if opts.assets else [])])
         with zipfile.ZipFile(linked, 'a', zipfile.ZIP_DEFLATED) as apk:
             apk.write(opts.library, f'lib/{ABI}/{opts.library.name}')
         aligned = work / 'aligned.apk'

@@ -1,5 +1,7 @@
 #include "wgf_platform_priv.h"
 
+#include <android/native_activity.h>
+
 #include "sokol_app.h"
 #include "sokol_app_utils.h"
 #include "wgf_core_os_priv.h"
@@ -10,7 +12,8 @@
  * desktop and the web. sokol_app owns the entry on Android (NativeActivity): it calls
  * sokol_main when the activity is created, and refuses SOKOL_NO_ENTRY. So sokol_main is
  * here: it calls the application's main, whose wgf_app_run returns with its window
- * described (wgf_platform_priv_sokol_start), as on the web, and sokol_app then runs it. */
+ * described (wgf_platform_priv_sokol_start), as on the web, and sokol_app then runs it. First it
+ * gives core what the activity started the process with: its APK's files and its directories. */
 
 int main(int argc, char *argv[]); /* the application's */
 
@@ -33,7 +36,10 @@ sapp_desc sokol_main(int argc, char *argv[])
 {
     static char name[] = "libwgf";
     static char *args[] = {name, NULL};
+    const ANativeActivity *activity = sapp_android_get_native_activity();
     (void)argc, (void)argv; /* sokol passes none */
+    /* its files in the APK, and its own directories, before the application's main asks for any */
+    if (activity != NULL) wgf_core_priv_os_android_start(activity->assetManager, activity->internalDataPath);
     main(1, args);
     if (!has_started) {
         wgf_log_error("wgf_platform: the application's main returned without calling wgf_app_run");

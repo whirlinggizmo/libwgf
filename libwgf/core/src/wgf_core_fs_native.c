@@ -11,14 +11,18 @@
 
 /* Native storage: files are files under the root, by default the application's own
  * directory (the executable's; Rob, 2026-10-04: a double-clicked application finds its
- * files, wherever it was started from), never the working directory; "" where the
- * executable's directory can't be determined, so paths resolve as-is. There isn't a cache to
+ * files, wherever it was started from), never the working directory; on Android, started by
+ * its activity, its APK's files ("/apk", wgf_core_os_android.c); "" where the executable's
+ * directory can't be determined, so paths resolve as-is. There isn't a cache to
  * read from, so a file is never "cached"; a file's metadata is a sidecar under the
  * root's ".meta/". */
 
 const char *wgf_core_priv_fs_platform_default_root(void)
 {
     static char dir[1024];
+#if defined(__ANDROID__)
+    if (dir[0] == '\0' && wgf_core_priv_os_android_apk_root(dir, sizeof(dir))) return dir; /* an APK's files */
+#endif
     if (dir[0] == '\0' && !wgf_core_priv_os_executable_dir(dir, sizeof(dir))) dir[0] = '\0';
     return dir;
 }
@@ -178,7 +182,7 @@ bool wgf_core_priv_fs_is_cached(const char *path)
 
 bool wgf_core_priv_fs_platform_has_file(const char *full)
 {
-    FILE *f = full[0] != '\0' ? fopen(full, "rb") : NULL;
+    FILE *f = full[0] != '\0' ? wgf_core_priv_os_open_read(full) : NULL;
     if (f == NULL) return false;
     fclose(f);
     return true;

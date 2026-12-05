@@ -1170,8 +1170,9 @@ export declare const Arcade3d: {
  * A relative path is looked for under the asset host, which doesn't require setting:
  *
  *   natively  the host is the application's own directory (where its executable is,
- *             wherever it was started from), which is the file storage's root
- *             (wgf_fs.h). Files are read where they are, as without this layer
+ *             wherever it was started from; on Android its APK), which is the file
+ *             storage's root (wgf_fs.h). Files are read where they are, as without this
+ *             layer
  *   web       the host is the page's own directory: its document's base URL, so a
  *             <base href> moves it. A file that isn't bundled into the page and isn't
  *             cached is fetched from beside the page and cached in the browser's
@@ -1248,9 +1249,9 @@ export declare const Asset: {
      *   the cache directory, by the application (see fetching, below).
      * - Anything else is a local directory. An absolute path is used as it is.
      * - A relative path ("../assets") is read against the application's own directory on both
-     *   platforms: the executable's natively, and the page's on the web. It is never read
-     *   against the working directory. So the same line in an application means the same
-     *   everywhere, and a double-clicked application finds its files.
+     *   platforms: the executable's natively (an APK's on Android), and the page's on the web. It
+     *   is never read against the working directory. So the same line in an application means the
+     *   same everywhere, and a double-clicked application finds its files.
      * - A file: URL ("file:///opt/game/assets") names a local directory too, natively only. A
      *   browser doesn't read file: URLs.
      * - NULL or "" restores the default above, the application's directory, as "." does.
@@ -1280,6 +1281,7 @@ export declare const Asset: {
      * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
      * - On macOS it is ~/Library/Caches.
      * - On Windows the directory is %LOCALAPPDATA%'s <company>/<product>/cache.
+     * - On Android <user cache> is the application's own cache directory (<package's data>/cache).
      * - Where there isn't a user cache directory, it is ".wgf-cache" in the storage root.
      *
      * Set it before the first download. Returns false on the web, which caches in the
@@ -6052,6 +6054,7 @@ export declare const Font: {
  * - Natively, files live under the root. By default the root is the application's own
  *   directory, where its executable is, wherever it was started from. So a double-clicked
  *   application finds its files. The root is never the working directory.
+ * - On Android the default root is the application's APK, its files packed in it (read only).
  * - On the web, files are stored in the browser between visits.
  *
  * Paths are relative to the root, and are normalized:
@@ -6079,7 +6082,8 @@ export declare const Font: {
  *   a read of it never falls back to a shipped one.
  * - Natively the data directory is <data>/<company>/<product>, by the application's identity
  *   (see wgf_identity.h). <data> is ~/.local/share on Linux, ~/Library/Application
- *   Support on macOS, and %APPDATA% on Windows.
+ *   Support on macOS, and %APPDATA% on Windows. On Android it is the application's own files
+ *   directory (<package's data>/files).
  * - On the web it is in the browser's store, beside the root's other files.
  * - The rest of a path follows the rules above, under that directory.
  * - A write, and a "user:" request, is refused with a warning where a data directory
@@ -6101,8 +6105,8 @@ export declare const Fs: {
      * Sets or gets the root that paths resolve against.
      *
      * - Natively the root is a directory, absolute or relative to the working directory. The
-     *   default is the application's own directory, where its executable is. Where that can't be
-     *   determined, the default is the working directory.
+     *   default is the application's own directory, where its executable is (on Android its APK).
+     *   Where that can't be determined, the default is the working directory.
      * - On the web the default is "/wgf". Another root is another browser store, and requests
      *   wait while it opens.
      *
@@ -6417,12 +6421,12 @@ export declare const Identity: {
     /**
      * Sets or gets the application's identity: its company and product names.
      *
-     * On the desktop, the identity names the application's own directories:
+     * Natively, the identity names the application's own directories:
      * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
      * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
      * - The company is "DefaultCompany" until set, so that an unset name doesn't look like anyone's.
-     * - The product is the executable's name without its extension. Where that can't be
-     *   determined, it is "DefaultApp".
+     * - The product is the executable's name without its extension (on Android the last part of
+     *   its package's name). Where that can't be determined, it is "DefaultApp".
      *
      * Set both for anything you ship. Two applications left with the defaults and the same name
      * share a cache, and renaming the executable would leave its cache behind. Set them before
