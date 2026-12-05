@@ -31,7 +31,7 @@ jobs:
           {"name": "sanitizers (ubsan, asan, tsan)",
            "key": "sanitizers", "steps": "linux-x64-debug-ubsan,linux-x64-debug-asan,linux-x64-debug-tsan"},
           {"name": "android (built: debug-headless, debug, release; their tests need a device)", "key": "android",
-           "android": true, "steps": "android-arm64-debug-headless,android-arm64-debug,android-arm64-release"}
+           "steps": "android-arm64-debug-headless,android-arm64-debug,android-arm64-release"}
         ]
       web: |
         [

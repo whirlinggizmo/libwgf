@@ -2969,3 +2969,7 @@ gfx-textures (a PNG and its ETC2 `.ktx` chosen for the phone's GPU), audio-music
 ## Android in the checks and CI (2026-12-05)
 
 `verify_builds.py` has Android's three presets on Linux when the pinned NDK is installed (`tools/android.py` finds it as `cmake/android.cmake` does), and runs the headless one's tests when adb has a device, reporting them skipped when not. CI's Linux jobs gain one building all three: the NDK installed into the runner's SDK with `sdkmanager` and cached by its version, as Emscripten is. Their tests need a phone, so they run here, not on CI. `stage_variant.py` already staged an Android variant into `dist/lib/android-arm64/`, without tools.
+
+## The NDK pinned to the runner's: r27 (2026-12-05)
+
+The NDK was pinned to 25.1, the one installed here for helix's spike. GitHub's Ubuntu 24.04 runner has 27.3.13750724 (r27, the long-term support release) as its default, with r29 and r30, and names it in `ANDROID_NDK_ROOT`, so CI's Android job had to install 25.1 and point that variable away from the runner's. The pin is now 27.3.13750724, installed here into the shared SDK beside the others, and the job uses the runner's own, with nothing installed or cached. Every Android preset built clean with it, 117 of 117 tests passed on the phone, and gfx-model drew as before.

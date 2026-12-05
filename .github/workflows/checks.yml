@@ -48,27 +48,6 @@ jobs:
           path: ~/.cache/ccache
           key: ccache-linux-${{ matrix.key }}-${{ github.sha }}
           restore-keys: ccache-linux-${{ matrix.key }}-
-      # The Android job's NDK, the one cmake/android-ndk-version.txt pins, into the runner's SDK
-      # ($ANDROID_HOME), cached as Emscripten is
-      - name: The pinned NDK
-        if: matrix.android
-        id: ndk
-        run: |
-          echo "ndk=$(head -n1 cmake/android-ndk-version.txt)" >> "$GITHUB_OUTPUT"
-          echo "path=$ANDROID_HOME/ndk/$(head -n1 cmake/android-ndk-version.txt)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v4
-        if: matrix.android
-        id: ndk-cache
-        with:
-          path: ${{ steps.ndk.outputs.path }}
-          key: ndk-${{ steps.ndk.outputs.ndk }}
-      - name: Install the NDK
-        if: matrix.android && steps.ndk-cache.outputs.cache-hit != 'true'
-        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${{ steps.ndk.outputs.ndk }}" > /dev/null
-      # the runner names its own newest NDK in ANDROID_NDK_ROOT, which the build honours first
-      - name: The pinned NDK named
-        if: matrix.android
-        run: echo "ANDROID_NDK_ROOT=${{ steps.ndk.outputs.path }}" >> "$GITHUB_ENV"
       - name: ${{ matrix.steps }}
         run: python3 tools/verify_builds.py --only ${{ matrix.steps }}
       - name: ccache's hits
