@@ -65,6 +65,10 @@ jobs:
       - name: Install the NDK
         if: matrix.android && steps.ndk-cache.outputs.cache-hit != 'true'
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;${{ steps.ndk.outputs.ndk }}" > /dev/null
+      # the runner names its own newest NDK in ANDROID_NDK_ROOT, which the build honours first
+      - name: The pinned NDK named
+        if: matrix.android
+        run: echo "ANDROID_NDK_ROOT=${{ steps.ndk.outputs.path }}" >> "$GITHUB_ENV"
       - name: ${{ matrix.steps }}
         run: python3 tools/verify_builds.py --only ${{ matrix.steps }}
       - name: ccache's hits
