@@ -41,6 +41,7 @@
  *   u_shadow_tint[s]    rgb what a shadow leaves behind (linear), w bias texels -> depth units
  *   u_shadow_extra[s]   x strength; a perspective (spot) map: y/z its near and far, w 1
  *   u_shadow_map        x 1 = the map's first row is its top
+ *   u_shadow_filter[s]  its light's wgf_light_shadow_filter_t: 0 hard, 1 soft, 2 softer
  * fs_lights, the model's lights:
  *   u_light_pos_range[i]  xyz position, w range (0 = unlimited)
  *   u_light_dir_type[i]   xyz direction the light travels, w type (0 directional, 1 point, 2 spot)
@@ -200,6 +201,7 @@ layout(binding=2) uniform fs_scene {
     vec4 u_shadow_tint[4];
     vec4 u_shadow_extra[4];
     vec4 u_shadow_map;
+    vec4 u_shadow_filter;
 };
 layout(binding=3) uniform fs_lights {
     vec4 u_light_pos_range[8];
@@ -281,8 +283,14 @@ float spot_factor(float cos_angle, float cos_inner, float cos_outer) {
 }
 
 #ifdef WGF_SHADOWS
+/* The shadow filters' samples, in texels: hard's (1), soft's (4), softer's (9). */
+const vec2 SHADOW_TAPS[14] = vec2[14](vec2(0.0, 0.0),
+    vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5),
+    vec2(-1.0, -1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0, 0.0),
+    vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0, 1.0));
+
 /* How much of the casting light in shadow slot `slot` reaches this point: 1 in the open, 0
- * in shadow, and in between across a shadow's edge (a 3x3 kernel the GPU filters). Lit when
+ * in shadow, and in between across a shadow's edge (the light's filter, below). Lit when
  * this surface doesn't receive, or the point is outside what the light's map covers.
  * libwgt's (wgrender's), whole. */
 float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
@@ -328,15 +336,21 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
 
     float texel = u_shadow_params[slot].x;
     vec2 at = clamp(uv, vec2(texel), vec2(1.0 - texel));
+    /* the light's filter: 1 sample, 4 (a 2 x 2 grid, half a texel out), or 9 (a 3 x 3 grid, a
+       texel apart), each sample the GPU's blend of the map's four nearest texels; one loop over
+       a run of SHADOW_TAPS, as three branches cost a phone's GPU a millisecond more */
+    int kernel = int(dot(u_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3)))) + 0.5);
+    int first = kernel == 0 ? 0 : kernel == 1 ? 1 : 5;
+    int count = kernel == 0 ? 1 : kernel == 1 ? 4 : 9;
+    vec4 tap = vec4(at, float(slot), clamp(depth, 0.0, 1.0));
     float lit = 0.0;
-    for (int y = -1; y <= 1; y++) {
-        for (int x = -1; x <= 1; x++) {
-            lit += texture(sampler2DArrayShadow(shadow_tex, shadow_smp),
-                           vec4(at + vec2(float(x), float(y)) * texel, float(slot), clamp(depth, 0.0, 1.0)));
-        }
+    for (int i = 0; i < count; i++) {
+        vec4 at_tap = tap + vec4(SHADOW_TAPS[first + i] * texel, 0.0, 0.0);
+        lit += texture(sampler2DArrayShadow(shadow_tex, shadow_smp), at_tap);
     }
+    lit /= float(count);
     /* strength specifies how much of the light a shadow takes away */
-    return mix(1.0, lit / 9.0, edge * u_shadow_extra[slot].x);
+    return mix(1.0, lit, edge * u_shadow_extra[slot].x);
 }
 #endif
 
@@ -478,6 +492,7 @@ layout(binding=2) uniform fs_scene {
     vec4 u_shadow_tint[4];
     vec4 u_shadow_extra[4];
     vec4 u_shadow_map;
+    vec4 u_shadow_filter;
 };
 layout(binding=0) uniform texture2D base_color_tex;
 layout(binding=0) uniform sampler base_color_smp;

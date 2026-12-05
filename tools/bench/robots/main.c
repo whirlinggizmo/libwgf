@@ -51,7 +51,10 @@
  * case, a lit crowd, which is not helix's: model=woman draws Quaternius's woman (smoothly
  * skinned, organic; examples/assets/CREDITS.md) running instead; lit=1 keeps the file's own
  * materials (PBR) under a sun and a dim ambient, on a floor; shadows=1 has the sun cast, the
- * floor and the models receiving. Its JSON line names the case ("case":"woman lit shadows"). */
+ * floor and the models receiving. With shadows: shadow_filter=0, 1, or 2 its edge filter
+ * (wgf_light_shadow_filter_t; default 1, libwgf's), shadow_map=N its map's size (default 2048),
+ * and receive=0 the models casting without receiving, which leaves the depth pass alone. Its
+ * JSON line names the case ("case":"woman lit shadows") and the filter. */
 
 #define WIDTH 1280
 #define HEIGHT 720
@@ -63,6 +66,8 @@ static struct {
     wgf_actor_t stage, camera, *robots;
     int count, frame_count, frame, ndeltas;
     bool culling, woman, lit, shadows;
+    int filter, map_size;
+    bool receive;
     bool started, done;
     double last, deltas[WARMUP + TIMED];
 } r;
@@ -120,6 +125,8 @@ static void init(void *user)
         wgf_actor_t floor;
         wgf_light_set_intensity(sun, 3.0f);
         wgf_light_set_shadow_casting(sun, r.shadows);
+        wgf_light_set_shadow_filter(sun, (wgf_light_shadow_filter_t)r.filter);
+        wgf_light_set_shadow_map_size(sun, r.map_size);
         wgf_light_set_shadow_distance(sun, 2.0f * w);
         wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0.0f, 1.0f, 0.0f);
         wgf_actor_set_parent(sun, r.stage);
@@ -128,6 +135,7 @@ static void init(void *user)
         wgf_material_set_float(ground, "roughness", 0.9f);
         floor = wgf_model_create(plane);
         wgf_model_set_material(floor, -1, ground);
+        wgf_model_set_shadow_receiving(floor, r.receive);
         wgf_actor_set_parent(floor, r.stage);
         wgf_resource_release(plane);
         wgf_resource_release(ground);
@@ -142,6 +150,7 @@ static void init(void *user)
         wgf_actor_set_position(r.robots[i], ((float)(i % columns) - (float)(columns - 1) * 0.5f) * 4.0f, 0.0f,
                                ((float)(i / columns) - (float)(columns - 1) * 0.5f) * 4.0f);
         wgf_actor_set_parent(r.robots[i], r.stage);
+        wgf_model_set_shadow_receiving(r.robots[i], r.receive);
     }
     wgf_resource_release(mesh);
 }
@@ -188,9 +197,9 @@ static void frame(void *user)
         qsort(sorted, TIMED, sizeof(double), compare);
         mean = sum / TIMED;
         printf("{\"contender\":\"libwgf\",\"target\":\"" TARGET "\",\"mode\":\"count\",\"case\":\"%s%s%s\","
-               "\"count\":%d,\"mean_ms\":%.6f,\"median_ms\":%.6f,\"p95_ms\":%.6f,\"fps\":%.3f}\n",
-               r.woman ? "woman" : "robot", r.lit ? " lit" : "", r.shadows ? " shadows" : "", r.count, mean,
-               sorted[TIMED / 2], sorted[TIMED * 95 / 100], 1000.0 / mean);
+               "\"shadow_filter\":%d,\"count\":%d,\"mean_ms\":%.6f,\"median_ms\":%.6f,\"p95_ms\":%.6f,\"fps\":%.3f}\n",
+               r.woman ? "woman" : "robot", r.lit ? " lit" : "", r.shadows ? " shadows" : "", r.filter, r.count,
+               mean, sorted[TIMED / 2], sorted[TIMED * 95 / 100], 1000.0 / mean);
         fflush(stdout);
         finish();
     }
@@ -203,6 +212,9 @@ int main(void)
     r.woman = strcmp(wgf_app_get_option("model"), "woman") == 0;
     r.shadows = wgf_app_get_option_int("shadows", 0) != 0;
     r.lit = r.shadows || wgf_app_get_option_int("lit", 0) != 0;
+    r.filter = wgf_app_get_option_int("shadow_filter", WGF_LIGHT_SHADOW_FILTER_SOFT);
+    r.map_size = wgf_app_get_option_int("shadow_map", 2048);
+    r.receive = wgf_app_get_option_int("receive", 1) != 0;
     if (r.count < 1) r.count = 1;
     wgf_window_set_title("libwgf robots");
     wgf_window_set_size(WIDTH, HEIGHT);

@@ -39,6 +39,8 @@
  *                shadow away from what casts it
  *   M            map size (512, 1024, 2048, 4096)
  *   S / T        how much light a shadow blocks / what it tints what is left
+ *   F            both lights' edge filter (wgf_light_set_shadow_filter): soft (4 samples a
+ *                pixel, the default), hard (1), softer (9)
  *   O            orbit the camera, or hold it
  *   Escape       quit, where quitting means anything
  *
@@ -53,15 +55,17 @@ static const int MAP_SIZES[SIZE_COUNT] = {512, 1024, 2048, 4096};
 /* what a shadow retains of the light: nothing (physical), then two stylized tints */
 static const wgf_color_t TINTS[TINT_COUNT] = {0x000000FFu, 0x1E3C64FFu, 0x64321EFFu};
 static const char *TINT_NAMES[TINT_COUNT] = {"none", "cool", "warm"};
+static const char *FILTER_NAMES[3] = {"hard", "soft", "softer"};
 
 static struct {
     wgf_actor_t stage, camera, sun, spot, spot_marker, character;
     bool shadows, spot_shadows, orbit;
     float distance, bias, strength;
     int size_index, tint_index;
+    wgf_light_shadow_filter_t filter;
     float angle, time;
 } g = {.shadows = true, .spot_shadows = true, .orbit = true, .distance = 30.0f, .bias = 1.0f, .strength = 1.0f,
-       .size_index = 1};
+       .size_index = 1, .filter = WGF_LIGHT_SHADOW_FILTER_SOFT};
 
 /* A model of `mesh` at (x, y, z) in one color, on the stage. */
 static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float r, float gr, float b, float roughness)
@@ -157,6 +161,11 @@ static void frame(void *user)
         g.tint_index = (g.tint_index + 1) % TINT_COUNT;
         wgf_light_set_shadow_color(g.sun, TINTS[g.tint_index]);
     }
+    if (wgf_keyboard_is_pressed(WGF_KEY_F)) {
+        g.filter = (wgf_light_shadow_filter_t)(((int)g.filter + 2) % 3); /* soft, hard, softer */
+        wgf_light_set_shadow_filter(g.sun, g.filter);
+        wgf_light_set_shadow_filter(g.spot, g.filter);
+    }
     if (wgf_keyboard_is_pressed(WGF_KEY_M)) {
         g.size_index = (g.size_index + 1) % SIZE_COUNT;
         wgf_light_set_shadow_map_size(g.sun, MAP_SIZES[g.size_index]);
@@ -190,7 +199,8 @@ static void frame(void *user)
              g.shadows ? "on" : "off", g.spot_shadows ? "on" : "off", MAP_SIZES[g.size_index], (double)g.distance,
              (double)g.bias);
     wgf_draw_text(0, line, 12, 64, 16, WGF_COLOR_LIGHTGRAY);
-    snprintf(line, sizeof(line), "[S] strength %.2f   [T] tint %s", (double)g.strength, TINT_NAMES[g.tint_index]);
+    snprintf(line, sizeof(line), "[S] strength %.2f   [T] tint %s   [F] filter %s", (double)g.strength,
+             TINT_NAMES[g.tint_index], FILTER_NAMES[g.filter]);
     wgf_draw_text(0, line, 12, 86, 16, WGF_COLOR_LIGHTGRAY);
     wgf_draw_text(0, "UP/DOWN distance   [ ] bias   M map size   O camera", 12, 108, 16, WGF_COLOR_GRAY);
     wgf_draw_text(0, "left ball doesn't cast; right ball doesn't receive", 12, 130, 16, WGF_COLOR_GRAY);

@@ -1683,6 +1683,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
         scene.u_shadow_extra[i][1] = slot->near_z;
         scene.u_shadow_extra[i][2] = slot->far_z;
         scene.u_shadow_extra[i][3] = slot->perspective ? 1.0f : 0.0f;
+        scene.u_shadow_filter[i] = (float)slot->filter;
     }
     scene.u_shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
 

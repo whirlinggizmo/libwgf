@@ -12,7 +12,7 @@ attr 4 tangent
 attr 5 color0
 ub 3 vertex 16 hook 1
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 16 params 1
 view 0 fragment tex 2d float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -108,7 +108,7 @@ void main()
 source fs 3114
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[1];
 uniform sampler2D tex_smp;
 
@@ -214,7 +214,7 @@ attr 6 wgf_joints
 attr 7 wgf_weights
 ub 3 vertex 16 hook 1
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 16 params 1
 view 0 fragment tex 2d float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -335,7 +335,7 @@ void main()
 source fs 3114
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[1];
 uniform sampler2D tex_smp;
 
@@ -439,7 +439,7 @@ attr 4 tangent
 attr 5 color0
 ub 3 vertex 16 hook 1
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 16 params 1
 view 0 fragment tex 2d float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -537,7 +537,7 @@ source fs 3229
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[1];
 uniform highp sampler2D tex_smp;
 
@@ -643,7 +643,7 @@ attr 6 wgf_joints
 attr 7 wgf_weights
 ub 3 vertex 16 hook 1
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 16 params 1
 view 0 fragment tex 2d float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -766,7 +766,7 @@ source fs 3229
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[1];
 uniform highp sampler2D tex_smp;
 

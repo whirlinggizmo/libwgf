@@ -28,6 +28,7 @@ typedef struct wgf_gfx_priv_stage3d_light_t {
     float shadow_distance;
     int shadow_map_size;
     float shadow_strength;
+    int shadow_filter; /* wgf_light_shadow_filter_t */
     wgf_vec3_t shadow_tint; /* linear */
     float shadow_bias_constant, shadow_bias_slope;
 } wgf_gfx_priv_stage3d_light_t;

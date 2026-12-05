@@ -68,6 +68,7 @@ typedef struct wgf_gfx_priv_shadow_slot_t {
     float bias_scale;                /* texels -> the map's depth units */
     float texel_world;               /* world units one texel covers */
     float strength;
+    int filter; /* wgf_light_shadow_filter_t */
     float tint[3]; /* linear */
     bool perspective; /* the fit's */
     float near_z, far_z;

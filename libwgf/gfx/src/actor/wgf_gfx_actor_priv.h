@@ -120,6 +120,7 @@ typedef struct wgf_gfx_priv_light_t {
     float shadow_distance;
     int shadow_map_size;
     float shadow_strength;
+    int shadow_filter; /* wgf_light_shadow_filter_t */
     wgf_color_t shadow_color;
     float shadow_bias_constant, shadow_bias_slope; /* shadow texels */
 } wgf_gfx_priv_light_t;

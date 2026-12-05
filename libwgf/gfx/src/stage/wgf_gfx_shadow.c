@@ -128,6 +128,22 @@ float wgf_light_get_shadow_strength(wgf_actor_t light)
     return actor_ptr != NULL ? actor_ptr->as.light.shadow_strength : 0.0f;
 }
 
+bool wgf_light_set_shadow_filter(wgf_actor_t light, wgf_light_shadow_filter_t filter)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    if (actor_ptr == NULL) return false;
+    if ((int)filter < WGF_LIGHT_SHADOW_FILTER_HARD || (int)filter > WGF_LIGHT_SHADOW_FILTER_SOFTER) return false;
+    actor_ptr->as.light.shadow_filter = (int)filter;
+    return true;
+}
+
+wgf_light_shadow_filter_t wgf_light_get_shadow_filter(wgf_actor_t light)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
+    return actor_ptr != NULL ? (wgf_light_shadow_filter_t)actor_ptr->as.light.shadow_filter
+                             : WGF_LIGHT_SHADOW_FILTER_HARD;
+}
+
 bool wgf_light_set_shadow_color(wgf_actor_t light, wgf_color_t color)
 {
     wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
@@ -627,6 +643,7 @@ static void flush(void)
         slot->bias_scale = fit.depth_range > 0.0f ? fit.texel_world / fit.depth_range : 0.0f;
         slot->texel_world = fit.texel_world;
         slot->strength = light->shadow_strength;
+        slot->filter = light->shadow_filter;
         slot->tint[0] = light->shadow_tint.x;
         slot->tint[1] = light->shadow_tint.y;
         slot->tint[2] = light->shadow_tint.z;

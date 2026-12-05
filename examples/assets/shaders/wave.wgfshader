@@ -16,7 +16,7 @@ attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
 ub 3 vertex 16 wave_params 1
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 48 params 3
 view 8 fragment wgf_env_tex cube float
 view 9 fragment wgf_brdf_tex 2d float
@@ -119,7 +119,7 @@ void main()
 source fs 6770
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[3];
 uniform sampler2D wgf_brdf_tex_wgf_env_smp;
 uniform samplerCube wgf_env_tex_wgf_env_smp;
@@ -335,7 +335,7 @@ attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
 ub 3 vertex 16 wave_params 1
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 48 params 3
 view 8 fragment wgf_env_tex cube float
 view 9 fragment wgf_brdf_tex 2d float
@@ -463,7 +463,7 @@ void main()
 source fs 6770
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[3];
 uniform sampler2D wgf_brdf_tex_wgf_env_smp;
 uniform samplerCube wgf_env_tex_wgf_env_smp;
@@ -677,7 +677,7 @@ attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
 ub 3 vertex 16 wave_params 1
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 48 params 3
 view 8 fragment wgf_env_tex cube float
 view 9 fragment wgf_brdf_tex 2d float
@@ -782,7 +782,7 @@ source fs 7161
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[3];
 uniform highp sampler2D wgf_brdf_tex_wgf_env_smp;
 uniform highp samplerCube wgf_env_tex_wgf_env_smp;
@@ -998,7 +998,7 @@ attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
 ub 3 vertex 16 wave_params 1
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 48 params 3
 view 8 fragment wgf_env_tex cube float
 view 9 fragment wgf_brdf_tex 2d float
@@ -1128,7 +1128,7 @@ source fs 7161
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[3];
 uniform highp sampler2D wgf_brdf_tex_wgf_env_smp;
 uniform highp samplerCube wgf_env_tex_wgf_env_smp;

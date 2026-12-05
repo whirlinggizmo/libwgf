@@ -11,7 +11,7 @@ attr 3 texcoord1
 attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 0 fragment sky cube float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -105,7 +105,7 @@ void main()
 source fs 3439
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[2];
 uniform samplerCube sky_sky_smp;
 
@@ -223,7 +223,7 @@ attr 5 color0
 attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 0 fragment sky cube float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -342,7 +342,7 @@ void main()
 source fs 3439
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[2];
 uniform samplerCube sky_sky_smp;
 
@@ -458,7 +458,7 @@ attr 3 texcoord1
 attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 0 fragment sky cube float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -554,7 +554,7 @@ source fs 3590
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[2];
 uniform highp samplerCube sky_sky_smp;
 
@@ -672,7 +672,7 @@ attr 5 color0
 attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 0 fragment sky cube float
 view 11 vertex wgf_instance_tex 2d unfilterable_float
@@ -793,7 +793,7 @@ source fs 3590
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[2];
 uniform highp samplerCube sky_sky_smp;
 

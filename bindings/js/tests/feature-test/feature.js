@@ -16,7 +16,7 @@ const {
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input, Joint2d, Joint2dType,
-    InputState, Keyboard, KeyboardKey, Lifetime, Light, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
+    InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
@@ -556,6 +556,8 @@ function makeStage() {
     expect(Light.setShadowStrength(sun, 0.5) && Light.getShadowStrength(sun) === 0.5
         && Light.setShadowColor(sun, Color.get(ColorStock.DARKBLUE)) && Light.getShadowColor(sun) === Color.get(ColorStock.DARKBLUE),
         "how dark, and a tint");
+    expect(Light.getShadowFilter(sun) === LightShadowFilter.SOFT && Light.setShadowFilter(sun, LightShadowFilter.HARD)
+        && Light.getShadowFilter(sun) === LightShadowFilter.HARD && !Light.setShadowFilter(sun, 3), "its edges' filter");
     expect(Light.setShadowBias(sun, 2, 3) && Light.getShadowBiasConstant(sun) === 2 && Light.getShadowBiasSlope(sun) === 3
         && !Light.setShadowBias(sun, -1, 0), "its bias, a negative refused");
     expect(Model.isShadowCasting(model) && Model.setShadowCasting(model, false) && !Model.isShadowCasting(model)

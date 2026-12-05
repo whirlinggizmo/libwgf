@@ -118,6 +118,25 @@ WGF_API int wgf_light_get_shadow_map_size(wgf_actor_t light);
 WGF_API bool wgf_light_set_shadow_strength(wgf_actor_t light, float strength);
 WGF_API float wgf_light_get_shadow_strength(wgf_actor_t light);
 
+/* How a light's shadow edges are filtered: how many samples of its map a pixel takes. Each
+ * sample is already blended across the map's four nearest texels by the GPU. */
+typedef enum wgf_light_shadow_filter_t {
+    WGF_LIGHT_SHADOW_FILTER_HARD = 0,  /* 1 sample: a sharp, stepped edge; the cheapest */
+    WGF_LIGHT_SHADOW_FILTER_SOFT = 1,  /* 4 samples, a 2 x 2 grid: a soft edge, close to SOFTER's */
+    WGF_LIGHT_SHADOW_FILTER_SOFTER = 2 /* 9 samples, a 3 x 3 grid: the softest edge, and the dearest */
+} wgf_light_shadow_filter_t;
+
+/* Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
+ *
+ * The samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,
+ * 50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at
+ * HARD. Each casting light keeps its own, so a sun can be soft and a small spot hard.
+ *
+ * set_shadow_filter returns false, and doesn't change anything, for a value not in
+ * wgf_light_shadow_filter_t. */
+WGF_API bool wgf_light_set_shadow_filter(wgf_actor_t light, wgf_light_shadow_filter_t filter);
+WGF_API wgf_light_shadow_filter_t wgf_light_get_shadow_filter(wgf_actor_t light);
+
 /* Sets or gets a color mixed into what a shadow leaves behind (default: black, nothing added).
  *
  * It is scaled by how deep the shadow is. Use it to stylize shadows, as blue or warm ones. */

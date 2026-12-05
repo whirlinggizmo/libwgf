@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "3d03fb240b73f23b" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "1af8c51a0d1411bc" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1196,6 +1196,14 @@ export const WGF_FOLLOW_MODE_ORBIT = 2;
 export const WGF_LIGHT_TYPE_DIRECTIONAL = 0;
 export const WGF_LIGHT_TYPE_POINT = 1;
 export const WGF_LIGHT_TYPE_SPOT = 2;
+
+/**
+ * How a light's shadow edges are filtered: how many samples of its map a pixel takes. Each
+ * sample is already blended across the map's four nearest texels by the GPU.
+ */
+export const WGF_LIGHT_SHADOW_FILTER_HARD = 0;
+export const WGF_LIGHT_SHADOW_FILTER_SOFT = 1;
+export const WGF_LIGHT_SHADOW_FILTER_SOFTER = 2;
 
 /**
  * How a game's design resolution is fitted to the window or the screen.
@@ -12272,6 +12280,33 @@ export function wgf_light_set_shadow_strength(light, strength) {
  */
 export function wgf_light_get_shadow_strength(light) {
     const value = host["_wgf_light_get_shadow_strength"](light);
+    return value;
+}
+
+// wgf: call wgf_light_set_shadow_filter
+/**
+ * Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
+ *
+ * The samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,
+ * 50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at
+ * HARD. Each casting light keeps its own, so a sun can be soft and a small spot hard.
+ *
+ * set_shadow_filter returns false, and doesn't change anything, for a value not in
+ * wgf_light_shadow_filter_t.
+ */
+export function wgf_light_set_shadow_filter(light, filter) {
+    const value = host["_wgf_light_set_shadow_filter"](light, filter);
+    return value !== 0;
+}
+
+// wgf: call wgf_light_get_shadow_filter
+/**
+ * Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
+ *
+ * See wgf_light_set_shadow_filter for the rest.
+ */
+export function wgf_light_get_shadow_filter(light) {
+    const value = host["_wgf_light_get_shadow_filter"](light);
     return value;
 }
 

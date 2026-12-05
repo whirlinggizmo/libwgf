@@ -310,6 +310,7 @@ layout(binding=1) uniform wgf_frame {
     vec4 wgf_shadow_tint[4];      /* rgb what a shadow retains (linear), w bias texels -> depth */
     vec4 wgf_shadow_extra[4];     /* x strength; a perspective (spot) map: y/z its near and far, w 1 */
     vec4 wgf_shadow_map;          /* x 1 = the map's first row is its top */
+    vec4 wgf_shadow_filter;        /* its light's wgf_light_shadow_filter_t: 0 hard, 1 soft, 2 softer */
 };
 layout(binding=8) uniform textureCube wgf_env_tex;
 layout(binding=8) uniform sampler wgf_env_smp; /* the BRDF table shares it: both are linear, clamped */
@@ -391,6 +392,12 @@ vec2 wgf_environment_brdf(float n_dot_v, float roughness) {
     return texture(sampler2D(wgf_brdf_tex, wgf_env_smp), vec2(clamp(n_dot_v, 0.0, 1.0), clamp(roughness, 0.0, 1.0))).rg;
 }
 
+/* The shadow filters' samples, in texels: hard's (1), soft's (4), softer's (9). */
+const vec2 WGF_SHADOW_TAPS[14] = vec2[14](vec2(0.0, 0.0),
+    vec2(-0.5, -0.5), vec2(0.5, -0.5), vec2(-0.5, 0.5), vec2(0.5, 0.5),
+    vec2(-1.0, -1.0), vec2(0.0, -1.0), vec2(1.0, -1.0), vec2(-1.0, 0.0), vec2(0.0, 0.0),
+    vec2(1.0, 0.0), vec2(-1.0, 1.0), vec2(0.0, 1.0), vec2(1.0, 1.0));
+
 /* How much of light `i` reaches `pos`: 1 in the open, 0 in shadow, in between across the
  * edge; the built-in shading's shadow_factor, whole (its comments say why each step is as
  * it is). Every light without a map returns 1. */
@@ -422,14 +429,18 @@ float wgf_shadow(int i, vec3 pos, vec3 n) {
     float edge = clamp(min(to_edge.x, to_edge.y) / 0.1, 0.0, 1.0) * inside;
     float texel = wgf_shadow_params[slot].x;
     vec2 at = clamp(uv, vec2(texel), vec2(1.0 - texel));
+    /* the light's filter: the built-in shading's (its comments say why it is one loop) */
+    int kernel = int(dot(wgf_shadow_filter, vec4(equal(ivec4(slot), ivec4(0, 1, 2, 3)))) + 0.5);
+    int first = kernel == 0 ? 0 : kernel == 1 ? 1 : 5;
+    int count = kernel == 0 ? 1 : kernel == 1 ? 4 : 9;
+    vec4 tap = vec4(at, float(slot), clamp(depth, 0.0, 1.0));
     float lit = 0.0;
-    for (int y = -1; y <= 1; y++) {
-        for (int x = -1; x <= 1; x++) {
-            lit += texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp),
-                           vec4(at + vec2(float(x), float(y)) * texel, float(slot), clamp(depth, 0.0, 1.0)));
-        }
+    for (int k = 0; k < count; k++) {
+        vec4 at_tap = tap + vec4(WGF_SHADOW_TAPS[first + k] * texel, 0.0, 0.0);
+        lit += texture(sampler2DArrayShadow(wgf_shadow_tex, wgf_shadow_smp), at_tap);
     }
-    return mix(1.0, lit / 9.0, edge * wgf_shadow_extra[slot].x);
+    lit /= float(count);
+    return mix(1.0, lit, edge * wgf_shadow_extra[slot].x);
 }
 
 vec3 wgf_tonemap_neutral(vec3 color) {

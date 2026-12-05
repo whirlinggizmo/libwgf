@@ -40,6 +40,7 @@ typedef struct frame_block_t {
     float shadow_tint[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][4];
     float shadow_extra[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS][4];
     float shadow_map[4];
+    float shadow_filter[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
 } frame_block_t;
 
 /* The pipeline for `shader` drawing see-through or not, double sided or not, its winding
@@ -150,6 +151,7 @@ static void fill_frame(const wgf_gfx_priv_stage3d_frame_t *frame, const wgf_gfx_
         out->shadow_extra[i][1] = slot->near_z;
         out->shadow_extra[i][2] = slot->far_z;
         out->shadow_extra[i][3] = slot->perspective ? 1.0f : 0.0f;
+        out->shadow_filter[i] = (float)slot->filter;
     }
     out->shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
 }

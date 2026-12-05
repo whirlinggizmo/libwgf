@@ -67,6 +67,18 @@ static void test_state(void)
     CHECK(wgf_light_set_shadow_strength(sun, -0.1f) && wgf_light_get_shadow_strength(sun) == 0.0f);
     CHECK(wgf_light_set_shadow_strength(sun, 1.5f) && wgf_light_get_shadow_strength(sun) == 1.0f);
     CHECK(wgf_light_set_shadow_color(sun, blue) && wgf_light_get_shadow_color(sun) == blue);
+    CHECK(wgf_light_get_shadow_filter(sun) == WGF_LIGHT_SHADOW_FILTER_SOFT);
+    CHECK(wgf_light_set_shadow_filter(sun, WGF_LIGHT_SHADOW_FILTER_HARD) &&
+          wgf_light_get_shadow_filter(sun) == WGF_LIGHT_SHADOW_FILTER_HARD);
+    CHECK(wgf_light_set_shadow_filter(sun, WGF_LIGHT_SHADOW_FILTER_SOFTER) &&
+          wgf_light_get_shadow_filter(sun) == WGF_LIGHT_SHADOW_FILTER_SOFTER);
+    CHECK(wgf_light_set_shadow_filter(sun, WGF_LIGHT_SHADOW_FILTER_SOFT) &&
+          wgf_light_get_shadow_filter(sun) == WGF_LIGHT_SHADOW_FILTER_SOFT);
+    CHECK(!wgf_light_set_shadow_filter(sun, (wgf_light_shadow_filter_t)3) &&
+          !wgf_light_set_shadow_filter(sun, (wgf_light_shadow_filter_t)-1) &&
+          wgf_light_get_shadow_filter(sun) == WGF_LIGHT_SHADOW_FILTER_SOFT);
+    CHECK(!wgf_light_set_shadow_filter(model, WGF_LIGHT_SHADOW_FILTER_HARD) &&
+          wgf_light_get_shadow_filter(0) == WGF_LIGHT_SHADOW_FILTER_HARD);
     CHECK(wgf_light_get_shadow_map_size(0) == 0 && wgf_light_get_shadow_strength(0) == 0.0f);
     /* and a call doesn't work on a handle that isn't a light */
     CHECK(!wgf_light_set_shadow_casting(0, true) && !wgf_light_is_shadow_casting(0));

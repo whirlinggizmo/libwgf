@@ -35,6 +35,7 @@ wgf_actor_t wgf_light_create(wgf_light_type_t type)
     actor_ptr->as.light.shadow_distance = 50.0f; /* libwgt's shadow defaults (wgf_light.h) */
     actor_ptr->as.light.shadow_map_size = 2048;
     actor_ptr->as.light.shadow_strength = 1.0f;
+    actor_ptr->as.light.shadow_filter = WGF_LIGHT_SHADOW_FILTER_SOFT;
     actor_ptr->as.light.shadow_color = 0x000000FFu;
     actor_ptr->as.light.shadow_bias_constant = 1.0f;
     actor_ptr->as.light.shadow_bias_slope = 4.0f;
@@ -133,6 +134,7 @@ void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_
     out->shadow_distance = light_ptr->as.light.shadow_distance;
     out->shadow_map_size = light_ptr->as.light.shadow_map_size;
     out->shadow_strength = light_ptr->as.light.shadow_strength;
+    out->shadow_filter = light_ptr->as.light.shadow_filter;
     out->shadow_tint = wgf_vec3_make(
         wgf_gfx_priv_srgb_to_linear((float)wgf_color_get_red(light_ptr->as.light.shadow_color) / 255.0f),
         wgf_gfx_priv_srgb_to_linear((float)wgf_color_get_green(light_ptr->as.light.shadow_color) / 255.0f),
