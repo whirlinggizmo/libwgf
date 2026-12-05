@@ -21,6 +21,7 @@
 #include "wgf_app.h"
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
+#include "wgf_light.h"
 #include "wgf_log.h"
 #include "wgf_material.h"
 #include "wgf_mesh.h"
@@ -44,7 +45,13 @@
  * culling=0 to draw every robot without the stage's frustum culling (wgf_stage3d_set_culling),
  * as a renderer that doesn't cull draws them: here every robot is in view, so culling only
  * costs. It draws 120 frames to warm up once the file is READY, then times 600 frame to
- * frame, prints helix's JSON line (mean_ms, median_ms, p95_ms), and logs "robots: done". */
+ * frame, prints helix's JSON line (mean_ms, median_ms, p95_ms), and logs "robots: done".
+ *
+ * The robots alone would tune the renderer to them: rigid parts, drawn unlit. So it has a second
+ * case, a lit crowd, which is not helix's: model=woman draws Quaternius's woman (smoothly
+ * skinned, organic; examples/assets/CREDITS.md) running instead; lit=1 keeps the file's own
+ * materials (PBR) under a sun and a dim ambient, on a floor; shadows=1 has the sun cast, the
+ * floor and the models receiving. Its JSON line names the case ("case":"woman lit shadows"). */
 
 #define WIDTH 1280
 #define HEIGHT 720
@@ -55,7 +62,7 @@
 static struct {
     wgf_actor_t stage, camera, *robots;
     int count, frame_count, frame, ndeltas;
-    bool culling;
+    bool culling, woman, lit, shadows;
     bool started, done;
     double last, deltas[WARMUP + TIMED];
 } r;
@@ -98,7 +105,7 @@ static void init(void *user)
     int i;
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
-    wgf_render_set_clear_color(0xF5F5F5FFu);
+    wgf_render_set_clear_color(r.lit ? 0x8C9AAEFFu : 0xF5F5F5FFu);
     r.stage = wgf_stage3d_create();
     r.camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(r.camera, 45.0f * 3.14159265f / 180.0f);
@@ -106,9 +113,29 @@ static void init(void *user)
     wgf_actor_look_at(r.camera, 0.0f, 1.5f, 0.0f, 0.0f, 1.0f, 0.0f);
     wgf_actor_set_parent(r.camera, r.stage);
     wgf_stage3d_set_camera(r.stage, r.camera);
-    wgf_stage3d_set_ambient(r.stage, 0xFFFFFFFFu, 1.0f);
+    if (r.lit) {
+        const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+        const wgf_mesh_t plane = wgf_mesh_create_plane(w + 8.0f, w + 8.0f, 0);
+        const wgf_material_t ground = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
+        wgf_actor_t floor;
+        wgf_light_set_intensity(sun, 3.0f);
+        wgf_light_set_shadow_casting(sun, r.shadows);
+        wgf_light_set_shadow_distance(sun, 2.0f * w);
+        wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0.0f, 1.0f, 0.0f);
+        wgf_actor_set_parent(sun, r.stage);
+        wgf_stage3d_set_ambient(r.stage, 0xA0B4DCFFu, 0.35f);
+        wgf_material_set_vec4(ground, "base_color", 0.45f, 0.47f, 0.5f, 1.0f);
+        wgf_material_set_float(ground, "roughness", 0.9f);
+        floor = wgf_model_create(plane);
+        wgf_model_set_material(floor, -1, ground);
+        wgf_actor_set_parent(floor, r.stage);
+        wgf_resource_release(plane);
+        wgf_resource_release(ground);
+    } else {
+        wgf_stage3d_set_ambient(r.stage, 0xFFFFFFFFu, 1.0f);
+    }
     wgf_stage3d_set_culling(r.stage, r.culling);
-    mesh = wgf_mesh_create("models/robot.glb");
+    mesh = wgf_mesh_create(r.woman ? "models/woman_casual/woman_casual.glb" : "models/robot.glb");
     r.robots = (wgf_actor_t *)calloc((size_t)r.count, sizeof(wgf_actor_t));
     for (i = 0; r.robots != NULL && i < r.count; i++) {
         r.robots[i] = wgf_model_create(mesh);
@@ -134,13 +161,14 @@ static void frame(void *user)
     if (r.done || r.robots == NULL) return;
     if (!r.started) {
         if (wgf_model_get_animation_count(r.robots[0]) == 0) return; /* the file still loading */
-        r.frame_count = (int)ceilf(wgf_model_get_animation_duration(r.robots[0], 0) * FPS);
+        const int clip = r.woman ? wgf_model_find_animation(r.robots[0], "Run") : 0;
+        r.frame_count = (int)ceilf(wgf_model_get_animation_duration(r.robots[0], clip < 0 ? 0 : clip) * FPS);
         if (r.frame_count < 1) r.frame_count = 1;
         for (i = 0; i < r.count; i++) {
-            wgf_model_play_animation(r.robots[i], 0, 0.0f);
+            wgf_model_play_animation(r.robots[i], clip < 0 ? 0 : clip, 0.0f);
             wgf_model_pause_animation(r.robots[i]); /* posed by frame, below, as raylib's */
         }
-        unlit(r.robots[0], 0);
+        if (!r.lit) unlit(r.robots[0], 0);
         r.started = true;
         r.last = now;
     } else if (r.ndeltas < WARMUP + TIMED) {
@@ -159,9 +187,10 @@ static void frame(void *user)
         for (i = 0; i < TIMED; i++) sum += sorted[i];
         qsort(sorted, TIMED, sizeof(double), compare);
         mean = sum / TIMED;
-        printf("{\"contender\":\"libwgf\",\"target\":\"" TARGET "\",\"mode\":\"count\",\"count\":%d,\"mean_ms\":%.6f,"
-               "\"median_ms\":%.6f,\"p95_ms\":%.6f,\"fps\":%.3f}\n",
-               r.count, mean, sorted[TIMED / 2], sorted[TIMED * 95 / 100], 1000.0 / mean);
+        printf("{\"contender\":\"libwgf\",\"target\":\"" TARGET "\",\"mode\":\"count\",\"case\":\"%s%s%s\","
+               "\"count\":%d,\"mean_ms\":%.6f,\"median_ms\":%.6f,\"p95_ms\":%.6f,\"fps\":%.3f}\n",
+               r.woman ? "woman" : "robot", r.lit ? " lit" : "", r.shadows ? " shadows" : "", r.count, mean,
+               sorted[TIMED / 2], sorted[TIMED * 95 / 100], 1000.0 / mean);
         fflush(stdout);
         finish();
     }
@@ -171,6 +200,9 @@ int main(void)
 {
     r.count = wgf_app_get_option_int("count", 50);
     r.culling = wgf_app_get_option_int("culling", 1) != 0;
+    r.woman = strcmp(wgf_app_get_option("model"), "woman") == 0;
+    r.shadows = wgf_app_get_option_int("shadows", 0) != 0;
+    r.lit = r.shadows || wgf_app_get_option_int("lit", 0) != 0;
     if (r.count < 1) r.count = 1;
     wgf_window_set_title("libwgf robots");
     wgf_window_set_size(WIDTH, HEIGHT);

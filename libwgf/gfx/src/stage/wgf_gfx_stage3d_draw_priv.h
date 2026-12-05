@@ -12,6 +12,10 @@
 #include "wgf_material.h"
 #include "wgf_mesh.h"
 
+/* A model's fragment shaders (wgf_gfx_model.glsl): unlit, and lit with any of shadows,
+ * environment, and maps, each with the alpha test or without. */
+#define MODEL_FRAGMENTS 18
+
 /* A stage's frame as wgf_gfx_stage3d.c records it -- its items, its draws, and the GPU's
  * objects they are drawn with -- for the code that draws an item it doesn't: a custom
  * material's (wgf_gfx_stage3d_custom.c), reached through the material's hooks
@@ -91,8 +95,8 @@ typedef struct wgf_gfx_priv_stage3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[16];      /* by skinned (1), alpha-tested (2), rigid (4), unlit (8); made when first required */
-    sg_pipeline pipelines[128]; /* by blended, double sided, mirrored, skinned, alpha-tested, rigid, unlit */
+    sg_shader shaders[3 * MODEL_FRAGMENTS]; /* by the stage's shader_index; made when first required */
+    sg_pipeline pipelines[8 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;

@@ -1401,38 +1401,108 @@ static float alpha_cutoff(const item_t *item, const wgf_gfx_priv_material_t *mat
                                                          : 0.0f;
 }
 
-/* The model shader skinned or not (a skinned one's rigid triangles without the joints' blend), with
- * the alpha test or without (a material that doesn't cut any pixel away doesn't pay for it), lit
- * or unlit (an unlit material's own, small, shader): wgf_gfx_model.glsl. Made the first time it's
- * required. */
-static sg_shader model_shader(bool skinned, bool alpha_tested, bool rigid, bool unlit)
+/* What a model's shader is made of: its vertex shader (static, skinned, or a skinned primitive's
+ * rigid triangles without the joints' blend), and its fragment shader, unlit, or lit with only
+ * the parts the draw uses (shadows, an environment's light, the material's maps); each with the
+ * alpha test or without (a material that doesn't cut any pixel away doesn't pay for it). A
+ * phone's GPU sets a shader's registers by all of it, so a part skipped at run time still costs. */
+typedef struct {
+    bool skinned, rigid, alpha_tested, unlit, shadows, environment, maps;
+} shader_kind_t;
+
+/* The kind's index in frame.shaders: its vertex shader's, times its fragment shaders' count, plus
+ * its fragment shader's, numbered as model_shader's table. */
+static int shader_index(const shader_kind_t *kind)
 {
-    const int key = (skinned ? 1 : 0) | (alpha_tested ? 2 : 0) | (skinned && rigid ? 4 : 0) | (unlit ? 8 : 0);
-    if (frame.shaders[key].id == SG_INVALID_ID) {
-        /* by the key's bits: skinned, alpha-tested, rigid, unlit */
-        static const sg_shader_desc *(*const descs[16])(sg_backend) = {
-            model_opaque_shader_desc, model_skinned_opaque_shader_desc, model_shader_desc,
-            model_skinned_shader_desc, NULL, model_skinned_rigid_opaque_shader_desc, NULL,
-            model_skinned_rigid_shader_desc, model_unlit_opaque_shader_desc,
-            model_skinned_unlit_opaque_shader_desc, model_unlit_shader_desc, model_skinned_unlit_shader_desc, NULL,
-            model_skinned_rigid_unlit_opaque_shader_desc, NULL, model_skinned_rigid_unlit_shader_desc};
-        frame.shaders[key] = sg_make_shader(descs[key](shader_backend()));
+    const int vertex = !kind->skinned ? 0 : kind->rigid ? 2 : 1;
+    const int fragment = (kind->alpha_tested ? 0 : 1) +
+                         (kind->unlit ? 0
+                                      : 2 + (kind->shadows ? 2 : 0) + (kind->environment ? 4 : 0) +
+                                            (kind->maps ? 8 : 0));
+    return vertex * MODEL_FRAGMENTS + fragment;
+}
+
+/* Fragment shader `fragment`'s text (numbered as shader_index's) for `backend`. */
+static const char *fragment_source(sg_backend backend, int fragment)
+{
+#define FRAGMENTS(b)                                                                                                   \
+    fs_unlit_test_source_##b, fs_unlit_source_##b, fs_lit_test_source_##b, fs_lit_source_##b,                         \
+        fs_lit_shadows_test_source_##b, fs_lit_shadows_source_##b, fs_lit_env_test_source_##b, fs_lit_env_source_##b,  \
+        fs_lit_shadows_env_test_source_##b, fs_lit_shadows_env_source_##b, fs_lit_maps_test_source_##b,                \
+        fs_lit_maps_source_##b, fs_lit_shadows_maps_test_source_##b, fs_lit_shadows_maps_source_##b,                   \
+        fs_lit_env_maps_test_source_##b, fs_lit_env_maps_source_##b, fs_lit_shadows_env_maps_test_source_##b,          \
+        fs_lit_shadows_env_maps_source_##b
+#if defined(SOKOL_GLCORE)
+    static const uint8_t *const glcore[MODEL_FRAGMENTS] = {FRAGMENTS(glsl410)};
+    if (backend == SG_BACKEND_GLCORE) return (const char *)glcore[fragment];
+#endif
+#if defined(SOKOL_GLES3)
+    static const uint8_t *const gles3[MODEL_FRAGMENTS] = {FRAGMENTS(glsl300es)};
+    if (backend == SG_BACKEND_GLES3) return (const char *)gles3[fragment];
+#endif
+#undef FRAGMENTS
+    (void)backend;
+    (void)fragment;
+    return NULL;
+}
+
+/* Whether the kind's fragment shader declares the texture at view slot `slot` (wgf_gfx_model.glsl's
+ * bindings: the base color 0, the maps 1 to 4, the environment 5 and 6, the shadows 8). */
+static bool declares_view(const shader_kind_t *kind, int slot)
+{
+    if (slot == VIEW_base_color_tex) return true;
+    if (kind->unlit) return false;
+    if (slot == VIEW_env_tex || slot == VIEW_brdf_tex) return kind->environment;
+    if (slot == VIEW_shadow_tex) return kind->shadows;
+    return kind->maps;
+}
+
+/* The kind's shader (wgf_gfx_model.glsl), made the first time it's required: its vertex shader's
+ * program, which declares everything, with the kind's fragment shader put in and the fragment
+ * bindings it doesn't declare left out. One description a vertex shader, not one a variant, as
+ * each description is code: 54 of them were 16 KB of gzip on the web. */
+static sg_shader model_shader(const shader_kind_t *kind)
+{
+    const int index = shader_index(kind);
+    if (frame.shaders[index].id == SG_INVALID_ID) {
+        const sg_backend backend = shader_backend();
+        const sg_shader_desc *full = !kind->skinned ? model_shader_desc(backend)
+                                     : kind->rigid  ? model_rigid_shader_desc(backend)
+                                                    : model_skinned_shader_desc(backend);
+        sg_shader_desc desc;
+        int i, pairs = 0;
+        if (full == NULL) return frame.shaders[index];
+        desc = *full;
+        desc.fragment_func.source = fragment_source(backend, index % MODEL_FRAGMENTS);
+        if (kind->unlit) memset(&desc.uniform_blocks[UB_fs_lights], 0, sizeof(desc.uniform_blocks[UB_fs_lights]));
+        for (i = 0; i < SG_MAX_VIEW_BINDSLOTS; i++) {
+            if (desc.views[i].texture.stage == SG_SHADERSTAGE_FRAGMENT && !declares_view(kind, i)) {
+                memset(&desc.views[i], 0, sizeof(desc.views[i]));
+                memset(&desc.samplers[i], 0, sizeof(desc.samplers[i])); /* each texture's sampler at its slot */
+            }
+        }
+        for (i = 0; i < SG_MAX_TEXTURE_SAMPLER_PAIRS; i++) {
+            const sg_shader_texture_sampler_pair pair = desc.texture_sampler_pairs[i];
+            memset(&desc.texture_sampler_pairs[i], 0, sizeof(pair));
+            if (pair.stage != SG_SHADERSTAGE_NONE && desc.views[pair.view_slot].texture.stage != SG_SHADERSTAGE_NONE) {
+                desc.texture_sampler_pairs[pairs++] = pair;
+            }
+        }
+        frame.shaders[index] = sg_make_shader(&desc);
     }
-    return frame.shaders[key];
+    return frame.shaders[index];
 }
 
 /* The pipeline for see-through or not, double sided or not, a placement that mirrors (its
- * triangles' winding turned), skinned or not (rigid or not), alpha-tested or not, and unlit or
- * not, made the first time it's required. */
-static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, bool skinned, bool alpha_tested,
-                            bool rigid, bool unlit)
+ * triangles' winding turned), and the kind's shader, made the first time it's required. */
+static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, const shader_kind_t *kind)
 {
-    const int key = (blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0) | (skinned ? 8 : 0) |
-                    (alpha_tested ? 16 : 0) | (skinned && rigid ? 32 : 0) | (unlit ? 64 : 0);
+    const int key = ((blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0)) + 8 * shader_index(kind);
+    const bool skinned = kind->skinned;
     if (frame.pipelines[key].id == SG_INVALID_ID) {
         sg_pipeline_desc desc;
         memset(&desc, 0, sizeof(desc));
-        desc.shader = model_shader(skinned, alpha_tested, rigid, unlit);
+        desc.shader = model_shader(kind);
         /* the skinned shader's attributes are numbered as the static one's, its joints and weights
            after them, from the primitive's second buffer */
         if (skinned) {
@@ -1516,7 +1586,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     fs_scene_t scene;
     fs_lights_t lights;
     sg_bindings bindings;
-    bool unlit;
+    shader_kind_t kind;
     int t, i;
 
     if (material != NULL && material->custom != NULL) { /* drawn by its own shader: the custom part's */
@@ -1525,7 +1595,10 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     }
     if (material == NULL || !wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
     if (item->skinned && (!frame.joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
-    unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
+    memset(&kind, 0, sizeof(kind));
+    kind.skinned = item->skinned;
+    kind.alpha_tested = alpha_cutoff(item, material) > 0.0f;
+    kind.unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
     memset(&bindings, 0, sizeof(bindings));
     bindings.vertex_buffers[0] = primitive.vertices;
     bindings.index_buffer = primitive.indices;
@@ -1566,7 +1639,6 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     fs.u_pbr[0] = material->metallic;
     fs.u_pbr[1] = material->roughness;
     fs.u_pbr[2] = material->occlusion_strength;
-    fs.u_pbr[3] = material->shading == WGF_MATERIAL_SHADING_PBR ? 1.0f : 0.0f;
     fs.u_material[0] = alpha_cutoff(item, material);
     fs.u_material[1] = (float)item->light_count;
     fs.u_material[2] = item->receiving ? 1.0f : 0.0f;
@@ -1631,20 +1703,32 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
         lights.u_light_spot[i][0] = l->cos_inner;
         lights.u_light_spot[i][1] = l->cos_outer;
         lights.u_light_spot[i][2] = shadow->valid && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
+        if (lights.u_light_spot[i][2] >= 0.0f && item->receiving) kind.shadows = true;
+    }
+    if (!kind.unlit) {
+        kind.environment = scene.u_env[0] > 0.0f;
+        for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
+            if (t != WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR && material->textures[t].texture != 0) kind.maps = true;
+        }
+    } else {
+        kind.shadows = false;
     }
 
-    if (unlit) { /* the unlit shader reads its base color texture alone, and no lights */
-        sg_bindings own;
-        memset(&own, 0, sizeof(own));
-        memcpy(own.vertex_buffers, bindings.vertex_buffers, sizeof(own.vertex_buffers));
-        own.index_buffer = bindings.index_buffer;
-        own.views[VIEW_base_color_tex] = bindings.views[VIEW_base_color_tex];
-        own.samplers[SMP_base_color_smp] = bindings.samplers[SMP_base_color_smp];
-        own.views[VIEW_instance_tex] = bindings.views[VIEW_instance_tex];
-        own.samplers[SMP_instance_smp] = bindings.samplers[SMP_instance_smp];
-        own.views[VIEW_joint_tex] = bindings.views[VIEW_joint_tex];
-        own.samplers[SMP_joint_smp] = bindings.samplers[SMP_joint_smp];
-        bindings = own;
+    /* bound: what the kind's shader declares, no more */
+    if (!kind.maps) {
+        for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
+            if (t == WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR) continue;
+            bindings.views[t].id = SG_INVALID_ID;
+            bindings.samplers[t].id = SG_INVALID_ID;
+        }
+    }
+    if (!kind.environment) {
+        bindings.views[VIEW_env_tex].id = bindings.views[VIEW_brdf_tex].id = SG_INVALID_ID;
+        bindings.samplers[SMP_env_smp].id = bindings.samplers[SMP_brdf_smp].id = SG_INVALID_ID;
+    }
+    if (!kind.shadows) {
+        bindings.views[VIEW_shadow_tex].id = SG_INVALID_ID;
+        bindings.samplers[SMP_shadow_smp].id = SG_INVALID_ID;
     }
     { /* a skinned primitive's rigid triangles first, without the joints' blend, then the rest */
         const int rigid = item->skinned ? primitive.rigid_index_count : 0;
@@ -1652,14 +1736,14 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
         for (range = 0; range < 2; range++) {
             const int begin = range == 0 ? 0 : rigid, end = range == 0 ? rigid : primitive.index_count;
             if (end <= begin) continue;
+            kind.rigid = range == 0;
             sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
-                                       item->mirrored != draw->flipped, item->skinned,
-                                       alpha_cutoff(item, material) > 0.0f, range == 0, unlit));
+                                       item->mirrored != draw->flipped, &kind));
             sg_apply_bindings(&bindings);
             sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
             sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
             sg_apply_uniforms(UB_fs_scene, &SG_RANGE(scene));
-            if (!unlit) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
+            if (!kind.unlit) sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
             sg_draw(begin, end - begin, count);
             frame.draw_calls++;
         }

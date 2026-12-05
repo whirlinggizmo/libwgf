@@ -1,10 +1,12 @@
 /* A stage's models (libwgf/gfx/src/stage/wgf_gfx_stage.c): glTF metallic-roughness materials,
  * lit by up to 8 lights, tone mapped. libwgt's wgt_gfx_model.glsl and wgt_gfx_pbr.glsl
- * (wgrender's): a static part (model) and a GPU-skinned one (model_skinned, its joints from the
- * frame's joint texture, wgf_gfx_instance.glsl), each with the alpha test or without
- * (model_opaque, model_skinned_opaque), and the skinned one's rigid vertices without its blend
- * (model_skinned_rigid, model_skinned_rigid_opaque); and each of those for an unlit material
- * (model_unlit, ...: fs_unlit).
+ * (wgrender's). The vertex shaders: a static part's (vs), a GPU-skinned one's (vs_skinned, its
+ * joints from the frame's joint texture, wgf_gfx_instance.glsl), and a skinned one's rigid
+ * vertices without its blend (vs_skinned_rigid). The fragment shaders: an unlit material's
+ * (fs_unlit), and a lit one's (fs_lit) with only the parts a draw uses, each of shadows,
+ * environment, and maps (normal, metallic-roughness, occlusion, emissive textures), named in that
+ * order; each with the alpha test (_test) or without. A lit shader with everything in it costs a
+ * phone's GPU as much when the parts are skipped at run time.
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
  * instance texture (wgf_gfx_instance.glsl), so a run of parts alike in everything else
  * is one draw; with shadows (step 8) and an environment's light (step 9). Written once in sokol-shdc's annotated
@@ -21,7 +23,7 @@
  * fs_params, the material's (the model's tint is its record's, times the vertex color):
  *   u_base_color      linear rgba
  *   u_emissive        rgb linear emissive, w normal scale
- *   u_pbr             x metallic, y roughness, z occlusion strength, w 1 = lit, 0 = unlit
+ *   u_pbr             x metallic, y roughness, z occlusion strength, w unused
  *   u_material        x alpha cutoff (0: no alpha test), y number of lights (0..8),
  *                     z 1 = it receives shadows
  *   u_uv_row0[i], u_uv_row1[i]  texture slot i (base color, metallic-roughness, normal,
@@ -206,21 +208,27 @@ layout(binding=3) uniform fs_lights {
     vec4 u_light_spot[8];
 };
 layout(binding=0) uniform texture2D base_color_tex;
+layout(binding=0) uniform sampler base_color_smp;
+#ifdef WGF_MAPS
 layout(binding=1) uniform texture2D metallic_roughness_tex;
 layout(binding=2) uniform texture2D normal_tex;
 layout(binding=3) uniform texture2D occlusion_tex;
 layout(binding=4) uniform texture2D emissive_tex;
-layout(binding=0) uniform sampler base_color_smp;
 layout(binding=1) uniform sampler metallic_roughness_smp;
 layout(binding=2) uniform sampler normal_smp;
 layout(binding=3) uniform sampler occlusion_smp;
 layout(binding=4) uniform sampler emissive_smp;
+#endif
+#ifdef WGF_ENVIRONMENT
 layout(binding=5) uniform textureCube env_tex;
 layout(binding=6) uniform texture2D brdf_tex;
 layout(binding=5) uniform sampler env_smp;
 layout(binding=6) uniform sampler brdf_smp;
+#endif
+#ifdef WGF_SHADOWS
 layout(binding=8) uniform texture2DArray shadow_tex;
 layout(binding=8) uniform sampler shadow_smp;
+#endif
 @image_sample_type shadow_tex depth
 @sampler_type shadow_smp comparison
 in vec3 v_normal;
@@ -234,6 +242,7 @@ out vec4 frag_color;
 
 @include_block display
 
+#ifdef WGF_ENVIRONMENT
 /* An environment's irradiance over pi at a direction (in its frame). */
 vec3 eval_sh(vec3 n) {
     return u_sh[0].xyz * 0.282095
@@ -246,6 +255,7 @@ vec3 eval_sh(vec3 n) {
          + u_sh[7].xyz * (1.092548 * n.x * n.z)
          + u_sh[8].xyz * (0.546274 * (n.x * n.x - n.y * n.y));
 }
+#endif
 
 /* Texture coordinates for texture slot i: its coordinate set, then its transform. */
 vec2 tex_uv(int i) {
@@ -270,6 +280,7 @@ float spot_factor(float cos_angle, float cos_inner, float cos_outer) {
     return smoothstep(cos_outer, cos_inner, cos_angle);
 }
 
+#ifdef WGF_SHADOWS
 /* How much of the casting light in shadow slot `slot` reaches this point: 1 in the open, 0
  * in shadow, and in between across a shadow's edge (a 3x3 kernel the GPU filters). Lit when
  * this surface doesn't receive, or the point is outside what the light's map covers.
@@ -327,6 +338,7 @@ float shadow_factor(int slot, vec3 world_pos, vec3 n, float n_dot_l) {
     /* strength specifies how much of the light a shadow takes away */
     return mix(1.0, lit / 9.0, edge * u_shadow_extra[slot].x);
 }
+#endif
 
 void main() {
     vec4 base_sample = texture(sampler2D(base_color_tex, base_color_smp), tex_uv(0));
@@ -336,16 +348,11 @@ void main() {
         discard;
     }
 #endif
-    if (u_pbr.w < 0.5) {
-        /* unlit; the placement's instance value flashes it toward white */
-        frag_color = vec4(mix(to_display(base.rgb, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
-        return;
-    }
-
     /* shading frame; back faces of double-sided surfaces face the viewer */
     vec3 n = normalize(v_normal);
     vec3 t = v_tangent.xyz - n * dot(n, v_tangent.xyz);
     float face = gl_FrontFacing ? 1.0 : -1.0;
+#ifdef WGF_MAPS
     if (dot(t, t) > 1e-8) {
         t = normalize(t);
         vec3 b = cross(n, t) * v_tangent.w;
@@ -353,9 +360,17 @@ void main() {
         tn.xy *= u_emissive.w;
         n = normalize(mat3(t, b, n) * tn);
     }
+    vec3 mr = texture(sampler2D(metallic_roughness_tex, metallic_roughness_smp), tex_uv(1)).rgb;
+    float ao = 1.0 + u_pbr.z * (texture(sampler2D(occlusion_tex, occlusion_smp), tex_uv(3)).r - 1.0);
+    vec3 emissive = srgb_to_linear(texture(sampler2D(emissive_tex, emissive_smp), tex_uv(4)).rgb);
+#else
+    /* no maps: what their white (and flat normal) placeholders read */
+    vec3 mr = vec3(1.0);
+    float ao = 1.0;
+    vec3 emissive = vec3(1.0);
+#endif
     n *= face;
 
-    vec3 mr = texture(sampler2D(metallic_roughness_tex, metallic_roughness_smp), tex_uv(1)).rgb;
     float metallic = clamp(u_pbr.x * mr.b, 0.0, 1.0);
     float roughness = clamp(u_pbr.y * mr.g, 0.03, 1.0);
     float alpha = roughness * roughness;
@@ -366,7 +381,6 @@ void main() {
     vec3 v = normalize(u_camera_pos.xyz - v_world_pos);
     float n_dot_v = clamp(abs(dot(n, v)), 1e-4, 1.0);
 
-    float ao = 1.0 + u_pbr.z * (texture(sampler2D(occlusion_tex, occlusion_smp), tex_uv(3)).r - 1.0);
     vec3 color = u_ambient.rgb * (c_diff + f0) * ao;
 
     int count = int(u_material.y);
@@ -408,6 +422,7 @@ void main() {
         vec3 diffuse = (1.0 - fresnel) * c_diff / PI;
         vec3 specular = fresnel * distribution * visibility;
         /* a light with a map is shadowed by it; the rest light the stage as before */
+#ifdef WGF_SHADOWS
         int slot = int(u_light_spot[i].z);
         if (slot >= 0) {
             float lit_here = shadow_factor(slot, v_world_pos, n, n_dot_l);
@@ -415,9 +430,11 @@ void main() {
             color += u_shadow_tint[slot].rgb * (1.0 - lit_here) * c_diff;
             falloff *= lit_here;
         }
+#endif
         color += u_light_radiance[i].rgb * falloff * n_dot_l * (diffuse + specular);
     }
 
+#ifdef WGF_ENVIRONMENT
     if (u_env.x > 0.0) {
         /* split-sum image-based lighting, libwgt's: diffuse from the irradiance, specular
          * from the prefiltered cube's mip for this roughness and the BRDF table */
@@ -428,8 +445,9 @@ void main() {
         vec2 ab = texture(sampler2D(brdf_tex, brdf_smp), vec2(n_dot_v, lod_roughness)).rg;
         color += (irradiance * c_diff + prefiltered * (f0 * ab.x + ab.y)) * ao * u_env.x;
     }
+#endif
 
-    color += u_emissive.rgb * srgb_to_linear(texture(sampler2D(emissive_tex, emissive_smp), tex_uv(4)).rgb);
+    color += u_emissive.rgb * emissive;
     /* the placement's instance value (wgf_model_set_instance_value) flashes it toward white */
     frag_color = vec4(mix(to_display(color, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
 }
@@ -489,33 +507,131 @@ void main() {
 }
 @end
 
+@fs fs_unlit_test
+#define WGF_ALPHA_TEST
+@include_block model_fs_unlit
+@end
+
 @fs fs_unlit
-#define WGF_ALPHA_TEST
 @include_block model_fs_unlit
 @end
 
-@fs fs_unlit_opaque
-@include_block model_fs_unlit
-@end
-
-@fs fs
+@fs fs_lit_test
 #define WGF_ALPHA_TEST
 @include_block model_fs
 @end
 
-@fs fs_opaque
+@fs fs_lit
 @include_block model_fs
 @end
 
-@program model vs fs
-@program model_skinned vs_skinned fs
-@program model_opaque vs fs_opaque
-@program model_skinned_opaque vs_skinned fs_opaque
-@program model_skinned_rigid vs_skinned_rigid fs
-@program model_skinned_rigid_opaque vs_skinned_rigid fs_opaque
+@fs fs_lit_shadows_test
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows
+#define WGF_SHADOWS
+@include_block model_fs
+@end
+
+@fs fs_lit_env_test
+#define WGF_ALPHA_TEST
+#define WGF_ENVIRONMENT
+@include_block model_fs
+@end
+
+@fs fs_lit_env
+#define WGF_ENVIRONMENT
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_test
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+@include_block model_fs
+@end
+
+@fs fs_lit_maps_test
+#define WGF_ALPHA_TEST
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_maps
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_maps_test
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_maps
+#define WGF_SHADOWS
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_env_maps_test
+#define WGF_ALPHA_TEST
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_env_maps
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_maps_test
+#define WGF_ALPHA_TEST
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+@include_block model_fs
+@end
+
+@fs fs_lit_shadows_env_maps
+#define WGF_SHADOWS
+#define WGF_ENVIRONMENT
+#define WGF_MAPS
+@include_block model_fs
+@end
+/* The programs: one with everything a vertex shader's draw may bind, for each vertex shader, which the
+ * stage makes every variant from, putting in the variant's fragment shader and leaving out the
+ * bindings it doesn't declare; and one for each fragment shader, so its text is generated. */
+@program model vs fs_lit_shadows_env_maps_test
+@program model_skinned vs_skinned fs_lit_shadows_env_maps_test
+@program model_rigid vs_skinned_rigid fs_lit_shadows_env_maps_test
+@program model_unlit_test vs fs_unlit_test
 @program model_unlit vs fs_unlit
-@program model_unlit_opaque vs fs_unlit_opaque
-@program model_skinned_unlit vs_skinned fs_unlit
-@program model_skinned_unlit_opaque vs_skinned fs_unlit_opaque
-@program model_skinned_rigid_unlit vs_skinned_rigid fs_unlit
-@program model_skinned_rigid_unlit_opaque vs_skinned_rigid fs_unlit_opaque
+@program model_lit_test vs fs_lit_test
+@program model_lit vs fs_lit
+@program model_lit_shadows_test vs fs_lit_shadows_test
+@program model_lit_shadows vs fs_lit_shadows
+@program model_lit_env_test vs fs_lit_env_test
+@program model_lit_env vs fs_lit_env
+@program model_lit_shadows_env_test vs fs_lit_shadows_env_test
+@program model_lit_shadows_env vs fs_lit_shadows_env
+@program model_lit_maps_test vs fs_lit_maps_test
+@program model_lit_maps vs fs_lit_maps
+@program model_lit_shadows_maps_test vs fs_lit_shadows_maps_test
+@program model_lit_shadows_maps vs fs_lit_shadows_maps
+@program model_lit_env_maps_test vs fs_lit_env_maps_test
+@program model_lit_env_maps vs fs_lit_env_maps
+@program model_lit_shadows_env_maps_test vs fs_lit_shadows_env_maps_test
+@program model_lit_shadows_env_maps vs fs_lit_shadows_env_maps
