@@ -225,11 +225,12 @@ static void stop(void)
         sg_destroy_sampler(frame.instance_sampler);
     }
     if (frame.ready) { /* sokol_gfx is still up: gfx stops its parts first */
-        for (i = 0; i < 16; i++) {
+        for (i = 0; i < 32; i++) {
             if (frame.pipelines[i].id != SG_INVALID_ID) sg_destroy_pipeline(frame.pipelines[i]);
         }
-        sg_destroy_shader(frame.shader);
-        sg_destroy_shader(frame.skinned_shader);
+        for (i = 0; i < 4; i++) {
+            if (frame.shaders[i].id != SG_INVALID_ID) sg_destroy_shader(frame.shaders[i]);
+        }
         sg_destroy_view(frame.white_view);
         sg_destroy_view(frame.flat_normal_view);
         sg_destroy_image(frame.white_image);
@@ -1347,7 +1348,6 @@ static sg_backend shader_backend(void)
 static void ensure_ready(void)
 {
     if (frame.ready) return;
-    frame.shader = sg_make_shader(model_shader_desc(shader_backend()));
     frame.white_image = one_pixel(255, 255, 255, 255, &frame.white_view);
     frame.flat_normal_image = one_pixel(128, 128, 255, 255, &frame.flat_normal_view);
     frame.sampler = wgf_gfx_priv_texture_sampler(WGF_TEXTURE_WRAP_REPEAT, WGF_TEXTURE_WRAP_REPEAT,
@@ -1392,18 +1392,41 @@ static void ensure_ready(void)
     frame.ready = true;
 }
 
-/* The pipeline for see-through or not, double sided or not, and a placement that
- * mirrors (its triangles' winding turned), made the first time it's required. */
-static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, bool skinned)
+/* The alpha below which an item's pixel isn't drawn: a sprite's own, a MASK material's cutoff, or 0
+ * (none). */
+static float alpha_cutoff(const item_t *item, const wgf_gfx_priv_material_t *material)
 {
-    const int key = (blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0) | (skinned ? 8 : 0);
+    return item->material_sprite                          ? item->cutoff
+           : material->alpha_mode == WGF_ALPHA_MODE_MASK ? material->alpha_cutoff
+                                                         : 0.0f;
+}
+
+/* The model shader skinned or not, with the alpha test or without (a material that doesn't cut
+ * any pixel away doesn't pay for it: wgf_gfx_model.glsl), made the first time it's required. */
+static sg_shader model_shader(bool skinned, bool alpha_tested)
+{
+    const int key = (skinned ? 1 : 0) | (alpha_tested ? 2 : 0);
+    if (frame.shaders[key].id == SG_INVALID_ID) {
+        const sg_backend backend = shader_backend();
+        frame.shaders[key] = sg_make_shader(skinned ? (alpha_tested ? model_skinned_shader_desc(backend)
+                                                                    : model_skinned_opaque_shader_desc(backend))
+                                                    : (alpha_tested ? model_shader_desc(backend)
+                                                                    : model_opaque_shader_desc(backend)));
+    }
+    return frame.shaders[key];
+}
+
+/* The pipeline for see-through or not, double sided or not, a placement that mirrors (its
+ * triangles' winding turned), skinned or not, and alpha-tested or not, made the first time it's
+ * required. */
+static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, bool skinned, bool alpha_tested)
+{
+    const int key = (blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0) | (skinned ? 8 : 0) |
+                    (alpha_tested ? 16 : 0);
     if (frame.pipelines[key].id == SG_INVALID_ID) {
         sg_pipeline_desc desc;
         memset(&desc, 0, sizeof(desc));
-        if (skinned && frame.skinned_shader.id == SG_INVALID_ID) {
-            frame.skinned_shader = sg_make_shader(model_skinned_shader_desc(shader_backend()));
-        }
-        desc.shader = skinned ? frame.skinned_shader : frame.shader;
+        desc.shader = model_shader(skinned, alpha_tested);
         /* the skinned shader's attributes are numbered as the static one's, its joints and weights
            after them, from the primitive's second buffer */
         if (skinned) {
@@ -1496,7 +1519,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     if (material == NULL || !wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
     if (item->skinned && (!frame.joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
     sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
-                               item->mirrored != draw->flipped, item->skinned));
+                               item->mirrored != draw->flipped, item->skinned, alpha_cutoff(item, material) > 0.0f));
     memset(&bindings, 0, sizeof(bindings));
     bindings.vertex_buffers[0] = primitive.vertices;
     bindings.index_buffer = primitive.indices;
@@ -1540,9 +1563,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     fs.u_pbr[1] = material->roughness;
     fs.u_pbr[2] = material->occlusion_strength;
     fs.u_pbr[3] = material->shading == WGF_MATERIAL_SHADING_PBR ? 1.0f : 0.0f;
-    fs.u_material[0] = item->material_sprite                          ? item->cutoff
-                       : material->alpha_mode == WGF_ALPHA_MODE_MASK ? material->alpha_cutoff
-                                                                     : 0.0f;
+    fs.u_material[0] = alpha_cutoff(item, material);
     fs.u_material[1] = (float)item->light_count;
     fs.u_material[2] = item->receiving ? 1.0f : 0.0f;
     for (t = 0; t < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; t++) {
