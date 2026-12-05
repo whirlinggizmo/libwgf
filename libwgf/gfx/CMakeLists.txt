@@ -130,7 +130,7 @@ if(WGF_TESTS)
         # the examples' other typeface, to load a font again as; under node, which doesn't have a disk
         # of the host's, packed into the program's own files at the same path
         set(other_font "${PROJECT_SOURCE_DIR}/examples/assets/fonts/Komika/KOMIKAH_.ttf")
-        target_compile_definitions(wgf_gfx_text_test PRIVATE WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
+        target_compile_definitions(wgf_gfx_text_test PRIVATE WGF_TEST_ASSETS="${WGF_TEST_SOURCE_DIR}/examples/assets")
         if(EMSCRIPTEN)
             target_link_options(wgf_gfx_text_test PRIVATE "SHELL:--preload-file ${other_font}@${other_font}")
             set_property(TARGET wgf_gfx_text_test APPEND PROPERTY LINK_DEPENDS "${other_font}")
@@ -226,8 +226,8 @@ endif()
 # Custom shaders' tool and interface (wgf_shader.h), staged as libwgt's are: a program outside
 # libwgf packs its shaders with wgf-pack-shader, a native variant's, staged in bin/<os>-<cpu>/
 # (beside sokol-shdc, which tools/stage_variant.py places there), and it finds shaders/wgf.glsl
-# from there. The web doesn't build tools.
-if(NOT EMSCRIPTEN)
+# from there. The web and Android, which a tool doesn't run on, don't build tools.
+if(wgf_tools_platform)
     add_executable(wgf_pack_shader pack_shader/wgf_pack_shader.c)
     set_target_properties(wgf_pack_shader PROPERTIES OUTPUT_NAME wgf-pack-shader)
     wgf_target_defaults(wgf_pack_shader)

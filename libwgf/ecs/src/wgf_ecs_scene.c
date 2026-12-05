@@ -74,10 +74,10 @@ enum {
     V_COLOR_KEYS  /* 1 to 8 of t:#.., a list: times in n[0..], colors in colors[] */
 };
 
-typedef struct key_t {
+typedef struct scene_key_t {
     const char *key;
     int value;
-} key_t;
+} scene_key_t;
 
 enum {
     ROLE_TRANSFORM = WGF_ECS_PRIV_SCENE_ROLE_TRANSFORM,
@@ -90,7 +90,7 @@ typedef struct kind_t {
     const char *name;
     int role;
     int what; /* a kind's wgf_actor_kind_t, a component's wgf_component_t */
-    key_t keys[KEYS_MAX];
+    scene_key_t keys[KEYS_MAX];
     bool open; /* any key: a behavior's parameters */
 } kind_t;
 

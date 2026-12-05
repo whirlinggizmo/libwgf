@@ -52,6 +52,11 @@ function(wgf_link_libwgf target)
     set_target_properties(${target} PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON)
     target_include_directories(${target} PRIVATE "${wgf_home}/include")
     target_link_libraries(${target} PRIVATE "${archive}")
+    # no multiply and add fused into one rounding, as the library is built: a simulation the
+    # same to the bit on ARM64 (Android, Apple) as on x86 and the web
+    if(NOT MSVC)
+        target_compile_options(${target} PRIVATE -ffp-contract=off)
+    endif()
     if(EMSCRIPTEN)
         target_compile_options(${target} PRIVATE -msimd128) # wasm SIMD, as the library is built with
         target_link_options(${target} PRIVATE -msimd128 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2

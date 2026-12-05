@@ -16,6 +16,7 @@ Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or
 | the browser tests | a Chromium-based browser: Chrome, Chromium, Brave, or Edge |
 | the native window tests | Xvfb and Mesa (OpenGL on the CPU) |
 | the Windows presets, cross-built | MinGW-w64 (`x86_64-w64-mingw32-gcc`), and to run their tests Wine (`wine64`, or Proton from Steam) |
+| the Android presets | the Android SDK with the NDK `cmake/android-ndk-version.txt` names (25.1.8937393): `sdkmanager "ndk;25.1.8937393"`, then `ANDROID_HOME` set to the SDK (or `ANDROID_NDK_ROOT` to the NDK); to run their tests, a device with USB debugging on, which `adb devices` lists |
 | the API check without Emscripten | clang on PATH; without either, `check_api` is skipped |
 
 ### Windows
@@ -41,6 +42,7 @@ Every build is a preset in `CMakePresets.json`, named `<platform>-<config>[-<fea
 | Windows | `windows-x64-msvc-debug`, `-debug-headless`, `-release` | Windows with MSVC, through Visual Studio's generator |
 | Linux, Windows | `wasm32-debug`, `wasm32-release` | the web, WebGL2 and wasm SIMD (a browser of 2023 or later: Safari 16.4, Chrome 91, Firefox 89); tests under node, and in a browser where they require one |
 | Linux, Windows | `wasm32-debug-headless` | the web without a canvas, Web Audio, or fetch: the native mixer (no device), asset layer, and file storage, in the wasm's own file system; every headless test, the binding's, and the feature test, under node |
+| Linux | `android-arm64-debug-headless` | Android on 64-bit ARM, 8.0 (API 26) or later, without a window or GPU: every headless test, run on a device over adb |
 
 A preset's CMake work goes to `build/<preset>/`. What it builds for others goes to `dist/` when it is staged (`python3 tools/stage_variant.py <preset>`), so an application or a binding doesn't require a libwgf checkout.
 
@@ -394,6 +396,17 @@ python3 tools/run_remote_windows.py HOST --msvc --then "tools/run_smoke.py --var
 
 It copies the working tree, committed or not, builds and tests there, runs what `--then` names, and deletes its copy afterwards (`--keep` retains it).
 
+## Android
+
+From Linux, with the Android NDK (Requirements):
+
+```sh
+cmake --preset android-arm64-debug-headless && cmake --build --preset android-arm64-debug-headless
+ctest --preset android-arm64-debug-headless   # on the device, over adb
+```
+
+The tests run through `tools/run_adb.py`, on the one device `adb devices` lists, or `$ANDROID_SERIAL`'s. It pushes each test to `/data/local/tmp/libwgf/bin/` and runs it there with a data directory of its own, and first pushes what changed of the files tests read from the tree (`examples/assets`, each layer's `tests/`) to `/data/local/tmp/libwgf/source/`, where an Android test build names them. Without adb or a device each test is skipped. The window, and an application packaged to run on the device, aren't built yet (ROADMAP).
+
 ## Before calling a change done
 
 ```sh
@@ -453,6 +466,7 @@ Every tool answers `--help` with what it does; `tools/check_tools.py` checks tha
 | `run_entrant.py` | runs one entrant of helix's Wardens trial: a fresh `claude -p` building the game from helix's spec, in a bubblewrap sandbox on a private display without sound. `--engine libwgf` (the default): in JS on the JS binding, provided its API (its README and declarations), libwgf's C examples, and an `llms.txt` indexing them, against a worktree of libwgf. `--engine pixi` and `three`: in a page, on PixiJS with PixiJS 3D (given PixiJS's docs for agents, mirrored from its `llms.txt`) or three.js (its sources alone, helix's brief), run by helix's `run.cjs` in a headless Chromium |
 | `create_grading_shots.py` | takes the screenshots helix's Wardens grading names of a page entrant's game (`run_entrant.py --engine pixi` or `three`): title, Play clicked, D held, paused, later, and a crowd of 200, its input the browser's own events, at 1280 x 720 on a private display |
 | `run_wine.py` | runs a Windows test or application under Wine (the MinGW presets' test runner), starting it again when Wine's launcher failed |
+| `run_adb.py` | runs an Android test or application on a device over adb (the Android presets' test runner), with the tree's test files pushed beside it |
 | `run_remote_windows.py` | builds and tests the working tree on a Windows machine over ssh, then runs a tool there with `--then` |
 | `run_smoke.py` | runs every example headless, failing a crash, a hang, an error log, or a sokol panic; a Windows variant on Linux under Wine |
 | `check_desktop.py` | runs every example in a window on Xvfb, a Windows variant under Wine there, with screenshots |

@@ -2935,3 +2935,12 @@ It was reproduced here on 2 CPUs: 4 pages at once, a median of 2.1 s and a tail 
 - **`--jobs` defaults to half the CPUs, 1 to 4**: 2 on CI's 4-CPU runners, 4 here.
 - **A late start is reported as one.** ui-document had missed `--startup` (30 s), but its start line arrived after the check stopped waiting, so the check went on and reported the pending count it never asked for. It now reports that the example started after `--startup`, and when.
 
+
+## Android, headless, its tests on a phone (2026-12-04)
+
+Rob asked for an Android target. helix had run natively on Android as a spike (`../helix-android`, branch `android-spike`, never pushed): hxcpp's Android target with SDL3's Java activity. On the same phone (a moto g power 2021) its robots took 15.4 ms a frame natively against 22.6 ms in the page. libwgf starts headless: `android-arm64-debug-headless`, built with the NDK that `cmake/android-ndk-version.txt` pins (25.1.8937393, found from `ANDROID_HOME` or `ANDROID_NDK_ROOT`, as Emscripten is pinned), for Android 8.0 (API 26, the first with AAudio) and C++'s runtime linked in. Its tests run on the phone through `tools/run_adb.py`, ctest's emulator for the preset as Wine is for MinGW's; it pushes the files tests read from the tree to the device, where an Android test build names them (`WGF_TEST_SOURCE_DIR`).
+
+- **Names Android's headers take.** Bionic defines `NAME_MAX` and `key_t`, so three files' `NAME_MAX` and the scene parser's `key_t` were renamed. `wgf-pack-shader` is built only where a tool runs (`wgf_tools_platform`), not for Android, as not for the web.
+- **No fused multiply and add, anywhere.** The physics tests' piles, which must hash the same to the bit on every target, differed on the phone. clang fuses a multiply and an add into one rounding by default on ARM64, and not on x86 or the web. math, physics2d, and Jolt were already built with `-ffp-contract=off`, but the actors' transforms and the tests' own arithmetic were not. Now the whole library and every application `wgf_app.cmake` builds is, and both piles hash as on Linux and the web. A binding's own native build should pass it too.
+
+At first 113 of 117 tests passed on the phone: the two piles failed, and the docs and line checks over this change. Next is the window: sokol_app refuses `SOKOL_NO_ENTRY` on Android (ROADMAP, "Android").

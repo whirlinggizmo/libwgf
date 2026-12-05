@@ -149,6 +149,21 @@
       }
     },
     {
+      "name": "android-arm64",
+      "hidden": true,
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/android.cmake"
+    },
+    {
+      "name": "android-arm64-debug-headless",
+      "displayName": "Android arm64, debug, headless: no window or GPU; tests run on a device over adb",
+      "inherits": "android-arm64",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "WGF_HEADLESS": "ON"
+      }
+    },
+    {
       "name": "windows-x64-msvc",
       "hidden": true,
       "condition": {
@@ -252,6 +267,10 @@
     {
       "name": "windows-x64-mingw-release",
       "configurePreset": "windows-x64-mingw-release"
+    },
+    {
+      "name": "android-arm64-debug-headless",
+      "configurePreset": "android-arm64-debug-headless"
     }
   ],
   "testPresets": [
@@ -372,6 +391,13 @@
     {
       "name": "windows-x64-mingw-release",
       "configurePreset": "windows-x64-mingw-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "android-arm64-debug-headless",
+      "configurePreset": "android-arm64-debug-headless",
       "output": {
         "outputOnFailure": true
       }

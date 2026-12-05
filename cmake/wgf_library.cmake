@@ -8,6 +8,14 @@
 # include path: the layers above it and its own tests link that to use its private
 # headers. Each public header is compiled on its own, with only the public include
 # dirs of this layer and its DEPS on the path.
+# Where a test finds the source tree's files (examples/assets, a layer's tests/): the tree itself,
+# or on Android where tools/run_adb.py pushes them on the device.
+if(ANDROID)
+    set(WGF_TEST_SOURCE_DIR /data/local/tmp/libwgf/source)
+else()
+    set(WGF_TEST_SOURCE_DIR "${PROJECT_SOURCE_DIR}")
+endif()
+
 # A release web build's sources compiled for size (-Os), the rest at -O3 (docs/HISTORY.md,
 # "Link-time optimization for release pages"): code that runs while loading, once, or seldom,
 # where link-time optimization's inlining only adds bytes. Measured: a hot path here (the

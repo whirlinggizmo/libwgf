@@ -16,7 +16,7 @@
 
 #define ACTIONS_MAX 64
 #define BINDINGS_MAX 16
-#define NAME_MAX 32
+#define ACTION_NAME_MAX 32
 #define PADS 4
 
 typedef enum binding_kind_t { KEY, KEYS, PAD_BUTTON, PAD_BUTTONS, PAD_AXIS, TOUCH, STICK } binding_kind_t;
@@ -31,7 +31,7 @@ typedef struct binding_t {
 } binding_t;
 
 typedef struct action_t {
-    char name[NAME_MAX];
+    char name[ACTION_NAME_MAX];
     binding_t bindings[BINDINGS_MAX];
     int binding_count;
     bool was_down[2]; /* as the last frame (0) and tick (1) ended */
@@ -44,7 +44,7 @@ typedef struct stick_t {
     float rect[4], radius;
     int finger;
     float origin[2], at[2];
-    char action_x[NAME_MAX];
+    char action_x[ACTION_NAME_MAX];
 } stick_t;
 
 static struct {
@@ -293,7 +293,7 @@ static binding_t *add(const char *name)
     binding_t *b;
     const size_t n = name != NULL ? strlen(name) : 0;
     if (action == NULL) {
-        if (n == 0 || n >= NAME_MAX || table.count == ACTIONS_MAX) return NULL;
+        if (n == 0 || n >= ACTION_NAME_MAX || table.count == ACTIONS_MAX) return NULL;
         action = &table.actions[table.count++];
         memset(action, 0, sizeof(*action));
         memcpy(action->name, name, n + 1);
@@ -428,7 +428,7 @@ bool wgf_action_bind_touch_stick(const char *action_x, const char *action_y, flo
     s->rect[0] = x, s->rect[1] = y, s->rect[2] = width, s->rect[3] = height;
     s->radius = radius;
     memset(s->action_x, 0, sizeof(s->action_x));
-    strncpy(s->action_x, action_x, NAME_MAX - 1);
+    strncpy(s->action_x, action_x, ACTION_NAME_MAX - 1);
     bx->kind = by->kind = STICK;
     bx->stick = by->stick = slot;
     bx->part = 0;

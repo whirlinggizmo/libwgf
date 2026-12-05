@@ -21,13 +21,13 @@
  * both are; after it, the joints pulled past their break force are destroyed and raised. A
  * joint without a target is held to a static body of physics2d's own at the world's origin. */
 
-#define NAME_MAX 64
+#define TARGET_NAME_MAX 64
 
 typedef struct joint_t {
     b2JointId id; /* Box2D's; b2_nullJointId until created */
     int type;
     wgf_actor_t target;
-    char target_name[NAME_MAX]; /* a scene's target=, found on the actor's stage as it is created */
+    char target_name[TARGET_NAME_MAX]; /* a scene's target=, found on the actor's stage as it is created */
     float anchor[2], target_anchor[2], axis[2], length, limits[2], motor[2], spring[2], break_force;
     bool limited, collide, broken;
     bool dirty; /* created again at the next tick */
@@ -344,8 +344,9 @@ static void joint_set(wgf_actor_t actor, const char *key, const char *text)
         else wgf_log_warn("wgf_physics2d: a joint's type is revolute, distance, prismatic, wheel, or weld (\"%s\")",
                           text);
     } else if (strcmp(key, "target") == 0) {
-        if (strlen(text) >= NAME_MAX) {
-            wgf_log_warn("wgf_physics2d: a joint's target is a name of up to %d bytes (\"%s\")", NAME_MAX - 1, text);
+        if (strlen(text) >= TARGET_NAME_MAX) {
+            wgf_log_warn("wgf_physics2d: a joint's target is a name of up to %d bytes (\"%s\")", TARGET_NAME_MAX - 1,
+                         text);
             return;
         }
         memcpy(j->target_name, text, strlen(text) + 1);

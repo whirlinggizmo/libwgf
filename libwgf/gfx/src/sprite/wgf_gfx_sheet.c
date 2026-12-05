@@ -29,7 +29,7 @@
 #include "wgf_core_format_priv.h"
 
 #define CLIPS_MAX 64
-#define NAME_MAX 64
+#define SHEET_NAME_MAX 64
 #define FACING_MAX 16
 #define EVENTS_KEPT 16
 #define DEFAULT_SECONDS 0.1f /* an atlas frame's with no duration: helix-legacy's */
@@ -38,11 +38,11 @@ typedef struct frame_t {
     float x, y, w, h;     /* its texels */
     float ox, oy, sw, sh; /* trimmed: its offset into the whole picture, and the picture's size; sw 0: none */
     float seconds;        /* an atlas's duration */
-    char name[NAME_MAX];  /* "" for a grid's */
+    char name[SHEET_NAME_MAX];  /* "" for a grid's */
 } frame_t;
 
 typedef struct clip_t {
-    char name[NAME_MAX];
+    char name[SHEET_NAME_MAX];
     int *frames, count;
     float seconds; /* each frame's; 0: the frames' own */
     int direction;
@@ -71,7 +71,7 @@ typedef struct player_t {
     float elapsed, speed;
     bool loop;
     wgf_play_state_t state;
-    char asked[NAME_MAX];     /* the name played, before its facing */
+    char asked[SHEET_NAME_MAX];     /* the name played, before its facing */
     char facing[FACING_MAX]; /* "" none */
     int events[EVENTS_KEPT], event_count;
 } player_t;
@@ -325,7 +325,7 @@ static void numbered_clips(atlas_t *a)
 {
     int i, j, *frames = (int *)malloc(sizeof(int) * (size_t)(a->frame_count + 1));
     long *numbers = (long *)malloc(sizeof(long) * (size_t)(a->frame_count + 1));
-    char stem[NAME_MAX], other[NAME_MAX];
+    char stem[SHEET_NAME_MAX], other[SHEET_NAME_MAX];
     long number;
     if (frames == NULL || numbers == NULL) {
         free(frames);
@@ -667,8 +667,8 @@ bool wgf_sheet_add_clip(wgf_sheet_t sheet, const char *name, const int *frames, 
     sheet_t *s = sheet_of(sheet);
     clip_t *c;
     int *copy;
-    if (s == NULL || name == NULL || name[0] == '\0' || strlen(name) >= NAME_MAX || frames == NULL || count <= 0 ||
-        !(seconds >= 0.0f) || !isfinite(seconds) || (int)direction < WGF_SHEET_DIRECTION_FORWARD ||
+    if (s == NULL || name == NULL || name[0] == '\0' || strlen(name) >= SHEET_NAME_MAX || frames == NULL ||
+        count <= 0 || !(seconds >= 0.0f) || !isfinite(seconds) || (int)direction < WGF_SHEET_DIRECTION_FORWARD ||
         direction > WGF_SHEET_DIRECTION_PING_PONG_BACKWARD) {
         return false;
     }
@@ -778,7 +778,7 @@ static int resolve(sheet_t *s, const player_t *p, const char *name)
 {
     clip_t *c = NULL;
     if (p->facing[0] != '\0') {
-        char faced[NAME_MAX + FACING_MAX + 1];
+        char faced[SHEET_NAME_MAX + FACING_MAX + 1];
         wgf_core_priv_format(faced, sizeof(faced), "%s_%s", name, p->facing);
         c = clip_named(s, faced);
     }
@@ -819,7 +819,7 @@ bool wgf_sprite_play_clip(wgf_actor_t sprite, const char *name, bool loop)
     player_t *p = player_of(sprite);
     sheet_t *s = p != NULL ? sheet_of(p->sheet) : NULL;
     int i;
-    if (s == NULL || name == NULL || strlen(name) >= NAME_MAX) return false;
+    if (s == NULL || name == NULL || strlen(name) >= SHEET_NAME_MAX) return false;
     i = resolve(s, p, name);
     if (i < 0) return false;
     p->loop = loop;

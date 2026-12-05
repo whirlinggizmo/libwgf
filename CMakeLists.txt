@@ -75,6 +75,12 @@ endif()
 # Its trace hooks too: gfx counts the frame's draws and triangles, and the GPU's bytes, by them
 # (wgf_render_get_draw_calls).
 add_compile_definitions(SOKOL_TRACE_HOOKS)
+# No multiply and add fused into one rounding, in any of libwgf's code or its tests: clang fuses
+# them by default where the CPU has the instruction (ARM64: Android, Apple), and x86 and the web
+# don't, so a simulation's bits would differ by target (CONVENTIONS.md, "Code").
+if(NOT MSVC)
+    add_compile_options(-ffp-contract=off)
+endif()
 if(WGF_STANDARD_TRIG)
     add_compile_definitions(WGF_PRIV_STANDARD_TRIG)
 endif()

@@ -2,15 +2,18 @@
 # staging makes"). libwgf's CMakeLists.txt includes it to install into those folders, and
 # wgf_app.cmake to link from them; it is staged beside wgf_app.cmake.
 #
-#   wgf_platform        wasm32, windows-x64-msvc, windows-x64-mingw, macos-arm64, linux-x64:
+#   wgf_platform        wasm32, android-arm64, windows-x64-msvc, windows-x64-mingw, macos-arm64, linux-x64:
 #                       lib/<platform>/ (a library is its compiler's, so MSVC's and MinGW's apart)
 #   wgf_tools_platform  the system a native build's tools run on, bin/<os>-<cpu>/: a system,
-#                       never its compiler; empty on the web, which doesn't build any
+#                       never its compiler; empty on the web and Android, which don't build any
 #   wgf_variant_suffix  what follows the configuration in a variant's name: -headless, or a
 #                       sanitizer's -tsan, -asan, -ubsan (WGF_HEADLESS, WGF_SANITIZE), or nothing
 
 if(EMSCRIPTEN)
     set(wgf_platform wasm32)
+    set(wgf_tools_platform "")
+elseif(ANDROID)
+    set(wgf_platform android-arm64)
     set(wgf_tools_platform "")
 elseif(WIN32 AND MSVC)
     set(wgf_platform windows-x64-msvc)

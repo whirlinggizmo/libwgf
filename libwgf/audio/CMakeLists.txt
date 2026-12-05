@@ -56,7 +56,7 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
     # broken, cut-short, and byte-flipped WAV, MP3, and Ogg files, the examples' music and
     # sound as the whole ones: under the sanitizer presets, a decoder doesn't read past a file
     wgf_test(audio wgf_audio_decoders_test)
-    target_compile_definitions(wgf_audio_decoders_test PRIVATE WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
+    target_compile_definitions(wgf_audio_decoders_test PRIVATE WGF_TEST_ASSETS="${WGF_TEST_SOURCE_DIR}/examples/assets")
     # sounds natively: each format decoded and streamed, from the examples' music and sound
     wgf_test(audio wgf_audio_sound_test)
     # and again with no device, as a runner without a sound card has: audio stopped and
@@ -72,20 +72,20 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
         wgf_test(audio wgf_audio_bus_test)
         # MP3's encoder delay: markers at known times, with the delay written and without
         wgf_test(audio wgf_audio_markers_test)
-        target_compile_definitions(wgf_audio_markers_test PRIVATE WGF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data")
+        target_compile_definitions(wgf_audio_markers_test PRIVATE WGF_TEST_DATA="${WGF_TEST_SOURCE_DIR}/libwgf/audio/tests/data")
         # pushed voices: the queue's room and fill, resampling, underruns, buses, pause, stop
         wgf_test(audio wgf_audio_pushed_test)
         # the mixer on a thread beside the game's: the tsan preset's race check
         wgf_test(audio wgf_audio_voice_thread_test)
-        target_compile_definitions(wgf_audio_voice_thread_test PRIVATE WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
+        target_compile_definitions(wgf_audio_voice_thread_test PRIVATE WGF_TEST_ASSETS="${WGF_TEST_SOURCE_DIR}/examples/assets")
         set_tests_properties(wgf_audio_voice_thread_test PROPERTIES SKIP_RETURN_CODE 77)
         # a streamed sound played while its file arrives: the program's downloads, answered a
         # piece at a time by the test
         wgf_test(audio wgf_audio_arrive_test)
-        target_compile_definitions(wgf_audio_arrive_test PRIVATE WGF_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests/data"
-                                   WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
+        target_compile_definitions(wgf_audio_arrive_test PRIVATE WGF_TEST_DATA="${WGF_TEST_SOURCE_DIR}/libwgf/audio/tests/data"
+                                   WGF_TEST_ASSETS="${WGF_TEST_SOURCE_DIR}/examples/assets")
     endif()
-    target_compile_definitions(wgf_audio_sound_test PRIVATE WGF_TEST_ASSETS="${PROJECT_SOURCE_DIR}/examples/assets")
+    target_compile_definitions(wgf_audio_sound_test PRIVATE WGF_TEST_ASSETS="${WGF_TEST_SOURCE_DIR}/examples/assets")
 endif()
 if(WGF_TESTS AND NOT EMSCRIPTEN)
     # a slow frame doesn't stop the sound: the mixer on the device's thread, in a window
