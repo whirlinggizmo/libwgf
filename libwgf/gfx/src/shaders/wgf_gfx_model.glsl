@@ -3,7 +3,8 @@
  * (wgrender's): a static part (model) and a GPU-skinned one (model_skinned, its joints from the
  * frame's joint texture, wgf_gfx_instance.glsl), each with the alpha test or without
  * (model_opaque, model_skinned_opaque), and the skinned one's rigid vertices without its blend
- * (model_skinned_rigid, model_skinned_rigid_opaque).
+ * (model_skinned_rigid, model_skinned_rigid_opaque); and each of those for an unlit material
+ * (model_unlit, ...: fs_unlit).
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
  * instance texture (wgf_gfx_instance.glsl), so a run of parts alike in everything else
  * is one draw; with shadows (step 8) and an environment's light (step 9). Written once in sokol-shdc's annotated
@@ -434,6 +435,69 @@ void main() {
 }
 @end
 
+/* An unlit material's fragment shader: its base color, tone mapped, and nothing else. Its own
+ * program, not the lit shader's early return: a GPU sets a shader's registers by all of it, so
+ * the lights', shadows', and environment's code made an unlit pixel cost as a lit one's (the
+ * robots, unlit, 50 of them on a phone: 19.8 to 12.1 ms a frame). It declares only what it reads,
+ * at the lit shader's bindings, and every input the vertex shaders write. */
+@block model_fs_unlit
+layout(binding=1) uniform fs_params {
+    vec4 u_base_color;
+    vec4 u_emissive;
+    vec4 u_pbr;
+    vec4 u_material;
+    vec4 u_uv_row0[5];
+    vec4 u_uv_row1[5];
+};
+layout(binding=2) uniform fs_scene {
+    vec4 u_camera_pos;
+    vec4 u_ambient;
+    vec4 u_tonemap;
+    vec4 u_env;
+    vec4 u_sh[9];
+    mat4 u_shadow_mat[4];
+    vec4 u_shadow_params[4];
+    vec4 u_shadow_tint[4];
+    vec4 u_shadow_extra[4];
+    vec4 u_shadow_map;
+};
+layout(binding=0) uniform texture2D base_color_tex;
+layout(binding=0) uniform sampler base_color_smp;
+in vec3 v_normal;
+in vec4 v_tangent;
+in vec2 v_uv0;
+in vec2 v_uv1;
+in vec4 v_color;
+in vec3 v_world_pos;
+in float v_value;
+out vec4 frag_color;
+
+@include_block display
+
+void main() {
+    vec3 uv = vec3(u_uv_row0[0].w < 0.5 ? v_uv0 : v_uv1, 1.0);
+    vec4 base_sample = texture(sampler2D(base_color_tex, base_color_smp),
+                               vec2(dot(u_uv_row0[0].xyz, uv), dot(u_uv_row1[0].xyz, uv)));
+    vec4 base = vec4(srgb_to_linear(base_sample.rgb), base_sample.a) * u_base_color * v_color;
+#ifdef WGF_ALPHA_TEST
+    if (base.a < u_material.x) {
+        discard;
+    }
+#endif
+    /* the placement's instance value flashes it toward white */
+    frag_color = vec4(mix(to_display(base.rgb, u_tonemap), vec3(1.0), clamp(v_value, 0.0, 1.0)), base.a);
+}
+@end
+
+@fs fs_unlit
+#define WGF_ALPHA_TEST
+@include_block model_fs_unlit
+@end
+
+@fs fs_unlit_opaque
+@include_block model_fs_unlit
+@end
+
 @fs fs
 #define WGF_ALPHA_TEST
 @include_block model_fs
@@ -449,3 +513,9 @@ void main() {
 @program model_skinned_opaque vs_skinned fs_opaque
 @program model_skinned_rigid vs_skinned_rigid fs
 @program model_skinned_rigid_opaque vs_skinned_rigid fs_opaque
+@program model_unlit vs fs_unlit
+@program model_unlit_opaque vs fs_unlit_opaque
+@program model_skinned_unlit vs_skinned fs_unlit
+@program model_skinned_unlit_opaque vs_skinned fs_unlit_opaque
+@program model_skinned_rigid_unlit vs_skinned_rigid fs_unlit
+@program model_skinned_rigid_unlit_opaque vs_skinned_rigid fs_unlit_opaque

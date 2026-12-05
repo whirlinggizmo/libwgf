@@ -91,8 +91,8 @@ typedef struct wgf_gfx_priv_stage3d_frame_t {
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[8];      /* by skinned (1), alpha-tested (2), and rigid (4), made when first required */
-    sg_pipeline pipelines[64]; /* by blended, double sided, mirrored, skinned, alpha-tested, rigid */
+    sg_shader shaders[16];      /* by skinned (1), alpha-tested (2), rigid (4), unlit (8); made when first required */
+    sg_pipeline pipelines[128]; /* by blended, double sided, mirrored, skinned, alpha-tested, rigid, unlit */
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
     sg_sampler sampler;
