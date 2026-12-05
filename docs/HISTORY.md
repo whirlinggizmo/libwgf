@@ -2965,3 +2965,7 @@ On the desktop an application's files are under its executable's directory. On A
 - **A test over adb is a POSIX program.** Without an activity, the root is the executable's directory and the directories come from `HOME` and `XDG_DATA_HOME`, which `run_adb.py` sets.
 
 gfx-textures (a PNG and its ETC2 `.ktx` chosen for the phone's GPU), audio-music (an MP3 streamed from the APK, looping), and gfx-model (a `.glb` and its textures) ran on the phone with no error logged; 117 of 117 headless tests passed there.
+
+## Android in the checks and CI (2026-12-05)
+
+`verify_builds.py` has Android's three presets on Linux when the pinned NDK is installed (`tools/android.py` finds it as `cmake/android.cmake` does), and runs the headless one's tests when adb has a device, reporting them skipped when not. CI's Linux jobs gain one building all three: the NDK installed into the runner's SDK with `sdkmanager` and cached by its version, as Emscripten is. Their tests need a phone, so they run here, not on CI. `stage_variant.py` already staged an Android variant into `dist/lib/android-arm64/`, without tools.

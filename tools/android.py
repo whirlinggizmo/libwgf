@@ -2,6 +2,8 @@
 
     from android import sdk, build_tool, find_adb, device_ready
     sdk()                       # the SDK: $ANDROID_HOME, else $ANDROID_SDK_ROOT; None without one
+    ndk()                       # the pinned NDK (cmake/android-ndk-version.txt), found as cmake/android.cmake
+                                # finds it; None without it
     build_tool('aapt2')         # a build tool of the pinned build-tools; None without it
     find_adb()                  # adb: $ADB, PATH, then the SDK's platform-tools; None without one
     device_ready(adb)           # whether adb sees one device ready (or $ANDROID_SERIAL's)
@@ -24,6 +26,22 @@ def sdk():
         if os.environ.get(name) and Path(os.environ[name]).is_dir():
             return Path(os.environ[name])
     return None
+
+
+def ndk():
+    """The NDK cmake/android.cmake builds with: $ANDROID_NDK_ROOT, else ndk/<the pinned version> in the
+    SDK, of the pinned version ($LIBWGF_ANDROID_NDK_VERSION's on purpose); None without it."""
+    pinned = (Path(__file__).resolve().parents[1] / 'cmake' / 'android-ndk-version.txt').read_text().split()[0]
+    wanted = os.environ.get('LIBWGF_ANDROID_NDK_VERSION') or pinned
+    root = sdk()
+    path = (Path(os.environ['ANDROID_NDK_ROOT']) if os.environ.get('ANDROID_NDK_ROOT')
+            else root / 'ndk' / wanted if root else None)
+    properties = path / 'source.properties' if path else None
+    if properties is None or not properties.is_file():
+        return None
+    revision = [line.split('=', 1)[1].strip() for line in properties.read_text().splitlines()
+                if line.startswith('Pkg.Revision')]
+    return path if revision == [wanted] else None
 
 
 def build_tool(name):

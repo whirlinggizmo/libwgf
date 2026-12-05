@@ -1,4 +1,4 @@
-# libwgf's CI on each push and pull request: the builds and tests on Linux, Windows' MSVC
+# libwgf's CI on each push and pull request: the builds and tests on Linux, Android's builds, Windows' MSVC
 # debug builds (windowed and headless), the web's two builds, and every example in a browser and the JS binding, each
 # job a check of tools/verify_builds.py's (checks.yml has the jobs), the web's checks in four
 # jobs side by side; about 12 minutes. A push
@@ -29,7 +29,9 @@ jobs:
           {"name": "release (release and release-headless)",
            "key": "release", "steps": "linux-x64-release,linux-x64-release-headless"},
           {"name": "sanitizers (ubsan, asan, tsan)",
-           "key": "sanitizers", "steps": "linux-x64-debug-ubsan,linux-x64-debug-asan,linux-x64-debug-tsan"}
+           "key": "sanitizers", "steps": "linux-x64-debug-ubsan,linux-x64-debug-asan,linux-x64-debug-tsan"},
+          {"name": "android (built: debug-headless, debug, release; their tests need a device)", "key": "android",
+           "android": true, "steps": "android-arm64-debug-headless,android-arm64-debug,android-arm64-release"}
         ]
       web: |
         [

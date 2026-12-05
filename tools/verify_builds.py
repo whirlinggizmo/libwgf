@@ -15,6 +15,9 @@ header checks, tools/check_api.py, and tools/check_tools.py too), fastest first:
   windows-x64-mingw-debug-headless, -debug
                   on Linux, when MinGW-w64 is installed: built, and tested under Wine
                   when there is one (tools/wine.py)
+  android-arm64-debug-headless, -debug, -release
+                  on Linux, when the pinned NDK is installed (tools/android.py): built, and
+                  the headless one's tests run on a device over adb when there is one
 then the checks of what is built on them (CHECKS below; each names what it requires):
   smoke           every example headless (tools/run_smoke.py)
   smoke-mingw     the same built with MinGW-w64, under Wine
@@ -89,6 +92,7 @@ sys.path.insert(0, str(ROOT / 'tools'))  # an embedded Python (Windows) doesn't 
 from variants import names, native, web  # noqa: E402
 from usercache import cache_dir  # noqa: E402
 from wine import find_wine, stop_server  # noqa: E402
+import android  # noqa: E402
 
 QUIET_LOAD = 3.0      # the 1-minute load average --wait-quiet waits under
 QUIET_SECONDS = 120   # for this long on end, unless --wait-quiet names another
@@ -143,6 +147,7 @@ def wait_quiet(seconds):
 # fastest first
 NATIVE = ['debug-headless', 'debug', 'release', 'release-headless', 'debug-ubsan', 'debug-asan', 'debug-tsan']
 MINGW = ['windows-x64-mingw-debug-headless', 'windows-x64-mingw-debug']
+ANDROID = ['android-arm64-debug-headless', 'android-arm64-debug', 'android-arm64-release']
 WEB = [web(headless=True), web(), web(debug=False)]
 # The checks after the presets: name -> (command, requires the web, what else it requires:
 # None, or (a tool on PATH, or a platform prefix such as 'linux', and why it's required)).
@@ -221,6 +226,14 @@ def steps(with_web, windows):
                 notes.append('the MinGW presets\' tests (no Wine)')
         else:
             notes.append('the windows-x64-mingw presets (no MinGW-w64: x86_64-w64-mingw32-gcc)')
+        if android.ndk() is not None:
+            adb = android.find_adb()
+            device = adb is not None and android.device_ready(adb)
+            out += [(p, device and p.endswith('-headless')) for p in ANDROID]  # the tests run on a device
+            if not device:
+                notes.append('the Android presets\' tests (no device over adb)')
+        else:
+            notes.append('the android-arm64 presets (no NDK: ANDROID_HOME, with cmake/android-ndk-version.txt\'s)')
     elif os.name == 'nt':
         out = [(native(v), True) for v in NATIVE if v in names_of_host()]
     else:
