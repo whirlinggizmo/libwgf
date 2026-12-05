@@ -8,7 +8,15 @@
  * sokol_time core's (wgf_core_sokol_impl.c). */
 #define _POSIX_C_SOURCE 200809L /* clock_gettime, under strict C11 */
 #define SOKOL_IMPL
+#if defined(__ANDROID__)
+/* sokol_app owns the entry on Android, which a shared library exports: the activity's start
+ * (wgf_platform_system_android.c's sokol_main calls the application's main) */
+#include <android/native_activity.h>
+__attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActivity *activity, void *saved_state,
+                                                                     size_t saved_state_size);
+#else
 #define SOKOL_NO_ENTRY /* the application has its own main, which calls wgf_app_run */
+#endif
 /* sokol's Windows GL loader, and one call more it doesn't load: a render target read back */
 #define SG_GL_FUNCS_EXT                                                                                                \
     _SG_XMACRO(glReadPixels, void,                                                                                     \
@@ -77,9 +85,9 @@ bool wgf_platform_priv_read_image(sg_image image, int width, int height, unsigne
  * that sokol doesn't retain is retained from the creates, on sokol's trace hooks: every shader's
  * description, its strings copied (a custom shader frees its sources once made), and the
  * data an immutable buffer or image was made with when it is small; everything else comes
- * back empty for its owner to fill. Natively, and on the web's other backends, it doesn't
- * retain or do anything. */
-#if defined(SOKOL_GLES3)
+ * back empty for its owner to fill. Natively (Android's OpenGL ES 3 too), and on the web's other
+ * backends, it doesn't retain or do anything. */
+#if defined(SOKOL_GLES3) && defined(__EMSCRIPTEN__)
 #include <stdlib.h>
 
 void wgf_platform_priv_gpu_reset(void); /* wgf_platform_system_web.c: Emscripten's side */

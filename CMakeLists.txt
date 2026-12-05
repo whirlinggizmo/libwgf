@@ -70,8 +70,8 @@ if(WGF_TESTS)
 endif()
 
 # sokol's graphics backend, one for the whole library: the dummy one (no GPU) in a
-# headless build, WebGL2 on the web, OpenGL core natively. Every layer is compiled with
-# it, as are the tests.
+# headless build, WebGL2 on the web, OpenGL ES 3 on Android, OpenGL core on the desktop.
+# Every layer is compiled with it, as are the tests.
 # Its trace hooks too: gfx counts the frame's draws and triangles, and the GPU's bytes, by them
 # (wgf_render_get_draw_calls).
 add_compile_definitions(SOKOL_TRACE_HOOKS)
@@ -105,7 +105,7 @@ if(EMSCRIPTEN)
 endif()
 if(WGF_HEADLESS)
     add_compile_definitions(SOKOL_DUMMY_BACKEND)
-elseif(EMSCRIPTEN)
+elseif(EMSCRIPTEN OR ANDROID)
     add_compile_definitions(SOKOL_GLES3)
 else()
     add_compile_definitions(SOKOL_GLCORE)
@@ -148,8 +148,9 @@ install(FILES include/wgf_api.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES LICENSE THIRD_PARTY_NOTICES.md VERSION bindings/libwgf-api.json DESTINATION .)
 # the page a web application is shown in (@WGF_EXAMPLE@ its name)
 install(FILES examples/c/wgf_page.html DESTINATION web RENAME page.html)
-# the CMake a C application on libwgf builds with (wgf_app, wgf_link_libwgf)
-install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake cmake/emscripten-version.txt DESTINATION cmake)
+# the CMake a C application on libwgf builds with (wgf_app, wgf_link_libwgf), and Android's toolchain
+install(FILES cmake/wgf_app.cmake cmake/wgf_variant.cmake cmake/emscripten-version.txt cmake/android.cmake
+              cmake/android-ndk-version.txt DESTINATION cmake)
 # the trim step for an application compiled to JS from another language (tools/trim_host.py), with
 # the two modules it imports: what libwgf's own export does, from the staged tree alone
 install(FILES tools/trim_host.py tools/hostlink.py tools/jsbinding.py DESTINATION tools)

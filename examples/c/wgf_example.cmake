@@ -37,7 +37,7 @@ include("${WGF_HOME_USED}/cmake/wgf_app.cmake")
 
 function(wgf_example name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "ASSETS" "" "")
-    add_executable(${name} ${arg_UNPARSED_ARGUMENTS})
+    wgf_add_application(${name} ${arg_UNPARSED_ARGUMENTS})
     wgf_link_libwgf(${name})
     if(EMSCRIPTEN)
         # the application as <name>.js and <name>.wasm in the example's folder of the site, and

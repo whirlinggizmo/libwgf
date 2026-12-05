@@ -121,6 +121,9 @@ void wgf_platform_priv_gpu_keep(bool keep);
  * end (false). On the web, main returns while the browser runs the frames, which
  * would otherwise end the application before the first; natively, nothing to do. */
 void wgf_platform_priv_sokol_hold(bool hold);
+/* sokol_app only: run the window `app` describes. sapp_run where the application owns its
+ * entry; on Android it is kept for sokol_main to return, once the application's main has. */
+void wgf_platform_priv_sokol_start(const sapp_desc *app);
 /* sokol_app only: before each frame, what the page's own elements were given since (the
  * web's on-screen keyboard: wgf_platform_priv_show_keyboard), delivered as the window's
  * events through `deliver`; natively nothing. */

@@ -4,7 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 FOLDERS = ['tools/*.py', 'tools/bench/*.py', 'tools/wgf/*.py', 'bindings/*/tools/*.py']
-MODULES = {'tools/apijson.py', 'tools/bench/machine.py', 'tools/browser.py', 'tools/examples.py', 'tools/gltf.py', 'tools/headers.py', 'tools/hostlink.py', 'tools/jsbinding.py', 'tools/llms.py', 'tools/mapping.py',
+MODULES = {'tools/android.py', 'tools/apijson.py', 'tools/bench/machine.py', 'tools/browser.py', 'tools/examples.py', 'tools/gltf.py', 'tools/headers.py', 'tools/hostlink.py', 'tools/jsbinding.py', 'tools/llms.py', 'tools/mapping.py',
            'tools/server.py', 'tools/shdc.py', 'tools/tools.py', 'tools/usercache.py', 'tools/variants.py', 'tools/webhost.py',
            'tools/wine.py', 'tools/wgf/cli.py', 'tools/wgf/devserver.py', 'tools/wgf/features.py', 'tools/wgf/game.py'}
 

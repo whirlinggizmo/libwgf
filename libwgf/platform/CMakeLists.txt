@@ -4,9 +4,13 @@
 if(WGF_HEADLESS)
     set(platform_sources src/wgf_platform_system_headless.c)
 elseif(EMSCRIPTEN)
-    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_web.c src/wgf_platform_rotate_web.c)
+    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_sokol_run.c
+                         src/wgf_platform_system_web.c src/wgf_platform_rotate_web.c)
+elseif(ANDROID)
+    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_android.c)
 else()
-    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_native.c)
+    set(platform_sources src/wgf_platform_system_sokol.c src/wgf_platform_system_sokol_run.c
+                         src/wgf_platform_system_native.c)
 endif()
 
 list(APPEND platform_sources src/wgf_platform_rotate.c) # an autopilot's rotate, linked with its runner alone
@@ -60,7 +64,12 @@ endif()
 if(EMSCRIPTEN)
     target_link_options(wgf_platform INTERFACE -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2)
 elseif(NOT WGF_HEADLESS)
-    if(APPLE)
+    if(ANDROID)
+        # sokol_app's activity, EGL, and OpenGL ES 3; an application keeps its activity's start
+        # (ANativeActivity_onCreate), which nothing else references
+        target_link_libraries(wgf_platform PUBLIC android EGL GLESv3 log)
+        target_link_options(wgf_platform INTERFACE -u ANativeActivity_onCreate)
+    elseif(APPLE)
         set_property(SOURCE src/wgf_platform_sokol_impl.c APPEND PROPERTY COMPILE_OPTIONS -x objective-c)
         target_link_libraries(wgf_platform PRIVATE "-framework Cocoa" "-framework QuartzCore" "-framework OpenGL")
     elseif(WIN32)

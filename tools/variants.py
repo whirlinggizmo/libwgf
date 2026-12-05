@@ -72,7 +72,7 @@ def cache_variable(name, variable):
 # this machine's platform, as the presets name it (MSVC's on Windows)
 HOST = {'Linux': 'linux-x64', 'Darwin': 'macos-arm64', 'Windows': 'windows-x64-msvc'}.get(platform.system(), 'linux-x64')
 # the platforms a preset's name starts with, the longest first
-PLATFORMS = ('windows-x64-mingw', 'windows-x64-msvc', 'macos-arm64', 'linux-x64', 'wasm32')
+PLATFORMS = ('windows-x64-mingw', 'windows-x64-msvc', 'android-arm64', 'macos-arm64', 'linux-x64', 'wasm32')
 # a platform's tools' folder, bin/<os>-<cpu>/: a system, never its compiler (the web doesn't have one)
 TOOLS = {'linux-x64': 'linux-x64', 'macos-arm64': 'macos-arm64', 'windows-x64-mingw': 'windows-x64',
          'windows-x64-msvc': 'windows-x64'}

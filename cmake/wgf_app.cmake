@@ -11,6 +11,8 @@
 # - On the web (emcmake) the application is <build>/<name>/<name>.js and .wasm, beside its page:
 #   the app's web/index.html, written once from libwgf's (web/page.html) when it doesn't have one, and
 #   the app's own from then on.
+# - On Android (this folder's android.cmake as the toolchain) the application is lib<name>.so, a
+#   shared library an APK's activity loads; libwgf's tools/pack_apk.py packs it.
 #
 # The variant is the build's own, in lib/<platform>/<variant>/: the compiler picks the platform
 # (native, or the web under emcmake), CMAKE_BUILD_TYPE the configuration (release for Release,
@@ -66,6 +68,13 @@ function(wgf_link_libwgf target)
         # environments (a page, a worker) are retained; linked with link-time optimization, as the
         # release library is compiled for
         target_link_options(${target} PRIVATE $<$<CONFIG:Release>:--closure=1 -sENVIRONMENT=web,worker -flto>)
+    elseif(ANDROID AND WGF_HEADLESS)
+        target_link_libraries(${target} PRIVATE log m)
+    elseif(ANDROID)
+        # sokol_app's activity, EGL, OpenGL ES 3, and audio's device (AAudio); the activity's start
+        # (ANativeActivity_onCreate) kept, as nothing in the application references it
+        target_link_libraries(${target} PRIVATE android EGL GLESv3 aaudio log m)
+        target_link_options(${target} PRIVATE -u ANativeActivity_onCreate)
     elseif(WGF_HEADLESS)
         find_package(Threads REQUIRED)
         target_link_libraries(${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} $<$<NOT:$<PLATFORM_ID:Windows>>:m>)
@@ -84,6 +93,16 @@ function(wgf_link_libwgf target)
     endif()
 endfunction()
 
+# wgf_add_application(<name> <source>...): the application's target: an executable, or on Android
+# (with a window) lib<name>.so, which an APK's activity loads (tools/package_android.py packs it)
+function(wgf_add_application name)
+    if(ANDROID AND NOT WGF_HEADLESS)
+        add_library(${name} SHARED ${ARGN})
+    else()
+        add_executable(${name} ${ARGN})
+    endif()
+endfunction()
+
 function(wgf_app name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "ASSETS" "SOURCES")
     if(NOT arg_SOURCES)
@@ -94,7 +113,7 @@ function(wgf_app name)
         get_filename_component(path "${source}" ABSOLUTE)
         list(APPEND sources "${path}")
     endforeach()
-    add_executable(${name} ${sources})
+    wgf_add_application(${name} ${sources})
     wgf_link_libwgf(${name})
     if(EMSCRIPTEN)
         set(beside "${CMAKE_CURRENT_BINARY_DIR}/${name}")

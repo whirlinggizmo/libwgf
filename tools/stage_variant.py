@@ -78,7 +78,7 @@ def main():
             return 1
         for binding in ('wgf.js', f'{jsbinding.TYPED}.js'):  # the whole binding, which js/ has
             (lib / binding).unlink()
-    else:
+    elif variants.tools(name) is not None:  # a platform tools run on (not Android)
         tools = variants.tools(name)
         compiler = shdc.cached(tools.name)
         if compiler is None:

@@ -155,12 +155,28 @@
       "toolchainFile": "${sourceDir}/cmake/android.cmake"
     },
     {
+      "name": "android-arm64-debug",
+      "displayName": "Android arm64, debug: OpenGL ES 3, an application packaged as an APK",
+      "inherits": "android-arm64",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
       "name": "android-arm64-debug-headless",
       "displayName": "Android arm64, debug, headless: no window or GPU; tests run on a device over adb",
       "inherits": "android-arm64",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "WGF_HEADLESS": "ON"
+      }
+    },
+    {
+      "name": "android-arm64-release",
+      "displayName": "Android arm64, release: OpenGL ES 3, an application packaged as an APK",
+      "inherits": "android-arm64",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
       }
     },
     {
@@ -269,8 +285,16 @@
       "configurePreset": "windows-x64-mingw-release"
     },
     {
+      "name": "android-arm64-debug",
+      "configurePreset": "android-arm64-debug"
+    },
+    {
       "name": "android-arm64-debug-headless",
       "configurePreset": "android-arm64-debug-headless"
+    },
+    {
+      "name": "android-arm64-release",
+      "configurePreset": "android-arm64-release"
     }
   ],
   "testPresets": [

@@ -12,7 +12,7 @@
  * rest is in wgf_platform_system_native.c and wgf_platform_system_web.c. Cribbed from wgrender's
  * wgr_platform. */
 
-/* a copy: on the web, wgf_app_run returns while sokol_app still calls these */
+/* a copy: on the web and Android, wgf_app_run returns while sokol_app still calls these */
 static wgf_platform_priv_desc_t run_desc;
 static bool style_resizable = true;
 static bool style_decorated = true;
@@ -99,7 +99,7 @@ void wgf_platform_priv_run(const wgf_platform_priv_desc_t *desc)
     app.enable_clipboard = true;
     app.clipboard_size = 64 * 1024;
     wgf_platform_priv_sokol_hold(true);
-    sapp_run(&app);
+    wgf_platform_priv_sokol_start(&app);
 }
 
 void wgf_platform_priv_request_quit(void)

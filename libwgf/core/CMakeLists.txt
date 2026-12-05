@@ -35,6 +35,9 @@ set_source_files_properties(src/wgf_core_sokol_impl.c src/wgf_core_cjson_impl.c 
 if(NOT WIN32 AND NOT EMSCRIPTEN)
     target_link_libraries(wgf_core PRIVATE m Threads::Threads)
 endif()
+if(ANDROID)
+    target_link_libraries(wgf_core PUBLIC log) # the log, into logcat
+endif()
 target_compile_definitions(wgf_core PRIVATE WGF_VERSION_STRING="${PROJECT_VERSION}" WGF_VERSION_MAJOR=${PROJECT_VERSION_MAJOR}
                                              WGF_VERSION_MINOR=${PROJECT_VERSION_MINOR} WGF_VERSION_PATCH=${PROJECT_VERSION_PATCH})
 

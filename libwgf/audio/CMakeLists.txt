@@ -30,9 +30,11 @@ if(NOT WGF_BROWSER)
                          "${xiph}/vorbis/lib")
     target_include_directories(wgf_audio SYSTEM PRIVATE ${decoder_includes} "${PROJECT_SOURCE_DIR}/deps/sokol")
     # sokol_audio's device: ALSA on Linux, WASAPI on Windows (MSVC links it by pragma;
-    # MinGW requires ole32), AudioToolbox on macOS
+    # MinGW requires ole32), AudioToolbox on macOS, AAudio on Android
     if(NOT WGF_HEADLESS)
-        if(APPLE)
+        if(ANDROID)
+            target_link_libraries(wgf_audio PUBLIC aaudio)
+        elseif(APPLE)
             target_link_libraries(wgf_audio PUBLIC "-framework AudioToolbox")
         elseif(WIN32)
             if(MINGW)

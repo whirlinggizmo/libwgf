@@ -42,5 +42,8 @@ set(ANDROID_PLATFORM 26)
 set(ANDROID_STL c++_static)
 include("${wgf_ndk}/build/cmake/android.toolchain.cmake")
 
-# tools/run_adb.py runs by its #! line: the host is Linux or macOS
-set(CMAKE_CROSSCOMPILING_EMULATOR "${CMAKE_CURRENT_LIST_DIR}/../tools/run_adb.py")
+# tools/run_adb.py runs by its #! line: the host is Linux or macOS. Staged, this file is an
+# application's toolchain (dist/cmake/), where the tests' runner isn't.
+if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../tools/run_adb.py")
+    set(CMAKE_CROSSCOMPILING_EMULATOR "${CMAKE_CURRENT_LIST_DIR}/../tools/run_adb.py")
+endif()

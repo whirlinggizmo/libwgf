@@ -4,6 +4,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
 
 #include "wgf_core_os_priv.h"
 #include "wgf_core_priv.h"
@@ -203,6 +206,14 @@ static void emit(wgf_log_level_t level, const char *file, int line, const char *
         fputs(prefix, stderr);
         fwrite(text, 1, utf8_whole_length(text), stderr);
         fputc('\n', stderr);
+#if defined(__ANDROID__)
+        { /* an application's stderr goes nowhere on Android: logcat too, tagged libwgf */
+            static const int priorities[] = {ANDROID_LOG_VERBOSE, ANDROID_LOG_DEBUG, ANDROID_LOG_INFO,
+                                             ANDROID_LOG_WARN, ANDROID_LOG_ERROR, ANDROID_LOG_FATAL};
+            const int priority = (int)level >= 0 && (int)level < 6 ? priorities[level] : ANDROID_LOG_INFO;
+            __android_log_print(priority, "libwgf", "%s%.*s", prefix, (int)utf8_whole_length(text), text);
+        }
+#endif
     }
 }
 

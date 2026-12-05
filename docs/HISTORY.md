@@ -2944,3 +2944,14 @@ Rob asked for an Android target. helix had run natively on Android as a spike (`
 - **No fused multiply and add, anywhere.** The physics tests' piles, which must hash the same to the bit on every target, differed on the phone. clang fuses a multiply and an add into one rounding by default on ARM64, and not on x86 or the web. math, physics2d, and Jolt were already built with `-ffp-contract=off`, but the actors' transforms and the tests' own arithmetic were not. Now the whole library and every application `wgf_app.cmake` builds is, and both piles hash as on Linux and the web. A binding's own native build should pass it too.
 
 At first 113 of 117 tests passed on the phone: the two piles failed, and the docs and line checks over this change. Next is the window: sokol_app refuses `SOKOL_NO_ENTRY` on Android (ROADMAP, "Android").
+
+## Android's window: an APK on the phone (2026-12-04)
+
+`android-arm64-debug` and `-release` build the library with a window, on OpenGL ES 3, the backend the web's WebGL2 already used, so the shaders' `glsl300es` serve it unchanged. sokol_app refuses `SOKOL_NO_ENTRY` on Android: it owns the entry, NativeActivity's `ANativeActivity_onCreate`, and calls `sokol_main` for the window's description. So on Android platform defines `sokol_main` (`wgf_platform_system_android.c`), which calls the application's `main`; its `wgf_app_run` passes the window it describes to `wgf_platform_priv_sokol_start`, which keeps it there for `sokol_main` to return, and returns, as on the web. Elsewhere that call is `sapp_run`. An application doesn't change. A `main` that returns without running is logged, and its window quits.
+
+- **An application is a shared library.** `wgf_app` and `wgf_example` make `lib<name>.so` on Android (`wgf_add_application`), linked with `-u ANativeActivity_onCreate`, which nothing references, and the entry is exported (the library is built with hidden visibility). The toolchain, `cmake/android.cmake`, is staged in `dist/cmake/` for an application of one's own.
+- **The APK: `tools/pack_apk.py`.** The activity is Android's own NativeActivity, so there isn't any Java, unlike helix's SDL activity: a manifest linked with aapt2, the library under `lib/arm64-v8a/`, zipalign, and apksigner with a debug key created once in the per-user cache. `--start` installs and starts it.
+- **The log in logcat.** An application's stderr goes nowhere on Android, so core's log goes to logcat too, tagged `libwgf` (`adb logcat -s libwgf`).
+- **What was the web's alone.** The lost-context restore was guarded by OpenGL ES 3, which only WebGL2 had; it is now the web's alone.
+
+app-hello drew on the moto g power 2021 at 60 FPS. Not yet: the application's files in its APK (an example's assets), gamepads, tilt, orientation, the safe area (the status bar's band), and opening a URL (ROADMAP, "Android").
