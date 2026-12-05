@@ -276,14 +276,16 @@ bool wgf_platform_priv_is_keyboard_shown(void)
     return keyboard_shown;
 }
 
-/* The intent's size, set on the window's buffers each time Android gives the activity a window
- * (once, and again after it was paused). sokol_app reads its framebuffer's size from the surface
- * each frame. */
+/* Before each frame: the application's vsync on the surface (sokol doesn't set it on Android),
+ * and the intent's size, set on the window's buffers each time Android gives the activity a
+ * window (once, and again after it was paused). sokol_app reads its framebuffer's size from the
+ * surface each frame. */
 void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
 {
     static ANativeWindow *sized;
     ANativeWindow *window;
     (void)deliver; /* sokol_app delivers every event itself */
+    wgf_platform_priv_android_apply_vsync();
     if (surface_width == 0) return;
     window = wgf_platform_priv_android_window();
     if (window != NULL && window != sized) {

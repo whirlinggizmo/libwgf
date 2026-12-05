@@ -128,6 +128,9 @@ void wgf_platform_priv_sokol_start(const sapp_desc *app);
 /* sokol_app's window on Android, the activity's (an ANativeWindow), or NULL while it hasn't
  * one: what sokol keeps, read in wgf_platform_sokol_impl.c. */
 struct ANativeWindow *wgf_platform_priv_android_window(void);
+/* The application's vsync on sokol_app's surface, which sokol doesn't set on Android: once a
+ * surface, called each frame. */
+void wgf_platform_priv_android_apply_vsync(void);
 #endif
 /* sokol_app only: before each frame, what the page's own elements were given since (the
  * web's on-screen keyboard: wgf_platform_priv_show_keyboard), delivered as the window's

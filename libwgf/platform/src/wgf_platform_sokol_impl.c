@@ -34,6 +34,16 @@ struct ANativeWindow *wgf_platform_priv_android_window(void)
 {
     return _sapp.android.current.window;
 }
+
+/* sokol_app doesn't set the swap interval on Android, where the driver's default is 1 (vsync):
+ * the application's (no vsync is 0), on the surface sokol made, once each. */
+void wgf_platform_priv_android_apply_vsync(void)
+{
+    static EGLSurface applied = EGL_NO_SURFACE;
+    if (_sapp.android.surface == EGL_NO_SURFACE || _sapp.android.surface == applied) return;
+    eglSwapInterval(_sapp.android.display, _sapp.desc.disable_vsync ? 0 : _sapp.desc.swap_interval);
+    applied = _sapp.android.surface;
+}
 #endif
 
 /* wgf_platform_priv_read_screen, as read_image: the window's own framebuffer bound for the
