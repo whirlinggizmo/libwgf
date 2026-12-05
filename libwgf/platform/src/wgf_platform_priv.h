@@ -124,6 +124,11 @@ void wgf_platform_priv_sokol_hold(bool hold);
 /* sokol_app only: run the window `app` describes. sapp_run where the application owns its
  * entry; on Android it is kept for sokol_main to return, once the application's main has. */
 void wgf_platform_priv_sokol_start(const sapp_desc *app);
+#if defined(__ANDROID__)
+/* sokol_app's window on Android, the activity's (an ANativeWindow), or NULL while it hasn't
+ * one: what sokol keeps, read in wgf_platform_sokol_impl.c. */
+struct ANativeWindow *wgf_platform_priv_android_window(void);
+#endif
 /* sokol_app only: before each frame, what the page's own elements were given since (the
  * web's on-screen keyboard: wgf_platform_priv_show_keyboard), delivered as the window's
  * events through `deliver`; natively nothing. */

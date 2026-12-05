@@ -12,7 +12,10 @@ and --assets' files, where the application reads them (below). Then zipalign, an
 once in the per-user cache (tools/usercache.py: android/debug.keystore) with the JDK's keytool.
 --package is the application's id (default org.libwgf.<name>), --label its name on the
 launcher (default <name>). --install installs it on the device (adb install -r), --start
-starts it too. What it logs is in `adb logcat -s libwgf`.
+starts it too. What it logs is in `adb logcat -s libwgf`, what it prints in `-s stdout`.
+Started by hand, it takes its arguments and a fixed drawing surface's size from the intent:
+
+    adb shell am start -S -n <package>/android.app.NativeActivity --es args "--count=400" --es size 1280x720
 
 On Android an application's files are in its APK, under libwgf's root ("/apk", where the
 desktop's is the executable's directory). --assets DIR places DIR there as assets/, the folder

@@ -16,11 +16,18 @@
 
 static AAssetManager *apk;
 static char files_dir[512];
+static char arguments[2048];
 
-void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path)
+void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path, const char *args)
 {
     apk = (AAssetManager *)asset_manager;
     wgf_core_priv_format(files_dir, sizeof(files_dir), "%s", internal_data_path != NULL ? internal_data_path : "");
+    wgf_core_priv_format(arguments, sizeof(arguments), "%s", args != NULL ? args : "");
+}
+
+const char *wgf_core_priv_os_android_arguments(void)
+{
+    return apk != NULL ? arguments : NULL;
 }
 
 bool wgf_core_priv_os_android_apk_root(char *out, size_t out_size)

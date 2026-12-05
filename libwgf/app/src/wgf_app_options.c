@@ -18,6 +18,9 @@
 #include <crt_externs.h>
 #else
 #include <stdio.h>
+#if defined(__ANDROID__)
+#include "wgf_core_os_priv.h" /* the activity's arguments */
+#endif
 #endif
 
 #define OPTIONS_MAX 64
@@ -124,6 +127,26 @@ static void read_options(void)
         for (i = 1; i < *_NSGetArgc(); i++) add_argument((*_NSGetArgv())[i]);
     }
 #else
+#if defined(__ANDROID__)
+    { /* an application its activity started: the intent's "args", split at spaces */
+        const char *given = wgf_core_priv_os_android_arguments();
+        if (given != NULL) {
+            static char line[TEXT_MAX];
+            char *at = line, *end;
+            snprintf(line, sizeof(line), "%s", given);
+            for (;;) {
+                while (*at == ' ') at++;
+                if (*at == '\0') break;
+                end = strchr(at, ' ');
+                if (end != NULL) *end = '\0';
+                add_argument(at);
+                if (end == NULL) break;
+                at = end + 1;
+            }
+            return;
+        }
+    }
+#endif
     {
         static char line[TEXT_MAX];
         FILE *file = fopen("/proc/self/cmdline", "rb");

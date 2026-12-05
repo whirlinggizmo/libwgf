@@ -28,6 +28,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_stage3d.h"
+#include "wgf_time.h"
 #include "wgf_window.h"
 
 /* The animated robots: raylib's models_animation, many at once, as helix measures it (../helix's
@@ -64,9 +65,7 @@ static double now_ms(void)
 #ifdef __EMSCRIPTEN__
     return emscripten_get_now();
 #else
-    struct timespec t;
-    timespec_get(&t, TIME_UTC);
-    return t.tv_sec * 1000.0 + t.tv_nsec / 1e6;
+    return wgf_time_get_seconds() * 1000.0; /* monotonic; timespec_get isn't on Android before API 29 */
 #endif
 }
 

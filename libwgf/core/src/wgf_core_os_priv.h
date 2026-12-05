@@ -15,12 +15,15 @@ FILE *wgf_core_priv_os_open_read(const char *path);
 
 /* Android: an application its activity started (an APK) reads its files from the APK, under
  * this root, and has its own directories. The start (platform's sokol_main) records the
- * activity's asset manager (an AAssetManager) and internal data path before the
- * application's main runs: what the process was started with, as a program is with its
- * arguments. A program without an activity (a test over adb) is a POSIX program. */
+ * activity's asset manager (an AAssetManager), internal data path, and arguments (its
+ * intent's "args": "--name=value ...") before the application's main runs: what the process
+ * was started with, as a program is with its arguments. A program without an activity (a test
+ * over adb) is a POSIX program. */
 #define WGF_CORE_PRIV_OS_APK "/apk"
 #if defined(__ANDROID__)
-void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path);
+void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path, const char *arguments);
+/* The arguments the activity was started with, separated by spaces; NULL without an activity. */
+const char *wgf_core_priv_os_android_arguments(void);
 /* WGF_CORE_PRIV_OS_APK into `out`, when started from an activity. */
 bool wgf_core_priv_os_android_apk_root(char *out, size_t out_size);
 /* The APK's file at `path` (under "/apk"), or any other file, opened to read. */

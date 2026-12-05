@@ -29,6 +29,13 @@ __attribute__((visibility("default"))) void ANativeActivity_onCreate(ANativeActi
 #include "sokol_glue.h"
 #endif
 
+#if defined(__ANDROID__) && !defined(SOKOL_DUMMY_BACKEND)
+struct ANativeWindow *wgf_platform_priv_android_window(void)
+{
+    return _sapp.android.current.window;
+}
+#endif
+
 /* wgf_platform_priv_read_screen, as read_image: the window's own framebuffer bound for the
  * read, then the one bound before. */
 bool wgf_platform_priv_read_screen(int width, int height, unsigned char *rgba)
