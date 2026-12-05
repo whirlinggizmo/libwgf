@@ -225,10 +225,10 @@ static void stop(void)
         sg_destroy_sampler(frame.instance_sampler);
     }
     if (frame.ready) { /* sokol_gfx is still up: gfx stops its parts first */
-        for (i = 0; i < 32; i++) {
+        for (i = 0; i < 64; i++) {
             if (frame.pipelines[i].id != SG_INVALID_ID) sg_destroy_pipeline(frame.pipelines[i]);
         }
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < 8; i++) {
             if (frame.shaders[i].id != SG_INVALID_ID) sg_destroy_shader(frame.shaders[i]);
         }
         sg_destroy_view(frame.white_view);
@@ -1401,32 +1401,40 @@ static float alpha_cutoff(const item_t *item, const wgf_gfx_priv_material_t *mat
                                                          : 0.0f;
 }
 
-/* The model shader skinned or not, with the alpha test or without (a material that doesn't cut
- * any pixel away doesn't pay for it: wgf_gfx_model.glsl), made the first time it's required. */
-static sg_shader model_shader(bool skinned, bool alpha_tested)
+/* The model shader skinned or not (a skinned one's rigid triangles without the joints' blend), with
+ * the alpha test or without (a material that doesn't cut any pixel away doesn't pay for it:
+ * wgf_gfx_model.glsl), made the first time it's required. */
+static sg_shader model_shader(bool skinned, bool alpha_tested, bool rigid)
 {
-    const int key = (skinned ? 1 : 0) | (alpha_tested ? 2 : 0);
+    const int key = (skinned ? 1 : 0) | (alpha_tested ? 2 : 0) | (skinned && rigid ? 4 : 0);
     if (frame.shaders[key].id == SG_INVALID_ID) {
         const sg_backend backend = shader_backend();
-        frame.shaders[key] = sg_make_shader(skinned ? (alpha_tested ? model_skinned_shader_desc(backend)
-                                                                    : model_skinned_opaque_shader_desc(backend))
-                                                    : (alpha_tested ? model_shader_desc(backend)
-                                                                    : model_opaque_shader_desc(backend)));
+        const sg_shader_desc *desc;
+        if (!skinned) {
+            desc = alpha_tested ? model_shader_desc(backend) : model_opaque_shader_desc(backend);
+        } else if (rigid) {
+            desc = alpha_tested ? model_skinned_rigid_shader_desc(backend)
+                                : model_skinned_rigid_opaque_shader_desc(backend);
+        } else {
+            desc = alpha_tested ? model_skinned_shader_desc(backend) : model_skinned_opaque_shader_desc(backend);
+        }
+        frame.shaders[key] = sg_make_shader(desc);
     }
     return frame.shaders[key];
 }
 
 /* The pipeline for see-through or not, double sided or not, a placement that mirrors (its
- * triangles' winding turned), skinned or not, and alpha-tested or not, made the first time it's
- * required. */
-static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, bool skinned, bool alpha_tested)
+ * triangles' winding turned), skinned or not (rigid or not), and alpha-tested or not, made the
+ * first time it's required. */
+static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, bool skinned, bool alpha_tested,
+                            bool rigid)
 {
     const int key = (blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0) | (skinned ? 8 : 0) |
-                    (alpha_tested ? 16 : 0);
+                    (alpha_tested ? 16 : 0) | (skinned && rigid ? 32 : 0);
     if (frame.pipelines[key].id == SG_INVALID_ID) {
         sg_pipeline_desc desc;
         memset(&desc, 0, sizeof(desc));
-        desc.shader = model_shader(skinned, alpha_tested);
+        desc.shader = model_shader(skinned, alpha_tested, rigid);
         /* the skinned shader's attributes are numbered as the static one's, its joints and weights
            after them, from the primitive's second buffer */
         if (skinned) {
@@ -1518,8 +1526,6 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     }
     if (material == NULL || !wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
     if (item->skinned && (!frame.joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
-    sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
-                               item->mirrored != draw->flipped, item->skinned, alpha_cutoff(item, material) > 0.0f));
     memset(&bindings, 0, sizeof(bindings));
     bindings.vertex_buffers[0] = primitive.vertices;
     bindings.index_buffer = primitive.indices;
@@ -1546,12 +1552,10 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     bindings.samplers[SMP_brdf_smp] = lit ? env->brdf_sampler : frame.sampler;
     bindings.views[VIEW_instance_tex] = frame.instance_view;
     bindings.samplers[SMP_instance_smp] = frame.instance_sampler;
-    sg_apply_bindings(&bindings);
 
     memset(&vs, 0, sizeof(vs));
     memcpy(vs.view_proj, draw->clip_proj.m, sizeof(vs.view_proj));
     vs.instance_base[0] = (float)item->record; /* its run's records follow it */
-    sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
 
     memset(&fs, 0, sizeof(fs));
     for (i = 0; i < 4; i++) fs.u_base_color[i] = material->base_color[i]; /* the tint is the record's */
@@ -1577,7 +1581,6 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
         fs.u_uv_row1[t][1] = m[4];
         fs.u_uv_row1[t][2] = m[5];
     }
-    sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
 
     memset(&scene, 0, sizeof(scene));
     scene.u_camera_pos[0] = draw->camera_position.x;
@@ -1610,7 +1613,6 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
         scene.u_shadow_extra[i][3] = slot->perspective ? 1.0f : 0.0f;
     }
     scene.u_shadow_map[0] = shadow->flipped ? 1.0f : 0.0f;
-    sg_apply_uniforms(UB_fs_scene, &SG_RANGE(scene));
 
     memset(&lights, 0, sizeof(lights));
     for (i = 0; i < item->light_count; i++) {
@@ -1630,9 +1632,25 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
         lights.u_light_spot[i][1] = l->cos_outer;
         lights.u_light_spot[i][2] = shadow->valid && l->shadow_slot >= 0 ? (float)l->shadow_slot : -1.0f;
     }
-    sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
-    sg_draw(0, primitive.index_count, count);
-    frame.draw_calls++;
+
+    { /* a skinned primitive's rigid triangles first, without the joints' blend, then the rest */
+        const int rigid = item->skinned ? primitive.rigid_index_count : 0;
+        int part;
+        for (part = 0; part < 2; part++) {
+            const int begin = part == 0 ? 0 : rigid, end = part == 0 ? rigid : primitive.index_count;
+            if (end <= begin) continue;
+            sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
+                                       item->mirrored != draw->flipped, item->skinned,
+                                       alpha_cutoff(item, material) > 0.0f, part == 0));
+            sg_apply_bindings(&bindings);
+            sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
+            sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
+            sg_apply_uniforms(UB_fs_scene, &SG_RANGE(scene));
+            sg_apply_uniforms(UB_fs_lights, &SG_RANGE(lights));
+            sg_draw(begin, end - begin, count);
+            frame.draw_calls++;
+        }
+    }
 }
 
 /* The items from `i` to before `end`, each run of alike ones a draw; those retained for the

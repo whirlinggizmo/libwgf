@@ -31,6 +31,10 @@ typedef struct wgf_gfx_priv_mesh_record_primitive_t {
        other reader of the vertices receives one layout; NULL for a primitive with none */
     float *skin;
     sg_buffer skin_buffer;
+    /* a skinned one's triangles of rigid vertices (each following its first joint alone), first
+       in the uploaded index buffer: how many indices they are (wgf_gfx_priv_mesh_upload). The
+       record's own indices keep their order. */
+    int rigid_index_count;
     /* a mesh made from numbers changed in place (wgf_mesh_set_positions, ...): its vertices
        changed since they were last sent, its tangents to make again before they are, and
        its vertex buffer one the GPU expects to change (made so by its first change), last

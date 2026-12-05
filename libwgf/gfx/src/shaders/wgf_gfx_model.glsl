@@ -2,7 +2,8 @@
  * lit by up to 8 lights, tone mapped. libwgt's wgt_gfx_model.glsl and wgt_gfx_pbr.glsl
  * (wgrender's): a static part (model) and a GPU-skinned one (model_skinned, its joints from the
  * frame's joint texture, wgf_gfx_instance.glsl), each with the alpha test or without
- * (model_opaque, model_skinned_opaque).
+ * (model_opaque, model_skinned_opaque), and the skinned one's rigid vertices without its blend
+ * (model_skinned_rigid, model_skinned_rigid_opaque).
  * Each part's placement, its normals' matrix, and its tint are its record in the frame's
  * instance texture (wgf_gfx_instance.glsl), so a run of parts alike in everything else
  * is one draw; with shadows (step 8) and an environment's light (step 9). Written once in sokol-shdc's annotated
@@ -115,6 +116,50 @@ void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
     mat4 skin = skin_matrix(int(instance_extra(record).x), joints, weights);
+    vec4 world = model * (skin * vec4(position, 1.0));
+    gl_Position = view_proj * world;
+    v_normal = instance_normal(record) * (mat3(skin) * normal);
+    v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_extra(record).y);
+    v_uv0 = texcoord0;
+    v_uv1 = texcoord1;
+    v_color = color0 * instance_tint(record);
+    v_world_pos = world.xyz;
+    v_value = instance_value(record);
+}
+@end
+
+/* A skinned part's rigid vertices, each following one joint (its first, every other weight 0):
+ * the triangles of only such vertices, drawn first (wgf_gfx_mesh.c sorts a skinned primitive's
+ * triangles so as it uploads them), skip the blend. A GPU runs a group of vertices through
+ * the same steps, so one vertex of four joints made every vertex beside it fetch and blend four
+ * (the robots on a phone, 50 of them: 21.7 to 19.8 ms a frame; 400: about 107 to 96.8). The
+ * same result as vs_skinned's for such a vertex. */
+@vs vs_skinned_rigid
+@include_block instance_data
+@include_block joint_data
+layout(binding=0) uniform vs_params {
+    mat4 view_proj;
+    vec4 instance_base; /* x: the draw's first record */
+};
+in vec3 position;
+in vec3 normal;
+in vec2 texcoord0;
+in vec2 texcoord1;
+in vec4 tangent;
+in vec4 color0;
+in vec4 joints;
+in vec4 weights;
+out vec3 v_normal;
+out vec4 v_tangent;
+out vec2 v_uv0;
+out vec2 v_uv1;
+out vec4 v_color;
+out vec3 v_world_pos;
+out float v_value;
+void main() {
+    int record = int(instance_base.x) + gl_InstanceIndex;
+    mat4 model = instance_model(record);
+    mat4 skin = weights.x * joint_at(int(instance_extra(record).x) + int(joints.x)); /* its one joint */
     vec4 world = model * (skin * vec4(position, 1.0));
     gl_Position = view_proj * world;
     v_normal = instance_normal(record) * (mat3(skin) * normal);
@@ -402,3 +447,5 @@ void main() {
 @program model_skinned vs_skinned fs
 @program model_opaque vs fs_opaque
 @program model_skinned_opaque vs_skinned fs_opaque
+@program model_skinned_rigid vs_skinned_rigid fs
+@program model_skinned_rigid_opaque vs_skinned_rigid fs_opaque

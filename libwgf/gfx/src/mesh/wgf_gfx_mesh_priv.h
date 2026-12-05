@@ -21,11 +21,13 @@ enum { WGF_GFX_PRIV_MESH_VERTEX_FLOATS = 18 };
 enum { WGF_GFX_PRIV_MESH_SKIN_FLOATS = 8 };
 
 /* What drawing a primitive requires: its buffers, uploaded the first time they're requested,
- * how many indices to draw, its material slot, and its box in the mesh's space. */
+ * how many indices to draw (a skinned one's rigid triangles first), its material slot, and its
+ * box in the mesh's space. */
 typedef struct wgf_gfx_priv_mesh_primitive_t {
     sg_buffer vertices, indices;
     sg_buffer skin; /* a skinned one's joints and weights; SG_INVALID_ID for one with none */
     int index_count;
+    int rigid_index_count; /* a skinned one's first indices whose vertices follow one joint each */
     int material;
     wgf_vec3_t bounds_min, bounds_max;
 } wgf_gfx_priv_mesh_primitive_t;

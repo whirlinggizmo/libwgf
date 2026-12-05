@@ -861,6 +861,41 @@ int wgf_gfx_priv_mesh_get_primitive_count(wgf_mesh_t mesh)
     return mesh_ptr != NULL && mesh_ptr->resource.status == WGF_RESOURCE_STATUS_READY ? mesh_ptr->primitive_count : 0;
 }
 
+/* A vertex of a skinned primitive following one joint, its first: every other weight 0. */
+static bool rigid_vertex(const primitive_t *primitive, uint32_t vertex)
+{
+    const float *weights = &primitive->skin[(size_t)vertex * WGF_GFX_PRIV_MESH_SKIN_FLOATS + 4];
+    return weights[1] == 0.0f && weights[2] == 0.0f && weights[3] == 0.0f;
+}
+
+/* A skinned primitive's indices for the GPU: its triangles of rigid vertices first, each part in
+ * its order, so a stage draws them without the joints' blend (wgf_gfx_model.glsl's
+ * vs_skinned_rigid); how many those are into `rigid`. NULL out of memory: drawn as they are. */
+static uint32_t *rigid_first(const primitive_t *primitive, int *rigid)
+{
+    uint32_t *out = (uint32_t *)malloc(sizeof(uint32_t) * (size_t)primitive->index_count);
+    const int triangles = primitive->index_count / 3;
+    int t, n = 0, pass;
+    *rigid = 0;
+    if (out == NULL) return NULL;
+    for (pass = 0; pass < 2; pass++) {
+        for (t = 0; t < triangles; t++) {
+            const uint32_t *at = &primitive->indices[3 * t];
+            const bool rigid_triangle = at[0] < (uint32_t)primitive->vertex_count &&
+                                        at[1] < (uint32_t)primitive->vertex_count &&
+                                        at[2] < (uint32_t)primitive->vertex_count && rigid_vertex(primitive, at[0]) &&
+                                        rigid_vertex(primitive, at[1]) && rigid_vertex(primitive, at[2]);
+            if (rigid_triangle == (pass == 0)) {
+                memcpy(&out[n], at, sizeof(uint32_t) * 3);
+                n += 3;
+            }
+        }
+        if (pass == 0) *rigid = n;
+    }
+    for (t = 3 * triangles; t < primitive->index_count; t++) out[n++] = primitive->indices[t]; /* a broken tail */
+    return out;
+}
+
 /* The primitive's buffers made; false (logged) when the GPU didn't accept them. */
 bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
 {
@@ -903,11 +938,13 @@ bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
         }
     }
     if (primitive->index_buffer.id == SG_INVALID_ID) {
+        uint32_t *sorted = primitive->skin != NULL ? rigid_first(primitive, &primitive->rigid_index_count) : NULL;
         memset(&desc, 0, sizeof(desc));
         desc.usage.index_buffer = true;
-        desc.data.ptr = primitive->indices;
+        desc.data.ptr = sorted != NULL ? sorted : primitive->indices;
         desc.data.size = sizeof(uint32_t) * (size_t)primitive->index_count;
         primitive->index_buffer = sg_make_buffer(&desc);
+        free(sorted);
     }
     if (primitive->skin != NULL && primitive->skin_buffer.id == SG_INVALID_ID) {
         memset(&desc, 0, sizeof(desc));
@@ -939,6 +976,7 @@ bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_me
     primitive->indices = p->index_buffer;
     primitive->skin = p->skin_buffer;
     primitive->index_count = p->index_count;
+    primitive->rigid_index_count = p->rigid_index_count;
     primitive->material = p->material;
     primitive->bounds_min = p->bounds_min;
     primitive->bounds_max = p->bounds_max;
