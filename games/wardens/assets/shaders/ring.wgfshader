@@ -12,7 +12,7 @@ attr 3 texcoord1
 attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
@@ -103,7 +103,7 @@ void main()
 source fs 3311
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[2];
 layout(location = 0) out vec4 wgf_frag_color;
 layout(location = 6) in vec4 wgf_tint;
@@ -221,7 +221,7 @@ attr 5 color0
 attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 view 12 vertex wgf_joint_tex 2d unfilterable_float
@@ -337,7 +337,7 @@ void main()
 source fs 3311
 #version 410
 
-uniform vec4 wgf_frame[74];
+uniform vec4 wgf_frame[75];
 uniform vec4 params[2];
 layout(location = 0) out vec4 wgf_frag_color;
 layout(location = 6) in vec4 wgf_tint;
@@ -453,7 +453,7 @@ attr 3 texcoord1
 attr 4 tangent
 attr 5 color0
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 sampler 10 vertex wgf_data_smp nonfiltering
@@ -546,7 +546,7 @@ source fs 3462
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[2];
 layout(location = 0) out highp vec4 wgf_frag_color;
 in highp vec4 wgf_tint;
@@ -664,7 +664,7 @@ attr 5 color0
 attr 6 wgf_joints
 attr 7 wgf_weights
 ub 0 vertex 80 wgf_object 5
-ub 1 fragment 1184 wgf_frame 74
+ub 1 fragment 1200 wgf_frame 75
 ub 2 fragment 32 params 2
 view 11 vertex wgf_instance_tex 2d unfilterable_float
 view 12 vertex wgf_joint_tex 2d unfilterable_float
@@ -782,7 +782,7 @@ source fs 3462
 precision mediump float;
 precision highp int;
 
-uniform highp vec4 wgf_frame[74];
+uniform highp vec4 wgf_frame[75];
 uniform highp vec4 params[2];
 layout(location = 0) out highp vec4 wgf_frag_color;
 in highp vec4 wgf_tint;
