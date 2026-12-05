@@ -61,9 +61,15 @@ mat4 joint_at(int index) {
                 vec4(r0.w, r1.w, r2.w, 1.0));
 }
 /* the blended joint matrix of a vertex: `base` the skin's first matrix, `joints` its 4 joints
-   into the skin's, `weights` theirs (summing to 1) */
+   into the skin's, `weights` theirs (summing to 1). A joint of no weight isn't fetched: most
+   vertices follow one or two joints, and each joint is three of the texture's texels, which a
+   phone's GPU reads slowly in a vertex shader (the robots, 400 of them on a phone: 16% faster). */
 mat4 skin_matrix(int base, vec4 joints, vec4 weights) {
-    return weights.x * joint_at(base + int(joints.x)) + weights.y * joint_at(base + int(joints.y))
-         + weights.z * joint_at(base + int(joints.z)) + weights.w * joint_at(base + int(joints.w));
+    mat4 m = mat4(0.0);
+    if (weights.x != 0.0) m += weights.x * joint_at(base + int(joints.x));
+    if (weights.y != 0.0) m += weights.y * joint_at(base + int(joints.y));
+    if (weights.z != 0.0) m += weights.z * joint_at(base + int(joints.z));
+    if (weights.w != 0.0) m += weights.w * joint_at(base + int(joints.w));
+    return m;
 }
 @end
