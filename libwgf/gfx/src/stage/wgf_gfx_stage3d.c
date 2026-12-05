@@ -1635,13 +1635,13 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
 
     { /* a skinned primitive's rigid triangles first, without the joints' blend, then the rest */
         const int rigid = item->skinned ? primitive.rigid_index_count : 0;
-        int part;
-        for (part = 0; part < 2; part++) {
-            const int begin = part == 0 ? 0 : rigid, end = part == 0 ? rigid : primitive.index_count;
+        int range;
+        for (range = 0; range < 2; range++) {
+            const int begin = range == 0 ? 0 : rigid, end = range == 0 ? rigid : primitive.index_count;
             if (end <= begin) continue;
             sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
                                        item->mirrored != draw->flipped, item->skinned,
-                                       alpha_cutoff(item, material) > 0.0f, part == 0));
+                                       alpha_cutoff(item, material) > 0.0f, range == 0));
             sg_apply_bindings(&bindings);
             sg_apply_uniforms(UB_vs_params, &SG_RANGE(vs));
             sg_apply_uniforms(UB_fs_params, &SG_RANGE(fs));
