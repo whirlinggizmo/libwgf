@@ -1,5 +1,7 @@
 #include "wgf_platform_priv.h"
 
+#include <android/input.h>
+#include <android/keycodes.h>
 #include <android/log.h>
 #include <android/native_activity.h>
 #include <android/native_window.h>
@@ -61,10 +63,134 @@ void *wgf_platform_priv_android_java(void)
     return env;
 }
 
-/* Each input event, offered to libwgf's own reader (the pads) before sokol_app reads it. */
-static bool offer_input(const void *event)
+/* ---- keys: sokol_app reads none on Android but Back ------------------------------------- */
+
+/* Android's key code as sokol's, or 0 for one left to Android (Back, volume, the media keys). */
+static int key_of(int32_t code)
 {
-    return wgf_platform_priv_android_input != NULL && wgf_platform_priv_android_input((const AInputEvent *)event);
+    if (code >= AKEYCODE_A && code <= AKEYCODE_Z) return SAPP_KEYCODE_A + (code - AKEYCODE_A);
+    if (code >= AKEYCODE_0 && code <= AKEYCODE_9) return SAPP_KEYCODE_0 + (code - AKEYCODE_0);
+    if (code >= AKEYCODE_F1 && code <= AKEYCODE_F12) return SAPP_KEYCODE_F1 + (code - AKEYCODE_F1);
+    if (code >= AKEYCODE_NUMPAD_0 && code <= AKEYCODE_NUMPAD_9) {
+        return SAPP_KEYCODE_KP_0 + (code - AKEYCODE_NUMPAD_0);
+    }
+    switch (code) {
+        case AKEYCODE_SPACE: return SAPP_KEYCODE_SPACE;
+        case AKEYCODE_ENTER: return SAPP_KEYCODE_ENTER;
+        case AKEYCODE_TAB: return SAPP_KEYCODE_TAB;
+        case AKEYCODE_DEL: return SAPP_KEYCODE_BACKSPACE; /* Android's DEL is backspace */
+        case AKEYCODE_FORWARD_DEL: return SAPP_KEYCODE_DELETE;
+        case AKEYCODE_ESCAPE: return SAPP_KEYCODE_ESCAPE;
+        case AKEYCODE_DPAD_UP: return SAPP_KEYCODE_UP;
+        case AKEYCODE_DPAD_DOWN: return SAPP_KEYCODE_DOWN;
+        case AKEYCODE_DPAD_LEFT: return SAPP_KEYCODE_LEFT;
+        case AKEYCODE_DPAD_RIGHT: return SAPP_KEYCODE_RIGHT;
+        case AKEYCODE_SHIFT_LEFT: return SAPP_KEYCODE_LEFT_SHIFT;
+        case AKEYCODE_SHIFT_RIGHT: return SAPP_KEYCODE_RIGHT_SHIFT;
+        case AKEYCODE_CTRL_LEFT: return SAPP_KEYCODE_LEFT_CONTROL;
+        case AKEYCODE_CTRL_RIGHT: return SAPP_KEYCODE_RIGHT_CONTROL;
+        case AKEYCODE_ALT_LEFT: return SAPP_KEYCODE_LEFT_ALT;
+        case AKEYCODE_ALT_RIGHT: return SAPP_KEYCODE_RIGHT_ALT;
+        case AKEYCODE_META_LEFT: return SAPP_KEYCODE_LEFT_SUPER;
+        case AKEYCODE_META_RIGHT: return SAPP_KEYCODE_RIGHT_SUPER;
+        case AKEYCODE_COMMA: return SAPP_KEYCODE_COMMA;
+        case AKEYCODE_PERIOD: return SAPP_KEYCODE_PERIOD;
+        case AKEYCODE_MINUS: return SAPP_KEYCODE_MINUS;
+        case AKEYCODE_EQUALS: return SAPP_KEYCODE_EQUAL;
+        case AKEYCODE_LEFT_BRACKET: return SAPP_KEYCODE_LEFT_BRACKET;
+        case AKEYCODE_RIGHT_BRACKET: return SAPP_KEYCODE_RIGHT_BRACKET;
+        case AKEYCODE_BACKSLASH: return SAPP_KEYCODE_BACKSLASH;
+        case AKEYCODE_SEMICOLON: return SAPP_KEYCODE_SEMICOLON;
+        case AKEYCODE_APOSTROPHE: return SAPP_KEYCODE_APOSTROPHE;
+        case AKEYCODE_SLASH: return SAPP_KEYCODE_SLASH;
+        case AKEYCODE_GRAVE: return SAPP_KEYCODE_GRAVE_ACCENT;
+        case AKEYCODE_PAGE_UP: return SAPP_KEYCODE_PAGE_UP;
+        case AKEYCODE_PAGE_DOWN: return SAPP_KEYCODE_PAGE_DOWN;
+        case AKEYCODE_MOVE_HOME: return SAPP_KEYCODE_HOME;
+        case AKEYCODE_MOVE_END: return SAPP_KEYCODE_END;
+        case AKEYCODE_INSERT: return SAPP_KEYCODE_INSERT;
+        case AKEYCODE_CAPS_LOCK: return SAPP_KEYCODE_CAPS_LOCK;
+        case AKEYCODE_SCROLL_LOCK: return SAPP_KEYCODE_SCROLL_LOCK;
+        case AKEYCODE_NUM_LOCK: return SAPP_KEYCODE_NUM_LOCK;
+        case AKEYCODE_SYSRQ: return SAPP_KEYCODE_PRINT_SCREEN;
+        case AKEYCODE_BREAK: return SAPP_KEYCODE_PAUSE;
+        case AKEYCODE_MENU: return SAPP_KEYCODE_MENU;
+        case AKEYCODE_NUMPAD_DIVIDE: return SAPP_KEYCODE_KP_DIVIDE;
+        case AKEYCODE_NUMPAD_MULTIPLY: return SAPP_KEYCODE_KP_MULTIPLY;
+        case AKEYCODE_NUMPAD_SUBTRACT: return SAPP_KEYCODE_KP_SUBTRACT;
+        case AKEYCODE_NUMPAD_ADD: return SAPP_KEYCODE_KP_ADD;
+        case AKEYCODE_NUMPAD_DOT: return SAPP_KEYCODE_KP_DECIMAL;
+        case AKEYCODE_NUMPAD_ENTER: return SAPP_KEYCODE_KP_ENTER;
+        case AKEYCODE_NUMPAD_EQUALS: return SAPP_KEYCODE_KP_EQUAL;
+        default: return 0;
+    }
+}
+
+static unsigned modifiers_of(int32_t meta)
+{
+    return ((meta & AMETA_SHIFT_ON) ? SAPP_MODIFIER_SHIFT : 0u) | ((meta & AMETA_CTRL_ON) ? SAPP_MODIFIER_CTRL : 0u) |
+           ((meta & AMETA_ALT_ON) ? SAPP_MODIFIER_ALT : 0u) | ((meta & AMETA_META_ON) ? SAPP_MODIFIER_SUPER : 0u);
+}
+
+/* The character a key down types, through Java (KeyEvent.getUnicodeChar, which the NDK lacks,
+ * with the keyboard's own layout); 0 for none. */
+static uint32_t typed_char(const AInputEvent *event)
+{
+    JNIEnv *env = (JNIEnv *)wgf_platform_priv_android_java();
+    jclass class;
+    jobject key;
+    jint typed = 0;
+    if (env == NULL) return 0;
+    class = (*env)->FindClass(env, "android/view/KeyEvent");
+    if (class == NULL || (*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        return 0;
+    }
+    key = (*env)->NewObject(env, class, (*env)->GetMethodID(env, class, "<init>", "(JJIIIIIIII)V"),
+                            (jlong)(AKeyEvent_getDownTime(event) / 1000000),
+                            (jlong)(AKeyEvent_getEventTime(event) / 1000000), (jint)AKeyEvent_getAction(event),
+                            (jint)AKeyEvent_getKeyCode(event), (jint)AKeyEvent_getRepeatCount(event),
+                            (jint)AKeyEvent_getMetaState(event), (jint)AInputEvent_getDeviceId(event),
+                            (jint)AKeyEvent_getScanCode(event), (jint)AKeyEvent_getFlags(event),
+                            (jint)AInputEvent_getSource(event));
+    if (key != NULL && !(*env)->ExceptionCheck(env)) {
+        typed = (*env)->CallIntMethod(env, key, (*env)->GetMethodID(env, class, "getUnicodeChar", "()I"));
+    }
+    if ((*env)->ExceptionCheck(env)) {
+        (*env)->ExceptionClear(env);
+        typed = 0;
+    }
+    if (key != NULL) (*env)->DeleteLocalRef(env, key);
+    (*env)->DeleteLocalRef(env, class);
+    return typed > 0 ? (uint32_t)typed : 0; /* a dead key's accent is negative: left out */
+}
+
+/* A key from a keyboard: its down and up, and on a down the character it types (but a control
+ * character, which the key's own event says). Taken unless Android keeps it. */
+static bool on_key(const AInputEvent *event)
+{
+    const int32_t action = AKeyEvent_getAction(event);
+    const int key = key_of(AKeyEvent_getKeyCode(event));
+    const unsigned modifiers = modifiers_of(AKeyEvent_getMetaState(event));
+    const bool repeat = AKeyEvent_getRepeatCount(event) > 0;
+    uint32_t typed;
+    if (key == 0 || action == AKEY_EVENT_ACTION_MULTIPLE) return false;
+    if (action == AKEY_EVENT_ACTION_UP) {
+        return wgf_platform_priv_android_key(SAPP_EVENTTYPE_KEY_UP, key, modifiers, false);
+    }
+    if (!wgf_platform_priv_android_key(SAPP_EVENTTYPE_KEY_DOWN, key, modifiers, repeat)) return false;
+    typed = typed_char(event);
+    if (typed >= 32 && typed != 127) wgf_platform_priv_android_key(SAPP_EVENTTYPE_CHAR, (int)typed, modifiers, repeat);
+    return true;
+}
+
+/* Each input event, offered to libwgf's own readers (the pads, then a keyboard's keys) before
+ * sokol_app reads it. */
+static bool offer_input(const void *native)
+{
+    const AInputEvent *event = (const AInputEvent *)native;
+    if (wgf_platform_priv_android_input != NULL && wgf_platform_priv_android_input(event)) return true;
+    return AInputEvent_getType(event) == AINPUT_EVENT_TYPE_KEY && on_key(event);
 }
 
 void wgf_platform_priv_sokol_start(const sapp_desc *app)

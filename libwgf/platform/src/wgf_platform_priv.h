@@ -142,6 +142,9 @@ struct ANativeWindow *wgf_platform_priv_android_window(void);
 /* The application's vsync on sokol_app's surface, which sokol doesn't set on Android: once a
  * surface, called each frame. */
 void wgf_platform_priv_android_apply_vsync(void);
+/* A key's event raised through sokol_app (wgf_platform_sokol_impl.c): SAPP_EVENTTYPE_KEY_DOWN or
+ * _KEY_UP with a sapp_keycode, or _CHAR with a Unicode character; false before events flow. */
+bool wgf_platform_priv_android_key(int type, int code, unsigned modifiers, bool repeat);
 #endif
 /* sokol_app only: before each frame, what the page's own elements were given since (the
  * web's on-screen keyboard: wgf_platform_priv_show_keyboard), delivered as the window's

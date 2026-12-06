@@ -10,7 +10,7 @@ libwgf is one C library, `libwgf.a`, built in layers (CONVENTIONS' table states 
 |-------|----------|-------|
 | math | vectors, quaternions, 4 by 4 matrices, and the math on them | built |
 | core | version, logging, handles, time, file storage, the load pipeline and resources, the application's identity, probes, random numbers | built |
-| platform | the window, its events, input: keyboard, mouse, touch, gamepads | built: sokol_app natively (Android too) and on the web, or none in a headless build |
+| platform | the window, its events, input: keyboard, mouse, touch, gamepads | built: sokol_app natively (Android too: sokol_app reads only touches and Back there, so a keyboard's keys and the pads come through its input hook, `wgf_platform_system_android.c`) and on the web, or none in a headless build |
 | asset | where a resource's file comes from: local, fetched and cached on the web, revalidated, manifests, redirects, ensured ahead of a load, a native download hook; text buffers | built |
 | gfx | drawing: the frame, immediate mode in 2D and 3D, textures, fonts and text, actors on stages (2D and 3D), shapes, sprites, particles, meshes, materials, cubemaps, lights, models | built |
 | audio | sounds (decoded or streamed), voices, and buses, mixed natively by libwgf on sokol_audio's thread, on the web by the browser's Web Audio | built |

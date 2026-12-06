@@ -44,6 +44,24 @@ void wgf_platform_priv_android_apply_vsync(void)
     eglSwapInterval(_sapp.android.display, _sapp.desc.disable_vsync ? 0 : _sapp.desc.swap_interval);
     applied = _sapp.android.surface;
 }
+
+/* A key's event, raised as sokol_app raises its own (sokol_app reads no key on Android but Back):
+ * a key down or up (`code` a sapp_keycode, `modifiers` sokol's, `repeat` an auto-repeat), or a
+ * typed character (`code` its Unicode); false while sokol doesn't deliver events yet. */
+bool wgf_platform_priv_android_key(int type, int code, unsigned modifiers, bool repeat)
+{
+    if (!_sapp_events_enabled()) return false;
+    _sapp_init_event((sapp_event_type)type);
+    if (type == SAPP_EVENTTYPE_CHAR) {
+        _sapp.event.char_code = (uint32_t)code;
+    } else {
+        _sapp.event.key_code = (sapp_keycode)code;
+    }
+    _sapp.event.key_repeat = repeat;
+    _sapp.event.modifiers = modifiers;
+    _sapp_call_event(&_sapp.event);
+    return true;
+}
 #endif
 
 /* wgf_platform_priv_read_screen, as read_image: the window's own framebuffer bound for the
