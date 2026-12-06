@@ -3108,3 +3108,16 @@ An APK was always signed with the debug key, so it couldn't be published. A rele
 
 Checked with a throwaway key made in a scratch folder: the template was signed with it (`apksigner verify` named its certificate), wasn't debuggable, and ran on the moto g power 2021. The password wasn't found in the build's cache, its Ninja file, or its log. Without the password, the build was stopped. With the debug key, version 7 and "1.2 beta" were set and the APK stayed debuggable. Google Play requires an Android App Bundle of a new application, which is left (ROADMAP, "Android").
 
+## Where a phone frame's CPU time goes (2026-12-06)
+
+Vulkan was considered for Android, to save the CPU's time in the GL driver. That time was measured first, with the NDK's simpleperf, on the moto g power 2021 (release, 1280 by 720, 4,000 samples a second over 4 to 6 s of each timed run). Every GL call is made on sokol_app's thread, and the other threads were idle. Per frame, in milliseconds:
+
+| case | frame | render thread busy | libwgf's code | GL driver | kernel and libc |
+|---|---|---|---|---|---|
+| 50 robots | 10.4 | 6.7 | 4.3 | 1.3 | 0.9 |
+| 200 robots | 28.5 | 21.5 | 17.7 | 1.6 | 1.8 |
+| 50 women, lit, shadows | 28.9 | 16.0 | 10.4 | 2.9 | 2.1 |
+| 200 women, lit, shadows | 66.2 | 41.4 | 35.0 | 2.4 | 3.5 |
+
+So Vulkan was deferred: half the driver's time would save 0.7 to 1.5 ms. libwgf's own code was found to be the cost, the frame at 200 robots limited by it. Of libwgf's time, 40 to 60% was animation (a clip's sampling, `evaluate`; `pose`; the joint matrices; `place_skin`), 20 to 30% the draw recording (`draw_through`, `flush`), and 11 to 13% each actor's world transform found again (`wgf_gfx_priv_actor_world_of`, `_actor_of_silently`). Only one of the phone's eight cores was used.
+
