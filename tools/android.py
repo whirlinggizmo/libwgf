@@ -15,8 +15,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-BUILD_TOOLS = '35.0.0'  # the SDK's build-tools an APK is packed with (aapt2, zipalign, apksigner)
-PLATFORM = 'android-35'  # the SDK platform whose android.jar an APK's manifest is linked against
+BUILD_TOOLS = '35.0.0'  # the SDK's build-tools an APK is packed with: cmake/wgf_apk.cmake's
+PLATFORM = 'android-35'  # the SDK platform an APK's manifest is linked against: cmake/wgf_apk.cmake's
 WINDOWS = os.name == 'nt'
 
 

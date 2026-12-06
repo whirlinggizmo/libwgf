@@ -13,4 +13,5 @@ if(NOT WGF_HOME_USED)
     message(FATAL_ERROR "set WGF_HOME to an unpacked libwgf (or a libwgf checkout's dist/)")
 endif()
 include("${WGF_HOME_USED}/cmake/wgf_app.cmake")
-wgf_app(@NAME@ SOURCES src/main.c ASSETS assets)
+# on Android, build-android/@NAME@.apk too, turned only to landscape as the 800 by 600 design is
+wgf_app(@NAME@ SOURCES src/main.c ASSETS assets ANDROID_ORIENTATION landscape)

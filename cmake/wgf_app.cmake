@@ -1,4 +1,5 @@
-# wgf_app(<name> SOURCES <source>... [ASSETS <dir>]): an application on libwgf in C, outside libwgf,
+# wgf_app(<name> SOURCES <source>... [ASSETS <dir>] [ANDROID_ID <id>] [ANDROID_LABEL <text>]
+#         [ANDROID_ORIENTATION any|landscape|portrait]): an application on libwgf in C, outside libwgf,
 # built against the libwgf this file is staged in, $WGF_HOME/cmake/: an unpacked release of
 # libwgf, or a checkout's dist/ (tools/stage_variant.py stages it). A project includes it once
 # and calls wgf_app; `wgf new --lang c` creates one (templates/c/CMakeLists.txt, which reads
@@ -12,7 +13,10 @@
 #   the app's web/index.html, written once from libwgf's (web/page.html) when it doesn't have one, and
 #   the app's own from then on.
 # - On Android (this folder's android.cmake as the toolchain) the application is lib<name>.so, a
-#   shared library an APK's activity loads; libwgf's tools/pack_apk.py packs it.
+#   shared library, packed with its ASSETS as <build>/<name>.apk at each build; the target
+#   <name>_start installs and starts it on the device adb sees (wgf_apk.cmake). ANDROID_ID is its
+#   id there (default org.libwgf.<name>: set your own before it ships), ANDROID_LABEL its name on
+#   the launcher (default <name>), and ANDROID_ORIENTATION the screen's turns it allows (default any).
 #
 # The variant is the build's own, in lib/<platform>/<variant>/: the compiler picks the platform
 # (native, or the web under emcmake), CMAKE_BUILD_TYPE the configuration (release for Release,
@@ -30,6 +34,7 @@
 get_filename_component(wgf_home "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 set(wgf_page "${wgf_home}/web/page.html")
 include("${CMAKE_CURRENT_LIST_DIR}/wgf_variant.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/wgf_apk.cmake")
 option(WGF_HEADLESS "Link the headless variant: no window or GPU" OFF)
 if(CMAKE_BUILD_TYPE STREQUAL "Release")
     set(wgf_variant release)
@@ -94,7 +99,7 @@ function(wgf_link_libwgf target)
 endfunction()
 
 # wgf_add_application(<name> <source>...): the application's target: an executable, or on Android
-# (with a window) lib<name>.so, which an APK's activity loads (tools/package_android.py packs it)
+# (with a window) lib<name>.so, which an APK's activity loads (wgf_apk.cmake packs it)
 function(wgf_add_application name)
     if(ANDROID AND NOT WGF_HEADLESS)
         add_library(${name} SHARED ${ARGN})
@@ -104,7 +109,7 @@ function(wgf_add_application name)
 endfunction()
 
 function(wgf_app name)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "ASSETS" "SOURCES")
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "ASSETS;ANDROID_ID;ANDROID_LABEL;ANDROID_ORIENTATION" "SOURCES")
     if(NOT arg_SOURCES)
         message(FATAL_ERROR "wgf_app(${name}): no SOURCES")
     endif()
@@ -143,5 +148,9 @@ function(wgf_app name)
                           COMMAND "${CMAKE_COMMAND}" -E copy_directory "${assets}" "${beside}/assets"
                           VERBATIM)
         add_dependencies(${name}_assets ${name})
+    endif()
+    if(ANDROID AND NOT WGF_HEADLESS)
+        wgf_apk(${name} ID "${arg_ANDROID_ID}" LABEL "${arg_ANDROID_LABEL}" ASSETS "${arg_ASSETS}"
+                ORIENTATION "${arg_ANDROID_ORIENTATION}")
     endif()
 endfunction()

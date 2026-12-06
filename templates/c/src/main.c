@@ -7,6 +7,7 @@
 #include "wgf_keyboard.h"
 #include "wgf_log.h"
 #include "wgf_motion.h"
+#include "wgf_mouse.h"
 #include "wgf_presentation.h"
 #include "wgf_probe.h"
 #include "wgf_render.h"
@@ -14,7 +15,8 @@
 #include "wgf_stage2d.h"
 #include "wgf_window.h"
 
-/* @NAME@, an application on libwgf in C: a ship that the ecs turns, its turn reversed by Space. */
+/* @NAME@, an application on libwgf in C: a ship that the ecs turns, its turn reversed by Space, a
+ * click, or a tap (a finger is the mouse, by default). */
 
 static int frames, flips;
 static wgf_actor_t world, ship;
@@ -42,7 +44,7 @@ static void frame(void *user)
 {
     (void)user;
     frames++;
-    if (wgf_keyboard_is_pressed(WGF_KEY_SPACE)) { /* Space turns the ship's spin around */
+    if (wgf_keyboard_is_pressed(WGF_KEY_SPACE) || wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT)) {
         flips++;
         wgf_motion_set_spin(ship, 0.0f, 0.0f, -wgf_motion_get_spin(ship).z);
     }

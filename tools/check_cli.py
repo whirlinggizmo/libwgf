@@ -30,7 +30,11 @@ what it printed:
               headless variant (templates/c/, cmake/wgf_app.cmake), and run 120 frames: its
               own log line at the last, its assets beside it, no error; and a language the
               tool doesn't generate refused
-A step that can't run here (no Emscripten, node, browser, or cmake) prints
+  android     `wgf new --lang c` built with the staged Android toolchain against
+              android-arm64-debug: its APK, with the application's library and its assets;
+              where adb sees a device, installed and started there (its _start target), its
+              own log line read back
+A step that can't run here (no Emscripten, node, browser, cmake, or Android SDK) prints
 `check_cli: SKIPPING <step> (<why>)`, and the last line repeats every skip. Standard
 library only.
 """
@@ -44,10 +48,12 @@ import subprocess
 import sys
 import threading
 import time
+import zipfile
 import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
+import android  # noqa: E402
 import browser  # noqa: E402
 import examples  # noqa: E402
 import variants  # noqa: E402
@@ -55,7 +61,7 @@ import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 WGF = ROOT / 'wgf'
-STEPS = ('new', 'build', 'run', 'autopilot', 'dump', 'screenshot', 'serve', 'export', 'langs')
+STEPS = ('new', 'build', 'run', 'autopilot', 'dump', 'screenshot', 'serve', 'export', 'langs', 'android')
 NAME = 'clitest'
 
 
@@ -573,6 +579,70 @@ def step_langs(game):
         return problem('c: libwgf\'s third-party notices aren\'t beside it')
     print('check_cli: langs: C created, built with CMake, and run; a language the tool doesn\'t generate refused',
           flush=True)
+    return True
+
+
+def step_android(game):
+    """A C application created by `wgf new --lang c`, built for Android against the staged
+    android-arm64-debug: its APK packed by the build, and on a device installed and started."""
+    if shutil.which('cmake') is None:
+        return 'no cmake'
+    if android.ndk() is None:
+        return 'no Android NDK: ANDROID_HOME, with cmake/android-ndk-version.txt\'s'
+    if android.build_tool('aapt2') is None or android.platform_jar() is None:
+        return f'no build-tools {android.BUILD_TOOLS} or {android.PLATFORM} in the Android SDK'
+    if shutil.which('java') is None or shutil.which('keytool') is None:
+        return 'no JDK'
+    try:
+        examples.prepare('android-arm64-debug')
+    except RuntimeError as e:
+        return str(e)
+    name = f'{NAME}-android'
+    made = game.parent / name
+    code, out = wgf(game.parent, 'new', str(made), '--lang', 'c')
+    if code != 0:
+        return problem('wgf new --lang c failed', out)
+    build = made / 'build-android'
+    toolchain = Path(variants.home()) / 'cmake' / 'android.cmake'
+    for command in (['cmake', '-S', str(made), '-B', str(build), f'-DCMAKE_TOOLCHAIN_FILE={toolchain}',
+                     '-DCMAKE_BUILD_TYPE=Debug'],
+                    ['cmake', '--build', str(build)]):
+        done = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
+                              env=examples.environment())
+        if done.returncode != 0:
+            return problem(f'android: {" ".join(command[:2])} failed', done.stdout)
+    apk = build / f'{name}.apk'
+    if not apk.is_file():
+        return problem(f'android: the build didn\'t pack {apk.name}')
+    with zipfile.ZipFile(apk) as packed:
+        inside = set(packed.namelist())
+    for wanted in (f'lib/arm64-v8a/lib{name}.so', 'assets/assets/CREDITS.md', 'AndroidManifest.xml'):
+        if wanted not in inside:
+            return problem(f'android: {apk.name} lacks {wanted}')
+    adb = android.find_adb()
+    if adb is None or not android.device_ready(adb):
+        print(f'check_cli: android: {apk.name} packed; not started (adb sees no device)', flush=True)
+        return True
+    subprocess.run([adb, 'logcat', '-c'], capture_output=True)
+    done = subprocess.run(['cmake', '--build', str(build), '--target', f'{name}_start'], stdout=subprocess.PIPE,
+                          stderr=subprocess.STDOUT, text=True, errors='replace', env=examples.environment())
+    if done.returncode != 0:
+        return problem('android: its _start target failed', done.stdout)
+    log = ['']
+
+    def read():
+        log[0] = subprocess.run([adb, 'logcat', '-d', '-s', 'libwgf'], capture_output=True, text=True,
+                                errors='replace').stdout
+        return 'hello, frame 120' in log[0]
+    ran = wait(read, 30)
+    package = 'org.libwgf.' + name.replace('-', '_')
+    subprocess.run([adb, 'shell', 'am', 'force-stop', package], capture_output=True)
+    subprocess.run([adb, 'uninstall', package], capture_output=True)
+    if not ran:
+        return problem('android: its log didn\'t reach frame 120 on the device', log[0])
+    if '[ERROR]' in log[0]:
+        return problem('android: it logged an error on the device', log[0])
+    print(f'check_cli: android: {apk.name} packed, installed, and run to frame 120 on the device', flush=True)
     return True
 
 
