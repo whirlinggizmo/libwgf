@@ -32,8 +32,10 @@
  *
  * "args" are its arguments, as a desktop's command line ("--name=value", at spaces), and "size"
  * its drawing surface's size in pixels, which Android scales to fill the screen (as helix's
- * spike measured at a fixed size): without it, the surface is the screen's. What the
- * application prints is in logcat, tagged stdout. */
+ * spike measured at a fixed size): without it, the surface is the screen's. "autopilot" names an
+ * autopilot file, set as LIBWGF_AUTOPILOT, as a tool sets it on the desktop: a relative path is
+ * read from the APK (wgf_app_autopilot_native.c). What the application prints is in logcat,
+ * tagged stdout. */
 
 int main(int argc, char *argv[]); /* the application's */
 
@@ -287,10 +289,13 @@ sapp_desc sokol_main(int argc, char *argv[])
     (void)argc, (void)argv; /* sokol passes none */
     if (activity != NULL) {
         char size[64];
+        static char autopilot[1024];
         char *at = extra_args;
         stdout_to_logcat();
         intent_extra(activity, "args", extra_args, sizeof(extra_args));
         intent_extra(activity, "size", size, sizeof(size));
+        intent_extra(activity, "autopilot", autopilot, sizeof(autopilot));
+        if (autopilot[0] != '\0') setenv("LIBWGF_AUTOPILOT", autopilot, 1); /* a tool's run */
         if (size[0] != '\0' && (sscanf(size, "%dx%d", &surface_width, &surface_height) != 2 || surface_width <= 0 ||
                                  surface_height <= 0 || surface_width > 16384 || surface_height > 16384)) {
             surface_width = surface_height = 0;

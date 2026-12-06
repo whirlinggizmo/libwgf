@@ -16080,7 +16080,8 @@ export declare function wgf_element_is_disabled(element: wgf_element_t | 0): boo
  * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
  * wgf_app_run, as a build that is tested or checked does.
  *
- * - Natively the autopilot is the file LIBWGF_AUTOPILOT names.
+ * - Natively the autopilot is the file named by LIBWGF_AUTOPILOT. On Android it is named by the
+ *   intent's "autopilot" extra, and a relative path is read from the APK.
  * - On the web it is the one the page passes to the module.
  * - See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files".
  *

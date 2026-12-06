@@ -3088,3 +3088,9 @@ Checked on the moto g power 2021 with `app-device`. It was started with the wind
 
 A staged archive was dated at its build, as the build's time is retained by `cmake --install`. An application linked between the build and the staging wasn't relinked afterwards, as the archive was seen by its build tool as older than the application. This was found by libwgf-zenc: Asteroids, rebuilt for Android after eef4b34 was staged, was still linked against the archive from before, without immersive mode. The archive is now dated at the staging by `tools/stage_variant.py`.
 
+## An autopilot on Android (2026-12-06)
+
+An autopilot is named natively by `LIBWGF_AUTOPILOT`, which can't be set for an Android application by `am start`. So the bindings' Android runs passed it in the intent's `args` (libwgf-beef's request). The intent's `autopilot` extra is now set as `LIBWGF_AUTOPILOT` in `sokol_main`, before the application's `main`. A relative path is read through core's file layer, so a file in the APK, or the application's own copy of it, is found. An absolute path is opened as it is, as on the desktop.
+
+Checked on the moto g power 2021 with the template, its runner enabled, and an autopilot in its assets (`--es autopilot assets/smoke.autopilot`). It was read from the APK and passed: 0 of 2 expectations failed in 61 frames, a tapped Space having turned the ship. A path that isn't there was refused by name, and the run was ended.
+

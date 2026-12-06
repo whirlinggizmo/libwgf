@@ -17,6 +17,9 @@ hand, it takes its arguments and a fixed drawing surface's size from the intent:
 
     adb shell am start -S -n <package>/android.app.NativeActivity --es args "--count=400" --es size 1280x720
 
+An autopilot is named by the intent's "autopilot" extra (--es autopilot assets/smoke.autopilot), read
+from the APK where the path is relative, in an application that enables the runner.
+
 On Android an application's files are in its APK, under libwgf's root ("/apk", where the
 desktop's is the executable's directory). --assets DIR places DIR there as assets/, the folder
 wgf_app copies an application's ASSETS to and the C examples find as "../assets": each reads

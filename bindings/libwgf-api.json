@@ -42006,7 +42006,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/app/include/wgf_app.h",
-   "doc": "Lets an autopilot fly this run, or returns whether that is enabled. Call it before\nwgf_app_run, as a build that is tested or checked does.\n\n- Natively the autopilot is the file LIBWGF_AUTOPILOT names.\n- On the web it is the one the page passes to the module.\n- See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, \"Autopilot files\".\n\nThis call is what links the autopilot's runner. An application that never calls it, such as\na game's web export by default, doesn't carry any of it. Given an autopilot all the same, such\nan application logs that it doesn't have a runner and quits.\n\nReturns false once the application is running."
+   "doc": "Lets an autopilot fly this run, or returns whether that is enabled. Call it before\nwgf_app_run, as a build that is tested or checked does.\n\n- Natively the autopilot is the file named by LIBWGF_AUTOPILOT. On Android it is named by the\n  intent's \"autopilot\" extra, and a relative path is read from the APK.\n- On the web it is the one the page passes to the module.\n- See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, \"Autopilot files\".\n\nThis call is what links the autopilot's runner. An application that never calls it, such as\na game's web export by default, doesn't carry any of it. Given an autopilot all the same, such\nan application logs that it doesn't have a runner and quits.\n\nReturns false once the application is running."
   },
   {
    "name": "wgf_app_is_autopilot_enabled",
