@@ -3094,3 +3094,11 @@ An autopilot is named natively by `LIBWGF_AUTOPILOT`, which can't be set for an 
 
 Checked on the moto g power 2021 with the template, its runner enabled, and an autopilot in its assets (`--es autopilot assets/smoke.autopilot`). It was read from the APK and passed: 0 of 2 expectations failed in 61 frames, a tapped Space having turned the ship. A path that isn't there was refused by name, and the run was ended.
 
+## Unused functions dropped from native applications (2026-12-06)
+
+Every function of each libwgf file used was kept in a native application. On the web, unreached functions are dropped by the linker, and on Android the NDK's flags do the same, but on Linux, Windows, and macOS libwgf wasn't compiled for it. It was found while Asteroids' touch controls were measured: the action system's 11 KB was linked into its desktop build whole. libwgf is now compiled natively with a section for each function and each piece of data (`-ffunction-sections -fdata-sections`, MSVC's `/Gy /Gw`). At an application's release link through `wgf_link_libwgf`, the sections it doesn't reach are dropped (`--gc-sections`, Apple's `-dead_strip`; with MSVC by its release link itself, `/OPT:REF`). Debug builds are linked as before.
+
+The code of a Linux release build, in bytes: the C template 1,722,215 to 773,496 (55% less), `gfx-skinning` 1,286,183 to 1,002,905, `ui-widgets` 1,081,444 to 693,742. With `--gc-sections` alone, without the sections, nothing was dropped. A touch-split of the action system, tried first, was found not to save anything, and was discarded: whole files were kept by the native link, and what wasn't reached was already dropped by the web's linker.
+
+Checked: every example in a window from `linux-x64-release` and, under Wine, from `windows-x64-mingw-release`; every example headless from `linux-x64-release-headless`.
+

@@ -81,6 +81,16 @@ add_compile_definitions(SOKOL_TRACE_HOOKS)
 if(NOT MSVC)
     add_compile_options(-ffp-contract=off)
 endif()
+# Natively, each function and each piece of data is compiled into a section of its own, so the
+# sections an application doesn't reach are dropped at its release link (cmake/wgf_app.cmake's
+# wgf_link_libwgf: --gc-sections, -dead_strip on Apple, MSVC's /OPT:REF). Without them, every
+# function of each file used was kept in a native application: the C template's code was 1.72 MB,
+# and is 0.77 MB with them. On the web, unreached functions are dropped by the linker without them.
+if(MSVC)
+    add_compile_options(/Gy /Gw)
+elseif(NOT EMSCRIPTEN)
+    add_compile_options(-ffunction-sections -fdata-sections)
+endif()
 if(WGF_STANDARD_TRIG)
     add_compile_definitions(WGF_PRIV_STANDARD_TRIG)
 endif()

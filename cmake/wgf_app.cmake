@@ -64,6 +64,14 @@ function(wgf_link_libwgf target)
     if(NOT MSVC)
         target_compile_options(${target} PRIVATE -ffp-contract=off)
     endif()
+    # the library's sections that the application doesn't reach are dropped at a release link (libwgf
+    # is compiled natively with a section a function: its CMakeLists.txt); they are dropped by MSVC's
+    # release link itself (/OPT:REF), and always by the web's linker
+    if(APPLE)
+        target_link_options(${target} PRIVATE $<$<CONFIG:Release>:-Wl,-dead_strip>)
+    elseif(NOT MSVC AND NOT EMSCRIPTEN)
+        target_link_options(${target} PRIVATE $<$<CONFIG:Release>:-Wl,--gc-sections>)
+    endif()
     if(EMSCRIPTEN)
         target_compile_options(${target} PRIVATE -msimd128) # wasm SIMD, as the library is built with
         target_link_options(${target} PRIVATE -msimd128 -sMIN_WEBGL_VERSION=2 -sMAX_WEBGL_VERSION=2
