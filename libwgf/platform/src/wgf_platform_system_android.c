@@ -477,12 +477,63 @@ bool wgf_platform_priv_open_url(const char *url)
 
 static bool keyboard_shown;
 
+/* The on-screen keyboard, through Java's InputMethodManager: NativeActivity's own call
+ * (ANativeActivity_showSoftInput, sokol_app's) doesn't show it. Shown for the activity's window
+ * (showSoftInput on its decor view, else toggleSoftInput, as the view isn't a text editor), hidden
+ * from its window. Its keys arrive as a keyboard's (on_key), as NativeActivity has no input
+ * connection for an IME to type through. */
+static void soft_keyboard(bool shown)
+{
+    JNIEnv *env = (JNIEnv *)wgf_platform_priv_android_java();
+    const ANativeActivity *activity = sapp_android_get_native_activity();
+    jobject name, manager = NULL, window = NULL, view = NULL;
+    jclass class;
+    if (env == NULL || activity == NULL) return;
+    name = (*env)->NewStringUTF(env, "input_method");
+    class = (*env)->GetObjectClass(env, activity->clazz);
+    if (name != NULL) {
+        manager = (*env)->CallObjectMethod(
+            env, activity->clazz,
+            (*env)->GetMethodID(env, class, "getSystemService", "(Ljava/lang/String;)Ljava/lang/Object;"), name);
+    }
+    (*env)->DeleteLocalRef(env, class);
+    if (thrown(env)) manager = NULL;
+    window = activity_object(env, activity->clazz, "getWindow", "()Landroid/view/Window;");
+    view = window != NULL ? activity_object(env, window, "getDecorView", "()Landroid/view/View;") : NULL;
+    if (manager != NULL && view != NULL) {
+        jclass imm = (*env)->GetObjectClass(env, manager);
+        if (shown) {
+            const jboolean done = (*env)->CallBooleanMethod(
+                env, manager, (*env)->GetMethodID(env, imm, "showSoftInput", "(Landroid/view/View;I)Z"), view, 0);
+            if (thrown(env) || !done) {
+                (*env)->CallVoidMethod(env, manager, (*env)->GetMethodID(env, imm, "toggleSoftInput", "(II)V"),
+                                       (jint)2 /* SHOW_FORCED */, (jint)0);
+                thrown(env);
+            }
+        } else {
+            jobject token = activity_object(env, view, "getWindowToken", "()Landroid/os/IBinder;");
+            if (token != NULL) {
+                (*env)->CallBooleanMethod(
+                    env, manager,
+                    (*env)->GetMethodID(env, imm, "hideSoftInputFromWindow", "(Landroid/os/IBinder;I)Z"), token, 0);
+                thrown(env);
+                (*env)->DeleteLocalRef(env, token);
+            }
+        }
+        (*env)->DeleteLocalRef(env, imm);
+    }
+    if (view != NULL) (*env)->DeleteLocalRef(env, view);
+    if (window != NULL) (*env)->DeleteLocalRef(env, window);
+    if (manager != NULL) (*env)->DeleteLocalRef(env, manager);
+    if (name != NULL) (*env)->DeleteLocalRef(env, name);
+}
+
 void wgf_platform_priv_show_keyboard(bool shown, float x, float y, float height)
 {
     (void)x;
     (void)y;
     (void)height;
-    if (shown != keyboard_shown) sapp_show_keyboard(shown);
+    if (shown != keyboard_shown) soft_keyboard(shown);
     keyboard_shown = shown;
 }
 

@@ -216,7 +216,8 @@ bool wgf_platform_priv_open_url(const char *url);
  * RmlUi does), shown or hidden, the caret at x, y (logical) on a line `height` tall: on the
  * web a hidden input element of the page's, focused there so a phone shows its keyboard,
  * what is typed into it delivered as the window's typed characters, Backspace, and Enter
- * (wgf_platform_priv_sokol_poll); natively sokol_app's (a phone's; nothing on a desktop);
+ * (wgf_platform_priv_sokol_poll); on Android Java's InputMethodManager, its keys arriving as a
+ * keyboard's; on a desktop nothing;
  * headless, only stored, for a test. Shown: whether it was last requested. */
 void wgf_platform_priv_show_keyboard(bool shown, float x, float y, float height);
 bool wgf_platform_priv_is_keyboard_shown(void);
