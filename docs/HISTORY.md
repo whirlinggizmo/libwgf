@@ -3050,7 +3050,7 @@ Android read no pads. sokol_app reads the activity's input events, and would tak
 
 `wgf_platform_gamepad_android.c` takes every event from a gamepad or a joystick source. The first four devices that send one take the slots. The keys and axes are Android's standard pad layout, which Android maps each pad to: the left stick is X and Y, the right Z and RZ, the triggers LTRIGGER and RTRIGGER (or BRAKE and GAS). A hat drives the D-pad too, as NativeActivity doesn't turn it into D-pad keys. A pad's Back and Menu keys stay Android's, as some pads send Back from B. The name, and whether the pad is still attached (once a second), come from Java's `InputDevice` through JNI, on sokol_app's thread, attached once. There is no rumble: a pad's vibrator is Java's alone. A pad is listed at its first input, as a browser lists one after a press.
 
-Checked on the moto g power 2021 with `app-gamepad`, through `adb shell input`: a gamepad's A and start keys, and a joystick's motion as the left stick, read as pad 0, named by Java. No pad was at hand to pair, so a real pad's right stick, triggers, and hat aren't checked yet.
+Checked on the moto g power 2021 with `app-gamepad`, through `adb shell input`: a gamepad's A and start keys, and a joystick's motion as the left stick, read as pad 0, named by Java. Then with a wired Xbox 360 pad on the phone's USB (adb over Wi-Fi), which Android names "Microsoft X-Box 360 pad": both sticks to their edges the right way, both triggers' analog pulls, the hat's up as the D-pad, both bumpers, View, Menu, and B, which stayed a pad's button and didn't send Android's Back.
 
 ## Tilt on Android, and app-tilt (2026-12-05)
 
