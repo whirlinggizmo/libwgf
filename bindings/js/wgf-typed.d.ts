@@ -6231,8 +6231,8 @@ export declare const FsTask: {
  * - Web: the browser's Gamepad API, which lists a pad only once one of its buttons is
  *   pressed on the page.
  * - Android: the activity's input events, in Android's standard pad layout. A pad is listed
- *   once it sends input, and its Back or Menu key, where it has one, stays Android's. No
- *   rumble.
+ *   once input is sent from it. Its Back or Menu key, where it has one, is left to Android.
+ *   Rumble isn't supported.
  * - macOS: no pads yet.
  */
 export declare const Gamepad: {
@@ -14839,7 +14839,7 @@ export declare const Window: {
      */
     readonly getHeight: typeof raw.wgf_window_get_height;
     /**
-     * Asks for the window to fill the screen, or to stop (default: off).
+     * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
      * The answer is wgf_window_is_fullscreen, not the return value.
      * - Returns false if there isn't anything to request (see wgf_window_can_fullscreen).
@@ -14856,11 +14856,16 @@ export declare const Window: {
      * Asked before the window opens, the window opens filling the screen. On the web the request
      * is deferred to the first tap.
      *
+     * On Android it is immersive mode. The system bars are hidden, and are shown for a moment by a
+     * swipe. The window is drawn under them and into a camera's cutout, which is then left out of
+     * the safe area. It is on from the start, and is retained as the application is brought back
+     * to the front.
+     *
      * The call is named request_ because the platform may refuse it, as every such call is.
      */
     readonly requestFullscreen: typeof raw.wgf_window_request_fullscreen;
     /**
-     * Asks for the window to fill the screen, or to stop (default: off).
+     * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
      * See Window.requestFullscreen for the rest.
      */
@@ -14868,7 +14873,7 @@ export declare const Window: {
     /**
      * Returns whether the window can fill the screen at all.
      *
-     * It is true on the desktop. On the web it is what the browser reports: false in a frame that
+     * It is true on the desktop and Android. On the web it is what the browser reports: false in a frame that
      * doesn't allow it. Ask before offering a fullscreen key.
      */
     readonly canFullscreen: typeof raw.wgf_window_can_fullscreen;
@@ -15061,7 +15066,8 @@ export declare const Window: {
      * Opens `url` in the system's browser, such as a store page or the credits' links.
      *
      * On the web it opens in a new tab, and only in the frame of an input, as browsers allow. On
-     * Android it is a view intent: the system's browser, or the application that opens that link.
+     * Android a view intent is started, so the link is opened in the system's browser, or in the
+     * application registered for that kind of link.
      *
      * Returns false for NULL, an empty URL, or one the system refused.
      */
@@ -15075,8 +15081,8 @@ export declare const Window: {
      * - On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what
      *   lies outside the canvas, each at most the window's size. A browser reports them only to a
      *   page whose viewport meta has viewport-fit=cover, as libwgf's pages do.
-     * - On Android, they are what the system bars and a display cutout cover of the window (its
-     *   root view's window insets): the navigation bar's side, at least.
+     * - On Android, they are what is covered of the window by the system bars and a display cutout
+     *   (its root view's window insets). In immersive mode the hidden bars are left out.
      * - On a desktop they are 0, since its window isn't covered.
      *
      * They are read as they are now, and change as the device turns or the window is resized.
@@ -15117,7 +15123,7 @@ export declare const Window: {
      *   (wgf_window_request_fullscreen).
      * - A refusal in fullscreen is warned about at the next frame, with the browser's reason.
      *
-     * On Android the activity is locked that way (setRequestedOrientation), and Android grants it.
+     * On Android the activity is locked that way (setRequestedOrientation), and the lock is granted.
      *
      * Returns false for a value that isn't an orientation, and where it can't be locked: on a
      * desktop, and in a browser without screen.orientation.lock (iOS).
@@ -15131,8 +15137,8 @@ export declare const Window: {
      * Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.
      *
      * The browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads
-     * ANY. On Android it is the activity's, which an APK's manifest sets first. It changes only at a
-     * frame's start.
+     * ANY. On Android it is the activity's lock, which is set first by an APK's manifest. It changes
+     * only at a frame's start.
      */
     readonly getOrientationLock: typeof raw.wgf_window_get_orientation_lock;
     /**

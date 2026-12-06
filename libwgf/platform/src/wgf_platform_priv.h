@@ -145,6 +145,12 @@ void wgf_platform_priv_android_apply_vsync(void);
 /* A key's event raised through sokol_app (wgf_platform_sokol_impl.c): SAPP_EVENTTYPE_KEY_DOWN or
  * _KEY_UP with a sapp_keycode, or _CHAR with a Unicode character; false before events flow. */
 bool wgf_platform_priv_android_key(int type, int code, unsigned modifiers, bool repeat);
+/* Android's fullscreen, immersive mode: the system bars hidden (a swipe shows them for a moment),
+ * the window drawn under them and into a display cutout's strip. Set on the activity's thread,
+ * where Android requires it, at the next turn of its looper (wgf_platform_system_android.c);
+ * whether it is set. */
+void wgf_platform_priv_android_set_immersive(bool immersive);
+bool wgf_platform_priv_android_is_immersive(void);
 #endif
 /* sokol_app only: before each frame, what the page's own elements were given since (the
  * web's on-screen keyboard: wgf_platform_priv_show_keyboard), delivered as the window's

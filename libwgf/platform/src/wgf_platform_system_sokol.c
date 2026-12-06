@@ -163,6 +163,10 @@ void wgf_platform_priv_set_title(const char *title)
 
 void wgf_platform_priv_set_fullscreen(bool fullscreen)
 {
+#if defined(__ANDROID__)
+    wgf_platform_priv_android_set_immersive(fullscreen); /* the system bars, on the activity's thread */
+    return;
+#endif
 #ifdef __EMSCRIPTEN__
     wgf_platform_priv_web_request_fullscreen(fullscreen); /* held for a tap when refused */
     return;
@@ -177,6 +181,9 @@ void wgf_platform_priv_set_fullscreen(bool fullscreen)
 
 bool wgf_platform_priv_is_fullscreen(void)
 {
+#if defined(__ANDROID__)
+    return wgf_platform_priv_android_is_immersive();
+#endif
 #ifdef __EMSCRIPTEN__
     return wgf_platform_priv_web_is_fullscreen();
 #endif

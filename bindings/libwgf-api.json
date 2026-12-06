@@ -349,7 +349,7 @@
   },
   {
    "path": "libwgf/platform/include/wgf_gamepad.h",
-   "overview": "Gamepads, read inside a tick or a frame.\n\nA read reports what changed since the previous tick, or the previous frame.\n\n- Up to 4 pads at once, numbered 0 to 3.\n- A pad retains its number while it is connected. A new pad receives the lowest free number, so\n  pad 0 stays player one until it is unplugged.\n- Pads are read once a frame, before its ticks. Reading starts with the first call that\n  reaches the pads: any call here, a pad binding, or the UI's. An application that never makes\n  one doesn't link any of the pads' code.\n\nEach platform reads pads its own way:\n- Linux: evdev, the kernel's input devices, checked for new pads every couple of seconds.\n- Windows: XInput.\n- Web: the browser's Gamepad API, which lists a pad only once one of its buttons is\n  pressed on the page.\n- Android: the activity's input events, in Android's standard pad layout. A pad is listed\n  once it sends input, and its Back or Menu key, where it has one, stays Android's. No\n  rumble.\n- macOS: no pads yet.",
+   "overview": "Gamepads, read inside a tick or a frame.\n\nA read reports what changed since the previous tick, or the previous frame.\n\n- Up to 4 pads at once, numbered 0 to 3.\n- A pad retains its number while it is connected. A new pad receives the lowest free number, so\n  pad 0 stays player one until it is unplugged.\n- Pads are read once a frame, before its ticks. Reading starts with the first call that\n  reaches the pads: any call here, a pad binding, or the UI's. An application that never makes\n  one doesn't link any of the pads' code.\n\nEach platform reads pads its own way:\n- Linux: evdev, the kernel's input devices, checked for new pads every couple of seconds.\n- Windows: XInput.\n- Web: the browser's Gamepad API, which lists a pad only once one of its buttons is\n  pressed on the page.\n- Android: the activity's input events, in Android's standard pad layout. A pad is listed\n  once input is sent from it. Its Back or Menu key, where it has one, is left to Android.\n  Rumble isn't supported.\n- macOS: no pads yet.",
    "order": [
     "wgf_gamepad_button_t",
     "wgf_gamepad_stick_t",
@@ -9489,7 +9489,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Asks for the window to fill the screen, or to stop (default: off).\n\nThe answer is wgf_window_is_fullscreen, not the return value.\n- Returns false if there isn't anything to request (see wgf_window_can_fullscreen).\n- Returns true if the request was made. That doesn't mean it was granted. Even on the\n  desktop, the switch has not happened yet when this returns.\n\nOn the web the browser grants it only inside a tap, a click, or a key press, and a frame\ncomes after those. So a refused request is retained, and repeated inside the next one.\n- Asked as Play is pressed, it is granted by that tap's release or the next.\n- Asked at start, it is granted by the player's first tap anywhere.\n- Once granted, it is no longer retained. A player who leaves fullscreen stays out until it is\n  requested again.\n\nAsked before the window opens, the window opens filling the screen. On the web the request\nis deferred to the first tap.\n\nThe call is named request_ because the platform may refuse it, as every such call is."
+   "doc": "Asks for the window to fill the screen, or to stop (default: off; on Android, on).\n\nThe answer is wgf_window_is_fullscreen, not the return value.\n- Returns false if there isn't anything to request (see wgf_window_can_fullscreen).\n- Returns true if the request was made. That doesn't mean it was granted. Even on the\n  desktop, the switch has not happened yet when this returns.\n\nOn the web the browser grants it only inside a tap, a click, or a key press, and a frame\ncomes after those. So a refused request is retained, and repeated inside the next one.\n- Asked as Play is pressed, it is granted by that tap's release or the next.\n- Asked at start, it is granted by the player's first tap anywhere.\n- Once granted, it is no longer retained. A player who leaves fullscreen stays out until it is\n  requested again.\n\nAsked before the window opens, the window opens filling the screen. On the web the request\nis deferred to the first tap.\n\nOn Android it is immersive mode. The system bars are hidden, and are shown for a moment by a\nswipe. The window is drawn under them and into a camera's cutout, which is then left out of\nthe safe area. It is on from the start, and is retained as the application is brought back\nto the front.\n\nThe call is named request_ because the platform may refuse it, as every such call is."
   },
   {
    "name": "wgf_window_is_fullscreen",
@@ -9515,7 +9515,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Returns whether the window can fill the screen at all.\n\nIt is true on the desktop. On the web it is what the browser reports: false in a frame that\ndoesn't allow it. Ask before offering a fullscreen key."
+   "doc": "Returns whether the window can fill the screen at all.\n\nIt is true on the desktop and Android. On the web it is what the browser reports: false in a frame that\ndoesn't allow it. Ask before offering a fullscreen key."
   },
   {
    "name": "wgf_window_set_position",
@@ -9977,7 +9977,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Opens `url` in the system's browser, such as a store page or the credits' links.\n\nOn the web it opens in a new tab, and only in the frame of an input, as browsers allow. On\nAndroid it is a view intent: the system's browser, or the application that opens that link.\n\nReturns false for NULL, an empty URL, or one the system refused."
+   "doc": "Opens `url` in the system's browser, such as a store page or the credits' links.\n\nOn the web it opens in a new tab, and only in the frame of an input, as browsers allow. On\nAndroid a view intent is started, so the link is opened in the system's browser, or in the\napplication registered for that kind of link.\n\nReturns false for NULL, an empty URL, or one the system refused."
   },
   {
    "name": "wgf_window_get_safe_inset_top",
@@ -9990,7 +9990,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Returns the safe area's insets: how far in from each edge of the window the display covers\nor reserves for itself, in logical pixels.\n\nThat covered area is a phone's notch, rounded corners, and home indicator, where a HUD and\nbuttons shouldn't go.\n- On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what\n  lies outside the canvas, each at most the window's size. A browser reports them only to a\n  page whose viewport meta has viewport-fit=cover, as libwgf's pages do.\n- On Android, they are what the system bars and a display cutout cover of the window (its\n  root view's window insets): the navigation bar's side, at least.\n- On a desktop they are 0, since its window isn't covered.\n\nThey are read as they are now, and change as the device turns or the window is resized.\nwgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;\nthe immediate UI lays out in it."
+   "doc": "Returns the safe area's insets: how far in from each edge of the window the display covers\nor reserves for itself, in logical pixels.\n\nThat covered area is a phone's notch, rounded corners, and home indicator, where a HUD and\nbuttons shouldn't go.\n- On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what\n  lies outside the canvas, each at most the window's size. A browser reports them only to a\n  page whose viewport meta has viewport-fit=cover, as libwgf's pages do.\n- On Android, they are what is covered of the window by the system bars and a display cutout\n  (its root view's window insets). In immersive mode the hidden bars are left out.\n- On a desktop they are 0, since its window isn't covered.\n\nThey are read as they are now, and change as the device turns or the window is resized.\nwgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;\nthe immediate UI lays out in it."
   },
   {
    "name": "wgf_window_get_safe_inset_right",
@@ -10048,7 +10048,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the\nlock released (ANY).\n\nThe answer is wgf_window_get_orientation_lock, a frame or more later, not the return value.\n\nOn the web this is the browser's screen.orientation.lock. Most browsers grant it only to a\npage in fullscreen on a phone (Android's Chrome).\n- Asked outside fullscreen, the request is retained, and repeated as the page goes fullscreen\n  (wgf_window_request_fullscreen).\n- A refusal in fullscreen is warned about at the next frame, with the browser's reason.\n\nOn Android the activity is locked that way (setRequestedOrientation), and Android grants it.\n\nReturns false for a value that isn't an orientation, and where it can't be locked: on a\ndesktop, and in a browser without screen.orientation.lock (iOS).\n\nWhere the lock is refused, a game says \"turn your device\" while wgf_window_get_orientation\nis the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,\nwhich requests the lock and draws that screen itself."
+   "doc": "Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the\nlock released (ANY).\n\nThe answer is wgf_window_get_orientation_lock, a frame or more later, not the return value.\n\nOn the web this is the browser's screen.orientation.lock. Most browsers grant it only to a\npage in fullscreen on a phone (Android's Chrome).\n- Asked outside fullscreen, the request is retained, and repeated as the page goes fullscreen\n  (wgf_window_request_fullscreen).\n- A refusal in fullscreen is warned about at the next frame, with the browser's reason.\n\nOn Android the activity is locked that way (setRequestedOrientation), and the lock is granted.\n\nReturns false for a value that isn't an orientation, and where it can't be locked: on a\ndesktop, and in a browser without screen.orientation.lock (iOS).\n\nWhere the lock is refused, a game says \"turn your device\" while wgf_window_get_orientation\nis the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,\nwhich requests the lock and draws that screen itself."
   },
   {
    "name": "wgf_window_get_orientation_lock",
@@ -10061,7 +10061,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.\n\nThe browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads\nANY. On Android it is the activity's, which an APK's manifest sets first. It changes only at a\nframe's start."
+   "doc": "Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.\n\nThe browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads\nANY. On Android it is the activity's lock, which is set first by an APK's manifest. It changes\nonly at a frame's start."
   },
   {
    "name": "wgf_window_can_lock_orientation",

@@ -28,8 +28,8 @@ extern "C" {
  * - Web: the browser's Gamepad API, which lists a pad only once one of its buttons is
  *   pressed on the page.
  * - Android: the activity's input events, in Android's standard pad layout. A pad is listed
- *   once it sends input, and its Back or Menu key, where it has one, stays Android's. No
- *   rumble.
+ *   once input is sent from it. Its Back or Menu key, where it has one, is left to Android.
+ *   Rumble isn't supported.
  * - macOS: no pads yet. */
 
 /* A pad's buttons, named by where they are on an Xbox-style pad, not by their labels. */

@@ -13,8 +13,8 @@
 
 /* The device's tilt rolling a ball: tilt the phone or tablet and the ball rolls that way, its
  * speed the tilt's. The tilt's status and readings are written above. A tap (or a click, or
- * Space) measures level again from how the device is held next. On a page that asks for
- * permission, the first tap asks. Escape quits where quitting means anything.
+ * Space) measures level again from how the device is held next. On a page where permission is
+ * required, it is requested at the first tap. Escape quits where quitting means anything.
  *
  * Without a sensor (a desktop) the status reads UNAVAILABLE and the ball stays put. */
 

@@ -10,17 +10,18 @@
 #include "wgf_platform_priv.h"
 #include "wgf_time.h"
 
-/* The device's tilt on Android, from its gravity sensor (the accelerometer where it doesn't have
- * one), read as the web's device orientation reads, so the shared code (wgf_platform_tilt.c)
- * takes both alike: beta, the front-to-back tilt (-180 to 180, 0 lying flat and 90 held upright),
- * and gamma, the side-to-side tilt (-90 to 90, the right edge down positive), from where gravity
- * points in the device's frame. The screen's angle is the display's rotation (Java's
- * Display.getRotation, through JNI, checked twice a second), counterclockwise as a page's is.
+/* The device's tilt on Android, read from its gravity sensor (from the accelerometer where the
+ * device doesn't have one). It is read as the web's device orientation is, so both are read alike
+ * by the shared code (wgf_platform_tilt.c). Beta is the front-to-back tilt (-180 to 180, 0 lying
+ * flat and 90 held upright). Gamma is the side-to-side tilt (-90 to 90, positive with the right
+ * edge down). Both are derived from where gravity points in the device's frame. The screen's
+ * angle is the display's rotation (Java's Display.getRotation, through JNI, checked twice a
+ * second), counterclockwise as a page's is.
  *
- * The sensor's events arrive on sokol_app's thread's looper, which frames run on, through a
- * callback that keeps the newest; the frame's take hands it over. STARTING until the first one;
- * UNAVAILABLE without a sensor, or with no reading 1.5 s after the start (a later one still turns
- * it ON, as on the web). */
+ * The sensor's events are delivered to the looper of sokol_app's thread, on which frames run, and
+ * the newest is retained by a callback and handed over at the frame's take. The status is STARTING
+ * until the first reading. It is UNAVAILABLE without a sensor, or when 1.5 s pass after the start
+ * without a reading (a later reading still turns it ON, as on the web). */
 
 #define RATE_MICROSECONDS 16667 /* 60 a second */
 #define ROTATION_SECONDS 0.5
@@ -67,7 +68,7 @@ static double display_rotation(double fallback)
     return rotation >= 0 && rotation <= 3 ? 90.0 * rotation : fallback;
 }
 
-/* The sensor's events, as the looper hands them over: the newest kept. */
+/* The sensor's events, as they are delivered by the looper: the newest is retained. */
 static int on_events(int fd, int events, void *data)
 {
     ASensorEvent event;
@@ -79,7 +80,7 @@ static int on_events(int fd, int events, void *data)
         fresh = true;
         status = WGF_TILT_STATUS_ON;
     }
-    return 1; /* keep receiving */
+    return 1; /* events are still wanted */
 }
 
 wgf_tilt_status_t wgf_platform_priv_tilt_start(void)

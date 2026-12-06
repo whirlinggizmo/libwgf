@@ -14,7 +14,7 @@ It builds against the libwgf the `WGF_HOME` environment variable names: an unpac
 
 `src/main.c` sets an 800 by 600 design, fitted to any window or screen with bars (`wgf_presentation_set`; libwgf's `wgf_presentation.h` has the other modes): draw in those coordinates whatever the window's size.
 
-The Android build requires the Android SDK (`ANDROID_HOME`) with the NDK, build-tools, and platform libwgf pins, and a JDK; libwgf's `cmake/android.cmake` and `cmake/wgf_apk.cmake` name them. The APK is signed with a debug key, made once in your user cache. It allows landscape only, as the design is (`ANDROID_ORIENTATION` in `CMakeLists.txt`). Its id is `org.libwgf.<name>` until you set `ANDROID_ID` there. Its log: `adb logcat -s libwgf stdout`.
+The Android build requires the Android SDK (`ANDROID_HOME`) with the NDK, build-tools, and platform pinned by libwgf, and a JDK. They are named in libwgf's `cmake/android.cmake` and `cmake/wgf_apk.cmake`. The APK is signed with a debug key, which is made once in the user cache. It is limited to landscape, as the design is (`ANDROID_ORIENTATION` in `CMakeLists.txt`). Its id is `org.libwgf.<name>` until `ANDROID_ID` is set there. Its log is read with `adb logcat -s libwgf stdout`.
 
 The web build serves as it is from `build-web/@NAME@/` (`python3 -m http.server` there): its page is `web/index.html`, written from libwgf's the first time it builds for the web, and the application's to change. `assets/` is copied beside the application at each build, natively and on the web.
 

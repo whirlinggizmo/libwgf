@@ -3,9 +3,12 @@
 #include <android/input.h>
 #include <android/keycodes.h>
 #include <android/log.h>
+#include <android/looper.h>
+#include <fcntl.h>
 #include <android/native_activity.h>
 #include <android/native_window.h>
 #include <pthread.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,6 +41,10 @@ static sapp_desc started;
 static bool has_started;
 
 static void read_window_state(void);
+static atomic_bool immersive_wanted, immersive_shown; /* immersive mode's, below */
+static bool thrown(JNIEnv *env);
+static jobject activity_object(JNIEnv *env, jobject object, const char *method, const char *signature);
+static void start_ui_thread(const ANativeActivity *activity, bool immersive);
 
 bool (*wgf_platform_priv_android_input)(const AInputEvent *event);
 
@@ -166,7 +173,7 @@ static uint32_t typed_char(const AInputEvent *event)
 }
 
 /* A key from a keyboard: its down and up, and on a down the character it types (but a control
- * character, which the key's own event says). Taken unless Android keeps it. */
+ * character, which is conveyed by the key's own event). Consumed unless it is left to Android. */
 static bool on_key(const AInputEvent *event)
 {
     const int32_t action = AKeyEvent_getAction(event);
@@ -310,7 +317,98 @@ sapp_desc sokol_main(int argc, char *argv[])
         started.frame_cb = quit_at_once;
     }
     started.android.native_event_cb = offer_input;
+    if (activity != NULL) start_ui_thread(activity, started.fullscreen);
     return started;
+}
+
+/* ---- immersive mode, on the activity's thread ------------------------------------------------ */
+
+/* Android hides its bars only on the activity's own thread, which runs sokol_main and the
+ * activity's callbacks, not frames. sokol_main registers a pipe with that thread's looper, so a
+ * byte written to it from any thread runs apply_immersive there (as sokol_app signals its own
+ * thread). It is applied at the start, on each change, and as the activity regains focus, after
+ * which Android may have shown the bars again. */
+static int ui_pipe[2] = {-1, -1};
+
+static void apply_immersive(JNIEnv *env, jobject activity)
+{
+    /* View.SYSTEM_UI_FLAG_: LAYOUT_STABLE, LAYOUT_HIDE_NAVIGATION, LAYOUT_FULLSCREEN, HIDE_NAVIGATION,
+       FULLSCREEN, IMMERSIVE_STICKY */
+    const bool wanted = atomic_load(&immersive_wanted);
+    const jint flags = wanted ? 0x100 | 0x200 | 0x400 | 0x2 | 0x4 | 0x1000 : 0;
+    jobject window = activity_object(env, activity, "getWindow", "()Landroid/view/Window;");
+    jobject view = window != NULL ? activity_object(env, window, "getDecorView", "()Landroid/view/View;") : NULL;
+    jobject layout =
+        window != NULL ? activity_object(env, window, "getAttributes", "()Landroid/view/WindowManager$LayoutParams;")
+                       : NULL;
+    if (layout != NULL) { /* a cutout's strip drawn into (SHORT_EDGES), or left (DEFAULT): API 28 */
+        jclass class = (*env)->GetObjectClass(env, layout);
+        jfieldID mode = (*env)->GetFieldID(env, class, "layoutInDisplayCutoutMode", "I");
+        if (!thrown(env) && mode != NULL) {
+            jclass window_class = (*env)->GetObjectClass(env, window);
+            (*env)->SetIntField(env, layout, mode, wanted ? 1 : 0);
+            (*env)->CallVoidMethod(
+                env, window,
+                (*env)->GetMethodID(env, window_class, "setAttributes", "(Landroid/view/WindowManager$LayoutParams;)V"),
+                layout);
+            thrown(env);
+            (*env)->DeleteLocalRef(env, window_class);
+        }
+        (*env)->DeleteLocalRef(env, class);
+        (*env)->DeleteLocalRef(env, layout);
+    }
+    if (view != NULL) {
+        jclass class = (*env)->GetObjectClass(env, view);
+        (*env)->CallVoidMethod(env, view, (*env)->GetMethodID(env, class, "setSystemUiVisibility", "(I)V"), flags);
+        if (!thrown(env)) atomic_store(&immersive_shown, wanted);
+        (*env)->DeleteLocalRef(env, class);
+        (*env)->DeleteLocalRef(env, view);
+    }
+    if (window != NULL) (*env)->DeleteLocalRef(env, window);
+}
+
+/* The activity's thread, woken by the pipe. */
+static int on_ui_thread(int fd, int events, void *data)
+{
+    const ANativeActivity *activity = sapp_android_get_native_activity();
+    char drained[16];
+    (void)events, (void)data;
+    while (read(fd, drained, sizeof(drained)) > 0) {
+    }
+    if (activity != NULL) apply_immersive(activity->env, activity->clazz);
+    return 1; /* the pipe is still watched */
+}
+
+static void post_to_ui(void)
+{
+    const char wake = 1;
+    if (ui_pipe[1] >= 0 && write(ui_pipe[1], &wake, 1) < 0) {
+        /* full: a wake is already waiting */
+    }
+}
+
+/* In sokol_main, on the activity's thread: the pipe, and the start's state applied. */
+static void start_ui_thread(const ANativeActivity *activity, bool immersive)
+{
+    ALooper *looper = ALooper_forThread();
+    atomic_store(&immersive_wanted, immersive);
+    if (looper != NULL && pipe(ui_pipe) == 0) {
+        fcntl(ui_pipe[0], F_SETFL, O_NONBLOCK);
+        fcntl(ui_pipe[1], F_SETFL, O_NONBLOCK);
+        ALooper_addFd(looper, ui_pipe[0], ALOOPER_POLL_CALLBACK, ALOOPER_EVENT_INPUT, on_ui_thread, NULL);
+    }
+    apply_immersive(activity->env, activity->clazz);
+}
+
+void wgf_platform_priv_android_set_immersive(bool immersive)
+{
+    atomic_store(&immersive_wanted, immersive);
+    post_to_ui();
+}
+
+bool wgf_platform_priv_android_is_immersive(void)
+{
+    return atomic_load(&immersive_shown);
 }
 
 void wgf_platform_priv_sokol_hold(bool hold)
@@ -421,7 +519,7 @@ static bool thrown(JNIEnv *env)
     return true;
 }
 
-/* An object method of the activity's with no arguments, returning an object (a local
+/* An object method without arguments, returning an object (a local
  * reference), or NULL. */
 static jobject activity_object(JNIEnv *env, jobject object, const char *method, const char *signature)
 {
@@ -464,7 +562,7 @@ bool wgf_platform_priv_open_url(const char *url)
         (*env)->CallVoidMethod(env, activity->clazz,
                                (*env)->GetMethodID(env, class, "startActivity", "(Landroid/content/Intent;)V"), intent);
         (*env)->DeleteLocalRef(env, class);
-        started = !thrown(env); /* ActivityNotFoundException: nothing opens it */
+        started = !thrown(env); /* ActivityNotFoundException: the link isn't opened by any application */
     }
     if (intent != NULL) (*env)->DeleteLocalRef(env, intent);
     if (uri != NULL) (*env)->DeleteLocalRef(env, uri);
@@ -480,7 +578,7 @@ static bool keyboard_shown;
 /* The on-screen keyboard, through Java's InputMethodManager: NativeActivity's own call
  * (ANativeActivity_showSoftInput, sokol_app's) doesn't show it. Shown for the activity's window
  * (showSoftInput on its decor view, else toggleSoftInput, as the view isn't a text editor), hidden
- * from its window. Its keys arrive as a keyboard's (on_key), as NativeActivity has no input
+ * from its window. Its keys arrive as a keyboard's (on_key), as NativeActivity doesn't provide an input
  * connection for an IME to type through. */
 static void soft_keyboard(bool shown)
 {
@@ -576,9 +674,10 @@ int wgf_platform_priv_get_os(void)
     return 5;
 }
 
-/* The safe insets, in the surface's pixels: what the root view's window insets (the system bars
- * and a display cutout) cover of the window, scaled from the screen's pixels to the surface's
- * where the intent fixed its size. Read twice a second (wgf_platform_priv_sokol_poll). */
+/* The safe insets, in the surface's pixels: what the root view's window insets (the system bars,
+ * unless immersive mode hides them, and a display cutout) cover of the window, scaled from the
+ * screen's pixels to the surface's where the intent fixed its size. Read twice a second
+ * (wgf_platform_priv_sokol_poll). */
 static int safe_insets[4];
 static int screen_size[2]; /* the decor view's, in the screen's pixels */
 static double next_insets;
@@ -604,7 +703,7 @@ static void read_safe_insets(JNIEnv *env, const ANativeActivity *activity)
     if (insets != NULL) {
         jclass class = (*env)->GetObjectClass(env, insets);
         jobject cutout = activity_object(env, insets, "getDisplayCutout", "()Landroid/view/DisplayCutout;");
-        for (i = 0; i < 4; i++) {
+        for (i = 0; i < 4 && !atomic_load(&immersive_shown); i++) { /* hidden bars don't cover anything */
             jmethodID id = (*env)->GetMethodID(env, class, getters[i], "()I");
             read[i] = id != NULL ? (int)(*env)->CallIntMethod(env, insets, id) : 0;
             if (thrown(env)) read[i] = 0;
@@ -684,6 +783,10 @@ static void read_window_state(void)
     JNIEnv *env = (JNIEnv *)wgf_platform_priv_android_java();
     const ANativeActivity *activity = sapp_android_get_native_activity();
     const double now = wgf_time_get_seconds();
+    static bool was_focused;
+    const bool focused = sapp_window_focused();
+    if (focused && !was_focused && atomic_load(&immersive_wanted)) post_to_ui(); /* Android may show them again */
+    was_focused = focused;
     if (env == NULL || activity == NULL) return;
     if (lock_stale) {
         jclass class = (*env)->GetObjectClass(env, activity->clazz);

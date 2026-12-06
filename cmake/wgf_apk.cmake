@@ -11,7 +11,7 @@
 # Both in one run pack, then install and start.
 #
 # The APK's activity is Android's NativeActivity, which loads the library and calls sokol_app's
-# entry, so there isn't any Java. The steps:
+# entry, so Java code isn't required. The steps:
 # - a manifest, linked with aapt2 against the pinned SDK platform's android.jar;
 # - the library, added under lib/arm64-v8a/ with aapt;
 # - WGF_APK_ASSETS' files under the APK's assets/assets/. libwgf's root on Android is the APK's

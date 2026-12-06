@@ -9,6 +9,11 @@
 #include "wgf_core_format_priv.h"
 
 #define TITLE_SIZE 256
+#if defined(__ANDROID__)
+#define FULLSCREEN_DEFAULT true /* the system bars hidden: a phone's game fills the screen */
+#else
+#define FULLSCREEN_DEFAULT false
+#endif
 
 static struct {
     bool open;
@@ -24,7 +29,7 @@ static struct {
     bool mouse_locked; /* requested before the window opened */
     bool size_set;     /* by the application, not the default */
     bool msaa;
-} window = {false, "libwgf", 1024, 768, false, true, true, true, false, true, true, false, false, false};
+} window = {false, "libwgf", 1024, 768, FULLSCREEN_DEFAULT, true, true, true, false, true, true, false, false, false};
 
 static wgf_platform_priv_fitting_t fitting; /* wgf_presentation_set's; NULL for NONE */
 

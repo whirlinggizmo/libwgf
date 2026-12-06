@@ -17,10 +17,11 @@
  * NORTH both, each for half a second; WEST stops it. The safe area (a phone's notch,
  * rounded corners, home indicator) is drawn as a frame inset by it, the window's edge
  * outside it; on a desktop it is the whole window. Orientation: the window's shape, and the
- * lock held; L requests landscape, P portrait, A releases the lock, F requests fullscreen (a
- * browser locks only there, and only on a phone). A tap (or click) on the upper half steps
- * through landscape, portrait, and released, for a phone without keys. U, or a tap on the lower
- * half, opens libwgf's page in the system's browser. Escape quits where quitting means
+ * lock held; L requests landscape, P portrait, A releases the lock, F turns fullscreen on or off
+ * (a browser locks only there, and only on a phone; on Android, where it starts on, the bars).
+ * A tap (or click) on the upper half steps through landscape, portrait, and released, for a
+ * phone without keys. U, or a tap on the lower half, opens libwgf's page in the system's
+ * browser. Escape quits where quitting means
  * anything. */
 
 static const char *orientation_name(wgf_window_orientation_t orientation)

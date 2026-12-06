@@ -9,21 +9,22 @@
 #include "wgf_platform_priv.h"
 #include "wgf_time.h"
 
-/* Gamepads on Android, from the activity's input events. sokol_app hands each event to libwgf
- * first (wgf_platform_priv_android_input, which this sets while pads are open). An event from a
- * gamepad or a joystick is a pad's, and is taken here: sokol_app would read a stick's motion as
- * a touch, and Android a pad's B as Back.
+/* Gamepads on Android, read from the activity's input events. Each event is offered to libwgf
+ * before sokol_app reads it (wgf_platform_priv_android_input, which is set here while pads are
+ * open). An event from a gamepad or a joystick is a pad's, and is consumed here: otherwise a
+ * stick's motion would be read by sokol_app as a touch, and a pad's B by Android as Back.
  *
- * - The first four devices that send a pad's input take the slots, the lowest free first. A pad
- *   is detected at its first input, as a browser lists one only after a press.
- * - Keys and axes are Android's standard pad layout, which Android maps each pad to itself: A,
- *   B, X, Y, the shoulders, select, start, mode, the sticks' clicks, and the D-pad as keys; the
- *   left stick X and Y, the right Z and RZ, the triggers LTRIGGER and RTRIGGER (or BRAKE and
- *   GAS), and the D-pad as the hat's X and Y too. NativeActivity doesn't turn a hat into D-pad
- *   keys, so both drive the D-pad.
- * - The pad's name, and whether it is still attached (checked once a second), come from Java's
- *   InputDevice through JNI, from sokol_app's thread, which events and frames both run on.
- * - No rumble: a pad's vibrator is Java's alone. */
+ * - The slots are occupied by the first four devices from which a pad's input is sent, the
+ *   lowest free first. A pad is listed at its first input, as one is listed by a browser after
+ *   a press.
+ * - Keys and axes follow Android's standard pad layout, to which each pad is mapped by Android.
+ *   A, B, X, Y, the shoulders, select, start, mode, the sticks' clicks, and the D-pad are read as
+ *   keys. The left stick is read from X and Y, the right from Z and RZ, and the triggers from
+ *   LTRIGGER and RTRIGGER (or BRAKE and GAS). The D-pad is read from the hat's X and Y too, as a
+ *   hat isn't converted to D-pad keys by NativeActivity, so both drive the D-pad.
+ * - The pad's name, and whether it is still attached (checked once a second), are read from
+ *   Java's InputDevice through JNI, on sokol_app's thread, on which events and frames both run.
+ * - Rumble isn't supported, as a pad's vibrator is reached only from Java. */
 
 #define CHECK_SECONDS 1.0
 
@@ -97,7 +98,7 @@ static bool device_attached(int32_t device)
     return true;
 }
 
-/* The slot of `device`, taking the lowest free one for a new pad; -1 when all four are taken. */
+/* The slot of `device`, the lowest free one for a new pad; -1 when all four are occupied. */
 static int slot_of(int32_t device)
 {
     int i;
@@ -146,7 +147,7 @@ static float larger(float a, float b)
     return a > b ? a : b;
 }
 
-/* One event: a pad's taken (true), anything else left to sokol_app (false). */
+/* One event: a pad's is consumed (true), and anything else is left to sokol_app (false). */
 static bool on_event(const AInputEvent *event)
 {
     const int32_t source = AInputEvent_getSource(event);
