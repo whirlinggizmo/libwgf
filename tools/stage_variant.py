@@ -20,6 +20,7 @@ the full web host linked from its archive (wgf-host.js and .wasm, every call exp
 the JS binding in js/ runs on. An application's export trims its own. Standard library only.
 """
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -70,6 +71,10 @@ def main():
         print(f'stage_variant: no {archive.relative_to(home).as_posix()} after the install: '
               'cmake/wgf_variant.cmake named this variant otherwise')
         return 1
+    # The archive is dated at the staging, not at its build. The build's time is retained by cmake
+    # --install, so an application linked between the build and the staging wasn't relinked: the
+    # staged archive was seen by its build tool as older than the application.
+    os.utime(archive)
     if variants.is_web(name):
         try:
             webhost.build(name, out=lib, stage=False)
