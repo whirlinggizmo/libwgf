@@ -820,7 +820,8 @@ export const WGF_MOUSE_CURSOR_NOT_ALLOWED = 10;
  * The device's tilt, for a game steered by tilting a phone or a tablet.
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
- * page's device orientation. Natively it is UNAVAILABLE. Ask for it with wgf_tilt_request,
+ * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request,
  * then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;

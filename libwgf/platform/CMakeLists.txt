@@ -30,9 +30,11 @@ else()
     set(platform_gamepad_source src/wgf_platform_gamepad_none.c)
 endif()
 
-# tilt: the page's device orientation, or none
+# tilt: the page's device orientation, Android's gravity sensor, or none
 if(EMSCRIPTEN AND NOT WGF_HEADLESS)
     set(platform_tilt_source src/wgf_platform_tilt_web.c)
+elseif(ANDROID AND NOT WGF_HEADLESS)
+    set(platform_tilt_source src/wgf_platform_tilt_android.c)
 else()
     set(platform_tilt_source src/wgf_platform_tilt_none.c)
 endif()

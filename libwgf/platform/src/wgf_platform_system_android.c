@@ -37,6 +37,28 @@ static bool has_started;
 
 bool (*wgf_platform_priv_android_input)(const AInputEvent *event);
 
+static pthread_key_t attached;
+static bool has_key;
+
+static void detach(void *vm)
+{
+    (*(JavaVM *)vm)->DetachCurrentThread((JavaVM *)vm);
+}
+
+void *wgf_platform_priv_android_java(void)
+{
+    const ANativeActivity *activity = sapp_android_get_native_activity();
+    JNIEnv *env = NULL;
+    JavaVM *vm;
+    if (activity == NULL) return NULL;
+    vm = activity->vm;
+    if ((*vm)->GetEnv(vm, (void **)&env, JNI_VERSION_1_6) == JNI_OK) return env;
+    if ((*vm)->AttachCurrentThread(vm, &env, NULL) != JNI_OK) return NULL;
+    if (!has_key) has_key = pthread_key_create(&attached, detach) == 0;
+    if (has_key) pthread_setspecific(attached, vm);
+    return env;
+}
+
 /* Each input event, offered to libwgf's own reader (the pads) before sokol_app reads it. */
 static bool offer_input(const void *event)
 {

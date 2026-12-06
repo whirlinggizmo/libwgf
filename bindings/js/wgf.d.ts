@@ -524,7 +524,8 @@ export type wgf_mouse_cursor_t = typeof WGF_MOUSE_CURSOR_DEFAULT | typeof WGF_MO
  * The device's tilt, for a game steered by tilting a phone or a tablet.
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
- * page's device orientation. Natively it is UNAVAILABLE. Ask for it with wgf_tilt_request,
+ * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request,
  * then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;

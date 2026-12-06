@@ -12,7 +12,8 @@ extern "C" {
 /* The device's tilt, for a game steered by tilting a phone or a tablet.
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
- * page's device orientation. Natively it is UNAVAILABLE. Ask for it with wgf_tilt_request,
+ * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request,
  * then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;
@@ -31,8 +32,9 @@ typedef enum wgf_tilt_status_t {
     WGF_TILT_STATUS_STARTING = 2,        /* requested, without a reading yet */
     WGF_TILT_STATUS_ON = 3,
     WGF_TILT_STATUS_REFUSED = 4,     /* the player refused the permission */
-    WGF_TILT_STATUS_UNAVAILABLE = 5, /* no sensor: natively, or no reading 1.5 s after the page has focus
-                                        (a later reading still turns it ON) */
+    WGF_TILT_STATUS_UNAVAILABLE = 5, /* no sensor: on a desktop, or no reading 1.5 s after the start
+                                        (on a page, after it has focus; a later reading still turns it
+                                        ON) */
     WGF_TILT_STATUS_NEEDS_HTTPS = 6  /* the page isn't secure, so the browser doesn't read an orientation */
 } wgf_tilt_status_t;
 

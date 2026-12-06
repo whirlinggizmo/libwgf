@@ -128,6 +128,9 @@ void wgf_platform_priv_sokol_hold(bool hold);
  * NULL for none. Defined in wgf_platform_system_android.c. */
 typedef struct AInputEvent AInputEvent;
 extern bool (*wgf_platform_priv_android_input)(const AInputEvent *event);
+/* Android: the calling thread's JNI environment (a JNIEnv *), the thread attached to Java once
+ * and detached as it ends; NULL without an activity. */
+void *wgf_platform_priv_android_java(void);
 #endif
 /* sokol_app only: run the window `app` describes. sapp_run where the application owns its
  * entry; on Android it is kept for sokol_main to return, once the application's main has. */
