@@ -35,6 +35,14 @@ int main(int argc, char *argv[]); /* the application's */
 static sapp_desc started;
 static bool has_started;
 
+bool (*wgf_platform_priv_android_input)(const AInputEvent *event);
+
+/* Each input event, offered to libwgf's own reader (the pads) before sokol_app reads it. */
+static bool offer_input(const void *event)
+{
+    return wgf_platform_priv_android_input != NULL && wgf_platform_priv_android_input((const AInputEvent *)event);
+}
+
 void wgf_platform_priv_sokol_start(const sapp_desc *app)
 {
     started = *app;
@@ -151,6 +159,7 @@ sapp_desc sokol_main(int argc, char *argv[])
         started.init_cb = quit_at_once;
         started.frame_cb = quit_at_once;
     }
+    started.android.native_event_cb = offer_input;
     return started;
 }
 

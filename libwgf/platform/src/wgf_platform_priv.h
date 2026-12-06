@@ -121,6 +121,14 @@ void wgf_platform_priv_gpu_keep(bool keep);
  * end (false). On the web, main returns while the browser runs the frames, which
  * would otherwise end the application before the first; natively, nothing to do. */
 void wgf_platform_priv_sokol_hold(bool hold);
+
+#if defined(__ANDROID__)
+/* Android: what sees each of the activity's input events before sokol_app does, returning true
+ * for one it took (gamepads' events, wgf_platform_gamepad_android.c, set while pads are open);
+ * NULL for none. Defined in wgf_platform_system_android.c. */
+typedef struct AInputEvent AInputEvent;
+extern bool (*wgf_platform_priv_android_input)(const AInputEvent *event);
+#endif
 /* sokol_app only: run the window `app` describes. sapp_run where the application owns its
  * entry; on Android it is kept for sokol_main to return, once the application's main has. */
 void wgf_platform_priv_sokol_start(const sapp_desc *app);
