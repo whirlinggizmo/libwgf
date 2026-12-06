@@ -109,7 +109,6 @@ static struct {
 
 static struct {
     sort_key_t *keys, *spare; /* spare: the merge's */
-    item_t *moved;
     int capacity;
 } sorting;
 
@@ -211,7 +210,6 @@ static void stop(void)
     free(frame.texts);
     free(sorting.keys);
     free(sorting.spare);
-    free(sorting.moved);
     memset(&sorting, 0, sizeof(sorting));
     free(frame.instances);
     free(frame.joints);
@@ -1112,14 +1110,12 @@ static void sort_items(int first, int count)
         sort_key_t *keys = (sort_key_t *)realloc(sorting.keys, sizeof(sort_key_t) * (size_t)count);
         sort_key_t *spare =
             keys != NULL ? (sort_key_t *)realloc(sorting.spare, sizeof(sort_key_t) * (size_t)count) : NULL;
-        item_t *moved = spare != NULL ? (item_t *)realloc(sorting.moved, sizeof(item_t) * (size_t)count) : NULL;
         if (keys != NULL) sorting.keys = keys;
         if (spare != NULL) sorting.spare = spare;
-        if (moved == NULL) { /* out of memory: sorted whole, slower */
+        if (keys == NULL || spare == NULL) { /* out of memory: sorted whole, slower */
             qsort(&frame.items[first], (size_t)count, sizeof(item_t), compare_items);
             return;
         }
-        sorting.moved = moved;
         sorting.capacity = count;
     }
     for (i = 0; i < count; i++) {
@@ -1133,8 +1129,23 @@ static void sort_items(int first, int count)
         key->additive = item->additive;
     }
     sort_keys(sorting.keys, sorting.spare, count);
-    for (i = 0; i < count; i++) sorting.moved[i] = frame.items[sorting.keys[i].item];
-    memcpy(&frame.items[first], sorting.moved, sizeof(item_t) * (size_t)count);
+    /* The items moved into their order where they are, a cycle of the permutation at a time:
+     * each item is moved once, and one is held aside per cycle. A copy into a spare array and back
+     * moved each twice, which was a tenth of drawing 200 robots on a phone. A key's item is set to
+     * -1 once its place is filled. */
+    for (i = 0; i < count; i++) {
+        item_t held;
+        int at = i, from;
+        if (sorting.keys[i].item < 0 || sorting.keys[i].item == first + i) continue;
+        held = frame.items[first + i];
+        while ((from = sorting.keys[at].item - first) != i) {
+            frame.items[first + at] = frame.items[first + from];
+            sorting.keys[at].item = -1;
+            at = from;
+        }
+        frame.items[first + at] = held;
+        sorting.keys[at].item = -1;
+    }
 }
 
 /* A text on the stage (its kind's place_3d, wgf_gfx_text.c), culled by the box around its

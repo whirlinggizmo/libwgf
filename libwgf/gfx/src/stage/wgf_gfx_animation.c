@@ -207,7 +207,7 @@ static void sample(const wgf_gfx_priv_mesh_channel_t *c, float t, float out[4], 
     const bool cubic = c->interpolation == WGF_GFX_PRIV_MESH_LERP_CUBIC;
     const int stride = cubic ? comp * 3 : comp, at = cubic ? comp : 0; /* a key's value within its stride */
     int lo = 0, hi = c->key_count - 1, k;
-    bool unit = false; /* true once nlerp has made it unit */
+    bool unit = true; /* a key as it is: its file's loader made each rotation key unit */
     float u, dt;
     if (c->key_count == 1 || t <= c->times[0]) {
         memcpy(out, &c->values[at], sizeof(float) * (size_t)comp);
@@ -232,6 +232,7 @@ static void sample(const wgf_gfx_priv_mesh_channel_t *c, float t, float out[4], 
             if (c->interpolation == WGF_GFX_PRIV_MESH_LERP_STEP) {
                 memcpy(out, a, sizeof(float) * (size_t)comp);
             } else if (cubic) {
+                unit = false; /* a spline's point between unit keys isn't unit */
                 const float *out_tangent = a + comp, *in_tangent = b - comp;
                 const float u2 = u * u, u3 = u2 * u;
                 const float h00 = 2.0f * u3 - 3.0f * u2 + 1.0f, h10 = u3 - 2.0f * u2 + u;
@@ -253,13 +254,12 @@ static void sample(const wgf_gfx_priv_mesh_channel_t *c, float t, float out[4], 
                     out[0] = out[1] = out[2] = 0.0f;
                     out[3] = 1.0f;
                 }
-                unit = true;
             } else {
                 for (k = 0; k < comp; k++) out[k] = a[k] + (b[k] - a[k]) * u;
             }
         }
     }
-    if (comp == 4 && !unit) { /* a spline's, and a file's own keys, kept unit */
+    if (comp == 4 && !unit) { /* a spline's point made unit */
         const wgf_quat_t q = wgf_quat_normalize(wgf_quat_make(out[0], out[1], out[2], out[3]));
         out[0] = q.x;
         out[1] = q.y;

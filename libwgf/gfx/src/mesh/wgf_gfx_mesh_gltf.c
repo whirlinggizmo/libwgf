@@ -704,6 +704,14 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
             for (k = 0; k < channel->key_count * (cubic ? 3 : 1); k++) {
                 cgltf_accessor_read_float(sampler->output, (cgltf_size)k, &channel->values[k * comp], (cgltf_size)comp);
             }
+            /* a rotation's keys made unit once, here, so a key used as it is (a clip's ends, a step,
+               a channel of one key) isn't normalized again each frame; a cubic channel's tangents,
+               between its keys, are left as they are */
+            for (k = 0; path == WGF_GFX_PRIV_MESH_PATH_ROTATION && k < channel->key_count; k++) {
+                float *v = &channel->values[(size_t)k * (size_t)comp * (cubic ? 3u : 1u) + (cubic ? (size_t)comp : 0u)];
+                const wgf_quat_t q = wgf_quat_normalize(wgf_quat_make(v[0], v[1], v[2], v[3]));
+                v[0] = q.x, v[1] = q.y, v[2] = q.z, v[3] = q.w;
+            }
             for (k = 0; k < channel->key_count; k++) {
                 cgltf_accessor_read_float(sampler->input, (cgltf_size)k, &channel->times[k], 1);
                 if (!isfinite(channel->times[k]) || (k > 0 && channel->times[k] < channel->times[k - 1])) {

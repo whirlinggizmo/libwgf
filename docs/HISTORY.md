@@ -3121,3 +3121,15 @@ Vulkan was considered for Android, to save the CPU's time in the GL driver. That
 
 So Vulkan was deferred: half the driver's time would save 0.7 to 1.5 ms. libwgf's own code was found to be the cost, the frame at 200 robots limited by it. Of libwgf's time, 40 to 60% was animation (a clip's sampling, `evaluate`; `pose`; the joint matrices; `place_skin`), 20 to 30% the draw recording (`draw_through`, `flush`), and 11 to 13% each actor's world transform found again (`wgf_gfx_priv_actor_world_of`, `_actor_of_silently`). Only one of the phone's eight cores was used.
 
+## Rotation keys made unit at load, and items reordered in place (2026-12-06)
+
+Two of libwgf's costs on a phone's render thread were taken on first, from the profile in the entry before.
+
+A rotation key was normalized each frame wherever it was used as it is: a clip's first or last key, a step, a channel of one key. That was a quarter of `evaluate`. Each rotation key is now made unit once, as its glTF file is loaded (a cubic channel's key, not its tangents), and used as stored. Where a key is used as it is, the result is the same to the bit. An interpolated rotation starts from unit keys rather than near-unit ones, so it may differ in its last bits.
+
+A draw's items were sorted by their keys, then copied whole (about 200 bytes each) into a spare array and back. They are now moved into their order where they are, a cycle of the permutation at a time, each moved once, and the spare array is gone.
+
+On the moto g power 2021 (release, 1280 by 720), against d0f4626 run alternately with it: 50 robots 10.4 to 9.7 ms a frame, 200 robots 29.1 to 28.1; the lit, shadowed women about the same, their frames mostly the GPU's. As the render thread's CPU time (simpleperf), 200 women 35.0 to 33.0 ms a frame of libwgf's code, 200 robots unchanged within the noise. A matrix product for affine matrices (36 multiplies, not 64) was tried for posing and the joint matrices, and was taken out: on ARM the 4 by 4 product is vectorized, and the affine one, scalar, wasn't faster.
+
+Each frame every skeleton node is still sampled, written into its actor and multiplied down the tree, looked up again for the joint matrices, and walked again by the draw, each time through a handle's lookup. That is next (ROADMAP).
+
