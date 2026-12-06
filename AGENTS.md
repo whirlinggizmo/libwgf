@@ -14,6 +14,7 @@ Each is CONVENTIONS.md's; the words here only find it.
 - Third-party source in `deps/`, never fetched ("Dependencies").
 - Tools in Python, standard library only; nothing in shell; no regular expressions over C source ("Tooling").
 - Which doc is true, and what moves to HISTORY.md ("Docs").
+- How prose reads, in docs, comments, and commit messages: passive voice (what is done, not who does it), the precise Latinate verb ("accepts", "requires", "returns", not "takes", "needs", "gives"), and the verb negated, not a noun ("doesn't require anything", not "requires nothing") ("Writing").
 - The quick tier before every commit (a commit of docs alone, `tools/check_docs.py`), plus the steps a change to the bindings, web host, or a platform touches ("Verifying").
 
 ## Agent practice
