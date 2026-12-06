@@ -289,7 +289,7 @@ int main(void)
         wgf_gfx_priv_mesh_primitive_t primitive;
         expect(wgf_gfx_priv_mesh_get_primitive_count(cube) == 1 &&
                    wgf_gfx_priv_mesh_get_primitive(cube, 0, &primitive) &&
-                   primitive.index_count == 36 && primitive.vertices.id != SG_INVALID_ID,
+                   primitive.index_count == 36 && primitive.positions.id != SG_INVALID_ID,
                "the primitive uploaded when requested");
         expect(!wgf_gfx_priv_mesh_get_primitive(cube, 1, &primitive), "no second primitive");
     }
@@ -302,20 +302,20 @@ int main(void)
         expect(wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) && record != NULL &&
                    !record->primitives[0].dynamic,
                "sent as created: a buffer that doesn't change");
-        first = primitive.vertices.id;
+        first = primitive.positions.id;
         expect(wgf_mesh_set_positions(land, lifted, 12) && record->primitives[0].changed &&
                    record->primitives[0].tangents_stale,
                "changed: to be sent again");
-        expect(wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) && primitive.vertices.id != first &&
-                   sg_query_buffer_state(primitive.vertices) == SG_RESOURCESTATE_VALID &&
+        expect(wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) && primitive.positions.id != first &&
+                   sg_query_buffer_state(primitive.positions) == SG_RESOURCESTATE_VALID &&
                    record->primitives[0].dynamic && !record->primitives[0].changed &&
                    !record->primitives[0].tangents_stale,
                "sent again, in a buffer that changes, its tangents made again");
-        first = primitive.vertices.id;
+        first = primitive.positions.id;
         wgf_gfx_priv_begin_frame();
         wgf_gfx_priv_end_frame();
         expect(wgf_mesh_set_colors(land, NULL, 0) && wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) &&
-                   primitive.vertices.id == first && !record->primitives[0].changed,
+                   primitive.positions.id == first && !record->primitives[0].changed,
                "a frame on: written into the same buffer");
         expect(wgf_mesh_set_colors(land, NULL, 0) && wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) &&
                    record->primitives[0].changed,
@@ -326,21 +326,22 @@ int main(void)
                "and written then");
         { /* what its writes go through is retained while it changes, and released once it has stopped */
             int i;
-            expect(wgf_gfx_priv_render_get_staging_count() == 1, "one staging buffer, for the one mesh changed");
+            expect(wgf_gfx_priv_render_get_staging_count() == 2,
+                   "two staging buffers, for the one mesh changed (its positions, the rest)");
             for (i = 0; i < 28; i++) {
                 wgf_gfx_priv_begin_frame();
                 wgf_gfx_priv_end_frame();
             }
-            expect(wgf_gfx_priv_render_get_staging_count() == 1, "retained while its last write is recent");
+            expect(wgf_gfx_priv_render_get_staging_count() == 2, "retained while its last write is recent");
             for (i = 0; i < 4; i++) {
                 wgf_gfx_priv_begin_frame();
                 wgf_gfx_priv_end_frame();
             }
             expect(wgf_gfx_priv_render_get_staging_count() == 0, "released half a second of frames after it");
             expect(wgf_mesh_set_colors(land, NULL, 0) && wgf_gfx_priv_mesh_get_primitive(land, 0, &primitive) &&
-                       primitive.vertices.id == first && !record->primitives[0].changed &&
-                       wgf_gfx_priv_render_get_staging_count() == 1,
-                   "changed again later: written into the same buffer, through a new one");
+                       primitive.positions.id == first && !record->primitives[0].changed &&
+                       wgf_gfx_priv_render_get_staging_count() == 2,
+                   "changed again later: written into the same buffers, through new ones");
         }
     }
     { /* bounds: the mesh's own, and a tree of models' placed */

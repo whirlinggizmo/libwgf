@@ -41,14 +41,23 @@ static mesh_t *record_of_at(wgf_mesh_t mesh, const char *caller)
 }
 #define record_of(...) record_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
+/* A primitive's GPU buffers let go of, to upload again. */
+static void destroy_buffers(primitive_t *primitive)
+{
+    if (primitive->position_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->position_buffer);
+    if (primitive->attribute_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->attribute_buffer);
+    if (primitive->index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->index_buffer);
+    if (primitive->skin_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->skin_buffer);
+    primitive->position_buffer.id = primitive->attribute_buffer.id = SG_INVALID_ID;
+    primitive->index_buffer.id = primitive->skin_buffer.id = SG_INVALID_ID;
+}
+
 void wgf_gfx_priv_mesh_free_data(mesh_t *mesh_ptr)
 {
     int i;
     for (i = 0; i < mesh_ptr->primitive_count; i++) {
         primitive_t *primitive = &mesh_ptr->primitives[i];
-        if (primitive->vertex_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->vertex_buffer);
-        if (primitive->index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->index_buffer);
-        if (primitive->skin_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->skin_buffer);
+        destroy_buffers(primitive);
         free(primitive->vertices);
         free(primitive->indices);
         free(primitive->skin);
@@ -168,10 +177,7 @@ static void restore(void)
         if (mesh == 0) continue;
         for (p = 0; p < mesh_ptr->primitive_count; p++) {
             primitive_t *primitive = &mesh_ptr->primitives[p];
-            if (primitive->vertex_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->vertex_buffer);
-            if (primitive->index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->index_buffer);
-            if (primitive->skin_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->skin_buffer);
-            primitive->vertex_buffer.id = primitive->index_buffer.id = primitive->skin_buffer.id = SG_INVALID_ID;
+            destroy_buffers(primitive);
             primitive->changed = false;
             primitive->written = 0;
         }
@@ -897,46 +903,106 @@ static uint32_t *rigid_first(const primitive_t *primitive, int *rigid)
 }
 
 /* The primitive's buffers made; false (logged) when the GPU didn't accept them. */
+/* The record's vertices as the GPU takes them (wgf_gfx_mesh_priv.h): their positions, 3 floats
+ * a vertex, at `split`, then the rest of each. */
+static void split_vertices(const primitive_t *primitive, float *split)
+{
+    const size_t count = (size_t)primitive->vertex_count;
+    size_t v;
+    for (v = 0; v < count; v++) {
+        const float *at = &primitive->vertices[v * WGF_GFX_PRIV_MESH_VERTEX_FLOATS];
+        memcpy(&split[v * 3], at, sizeof(float) * 3);
+        memcpy(&split[count * 3 + v * WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS], at + 3,
+               sizeof(float) * WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS);
+    }
+}
+
+/* A skinned record's joints and weights packed (wgf_gfx_mesh_priv.h) into `out`. The weights'
+ * rounding's remainder goes to the heaviest, so they sum to 255 as they summed to 1. */
+static void pack_skin(const primitive_t *primitive, uint8_t *out)
+{
+    int v, k;
+    for (v = 0; v < primitive->vertex_count; v++) {
+        const float *from = &primitive->skin[(size_t)v * WGF_GFX_PRIV_MESH_SKIN_FLOATS];
+        uint8_t *to = &out[(size_t)v * WGF_GFX_PRIV_MESH_SKIN_BYTES];
+        int weights[4], sum = 0, heaviest = 0;
+        for (k = 0; k < 4; k++) {
+            const float joint = from[k] < 0.0f ? 0.0f : from[k] > 65535.0f ? 65535.0f : from[k];
+            const uint16_t packed = (uint16_t)(joint + 0.5f);
+            const float weight = from[4 + k] < 0.0f ? 0.0f : from[4 + k] > 1.0f ? 1.0f : from[4 + k];
+            memcpy(&to[k * 2], &packed, sizeof(packed));
+            weights[k] = (int)(weight * 255.0f + 0.5f);
+            sum += weights[k];
+            if (from[4 + k] > from[4 + heaviest]) heaviest = k;
+        }
+        if (sum > 0) weights[heaviest] += 255 - sum;
+        for (k = 0; k < 4; k++) {
+            to[8 + k] = (uint8_t)(weights[k] < 0 ? 0 : weights[k] > 255 ? 255 : weights[k]);
+        }
+    }
+}
+
 bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
 {
-    const size_t vertex_size = sizeof(float) * WGF_GFX_PRIV_MESH_VERTEX_FLOATS * (size_t)primitive->vertex_count;
+    const size_t count = (size_t)primitive->vertex_count;
+    const size_t position_size = sizeof(float) * 3 * count;
+    const size_t attribute_size = sizeof(float) * WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS * count;
     const unsigned frame = wgf_gfx_priv_render_get_last_frame() + 1; /* the frames ended: one write between two */
     sg_buffer_desc desc;
-    if (primitive->vertex_buffer.id != SG_INVALID_ID && !primitive->changed) return true;
+    float *split;
+    if (primitive->position_buffer.id != SG_INVALID_ID && !primitive->changed) return true;
     if (primitive->tangents_stale) remake_tangents(primitive);
-    if (primitive->vertex_buffer.id != SG_INVALID_ID && !primitive->dynamic) {
-        /* its first change: made again as a buffer the GPU expects to change (the draws
-           already made with the old one retain it until they are done) */
-        sg_destroy_buffer(primitive->vertex_buffer);
-        primitive->vertex_buffer.id = SG_INVALID_ID;
+    if (primitive->position_buffer.id != SG_INVALID_ID && !primitive->dynamic) {
+        /* its first change: made again as buffers the GPU expects to change (the draws
+           already made with the old ones retain them until they are done) */
+        sg_destroy_buffer(primitive->position_buffer);
+        sg_destroy_buffer(primitive->attribute_buffer);
+        primitive->position_buffer.id = primitive->attribute_buffer.id = SG_INVALID_ID;
         primitive->dynamic = true;
     }
-    if (primitive->vertex_buffer.id != SG_INVALID_ID) { /* changed, and changing */
+    split = malloc(position_size + attribute_size + 1);
+    if (split == NULL) {
+        wgf_log_error("wgf_gfx_mesh: out of memory for a mesh's vertices");
+        return false;
+    }
+    split_vertices(primitive, split);
+    if (primitive->position_buffer.id != SG_INVALID_ID) { /* changed, and changing */
         if (primitive->written != frame &&
-            wgf_gfx_priv_render_send_buffer(primitive->vertex_buffer, primitive->vertices, vertex_size)) {
+            wgf_gfx_priv_render_send_buffer(primitive->position_buffer, split, position_size) &&
+            wgf_gfx_priv_render_send_buffer(primitive->attribute_buffer, split + 3 * count, attribute_size)) {
             primitive->written = frame;
             primitive->changed = false;
         }
+        free(split);
         return true; /* written already this frame, or requested in a pass: the change goes the next */
     }
     memset(&desc, 0, sizeof(desc));
     desc.usage.vertex_buffer = true;
     if (primitive->dynamic) {
         desc.usage.copy_dst = true;
-        desc.size = vertex_size;
+        desc.size = position_size;
+        primitive->position_buffer = sg_make_buffer(&desc);
+        desc.size = attribute_size;
+        primitive->attribute_buffer = sg_make_buffer(&desc);
     } else {
-        desc.data.ptr = primitive->vertices;
-        desc.data.size = vertex_size;
+        desc.data.ptr = split;
+        desc.data.size = position_size;
+        primitive->position_buffer = sg_make_buffer(&desc);
+        desc.data.ptr = split + 3 * count;
+        desc.data.size = attribute_size;
+        primitive->attribute_buffer = sg_make_buffer(&desc);
     }
-    primitive->vertex_buffer = sg_make_buffer(&desc);
     primitive->changed = false;
-    if (primitive->dynamic && sg_query_buffer_state(primitive->vertex_buffer) == SG_RESOURCESTATE_VALID) {
-        if (wgf_gfx_priv_render_send_buffer(primitive->vertex_buffer, primitive->vertices, vertex_size)) {
+    if (primitive->dynamic && sg_query_buffer_state(primitive->position_buffer) == SG_RESOURCESTATE_VALID &&
+        sg_query_buffer_state(primitive->attribute_buffer) == SG_RESOURCESTATE_VALID) {
+        if (wgf_gfx_priv_render_send_buffer(primitive->position_buffer, split, position_size) &&
+            wgf_gfx_priv_render_send_buffer(primitive->attribute_buffer, split + 3 * count, attribute_size)) {
             primitive->written = frame;
         } else {
             primitive->changed = true; /* made in a pass: its vertices go the next frame */
         }
     }
+    free(split);
     if (primitive->index_buffer.id == SG_INVALID_ID) {
         uint32_t *sorted = primitive->skin != NULL ? rigid_first(primitive, &primitive->rigid_index_count) : NULL;
         memset(&desc, 0, sizeof(desc));
@@ -947,19 +1013,67 @@ bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
         free(sorted);
     }
     if (primitive->skin != NULL && primitive->skin_buffer.id == SG_INVALID_ID) {
+        uint8_t *packed = malloc((size_t)WGF_GFX_PRIV_MESH_SKIN_BYTES * count + 1);
+        if (packed == NULL) {
+            wgf_log_error("wgf_gfx_mesh: out of memory for a mesh's joints");
+            return false;
+        }
+        pack_skin(primitive, packed);
         memset(&desc, 0, sizeof(desc));
         desc.usage.vertex_buffer = true;
-        desc.data.ptr = primitive->skin;
-        desc.data.size = sizeof(float) * WGF_GFX_PRIV_MESH_SKIN_FLOATS * (size_t)primitive->vertex_count;
+        desc.data.ptr = packed;
+        desc.data.size = (size_t)WGF_GFX_PRIV_MESH_SKIN_BYTES * count;
         primitive->skin_buffer = sg_make_buffer(&desc);
+        free(packed);
     }
-    if (sg_query_buffer_state(primitive->vertex_buffer) != SG_RESOURCESTATE_VALID ||
+    if (sg_query_buffer_state(primitive->position_buffer) != SG_RESOURCESTATE_VALID ||
+        sg_query_buffer_state(primitive->attribute_buffer) != SG_RESOURCESTATE_VALID ||
         sg_query_buffer_state(primitive->index_buffer) != SG_RESOURCESTATE_VALID ||
         (primitive->skin != NULL && sg_query_buffer_state(primitive->skin_buffer) != SG_RESOURCESTATE_VALID)) {
         wgf_log_error("wgf_gfx_mesh: the GPU didn't accept a mesh's buffers");
         return false;
     }
     return true;
+}
+
+/* The buffer slots wgf_gfx_priv_mesh_layout and wgf_gfx_priv_mesh_bind agree on. */
+enum { SLOT_POSITIONS, SLOT_ATTRIBUTES, SLOT_SKIN };
+
+void wgf_gfx_priv_mesh_layout(sg_vertex_layout_state *layout, const int locations[WGF_GFX_PRIV_MESH_ATTR_COUNT])
+{
+    /* each attribute's buffer, format, and offset in it */
+    static const struct {
+        int slot;
+        sg_vertex_format format;
+        int offset;
+    } attrs[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {
+        {SLOT_POSITIONS, SG_VERTEXFORMAT_FLOAT3, 0},  {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT3, 0},
+        {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT2, 12}, {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT2, 20},
+        {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT4, 28}, {SLOT_ATTRIBUTES, SG_VERTEXFORMAT_FLOAT4, 44},
+        {SLOT_SKIN, SG_VERTEXFORMAT_USHORT4N, 0},     {SLOT_SKIN, SG_VERTEXFORMAT_UBYTE4N, 8},
+    };
+    static const int strides[3] = {(int)sizeof(float) * 3, (int)sizeof(float) * WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS,
+                                   WGF_GFX_PRIV_MESH_SKIN_BYTES};
+    int a;
+    for (a = 0; a < WGF_GFX_PRIV_MESH_ATTR_COUNT; a++) {
+        if (locations[a] < 0) continue;
+        layout->buffers[attrs[a].slot].stride = strides[attrs[a].slot];
+        layout->attrs[locations[a]].buffer_index = attrs[a].slot;
+        layout->attrs[locations[a]].format = attrs[a].format;
+        layout->attrs[locations[a]].offset = attrs[a].offset;
+    }
+}
+
+void wgf_gfx_priv_mesh_bind(sg_bindings *bindings, const wgf_gfx_priv_mesh_primitive_t *primitive,
+                            const int locations[WGF_GFX_PRIV_MESH_ATTR_COUNT])
+{
+    int a;
+    bindings->vertex_buffers[SLOT_POSITIONS] = primitive->positions;
+    for (a = WGF_GFX_PRIV_MESH_ATTR_NORMAL; a <= WGF_GFX_PRIV_MESH_ATTR_COLOR0; a++) {
+        if (locations[a] >= 0) bindings->vertex_buffers[SLOT_ATTRIBUTES] = primitive->attributes;
+    }
+    if (locations[WGF_GFX_PRIV_MESH_ATTR_JOINTS] >= 0) bindings->vertex_buffers[SLOT_SKIN] = primitive->skin;
+    bindings->index_buffer = primitive->indices;
 }
 
 bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive)
@@ -972,7 +1086,8 @@ bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_me
     }
     p = &mesh_ptr->primitives[index];
     if (!wgf_gfx_priv_mesh_upload(p)) return false;
-    primitive->vertices = p->vertex_buffer;
+    primitive->positions = p->position_buffer;
+    primitive->attributes = p->attribute_buffer;
     primitive->indices = p->index_buffer;
     primitive->skin = p->skin_buffer;
     primitive->index_count = p->index_count;

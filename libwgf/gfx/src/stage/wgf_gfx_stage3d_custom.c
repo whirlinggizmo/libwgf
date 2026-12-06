@@ -43,37 +43,26 @@ typedef struct frame_block_t {
     float shadow_filter[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
 } frame_block_t;
 
+/* wgf.glsl's locations of a mesh's attributes: the mesh's attributes in order, a skinned
+   program's joints and weights after them */
+static const int static_locations[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {0, 1, 2, 3, 4, 5, -1, -1};
+static const int skinned_locations[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7};
+
 /* The pipeline for `shader` drawing see-through or not, double sided or not, its winding
  * turned or not, skinned or not: the built-in shading's (wgf_gfx_stage3d.c's pipeline), made
- * the first time it's required. A skinned part's joints and weights are its primitive's second
- * buffer, at wgf.glsl's locations 6 and 7. */
+ * the first time it's required. A skinned part's joints and weights are at wgf.glsl's
+ * locations 6 and 7. */
 static sg_pipeline pipeline_of(wgf_gfx_priv_shader_t *shader, bool blended, bool double_sided, bool mirrored,
                                bool skinned)
 {
     const int key = (blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0) | (skinned ? 8 : 0);
-    static const sg_vertex_format formats[6] = {SG_VERTEXFORMAT_FLOAT3, SG_VERTEXFORMAT_FLOAT3, SG_VERTEXFORMAT_FLOAT2,
-                                                SG_VERTEXFORMAT_FLOAT2, SG_VERTEXFORMAT_FLOAT4, SG_VERTEXFORMAT_FLOAT4};
-    static const int offsets[6] = {0, 12, 24, 32, 40, 56}; /* position, normal, uv0, uv1, tangent, color */
     sg_pipeline_desc desc;
-    int a;
     if (shader->pipelines[key].id != SG_INVALID_ID) return shader->pipelines[key];
     memset(&desc, 0, sizeof(desc));
     desc.shader =
         shader->programs[skinned ? WGF_GFX_PRIV_SHADER_PROGRAM_MODEL_SKINNED : WGF_GFX_PRIV_SHADER_PROGRAM_MODEL]
             .shader;
-    if (skinned) {
-        desc.layout.buffers[1].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_SKIN_FLOATS);
-        for (a = 6; a < 8; a++) {
-            desc.layout.attrs[a].buffer_index = 1;
-            desc.layout.attrs[a].format = SG_VERTEXFORMAT_FLOAT4;
-            desc.layout.attrs[a].offset = (a - 6) * 16;
-        }
-    }
-    desc.layout.buffers[0].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_VERTEX_FLOATS);
-    for (a = 0; a < 6; a++) { /* wgf.glsl's locations are the mesh's attributes in order */
-        desc.layout.attrs[a].format = formats[a];
-        desc.layout.attrs[a].offset = offsets[a];
-    }
+    wgf_gfx_priv_mesh_layout(&desc.layout, skinned ? skinned_locations : static_locations);
     desc.index_type = SG_INDEXTYPE_UINT32;
     desc.cull_mode = double_sided ? SG_CULLMODE_NONE : SG_CULLMODE_BACK;
     desc.face_winding = mirrored ? SG_FACEWINDING_CW : SG_FACEWINDING_CCW;
@@ -189,9 +178,7 @@ void wgf_gfx_priv_stage3d_draw_custom(wgf_gfx_priv_stage3d_frame_t *frame, const
                     item->mirrored != draw->flipped, item->skinned));
 
     memset(&bindings, 0, sizeof(bindings));
-    bindings.vertex_buffers[0] = primitive.vertices;
-    if (item->skinned) bindings.vertex_buffers[1] = primitive.skin;
-    bindings.index_buffer = primitive.indices;
+    wgf_gfx_priv_mesh_bind(&bindings, &primitive, item->skinned ? skinned_locations : static_locations);
     for (t = 0; t < shader->texture_count; t++) {
         sg_view view;
         sg_sampler sampler = frame->sampler;

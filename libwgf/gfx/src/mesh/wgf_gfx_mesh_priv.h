@@ -16,15 +16,26 @@
 
 enum { WGF_GFX_PRIV_MESH_VERTEX_FLOATS = 18 };
 
-/* A skinned primitive's second buffer: a vertex's 4 joints (as floats, into its skin's
- * joints) and their 4 weights, summing to 1. */
+/* A skinned primitive's vertex's 4 joints (as floats, into its skin's joints) and their 4
+ * weights, summing to 1. */
 enum { WGF_GFX_PRIV_MESH_SKIN_FLOATS = 8 };
+
+/* The GPU's buffers of a primitive split what a pass reads: a buffer of positions (3 floats a
+ * vertex), which is all a phone's GPU reads to sort triangles into its tiles and all the
+ * shadow maps' pass reads; a buffer of the rest (WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS a vertex,
+ * from the normal on, in the vertex's order); and a skinned one's joints and weights packed
+ * (WGF_GFX_PRIV_MESH_SKIN_BYTES a vertex): its 4 joints as 16-bit numbers (a shader reads each
+ * as a fraction of 65535), then their 4 weights as bytes (255 the whole). A phone's GPU reads
+ * vertices slowly: 50 skinned models of 7,669 vertices, lit and shadowed, took 33.1 ms a frame
+ * on the moto g power 2021 with all of a vertex's floats in one buffer, and 28.8 split so. */
+enum { WGF_GFX_PRIV_MESH_ATTRIBUTE_FLOATS = WGF_GFX_PRIV_MESH_VERTEX_FLOATS - 3 };
+enum { WGF_GFX_PRIV_MESH_SKIN_BYTES = 12 };
 
 /* What drawing a primitive requires: its buffers, uploaded the first time they're requested,
  * how many indices to draw (a skinned one's rigid triangles first), its material slot, and its
  * box in the mesh's space. */
 typedef struct wgf_gfx_priv_mesh_primitive_t {
-    sg_buffer vertices, indices;
+    sg_buffer positions, attributes, indices;
     sg_buffer skin; /* a skinned one's joints and weights; SG_INVALID_ID for one with none */
     int index_count;
     int rigid_index_count; /* a skinned one's first indices whose vertices follow one joint each */
@@ -46,6 +57,29 @@ int wgf_gfx_priv_mesh_get_primitive_count(wgf_mesh_t mesh);
  * (as get_bounds returns them) and how many primitives it has, returned; 0 otherwise. */
 int wgf_gfx_priv_mesh_get_drawable(wgf_mesh_t mesh, wgf_resource_status_t *status, wgf_vec3_t *min, wgf_vec3_t *max);
 bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive);
+
+/* A vertex's attributes, in the vertex's order, then a skinned one's: a shader's locations of
+ * them index wgf_gfx_priv_mesh_layout's `locations`. */
+typedef enum wgf_gfx_priv_mesh_attr_t {
+    WGF_GFX_PRIV_MESH_ATTR_POSITION,
+    WGF_GFX_PRIV_MESH_ATTR_NORMAL,
+    WGF_GFX_PRIV_MESH_ATTR_TEXCOORD0,
+    WGF_GFX_PRIV_MESH_ATTR_TEXCOORD1,
+    WGF_GFX_PRIV_MESH_ATTR_TANGENT,
+    WGF_GFX_PRIV_MESH_ATTR_COLOR0,
+    WGF_GFX_PRIV_MESH_ATTR_JOINTS,
+    WGF_GFX_PRIV_MESH_ATTR_WEIGHTS,
+    WGF_GFX_PRIV_MESH_ATTR_COUNT
+} wgf_gfx_priv_mesh_attr_t;
+
+/* `layout` reading a primitive's buffers as wgf_gfx_priv_mesh_bind binds them: `locations[a]` the
+ * shader's location of attribute `a`, -1 for one it doesn't read. */
+void wgf_gfx_priv_mesh_layout(sg_vertex_layout_state *layout, const int locations[WGF_GFX_PRIV_MESH_ATTR_COUNT]);
+
+/* `primitive`'s buffers into `bindings`, as the layout of the same `locations` reads them
+ * (its skin's only when the shader reads joints). */
+void wgf_gfx_priv_mesh_bind(sg_bindings *bindings, const wgf_gfx_priv_mesh_primitive_t *primitive,
+                            const int locations[WGF_GFX_PRIV_MESH_ATTR_COUNT]);
 
 /* Tangents (4 floats a vertex) from positions, normals, and texture coordinates, in
  * glTF's convention. */

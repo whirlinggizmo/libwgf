@@ -29,6 +29,8 @@
 #define SHADOW_PULLBACK 50.0f /* world units the light's near plane is pulled back */
 #define MAP_SIZE_MIN 256
 #define MAP_SIZE_MAX 4096
+#define CASTER_SKINNED 1 /* a caster kind's bits: posed by its joints */
+#define CASTER_TESTED 2  /* alpha-tested, by its base color texture */
 
 static struct {
     sg_image map; /* a depth array: a layer a casting light */
@@ -37,13 +39,9 @@ static struct {
     sg_sampler sampler;
     int size, layers; /* 0: none made yet */
     bool unsupported; /* the backend can't sample a depth array (reported once) */
-    sg_shader shader;
-    sg_pipeline pipeline;
-    sg_shader skinned_shader; /* a skinned caster's, made the first time one casts */
-    sg_pipeline skinned_pipeline;
-    sg_image white_image; /* what an alpha test reads without a texture */
-    sg_view white_view;
-    sg_sampler white_sampler;
+    /* by caster kind (CASTER_SKINNED, CASTER_TESTED), each made the first time one casts */
+    sg_shader shaders[4];
+    sg_pipeline pipelines[4];
     int draw_calls, last_draw_calls, last_layers;
     int casters, last_casters; /* the instances drawn, every layer's */
 } sm;
@@ -414,20 +412,36 @@ static sg_backend shader_backend(void)
     return backend == SG_BACKEND_DUMMY ? SG_BACKEND_GLCORE : backend;
 }
 
-/* The depth pipeline, depth only, never culled (a one-sided floor still casts), and what an
- * alpha test reads without a texture, made the first time. */
-static void ensure_pipeline(void)
+static const sg_shader_desc *caster_shader_desc(int kind)
+{
+    switch (kind) {
+    case CASTER_SKINNED: return depth_skinned_shader_desc(shader_backend());
+    case CASTER_TESTED: return depth_test_shader_desc(shader_backend());
+    case CASTER_SKINNED | CASTER_TESTED: return depth_skinned_test_shader_desc(shader_backend());
+    default: return depth_shader_desc(shader_backend());
+    }
+}
+
+/* Each caster kind's shader's locations of a mesh's attributes (wgf_gfx_priv_mesh_layout's
+   order): its position, an alpha-tested one's texture coordinates, a skinned one's joints and weights. */
+static const int caster_locations[4][WGF_GFX_PRIV_MESH_ATTR_COUNT] = {
+    {ATTR_depth_position, -1, -1, -1, -1, -1, -1, -1},
+    {ATTR_depth_skinned_position, -1, -1, -1, -1, -1, ATTR_depth_skinned_joints, ATTR_depth_skinned_weights},
+    {ATTR_depth_test_position, -1, ATTR_depth_test_texcoord0, -1, -1, -1, -1, -1},
+    {ATTR_depth_skinned_test_position, -1, ATTR_depth_skinned_test_texcoord0, -1, -1, -1,
+     ATTR_depth_skinned_test_joints, ATTR_depth_skinned_test_weights},
+};
+
+/* The depth pipeline of a caster kind, depth only and never culled (a one-sided floor
+ * still casts), made the first time. */
+static sg_pipeline caster_pipeline(int kind)
 {
     sg_pipeline_desc desc;
-    if (sm.pipeline.id != SG_INVALID_ID) return;
-    sm.shader = sg_make_shader(depth_shader_desc(shader_backend()));
+    if (sm.pipelines[kind].id != SG_INVALID_ID) return sm.pipelines[kind];
+    sm.shaders[kind] = sg_make_shader(caster_shader_desc(kind));
     memset(&desc, 0, sizeof(desc));
-    desc.shader = sm.shader;
-    desc.layout.buffers[0].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_VERTEX_FLOATS);
-    desc.layout.attrs[ATTR_depth_position].format = SG_VERTEXFORMAT_FLOAT3;
-    desc.layout.attrs[ATTR_depth_position].offset = 0;
-    desc.layout.attrs[ATTR_depth_texcoord0].format = SG_VERTEXFORMAT_FLOAT2;
-    desc.layout.attrs[ATTR_depth_texcoord0].offset = 24;
+    desc.shader = sm.shaders[kind];
+    wgf_gfx_priv_mesh_layout(&desc.layout, caster_locations[kind]);
     desc.index_type = SG_INDEXTYPE_UINT32;
     desc.cull_mode = SG_CULLMODE_NONE;
     desc.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
@@ -437,58 +451,8 @@ static void ensure_pipeline(void)
     desc.color_count = 0;
     desc.sample_count = 1; /* the map isn't multisampled, whatever the screen is */
     desc.label = "wgf-depth";
-    sm.pipeline = sg_make_pipeline(&desc);
-    {
-        static const uint8_t white[4] = {255, 255, 255, 255};
-        sg_image_desc image;
-        sg_view_desc view;
-        sg_sampler_desc sampler;
-        memset(&image, 0, sizeof(image));
-        image.width = image.height = 1;
-        image.pixel_format = SG_PIXELFORMAT_RGBA8;
-        image.data.ptr = white;
-        image.data.size = sizeof(white);
-        sm.white_image = sg_make_image(&image);
-        memset(&view, 0, sizeof(view));
-        view.texture.image = sm.white_image;
-        sm.white_view = sg_make_view(&view);
-        memset(&sampler, 0, sizeof(sampler));
-        sm.white_sampler = sg_make_sampler(&sampler);
-    }
-}
-
-/* The skinned casters' pipeline, the static one's with their joints and weights from the
- * primitive's second buffer, made the first time one casts. */
-static sg_pipeline skinned_pipeline(void)
-{
-    sg_pipeline_desc desc;
-    if (sm.skinned_pipeline.id != SG_INVALID_ID) return sm.skinned_pipeline;
-    sm.skinned_shader = sg_make_shader(depth_skinned_shader_desc(shader_backend()));
-    memset(&desc, 0, sizeof(desc));
-    desc.shader = sm.skinned_shader;
-    desc.layout.buffers[0].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_VERTEX_FLOATS);
-    desc.layout.buffers[1].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_SKIN_FLOATS);
-    desc.layout.attrs[ATTR_depth_skinned_position].format = SG_VERTEXFORMAT_FLOAT3;
-    desc.layout.attrs[ATTR_depth_skinned_position].offset = 0;
-    desc.layout.attrs[ATTR_depth_skinned_texcoord0].format = SG_VERTEXFORMAT_FLOAT2;
-    desc.layout.attrs[ATTR_depth_skinned_texcoord0].offset = 24;
-    desc.layout.attrs[ATTR_depth_skinned_joints].buffer_index = 1;
-    desc.layout.attrs[ATTR_depth_skinned_joints].format = SG_VERTEXFORMAT_FLOAT4;
-    desc.layout.attrs[ATTR_depth_skinned_joints].offset = 0;
-    desc.layout.attrs[ATTR_depth_skinned_weights].buffer_index = 1;
-    desc.layout.attrs[ATTR_depth_skinned_weights].format = SG_VERTEXFORMAT_FLOAT4;
-    desc.layout.attrs[ATTR_depth_skinned_weights].offset = 16;
-    desc.index_type = SG_INDEXTYPE_UINT32;
-    desc.cull_mode = SG_CULLMODE_NONE;
-    desc.depth.compare = SG_COMPAREFUNC_LESS_EQUAL;
-    desc.depth.write_enabled = true;
-    desc.depth.pixel_format = SG_PIXELFORMAT_DEPTH;
-    desc.colors[0].pixel_format = SG_PIXELFORMAT_NONE;
-    desc.color_count = 0;
-    desc.sample_count = 1;
-    desc.label = "wgf-depth-skinned";
-    sm.skinned_pipeline = sg_make_pipeline(&desc);
-    return sm.skinned_pipeline;
+    sm.pipelines[kind] = sg_make_pipeline(&desc);
+    return sm.pipelines[kind];
 }
 
 /* ------------------------------------------------------------------- the pass ---- */
@@ -528,11 +492,10 @@ static bool casts(float planes[6][4], int i, wgf_gfx_priv_mesh_primitive_t *prim
 static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view_proj)
 {
     float planes[6][4];
-    float applied_cutoff = -1.0f;
     const int end = job->first + job->count;
     sg_view instances, joints;
     sg_sampler instance_sampler, joint_sampler;
-    int i = job->first, applied = -1; /* the pipeline applied: 0 static, 1 skinned */
+    int i = job->first, applied = -1; /* the caster kind whose pipeline is applied */
     if (!wgf_gfx_priv_stage3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
     frustum_planes(&view_proj, planes);
     while (i < end) {
@@ -541,8 +504,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
         const wgf_gfx_priv_material_t *material;
         vs_depth_params_t vs;
         sg_bindings bindings;
-        float cutoff;
-        int last;
+        int last, kind;
         if (!casts(planes, i, &primitive, &material_handle)) {
             i++;
             continue;
@@ -556,28 +518,15 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
             i = last + 1;
             continue;
         }
-        { /* a skinned caster's pipeline, or the static one: applied when it changes, with what it uses */
-            const int wanted = primitive.skin.id != SG_INVALID_ID ? 1 : 0;
-            if (wanted != applied) {
-                sg_apply_pipeline(wanted ? skinned_pipeline() : sm.pipeline);
-                applied = wanted;
-                applied_cutoff = -1.0f;
-            }
-        }
         memset(&bindings, 0, sizeof(bindings));
-        bindings.vertex_buffers[0] = primitive.vertices;
-        bindings.index_buffer = primitive.indices;
+        kind = 0;
         if (primitive.skin.id != SG_INVALID_ID && wgf_gfx_priv_stage3d_joints(&joints, &joint_sampler)) {
-            bindings.vertex_buffers[1] = primitive.skin;
+            kind |= CASTER_SKINNED;
             bindings.views[VIEW_joint_tex] = joints;
             bindings.samplers[SMP_joint_smp] = joint_sampler;
         }
-        bindings.views[VIEW_base_color_tex] = sm.white_view;
-        bindings.samplers[SMP_base_color_smp] = sm.white_sampler;
-        bindings.views[VIEW_instance_tex] = instances;
-        bindings.samplers[SMP_instance_smp] = instance_sampler;
-        cutoff = material->alpha_mode == WGF_ALPHA_MODE_MASK ? material->alpha_cutoff : 0.0f;
-        if (cutoff > 0.0f) { /* a cut-out casts the shape it draws */
+        if (material->alpha_mode == WGF_ALPHA_MODE_MASK && material->alpha_cutoff > 0.0f) {
+            /* a cut-out casts the shape it draws; without a texture, all of it */
             const wgf_gfx_priv_material_texture_t *base = &material->textures[WGF_GFX_PRIV_MATERIAL_TEXTURE_BASE_COLOR];
             sg_view view;
             sg_sampler sampler;
@@ -585,20 +534,27 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
             bool placeholder;
             if (base->texture != 0 &&
                 wgf_gfx_priv_texture_get_binding(base->texture, &view, &sampler, &width, &height, &placeholder)) {
+                kind |= CASTER_TESTED;
                 bindings.views[VIEW_base_color_tex] = view;
                 bindings.samplers[SMP_base_color_smp] =
                     wgf_gfx_priv_texture_sampler(base->wrap_u, base->wrap_v, base->filter, base->mipmaps);
             }
         }
+        if (kind != applied) {
+            sg_apply_pipeline(caster_pipeline(kind));
+            applied = kind;
+        }
+        wgf_gfx_priv_mesh_bind(&bindings, &primitive, caster_locations[kind]);
+        bindings.views[VIEW_instance_tex] = instances;
+        bindings.samplers[SMP_instance_smp] = instance_sampler;
         sg_apply_bindings(&bindings);
         memset(&vs, 0, sizeof(vs));
         memcpy(vs.light_view_proj, view_proj.m, sizeof(vs.light_view_proj));
         vs.instance_base[0] = (float)wgf_gfx_priv_stage3d_record(i);
         sg_apply_uniforms(UB_vs_depth_params, &SG_RANGE(vs));
-        if (cutoff != applied_cutoff) {
-            const float values[4] = {cutoff, 0.0f, 0.0f, 0.0f};
+        if (kind & CASTER_TESTED) {
+            const float values[4] = {material->alpha_cutoff, 0.0f, 0.0f, 0.0f};
             sg_apply_uniforms(UB_fs_depth_params, &SG_RANGE(values));
-            applied_cutoff = cutoff;
         }
         sg_draw(0, primitive.index_count, last - i + 1);
         sm.draw_calls++;
@@ -626,7 +582,6 @@ static void flush(void)
         sm.last_draw_calls = sm.last_casters = 0;
         return;
     }
-    ensure_pipeline();
     for (i = 0; i < job.light_count; i++) {
         const wgf_gfx_priv_stage3d_light_t *light = job.lights[i];
         const wgf_gfx_priv_shadow_fit_t fit = fit_light(light, &job.camera, size);
@@ -679,16 +634,10 @@ int wgf_gfx_priv_shadow_get_layers(void)
 static void stop(void)
 {
     int i;
-    if (sm.pipeline.id != SG_INVALID_ID) {
-        sg_destroy_pipeline(sm.pipeline);
-        sg_destroy_shader(sm.shader);
-        if (sm.skinned_pipeline.id != SG_INVALID_ID) {
-            sg_destroy_pipeline(sm.skinned_pipeline);
-            sg_destroy_shader(sm.skinned_shader);
-        }
-        sg_destroy_view(sm.white_view);
-        sg_destroy_image(sm.white_image);
-        sg_destroy_sampler(sm.white_sampler);
+    for (i = 0; i < 4; i++) {
+        if (sm.pipelines[i].id == SG_INVALID_ID) continue;
+        sg_destroy_pipeline(sm.pipelines[i]);
+        sg_destroy_shader(sm.shaders[i]);
     }
     if (sm.sampler.id != SG_INVALID_ID) sg_destroy_sampler(sm.sampler);
     for (i = 0; i < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS; i++) {

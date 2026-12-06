@@ -355,7 +355,7 @@ static int surface_file(char *out, size_t size)
                                              "source vs 4\nmain\n"
                                              "source fs 4\nmain\n";
     return snprintf(out, size,
-                    "wgfshader 2\nkind surface\nparam dir vec3 fs 0\ntexture sky\ntexture tint_tex\n"
+                    "wgfshader 3\nkind surface\nparam dir vec3 fs 0\ntexture sky\ntexture tint_tex\n"
                     "program model glsl410\n%s"
                     "program model_skinned glsl410\n%s"
                     "end\n",

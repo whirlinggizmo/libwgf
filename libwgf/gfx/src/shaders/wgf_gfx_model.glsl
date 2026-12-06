@@ -163,7 +163,7 @@ out float v_value;
 void main() {
     int record = int(instance_base.x) + gl_InstanceIndex;
     mat4 model = instance_model(record);
-    mat4 skin = weights.x * joint_at(int(instance_extra(record).x) + int(joints.x)); /* its one joint */
+    mat4 skin = weights.x * joint_at(int(instance_extra(record).x) + joint_number(joints.x)); /* its one joint */
     vec4 world = model * (skin * vec4(position, 1.0));
     gl_Position = view_proj * world;
     v_normal = instance_normal(record) * (mat3(skin) * normal);

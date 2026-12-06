@@ -25,10 +25,11 @@ typedef struct wgf_gfx_priv_mesh_record_primitive_t {
     int vertex_count, index_count;
     int material; /* its slot in the mesh's materials */
     wgf_vec3_t bounds_min, bounds_max;
-    sg_buffer vertex_buffer, index_buffer; /* SG_INVALID_ID until uploaded */
+    /* SG_INVALID_ID until uploaded; split as wgf_gfx_priv_mesh_primitive_t's */
+    sg_buffer position_buffer, attribute_buffer, index_buffer;
     /* a skinned one's (glTF's JOINTS_0 and WEIGHTS_0): WGF_GFX_PRIV_MESH_SKIN_FLOATS a vertex,
-       its 4 joints and their 4 weights, a buffer of their own beside the vertices, so every
-       other reader of the vertices receives one layout; NULL for a primitive with none */
+       its 4 joints and their 4 weights, beside the vertices, so every other reader of the
+       vertices receives one layout; NULL for a primitive with none */
     float *skin;
     sg_buffer skin_buffer;
     /* a skinned one's triangles of rigid vertices (each following its first joint alone), first

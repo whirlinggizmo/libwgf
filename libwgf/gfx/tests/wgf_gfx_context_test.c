@@ -96,7 +96,7 @@ int main(void)
 
     frame(stage);
     record = wgf_gfx_priv_mesh_record(mesh);
-    expect(record != NULL && record->primitive_count == 1 && record->primitives[0].vertex_buffer.id != SG_INVALID_ID,
+    expect(record != NULL && record->primitive_count == 1 && record->primitives[0].position_buffer.id != SG_INVALID_ID,
            "a drawn mesh's buffers created");
     expect(has_target_objects(target), "a target's objects created");
 
@@ -131,7 +131,7 @@ int main(void)
     expect(restores_run == 1, "the parts' restores ran once");
     expect(has_target_objects(made_lost), "the target created while lost: its objects created");
     record = wgf_gfx_priv_mesh_record(mesh);
-    expect(record->primitives[0].vertex_buffer.id == SG_INVALID_ID, "the mesh's buffers dropped, to send again");
+    expect(record->primitives[0].position_buffer.id == SG_INVALID_ID, "the mesh's buffers dropped, to send again");
     wgf_gfx_priv_begin_frame();
     expect(wgf_gfx_priv_is_in_frame(), "a frame begins once back");
     expect(!wgf_texture_write(blank, pixels, (int)sizeof(pixels)) || !wgf_gfx_priv_render_can_be_lost(),
@@ -139,7 +139,7 @@ int main(void)
     wgf_stage3d_draw(stage);
     wgf_gfx_priv_end_frame();
     record = wgf_gfx_priv_mesh_record(mesh);
-    expect(record->primitives[0].vertex_buffer.id != SG_INVALID_ID, "the mesh's buffers sent again as it drew");
+    expect(record->primitives[0].position_buffer.id != SG_INVALID_ID, "the mesh's buffers sent again as it drew");
     frame(stage);
     expect(!wgf_render_is_context_restored(), "restored for one frame alone");
     expect(restores_run == 1, "no restore without a loss");

@@ -1,4 +1,4 @@
-wgfshader 2
+wgfshader 3
 kind surface
 param color vec4 fs 0
 param shift float vs 0
@@ -224,7 +224,7 @@ sampler 0 fragment smp filtering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
 pair 2 fragment 0 0 tex_smp
-source vs 4078
+source vs 4094
 #version 410
 
 uniform vec4 hook[1];
@@ -234,8 +234,8 @@ uniform sampler2D wgf_joint_tex_wgf_data_smp;
 
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
-layout(location = 7) in vec4 wgf_weights;
 layout(location = 6) in vec4 wgf_joints;
+layout(location = 7) in vec4 wgf_weights;
 layout(location = 0) out vec3 wgf_world_pos;
 layout(location = 1) out vec3 wgf_normal;
 layout(location = 2) out vec4 wgf_tangent;
@@ -298,28 +298,29 @@ void main()
     int param_13 = 7;
     vec4 _304 = wgf_instance_texel(param_12, param_13);
     int _308 = int(_304.x);
-    int param_14 = _308 + int(wgf_joints.x);
-    mat4 _323 = wgf_joint_at(param_14) * wgf_weights.x;
-    int param_15 = _308 + int(wgf_joints.y);
-    mat4 _333 = wgf_joint_at(param_15) * wgf_weights.y;
-    int param_16 = _308 + int(wgf_joints.z);
-    mat4 _356 = wgf_joint_at(param_16) * wgf_weights.z;
-    int param_17 = _308 + int(wgf_joints.w);
-    mat4 _379 = wgf_joint_at(param_17) * wgf_weights.w;
-    vec4 _382 = ((_323[0] + _333[0]) + _356[0]) + _379[0];
-    vec4 _385 = ((_323[1] + _333[1]) + _356[1]) + _379[1];
-    vec4 _388 = ((_323[2] + _333[2]) + _356[2]) + _379[2];
+    ivec4 _320 = ivec4((wgf_joints * 65535.0) + vec4(0.5));
+    int param_14 = _308 + _320.x;
+    mat4 _332 = wgf_joint_at(param_14) * wgf_weights.x;
+    int param_15 = _308 + _320.y;
+    mat4 _341 = wgf_joint_at(param_15) * wgf_weights.y;
+    int param_16 = _308 + _320.z;
+    mat4 _363 = wgf_joint_at(param_16) * wgf_weights.z;
+    int param_17 = _308 + _320.w;
+    mat4 _385 = wgf_joint_at(param_17) * wgf_weights.w;
+    vec4 _388 = ((_332[0] + _341[0]) + _363[0]) + _385[0];
+    vec4 _391 = ((_332[1] + _341[1]) + _363[1]) + _385[1];
+    vec4 _394 = ((_332[2] + _341[2]) + _363[2]) + _385[2];
     vec3 param_18 = p;
     vec3 param_19 = n;
     wgf_vertex(param_18, param_19);
     p = param_18;
     n = param_19;
-    vec4 _409 = mat4(_240, _241, _242, vec4(_183.w, _188.w, _193.w, 1.0)) * (mat4(_382, _385, _388, ((_323[3] + _333[3]) + _356[3]) + _379[3]) * vec4(param_18, 1.0));
-    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _409;
-    wgf_world_pos = _409.xyz;
-    mat3 _434 = mat3(_382.xyz, _385.xyz, _388.xyz);
-    wgf_normal = mat3(vec3(_249.x, _255.x, _261.x), vec3(_249.y, _255.y, _261.y), vec3(_249.z, _255.z, _261.z)) * (_434 * param_19);
-    wgf_tangent = vec4(mat3(_240.xyz, _241.xyz, _242.xyz) * (_434 * tangent.xyz), tangent.w * _304.y);
+    vec4 _415 = mat4(_240, _241, _242, vec4(_183.w, _188.w, _193.w, 1.0)) * (mat4(_388, _391, _394, ((_332[3] + _341[3]) + _363[3]) + _385[3]) * vec4(param_18, 1.0));
+    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _415;
+    wgf_world_pos = _415.xyz;
+    mat3 _440 = mat3(_388.xyz, _391.xyz, _394.xyz);
+    wgf_normal = mat3(vec3(_249.x, _255.x, _261.x), vec3(_249.y, _255.y, _261.y), vec3(_249.z, _255.z, _261.z)) * (_440 * param_19);
+    wgf_tangent = vec4(mat3(_240.xyz, _241.xyz, _242.xyz) * (_440 * tangent.xyz), tangent.w * _304.y);
     wgf_uv0 = texcoord0;
     wgf_uv1 = texcoord1;
     wgf_color = color0;
@@ -653,7 +654,7 @@ sampler 0 fragment smp filtering
 pair 0 vertex 11 10 wgf_instance_tex_wgf_data_smp
 pair 1 vertex 12 10 wgf_joint_tex_wgf_data_smp
 pair 2 fragment 0 0 tex_smp
-source vs 3925
+source vs 3941
 #version 300 es
 
 uniform vec4 hook[1];
@@ -663,8 +664,8 @@ uniform highp sampler2D wgf_joint_tex_wgf_data_smp;
 
 layout(location = 0) in vec3 position;
 layout(location = 1) in vec3 normal;
-layout(location = 7) in vec4 wgf_weights;
 layout(location = 6) in vec4 wgf_joints;
+layout(location = 7) in vec4 wgf_weights;
 out vec3 wgf_world_pos;
 out vec3 wgf_normal;
 out vec4 wgf_tangent;
@@ -727,28 +728,29 @@ void main()
     int param_13 = 7;
     vec4 _304 = wgf_instance_texel(param_12, param_13);
     int _308 = int(_304.x);
-    int param_14 = _308 + int(wgf_joints.x);
-    mat4 _323 = wgf_joint_at(param_14) * wgf_weights.x;
-    int param_15 = _308 + int(wgf_joints.y);
-    mat4 _333 = wgf_joint_at(param_15) * wgf_weights.y;
-    int param_16 = _308 + int(wgf_joints.z);
-    mat4 _356 = wgf_joint_at(param_16) * wgf_weights.z;
-    int param_17 = _308 + int(wgf_joints.w);
-    mat4 _379 = wgf_joint_at(param_17) * wgf_weights.w;
-    vec4 _382 = ((_323[0] + _333[0]) + _356[0]) + _379[0];
-    vec4 _385 = ((_323[1] + _333[1]) + _356[1]) + _379[1];
-    vec4 _388 = ((_323[2] + _333[2]) + _356[2]) + _379[2];
+    ivec4 _320 = ivec4((wgf_joints * 65535.0) + vec4(0.5));
+    int param_14 = _308 + _320.x;
+    mat4 _332 = wgf_joint_at(param_14) * wgf_weights.x;
+    int param_15 = _308 + _320.y;
+    mat4 _341 = wgf_joint_at(param_15) * wgf_weights.y;
+    int param_16 = _308 + _320.z;
+    mat4 _363 = wgf_joint_at(param_16) * wgf_weights.z;
+    int param_17 = _308 + _320.w;
+    mat4 _385 = wgf_joint_at(param_17) * wgf_weights.w;
+    vec4 _388 = ((_332[0] + _341[0]) + _363[0]) + _385[0];
+    vec4 _391 = ((_332[1] + _341[1]) + _363[1]) + _385[1];
+    vec4 _394 = ((_332[2] + _341[2]) + _363[2]) + _385[2];
     vec3 param_18 = p;
     vec3 param_19 = n;
     wgf_vertex(param_18, param_19);
     p = param_18;
     n = param_19;
-    vec4 _409 = mat4(_240, _241, _242, vec4(_183.w, _188.w, _193.w, 1.0)) * (mat4(_382, _385, _388, ((_323[3] + _333[3]) + _356[3]) + _379[3]) * vec4(param_18, 1.0));
-    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _409;
-    wgf_world_pos = _409.xyz;
-    mat3 _434 = mat3(_382.xyz, _385.xyz, _388.xyz);
-    wgf_normal = mat3(vec3(_249.x, _255.x, _261.x), vec3(_249.y, _255.y, _261.y), vec3(_249.z, _255.z, _261.z)) * (_434 * param_19);
-    wgf_tangent = vec4(mat3(_240.xyz, _241.xyz, _242.xyz) * (_434 * tangent.xyz), tangent.w * _304.y);
+    vec4 _415 = mat4(_240, _241, _242, vec4(_183.w, _188.w, _193.w, 1.0)) * (mat4(_388, _391, _394, ((_332[3] + _341[3]) + _363[3]) + _385[3]) * vec4(param_18, 1.0));
+    gl_Position = mat4(wgf_object[0], wgf_object[1], wgf_object[2], wgf_object[3]) * _415;
+    wgf_world_pos = _415.xyz;
+    mat3 _440 = mat3(_388.xyz, _391.xyz, _394.xyz);
+    wgf_normal = mat3(vec3(_249.x, _255.x, _261.x), vec3(_249.y, _255.y, _261.y), vec3(_249.z, _255.z, _261.z)) * (_440 * param_19);
+    wgf_tangent = vec4(mat3(_240.xyz, _241.xyz, _242.xyz) * (_440 * tangent.xyz), tangent.w * _304.y);
     wgf_uv0 = texcoord0;
     wgf_uv1 = texcoord1;
     wgf_color = color0;

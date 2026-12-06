@@ -122,11 +122,11 @@ static void test_files(void)
     wgf_shader_t shader, again, failed;
     int size;
 
-    size = surface_file(text, sizeof(text), 2, "glsl410");
+    size = surface_file(text, sizeof(text), 3, "glsl410");
     write_file("good.wgfshader", text, size);
-    size = surface_file(text, sizeof(text), 1, "glsl410"); /* before the skinned program */
+    size = surface_file(text, sizeof(text), 2, "glsl410"); /* before the joints were packed */
     write_file("version.wgfshader", text, size);
-    size = surface_file(text, sizeof(text), 2, "glsl300es"); /* the web's alone: none for this backend */
+    size = surface_file(text, sizeof(text), 3, "glsl300es"); /* the web's alone: none for this backend */
     write_file("web_only.wgfshader", text, size);
     write_file("nonsense.wgfshader", "not a shader\n", 13);
 
@@ -241,7 +241,7 @@ static void test_material(void)
             static char text[4096], changed[4096];
             const char *const gone = "param count int fs 20\n";
             const char *at;
-            int size = surface_file(text, sizeof(text), 2, "glsl410");
+            int size = surface_file(text, sizeof(text), 3, "glsl410");
             at = strstr(text, gone);
             CHECK(at != NULL);
             size = snprintf(changed, sizeof(changed), "%.*sparam glow float fs 20\n%s", (int)(at - text), text,

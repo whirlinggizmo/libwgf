@@ -1495,6 +1495,15 @@ static sg_shader model_shader(const shader_kind_t *kind)
 
 /* The pipeline for see-through or not, double sided or not, a placement that mirrors (its
  * triangles' winding turned), and the kind's shader, made the first time it's required. */
+/* The model shaders' locations of a mesh's attributes (wgf_gfx_priv_mesh_layout's order): the
+   static one's, and the skinned ones' (the static one's, then joints and weights). */
+static const int static_locations[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {
+    ATTR_model_position, ATTR_model_normal, ATTR_model_texcoord0, ATTR_model_texcoord1,
+    ATTR_model_tangent,  ATTR_model_color0, -1,                   -1};
+static const int skinned_locations[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {
+    ATTR_model_position, ATTR_model_normal, ATTR_model_texcoord0,       ATTR_model_texcoord1,
+    ATTR_model_tangent,  ATTR_model_color0, ATTR_model_skinned_joints, ATTR_model_skinned_weights};
+
 static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, const shader_kind_t *kind)
 {
     const int key = ((blended ? 1 : 0) | (double_sided ? 2 : 0) | (mirrored ? 4 : 0)) + 8 * shader_index(kind);
@@ -1504,29 +1513,8 @@ static sg_pipeline pipeline(bool blended, bool double_sided, bool mirrored, cons
         memset(&desc, 0, sizeof(desc));
         desc.shader = model_shader(kind);
         /* the skinned shader's attributes are numbered as the static one's, its joints and weights
-           after them, from the primitive's second buffer */
-        if (skinned) {
-            desc.layout.buffers[1].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_SKIN_FLOATS);
-            desc.layout.attrs[ATTR_model_skinned_joints].buffer_index = 1;
-            desc.layout.attrs[ATTR_model_skinned_joints].format = SG_VERTEXFORMAT_FLOAT4;
-            desc.layout.attrs[ATTR_model_skinned_joints].offset = 0;
-            desc.layout.attrs[ATTR_model_skinned_weights].buffer_index = 1;
-            desc.layout.attrs[ATTR_model_skinned_weights].format = SG_VERTEXFORMAT_FLOAT4;
-            desc.layout.attrs[ATTR_model_skinned_weights].offset = 16;
-        }
-        desc.layout.buffers[0].stride = (int)(sizeof(float) * WGF_GFX_PRIV_MESH_VERTEX_FLOATS);
-        desc.layout.attrs[ATTR_model_position].format = SG_VERTEXFORMAT_FLOAT3;
-        desc.layout.attrs[ATTR_model_position].offset = 0;
-        desc.layout.attrs[ATTR_model_normal].format = SG_VERTEXFORMAT_FLOAT3;
-        desc.layout.attrs[ATTR_model_normal].offset = 12;
-        desc.layout.attrs[ATTR_model_texcoord0].format = SG_VERTEXFORMAT_FLOAT2;
-        desc.layout.attrs[ATTR_model_texcoord0].offset = 24;
-        desc.layout.attrs[ATTR_model_texcoord1].format = SG_VERTEXFORMAT_FLOAT2;
-        desc.layout.attrs[ATTR_model_texcoord1].offset = 32;
-        desc.layout.attrs[ATTR_model_tangent].format = SG_VERTEXFORMAT_FLOAT4;
-        desc.layout.attrs[ATTR_model_tangent].offset = 40;
-        desc.layout.attrs[ATTR_model_color0].format = SG_VERTEXFORMAT_FLOAT4;
-        desc.layout.attrs[ATTR_model_color0].offset = 56;
+           after them */
+        wgf_gfx_priv_mesh_layout(&desc.layout, skinned ? skinned_locations : static_locations);
         desc.index_type = SG_INDEXTYPE_UINT32;
         desc.cull_mode = double_sided ? SG_CULLMODE_NONE : SG_CULLMODE_BACK;
         desc.face_winding = mirrored ? SG_FACEWINDING_CW : SG_FACEWINDING_CCW;
@@ -1600,10 +1588,8 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
     kind.alpha_tested = alpha_cutoff(item, material) > 0.0f;
     kind.unlit = material->shading == WGF_MATERIAL_SHADING_UNLIT;
     memset(&bindings, 0, sizeof(bindings));
-    bindings.vertex_buffers[0] = primitive.vertices;
-    bindings.index_buffer = primitive.indices;
+    wgf_gfx_priv_mesh_bind(&bindings, &primitive, item->skinned ? skinned_locations : static_locations);
     if (item->skinned) {
-        bindings.vertex_buffers[1] = primitive.skin;
         bindings.views[VIEW_joint_tex] = frame.joint_view;
         bindings.samplers[SMP_joint_smp] = frame.instance_sampler;
     }
