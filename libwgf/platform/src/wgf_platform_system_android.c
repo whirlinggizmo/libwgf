@@ -35,6 +35,8 @@ int main(int argc, char *argv[]); /* the application's */
 static sapp_desc started;
 static bool has_started;
 
+static void read_window_state(void);
+
 bool (*wgf_platform_priv_android_input)(const AInputEvent *event);
 
 static pthread_key_t attached;
@@ -285,10 +287,66 @@ void wgf_platform_priv_mark(const char *name)
 
 /* ---- the system's browser, and the device ------------------------------------------- */
 
+/* Java's answer was an exception: cleared, and true. */
+static bool thrown(JNIEnv *env)
+{
+    if (!(*env)->ExceptionCheck(env)) return false;
+    (*env)->ExceptionClear(env);
+    return true;
+}
+
+/* An object method of the activity's with no arguments, returning an object (a local
+ * reference), or NULL. */
+static jobject activity_object(JNIEnv *env, jobject object, const char *method, const char *signature)
+{
+    jclass class = (*env)->GetObjectClass(env, object);
+    jmethodID id = (*env)->GetMethodID(env, class, method, signature);
+    jobject result = id != NULL ? (*env)->CallObjectMethod(env, object, id) : NULL;
+    (*env)->DeleteLocalRef(env, class);
+    if (thrown(env)) return NULL;
+    return result;
+}
+
+/* An ACTION_VIEW intent for the URL, started from the activity: the system's browser, or the
+ * application that opens that kind of link. */
 bool wgf_platform_priv_open_url(const char *url)
 {
-    (void)url;
-    return false; /* an intent, through Java: not yet */
+    JNIEnv *env = (JNIEnv *)wgf_platform_priv_android_java();
+    const ANativeActivity *activity = sapp_android_get_native_activity();
+    jclass uri_class, intent_class;
+    jstring text, action;
+    jobject uri = NULL, intent = NULL;
+    bool started = false;
+    if (env == NULL || activity == NULL) return false;
+    uri_class = (*env)->FindClass(env, "android/net/Uri");
+    intent_class = (*env)->FindClass(env, "android/content/Intent");
+    if (thrown(env) || uri_class == NULL || intent_class == NULL) return false;
+    text = (*env)->NewStringUTF(env, url);
+    action = (*env)->NewStringUTF(env, "android.intent.action.VIEW");
+    if (text != NULL && action != NULL) {
+        uri = (*env)->CallStaticObjectMethod(
+            env, uri_class,
+            (*env)->GetStaticMethodID(env, uri_class, "parse", "(Ljava/lang/String;)Landroid/net/Uri;"), text);
+    }
+    if (!thrown(env) && uri != NULL) {
+        intent = (*env)->NewObject(
+            env, intent_class,
+            (*env)->GetMethodID(env, intent_class, "<init>", "(Ljava/lang/String;Landroid/net/Uri;)V"), action, uri);
+    }
+    if (!thrown(env) && intent != NULL) {
+        jclass class = (*env)->GetObjectClass(env, activity->clazz);
+        (*env)->CallVoidMethod(env, activity->clazz,
+                               (*env)->GetMethodID(env, class, "startActivity", "(Landroid/content/Intent;)V"), intent);
+        (*env)->DeleteLocalRef(env, class);
+        started = !thrown(env); /* ActivityNotFoundException: nothing opens it */
+    }
+    if (intent != NULL) (*env)->DeleteLocalRef(env, intent);
+    if (uri != NULL) (*env)->DeleteLocalRef(env, uri);
+    if (action != NULL) (*env)->DeleteLocalRef(env, action);
+    if (text != NULL) (*env)->DeleteLocalRef(env, text);
+    (*env)->DeleteLocalRef(env, intent_class);
+    (*env)->DeleteLocalRef(env, uri_class);
+    return started;
 }
 
 static bool keyboard_shown;
@@ -317,6 +375,7 @@ void wgf_platform_priv_sokol_poll(void (*deliver)(const sapp_event *event))
     ANativeWindow *window;
     (void)deliver; /* sokol_app delivers every event itself */
     wgf_platform_priv_android_apply_vsync();
+    read_window_state();
     if (surface_width == 0) return;
     window = wgf_platform_priv_android_window();
     if (window != NULL && window != sized) {
@@ -340,27 +399,127 @@ int wgf_platform_priv_get_os(void)
     return 5;
 }
 
-/* The status and navigation bars' insets, and the orientation lock, aren't read yet: the
- * whole screen, and the manifest's orientation. */
+/* The safe insets, in the surface's pixels: what the root view's window insets (the system bars
+ * and a display cutout) cover of the window, scaled from the screen's pixels to the surface's
+ * where the intent fixed its size. Read twice a second (wgf_platform_priv_sokol_poll). */
+static int safe_insets[4];
+static int screen_size[2]; /* the decor view's, in the screen's pixels */
+static double next_insets;
+
+static void read_safe_insets(JNIEnv *env, const ANativeActivity *activity)
+{
+    static const char *const getters[4] = {"getSystemWindowInsetTop", "getSystemWindowInsetRight",
+                                           "getSystemWindowInsetBottom", "getSystemWindowInsetLeft"};
+    static const char *const cutout_getters[4] = {"getSafeInsetTop", "getSafeInsetRight", "getSafeInsetBottom",
+                                                  "getSafeInsetLeft"};
+    jobject window = activity_object(env, activity->clazz, "getWindow", "()Landroid/view/Window;");
+    jobject view = window != NULL ? activity_object(env, window, "getDecorView", "()Landroid/view/View;") : NULL;
+    jobject insets =
+        view != NULL ? activity_object(env, view, "getRootWindowInsets", "()Landroid/view/WindowInsets;") : NULL;
+    int read[4] = {0, 0, 0, 0}, i;
+    if (view != NULL) {
+        jclass class = (*env)->GetObjectClass(env, view);
+        screen_size[0] = (int)(*env)->CallIntMethod(env, view, (*env)->GetMethodID(env, class, "getWidth", "()I"));
+        screen_size[1] = (int)(*env)->CallIntMethod(env, view, (*env)->GetMethodID(env, class, "getHeight", "()I"));
+        (*env)->DeleteLocalRef(env, class);
+        if (thrown(env)) screen_size[0] = screen_size[1] = 0;
+    }
+    if (insets != NULL) {
+        jclass class = (*env)->GetObjectClass(env, insets);
+        jobject cutout = activity_object(env, insets, "getDisplayCutout", "()Landroid/view/DisplayCutout;");
+        for (i = 0; i < 4; i++) {
+            jmethodID id = (*env)->GetMethodID(env, class, getters[i], "()I");
+            read[i] = id != NULL ? (int)(*env)->CallIntMethod(env, insets, id) : 0;
+            if (thrown(env)) read[i] = 0;
+        }
+        if (cutout != NULL) {
+            jclass cutout_class = (*env)->GetObjectClass(env, cutout);
+            for (i = 0; i < 4; i++) {
+                jmethodID id = (*env)->GetMethodID(env, cutout_class, cutout_getters[i], "()I");
+                const int inset = id != NULL ? (int)(*env)->CallIntMethod(env, cutout, id) : 0;
+                if (!thrown(env) && inset > read[i]) read[i] = inset;
+            }
+            (*env)->DeleteLocalRef(env, cutout_class);
+            (*env)->DeleteLocalRef(env, cutout);
+        }
+        (*env)->DeleteLocalRef(env, class);
+        (*env)->DeleteLocalRef(env, insets);
+    }
+    if (view != NULL) (*env)->DeleteLocalRef(env, view);
+    if (window != NULL) (*env)->DeleteLocalRef(env, window);
+    for (i = 0; i < 4; i++) safe_insets[i] = read[i];
+}
+
 void wgf_platform_priv_get_safe_insets(int insets[4])
 {
-    insets[0] = insets[1] = insets[2] = insets[3] = 0;
+    const float dpi = sapp_dpi_scale() > 0.0f ? sapp_dpi_scale() : 1.0f;
+    const int framebuffer[2] = {sapp_width(), sapp_height()};
+    int i;
+    for (i = 0; i < 4; i++) {
+        const int axis = i % 2 == 0 ? 1 : 0; /* top and bottom are down the screen */
+        const float scale = screen_size[axis] > 0 ? (float)framebuffer[axis] / (float)screen_size[axis] : 1.0f;
+        insets[i] = (int)((float)safe_insets[i] * scale / dpi + 0.5f);
+    }
+}
+
+/* The lock: Activity.setRequestedOrientation, which Android grants, and its answer read back at
+ * the next frame's start (getRequestedOrientation), where the manifest's (wgf_apk's ORIENTATION)
+ * is read first. */
+static int orientation_lock;
+static bool lock_stale = true;
+
+static int lock_of(int requested)
+{
+    switch (requested) {
+        case 0: case 6: case 8: case 11: return 1; /* LANDSCAPE, SENSOR_, REVERSE_, USER_LANDSCAPE */
+        case 1: case 7: case 9: case 12: return 2; /* PORTRAIT, SENSOR_, REVERSE_, USER_PORTRAIT */
+        default: return 0;
+    }
 }
 
 bool wgf_platform_priv_request_orientation(int orientation)
 {
-    (void)orientation;
-    return false;
+    JNIEnv *env = (JNIEnv *)wgf_platform_priv_android_java();
+    const ANativeActivity *activity = sapp_android_get_native_activity();
+    jclass class;
+    if (env == NULL || activity == NULL) return false;
+    class = (*env)->GetObjectClass(env, activity->clazz);
+    (*env)->CallVoidMethod(env, activity->clazz, (*env)->GetMethodID(env, class, "setRequestedOrientation", "(I)V"),
+                           (jint)(orientation == 1 ? 6 : orientation == 2 ? 7 : -1));
+    (*env)->DeleteLocalRef(env, class);
+    lock_stale = true;
+    return !thrown(env);
 }
 
 int wgf_platform_priv_get_orientation_lock(void)
 {
-    return 0;
+    return orientation_lock;
 }
 
 bool wgf_platform_priv_can_lock_orientation(void)
 {
-    return false;
+    return true;
+}
+
+/* At a frame's start: the lock, when it was requested since, and the insets, twice a second. */
+static void read_window_state(void)
+{
+    JNIEnv *env = (JNIEnv *)wgf_platform_priv_android_java();
+    const ANativeActivity *activity = sapp_android_get_native_activity();
+    const double now = wgf_time_get_seconds();
+    if (env == NULL || activity == NULL) return;
+    if (lock_stale) {
+        jclass class = (*env)->GetObjectClass(env, activity->clazz);
+        const jint requested = (*env)->CallIntMethod(
+            env, activity->clazz, (*env)->GetMethodID(env, class, "getRequestedOrientation", "()I"));
+        (*env)->DeleteLocalRef(env, class);
+        if (!thrown(env)) orientation_lock = lock_of((int)requested);
+        lock_stale = false;
+    }
+    if (now >= next_insets) {
+        read_safe_insets(env, activity);
+        next_insets = now + 0.5;
+    }
 }
 
 /* sokol_app keeps its EGL context while the activity is paused. */

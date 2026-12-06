@@ -222,7 +222,7 @@ bool wgf_platform_priv_has_fine_pointer(void);
 int wgf_platform_priv_get_os(void);
 /* The safe area's insets in logical pixels, top, right, bottom, left, into `insets`, before
  * they are held to the window's size: on the web the page's CSS safe-area insets less what
- * lies outside the canvas; natively 0. */
+ * lies outside the canvas; on Android the system bars' and the cutout's; on a desktop 0. */
 void wgf_platform_priv_get_safe_insets(int insets[4]);
 /* The safe area in `presentation`'s logical coordinates, as x, y, width, height into `out`:
  * its visible area less what the window's safe insets cover (wgf_window_get_safe_inset_*,

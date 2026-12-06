@@ -5,6 +5,7 @@
 #include "wgf_draw.h"
 #include "wgf_gamepad.h"
 #include "wgf_keyboard.h"
+#include "wgf_mouse.h"
 #include "wgf_render.h"
 #include "wgf_window.h"
 
@@ -17,7 +18,9 @@
  * rounded corners, home indicator) is drawn as a frame inset by it, the window's edge
  * outside it; on a desktop it is the whole window. Orientation: the window's shape, and the
  * lock held; L requests landscape, P portrait, A releases the lock, F requests fullscreen (a
- * browser locks only there, and only on a phone). Escape quits where quitting means
+ * browser locks only there, and only on a phone). A tap (or click) on the upper half steps
+ * through landscape, portrait, and released, for a phone without keys. U, or a tap on the lower
+ * half, opens libwgf's page in the system's browser. Escape quits where quitting means
  * anything. */
 
 static const char *orientation_name(wgf_window_orientation_t orientation)
@@ -40,6 +43,17 @@ static void ask_orientation(wgf_window_orientation_t orientation)
     } else {
         asked = "refused: the screen doesn't lock here";
     }
+}
+
+static const wgf_window_orientation_t STEPS[3] = {WGF_WINDOW_ORIENTATION_LANDSCAPE, WGF_WINDOW_ORIENTATION_PORTRAIT,
+                                                  WGF_WINDOW_ORIENTATION_ANY};
+static int step;
+static const char *opened = "";
+
+static void open_page(void)
+{
+    opened = wgf_window_open_url("https://github.com/whirlinggizmo/libwgf") ? "; libwgf's page opened"
+                                                                             : "; libwgf's page wasn't opened";
 }
 
 static void draw_pad(int pad, float x, float y)
@@ -78,6 +92,15 @@ static void frame(void *user)
     if (wgf_keyboard_is_pressed(WGF_KEY_P)) ask_orientation(WGF_WINDOW_ORIENTATION_PORTRAIT);
     if (wgf_keyboard_is_pressed(WGF_KEY_A)) ask_orientation(WGF_WINDOW_ORIENTATION_ANY);
     if (wgf_keyboard_is_pressed(WGF_KEY_F)) wgf_window_request_fullscreen(!wgf_window_is_fullscreen());
+    if (wgf_keyboard_is_pressed(WGF_KEY_U)) open_page();
+    if (wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT)) {
+        if (wgf_mouse_get_position().y < (float)height / 2.0f) {
+            ask_orientation(STEPS[step]);
+            step = (step + 1) % 3;
+        } else {
+            open_page();
+        }
+    }
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 
     /* the safe area: what is outside it shaded, its edge a frame */
@@ -97,11 +120,13 @@ static void frame(void *user)
     snprintf(line, sizeof(line), "window %d by %d: %s", width, height, orientation_name(wgf_window_get_orientation()));
     wgf_draw_text(0, line, x, y, 16, WGF_COLOR_LIGHTGRAY);
     y += 24.0f;
-    snprintf(line, sizeof(line), "lock held: %s; %s; %s", orientation_name(wgf_window_get_orientation_lock()),
-             wgf_window_can_lock_orientation() ? "a lock can be requested" : "it doesn't lock here", asked);
+    snprintf(line, sizeof(line), "lock held: %s; %s; %s%s", orientation_name(wgf_window_get_orientation_lock()),
+             wgf_window_can_lock_orientation() ? "a lock can be requested" : "it doesn't lock here", asked, opened);
     wgf_draw_text(0, line, x, y, 16, WGF_COLOR_LIGHTGRAY);
     y += 24.0f;
-    wgf_draw_text(0, "L landscape, P portrait, A release, F fullscreen", x, y, 16, WGF_COLOR_GRAY);
+    wgf_draw_text(0, "L landscape, P portrait, A release, F fullscreen, U libwgf's page", x, y, 16, WGF_COLOR_GRAY);
+    y += 24.0f;
+    wgf_draw_text(0, "tap above the middle: the next lock; below it: libwgf's page", x, y, 16, WGF_COLOR_GRAY);
     y += 36.0f;
     wgf_draw_text(0, "pad: SOUTH low motor, EAST high, NORTH both, WEST stops", x, y, 16, WGF_COLOR_GRAY);
     y += 24.0f;

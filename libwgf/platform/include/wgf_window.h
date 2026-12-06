@@ -167,7 +167,8 @@ WGF_API int wgf_window_get_msaa_samples(void);
 
 /* Opens `url` in the system's browser, such as a store page or the credits' links.
  *
- * On the web it opens in a new tab, and only in the frame of an input, as browsers allow.
+ * On the web it opens in a new tab, and only in the frame of an input, as browsers allow. On
+ * Android it is a view intent: the system's browser, or the application that opens that link.
  *
  * Returns false for NULL, an empty URL, or one the system refused. */
 WGF_API bool wgf_window_open_url(const char *url);
@@ -180,7 +181,9 @@ WGF_API bool wgf_window_open_url(const char *url);
  * - On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what
  *   lies outside the canvas, each at most the window's size. A browser reports them only to a
  *   page whose viewport meta has viewport-fit=cover, as libwgf's pages do.
- * - Natively they are 0, since a desktop's window isn't covered.
+ * - On Android, they are what the system bars and a display cutout cover of the window (its
+ *   root view's window insets): the navigation bar's side, at least.
+ * - On a desktop they are 0, since its window isn't covered.
  *
  * They are read as they are now, and change as the device turns or the window is resized.
  * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
@@ -208,8 +211,10 @@ typedef enum wgf_window_orientation_t {
  *   (wgf_window_request_fullscreen).
  * - A refusal in fullscreen is warned about at the next frame, with the browser's reason.
  *
- * Returns false for a value that isn't an orientation, and where it can't be locked: natively,
- * and in a browser without screen.orientation.lock (iOS).
+ * On Android the activity is locked that way (setRequestedOrientation), and Android grants it.
+ *
+ * Returns false for a value that isn't an orientation, and where it can't be locked: on a
+ * desktop, and in a browser without screen.orientation.lock (iOS).
  *
  * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
  * is the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,
@@ -218,12 +223,14 @@ WGF_API bool wgf_window_request_orientation(wgf_window_orientation_t orientation
 /* Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.
  *
  * The browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads
- * ANY. It changes only at a frame's start. */
+ * ANY. On Android it is the activity's, which an APK's manifest sets first. It changes only at a
+ * frame's start. */
 WGF_API wgf_window_orientation_t wgf_window_get_orientation_lock(void);
 /* Returns whether an orientation lock can be requested at all.
  *
  * On the web it is true in a browser with screen.orientation.lock on a device with touch. A
- * desktop browser's lock is always refused. Natively it is false. Ask before offering a lock. */
+ * desktop browser's lock is always refused. On Android it is true, and on a desktop false. Ask
+ * before offering a lock. */
 WGF_API bool wgf_window_can_lock_orientation(void);
 /* Returns which way the window is now, by its shape (wgf_window_get_width against _height).
  *

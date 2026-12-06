@@ -9977,7 +9977,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Opens `url` in the system's browser, such as a store page or the credits' links.\n\nOn the web it opens in a new tab, and only in the frame of an input, as browsers allow.\n\nReturns false for NULL, an empty URL, or one the system refused."
+   "doc": "Opens `url` in the system's browser, such as a store page or the credits' links.\n\nOn the web it opens in a new tab, and only in the frame of an input, as browsers allow. On\nAndroid it is a view intent: the system's browser, or the application that opens that link.\n\nReturns false for NULL, an empty URL, or one the system refused."
   },
   {
    "name": "wgf_window_get_safe_inset_top",
@@ -9990,7 +9990,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Returns the safe area's insets: how far in from each edge of the window the display covers\nor reserves for itself, in logical pixels.\n\nThat covered area is a phone's notch, rounded corners, and home indicator, where a HUD and\nbuttons shouldn't go.\n- On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what\n  lies outside the canvas, each at most the window's size. A browser reports them only to a\n  page whose viewport meta has viewport-fit=cover, as libwgf's pages do.\n- Natively they are 0, since a desktop's window isn't covered.\n\nThey are read as they are now, and change as the device turns or the window is resized.\nwgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;\nthe immediate UI lays out in it."
+   "doc": "Returns the safe area's insets: how far in from each edge of the window the display covers\nor reserves for itself, in logical pixels.\n\nThat covered area is a phone's notch, rounded corners, and home indicator, where a HUD and\nbuttons shouldn't go.\n- On the web, they are the page's CSS safe-area insets (env(safe-area-inset-*)), less what\n  lies outside the canvas, each at most the window's size. A browser reports them only to a\n  page whose viewport meta has viewport-fit=cover, as libwgf's pages do.\n- On Android, they are what the system bars and a display cutout cover of the window (its\n  root view's window insets): the navigation bar's side, at least.\n- On a desktop they are 0, since its window isn't covered.\n\nThey are read as they are now, and change as the device turns or the window is resized.\nwgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;\nthe immediate UI lays out in it."
   },
   {
    "name": "wgf_window_get_safe_inset_right",
@@ -10048,7 +10048,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the\nlock released (ANY).\n\nThe answer is wgf_window_get_orientation_lock, a frame or more later, not the return value.\n\nOn the web this is the browser's screen.orientation.lock. Most browsers grant it only to a\npage in fullscreen on a phone (Android's Chrome).\n- Asked outside fullscreen, the request is retained, and repeated as the page goes fullscreen\n  (wgf_window_request_fullscreen).\n- A refusal in fullscreen is warned about at the next frame, with the browser's reason.\n\nReturns false for a value that isn't an orientation, and where it can't be locked: natively,\nand in a browser without screen.orientation.lock (iOS).\n\nWhere the lock is refused, a game says \"turn your device\" while wgf_window_get_orientation\nis the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,\nwhich requests the lock and draws that screen itself."
+   "doc": "Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the\nlock released (ANY).\n\nThe answer is wgf_window_get_orientation_lock, a frame or more later, not the return value.\n\nOn the web this is the browser's screen.orientation.lock. Most browsers grant it only to a\npage in fullscreen on a phone (Android's Chrome).\n- Asked outside fullscreen, the request is retained, and repeated as the page goes fullscreen\n  (wgf_window_request_fullscreen).\n- A refusal in fullscreen is warned about at the next frame, with the browser's reason.\n\nOn Android the activity is locked that way (setRequestedOrientation), and Android grants it.\n\nReturns false for a value that isn't an orientation, and where it can't be locked: on a\ndesktop, and in a browser without screen.orientation.lock (iOS).\n\nWhere the lock is refused, a game says \"turn your device\" while wgf_window_get_orientation\nis the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,\nwhich requests the lock and draws that screen itself."
   },
   {
    "name": "wgf_window_get_orientation_lock",
@@ -10061,7 +10061,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.\n\nThe browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads\nANY. It changes only at a frame's start."
+   "doc": "Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.\n\nThe browser releases the lock as the page leaves fullscreen, so outside fullscreen it reads\nANY. On Android it is the activity's, which an APK's manifest sets first. It changes only at a\nframe's start."
   },
   {
    "name": "wgf_window_can_lock_orientation",
@@ -10074,7 +10074,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/platform/include/wgf_window.h",
-   "doc": "Returns whether an orientation lock can be requested at all.\n\nOn the web it is true in a browser with screen.orientation.lock on a device with touch. A\ndesktop browser's lock is always refused. Natively it is false. Ask before offering a lock."
+   "doc": "Returns whether an orientation lock can be requested at all.\n\nOn the web it is true in a browser with screen.orientation.lock on a device with touch. A\ndesktop browser's lock is always refused. On Android it is true, and on a desktop false. Ask\nbefore offering a lock."
   },
   {
    "name": "wgf_window_get_orientation",
