@@ -262,6 +262,21 @@ int main(void)
         const posed_t posed = pose(body, &ok);
         expect(ok && posed.vertices == 3 && near(posed.first[0], 9.0f), "its node posed the same, given alone");
     }
+    { /* a joint the game moves after the animation placed it: the skin follows the joint's actor, not
+         the animation's pose, and so does the joint under it */
+        const wgf_actor_t hip = wgf_actor_find(root, "hip");
+        posed_t posed;
+        expect(hip != 0, "the hip found");
+        wgf_actor_set_position(hip, 0, 2, 0);
+        posed = pose(root, &ok);
+        expect(ok && near(posed.first[0], 9.0f) && near(posed.first[1], 2.0f) && near(posed.first[3], 9.0f) &&
+                   near(posed.first[4], 3.0f),
+               "the hip moved up 2 after the pose: the triangle up 2 with it, the arm under it too");
+        wgf_model_set_animation_time(root, 1.0f);
+        posed = pose(root, &ok);
+        expect(ok && near(posed.first[1], 0.0f) && near(posed.first[4], 1.0f),
+               "posed again: the animation's place back, as the clip doesn't move the hip's position");
+    }
 
     wgf_gfx_priv_begin_frame();
     expect(wgf_draw_begin_3d(camera), "3D begun again");

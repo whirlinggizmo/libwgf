@@ -3133,3 +3133,9 @@ On the moto g power 2021 (release, 1280 by 720), against d0f4626 run alternately
 
 Each frame every skeleton node is still sampled, written into its actor and multiplied down the tree, looked up again for the joint matrices, and walked again by the draw, each time through a handle's lookup. That is next (ROADMAP).
 
+## A model's pose kept in arrays, tried and reverted (2026-12-06)
+
+Each frame every skeleton node was sampled, written into its actor, multiplied down the tree, looked up again for the joint matrices, and walked again by the draw. That repetition was taken to be much of libwgf's time on a phone's render thread (the entry before), and a model's pose was kept in arrays to remove it. Each node's place in the root's space was made in the animation player's array, parents first, without reaching a parent's actor. A joint matrix was read from it while the joint's actor was marked posed and not moved since. A bone's world matrix was made only where a mesh or a light hung from it, and the draw's walk made world matrices only for what it kept.
+
+On the moto g power 2021 it didn't save anything measurable: libwgf's code on the render thread 18.3 to 18.8 ms a frame at 200 robots and 33.0 to 35.3 at 200 women, within the noise, the frames unchanged. The array's product replaced the world matrix's one for one, and the robots' bones, each carrying a part, were multiplied twice. What was saved, a product a joint and the walk's copy of a bone's matrix, was about 1 ms of 35. libwgf's time is the arithmetic itself: sampling the clips, a matrix made from each node's place, turn, and scale, the products, and the draw's recording. So it was reverted, and posing on several cores is next (ROADMAP). A test of a joint the game moves after the animation placed it, written for it, is kept: the skin follows the joint's actor.
+
