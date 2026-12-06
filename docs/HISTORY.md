@@ -3102,3 +3102,9 @@ The code of a Linux release build, in bytes: the C template 1,722,215 to 773,496
 
 Checked: every example in a window from `linux-x64-release` and, under Wine, from `windows-x64-mingw-release`; every example headless from `linux-x64-release-headless`.
 
+## A release key for Android (2026-12-06)
+
+An APK was always signed with the debug key, so it couldn't be published. A release key is now named by `wgf_app`'s `ANDROID_KEYSTORE` and `ANDROID_KEY_ALIAS`, or at configure by the cache variables `WGF_ANDROID_KEYSTORE` and `WGF_ANDROID_KEY_ALIAS`, and by `pack_apk.py`'s `--keystore` and `--key-alias`. Its passwords are read from the environment (`WGF_APK_STORE_PASSWORD`, and `WGF_APK_KEY_PASSWORD` where the key's own differs). They are handed to apksigner by the variables' names (`--ks-pass env:...`), so they don't appear in a command, the build's cache, or its log. Without them the build is stopped, the variable named. An APK signed with a release key isn't debuggable, as a store requires. Its version is set by `ANDROID_VERSION_CODE` and `ANDROID_VERSION_NAME` (`--version-code`, `--version-name`), 1 and 1.0 by default.
+
+Checked with a throwaway key made in a scratch folder: the template was signed with it (`apksigner verify` named its certificate), wasn't debuggable, and ran on the moto g power 2021. The password wasn't found in the build's cache, its Ninja file, or its log. Without the password, the build was stopped. With the debug key, version 7 and "1.2 beta" were set and the APK stayed debuggable. Google Play requires an Android App Bundle of a new application, which is left (ROADMAP, "Android").
+

@@ -3,7 +3,8 @@
 signed with a debug key, and optionally install and start it on a device over adb.
 
     tools/pack_apk.py LIBRARY --out APP.apk [--package ID] [--label TEXT] [--assets DIR]
-                      [--orientation any|landscape|portrait] [--install] [--start]
+                      [--orientation any|landscape|portrait] [--version-code N] [--version-name TEXT]
+                      [--keystore FILE --key-alias ALIAS] [--install] [--start]
 
 The packing is cmake/wgf_apk.cmake's, run as `cmake -P`: the script a wgf_app build packs its APK
 with, staged in dist/cmake/ for an application of one's own. This tool is its front end for a
@@ -11,8 +12,11 @@ library built some other way (libwgf's C examples, a binding's build). See that 
 steps and what it requires (the Android SDK's pinned build-tools and platform, and a JDK).
 
 --package is the application's id (default org.libwgf.<name>), --label its name on the launcher
-(default <name>). --install and --start both install it on the device (adb install -r) and
-start it. What it logs is in `adb logcat -s libwgf`, what it prints in `-s stdout`. Started by
+(default <name>). --version-code and --version-name are its version (default 1 and 1.0).
+--keystore and --key-alias sign it with a release key, whose passwords are read from the environment
+(WGF_APK_STORE_PASSWORD, and WGF_APK_KEY_PASSWORD where the key's differs), never from an argument;
+without them, a debug key signs it. --install and --start both install it on the device
+(adb install -r) and start it. What it logs is in `adb logcat -s libwgf`, what it prints in `-s stdout`. Started by
 hand, it takes its arguments and a fixed drawing surface's size from the intent:
 
     adb shell am start -S -n <package>/android.app.NativeActivity --es args "--count=400" --es size 1280x720
@@ -46,6 +50,11 @@ def main():
     parser.add_argument('--assets', type=Path, help="a directory whose files go in the APK's assets/")
     parser.add_argument('--orientation', choices=('any', 'landscape', 'portrait'), default='any',
                         help='the screen orientations it allows (default any)')
+    parser.add_argument('--version-code', type=int, help='its version code (default 1)')
+    parser.add_argument('--version-name', help='its version name (default 1.0)')
+    parser.add_argument('--keystore', type=Path, help='a release keystore (passwords: WGF_APK_STORE_PASSWORD, '
+                        'WGF_APK_KEY_PASSWORD)')
+    parser.add_argument('--key-alias', help="the release key's alias in the keystore")
     parser.add_argument('--install', action='store_true', help='install it on the device over adb, and start it')
     parser.add_argument('--start', action='store_true', help='install it and start it')
     opts = parser.parse_args()
@@ -62,6 +71,14 @@ def main():
         command.append(f'-DWGF_APK_LABEL={opts.label}')
     if opts.assets is not None:
         command.append(f'-DWGF_APK_ASSETS={opts.assets.resolve()}')
+    if opts.version_code is not None:
+        command.append(f'-DWGF_APK_VERSION_CODE={opts.version_code}')
+    if opts.version_name:
+        command.append(f'-DWGF_APK_VERSION_NAME={opts.version_name}')
+    if (opts.keystore is None) != (opts.key_alias is None):
+        sys.exit('pack_apk: --keystore and --key-alias go together')
+    if opts.keystore is not None:
+        command += [f'-DWGF_APK_KEYSTORE={opts.keystore.resolve()}', f'-DWGF_APK_KEY_ALIAS={opts.key_alias}']
     if opts.install or opts.start:
         command.append('-DWGF_APK_START=ON')
     return subprocess.run(command + ['-P', str(SCRIPT)]).returncode

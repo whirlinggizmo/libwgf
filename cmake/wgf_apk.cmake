@@ -1,10 +1,12 @@
-# An Android application's APK: its lib<name>.so packed with its files and signed with a debug key.
-# wgf_app.cmake includes it, and an android-arm64 build of wgf_app makes <build>/<name>.apk. It is
-# also a script, run as `cmake -P`, which tools/pack_apk.py and a binding's tools run:
+# An Android application's APK: its lib<name>.so packed with its files, and signed with a debug key
+# or the application's release key. It is included by wgf_app.cmake, and <build>/<name>.apk is made
+# by an android-arm64 build of wgf_app. It is also run as a script (`cmake -P`), by tools/pack_apk.py
+# and by a binding's tools:
 #
 #   cmake -DWGF_APK_LIBRARY=lib<name>.so -DWGF_APK_OUT=<name>.apk [-DWGF_APK_ID=org.example.game]
 #         [-DWGF_APK_LABEL=Name] [-DWGF_APK_ASSETS=dir] [-DWGF_APK_ORIENTATION=any|landscape|portrait]
-#         -P wgf_apk.cmake
+#         [-DWGF_APK_VERSION_CODE=n] [-DWGF_APK_VERSION_NAME=text]
+#         [-DWGF_APK_KEYSTORE=release.keystore -DWGF_APK_KEY_ALIAS=alias] -P wgf_apk.cmake
 #   cmake -DWGF_APK_OUT=<name>.apk -DWGF_APK_ID=... -DWGF_APK_START=ON -P wgf_apk.cmake
 #
 # The first packs; the second installs the APK on the device adb sees (adb install -r) and starts it.
@@ -16,9 +18,17 @@
 # - the library, added under lib/arm64-v8a/ with aapt;
 # - WGF_APK_ASSETS' files under the APK's assets/assets/. libwgf's root on Android is the APK's
 #   assets/, so an application finds them as "assets", as wgf_app copies them beside it elsewhere;
-# - zipalign, and apksigner with the debug key.
+# - zipalign, and apksigner with the key.
 # The debug key is made once with the JDK's keytool, in the per-user cache (tools/usercache.py's
-# folder: android/debug.keystore).
+# folder: android/debug.keystore), and an APK signed with it is debuggable.
+#
+# A release key is named by WGF_APK_KEYSTORE and WGF_APK_KEY_ALIAS. Its passwords are read from the
+# environment, never from a file or the command line: WGF_APK_STORE_PASSWORD, and WGF_APK_KEY_PASSWORD
+# where the key's own differs (default: the store's). They are handed to apksigner by the variables'
+# names (--ks-pass env:...), so they don't appear in a command, the build's cache, or its log. An APK
+# signed with a release key isn't debuggable, as a store requires. The version code is the number a
+# store requires to grow with each upload (default 1), and the version name what is shown (default
+# 1.0).
 #
 # The id is the application's on Android (default org.libwgf.<name>); a game sets its own before it
 # ships. The label is its name on the launcher (default <name>).
@@ -32,11 +42,13 @@ set(wgf_apk_min_sdk 26) # android.cmake's API level
 set(wgf_apk_target_sdk 35)
 set(wgf_apk_script "${CMAKE_CURRENT_LIST_FILE}")
 
-# wgf_apk(<target> [ID id] [LABEL text] [ASSETS dir] [ORIENTATION any|landscape|portrait]): <target>'s
-# APK, <build>/<target>.apk, made with the build; and <target>_start, a target that installs and
-# starts it on the device adb sees.
+# wgf_apk(<target> [ID id] [LABEL text] [ASSETS dir] [ORIENTATION any|landscape|portrait]
+#         [VERSION_CODE n] [VERSION_NAME text] [KEYSTORE path KEY_ALIAS alias]): <target>'s APK,
+# <build>/<target>.apk, made with the build; and <target>_start, a target by which it is installed on
+# the device adb sees, and started.
 function(wgf_apk target)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "ID;LABEL;ASSETS;ORIENTATION" "")
+    set(one ID LABEL ASSETS ORIENTATION VERSION_CODE VERSION_NAME KEYSTORE KEY_ALIAS)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "${one}" "")
     set(apk "${CMAKE_CURRENT_BINARY_DIR}/${target}.apk")
     set(id "${arg_ID}")
     if(NOT id)
@@ -50,11 +62,23 @@ function(wgf_apk target)
     if(arg_ORIENTATION)
         list(APPEND options "-DWGF_APK_ORIENTATION=${arg_ORIENTATION}")
     endif()
+    if(arg_VERSION_CODE)
+        list(APPEND options "-DWGF_APK_VERSION_CODE=${arg_VERSION_CODE}")
+    endif()
+    if(arg_VERSION_NAME)
+        list(APPEND options "-DWGF_APK_VERSION_NAME=${arg_VERSION_NAME}")
+    endif()
     set(files)
+    if(arg_KEYSTORE)
+        get_filename_component(keystore "${arg_KEYSTORE}" ABSOLUTE)
+        list(APPEND options "-DWGF_APK_KEYSTORE=${keystore}" "-DWGF_APK_KEY_ALIAS=${arg_KEY_ALIAS}")
+        list(APPEND files "${keystore}")
+    endif()
     if(arg_ASSETS)
         get_filename_component(assets "${arg_ASSETS}" ABSOLUTE)
         list(APPEND options "-DWGF_APK_ASSETS=${assets}")
-        file(GLOB_RECURSE files CONFIGURE_DEPENDS "${assets}/*")
+        file(GLOB_RECURSE asset_files CONFIGURE_DEPENDS "${assets}/*")
+        list(APPEND files ${asset_files})
     endif()
     add_custom_command(OUTPUT "${apk}"
                        COMMAND "${CMAKE_COMMAND}" "-DWGF_APK_LIBRARY=$<TARGET_FILE:${target}>" ${options}
@@ -131,6 +155,33 @@ if(WGF_APK_LIBRARY)
     if(WGF_APK_ASSETS AND NOT IS_DIRECTORY "${WGF_APK_ASSETS}")
         wgf_apk_fail("${WGF_APK_ASSETS} isn't a directory")
     endif()
+    if(NOT DEFINED WGF_APK_VERSION_CODE OR WGF_APK_VERSION_CODE STREQUAL "")
+        set(WGF_APK_VERSION_CODE 1)
+    endif()
+    if(NOT WGF_APK_VERSION_CODE MATCHES "^[1-9][0-9]*$" OR WGF_APK_VERSION_CODE GREATER 2100000000)
+        wgf_apk_fail("WGF_APK_VERSION_CODE is a whole number from 1 to 2100000000, not ${WGF_APK_VERSION_CODE}")
+    endif()
+    if(NOT WGF_APK_VERSION_NAME)
+        set(WGF_APK_VERSION_NAME "1.0")
+    endif()
+    set(release_key OFF)
+    if(WGF_APK_KEYSTORE)
+        set(release_key ON)
+        if(NOT EXISTS "${WGF_APK_KEYSTORE}")
+            wgf_apk_fail("the keystore ${WGF_APK_KEYSTORE} isn't there")
+        endif()
+        if(NOT WGF_APK_KEY_ALIAS)
+            wgf_apk_fail("WGF_APK_KEYSTORE requires WGF_APK_KEY_ALIAS, the key's alias in it")
+        endif()
+        if(NOT DEFINED ENV{WGF_APK_STORE_PASSWORD} OR "$ENV{WGF_APK_STORE_PASSWORD}" STREQUAL "")
+            wgf_apk_fail("a release key requires its keystore's password in the environment variable "
+                         "WGF_APK_STORE_PASSWORD (and the key's in WGF_APK_KEY_PASSWORD where it differs)")
+        endif()
+        set(key_password_variable WGF_APK_STORE_PASSWORD)
+        if(DEFINED ENV{WGF_APK_KEY_PASSWORD} AND NOT "$ENV{WGF_APK_KEY_PASSWORD}" STREQUAL "")
+            set(key_password_variable WGF_APK_KEY_PASSWORD)
+        endif()
+    endif()
 
     set(tools "${sdk}/build-tools/${wgf_apk_build_tools}")
     set(jar "${sdk}/platforms/${wgf_apk_platform}/android.jar")
@@ -174,7 +225,7 @@ if(WGF_APK_LIBRARY)
     endif()
     set(store "${cache}/android/debug.keystore")
     set(password android) # a debug key's, as Android's own tools make it: not a secret
-    if(NOT EXISTS "${store}")
+    if(NOT release_key AND NOT EXISTS "${store}")
         file(MAKE_DIRECTORY "${cache}/android")
         wgf_apk_run("${keytool}" -genkeypair -keystore "${store}" -storepass ${password} -keypass ${password}
                     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000
@@ -188,13 +239,21 @@ if(WGF_APK_LIBRARY)
     string(REPLACE "&" "&amp;" label "${WGF_APK_LABEL}")
     string(REPLACE "<" "&lt;" label "${label}")
     string(REPLACE "\"" "&quot;" label "${label}")
+    string(REPLACE "&" "&amp;" version_name "${WGF_APK_VERSION_NAME}")
+    string(REPLACE "<" "&lt;" version_name "${version_name}")
+    string(REPLACE "\"" "&quot;" version_name "${version_name}")
+    if(release_key)
+        set(debuggable false)
+    else()
+        set(debuggable true)
+    endif()
     file(WRITE "${work}/AndroidManifest.xml" "<?xml version=\"1.0\" encoding=\"utf-8\"?>
 <manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"${WGF_APK_ID}\"
-          android:versionCode=\"1\" android:versionName=\"1.0\">
+          android:versionCode=\"${WGF_APK_VERSION_CODE}\" android:versionName=\"${version_name}\">
     <uses-sdk android:minSdkVersion=\"${wgf_apk_min_sdk}\" android:targetSdkVersion=\"${wgf_apk_target_sdk}\"/>
     <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\"/>
     <application android:label=\"${label}\" android:hasCode=\"false\" android:extractNativeLibs=\"true\"
-                 android:debuggable=\"true\">
+                 android:debuggable=\"${debuggable}\">
         <activity android:name=\"android.app.NativeActivity\" android:exported=\"true\"
                   android:theme=\"@android:style/Theme.NoTitleBar.Fullscreen\"
                   android:screenOrientation=\"${orientation}\"
@@ -224,8 +283,14 @@ if(WGF_APK_LIBRARY)
     wgf_apk_run("${zipalign}" -f -p 4 "${work}/linked.apk" "${work}/aligned.apk")
     get_filename_component(out_dir "${WGF_APK_OUT}" DIRECTORY)
     file(MAKE_DIRECTORY "${out_dir}")
-    wgf_apk_run("${apksigner}" sign --ks "${store}" --ks-pass pass:${password} --ks-key-alias androiddebugkey
-                --key-pass pass:${password} --out "${WGF_APK_OUT}" "${work}/aligned.apk")
+    if(release_key) # the passwords handed over by their variables' names, never their values
+        wgf_apk_run("${apksigner}" sign --ks "${WGF_APK_KEYSTORE}" --ks-key-alias "${WGF_APK_KEY_ALIAS}"
+                    --ks-pass env:WGF_APK_STORE_PASSWORD --key-pass env:${key_password_variable}
+                    --out "${WGF_APK_OUT}" "${work}/aligned.apk")
+    else()
+        wgf_apk_run("${apksigner}" sign --ks "${store}" --ks-pass pass:${password} --ks-key-alias androiddebugkey
+                    --key-pass pass:${password} --out "${WGF_APK_OUT}" "${work}/aligned.apk")
+    endif()
     file(REMOVE_RECURSE "${work}")
     file(SIZE "${WGF_APK_OUT}" bytes)
     math(EXPR kilobytes "${bytes} / 1024")

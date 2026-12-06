@@ -1,5 +1,7 @@
 # wgf_app(<name> SOURCES <source>... [ASSETS <dir>] [ANDROID_ID <id>] [ANDROID_LABEL <text>]
-#         [ANDROID_ORIENTATION any|landscape|portrait]): an application on libwgf in C, outside libwgf,
+#         [ANDROID_ORIENTATION any|landscape|portrait] [ANDROID_VERSION_CODE <n>]
+#         [ANDROID_VERSION_NAME <text>] [ANDROID_KEYSTORE <path> ANDROID_KEY_ALIAS <alias>]):
+#         an application on libwgf in C, outside libwgf,
 # built against the libwgf this file is staged in, $WGF_HOME/cmake/: an unpacked release of
 # libwgf, or a checkout's dist/ (tools/stage_variant.py stages it). A project includes it once
 # and calls wgf_app; `wgf new --lang c` creates one (templates/c/CMakeLists.txt, which reads
@@ -17,6 +19,13 @@
 #   <name>_start installs and starts it on the device adb sees (wgf_apk.cmake). ANDROID_ID is its
 #   id there (default org.libwgf.<name>: set your own before it ships), ANDROID_LABEL its name on
 #   the launcher (default <name>), and ANDROID_ORIENTATION the screen's turns it allows (default any).
+#   ANDROID_VERSION_CODE and _NAME are its version (default 1 and 1.0). With ANDROID_KEYSTORE and
+#   ANDROID_KEY_ALIAS it is signed with that release key, its passwords read from the environment
+#   (WGF_APK_STORE_PASSWORD, and WGF_APK_KEY_PASSWORD where the key's differs), and not debuggable;
+#   without them, with a debug key (wgf_apk.cmake). Where they aren't given, the cache variables
+#   WGF_ANDROID_KEYSTORE and WGF_ANDROID_KEY_ALIAS are read, so a release key is named at configure
+#   (cmake -DWGF_ANDROID_KEYSTORE=... -DWGF_ANDROID_KEY_ALIAS=...) and kept out of the application's
+#   files.
 #
 # The variant is the build's own, in lib/<platform>/<variant>/: the compiler picks the platform
 # (native, or the web under emcmake), CMAKE_BUILD_TYPE the configuration (release for Release,
@@ -117,7 +126,9 @@ function(wgf_add_application name)
 endfunction()
 
 function(wgf_app name)
-    cmake_parse_arguments(PARSE_ARGV 1 arg "" "ASSETS;ANDROID_ID;ANDROID_LABEL;ANDROID_ORIENTATION" "SOURCES")
+    set(one ASSETS ANDROID_ID ANDROID_LABEL ANDROID_ORIENTATION ANDROID_VERSION_CODE ANDROID_VERSION_NAME
+            ANDROID_KEYSTORE ANDROID_KEY_ALIAS)
+    cmake_parse_arguments(PARSE_ARGV 1 arg "" "${one}" "SOURCES")
     if(NOT arg_SOURCES)
         message(FATAL_ERROR "wgf_app(${name}): no SOURCES")
     endif()
@@ -158,7 +169,13 @@ function(wgf_app name)
         add_dependencies(${name}_assets ${name})
     endif()
     if(ANDROID AND NOT WGF_HEADLESS)
+        if(NOT arg_ANDROID_KEYSTORE AND WGF_ANDROID_KEYSTORE)
+            set(arg_ANDROID_KEYSTORE "${WGF_ANDROID_KEYSTORE}")
+            set(arg_ANDROID_KEY_ALIAS "${WGF_ANDROID_KEY_ALIAS}")
+        endif()
         wgf_apk(${name} ID "${arg_ANDROID_ID}" LABEL "${arg_ANDROID_LABEL}" ASSETS "${arg_ASSETS}"
-                ORIENTATION "${arg_ANDROID_ORIENTATION}")
+                ORIENTATION "${arg_ANDROID_ORIENTATION}" VERSION_CODE "${arg_ANDROID_VERSION_CODE}"
+                VERSION_NAME "${arg_ANDROID_VERSION_NAME}" KEYSTORE "${arg_ANDROID_KEYSTORE}"
+                KEY_ALIAS "${arg_ANDROID_KEY_ALIAS}")
     endif()
 endfunction()
