@@ -21,7 +21,7 @@ A gap that libwgf is to close is a ROADMAP item (ROADMAP.md, "Defold as a second
 
 ## Features
 
-One row a feature, one column an engine. Each cell states what is built in. "none" means the engine doesn't provide it; "extension" means a separate package provides it, not the engine.
+One row a feature, one column an engine; the rows are every feature any of the four has, so each engine's gaps show as "none". Each cell states what is built in. "none" means the engine doesn't provide it; "extension" means a separate package provides it, not the engine.
 
 ### The engine
 
@@ -33,6 +33,7 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Retained or immediate** | both: actors on stages, and immediate drawing | retained: game objects, components, collections | retained: nodes in scenes | immediate (raylib's API) |
 | **Editor** | none: text files (scenes, prefabs), `wgf new` and `wgf serve` | a scene editor (2D, 3D, GUI, particles), curves, a code editor, a debugger | a full editor: scenes, scripts, shaders (visual too), animation, a debugger, a profiler | none |
 | **Build** | CMake; the `wgf` tool for games | `bob.jar` or the editor; native extensions on a build server (Extender) | the editor's export templates | Haxe's compilers (JS, hxcpp) |
+| **XR** | none | none | OpenXR, WebXR | raylib's VR stereo |
 
 ### Platforms
 
@@ -59,6 +60,12 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Tilemaps** | Tiled maps whole: four grids, infinite maps, terrain, objects, image layers, reload | its own tilemap component: layers, tiles set and read at run time | TileMapLayer: grids, terrain, physics, navigation | none |
 | **2D lights and shadows** | none | none built in (a custom shader) | Light2D, LightOccluder2D | none |
 | **2D cameras** | an actor: turn, zoom, follow with a dead zone and bounds | the camera component, orthographic | Camera2D: limits, smoothing | `Camera2D` |
+| **Fitting the screen** | a design resolution, five fit modes, a portrait design, the safe area | the camera's orthographic modes; the GUI's adjust modes, safe area | stretch modes and aspects | the Screen extra's stretch modes |
+| **Blend modes** | blend, mask, opaque, add | alpha, add, multiply, screen | mix, add, subtract, multiply, premultiplied | raylib's blend modes |
+| **Clipping** | nested clip rectangles; clip masks with rounded corners | the GUI's stencil clipping | clip children, CanvasGroup | scissor mode |
+| **Paths** | splines as math: linear, B-spline, Catmull-Rom, Bezier | none | Path2D, PathFollow2D | raylib's splines |
+| **2D skeletons** | none | Spine (extension) | Skeleton2D, polygons with bones | none |
+| **Parallax** | none: layers moved by the game | none | Parallax2D | none |
 
 ### 3D
 
@@ -82,6 +89,13 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Custom shaders** | a `.wgfshader` (GLSL through sokol-shdc), surface or screen | GLSL `.vp`/`.fp`, translated per backend | Godot's shading language, visual shaders | raylib's shaders |
 | **Compute shaders** | none | `render.dispatch_compute` | RenderingDevice (not in Compatibility) | none |
 | **Render pipeline** | fixed: stages drawn in order | a Lua render script controls every pass | Forward+, Mobile, Compatibility; a compositor | the application's own calls |
+| **Generated meshes** | plane, cube, sphere, cylinder, cone, capsule, torus; meshes from arrays, changed in place | meshes from buffers | primitive meshes, ArrayMesh, SurfaceTool, ImmediateMesh | `GenMesh*`, par_shapes |
+| **Global illumination** | the environment's light only | none | VoxelGI, SDFGI, LightmapGI | none |
+| **Reflection probes** | none | none | ReflectionProbe | none |
+| **Anti-aliasing** | MSAA (4 samples) | MSAA | MSAA, FXAA, TAA, FSR 2 | MSAA |
+| **Debug drawing** | shapes as actors (lines, cubes, spheres), immediate 3D | `draw_debug3d`, lines | none built in | raylib's 3D shapes |
+| **CSG** | none | none | CSG shapes | none |
+| **Grid maps (3D tiles)** | none | none | GridMap | none |
 
 ### Animation
 
@@ -93,6 +107,8 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Sprite animation** | sheet clips, their tags and frame times | flipbooks | AnimatedSprite2D, SpriteFrames | none |
 | **Tweens** | numbers and an actor's place, turn, scale; Penner's eases | `go.animate`: any property, eases, custom curves | Tween: any property | the tweens extra |
 | **Spine, Rive** | none | extensions | extension (Spine) | none |
+| **Keyed tracks on any property** | none: tweens only | none: `go.animate` tweens | AnimationPlayer: properties, method calls, audio | none |
+| **State machines and blend spaces** | none | none | AnimationTree: state machines, 1D and 2D blend spaces | none |
 
 ### Text
 
@@ -113,6 +129,9 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Positional audio** | spatial voices and a listener | none: pan only | AudioStreamPlayer2D and 3D, doppler | none |
 | **Generated sound** | voices pushed samples | none | AudioStreamGenerator | procedural streams |
 | **Microphone** | none | none | AudioStreamMicrophone | none |
+| **Effects** | none | none (FMOD as an extension) | reverb, EQ, compressor, delay, chorus, distortion, filters | specified, not built |
+| **Meters** | none | RMS and peak per group | peak per bus, a spectrum analyzer | none |
+| **Video playback** | none | none (an extension) | VideoStreamPlayer (Theora) | none |
 
 ### Input
 
@@ -125,6 +144,10 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Actions** | names bound to keys, pads, axes, touch regions; remapping | input bindings file | InputMap | helix-services' actions |
 | **On-screen keyboard** | shown at a UI field's caret | `gui.show_keyboard` | shown for a focused field | none |
 | **IME** | none | marked text | yes | none |
+| **Cursor** | shapes, hidden, locked | locked | shapes, custom images, hidden, captured | raylib's cursor calls |
+| **Clipboard** | the system's text | none (an extension) | text and images | raylib's clipboard text |
+| **MIDI** | none | none | MIDI input | none |
+| **Recorded input** | recorded and replayed (autopilot) | none | none | raylib's automation events |
 
 ### UI
 
@@ -133,6 +156,10 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Game UI** | immediate mode on Clay: buttons, sliders, tabs, lists, dropdowns, modals, tooltips, text fields, skins; focus by keys and pads | the GUI component: boxes, text, pies, templates, layouts per profile, stencil clipping | Control nodes, containers, themes, focus navigation | raygui and its styles |
 | **Documents** | RmlUi: RML and RCSS | none | none | none |
 | **Localization** | none | none built in | CSV and gettext translations | none |
+| **Text fields** | with selection, the clipboard, undo | none built in | LineEdit, TextEdit, CodeEdit | raygui's text box |
+| **UI in the world** | a render target's UI, panels in the world answering a pointer | none: screen space | a SubViewport on a mesh | none |
+| **Dialogs** | modals | none | AcceptDialog, FileDialog, ConfirmationDialog | raygui's message box |
+| **Accessibility** | none | none | screen readers (AccessKit) | none |
 
 ### Physics
 
@@ -143,12 +170,19 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Joints** | 2D: Box2D's | fixed, hinge, slider, spring, weld, wheel | 2D and 3D joints | the libraries' |
 | **Soft bodies** | none | none | SoftBody3D | none |
 | **Collision math without a world** | 2D and 3D: shapes, rays, sweeps | none | Geometry2D and 3D; a shape's `collide` calls | raylib's collision checks |
+| **Characters** | 2D and 3D characters | none: kinematic bodies resolved by the game | CharacterBody2D and 3D | Jolt's |
+| **Vehicles** | Jolt's wheeled vehicles | none | VehicleBody3D | Jolt's |
+| **Ragdolls** | none | none | PhysicalBone3D | Jolt's |
+| **Queries** | rays, swept shapes, overlaps, 2D and 3D | ray casts, sync and async | ray casts, shape casts, point and shape queries | the libraries' |
+| **Layers and masks** | a body's and a collider's layer and mask | groups and masks | layers and masks | the libraries' |
+| **Determinism** | Box2D's and Jolt's cross-platform determinism; trig the same on every target | none stated | none | the libraries' |
 
 ### Particles
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **Emitters** | 2D and 3D on the GPU: rates, bursts, curves, spin, stretch, wander, orbits | emitters on the CPU: five shapes, modifiers (acceleration, drag, radial, vortex), flipbooks | GPUParticles and CPUParticles, 2D and 3D: collisions, attractors, sub-emitters | the Particles extra: 3D on the GPU, 2D on the CPU |
+| **Collisions, attractors, sub-emitters** | none | none (radial and vortex modifiers) | all three (GPUParticles) | none |
 
 ### Structure
 
@@ -160,6 +194,11 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D stage; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
 | **Navigation** | none (ROADMAP: milestone 3) | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
+| **Events** | triggers, polled events | messages by URL | signals | none |
+| **Time** | a tick clock, a time scale, suspended and paused trees | a collection proxy's time step, `fixed_update` | process modes, a time scale, physics ticks | none |
+| **Screens** | a screen stack | collection proxies | scene changes | none |
+| **Cameras that follow** | follow (2D and 3D: chase, fixed, orbit), fly (free, first person) | none | Camera2D's smoothing and limits; none in 3D | raylib's camera modes |
+| **Random numbers** | seeded PCG32, the same on every platform; a game's own generators | Lua's `math.random` | RandomNumberGenerator | raylib's `GetRandomValue` |
 
 ### Resources and files
 
@@ -196,6 +235,10 @@ One row a feature, one column an engine. Each cell states what is built in. "non
 | **Profiling** | a frame-rate overlay; probes | an on-screen profiler, a web profiler (Remotery) | the editor's profiler, monitors, a visual profiler | the Debug extra's frame stats |
 | **Automated testing** | autopilot runs: input recorded and replayed, expectations, headless or in a browser | a testing guide; no recorder | none built in (GUT, a plugin) | raylib's automation events; parity suites |
 | **Debugger** | the platform's (gdb, the browser's) | a Lua debugger | the editor's | Haxe's |
+| **Logging** | levels, the last lines retained for the application | logs, `print` | `print`, push_error and push_warning | `TraceLog` |
+| **Inspecting a running game** | probes, dumps | the engine service | the remote scene tree | none |
+| **Recording video** | none | video recording | Movie Maker mode | the Debug extra's recording |
+| **On a device** | a served page opened in the device's browser; an APK built and installed | a mobile dev app | one-click deploy, remote debugging | none |
 
 ## Size
 
