@@ -470,6 +470,7 @@ static bool build_primitive(const cgltf_data *g, const cgltf_primitive *prim, in
     out->position_buffer.id = out->attribute_buffer.id = SG_INVALID_ID;
     out->index_buffer.id = SG_INVALID_ID;
     out->skin_buffer.id = SG_INVALID_ID;
+    out->shadow_index_buffer.id = SG_INVALID_ID;
     verts = NULL;
     indices = NULL;
     ok = true;
@@ -1037,6 +1038,7 @@ static wgf_core_priv_load_step_t finish(void *data, wgf_handle_t resource)
             prepared->mesh.primitives[p].attribute_buffer.id = SG_INVALID_ID;
             prepared->mesh.primitives[p].index_buffer.id = SG_INVALID_ID;
             prepared->mesh.primitives[p].skin_buffer.id = SG_INVALID_ID;
+            prepared->mesh.primitives[p].shadow_index_buffer.id = SG_INVALID_ID;
             if (!wgf_gfx_priv_mesh_upload(&prepared->mesh.primitives[p])) return WGF_CORE_PRIV_LOAD_FAILED;
         }
         prepared->step = 1;

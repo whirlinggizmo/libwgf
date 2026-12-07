@@ -48,8 +48,9 @@ static void destroy_buffers(primitive_t *primitive)
     if (primitive->attribute_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->attribute_buffer);
     if (primitive->index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->index_buffer);
     if (primitive->skin_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->skin_buffer);
+    if (primitive->shadow_index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->shadow_index_buffer);
     primitive->position_buffer.id = primitive->attribute_buffer.id = SG_INVALID_ID;
-    primitive->index_buffer.id = primitive->skin_buffer.id = SG_INVALID_ID;
+    primitive->index_buffer.id = primitive->skin_buffer.id = primitive->shadow_index_buffer.id = SG_INVALID_ID;
 }
 
 void wgf_gfx_priv_mesh_free_data(mesh_t *mesh_ptr)
@@ -877,6 +878,63 @@ static bool rigid_vertex(const primitive_t *primitive, uint32_t vertex)
 /* A skinned primitive's indices for the GPU: its triangles of rigid vertices first, each part in
  * its order, so a stage draws them without the joints' blend (wgf_gfx_model.glsl's
  * vs_skinned_rigid); how many those are into `rigid`. NULL out of memory: drawn as they are. */
+/* `primitive`'s indices, each vertex replaced by the first with its place and, skinned, its
+ * joints and weights, compared to the bit: what a depth pass reads of a vertex, so a hard
+ * edge's or a texture seam's copies are drawn once there (a robot's 7,218 vertices are 1,944
+ * places). NULL where none is replaced, or out of memory. */
+static uint32_t *welded(const primitive_t *primitive)
+{
+    const int count = primitive->vertex_count;
+    unsigned size = 16, mask;
+    int *table, i;
+    uint32_t *out;
+    bool fewer = false;
+    while (size < 2u * (unsigned)count) size *= 2;
+    mask = size - 1;
+    table = (int *)calloc(size, sizeof(int)); /* a vertex's index + 1; 0 empty */
+    out = (uint32_t *)malloc(sizeof(uint32_t) * (size_t)(primitive->index_count > 0 ? primitive->index_count : 1));
+    if (table == NULL || out == NULL) {
+        free(table);
+        free(out);
+        return NULL;
+    }
+    for (i = 0; i < primitive->index_count; i++) {
+        const uint32_t v = primitive->indices[i];
+        const float *at = &primitive->vertices[(size_t)v * WGF_GFX_PRIV_MESH_VERTEX_FLOATS];
+        const float *skin =
+            primitive->skin != NULL ? &primitive->skin[(size_t)v * WGF_GFX_PRIV_MESH_SKIN_FLOATS] : NULL;
+        uint32_t hash = 2166136261u, bits;
+        unsigned slot;
+        int k;
+        for (k = 0; k < 3 + (skin != NULL ? WGF_GFX_PRIV_MESH_SKIN_FLOATS : 0); k++) { /* FNV-1a of their bits */
+            memcpy(&bits, k < 3 ? &at[k] : &skin[k - 3], sizeof(bits));
+            hash = (hash ^ bits) * 16777619u;
+        }
+        for (slot = hash & mask;; slot = (slot + 1) & mask) {
+            const int first = table[slot] - 1;
+            if (first < 0) {
+                table[slot] = (int)v + 1;
+                out[i] = v;
+                break;
+            }
+            const float *first_at = &primitive->vertices[(size_t)first * WGF_GFX_PRIV_MESH_VERTEX_FLOATS];
+            if (memcmp(first_at, at, 3 * sizeof(float)) == 0 &&
+                (skin == NULL || memcmp(&primitive->skin[(size_t)first * WGF_GFX_PRIV_MESH_SKIN_FLOATS], skin,
+                                        WGF_GFX_PRIV_MESH_SKIN_FLOATS * sizeof(float)) == 0)) {
+                out[i] = (uint32_t)first;
+                fewer = fewer || (uint32_t)first != v;
+                break;
+            }
+        }
+    }
+    free(table);
+    if (!fewer) {
+        free(out);
+        return NULL;
+    }
+    return out;
+}
+
 static uint32_t *rigid_first(const primitive_t *primitive, int *rigid)
 {
     uint32_t *out = (uint32_t *)malloc(sizeof(uint32_t) * (size_t)primitive->index_count);
@@ -1012,6 +1070,17 @@ bool wgf_gfx_priv_mesh_upload(primitive_t *primitive)
         primitive->index_buffer = sg_make_buffer(&desc);
         free(sorted);
     }
+    if (primitive->shadow_index_buffer.id == SG_INVALID_ID && !primitive->dynamic) {
+        uint32_t *shadow = welded(primitive); /* the GPU not accepting it: the shadow pass draws the other */
+        if (shadow != NULL) {
+            memset(&desc, 0, sizeof(desc));
+            desc.usage.index_buffer = true;
+            desc.data.ptr = shadow;
+            desc.data.size = sizeof(uint32_t) * (size_t)primitive->index_count;
+            primitive->shadow_index_buffer = sg_make_buffer(&desc);
+            free(shadow);
+        }
+    }
     if (primitive->skin != NULL && primitive->skin_buffer.id == SG_INVALID_ID) {
         uint8_t *packed = malloc((size_t)WGF_GFX_PRIV_MESH_SKIN_BYTES * count + 1);
         if (packed == NULL) {
@@ -1092,6 +1161,9 @@ bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_me
     primitive->skin = p->skin_buffer;
     primitive->index_count = p->index_count;
     primitive->rigid_index_count = p->rigid_index_count;
+    primitive->shadow_indices = !p->dynamic && sg_query_buffer_state(p->shadow_index_buffer) == SG_RESOURCESTATE_VALID
+                                    ? p->shadow_index_buffer
+                                    : (sg_buffer){SG_INVALID_ID};
     primitive->material = p->material;
     primitive->bounds_min = p->bounds_min;
     primitive->bounds_max = p->bounds_max;

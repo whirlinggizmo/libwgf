@@ -39,6 +39,9 @@ typedef struct wgf_gfx_priv_mesh_primitive_t {
     sg_buffer skin; /* a skinned one's joints and weights; SG_INVALID_ID for one with none */
     int index_count;
     int rigid_index_count; /* a skinned one's first indices whose vertices follow one joint each */
+    /* the shadow pass's: its indices, each vertex the first of its place (and joints and
+       weights); SG_INVALID_ID where they are the same, or its vertices change */
+    sg_buffer shadow_indices;
     int material;
     wgf_vec3_t bounds_min, bounds_max;
 } wgf_gfx_priv_mesh_primitive_t;

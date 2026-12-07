@@ -545,6 +545,9 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
             applied = kind;
         }
         wgf_gfx_priv_mesh_bind(&bindings, &primitive, caster_locations[kind]);
+        if (!(kind & CASTER_TESTED) && primitive.shadow_indices.id != SG_INVALID_ID) {
+            bindings.index_buffer = primitive.shadow_indices; /* each place drawn once: no texture read */
+        }
         bindings.views[VIEW_instance_tex] = instances;
         bindings.samplers[SMP_instance_smp] = instance_sampler;
         sg_apply_bindings(&bindings);
