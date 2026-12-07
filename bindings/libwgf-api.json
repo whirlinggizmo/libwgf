@@ -24526,7 +24526,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/gfx/include/wgf_model.h",
-   "doc": "Sets or gets whether the model casts and receives shadows, when a light on its stage casts\nthem (see wgf_light_set_shadow_casting).\n\n- Casting (default: on): the model is drawn into the light's depth map, so it shadows what\n  is behind it. Turn it off for a glow or a sky.\n- Receiving (default: on): shadows darken the model.\n\nEach setting is the model's own. In a glTF file's tree, each node's model has its own\nsetting. A hidden model doesn't cast anything, and its see-through parts never cast."
+   "doc": "Sets or gets whether the model casts and receives shadows, when a light on its stage casts\nthem (see wgf_light_set_shadow_casting).\n\n- Casting (default: on): the model is drawn into the light's depth map, so it shadows what\n  is behind it. Turn it off for a glow or a sky.\n- Receiving (default: on): shadows darken the model.\n\nSet on a glTF file's root, a setting applies to the whole file's tree: a node casts only\nwhere both its root and its own model cast, and receives only where both receive. So\nreceiving turned off on a character's root turns it off for every part of it, and a node's\nown setting still turns one part off alone. A hidden model doesn't cast anything, and its\nsee-through parts never cast."
   },
   {
    "name": "wgf_model_is_shadow_casting",

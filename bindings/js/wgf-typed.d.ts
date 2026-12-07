@@ -8123,8 +8123,11 @@ export declare const Model: {
      *   is behind it. Turn it off for a glow or a sky.
      * - Receiving (default: on): shadows darken the model.
      *
-     * Each setting is the model's own. In a glTF file's tree, each node's model has its own
-     * setting. A hidden model doesn't cast anything, and its see-through parts never cast.
+     * Set on a glTF file's root, a setting applies to the whole file's tree: a node casts only
+     * where both its root and its own model cast, and receives only where both receive. So
+     * receiving turned off on a character's root turns it off for every part of it, and a node's
+     * own setting still turns one part off alone. A hidden model doesn't cast anything, and its
+     * see-through parts never cast.
      */
     readonly setShadowCasting: typeof raw.wgf_model_set_shadow_casting;
     /**
