@@ -759,6 +759,16 @@ static bool mirrors(const wgf_mat4_t *m)
                         wgf_vec3_cross(wgf_vec3_make(a[4], a[5], a[6]), wgf_vec3_make(a[8], a[9], a[10]))) < 0.0f;
 }
 
+/* Whether `actor_ptr`'s model casts and receives shadows: its own settings, and a glTF file's
+ * node its root's too (wgf_model_set_shadow_casting), so a file's root turns off its tree's. */
+static void shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, bool *receives)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = actor_ptr->from_file ? wgf_gfx_priv_actor_raw(actor_ptr->file_root) : NULL;
+    const bool file = root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL;
+    *casts = !actor_ptr->as.model.shadow_off && !(file && root_ptr->as.model.shadow_off);
+    *receives = !actor_ptr->as.model.receive_off && !(file && root_ptr->as.model.receive_off);
+}
+
 static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
@@ -771,7 +781,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_color_t tint_color = actor_ptr->as.model.tint;
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
     int count = 0, p, joint_base = -1;
-    bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored;
+    bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
     wgf_resource_status_t status;
     /* its file's root hidden: nothing */
     if (mesh == 0 || !wgf_gfx_priv_model_file_shown(actor_ptr, &tint_color, &value)) return;
@@ -803,8 +813,9 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
             box_hi = wgf_vec3_max(box_hi, b);
         }
     }
+    shadow_settings(actor_ptr, &casts, &receives);
     if (w->culling && outside(w->planes, box_lo, box_hi)) {
-        if (actor_ptr->as.model.shadow_off || draw->shadow_count == 0 ||
+        if (!casts || draw->shadow_count == 0 ||
             !shadow_reaches_view(draw, w->planes, box_lo, box_hi)) {
             return;
         }
@@ -845,8 +856,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->depth =
             wgf_vec3_dot(wgf_vec3_sub(wgf_vec3_scale(wgf_vec3_add(box_lo, box_hi), 0.5f), w->eye), w->forward);
         item->order = frame.item_count - draw->first;
-        item->casting = !actor_ptr->as.model.shadow_off;
-        item->receiving = !actor_ptr->as.model.receive_off;
+        item->casting = casts;
+        item->receiving = receives;
         item->shadow_only = shadow_only;
         item->box_lo = box_lo;
         item->box_hi = box_hi;

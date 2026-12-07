@@ -8,6 +8,7 @@
 #include "wgf_camera3d.h"
 #include "wgf_color.h"
 #include "wgf_core_priv.h"
+#include "wgf_fs.h"
 #include "wgf_light.h"
 #include "wgf_log.h"
 #include "wgf_mesh.h"
@@ -15,6 +16,7 @@
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
 #include "wgf_stage3d.h"
+#include "wgf_time.h"
 
 /* Shadows on sokol's dummy backend (a headless build), libwgt's checks (wgrender's): the
  * state a light and a model carry, the fits that decide what a light's map covers, then
@@ -296,6 +298,62 @@ static void test_casters(void)
     wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* A glTF file's root's shadow settings apply to its whole tree: a file of a "body" showing a
+ * triangle and an "arm" under it showing it too, its buffer in its own text (a data URI). */
+static void test_file_root(void)
+{
+    static const char gltf[] =
+        "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],"
+        "\"nodes\":[{\"name\":\"body\",\"mesh\":0,\"children\":[1]},"
+        "{\"name\":\"arm\",\"mesh\":0,\"translation\":[0,1,0]}],"
+        "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":0}}]}],"
+        "\"buffers\":[{\"uri\":\"data:application/octet-stream;base64,"
+        "AAAAAAAAAAAAAAAAAACAPwAAAAAAAAAAAAAAAAAAgD8AAAAA\",\"byteLength\":36}],"
+        "\"bufferViews\":[{\"buffer\":0,\"byteLength\":36}],"
+        "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\","
+        "\"min\":[0,0,0],\"max\":[1,1,0]}]}";
+    const wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+    const wgf_mesh_t plane = wgf_mesh_create_plane(20, 20, 0);
+    const wgf_fs_task_t write =
+        wgf_fs_write("shadow-test/two.gltf", (const unsigned char *)gltf, (int)sizeof(gltf) - 1);
+    const double start = wgf_time_get_seconds();
+    wgf_actor_t floor, root;
+    wgf_mesh_t file;
+    while (wgf_fs_task_get_status(write) == WGF_FS_TASK_STATUS_PENDING && wgf_time_get_seconds() - start < 10.0) {
+        wgf_core_priv_update();
+    }
+    wgf_fs_task_destroy(write);
+    file = wgf_mesh_create("shadow-test/two.gltf");
+    wgf_actor_set_position(camera, 0, 5, 12);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, stage);
+    wgf_stage3d_set_camera(stage, camera);
+    wgf_actor_set_parent(sun, stage);
+    wgf_actor_look_at(sun, -0.3f, -1.0f, -0.2f, 0, 1, 0);
+    wgf_light_set_shadow_casting(sun, true);
+    floor = add_model(stage, plane, 0, 0, 0);
+    root = add_model(stage, file, 0, 1, 0);
+    while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0) {
+        wgf_core_priv_update();
+    }
+    CHECK(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_READY && wgf_actor_find(root, "body/arm") != 0);
+    CHECK(shadow_draws(stage, NULL, NULL) == 3); /* the floor, the body, and the arm */
+    wgf_model_set_shadow_casting(root, false);
+    CHECK(shadow_draws(stage, NULL, NULL) == 1); /* the root's off: its tree's off, the floor alone */
+    wgf_model_set_shadow_casting(root, true);
+    wgf_model_set_shadow_casting(wgf_actor_find(root, "body/arm"), false);
+    CHECK(shadow_draws(stage, NULL, NULL) == 2); /* a node's own setting: that node alone */
+    wgf_model_set_shadow_receiving(floor, false);
+    wgf_model_set_shadow_receiving(root, false);
+    CHECK(shadow_draws(stage, NULL, NULL) == 0); /* nothing receives, the tree's parts by their root: no pass */
+    wgf_model_set_shadow_receiving(root, true);
+    CHECK(shadow_draws(stage, NULL, NULL) == 2); /* the tree's parts receive again */
+    wgf_resource_release(plane);
+    wgf_resource_release(file);
+    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 int main(void)
 {
     wgf_core_priv_init();
@@ -306,6 +364,7 @@ int main(void)
     test_fit();
     test_fit_spot();
     test_casters();
+    test_file_root();
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     printf("%s\n", failures == 0 ? "PASS" : "FAIL");
