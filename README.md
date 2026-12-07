@@ -17,8 +17,7 @@ It is done when it ships three games ([SPEC.md](docs/SPEC.md)): Asteroids, a cha
 - [docs/benchmarks.md](docs/benchmarks.md): every application's web size, beside libwgt's and wgrender-c's, which CI holds libwgf to.
 - [docs/HISTORY.md](docs/HISTORY.md): what was built and decided, and why.
 - [docs/ROADMAP.md](docs/ROADMAP.md): what is left, in order.
-- [docs/COMPARISON.md](docs/COMPARISON.md): libwgf beside helix, for a developer choosing: what each comes with, size, speed, limits, and the same tasks on each.
-- [docs/FEATURE_COMPARISON.md](docs/FEATURE_COMPARISON.md): libwgf, Defold, Godot, and helix-raylib, one row a feature: what each has built in, and their sizes and speeds measured.
+- [docs/ENGINE_COMPARISON.md](docs/ENGINE_COMPARISON.md): libwgf beside Defold, Godot, and helix-raylib, for a developer choosing: what each is, a feature a row, size, speed, limits, an agent's learning cost, and the same tasks on each.
 - [docs/FRICTION.md](docs/FRICTION.md): each workaround and awkward use a game's developer found, until it is triaged.
 - [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and [deps/README.md](deps/README.md): the vendored code, its licenses, and what a binary ships.
 

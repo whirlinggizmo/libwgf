@@ -1,17 +1,29 @@
-# Features compared: libwgf, Defold, Godot, helix-raylib
+# Engines compared: libwgf, Defold, Godot, helix-raylib
 
-One row a feature, one column an engine, for what each has now. Each cell states what is built in. "none" means the engine doesn't provide it; "extension" means a separate package provides it, not the engine. The sizes and speeds are measured (HISTORY.md, "Defold measured", and COMPARISON.md).
+For a game developer choosing an engine, and for Rob deciding where libwgf stands: what each engine is, what each has built in, and its size, speed, and limits measured. It describes how each is now; where a number is still to be measured, it states that.
 
-Where each column comes from:
+Where each engine's side comes from:
 
 - **libwgf** comes from ARCHITECTURE.md and ROADMAP.md, as of 2026-12-07.
 - **Defold** is 1.14.1, read from its manuals and its source on 2026-12-07. Its code isn't copied into libwgf (its license is Apache 2.0 with a clause that stops an engine derived from it from being sold).
-- **Godot** is 4.x, from its documentation. It wasn't checked against Godot's source, but its wasm size and its robots frame were measured (4.7).
-- **helix-raylib** comes from COMPARISON.md, which was read from helix's docs on 2026-11-27. COMPARISON.md also compares libwgf with helix in depth: sizes, speeds, limits, and the same task on each.
+- **Godot** is 4.x, from its documentation. It wasn't checked against Godot's source; its size and its robots frame were measured (4.7).
+- **helix-raylib** was read from helix's own docs (`../helix`: engines/raylib/README.md and api/, libs/*/README.md, docs/PLATFORM.md, docs/benchmarks.md) on 2026-11-27 and checked by helix's session; it is helix's pushed main unless a line states otherwise.
 
 A gap that libwgf is to close is a ROADMAP item (ROADMAP.md, "Defold as a second floor").
 
-## The engine
+## What each is
+
+- **libwgf** is a game framework in C, retained mode: an application creates actors (sprites, models, text, lights, cameras) in trees under stages, and the library retains them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
+- **Defold** is a game engine in C++, retained mode: game objects with components in collections, scripted in Lua and sent messages by URL. A render script in Lua controls every pass. It is built by `bob.jar` or its editor, and native extensions by a build server.
+- **Godot** is a game engine in C++ with a full editor, retained mode: nodes in scenes, scripted in GDScript, C#, or C++ through GDExtension. Three renderers (Forward+, Mobile, Compatibility); the web uses Compatibility.
+- **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: an application draws what it wants each frame (`DrawTexture`, `DrawModel`) and maintains its own structure. In a page it is JS on WebGL2, without wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
+- **A retained engine on helix** would be a second helix engine beside helix-raylib, over the same libraries and adapters. It doesn't exist. helix-legacy was retained (a `Sprite2D` an object, its bunnymark the slow row), and helix-render, the drawing library such an engine would likely require, is set aside: helix-raylib's rebuild on it failed its size and speed gates. It would have helix-raylib's platforms, readers, and libraries; its structure, scenes, 2D and 3D drawing, text layout, UI, and picking are to build.
+
+## Features
+
+One row a feature, one column an engine. Each cell states what is built in. "none" means the engine doesn't provide it; "extension" means a separate package provides it, not the engine.
+
+### The engine
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -22,7 +34,7 @@ A gap that libwgf is to close is a ROADMAP item (ROADMAP.md, "Defold as a second
 | **Editor** | none: text files (scenes, prefabs), `wgf new` and `wgf serve` | a scene editor (2D, 3D, GUI, particles), curves, a code editor, a debugger | a full editor: scenes, scripts, shaders (visual too), animation, a debugger, a profiler | none |
 | **Build** | CMake; the `wgf` tool for games | `bob.jar` or the editor; native extensions on a build server (Extender) | the editor's export templates | Haxe's compilers (JS, hxcpp) |
 
-## Platforms
+### Platforms
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -35,18 +47,8 @@ A gap that libwgf is to close is a ROADMAP item (ROADMAP.md, "Defold as a second
 | **Consoles** | none | Switch, PS4, PS5, Xbox (licensed, not in the public source) | through third parties (W4 Games) | none |
 | **Headless** | a build for tests and servers | a null graphics backend | `--headless` | none |
 
-## Size and speed
 
-Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
-
-| | libwgf | Defold | Godot | helix-raylib |
-|---|---|---|---|---|
-| **The robots' wasm** (a skinned glTF, 3D, lit) | 134 KB | 945 KB with brotli as bundled; 538 KB stripped by an app manifest | 6.9 MB (4.7) | not measured |
-| **The smallest page, gzip** (a window cleared) | 70.6 KB | not measured | not measured | 35.5 KB |
-| **200 skinned robots, moto g power 2021, a frame** | 19.6 to 20.1 ms (the GPU sets it) | 20.5 to 20.8 ms | 228 ms | not measured |
-| **The same, main thread busy** | 65 to 68% | 64 to 67%; 77 to 79% with bones as game objects | not measured | not measured |
-
-## 2D
+### 2D
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -58,7 +60,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **2D lights and shadows** | none | none built in (a custom shader) | Light2D, LightOccluder2D | none |
 | **2D cameras** | an actor: turn, zoom, follow with a dead zone and bounds | the camera component, orthographic | Camera2D: limits, smoothing | `Camera2D` |
 
-## 3D
+### 3D
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -81,7 +83,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Compute shaders** | none | `render.dispatch_compute` | RenderingDevice (not in Compatibility) | none |
 | **Render pipeline** | fixed: stages drawn in order | a Lua render script controls every pass | Forward+, Mobile, Compatibility; a compositor | the application's own calls |
 
-## Animation
+### Animation
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -92,7 +94,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Tweens** | numbers and an actor's place, turn, scale; Penner's eases | `go.animate`: any property, eases, custom curves | Tween: any property | the tweens extra |
 | **Spine, Rive** | none | extensions | extension (Spine) | none |
 
-## Text
+### Text
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -102,7 +104,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Layout** | wrapping, alignment on each axis | wrapping, alignment | Label, RichTextLabel (BBCode) | raylib's measuring |
 | **Rich text** | RmlUi documents | a manual's markup | RichTextLabel | none |
 
-## Audio
+### Audio
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -112,7 +114,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Generated sound** | voices pushed samples | none | AudioStreamGenerator | procedural streams |
 | **Microphone** | none | none | AudioStreamMicrophone | none |
 
-## Input
+### Input
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -124,7 +126,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **On-screen keyboard** | shown at a UI field's caret | `gui.show_keyboard` | shown for a focused field | none |
 | **IME** | none | marked text | yes | none |
 
-## UI
+### UI
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -132,7 +134,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Documents** | RmlUi: RML and RCSS | none | none | none |
 | **Localization** | none | none built in | CSV and gettext translations | none |
 
-## Physics
+### Physics
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -142,13 +144,13 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Soft bodies** | none | none | SoftBody3D | none |
 | **Collision math without a world** | 2D and 3D: shapes, rays, sweeps | none | Geometry2D and 3D; a shape's `collide` calls | raylib's collision checks |
 
-## Particles
+### Particles
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **Emitters** | 2D and 3D on the GPU: rates, bursts, curves, spin, stretch, wander, orbits | emitters on the CPU: five shapes, modifiers (acceleration, drag, radial, vortex), flipbooks | GPUParticles and CPUParticles, 2D and 3D: collisions, attractors, sub-emitters | the Particles extra: 3D on the GPU, 2D on the CPU |
 
-## Structure
+### Structure
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -159,7 +161,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Navigation** | none (ROADMAP: milestone 3) | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
 
-## Resources and files
+### Resources and files
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -170,7 +172,7 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Encrypted archives** | none | an encryption plugin | PCK encryption | none |
 | **Feature stripping** | automatic: an application links only the parts it calls | an app manifest, by hand | export templates built without modules | per adapter |
 
-## Networking
+### Networking
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -179,14 +181,14 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **WebSockets** | none | extension | WebSocketPeer | not documented |
 | **Multiplayer** | none (ROADMAP: milestone 3) | none | RPCs, synchronizers, spawners, WebRTC | none |
 
-## Services
+### Services
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **Ads, purchases, push** | none | extensions (AdMob, AppLovin, IAP, push, Firebase) | plugins | none |
 | **Web portals** | none | Poki, CrazyGames, Facebook Instant Games | plugins | none |
 
-## Development
+### Development
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
@@ -194,3 +196,118 @@ Measured; the method is in HISTORY.md ("Defold measured") and COMPARISON.md.
 | **Profiling** | a frame-rate overlay; probes | an on-screen profiler, a web profiler (Remotery) | the editor's profiler, monitors, a visual profiler | the Debug extra's frame stats |
 | **Automated testing** | autopilot runs: input recorded and replayed, expectations, headless or in a browser | a testing guide; no recorder | none built in (GUT, a plugin) | raylib's automation events; parity suites |
 | **Debugger** | the platform's (gdb, the browser's) | a Lua debugger | the editor's | Haxe's |
+
+## Size
+
+The robots (a skinned glTF, 3D, lit) built on each, its wasm as each engine bundles it (HISTORY.md, "Defold measured"):
+
+| | libwgf | Defold | Godot | helix-raylib |
+|---|---:|---:|---:|---:|
+| the robots' wasm | 134 KB | 945 KB with brotli as bundled; 538 KB stripped by an app manifest | 6.9 MB (4.7) | not measured |
+
+libwgf and helix-raylib, a page's code gzipped (the page, its JS, its wasm), as helix counts it, without assets.
+
+| | libwgf | helix-raylib |
+|---|---:|---:|
+| the smallest application (a window cleared) | 70.6 KB (app-skeleton) | 35.5 KB (1-window, main, 2026-11-25) |
+| a game's features, one of each (helix's game rung, the same application on each) | 234.2 KB (game-rung, in JS: its wasm 200.0, the host's JS 24.8, the binding 5.5 (its typed layer 1.4), the application 3.4, the page 0.5) | 142.0 KB (10-game, main) |
+| everything linked | not measured | 363.8 KB (11-everything, main) |
+| Asteroids (2D, UI, sound, particles) | 216.5 KB | not written |
+| Wardens (the same spec on both) | 268.5 KB | **to measure** |
+| the racer (3D, Jolt) | 565.5 KB | not written |
+
+Physics weighs differently: libwgf links Jolt into its one module (about 264 KB gzip), helix's page fetches `jolt.wasm` (260.8 KB) or `box2d.wasm` (119.1 KB) beside the game.
+
+## Speed
+
+The robots on the moto g power 2021 in Chrome, 200 of them, three rounds each (HISTORY.md, "Defold measured", "A rig's bones posed in arrays"):
+
+| | libwgf | Defold | Godot | helix-raylib |
+|---|---:|---:|---:|---:|
+| a frame | 19.6 to 20.1 ms (the GPU sets it) | 20.5 to 20.8 ms | 228 ms | not measured |
+| the main thread busy | 65 to 68% | 64 to 67%; 77 to 79% with bones as game objects | not measured | not measured |
+
+libwgf and helix-raylib on coinspinner (i9-13900HX, RTX 4080 laptop), pages with helix's `run_page.cjs`, frame to frame in ms. The bunnymark rows were taken in one session on 2026-11-27, round-robin, the median of 3 runs: libwgf at e85f661, helix-raylib on its robots-perf branch at 9bf08391, not yet pushed (its bulk sprite batch, `SetSpriteBatchPositions` and one `DrawSpriteBatch` a frame); the load 1.1 to 1.4, helix and other sessions holding their work (a first run, under another session's tests at a load of 3.4 to 4.1, came within 10% of it).
+
+| | libwgf | helix-raylib |
+|---|---:|---:|
+| bunnymark, a sprite batch on each, 10k / 50k / 200k | 0.09 / 0.39 / 1.80 | 0.16 / 0.44 / 1.98 |
+| bunnymark, a call a bunny: an actor each (libwgf) or `DrawTexture` each (helix), 10k / 50k / 200k | 0.31 / 1.75 / stops at 65k actors | 0.29 / 1.11 / 4.45 |
+| robots 400, one session | 2.76 | 2.52 (before helix's culling, which is landing: 2.70 with every robot in view) |
+| natively | about level | about level |
+
+Batch against batch, libwgf's is 9 to 42% faster. A call a bunny, helix-raylib's immediate `DrawTexture` is 1.1 to 1.6 times faster than libwgf's actors: an actor is retained, placed in its tree, culled, and pickable, and costs that each frame.
+
+## Limits
+
+- **libwgf:** 65,535 live objects of each kind (actors, textures, voices); emitters, batches, and tile layers contain their many things inside one. One graphics layer, sokol's. Its smallest page is larger than helix-raylib's.
+- **helix-raylib:** no structure but what the game writes. Unsupported: IQM, VOX, and M3D models, morph targets, compressed images, loads from memory, shaders from GLSL at run time (they are compiled ahead), FLAC; 87 rlgl calls (raw GL handles and buffers). A call that waits (`EndDrawing`, a file read) is refused in a function used as a value (a lambda), pointing to its `...Async` call.
+- **Defold:** each kind of component is capped per collection by `game.project` (game objects 1024 by default), raised there. Lua 5.1 without JIT on the web. Shadows, image-based light, and post-processing are the game's own render script and shaders.
+- **Godot:** a page's wasm is megabytes (6.9 MB for the robots). C# doesn't run on the web. The web is limited to the Compatibility renderer: no compute, no SDFGI or VoxelGI.
+
+## An agent's learning cost
+
+helix-raylib's API is raylib 5.5's, which a model already knows; libwgf's is learned from its headers and docs. The Wardens trial (2026-11-20, HISTORY.md, "The comparison") gave the same spec to fresh agents under the same conditions:
+
+| | cost a run | cache read | failed builds | items met, of 37 |
+|---|---:|---:|---:|---:|
+| raylib C | $2.40 | | | 36.7 |
+| helix-raylib | $2.51 | 7.3M | 4 to 5 | 35.0 |
+| libwgf (in Haxe, 2026-11-20) | $2.87 | 11.3M | 1 to 2 | 36 |
+
+- **The known API saved reading:** helix-raylib's runs read about a third less and cost about 13% less.
+- **It didn't save mistakes:** its runs failed to build most often and met the fewest items. Where helix-raylib differs from the raylib a model remembers (`...Async` loads, a waiting call refused in a lambda, shaders compiled ahead), what the model knows points the wrong way.
+- **Told where the extras are, helix-raylib's agents were cheaper still.** helix's own trial (2026-11-13, `docs/trials/results/2026-11-13-wardens-extras.md`, its findings in helix's commit `65a19b02`): Wardens built natively by 18 fresh agents, 3 on raylib's docs alone and 15 with one line pointing at the extras and their API page. With the extras: $2.17 a run against $2.61, 18.4 minutes against 22.1, 66 turns against 77, every run using them (`Models`, `Lighting`, `GuiSkins`, `VirtualGamepad`, `Device`), all 18 built natively and in a page. Without the pointer, agents built their own; libwgf's did the same with libwgf's parts (bars over actors, skinned menus, a model's nodes walked by hand).
+
+**The comparison still missing** is libwgf's under the same terms: its Wardens entrants given an index of what libwgf has, beside helix's $2.17. libwgf's three runs (2026-11-20) had its docs but not an index, nearer helix's blind runs than its runs with the extras.
+
+**The model for that index is PixiJS's** ([pixijs.com/llms](https://pixijs.com/llms)), better laid out than either engine's docs: `llms.txt`, an index of every page by group with a line on what each is for, loaded first; a medium file of the guides without the reference; the full reference; and skills for coding agents, its preferred route, installed in one command. Its site places core concepts first, opens each area with an overview and then a page a class, and separates guides, tutorials, examples, a playground, and the API. libwgf's own is on its ROADMAP (jam-ready's "Docs for agents", and Distribution's docs site).
+
+## Worked examples
+
+The same small task on each: libwgf's in JS, on its typed layer; helix-raylib's in Haxe.
+
+### An actor on a moving platform
+
+**libwgf:** the platform is the rider's parent. Moved, turned, or scaled, the platform carries the rider and everything under it (a held item, a name tag); the world position is the library's to work out, so picking, culling, and collisions observe the rider where it is.
+
+```js
+// landing: under the platform, where it was (today worked out by hand,
+// for a platform that doesn't turn or scale; a call for it is on the ROADMAP)
+const at = Actor.getWorldPosition(player), base = Actor.getWorldPosition(platform);
+Actor.setParent(player, platform);
+Actor.setPosition(player, at.x - base.x, at.y - base.y, at.z - base.z);
+
+// each frame: move only the platform
+Actor.setPosition(platform, x, y, 0);
+
+// leaving: back on the stage, where it is
+const now = Actor.getWorldPosition(player);
+Actor.setParent(player, stage);
+Actor.setPosition(player, now.x, now.y, now.z);
+```
+
+**helix-raylib:** no tree, so the game carries its riders itself, each frame.
+
+```haxe
+// each frame: move the platform, and every rider by as much
+final dx = platform.x - platform.lastX, dy = platform.y - platform.lastY;
+for (rider in platform.riders) {
+	rider.x += dx;
+	rider.y += dy;
+}
+// a turning platform also turns each rider's offset about its center;
+// a rider's own children (a held item) are the game's to carry too
+DrawTexture(platformTexture, Std.int(platform.x), Std.int(platform.y), WHITE);
+for (rider in platform.riders) DrawTexture(rider.texture, Std.int(rider.x), Std.int(rider.y), WHITE);
+```
+
+Or draw the riders under `rlPushMatrix` with the platform's transform: that moves what is drawn, not where the game thinks the rider is.
+
+## Still to measure
+
+1. The game rung's wasm, taken apart (HISTORY.md, "Text formatted and read without the C library's printf"): what is left to cut, fonts rasterized by the browser next.
+2. Wardens' page on helix-raylib, beside libwgf's 268.5 KB.
+3. The robots again, in one session, once helix's culling is on its main.
+4. More worked examples: a menu with pad focus, a Tiled level, a skinned character with a blended run, a save.
+5. libwgf's Wardens entrants with an index of what libwgf has, as helix's had the extras' page (its 2026-11-13 trial), beside its $2.17 a run.
