@@ -742,6 +742,15 @@ static wgf_material_t material_of(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mes
     return wgf_mesh_get_material(mesh, slot);
 }
 
+/* Whether `m`, an affine matrix, mirrors what it places: its 3 x 3's determinant is negative,
+ * as its 4 x 4's is, without the 4 x 4's adjugate. */
+static bool mirrors(const wgf_mat4_t *m)
+{
+    const float *a = m->m;
+    return wgf_vec3_dot(wgf_vec3_make(a[0], a[1], a[2]),
+                        wgf_vec3_cross(wgf_vec3_make(a[4], a[5], a[6]), wgf_vec3_make(a[8], a[9], a[10]))) < 0.0f;
+}
+
 static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
@@ -754,7 +763,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     wgf_color_t tint_color = actor_ptr->as.model.tint;
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
     int count = 0, p, joint_base = -1;
-    bool shadow_only = false, skinned = false, has_skin = false;
+    bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored;
     wgf_resource_status_t status;
     /* its file's root hidden: nothing */
     if (mesh == 0 || !wgf_gfx_priv_model_file_shown(actor_ptr, &tint_color, &value)) return;
@@ -794,6 +803,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         shadow_only = true; /* out of view, its shadow not: the shadow pass's alone */
     }
     linear_color(tint_color, tint);
+    mirrored = mirrors(world);
+    skin_mirrored = skinned && mirrors(&skin_world);
     for (p = 0; p < count; p++) {
         wgf_gfx_priv_mesh_primitive_t primitive;
         const wgf_gfx_priv_material_t *material;
@@ -817,7 +828,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->sprite_batches = 0;
         item->additive = false;
         item->material_sprite = false;
-        item->mirrored = wgf_mat4_determinant(item->world) < 0.0f;
+        item->mirrored = item->skinned ? skin_mirrored : mirrored;
         item->mesh = mesh;
         item->primitive = p;
         memcpy(item->tint, tint, sizeof(tint));
