@@ -72,6 +72,10 @@ struct wgf_gfx_priv_animation_t {
     wgf_mat4_t *space;
     bool spaced, stale;
     const unsigned char *now_moved;
+    /* a node at a time: whether a joint's matrix reads its place in `space` (a joint, or a node
+       above one), for the record `wanted_from` */
+    unsigned char *wanted;
+    const wgf_gfx_priv_mesh_record_t *wanted_from;
     int node_count;
     bool listed, posed;
     layer_t layers[WGF_MODEL_LAYERS]; /* over it, in order: each blended over what is under it */
@@ -193,6 +197,7 @@ static void free_animation(animation_t *anim)
     free(anim->placed_children);
     free(anim->node_ptrs);
     free(anim->space);
+    free(anim->wanted);
     for (n = 0; n < WGF_MODEL_LAYERS; n++) {
         free(anim->layers[n].mask);
         free(anim->layers[n].layered);
@@ -294,6 +299,7 @@ static void evaluate(const wgf_gfx_priv_mesh_record_t *record, const unsigned ch
         const int node = map != NULL ? (channel->node >= 0 ? map[channel->node] : -1) : channel->node;
         float v[4];
         if (node < 0 || node >= record->node_count) continue;
+        if (channel->at_rest && map == NULL) continue; /* its node's rest, written above */
         sample(channel, t, v, &hint);
         if (channel->path == WGF_GFX_PRIV_MESH_PATH_TRANSLATION) {
             out[node].position = wgf_vec3_make(v[0], v[1], v[2]);
@@ -339,6 +345,7 @@ static bool fit(animation_t *anim, int count)
     int *placed_children;
     wgf_gfx_priv_actor_t **node_ptrs;
     wgf_mat4_t *space;
+    unsigned char *wanted;
     if (anim->node_count == count && anim->pose != NULL) return true;
     pose = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
     held = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
@@ -347,8 +354,9 @@ static bool fit(animation_t *anim, int count)
     placed_children = (int *)calloc((size_t)count + 1, sizeof(int));
     node_ptrs = (wgf_gfx_priv_actor_t **)calloc((size_t)count + 1, sizeof(*node_ptrs));
     space = (wgf_mat4_t *)calloc((size_t)count + 1, sizeof(*space));
+    wanted = (unsigned char *)calloc((size_t)count + 1, 1);
     if (pose == NULL || held == NULL || scratch == NULL || placed == NULL || placed_children == NULL ||
-        node_ptrs == NULL || space == NULL) {
+        node_ptrs == NULL || space == NULL || wanted == NULL) {
         free(pose);
         free(held);
         free(scratch);
@@ -356,6 +364,7 @@ static bool fit(animation_t *anim, int count)
         free(placed_children);
         free(node_ptrs);
         free(space);
+        free(wanted);
         wgf_log_error("wgf_model: out of memory posing a file's tree");
         return false;
     }
@@ -366,6 +375,7 @@ static bool fit(animation_t *anim, int count)
     free(anim->placed_children);
     free(anim->node_ptrs);
     free(anim->space);
+    free(anim->wanted);
     anim->pose = pose;
     anim->held = held;
     anim->scratch = scratch;
@@ -374,6 +384,8 @@ static bool fit(animation_t *anim, int count)
     anim->node_ptrs = node_ptrs;
     anim->space = space;
     anim->spaced = anim->stale = false;
+    anim->wanted = wanted;
+    anim->wanted_from = NULL;
     anim->node_count = count;
     anim->posed = false;
     anim->fading = false;
@@ -395,6 +407,7 @@ static void place_tree(wgf_actor_t model, animation_t *anim, const wgf_gfx_priv_
     const int count = record->node_count < tree->node_count ? record->node_count : tree->node_count;
     const wgf_gfx_priv_actor_t *root_ptr;
     int n, c;
+    if (count <= 0) return;
     (void)wgf_gfx_priv_actor_get_world_matrix(model); /* the root's, up to date first */
     root_ptr = wgf_gfx_priv_actor_of_silently(model);
     wgf_gfx_priv_actor_set_file_quiet(true); /* the file's actors placed by its player */
@@ -449,17 +462,31 @@ static bool place_space(animation_t *anim, const wgf_gfx_priv_model_tree_t *tree
 {
     const int count = record->node_count < tree->node_count ? record->node_count : tree->node_count;
     int n;
+    if (count <= 0) return false;
     for (n = 0; n < count; n++) {
         if (record->nodes[n].parent >= n) return false;
     }
+    if (anim->wanted_from != record) { /* the joints, and every node above one */
+        int s, j;
+        memset(anim->wanted, 0, (size_t)count);
+        for (s = 0; s < record->skin_count; s++) {
+            for (j = 0; j < record->skins[s].joint_count; j++) {
+                n = record->skins[s].joints[j];
+                for (; n >= 0 && n < count && !anim->wanted[n]; n = record->nodes[n].parent) anim->wanted[n] = 1;
+            }
+        }
+        anim->wanted_from = record;
+    }
     for (n = 0; n < count; n++) {
         const int parent = record->nodes[n].parent;
-        const wgf_gfx_priv_mesh_node_t *rest = &record->nodes[n];
-        const wgf_mat4_t local =
-            moved[n] ? wgf_mat4_from_trs(anim->pose[n].position, anim->pose[n].rotation, anim->pose[n].scale)
-                     : wgf_mat4_from_trs(rest->position, rest->rotation, rest->scale);
-        anim->space[n] = parent >= 0 ? wgf_mat4_mul(anim->space[parent], local) : local;
         anim->placed[n] = moved[n] || (parent >= 0 && anim->placed[parent]); /* under what the clips move */
+        if (anim->wanted[n]) { /* a place a joint's matrix reads: not a mesh's node */
+            const wgf_gfx_priv_mesh_node_t *rest = &record->nodes[n];
+            const wgf_mat4_t local =
+                moved[n] ? wgf_mat4_from_trs(anim->pose[n].position, anim->pose[n].rotation, anim->pose[n].scale)
+                         : wgf_mat4_from_trs(rest->position, rest->rotation, rest->scale);
+            anim->space[n] = parent >= 0 ? wgf_mat4_mul(anim->space[parent], local) : local;
+        }
     }
     anim->spaced = anim->stale = true;
     anim->now_moved = moved;
@@ -731,6 +758,7 @@ static void built(wgf_actor_t model)
     int l;
     if (anim == NULL) return;
     anim->spaced = anim->stale = false; /* its tree made again: its arrays posed again before they are read */
+    anim->wanted_from = NULL;
     record = file_of(root_ptr) != NULL ? clips_of(root_ptr) : NULL;
     if (record == NULL) {
         if (anim->state == WGF_PLAY_STATE_PLAYING && file_of(root_ptr) == NULL) anim->state = WGF_PLAY_STATE_COMPLETE;

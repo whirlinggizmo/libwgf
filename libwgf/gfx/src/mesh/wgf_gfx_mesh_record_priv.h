@@ -91,6 +91,9 @@ typedef struct wgf_gfx_priv_mesh_channel_t {
     int path, interpolation;
     int key_count;
     float *times, *values;
+    /* one key, its node's rest (each number within 0.0001): the clip leaves the node as its file
+       has it, so sampling skips the channel where the clip is its own file's */
+    bool at_rest;
 } wgf_gfx_priv_mesh_channel_t;
 
 /* A file's animation (a clip): its name ("" for none), its length (its last key's time), and

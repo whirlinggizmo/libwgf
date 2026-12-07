@@ -744,6 +744,24 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
                 }
                 if (same) channel->key_count = 1;
             }
+            if (!cubic && channel->key_count == 1) {
+                const wgf_gfx_priv_mesh_node_t *rest = &mesh->nodes[channel->node];
+                const float *v = channel->values;
+                float r[4], sign = 1.0f;
+                int i;
+                bool at_rest = true;
+                if (path == WGF_GFX_PRIV_MESH_PATH_ROTATION) {
+                    r[0] = rest->rotation.x, r[1] = rest->rotation.y;
+                    r[2] = rest->rotation.z, r[3] = rest->rotation.w;
+                    /* q and -q turn alike */
+                    if (v[0] * r[0] + v[1] * r[1] + v[2] * r[2] + v[3] * r[3] < 0.0f) sign = -1.0f;
+                } else {
+                    const wgf_vec3_t t = path == WGF_GFX_PRIV_MESH_PATH_TRANSLATION ? rest->position : rest->scale;
+                    r[0] = t.x, r[1] = t.y, r[2] = t.z;
+                }
+                for (i = 0; i < comp; i++) at_rest = at_rest && fabsf(v[i] * sign - r[i]) <= 1e-4f;
+                channel->at_rest = at_rest;
+            }
             mesh->animated[channel->node] = 1;
             animation->channel_count++;
         }

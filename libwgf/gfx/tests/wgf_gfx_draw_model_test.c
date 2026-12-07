@@ -328,6 +328,11 @@ int main(void)
         expect(near_vec3(wgf_actor_get_world_position(wgf_actor_find(arrays, "hip/arm")),
                          wgf_actor_get_world_position(wgf_actor_find(actors, "hip/arm"))),
                "the root moved after the pose: the joint with it");
+        wgf_actor_set_position(arrays, 3, 4, 1); /* and again, posed no more: a moving model, paused */
+        wgf_actor_set_position(actors, 3, 4, 1);
+        expect(near_vec3(wgf_actor_get_world_position(wgf_actor_find(arrays, "hip/arm")),
+                         wgf_actor_get_world_position(wgf_actor_find(actors, "hip/arm"))),
+               "moved again without a pose between: the joint with it, its tree's bones marked as it is read");
         wgf_actor_set_parent(prop_a, wgf_actor_find(arrays, "hip/arm")); /* a game's prop on the arm */
         wgf_actor_set_parent(prop_b, wgf_actor_find(actors, "hip/arm"));
         wgf_actor_set_position(prop_a, 1, 0, 0);
