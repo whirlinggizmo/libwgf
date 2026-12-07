@@ -779,6 +779,7 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_ve
     const float height = hi.y - lo.y;
     wgf_vec3_t center;
     wgf_vec3_t radii;
+    wgf_mat4_t owner_world;
     wgf_gfx_priv_mesh_primitive_t primitive;
     wgf_mesh_t blob_mesh;
     wgf_material_t blob_material;
@@ -788,8 +789,8 @@ static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_ve
     owner_ptr->as.model.blob_draw = frame.draw_count;
     if (draw->shadow_count == 0) return;
     /* a character's origin is its feet; the box, made from its joints' spheres, reaches below them */
-    center = wgf_vec3_make(0.5f * (lo.x + hi.x), wgf_gfx_priv_actor_get_world_matrix(owner).m[13] + 0.03f * height,
-                           0.5f * (lo.z + hi.z));
+    owner_world = wgf_gfx_priv_actor_get_world_matrix(owner); /* MSVC's C4223: not indexed as it is returned */
+    center = wgf_vec3_make(0.5f * (lo.x + hi.x), owner_world.m[13] + 0.03f * height, 0.5f * (lo.z + hi.z));
     radii = wgf_vec3_make(0.33f * (hi.x - lo.x), 0.02f * height + 0.01f, 0.33f * (hi.z - lo.z));
     if (blob_source == NULL || !blob_source(&blob_mesh, &blob_material) ||
         !wgf_gfx_priv_mesh_get_primitive(blob_mesh, 0, &primitive)) {
