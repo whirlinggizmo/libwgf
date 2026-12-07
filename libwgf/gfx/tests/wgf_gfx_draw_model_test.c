@@ -2,8 +2,11 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "actor/wgf_gfx_actor_priv.h"
 #include "draw/wgf_gfx_draw3d_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
+#include "mesh/wgf_gfx_mesh_record_priv.h"
+#include "stage/wgf_gfx_model_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
@@ -27,7 +30,9 @@
  * has the arm at two times (as wgf_gfx_skin_test's joint matrices state), a hidden node not
  * drawn, and its skeleton (the hip a cross, with nothing above it; the arm a line from the
  * hip), from its root or its node; and refusals: outside 3D, a handle that isn't a model,
- * a destroyed one, a file not yet loaded. Pixels: wgf_gfx_draw3d_window_test. */
+ * a destroyed one, a file not yet loaded. Posing too: a model no game touched, posed in its
+ * player's arrays, against one a game drives through its actors: the same joints, joint
+ * matrices, and prop. Pixels: wgf_gfx_draw3d_window_test. */
 
 static int failures;
 
@@ -50,6 +55,47 @@ static void write_file(const char *path, const void *data, int size)
     int i;
     for (i = 0; i < 1000 && wgf_fs_task_get_status(task) == WGF_FS_TASK_STATUS_PENDING; i++) wgf_core_priv_update();
     wgf_fs_task_destroy(task);
+}
+
+static bool near_vec3(wgf_vec3_t a, wgf_vec3_t b)
+{
+    return fabsf(a.x - b.x) < 1e-4f && fabsf(a.y - b.y) < 1e-4f && fabsf(a.z - b.z) < 1e-4f;
+}
+
+/* `model`'s first skin's joint matrices (its root's space), from its joints' actors (`space`
+ * false) or from its player's arrays; false where it has no tree, skin, or arrays. */
+static bool joint_matrices(wgf_actor_t model, bool space, wgf_mat4_t out[8], int *count)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = wgf_gfx_priv_actor_of(model);
+    const wgf_gfx_priv_mesh_record_t *record;
+    const wgf_gfx_priv_mesh_skin_t *sk;
+    const wgf_mat4_t *spaced;
+    wgf_mat4_t to_root;
+    int j, space_count = 0;
+    if (root_ptr == NULL || root_ptr->as.model.tree == NULL) return false;
+    record = wgf_gfx_priv_mesh_record(root_ptr->as.model.mesh);
+    if (record == NULL || record->skin_count < 1 || record->skins[0].joint_count > 8) return false;
+    sk = &record->skins[0];
+    spaced = wgf_gfx_priv_model_space(model, &space_count);
+    if (space && spaced == NULL) return false;
+    to_root = wgf_mat4_invert(wgf_gfx_priv_actor_get_world_matrix(model));
+    for (j = 0; j < sk->joint_count; j++) {
+        out[j] = space ? wgf_mat4_mul(spaced[sk->joints[j]], sk->inverse_bind[j])
+                       : wgf_gfx_priv_model_joint_matrix(wgf_gfx_priv_actor_of(model)->as.model.tree, sk, j, &to_root);
+    }
+    *count = sk->joint_count;
+    return true;
+}
+
+static bool same_matrices(const wgf_mat4_t *a, const wgf_mat4_t *b, int count)
+{
+    int j, k;
+    for (j = 0; j < count; j++) {
+        for (k = 0; k < 16; k++) {
+            if (fabsf(a[j].m[k] - b[j].m[k]) > 1e-4f) return false;
+        }
+    }
+    return true;
 }
 
 static void settle(wgf_mesh_t mesh)
@@ -250,6 +296,50 @@ int main(void)
         expect(near(posed.first[0], 10.0f) && near(posed.first[1], 0.5f) && near(posed.first[2], 0.0f) &&
                    near(posed.first[3], 11.0f) && near(posed.first[4], 0.5f),
                "at 0.5 s the arm half a unit above its bind: the triangle with it, placed by the root");
+    }
+    { /* posed in arrays (no game touched it) against posed through its actors (a game did) */
+        const wgf_actor_t arrays = wgf_model_create(file_mesh), actors = wgf_model_create(file_mesh);
+        const wgf_actor_t prop_a = wgf_actor_create(), prop_b = wgf_actor_create();
+        const float times[3] = {0.5f, 1.0f, 1.5f};
+        wgf_mat4_t a[8], b[8], c[8];
+        int t, count_a = 0, count_b = 0, count_c = 0, space_count = 0;
+        wgf_actor_set_position(arrays, 3, 0, 1);
+        wgf_actor_set_position(actors, 3, 0, 1);
+        expect(wgf_model_play_animation(arrays, 0, 0.0f) && wgf_model_play_animation(actors, 0, 0.0f), "both played");
+        wgf_actor_set_position(wgf_actor_find(actors, "hip"), 0, 0, 0); /* where it is: still a game's move */
+        for (t = 0; t < 3; t++) {
+            wgf_model_set_animation_time(arrays, times[t]);
+            wgf_model_set_animation_time(actors, times[t]);
+            expect(wgf_gfx_priv_model_space(arrays, &space_count) != NULL &&
+                       wgf_gfx_priv_model_space(actors, &space_count) == NULL,
+                   "one posed in its player's arrays, the one a game moved through its actors");
+            expect(joint_matrices(arrays, true, a, &count_a) && joint_matrices(actors, false, b, &count_b) &&
+                       count_a == 2 && count_b == 2 && same_matrices(a, b, 2),
+                   "the joint matrices from the arrays the same as from the actors");
+            expect(joint_matrices(arrays, false, c, &count_c) && same_matrices(a, c, 2),
+                   "the arrays' own joints' actors, read, brought up to date with them");
+            expect(wgf_actor_find(arrays, "hip/arm") != 0 &&
+                       near_vec3(wgf_actor_get_world_position(wgf_actor_find(arrays, "hip/arm")),
+                                 wgf_actor_get_world_position(wgf_actor_find(actors, "hip/arm"))),
+                   "a joint read: where the other's is");
+        }
+        wgf_actor_set_position(arrays, 3, 2, 1); /* the roots moved after the pose */
+        wgf_actor_set_position(actors, 3, 2, 1);
+        expect(near_vec3(wgf_actor_get_world_position(wgf_actor_find(arrays, "hip/arm")),
+                         wgf_actor_get_world_position(wgf_actor_find(actors, "hip/arm"))),
+               "the root moved after the pose: the joint with it");
+        wgf_actor_set_parent(prop_a, wgf_actor_find(arrays, "hip/arm")); /* a game's prop on the arm */
+        wgf_actor_set_parent(prop_b, wgf_actor_find(actors, "hip/arm"));
+        wgf_actor_set_position(prop_a, 1, 0, 0);
+        wgf_actor_set_position(prop_b, 1, 0, 0);
+        expect(wgf_gfx_priv_model_space(arrays, &space_count) == NULL,
+               "a prop put on a joint: posed through its actors");
+        wgf_model_set_animation_time(arrays, 0.5f);
+        wgf_model_set_animation_time(actors, 0.5f);
+        expect(near_vec3(wgf_actor_get_world_position(prop_a), wgf_actor_get_world_position(prop_b)),
+               "the prop where the other's is, with the arm");
+        wgf_actor_destroy(arrays, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(actors, WGF_ACTOR_DESTROY_CHILDREN);
     }
     wgf_model_set_animation_time(root, 1.0f);
     {

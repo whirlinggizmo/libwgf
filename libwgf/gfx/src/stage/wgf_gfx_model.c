@@ -56,6 +56,17 @@ static bool is_material(wgf_material_t material)
 }
 
 static void (*animation_free)(struct wgf_gfx_priv_animation_t *animation); /* the animation part's */
+static const wgf_mat4_t *(*space_hook)(wgf_actor_t root, int *count); /* the animation part's too */
+
+void wgf_gfx_priv_model_set_space_hook(const wgf_mat4_t *(*space)(wgf_actor_t root, int *count))
+{
+    space_hook = space;
+}
+
+const wgf_mat4_t *wgf_gfx_priv_model_space(wgf_actor_t root, int *count)
+{
+    return space_hook != NULL ? space_hook(root, count) : NULL;
+}
 
 void wgf_gfx_priv_model_set_animation_free(void (*free_animation)(struct wgf_gfx_priv_animation_t *animation))
 {
@@ -247,25 +258,20 @@ float wgf_model_get_instance_value(wgf_actor_t model)
 
 bool wgf_gfx_priv_model_file_shown(const wgf_gfx_priv_actor_t *actor_ptr, wgf_color_t *tint, float *value)
 {
-    const wgf_gfx_priv_actor_t *up = actor_ptr;
-    int steps = 0;
+    const wgf_gfx_priv_actor_t *root_ptr;
+    const wgf_color_t a = *tint;
+    wgf_color_t out = 0;
+    int shift;
     if (!actor_ptr->from_file) return true;
-    while (up != NULL && up->parent != 0 && steps++ < 4096) {
-        up = wgf_gfx_priv_actor_of_silently(up->parent);
-        if (up != NULL && up->type == WGF_ACTOR_KIND_MODEL && up->as.model.file_root) {
-            const wgf_color_t a = *tint, b = up->as.model.tint;
-            wgf_color_t out = 0;
-            int shift;
-            if (!up->visible) return false;
-            for (shift = 0; shift < 32; shift += 8) {
-                const unsigned x = (a >> shift) & 0xFFu, y = (b >> shift) & 0xFFu;
-                out |= (wgf_color_t)((x * y + 127u) / 255u) << shift;
-            }
-            *tint = out;
-            if (value != NULL) *value += up->as.model.instance_value; /* the root's, for its whole file */
-            return true;
-        }
+    root_ptr = wgf_gfx_priv_actor_raw(actor_ptr->file_root); /* its root alone: the nodes between don't tint it */
+    if (root_ptr == NULL || root_ptr->type != WGF_ACTOR_KIND_MODEL || !root_ptr->as.model.file_root) return true;
+    if (!root_ptr->visible) return false;
+    for (shift = 0; shift < 32; shift += 8) {
+        const unsigned x = (a >> shift) & 0xFFu, y = (root_ptr->as.model.tint >> shift) & 0xFFu;
+        out |= (wgf_color_t)((x * y + 127u) / 255u) << shift;
     }
+    *tint = out;
+    if (value != NULL) *value += root_ptr->as.model.instance_value; /* the root's, for its whole file */
     return true;
 }
 

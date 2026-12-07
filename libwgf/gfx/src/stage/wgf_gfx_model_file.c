@@ -75,6 +75,7 @@ static wgf_actor_t make_light(const wgf_gfx_priv_mesh_light_t *light, wgf_actor_
     if (light->range > 0.0f) wgf_light_set_range(actor, light->range);
     if (light->type == WGF_LIGHT_TYPE_SPOT) wgf_light_set_spot_cone(actor, light->inner, light->outer);
     wgf_gfx_priv_actor_of(actor)->from_file = true;
+    wgf_gfx_priv_actor_of(actor)->file_root = wgf_gfx_priv_actor_of(parent)->file_root;
     wgf_actor_set_parent(actor, parent);
     return actor;
 }
@@ -122,6 +123,29 @@ static void drop_untaken(wgf_actor_t actor, const wgf_actor_t *taken, int taken_
     }
 }
 
+/* Whether `actor`, under a file's root, is barren: a file's node of no kind of its own (not a
+ * model or a light) with only barren nodes under it; a game's actor isn't. Each file's node
+ * under it is marked, and `driven` set where a game's actor is under a file's node. */
+static bool mark_barren(wgf_actor_t actor, bool *driven, int depth)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_raw(actor);
+    const wgf_actor_t *children;
+    int i, count;
+    bool barren;
+    if (actor_ptr == NULL) return true;
+    if (!actor_ptr->from_file) return false;
+    barren = actor_ptr->type == WGF_ACTOR_KIND_PLAIN;
+    children = wgf_gfx_priv_actor_children_of(actor_ptr, &count);
+    for (i = 0; i < count && depth < 64; i++) {
+        const wgf_gfx_priv_actor_t *child_ptr = children[i] != 0 ? wgf_gfx_priv_actor_raw(children[i]) : NULL;
+        if (child_ptr != NULL && !child_ptr->from_file) *driven = true;
+        if (children[i] != 0 && !mark_barren(children[i], driven, depth + 1)) barren = false;
+    }
+    actor_ptr = wgf_gfx_priv_actor_raw(actor);
+    actor_ptr->barren = barren;
+    return barren;
+}
+
 /* A tree for `node_count` nodes and `skin_count` skins, its joints not placed in a frame yet;
  * NULL out of memory. */
 static wgf_gfx_priv_model_tree_t *make_tree(int node_count, int skin_count)
@@ -158,12 +182,14 @@ static void build(wgf_actor_t root, wgf_mesh_t mesh)
     wgf_actor_t *built, *taken;
     int i, taken_count = 0;
     if (record == NULL) return;
+    wgf_gfx_priv_actor_set_file_quiet(true); /* its actors placed by the file, not by a game */
     built = (wgf_actor_t *)calloc((size_t)record->node_count + 1, sizeof(wgf_actor_t));
     taken = (wgf_actor_t *)calloc(2 * (size_t)record->node_count + 1, sizeof(wgf_actor_t));
     if (built == NULL || taken == NULL) {
         free(built);
         free(taken);
         wgf_log_error("wgf_model: out of memory creating a file's tree");
+        wgf_gfx_priv_actor_set_file_quiet(false);
         return;
     }
     for (i = 0; i < record->node_count; i++) {
@@ -182,6 +208,7 @@ static void build(wgf_actor_t root, wgf_mesh_t mesh)
             actor_ptr = wgf_gfx_priv_actor_of(actor);
             if (actor_ptr == NULL) continue;
             actor_ptr->from_file = true;
+            actor_ptr->file_root = root;
             if (node->name[0] != '\0') wgf_actor_set_name(actor, node->name);
             wgf_actor_set_parent(actor, parent);
         }
@@ -222,12 +249,24 @@ static void build(wgf_actor_t root, wgf_mesh_t mesh)
         if (tree == NULL) wgf_log_error("wgf_model: out of memory retaining a file's tree");
         wgf_gfx_priv_model_tree_free(tree);
         free(built);
+        wgf_gfx_priv_actor_set_file_quiet(false);
         return;
     }
     memcpy(tree->nodes, built, sizeof(wgf_actor_t) * (size_t)record->node_count);
     free(built);
+    { /* which nodes are barren: none of its actors were moved by a game yet, but a game's own
+         actor kept under one through a reload drives the tree */
+        const wgf_actor_t *children;
+        int count;
+        children = wgf_gfx_priv_actor_children_of(wgf_gfx_priv_actor_raw(root), &count);
+        for (i = 0; i < count; i++) {
+            if (children[i] != 0) (void)mark_barren(children[i], &tree->driven, 0);
+        }
+        root_ptr = wgf_gfx_priv_actor_of(root);
+    }
     wgf_gfx_priv_model_tree_free(root_ptr->as.model.tree); /* the one made before a reload */
     root_ptr->as.model.tree = tree;
+    wgf_gfx_priv_actor_set_file_quiet(false);
 }
 
 void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh)

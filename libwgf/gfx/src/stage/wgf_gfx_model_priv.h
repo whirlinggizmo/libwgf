@@ -45,6 +45,10 @@ typedef struct wgf_gfx_priv_model_tree_t {
     unsigned *joint_serial;
     int *joint_base; /* -1: none this frame (no room, or nothing to place) */
     wgf_vec3_t *skin_lo, *skin_hi;
+    /* posed through its actors, as any actors are: a game moved one of its nodes or put an
+       actor of its own under one (wgf_gfx_priv_actor_set_file_hooks); else its player's arrays
+       pose it, and its barren nodes' actors are brought up to date only as they are looked up */
+    bool driven;
 } wgf_gfx_priv_model_tree_t;
 
 /* Joint `joint` of `skin` (one of the file's skins, the tree's root's) as a skinned part is
@@ -55,6 +59,12 @@ typedef struct wgf_gfx_priv_model_tree_t {
 wgf_mat4_t wgf_gfx_priv_model_joint_matrix(const wgf_gfx_priv_model_tree_t *tree,
                                            const struct wgf_gfx_priv_mesh_skin_t *skin, int joint,
                                            const wgf_mat4_t *to_root);
+
+/* The animation part's, set as it installs: a file root's nodes, each placed in the root's
+ * own space as its player last posed them in arrays, `*count` of them; NULL where it doesn't
+ * keep them (no player, nothing posed yet, or a tree a game drives: wgf_gfx_priv_model_tree_t). */
+void wgf_gfx_priv_model_set_space_hook(const wgf_mat4_t *(*space)(wgf_actor_t root, int *count));
+const wgf_mat4_t *wgf_gfx_priv_model_space(wgf_actor_t root, int *count);
 
 /* A file root's tree released (its model's free), and its animation player, through the
  * animation part's hook (set as it installs; NULL before, when there isn't one). */

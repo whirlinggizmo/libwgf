@@ -22,18 +22,50 @@ static wgf_gfx_priv_actor_t *records; /* the pool's items */
 
 /* --- the pool ---------------------------------------------------------------- */
 
-wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_silently(wgf_actor_t actor)
+/* The animation part's (wgf_gfx_priv_actor_set_file_hooks), and how many callers have them quiet. */
+static void (*file_sync)(wgf_gfx_priv_actor_t *node_ptr);
+static void (*file_touched)(wgf_gfx_priv_actor_t *node_ptr);
+static int file_quiet;
+
+void wgf_gfx_priv_actor_set_file_hooks(void (*sync)(wgf_gfx_priv_actor_t *node_ptr),
+                                       void (*touched)(wgf_gfx_priv_actor_t *node_ptr))
+{
+    file_sync = sync;
+    file_touched = touched;
+}
+
+void wgf_gfx_priv_actor_set_file_quiet(bool quiet)
+{
+    file_quiet += quiet ? 1 : -1;
+}
+
+/* `actor_ptr`, a file's barren node (the only kind its root's player leaves as it was)
+ * brought up to date with its root's pose first. */
+static wgf_gfx_priv_actor_t *synced(wgf_gfx_priv_actor_t *actor_ptr)
+{
+    if (actor_ptr->barren && file_sync != NULL && file_quiet == 0) file_sync(actor_ptr);
+    return actor_ptr;
+}
+
+wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_raw(wgf_actor_t actor)
 {
     uint16_t index;
     if (!pool_ready || !wgf_core_priv_handle_pool_resolve(&actor_pool, actor, &index)) return NULL;
     return &records[index];
 }
 
+wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_silently(wgf_actor_t actor)
+{
+    uint16_t index;
+    if (!pool_ready || !wgf_core_priv_handle_pool_resolve(&actor_pool, actor, &index)) return NULL;
+    return synced(&records[index]);
+}
+
 wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_at(wgf_actor_t actor, const char *caller)
 {
     uint16_t index;
     if (!pool_ready || !wgf_core_priv_handle_pool_resolve_at(&actor_pool, actor, &index, caller)) return NULL;
-    return &records[index];
+    return synced(&records[index]);
 }
 
 int wgf_gfx_priv_actor_index_of(const wgf_gfx_priv_actor_t *actor_ptr)
@@ -162,7 +194,7 @@ static void mark_world_dirty(wgf_actor_t actor)
     int count = 0, capacity = 64;
     todo[count++] = actor;
     while (count > 0) {
-        wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(todo[--count]);
+        wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_raw(todo[--count]); /* a flag: not brought up to date */
         int i;
         if (actor_ptr == NULL || actor_ptr->world_dirty) continue;
         actor_ptr->world_dirty = true;
@@ -188,6 +220,7 @@ static void mark_world_dirty(wgf_actor_t actor)
  * under it. An actor with no children, as most moved ones, is one flag. */
 static void moved(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
 {
+    if (actor_ptr->from_file && file_touched != NULL && file_quiet == 0) file_touched(actor_ptr);
     if (actor_ptr->live_children == 0) {
         actor_ptr->world_dirty = true;
         return;
@@ -314,7 +347,7 @@ static void remove_child(wgf_actor_t parent, wgf_actor_t child)
  * Appending is constant; anywhere else closes the holes and shifts what follows. */
 static bool insert_child(wgf_actor_t parent, wgf_actor_t child, int index)
 {
-    wgf_gfx_priv_actor_t *parent_ptr = wgf_gfx_priv_actor_of(parent);
+    wgf_gfx_priv_actor_t *parent_ptr = wgf_gfx_priv_actor_of(parent), *child_ptr;
     if (parent_ptr == NULL) return false;
     if (index < 0) index = 0;
     /* into the middle; or out of room with holes to close first, so a parent never read
@@ -338,7 +371,18 @@ static bool insert_child(wgf_actor_t parent, wgf_actor_t child, int index)
     parent_ptr->child_count++;
     parent_ptr->live_children++;
     for (int i = index; i < parent_ptr->child_count; i++) { /* it, and those it moved along */
-        if (parent_ptr->children[i] != 0) wgf_gfx_priv_actor_of(parent_ptr->children[i])->slot = i;
+        if (parent_ptr->children[i] != 0) wgf_gfx_priv_actor_raw(parent_ptr->children[i])->slot = i;
+    }
+    child_ptr = wgf_gfx_priv_actor_raw(child);
+    if (parent_ptr->from_file && child_ptr != NULL && !child_ptr->from_file && file_quiet == 0) {
+        /* a game's actor under a file's node: the nodes above it aren't barren, and the
+           tree is posed through its actors from now on */
+        wgf_gfx_priv_actor_t *up = parent_ptr;
+        while (up != NULL && up->from_file) {
+            up->barren = false;
+            up = up->parent != 0 ? wgf_gfx_priv_actor_raw(up->parent) : NULL;
+        }
+        if (file_touched != NULL) file_touched(parent_ptr);
     }
     return true;
 }
@@ -461,6 +505,9 @@ static void free_actor(wgf_actor_t actor)
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     const wgf_gfx_priv_actor_kind_t *kind;
     if (actor_ptr == NULL) return;
+    /* a file's node a game destroys: its tree driven through its actors, as a joint gone poses
+       its skin as none (wgf_gfx_priv_model_joint_matrix) */
+    if (actor_ptr->from_file && file_touched != NULL && file_quiet == 0) file_touched(actor_ptr);
     if (actor_ptr->components != 0 && components_gone != NULL) {
         components_gone(actor, actor_ptr);
         actor_ptr = wgf_gfx_priv_actor_of(actor);

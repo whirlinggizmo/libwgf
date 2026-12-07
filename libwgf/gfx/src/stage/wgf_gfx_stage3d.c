@@ -508,11 +508,12 @@ static void gather(wgf_actor_t root)
     frame.todo[count++] = root;
     while (count > 0) {
         const wgf_actor_t next = frame.todo[--count];
-        wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(next);
+        wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_raw(next); /* a barren node is passed by */
         const wgf_actor_t *children;
         int i, child_count;
         wgf_mat4_t world;
-        if (actor_ptr == NULL || !actor_ptr->enabled) continue; /* with its children */
+        /* disabled, with its children; or a file's barren node, a rig's bones, nothing under it drawn */
+        if (actor_ptr == NULL || !actor_ptr->enabled || actor_ptr->barren) continue;
         world = wgf_gfx_priv_actor_world_of(next, actor_ptr);
         if (actor_ptr->visible && drawn(actor_ptr->type)) {
             if (!grow((void **)&seen.actors, &seen.capacity, seen.count + 1, sizeof(seen_t))) return;
@@ -686,9 +687,10 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
         root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL ? root_ptr->as.model.tree : NULL;
     const wgf_gfx_priv_mesh_record_t *record = tree != NULL ? wgf_gfx_priv_mesh_record(root_ptr->as.model.mesh) : NULL;
     const wgf_gfx_priv_mesh_skin_t *sk;
-    wgf_mat4_t to_root;
+    const wgf_mat4_t *space;
+    wgf_mat4_t to_root = wgf_mat4_identity();
     bool any = false;
-    int j;
+    int j, space_count = 0;
     if (record == NULL || skin < 0 || skin >= tree->skin_count || skin >= record->skin_count) return false;
     *root_world = wgf_gfx_priv_actor_get_world_matrix(root);
     if (tree->joint_serial[skin] == frame.serial) {
@@ -704,10 +706,16 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
                                       frame.joint_count + sk->joint_count, sizeof(float) * JOINT_FLOATS)) {
         return false;
     }
-    to_root = wgf_mat4_invert(*root_world);
+    /* the joints in the root's space as its player last posed them, one product each and no
+       joint's actor read (Defold's); else each joint's actor's world matrix taken into it */
+    space = wgf_gfx_priv_model_space(root, &space_count);
+    if (space == NULL) to_root = wgf_mat4_invert(*root_world);
     for (j = 0; j < sk->joint_count; j++) {
         float *out = &frame.joints[(size_t)(frame.joint_count + j) * JOINT_FLOATS];
-        const wgf_mat4_t m = wgf_gfx_priv_model_joint_matrix(tree, sk, j, &to_root);
+        const int node = sk->joints[j];
+        const wgf_mat4_t m = space == NULL ? wgf_gfx_priv_model_joint_matrix(tree, sk, j, &to_root)
+                             : node >= 0 && node < space_count ? wgf_mat4_mul(space[node], sk->inverse_bind[j])
+                                                               : wgf_mat4_identity();
         int row, col;
         for (row = 0; row < 3; row++) {
             for (col = 0; col < 4; col++) out[row * 4 + col] = m.m[col * 4 + row];

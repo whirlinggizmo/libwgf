@@ -66,6 +66,12 @@ struct wgf_gfx_priv_animation_t {
     unsigned char *placed; /* a node at a time: its world matrix made by the last place_tree */
     int *placed_children;  /* a node at a time: how many of its children that placed */
     wgf_gfx_priv_actor_t **node_ptrs; /* a node at a time: its actor, looked up once a place_tree */
+    /* a node at a time: its place in the root's space as last posed in these arrays (place_space),
+       `spaced` once it is; `stale` while its tree's barren actors aren't brought up to date with
+       it (file_sync), and `now_moved` the nodes the clips moved then */
+    wgf_mat4_t *space;
+    bool spaced, stale;
+    const unsigned char *now_moved;
     int node_count;
     bool listed, posed;
     layer_t layers[WGF_MODEL_LAYERS]; /* over it, in order: each blended over what is under it */
@@ -186,6 +192,7 @@ static void free_animation(animation_t *anim)
     free(anim->placed);
     free(anim->placed_children);
     free(anim->node_ptrs);
+    free(anim->space);
     for (n = 0; n < WGF_MODEL_LAYERS; n++) {
         free(anim->layers[n].mask);
         free(anim->layers[n].layered);
@@ -331,6 +338,7 @@ static bool fit(animation_t *anim, int count)
     unsigned char *placed;
     int *placed_children;
     wgf_gfx_priv_actor_t **node_ptrs;
+    wgf_mat4_t *space;
     if (anim->node_count == count && anim->pose != NULL) return true;
     pose = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
     held = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
@@ -338,14 +346,16 @@ static bool fit(animation_t *anim, int count)
     placed = (unsigned char *)calloc((size_t)count + 1, 1);
     placed_children = (int *)calloc((size_t)count + 1, sizeof(int));
     node_ptrs = (wgf_gfx_priv_actor_t **)calloc((size_t)count + 1, sizeof(*node_ptrs));
+    space = (wgf_mat4_t *)calloc((size_t)count + 1, sizeof(*space));
     if (pose == NULL || held == NULL || scratch == NULL || placed == NULL || placed_children == NULL ||
-        node_ptrs == NULL) {
+        node_ptrs == NULL || space == NULL) {
         free(pose);
         free(held);
         free(scratch);
         free(placed);
         free(placed_children);
         free(node_ptrs);
+        free(space);
         wgf_log_error("wgf_model: out of memory posing a file's tree");
         return false;
     }
@@ -355,12 +365,15 @@ static bool fit(animation_t *anim, int count)
     free(anim->placed);
     free(anim->placed_children);
     free(anim->node_ptrs);
+    free(anim->space);
     anim->pose = pose;
     anim->held = held;
     anim->scratch = scratch;
     anim->placed = placed;
     anim->placed_children = placed_children;
     anim->node_ptrs = node_ptrs;
+    anim->space = space;
+    anim->spaced = anim->stale = false;
     anim->node_count = count;
     anim->posed = false;
     anim->fading = false;
@@ -384,10 +397,11 @@ static void place_tree(wgf_actor_t model, animation_t *anim, const wgf_gfx_priv_
     int n, c;
     (void)wgf_gfx_priv_actor_get_world_matrix(model); /* the root's, up to date first */
     root_ptr = wgf_gfx_priv_actor_of_silently(model);
+    wgf_gfx_priv_actor_set_file_quiet(true); /* the file's actors placed by its player */
     memset(anim->placed, 0, (size_t)count);
     memset(anim->placed_children, 0, sizeof(int) * (size_t)count);
     for (n = 0; n < count; n++) {
-        wgf_gfx_priv_actor_t *node_ptr = anim->node_ptrs[n] = wgf_gfx_priv_actor_of_silently(tree->nodes[n]);
+        wgf_gfx_priv_actor_t *node_ptr = anim->node_ptrs[n] = wgf_gfx_priv_actor_raw(tree->nodes[n]);
         const int parent = record->nodes[n].parent;
         const bool file_parent = parent >= 0 && parent < n;
         const wgf_actor_t expected = file_parent ? tree->nodes[parent] : model;
@@ -420,6 +434,100 @@ static void place_tree(wgf_actor_t model, animation_t *anim, const wgf_gfx_priv_
             if (node_ptr->children[c] != 0) wgf_gfx_priv_actor_transform_changed(node_ptr->children[c]);
         }
     }
+    wgf_gfx_priv_actor_set_file_quiet(false);
+}
+
+/* The pose placed in the player's arrays: each node's place in the root's space, parents first,
+ * from the pose for a node the clips move and from its file's rest for any other (a tree no game
+ * moved holds its file's rest). A barren node's actor, a rig's bone mostly, is left as it was,
+ * brought up to date only when it is looked up (file_sync), so a frame doesn't touch it: 200
+ * robots' bones alone were 2.2 MB, read and written again each frame past a phone's cache. A
+ * node something under it draws, under what the clips move, is placed now through its actor.
+ * False where a node comes before its parent in its file: its actors are placed instead. */
+static bool place_space(animation_t *anim, const wgf_gfx_priv_model_tree_t *tree,
+                        const wgf_gfx_priv_mesh_record_t *record, const unsigned char *moved)
+{
+    const int count = record->node_count < tree->node_count ? record->node_count : tree->node_count;
+    int n;
+    for (n = 0; n < count; n++) {
+        if (record->nodes[n].parent >= n) return false;
+    }
+    for (n = 0; n < count; n++) {
+        const int parent = record->nodes[n].parent;
+        const wgf_gfx_priv_mesh_node_t *rest = &record->nodes[n];
+        const wgf_mat4_t local =
+            moved[n] ? wgf_mat4_from_trs(anim->pose[n].position, anim->pose[n].rotation, anim->pose[n].scale)
+                     : wgf_mat4_from_trs(rest->position, rest->rotation, rest->scale);
+        anim->space[n] = parent >= 0 ? wgf_mat4_mul(anim->space[parent], local) : local;
+        anim->placed[n] = moved[n] || (parent >= 0 && anim->placed[parent]); /* under what the clips move */
+    }
+    anim->spaced = anim->stale = true;
+    anim->now_moved = moved;
+    wgf_gfx_priv_actor_set_file_quiet(true);
+    for (n = 0; n < count; n++) { /* what draws under what the clips move: placed through its actor */
+        wgf_gfx_priv_actor_t *node_ptr;
+        if (!moved[n] || !anim->placed[n] || (node_ptr = wgf_gfx_priv_actor_raw(tree->nodes[n])) == NULL ||
+            node_ptr->barren) {
+            continue;
+        }
+        node_ptr->position = anim->pose[n].position;
+        node_ptr->rotation = anim->pose[n].rotation;
+        node_ptr->scale = anim->pose[n].scale;
+        wgf_gfx_priv_actor_transform_changed(tree->nodes[n]);
+    }
+    wgf_gfx_priv_actor_set_file_quiet(false);
+    return true;
+}
+
+/* The file hooks (wgf_gfx_priv_actor_set_file_hooks). A barren node of `node_ptr`'s tree looked
+ * up while its actors are behind its player's arrays: each barren node's transform written from
+ * the pose, its world matrix made again as it is next read. A barren node has only barren nodes
+ * under it, so every node under a dirty one is dirty, as the actors require. */
+static void file_sync(wgf_gfx_priv_actor_t *node_ptr)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = wgf_gfx_priv_actor_raw(node_ptr->file_root);
+    const wgf_gfx_priv_model_tree_t *tree;
+    animation_t *anim;
+    int n, count;
+    if (root_ptr == NULL || root_ptr->type != WGF_ACTOR_KIND_MODEL || (anim = root_ptr->as.model.animation) == NULL ||
+        !anim->stale || (tree = root_ptr->as.model.tree) == NULL) {
+        return;
+    }
+    anim->stale = false;
+    count = anim->node_count < tree->node_count ? anim->node_count : tree->node_count;
+    for (n = 0; n < count; n++) {
+        wgf_gfx_priv_actor_t *at = wgf_gfx_priv_actor_raw(tree->nodes[n]);
+        if (at == NULL || !at->barren) continue;
+        if (anim->now_moved[n]) {
+            at->position = anim->pose[n].position;
+            at->rotation = anim->pose[n].rotation;
+            at->scale = anim->pose[n].scale;
+        }
+        at->world_dirty = true;
+    }
+}
+
+/* A file's node moved, or given a game's actor, by the game: its tree driven through its actors
+ * from now on (its looked-up node brought it up to date first). */
+static void file_touched(wgf_gfx_priv_actor_t *node_ptr)
+{
+    wgf_gfx_priv_actor_t *root_ptr = wgf_gfx_priv_actor_raw(node_ptr->file_root);
+    if (root_ptr != NULL && root_ptr->type == WGF_ACTOR_KIND_MODEL && root_ptr->as.model.tree != NULL) {
+        root_ptr->as.model.tree->driven = true;
+    }
+}
+
+/* The space hook (wgf_gfx_priv_model_space). */
+static const wgf_mat4_t *space_of(wgf_actor_t root, int *count)
+{
+    const wgf_gfx_priv_actor_t *root_ptr = wgf_gfx_priv_actor_raw(root);
+    const animation_t *anim;
+    if (root_ptr == NULL || root_ptr->type != WGF_ACTOR_KIND_MODEL || (anim = root_ptr->as.model.animation) == NULL ||
+        !anim->spaced || root_ptr->as.model.tree == NULL || root_ptr->as.model.tree->driven) {
+        return NULL;
+    }
+    *count = anim->node_count;
+    return anim->space;
 }
 
 /* The root's tree posed where its player is, written into its actors: the clip at its time,
@@ -475,6 +583,8 @@ static void pose(wgf_actor_t model)
         }
     }
     anim->posed = true;
+    if (!tree->driven && place_space(anim, tree, record, moved)) return;
+    anim->spaced = anim->stale = false; /* placed through its actors */
     place_tree(model, anim, tree, record, moved);
 }
 
@@ -620,6 +730,7 @@ static void built(wgf_actor_t model)
     const wgf_gfx_priv_mesh_record_t *record;
     int l;
     if (anim == NULL) return;
+    anim->spaced = anim->stale = false; /* its tree made again: its arrays posed again before they are read */
     record = file_of(root_ptr) != NULL ? clips_of(root_ptr) : NULL;
     if (record == NULL) {
         if (anim->state == WGF_PLAY_STATE_PLAYING && file_of(root_ptr) == NULL) anim->state = WGF_PLAY_STATE_COMPLETE;
@@ -674,6 +785,8 @@ static animation_t *player_of(wgf_actor_t model)
         wgf_gfx_priv_add_model_built_hook(built);
         wgf_gfx_priv_set_model_clips_hook(clips_loaded);
         wgf_gfx_priv_model_set_animation_free(free_animation);
+        wgf_gfx_priv_actor_set_file_hooks(file_sync, file_touched);
+        wgf_gfx_priv_model_set_space_hook(space_of);
         installed = true;
     }
     anim = (animation_t *)calloc(1, sizeof(animation_t));

@@ -170,6 +170,10 @@ typedef struct wgf_gfx_priv_actor_t {
     bool visible;
     bool world_dirty;
     bool child_holes;
+    bool from_file; /* created from a glTF file's nodes, under its root: the root's path recreates it */
+    /* a file's node nothing under it draws (a rig's bones, mostly): a stage's walk doesn't go
+       into it, and its transforms are its file root's player's (wgf_gfx_priv_actor_set_file_hooks) */
+    bool barren;
     /* Simulated (it has a component the ticks move, ecs/): `position`, `rotation`, and
      * `scale` are the simulation's, at the tick rate, and the actor is drawn between
      * `previous`, stored as the last tick began, and them, at the frame's tick fraction.
@@ -214,7 +218,7 @@ typedef struct wgf_gfx_priv_actor_t {
     bool paused_tree;
     bool unsuspendable_tree;
     bool pickable; /* hit by a pick (wgf_stage2d_pick, wgf_stage3d_pick); off, a pick passes through it */
-    bool from_file; /* created from a glTF file's nodes, under its root: the root's path recreates it */
+    wgf_actor_t file_root; /* a file's node's: the root its file's tree is under; 0 for any other actor */
     wgf_handle_t components; /* the ecs's record of its components and behaviors; 0 for none */
 } wgf_gfx_priv_actor_t;
 
@@ -247,6 +251,20 @@ wgf_actor_t wgf_gfx_priv_actor_get_root(wgf_actor_t actor);
 wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_at(wgf_actor_t actor, const char *caller);
 /* The same, never warned: a check that a handle is an actor. */
 wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_silently(wgf_actor_t actor);
+/* The same, and a glTF file's node not brought up to date with its file root's pose first
+ * (wgf_gfx_priv_actor_set_file_hooks): for what reads only the nodes that pose keeps current,
+ * a stage's walk and the animation part itself. */
+wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_raw(wgf_actor_t actor);
+
+/* The animation part's, set as it installs (NULL before). A file root's player keeps its pose
+ * in arrays and leaves a barren node's actor as it was, so `sync` is called as a barren node is
+ * looked up: it brings its tree's barren actors up to date with the pose. `touched` is called
+ * as a file's node is moved or given an actor of the game's: the tree is then posed through
+ * its actors, as any actors are. Neither is called while libwgf itself places a file's actors
+ * (wgf_gfx_priv_actor_set_file_quiet). */
+void wgf_gfx_priv_actor_set_file_hooks(void (*sync)(wgf_gfx_priv_actor_t *node_ptr),
+                                       void (*touched)(wgf_gfx_priv_actor_t *node_ptr));
+void wgf_gfx_priv_actor_set_file_quiet(bool quiet);
 /* The actor's record, NULL for a handle that isn't a live actor (a dead one warned of in a
  * debug build, naming the call it reached: wgf_core_priv_handle_stale). A release build,
  * which doesn't warn of anything, resolves without the caller: a find resolves one an actor it
