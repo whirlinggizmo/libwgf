@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "1af8c51a0d1411bc" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "b87901fa65cb2034" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1205,6 +1205,12 @@ export const WGF_LIGHT_TYPE_SPOT = 2;
 export const WGF_LIGHT_SHADOW_FILTER_HARD = 0;
 export const WGF_LIGHT_SHADOW_FILTER_SOFT = 1;
 export const WGF_LIGHT_SHADOW_FILTER_SOFTER = 2;
+
+/**
+ * What a model casts into a light's shadow map.
+ */
+export const WGF_SHADOW_SHAPE_MESH = 0;
+export const WGF_SHADOW_SHAPE_BLOB = 1;
 
 /**
  * How a game's design resolution is fitted to the window or the screen.
@@ -12982,6 +12988,36 @@ export function wgf_model_set_shadow_receiving(model, receiving) {
 export function wgf_model_is_shadow_receiving(model) {
     const value = host["_wgf_model_is_shadow_receiving"](model);
     return value !== 0;
+}
+
+// wgf: call wgf_model_set_shadow_shape
+/**
+ * Sets or gets what the model casts (default: MESH).
+ *
+ * A BLOB is a flat ellipse at the model's origin (a character's feet), as wide as the model's
+ * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
+ * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
+ * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
+ * to its whole tree, which casts one blob. Casting turned off (wgf_model_set_shadow_casting)
+ * casts nothing, a blob neither.
+ *
+ * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
+ * wgf_shadow_shape_t (logged).
+ */
+export function wgf_model_set_shadow_shape(model, shape) {
+    const value = host["_wgf_model_set_shadow_shape"](model, shape);
+    return value !== 0;
+}
+
+// wgf: call wgf_model_get_shadow_shape
+/**
+ * Sets or gets what the model casts (default: MESH).
+ *
+ * See wgf_model_set_shadow_shape for the rest.
+ */
+export function wgf_model_get_shadow_shape(model) {
+    const value = host["_wgf_model_get_shadow_shape"](model);
+    return value;
 }
 
 // wgf: call wgf_model_get_animation_count

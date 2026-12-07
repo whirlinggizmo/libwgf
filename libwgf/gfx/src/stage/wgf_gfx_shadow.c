@@ -8,6 +8,9 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_light.h"
 #include "wgf_log.h"
+#include "wgf_material.h"
+#include "wgf_mesh.h"
+#include "wgf_resource.h"
 #include "wgf_model.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
@@ -205,6 +208,40 @@ bool wgf_model_is_shadow_receiving(wgf_actor_t model)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
     return actor_ptr != NULL && !actor_ptr->as.model.receive_off;
+}
+
+/* A blob's mesh and material (wgf_gfx_priv_stage3d_set_blob_source), made the first time one is
+ * cast and made again after gfx's stop, which releases every mesh and material: a unit sphere,
+ * which the stage flattens and places under its model. */
+static wgf_mesh_t blob_mesh;
+static wgf_material_t blob_material;
+
+static bool blob_source(wgf_mesh_t *mesh, wgf_material_t *material)
+{
+    if (!wgf_handle_is_alive(blob_mesh)) blob_mesh = wgf_mesh_create_sphere(1.0f, 8, 16);
+    if (!wgf_handle_is_alive(blob_material)) blob_material = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
+    *mesh = blob_mesh;
+    *material = blob_material;
+    return blob_mesh != 0 && blob_material != 0;
+}
+
+bool wgf_model_set_shadow_shape(wgf_actor_t model, wgf_shadow_shape_t shape)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    if (actor_ptr == NULL) return false;
+    if (shape != WGF_SHADOW_SHAPE_MESH && shape != WGF_SHADOW_SHAPE_BLOB) {
+        wgf_log_warn("wgf_model_set_shadow_shape: %d isn't a wgf_shadow_shape_t", (int)shape);
+        return false;
+    }
+    actor_ptr->as.model.shadow_shape = (unsigned char)shape;
+    if (shape == WGF_SHADOW_SHAPE_BLOB) wgf_gfx_priv_stage3d_set_blob_source(blob_source);
+    return true;
+}
+
+wgf_shadow_shape_t wgf_model_get_shadow_shape(wgf_actor_t model)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    return actor_ptr != NULL ? (wgf_shadow_shape_t)actor_ptr->as.model.shadow_shape : WGF_SHADOW_SHAPE_MESH;
 }
 
 /* -------------------------------------------------------------------- fitting ---- */

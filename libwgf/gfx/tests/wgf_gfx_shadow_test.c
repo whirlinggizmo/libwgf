@@ -354,6 +354,53 @@ static void test_file_root(void)
     wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
+/* A blob in place of a model's meshes (wgf_model_set_shadow_shape): one caster for a file's
+ * whole tree, and one for a model of a mesh; none where casting is off. test_file_root's file. */
+static void test_blob(void)
+{
+    const wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+    const wgf_mesh_t plane = wgf_mesh_create_plane(20, 20, 0), cube_mesh = wgf_mesh_create_cube(1, 1, 1);
+    const wgf_mesh_t file = wgf_mesh_create("shadow-test/two.gltf");
+    const double start = wgf_time_get_seconds();
+    wgf_actor_t root, cube;
+    wgf_actor_set_position(camera, 0, 5, 12);
+    wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
+    wgf_actor_set_parent(camera, stage);
+    wgf_stage3d_set_camera(stage, camera);
+    wgf_actor_set_parent(sun, stage);
+    wgf_actor_look_at(sun, -0.3f, -1.0f, -0.2f, 0, 1, 0);
+    wgf_light_set_shadow_casting(sun, true);
+    (void)add_model(stage, plane, 0, 0, 0);
+    root = add_model(stage, file, -2, 1, 0);
+    cube = add_model(stage, cube_mesh, 2, 1, 0);
+    while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0) {
+        wgf_core_priv_update();
+    }
+    CHECK(wgf_model_get_shadow_shape(root) == WGF_SHADOW_SHAPE_MESH); /* the default */
+    CHECK(shadow_draws(stage, NULL, NULL) == 4);                     /* the floor, the body, the arm, the cube */
+    CHECK(wgf_model_set_shadow_shape(root, WGF_SHADOW_SHAPE_BLOB) &&
+          wgf_model_get_shadow_shape(root) == WGF_SHADOW_SHAPE_BLOB);
+    CHECK(shadow_draws(stage, NULL, NULL) == 3); /* the floor, the file's one blob, the cube */
+    CHECK(wgf_model_set_shadow_shape(cube, WGF_SHADOW_SHAPE_BLOB));
+    CHECK(shadow_draws(stage, NULL, NULL) == 3);       /* the floor and two blobs */
+    CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2); /* the floor, and the blobs as one */
+    wgf_model_set_shadow_casting(root, false);
+    CHECK(shadow_draws(stage, NULL, NULL) == 2); /* casting off: no blob either */
+    wgf_model_set_shadow_casting(root, true);
+    wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals warn, on purpose */
+    CHECK(!wgf_model_set_shadow_shape(cube, (wgf_shadow_shape_t)2) &&
+          wgf_model_get_shadow_shape(cube) == WGF_SHADOW_SHAPE_BLOB);
+    CHECK(!wgf_model_set_shadow_shape(camera, WGF_SHADOW_SHAPE_BLOB) &&
+          wgf_model_get_shadow_shape(camera) == WGF_SHADOW_SHAPE_MESH);
+    wgf_log_set_level(WGF_LOG_LEVEL_INFO);
+    CHECK(wgf_model_set_shadow_shape(root, WGF_SHADOW_SHAPE_MESH) && shadow_draws(stage, NULL, NULL) == 4);
+    wgf_resource_release(plane);
+    wgf_resource_release(cube_mesh);
+    wgf_resource_release(file);
+    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+}
+
 int main(void)
 {
     wgf_core_priv_init();
@@ -365,6 +412,7 @@ int main(void)
     test_fit_spot();
     test_casters();
     test_file_root();
+    test_blob();
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     printf("%s\n", failures == 0 ? "PASS" : "FAIL");

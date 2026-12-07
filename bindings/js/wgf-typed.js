@@ -1967,6 +1967,10 @@ export const Model = Object.freeze({
     setShadowReceiving: raw.wgf_model_set_shadow_receiving,
     // wgf: call wgf_model_is_shadow_receiving
     isShadowReceiving: raw.wgf_model_is_shadow_receiving,
+    // wgf: call wgf_model_set_shadow_shape
+    setShadowShape: raw.wgf_model_set_shadow_shape,
+    // wgf: call wgf_model_get_shadow_shape
+    getShadowShape: raw.wgf_model_get_shadow_shape,
     // wgf: call wgf_model_get_animation_count
     getAnimationCount: raw.wgf_model_get_animation_count,
     // wgf: call wgf_model_get_animation_name
@@ -3709,6 +3713,8 @@ export const PlayState = Object.freeze({ STOPPED: 0, PLAYING: 1, PAUSED: 2, COMP
 export const PresentationMode = Object.freeze({ NONE: 0, STRETCH: 1, FIT: 2, FILL: 3, EXPAND: 4, INTEGER: 5 });
 // wgf: enum ResourceStatus
 export const ResourceStatus = Object.freeze({ NONE: 0, PENDING: 1, READY: 2, FAILED: 3 });
+// wgf: enum ShadowShape
+export const ShadowShape = Object.freeze({ MESH: 0, BLOB: 1 });
 // wgf: enum Shape2dKind
 export const Shape2dKind = Object.freeze({ NONE: 0, RECTANGLE: 1, CIRCLE: 2, LINE: 3, POLYGON: 4 });
 // wgf: enum Shape3dKind

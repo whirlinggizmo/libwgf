@@ -759,6 +759,66 @@ static bool mirrors(const wgf_mat4_t *m)
                         wgf_vec3_cross(wgf_vec3_make(a[4], a[5], a[6]), wgf_vec3_make(a[8], a[9], a[10]))) < 0.0f;
 }
 
+/* The shadow part's (wgf_gfx_priv_stage3d_set_blob_source): a blob's mesh and material, so an
+ * application that doesn't cast a blob doesn't link what makes them. NULL until a model is
+ * given one. */
+static bool (*blob_source)(wgf_mesh_t *mesh, wgf_material_t *material);
+
+void wgf_gfx_priv_stage3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material))
+{
+    blob_source = source;
+}
+
+/* `owner_ptr`'s blob (a model casting one, or a file's root), recorded once a draw: a flat
+ * ellipse at its origin as wide as the box `lo` to `hi` (a third of it each way, the box being
+ * made from its joints' spheres, which reach past its skin), for the shadow pass alone. */
+static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_vec3_t lo, wgf_vec3_t hi,
+                      const walk_models_t *w)
+{
+    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    const float height = hi.y - lo.y;
+    wgf_vec3_t center;
+    wgf_vec3_t radii;
+    wgf_gfx_priv_mesh_primitive_t primitive;
+    wgf_mesh_t blob_mesh;
+    wgf_material_t blob_material;
+    item_t *item;
+    if (owner_ptr->as.model.blob_frame == frame.serial && owner_ptr->as.model.blob_draw == frame.draw_count) return;
+    owner_ptr->as.model.blob_frame = frame.serial;
+    owner_ptr->as.model.blob_draw = frame.draw_count;
+    if (draw->shadow_count == 0) return;
+    /* a character's origin is its feet; the box, made from its joints' spheres, reaches below them */
+    center = wgf_vec3_make(0.5f * (lo.x + hi.x), wgf_gfx_priv_actor_get_world_matrix(owner).m[13] + 0.03f * height,
+                           0.5f * (lo.z + hi.z));
+    radii = wgf_vec3_make(0.33f * (hi.x - lo.x), 0.02f * height + 0.01f, 0.33f * (hi.z - lo.z));
+    if (blob_source == NULL || !blob_source(&blob_mesh, &blob_material) ||
+        !wgf_gfx_priv_mesh_get_primitive(blob_mesh, 0, &primitive)) {
+        return;
+    }
+    if (!grow((void **)&frame.items, &frame.item_capacity, frame.item_count + 1, sizeof(item_t))) return;
+    item = &frame.items[frame.item_count];
+    memset(item, 0, sizeof(*item));
+    item->material = blob_material;
+    item->sided_known = true;
+    item->world = wgf_mat4_from_trs(center, wgf_quat_identity(), radii);
+    item->particles = -1;
+    item->sprite = item->sprite_batch = item->text = -1;
+    item->mesh = blob_mesh;
+    item->tint[0] = item->tint[1] = item->tint[2] = item->tint[3] = 1.0f;
+    item->depth = wgf_vec3_dot(wgf_vec3_sub(center, w->eye), w->forward);
+    item->order = frame.item_count - draw->first;
+    item->casting = true;
+    item->shadow_only = true; /* drawn into the map, never on the screen */
+    item->box_lo = wgf_vec3_sub(center, radii);
+    item->box_hi = wgf_vec3_add(center, radii);
+    {
+        group_key_t key;
+        item_key(item, &key);
+        item->group = key_hash(&key);
+    }
+    frame.item_count++;
+}
+
 /* Whether `actor_ptr`'s model casts and receives shadows: its own settings, and a glTF file's
  * node its root's too (wgf_model_set_shadow_casting), so a file's root turns off its tree's. */
 static void shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, bool *receives)
@@ -782,6 +842,8 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
     float value = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.instance_value : 0.0f;
     int count = 0, p, joint_base = -1;
     bool shadow_only = false, skinned = false, has_skin = false, mirrored, skin_mirrored, casts, receives;
+    wgf_gfx_priv_actor_t *blob_owner = NULL; /* the model whose blob it casts in place of its parts */
+    wgf_actor_t blob_handle = 0;
     wgf_resource_status_t status;
     /* its file's root hidden: nothing */
     if (mesh == 0 || !wgf_gfx_priv_model_file_shown(actor_ptr, &tint_color, &value)) return;
@@ -814,6 +876,15 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
     }
     shadow_settings(actor_ptr, &casts, &receives);
+    if (casts && blob_source != NULL) { /* a blob in place of its parts: its own shape, or a file's node its root's */
+        wgf_gfx_priv_actor_t *owner =
+            actor_ptr->from_file ? wgf_gfx_priv_actor_raw(actor_ptr->file_root) : wgf_gfx_priv_actor_raw(actor);
+        if (owner != NULL && owner->type == WGF_ACTOR_KIND_MODEL &&
+            owner->as.model.shadow_shape == WGF_SHADOW_SHAPE_BLOB) {
+            blob_owner = owner;
+            blob_handle = actor_ptr->from_file ? actor_ptr->file_root : actor;
+        }
+    }
     if (w->culling && outside(w->planes, box_lo, box_hi)) {
         if (!casts || draw->shadow_count == 0 ||
             !shadow_reaches_view(draw, w->planes, box_lo, box_hi)) {
@@ -856,7 +927,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->depth =
             wgf_vec3_dot(wgf_vec3_sub(wgf_vec3_scale(wgf_vec3_add(box_lo, box_hi), 0.5f), w->eye), w->forward);
         item->order = frame.item_count - draw->first;
-        item->casting = casts;
+        item->casting = casts && blob_owner == NULL;
         item->receiving = receives;
         item->shadow_only = shadow_only;
         item->box_lo = box_lo;
@@ -872,6 +943,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         }
         frame.item_count++;
     }
+    if (blob_owner != NULL) blob_item(blob_handle, blob_owner, box_lo, box_hi, w);
 }
 
 /* A 3D emitter's particles, recorded through the particles part's hook: an item drawn

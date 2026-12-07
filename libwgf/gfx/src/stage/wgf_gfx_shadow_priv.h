@@ -117,6 +117,11 @@ bool wgf_gfx_priv_stage3d_instances(sg_view *view, sg_sampler *sampler);
  * false when they weren't written (no skin drawn, or they didn't fit: a skinned part isn't drawn). */
 bool wgf_gfx_priv_stage3d_joints(sg_view *view, sg_sampler *sampler);
 
+/* The shadow part's blob source, set as a model is first given a blob (wgf_model_set_shadow_shape):
+ * a blob's mesh and material, which the stage's draw flattens and places under each model casting
+ * one. Until then the stage doesn't cast any blob, or link what makes one. */
+void wgf_gfx_priv_stage3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material));
+
 /* The part installed: the first light set to cast. */
 void wgf_gfx_priv_shadow_install(void);
 

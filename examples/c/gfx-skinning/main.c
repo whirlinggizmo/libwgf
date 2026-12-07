@@ -34,10 +34,13 @@
  * drawn as one primitive, its colors in its vertices; the two run alike. D draws the
  * Adventurer over itself for debugging, as it is posed this frame: its triangles' wires,
  * its vertices as points, or its skeleton (immediate mode's model draws), the skeleton
- * alone, the Adventurer hidden, since its lines are inside it.
+ * alone, the Adventurer hidden, since its lines are inside it. B turns the robots' shadows to
+ * blobs (wgf_model_set_shadow_shape): a soft ellipse under each, a crowd's cheap shadow, set on
+ * each robot's root for its whole tree.
  *
  *   N      the front robot's next clip, crossfaded
  *   D      the Adventurer's debug view: wires, points, skeleton, none
+ *   B      the robots' shadows: their meshes, or blobs
  *   SPACE  pause or resume them all
  *   O      stop or start the camera's circling
  *   ESC    quit, where quitting means anything */
@@ -61,7 +64,7 @@ static const char *const part_paths[PARTS] = {"models/characters/Adventurer_Body
 static struct {
     wgf_actor_t stage, camera, robots[ROBOTS], character, parts[PARTS], merged;
     bool dressed;
-    bool started, orbit, paused;
+    bool started, orbit, paused, blobs;
     int clip; /* the front robot's */
     int debug; /* the Adventurer's debug view: 0 none, then wires, points, skeleton */
     float angle, since;
@@ -236,6 +239,12 @@ static void frame(void *user)
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (wgf_keyboard_is_pressed(WGF_KEY_O)) g.orbit = !g.orbit;
     if (wgf_keyboard_is_pressed(WGF_KEY_D)) g.debug = (g.debug + 1) % 4;
+    if (wgf_keyboard_is_pressed(WGF_KEY_B)) {
+        g.blobs = !g.blobs;
+        for (i = 0; i < ROBOTS; i++) {
+            wgf_model_set_shadow_shape(g.robots[i], g.blobs ? WGF_SHADOW_SHAPE_BLOB : WGF_SHADOW_SHAPE_MESH);
+        }
+    }
     show_below(g.character, g.debug != 3); /* the skeleton alone; every frame, as the parts load */
     if (!g.started && wgf_resource_get_status(wgf_model_get_mesh(g.robots[0])) == WGF_RESOURCE_STATUS_READY) start();
     if (!g.dressed) {
@@ -275,6 +284,8 @@ static void frame(void *user)
     wgf_draw_text(0, wgf_app_can_quit() ? "N: next clip   SPACE: pause   O: the camera   D: debug view   ESC: quit"
                                         : "N: next clip   SPACE: pause   O: the camera   D: debug view",
                   12, 64, 16, WGF_COLOR_LIGHTGRAY);
+    wgf_draw_text(0, g.blobs ? "B: the robots' shadows (blobs)" : "B: the robots' shadows (their meshes)", 12, 86, 16,
+                  WGF_COLOR_LIGHTGRAY);
 }
 
 int main(void)

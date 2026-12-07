@@ -935,6 +935,13 @@ export declare const WGF_LIGHT_SHADOW_FILTER_SOFTER: 2;
 export type wgf_light_shadow_filter_t = typeof WGF_LIGHT_SHADOW_FILTER_HARD | typeof WGF_LIGHT_SHADOW_FILTER_SOFT | typeof WGF_LIGHT_SHADOW_FILTER_SOFTER;
 
 /**
+ * What a model casts into a light's shadow map.
+ */
+export declare const WGF_SHADOW_SHAPE_MESH: 0;
+export declare const WGF_SHADOW_SHAPE_BLOB: 1;
+export type wgf_shadow_shape_t = typeof WGF_SHADOW_SHAPE_MESH | typeof WGF_SHADOW_SHAPE_BLOB;
+
+/**
  * How a game's design resolution is fitted to the window or the screen.
  *
  * A game is written for a design resolution. Its logical coordinates stay the design's at any
@@ -9062,6 +9069,28 @@ export declare function wgf_model_set_shadow_receiving(model: wgf_actor_t | 0, r
  * See wgf_model_set_shadow_casting for the rest.
  */
 export declare function wgf_model_is_shadow_receiving(model: wgf_actor_t | 0): boolean;
+
+/**
+ * Sets or gets what the model casts (default: MESH).
+ *
+ * A BLOB is a flat ellipse at the model's origin (a character's feet), as wide as the model's
+ * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
+ * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
+ * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
+ * to its whole tree, which casts one blob. Casting turned off (wgf_model_set_shadow_casting)
+ * casts nothing, a blob neither.
+ *
+ * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
+ * wgf_shadow_shape_t (logged).
+ */
+export declare function wgf_model_set_shadow_shape(model: wgf_actor_t | 0, shape: wgf_shadow_shape_t): boolean;
+
+/**
+ * Sets or gets what the model casts (default: MESH).
+ *
+ * See wgf_model_set_shadow_shape for the rest.
+ */
+export declare function wgf_model_get_shadow_shape(model: wgf_actor_t | 0): wgf_shadow_shape_t;
 
 /**
  * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.

@@ -8152,6 +8152,26 @@ export declare const Model: {
      */
     readonly isShadowReceiving: typeof raw.wgf_model_is_shadow_receiving;
     /**
+     * Sets or gets what the model casts (default: MESH).
+     *
+     * A BLOB is a flat ellipse at the model's origin (a character's feet), as wide as the model's
+     * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
+     * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
+     * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
+     * to its whole tree, which casts one blob. Casting turned off (wgf_model_set_shadow_casting)
+     * casts nothing, a blob neither.
+     *
+     * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
+     * wgf_shadow_shape_t (logged).
+     */
+    readonly setShadowShape: typeof raw.wgf_model_set_shadow_shape;
+    /**
+     * Sets or gets what the model casts (default: MESH).
+     *
+     * See Model.setShadowShape for the rest.
+     */
+    readonly getShadowShape: typeof raw.wgf_model_get_shadow_shape;
+    /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * An animation moves the actors of the file's tree. Each joint of a skin is one of those
@@ -15325,6 +15345,8 @@ export type PresentationMode = raw.wgf_presentation_mode_t;
 export declare const PresentationMode: { readonly NONE: PresentationMode; readonly STRETCH: PresentationMode; readonly FIT: PresentationMode; readonly FILL: PresentationMode; readonly EXPAND: PresentationMode; readonly INTEGER: PresentationMode; };
 export type ResourceStatus = raw.wgf_resource_status_t;
 export declare const ResourceStatus: { readonly NONE: ResourceStatus; readonly PENDING: ResourceStatus; readonly READY: ResourceStatus; readonly FAILED: ResourceStatus; };
+export type ShadowShape = raw.wgf_shadow_shape_t;
+export declare const ShadowShape: { readonly MESH: ShadowShape; readonly BLOB: ShadowShape; };
 export type Shape2dKind = raw.wgf_shape2d_kind_t;
 export declare const Shape2dKind: { readonly NONE: Shape2dKind; readonly RECTANGLE: Shape2dKind; readonly CIRCLE: Shape2dKind; readonly LINE: Shape2dKind; readonly POLYGON: Shape2dKind; };
 export type Shape3dKind = raw.wgf_shape3d_kind_t;

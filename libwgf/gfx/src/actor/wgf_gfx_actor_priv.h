@@ -135,6 +135,11 @@ typedef struct wgf_gfx_priv_model_t {
     wgf_handle_t *materials;   /* its own, a slot each, referenced (0: the mesh's); malloc'd, NULL for none */
     bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it doesn't draw anything itself */
     bool shadow_off, receive_off; /* casting and receiving shadows, each on unless set off (wgf_gfx_shadow.c) */
+    /* what it casts, a wgf_shadow_shape_t (wgf_gfx_shadow.c); a BLOB's draw `blob_draw` of frame
+       `blob_frame` recorded already (wgf_gfx_stage3d.c), so a file's tree casts one */
+    unsigned char shadow_shape;
+    unsigned blob_frame;
+    int blob_draw;
     /* a file root's, once its tree is made (stage/wgf_gfx_model_priv.h): its nodes' actors and
        its skins' joints for the frame; malloc'd, NULL for any other model */
     struct wgf_gfx_priv_model_tree_t *tree;

@@ -18,7 +18,7 @@ const {
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
-    PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, Shape2d,
+    PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
     SpriteFacing, Stage2d, Stage3d, Stage3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
@@ -563,6 +563,9 @@ function makeStage() {
     expect(Model.isShadowCasting(model) && Model.setShadowCasting(model, false) && !Model.isShadowCasting(model)
         && Model.isShadowReceiving(model) && Model.setShadowReceiving(model, false) && !Model.isShadowReceiving(model)
         && Model.setShadowCasting(model, true) && Model.setShadowReceiving(model, true), "a model's shadows, cast and received");
+    expect(Model.getShadowShape(model) === ShadowShape.MESH && Model.setShadowShape(model, ShadowShape.BLOB)
+        && Model.getShadowShape(model) === ShadowShape.BLOB && !Model.setShadowShape(model, 2)
+        && Model.setShadowShape(model, ShadowShape.MESH), "a model's shadow: its meshes, or a blob");
     Resource.release(cube);
     const moving = Model.create(0);
     Actor.setParent(moving, stage3d);
