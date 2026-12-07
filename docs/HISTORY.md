@@ -3147,3 +3147,11 @@ Defold samples a clip resampled at 30 a second when built, a key found by its ti
 
 An item's mirroring was found from its 4 by 4 matrix's determinant, through its adjugate, for every item drawn: 6% of a native frame's instructions at 100 robots. A placement is affine, so its 3 by 3 determinant's sign is the same; it is now found once for a model's placement and once for its skin's. Natively 5.8% fewer instructions a frame at 100 robots (callgrind); on the phone the draw 0.15 to 0.35 ms shorter at 200 robots, alternating, the frames unchanged.
 
+## Channels that don't change kept as one key (2026-12-06)
+
+Read in Defold's source, after timers and a profile of libwgf's own code didn't show why its sampling cost what Defold's whole posing did: Defold's importer keeps a channel whose keys are all the same as one key. In the robots' dance 119 of 129 channels don't change (every place, every scale, and 33 of 43 turns), and libwgf interpolated each of them every frame. libwgf's glTF loader now keeps such a channel (not a cubic one) as its first key alone, a key the same when each of its numbers is within 0.0001 of the first key's; compared exactly, only 16 of the 119 were the same. A pose may differ from before by that much.
+
+On the moto g power 2021 at 200 robots, alternately with the code before, timed in the page: sampling 3.14 to 3.24 ms a frame became 2.08 to 2.14, posing 6.76 to 6.99 became 5.92 to 6.03 (each with about 0.3 ms of its timers); natively sampling's instructions 1.30 G to 0.78 G at 100 robots (callgrind). The frames are unchanged, the GPU's.
+
+With it, a tree's nodes are each looked up once as the tree is placed, not up to three times (a node, its parent, its children's pass): posing about 0.2 ms shorter on the phone. A joint's matrix made in the stage's space with one product was tried and was 0.3 ms slower there; taken out.
+

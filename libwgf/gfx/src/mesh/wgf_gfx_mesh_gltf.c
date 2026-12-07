@@ -729,6 +729,21 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
             if (channel->times[channel->key_count - 1] > animation->duration) {
                 animation->duration = channel->times[channel->key_count - 1];
             }
+            /* A channel whose keys are all the same is kept as its first key alone, so it is copied
+               each frame, not interpolated. A key is the same when each of its numbers is within
+               0.0001 of the first key's: an exporter's keys for a bone that doesn't move differ by
+               that little. Most of a clip's channels are such, where a rig's bones only turn. The
+               clip's length was read from the channel's last key above. */
+            if (!cubic && channel->key_count > 1) {
+                bool same = true;
+                int v;
+                for (k = comp; same && k < channel->key_count * comp; k += comp) {
+                    for (v = 0; same && v < comp; v++) {
+                        same = fabsf(channel->values[k + v] - channel->values[v]) <= 1e-4f;
+                    }
+                }
+                if (same) channel->key_count = 1;
+            }
             mesh->animated[channel->node] = 1;
             animation->channel_count++;
         }

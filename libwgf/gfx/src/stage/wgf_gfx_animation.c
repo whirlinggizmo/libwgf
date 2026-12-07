@@ -65,6 +65,7 @@ struct wgf_gfx_priv_animation_t {
     trs_t *pose, *held, *scratch; /* a node at a time; the pose last written */
     unsigned char *placed; /* a node at a time: its world matrix made by the last place_tree */
     int *placed_children;  /* a node at a time: how many of its children that placed */
+    wgf_gfx_priv_actor_t **node_ptrs; /* a node at a time: its actor, looked up once a place_tree */
     int node_count;
     bool listed, posed;
     layer_t layers[WGF_MODEL_LAYERS]; /* over it, in order: each blended over what is under it */
@@ -184,6 +185,7 @@ static void free_animation(animation_t *anim)
     free(anim->scratch);
     free(anim->placed);
     free(anim->placed_children);
+    free(anim->node_ptrs);
     for (n = 0; n < WGF_MODEL_LAYERS; n++) {
         free(anim->layers[n].mask);
         free(anim->layers[n].layered);
@@ -328,18 +330,22 @@ static bool fit(animation_t *anim, int count)
     trs_t *pose, *held, *scratch;
     unsigned char *placed;
     int *placed_children;
+    wgf_gfx_priv_actor_t **node_ptrs;
     if (anim->node_count == count && anim->pose != NULL) return true;
     pose = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
     held = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
     scratch = (trs_t *)calloc((size_t)count + 1, sizeof(trs_t));
     placed = (unsigned char *)calloc((size_t)count + 1, 1);
     placed_children = (int *)calloc((size_t)count + 1, sizeof(int));
-    if (pose == NULL || held == NULL || scratch == NULL || placed == NULL || placed_children == NULL) {
+    node_ptrs = (wgf_gfx_priv_actor_t **)calloc((size_t)count + 1, sizeof(*node_ptrs));
+    if (pose == NULL || held == NULL || scratch == NULL || placed == NULL || placed_children == NULL ||
+        node_ptrs == NULL) {
         free(pose);
         free(held);
         free(scratch);
         free(placed);
         free(placed_children);
+        free(node_ptrs);
         wgf_log_error("wgf_model: out of memory posing a file's tree");
         return false;
     }
@@ -348,11 +354,13 @@ static bool fit(animation_t *anim, int count)
     free(anim->scratch);
     free(anim->placed);
     free(anim->placed_children);
+    free(anim->node_ptrs);
     anim->pose = pose;
     anim->held = held;
     anim->scratch = scratch;
     anim->placed = placed;
     anim->placed_children = placed_children;
+    anim->node_ptrs = node_ptrs;
     anim->node_count = count;
     anim->posed = false;
     anim->fading = false;
@@ -379,7 +387,7 @@ static void place_tree(wgf_actor_t model, animation_t *anim, const wgf_gfx_priv_
     memset(anim->placed, 0, (size_t)count);
     memset(anim->placed_children, 0, sizeof(int) * (size_t)count);
     for (n = 0; n < count; n++) {
-        wgf_gfx_priv_actor_t *node_ptr = wgf_gfx_priv_actor_of_silently(tree->nodes[n]);
+        wgf_gfx_priv_actor_t *node_ptr = anim->node_ptrs[n] = wgf_gfx_priv_actor_of_silently(tree->nodes[n]);
         const int parent = record->nodes[n].parent;
         const bool file_parent = parent >= 0 && parent < n;
         const wgf_actor_t expected = file_parent ? tree->nodes[parent] : model;
@@ -390,7 +398,7 @@ static void place_tree(wgf_actor_t model, animation_t *anim, const wgf_gfx_priv_
             node_ptr->rotation = anim->pose[n].rotation;
             node_ptr->scale = anim->pose[n].scale;
         }
-        parent_ptr = file_parent ? wgf_gfx_priv_actor_of_silently(expected) : root_ptr;
+        parent_ptr = file_parent ? anim->node_ptrs[parent] : root_ptr;
         if (parent == -1 || (file_parent && anim->placed[parent])) {
             if (node_ptr->parent == expected && parent_ptr != NULL && !parent_ptr->world_dirty) {
                 node_ptr->world = wgf_mat4_mul(parent_ptr->world, wgf_gfx_priv_actor_get_local_matrix(node_ptr));
@@ -404,7 +412,7 @@ static void place_tree(wgf_actor_t model, animation_t *anim, const wgf_gfx_priv_
     }
     for (n = 0; n < count; n++) { /* children the pass didn't place, under a node it did */
         wgf_gfx_priv_actor_t *node_ptr;
-        if (!anim->placed[n] || (node_ptr = wgf_gfx_priv_actor_of_silently(tree->nodes[n])) == NULL ||
+        if (!anim->placed[n] || (node_ptr = anim->node_ptrs[n]) == NULL ||
             node_ptr->live_children == anim->placed_children[n]) {
             continue;
         }
