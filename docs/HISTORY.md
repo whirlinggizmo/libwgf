@@ -3172,3 +3172,9 @@ Of the robots' dance's 129 channels, 98 hold one key equal to their node's rest 
 On the moto g power 2021 at 200 robots, alternately with af0825b: posing 3.80 to 3.85 ms a frame became 2.96 to 3.05, the frames 20.1 to 20.3 ms became 19.8 to 19.9. Natively at 100 robots, sampling's instructions 784 M to 397 M, posing's 697 M to 581 M, the frame's 6.07 G to 5.56 G.
 
 Measured and not changed: a moving model's marking stops at its bones already. A robot moved every frame cost the same 0.6 ms of 200 with its bones' marking left out: nothing makes a bone's world matrix again while its tree is posed in arrays, so its bones stay marked and a move's marking stops at the first one. The draw-model test moves a model a second time without a pose between.
+
+## The shadow pass measured (2026-12-07)
+
+On the moto g power 2021 at 200 robots lit (the bench's lit=1, shadows=1, receive=0), as frames: 26.8 ms lit, 56.5 casting shadows, 58.9 casting and receiving. The map at 512 texels, not 2048, saved about 3 ms. Casting from the skinned meshes unskinned (their bind pose, a scratch build) saved about 7 ms: 49.4 to 49.9 against 56.5 to 56.8. So most of the shadow pass is drawing the vertices a second time, and its skinning the rest (ROADMAP: the shadow pass's geometry).
+
+Tried and not kept: a skinned caster's rigid triangles drawn with a depth program of one joint, as the screen's are (two programs more, the skinned and the alpha-tested). Robots casting 56.4 to 56.8 ms became 55.9 to 56.2, 200 lit shadowed women about the same: the depth pass's joints were already read only where a weight isn't 0 (skin_matrix), so a rigid vertex read one joint before too.
