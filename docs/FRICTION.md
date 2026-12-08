@@ -613,7 +613,7 @@ Racer (milestone 2), from step 8: the game-developer session's part 4, a sun tha
 - **Workaround:** the blocks written; the sun in `Main.hx`
 - **Cost:** 5 minutes, 16 lines
 - **Found by:** the racer's session (its S2, S3)
-- **Triage:** milestone 2.5's (ROADMAP.md, "From the racer's friction"): conveniences, each a few lines a game writes once
+- **Triage:** fixed 2026-12-08: a `light` kind (HISTORY.md, "A scene from its file"), and a file's nodes in between without blocks (HISTORY.md, "A glTF file's nodes in between without blocks")
 
 ### Racer: what worked on shadows (three notes)
 

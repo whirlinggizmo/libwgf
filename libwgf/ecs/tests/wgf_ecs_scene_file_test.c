@@ -718,16 +718,14 @@ int main(void)
                                                "  motion damping=0.5\n"
                                                "  behavior name=Surface grip=1 next=@../gates/gate_0/gate\n"
                                                "end\n"
-                                               "actor track/gates\n"
-                                               "end\n"
-                                               "actor track/gates/gate_0\n"
-                                               "end\n"
                                                "actor track/gates/gate_0/gate\n"
                                                "  lifetime seconds=100\n"
                                                "  behavior name=Gate road=@../../../road\n"
                                                "end\n"
                                                "actor track/sign\n"
                                                "  transform position=1,2,3\n"
+                                               "end\n"
+                                               "actor track/nowhere/lamp\n"
                                                "end\n"
                                                "prefab kit\n"
                                                "  model path=models/track.gltf\n"
@@ -773,7 +771,10 @@ int main(void)
                "a node's roughness=: a copy of its file's material, with that number");
         expect(gate_0 != 0 && near(wgf_actor_get_position(gate_0).x, 5) && gate != 0 &&
                    wgf_actor_get_parent(gate) == gate_0 && wgf_actor_has_component(gate, WGF_COMPONENT_LIFETIME),
-               "a node left where the file placed it, and a new actor created under it");
+               "a node left where the file placed it, without a block of its own or its parent's (the file's "
+               "nodes in between are blocks), and a new actor created under it");
+        expect(wgf_actor_find(track, "nowhere") == 0 && wgf_actor_find(track, "nowhere/lamp") == 0,
+               "a block missing in between that isn't a node of the file: what is under it isn't created");
         expect(sign != 0 && wgf_actor_get_parent(sign) == track && near(wgf_actor_get_position(sign).y, 2),
                "a block not naming a node: a new actor under the root");
         expect(wgf_behavior_get_param_actor(road, wgf_actor_find_behavior(road, "Surface"), "next") == gate &&
@@ -854,6 +855,8 @@ int main(void)
            "a kind other than its prefab's");
     expect(refused("inner", "wgf-scene 2\nactor\n  prefab p\n  end\nend\n"), "a block inside another");
     expect(refused("orphan", "wgf-scene 2\nactor a/b\nend\n"), "a part whose parent's path isn't a block above");
+    expect(refused("gap", "wgf-scene 2\nactor a\nend\nactor a/b/c\nend\n"),
+           "nor a part with a block missing in between, away from a glTF file's model");
     expect(refused("paths", "wgf-scene 2\nactor a\nend\nactor a\nend\n"), "two blocks at one path");
     expect(refused("empty", ""), "no header");
     expect(refused("line", "wgf-scene 2\nwobble\n"), "an unknown line");

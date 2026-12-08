@@ -584,6 +584,72 @@ static int find_path(const wgf_ecs_priv_scene_file_data_t *data, const char *pat
     return -1;
 }
 
+/* A new block at `path`, under block `parent` (-1: at the top), its first line `number`; NULL out of memory. */
+static thing_t *add_thing(wgf_ecs_priv_scene_file_data_t *data, bool prefab, int parent, const char *path, int number)
+{
+    const char *slash = path != NULL ? strrchr(path, '/') : NULL;
+    thing_t *thing;
+    if (data->count == data->capacity) {
+        const int capacity = data->capacity > 0 ? data->capacity * 2 : 16;
+        thing_t *grown = (thing_t *)realloc(data->things, sizeof(thing_t) * (size_t)capacity);
+        if (grown == NULL) return NULL;
+        data->things = grown;
+        data->capacity = capacity;
+    }
+    thing = &data->things[data->count++];
+    memset(thing, 0, sizeof(*thing));
+    thing->prefab = prefab;
+    thing->parent = parent;
+    thing->from = -1;
+    thing->kind = -1;
+    thing->number = number;
+    if (path != NULL) {
+        wgf_core_priv_format(thing->name, sizeof(thing->name), "%s", slash != NULL ? slash + 1 : path);
+        wgf_core_priv_format(thing->path, sizeof(thing->path), "%s", path);
+    }
+    return thing;
+}
+
+/* Whether block `thing` is at or under a glTF file's model (a `model path=` line, its own or
+ * its prefab's): what is under it may name the file's nodes. */
+static bool under_file(const wgf_ecs_priv_scene_file_data_t *data, int thing, int depth)
+{
+    const thing_t *block;
+    int i, j;
+    if (thing < 0 || depth >= DEPTH_MAX) return false;
+    block = &data->things[thing];
+    if (block->implied) return true;
+    for (i = 0; i < block->count; i++) {
+        const line_t *line = &block->lines[i];
+        if (kinds[line->kind].role != ROLE_KIND || kinds[line->kind].what != WGF_ACTOR_KIND_MODEL) continue;
+        for (j = 0; j < line->count; j++) {
+            if (strcmp(line->settings[j].key, "path") == 0) return true;
+        }
+    }
+    return under_file(data, block->from, depth + 1) || under_file(data, block->parent, depth + 1);
+}
+
+/* The block at `path`, where one isn't written: implied, for a glTF file's node between a block
+ * and one written above it, at or under the file's model (so a path mistyped elsewhere is
+ * still refused); -1 where it can't be. */
+static int imply(wgf_ecs_priv_scene_file_data_t *data, const char *path, bool prefab, int number)
+{
+    char above[PATH_MAX_BYTES];
+    const char *slash = strrchr(path, '/');
+    const char *name = slash != NULL ? slash + 1 : path;
+    thing_t *thing;
+    int parent;
+    if (slash == NULL || name[0] == '\0' || strlen(name) >= WGF_ECS_PRIV_NAME_MAX) return -1;
+    wgf_core_priv_format(above, sizeof(above), "%.*s", (int)(slash - path), path);
+    parent = find_path(data, above, prefab);
+    if (parent < 0) parent = imply(data, above, prefab, number);
+    if (parent < 0 || !under_file(data, parent, 0)) return -1;
+    thing = add_thing(data, prefab, parent, path, number);
+    if (thing == NULL) return -1;
+    thing->implied = true;
+    return data->count - 1;
+}
+
 /* The kind a block is: its own kind line's, or its prefab's (-1: a plain actor). */
 static int kind_of(const wgf_ecs_priv_scene_file_data_t *data, int thing)
 {
@@ -750,6 +816,7 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
                 const char *c;
                 wgf_core_priv_format(above, sizeof(above), "%.*s", (int)(slash - words[1]), words[1]);
                 parent = find_path(data, above, prefab);
+                if (parent < 0) parent = imply(data, above, prefab, parser.line); /* a file's nodes in between */
                 for (c = words[1]; *c != '\0'; c++) depth += *c == '/';
                 if (parent < 0) {
                     fail(&parser, "no block above at its parent's path", above);
@@ -769,27 +836,11 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
                      words[1]);
                 break;
             }
-            if (data->count == data->capacity) {
-                const int capacity = data->capacity > 0 ? data->capacity * 2 : 16;
-                thing_t *grown = (thing_t *)realloc(data->things, sizeof(thing_t) * (size_t)capacity);
-                if (grown == NULL) break;
-                data->things = grown;
-                data->capacity = capacity;
-            }
-            thing = &data->things[data->count];
-            memset(thing, 0, sizeof(*thing));
-            thing->prefab = prefab;
-            thing->parent = parent;
-            thing->from = -1;
-            thing->kind = -1;
-            thing->number = parser.line;
-            if (words[1] != NULL) {
-                wgf_core_priv_format(thing->name, sizeof(thing->name), "%s", name);
-                wgf_core_priv_format(thing->path, sizeof(thing->path), "%s", words[1]);
-            }
+            thing = add_thing(data, prefab, parent, words[1], parser.line);
+            if (thing == NULL) break;
             if (parent < 0 && prefab) data->prefabs++;
             else if (parent < 0) data->actors++;
-            open = data->count++;
+            open = data->count - 1;
         } else if (strcmp(words[0], "end") == 0) {
             if (open < 0 || words[1] != NULL) {
                 fail(&parser, open < 0 ? "an `end` with nothing to end" : "`end` doesn't accept anything", NULL);
@@ -1332,19 +1383,34 @@ static bool file_loading(wgf_actor_t actor)
            wgf_resource_get_status(actor_ptr->as.model.mesh) == WGF_RESOURCE_STATUS_PENDING;
 }
 
-/* The blocks inside block `thing`, each made under `actor`: a block naming one of a glTF
- * file's nodes there is that node, its lines applied to it (overlay); any other a new actor. */
+/* Block `thing` made under `actor`, its parent's: a block naming one of a glTF file's nodes
+ * there is that node, its lines applied to it (overlay); any other a new actor, but for an
+ * implied one, which is only ever a node: what is under it isn't created, warned. The node or
+ * the actor; 0 for none. */
+static wgf_actor_t make_under(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t actor, int depth)
+{
+    const wgf_actor_t node = file_node(actor, data->things[thing].name);
+    if (node != 0) {
+        overlay(data, thing, node, depth);
+        return node;
+    }
+    if (data->things[thing].implied) {
+        wgf_log_warn("wgf_scene_file: %s: not a node of its glTF file, and without a block of its own: what is "
+                     "written under it isn't created",
+                     data->things[thing].path);
+        return 0;
+    }
+    return make(data, thing, actor, depth);
+}
+
+/* The blocks inside block `thing`, each made under `actor` (make_under). */
 static void make_children(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t actor, int depth)
 {
     int i;
     if (depth >= DEPTH_MAX) return;
     if (data->things[thing].from >= 0) make_children(data, data->things[thing].from, actor, depth + 1);
     for (i = thing + 1; i < data->count; i++) {
-        if (data->things[i].parent == thing) {
-            const wgf_actor_t node = file_node(actor, data->things[i].name);
-            if (node != 0) overlay(data, i, node, depth + 1);
-            else make(data, i, actor, depth + 1);
-        }
+        if (data->things[i].parent == thing) make_under(data, i, actor, depth + 1);
     }
 }
 
@@ -1731,6 +1797,7 @@ wgf_actor_t wgf_ecs_priv_scene_file_make(const wgf_ecs_priv_scene_file_data_t *d
         return parent;
     }
     if (kind >= 0 && is_layer(kind)) return make_layer(data, thing, parent);
+    if (data->things[thing].parent >= 0 && parent != 0) return make_under(data, thing, parent, depth);
     return make(data, thing, parent, depth);
 }
 

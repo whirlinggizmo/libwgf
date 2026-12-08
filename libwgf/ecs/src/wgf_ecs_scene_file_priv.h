@@ -52,6 +52,7 @@ typedef struct wgf_ecs_priv_scene_file_thing_t {
     char name[WGF_ECS_PRIV_NAME_MAX];        /* its path's last part */
     char path[WGF_ECS_PRIV_SCENE_FILE_PATH_MAX];  /* "ship/flame": its parent's path, then its name */
     bool prefab;
+    bool implied; /* not written: a glTF file's node between a block and one written above it */
     int parent; /* its parent's block, into things; -1 at the top */
     int from;   /* the prefab it starts as, into things; -1 none */
     int kind;   /* its kind line's kind (or its scene line's); -1 none: a plain actor, or its prefab's kind */
