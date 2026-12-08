@@ -196,7 +196,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
 | **Events** | triggers, polled events | messages by URL | signals | none |
 | **Time** | a tick clock, a time scale, suspended and paused trees | a collection proxy's time step, `fixed_update` | process modes, a time scale, physics ticks | none |
-| **Screens** | a screen stack | collection proxies | scene changes | none |
+| **Scenes in a stack** | the stage: a stack of scenes, with transitions and a loading scene | collection proxies | scene changes | none |
 | **Cameras that follow** | follow (2D and 3D: chase, fixed, orbit), fly (free, first person) | none | Camera2D's smoothing and limits; none in 3D | raylib's camera modes |
 | **Random numbers** | seeded PCG32, the same on every platform; a game's own generators | Lua's `math.random` | RandomNumberGenerator | raylib's `GetRandomValue` |
 

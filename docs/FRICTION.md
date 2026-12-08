@@ -870,8 +870,8 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 
 ### examples: JS has no behavior class
 
-- **Where:** every JS example with behaviors, screens, or trigger events (examples/js/behaviors/behaviors.js, screens/screens.js, physics/main.js, scene/main.js)
-- **Missing:** The Haxe binding has `wgf.Behavior`: subclasses, registered by name, run by the runtime, with tick, frame, trigger, contact, and screen callbacks. The JS binding has nothing like it. Each JS program polls `World.takeEvents` itself, in its tick and its frame, and unsigns the handles (`>>> 0`).
+- **Where:** every JS example with behaviors, screens, or trigger events (examples/js/behaviors/behaviors.js, scenes/scenes.js, physics/main.js, scene/main.js)
+- **Missing:** The Haxe binding has `wgf.Behavior`: subclasses, registered by name, run by the runtime, with tick, frame, trigger, contact, and scene callbacks. The JS binding has nothing like it. Each JS program polls `World.takeEvents` itself, in its tick and its frame, and unsigns the handles (`>>> 0`).
 - **Workaround:** Each example carries its own module (109 lines in behaviors, on top of Asteroids' 127). They already differ from each other and from Haxe's: no skip of frozen actors, no contact or screen events in some.
 - **Cost:** The JS behaviors example is about 330 lines where Haxe's is 240, and four of eight topics read differently in the two languages. Reported by four agents independently.
 - **Found by:** the agents that wrote the curated Haxe and JS examples (2026-11-22), each from the docs, the headers, and the bindings alone.
@@ -979,7 +979,7 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 ### examples: a number tween doesn't freeze with its screen
 
 - **Where:** examples/haxe/screens/src/Play.hx
-- **Missing:** A tween on an actor freezes when its actor is frozen. A number tween has no actor, so it runs on under a pause. Neither `wgf_screen.h` nor `wgf_tween.h` says so.
+- **Missing:** A tween on an actor freezes when its actor is frozen. A number tween has no actor, so it runs on under a pause. Neither `wgf_scene.h` nor `wgf_tween.h` says so.
 - **Workaround:** The example pauses and resumes it by hand in the screen's exit and enter.
 - **Cost:** A value that drifts while the game is paused, found only by reading wgf_ecs_tween.c.
 - **Found by:** the agents that wrote the curated Haxe and JS examples (2026-11-22), each from the docs, the headers, and the bindings alone.

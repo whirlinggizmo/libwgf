@@ -77,8 +77,8 @@ Behavior.register("Patrol", Patrol);
 ```
 
 - **The run creates one object for each behavior**, before the next tick or frame, and calls `onCreate`. It is never created inside the call that added it, so `Behavior.of(actor, "Patrol")` is null until then.
-- **Each tick and frame** it calls `onTick(dt)` and `onFrame(dt)` before the application's own, skipping a behavior whose actor is frozen (a screen under the top one).
-- **Events reach the actor's behaviors:** `onTriggerEnter` and `onTriggerExit` (colliders), `onContactBegin` and `onContactEnd` (bodies), `onScreenEnter` and `onScreenExit` (screens), `onJointBreak` (2D joints).
+- **Each tick and frame** it calls `onTick(dt)` and `onFrame(dt)` before the application's own, skipping a behavior whose actor is frozen (a scene under the top one).
+- **Events reach the actor's behaviors:** `onTriggerEnter` and `onTriggerExit` (colliders), `onContactBegin` and `onContactEnd` (bodies), `onSceneEnter` and `onSceneExit` (scenes), `onJointBreak` (2D joints).
 - **`onDestroy`** is called when the behavior is removed, its actor is destroyed, or the run ends.
 - **A tag** is a behavior name without a class (`Behavior.tag("Bullet")`): an object isn't created and a warning isn't logged. A name that isn't registered or tagged is logged once.
 - **The run consumes the world's events** (`wgf_world_pop_events`) from the first `register` or `tag` on. An application with behaviors doesn't consume them itself. An application without any still can.

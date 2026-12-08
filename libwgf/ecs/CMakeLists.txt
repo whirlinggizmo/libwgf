@@ -16,7 +16,7 @@ wgf_layer(ecs
         src/wgf_ecs_scene_file_arcade2d.c
         src/wgf_ecs_scene_file_arcade3d.c
         src/wgf_ecs_scene_file_reload.c
-        src/wgf_ecs_screen.c
+        src/wgf_ecs_scene.c
         src/wgf_ecs_tilemap.c
         src/wgf_ecs_tween.c
     DEPS
@@ -33,7 +33,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ecs wgf_ecs_tween_test)
     wgf_test(ecs wgf_ecs_systems_test)
     wgf_test(ecs wgf_ecs_scene_file_test)
-    wgf_test(ecs wgf_ecs_screen_test)
+    wgf_test(ecs wgf_ecs_scene_test)
     wgf_test(ecs wgf_ecs_tilemap_test)
     if(EMSCRIPTEN)
         # an application of actors and components that doesn't call the arcade bodies, box

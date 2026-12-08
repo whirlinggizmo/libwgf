@@ -71,8 +71,8 @@ WGF_API float wgf_loop_get_time_scale(void);
  * game picks up where it stopped.
  *
  * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
- * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as wgf_screen.h's
- * screens do), and wgf_audio_set_paused silences every voice. */
+ * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as the stage
+ * does a scene under its top one: wgf_stage.h), and wgf_audio_set_paused silences every voice. */
 WGF_API void wgf_loop_set_suspended(bool suspended);
 WGF_API bool wgf_loop_is_suspended(void);
 

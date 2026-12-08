@@ -1049,7 +1049,7 @@
      "raw": 355164
     }
    },
-   "ecs-screens": {
+   "ecs-scenes": {
     "js": {
      "br": 18316,
      "gz": 20522,
@@ -1550,7 +1550,7 @@
      "raw": 1094056
     }
    },
-   "js:scene": {
+   "js:scene-file": {
     "binding": {
      "br": 3385,
      "gz": 3769,
@@ -1567,7 +1567,7 @@
      "raw": 383157
     }
    },
-   "js:screens": {
+   "js:scenes": {
     "binding": {
      "br": 3746,
      "gz": 4183,

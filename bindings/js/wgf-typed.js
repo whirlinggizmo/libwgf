@@ -2404,6 +2404,37 @@ export const Resource = Object.freeze({
     // wgf: call wgf_resource_get_load_budget
     getLoadBudget: raw.wgf_resource_get_load_budget,
 });
+// wgf: typed Scene
+export const Scene = Object.freeze({
+    // wgf: call wgf_scene_create
+    create: raw.wgf_scene_create,
+    // wgf: call wgf_scene_add_layer
+    addLayer: raw.wgf_scene_add_layer,
+    // wgf: call wgf_scene_remove_layer
+    removeLayer: raw.wgf_scene_remove_layer,
+    // wgf: call wgf_scene_get_layer_count
+    getLayerCount: raw.wgf_scene_get_layer_count,
+    // wgf: call wgf_scene_get_layer
+    getLayer: raw.wgf_scene_get_layer,
+    // wgf: call wgf_scene_set_opaque
+    setOpaque: raw.wgf_scene_set_opaque,
+    // wgf: call wgf_scene_is_opaque
+    isOpaque: raw.wgf_scene_is_opaque,
+    // wgf: call wgf_scene_set_pausing
+    setPausing: raw.wgf_scene_set_pausing,
+    // wgf: call wgf_scene_is_pausing
+    isPausing: raw.wgf_scene_is_pausing,
+    // wgf: call wgf_scene_set_assets
+    setAssets: raw.wgf_scene_set_assets,
+    // wgf: call wgf_scene_get_assets
+    getAssets: raw.wgf_scene_get_assets,
+    // wgf: call wgf_scene_set_wait_loads
+    setWaitLoads: raw.wgf_scene_set_wait_loads,
+    // wgf: call wgf_scene_is_wait_loads
+    isWaitLoads: raw.wgf_scene_is_wait_loads,
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
+});
 // wgf: typed SceneFile
 export const SceneFile = Object.freeze({
     // wgf: call wgf_scene_file_enable_reload
@@ -2442,73 +2473,6 @@ export const SceneFile = Object.freeze({
         return x === undefined ? raw.wgf_prefab_spawn(prefab, parent)
             : raw.wgf_prefab_spawn_at(prefab, parent, x, y ?? 0, z ?? 0, angle ?? 0);
     },
-});
-// wgf: typed Screen
-export const Screen = Object.freeze({
-    // wgf: call wgf_screen_create
-    create: raw.wgf_screen_create,
-    // wgf: call wgf_screen_add_layer
-    addLayer: raw.wgf_screen_add_layer,
-    // wgf: call wgf_screen_remove_layer
-    removeLayer: raw.wgf_screen_remove_layer,
-    // wgf: call wgf_screen_get_layer_count
-    getLayerCount: raw.wgf_screen_get_layer_count,
-    // wgf: call wgf_screen_get_layer
-    getLayer: raw.wgf_screen_get_layer,
-    // wgf: call wgf_screen_push
-    push: raw.wgf_screen_push,
-    // wgf: call wgf_screen_pop
-    pop: raw.wgf_screen_pop,
-    // wgf: call wgf_screen_replace
-    replace: raw.wgf_screen_replace,
-    // wgf: call wgf_screen_get_top
-    getTop: raw.wgf_screen_get_top,
-    // wgf: call wgf_screen_get_count
-    getCount: raw.wgf_screen_get_count,
-    // wgf: call wgf_screen_get
-    get: raw.wgf_screen_get,
-    // wgf: call wgf_screen_set_opaque
-    setOpaque: raw.wgf_screen_set_opaque,
-    // wgf: call wgf_screen_is_opaque
-    isOpaque: raw.wgf_screen_is_opaque,
-    // wgf: call wgf_screen_set_pausing
-    setPausing: raw.wgf_screen_set_pausing,
-    // wgf: call wgf_screen_is_pausing
-    isPausing: raw.wgf_screen_is_pausing,
-    // wgf: call wgf_screen_draw
-    draw: raw.wgf_screen_draw,
-    // wgf: call wgf_screen_set_transition
-    setTransition: raw.wgf_screen_set_transition,
-    // wgf: call wgf_screen_get_transition
-    getTransition: raw.wgf_screen_get_transition,
-    // wgf: call wgf_screen_get_transition_seconds
-    getTransitionSeconds: raw.wgf_screen_get_transition_seconds,
-    // wgf: call wgf_screen_set_transition_color
-    setTransitionColor: raw.wgf_screen_set_transition_color,
-    // wgf: call wgf_screen_get_transition_color
-    getTransitionColor: raw.wgf_screen_get_transition_color,
-    // wgf: call wgf_screen_set_transition_ease
-    setTransitionEase: raw.wgf_screen_set_transition_ease,
-    // wgf: call wgf_screen_get_transition_ease
-    getTransitionEase: raw.wgf_screen_get_transition_ease,
-    // wgf: call wgf_screen_is_changing
-    isChanging: raw.wgf_screen_is_changing,
-    // wgf: call wgf_screen_get_change_progress
-    getChangeProgress: raw.wgf_screen_get_change_progress,
-    // wgf: call wgf_screen_set_assets
-    setAssets: raw.wgf_screen_set_assets,
-    // wgf: call wgf_screen_get_assets
-    getAssets: raw.wgf_screen_get_assets,
-    // wgf: call wgf_screen_set_wait_loads
-    setWaitLoads: raw.wgf_screen_set_wait_loads,
-    // wgf: call wgf_screen_is_wait_loads
-    isWaitLoads: raw.wgf_screen_is_wait_loads,
-    // wgf: call wgf_screen_set_loading_screen
-    setLoadingScreen: raw.wgf_screen_set_loading_screen,
-    // wgf: call wgf_screen_get_loading_screen
-    getLoadingScreen: raw.wgf_screen_get_loading_screen,
-    // wgf: call wgf_screen_get_load_progress
-    getLoadProgress: raw.wgf_screen_get_load_progress,
 });
 // wgf: typed Shader
 export const Shader = Object.freeze({
@@ -2793,6 +2757,47 @@ export const SpriteBatch = Object.freeze({
     getAlphaCutoff: raw.wgf_sprite_batch_get_alpha_cutoff,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
+});
+// wgf: typed Stage
+export const Stage = Object.freeze({
+    // wgf: call wgf_stage_push_scene
+    pushScene: raw.wgf_stage_push_scene,
+    // wgf: call wgf_stage_pop_scene
+    popScene: raw.wgf_stage_pop_scene,
+    // wgf: call wgf_stage_replace_scene
+    replaceScene: raw.wgf_stage_replace_scene,
+    // wgf: call wgf_stage_get_top_scene
+    getTopScene: raw.wgf_stage_get_top_scene,
+    // wgf: call wgf_stage_get_scene_count
+    getSceneCount: raw.wgf_stage_get_scene_count,
+    // wgf: call wgf_stage_get_scene
+    getScene: raw.wgf_stage_get_scene,
+    // wgf: call wgf_stage_draw
+    draw: raw.wgf_stage_draw,
+    // wgf: call wgf_stage_set_transition
+    setTransition: raw.wgf_stage_set_transition,
+    // wgf: call wgf_stage_get_transition
+    getTransition: raw.wgf_stage_get_transition,
+    // wgf: call wgf_stage_get_transition_seconds
+    getTransitionSeconds: raw.wgf_stage_get_transition_seconds,
+    // wgf: call wgf_stage_set_transition_color
+    setTransitionColor: raw.wgf_stage_set_transition_color,
+    // wgf: call wgf_stage_get_transition_color
+    getTransitionColor: raw.wgf_stage_get_transition_color,
+    // wgf: call wgf_stage_set_transition_ease
+    setTransitionEase: raw.wgf_stage_set_transition_ease,
+    // wgf: call wgf_stage_get_transition_ease
+    getTransitionEase: raw.wgf_stage_get_transition_ease,
+    // wgf: call wgf_stage_is_changing
+    isChanging: raw.wgf_stage_is_changing,
+    // wgf: call wgf_stage_get_change_progress
+    getChangeProgress: raw.wgf_stage_get_change_progress,
+    // wgf: call wgf_stage_set_loading_scene
+    setLoadingScene: raw.wgf_stage_set_loading_scene,
+    // wgf: call wgf_stage_get_loading_scene
+    getLoadingScene: raw.wgf_stage_get_loading_scene,
+    // wgf: call wgf_stage_get_load_progress
+    getLoadProgress: raw.wgf_stage_get_load_progress,
 });
 // wgf: typed Text
 export const Text = Object.freeze({
@@ -3788,4 +3793,4 @@ export const WindowOrientation = Object.freeze({ ANY: 0, LANDSCAPE: 1, PORTRAIT:
 // wgf: enum WindowOs
 export const WindowOs = Object.freeze({ OTHER: 0, LINUX: 1, WINDOWS: 2, MACOS: 3, ANDROID: 5, IOS: 6 });
 // wgf: enum WorldEvent
-export const WorldEvent = Object.freeze({ NONE: 0, CREATED: 1, DESTROYED: 2, TRIGGER_ENTER: 3, TRIGGER_EXIT: 4, CONTACT_BEGIN: 5, CONTACT_END: 6, SCREEN_ENTER: 7, SCREEN_EXIT: 8, JOINT_BREAK: 9 });
+export const WorldEvent = Object.freeze({ NONE: 0, CREATED: 1, DESTROYED: 2, TRIGGER_ENTER: 3, TRIGGER_EXIT: 4, CONTACT_BEGIN: 5, CONTACT_END: 6, SCENE_ENTER: 7, SCENE_EXIT: 8, JOINT_BREAK: 9 });

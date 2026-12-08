@@ -1,4 +1,5 @@
-#include "wgf_screen.h"
+#include "wgf_scene.h"
+#include "wgf_stage.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -15,11 +16,11 @@
 #include "wgf_layer2d.h"
 #include "wgf_layer3d.h"
 
-/* Screens (wgf_screen.h): the stack, each screen known by its actor with its settings, and the
+/* Scenes (wgf_scene.h): the stack, each scene known by its actor with its settings, and the
  * change running, moved on each frame by a part on real time (a paused game still changes
- * screens). helix-legacy's Transition, its callbacks replaced by the change itself: the stack
- * knows what it is to do at the middle. Installed by the first screen call, so an application
- * without screens doesn't link any of it. */
+ * scenes). helix-legacy's Transition, its callbacks replaced by the change itself: the stack
+ * knows what it is to do at the middle. Installed by the first scene call, so an application
+ * without scenes doesn't link any of it. */
 
 #define STACK_MAX 32
 #define LAYERS_MAX 8
@@ -56,7 +57,7 @@ static struct {
 
 static void install(void);
 
-/* ---- the screens known ---------------------------------------------------------------- */
+/* ---- the scenes known ---------------------------------------------------------------- */
 
 static known_t *known_of(wgf_actor_t actor)
 {
@@ -67,7 +68,7 @@ static known_t *known_of(wgf_actor_t actor)
     return NULL;
 }
 
-/* `actor` known as a screen (its settings at their defaults the first time); NULL for one
+/* `actor` known as a scene (its settings at their defaults the first time); NULL for one
  * that isn't an actor, or out of memory. */
 static known_t *know(wgf_actor_t actor)
 {
@@ -79,7 +80,7 @@ static known_t *know(wgf_actor_t actor)
         const int capacity = sc.known_capacity > 0 ? sc.known_capacity * 2 : 8;
         known_t *grown = (known_t *)realloc(sc.known, sizeof(known_t) * (size_t)capacity);
         if (grown == NULL) {
-            wgf_log_error("wgf_screen: out of memory for a screen");
+            wgf_log_error("wgf_scene: out of memory for a scene");
             return NULL;
         }
         sc.known = grown;
@@ -103,8 +104,8 @@ static int index_of(wgf_actor_t actor)
     return -1;
 }
 
-/* A screen and its layers switched on or off, and paused or not. */
-static void switch_screen(const known_t *k, bool enabled, bool paused)
+/* A scene and its layers switched on or off, and paused or not. */
+static void switch_scene(const known_t *k, bool enabled, bool paused)
 {
     int s;
     wgf_actor_set_enabled(k->actor, enabled);
@@ -115,8 +116,8 @@ static void switch_screen(const known_t *k, bool enabled, bool paused)
     }
 }
 
-/* Every known screen switched on and paused as the stack specifies: on it, on, paused under one
- * that pauses; off it, off and paused. Screens gone are forgotten. */
+/* Every known scene switched on and paused as the stack specifies: on it, on, paused under one
+ * that pauses; off it, off and paused. Scenes gone are forgotten. */
 static void refresh(void)
 {
     int i, kept = 0;
@@ -133,7 +134,7 @@ static void refresh(void)
         k->layer_count = left;
     }
     kept = 0;
-    for (i = 0; i < sc.count; i++) { /* a screen destroyed on the stack leaves it */
+    for (i = 0; i < sc.count; i++) { /* a scene destroyed on the stack leaves it */
         if (wgf_handle_is_alive(sc.stack[i])) sc.stack[kept++] = sc.stack[i];
     }
     sc.count = kept;
@@ -146,8 +147,8 @@ static void refresh(void)
             const known_t *k = known_of(sc.stack[above]);
             paused = k != NULL && k->pausing;
         }
-        if (a == sc.loading && sc.phase == PHASE_WAITING && at < 0) paused = false; /* the loading screen, shown */
-        switch_screen(&sc.known[i], at >= 0 || !paused, paused);
+        if (a == sc.loading && sc.phase == PHASE_WAITING && at < 0) paused = false; /* the loading scene, shown */
+        switch_scene(&sc.known[i], at >= 0 || !paused, paused);
     }
 }
 
@@ -168,7 +169,7 @@ static bool ready(void)
     return !k->wait_loads || wgf_core_priv_load_get_pending_count() == 0;
 }
 
-/* The change made: the stack as it specifies, every screen switched as it then specifies, and the top's
+/* The change made: the stack as it specifies, every scene switched as it then specifies, and the top's
  * change reported. */
 static void apply(void)
 {
@@ -183,13 +184,13 @@ static void apply(void)
     sc.counted = false;
     refresh();
     if (before != after) {
-        if (before != 0) wgf_ecs_priv_raise(WGF_WORLD_EVENT_SCREEN_EXIT, (int)before, (int)after, 0);
-        if (after != 0) wgf_ecs_priv_raise(WGF_WORLD_EVENT_SCREEN_ENTER, (int)after, (int)before, 0);
+        if (before != 0) wgf_ecs_priv_raise(WGF_WORLD_EVENT_SCENE_EXIT, (int)before, (int)after, 0);
+        if (after != 0) wgf_ecs_priv_raise(WGF_WORLD_EVENT_SCENE_ENTER, (int)after, (int)before, 0);
     }
 }
 
 /* Requested: the change starts covering, or, at once, is made now when its target is ready
- * (else it waits, uncovered, with the loading screen over everything). */
+ * (else it waits, uncovered, with the loading scene over everything). */
 static bool request(int op, wgf_actor_t target)
 {
     if (sc.phase != PHASE_IDLE) return false;
@@ -210,14 +211,14 @@ static bool request(int op, wgf_actor_t target)
     return true;
 }
 
-bool wgf_screen_push(wgf_actor_t screen)
+bool wgf_stage_push_scene(wgf_actor_t scene)
 {
     install();
-    if (know(screen) == NULL || index_of(screen) >= 0 || sc.count == STACK_MAX) return false;
-    return request(OP_PUSH, screen);
+    if (know(scene) == NULL || index_of(scene) >= 0 || sc.count == STACK_MAX) return false;
+    return request(OP_PUSH, scene);
 }
 
-bool wgf_screen_pop(void)
+bool wgf_stage_pop_scene(void)
 {
     install();
     refresh();
@@ -225,12 +226,12 @@ bool wgf_screen_pop(void)
     return request(OP_POP, 0);
 }
 
-bool wgf_screen_replace(wgf_actor_t screen)
+bool wgf_stage_replace_scene(wgf_actor_t scene)
 {
     install();
     refresh();
-    if (sc.count == 0 || know(screen) == NULL || index_of(screen) >= 0) return false;
-    return request(OP_REPLACE, screen);
+    if (sc.count == 0 || know(scene) == NULL || index_of(scene) >= 0) return false;
+    return request(OP_REPLACE, scene);
 }
 
 /* ---- the part ------------------------------------------------------------------------ */
@@ -248,13 +249,13 @@ static void update(float dt)
         if (!sc.counted) {
             sc.peak = wgf_core_priv_load_get_pending_count();
             sc.counted = true;
-            refresh(); /* the loading screen shown, while it waits */
+            refresh(); /* the loading scene shown, while it waits */
         }
         if (!ready()) return;
         apply();
         sc.phase = instant() ? PHASE_IDLE : PHASE_UNCOVERING;
         sc.t = 0.0f;
-        refresh(); /* the loading screen put away */
+        refresh(); /* the loading scene put away */
     } else if (sc.phase == PHASE_UNCOVERING && sc.t >= half) {
         sc.phase = PHASE_IDLE;
         sc.t = 0.0f;
@@ -267,9 +268,9 @@ static void stop(void)
     memset(&sc, 0, sizeof(sc));
 }
 
-static wgf_core_priv_part_t part = {.name = "screens",
+static wgf_core_priv_part_t part = {.name = "scenes",
                                     .layer = WGF_CORE_PRIV_PART_LAYER_GFX,
-                                    .order = WGF_CORE_PRIV_PART_SCREENS,
+                                    .order = WGF_CORE_PRIV_PART_SCENES,
                                     .update = update,
                                     .stop = stop};
 
@@ -285,7 +286,7 @@ static void install(void)
 
 /* ---- the calls ----------------------------------------------------------------------- */
 
-wgf_actor_t wgf_screen_create(void)
+wgf_actor_t wgf_scene_create(void)
 {
     const wgf_actor_t actor = wgf_actor_create();
     install();
@@ -298,9 +299,9 @@ wgf_actor_t wgf_screen_create(void)
     return actor;
 }
 
-bool wgf_screen_add_layer(wgf_actor_t screen, wgf_actor_t layer)
+bool wgf_scene_add_layer(wgf_actor_t scene, wgf_actor_t layer)
 {
-    known_t *k = known_of(screen);
+    known_t *k = known_of(scene);
     const wgf_actor_kind_t kind = wgf_actor_get_kind(layer);
     int i;
     if (k == NULL || (kind != WGF_ACTOR_KIND_LAYER2D && kind != WGF_ACTOR_KIND_LAYER3D) ||
@@ -311,13 +312,13 @@ bool wgf_screen_add_layer(wgf_actor_t screen, wgf_actor_t layer)
         if (k->layers[i] == layer) return false;
     }
     k->layers[k->layer_count++] = layer;
-    refresh(); /* switched as its screen is */
+    refresh(); /* switched as its scene is */
     return true;
 }
 
-bool wgf_screen_remove_layer(wgf_actor_t screen, wgf_actor_t layer)
+bool wgf_scene_remove_layer(wgf_actor_t scene, wgf_actor_t layer)
 {
-    known_t *k = known_of(screen);
+    known_t *k = known_of(scene);
     int i;
     for (i = 0; k != NULL && i < k->layer_count; i++) {
         if (k->layers[i] != layer) continue;
@@ -328,118 +329,118 @@ bool wgf_screen_remove_layer(wgf_actor_t screen, wgf_actor_t layer)
     return false;
 }
 
-int wgf_screen_get_layer_count(wgf_actor_t screen)
+int wgf_scene_get_layer_count(wgf_actor_t scene)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     refresh();
     return k != NULL ? k->layer_count : 0;
 }
 
-wgf_actor_t wgf_screen_get_layer(wgf_actor_t screen, int index)
+wgf_actor_t wgf_scene_get_layer(wgf_actor_t scene, int index)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     refresh();
     return k != NULL && index >= 0 && index < k->layer_count ? k->layers[index] : 0;
 }
 
-wgf_actor_t wgf_screen_get_top(void)
+wgf_actor_t wgf_stage_get_top_scene(void)
 {
     refresh();
     return sc.count > 0 ? sc.stack[sc.count - 1] : 0;
 }
 
-int wgf_screen_get_count(void)
+int wgf_stage_get_scene_count(void)
 {
     refresh();
     return sc.count;
 }
 
-wgf_actor_t wgf_screen_get(int index)
+wgf_actor_t wgf_stage_get_scene(int index)
 {
     refresh();
     return index >= 0 && index < sc.count ? sc.stack[index] : 0;
 }
 
-bool wgf_screen_set_opaque(wgf_actor_t screen, bool opaque)
+bool wgf_scene_set_opaque(wgf_actor_t scene, bool opaque)
 {
     known_t *k;
     install();
-    k = know(screen);
+    k = know(scene);
     if (k == NULL) return false;
     k->opaque = opaque;
     return true;
 }
 
-bool wgf_screen_is_opaque(wgf_actor_t screen)
+bool wgf_scene_is_opaque(wgf_actor_t scene)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     return k != NULL && k->opaque;
 }
 
-bool wgf_screen_set_pausing(wgf_actor_t screen, bool pausing)
+bool wgf_scene_set_pausing(wgf_actor_t scene, bool pausing)
 {
     known_t *k;
     install();
-    k = know(screen);
+    k = know(scene);
     if (k == NULL) return false;
     k->pausing = pausing;
     refresh();
     return true;
 }
 
-bool wgf_screen_is_pausing(wgf_actor_t screen)
+bool wgf_scene_is_pausing(wgf_actor_t scene)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     return k != NULL && k->pausing;
 }
 
-bool wgf_screen_set_assets(wgf_actor_t screen, wgf_asset_task_t task)
+bool wgf_scene_set_assets(wgf_actor_t scene, wgf_asset_task_t task)
 {
     known_t *k;
     install();
-    k = know(screen);
+    k = know(scene);
     if (k == NULL || (task != 0 && wgf_asset_task_get_status(task) == WGF_ASSET_TASK_STATUS_NONE)) return false;
     k->assets = task;
     return true;
 }
 
-wgf_asset_task_t wgf_screen_get_assets(wgf_actor_t screen)
+wgf_asset_task_t wgf_scene_get_assets(wgf_actor_t scene)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     return k != NULL ? k->assets : 0;
 }
 
-bool wgf_screen_set_wait_loads(wgf_actor_t screen, bool wait)
+bool wgf_scene_set_wait_loads(wgf_actor_t scene, bool wait)
 {
     known_t *k;
     install();
-    k = know(screen);
+    k = know(scene);
     if (k == NULL) return false;
     k->wait_loads = wait;
     return true;
 }
 
-bool wgf_screen_is_wait_loads(wgf_actor_t screen)
+bool wgf_scene_is_wait_loads(wgf_actor_t scene)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     return k != NULL && k->wait_loads;
 }
 
-bool wgf_screen_set_loading_screen(wgf_actor_t screen)
+bool wgf_stage_set_loading_scene(wgf_actor_t scene)
 {
     install();
-    if (screen != 0 && know(screen) == NULL) return false;
-    sc.loading = screen;
+    if (scene != 0 && know(scene) == NULL) return false;
+    sc.loading = scene;
     refresh();
     return true;
 }
 
-wgf_actor_t wgf_screen_get_loading_screen(void)
+wgf_actor_t wgf_stage_get_loading_scene(void)
 {
     return sc.loading;
 }
 
-float wgf_screen_get_load_progress(void)
+float wgf_stage_get_load_progress(void)
 {
     const known_t *k = sc.phase == PHASE_WAITING && sc.op != OP_POP ? known_of(sc.target) : NULL;
     int pending;
@@ -450,7 +451,7 @@ float wgf_screen_get_load_progress(void)
     return pending >= sc.peak ? 0.0f : 1.0f - (float)pending / (float)sc.peak;
 }
 
-bool wgf_screen_set_transition(wgf_transition_t kind, float seconds)
+bool wgf_stage_set_transition(wgf_transition_t kind, float seconds)
 {
     install();
     if ((int)kind < WGF_TRANSITION_NONE || kind > WGF_TRANSITION_IRIS || !isfinite(seconds)) return false;
@@ -459,28 +460,28 @@ bool wgf_screen_set_transition(wgf_transition_t kind, float seconds)
     return true;
 }
 
-wgf_transition_t wgf_screen_get_transition(void)
+wgf_transition_t wgf_stage_get_transition(void)
 {
     return sc.kind;
 }
 
-float wgf_screen_get_transition_seconds(void)
+float wgf_stage_get_transition_seconds(void)
 {
     return sc.seconds;
 }
 
-void wgf_screen_set_transition_color(wgf_color_t color)
+void wgf_stage_set_transition_color(wgf_color_t color)
 {
     install();
     sc.color = color;
 }
 
-wgf_color_t wgf_screen_get_transition_color(void)
+wgf_color_t wgf_stage_get_transition_color(void)
 {
     return sc.installed ? sc.color : wgf_color_make(0, 0, 0, 255);
 }
 
-bool wgf_screen_set_transition_ease(wgf_easing_t ease)
+bool wgf_stage_set_transition_ease(wgf_easing_t ease)
 {
     install();
     if ((int)ease < WGF_EASING_LINEAR || ease > WGF_EASING_BOUNCE_IN_OUT) return false;
@@ -488,12 +489,12 @@ bool wgf_screen_set_transition_ease(wgf_easing_t ease)
     return true;
 }
 
-wgf_easing_t wgf_screen_get_transition_ease(void)
+wgf_easing_t wgf_stage_get_transition_ease(void)
 {
     return sc.ease;
 }
 
-bool wgf_screen_is_changing(void)
+bool wgf_stage_is_changing(void)
 {
     return sc.phase != PHASE_IDLE;
 }
@@ -509,7 +510,7 @@ static float covered(void)
     return 0.0f;
 }
 
-float wgf_screen_get_change_progress(void)
+float wgf_stage_get_change_progress(void)
 {
     const float c = covered();
     if (sc.phase == PHASE_COVERING) return 0.5f * c;
@@ -520,10 +521,10 @@ float wgf_screen_get_change_progress(void)
 
 /* ---- drawing ------------------------------------------------------------------------- */
 
-/* `screen`'s layers, in their order. */
-static void draw_screen(wgf_actor_t screen)
+/* `scene`'s layers, in their order. */
+static void draw_scene(wgf_actor_t scene)
 {
-    const known_t *k = known_of(screen);
+    const known_t *k = known_of(scene);
     int i;
     for (i = 0; k != NULL && i < k->layer_count; i++) {
         const wgf_actor_t layer = k->layers[i];
@@ -559,7 +560,7 @@ static void draw_cover(float c, float w, float h)
     }
 }
 
-void wgf_screen_draw(void)
+void wgf_stage_draw(void)
 {
     const float dpi = wgf_render_get_dpi_scale() > 0.0f ? wgf_render_get_dpi_scale() : 1.0f;
     int first, i;
@@ -568,7 +569,7 @@ void wgf_screen_draw(void)
         const known_t *k = known_of(sc.stack[first]);
         if (k == NULL || k->opaque) break;
     }
-    for (i = first < 0 ? 0 : first; i < sc.count; i++) draw_screen(sc.stack[i]);
+    for (i = first < 0 ? 0 : first; i < sc.count; i++) draw_scene(sc.stack[i]);
     draw_cover(covered(), (float)wgf_render_get_width() / dpi, (float)wgf_render_get_height() / dpi);
-    if (sc.phase == PHASE_WAITING && sc.loading != 0 && wgf_handle_is_alive(sc.loading)) draw_screen(sc.loading);
+    if (sc.phase == PHASE_WAITING && sc.loading != 0 && wgf_handle_is_alive(sc.loading)) draw_scene(sc.loading);
 }

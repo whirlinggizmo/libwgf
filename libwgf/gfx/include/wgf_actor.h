@@ -204,7 +204,7 @@ WGF_API wgf_actor_t wgf_actor_find(wgf_actor_t actor, const char *path);
  *             behaviors don't tick. Their components' systems (motion, arcade bodies, bounds,
  *             lifetimes) and tweens leave them. What moves by itself holds still: an
  *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
- *             level under a dialog (wgf_screen.h pauses the screens under the top one). Its
+ *             level under a dialog (wgf_stage.h pauses the scenes under the top one). Its
  *             colliders still meet as triggers.
  *   pickable  off: a pick (wgf_layer2d_pick, wgf_layer3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can

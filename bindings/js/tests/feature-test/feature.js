@@ -18,9 +18,9 @@ const {
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
-    PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, SceneFile, Screen, Shader, ShadowShape, Shape2d,
+    PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
-    SpriteFacing, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
+    SpriteFacing, Stage, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
@@ -41,16 +41,16 @@ class Rock extends Behavior {
     }
 }
 
-// The title screen: counted as it comes to the top and leaves it.
+// The title scene: counted as it comes to the top and leaves it.
 let titleEntered = 0;
 let titleExited = 0;
 
 class Title extends Behavior {
-    onScreenEnter(from) {
+    onSceneEnter(from) {
         titleEntered++;
     }
 
-    onScreenExit(to) {
+    onSceneExit(to) {
         titleExited++;
     }
 }
@@ -988,37 +988,37 @@ function gfx() {
         && Texture.getFilter(tiles) === TextureFilter.NEAREST, "a texture's sampling");
 }
 
-function screens() {
+function scenes() {
     Behavior.register("Title", Title);
     behaviorsRunning = true;
-    const title = Screen.create(), play = Screen.create(), pauseMenu = Screen.create(), loading = Screen.create();
+    const title = Scene.create(), play = Scene.create(), pauseMenu = Scene.create(), loading = Scene.create();
     const playLayer = Layer2d.create();
-    expect(title !== 0 && Screen.addLayer(play, playLayer) && Screen.getLayerCount(play) === 1
-        && Screen.getLayer(play, 0) === playLayer, "screens, one with a layer");
+    expect(title !== 0 && Scene.addLayer(play, playLayer) && Scene.getLayerCount(play) === 1
+        && Scene.getLayer(play, 0) === playLayer, "scenes, one with a layer");
     Actor.addBehavior(title, "Title");
-    expect(Screen.setTransition(Transition.NONE, 0) && Screen.getTransition() === Transition.NONE
-        && Screen.getTransitionSeconds() === 0, "changes at once");
-    Screen.setTransitionColor(Color.make(0, 0, 0, 255));
-    expect(Screen.getTransitionColor() === Color.make(0, 0, 0, 255) && Screen.setTransitionEase(Easing.QUAD_OUT)
-        && Screen.getTransitionEase() === Easing.QUAD_OUT, "the transition's color and ease");
-    expect(Screen.push(title) && Screen.getTop() === title && Screen.getCount() === 1 && Screen.get(0) === title, "a title pushed");
-    expect(Screen.replace(play) && Screen.getTop() === play, "replaced by play");
-    expect(Screen.setOpaque(pauseMenu, false) && !Screen.isOpaque(pauseMenu) && Screen.setPausing(pauseMenu, true)
-        && Screen.isPausing(pauseMenu), "a pause menu over it");
-    expect(Screen.push(pauseMenu) && Actor.isPausedInTree(playLayer) && Screen.pop() && !Actor.isPausedInTree(playLayer),
+    expect(Stage.setTransition(Transition.NONE, 0) && Stage.getTransition() === Transition.NONE
+        && Stage.getTransitionSeconds() === 0, "changes at once");
+    Stage.setTransitionColor(Color.make(0, 0, 0, 255));
+    expect(Stage.getTransitionColor() === Color.make(0, 0, 0, 255) && Stage.setTransitionEase(Easing.QUAD_OUT)
+        && Stage.getTransitionEase() === Easing.QUAD_OUT, "the transition's color and ease");
+    expect(Stage.pushScene(title) && Stage.getTopScene() === title && Stage.getSceneCount() === 1 && Stage.getScene(0) === title, "a title pushed");
+    expect(Stage.replaceScene(play) && Stage.getTopScene() === play, "replaced by play");
+    expect(Scene.setOpaque(pauseMenu, false) && !Scene.isOpaque(pauseMenu) && Scene.setPausing(pauseMenu, true)
+        && Scene.isPausing(pauseMenu), "a pause menu over it");
+    expect(Stage.pushScene(pauseMenu) && Actor.isPausedInTree(playLayer) && Stage.popScene() && !Actor.isPausedInTree(playLayer),
         "pushed, play paused; popped");
-    expect(Screen.setLoadingScreen(loading) && Screen.getLoadingScreen() === loading && Screen.getLoadProgress() === 1
-        && !Screen.isChanging() && Screen.getChangeProgress() === 0, "a loading screen; nothing changing");
-    expect(!Screen.isWaitLoads(play) && Screen.setWaitLoads(play, true) && Screen.isWaitLoads(play)
-        && Screen.setWaitLoads(play, false), "waiting for every load, or not");
-    expect(Screen.setAssets(play, 0) && Screen.getAssets(play) === 0 && Screen.removeLayer(play, playLayer),
+    expect(Stage.setLoadingScene(loading) && Stage.getLoadingScene() === loading && Stage.getLoadProgress() === 1
+        && !Stage.isChanging() && Stage.getChangeProgress() === 0, "a loading scene; nothing changing");
+    expect(!Scene.isWaitLoads(play) && Scene.setWaitLoads(play, true) && Scene.isWaitLoads(play)
+        && Scene.setWaitLoads(play, false), "waiting for every load, or not");
+    expect(Scene.setAssets(play, 0) && Scene.getAssets(play) === 0 && Scene.removeLayer(play, playLayer),
         "no assets; a layer removed");
-    Screen.draw();
-    Screen.setLoadingScreen(0);
+    Stage.draw();
+    Stage.setLoadingScene(0);
 }
 
 function ecs() {
-    screens();
+    scenes();
     Behavior.register("Rock", Rock);
     sceneFile = SceneFile.create("scenes/field.scene");
     const ship = Shape2d.create();

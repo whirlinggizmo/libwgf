@@ -1,9 +1,9 @@
-// The three screens. Each is a behavior on its screen's actor: it builds the screen's 2D layer,
-// hears when its screen comes to the top (onScreenEnter) or leaves it (onScreenExit), and works
-// each frame it isn't frozen (onFrame). Every actor of a screen hangs under its 2D layer, so the
-// screen switches, pauses, and draws them together.
+// The three scenes. Each is a behavior on its scene's actor: it builds the scene's 2D layer,
+// hears when its scene comes to the top (onSceneEnter) or leaves it (onSceneExit), and works
+// each frame it isn't frozen (onFrame). Every actor of a scene hangs under its 2D layer, so the
+// scene switches, pauses, and draws them together.
 import {
-    Actor, App, Behavior, Color, ColorStock, Easing, Probe, Screen, Shape2d, Layer2d, Text, TextHalign, TextValign,
+    Actor, App, Behavior, Color, ColorStock, Easing, Probe, Scene, Shape2d, Layer2d, Text, TextHalign, TextValign,
     Tween,
 } from "./wgf-typed.js";
 
@@ -11,12 +11,12 @@ export const WIDTH = 800;
 export const HEIGHT = 450;
 const CX = WIDTH / 2;
 
-// A screen's behavior: it creates the screen's 2D layer, and places shapes and text on it.
-class ScreenBehavior extends Behavior {
-    constructor(screen, ...rest) {
-        super(screen, ...rest);
+// A scene's behavior: it creates the scene's 2D layer, and places shapes and text on it.
+class SceneBehavior extends Behavior {
+    constructor(scene, ...rest) {
+        super(scene, ...rest);
         this.layer = Layer2d.create();
-        Screen.addLayer(screen, this.layer);
+        Scene.addLayer(scene, this.layer);
     }
 
     rect(x, y, width, height, color) {
@@ -59,17 +59,17 @@ const stop = (tween) => {
 
 const HEADING_Y = 120;
 
-// The title screen. Each time it comes to the top, its heading drops in on a bounce and its
+// The title scene. Each time it comes to the top, its heading drops in on a bounce and its
 // ring springs open. A square turns on a looping tween the whole time.
-export class Title extends ScreenBehavior {
+export class Title extends SceneBehavior {
     drop = 0;
     spring = 0;
 
-    constructor(screen, ...rest) {
-        super(screen, ...rest);
+    constructor(scene, ...rest) {
+        super(scene, ...rest);
         this.rect(0, 0, WIDTH, HEIGHT, Color.make(30, 45, 100, 255));
-        this.heading = this.label("SCREENS", CX, HEADING_Y, 64, Color.get(ColorStock.GOLD));
-        this.label("a screen stack, and tweens", CX, 180, 20, Color.get(ColorStock.SKYBLUE));
+        this.heading = this.label("SCENES", CX, HEADING_Y, 64, Color.get(ColorStock.GOLD));
+        this.label("a scene stack, and tweens", CX, 180, 20, Color.get(ColorStock.SKYBLUE));
 
         this.ring = this.circle(CX, 290, 56, Color.get(ColorStock.SKYBLUE));
         Shape2d.setOutline(this.ring, 6);
@@ -82,7 +82,7 @@ export class Title extends ScreenBehavior {
             Color.get(ColorStock.LIGHTGRAY));
     }
 
-    onScreenEnter(from) {
+    onSceneEnter(from) {
         stop(this.drop); // the last time's, if it still runs
         stop(this.spring);
         // An actor's tween starts from where the actor is, so put each where it starts.
@@ -94,23 +94,23 @@ export class Title extends ScreenBehavior {
     }
 
     onFrame(dt) {
-        Probe.setValue("screens.heading_y", Actor.getPosition(this.heading).y);
+        Probe.setValue("scenes.heading_y", Actor.getPosition(this.heading).y);
     }
 }
 
 const METER_WIDTH = 300;
 
-// The play screen: a ball bouncing and a block gliding, each on a tween that loops for ever,
+// The play scene: a ball bouncing and a block gliding, each on a tween that loops for ever,
 // and a charge meter filled by a number's tween read each frame.
 //
-// When the pause screen covers play, the screen stack pauses play and its layer. The tweens
+// When the pause scene covers play, the scene stack pauses play and its layer. The tweens
 // of actors on it freeze with them, and so does this behavior: its onFrame isn't called.
 // A number's tween doesn't belong to an actor, so this pauses it.
-export class Play extends ScreenBehavior {
+export class Play extends SceneBehavior {
     charge = 0;
 
-    constructor(screen, ...rest) {
-        super(screen, ...rest);
+    constructor(scene, ...rest) {
+        super(scene, ...rest);
         this.rect(0, 0, WIDTH, HEIGHT, Color.make(25, 80, 45, 255));
         this.rect(0, 354, WIDTH, 4, Color.get(ColorStock.DARKGREEN));
 
@@ -132,7 +132,7 @@ export class Play extends ScreenBehavior {
         this.label("P: pause    Esc: title", CX, 410, 18, Color.get(ColorStock.LIGHTGRAY));
     }
 
-    onScreenEnter(from) {
+    onSceneEnter(from) {
         if (!(Behavior.of(from) instanceof Pause)) { // a new game: the meter starts empty
             Tween.destroy(this.charge);
             this.charge = Tween.create(0, 1, 2.0, Easing.QUAD_IN_OUT);
@@ -142,7 +142,7 @@ export class Play extends ScreenBehavior {
         Tween.setPaused(this.charge, false);
     }
 
-    onScreenExit(to) {
+    onSceneExit(to) {
         Tween.setPaused(this.charge, true);
     }
 
@@ -153,19 +153,19 @@ export class Play extends ScreenBehavior {
     }
 }
 
-// The pause screen, laid over play. It isn't opaque (main.js sets that), so play shows
+// The pause scene, laid over play. It isn't opaque (main.js sets that), so play shows
 // through its dark veil, frozen. Its heading pops in, a little past full size and back.
-export class Pause extends ScreenBehavior {
+export class Pause extends SceneBehavior {
     pop = 0;
 
-    constructor(screen, ...rest) {
-        super(screen, ...rest);
+    constructor(scene, ...rest) {
+        super(scene, ...rest);
         this.rect(0, 0, WIDTH, HEIGHT, Color.make(0, 0, 0, 150));
         this.heading = this.label("PAUSED", CX, 190, 56, Color.get(ColorStock.RAYWHITE));
         this.label("P: resume    Esc: title", CX, 250, 18, Color.get(ColorStock.LIGHTGRAY));
     }
 
-    onScreenEnter(from) {
+    onSceneEnter(from) {
         stop(this.pop);
         Actor.setScale(this.heading, 0.3, 0.3, 1);
         this.pop = Tween.scale(this.heading, 1, 1, 1, 0.35, Easing.BACK_OUT);

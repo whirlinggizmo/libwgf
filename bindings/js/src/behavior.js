@@ -32,7 +32,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  *   tree (`wgf_actor_is_paused_in_tree`).
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
- * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
+ * - `onSceneEnter` and `onSceneExit` when its actor is a scene.
  * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
@@ -61,10 +61,10 @@ export class Behavior {
     onContactBegin(other, layer) {}
     /** The actor's body stopped touching `other`'s. */
     onContactEnd(other, layer) {}
-    /** The actor, a screen, came to the top of the stack. `from` is the screen it covers or replaced, or 0. */
-    onScreenEnter(from) {}
-    /** The actor, a screen, left the top of the stack. `to` is the screen now there, or 0. */
-    onScreenExit(to) {}
+    /** The actor, a scene, came to the top of the stack. `from` is the scene it covers or replaced, or 0. */
+    onSceneEnter(from) {}
+    /** The actor, a scene, left the top of the stack. `to` is the scene now there, or 0. */
+    onSceneExit(to) {}
     /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 for the world. */
     onJointBreak(target) {}
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
@@ -174,8 +174,8 @@ function behaviorPoll() {
             else if (kind === 4) behaviorTell(actor, other, true, (b) => b.onTriggerExit(other, layer));
             else if (kind === 5) behaviorTell(actor, other, true, (b) => b.onContactBegin(other, layer));
             else if (kind === 6) behaviorTell(actor, other, true, (b) => b.onContactEnd(other, layer));
-            else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onScreenEnter(other));
-            else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onScreenExit(other));
+            else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onSceneEnter(other));
+            else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onSceneExit(other));
             else if (kind === 9) behaviorTell(actor, other, false, (b) => b.onJointBreak(other));
         }
     }

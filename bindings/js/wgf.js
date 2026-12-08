@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "f54cc5a40ef29bee" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "a1e8dd2895e9a27b" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -286,7 +286,7 @@ const behaviorEvents = new Int32Array(4 * 64);
  *   tree (`wgf_actor_is_paused_in_tree`).
  * - `onTriggerEnter` and `onTriggerExit` for its actor's collider.
  * - `onContactBegin` and `onContactEnd` for its actor's body.
- * - `onScreenEnter` and `onScreenExit` when its actor is a screen.
+ * - `onSceneEnter` and `onSceneExit` when its actor is a scene.
  * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
@@ -315,10 +315,10 @@ export class Behavior {
     onContactBegin(other, layer) {}
     /** The actor's body stopped touching `other`'s. */
     onContactEnd(other, layer) {}
-    /** The actor, a screen, came to the top of the stack. `from` is the screen it covers or replaced, or 0. */
-    onScreenEnter(from) {}
-    /** The actor, a screen, left the top of the stack. `to` is the screen now there, or 0. */
-    onScreenExit(to) {}
+    /** The actor, a scene, came to the top of the stack. `from` is the scene it covers or replaced, or 0. */
+    onSceneEnter(from) {}
+    /** The actor, a scene, left the top of the stack. `to` is the scene now there, or 0. */
+    onSceneExit(to) {}
     /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 for the world. */
     onJointBreak(target) {}
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
@@ -428,8 +428,8 @@ function behaviorPoll() {
             else if (kind === 4) behaviorTell(actor, other, true, (b) => b.onTriggerExit(other, layer));
             else if (kind === 5) behaviorTell(actor, other, true, (b) => b.onContactBegin(other, layer));
             else if (kind === 6) behaviorTell(actor, other, true, (b) => b.onContactEnd(other, layer));
-            else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onScreenEnter(other));
-            else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onScreenExit(other));
+            else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onSceneEnter(other));
+            else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onSceneExit(other));
             else if (kind === 9) behaviorTell(actor, other, false, (b) => b.onJointBreak(other));
         }
     }
@@ -1458,48 +1458,44 @@ export const WGF_COLLIDER_SHAPE_SEGMENT = 3;
 export const WGF_COLLIDER_SHAPE_BOX = 4;
 
 /**
- * Screens and scene flow: a game as a stack of screens, such as a title, play, a pause menu,
- * and game over. There isn't a callback.
- *
- * A screen is an actor, and your game's behaviors for it go on it. Its layers, 2D and 3D, are
- * added to it in the order they draw. Layers are always roots: they belong to the screen
- * without being its children. Every other actor of the screen hangs under its layers.
+ * The stage: the one stack of scenes (wgf_scene.h) a game is shown as, and the change from one
+ * to the next. There isn't a callback, and there is one stage.
  *
  * The stack:
- * - push places a screen on top.
- * - pop removes the top screen.
- * - replace swaps the top screen for another.
+ * - push places a scene on top.
+ * - pop removes the top scene.
+ * - replace swaps the top scene for another.
  *
- * The top screen runs. The screens under it run or pause:
- * - A screen under one that pauses (the default) is paused, with its layers
+ * The top scene runs. The scenes under it run or pause:
+ * - A scene under one that pauses (the default) is paused, with its layers
  *   (wgf_actor_set_paused: drawn, but stopped).
- * - A screen under one that doesn't pause, such as a HUD laid over play, runs on.
- * - What a paused screen's layers contain waits with them: their actors' motion, behaviors, and
+ * - A scene under one that doesn't pause, such as a HUD laid over play, runs on.
+ * - What a paused scene's layers contain waits with them: their actors' motion, behaviors, and
  *   tweens. A number's tween (wgf_tween_create) doesn't belong to a layer, and runs on.
- * - A screen off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
+ * - A scene off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
  *   not drawn, and nothing under them moving). It is retained for your game to push again or
  *   destroy.
  *
- * wgf_screen_draw draws what is shown. It draws from the bottom up, each screen's layers in
- * their order, but not a screen under an opaque one (the default). It then draws the
+ * wgf_stage_draw draws what is shown. It draws from the bottom up, each scene's layers in
+ * their order, but not a scene under an opaque one (the default). It then draws the
  * transition's cover.
  *
  * A change runs through the transition that is set (none to start, so changes happen at once).
  * - It covers the frame over half its seconds, applies the change at the middle, and uncovers
  *   over the other half. Each half runs on the ease.
- * - A screen can wait for assets: a group (set_assets, wgf_asset.h), or every load pending
- *   (set_wait_loads: the textures and meshes created as it was built). The change to it happens
- *   only once they have settled.
- * - Meanwhile the stack remains covered. The loading screen (set_loading_screen) is drawn over
+ * - A scene can wait for assets: a group (wgf_scene_set_assets), or every load pending
+ *   (wgf_scene_set_wait_loads: the textures and meshes created as it was built). The change to
+ *   it happens only once they have settled.
+ * - Meanwhile the stack remains covered. The loading scene (set_loading_scene) is drawn over
  *   the cover, and its progress can be read.
  * - While a change runs, another change is refused (false).
  *
  * Each change is reported as world events (wgf_world.h):
- * - SCREEN_ENTER for the screen that comes to the top.
- * - SCREEN_EXIT for the one that leaves the top: pushed under, popped, or replaced.
+ * - SCENE_ENTER for the scene that comes to the top.
+ * - SCENE_EXIT for the one that leaves the top: pushed under, popped, or replaced.
  *
- * Each event carries the other screen (0 for none) as its second value. A binding's behaviors
- * on a screen hear them.
+ * Each event carries the other scene (0 for none) as its second value. A binding's behaviors
+ * on a scene hear them.
  */
 export const WGF_TRANSITION_NONE = 0;
 export const WGF_TRANSITION_FADE = 1;
@@ -1538,9 +1534,9 @@ export const WGF_TRANSITION_IRIS = 7;
  *   CONTACT_BEGIN    two solid bodies beginning to touch (wgf_body3d.h, wgf_body2d.h),
  *                    reported to each: the actor, the other, and the other's body layer
  *   CONTACT_END      two solid bodies ceasing to touch, as CONTACT_BEGIN
- *   SCREEN_ENTER     a screen coming to the top of the stack (wgf_screen.h): the screen,
+ *   SCENE_ENTER     a scene coming to the top of the stage's stack (wgf_stage.h): the scene,
  *                    the one it covers or replaced (0 for none)
- *   SCREEN_EXIT      a screen leaving the top: the screen, the one now there (0 for none)
+ *   SCENE_EXIT      a scene leaving the top: the scene, the one now there (0 for none)
  *   JOINT_BREAK      a 2D joint pulled past its break force (wgf_joint2d.h): its actor, its
  *                    target (0 for the world), 0
  *
@@ -1560,8 +1556,8 @@ export const WGF_WORLD_EVENT_TRIGGER_ENTER = 3;
 export const WGF_WORLD_EVENT_TRIGGER_EXIT = 4;
 export const WGF_WORLD_EVENT_CONTACT_BEGIN = 5;
 export const WGF_WORLD_EVENT_CONTACT_END = 6;
-export const WGF_WORLD_EVENT_SCREEN_ENTER = 7;
-export const WGF_WORLD_EVENT_SCREEN_EXIT = 8;
+export const WGF_WORLD_EVENT_SCENE_ENTER = 7;
+export const WGF_WORLD_EVENT_SCENE_EXIT = 8;
 export const WGF_WORLD_EVENT_JOINT_BREAK = 9;
 
 /**
@@ -6318,7 +6314,7 @@ export function wgf_actor_find(actor, path) {
  *             behaviors don't tick. Their components' systems (motion, arcade bodies, bounds,
  *             lifetimes) and tweens leave them. What moves by itself holds still: an
  *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
- *             level under a dialog (wgf_screen.h pauses the screens under the top one). Its
+ *             level under a dialog (wgf_stage.h pauses the scenes under the top one). Its
  *             colliders still meet as triggers.
  *   pickable  off: a pick (wgf_layer2d_pick, wgf_layer3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
@@ -18501,6 +18497,156 @@ export function wgf_motion_get_max_speed(actor) {
     return value;
 }
 
+// wgf: call wgf_scene_create
+/**
+ * Creates a scene: an actor at the top of its own tree, off the stack and switched off.
+ * Returns 0 when there isn't room for another actor.
+ */
+export function wgf_scene_create() {
+    const value = host["_wgf_scene_create"]();
+    return value >>> 0;
+}
+
+// wgf: call wgf_scene_add_layer
+/**
+ * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+ *
+ * - add_layer returns false for an actor that isn't a scene, one that isn't a layer, or a
+ *   layer the scene already has.
+ * - remove_layer returns false for a layer the scene doesn't have.
+ *
+ * A layer that is destroyed leaves its scene.
+ */
+export function wgf_scene_add_layer(scene, layer) {
+    const value = host["_wgf_scene_add_layer"](scene, layer);
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_remove_layer
+/**
+ * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+ *
+ * See wgf_scene_add_layer for the rest.
+ */
+export function wgf_scene_remove_layer(scene, layer) {
+    const value = host["_wgf_scene_remove_layer"](scene, layer);
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_get_layer_count
+/**
+ * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+ *
+ * See wgf_scene_add_layer for the rest.
+ */
+export function wgf_scene_get_layer_count(scene) {
+    const value = host["_wgf_scene_get_layer_count"](scene);
+    return value;
+}
+
+// wgf: call wgf_scene_get_layer
+/**
+ * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+ *
+ * See wgf_scene_add_layer for the rest.
+ */
+export function wgf_scene_get_layer(scene, index) {
+    const value = host["_wgf_scene_get_layer"](scene, index);
+    return value >>> 0;
+}
+
+// wgf: call wgf_scene_set_opaque
+/**
+ * Sets or gets whether a scene is opaque, and whether it is pausing.
+ *
+ * - opaque: a scene under it isn't drawn (default: on). Turn it off for a pause menu over the
+ *   game.
+ * - pausing: the scenes under it are paused (default: on). Turn it off for a HUD over play.
+ *
+ * Returns false for an actor that isn't a scene.
+ */
+export function wgf_scene_set_opaque(scene, opaque) {
+    const value = host["_wgf_scene_set_opaque"](scene, (opaque ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_is_opaque
+/**
+ * Sets or gets whether a scene is opaque, and whether it is pausing.
+ *
+ * See wgf_scene_set_opaque for the rest.
+ */
+export function wgf_scene_is_opaque(scene) {
+    const value = host["_wgf_scene_is_opaque"](scene);
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_set_pausing
+/**
+ * Sets or gets whether a scene is opaque, and whether it is pausing.
+ *
+ * See wgf_scene_set_opaque for the rest.
+ */
+export function wgf_scene_set_pausing(scene, pausing) {
+    const value = host["_wgf_scene_set_pausing"](scene, (pausing ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_is_pausing
+/**
+ * Sets or gets whether a scene is opaque, and whether it is pausing.
+ *
+ * See wgf_scene_set_opaque for the rest.
+ */
+export function wgf_scene_is_pausing(scene) {
+    const value = host["_wgf_scene_is_pausing"](scene);
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_set_assets
+/**
+ * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
+ * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
+ * handle that isn't a task.
+ */
+export function wgf_scene_set_assets(scene, task) {
+    const value = host["_wgf_scene_set_assets"](scene, task);
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_get_assets
+/**
+ * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
+ * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
+ * handle that isn't a task.
+ */
+export function wgf_scene_get_assets(scene) {
+    const value = host["_wgf_scene_get_assets"](scene);
+    return value >>> 0;
+}
+
+// wgf: call wgf_scene_set_wait_loads
+/**
+ * Sets or gets whether a change to `scene` also waits for every load pending in your game
+ * (default: off): the textures and meshes created as it was built. Returns false for an actor
+ * that isn't a scene.
+ */
+export function wgf_scene_set_wait_loads(scene, wait) {
+    const value = host["_wgf_scene_set_wait_loads"](scene, (wait ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_is_wait_loads
+/**
+ * Sets or gets whether a change to `scene` also waits for every load pending in your game
+ * (default: off): the textures and meshes created as it was built. Returns false for an actor
+ * that isn't a scene.
+ */
+export function wgf_scene_is_wait_loads(scene) {
+    const value = host["_wgf_scene_is_wait_loads"](scene);
+    return value !== 0;
+}
+
 // wgf: call wgf_scene_file_enable_reload
 /**
  * Enables loading scene files again in place, or reports whether it is enabled.
@@ -18737,195 +18883,89 @@ export function wgf_scene_file_spawn_objects(scene_file, layer) {
     return value;
 }
 
-// wgf: call wgf_screen_create
-/**
- * Creates a screen: an actor at the top of its own tree, off the stack and switched off.
- * Returns 0 when there isn't room for another actor.
- */
-export function wgf_screen_create() {
-    const value = host["_wgf_screen_create"]();
-    return value >>> 0;
-}
-
-// wgf: call wgf_screen_add_layer
-/**
- * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
- *
- * - add_layer returns false for an actor that isn't a screen, one that isn't a layer, or a
- *   layer the screen already has.
- * - remove_layer returns false for a layer the screen doesn't have.
- *
- * A layer that is destroyed leaves its screen.
- */
-export function wgf_screen_add_layer(screen, layer) {
-    const value = host["_wgf_screen_add_layer"](screen, layer);
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_remove_layer
-/**
- * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
- *
- * See wgf_screen_add_layer for the rest.
- */
-export function wgf_screen_remove_layer(screen, layer) {
-    const value = host["_wgf_screen_remove_layer"](screen, layer);
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_get_layer_count
-/**
- * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
- *
- * See wgf_screen_add_layer for the rest.
- */
-export function wgf_screen_get_layer_count(screen) {
-    const value = host["_wgf_screen_get_layer_count"](screen);
-    return value;
-}
-
-// wgf: call wgf_screen_get_layer
-/**
- * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
- *
- * See wgf_screen_add_layer for the rest.
- */
-export function wgf_screen_get_layer(screen, index) {
-    const value = host["_wgf_screen_get_layer"](screen, index);
-    return value >>> 0;
-}
-
-// wgf: call wgf_screen_push
+// wgf: call wgf_stage_push_scene
 /**
  * Changes the stack, through the transition.
  *
- * - push returns false for an actor that isn't a screen, or one already on the stack.
- * - pop returns false without a screen, or with the bottom screen alone.
- * - replace returns false as push does, or without a screen to replace.
+ * - push_scene returns false for an actor that isn't a scene, or one already on the stack.
+ * - pop_scene returns false without a scene, or with the bottom scene alone.
+ * - replace_scene returns false as push_scene does, or without a scene to replace.
  *
  * All of them return false while a change runs.
  */
-export function wgf_screen_push(screen) {
-    const value = host["_wgf_screen_push"](screen);
+export function wgf_stage_push_scene(scene) {
+    const value = host["_wgf_stage_push_scene"](scene);
     return value !== 0;
 }
 
-// wgf: call wgf_screen_pop
+// wgf: call wgf_stage_pop_scene
 /**
  * Changes the stack, through the transition.
  *
- * See wgf_screen_push for the rest.
+ * See wgf_stage_push_scene for the rest.
  */
-export function wgf_screen_pop() {
-    const value = host["_wgf_screen_pop"]();
+export function wgf_stage_pop_scene() {
+    const value = host["_wgf_stage_pop_scene"]();
     return value !== 0;
 }
 
-// wgf: call wgf_screen_replace
+// wgf: call wgf_stage_replace_scene
 /**
  * Changes the stack, through the transition.
  *
- * See wgf_screen_push for the rest.
+ * See wgf_stage_push_scene for the rest.
  */
-export function wgf_screen_replace(screen) {
-    const value = host["_wgf_screen_replace"](screen);
+export function wgf_stage_replace_scene(scene) {
+    const value = host["_wgf_stage_replace_scene"](scene);
     return value !== 0;
 }
 
-// wgf: call wgf_screen_get_top
+// wgf: call wgf_stage_get_top_scene
 /**
- * Returns the stack's screens.
+ * Returns the stack's scenes.
  *
- * - get_top returns the top screen, or 0 with none.
- * - get_count returns how many are on the stack.
- * - get returns the one `index` up from the bottom, or 0 for an index off the stack.
+ * - get_top_scene returns the top scene, or 0 with none.
+ * - get_scene_count returns how many are on the stack.
+ * - get_scene returns the one `index` up from the bottom, or 0 for an index off the stack.
  *
  * Each is as of the last change made. A change still running isn't counted yet.
  */
-export function wgf_screen_get_top() {
-    const value = host["_wgf_screen_get_top"]();
+export function wgf_stage_get_top_scene() {
+    const value = host["_wgf_stage_get_top_scene"]();
     return value >>> 0;
 }
 
-// wgf: call wgf_screen_get_count
+// wgf: call wgf_stage_get_scene_count
 /**
- * Returns the stack's screens.
+ * Returns the stack's scenes.
  *
- * See wgf_screen_get_top for the rest.
+ * See wgf_stage_get_top_scene for the rest.
  */
-export function wgf_screen_get_count() {
-    const value = host["_wgf_screen_get_count"]();
+export function wgf_stage_get_scene_count() {
+    const value = host["_wgf_stage_get_scene_count"]();
     return value;
 }
 
-// wgf: call wgf_screen_get
+// wgf: call wgf_stage_get_scene
 /**
- * Returns the stack's screens.
+ * Returns the stack's scenes.
  *
- * See wgf_screen_get_top for the rest.
+ * See wgf_stage_get_top_scene for the rest.
  */
-export function wgf_screen_get(index) {
-    const value = host["_wgf_screen_get"](index);
+export function wgf_stage_get_scene(index) {
+    const value = host["_wgf_stage_get_scene"](index);
     return value >>> 0;
 }
 
-// wgf: call wgf_screen_set_opaque
+// wgf: call wgf_stage_draw
 /**
- * Sets or gets whether a screen is opaque, and whether it is pausing.
- *
- * - opaque: a screen under it isn't drawn (default: on). Turn it off for a pause menu over the
- *   game.
- * - pausing: the screens under it are paused (default: on). Turn it off for a HUD over play.
- *
- * Returns false for an actor that isn't a screen.
+ * Draws what is shown, into this frame: each shown scene's layers, then the cover.
  */
-export function wgf_screen_set_opaque(screen, opaque) {
-    const value = host["_wgf_screen_set_opaque"](screen, (opaque ? 1 : 0));
-    return value !== 0;
+export function wgf_stage_draw() {
+    host["_wgf_stage_draw"]();
 }
 
-// wgf: call wgf_screen_is_opaque
-/**
- * Sets or gets whether a screen is opaque, and whether it is pausing.
- *
- * See wgf_screen_set_opaque for the rest.
- */
-export function wgf_screen_is_opaque(screen) {
-    const value = host["_wgf_screen_is_opaque"](screen);
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_set_pausing
-/**
- * Sets or gets whether a screen is opaque, and whether it is pausing.
- *
- * See wgf_screen_set_opaque for the rest.
- */
-export function wgf_screen_set_pausing(screen, pausing) {
-    const value = host["_wgf_screen_set_pausing"](screen, (pausing ? 1 : 0));
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_is_pausing
-/**
- * Sets or gets whether a screen is opaque, and whether it is pausing.
- *
- * See wgf_screen_set_opaque for the rest.
- */
-export function wgf_screen_is_pausing(screen) {
-    const value = host["_wgf_screen_is_pausing"](screen);
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_draw
-/**
- * Draws what is shown, into this frame: each shown screen's layers, then the cover.
- */
-export function wgf_screen_draw() {
-    host["_wgf_screen_draw"]();
-}
-
-// wgf: call wgf_screen_set_transition
+// wgf: call wgf_stage_set_transition
 /**
  * Sets or gets the transition the changes run through.
  *
@@ -18935,77 +18975,77 @@ export function wgf_screen_draw() {
  *
  * Returns false for a kind that isn't one, or seconds that aren't finite.
  */
-export function wgf_screen_set_transition(kind, seconds) {
-    const value = host["_wgf_screen_set_transition"](kind, seconds);
+export function wgf_stage_set_transition(kind, seconds) {
+    const value = host["_wgf_stage_set_transition"](kind, seconds);
     return value !== 0;
 }
 
-// wgf: call wgf_screen_get_transition
+// wgf: call wgf_stage_get_transition
 /**
  * Sets or gets the transition the changes run through.
  *
- * See wgf_screen_set_transition for the rest.
+ * See wgf_stage_set_transition for the rest.
  */
-export function wgf_screen_get_transition() {
-    const value = host["_wgf_screen_get_transition"]();
+export function wgf_stage_get_transition() {
+    const value = host["_wgf_stage_get_transition"]();
     return value;
 }
 
-// wgf: call wgf_screen_get_transition_seconds
+// wgf: call wgf_stage_get_transition_seconds
 /**
  * Sets or gets the transition the changes run through.
  *
- * See wgf_screen_set_transition for the rest.
+ * See wgf_stage_set_transition for the rest.
  */
-export function wgf_screen_get_transition_seconds() {
-    const value = host["_wgf_screen_get_transition_seconds"]();
+export function wgf_stage_get_transition_seconds() {
+    const value = host["_wgf_stage_get_transition_seconds"]();
     return value;
 }
 
-// wgf: call wgf_screen_set_transition_color
+// wgf: call wgf_stage_set_transition_color
 /**
  * Sets or gets the transition the changes run through.
  *
- * See wgf_screen_set_transition for the rest.
+ * See wgf_stage_set_transition for the rest.
  */
-export function wgf_screen_set_transition_color(color) {
-    host["_wgf_screen_set_transition_color"](color);
+export function wgf_stage_set_transition_color(color) {
+    host["_wgf_stage_set_transition_color"](color);
 }
 
-// wgf: call wgf_screen_get_transition_color
+// wgf: call wgf_stage_get_transition_color
 /**
  * Sets or gets the transition the changes run through.
  *
- * See wgf_screen_set_transition for the rest.
+ * See wgf_stage_set_transition for the rest.
  */
-export function wgf_screen_get_transition_color() {
-    const value = host["_wgf_screen_get_transition_color"]();
+export function wgf_stage_get_transition_color() {
+    const value = host["_wgf_stage_get_transition_color"]();
     return value >>> 0;
 }
 
-// wgf: call wgf_screen_set_transition_ease
+// wgf: call wgf_stage_set_transition_ease
 /**
  * Sets or gets the transition the changes run through.
  *
- * See wgf_screen_set_transition for the rest.
+ * See wgf_stage_set_transition for the rest.
  */
-export function wgf_screen_set_transition_ease(ease) {
-    const value = host["_wgf_screen_set_transition_ease"](ease);
+export function wgf_stage_set_transition_ease(ease) {
+    const value = host["_wgf_stage_set_transition_ease"](ease);
     return value !== 0;
 }
 
-// wgf: call wgf_screen_get_transition_ease
+// wgf: call wgf_stage_get_transition_ease
 /**
  * Sets or gets the transition the changes run through.
  *
- * See wgf_screen_set_transition for the rest.
+ * See wgf_stage_set_transition for the rest.
  */
-export function wgf_screen_get_transition_ease() {
-    const value = host["_wgf_screen_get_transition_ease"]();
+export function wgf_stage_get_transition_ease() {
+    const value = host["_wgf_stage_get_transition_ease"]();
     return value;
 }
 
-// wgf: call wgf_screen_is_changing
+// wgf: call wgf_stage_is_changing
 /**
  * Returns whether a change is running, and how far it has come.
  *
@@ -19015,99 +19055,57 @@ export function wgf_screen_get_transition_ease() {
  *
  * The progress is 0 without a change running.
  */
-export function wgf_screen_is_changing() {
-    const value = host["_wgf_screen_is_changing"]();
+export function wgf_stage_is_changing() {
+    const value = host["_wgf_stage_is_changing"]();
     return value !== 0;
 }
 
-// wgf: call wgf_screen_get_change_progress
+// wgf: call wgf_stage_get_change_progress
 /**
  * Returns whether a change is running, and how far it has come.
  *
- * See wgf_screen_is_changing for the rest.
+ * See wgf_stage_is_changing for the rest.
  */
-export function wgf_screen_get_change_progress() {
-    const value = host["_wgf_screen_get_change_progress"]();
+export function wgf_stage_get_change_progress() {
+    const value = host["_wgf_stage_get_change_progress"]();
     return value;
 }
 
-// wgf: call wgf_screen_set_assets
+// wgf: call wgf_stage_set_loading_scene
 /**
- * Sets or gets what `screen` waits for before it is changed to: an asset task (a group of its
- * files, made local), or 0 for none. Returns false for an actor that isn't a screen, or a
- * handle that isn't a task.
- */
-export function wgf_screen_set_assets(screen, task) {
-    const value = host["_wgf_screen_set_assets"](screen, task);
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_get_assets
-/**
- * Sets or gets what `screen` waits for before it is changed to: an asset task (a group of its
- * files, made local), or 0 for none. Returns false for an actor that isn't a screen, or a
- * handle that isn't a task.
- */
-export function wgf_screen_get_assets(screen) {
-    const value = host["_wgf_screen_get_assets"](screen);
-    return value >>> 0;
-}
-
-// wgf: call wgf_screen_set_wait_loads
-/**
- * Sets or gets whether a change to `screen` also waits for every load pending in your game
- * (default: off). Returns false for an actor that isn't a screen.
- */
-export function wgf_screen_set_wait_loads(screen, wait) {
-    const value = host["_wgf_screen_set_wait_loads"](screen, (wait ? 1 : 0));
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_is_wait_loads
-/**
- * Sets or gets whether a change to `screen` also waits for every load pending in your game
- * (default: off). Returns false for an actor that isn't a screen.
- */
-export function wgf_screen_is_wait_loads(screen) {
-    const value = host["_wgf_screen_is_wait_loads"](screen);
-    return value !== 0;
-}
-
-// wgf: call wgf_screen_set_loading_screen
-/**
- * Sets or gets the loading screen, drawn over the cover while a change waits on loads (0 for
+ * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
  * none). get_load_progress returns how far the loads have come, 0 to 1.
  *
  * - With assets to wait for, it is their progress.
  * - Otherwise it is the share of the loads pending when the wait began that have settled.
  * - It is 1 with nothing waiting.
  */
-export function wgf_screen_set_loading_screen(screen) {
-    const value = host["_wgf_screen_set_loading_screen"](screen);
+export function wgf_stage_set_loading_scene(scene) {
+    const value = host["_wgf_stage_set_loading_scene"](scene);
     return value !== 0;
 }
 
-// wgf: call wgf_screen_get_loading_screen
+// wgf: call wgf_stage_get_loading_scene
 /**
- * Sets or gets the loading screen, drawn over the cover while a change waits on loads (0 for
+ * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
  * none). get_load_progress returns how far the loads have come, 0 to 1.
  *
- * See wgf_screen_set_loading_screen for the rest.
+ * See wgf_stage_set_loading_scene for the rest.
  */
-export function wgf_screen_get_loading_screen() {
-    const value = host["_wgf_screen_get_loading_screen"]();
+export function wgf_stage_get_loading_scene() {
+    const value = host["_wgf_stage_get_loading_scene"]();
     return value >>> 0;
 }
 
-// wgf: call wgf_screen_get_load_progress
+// wgf: call wgf_stage_get_load_progress
 /**
- * Sets or gets the loading screen, drawn over the cover while a change waits on loads (0 for
+ * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
  * none). get_load_progress returns how far the loads have come, 0 to 1.
  *
- * See wgf_screen_set_loading_screen for the rest.
+ * See wgf_stage_set_loading_scene for the rest.
  */
-export function wgf_screen_get_load_progress() {
-    const value = host["_wgf_screen_get_load_progress"]();
+export function wgf_stage_get_load_progress() {
+    const value = host["_wgf_stage_get_load_progress"]();
     return value;
 }
 
@@ -23604,8 +23602,8 @@ export function wgf_loop_get_time_scale() {
  * game picks up where it stopped.
  *
  * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
- * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as wgf_screen.h's
- * screens do), and wgf_audio_set_paused silences every voice.
+ * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as the stage
+ * does a scene under its top one: wgf_stage.h), and wgf_audio_set_paused silences every voice.
  */
 export function wgf_loop_set_suspended(suspended) {
     host["_wgf_loop_set_suspended"]((suspended ? 1 : 0));

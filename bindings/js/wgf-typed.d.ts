@@ -468,7 +468,7 @@ export declare const Actor: {
      *             behaviors don't tick. Their components' systems (motion, arcade bodies, bounds,
      *             lifetimes) and tweens leave them. What moves by itself holds still: an
      *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
-     *             level under a dialog (wgf_screen.h pauses the screens under the top one). Its
+     *             level under a dialog (wgf_stage.h pauses the scenes under the top one). Its
      *             colliders still meet as triggers.
      *   pickable  off: a pick (wgf_layer2d_pick, wgf_layer3d_pick) and the pointer
      *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
@@ -7760,8 +7760,8 @@ export declare const Loop: {
      * game picks up where it stopped.
      *
      * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
-     * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as wgf_screen.h's
-     * screens do), and wgf_audio_set_paused silences every voice.
+     * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as the stage
+     * does a scene under its top one: wgf_stage.h), and wgf_audio_set_paused silences every voice.
      */
     readonly setSuspended: typeof raw.wgf_loop_set_suspended;
     /**
@@ -10123,6 +10123,120 @@ export declare const Resource: {
      */
     readonly getLoadBudget: typeof raw.wgf_resource_get_load_budget;
 };
+/** A handle of kind wgf_actor_t: the raw binding's branded type. */
+export type Scene = raw.wgf_actor_t;
+/**
+ * A scene: one part of a game that is shown and run as a whole, such as a title, play, a pause
+ * menu, or game over. The stage (wgf_stage.h) holds a stack of them and changes between them.
+ *
+ * A scene is an actor, and your game's behaviors for it go on it. Its layers, 2D and 3D
+ * (wgf_layer2d.h, wgf_layer3d.h), are added to it in the order they draw. Layers are always
+ * roots: they belong to the scene without being its children. Every other actor of the scene
+ * hangs under its layers.
+ *
+ * A scene is built in code, by these calls. A scene file (wgf_scene_file.h) is a file of actor
+ * trees and prefabs, instantiated under a scene's layers.
+ *
+ * Where a scene is on the stage's stack decides whether it runs and is drawn (wgf_stage.h):
+ * - A scene off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
+ *   not drawn, and nothing under them moving). It is retained for your game to push again or
+ *   destroy.
+ * - A scene under one that pauses (the default) is paused, with its layers
+ *   (wgf_actor_set_paused: drawn, but stopped). One under a scene that doesn't pause runs on.
+ * - A scene under an opaque one (the default) isn't drawn.
+ *
+ * A scene hears the stage's changes as world events (wgf_world.h): SCENE_ENTER as it comes to the
+ * top, SCENE_EXIT as it leaves it. A binding's behaviors on a scene hear them.
+ */
+export declare const Scene: {
+    /**
+     * Creates a scene: an actor at the top of its own tree, off the stack and switched off.
+     * Returns 0 when there isn't room for another actor.
+     */
+    readonly create: typeof raw.wgf_scene_create;
+    /**
+     * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+     *
+     * - add_layer returns false for an actor that isn't a scene, one that isn't a layer, or a
+     *   layer the scene already has.
+     * - remove_layer returns false for a layer the scene doesn't have.
+     *
+     * A layer that is destroyed leaves its scene.
+     */
+    readonly addLayer: typeof raw.wgf_scene_add_layer;
+    /**
+     * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+     *
+     * See Scene.addLayer for the rest.
+     */
+    readonly removeLayer: typeof raw.wgf_scene_remove_layer;
+    /**
+     * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+     *
+     * See Scene.addLayer for the rest.
+     */
+    readonly getLayerCount: typeof raw.wgf_scene_get_layer_count;
+    /**
+     * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
+     *
+     * See Scene.addLayer for the rest.
+     */
+    readonly getLayer: typeof raw.wgf_scene_get_layer;
+    /**
+     * Sets or gets whether a scene is opaque, and whether it is pausing.
+     *
+     * - opaque: a scene under it isn't drawn (default: on). Turn it off for a pause menu over the
+     *   game.
+     * - pausing: the scenes under it are paused (default: on). Turn it off for a HUD over play.
+     *
+     * Returns false for an actor that isn't a scene.
+     */
+    readonly setOpaque: typeof raw.wgf_scene_set_opaque;
+    /**
+     * Sets or gets whether a scene is opaque, and whether it is pausing.
+     *
+     * See Scene.setOpaque for the rest.
+     */
+    readonly isOpaque: typeof raw.wgf_scene_is_opaque;
+    /**
+     * Sets or gets whether a scene is opaque, and whether it is pausing.
+     *
+     * See Scene.setOpaque for the rest.
+     */
+    readonly setPausing: typeof raw.wgf_scene_set_pausing;
+    /**
+     * Sets or gets whether a scene is opaque, and whether it is pausing.
+     *
+     * See Scene.setOpaque for the rest.
+     */
+    readonly isPausing: typeof raw.wgf_scene_is_pausing;
+    /**
+     * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
+     * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
+     * handle that isn't a task.
+     */
+    readonly setAssets: typeof raw.wgf_scene_set_assets;
+    /**
+     * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
+     * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
+     * handle that isn't a task.
+     */
+    readonly getAssets: typeof raw.wgf_scene_get_assets;
+    /**
+     * Sets or gets whether a change to `scene` also waits for every load pending in your game
+     * (default: off): the textures and meshes created as it was built. Returns false for an actor
+     * that isn't a scene.
+     */
+    readonly setWaitLoads: typeof raw.wgf_scene_set_wait_loads;
+    /**
+     * Sets or gets whether a change to `scene` also waits for every load pending in your game
+     * (default: off): the textures and meshes created as it was built. Returns false for an actor
+     * that isn't a scene.
+     */
+    readonly isWaitLoads: typeof raw.wgf_scene_is_wait_loads;
+    /** Whether the handle refers to something alive (wgf_handle_is_alive). */
+    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
+};
 /** A handle of kind wgf_scene_file_t: the raw binding's branded type. */
 export type SceneFile = raw.wgf_scene_file_t;
 /**
@@ -10313,268 +10427,6 @@ export declare const SceneFile: {
      * The prefab `name` found (sceneFile.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and snapped when a place is given (Prefab.spawnAt), else at the prefab's own transform (Prefab.spawn). It looks the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.
      */
     readonly spawnPrefab: (sceneFile: raw.wgf_scene_file_t | 0, name: string | null, parent: raw.wgf_actor_t | 0, x?: number, y?: number, z?: number, angle?: number) => raw.wgf_actor_t;
-};
-/**
- * Screens and scene flow: a game as a stack of screens, such as a title, play, a pause menu,
- * and game over. There isn't a callback.
- *
- * A screen is an actor, and your game's behaviors for it go on it. Its layers, 2D and 3D, are
- * added to it in the order they draw. Layers are always roots: they belong to the screen
- * without being its children. Every other actor of the screen hangs under its layers.
- *
- * The stack:
- * - push places a screen on top.
- * - pop removes the top screen.
- * - replace swaps the top screen for another.
- *
- * The top screen runs. The screens under it run or pause:
- * - A screen under one that pauses (the default) is paused, with its layers
- *   (wgf_actor_set_paused: drawn, but stopped).
- * - A screen under one that doesn't pause, such as a HUD laid over play, runs on.
- * - What a paused screen's layers contain waits with them: their actors' motion, behaviors, and
- *   tweens. A number's tween (wgf_tween_create) doesn't belong to a layer, and runs on.
- * - A screen off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
- *   not drawn, and nothing under them moving). It is retained for your game to push again or
- *   destroy.
- *
- * wgf_screen_draw draws what is shown. It draws from the bottom up, each screen's layers in
- * their order, but not a screen under an opaque one (the default). It then draws the
- * transition's cover.
- *
- * A change runs through the transition that is set (none to start, so changes happen at once).
- * - It covers the frame over half its seconds, applies the change at the middle, and uncovers
- *   over the other half. Each half runs on the ease.
- * - A screen can wait for assets: a group (set_assets, wgf_asset.h), or every load pending
- *   (set_wait_loads: the textures and meshes created as it was built). The change to it happens
- *   only once they have settled.
- * - Meanwhile the stack remains covered. The loading screen (set_loading_screen) is drawn over
- *   the cover, and its progress can be read.
- * - While a change runs, another change is refused (false).
- *
- * Each change is reported as world events (wgf_world.h):
- * - SCREEN_ENTER for the screen that comes to the top.
- * - SCREEN_EXIT for the one that leaves the top: pushed under, popped, or replaced.
- *
- * Each event carries the other screen (0 for none) as its second value. A binding's behaviors
- * on a screen hear them.
- */
-export declare const Screen: {
-    /**
-     * Creates a screen: an actor at the top of its own tree, off the stack and switched off.
-     * Returns 0 when there isn't room for another actor.
-     */
-    readonly create: typeof raw.wgf_screen_create;
-    /**
-     * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
-     *
-     * - add_layer returns false for an actor that isn't a screen, one that isn't a layer, or a
-     *   layer the screen already has.
-     * - remove_layer returns false for a layer the screen doesn't have.
-     *
-     * A layer that is destroyed leaves its screen.
-     */
-    readonly addLayer: typeof raw.wgf_screen_add_layer;
-    /**
-     * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
-     *
-     * See Screen.addLayer for the rest.
-     */
-    readonly removeLayer: typeof raw.wgf_screen_remove_layer;
-    /**
-     * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
-     *
-     * See Screen.addLayer for the rest.
-     */
-    readonly getLayerCount: typeof raw.wgf_screen_get_layer_count;
-    /**
-     * Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
-     *
-     * See Screen.addLayer for the rest.
-     */
-    readonly getLayer: typeof raw.wgf_screen_get_layer;
-    /**
-     * Changes the stack, through the transition.
-     *
-     * - push returns false for an actor that isn't a screen, or one already on the stack.
-     * - pop returns false without a screen, or with the bottom screen alone.
-     * - replace returns false as push does, or without a screen to replace.
-     *
-     * All of them return false while a change runs.
-     */
-    readonly push: typeof raw.wgf_screen_push;
-    /**
-     * Changes the stack, through the transition.
-     *
-     * See Screen.push for the rest.
-     */
-    readonly pop: typeof raw.wgf_screen_pop;
-    /**
-     * Changes the stack, through the transition.
-     *
-     * See Screen.push for the rest.
-     */
-    readonly replace: typeof raw.wgf_screen_replace;
-    /**
-     * Returns the stack's screens.
-     *
-     * - get_top returns the top screen, or 0 with none.
-     * - get_count returns how many are on the stack.
-     * - get returns the one `index` up from the bottom, or 0 for an index off the stack.
-     *
-     * Each is as of the last change made. A change still running isn't counted yet.
-     */
-    readonly getTop: typeof raw.wgf_screen_get_top;
-    /**
-     * Returns the stack's screens.
-     *
-     * See Screen.getTop for the rest.
-     */
-    readonly getCount: typeof raw.wgf_screen_get_count;
-    /**
-     * Returns the stack's screens.
-     *
-     * See Screen.getTop for the rest.
-     */
-    readonly get: typeof raw.wgf_screen_get;
-    /**
-     * Sets or gets whether a screen is opaque, and whether it is pausing.
-     *
-     * - opaque: a screen under it isn't drawn (default: on). Turn it off for a pause menu over the
-     *   game.
-     * - pausing: the screens under it are paused (default: on). Turn it off for a HUD over play.
-     *
-     * Returns false for an actor that isn't a screen.
-     */
-    readonly setOpaque: typeof raw.wgf_screen_set_opaque;
-    /**
-     * Sets or gets whether a screen is opaque, and whether it is pausing.
-     *
-     * See Screen.setOpaque for the rest.
-     */
-    readonly isOpaque: typeof raw.wgf_screen_is_opaque;
-    /**
-     * Sets or gets whether a screen is opaque, and whether it is pausing.
-     *
-     * See Screen.setOpaque for the rest.
-     */
-    readonly setPausing: typeof raw.wgf_screen_set_pausing;
-    /**
-     * Sets or gets whether a screen is opaque, and whether it is pausing.
-     *
-     * See Screen.setOpaque for the rest.
-     */
-    readonly isPausing: typeof raw.wgf_screen_is_pausing;
-    /**
-     * Draws what is shown, into this frame: each shown screen's layers, then the cover.
-     */
-    readonly draw: typeof raw.wgf_screen_draw;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * - Its kind, and its length in seconds. 0 or less means at once.
-     * - Its color (default: black).
-     * - Each half's ease (default: linear).
-     *
-     * Returns false for a kind that isn't one, or seconds that aren't finite.
-     */
-    readonly setTransition: typeof raw.wgf_screen_set_transition;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * See Screen.setTransition for the rest.
-     */
-    readonly getTransition: typeof raw.wgf_screen_get_transition;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * See Screen.setTransition for the rest.
-     */
-    readonly getTransitionSeconds: typeof raw.wgf_screen_get_transition_seconds;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * See Screen.setTransition for the rest.
-     */
-    readonly setTransitionColor: typeof raw.wgf_screen_set_transition_color;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * See Screen.setTransition for the rest.
-     */
-    readonly getTransitionColor: typeof raw.wgf_screen_get_transition_color;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * See Screen.setTransition for the rest.
-     */
-    readonly setTransitionEase: typeof raw.wgf_screen_set_transition_ease;
-    /**
-     * Sets or gets the transition the changes run through.
-     *
-     * See Screen.setTransition for the rest.
-     */
-    readonly getTransitionEase: typeof raw.wgf_screen_get_transition_ease;
-    /**
-     * Returns whether a change is running, and how far it has come.
-     *
-     * - 0 to 0.5: covering.
-     * - 0.5: covered. The change is applied there, or it is waiting on a load.
-     * - 0.5 to 1: uncovering.
-     *
-     * The progress is 0 without a change running.
-     */
-    readonly isChanging: typeof raw.wgf_screen_is_changing;
-    /**
-     * Returns whether a change is running, and how far it has come.
-     *
-     * See Screen.isChanging for the rest.
-     */
-    readonly getChangeProgress: typeof raw.wgf_screen_get_change_progress;
-    /**
-     * Sets or gets what `screen` waits for before it is changed to: an asset task (a group of its
-     * files, made local), or 0 for none. Returns false for an actor that isn't a screen, or a
-     * handle that isn't a task.
-     */
-    readonly setAssets: typeof raw.wgf_screen_set_assets;
-    /**
-     * Sets or gets what `screen` waits for before it is changed to: an asset task (a group of its
-     * files, made local), or 0 for none. Returns false for an actor that isn't a screen, or a
-     * handle that isn't a task.
-     */
-    readonly getAssets: typeof raw.wgf_screen_get_assets;
-    /**
-     * Sets or gets whether a change to `screen` also waits for every load pending in your game
-     * (default: off). Returns false for an actor that isn't a screen.
-     */
-    readonly setWaitLoads: typeof raw.wgf_screen_set_wait_loads;
-    /**
-     * Sets or gets whether a change to `screen` also waits for every load pending in your game
-     * (default: off). Returns false for an actor that isn't a screen.
-     */
-    readonly isWaitLoads: typeof raw.wgf_screen_is_wait_loads;
-    /**
-     * Sets or gets the loading screen, drawn over the cover while a change waits on loads (0 for
-     * none). get_load_progress returns how far the loads have come, 0 to 1.
-     *
-     * - With assets to wait for, it is their progress.
-     * - Otherwise it is the share of the loads pending when the wait began that have settled.
-     * - It is 1 with nothing waiting.
-     */
-    readonly setLoadingScreen: typeof raw.wgf_screen_set_loading_screen;
-    /**
-     * Sets or gets the loading screen, drawn over the cover while a change waits on loads (0 for
-     * none). get_load_progress returns how far the loads have come, 0 to 1.
-     *
-     * See Screen.setLoadingScreen for the rest.
-     */
-    readonly getLoadingScreen: typeof raw.wgf_screen_get_loading_screen;
-    /**
-     * Sets or gets the loading screen, drawn over the cover while a change waits on loads (0 for
-     * none). get_load_progress returns how far the loads have come, 0 to 1.
-     *
-     * See Screen.setLoadingScreen for the rest.
-     */
-    readonly getLoadProgress: typeof raw.wgf_screen_get_load_progress;
 };
 /** A handle of kind wgf_shader_t: the raw binding's branded type. */
 export type Shader = raw.wgf_shader_t;
@@ -11807,6 +11659,181 @@ export declare const SpriteBatch: {
     readonly getAlphaCutoff: typeof raw.wgf_sprite_batch_get_alpha_cutoff;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
+};
+/**
+ * The stage: the one stack of scenes (wgf_scene.h) a game is shown as, and the change from one
+ * to the next. There isn't a callback, and there is one stage.
+ *
+ * The stack:
+ * - push places a scene on top.
+ * - pop removes the top scene.
+ * - replace swaps the top scene for another.
+ *
+ * The top scene runs. The scenes under it run or pause:
+ * - A scene under one that pauses (the default) is paused, with its layers
+ *   (wgf_actor_set_paused: drawn, but stopped).
+ * - A scene under one that doesn't pause, such as a HUD laid over play, runs on.
+ * - What a paused scene's layers contain waits with them: their actors' motion, behaviors, and
+ *   tweens. A number's tween (wgf_tween_create) doesn't belong to a layer, and runs on.
+ * - A scene off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
+ *   not drawn, and nothing under them moving). It is retained for your game to push again or
+ *   destroy.
+ *
+ * wgf_stage_draw draws what is shown. It draws from the bottom up, each scene's layers in
+ * their order, but not a scene under an opaque one (the default). It then draws the
+ * transition's cover.
+ *
+ * A change runs through the transition that is set (none to start, so changes happen at once).
+ * - It covers the frame over half its seconds, applies the change at the middle, and uncovers
+ *   over the other half. Each half runs on the ease.
+ * - A scene can wait for assets: a group (wgf_scene_set_assets), or every load pending
+ *   (wgf_scene_set_wait_loads: the textures and meshes created as it was built). The change to
+ *   it happens only once they have settled.
+ * - Meanwhile the stack remains covered. The loading scene (set_loading_scene) is drawn over
+ *   the cover, and its progress can be read.
+ * - While a change runs, another change is refused (false).
+ *
+ * Each change is reported as world events (wgf_world.h):
+ * - SCENE_ENTER for the scene that comes to the top.
+ * - SCENE_EXIT for the one that leaves the top: pushed under, popped, or replaced.
+ *
+ * Each event carries the other scene (0 for none) as its second value. A binding's behaviors
+ * on a scene hear them.
+ */
+export declare const Stage: {
+    /**
+     * Changes the stack, through the transition.
+     *
+     * - push_scene returns false for an actor that isn't a scene, or one already on the stack.
+     * - pop_scene returns false without a scene, or with the bottom scene alone.
+     * - replace_scene returns false as push_scene does, or without a scene to replace.
+     *
+     * All of them return false while a change runs.
+     */
+    readonly pushScene: typeof raw.wgf_stage_push_scene;
+    /**
+     * Changes the stack, through the transition.
+     *
+     * See Stage.pushScene for the rest.
+     */
+    readonly popScene: typeof raw.wgf_stage_pop_scene;
+    /**
+     * Changes the stack, through the transition.
+     *
+     * See Stage.pushScene for the rest.
+     */
+    readonly replaceScene: typeof raw.wgf_stage_replace_scene;
+    /**
+     * Returns the stack's scenes.
+     *
+     * - get_top_scene returns the top scene, or 0 with none.
+     * - get_scene_count returns how many are on the stack.
+     * - get_scene returns the one `index` up from the bottom, or 0 for an index off the stack.
+     *
+     * Each is as of the last change made. A change still running isn't counted yet.
+     */
+    readonly getTopScene: typeof raw.wgf_stage_get_top_scene;
+    /**
+     * Returns the stack's scenes.
+     *
+     * See Stage.getTopScene for the rest.
+     */
+    readonly getSceneCount: typeof raw.wgf_stage_get_scene_count;
+    /**
+     * Returns the stack's scenes.
+     *
+     * See Stage.getTopScene for the rest.
+     */
+    readonly getScene: typeof raw.wgf_stage_get_scene;
+    /**
+     * Draws what is shown, into this frame: each shown scene's layers, then the cover.
+     */
+    readonly draw: typeof raw.wgf_stage_draw;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * - Its kind, and its length in seconds. 0 or less means at once.
+     * - Its color (default: black).
+     * - Each half's ease (default: linear).
+     *
+     * Returns false for a kind that isn't one, or seconds that aren't finite.
+     */
+    readonly setTransition: typeof raw.wgf_stage_set_transition;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * See Stage.setTransition for the rest.
+     */
+    readonly getTransition: typeof raw.wgf_stage_get_transition;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * See Stage.setTransition for the rest.
+     */
+    readonly getTransitionSeconds: typeof raw.wgf_stage_get_transition_seconds;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * See Stage.setTransition for the rest.
+     */
+    readonly setTransitionColor: typeof raw.wgf_stage_set_transition_color;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * See Stage.setTransition for the rest.
+     */
+    readonly getTransitionColor: typeof raw.wgf_stage_get_transition_color;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * See Stage.setTransition for the rest.
+     */
+    readonly setTransitionEase: typeof raw.wgf_stage_set_transition_ease;
+    /**
+     * Sets or gets the transition the changes run through.
+     *
+     * See Stage.setTransition for the rest.
+     */
+    readonly getTransitionEase: typeof raw.wgf_stage_get_transition_ease;
+    /**
+     * Returns whether a change is running, and how far it has come.
+     *
+     * - 0 to 0.5: covering.
+     * - 0.5: covered. The change is applied there, or it is waiting on a load.
+     * - 0.5 to 1: uncovering.
+     *
+     * The progress is 0 without a change running.
+     */
+    readonly isChanging: typeof raw.wgf_stage_is_changing;
+    /**
+     * Returns whether a change is running, and how far it has come.
+     *
+     * See Stage.isChanging for the rest.
+     */
+    readonly getChangeProgress: typeof raw.wgf_stage_get_change_progress;
+    /**
+     * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
+     * none). get_load_progress returns how far the loads have come, 0 to 1.
+     *
+     * - With assets to wait for, it is their progress.
+     * - Otherwise it is the share of the loads pending when the wait began that have settled.
+     * - It is 1 with nothing waiting.
+     */
+    readonly setLoadingScene: typeof raw.wgf_stage_set_loading_scene;
+    /**
+     * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
+     * none). get_load_progress returns how far the loads have come, 0 to 1.
+     *
+     * See Stage.setLoadingScene for the rest.
+     */
+    readonly getLoadingScene: typeof raw.wgf_stage_get_loading_scene;
+    /**
+     * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
+     * none). get_load_progress returns how far the loads have come, 0 to 1.
+     *
+     * See Stage.setLoadingScene for the rest.
+     */
+    readonly getLoadProgress: typeof raw.wgf_stage_get_load_progress;
 };
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Text = raw.wgf_actor_t;
@@ -15450,4 +15477,4 @@ export declare const WindowOrientation: { readonly ANY: WindowOrientation; reado
 export type WindowOs = raw.wgf_window_os_t;
 export declare const WindowOs: { readonly OTHER: WindowOs; readonly LINUX: WindowOs; readonly WINDOWS: WindowOs; readonly MACOS: WindowOs; readonly ANDROID: WindowOs; readonly IOS: WindowOs; };
 export type WorldEvent = raw.wgf_world_event_t;
-export declare const WorldEvent: { readonly NONE: WorldEvent; readonly CREATED: WorldEvent; readonly DESTROYED: WorldEvent; readonly TRIGGER_ENTER: WorldEvent; readonly TRIGGER_EXIT: WorldEvent; readonly CONTACT_BEGIN: WorldEvent; readonly CONTACT_END: WorldEvent; readonly SCREEN_ENTER: WorldEvent; readonly SCREEN_EXIT: WorldEvent; readonly JOINT_BREAK: WorldEvent; };
+export declare const WorldEvent: { readonly NONE: WorldEvent; readonly CREATED: WorldEvent; readonly DESTROYED: WorldEvent; readonly TRIGGER_ENTER: WorldEvent; readonly TRIGGER_EXIT: WorldEvent; readonly CONTACT_BEGIN: WorldEvent; readonly CONTACT_END: WorldEvent; readonly SCENE_ENTER: WorldEvent; readonly SCENE_EXIT: WorldEvent; readonly JOINT_BREAK: WorldEvent; };

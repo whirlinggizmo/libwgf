@@ -1,22 +1,22 @@
-// Screens and tweens, in JavaScript: a title, a play screen, and a pause screen over play.
+// Scenes and tweens, in JavaScript: a title, a play scene, and a pause scene over play.
 //
-// This is the C example ecs-screens, through the JS binding's
-// typed layer. The screens are a stack (Screen). Each screen is an actor with a behavior on it
-// (screens.js: Title, Play, Pause), which builds its own 2D layer and hears when its screen
+// This is the C example ecs-scenes, through the JS binding's
+// typed layer. The scenes are a stack (Scene). Each scene is an actor with a behavior on it
+// (scenes.js: Title, Play, Pause), which builds its own 2D layer and hears when its scene
 // comes to the top or leaves it. Tweens (Tween) move, turn, scale, and count, each on its own
 // easing.
 //
 // - Enter, or a click or tap: from the title to play, through an iris.
-// - P: pause, and resume. The pause screen opens at once, over play, and freezes it.
+// - P: pause, and resume. The pause scene opens at once, over play, and freezes it.
 // - Escape: back to the title, through a fade. On the title, Escape quits, where quitting
 //   means anything (not in a browser).
 import createWgfHost from "./wgf-host.js";
 import {
-    Actor, App, Behavior, Color, ColorStock, Easing, Keyboard, KeyboardKey, Mouse, MouseButton, Presentation,
-    PresentationMode, Probe, Render, Screen, Transition, Tween, Window, attach,
-    WindowFlag,
+    Actor, App, Behavior, Color, ColorStock, Easing, Keyboard, KeyboardKey, Mouse, MouseButton,
+    Presentation, PresentationMode, Probe, Render, Scene, Stage, Transition, Tween, Window,
+    WindowFlag, attach,
 } from "./wgf-typed.js";
-import { HEIGHT, Pause, Play, Title, WIDTH } from "./screens.js";
+import { HEIGHT, Pause, Play, Title, WIDTH } from "./scenes.js";
 
 const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
@@ -34,26 +34,26 @@ function init() {
     Behavior.register("Title", Title);
     Behavior.register("Play", Play);
     Behavior.register("Pause", Pause);
-    title = makeScreen("Title");
-    play = makeScreen("Play");
-    pause = makeScreen("Pause");
-    Screen.setOpaque(pause, false); // play shows through it
+    title = makeScene("Title");
+    play = makeScene("Play");
+    pause = makeScene("Pause");
+    Scene.setOpaque(pause, false); // play shows through it
 
-    Screen.setTransitionColor(Color.make(12, 12, 20, 255));
-    Screen.setTransitionEase(Easing.CUBIC_IN_OUT);
-    Screen.push(title); // a transition isn't set yet, so this happens at once
+    Stage.setTransitionColor(Color.make(12, 12, 20, 255));
+    Stage.setTransitionEase(Easing.CUBIC_IN_OUT);
+    Stage.pushScene(title); // a transition isn't set yet, so this happens at once
 }
 
-// A screen with the behavior `name` on it, which fills it.
-function makeScreen(name) {
-    const screen = Screen.create();
-    Actor.addBehavior(screen, name);
-    return screen;
+// A scene with the behavior `name` on it, which fills it.
+function makeScene(name) {
+    const scene = Scene.create();
+    Actor.addBehavior(scene, name);
+    return scene;
 }
 
 function frame() {
-    if (!Screen.isChanging()) handleInput(); // a change is refused while one runs anyway
-    Screen.draw();
+    if (!Stage.isChanging()) handleInput(); // a change is refused while one runs anyway
+    Stage.draw();
     publishProbes();
 }
 
@@ -63,8 +63,8 @@ const frozenAt = { y: 0, charge: 0, was: false };
 const at = { x: 0, y: 0, z: 0 };
 
 function publishProbes() {
-    const top = Screen.getTop();
-    Probe.setValue("screens.current", top === title ? 0 : top === play ? 1 : top === pause ? 2 : -1);
+    const top = Stage.getTopScene();
+    Probe.setValue("scenes.current", top === title ? 0 : top === play ? 1 : top === pause ? 2 : -1);
     const game = Behavior.of(play, "Play");
     if (game === null) return; // created at the run's first poll of the ecs's events
     // While play is frozen, how far its ball and its meter moved since: it should stay 0.
@@ -72,35 +72,35 @@ function publishProbes() {
     const frozen = Actor.isPausedInTree(play);
     if (frozen && !frozenAt.was) Object.assign(frozenAt, { y, charge });
     frozenAt.was = frozen;
-    Probe.setValue("screens.charge", charge);
-    Probe.setValue("screens.paused", frozen ? 1 : 0);
-    Probe.setValue("screens.drift", frozen ? Math.abs(y - frozenAt.y) + Math.abs(charge - frozenAt.charge) : 0);
+    Probe.setValue("scenes.charge", charge);
+    Probe.setValue("scenes.paused", frozen ? 1 : 0);
+    Probe.setValue("scenes.drift", frozen ? Math.abs(y - frozenAt.y) + Math.abs(charge - frozenAt.charge) : 0);
 }
 
 function handleInput() {
-    const top = Screen.getTop();
+    const top = Stage.getTopScene();
     if (top === title) {
         if (Keyboard.isPressed(KeyboardKey.ENTER) || Mouse.isPressed(MouseButton.LEFT)) {
-            Screen.setTransition(Transition.IRIS, 0.8);
-            Screen.replace(play);
+            Stage.setTransition(Transition.IRIS, 0.8);
+            Stage.replaceScene(play);
         } else if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) {
             App.quit();
         }
     } else if (Keyboard.isPressed(KeyboardKey.P)) {
-        Screen.setTransition(Transition.NONE, 0); // a pause opens and closes at once
-        if (top === play) Screen.push(pause);
-        else Screen.pop();
+        Stage.setTransition(Transition.NONE, 0); // a pause opens and closes at once
+        if (top === play) Stage.pushScene(pause);
+        else Stage.popScene();
     } else if (Keyboard.isPressed(KeyboardKey.ESCAPE)) {
         if (top === pause) {
-            Screen.setTransition(Transition.NONE, 0);
-            Screen.pop(); // at once, so the replace below is not refused
+            Stage.setTransition(Transition.NONE, 0);
+            Stage.popScene(); // at once, so the replace below is not refused
         }
-        Screen.setTransition(Transition.FADE, 0.6);
-        Screen.replace(title);
+        Stage.setTransition(Transition.FADE, 0.6);
+        Stage.replaceScene(title);
     }
 }
 
-Window.setTitle("libwgf screens (JS)");
+Window.setTitle("libwgf scenes (JS)");
 // The design size, fitted to any window or page. A desktop window opens at this size.
 Presentation.set(PresentationMode.FIT, WIDTH, HEIGHT);
 Window.setFlags(WindowFlag.MSAA);
