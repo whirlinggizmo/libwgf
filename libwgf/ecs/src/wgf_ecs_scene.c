@@ -28,6 +28,8 @@
 typedef struct known_t {
     wgf_actor_t actor;
     bool opaque, pausing, wait_loads;
+    bool building; /* made from a file that hasn't loaded: a change to it waits */
+    bool owning;   /* made from a file: its layers are destroyed with it */
     wgf_asset_task_t assets;
     wgf_actor_t layers[LAYERS_MAX];
     int layer_count;
@@ -53,6 +55,7 @@ static struct {
     int peak;     /* loads pending as its wait began */
     bool counted; /* peak taken */
     wgf_actor_t loading;
+    const wgf_ecs_priv_scene_from_file_t *from_file; /* scenes made from files (wgf_ecs_scene_from_file.c) */
 } sc;
 
 static void install(void);
@@ -89,7 +92,7 @@ static known_t *know(wgf_actor_t actor)
     k = &sc.known[sc.known_count++];
     k->actor = actor;
     k->opaque = k->pausing = true;
-    k->wait_loads = false;
+    k->wait_loads = k->building = k->owning = false;
     k->assets = 0;
     k->layer_count = 0;
     return k;
@@ -122,7 +125,16 @@ static void refresh(void)
 {
     int i, kept = 0;
     for (i = 0; i < sc.known_count; i++) {
-        if (wgf_handle_is_alive(sc.known[i].actor)) sc.known[kept++] = sc.known[i];
+        int s;
+        if (wgf_handle_is_alive(sc.known[i].actor)) {
+            sc.known[kept++] = sc.known[i];
+            continue;
+        }
+        for (s = 0; sc.known[i].owning && s < sc.known[i].layer_count; s++) { /* its file's layers go with it */
+            if (wgf_handle_is_alive(sc.known[i].layers[s])) {
+                wgf_actor_destroy(sc.known[i].layers[s], WGF_ACTOR_DESTROY_CHILDREN);
+            }
+        }
     }
     sc.known_count = kept;
     for (i = 0; i < sc.known_count; i++) { /* its layers destroyed leave it */
@@ -165,6 +177,7 @@ static bool ready(void)
 {
     const known_t *k = sc.op == OP_POP ? NULL : known_of(sc.target);
     if (k == NULL) return true;
+    if (k->building) return false;
     if (k->assets != 0 && wgf_asset_task_get_status(k->assets) == WGF_ASSET_TASK_STATUS_PENDING) return false;
     return !k->wait_loads || wgf_core_priv_load_get_pending_count() == 0;
 }
@@ -239,6 +252,10 @@ bool wgf_stage_replace_scene(wgf_actor_t scene)
 static void update(float dt)
 {
     const float half = sc.seconds * 0.5f;
+    if (sc.from_file != NULL) {
+        refresh(); /* a scene gone: its file's layers with it */
+        sc.from_file->update();
+    }
     if (sc.phase == PHASE_IDLE) return;
     sc.t += dt;
     if (sc.phase == PHASE_COVERING && sc.t >= half) {
@@ -264,6 +281,7 @@ static void update(float dt)
 
 static void stop(void)
 {
+    if (sc.from_file != NULL) sc.from_file->stop();
     free(sc.known);
     memset(&sc, 0, sizeof(sc));
 }
@@ -282,6 +300,45 @@ static void install(void)
     sc.ease = WGF_EASING_LINEAR;
     sc.installed = true;
     wgf_core_priv_part_install(&part);
+}
+
+/* ---- what scenes made from files reach (wgf_ecs_priv.h) -------------------------------- */
+
+void wgf_ecs_priv_scene_set_from_file(const wgf_ecs_priv_scene_from_file_t *from_file)
+{
+    install();
+    sc.from_file = from_file;
+}
+
+void wgf_ecs_priv_scene_set_building(wgf_actor_t scene, bool building)
+{
+    known_t *k = known_of(scene);
+    if (k == NULL) return;
+    k->building = building;
+    k->owning = true;
+}
+
+wgf_actor_t wgf_ecs_priv_scene_of_layer(wgf_actor_t layer)
+{
+    int i, s;
+    for (i = 0; i < sc.known_count; i++) {
+        for (s = 0; s < sc.known[i].layer_count; s++) {
+            if (sc.known[i].layers[s] == layer) return sc.known[i].actor;
+        }
+    }
+    return 0;
+}
+
+void wgf_ecs_priv_scene_order(wgf_actor_t scene, const wgf_actor_t *layers, int count)
+{
+    known_t *k = known_of(scene);
+    int s, i, next = 0;
+    for (s = 0; k != NULL && s < k->layer_count; s++) {
+        for (i = 0; i < count && layers[i] != k->layers[s]; i++) {
+        }
+        if (i == count) continue; /* not one of them: where it is */
+        if (next < count) k->layers[s] = layers[next++];
+    }
 }
 
 /* ---- the calls ----------------------------------------------------------------------- */

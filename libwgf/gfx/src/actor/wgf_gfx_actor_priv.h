@@ -383,8 +383,23 @@ typedef struct wgf_gfx_priv_emitter_scene_file_t {
 void wgf_gfx_priv_set_emitter_scene_file(const wgf_gfx_priv_emitter_scene_file_t *hooks);
 const wgf_gfx_priv_emitter_scene_file_t *wgf_gfx_priv_get_emitter_scene_file(void);
 
+/* A scene file's way to lights and 3D layers (wgf_gfx_layer3d_scene_file.c), set by the first 3D
+ * layer's create, as the model's hooks are: a light created of `type` (wgf_light_type_t); a key of
+ * a light's or a 3D layer's scene file line applied, its value parsed (numbers, a color, a truth,
+ * or the actor a reference refers to); and a light's line, as a scene file writes it, without its
+ * indent or end (borrowed until the next). NULL before a 3D layer is created. */
+typedef struct wgf_gfx_priv_scene3d_t {
+    wgf_actor_t (*create_light)(int type);
+    void (*apply)(wgf_actor_t actor, const char *key, const double *numbers, wgf_color_t color, bool truth,
+                  wgf_actor_t ref);
+    const char *(*line)(wgf_actor_t light);
+} wgf_gfx_priv_scene3d_t;
+void wgf_gfx_priv_set_scene3d(const wgf_gfx_priv_scene3d_t *hooks);
+const wgf_gfx_priv_scene3d_t *wgf_gfx_priv_get_scene3d(void);
+
 /* The hooks above set: the layer's first create. */
 void wgf_gfx_priv_model_install(void);
+void wgf_gfx_priv_scene3d_install(void);
 
 /* A glTF file's root as its file's load ends: its tree made, or made again in place (the
  * file loaded again), or its file FAILED (its mesh's status says which). Called by the file

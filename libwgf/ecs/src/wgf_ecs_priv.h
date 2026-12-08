@@ -150,6 +150,23 @@ wgf_ecs_priv_id_t wgf_ecs_priv_behavior_tag(const char *name, bool make);
 /* Every reference ("@name", "@path") in the parameters of `actor`'s behaviors found again,
  * as a scene file's actors are all made: one not found warned. */
 void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor);
+/* The actor a reference refers to from `actor`, its text after the '@' (wgf_behavior.h); 0 none. */
+wgf_actor_t wgf_ecs_priv_resolve_reference(wgf_actor_t actor, const char *reference);
+
+/* Scenes made from files (wgf_ecs_scene_from_file.c), passed to the scenes (wgf_ecs_scene.c) by
+ * wgf_scene_create_from_file: `update`, called each frame before a change is moved on, builds the
+ * scenes whose files have loaded; `stop` frees its records. And what it reaches of the scenes: a
+ * scene marked as building (a change to it waits) and as owning its layers (destroyed with it);
+ * the scene a layer belongs to (0 none); and a scene's `layers`, all its own, placed in that
+ * order among the places they hold now. */
+typedef struct wgf_ecs_priv_scene_from_file_t {
+    void (*update)(void);
+    void (*stop)(void);
+} wgf_ecs_priv_scene_from_file_t;
+void wgf_ecs_priv_scene_set_from_file(const wgf_ecs_priv_scene_from_file_t *from_file);
+void wgf_ecs_priv_scene_set_building(wgf_actor_t scene, bool building);
+wgf_actor_t wgf_ecs_priv_scene_of_layer(wgf_actor_t layer);
+void wgf_ecs_priv_scene_order(wgf_actor_t scene, const wgf_actor_t *layers, int count);
 
 /* A component an optional part maintains (physics3d's body and vehicle, physics2d's body and joint), its data a store
  * component of the part's own: the ecs reaches it through these, set by the part as it

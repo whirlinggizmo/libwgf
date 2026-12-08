@@ -6,6 +6,8 @@
 #include "wgf_actor.h"
 #include "wgf_behavior.h"
 #include "wgf_bounds.h"
+#include "wgf_camera2d.h"
+#include "wgf_camera3d.h"
 #include "wgf_collider.h"
 #include "wgf_component.h"
 #include "wgf_core_handle_priv.h"
@@ -266,6 +268,18 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
             if (wgf_gfx_priv_get_model_hooks() != NULL) {
                 put(out, "%s", pad);
                 dump_model(out, e);
+            }
+            break;
+        case WGF_ACTOR_KIND_CAMERA2D: put(out, "%s    camera2d zoom=%.9g\n", pad, wgf_camera2d_get_zoom(e)); break;
+        case WGF_ACTOR_KIND_CAMERA3D:
+            put(out, "%s    camera3d fov=%.9g clip=%.9g,%.9g orthographic=%s ortho_height=%.9g\n", pad,
+                wgf_camera3d_get_fov(e), wgf_camera3d_get_near(e), wgf_camera3d_get_far(e),
+                wgf_camera3d_is_orthographic(e) ? "true" : "false", wgf_camera3d_get_ortho_height(e));
+            break;
+        case WGF_ACTOR_KIND_LIGHT:
+            if (wgf_gfx_priv_get_scene3d() != NULL) { /* as the 3D side writes its line */
+                put(out, "%s    %s%s\n", pad, wgf_gfx_priv_get_scene3d()->line(e),
+                    wgf_actor_is_visible(e) ? "" : " visible=false");
             }
             break;
         default: break; /* a plain actor, or a kind scene files don't create: its transform and the rest alone */

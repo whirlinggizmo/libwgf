@@ -63,6 +63,7 @@ wgf_layer(gfx
         src/layer/wgf_gfx_environment.c
         src/layer/wgf_gfx_layer3d.c
         src/layer/wgf_gfx_layer3d_custom.c
+        src/layer/wgf_gfx_layer3d_scene_file.c
         src/layer/wgf_gfx_layer3d_scale.c
         src/layer/wgf_gfx_pick3d.c
         src/text/wgf_gfx_font.c

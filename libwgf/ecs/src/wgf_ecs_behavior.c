@@ -154,6 +154,11 @@ static wgf_actor_t resolve(wgf_actor_t actor, const char *reference)
     return 0;
 }
 
+wgf_actor_t wgf_ecs_priv_resolve_reference(wgf_actor_t actor, const char *reference)
+{
+    return reference != NULL && strlen(reference) < WGF_ECS_PRIV_VALUE_MAX ? resolve(actor, reference) : 0;
+}
+
 void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor)
 {
     const wgf_ecs_priv_record_t *record = wgf_ecs_priv_record_of(actor);

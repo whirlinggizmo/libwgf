@@ -425,6 +425,18 @@ const wgf_gfx_priv_emitter_scene_file_t *wgf_gfx_priv_get_emitter_scene_file(voi
     return emitter_scene;
 }
 
+static const wgf_gfx_priv_scene3d_t *scene3d;
+
+void wgf_gfx_priv_set_scene3d(const wgf_gfx_priv_scene3d_t *hooks)
+{
+    scene3d = hooks;
+}
+
+const wgf_gfx_priv_scene3d_t *wgf_gfx_priv_get_scene3d(void)
+{
+    return scene3d;
+}
+
 #define BUILT_HOOKS 4
 static void (*model_built[BUILT_HOOKS])(wgf_actor_t root); /* the ecs's scene files', physics' */
 

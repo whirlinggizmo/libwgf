@@ -283,6 +283,17 @@ model      a glTF file, path="path" (its nodes created under it once it loads; i
            torus=r,thickness,rings,segments; and tint=#.., cast_shadows=true|false,
            receive_shadows=true|false (wgf_model.h; both true by default) (created once a
            layer3d has been, as it is drawn on one: before, a plain actor, warned)
+camera2d   zoom=z (wgf_camera2d.h): a 2D layer's camera, the layer naming it (camera=@<name>)
+camera3d   fov=radians  clip=near,far  orthographic=true|false  ortho_height=h (wgf_camera3d.h)
+light      type=directional|point|spot (directional without it; what it is created as)
+           color=#..  intensity=i  range=r  cone=inner,outer (a spot's, radians)
+           shadows=true|false  shadow_distance=d  shadow_map_size=n  shadow_strength=s
+           shadow_filter=hard|soft|softer  shadow_color=#..  shadow_bias=constant,slope
+           (wgf_light.h; created once a layer3d has been, as a model is: before, a plain actor, warned)
+layer2d    camera=@<name> (an actor on it, or "" for none: wgf_layer2d.h)
+layer3d    camera=@<name>  ambient=#..  ambient_intensity=i  tonemap=none|neutral|aces
+           exposure=stops  culling=true|false (wgf_layer3d.h)
+           (a layer: a top actor alone, in a file that describes a whole scene, below)
 each kind  visible=true|false (wgf_actor.h, true by default): false, the actor's own output
            isn't drawn, its children as they are -- a body's model that collides unseen;
            pickable=true|false (true by default): false, a pick and the pointer pass
@@ -324,6 +335,31 @@ joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the la
            length=l  limits=lower,upper  limited=true|false  motor=speed,most  spring=hertz,ratio
            collide_connected=true|false  break_force=f
 ```
+
+**A whole scene** is a file too (`wgf_scene_create_from_file`, `wgf_scene.h`). A file with a layer (a top actor with a `layer2d` or `layer3d` line) or a `scene` line describes one scene: its layers are its top actors, in the order they draw, and every other actor is a block under one of them (`actor world`, then `actor world/player`). A layer's `camera=` is a reference to an actor on that layer, found once everything under the layer is created. The scene's own settings are a `scene` line in a top actor of its own, which is the scene: its name is the scene's, its behaviors and components are added to the scene, and it doesn't have actors under it.
+
+```
+scene      opaque=true|false  pausing=true|false  wait_loads=true|false (wgf_scene.h)
+```
+
+```
+wgf-scene 2
+actor pause                     the scene itself: its settings and its behaviors
+  scene opaque=false
+  behavior name=PauseMenu
+end
+actor menu                      a layer, drawn first
+  layer2d camera=@view
+end
+actor menu/view
+  camera2d zoom=2
+end
+actor menu/title
+  text string="Paused"
+end
+```
+
+In such a file a top actor that isn't a layer is refused, as are a layer in a prefab or inside another actor, and a second `scene` block; and the file isn't instantiated (`wgf_scene_file_instantiate` returns 0, logged), a layer never being placed under a parent. Its prefabs are spawned as any file's. A file without layers is content, instantiated under a layer made in code, and can hold cameras and lights too. A scene's file loaded again in place changes the scene as it changes actors: its settings, a layer new to the file created and added in the file's order, one gone destroyed, a light of another type made again, and each layer's camera found again.
 
 **A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `cast_shadows=false`). They are created once the file has loaded, the scene file deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene file:
 

@@ -12855,10 +12855,213 @@ export declare function wgf_motion_set_max_speed(actor: wgf_actor_t | 0, speed: 
 export declare function wgf_motion_get_max_speed(actor: wgf_actor_t | 0): number;
 
 /**
+ * Enables loading scene files again in place, or reports whether it is enabled.
+ *
+ * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene file reload
+ *   requires: an application that reloads only its other assets calls that alone.
+ * - The wgf tool's own builds call it; a game's export doesn't, and doesn't carry any of
+ *   scene file reload's code where the linker drops what isn't called (the web).
+ * - Call it before the scene files' actors are created: what a scene file creates is recorded from then on.
+ * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
+ *   itself, or starts over.
+ *
+ * Returns true.
+ */
+export declare function wgf_scene_file_enable_reload(): boolean;
+
+/**
+ * Enables loading scene files again in place, or reports whether it is enabled.
+ *
+ * See wgf_scene_file_enable_reload for the rest.
+ */
+export declare function wgf_scene_file_is_reload_enabled(): boolean;
+
+/**
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * - Call it before the scene files' actors are created.
+ * - Without it, each of those lines and every collider's box is skipped, with one error logged:
+ *   the actor doesn't receive the body, and a collider keeps the shape it had.
+ * - An application that loads scene files without calling one doesn't carry that arcade body's system,
+ *   or box colliders' meetings, where the linker drops what isn't called (the web).
+ * - Each stays enabled until the application exits.
+ *
+ * Returns true.
+ */
+export declare function wgf_scene_file_enable_arcade2d(): boolean;
+
+/**
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_file_enable_arcade2d for the rest.
+ */
+export declare function wgf_scene_file_is_arcade2d_enabled(): boolean;
+
+/**
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_file_enable_arcade2d for the rest.
+ */
+export declare function wgf_scene_file_enable_arcade3d(): boolean;
+
+/**
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
+ * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
+ *
+ * See wgf_scene_file_enable_arcade2d for the rest.
+ */
+export declare function wgf_scene_file_is_arcade3d_enabled(): boolean;
+
+/**
+ * Creates the scene file at `path`, and starts loading it. The same path again returns the same
+ * scene file, with one more reference. Returns 0 only when there isn't room for another scene.
+ */
+export declare function wgf_scene_file_create(path: string | null): wgf_scene_file_t;
+
+/**
+ * Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
+ *
+ * Each actor is created as the file specifies, and each behavior's CREATED is raised. Returns the
+ * number of top actors created. Returns 0 for a scene file that isn't READY, a `parent` that isn't
+ * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
+ * makes it).
+ */
+export declare function wgf_scene_file_instantiate(scene_file: wgf_scene_file_t | 0, parent: wgf_actor_t | 0): number;
+
+/**
+ * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
+ *
+ * Returns 0 for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
+ * prefabs are released with it, and their handles go stale.
+ */
+export declare function wgf_scene_file_find_prefab(scene_file: wgf_scene_file_t | 0, name: string | null): wgf_prefab_t;
+
+/**
+ * Returns what the file contains, once the scene file is READY.
+ *
+ * - get_actor_count returns the number of top actors in the file: those without a parent
+ *   there, whatever they are. It is not how many actors are simulated now
+ *   (wgf_actor_get_count).
+ * - get_prefab_count returns the number of prefabs.
+ * - get_prefab_name returns each prefab's name in file order, or "" past the end.
+ *
+ * They return 0 and "" until the scene file is READY.
+ */
+export declare function wgf_scene_file_get_actor_count(scene_file: wgf_scene_file_t | 0): number;
+
+/**
+ * Returns what the file contains, once the scene file is READY.
+ *
+ * See wgf_scene_file_get_actor_count for the rest.
+ */
+export declare function wgf_scene_file_get_prefab_count(scene_file: wgf_scene_file_t | 0): number;
+
+/**
+ * Returns what the file contains, once the scene file is READY.
+ *
+ * See wgf_scene_file_get_actor_count for the rest.
+ */
+export declare function wgf_scene_file_get_prefab_name(scene_file: wgf_scene_file_t | 0, index: number): string;
+
+/**
+ * Returns what the file contains, once the scene file is READY.
+ *
+ * See wgf_scene_file_get_actor_count for the rest.
+ */
+export declare function wgf_scene_file_has_prefab(scene_file: wgf_scene_file_t | 0, name: string | null): boolean;
+
+/**
+ * Makes one tree of the prefab under `parent` (0 for none), and returns its top actor.
+ *
+ * Each actor is created as the file specifies, each behavior's CREATED is raised, and the tree's
+ * references are found. Returns 0 for a prefab that isn't one (or whose scene file is gone), or a
+ * `parent` that isn't an actor.
+ */
+export declare function wgf_prefab_spawn(prefab: wgf_prefab_t | 0, parent: wgf_actor_t | 0): wgf_actor_t;
+
+/**
+ * Makes one tree of the prefab, as wgf_prefab_spawn does, with its top actor placed and turned.
+ *
+ * - The top actor is placed at `x`, `y`, `z` in `parent`'s space.
+ * - It is turned `angle` radians about its layer's up axis: y on a 3D layer, z otherwise.
+ * - Its other angles and its scale are the prefab's.
+ *
+ * The actor is then snapped, so it is drawn there from its first frame. Whatever it bursts as
+ * it is created (an emitter's `burst=`) starts there too.
+ */
+export declare function wgf_prefab_spawn_at(prefab: wgf_prefab_t | 0, parent: wgf_actor_t | 0, x: number, y: number, z: number, angle: number): wgf_actor_t;
+
+/**
+ * Makes actors from a placed Tiled map's object layer (wgf_tilemap_layer.h).
+ *
+ * For each object whose class (wgf_tilemap_get_object_class) names one of the scene file's
+ * prefabs, that prefab is spawned under the layer (see wgf_prefab_spawn_at):
+ * - It is placed at the object's middle (wgf_tilemap_get_object_middle). That is a point
+ *   object's point, a polygon's or polyline's place, or a tile object's tile as drawn.
+ * - It replaces a tile object's sprite, which is destroyed.
+ * - It is turned as the object is.
+ * - It is named for the object, when the object has a name.
+ * - It is hidden when Tiled hides the object.
+ * - Each of the object's custom properties is set, as text, as a parameter of each behavior
+ *   on its top actor (wgf_tilemap_get_property). A value starting with '@' is a reference
+ *   (wgf_behavior.h). This happens before the binding receives their CREATED.
+ *
+ * Objects without a class, or a class the scene file doesn't have a prefab of, are left for your
+ * game to read.
+ *
+ * Returns the number spawned. Returns 0 for a scene file that isn't READY, or an actor that isn't
+ * a placed object layer.
+ */
+export declare function wgf_scene_file_spawn_objects(scene_file: wgf_scene_file_t | 0, layer: wgf_actor_t | 0): number;
+
+/**
  * Creates a scene: an actor at the top of its own tree, off the stack and switched off.
  * Returns 0 when there isn't room for another actor.
  */
 export declare function wgf_scene_create(): wgf_actor_t;
+
+/**
+ * Creates the scene that the scene file at `path` describes, and starts loading the file.
+ *
+ * The file describes a scene when it has a layer (a top actor with a `layer2d` or `layer3d` line)
+ * or a `scene` line (see "Scene files" of
+ * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md).
+ *
+ * The scene is returned at once, off the stack, and can be pushed at once. It is built when its
+ * file is READY, which is now for a file already loaded, and otherwise on a later frame:
+ * - Its `scene` line's settings are applied to it, and that block's behaviors are added to it.
+ * - Its layers are created in file order, with everything under them, and added to it.
+ * - Each layer's `camera=` is found among that layer's actors.
+ *
+ * A change to the scene (wgf_stage.h) waits until it is built, as it waits for the scene's
+ * assets. SCENE_ENTER is raised after that.
+ *
+ * The scene owns what its file made:
+ * - Destroying the scene destroys its layers, with their actors, and releases the file.
+ * - The same path twice makes two scenes of one file.
+ *
+ * A file that fails to load, or doesn't describe a scene, leaves the scene without layers, with
+ * an error logged. With scene file reload enabled (wgf_scene_file_enable_reload), a saved file
+ * changes the scene in place: its settings, and its layers as its actors.
+ *
+ * Returns 0 for a `path` that is NULL or empty, or when there isn't room for another scene file
+ * or actor.
+ */
+export declare function wgf_scene_create_from_file(path: string | null): wgf_actor_t;
+
+/**
+ * Returns the scene file a scene was made from, to find its prefabs (wgf_scene_file_find_prefab)
+ * or read its status (wgf_resource_get_status). The scene holds the reference: don't release it.
+ * Returns 0 for a scene built in code, or an actor that isn't a scene.
+ */
+export declare function wgf_scene_get_file(scene: wgf_actor_t | 0): wgf_scene_file_t;
 
 /**
  * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
@@ -12951,172 +13154,6 @@ export declare function wgf_scene_set_wait_loads(scene: wgf_actor_t | 0, wait: b
  * that isn't a scene.
  */
 export declare function wgf_scene_is_wait_loads(scene: wgf_actor_t | 0): boolean;
-
-/**
- * Enables loading scene files again in place, or reports whether it is enabled.
- *
- * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene file reload
- *   requires: an application that reloads only its other assets calls that alone.
- * - The wgf tool's own builds call it; a game's export doesn't, and doesn't carry any of
- *   scene file reload's code where the linker drops what isn't called (the web).
- * - Call it before the scene files' actors are created: what a scene file creates is recorded from then on.
- * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
- *   itself, or starts over.
- *
- * Returns true.
- */
-export declare function wgf_scene_file_enable_reload(): boolean;
-
-/**
- * Enables loading scene files again in place, or reports whether it is enabled.
- *
- * See wgf_scene_file_enable_reload for the rest.
- */
-export declare function wgf_scene_file_is_reload_enabled(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * - Call it before the scene files' actors are created.
- * - Without it, each of those lines and every collider's box is skipped, with one error logged:
- *   the actor doesn't receive the body, and a collider keeps the shape it had.
- * - An application that loads scene files without calling one doesn't carry that arcade body's system,
- *   or box colliders' meetings, where the linker drops what isn't called (the web).
- * - Each stays enabled until the application exits.
- *
- * Returns true.
- */
-export declare function wgf_scene_file_enable_arcade2d(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * See wgf_scene_file_enable_arcade2d for the rest.
- */
-export declare function wgf_scene_file_is_arcade2d_enabled(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * See wgf_scene_file_enable_arcade2d for the rest.
- */
-export declare function wgf_scene_file_enable_arcade3d(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * See wgf_scene_file_enable_arcade2d for the rest.
- */
-export declare function wgf_scene_file_is_arcade3d_enabled(): boolean;
-
-/**
- * Creates the scene file at `path`, and starts loading it. The same path again returns the same
- * scene file, with one more reference. Returns 0 only when there isn't room for another scene.
- */
-export declare function wgf_scene_file_create(path: string | null): wgf_scene_file_t;
-
-/**
- * Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
- *
- * Each actor is created as the file specifies, and each behavior's CREATED is raised. Returns the
- * number of top actors created. Returns 0 for a scene file that isn't READY, or a `parent` that isn't
- * an actor (0 is allowed).
- */
-export declare function wgf_scene_file_instantiate(scene_file: wgf_scene_file_t | 0, parent: wgf_actor_t | 0): number;
-
-/**
- * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
- *
- * Returns 0 for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
- * prefabs are released with it, and their handles go stale.
- */
-export declare function wgf_scene_file_find_prefab(scene_file: wgf_scene_file_t | 0, name: string | null): wgf_prefab_t;
-
-/**
- * Returns what the file contains, once the scene file is READY.
- *
- * - get_actor_count returns the number of top actors in the file: those without a parent
- *   there, whatever they are. It is not how many actors are simulated now
- *   (wgf_actor_get_count).
- * - get_prefab_count returns the number of prefabs.
- * - get_prefab_name returns each prefab's name in file order, or "" past the end.
- *
- * They return 0 and "" until the scene file is READY.
- */
-export declare function wgf_scene_file_get_actor_count(scene_file: wgf_scene_file_t | 0): number;
-
-/**
- * Returns what the file contains, once the scene file is READY.
- *
- * See wgf_scene_file_get_actor_count for the rest.
- */
-export declare function wgf_scene_file_get_prefab_count(scene_file: wgf_scene_file_t | 0): number;
-
-/**
- * Returns what the file contains, once the scene file is READY.
- *
- * See wgf_scene_file_get_actor_count for the rest.
- */
-export declare function wgf_scene_file_get_prefab_name(scene_file: wgf_scene_file_t | 0, index: number): string;
-
-/**
- * Returns what the file contains, once the scene file is READY.
- *
- * See wgf_scene_file_get_actor_count for the rest.
- */
-export declare function wgf_scene_file_has_prefab(scene_file: wgf_scene_file_t | 0, name: string | null): boolean;
-
-/**
- * Makes one tree of the prefab under `parent` (0 for none), and returns its top actor.
- *
- * Each actor is created as the file specifies, each behavior's CREATED is raised, and the tree's
- * references are found. Returns 0 for a prefab that isn't one (or whose scene file is gone), or a
- * `parent` that isn't an actor.
- */
-export declare function wgf_prefab_spawn(prefab: wgf_prefab_t | 0, parent: wgf_actor_t | 0): wgf_actor_t;
-
-/**
- * Makes one tree of the prefab, as wgf_prefab_spawn does, with its top actor placed and turned.
- *
- * - The top actor is placed at `x`, `y`, `z` in `parent`'s space.
- * - It is turned `angle` radians about its layer's up axis: y on a 3D layer, z otherwise.
- * - Its other angles and its scale are the prefab's.
- *
- * The actor is then snapped, so it is drawn there from its first frame. Whatever it bursts as
- * it is created (an emitter's `burst=`) starts there too.
- */
-export declare function wgf_prefab_spawn_at(prefab: wgf_prefab_t | 0, parent: wgf_actor_t | 0, x: number, y: number, z: number, angle: number): wgf_actor_t;
-
-/**
- * Makes actors from a placed Tiled map's object layer (wgf_tilemap_layer.h).
- *
- * For each object whose class (wgf_tilemap_get_object_class) names one of the scene file's
- * prefabs, that prefab is spawned under the layer (see wgf_prefab_spawn_at):
- * - It is placed at the object's middle (wgf_tilemap_get_object_middle). That is a point
- *   object's point, a polygon's or polyline's place, or a tile object's tile as drawn.
- * - It replaces a tile object's sprite, which is destroyed.
- * - It is turned as the object is.
- * - It is named for the object, when the object has a name.
- * - It is hidden when Tiled hides the object.
- * - Each of the object's custom properties is set, as text, as a parameter of each behavior
- *   on its top actor (wgf_tilemap_get_property). A value starting with '@' is a reference
- *   (wgf_behavior.h). This happens before the binding receives their CREATED.
- *
- * Objects without a class, or a class the scene file doesn't have a prefab of, are left for your
- * game to read.
- *
- * Returns the number spawned. Returns 0 for a scene file that isn't READY, or an actor that isn't
- * a placed object layer.
- */
-export declare function wgf_scene_file_spawn_objects(scene_file: wgf_scene_file_t | 0, layer: wgf_actor_t | 0): number;
 
 /**
  * Changes the stack, through the transition.

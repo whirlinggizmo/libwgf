@@ -1,0 +1,20 @@
+wgf-scene 2
+# A pause menu, a whole scene (wgf_scene_create_from_file): drawn over the scene under it,
+# which it pauses.
+actor pause
+  scene opaque=false pausing=true
+end
+actor menu
+  layer2d
+end
+actor menu/shade
+  shape2d rectangle=640,360 color=#000000A0 pivot=0,0
+end
+actor menu/title
+  text string="Paused" size=48 color=#FFFFFF align=center,middle
+  transform position=320,150,0
+end
+actor menu/hint
+  text string="P resumes" size=20 color=#C0C0C0 align=center,middle
+  transform position=320,210,0
+end

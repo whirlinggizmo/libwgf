@@ -12,6 +12,8 @@
 #include "wgf_behavior.h"
 #include "wgf_component.h"
 #include "wgf_bounds.h"
+#include "wgf_camera2d.h"
+#include "wgf_camera3d.h"
 #include "wgf_collider.h"
 #include "wgf_core_fs_priv.h"
 #include "wgf_core_handle_priv.h"
@@ -71,7 +73,11 @@ enum {
     V_NUM24,
     V_NUM35,
     V_SIZE_KEYS,  /* 1 to 8 of t:size, t in 0..1, a list: times in n[0..], sizes in n[8..] */
-    V_COLOR_KEYS  /* 1 to 8 of t:#.., a list: times in n[0..], colors in colors[] */
+    V_COLOR_KEYS, /* 1 to 8 of t:#.., a list: times in n[0..], colors in colors[] */
+    V_LIGHT,      /* directional, point, spot */
+    V_FILTER,     /* hard, soft, softer */
+    V_TONEMAP,    /* none, neutral, aces */
+    V_REF         /* a reference to an actor, @name or @path; "" for none */
 };
 
 typedef struct scene_key_t {
@@ -83,7 +89,8 @@ enum {
     ROLE_TRANSFORM = WGF_ECS_PRIV_SCENE_FILE_ROLE_TRANSFORM,
     ROLE_KIND = WGF_ECS_PRIV_SCENE_FILE_ROLE_KIND,
     ROLE_COMPONENT = WGF_ECS_PRIV_SCENE_FILE_ROLE_COMPONENT,
-    ROLE_BEHAVIOR = WGF_ECS_PRIV_SCENE_FILE_ROLE_BEHAVIOR
+    ROLE_BEHAVIOR = WGF_ECS_PRIV_SCENE_FILE_ROLE_BEHAVIOR,
+    ROLE_SCENE = WGF_ECS_PRIV_SCENE_FILE_ROLE_SCENE
 };
 
 typedef struct kind_t {
@@ -222,6 +229,44 @@ static const kind_t kinds[] = {
       {"visible", V_BOOL},
       {"pickable", V_BOOL}},
      false},
+    {"camera2d", ROLE_KIND, WGF_ACTOR_KIND_CAMERA2D, {{"zoom", V_NUM}}, false},
+    {"camera3d",
+     ROLE_KIND,
+     WGF_ACTOR_KIND_CAMERA3D,
+     {{"fov", V_NUM}, {"clip", V_NUM2}, {"orthographic", V_BOOL}, {"ortho_height", V_NUM}},
+     false},
+    /* a light's and a 3D layer's through the 3D side's hooks (wgf_gfx_layer3d_scene_file.c) */
+    {"light",
+     ROLE_KIND,
+     WGF_ACTOR_KIND_LIGHT,
+     {{"type", V_LIGHT},
+      {"color", V_COLOR},
+      {"intensity", V_NUM},
+      {"range", V_NUM},
+      {"cone", V_NUM2},
+      {"shadows", V_BOOL},
+      {"shadow_distance", V_NUM},
+      {"shadow_map_size", V_INT},
+      {"shadow_strength", V_NUM},
+      {"shadow_filter", V_FILTER},
+      {"shadow_color", V_COLOR},
+      {"shadow_bias", V_NUM2},
+      {"visible", V_BOOL}},
+     false},
+    /* a layer, and the scene's own settings: a top actor's alone, in a file that describes a
+       whole scene (wgf_scene_create_from_file, whose side makes them) */
+    {"layer2d", ROLE_KIND, WGF_ACTOR_KIND_LAYER2D, {{"camera", V_REF}}, false},
+    {"layer3d",
+     ROLE_KIND,
+     WGF_ACTOR_KIND_LAYER3D,
+     {{"camera", V_REF},
+      {"ambient", V_COLOR},
+      {"ambient_intensity", V_NUM},
+      {"tonemap", V_TONEMAP},
+      {"exposure", V_NUM},
+      {"culling", V_BOOL}},
+     false},
+    {"scene", ROLE_SCENE, 0, {{"opaque", V_BOOL}, {"pausing", V_BOOL}, {"wait_loads", V_BOOL}}, false},
 };
 #define KIND_COUNT ((int)(sizeof(kinds) / sizeof(kinds[0])))
 
@@ -302,10 +347,36 @@ static bool parse_keys(const char *text, value_t *v, bool colors)
     }
 }
 
+/* One of `count` words, its place among them in n[0]. */
+static bool parse_word(const char *text, value_t *v, const char *const *words, int count)
+{
+    int i;
+    for (i = 0; i < count && strcmp(text, words[i]) != 0; i++) {
+    }
+    v->n[0] = i;
+    v->count = 1;
+    return i < count;
+}
+
 /* A value's text (already unquoted) as `type` specifies: false when it isn't one. */
 static bool parse_value(int type, const char *text, value_t *v)
 {
     switch (type) {
+        case V_LIGHT: { /* wgf_light_type_t's order */
+            static const char *const types[] = {"directional", "point", "spot"};
+            return parse_word(text, v, types, 3);
+        }
+        case V_FILTER: { /* wgf_light_shadow_filter_t's order */
+            static const char *const filters[] = {"hard", "soft", "softer"};
+            return parse_word(text, v, filters, 3);
+        }
+        case V_TONEMAP: { /* wgf_layer3d_tonemap_t's order */
+            static const char *const tonemaps[] = {"none", "neutral", "aces"};
+            return parse_word(text, v, tonemaps, 3);
+        }
+        case V_REF:
+            wgf_core_priv_format(v->text, sizeof(v->text), "%s", text);
+            return text[0] == '\0' || (text[0] == '@' && text[1] != '\0');
         case V_NUM: return parse_list(text, v, 1, 1);
         case V_NUM2: return parse_list(text, v, 2, 2);
         case V_NUM3: return parse_list(text, v, 3, 3);
@@ -514,6 +585,12 @@ static int kind_of(const wgf_ecs_priv_scene_file_data_t *data, int thing)
     return -1;
 }
 
+static bool is_layer(int kind)
+{
+    return kinds[kind].role == ROLE_KIND &&
+           (kinds[kind].what == WGF_ACTOR_KIND_LAYER2D || kinds[kind].what == WGF_ACTOR_KIND_LAYER3D);
+}
+
 static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
 {
     line_t *line;
@@ -582,6 +659,7 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
         wgf_log_error("wgf_scene_file: %s: out of memory", path);
         return NULL;
     }
+    data->scene = -1;
     if (size > FILE_MAX) {
         wgf_log_error("wgf_scene_file: %s: larger than 4 MB", path);
         wgf_ecs_priv_scene_file_data_free(data);
@@ -671,6 +749,10 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
                     fail(&parser, "a path deeper than 32", words[1]);
                     break;
                 }
+                if (parent == data->scene) {
+                    fail(&parser, "the scene's block doesn't have actors under it: they are on its layers", words[1]);
+                    break;
+                }
             }
             if (words[1] != NULL && find_path(data, words[1], prefab) >= 0) {
                 fail(&parser, prefab ? "a second prefab block at that path" : "a second actor block at that path",
@@ -690,6 +772,7 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
             thing->parent = parent;
             thing->from = -1;
             thing->kind = -1;
+            thing->number = parser.line;
             if (words[1] != NULL) {
                 wgf_core_priv_format(thing->name, sizeof(thing->name), "%s", name);
                 wgf_core_priv_format(thing->path, sizeof(thing->path), "%s", words[1]);
@@ -726,13 +809,28 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
                 fail(&parser, "no such kind or component", words[0]);
                 break;
             }
-            if (kinds[kind].role == ROLE_KIND) { /* one kind, its own or its prefab's */
+            if (kinds[kind].role == ROLE_KIND || kinds[kind].role == ROLE_SCENE) {
+                /* one kind, its own or its prefab's */
                 const int inherited = thing->from >= 0 ? kind_of(data, thing->from) : -1;
+                const bool layer = is_layer(kind), scene = kinds[kind].role == ROLE_SCENE;
                 if ((thing->kind >= 0 && thing->kind != kind) || (inherited >= 0 && inherited != kind)) {
                     fail(&parser, "an actor is one kind: put the other in a part of it (a block at its path/<name>)",
                          words[0]);
                     break;
                 }
+                if ((layer || scene) && (thing->prefab || thing->parent >= 0 || thing->from >= 0)) {
+                    fail(&parser, layer ? "a layer is a top actor: never a prefab, from one, or inside another actor"
+                                        : "the scene's own block is a top actor: never a prefab, from one, or inside "
+                                          "another actor",
+                         words[0]);
+                    break;
+                }
+                if (scene && data->scene >= 0 && data->scene != open) {
+                    fail(&parser, "a second block with a scene line: a file describes one scene", NULL);
+                    break;
+                }
+                if (layer && thing->kind < 0) data->layers++;
+                if (scene) data->scene = open;
                 thing->kind = kind;
             }
             if (!add_line(&parser, thing, kind, words + 1)) {
@@ -744,6 +842,17 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
     if (!parser.failed && !header) fail(&parser, "empty: the first line is `wgf-scene 2`", NULL);
     if (!parser.failed && open >= 0)
         fail(&parser, "the file ended inside an actor or prefab: its `end` is missing", NULL);
+    if (!parser.failed && WGF_ECS_PRIV_SCENE_FILE_WHOLE(data)) { /* a whole scene: its top actors its layers */
+        int i;
+        for (i = 0; i < data->count && !parser.failed; i++) {
+            const thing_t *thing = &data->things[i];
+            if (thing->prefab || thing->parent >= 0 || i == data->scene) continue;
+            if (thing->kind >= 0 && is_layer(thing->kind)) continue;
+            parser.line = thing->number;
+            fail(&parser, "a file with a layer or a scene line describes a scene, whose top actors are its layers: "
+                          "put this actor on a layer (a block at <layer>/<name>)", thing->path);
+        }
+    }
     free(parser.scratch);
     if (parser.failed) {
         wgf_ecs_priv_scene_file_data_free(data);
@@ -769,6 +878,7 @@ static float f(const value_t *v, int i)
  * transform's, a behavior's. */
 #define KIND 100
 #define BEHAVIOR (-1)
+#define SCENE (-2)
 
 static int what_of(int kind)
 {
@@ -776,6 +886,7 @@ static int what_of(int kind)
         case ROLE_TRANSFORM: return 0;
         case ROLE_KIND: return KIND + kinds[kind].what;
         case ROLE_BEHAVIOR: return BEHAVIOR;
+        case ROLE_SCENE: return SCENE;
         default: return kinds[kind].what;
     }
 }
@@ -812,6 +923,18 @@ static bool arcade_enabled(bool three, const char *what)
         logged[three] = true;
     }
     return false;
+}
+
+/* Set by wgf_scene_create_from_file (wgf_ecs_scene_from_file.c): the scenes' side, which creates a
+ * file's layers and applies a 2D layer's and the scene's own settings. NULL: a file that
+ * describes a scene isn't instantiated, and an application that loads scene files doesn't link
+ * scenes or layers through them. */
+static const wgf_ecs_priv_scene_file_scene_t *scene_side;
+
+/* The actor a V_REF's text refers to from `actor`; 0 for "" and for none. */
+static wgf_actor_t reference(wgf_actor_t actor, const char *text)
+{
+    return text[0] == '@' ? wgf_ecs_priv_resolve_reference(actor, text + 1) : 0;
 }
 
 static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value_t *v, after_t *after, int behavior)
@@ -953,6 +1076,25 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case KIND + WGF_ACTOR_KIND_EMITTER3D:
             apply_emitter(actor, key, v, after);
             break;
+        case KIND + WGF_ACTOR_KIND_CAMERA2D: wgf_camera2d_set_zoom(actor, f(v, 0)); break;
+        case KIND + WGF_ACTOR_KIND_CAMERA3D:
+            if (strcmp(key, "fov") == 0) wgf_camera3d_set_fov(actor, f(v, 0));
+            else if (strcmp(key, "clip") == 0) wgf_camera3d_set_clip(actor, f(v, 0), f(v, 1));
+            else if (strcmp(key, "orthographic") == 0) wgf_camera3d_set_orthographic(actor, v->truth);
+            else wgf_camera3d_set_ortho_height(actor, f(v, 0));
+            break;
+        case KIND + WGF_ACTOR_KIND_LIGHT:
+        case KIND + WGF_ACTOR_KIND_LAYER3D: { /* through the 3D side's hooks: one wasn't made without them */
+            const wgf_gfx_priv_scene3d_t *hooks = wgf_gfx_priv_get_scene3d();
+            if (hooks == NULL || (int)wgf_actor_get_kind(actor) != what_of(kind) - KIND) break;
+            hooks->apply(actor, key, v->n, v->colors[0], v->truth, type == V_REF ? reference(actor, v->text) : 0);
+            break;
+        }
+        case KIND + WGF_ACTOR_KIND_LAYER2D:
+        case SCENE: /* through the scenes' side: neither is made without it */
+            if (scene_side == NULL) break;
+            scene_side->apply(actor, key, v->truth, type == V_REF ? reference(actor, v->text) : 0);
+            break;
         default: { /* the voice */
             const wgf_voice_t voice = wgf_actor_get_voice(e);
             if (strcmp(key, "sound") == 0 || strcmp(key, "streamed") == 0) {
@@ -1030,6 +1172,51 @@ static void apply_thing(const wgf_ecs_priv_scene_file_data_t *data, const thing_
     }
 }
 
+/* The type a light's block specifies, its prefab's first, the last `type=` of its light lines;
+ * directional for none. */
+static int light_type(const wgf_ecs_priv_scene_file_data_t *data, int thing, int depth)
+{
+    const thing_t *block = &data->things[thing];
+    int type = block->from >= 0 && depth < DEPTH_MAX ? light_type(data, block->from, depth + 1) : 0;
+    int i, j;
+    for (i = 0; i < block->count; i++) {
+        const line_t *line = &block->lines[i];
+        if (what_of(line->kind) != KIND + WGF_ACTOR_KIND_LIGHT) continue;
+        for (j = 0; j < line->count; j++) {
+            if (strcmp(line->settings[j].key, "type") == 0 && parse_value(V_LIGHT, line->settings[j].value, &scratch)) {
+                type = (int)scratch.n[0];
+            }
+        }
+    }
+    return type;
+}
+
+/* A layer's camera found, once what its file makes under it is made: its last `camera=`
+ * applied again, one that doesn't refer to an actor warned. */
+static void settle(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t actor)
+{
+    const thing_t *block = &data->things[thing];
+    const setting_t *camera = NULL;
+    after_t after = {0, 0.0f, false};
+    int i, j, kind = -1;
+    if (block->kind < 0 || !is_layer(block->kind)) return;
+    for (i = 0; i < block->count; i++) {
+        const line_t *line = &block->lines[i];
+        for (j = 0; is_layer(line->kind) && j < line->count; j++) {
+            if (strcmp(line->settings[j].key, "camera") != 0) continue;
+            camera = &line->settings[j];
+            kind = line->kind;
+        }
+    }
+    if (camera == NULL) return;
+    if (camera->value[0] != '\0' && reference(actor, camera->value) == 0) {
+        wgf_log_warn("wgf_scene_file: %s's camera=%s doesn't refer to an actor (a name on the layer, unique there, or "
+                     "a path from one)",
+                     block->path, camera->value);
+    }
+    apply_setting(actor, kind, camera, &scratch, &after, 0);
+}
+
 /* An actor of a block's kind (its own kind line's, or its prefab's): a plain actor for none,
  * and for a model before any layer is made (logged by the hooks' absence). */
 static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thing)
@@ -1048,6 +1235,19 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thi
                           "features; C: call wgf_emitter2d_create): a plain actor made in its place");
             return wgf_actor_create();
         }
+        case WGF_ACTOR_KIND_CAMERA2D: return wgf_camera2d_create();
+        case WGF_ACTOR_KIND_CAMERA3D: return wgf_camera3d_create();
+        case WGF_ACTOR_KIND_LIGHT: { /* through the 3D side's hooks, as a model is */
+            const wgf_gfx_priv_scene3d_t *hooks = wgf_gfx_priv_get_scene3d();
+            if (hooks != NULL) return hooks->create_light(light_type(data, thing, 0));
+            wgf_log_warn("wgf_scene_file: a light lights a 3D layer: make one first (a plain actor created in its "
+                         "place)");
+            return wgf_actor_create();
+        }
+        case WGF_ACTOR_KIND_LAYER2D:
+        case WGF_ACTOR_KIND_LAYER3D: /* through the scenes' side: a file with one isn't made without it */
+            if (kinds[kind].role != ROLE_KIND || scene_side == NULL) return wgf_actor_create();
+            return scene_side->create_layer(kinds[kind].what == WGF_ACTOR_KIND_LAYER3D);
         case WGF_ACTOR_KIND_MODEL: { /* through a layer's hooks: an application with no layer doesn't link 3D */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             if (hooks != NULL) return hooks->create();
@@ -1154,6 +1354,7 @@ static wgf_actor_t make(const wgf_ecs_priv_scene_file_data_t *data, int thing, w
     remember(thing, actor, false);
     apply_thing(data, block, actor, &after, &behavior, 0);
     make_children_of(data, thing, actor, depth);
+    settle(data, thing, actor);
     if (depth == 0 && placement.set) {
         wgf_vec3_t angles = wgf_actor_get_rotation(actor);
         if (wgf_gfx_priv_actor_get_root_type(actor) == WGF_ACTOR_KIND_LAYER3D) {
@@ -1455,10 +1656,105 @@ void wgf_ecs_priv_scene_file_apply_sound(wgf_actor_t actor, const line_t *line)
     apply_sound(actor, line, &scratch);
 }
 
+int wgf_ecs_priv_scene_file_made_as(const wgf_ecs_priv_scene_file_data_t *data, int thing)
+{
+    const int kind = kind_of(data, thing);
+    if (kind < 0 || what_of(kind) != KIND + WGF_ACTOR_KIND_LIGHT) return kind * 4;
+    return kind * 4 + 1 + light_type(data, thing, 0);
+}
+
+/* The scene's own block on `scene`: its name and its lines. */
+static void apply_scene(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t scene)
+{
+    after_t after = {0, 0.0f, false};
+    int behavior = 0;
+    if (data->things[thing].name[0] != '\0') wgf_actor_set_name(scene, data->things[thing].name);
+    remember(thing, scene, true); /* as a file's node is: changed in place, never removed */
+    apply_thing(data, &data->things[thing], scene, &after, &behavior, 0);
+    if (after.play) wgf_voice_play(wgf_actor_get_voice(scene));
+}
+
+/* A layer's block made, a root, and added to `scene`; 0, the layer destroyed, where it can't be. */
+static wgf_actor_t make_layer(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t scene)
+{
+    const wgf_actor_t layer = scene_side != NULL ? make(data, thing, 0, 0) : 0;
+    if (layer == 0) return 0;
+    if (scene_side->add_layer(scene, layer)) return layer;
+    wgf_log_warn("wgf_scene_file: %s isn't added: its scene isn't one, or has its 8 layers", data->things[thing].path);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+    return 0;
+}
+
 wgf_actor_t wgf_ecs_priv_scene_file_make(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent,
                                          int depth)
 {
+    const int kind = kind_of(data, thing);
+    if (kind >= 0 && kinds[kind].role == ROLE_SCENE) {
+        if (scene_side == NULL || parent == 0) return 0;
+        apply_scene(data, thing, parent);
+        return parent;
+    }
+    if (kind >= 0 && is_layer(kind)) return make_layer(data, thing, parent);
     return make(data, thing, parent, depth);
+}
+
+wgf_actor_t wgf_ecs_priv_scene_file_owner(wgf_actor_t actor)
+{
+    const wgf_actor_kind_t kind = wgf_actor_get_kind(actor);
+    if ((kind == WGF_ACTOR_KIND_LAYER2D || kind == WGF_ACTOR_KIND_LAYER3D) && scene_side != NULL) {
+        return scene_side->owner_of(actor);
+    }
+    return wgf_actor_get_parent(actor);
+}
+
+void wgf_ecs_priv_scene_file_settle(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t actor)
+{
+    settle(data, thing, actor);
+}
+
+void wgf_ecs_priv_scene_file_order(wgf_actor_t scene, const wgf_actor_t *layers, int count)
+{
+    if (scene_side != NULL && count > 1) scene_side->order(scene, layers, count);
+}
+
+void wgf_ecs_priv_scene_file_set_scene(const wgf_ecs_priv_scene_file_scene_t *side)
+{
+    scene_side = side;
+}
+
+bool wgf_ecs_priv_scene_file_build(wgf_scene_file_t scene_file, wgf_actor_t scene)
+{
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
+    wgf_actor_t *made_actors;
+    int i, top = 0;
+    if (data == NULL || scene_side == NULL) return false;
+    if (!WGF_ECS_PRIV_SCENE_FILE_WHOLE(data)) {
+        wgf_log_error("wgf_scene_create_from_file: %s doesn't describe a scene: it doesn't have a layer (a top actor "
+                      "with a layer2d or layer3d line) or a scene line",
+                      wgf_resource_get_path(scene_file));
+        return false;
+    }
+    made_actors = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)(data->count > 0 ? data->count : 1));
+    if (made_actors == NULL) {
+        wgf_log_error("wgf_scene_file: out of memory making a scene");
+        return false;
+    }
+    making = scene_file;
+    remember_parent(scene);
+    for (i = 0; i < data->count; i++) {
+        data = ready(scene_file); /* creating actors doesn't free the scene file, but look again */
+        if (data->things[i].prefab || data->things[i].parent >= 0) continue;
+        if (i == data->scene) {
+            apply_scene(data, i, scene);
+        } else {
+            const wgf_actor_t layer = make_layer(data, i, scene);
+            if (layer != 0) made_actors[top++] = layer;
+        }
+    }
+    making = 0;
+    for (i = 0; i < top; i++) resolve_tree(made_actors[i]); /* all made, so each can refer to any */
+    free(made_actors);
+    return true;
 }
 
 void wgf_ecs_priv_scene_file_resolve(wgf_actor_t actor)
@@ -1543,6 +1839,12 @@ int wgf_scene_file_instantiate(wgf_scene_file_t scene_file, wgf_actor_t parent)
     wgf_actor_t *made_actors;
     int i, top = 0;
     if (data == NULL || (parent != 0 && wgf_actor_get_kind(parent) == WGF_ACTOR_KIND_NONE)) return 0;
+    if (WGF_ECS_PRIV_SCENE_FILE_WHOLE(data)) {
+        wgf_log_error("wgf_scene_file_instantiate: %s describes a scene (it has a layer or a scene line), which "
+                      "wgf_scene_create_from_file makes: its layers aren't placed under a parent",
+                      wgf_resource_get_path(scene_file));
+        return 0;
+    }
     made_actors = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)(data->count > 0 ? data->count : 1));
     if (made_actors == NULL) {
         wgf_log_error("wgf_scene_file: out of memory instantiating");

@@ -2408,6 +2408,10 @@ export const Resource = Object.freeze({
 export const Scene = Object.freeze({
     // wgf: call wgf_scene_create
     create: raw.wgf_scene_create,
+    // wgf: call wgf_scene_create_from_file
+    createFromFile: raw.wgf_scene_create_from_file,
+    // wgf: call wgf_scene_get_file
+    getFile: raw.wgf_scene_get_file,
     // wgf: call wgf_scene_add_layer
     addLayer: raw.wgf_scene_add_layer,
     // wgf: call wgf_scene_remove_layer

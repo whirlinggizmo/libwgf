@@ -81,6 +81,7 @@ let click = 0;
 let music = 0;
 let voice = 0;
 let sceneFile = 0;
+let pauseScene = 0;
 let instantiated = false;
 let tasks = [];
 let ensure = 0;
@@ -1021,6 +1022,8 @@ function ecs() {
     scenes();
     Behavior.register("Rock", Rock);
     sceneFile = SceneFile.create("scenes/field.scene");
+    pauseScene = Scene.createFromFile("scenes/pause.scene");
+    expect(pauseScene !== 0 && Scene.getFile(pauseScene) !== 0 && Scene.getFile(0) === 0, "a scene made from its file");
     const ship = Shape2d.create();
     Actor.setParent(ship, world);
     expect(Actor.setName(ship, "probe ship") && Layer2d.find(world, "probe ship") === ship, "named");
@@ -1466,8 +1469,10 @@ function frame() {
             && Debug.getRecordedFrameTimes([0, 0], false) === 0, "a recording stopped before its first frame ended");
     }
     waitOnTasks();
-    if (!instantiated && Resource.getStatus(sceneFile) === ResourceStatus.READY) {
+    if (!instantiated && Resource.getStatus(sceneFile) === ResourceStatus.READY && Scene.getLayerCount(pauseScene) > 0) {
         instantiated = true;
+        expect(Scene.getLayerCount(pauseScene) === 1 && !Scene.isOpaque(pauseScene)
+            && Layer2d.find(Scene.getLayer(pauseScene, 0), "title") !== 0, "built as its file describes: its layer and settings");
         expect(SceneFile.getActorCount(sceneFile) === 4 && SceneFile.getPrefabCount(sceneFile) === 2 && SceneFile.getPrefabName(sceneFile, 0) === "rock"
             && SceneFile.hasPrefab(sceneFile, "spark"), "the scene file");
         expect(SceneFile.instantiate(sceneFile, world) === 4, "the scene file's actors created");

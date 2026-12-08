@@ -295,9 +295,9 @@ static void again(wgf_scene_file_t scene_file, const wgf_ecs_priv_scene_file_dat
             if (!m.node) wgf_actor_destroy(m.actor, WGF_ACTOR_DESTROY_CHILDREN);
             continue;
         }
-        if (!m.node && wgf_ecs_priv_scene_file_kind_of(now, now_thing) != wgf_ecs_priv_scene_file_kind_of(was,
+        if (!m.node && wgf_ecs_priv_scene_file_made_as(now, now_thing) != wgf_ecs_priv_scene_file_made_as(was,
                                                                                                           m.thing)) {
-            const wgf_actor_t parent = wgf_actor_get_parent(m.actor);
+            const wgf_actor_t parent = wgf_ecs_priv_scene_file_owner(m.actor); /* a layer's: its scene */
             wgf_actor_t *grown;
             made.at[i].scene_file = 0;
             wgf_actor_destroy(m.actor, WGF_ACTOR_DESTROY_CHILDREN);
@@ -346,6 +346,30 @@ static void again(wgf_scene_file_t scene_file, const wgf_ecs_priv_scene_file_dat
     changing = false;
     for (i = 0; i < fresh_count; i++) wgf_ecs_priv_scene_file_resolve(fresh[i]); /* all made: each can refer to any */
     free(fresh);
+    /* all made: each layer's camera found again (its block may be new), and each scene's layers
+       in the file's order (one new, or made again, was added last) */
+    for (i = 0; i < made.count; i++) {
+        const made_t *m = &made.at[i];
+        if (m->scene_file == scene_file && wgf_handle_is_alive(m->actor)) {
+            wgf_ecs_priv_scene_file_settle(now, m->thing, m->actor);
+        }
+    }
+    for (i = 0; now->layers > 1 && i < placed.count; i++) {
+        wgf_actor_t layers[16];
+        int n = 0, k;
+        if (placed.at[i].scene_file != scene_file || placed.at[i].parent == 0) continue;
+        for (j = 0; j < now->count; j++) {
+            if (now->things[j].prefab || now->things[j].parent >= 0 || j == now->scene) continue;
+            for (k = 0; k < made.count && n < 16; k++) {
+                const made_t *m = &made.at[k];
+                if (m->scene_file == scene_file && m->thing == j && wgf_handle_is_alive(m->actor) &&
+                    wgf_ecs_priv_scene_file_owner(m->actor) == placed.at[i].parent) {
+                    layers[n++] = m->actor;
+                }
+            }
+        }
+        wgf_ecs_priv_scene_file_order(placed.at[i].parent, layers, n);
+    }
 }
 
 bool wgf_scene_file_enable_reload(void)

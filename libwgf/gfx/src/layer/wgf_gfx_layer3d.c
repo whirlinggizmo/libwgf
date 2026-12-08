@@ -280,6 +280,7 @@ wgf_actor_t wgf_layer3d_create(void)
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_LAYER3D, &actor_kind);
     wgf_core_priv_part_install(&part);
     wgf_gfx_priv_model_install(); /* the ecs's model component, now that there is somewhere to draw one */
+    wgf_gfx_priv_scene3d_install(); /* a scene file's lights and 3D layers alike */
     return layer;
 }
 

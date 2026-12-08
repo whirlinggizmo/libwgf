@@ -10134,8 +10134,10 @@ export type Scene = raw.wgf_actor_t;
  * roots: they belong to the scene without being its children. Every other actor of the scene
  * hangs under its layers.
  *
- * A scene is built in code, by these calls. A scene file (wgf_scene_file.h) is a file of actor
- * trees and prefabs, instantiated under a scene's layers.
+ * A scene is built in code, by these calls, or made from a scene file that describes it
+ * (wgf_scene_create_from_file): its layers, their cameras and lights, their actors, and its own
+ * settings. A scene file without layers is content for a scene built in code, instantiated under
+ * its layers (wgf_scene_file.h).
  *
  * Where a scene is on the stage's stack decides whether it runs and is drawn (wgf_stage.h):
  * - A scene off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
@@ -10154,6 +10156,40 @@ export declare const Scene: {
      * Returns 0 when there isn't room for another actor.
      */
     readonly create: typeof raw.wgf_scene_create;
+    /**
+     * Creates the scene that the scene file at `path` describes, and starts loading the file.
+     *
+     * The file describes a scene when it has a layer (a top actor with a `layer2d` or `layer3d` line)
+     * or a `scene` line (see "Scene files" of
+     * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md).
+     *
+     * The scene is returned at once, off the stack, and can be pushed at once. It is built when its
+     * file is READY, which is now for a file already loaded, and otherwise on a later frame:
+     * - Its `scene` line's settings are applied to it, and that block's behaviors are added to it.
+     * - Its layers are created in file order, with everything under them, and added to it.
+     * - Each layer's `camera=` is found among that layer's actors.
+     *
+     * A change to the scene (wgf_stage.h) waits until it is built, as it waits for the scene's
+     * assets. SCENE_ENTER is raised after that.
+     *
+     * The scene owns what its file made:
+     * - Destroying the scene destroys its layers, with their actors, and releases the file.
+     * - The same path twice makes two scenes of one file.
+     *
+     * A file that fails to load, or doesn't describe a scene, leaves the scene without layers, with
+     * an error logged. With scene file reload enabled (wgf_scene_file_enable_reload), a saved file
+     * changes the scene in place: its settings, and its layers as its actors.
+     *
+     * Returns 0 for a `path` that is NULL or empty, or when there isn't room for another scene file
+     * or actor.
+     */
+    readonly createFromFile: typeof raw.wgf_scene_create_from_file;
+    /**
+     * Returns the scene file a scene was made from, to find its prefabs (wgf_scene_file_find_prefab)
+     * or read its status (wgf_resource_get_status). The scene holds the reference: don't release it.
+     * Returns 0 for a scene built in code, or an actor that isn't a scene.
+     */
+    readonly getFile: typeof raw.wgf_scene_get_file;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
@@ -10250,6 +10286,12 @@ export type SceneFile = raw.wgf_scene_file_t;
  * - A prefab is a tree stored in the file to create at run time, as often as you want, such as a
  *   rock or a bullet.
  *
+ * A scene file can also describe a whole scene (wgf_scene.h): its layers (a top actor with a
+ * `layer2d` or `layer3d` line), their cameras and lights, and the scene's own settings (a top
+ * actor with a `scene` line). wgf_scene_create_from_file makes that scene. Such a file isn't
+ * instantiated, because a layer is never placed under a parent; its prefabs are spawned as any
+ * file's are (wgf_scene_get_file).
+ *
  * The file is text, a line per fact, so a scene file diffs and merges. wgf_world_dump writes the
  * simulated actors in the same format.
  *
@@ -10286,6 +10328,9 @@ export type SceneFile = raw.wgf_scene_file_t;
  * - a value of the wrong shape
  * - a path without a parent above it
  * - a block inside another
+ * - a layer, or the `scene` line's block, in a prefab or inside another actor; a second `scene`
+ *   block; an actor under the `scene` block; in a file that describes a scene, a top actor that
+ *   isn't a layer
  * - a file at version 1 (https://github.com/whirlinggizmo/libwgf/blob/main/tools/update_scene.py
  *   updates one)
  */
@@ -10358,8 +10403,9 @@ export declare const SceneFile: {
      * Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
      *
      * Each actor is created as the file specifies, and each behavior's CREATED is raised. Returns the
-     * number of top actors created. Returns 0 for a scene file that isn't READY, or a `parent` that isn't
-     * an actor (0 is allowed).
+     * number of top actors created. Returns 0 for a scene file that isn't READY, a `parent` that isn't
+     * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
+     * makes it).
      */
     readonly instantiate: typeof raw.wgf_scene_file_instantiate;
     /**
