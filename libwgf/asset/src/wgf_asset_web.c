@@ -559,6 +559,17 @@ bool wgf_asset_is_fetching(void)
     return false;
 }
 
+bool wgf_asset_set_fetch_by_application(bool enabled)
+{
+    (void)enabled;
+    return false;
+}
+
+bool wgf_asset_is_fetch_by_application(void)
+{
+    return false;
+}
+
 wgf_asset_task_t wgf_asset_fetch_next(void)
 {
     return 0;

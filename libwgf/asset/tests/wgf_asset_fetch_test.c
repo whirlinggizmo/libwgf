@@ -146,6 +146,10 @@ static void test_fetch_hook(void)
     CHECK(strcmp(wgf_asset_get_cache_dir(), TEST_DIR "/cache") == 0);
     CHECK(!wgf_asset_set_cache_dir("") && !wgf_asset_set_cache_dir(NULL));
     CHECK(!wgf_asset_is_fetching() && wgf_asset_set_fetching(true) && wgf_asset_is_fetching());
+    /* this test is the downloader: without it, libwgf's own takes the requests */
+    CHECK(wgf_asset_fetch_next() == 0);
+    CHECK(!wgf_asset_is_fetch_by_application() && wgf_asset_set_fetch_by_application(true) &&
+          wgf_asset_is_fetch_by_application());
     fetcher = test_fetcher;
     fetcher_user = &succeed;
 

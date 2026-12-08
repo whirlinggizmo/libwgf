@@ -16,12 +16,9 @@
 #include "wgf_window.h"
 
 /* The desktop pulls its files from the same site the browser does. On the web the
- * browser downloads a missing file and caches it; natively libwgf doesn't have an HTTP client
- * (or TLS), so it delegates to the application: with a URL as the asset host and fetching on, a
- * cache miss becomes a request the application receives once a frame, writing the file it
- * names (wgf_asset.h). The downloader here shells out to curl, so the example doesn't require
- * anything built or linked; it is synchronous, fine for a few small files, where a real
- * one starts a download and answers wgf_asset_fetch_done from its own thread.
+ * browser downloads a missing file and caches it; natively, with a URL as the asset host
+ * and fetching on, libwgf downloads it through the system's HTTP client (wgf_asset.h), on a
+ * thread of its own, so this application doesn't have any download code.
  *
  * Natively it downloads only when requested: WGF_ASSET_HOST names the host (python3
  * tools/server.py's), or "-" for libwgf's own assets on GitHub, over HTTPS; unasked, or
@@ -34,11 +31,11 @@
  * where quitting means anything.
  *
  * wgrender's fetch example, done for the size table. Its differences:
- *   - Whether a host answers is queried with wgf_asset_ping_host, which natively comes
- *     back as a ping request this application answers with curl (a HEAD of the logo, as
- *     wgrender's host check did), not with a curl call in init: the query is libwgf's.
+ *   - Whether a host answers is queried with wgf_asset_ping_host (natively a HEAD of the
+ *     host, any answer counting), not with a curl call in init: the query is libwgf's.
+ *   - The downloads are libwgf's, where wgrender's example ran curl for each.
  *   - The web is distinguished from the desktop by wgf_asset_set_fetching refusing there, not by
- *     a platform #if, so this file doesn't have one; the curl code is in the web build, unused.
+ *     a platform #if, so this file doesn't have one.
  *   - Natively it stays offline unless WGF_ASSET_HOST requests it, in a window too, where
  *     wgrender's went online by default and its headless build stayed offline: an
  *     application can't detect that it runs headless, and the checks mustn't require the network.
@@ -56,7 +53,7 @@
 #define LOCAL_HOST "../assets" /* the examples' files, one level above every application */
 
 /* Where the files come from: the browser's own fetching, a host being queried whether it
- * answers, a URL host this application downloads from, or the local files. */
+ * answers, a URL host libwgf downloads from, or the local files. */
 enum { BROWSER, ASKING, REMOTE, LOCAL };
 
 static int source = BROWSER;
@@ -65,22 +62,6 @@ static wgf_texture_t texture; /* the logo; watched until it's READY or FAILED */
 static bool waiting, was_cached;
 static char host[256];
 static char state[512] = "";
-
-/* Download a request's URL to its destination, then report how it went; a ping requests
- * the logo there, so a host without it counts as not answering. A real one wouldn't
- * block. */
-static void fetch_with_curl(wgf_asset_task_t request)
-{
-    char command[2200];
-    if (wgf_asset_fetch_is_ping(request)) {
-        snprintf(command, sizeof command, "curl -fsS -I --max-time 2 -o /dev/null \"%s%s\"",
-                 wgf_asset_fetch_get_url(request), TEXTURE_PATH);
-    } else {
-        snprintf(command, sizeof command, "curl -fsS --max-time 30 -o \"%s\" \"%s\"",
-                 wgf_asset_fetch_get_dest(request), wgf_asset_fetch_get_url(request));
-    }
-    wgf_asset_fetch_done(request, system(command) == 0);
-}
 
 /* The logo finished loading: report where it came from. */
 static void report_loaded(void)
@@ -120,7 +101,7 @@ static void init(void *user)
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
     if (wanted != NULL && wanted[0] == '\0') wanted = NULL;
-    if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, requested: this application downloads */
+    if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, requested: libwgf downloads */
         snprintf(host, sizeof host, "%s", wanted[0] == '-' ? DEFAULT_HOST : wanted);
         ping = wgf_asset_ping_host(host, 2000);
         source = ASKING;
@@ -181,13 +162,9 @@ static void buttons(void)
 static void frame(void *user)
 {
     char line[512];
-    wgf_asset_task_t request;
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 
-    while ((request = wgf_asset_fetch_next()) != 0) { /* none on the web, where the browser downloads */
-        fetch_with_curl(request);
-    }
     if (source == ASKING) poll_ping(); /* a ping of 0 (no room) is NONE: the local files */
     if (waiting && wgf_resource_get_status(texture) != WGF_RESOURCE_STATUS_PENDING) {
         waiting = false;

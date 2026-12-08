@@ -13,19 +13,23 @@
 
 /* Natively, files are on disk: a local host is the storage's root (wgf_fs.h), read where
  * it is. A file that has to be downloaded (under a URL host, a URL path, a fetch_url, a
- * "://" redirect for a file the host hasn't) is downloaded by the application, at libwgf's
- * request (wgf_asset_set_fetching): libwgf doesn't have an HTTP client natively. Ported from
- * wgrender's wgr_asset.c, with a timeout for an answer that never comes, pings through
- * the fetcher, and a listed download hashed a slice an update. */
+ * "://" redirect for a file the host hasn't) is a request, once fetching is on
+ * (wgf_asset_set_fetching): downloaded by libwgf's downloader (wgf_asset_fetcher.c, an
+ * optional part, which passes its start here), or by the application
+ * (wgf_asset_set_fetch_by_application). Ported from wgrender's wgr_asset.c, with a timeout
+ * for an answer that never comes, pings through the fetcher, and a listed download hashed
+ * a slice an update. */
 
-#define MAX_DOWNLOADS 6               /* the application's downloads at once: a browser's limit per server */
+#define MAX_DOWNLOADS 6               /* downloads at once: a browser's limit per server */
 #define DOWNLOADS_LIST ".wgf-downloads" /* what libwgf downloaded into the cache directory, a path a line */
 #define HASH_SLICE_MS 2.0             /* of an update, at the most, hashing one download */
 #define HASH_SLICE (64 * 1024)
 
 static struct {
     char cache_dir[512]; /* set by the application; "" = the default */
-    bool fetching;       /* the application downloads (wgf_asset_set_fetching) */
+    bool fetching;       /* downloads are on (wgf_asset_set_fetching) */
+    bool by_application; /* the application takes the requests (wgf_asset_set_fetch_by_application) */
+    wgf_asset_priv_fetch_start_fn start; /* libwgf's downloader, once fetching was turned on */
     uint32_t order;      /* the last request made */
     int out;             /* downloads requested and not answered */
     float timeout;       /* seconds a taken request may go unanswered; 0: for ever */
@@ -324,7 +328,7 @@ static void apply_answer(wgf_handle_t request, bool ok)
     written = wgf_core_priv_fs_partial_path(task_ptr->path, partial, sizeof(partial)) &&
               wgf_core_priv_fs_exists(partial);
     if (ok && !written) {
-        wgf_log_warn("wgf_asset: the application reported %s downloaded, but didn't write anything", task_ptr->path);
+        wgf_log_warn("wgf_asset: %s was reported downloaded, but nothing was written", task_ptr->path);
         ok = false;
     } else if (ok && !wgf_core_priv_fs_replace(partial, task_ptr->path)) {
         wgf_log_warn("wgf_asset: couldn't move the download of %s into place", task_ptr->path);
@@ -367,6 +371,8 @@ static void apply_answer(wgf_handle_t request, bool ok)
     wgf_asset_priv_task_resolved(slot, false); /* the next path, if it has one */
 }
 
+static uint16_t take_next(void);
+
 void wgf_asset_priv_platform_update(void)
 {
     answer_t *list;
@@ -389,6 +395,16 @@ void wgf_asset_priv_platform_update(void)
                 wgf_log_warn("wgf_asset: %s: no answer in %.0f s; given up", task_ptr->origin, native.timeout);
                 apply_answer(wgf_asset_priv_task_handle(slot), false);
             }
+        }
+    }
+    if (native.fetching && !native.by_application && native.start != NULL) { /* libwgf's downloader takes them */
+        uint16_t slot;
+        while ((slot = take_next()) != 0) {
+            const wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
+            const wgf_handle_t request = wgf_asset_priv_task_handle(slot);
+            const int timeout_ms = task_ptr->is_ping ? task_ptr->ping_timeout_ms : (int)(native.timeout * 1000.0f);
+            native.start(request, wgf_asset_fetch_get_url(request), wgf_asset_fetch_get_dest(request),
+                         task_ptr->is_ping, timeout_ms);
         }
     }
 }
@@ -511,13 +527,12 @@ void wgf_asset_priv_platform_task_freed(wgf_asset_priv_task_t *task_ptr, wgf_han
 void wgf_asset_priv_platform_ping(wgf_asset_priv_task_t *task_ptr, const char *host, int timeout_ms)
 {
     char dir[512];
-    (void)timeout_ms;
     wgf_core_priv_format(dir, sizeof(dir), "%s", host);
     if (strncmp(host, "file:", 5) == 0 && !wgf_asset_priv_file_url_path(host, dir, sizeof(dir))) {
         task_ptr->ping_ms = -1.0f; /* not a directory on this machine */
     } else if (strstr(host, "://") != NULL && strncmp(host, "file:", 5) != 0) {
         if (!native.fetching) {
-            wgf_log_warn("wgf_asset_ping_host: %s: natively a URL host is pinged by the application's downloader "
+            wgf_log_warn("wgf_asset_ping_host: %s: natively a URL host is pinged only with fetching on "
                          "(wgf_asset_set_fetching)",
                          host);
             task_ptr->ping_ms = -1.0f;
@@ -530,6 +545,7 @@ void wgf_asset_priv_platform_ping(wgf_asset_priv_task_t *task_ptr, const char *h
         task_ptr->fetch_order = ++native.order;
         task_ptr->fetch_taken_at = wgf_time_get_seconds();
         task_ptr->ping_ms = -2.0f;
+        task_ptr->ping_timeout_ms = timeout_ms;
         native.out++;
     } else {
         task_ptr->ping_ms = wgf_core_priv_os_is_dir(dir[0] != '\0' ? dir : ".") ? 0.0f : -1.0f;
@@ -562,10 +578,11 @@ const char *wgf_asset_get_cache_dir(void)
     return cache_dir();
 }
 
-bool wgf_asset_set_fetching(bool enabled)
+void wgf_asset_priv_native_set_fetching(bool enabled, wgf_asset_priv_fetch_start_fn start)
 {
     wgf_asset_priv_install();
     native.fetching = enabled;
+    if (start != NULL) native.start = start;
     if (!enabled) { /* these won't be taken now: they fail at the next update */
         for (uint16_t slot = 1; slot < wgf_asset_priv_task_capacity(); slot++) {
             const wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
@@ -575,12 +592,23 @@ bool wgf_asset_set_fetching(bool enabled)
             }
         }
     }
-    return true;
 }
 
 bool wgf_asset_is_fetching(void)
 {
     return native.fetching;
+}
+
+bool wgf_asset_set_fetch_by_application(bool enabled)
+{
+    wgf_asset_priv_install();
+    native.by_application = enabled;
+    return true;
+}
+
+bool wgf_asset_is_fetch_by_application(void)
+{
+    return native.by_application;
 }
 
 /* A request waiting on the application's answer, or NULL. */
@@ -591,7 +619,8 @@ static wgf_asset_priv_task_t *request_of(wgf_handle_t request)
                                                                                                        : NULL;
 }
 
-wgf_asset_task_t wgf_asset_fetch_next(void)
+/* The oldest request not yet taken, now taken: its slot, or 0. */
+static uint16_t take_next(void)
 {
     uint16_t next = 0;
     wgf_asset_priv_task_t *next_ptr = NULL;
@@ -606,7 +635,15 @@ wgf_asset_task_t wgf_asset_fetch_next(void)
     if (next_ptr == NULL) return 0;
     next_ptr->fetch_taken = true;
     if (!next_ptr->is_ping) next_ptr->fetch_taken_at = wgf_time_get_seconds();
-    return wgf_asset_priv_task_handle(next);
+    return next;
+}
+
+wgf_asset_task_t wgf_asset_fetch_next(void)
+{
+    uint16_t next;
+    if (!native.by_application) return 0; /* libwgf's downloader takes them */
+    next = take_next();
+    return next != 0 ? wgf_asset_priv_task_handle(next) : 0;
 }
 
 const char *wgf_asset_fetch_get_url(wgf_asset_task_t request)

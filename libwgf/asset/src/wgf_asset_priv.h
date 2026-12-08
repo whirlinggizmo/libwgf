@@ -213,6 +213,7 @@ typedef struct wgf_asset_priv_task_t {
     double fetch_taken_at; /* when, for the fetch timeout */
     /* pings */
     bool is_ping;
+    int ping_timeout_ms; /* natively: what the ping was given, for libwgf's downloader */
     int ping_id;
     float ping_ms;
 } wgf_asset_priv_task_t;
@@ -308,5 +309,26 @@ float wgf_asset_priv_platform_ping_poll(wgf_asset_priv_task_t *task_ptr);
 /* The default host on this platform (natively the storage root; on the web the
  * directory of the document's base URL), into `out`. */
 void wgf_asset_priv_platform_default_host(char *out, size_t out_size);
+
+/* Natively, libwgf's downloader (wgf_asset_fetcher.c), an optional part: wgf_asset_set_fetching
+ * is its own call, so an application that never turns fetching on doesn't link it or a
+ * system's HTTP client. It passes its start to the native side, which calls it at an update
+ * for each request the application doesn't take: `dest` "" and `ping` for a ping,
+ * `timeout_ms` the ping's, or the fetch timeout (0: none). The answer is
+ * wgf_asset_fetch_done's, from the download's thread. */
+typedef void (*wgf_asset_priv_fetch_start_fn)(wgf_handle_t request, const char *url, const char *dest, bool ping,
+                                              int timeout_ms);
+void wgf_asset_priv_native_set_fetching(bool enabled, wgf_asset_priv_fetch_start_fn start);
+
+/* A system's HTTP client, one file a system (wgf_asset_http_*.c), each call blocking on the
+ * thread that makes it, http and https alone, redirects followed, certificates verified.
+ * - get writes `url`'s body to the file `dest`; true for a 2xx status with the body whole.
+ * - head queries `url`; true if the host answered at all, with any status.
+ * `timeout_ms` bounds the whole request (0: only a connection that doesn't open, or a
+ * transfer that stalls, ends it). `why` receives a failure's reason. */
+bool wgf_asset_priv_http_get(const char *url, const char *dest, int timeout_ms, char *why, size_t why_size);
+bool wgf_asset_priv_http_head(const char *url, int timeout_ms, char *why, size_t why_size);
+/* Once, on the main thread, before any request (the downloader's, as fetching is first set). */
+void wgf_asset_priv_http_install(void);
 
 #endif /* WGF_ASSET_PRIV_H */

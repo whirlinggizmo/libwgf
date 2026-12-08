@@ -283,6 +283,10 @@ export const Asset = Object.freeze({
     setFetching: raw.wgf_asset_set_fetching,
     // wgf: call wgf_asset_is_fetching
     isFetching: raw.wgf_asset_is_fetching,
+    // wgf: call wgf_asset_set_fetch_by_application
+    setFetchByApplication: raw.wgf_asset_set_fetch_by_application,
+    // wgf: call wgf_asset_is_fetch_by_application
+    isFetchByApplication: raw.wgf_asset_is_fetch_by_application,
     // wgf: call wgf_asset_fetch_next
     fetchNext: raw.wgf_asset_fetch_next,
     // wgf: call wgf_asset_fetch_get_url

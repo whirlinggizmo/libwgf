@@ -392,6 +392,7 @@ int main(void)
     wgf_asset_clear_cache();
     wgf_asset_set_host("https://example.com/game");
     wgf_asset_set_fetching(true);
+    wgf_asset_set_fetch_by_application(true); /* the test answers the requests */
 
     test_ogg(ogg, ogg_size);
     test_short_wav();

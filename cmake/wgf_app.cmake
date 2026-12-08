@@ -99,10 +99,11 @@ function(wgf_link_libwgf target)
         target_link_options(${target} PRIVATE -u ANativeActivity_onCreate)
     elseif(WGF_HEADLESS)
         find_package(Threads REQUIRED)
-        target_link_libraries(${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} $<$<NOT:$<PLATFORM_ID:Windows>>:m>)
+        target_link_libraries(${target} PRIVATE Threads::Threads ${CMAKE_DL_LIBS} $<$<NOT:$<PLATFORM_ID:Windows>>:m>
+                                                $<$<PLATFORM_ID:Windows>:winhttp>) # winhttp: asset's downloads
     elseif(WIN32)
-        # audio's device: WASAPI, which MSVC links by pragma and MinGW through ole32
-        target_link_libraries(${target} PRIVATE kernel32 user32 shell32 gdi32 opengl32 $<$<BOOL:${MINGW}>:ole32>)
+        # audio's device: WASAPI, which MSVC links by pragma and MinGW through ole32; winhttp: asset's downloads
+        target_link_libraries(${target} PRIVATE kernel32 user32 shell32 gdi32 opengl32 winhttp $<$<BOOL:${MINGW}>:ole32>)
     elseif(APPLE)
         target_link_libraries(${target} PRIVATE "-framework Cocoa" "-framework QuartzCore" "-framework OpenGL"
                                                 "-framework AudioToolbox")

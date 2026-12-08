@@ -658,7 +658,7 @@ export type wgf_asset_task_status_t = typeof WGF_ASSET_TASK_STATUS_NONE | typeof
  *               stored isn't used or deleted. For development.
  *
  * Natively, downloads in the cache directory are used as they are, in every mode. Asking
- * the server requires headers the application's fetcher doesn't carry. (Manifests do work
+ * the server requires headers a native download doesn't carry. (Manifests do work
  * natively; see below.)
  *
  * FORCE_FETCH is a plain GET in every mode, and fails without an answer. A mode applies to
@@ -3816,7 +3816,7 @@ export declare function wgf_window_is_web(): boolean;
  *
  * - A URL ("https://host/assets") is a fetch origin on both platforms. A missing file is
  *   downloaded from it and cached: on the web in the browser's storage, and natively in
- *   the cache directory, by the application (see fetching, below).
+ *   the cache directory, with fetching on (see downloads, below).
  * - Anything else is a local directory. An absolute path is used as it is.
  * - A relative path ("../assets") is read against the application's own directory on both
  *   platforms: the executable's natively (an APK's on Android), and the page's on the web. It
@@ -3868,24 +3868,43 @@ export declare function wgf_asset_set_cache_dir(dir: string | null): boolean;
 export declare function wgf_asset_get_cache_dir(): string;
 
 /**
- * Sets or gets whether the application does downloads (default: off).
+ * Sets or gets whether downloads are on (default: off).
  *
- * Turning it off fails the requests not yet taken, at the next update. Requests already
- * taken are still answered. The setter returns false on the web, where the browser
+ * Turning it off fails the requests not yet started, at the next update. Requests already
+ * started are still answered. The setter returns false on the web, where the browser
  * downloads.
  */
 export declare function wgf_asset_set_fetching(enabled: boolean): boolean;
 
 /**
- * Sets or gets whether the application does downloads (default: off).
+ * Sets or gets whether downloads are on (default: off).
  *
  * See wgf_asset_set_fetching for the rest.
  */
 export declare function wgf_asset_is_fetching(): boolean;
 
 /**
- * Returns the next download to do, oldest first, or 0 if there isn't one. Each one is
- * returned once.
+ * Sets or gets whether your application downloads the requests (default: off, so libwgf
+ * does).
+ *
+ * While it is on, libwgf doesn't start a download: each request waits for
+ * wgf_asset_fetch_next. A request libwgf already started is still answered by libwgf. The
+ * setter returns false on the web, where the browser downloads.
+ */
+export declare function wgf_asset_set_fetch_by_application(enabled: boolean): boolean;
+
+/**
+ * Sets or gets whether your application downloads the requests (default: off, so libwgf
+ * does).
+ *
+ * See wgf_asset_set_fetch_by_application for the rest.
+ */
+export declare function wgf_asset_is_fetch_by_application(): boolean;
+
+/**
+ * Returns the next download for your application to do, oldest first, or 0 if there isn't
+ * one. Each one is returned once. Returns 0 unless your application downloads the requests
+ * (wgf_asset_set_fetch_by_application).
  */
 export declare function wgf_asset_fetch_next(): wgf_asset_task_t;
 
@@ -3924,12 +3943,13 @@ export declare function wgf_asset_fetch_is_ping(request: wgf_asset_task_t | 0): 
 export declare function wgf_asset_fetch_done(request: wgf_asset_task_t | 0, ok: boolean): boolean;
 
 /**
- * Sets or gets the fetch timeout, natively: the seconds a request may go unanswered, once
- * the downloader has taken it, before it fails (default: 0, which waits for ever).
+ * Sets or gets the fetch timeout, natively: the seconds a download may take, once it has
+ * started, before it fails (default: 0, which doesn't limit it).
  *
- * Only a downloader can distinguish a slow download from a stalled one, as curl's low-speed limit
- * does. So the default doesn't hide anything: a downloader that drops requests is a bug that shows
- * as tasks staying PENDING.
+ * libwgf's own downloads already fail when a connection doesn't open or a download stalls,
+ * so the default only leaves a slow download to finish. For your application's downloader
+ * it is the seconds a request may go unanswered once taken: with the default, a downloader
+ * that drops requests shows as tasks staying PENDING.
  *
  * The setter returns false for a negative or non-finite value. It also returns false on
  * the web, where the browser fetches and the fetch doesn't have a timeout of its
@@ -3938,8 +3958,8 @@ export declare function wgf_asset_fetch_done(request: wgf_asset_task_t | 0, ok: 
 export declare function wgf_asset_set_fetch_timeout(seconds: number): boolean;
 
 /**
- * Sets or gets the fetch timeout, natively: the seconds a request may go unanswered, once
- * the downloader has taken it, before it fails (default: 0, which waits for ever).
+ * Sets or gets the fetch timeout, natively: the seconds a download may take, once it has
+ * started, before it fails (default: 0, which doesn't limit it).
  *
  * See wgf_asset_set_fetch_timeout for the rest.
  */
@@ -4165,7 +4185,7 @@ export declare function wgf_asset_group_add(group: wgf_asset_task_t | 0, task: w
  *       textures/rock.png loads mods/hd/textures/rock.png if it exists, else its own
  *   wgf_asset_add_redirect("models/", "https://cdn.example.com/game/models/");
  *       a target with "://" is where the file downloads from (by the browser, or
- *       natively by the application's fetcher). It is still cached and loaded as models/...
+ *       natively with fetching on). It is still cached and loaded as models/...
  *
  * - Path rules stack. Every matching rule is tried, the last added first, then the file's
  *   own path. So later rules sit on top: a mod over a mod, or fr-CA over fr.
@@ -4203,9 +4223,9 @@ export declare function wgf_asset_clear_redirects(): void;
  * - NULL pings the current host.
  * - On the web it is a HEAD request. Any response counts, even a 404, and another origin
  *   doesn't require CORS headers.
- * - Natively, a local host is DONE if its directory exists. A URL host is queried through
- *   the application's fetcher, as a ping request (wgf_asset_fetch_is_ping). Without fetching,
- *   the task is FAILED.
+ * - Natively, a local host is DONE if its directory exists. A URL host is queried with
+ *   a HEAD request, or through your application's downloader as a ping request
+ *   (wgf_asset_fetch_is_ping). Without fetching, the task is FAILED.
  *
  * Returns 0 if there isn't room for another task.
  */

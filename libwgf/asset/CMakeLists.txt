@@ -3,7 +3,16 @@
 if(WGF_BROWSER)
     set(asset_platform_sources src/wgf_asset_web.c)
 else()
-    set(asset_platform_sources src/wgf_asset_native.c)
+    # natively, with libwgf's downloader and the system's HTTP client it downloads through
+    # (docs/ARCHITECTURE.md): WinHTTP, Linux's libcurl loaded at run time, or none yet
+    if(WIN32)
+        set(asset_http_source src/wgf_asset_http_winhttp.c)
+    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        set(asset_http_source src/wgf_asset_http_curl.c)
+    else()
+        set(asset_http_source src/wgf_asset_http_none.c)
+    endif()
+    set(asset_platform_sources src/wgf_asset_native.c src/wgf_asset_fetcher.c ${asset_http_source})
 endif()
 
 wgf_layer(asset
@@ -19,11 +28,23 @@ wgf_layer(asset
         ${asset_platform_sources}
     DEPS
         math core)
+if(WIN32)
+    target_link_libraries(wgf_asset PUBLIC winhttp)
+elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    target_link_libraries(wgf_asset PUBLIC ${CMAKE_DL_LIBS})
+endif()
 
 if(WGF_TESTS AND NOT EMSCRIPTEN)
     # natively, on disk; the web's: tools/check_asset_cache.py, in a browser
     wgf_test(asset wgf_asset_test)
     wgf_test(asset wgf_asset_fetch_test)
+    # libwgf's downloader against a server of the test's own on this machine; skipped (77)
+    # where the system doesn't have a client (a Linux machine without libcurl)
+    wgf_test(asset wgf_asset_download_test)
+    set_tests_properties(wgf_asset_download_test PROPERTIES SKIP_RETURN_CODE 77)
+    if(WIN32)
+        target_link_libraries(wgf_asset_download_test PRIVATE ws2_32)
+    endif()
     wgf_test(asset wgf_asset_text_buffer_test)
     # the host rule: the program's directory, with the working directory elsewhere
     wgf_test(asset wgf_asset_host_test)

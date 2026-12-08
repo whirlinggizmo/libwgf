@@ -355,6 +355,8 @@ function assetsSection() {
     Asset.getCacheDir();
     Asset.setFetching(false);
     expect(!Asset.isFetching(), "fetching off");
+    Asset.setFetchByApplication(false); // refused on the web, where the browser downloads
+    expect(!Asset.isFetchByApplication(), "libwgf downloads, not the application");
     // the web's fetch doesn't have a timeout of its own: there the call doesn't store anything, and reports it
     const timed = Asset.setFetchTimeout(10);
     expect(timed ? near(Asset.getFetchTimeout(), 10) : Asset.getFetchTimeout() >= 0, "the fetch timeout");

@@ -8,7 +8,7 @@ What every build on a platform requires is under Required; the rest is only for 
 
 ### Linux
 
-Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or clang, with their sanitizer runtimes for the sanitizer presets), and for the desktop presets the X11, OpenGL, and ALSA dev packages: `python3 tools/setup_system_packages.py install` installs them with apt, dnf, or pacman.
+Required: CMake 3.21 or newer, Python 3.12 or newer, Ninja, a C compiler (gcc or clang, with their sanitizer runtimes for the sanitizer presets), and for the desktop presets the X11, OpenGL, and ALSA dev packages: `python3 tools/setup_system_packages.py install` installs them with apt, dnf, or pacman. An application that downloads (`wgf_asset_set_fetching`) uses the system's libcurl (`libcurl.so.4`) as it runs, loaded then and not linked; nothing is installed to build, and without it a download fails, logged with why. On Windows an application links `winhttp` (`wgf_app.cmake` does).
 
 | For | Requires |
 | --- | --- |
