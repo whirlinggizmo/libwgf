@@ -130,6 +130,11 @@ typedef void (*wgf_core_priv_load_lister_fn)(const unsigned char *data, int size
 /* `extension` with its dot (".gltf"), matched without case; up to 16, retained across runs.
  * False when full. */
 bool wgf_core_priv_load_set_lister(const char *extension, wgf_core_priv_load_lister_fn list);
+/* The same, for a format whose files name others by their paths from the storage's root, as an
+ * application would (a scene file's `texture="textures/rock.png"`), not from beside
+ * themselves; and whether the lister for the file at `path` is one. */
+bool wgf_core_priv_load_set_lister_rooted(const char *extension, wgf_core_priv_load_lister_fn list);
+bool wgf_core_priv_load_lister_is_rooted(const char *path);
 /* The lister for the file at `path`, by its extension, or NULL. */
 wgf_core_priv_load_lister_fn wgf_core_priv_load_lister(const char *path);
 

@@ -709,6 +709,7 @@ void wgf_core_priv_load_deinit(void)
 static struct {
     char extension[16];
     wgf_core_priv_load_lister_fn list;
+    bool rooted;
 } listers[MAX_LISTERS];
 static int lister_count;
 
@@ -721,11 +722,13 @@ bool wgf_core_priv_load_set_lister(const char *extension, wgf_core_priv_load_lis
     if (i == MAX_LISTERS) return false;
     wgf_core_priv_format(listers[i].extension, sizeof(listers[i].extension), "%s", extension);
     listers[i].list = list;
+    listers[i].rooted = false;
     if (i == lister_count) lister_count++;
     return true;
 }
 
-wgf_core_priv_load_lister_fn wgf_core_priv_load_lister(const char *path)
+/* The slot of the lister for the file at `path`, by its extension, or -1. */
+static int lister_at(const char *path)
 {
     const size_t path_len = path != NULL ? strlen(path) : 0;
     for (int f = 0; f < lister_count; f++) {
@@ -735,8 +738,29 @@ wgf_core_priv_load_lister_fn wgf_core_priv_load_lister(const char *path)
             match = tolower((unsigned char)path[path_len - ext_len + k]) ==
                     tolower((unsigned char)listers[f].extension[k]);
         }
-        if (match) return listers[f].list;
+        if (match) return f;
     }
-    return NULL;
+    return -1;
+}
+
+bool wgf_core_priv_load_set_lister_rooted(const char *extension, wgf_core_priv_load_lister_fn list)
+{
+    int at;
+    if (!wgf_core_priv_load_set_lister(extension, list)) return false;
+    at = lister_at(extension);
+    if (at >= 0) listers[at].rooted = true;
+    return at >= 0;
+}
+
+bool wgf_core_priv_load_lister_is_rooted(const char *path)
+{
+    const int at = lister_at(path);
+    return at >= 0 && listers[at].rooted;
+}
+
+wgf_core_priv_load_lister_fn wgf_core_priv_load_lister(const char *path)
+{
+    const int at = lister_at(path);
+    return at >= 0 ? listers[at].list : NULL;
 }
 

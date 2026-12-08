@@ -188,6 +188,16 @@ static void test_reload(void)
     wgf_resource_release(level);
 }
 
+/* What a scene file's lister names, each followed by a line's end. */
+static char listed[512];
+
+static void collect(const char *uri, const char *fallback_uri, bool required, void *context)
+{
+    (void)fallback_uri;
+    (void)context;
+    snprintf(listed + strlen(listed), sizeof(listed) - strlen(listed), "%s%s\n", required ? "!" : "", uri);
+}
+
 static bool refused(const char *name, const char *text)
 {
     char path[64];
@@ -855,6 +865,33 @@ int main(void)
            "a kind other than its prefab's");
     expect(refused("inner", "wgf-scene 2\nactor\n  prefab p\n  end\nend\n"), "a block inside another");
     expect(refused("orphan", "wgf-scene 2\nactor a/b\nend\n"), "a part whose parent's path isn't a block above");
+    {
+        /* what a scene file names, for the asset part: its lines' files, from the root, none required */
+        static const char *const names = "wgf-scene 2\n"
+                                         "actor a\n"
+                                         "  sprite texture=\"textures/rock.png\"\n"
+                                         "  voice sound=sounds/hit.wav\n"
+                                         "  behavior name=Loader path=levels/two.scene\n"
+                                         "end\n"
+                                         "actor c\n"
+                                         "  text string=\"fonts/not.ttf\" font=fonts/ui.ttf\n"
+                                         "end\n"
+                                         "actor b\n"
+                                         "  model path=models/track.gltf\n"
+                                         "  voice sound=music/theme.ogg streamed=true\n"
+                                         "end\n";
+        const wgf_core_priv_load_lister_fn list = wgf_core_priv_load_lister("scenes/level.SCENE");
+        expect(list != NULL && wgf_core_priv_load_lister_is_rooted("scenes/level.scene"),
+               "a scene file has a lister, its names from the root");
+        listed[0] = '\0';
+        if (list != NULL) list((const unsigned char *)names, (int)strlen(names), collect, NULL);
+        expect(strcmp(listed, "textures/rock.png\nsounds/hit.wav\nfonts/ui.ttf\nmodels/track.gltf\n") == 0,
+               "its textures, fonts, sounds, and models; not a text's string, a behavior's parameter, or a "
+               "streamed sound");
+        listed[0] = '\0';
+        if (list != NULL) list((const unsigned char *)"wgf-scene 2\nactor\n  wings\nend\n", 30, collect, NULL);
+        expect(listed[0] == '\0', "a file that doesn't parse doesn't name any, quietly");
+    }
     expect(refused("gap", "wgf-scene 2\nactor a\nend\nactor a/b/c\nend\n"),
            "nor a part with a block missing in between, away from a glTF file's model");
     expect(refused("paths", "wgf-scene 2\nactor a\nend\nactor a\nend\n"), "two blocks at one path");

@@ -3268,3 +3268,13 @@ Checked by `wgf_ecs_scene_file_test`: a cube's numbers with `roughness=` written
 From the racer's friction: `actor track/gates/gate_0/checkpoint` was refused until `track/gates` and `track/gates/gate_0` each had a block, though the file creates both (eight empty blocks in the racer). A block whose parent's path doesn't have a block written above it is now accepted where its nearest written block is at or under a glTF file's model (a `model path=` line, its own or its prefab's): the reader adds the blocks in between itself, each implied, without lines. An implied block is only ever a node of the file: where the file doesn't have a node of that name, neither it nor what is written under it is created, with a warning that names the path, so a mistyped path doesn't create actors silently. Away from a file's model a missing parent is refused at load as before. A block new at a reload that names a file's node is also applied to that node now; it had been created as a new actor beside it.
 
 Checked by `wgf_ecs_scene_file_test`: a gate under two nodes without blocks, a part in between that isn't a node, and a gap away from a file refused.
+
+## A scene file's lister (2026-12-08)
+
+From the racer's friction: a scene file ensured ahead (`wgf_asset_ensure`) was made local alone, and the files its lines name were fetched only as it was instantiated. A scene file now has a lister, as a glTF file, a tilemap, a bitmap font, and a UI document have: the asset part makes local with it a sprite's and an emitter's texture, a text's font, a model's glTF file (and what that names, by its own lister), a voice's sound unless it is streamed, and a 3D layer's environment and background. None is required, so a scene file loads without one, and a behavior's parameters aren't read. The lister parses the file with the scene file's own reader, quietly, since the loader reports a file that doesn't parse.
+
+A scene file names its files by their paths from the storage's root, as an application does, where the other formats name theirs from beside themselves. Core's lister table gained that: `wgf_core_priv_load_set_lister_rooted`, and the asset part joins such a file's names to the root.
+
+A change that follows: a scene file's load is READY once the files it names are local too, as a glTF file's is with its buffers, so on the web the fetches a first instantiate started are done by then. Each scene file is read and parsed a second time for it, which is small beside its fetch.
+
+Checked by `wgf_ecs_scene_file_test` (what a file names, and not) and `wgf_asset_test` (a rooted format's names joined to the root).

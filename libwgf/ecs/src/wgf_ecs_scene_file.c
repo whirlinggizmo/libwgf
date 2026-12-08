@@ -499,6 +499,7 @@ void wgf_ecs_priv_scene_file_data_free(wgf_ecs_priv_scene_file_data_t *data)
     free(data);
 }
 
+/* `path` NULL: parsed for what the file names (the lister), without logging. */
 typedef struct parser_t {
     const char *path;
     int line;
@@ -508,9 +509,10 @@ typedef struct parser_t {
 
 static void fail(parser_t *parser, const char *what, const char *word)
 {
+    parser->failed = true;
+    if (parser->path == NULL) return; /* the lister's parse: the loader reports why */
     wgf_log_error("wgf_scene_file: %s:%d: %s%s%s%s", parser->path, parser->line, what, word != NULL ? " (\"" : "",
                   word != NULL ? word : "", word != NULL ? "\")" : "");
-    parser->failed = true;
 }
 
 /* The line's words into `words`: split at blanks, a double-quoted run (with \" and \\)
@@ -732,12 +734,12 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
     if (data == NULL || parser.scratch == NULL) {
         free(data);
         free(parser.scratch);
-        wgf_log_error("wgf_scene_file: %s: out of memory", path);
+        if (path != NULL) wgf_log_error("wgf_scene_file: %s: out of memory", path);
         return NULL;
     }
     data->scene = -1;
     if (size > FILE_MAX) {
-        wgf_log_error("wgf_scene_file: %s: larger than 4 MB", path);
+        if (path != NULL) wgf_log_error("wgf_scene_file: %s: larger than 4 MB", path);
         wgf_ecs_priv_scene_file_data_free(data);
         free(parser.scratch);
         return NULL;
@@ -895,7 +897,7 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
                 thing->kind = kind;
             }
             if (!add_line(&parser, thing, kind, words + 1)) {
-                wgf_log_error("wgf_scene_file: %s: out of memory", path);
+                if (path != NULL) wgf_log_error("wgf_scene_file: %s: out of memory", path);
                 parser.failed = true;
             }
         }
@@ -2080,4 +2082,44 @@ void wgf_ecs_priv_scene_file_shutdown(void)
 wgf_scene_file_t wgf_scene_file_create(const char *path)
 {
     return wgf_core_priv_resource_own(wgf_ecs_priv_scene_file_create(path));
+}
+
+/* ---- what a scene file names ------------------------------------------------------- */
+
+/* The files a scene file's lines name, for the asset part to make local with it (core's lister):
+ * a sprite's and an emitter's texture, a text's font, a model's glTF file (with what that names,
+ * by its own lister), a voice's sound unless it is streamed, and a 3D layer's environment and
+ * background. Each by its path from the root, as the line writes it, and none required: the
+ * scene file loads without it, and what is missing draws or sounds as a missing file does. */
+static void list_scene_files(const unsigned char *bytes, int size, wgf_core_priv_load_add_fn add, void *context)
+{
+    static const char *const named[] = {"texture", "font", "path", "sound", "environment", "background"};
+    wgf_ecs_priv_scene_file_data_t *data = wgf_ecs_priv_scene_file_parse((const char *)bytes, (size_t)size, NULL);
+    int i, j, k, n;
+    if (data == NULL) return;
+    for (i = 0; i < data->count; i++) {
+        for (j = 0; j < data->things[i].count; j++) {
+            const line_t *line = &data->things[i].lines[j];
+            bool streamed = false;
+            if (kinds[line->kind].role == ROLE_BEHAVIOR) continue; /* its parameters are the game's */
+            for (k = 0; k < line->count; k++) {
+                const setting_t *s = &line->settings[k];
+                streamed = streamed || (strcmp(s->key, "streamed") == 0 && strcmp(s->value, "true") == 0);
+            }
+            for (k = 0; k < line->count; k++) {
+                const setting_t *s = &line->settings[k];
+                for (n = 0; n < (int)(sizeof(named) / sizeof(named[0])); n++) {
+                    if (strcmp(s->key, named[n]) != 0 || s->value[0] == '\0') continue;
+                    if (strcmp(s->key, "sound") == 0 && streamed) continue; /* fetched as it plays */
+                    add(s->value, NULL, false, context);
+                }
+            }
+        }
+    }
+    wgf_ecs_priv_scene_file_data_free(data);
+}
+
+WGF_CORE_PRIV_ON_LINK(register_scene_file_lister)
+{
+    wgf_core_priv_load_set_lister_rooted(".scene", list_scene_files);
 }

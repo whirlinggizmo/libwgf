@@ -257,8 +257,10 @@ static void add_dependency(const char *uri, const char *fallback_uri, bool requi
     wgf_asset_priv_task_t *parent_ptr = wgf_asset_priv_task_at(parent), *child_ptr;
     char path[WGF_ASSET_PRIV_PATH_MAX], fallback[WGF_ASSET_PRIV_PATH_MAX] = "", url[WGF_ASSET_PRIV_URL_MAX] = "";
     uint16_t child;
+    bool rooted; /* named from the root, as a scene file names its files, not from beside its file */
     if (parent_ptr == NULL || !wgf_asset_priv_is_relative_uri(uri)) return; /* data:, a URL: the file's own business */
-    if (!wgf_asset_priv_join_relative(parent_ptr->path, uri, path, sizeof(path))) {
+    rooted = wgf_core_priv_load_lister_is_rooted(parent_ptr->path);
+    if (!wgf_asset_priv_join_relative(rooted ? "" : parent_ptr->path, uri, path, sizeof(path))) {
         wgf_log_warn("wgf_asset: %s: can't use what it names, %s (outside the host, or too long)", parent_ptr->path,
                      uri);
         parent_ptr->dependency_failed = parent_ptr->dependency_failed || required;
@@ -269,9 +271,9 @@ static void add_dependency(const char *uri, const char *fallback_uri, bool requi
         if (pool.occupied[i] && tasks[i].parent == parent && strcmp(tasks[i].origin, path) == 0) return;
     }
     if (fallback_uri != NULL && wgf_asset_priv_is_relative_uri(fallback_uri)) {
-        wgf_asset_priv_join_relative(parent_ptr->path, fallback_uri, fallback, sizeof(fallback));
+        wgf_asset_priv_join_relative(rooted ? "" : parent_ptr->path, fallback_uri, fallback, sizeof(fallback));
     }
-    if (parent_ptr->caller_url) {
+    if (parent_ptr->caller_url && !rooted) {
         /* a file fetched from the caller's URL: what it names comes from next to it */
         const char *slash = strrchr(parent_ptr->fetch_url, '/');
         if (parent_ptr->fetch_url[0] != '\0' && slash != NULL) {

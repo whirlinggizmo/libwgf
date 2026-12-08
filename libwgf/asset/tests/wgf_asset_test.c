@@ -612,6 +612,13 @@ static void test_dependencies(void)
     CHECK(wgf_asset_add_redirect("pack/", "mods/pack/"));
     CHECK(ensure_settled("pack/redirected.list", NULL, NULL, 0) == WGF_ASSET_TASK_STATUS_DONE);
     wgf_asset_clear_redirects();
+    /* a format that names its files from the root, as a scene file does: not from beside itself */
+    CHECK(wgf_core_priv_load_set_lister_rooted(".rooted", list_names) &&
+          wgf_core_priv_load_lister_is_rooted("pack/deep/x.ROOTED") && !wgf_core_priv_load_lister_is_rooted("a.list"));
+    write_text("pack/deep/from_root.rooted", "!pack/a.bin\n");
+    write_text("pack/deep/beside.rooted", "!a.bin\n");
+    CHECK(ensure_settled("pack/deep/from_root.rooted", NULL, NULL, 0) == WGF_ASSET_TASK_STATUS_DONE);
+    CHECK(ensure_settled("pack/deep/beside.rooted", NULL, NULL, 0) == WGF_ASSET_TASK_STATUS_FAILED);
     {
         /* a load whose file names others: located once they all are */
         const wgf_handle_t note = wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TEST_A, "pack/pack.list");
