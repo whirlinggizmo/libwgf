@@ -3,7 +3,8 @@
 signed with a debug key, and optionally install and start it on a device over adb.
 
     tools/pack_apk.py LIBRARY --out APP.apk [--package ID] [--label TEXT] [--assets DIR]
-                      [--orientation any|landscape|portrait] [--version-code N] [--version-name TEXT]
+                      [--orientation any|landscape|portrait] [--http allow|refuse]
+                      [--version-code N] [--version-name TEXT]
                       [--keystore FILE --key-alias ALIAS] [--install] [--start]
 
 The packing is cmake/wgf_apk.cmake's, run as `cmake -P`: the script a wgf_app build packs its APK
@@ -50,6 +51,8 @@ def main():
     parser.add_argument('--assets', type=Path, help="a directory whose files go in the APK's assets/")
     parser.add_argument('--orientation', choices=('any', 'landscape', 'portrait'), default='any',
                         help='the screen orientations it allows (default any)')
+    parser.add_argument('--http', choices=('allow', 'refuse'), default='allow',
+                        help='whether it downloads from an http URL (default allow; refuse: https alone)')
     parser.add_argument('--version-code', type=int, help='its version code (default 1)')
     parser.add_argument('--version-name', help='its version name (default 1.0)')
     parser.add_argument('--keystore', type=Path, help='a release keystore (passwords: WGF_APK_STORE_PASSWORD, '
@@ -66,7 +69,8 @@ def main():
         sys.exit('pack_apk: no cmake on PATH, which runs cmake/wgf_apk.cmake')
     package = opts.package or 'org.libwgf.' + re.sub(r'[^A-Za-z0-9_]', '_', match.group(1))
     command = [cmake, f'-DWGF_APK_LIBRARY={opts.library.resolve()}', f'-DWGF_APK_OUT={opts.out.resolve()}',
-               f'-DWGF_APK_ID={package}', f'-DWGF_APK_ORIENTATION={opts.orientation}']
+               f'-DWGF_APK_ID={package}', f'-DWGF_APK_ORIENTATION={opts.orientation}',
+               f'-DWGF_APK_HTTP={opts.http}']
     if opts.label:
         command.append(f'-DWGF_APK_LABEL={opts.label}')
     if opts.assets is not None:

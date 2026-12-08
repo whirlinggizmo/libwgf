@@ -14,8 +14,9 @@
  * the VM at the activity's start). The system's TLS and certificates; redirects followed
  * (never between http and https, HttpURLConnection's rule). A program without an activity
  * (a test over adb) doesn't have a VM, and its requests fail. An APK requires the INTERNET
- * permission, which wgf_apk.cmake's manifest asks for when the library has this client, and
- * Android refuses an http URL unless the manifest allows cleartext (a debug APK's does). */
+ * permission, which wgf_apk.cmake's manifest asks for when the library has this client.
+ * Android refuses an http URL unless the manifest allows cleartext, which it does unless the
+ * application's packing refuses it (WGF_APK_HTTP). */
 
 #define CONNECT_MS 15000 /* a connection that doesn't open */
 #define STALL_MS 30000   /* a read that waits this long has stalled */

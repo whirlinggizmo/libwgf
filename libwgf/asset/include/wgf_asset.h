@@ -132,7 +132,7 @@ WGF_API const char *wgf_asset_get_cache_dir(void);
  *   it every download fails, logged with why.
  * - Android: its own HttpURLConnection. An APK requires the INTERNET permission, which
  *   libwgf's packing asks for when the application turns fetching on. Android refuses an
- *   http URL unless the APK allows cleartext, which a debug APK does: ship with https.
+ *   http URL unless the APK allows it: libwgf's packing does, unless it is asked to refuse.
  * - macOS: not yet. An application there downloads the requests itself (below).
  * Only http and https URLs are downloaded. Redirects are followed, and certificates are
  * verified. A connection that doesn't open in 15 seconds fails, and so does a download

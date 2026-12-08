@@ -5,7 +5,7 @@
 #
 #   cmake -DWGF_APK_LIBRARY=lib<name>.so -DWGF_APK_OUT=<name>.apk [-DWGF_APK_ID=org.example.game]
 #         [-DWGF_APK_LABEL=Name] [-DWGF_APK_ASSETS=dir] [-DWGF_APK_ORIENTATION=any|landscape|portrait]
-#         [-DWGF_APK_VERSION_CODE=n] [-DWGF_APK_VERSION_NAME=text]
+#         [-DWGF_APK_HTTP=allow|refuse] [-DWGF_APK_VERSION_CODE=n] [-DWGF_APK_VERSION_NAME=text]
 #         [-DWGF_APK_KEYSTORE=release.keystore -DWGF_APK_KEY_ALIAS=alias] -P wgf_apk.cmake
 #   cmake -DWGF_APK_OUT=<name>.apk -DWGF_APK_ID=... -DWGF_APK_START=ON -P wgf_apk.cmake
 #
@@ -30,6 +30,9 @@
 # store requires to grow with each upload (default 1), and the version name what is shown (default
 # 1.0).
 #
+# WGF_APK_HTTP is whether Android downloads from an http URL for this application (default allow, as
+# on every other system; refuse leaves https alone, Android's own default).
+#
 # The id is the application's on Android (default org.libwgf.<name>); a game sets its own before it
 # ships. The label is its name on the launcher (default <name>).
 #
@@ -43,11 +46,11 @@ set(wgf_apk_target_sdk 35)
 set(wgf_apk_script "${CMAKE_CURRENT_LIST_FILE}")
 
 # wgf_apk(<target> [ID id] [LABEL text] [ASSETS dir] [ORIENTATION any|landscape|portrait]
-#         [VERSION_CODE n] [VERSION_NAME text] [KEYSTORE path KEY_ALIAS alias]): <target>'s APK,
+#         [HTTP allow|refuse] [VERSION_CODE n] [VERSION_NAME text] [KEYSTORE path KEY_ALIAS alias]): <target>'s APK,
 # <build>/<target>.apk, made with the build; and <target>_start, a target by which it is installed on
 # the device adb sees, and started.
 function(wgf_apk target)
-    set(one ID LABEL ASSETS ORIENTATION VERSION_CODE VERSION_NAME KEYSTORE KEY_ALIAS)
+    set(one ID LABEL ASSETS ORIENTATION HTTP VERSION_CODE VERSION_NAME KEYSTORE KEY_ALIAS)
     cmake_parse_arguments(PARSE_ARGV 1 arg "" "${one}" "")
     set(apk "${CMAKE_CURRENT_BINARY_DIR}/${target}.apk")
     set(id "${arg_ID}")
@@ -61,6 +64,9 @@ function(wgf_apk target)
     endif()
     if(arg_ORIENTATION)
         list(APPEND options "-DWGF_APK_ORIENTATION=${arg_ORIENTATION}")
+    endif()
+    if(arg_HTTP)
+        list(APPEND options "-DWGF_APK_HTTP=${arg_HTTP}")
     endif()
     if(arg_VERSION_CODE)
         list(APPEND options "-DWGF_APK_VERSION_CODE=${arg_VERSION_CODE}")
@@ -151,6 +157,13 @@ if(WGF_APK_LIBRARY)
         set(orientation sensorPortrait)
     else()
         wgf_apk_fail("WGF_APK_ORIENTATION is any, landscape, or portrait, not ${WGF_APK_ORIENTATION}")
+    endif()
+    if(NOT WGF_APK_HTTP OR WGF_APK_HTTP STREQUAL "allow")
+        set(cleartext "true")
+    elseif(WGF_APK_HTTP STREQUAL "refuse")
+        set(cleartext "false")
+    else()
+        wgf_apk_fail("WGF_APK_HTTP is allow or refuse, not ${WGF_APK_HTTP}")
     endif()
     if(WGF_APK_ASSETS AND NOT IS_DIRECTORY "${WGF_APK_ASSETS}")
         wgf_apk_fail("${WGF_APK_ASSETS} isn't a directory")
@@ -248,8 +261,9 @@ if(WGF_APK_LIBRARY)
         set(debuggable true)
     endif()
     # the network, asked for only by an application whose library has asset's HTTP client (one
-    # that turns fetching on: wgf_asset_http_android.c names the class it calls); http, which
-    # Android refuses by default, allowed in a debug APK, for a server on the developer's machine
+    # that turns fetching on: wgf_asset_http_android.c names the class it calls). http URLs, which
+    # Android refuses unless the manifest allows them, are the application's choice (WGF_APK_HTTP),
+    # allowed by default as on the other systems
     file(STRINGS "${WGF_APK_LIBRARY}" downloads REGEX "java/net/HttpURLConnection" LIMIT_COUNT 1)
     if(downloads)
         set(network "\n    <uses-permission android:name=\"android.permission.INTERNET\"/>")
@@ -262,7 +276,7 @@ if(WGF_APK_LIBRARY)
     <uses-sdk android:minSdkVersion=\"${wgf_apk_min_sdk}\" android:targetSdkVersion=\"${wgf_apk_target_sdk}\"/>
     <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\"/>${network}
     <application android:label=\"${label}\" android:hasCode=\"false\" android:extractNativeLibs=\"true\"
-                 android:debuggable=\"${debuggable}\" android:usesCleartextTraffic=\"${debuggable}\">
+                 android:debuggable=\"${debuggable}\" android:usesCleartextTraffic=\"${cleartext}\">
         <activity android:name=\"android.app.NativeActivity\" android:exported=\"true\"
                   android:theme=\"@android:style/Theme.NoTitleBar.Fullscreen\"
                   android:screenOrientation=\"${orientation}\"
