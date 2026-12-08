@@ -18,7 +18,7 @@
 # - the library, added under lib/arm64-v8a/ with aapt;
 # - WGF_APK_ASSETS' files under the APK's assets/assets/. libwgf's root on Android is the APK's
 #   assets/, so an application finds them as "assets", as wgf_app copies them beside it elsewhere;
-# - zipalign, and apksigner with the key.
+# - zipalign (the library to 16 KB), and apksigner with the key.
 # The debug key is made once with the JDK's keytool, in the per-user cache (tools/usercache.py's
 # folder: android/debug.keystore), and an APK signed with it is debuggable.
 #
@@ -303,7 +303,9 @@ if(WGF_APK_LIBRARY)
     if(NOT result EQUAL 0)
         wgf_apk_fail("aapt add failed (${result}):\n${out}${err}")
     endif()
-    wgf_apk_run("${zipalign}" -f -p 4 "${work}/linked.apk" "${work}/aligned.apk")
+    # the library aligned in the APK to 16 KB, as its segments are (android.cmake), for a device
+    # with pages that size
+    wgf_apk_run("${zipalign}" -f -P 16 4 "${work}/linked.apk" "${work}/aligned.apk")
     get_filename_component(out_dir "${WGF_APK_OUT}" DIRECTORY)
     file(MAKE_DIRECTORY "${out_dir}")
     if(release_key) # the passwords handed over by their variables' names, never their values

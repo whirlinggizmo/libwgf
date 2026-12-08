@@ -40,6 +40,10 @@ endif()
 set(ANDROID_ABI arm64-v8a)
 set(ANDROID_PLATFORM 26)
 set(ANDROID_STL c++_static)
+# A device whose pages are 16 KB (Android 15 or later can be) loads a library only when its
+# segments are aligned to them, and a store requires it: the NDK's switch aligns them to 16 KB,
+# which a 4 KB device loads too, and removes PAGE_SIZE, which isn't a constant any more.
+set(ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES ON)
 include("${wgf_ndk}/build/cmake/android.toolchain.cmake")
 
 # tools/run_adb.py runs by its #! line: the host is Linux or macOS. Staged, this file is an
