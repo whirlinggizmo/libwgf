@@ -3278,3 +3278,9 @@ A scene file names its files by their paths from the storage's root, as an appli
 A change that follows: a scene file's load is READY once the files it names are local too, as a glTF file's is with its buffers, so on the web the fetches a first instantiate started are done by then. Each scene file is read and parsed a second time for it, which is small beside its fetch.
 
 Checked by `wgf_ecs_scene_file_test` (what a file names, and not) and `wgf_asset_test` (a rooted format's names joined to the root).
+
+## Collider layers by name in a scene file (2026-12-08)
+
+From Asteroids' friction: a collider's `layer=2 mask=5` doesn't state what meets what. A `collider_layers` line, outside any block, names layers for its file (`collider_layers ship=1 rock=2 bullet=4`), and a `layer=`, `mask=`, or `solid_mask=` below it is written with the names, joined by `|` (`mask=ship|bullet`), on a collider's, an arcade body's, and a physics body's line. The bits are written beside each name, not assigned by order, so the numbers a game's code uses are visible in the file and a name inserted later doesn't move the others. The names are replaced by their numbers as the file is read, so nothing after the reader knows of them: a public call isn't added, a dump writes numbers, and a behavior's parameters of those names are left as written. A name the file doesn't have, one written twice, one starting with a digit, and more than 32 fail the file with the line.
+
+Checked by `wgf_ecs_scene_file_test`: a rock's layer and mask by name, a behavior's `mask=` untouched, and each refusal.

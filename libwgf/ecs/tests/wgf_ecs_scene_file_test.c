@@ -214,13 +214,15 @@ static bool refused(const char *name, const char *text)
 static const char *field_scene =
     "wgf-scene 2\n"
     "# the field\n"
+    "collider_layers ship=1 rock=2\n"
+    "collider_layers bullet=4\n"
     "prefab rock\n"
     "  shape2d polygon=0,0,10,0,10,10 outline=2 color=#80FF00\n"
     "  motion velocity=0,-20,0 spin=0,0,1\n"
     "  bounds rect=0,0,800,600 mode=wrap margin=30\n"
-    "  collider radius=24 layer=2 mask=5\n"
+    "  collider radius=24 layer=rock mask=ship|bullet\n"
     "  behavior name=Rock size=3 label=\"big \\\"one\\\"\"\n"
-    "  behavior name=Spinner\n"
+    "  behavior name=Spinner mask=visor\n"
     "end\n"
     "prefab rock/dust\n"
     "  emitter2d rate=5\n"
@@ -892,6 +894,13 @@ int main(void)
         if (list != NULL) list((const unsigned char *)"wgf-scene 2\nactor\n  wings\nend\n", 30, collect, NULL);
         expect(listed[0] == '\0', "a file that doesn't parse doesn't name any, quietly");
     }
+    expect(refused("no_layer", "wgf-scene 2\ncollider_layers rock=2\nactor\n  collider layer=rok\nend\n") &&
+               refused("late_layer", "wgf-scene 2\nactor\n  collider layer=rock\nend\ncollider_layers rock=2\n") &&
+               refused("twice", "wgf-scene 2\ncollider_layers rock=2 rock=4\n") &&
+               refused("digits", "wgf-scene 2\ncollider_layers 2rock=2\n") &&
+               refused("inside", "wgf-scene 2\nactor\n  collider_layers rock=2\nend\n") &&
+               refused("bar", "wgf-scene 2\ncollider_layers rock=2\nactor\n  collider mask=rock|\nend\n"),
+           "a collider layer the file doesn't name, or names below its use, twice, by a number, or inside a block");
     expect(refused("gap", "wgf-scene 2\nactor a\nend\nactor a/b/c\nend\n"),
            "nor a part with a block missing in between, away from a glTF file's model");
     expect(refused("paths", "wgf-scene 2\nactor a\nend\nactor a\nend\n"), "two blocks at one path");

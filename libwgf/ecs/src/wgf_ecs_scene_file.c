@@ -499,12 +499,19 @@ void wgf_ecs_priv_scene_file_data_free(wgf_ecs_priv_scene_file_data_t *data)
     free(data);
 }
 
+#define LAYER_NAMES_MAX 32
+
 /* `path` NULL: parsed for what the file names (the lister), without logging. */
 typedef struct parser_t {
     const char *path;
     int line;
     bool failed;
     value_t *scratch; /* the parse's own: scene files parse on several workers at once natively */
+    struct {      /* the file's collider layers, by name (its `collider_layers` lines) */
+        char name[WGF_ECS_PRIV_NAME_MAX];
+        int bits;
+    } layers[LAYER_NAMES_MAX];
+    int layer_count;
 } parser_t;
 
 static void fail(parser_t *parser, const char *what, const char *word)
@@ -669,6 +676,64 @@ static bool is_layer(int kind)
            (kinds[kind].what == WGF_ACTOR_KIND_LAYER2D || kinds[kind].what == WGF_ACTOR_KIND_LAYER3D);
 }
 
+/* A `collider_layers` line's words, each name=bits, added to the file's names; false, failed,
+ * for one that isn't, a name written twice, or more than 32. */
+static bool add_layer_names(parser_t *parser, char **words)
+{
+    int i, j;
+    for (i = 1; words[i] != NULL; i++) {
+        char *eq = strchr(words[i], '='), *rest = NULL;
+        long bits;
+        if (eq != NULL) *eq = '\0';
+        errno = 0;
+        bits = eq != NULL ? strtol(eq + 1, &rest, 0) : 0;
+        if (eq == NULL || eq == words[i] || rest == eq + 1 || *rest != '\0' || errno != 0 ||
+            strlen(words[i]) >= WGF_ECS_PRIV_NAME_MAX || (words[i][0] >= '0' && words[i][0] <= '9') ||
+            words[i][0] == '-' || strchr(words[i], '|') != NULL) {
+            fail(parser, "a collider layer is name=bits, its name not starting with a digit", words[i]);
+            return false;
+        }
+        for (j = 0; j < parser->layer_count; j++) {
+            if (strcmp(parser->layers[j].name, words[i]) == 0) {
+                fail(parser, "a collider layer named twice", words[i]);
+                return false;
+            }
+        }
+        if (parser->layer_count == LAYER_NAMES_MAX) {
+            fail(parser, "more than 32 collider layers named", words[i]);
+            return false;
+        }
+        wgf_core_priv_format(parser->layers[parser->layer_count].name, WGF_ECS_PRIV_NAME_MAX, "%s", words[i]);
+        parser->layers[parser->layer_count++].bits = (int)bits;
+    }
+    return true;
+}
+
+/* A layer=, mask=, or solid_mask= written with the file's layer names (`rock|bullet`) into
+ * `out` as its number; false for a name the file doesn't have. A value written as a number is
+ * left alone (out empty). */
+static bool layer_bits(const parser_t *parser, const char *key, const char *value, char *out, size_t out_size)
+{
+    const char *at = value;
+    int bits = 0, j;
+    out[0] = '\0';
+    if (strcmp(key, "layer") != 0 && strcmp(key, "mask") != 0 && strcmp(key, "solid_mask") != 0) return true;
+    if (value[0] == '\0' || value[0] == '-' || (value[0] >= '0' && value[0] <= '9')) return true;
+    while (*at != '\0') {
+        const char *bar = strchr(at, '|');
+        const size_t length = bar != NULL ? (size_t)(bar - at) : strlen(at);
+        for (j = 0; j < parser->layer_count; j++) {
+            if (strlen(parser->layers[j].name) == length && strncmp(parser->layers[j].name, at, length) == 0) break;
+        }
+        if (j == parser->layer_count) return false;
+        bits |= parser->layers[j].bits;
+        at += length + (bar != NULL ? 1 : 0);
+        if (bar != NULL && *at == '\0') return false; /* a | with nothing after it */
+    }
+    wgf_core_priv_format(out, out_size, "%d", bits);
+    return true;
+}
+
 static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
 {
     line_t *line;
@@ -691,6 +756,8 @@ static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
     thing->count++;
     for (i = 0; i < n; i++) {
         char *eq = strchr(words[i], '=');
+        char number[16];
+        const char *text;
         int type;
         if (eq == NULL || eq == words[i]) {
             fail(parser, "a setting is key=value", words[i]);
@@ -710,14 +777,20 @@ static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
             fail(parser, "a key or value too long", words[i]);
             return true;
         }
-        if (!parse_value(type, eq + 1, parser->scratch)) {
+        number[0] = '\0';
+        if (kinds[kind].role != ROLE_BEHAVIOR && !layer_bits(parser, words[i], eq + 1, number, sizeof(number))) {
+            fail(parser, "a collider layer the file doesn't name (a `collider_layers` line above it)", eq + 1);
+            return true;
+        }
+        text = number[0] != '\0' ? number : eq + 1;
+        if (!parse_value(type, text, parser->scratch)) {
             fail(parser, "a value of the wrong shape for its key", words[i]);
             return true;
         }
         wgf_core_priv_format(line->settings[i].key, sizeof(line->settings[i].key), "%s", words[i]);
-        line->settings[i].value = (char *)malloc(strlen(eq + 1) + 1);
+        line->settings[i].value = (char *)malloc(strlen(text) + 1);
         if (line->settings[i].value == NULL) return false;
-        memcpy(line->settings[i].value, eq + 1, strlen(eq + 1) + 1);
+        memcpy(line->settings[i].value, text, strlen(text) + 1);
         line->count++;
     }
     return true;
@@ -725,11 +798,12 @@ static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
 
 wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, size_t size, const char *path)
 {
-    parser_t parser = {path, 0, false, NULL};
+    parser_t parser = {0};
     wgf_ecs_priv_scene_file_data_t *data = (wgf_ecs_priv_scene_file_data_t *)calloc(1, sizeof(*data));
     const char *p = text, *end = text + size;
     int open = -1; /* the block open, into things */
     bool header = false;
+    parser.path = path;
     parser.scratch = (value_t *)malloc(sizeof(value_t));
     if (data == NULL || parser.scratch == NULL) {
         free(data);
@@ -861,6 +935,8 @@ wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, 
                 break;
             }
             thing->from = prefab;
+        } else if (open < 0 && strcmp(words[0], "collider_layers") == 0) {
+            if (!add_layer_names(&parser, words)) break;
         } else {
             const int kind = find_kind(words[0]);
             thing_t *thing = open >= 0 ? &data->things[open] : NULL;

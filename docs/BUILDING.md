@@ -236,6 +236,7 @@ A scene file is a text file of actors -- their kinds, components, and behaviors 
 
 ```
 wgf-scene 2                     the first line: the format and its version
+collider_layers <name>=bits ... the file's names for collider layers, outside any block
 prefab <path>                   a prefab's actor, until its end: created by wgf_prefab_spawn
 actor [<path>]                  an actor created by wgf_scene_file_instantiate, until its end
   from <prefab>                 (first) starting as that prefab's tree, the lines after it
@@ -345,6 +346,8 @@ joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the la
            length=l  limits=lower,upper  limited=true|false  motor=speed,most  spring=hertz,ratio
            collide_connected=true|false  break_force=f
 ```
+
+**Collider layers by name.** A `collider_layers` line, outside any block and above its uses, names layers for the file: `collider_layers ship=1 rock=2 bullet=4`. A `layer=`, `mask=`, or `solid_mask=` below it, of a collider, an arcade body, or a physics body, is then written with the names, several joined by `|`: `collider radius=24 layer=rock mask=ship|bullet`. A value written as a number is a number as before. A name the file doesn't have, a name written twice, and more than 32 names fail the file. The names are the file's alone: they are replaced by their numbers as the file is read, a dump writes numbers, and the game's code uses the same numbers.
 
 **A whole scene** is a file too (`wgf_scene_create_from_file`, `wgf_scene.h`). A file with a layer (a top actor with a `layer2d` or `layer3d` line) or a `scene` line describes one scene: its layers are its top actors, in the order they draw, and every other actor is a block under one of them (`actor world`, then `actor world/player`). A layer's `camera=` is a reference to an actor on that layer, found once everything under the layer is created. The scene's own settings are a `scene` line in a top actor of its own, which is the scene: its name is the scene's, its behaviors and components are added to the scene, and it doesn't have actors under it.
 
