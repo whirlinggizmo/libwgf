@@ -18,6 +18,8 @@ FEATURES = {
                     "glTF files: a scene file's model path= lines"),
     'emitters': Feature('_wgf_emitter2d_create', 'wgf_emitter2d_create',
                         "particles: a scene file's emitter2d and emitter3d lines"),
+    'environments': Feature('_wgf_environment_create', 'wgf_environment_create',
+                            "environments: a scene file's layer3d environment= and background= lines"),
     'characters': Feature('_wgf_physics3d_enable_characters', 'wgf_physics3d_enable_characters',
                           "characters: a body of type character (Jolt's CharacterVirtual), in code or a scene file"),
     'vehicles': Feature('_wgf_physics3d_enable_vehicles', 'wgf_physics3d_enable_vehicles',
@@ -31,7 +33,7 @@ FEATURES = {
 }
 
 # Features a game declares; the rest are a build's.
-DECLARED = ('gltf', 'emitters', 'characters', 'vehicles', 'bitmap_fonts')
+DECLARED = ('gltf', 'emitters', 'environments', 'characters', 'vehicles', 'bitmap_fonts')
 
 
 def check(names, where):

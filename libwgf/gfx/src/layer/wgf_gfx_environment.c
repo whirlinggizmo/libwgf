@@ -8,6 +8,7 @@
 #include "data/wgf_gfx_brdf_lut.h"
 #include "material/wgf_gfx_material_priv.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "actor/wgf_gfx_actor_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
@@ -998,6 +999,12 @@ wgf_environment_t wgf_environment_create(const char *path)
 {
     ensure();
     return ensure_pool() ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_ENVIRONMENT, path) : 0;
+}
+
+/* A scene file's `environment=` and `background=`, through the pointer set as this file is linked. */
+WGF_CORE_PRIV_ON_LINK(link_scene_lines)
+{
+    wgf_gfx_priv_set_environment_create(wgf_environment_create);
 }
 
 bool wgf_gfx_priv_environment_get_lighting(wgf_handle_t environment, wgf_gfx_priv_env_lighting_t *out)

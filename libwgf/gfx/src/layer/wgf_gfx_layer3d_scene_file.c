@@ -6,6 +6,8 @@
 #include "wgf_core_format_priv.h"
 #include "wgf_layer3d.h"
 #include "wgf_light.h"
+#include "wgf_log.h"
+#include "wgf_resource.h"
 
 /* A light's and a 3D layer's scene file lines (BUILDING.md, "Scene files": light, layer3d): a
  * light created, their keys applied, and their lines written, reached by the scene file through
@@ -40,10 +42,50 @@ static void apply_light(wgf_actor_t light, const char *key, const double *n, wgf
     /* type: what it was created as */
 }
 
+/* The environment at `path` (0 for ""), the caller's reference; 0, logged once, where the
+ * application doesn't have environments. */
+static wgf_handle_t environment_at(const char *path)
+{
+    static bool logged;
+    wgf_handle_t (*const create)(const char *) = wgf_gfx_priv_get_environment_create();
+    if (path[0] == '\0') return 0;
+    if (create != NULL) return create(path);
+    if (!logged) {
+        wgf_log_error("wgf_scene_file: a layer3d's environment=%s: the application doesn't have environments (a "
+                      "game: \"environments\" in wgf.json's features; C: call wgf_environment_create)",
+                      path);
+        logged = true;
+    }
+    return 0;
+}
+
 static void apply_layer(wgf_actor_t layer, const char *key, const double *n, wgf_color_t color, bool truth,
-                        wgf_actor_t ref)
+                        const char *text, wgf_actor_t ref)
 {
     const float a = (float)n[0];
+    if (strcmp(key, "environment") == 0 || strcmp(key, "background") == 0) {
+        const wgf_handle_t environment = environment_at(text); /* the layer retains its own */
+        if (key[0] == 'e') {
+            const float intensity = wgf_layer3d_get_environment(layer) != 0
+                                        ? wgf_layer3d_get_environment_intensity(layer) : 1.0f;
+            wgf_layer3d_set_environment(layer, environment, intensity, wgf_layer3d_get_environment_rotation(layer));
+        } else {
+            wgf_layer3d_set_background(layer, environment, wgf_layer3d_get_background_blur(layer));
+        }
+        if (environment != 0) wgf_resource_release(environment);
+        return;
+    }
+    if (strcmp(key, "environment_intensity") == 0 || strcmp(key, "environment_rotation") == 0) {
+        const bool intensity = key[12] == 'i';
+        wgf_layer3d_set_environment(layer, wgf_layer3d_get_environment(layer),
+                                    intensity ? a : wgf_layer3d_get_environment_intensity(layer),
+                                    intensity ? wgf_layer3d_get_environment_rotation(layer) : a);
+        return;
+    }
+    if (strcmp(key, "background_blur") == 0) {
+        wgf_layer3d_set_background(layer, wgf_layer3d_get_background(layer), a);
+        return;
+    }
     if (strcmp(key, "camera") == 0) wgf_layer3d_set_camera(layer, ref);
     else if (strcmp(key, "ambient") == 0) {
         wgf_layer3d_set_ambient(layer, color, wgf_layer3d_get_ambient_intensity(layer));
@@ -55,10 +97,11 @@ static void apply_layer(wgf_actor_t layer, const char *key, const double *n, wgf
     else if (strcmp(key, "culling") == 0) wgf_layer3d_set_culling(layer, truth);
 }
 
-static void apply(wgf_actor_t actor, const char *key, const double *n, wgf_color_t color, bool truth, wgf_actor_t ref)
+static void apply(wgf_actor_t actor, const char *key, const double *n, wgf_color_t color, bool truth,
+                  const char *text, wgf_actor_t ref)
 {
     if (wgf_actor_get_kind(actor) == WGF_ACTOR_KIND_LIGHT) apply_light(actor, key, n, color, truth);
-    else if (wgf_actor_get_kind(actor) == WGF_ACTOR_KIND_LAYER3D) apply_layer(actor, key, n, color, truth, ref);
+    else if (wgf_actor_get_kind(actor) == WGF_ACTOR_KIND_LAYER3D) apply_layer(actor, key, n, color, truth, text, ref);
 }
 
 /* A light's line, as a scene file writes it, without its indent or end; borrowed until the next. */

@@ -292,7 +292,12 @@ light      type=directional|point|spot (directional without it; what it is creat
            (wgf_light.h; created once a layer3d has been, as a model is: before, a plain actor, warned)
 layer2d    camera=@<name> (an actor on it, or "" for none: wgf_layer2d.h)
 layer3d    camera=@<name>  ambient=#..  ambient_intensity=i  tonemap=none|neutral|aces
-           exposure=stops  culling=true|false (wgf_layer3d.h)
+           exposure=stops  culling=true|false  environment="path" (an HDR image that lights
+           it; "" none)  environment_intensity=i  environment_rotation=radians (both after
+           environment=)  background="path" (drawn behind it)  background_blur=b
+           (wgf_layer3d.h; an environment in an application with environments: one that calls
+           wgf_environment_create, or a game that declares "environments"; elsewhere none, an
+           error logged)
            (a layer: a top actor alone, in a file that describes a whole scene, below)
 each kind  visible=true|false (wgf_actor.h, true by default): false, the actor's own output
            isn't drawn, its children as they are -- a body's model that collides unseen;

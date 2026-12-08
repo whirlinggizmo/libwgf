@@ -437,6 +437,18 @@ const wgf_gfx_priv_scene3d_t *wgf_gfx_priv_get_scene3d(void)
     return scene3d;
 }
 
+static wgf_handle_t (*environment_create)(const char *path);
+
+void wgf_gfx_priv_set_environment_create(wgf_handle_t (*create)(const char *path))
+{
+    environment_create = create;
+}
+
+wgf_handle_t (*wgf_gfx_priv_get_environment_create(void))(const char *path)
+{
+    return environment_create;
+}
+
 #define BUILT_HOOKS 4
 static void (*model_built[BUILT_HOOKS])(wgf_actor_t root); /* the ecs's scene files', physics' */
 

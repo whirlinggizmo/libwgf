@@ -264,7 +264,12 @@ static const kind_t kinds[] = {
       {"ambient_intensity", V_NUM},
       {"tonemap", V_TONEMAP},
       {"exposure", V_NUM},
-      {"culling", V_BOOL}},
+      {"culling", V_BOOL},
+      {"environment", V_TEXT},
+      {"environment_intensity", V_NUM},
+      {"environment_rotation", V_NUM},
+      {"background", V_TEXT},
+      {"background_blur", V_NUM}},
      false},
     {"scene", ROLE_SCENE, 0, {{"opaque", V_BOOL}, {"pausing", V_BOOL}, {"wait_loads", V_BOOL}}, false},
 };
@@ -1087,7 +1092,8 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case KIND + WGF_ACTOR_KIND_LAYER3D: { /* through the 3D side's hooks: one wasn't made without them */
             const wgf_gfx_priv_scene3d_t *hooks = wgf_gfx_priv_get_scene3d();
             if (hooks == NULL || (int)wgf_actor_get_kind(actor) != what_of(kind) - KIND) break;
-            hooks->apply(actor, key, v->n, v->colors[0], v->truth, type == V_REF ? reference(actor, v->text) : 0);
+            hooks->apply(actor, key, v->n, v->colors[0], v->truth, v->text,
+                         type == V_REF ? reference(actor, v->text) : 0);
             break;
         }
         case KIND + WGF_ACTOR_KIND_LAYER2D:

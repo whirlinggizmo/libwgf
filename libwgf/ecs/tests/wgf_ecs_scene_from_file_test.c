@@ -11,6 +11,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_core_resource_priv.h"
+#include "wgf_environment.h"
 #include "wgf_fs.h"
 #include "wgf_layer2d.h"
 #include "wgf_layer3d.h"
@@ -91,6 +92,8 @@ static const char pause_text[] =
     "end\n"
     "actor world\n"
     "  layer3d camera=@eye ambient=#102030 ambient_intensity=0.5 tonemap=aces exposure=1 culling=false\n"
+    "  layer3d environment=\"from_file/sky.hdr\" environment_intensity=2 environment_rotation=0.5\n"
+    "  layer3d background=\"from_file/sky.hdr\" background_blur=0.25\n"
     "end\n"
     "actor world/eye\n"
     "  camera3d fov=1 clip=0.5,200 orthographic=true ortho_height=4\n"
@@ -213,6 +216,17 @@ int main(void)
                wgf_layer3d_get_tonemap(world) == WGF_LAYER3D_TONEMAP_ACES && near(wgf_layer3d_get_exposure(world), 1) &&
                !wgf_layer3d_is_culling(world),
            "a 3D layer's keys");
+    {
+        /* the environment part linked, as an application that creates one links it: a file that
+           doesn't load is still the layer's, FAILED */
+        const wgf_environment_t sky = wgf_environment_create("from_file/sky.hdr");
+        expect(sky != 0 && wgf_layer3d_get_environment(world) == sky && wgf_layer3d_get_background(world) == sky &&
+                   near(wgf_layer3d_get_environment_intensity(world), 2) &&
+                   near(wgf_layer3d_get_environment_rotation(world), 0.5f) &&
+                   near(wgf_layer3d_get_background_blur(world), 0.25f),
+               "a 3D layer's environment and background, with their settings");
+        wgf_resource_release(sky);
+    }
     expect(wgf_actor_get_kind(lamp) == WGF_ACTOR_KIND_LIGHT && wgf_light_get_type(lamp) == WGF_LIGHT_TYPE_SPOT &&
                wgf_light_get_color(lamp) == 0xFF8000FFu && near(wgf_light_get_intensity(lamp), 2) &&
                near(wgf_light_get_range(lamp), 10) && near(wgf_light_get_spot_inner_angle(lamp), 0.25f) &&
