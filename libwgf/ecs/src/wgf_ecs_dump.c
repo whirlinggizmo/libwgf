@@ -198,7 +198,7 @@ static void dump_emitter(out_t *out, wgf_actor_t actor)
 static void dump_model(out_t *out, wgf_actor_t actor)
 {
     const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks(); /* set: there is a model */
-    float params[4];
+    float params[4], roughness, metallic;
     int count, i;
     const char *shape = hooks->describe(actor, params, &count);
     const char *path = hooks->get_path(actor);
@@ -210,6 +210,9 @@ static void dump_model(out_t *out, wgf_actor_t actor)
         for (i = 0; i < count; i++) put(out, i == 0 ? "%.9g" : ",%.9g", params[i]);
     }
     put_color(out, "tint", hooks->get_tint(actor));
+    if (hooks->get_surface(actor, &roughness, &metallic)) {
+        put(out, " roughness=%.9g metallic=%.9g", roughness, metallic);
+    }
     put(out, " cast_shadows=%s receive_shadows=%s", hooks->get_shadows(actor, true) ? "true" : "false",
         hooks->get_shadows(actor, false) ? "true" : "false");
     end_kind(out, actor);
@@ -243,6 +246,15 @@ static bool shadows_changed(wgf_actor_t model)
            !(hooks->get_shadows(model, true) && hooks->get_shadows(model, false));
 }
 
+/* Whether a model is drawn with a material of its own, whose numbers its line then writes. */
+static bool surface_changed(wgf_actor_t model)
+{
+    const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
+    float roughness, metallic;
+    return hooks != NULL && wgf_actor_get_kind(model) == WGF_ACTOR_KIND_MODEL &&
+           hooks->get_surface(model, &roughness, &metallic);
+}
+
 /* `e`'s lines, a level in from its block's: its kind's (for a glTF file's node, which its
  * file creates, only its shadows, visibility, and pickability where they aren't the default), then its
  * transform, components, and behaviors. */
@@ -251,10 +263,15 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
     const wgf_vec3_t p = wgf_actor_get_position(e), r = wgf_actor_get_rotation(e), s = wgf_actor_get_scale(e);
     int i, b;
     if (from_file(e) && wgf_actor_get_kind(e) == WGF_ACTOR_KIND_MODEL &&
-        (shadows_changed(e) || !wgf_actor_is_visible(e) || !wgf_actor_is_pickable(e))) {
+        (shadows_changed(e) || surface_changed(e) || !wgf_actor_is_visible(e) || !wgf_actor_is_pickable(e))) {
         /* a file's node's own kind line: only what the file doesn't provide it */
         const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
-        put(out, "%s    model cast_shadows=%s receive_shadows=%s", pad, hooks->get_shadows(e, true) ? "true" : "false",
+        float roughness, metallic;
+        put(out, "%s    model", pad);
+        if (hooks->get_surface(e, &roughness, &metallic)) {
+            put(out, " roughness=%.9g metallic=%.9g", roughness, metallic);
+        }
+        put(out, " cast_shadows=%s receive_shadows=%s", hooks->get_shadows(e, true) ? "true" : "false",
             hooks->get_shadows(e, false) ? "true" : "false");
         end_kind(out, e);
     }

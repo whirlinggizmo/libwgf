@@ -227,6 +227,8 @@ static const kind_t kinds[] = {
       {"torus", V_NUM4},
       {"path", V_TEXT},
       {"tint", V_COLOR},
+      {"roughness", V_NUM},
+      {"metallic", V_NUM},
       {"cast_shadows", V_BOOL},
       {"receive_shadows", V_BOOL},
       {"visible", V_BOOL},
@@ -875,7 +877,22 @@ typedef struct after_t { /* what happens once the actor is placed: a burst or a 
     int burst;
     float prewarm;
     bool play;
+    bool surface[2]; /* a model's roughness and metallic, set once its mesh is */
+    float surface_value[2];
 } after_t;
+
+/* A model's roughness= and metallic=, applied once its lines have provided it its mesh. */
+static void apply_surface(wgf_actor_t model, const after_t *after)
+{
+    const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
+    int i;
+    for (i = 0; i < 2; i++) {
+        if (!after->surface[i] || hooks == NULL || hooks->set_surface(model, i == 1, after->surface_value[i])) continue;
+        wgf_log_warn("wgf_scene_file: model %s=: not set: a glTF file's root (set it in a node's block), a model "
+                     "without a mesh, or a custom material",
+                     i == 1 ? "metallic" : "roughness");
+    }
+}
 
 static float f(const value_t *v, int i)
 {
@@ -1072,6 +1089,11 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
                 hooks->set_tint(actor, v->colors[0]);
                 break;
             }
+            if (strcmp(key, "roughness") == 0 || strcmp(key, "metallic") == 0) {
+                after->surface[key[0] == 'm'] = true;
+                after->surface_value[key[0] == 'm'] = f(v, 0);
+                break;
+            }
             if (strcmp(key, "path") == 0) {
                 hooks->set_path(actor, v->text);
                 break;
@@ -1208,7 +1230,7 @@ static void settle(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_ac
 {
     const thing_t *block = &data->things[thing];
     const setting_t *camera = NULL;
-    after_t after = {0, 0.0f, false};
+    after_t after = {0};
     int i, j, kind = -1;
     if (block->kind < 0 || !is_layer(block->kind)) return;
     for (i = 0; i < block->count; i++) {
@@ -1337,7 +1359,7 @@ static void make_children_of(const wgf_ecs_priv_scene_file_data_t *data, int thi
 /* Block `thing`'s lines on a glTF file's node, which the file made: its kind the file's. */
 static void overlay(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t node, int depth)
 {
-    after_t after = {0, 0.0f, false};
+    after_t after = {0};
     int behavior = 0;
     const int kind = kind_of(data, thing);
     if (kind >= 0 && kinds[kind].role == ROLE_KIND && (int)kinds[kind].what != (int)wgf_actor_get_kind(node)) {
@@ -1346,6 +1368,7 @@ static void overlay(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_a
     }
     remember(thing, node, true);
     apply_thing(data, &data->things[thing], node, &after, &behavior, 0);
+    apply_surface(node, &after);
     make_children_of(data, thing, node, depth);
     wgf_actor_snap(node);
     if (after.play) wgf_voice_play(wgf_actor_get_voice(node));
@@ -1355,7 +1378,7 @@ static void overlay(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_a
  * is, its smoothing ended: so what is made with it (a burst) starts there. */
 static wgf_actor_t make(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent, int depth)
 {
-    after_t after = {0, 0.0f, false};
+    after_t after = {0};
     int behavior = 0;
     const thing_t *block = &data->things[thing];
     const wgf_actor_t actor = make_kind(data, thing);
@@ -1364,6 +1387,7 @@ static wgf_actor_t make(const wgf_ecs_priv_scene_file_data_t *data, int thing, w
     if (block->name[0] != '\0' && (!block->prefab || block->parent >= 0)) wgf_actor_set_name(actor, block->name);
     remember(thing, actor, false);
     apply_thing(data, block, actor, &after, &behavior, 0);
+    apply_surface(actor, &after);
     make_children_of(data, thing, actor, depth);
     settle(data, thing, actor);
     if (depth == 0 && placement.set) {
@@ -1658,8 +1682,9 @@ int wgf_ecs_priv_scene_file_kind_of(const wgf_ecs_priv_scene_file_data_t *data, 
 
 void wgf_ecs_priv_scene_file_apply(wgf_actor_t actor, int kind, const setting_t *setting, int behavior)
 {
-    after_t after = {0, 0.0f, false}; /* a voice's play isn't played again */
+    after_t after = {0}; /* a voice's play isn't played again */
     apply_setting(actor, kind, setting, &scratch, &after, behavior);
+    apply_surface(actor, &after);
 }
 
 void wgf_ecs_priv_scene_file_apply_sound(wgf_actor_t actor, const line_t *line)
@@ -1677,7 +1702,7 @@ int wgf_ecs_priv_scene_file_made_as(const wgf_ecs_priv_scene_file_data_t *data, 
 /* The scene's own block on `scene`: its name and its lines. */
 static void apply_scene(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t scene)
 {
-    after_t after = {0, 0.0f, false};
+    after_t after = {0};
     int behavior = 0;
     if (data->things[thing].name[0] != '\0') wgf_actor_set_name(scene, data->things[thing].name);
     remember(thing, scene, true); /* as a file's node is: changed in place, never removed */

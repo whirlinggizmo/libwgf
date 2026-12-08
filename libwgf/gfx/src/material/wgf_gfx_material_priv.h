@@ -102,6 +102,10 @@ typedef struct wgf_gfx_priv_material_t {
 /* The material, without logging; NULL for 0 or a handle that isn't one. */
 const wgf_gfx_priv_material_t *wgf_gfx_priv_material_get(wgf_material_t material);
 
+/* A new material drawing as `material` does, its textures referenced again. 0 for a custom
+ * material, or a handle that isn't one. */
+wgf_material_t wgf_gfx_priv_material_copy(wgf_material_t material);
+
 /* A new material drawing as `material` does but white (its base color 1, 1, 1, 1), its
  * textures referenced again: what merged meshes draw a group with once its colors are in the
  * vertices (wgf_gfx_mesh_merge.c). 0 for a custom material, or a handle that isn't one. */

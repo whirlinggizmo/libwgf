@@ -282,7 +282,12 @@ model      a glTF file, path="path" (its nodes created under it once it loads; i
            cylinder=r,h,segments | cone=r,h,segments | capsule=r,h,rings,segments |
            torus=r,thickness,rings,segments; and tint=#.., cast_shadows=true|false,
            receive_shadows=true|false (wgf_model.h; both true by default) (created once a
-           layer3d has been, as it is drawn on one: before, a plain actor, warned)
+           layer3d has been, as it is drawn on one: before, a plain actor, warned);
+           roughness=0..1  metallic=0..1: each of its mesh's slots is drawn with a material
+           of the model's own (wgf_model_set_material), a copy of the mesh's with that
+           number, so a prefab's paint or glass is retained without code; refused, warned, on
+           a glTF file's root (which doesn't draw: set them in a node's block), a model
+           without a mesh, and a custom material
 camera2d   zoom=z (wgf_camera2d.h): a 2D layer's camera, the layer naming it (camera=@<name>)
 camera3d   fov=radians  clip=near,far  orthographic=true|false  ortho_height=h (wgf_camera3d.h)
 light      type=directional|point|spot (directional without it; what it is created as)
@@ -366,7 +371,7 @@ end
 
 In such a file a top actor that isn't a layer is refused, as are a layer in a prefab or inside another actor, and a second `scene` block; and the file isn't instantiated (`wgf_scene_file_instantiate` returns 0, logged), a layer never being placed under a parent. Its prefabs are spawned as any file's. A file without layers is content, instantiated under a layer made in code, and can hold cameras and lights too. A scene's file loaded again in place changes the scene as it changes actors: its settings, a layer new to the file created and added in the file's order, one gone destroyed, a light of another type made again, and each layer's camera found again.
 
-**A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `cast_shadows=false`). They are created once the file has loaded, the scene file deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene file:
+**A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `roughness=0.2`, `cast_shadows=false`). They are created once the file has loaded, the scene file deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene file:
 
 ```
 actor track

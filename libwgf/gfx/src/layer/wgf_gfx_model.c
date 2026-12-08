@@ -202,9 +202,47 @@ static bool get_shadows(wgf_actor_t model, bool cast)
     return actor_ptr != NULL && !(cast ? actor_ptr->as.model.shadow_off : actor_ptr->as.model.receive_off);
 }
 
+static bool set_surface(wgf_actor_t model, bool metallic, float value)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    const wgf_mesh_t mesh = actor_ptr != NULL ? actor_ptr->as.model.mesh : 0;
+    const int count = wgf_mesh_get_material_count(mesh);
+    bool done = count > 0;
+    int slot;
+    if (actor_ptr == NULL || actor_ptr->as.model.file_root) return false;
+    for (slot = 0; slot < count && slot < WGF_GFX_PRIV_MODEL_MATERIAL_SLOTS; slot++) {
+        wgf_material_t own;
+        actor_ptr = model_of(model); /* resolved again: a material set may have moved the pool */
+        own = actor_ptr->as.model.materials != NULL ? actor_ptr->as.model.materials[slot] : 0;
+        if (own == 0) {
+            own = wgf_gfx_priv_material_copy(wgf_mesh_get_material(mesh, slot));
+            if (own == 0) {
+                done = false; /* a custom material: its numbers are its shader's */
+                continue;
+            }
+            wgf_model_set_material(model, slot, own);
+            wgf_core_priv_resource_release(own); /* the model retains its own */
+        }
+        if (!wgf_material_set_float(own, metallic ? "metallic" : "roughness", value)) done = false;
+    }
+    return done;
+}
+
+static bool get_surface(wgf_actor_t model, float *roughness, float *metallic)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = model_of(model);
+    const wgf_gfx_priv_material_t *own;
+    if (actor_ptr == NULL || actor_ptr->as.model.materials == NULL) return false;
+    own = wgf_gfx_priv_material_get(actor_ptr->as.model.materials[0]);
+    if (own == NULL || own->custom != NULL) return false;
+    *roughness = own->roughness;
+    *metallic = own->metallic;
+    return true;
+}
+
 static const wgf_gfx_priv_model_hooks_t hooks = {create_empty, set_shape,          describe, wgf_model_set_tint,
                                                   wgf_model_get_tint, set_path, get_path, set_shadows,
-                                                  get_shadows};
+                                                  get_shadows,  set_surface, get_surface};
 
 void wgf_gfx_priv_model_install(void)
 {

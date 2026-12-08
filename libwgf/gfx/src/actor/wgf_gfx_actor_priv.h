@@ -363,6 +363,12 @@ typedef struct wgf_gfx_priv_model_hooks_t {
     /* whether it casts (`cast`) or receives shadows, set and read without the shadow part */
     void (*set_shadows)(wgf_actor_t model, bool cast, bool on);
     bool (*get_shadows)(wgf_actor_t model, bool cast);
+    /* A scene file's roughness= (or, `metallic`, its metallic=): each of the mesh's slots drawn with a
+     * material of the model's own, a copy of the mesh's where it doesn't have one, with that number.
+     * False for a glTF file's root, a model without a mesh, and a custom material. get_surface
+     * returns whether slot 0 is drawn with a material of the model's own, and its two numbers. */
+    bool (*set_surface)(wgf_actor_t model, bool metallic, float value);
+    bool (*get_surface)(wgf_actor_t model, float *roughness, float *metallic);
 } wgf_gfx_priv_model_hooks_t;
 void wgf_gfx_priv_set_model_hooks(const wgf_gfx_priv_model_hooks_t *hooks);
 const wgf_gfx_priv_model_hooks_t *wgf_gfx_priv_get_model_hooks(void);

@@ -532,7 +532,8 @@ int main(void)
                                              "  transform rotation=0.5,0,0 scale=2,2,2\n"
                                              "end\n"
                                              "actor car\n"
-                                             "  model cube=2,1,4 tint=#FF0000FF cast_shadows=false\n"
+                                             "  model roughness=0.25 cube=2,1,4 tint=#FF0000FF\n"
+                                             "  model metallic=0.5 cast_shadows=false\n"
                                              "  motion\n"
                                              "end\n"
                                              "actor wall\n"
@@ -568,10 +569,15 @@ int main(void)
                    wgf_model_get_tint(car) == 0xFF0000FFu,
                "a model: its generated mesh (the same, shared) and its tint");
         wgf_resource_release(cube); /* the reference the comparison obtained */
+        expect(wgf_model_get_material(car, 0) != wgf_mesh_get_material(cube, 0) &&
+                   near(wgf_material_get_float(wgf_model_get_material(car, 0), "roughness"), 0.25f) &&
+                   near(wgf_material_get_float(wgf_model_get_material(car, 0), "metallic"), 0.5f) &&
+                   near(wgf_material_get_float(wgf_mesh_get_material(cube, 0), "roughness"), 0.5f),
+               "roughness= and metallic=, before its shape or after: a material of its own, the mesh's as it was");
         expect(!wgf_model_is_shadow_casting(car) && wgf_model_is_shadow_receiving(car),
                "its shadows: cast_shadows=false, receiving as a model does");
-        expect(strstr(wgf_world_dump(), "model cube=2,1,4 tint=#FF0000FF cast_shadows=false receive_shadows=true\n") !=
-                   NULL,
+        expect(strstr(wgf_world_dump(), "model cube=2,1,4 tint=#FF0000FF roughness=0.25 metallic=0.5 "
+                                        "cast_shadows=false receive_shadows=true\n") != NULL,
                "dumped as it was written");
         expect(!wgf_actor_is_visible(wgf_actor_find(layer, "wall")) && wgf_actor_is_visible(car),
                "visible=false: the actor's own output off (a body's model, say), and only its");
@@ -708,7 +714,7 @@ int main(void)
                                                "  model path=models/track.gltf\n"
                                                "end\n"
                                                "actor track/road\n"
-                                               "  model cast_shadows=false visible=false\n"
+                                               "  model roughness=0.75 cast_shadows=false visible=false\n"
                                                "  motion damping=0.5\n"
                                                "  behavior name=Surface grip=1 next=@../gates/gate_0/gate\n"
                                                "end\n"
@@ -762,6 +768,9 @@ int main(void)
         expect(road != 0 && wgf_actor_get_kind(road) == WGF_ACTOR_KIND_MODEL && wgf_model_get_mesh(road) != 0 &&
                    wgf_actor_has_component(road, WGF_COMPONENT_MOTION) && near(wgf_motion_get_damping(road), 0.5f),
                "the file's node, its kind and mesh the file's, the block's lines on it");
+        expect(wgf_model_get_material(road, 0) != wgf_mesh_get_material(wgf_model_get_mesh(road), 0) &&
+                   near(wgf_material_get_float(wgf_model_get_material(road, 0), "roughness"), 0.75f),
+               "a node's roughness=: a copy of its file's material, with that number");
         expect(gate_0 != 0 && near(wgf_actor_get_position(gate_0).x, 5) && gate != 0 &&
                    wgf_actor_get_parent(gate) == gate_0 && wgf_actor_has_component(gate, WGF_COMPONENT_LIFETIME),
                "a node left where the file placed it, and a new actor created under it");
@@ -782,8 +791,8 @@ int main(void)
         dump = copy_of(wgf_world_dump());
         if (getenv("WGF_TEST_SHOW")) printf("%s", dump);
         expect(dump != NULL && strstr(dump, "actor \"track\"\n    model path=\"models/track.gltf\"") != NULL &&
-                   strstr(dump, "actor \"track/road\"\n    model cast_shadows=false receive_shadows=true "
-                                "visible=false\n    transform") != NULL &&
+                   strstr(dump, "actor \"track/road\"\n    model roughness=0.75 metallic=1 cast_shadows=false "
+                                "receive_shadows=true visible=false\n    transform") != NULL &&
                    strstr(dump, "actor \"track/gates\"\n    transform") != NULL &&
                    strstr(dump, "actor \"track/gates/gate_0/gate\"\n") != NULL &&
                    strstr(dump, "actor \"road\"") == NULL,

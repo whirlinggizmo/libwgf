@@ -669,7 +669,7 @@ Racer (milestone 2), from step 9: the game-developer session's part 5, a sky and
 - **Workaround:** a material a part in `Car.hx`, 20 lines
 - **Cost:** 10 minutes
 - **Found by:** the racer's session (its E5)
-- **Triage:** milestone 2.5's (ROADMAP.md, "From the racer's friction")
+- **Triage:** fixed 2026-12-08: `model roughness= metallic=` (HISTORY.md, "A model's roughness and metallic in its scene file line")
 
 ### Racer: the environments libwgf carried, and where an environment's sun is
 
