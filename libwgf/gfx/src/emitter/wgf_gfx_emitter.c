@@ -458,7 +458,7 @@ static void update(float dt)
 static void emitter_free(wgf_gfx_priv_emitter_t *e)
 {
     if (e == NULL) return;
-    if (e->texture != 0) wgf_resource_release(e->texture);
+    if (e->texture != 0) wgf_core_priv_resource_release(e->texture);
     free(e->ring);
     free(e);
 }
@@ -609,7 +609,7 @@ bool wgf_gfx_priv_emitter_set_texture(wgf_gfx_priv_emitter_t *e, wgf_texture_t t
 {
     if (!is_texture(texture)) return false;
     if (texture != 0) wgf_gfx_priv_texture_retain(texture); /* before the release, in case it is the same */
-    if (e->texture != 0) wgf_resource_release(e->texture);
+    if (e->texture != 0) wgf_core_priv_resource_release(e->texture);
     e->texture = texture;
     return true;
 }

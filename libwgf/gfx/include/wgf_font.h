@@ -51,7 +51,7 @@ typedef wgf_handle_t wgf_font_t;
  * Returns 0 only if there isn't room for another font. A font that can't be loaded FAILED.
  * A bitmap font also FAILED for a channel-packed .fnt, a page or number out of range, a
  * character given twice, or no glyphs. */
-WGF_API wgf_font_t wgf_font_create(const char *path);
+WGF_API_CREATE wgf_font_t wgf_font_create(const char *path);
 
 /* Enables bitmap fonts (a .fnt, or an image of glyphs: see wgf_font_create), or reports whether
  * they are enabled.

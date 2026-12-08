@@ -13,6 +13,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Images on the CPU, raylib's Image: a resource of a pool of its own ("gfx.image"),
  * pixels in memory and nothing on the GPU, so they load and are made headless too. One
@@ -221,12 +222,12 @@ wgf_image_t wgf_gfx_priv_image_add(int width, int height, unsigned char **pixels
 
 /* --- the public API --------------------------------------------------------- */
 
-wgf_image_t wgf_image_create(const char *path)
+wgf_image_t wgf_gfx_priv_image_create(const char *path)
 {
     return ensure_started() ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_IMAGE, path) : 0;
 }
 
-wgf_image_t wgf_image_create_color(int width, int height, wgf_color_t color)
+wgf_image_t wgf_gfx_priv_image_create_color(int width, int height, wgf_color_t color)
 {
     unsigned char *pixels;
     const wgf_image_t image = wgf_gfx_priv_image_add(width, height, &pixels, "wgf_image_create_color");
@@ -299,4 +300,17 @@ wgf_fs_task_t wgf_image_save(wgf_image_t image, const char *path)
     task = wgf_fs_write(path, png, size); /* copied before it returns */
     free(png);
     return task;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_image_t wgf_image_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_image_create(path));
+}
+
+wgf_image_t wgf_image_create_color(int width, int height, wgf_color_t color)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_image_create_color(width, height, color));
 }

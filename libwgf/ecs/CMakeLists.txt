@@ -36,6 +36,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ecs wgf_ecs_scene_file_test)
     wgf_test(ecs wgf_ecs_scene_test)
     wgf_test(ecs wgf_ecs_scene_from_file_test)
+    wgf_test(ecs wgf_ecs_scene_owner_test)
     wgf_test(ecs wgf_ecs_tilemap_test)
     if(EMSCRIPTEN)
         # an application of actors and components that doesn't call the arcade bodies, box

@@ -8,6 +8,7 @@
 #include "wgf_light.h"
 #include "wgf_log.h"
 #include "wgf_resource.h"
+#include "wgf_core_resource_priv.h"
 
 /* A light's and a 3D layer's scene file lines (BUILDING.md, "Scene files": light, layer3d): a
  * light created, their keys applied, and their lines written, reached by the scene file through
@@ -72,7 +73,7 @@ static void apply_layer(wgf_actor_t layer, const char *key, const double *n, wgf
         } else {
             wgf_layer3d_set_background(layer, environment, wgf_layer3d_get_background_blur(layer));
         }
-        if (environment != 0) wgf_resource_release(environment);
+        if (environment != 0) wgf_core_priv_resource_release(environment);
         return;
     }
     if (strcmp(key, "environment_intensity") == 0 || strcmp(key, "environment_rotation") == 0) {

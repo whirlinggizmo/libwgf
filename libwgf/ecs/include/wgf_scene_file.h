@@ -108,7 +108,7 @@ WGF_API bool wgf_scene_file_is_arcade3d_enabled(void);
 
 /* Creates the scene file at `path`, and starts loading it. The same path again returns the same
  * scene file, with one more reference. Returns 0 only when there isn't room for another scene. */
-WGF_API wgf_scene_file_t wgf_scene_file_create(const char *path);
+WGF_API_CREATE wgf_scene_file_t wgf_scene_file_create(const char *path);
 
 /* Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
  *

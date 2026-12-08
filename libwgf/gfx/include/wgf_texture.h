@@ -58,7 +58,7 @@ typedef enum wgf_texture_filter_t {
  *
  * Returns 0 only if there isn't room for another texture. A path or file that can't be
  * loaded returns a texture that FAILED. */
-WGF_API wgf_texture_t wgf_texture_create(const char *path);
+WGF_API_CREATE wgf_texture_t wgf_texture_create(const char *path);
 
 /* Creates a render target: a texture to draw into, `width` by `height` pixels.
  *
@@ -74,7 +74,7 @@ WGF_API wgf_texture_t wgf_texture_create(const char *path);
  *
  * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (in init or later)
  * (logged). */
-WGF_API wgf_texture_t wgf_texture_create_target(int width, int height);
+WGF_API_CREATE wgf_texture_t wgf_texture_create_target(int width, int height);
 
 /* Creates a texture in code, `width` by `height` pixels of RGBA, transparent black until
  * written.
@@ -83,7 +83,7 @@ WGF_API wgf_texture_t wgf_texture_create_target(int width, int height);
  * numbers: READY at once, without a path or mipmaps.
  *
  * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged). */
-WGF_API wgf_texture_t wgf_texture_create_blank(int width, int height);
+WGF_API_CREATE wgf_texture_t wgf_texture_create_blank(int width, int height);
 /* Writes every pixel of a texture created blank, copied from `data`.
  *
  * - `data` is RGBA, 8 bits each, rows from the top: width x height x 4 bytes.
@@ -117,7 +117,7 @@ WGF_API bool wgf_texture_write(wgf_texture_t texture, const unsigned char *data,
  *
  * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
  * outside the texture (once that is READY, or within a view's region) (logged). */
-WGF_API wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height);
+WGF_API_CREATE wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height);
 /* Returns the texture a view is part of, and its region of it in texels (x, y, width,
  * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
  * handle that isn't a texture: 0, and all 0. */

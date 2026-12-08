@@ -63,7 +63,7 @@ typedef enum wgf_cubemap_layout_t {
  *
  * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there isn't room
  * for another cubemap. */
-WGF_API wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout);
+WGF_API_CREATE wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout);
 
 /* Creates a cubemap from six image files, one for each face.
  *
@@ -73,7 +73,7 @@ WGF_API wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t 
  * - wgf_resource_get_path returns +X's file.
  *
  * Returns 0 for a NULL path, or if there isn't room for another cubemap. */
-WGF_API wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negative_x,
+WGF_API_CREATE wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negative_x,
                                                const char *positive_y, const char *negative_y,
                                                const char *positive_z, const char *negative_z);
 

@@ -6,6 +6,7 @@
 #include <string.h>
 
 #include "actor/wgf_gfx_actor_priv.h"
+#include "wgf_core_resource_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_core_part_priv.h"
@@ -543,6 +544,7 @@ static void free_actor(wgf_actor_t actor)
     free(actor_ptr->children);
     free(actor_ptr->previous);
     wgf_core_priv_handle_pool_free(&actor_pool, actor);
+    wgf_core_priv_resource_owner_gone(actor); /* the references it was given as the resource owner */
 }
 
 /* `actor`'s paused_tree and unsuspendable_tree made again from its parent's and its own flags,

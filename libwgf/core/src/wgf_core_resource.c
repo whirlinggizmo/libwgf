@@ -2,6 +2,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "wgf_core_load_priv.h"
@@ -320,7 +321,100 @@ const char *wgf_resource_get_path(wgf_handle_t resource)
     return record_ptr != NULL && record_ptr->status == WGF_RESOURCE_STATUS_READY ? record_ptr->found : "";
 }
 
+/* ---- owners (wgf_resource.h) ----------------------------------------------------------
+ * A list of the references given to owners, one entry a reference: an owner's actor and the
+ * resource. A resource's header counts its entries, so a release looks at the list only for a
+ * resource that has one. */
+
+typedef struct owned_t {
+    wgf_handle_t owner, resource;
+} owned_t;
+
+static struct {
+    owned_t *at;
+    int count, capacity;
+    wgf_handle_t owner; /* the one set; 0 none */
+} owned;
+
+bool wgf_resource_set_owner(wgf_handle_t owner)
+{
+    if (owner != 0 && !wgf_handle_is_alive(owner)) return false;
+    owned.owner = owner;
+    return true;
+}
+
+wgf_handle_t wgf_resource_get_owner(void)
+{
+    if (owned.owner != 0 && !wgf_handle_is_alive(owned.owner)) owned.owner = 0; /* destroyed: none */
+    return owned.owner;
+}
+
+wgf_handle_t wgf_core_priv_resource_own(wgf_handle_t resource)
+{
+    const wgf_handle_t owner = resource != 0 ? wgf_resource_get_owner() : 0;
+    wgf_core_priv_resource_t *record_ptr = owner != 0 ? wgf_core_priv_resource_get(resource) : NULL;
+    if (record_ptr == NULL || record_ptr->permanent) return resource;
+    if (owned.count == owned.capacity) {
+        const int capacity = owned.capacity > 0 ? owned.capacity * 2 : 64;
+        owned_t *grown = (owned_t *)realloc(owned.at, sizeof(owned_t) * (size_t)capacity);
+        if (grown == NULL) return resource; /* the caller's, as without an owner */
+        owned.at = grown;
+        owned.capacity = capacity;
+    }
+    owned.at[owned.count].owner = owner;
+    owned.at[owned.count].resource = resource;
+    owned.count++;
+    record_ptr->owned++;
+    return resource;
+}
+
+void wgf_core_priv_resource_owner_gone(wgf_handle_t owner)
+{
+    int i = 0;
+    while (i < owned.count) { /* a release may free a resource whose free releases others: look again each time */
+        wgf_handle_t resource;
+        wgf_core_priv_resource_t *record_ptr;
+        if (owned.at[i].owner != owner) {
+            i++;
+            continue;
+        }
+        resource = owned.at[i].resource;
+        owned.at[i] = owned.at[--owned.count];
+        record_ptr = wgf_handle_is_alive(resource) ? wgf_core_priv_resource_get(resource) : NULL;
+        if (record_ptr == NULL) continue; /* its kind stopped before its owner went */
+        if (record_ptr->owned > 0) record_ptr->owned--;
+        wgf_core_priv_resource_release(resource);
+    }
+    if (owned.owner == owner) owned.owner = 0;
+}
+
+void wgf_core_priv_resource_deinit(void)
+{
+    free(owned.at);
+    memset(&owned, 0, sizeof(owned));
+}
+
+/* The application's release: where an owner holds a reference to `resource`, that one is
+ * released (the owner set's first, else any), so the owner doesn't release it again. */
 bool wgf_resource_release(wgf_handle_t resource)
+{
+    wgf_core_priv_resource_t *record_ptr = resource != 0 ? wgf_core_priv_resource_get(resource) : NULL;
+    if (record_ptr != NULL && record_ptr->owned > 0) {
+        int i, at = -1;
+        for (i = 0; i < owned.count; i++) {
+            if (owned.at[i].resource != resource) continue;
+            at = i;
+            if (owned.at[i].owner == owned.owner) break;
+        }
+        if (at >= 0) {
+            owned.at[at] = owned.at[--owned.count];
+            record_ptr->owned--;
+        }
+    }
+    return wgf_core_priv_resource_release(resource);
+}
+
+bool wgf_core_priv_resource_release(wgf_handle_t resource)
 {
     wgf_core_priv_handle_pool_t *pool_ptr = pool_of(resource);
     wgf_core_priv_resource_t *record_ptr = wgf_core_priv_resource_get(resource);

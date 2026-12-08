@@ -33,13 +33,13 @@ typedef wgf_handle_t wgf_text_buffer_t;
  *
  * Returns 0 only if there isn't room for another buffer. A path or file that can't be loaded
  * returns a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails. */
-WGF_API wgf_text_buffer_t wgf_text_buffer_create(const char *path);
+WGF_API_CREATE wgf_text_buffer_t wgf_text_buffer_create(const char *path);
 
 /* Creates a text buffer holding `text` (NULL is ""), READY at once.
  *
  * Returns 0 if there isn't room for another buffer or enough memory, or `text` is over 16 MiB
  * (logged). */
-WGF_API wgf_text_buffer_t wgf_text_buffer_create_text(const char *text);
+WGF_API_CREATE wgf_text_buffer_t wgf_text_buffer_create_text(const char *text);
 
 /* Sets or gets the buffer's text.
  *

@@ -204,7 +204,7 @@ static void free_animation(animation_t *anim)
     }
     free(anim->map);
     free(anim->moved);
-    if (anim->source != 0) wgf_resource_release(anim->source);
+    if (anim->source != 0) wgf_core_priv_resource_release(anim->source);
     free(anim);
 }
 
@@ -1148,7 +1148,7 @@ bool wgf_model_set_animations(wgf_actor_t model, wgf_mesh_t clips)
     if (anim == NULL) return false;
     if (clips == anim->source) return true;
     if (clips != 0) wgf_gfx_priv_mesh_retain(clips);
-    if (anim->source != 0) wgf_resource_release(anim->source);
+    if (anim->source != 0) wgf_core_priv_resource_release(anim->source);
     anim->source = clips;
     free(anim->map);
     free(anim->moved);

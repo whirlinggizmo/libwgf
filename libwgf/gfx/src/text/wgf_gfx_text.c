@@ -11,6 +11,7 @@
 #include "wgf_core_handle_priv.h"
 #include "wgf_font.h"
 #include "wgf_resource.h"
+#include "wgf_core_resource_priv.h"
 
 /* Text actors: a string in a font, laid out and drawn by its layer each frame, as
  * libwgt's are in its canvas. */
@@ -64,7 +65,7 @@ wgf_actor_t wgf_text_create(wgf_font_t font)
 static void text_free(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
 {
     (void)actor;
-    if (actor_ptr->as.text.font != 0) wgf_resource_release(actor_ptr->as.text.font);
+    if (actor_ptr->as.text.font != 0) wgf_core_priv_resource_release(actor_ptr->as.text.font);
     actor_ptr->as.text.font = 0;
     free(actor_ptr->as.text.string);
     actor_ptr->as.text.string = NULL;
@@ -75,7 +76,7 @@ bool wgf_text_set_font(wgf_actor_t text, wgf_font_t font)
     wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
     if (actor_ptr == NULL || !is_font(font)) return false;
     if (font != 0) wgf_gfx_priv_font_retain(font); /* before the release, in case it is the same */
-    if (actor_ptr->as.text.font != 0) wgf_resource_release(actor_ptr->as.text.font);
+    if (actor_ptr->as.text.font != 0) wgf_core_priv_resource_release(actor_ptr->as.text.font);
     actor_ptr->as.text.font = font;
     return true;
 }

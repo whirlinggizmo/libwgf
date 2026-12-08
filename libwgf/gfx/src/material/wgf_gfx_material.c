@@ -11,6 +11,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_log.h"
 #include "wgf_math_draw_trig_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Materials, libwgt's (wgrender's wgr_material): a resource created from numbers, its
  * parameters set by name from a table; a custom material's, by its shader's names, are the
@@ -131,7 +132,7 @@ static void clear(wgf_handle_t material, void *record)
     (void)material;
     if (material_ptr->custom != NULL) material_ptr->custom->clear(material_ptr);
     for (i = 0; i < WGF_GFX_PRIV_MATERIAL_TEXTURE_COUNT; i++) {
-        if (material_ptr->textures[i].texture != 0) wgf_resource_release(material_ptr->textures[i].texture);
+        if (material_ptr->textures[i].texture != 0) wgf_core_priv_resource_release(material_ptr->textures[i].texture);
     }
 }
 
@@ -181,7 +182,7 @@ wgf_material_t wgf_gfx_priv_material_copy_white(wgf_material_t material)
     wgf_gfx_priv_material_t *to;
     int i;
     if (from == NULL || from->custom != NULL) return 0;
-    copy = wgf_material_create(from->shading == WGF_MATERIAL_SHADING_UNLIT ? WGF_MATERIAL_SHADING_UNLIT
+    copy = wgf_gfx_priv_material_create(from->shading == WGF_MATERIAL_SHADING_UNLIT ? WGF_MATERIAL_SHADING_UNLIT
                                                                            : WGF_MATERIAL_SHADING_PBR);
     from = resolve(material); /* resolved again: the add may have moved the pool */
     to = resolve(copy);
@@ -204,7 +205,7 @@ wgf_gfx_priv_material_t *wgf_gfx_priv_material_make_custom(wgf_material_t materi
 
 /* ------------------------------------------------------------ public API ---- */
 
-wgf_material_t wgf_material_create(wgf_material_shading_t shading)
+wgf_material_t wgf_gfx_priv_material_create(wgf_material_shading_t shading)
 {
     wgf_material_t handle;
     wgf_gfx_priv_material_t *material_ptr;
@@ -419,7 +420,7 @@ bool wgf_material_set_texture(wgf_material_t material, const char *name, wgf_tex
     }
     if (slot_ptr->texture != texture) {
         if (texture != 0) wgf_gfx_priv_texture_retain(texture); /* before releasing, in case they're the same */
-        if (slot_ptr->texture != 0) wgf_resource_release(slot_ptr->texture);
+        if (slot_ptr->texture != 0) wgf_core_priv_resource_release(slot_ptr->texture);
         slot_ptr->texture = texture;
     }
     return true;
@@ -444,7 +445,7 @@ bool wgf_material_set_cubemap(wgf_material_t material, const char *name, wgf_cub
     if (slot_ptr == NULL) return false;
     if (slot_ptr->texture != cubemap) {
         if (cubemap != 0) wgf_core_priv_resource_retain(cubemap); /* before releasing, in case they're the same */
-        if (slot_ptr->texture != 0) wgf_resource_release(slot_ptr->texture);
+        if (slot_ptr->texture != 0) wgf_core_priv_resource_release(slot_ptr->texture);
         slot_ptr->texture = cubemap;
     }
     return true;
@@ -502,4 +503,12 @@ wgf_texture_filter_t wgf_material_get_texture_filter(wgf_material_t material, co
     const wgf_gfx_priv_material_texture_t *texture_ptr =
         lookup_texture(material, name, false, WGF_GFX_PRIV_MATERIAL_WANT_EITHER);
     return texture_ptr != NULL ? texture_ptr->filter : WGF_TEXTURE_FILTER_LINEAR;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_material_t wgf_material_create(wgf_material_shading_t shading)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_material_create(shading));
 }

@@ -13,6 +13,8 @@
 #include "wgf_log.h"
 #include "wgf_resource.h"
 #include "wgf_shape2d.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Picking on a 2D layer, libwgt's canvas pick: the screen's point taken into the layer
  * through its camera, then into each actor's own units through its world transform, and
@@ -40,7 +42,7 @@ static struct {
 static void stop(void)
 {
     int i;
-    for (i = 0; i < alphas.count; i++) wgf_resource_release(alphas.items[i].image);
+    for (i = 0; i < alphas.count; i++) wgf_core_priv_resource_release(alphas.items[i].image);
     free(alphas.items);
     memset(&alphas, 0, sizeof(alphas));
 }
@@ -59,7 +61,7 @@ static wgf_image_t alpha_image(wgf_texture_t texture)
     while (i < alphas.count) {
         if (alphas.items[i].texture == texture && wgf_handle_is_alive(texture)) return alphas.items[i].image;
         if (!wgf_handle_is_alive(alphas.items[i].texture)) {
-            wgf_resource_release(alphas.items[i].image);
+            wgf_core_priv_resource_release(alphas.items[i].image);
             alphas.items[i] = alphas.items[--alphas.count];
         } else {
             i++;
@@ -79,7 +81,7 @@ static wgf_image_t alpha_image(wgf_texture_t texture)
         alphas.installed = true;
     }
     alphas.items[alphas.count].texture = texture;
-    alphas.items[alphas.count].image = wgf_image_create(path);
+    alphas.items[alphas.count].image = wgf_gfx_priv_image_create(path);
     return alphas.items[alphas.count++].image;
 }
 

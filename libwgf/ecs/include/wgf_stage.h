@@ -68,7 +68,13 @@ typedef enum wgf_transition_t {
  * - pop_scene returns false without a scene, or with the bottom scene alone.
  * - replace_scene returns false as push_scene does, or without a scene to replace.
  *
- * All of them return false while a change runs. */
+ * All of them return false while a change runs.
+ *
+ * As a change is made, the scene then on top is set as the resource owner (wgf_resource_set_owner;
+ * none for an empty stack). So what your game creates while a scene is on top is released when
+ * that scene is destroyed, without a release for each. A popped scene is retained, with what it
+ * owns, until you destroy it. Set the owner yourself for what is created before a scene is
+ * pushed, such as a level built ahead. */
 WGF_API bool wgf_stage_push_scene(wgf_actor_t scene);
 WGF_API bool wgf_stage_pop_scene(void);
 WGF_API bool wgf_stage_replace_scene(wgf_actor_t scene);

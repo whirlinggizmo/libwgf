@@ -26,6 +26,7 @@
 #include "text/wgf_gfx_glyph_priv.h"
 #include "wgf_asset_priv.h" /* a resource created from a path: the asset part locates it */
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Fonts: a resource loaded on create, its bytes read on a worker and passed to
  * fontstash on the main thread. fontstash can't let go of a font, so a font
@@ -438,7 +439,7 @@ static wgf_core_priv_load_step_t finish_bitmap(void *prepared, wgf_handle_t reso
             wgf_log_warn("wgf_gfx_font: %s: its page %d couldn't be converted to a texture", font_ptr->resource.path,
                          page);
             for (page = 0; page < loaded->bitmap->page_count; page++) {
-                if (pages[page] != 0) wgf_resource_release(pages[page]);
+                if (pages[page] != 0) wgf_core_priv_resource_release(pages[page]);
             }
             return WGF_CORE_PRIV_LOAD_FAILED;
         }
@@ -446,7 +447,9 @@ static wgf_core_priv_load_step_t finish_bitmap(void *prepared, wgf_handle_t reso
     }
     font_ptr = font_of(resource); /* making textures didn't make fonts, but ask again */
     if (font_ptr->bitmap != NULL) { /* loaded again: the glyphs and pages it had, let go of */
-        for (page = 0; page < font_ptr->bitmap->page_count; page++) wgf_resource_release(font_ptr->pages[page]);
+        for (page = 0; page < font_ptr->bitmap->page_count; page++) {
+            wgf_core_priv_resource_release(font_ptr->pages[page]);
+        }
         wgf_gfx_priv_bitmap_free(font_ptr->bitmap);
         reloaded();
     }
@@ -511,7 +514,9 @@ static void free_font(wgf_handle_t font, void *record)
     int page;
     (void)font;
     if (font_ptr->bitmap != NULL) { /* a bitmap font is its own: let go of whole */
-        for (page = 0; page < font_ptr->bitmap->page_count; page++) wgf_resource_release(font_ptr->pages[page]);
+        for (page = 0; page < font_ptr->bitmap->page_count; page++) {
+            wgf_core_priv_resource_release(font_ptr->pages[page]);
+        }
         wgf_gfx_priv_bitmap_free(font_ptr->bitmap);
         font_ptr->bitmap = NULL;
         return;
@@ -531,7 +536,7 @@ static const wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_font_
 
 /* --- the public API --------------------------------------------------------- */
 
-wgf_handle_t wgf_font_create(const char *path)
+wgf_handle_t wgf_gfx_priv_font_create(const char *path)
 {
     char normalized[WGF_CORE_PRIV_FS_PATH_MAX] = "";
     wgf_handle_t handle;
@@ -570,7 +575,7 @@ bool wgf_font_set_default(wgf_handle_t font)
 {
     if (font != 0 && font_of(font) == NULL) return false;
     if (font != 0) wgf_gfx_priv_font_retain(font); /* before the release, in case it is the same */
-    if (default_font != 0) wgf_resource_release(default_font);
+    if (default_font != 0) wgf_core_priv_resource_release(default_font);
     default_font = font;
     return true;
 }
@@ -1338,7 +1343,7 @@ static void shutdown(void)
 {
     int p;
     if (default_font != 0) {
-        wgf_resource_release(default_font);
+        wgf_core_priv_resource_release(default_font);
         default_font = 0;
     }
     if (fons != NULL) { /* first: the fonts' bytes aren't read after this */
@@ -1392,4 +1397,12 @@ static bool ensure(void)
     wgf_core_priv_part_install(&part);
     if (fons == NULL && wgf_gfx_priv_render_is_running() && !wgf_gfx_priv_render_is_lost()) setup();
     return fons != NULL;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_handle_t wgf_font_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_font_create(path));
 }

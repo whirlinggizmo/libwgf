@@ -16,6 +16,7 @@
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Meshes, libwgt's generated half: primitives made on the CPU, uploaded to the GPU the
  * first time they are drawn (so one can be made before gfx starts), reference counted,
@@ -67,10 +68,10 @@ void wgf_gfx_priv_mesh_free_data(mesh_t *mesh_ptr)
     free(mesh_ptr->images);
     mesh_ptr->images = NULL;
     mesh_ptr->image_count = 0;
-    for (i = 0; i < mesh_ptr->material_count; i++) wgf_resource_release(mesh_ptr->materials[i]);
+    for (i = 0; i < mesh_ptr->material_count; i++) wgf_core_priv_resource_release(mesh_ptr->materials[i]);
     free(mesh_ptr->materials);
     for (i = 0; i < mesh_ptr->part_count; i++) { /* gone already at gfx's stop, when the pool frees all */
-        if (wgf_gfx_priv_mesh_record(mesh_ptr->parts[i]) != NULL) wgf_resource_release(mesh_ptr->parts[i]);
+        if (wgf_gfx_priv_mesh_record(mesh_ptr->parts[i]) != NULL) wgf_core_priv_resource_release(mesh_ptr->parts[i]);
     }
     free(mesh_ptr->parts);
     mesh_ptr->parts = NULL;
@@ -348,7 +349,7 @@ static wgf_mesh_t create_generated(const char *key, wgf_gfx_priv_mesh_shape_t *s
     mesh_ptr->primitive_count = 1;
     mesh_ptr->bounds_min = lo;
     mesh_ptr->bounds_max = hi;
-    materials[0] = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
+    materials[0] = wgf_gfx_priv_material_create(WGF_MATERIAL_SHADING_PBR);
     wgf_material_set_float(materials[0], "metallic", 0.0f);
     wgf_material_set_float(materials[0], "roughness", 0.5f);
     mesh_ptr->materials = materials;
@@ -450,7 +451,7 @@ static wgf_mesh_t create_from_numbers(wgf_gfx_priv_mesh_shape_t *shape)
     return mesh;
 }
 
-wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int position_count, const float *normals,
+wgf_mesh_t wgf_gfx_priv_mesh_create_triangles(const float *positions, int position_count, const float *normals,
                                      int normal_count, const float *uvs, int uv_count, const int *indices,
                                      int index_count)
 {
@@ -500,7 +501,7 @@ wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int position_count,
 
 #define HEIGHTMAP_MAX 4096 /* corners a side: 16M corners at most */
 
-wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_count, int columns, float width,
+wgf_mesh_t wgf_gfx_priv_mesh_create_heightmap(const float *heights, int height_count, int columns, float width,
                                      float height, float length)
 {
     wgf_gfx_priv_mesh_shape_t shape;
@@ -551,7 +552,7 @@ wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_count, int
     return create_from_numbers(&shape);
 }
 
-wgf_mesh_t wgf_mesh_create_plane(float width, float length, int subdivisions)
+wgf_mesh_t wgf_gfx_priv_mesh_create_plane(float width, float length, int subdivisions)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -562,7 +563,7 @@ wgf_mesh_t wgf_mesh_create_plane(float width, float length, int subdivisions)
     return generate(key, made, &shape, "plane", params, 3);
 }
 
-wgf_mesh_t wgf_mesh_create_cube(float width, float height, float length)
+wgf_mesh_t wgf_gfx_priv_mesh_create_cube(float width, float height, float length)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -571,7 +572,7 @@ wgf_mesh_t wgf_mesh_create_cube(float width, float height, float length)
     return generate(key, wgf_gfx_priv_mesh_shape_cube(width, height, length, &shape), &shape, "cube", params, 3);
 }
 
-wgf_mesh_t wgf_mesh_create_sphere(float radius, int rings, int segments)
+wgf_mesh_t wgf_gfx_priv_mesh_create_sphere(float radius, int rings, int segments)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -582,7 +583,7 @@ wgf_mesh_t wgf_mesh_create_sphere(float radius, int rings, int segments)
     return generate(key, wgf_gfx_priv_mesh_shape_sphere(radius, rings, segments, &shape), &shape, "sphere", params, 3);
 }
 
-wgf_mesh_t wgf_mesh_create_cylinder(float radius, float height, int segments)
+wgf_mesh_t wgf_gfx_priv_mesh_create_cylinder(float radius, float height, int segments)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -593,7 +594,7 @@ wgf_mesh_t wgf_mesh_create_cylinder(float radius, float height, int segments)
     return generate(key, made, &shape, "cylinder", params, 3);
 }
 
-wgf_mesh_t wgf_mesh_create_cone(float radius, float height, int segments)
+wgf_mesh_t wgf_gfx_priv_mesh_create_cone(float radius, float height, int segments)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -603,7 +604,7 @@ wgf_mesh_t wgf_mesh_create_cone(float radius, float height, int segments)
     return generate(key, wgf_gfx_priv_mesh_shape_cone(radius, height, segments, &shape), &shape, "cone", params, 3);
 }
 
-wgf_mesh_t wgf_mesh_create_capsule(float radius, float height, int rings, int segments)
+wgf_mesh_t wgf_gfx_priv_mesh_create_capsule(float radius, float height, int rings, int segments)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -615,7 +616,7 @@ wgf_mesh_t wgf_mesh_create_capsule(float radius, float height, int rings, int se
     return generate(key, made, &shape, "capsule", params, 4);
 }
 
-wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int rings, int segments)
+wgf_mesh_t wgf_gfx_priv_mesh_create_torus(float radius, float thickness, int rings, int segments)
 {
     char key[KEY_MAX];
     wgf_gfx_priv_mesh_shape_t shape;
@@ -1236,4 +1237,58 @@ const uint32_t *wgf_gfx_priv_mesh_get_indices(wgf_mesh_t mesh, int *index_count)
     const bool has = mesh_ptr != NULL && mesh_ptr->primitive_count > 0;
     *index_count = has ? mesh_ptr->primitives[0].index_count : 0;
     return has ? mesh_ptr->primitives[0].indices : NULL;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_mesh_t wgf_mesh_create_capsule(float radius, float height, int rings, int segments)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_capsule(radius, height, rings, segments));
+}
+
+wgf_mesh_t wgf_mesh_create_cone(float radius, float height, int segments)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_cone(radius, height, segments));
+}
+
+wgf_mesh_t wgf_mesh_create_cube(float width, float height, float length)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_cube(width, height, length));
+}
+
+wgf_mesh_t wgf_mesh_create_cylinder(float radius, float height, int segments)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_cylinder(radius, height, segments));
+}
+
+wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_count, int columns, float width, float height,
+                                     float length)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_mesh_create_heightmap(heights, height_count, columns, width, height, length));
+}
+
+wgf_mesh_t wgf_mesh_create_plane(float width, float length, int subdivisions)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_plane(width, length, subdivisions));
+}
+
+wgf_mesh_t wgf_mesh_create_sphere(float radius, int rings, int segments)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_sphere(radius, rings, segments));
+}
+
+wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int rings, int segments)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_torus(radius, thickness, rings, segments));
+}
+
+wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int position_count, const float *normals,
+                                     int normal_count, const float *uvs, int uv_count, const int *indices,
+                                     int index_count)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_mesh_create_triangles(positions, position_count, normals, normal_count, uvs, uv_count, indices,
+                                           index_count));
 }

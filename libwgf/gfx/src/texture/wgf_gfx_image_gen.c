@@ -6,6 +6,8 @@
 #include "texture/wgf_gfx_image_priv.h"
 #include "wgf_log.h"
 #include "wgf_trig.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Images generated, raylib's GenImage*: gradients, checks, and noise. Gradients are
  * worked in floats, their ends exact; noise is worked in integers alone (a hash of its
@@ -61,7 +63,8 @@ static uint32_t hash3(uint32_t x, uint32_t y, uint32_t z)
 
 /* --- gradients and checks ------------------------------------------------------- */
 
-wgf_image_t wgf_image_create_gradient_linear(int width, int height, float angle, wgf_color_t start, wgf_color_t end)
+wgf_image_t wgf_gfx_priv_image_create_gradient_linear(int width, int height, float angle, wgf_color_t start,
+                                                      wgf_color_t end)
 {
     unsigned char *pixels;
     const wgf_image_t image = wgf_gfx_priv_image_add(width, height, &pixels, "wgf_image_create_gradient_linear");
@@ -92,7 +95,7 @@ wgf_image_t wgf_image_create_gradient_linear(int width, int height, float angle,
     return image;
 }
 
-wgf_image_t wgf_image_create_gradient_radial(int width, int height, float density, wgf_color_t inner,
+wgf_image_t wgf_gfx_priv_image_create_gradient_radial(int width, int height, float density, wgf_color_t inner,
                                              wgf_color_t outer)
 {
     unsigned char *pixels;
@@ -111,7 +114,7 @@ wgf_image_t wgf_image_create_gradient_radial(int width, int height, float densit
     return image;
 }
 
-wgf_image_t wgf_image_create_gradient_square(int width, int height, float density, wgf_color_t inner,
+wgf_image_t wgf_gfx_priv_image_create_gradient_square(int width, int height, float density, wgf_color_t inner,
                                              wgf_color_t outer)
 {
     unsigned char *pixels;
@@ -131,7 +134,7 @@ wgf_image_t wgf_image_create_gradient_square(int width, int height, float densit
     return image;
 }
 
-wgf_image_t wgf_image_create_checked(int width, int height, int check_width, int check_height, wgf_color_t a,
+wgf_image_t wgf_gfx_priv_image_create_checked(int width, int height, int check_width, int check_height, wgf_color_t a,
                                      wgf_color_t b)
 {
     unsigned char *pixels;
@@ -154,7 +157,7 @@ wgf_image_t wgf_image_create_checked(int width, int height, int check_width, int
 
 /* --- noise ------------------------------------------------------------------------ */
 
-wgf_image_t wgf_image_create_white_noise(int width, int height, float factor, int seed)
+wgf_image_t wgf_gfx_priv_image_create_white_noise(int width, int height, float factor, int seed)
 {
     unsigned char *pixels;
     const wgf_image_t image = wgf_gfx_priv_image_add(width, height, &pixels, "wgf_image_create_white_noise");
@@ -222,7 +225,8 @@ static int64_t floor_div(int64_t value, int64_t divisor)
     return q * divisor > value ? q - 1 : q;
 }
 
-wgf_image_t wgf_image_create_perlin_noise(int width, int height, int offset_x, int offset_y, float scale, int seed)
+wgf_image_t wgf_gfx_priv_image_create_perlin_noise(int width, int height, int offset_x, int offset_y, float scale,
+                                                   int seed)
 {
     unsigned char *pixels;
     wgf_image_t image;
@@ -270,7 +274,7 @@ static uint32_t isqrt(uint64_t value)
     return (uint32_t)root;
 }
 
-wgf_image_t wgf_image_create_cellular(int width, int height, int tile_size, int seed)
+wgf_image_t wgf_gfx_priv_image_create_cellular(int width, int height, int tile_size, int seed)
 {
     unsigned char *pixels;
     wgf_image_t image;
@@ -302,4 +306,49 @@ wgf_image_t wgf_image_create_cellular(int width, int height, int tile_size, int 
         }
     }
     return image;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_image_t wgf_image_create_cellular(int width, int height, int tile_size, int seed)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_image_create_cellular(width, height, tile_size, seed));
+}
+
+wgf_image_t wgf_image_create_checked(int width, int height, int check_width, int check_height, wgf_color_t a,
+                                     wgf_color_t b)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_image_create_checked(width, height, check_width, check_height, a, b));
+}
+
+wgf_image_t wgf_image_create_gradient_linear(int width, int height, float angle, wgf_color_t start, wgf_color_t end)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_image_create_gradient_linear(width, height, angle, start, end));
+}
+
+wgf_image_t wgf_image_create_gradient_radial(int width, int height, float density, wgf_color_t inner,
+                                             wgf_color_t outer)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_image_create_gradient_radial(width, height, density, inner, outer));
+}
+
+wgf_image_t wgf_image_create_gradient_square(int width, int height, float density, wgf_color_t inner,
+                                             wgf_color_t outer)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_image_create_gradient_square(width, height, density, inner, outer));
+}
+
+wgf_image_t wgf_image_create_perlin_noise(int width, int height, int offset_x, int offset_y, float scale, int seed)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_image_create_perlin_noise(width, height, offset_x, offset_y, scale, seed));
+}
+
+wgf_image_t wgf_image_create_white_noise(int width, int height, float factor, int seed)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_image_create_white_noise(width, height, factor, seed));
 }

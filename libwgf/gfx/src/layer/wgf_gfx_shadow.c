@@ -20,6 +20,7 @@
 #endif
 #include "shaders/wgf_gfx_depth.glsl.h"
 #include "wgf_math_draw_trig_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Shadow maps, libwgt's wgt_gfx_shadow.c and its scene's depth pass (wgrender's
  * wgr_shadow): the light and model calls that turn them on and tune them, which install
@@ -218,8 +219,8 @@ static wgf_material_t blob_material;
 
 static bool blob_source(wgf_mesh_t *mesh, wgf_material_t *material)
 {
-    if (!wgf_handle_is_alive(blob_mesh)) blob_mesh = wgf_mesh_create_sphere(1.0f, 8, 16);
-    if (!wgf_handle_is_alive(blob_material)) blob_material = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
+    if (!wgf_handle_is_alive(blob_mesh)) blob_mesh = wgf_gfx_priv_mesh_create_sphere(1.0f, 8, 16);
+    if (!wgf_handle_is_alive(blob_material)) blob_material = wgf_gfx_priv_material_create(WGF_MATERIAL_SHADING_UNLIT);
     *mesh = blob_mesh;
     *material = blob_material;
     return blob_mesh != 0 && blob_material != 0;

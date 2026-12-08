@@ -32,6 +32,9 @@
 #include "wgf_texture.h"
 #include "wgf_voice.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_audio_create_priv.h"
+#include "wgf_ecs_create_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Scene files (wgf_scene_file.h): a resource whose file is read and parsed whole on a worker, every
  * line checked against the table of kinds, components, and keys below, stored as each
@@ -1030,9 +1033,9 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             break;
         case KIND + WGF_ACTOR_KIND_SPRITE:
             if (strcmp(key, "texture") == 0) {
-                const wgf_texture_t texture = wgf_texture_create(v->text);
+                const wgf_texture_t texture = wgf_gfx_priv_texture_create(v->text);
                 wgf_sprite_set_texture(actor, texture);
-                wgf_resource_release(texture); /* the sprite retains its own */
+                wgf_core_priv_resource_release(texture); /* the sprite retains its own */
             } else if (strcmp(key, "source") == 0) wgf_sprite_set_source(actor, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
             else if (strcmp(key, "size") == 0) wgf_sprite_set_size(actor, f(v, 0), f(v, 1));
             else if (strcmp(key, "pivot") == 0) wgf_sprite_set_pivot(actor, f(v, 0), f(v, 1));
@@ -1047,9 +1050,9 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case KIND + WGF_ACTOR_KIND_TEXT:
             if (strcmp(key, "string") == 0) wgf_text_set_string(actor, v->text);
             else if (strcmp(key, "font") == 0) {
-                const wgf_font_t font = v->text[0] != '\0' ? wgf_font_create(v->text) : 0;
+                const wgf_font_t font = v->text[0] != '\0' ? wgf_gfx_priv_font_create(v->text) : 0;
                 wgf_text_set_font(actor, font);
-                if (font != 0) wgf_resource_release(font);
+                if (font != 0) wgf_core_priv_resource_release(font);
             } else if (strcmp(key, "size") == 0) wgf_text_set_font_size(actor, f(v, 0));
             else if (strcmp(key, "color") == 0) wgf_text_set_color(actor, v->colors[0]);
             else if (strcmp(key, "wrap") == 0) wgf_text_set_wrap_width(actor, f(v, 0));
@@ -1131,9 +1134,11 @@ static void apply_sound(wgf_actor_t e, const line_t *line, value_t *v)
     }
     if (path != NULL) {
         const wgf_sound_t sound =
-            path[0] != '\0' ? (streamed ? wgf_sound_create_streamed(path) : wgf_sound_create(path)) : 0;
+            path[0] == '\0' ? 0
+            : streamed       ? wgf_audio_priv_sound_create_streamed(path)
+                             : wgf_audio_priv_sound_create(path);
         wgf_voice_set_sound(wgf_actor_get_voice(e), sound);
-        if (sound != 0) wgf_resource_release(sound);
+        if (sound != 0) wgf_core_priv_resource_release(sound);
     }
 }
 
@@ -1488,7 +1493,7 @@ static void free_scene(wgf_handle_t scene_file, void *record)
 
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_scene_file_create", .free = free_scene};
 
-wgf_scene_file_t wgf_scene_file_create(const char *path)
+wgf_scene_file_t wgf_ecs_priv_scene_file_create(const char *path)
 {
     if (!wgf_ecs_priv_start()) return 0; /* the ecs's stop frees scene files too */
     if (!pool_ready) {
@@ -1542,7 +1547,7 @@ static void forget_gone(void)
             i++;
             continue;
         }
-        wgf_resource_release(deferred[i].scene_file);
+        wgf_core_priv_resource_release(deferred[i].scene_file);
         deferred[i] = deferred[--deferred_count];
     }
 }
@@ -1575,7 +1580,7 @@ static void file_built(wgf_actor_t root)
             wgf_log_warn("wgf_scene_file: %s: what the scene file places under it isn't created: its file failed",
                          data->things[wait.thing].path[0] != '\0' ? data->things[wait.thing].path : "a model");
         }
-        wgf_resource_release(wait.scene_file);
+        wgf_core_priv_resource_release(wait.scene_file);
         i = 0; /* creating may have changed the list */
     }
     forget_gone();
@@ -1819,7 +1824,7 @@ void wgf_ecs_priv_scene_file_follow(wgf_scene_file_t scene_file, const wgf_ecs_p
             deferred[i++].thing = j;
             continue;
         }
-        wgf_resource_release(deferred[i].scene_file);
+        wgf_core_priv_resource_release(deferred[i].scene_file);
         deferred[i] = deferred[--deferred_count];
     }
 }
@@ -1964,7 +1969,7 @@ bool wgf_scene_file_has_prefab(wgf_scene_file_t scene_file, const char *name)
 void wgf_ecs_priv_scene_file_shutdown(void)
 {
     int i;
-    for (i = 0; i < deferred_count; i++) wgf_resource_release(deferred[i].scene_file);
+    for (i = 0; i < deferred_count; i++) wgf_core_priv_resource_release(deferred[i].scene_file);
     free(deferred);
     deferred = NULL;
     deferred_count = deferred_capacity = 0;
@@ -1975,4 +1980,12 @@ void wgf_ecs_priv_scene_file_shutdown(void)
     pool_ready = false;
     if (prefabs_ready) wgf_core_priv_handle_pool_destroy(&prefab_pool);
     prefabs_ready = false;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_scene_file_t wgf_scene_file_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_ecs_priv_scene_file_create(path));
 }

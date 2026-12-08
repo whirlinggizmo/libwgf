@@ -13,6 +13,8 @@
 #include "wgf_resource.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_log.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Models: actors showing a mesh, retaining references to it and to their own materials,
  * libwgt's. A model of a file's mesh (wgf_mesh_create) is the file's root, its tree made by
@@ -93,10 +95,12 @@ static void model_free(wgf_actor_t model, wgf_gfx_priv_actor_t *actor_ptr)
     actor_ptr->as.model.tree = NULL;
     if (actor_ptr->as.model.animation != NULL && animation_free != NULL) animation_free(actor_ptr->as.model.animation);
     actor_ptr->as.model.animation = NULL;
-    if (actor_ptr->as.model.mesh != 0) wgf_resource_release(actor_ptr->as.model.mesh);
+    if (actor_ptr->as.model.mesh != 0) wgf_core_priv_resource_release(actor_ptr->as.model.mesh);
     if (actor_ptr->as.model.materials != NULL) {
         for (slot = 0; slot < WGF_GFX_PRIV_MODEL_MATERIAL_SLOTS; slot++) {
-            if (actor_ptr->as.model.materials[slot] != 0) wgf_resource_release(actor_ptr->as.model.materials[slot]);
+            if (actor_ptr->as.model.materials[slot] != 0) {
+                wgf_core_priv_resource_release(actor_ptr->as.model.materials[slot]);
+            }
         }
         free(actor_ptr->as.model.materials);
     }
@@ -133,23 +137,25 @@ static bool set_shape(wgf_actor_t model, const char *shape, const float *params,
 {
     wgf_mesh_t mesh = 0;
     bool done;
-    if (count >= 3 && strcmp(shape, "plane") == 0) mesh = wgf_mesh_create_plane(params[0], params[1], (int)params[2]);
-    else if (count >= 3 && strcmp(shape, "cube") == 0) mesh = wgf_mesh_create_cube(params[0], params[1], params[2]);
-    else if (count >= 3 && strcmp(shape, "sphere") == 0) {
-        mesh = wgf_mesh_create_sphere(params[0], (int)params[1], (int)params[2]);
+    if (count >= 3 && strcmp(shape, "plane") == 0) {
+        mesh = wgf_gfx_priv_mesh_create_plane(params[0], params[1], (int)params[2]);
+    } else if (count >= 3 && strcmp(shape, "cube") == 0) {
+        mesh = wgf_gfx_priv_mesh_create_cube(params[0], params[1], params[2]);
+    } else if (count >= 3 && strcmp(shape, "sphere") == 0) {
+        mesh = wgf_gfx_priv_mesh_create_sphere(params[0], (int)params[1], (int)params[2]);
     } else if (count >= 3 && strcmp(shape, "cylinder") == 0) {
-        mesh = wgf_mesh_create_cylinder(params[0], params[1], (int)params[2]);
+        mesh = wgf_gfx_priv_mesh_create_cylinder(params[0], params[1], (int)params[2]);
     } else if (count >= 3 && strcmp(shape, "cone") == 0) {
-        mesh = wgf_mesh_create_cone(params[0], params[1], (int)params[2]);
+        mesh = wgf_gfx_priv_mesh_create_cone(params[0], params[1], (int)params[2]);
     } else if (count >= 4 && strcmp(shape, "capsule") == 0) {
-        mesh = wgf_mesh_create_capsule(params[0], params[1], (int)params[2], (int)params[3]);
+        mesh = wgf_gfx_priv_mesh_create_capsule(params[0], params[1], (int)params[2], (int)params[3]);
     } else if (count >= 4 && strcmp(shape, "torus") == 0) {
-        mesh = wgf_mesh_create_torus(params[0], params[1], (int)params[2], (int)params[3]);
+        mesh = wgf_gfx_priv_mesh_create_torus(params[0], params[1], (int)params[2], (int)params[3]);
     } else {
         return false;
     }
     done = wgf_model_set_mesh(model, mesh);
-    if (mesh != 0) wgf_resource_release(mesh); /* the model retains its own */
+    if (mesh != 0) wgf_core_priv_resource_release(mesh); /* the model retains its own */
     return done && mesh != 0;
 }
 
@@ -169,7 +175,7 @@ static bool set_path(wgf_actor_t model, const char *path)
     }
     mesh = file_part->create(path);
     const bool done = mesh != 0 && wgf_model_set_mesh(model, mesh);
-    if (mesh != 0) wgf_resource_release(mesh); /* the model retains its own */
+    if (mesh != 0) wgf_core_priv_resource_release(mesh); /* the model retains its own */
     return done;
 }
 
@@ -216,10 +222,10 @@ bool wgf_model_set_mesh(wgf_actor_t model, wgf_mesh_t mesh)
     if (file && (file_part == NULL || wgf_actor_get_child_count(model) > 0)) return false; /* under no other actors */
     if (mesh != 0 && !wgf_gfx_priv_mesh_retain(mesh)) return false;
     if (file && !file_part->add(model)) {
-        wgf_resource_release(mesh);
+        wgf_core_priv_resource_release(mesh);
         return false;
     }
-    if (actor_ptr->as.model.mesh != 0) wgf_resource_release(actor_ptr->as.model.mesh);
+    if (actor_ptr->as.model.mesh != 0) wgf_core_priv_resource_release(actor_ptr->as.model.mesh);
     actor_ptr->as.model.mesh = mesh;
     if (file) {
         actor_ptr->as.model.file_root = true;
@@ -302,7 +308,7 @@ bool wgf_model_set_material(wgf_actor_t model, int slot, wgf_material_t material
         wgf_material_t *held = &actor_ptr->as.model.materials[s];
         if (*held == material) continue;
         if (material != 0) wgf_core_priv_resource_retain(material);
-        if (*held != 0) wgf_resource_release(*held);
+        if (*held != 0) wgf_core_priv_resource_release(*held);
         *held = material;
     }
     return true;

@@ -264,8 +264,8 @@ static wgf_gfx_priv_actor_t *layer_of_at(wgf_actor_t layer, const char *caller)
 static void layer_free(wgf_actor_t layer, wgf_gfx_priv_actor_t *actor_ptr)
 {
     (void)layer;
-    if (actor_ptr->as.layer3d.environment != 0) wgf_resource_release(actor_ptr->as.layer3d.environment);
-    if (actor_ptr->as.layer3d.background != 0) wgf_resource_release(actor_ptr->as.layer3d.background);
+    if (actor_ptr->as.layer3d.environment != 0) wgf_core_priv_resource_release(actor_ptr->as.layer3d.environment);
+    if (actor_ptr->as.layer3d.background != 0) wgf_core_priv_resource_release(actor_ptr->as.layer3d.background);
 }
 
 static const wgf_gfx_priv_actor_kind_t actor_kind = {layer_free, NULL, NULL, NULL, NULL};
@@ -361,7 +361,7 @@ static void hold(wgf_handle_t *held, wgf_handle_t environment)
     const wgf_handle_t old = *held;
     if (environment != 0) wgf_core_priv_resource_retain(environment);
     *held = environment;
-    if (old != 0) wgf_resource_release(old);
+    if (old != 0) wgf_core_priv_resource_release(old);
 }
 
 bool wgf_layer3d_set_environment(wgf_actor_t layer, wgf_environment_t environment, float intensity, float rotation)

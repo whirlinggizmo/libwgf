@@ -43,7 +43,7 @@ typedef wgf_handle_t wgf_sound_t;
  * missing or won't decode. The same path again returns the same sound, with one more reference.
  *
  * Returns 0 only if there isn't room for another sound. */
-WGF_API wgf_sound_t wgf_sound_create(const char *path);
+WGF_API_CREATE wgf_sound_t wgf_sound_create(const char *path);
 
 /* Creates the sound at `path`, decoded while it plays rather than all at once.
  *
@@ -73,7 +73,7 @@ WGF_API wgf_sound_t wgf_sound_create(const char *path);
  * A streamed sound is a sound of its own: the same path created with wgf_sound_create is another
  * sound. Streaming is requested, never chosen by a file's size, since a streamed sound plays
  * differently: on one voice at a time, without segments or negative pitch. */
-WGF_API wgf_sound_t wgf_sound_create_streamed(const char *path);
+WGF_API_CREATE wgf_sound_t wgf_sound_create_streamed(const char *path);
 
 /* Creates a decoded sound from `count` samples, for a sound created in code, such as a tone, a
  * sweep, or a noise burst.
@@ -92,7 +92,8 @@ WGF_API wgf_sound_t wgf_sound_create_streamed(const char *path);
  * - there isn't room for another sound
  *
  * For samples generated as they play, use a pushed voice (wgf_voice_create_pushed). */
-WGF_API wgf_sound_t wgf_sound_create_from_samples(const float *samples, int count, int channels, int sample_rate);
+WGF_API_CREATE wgf_sound_t wgf_sound_create_from_samples(const float *samples, int count, int channels,
+                                                         int sample_rate);
 
 /* Adds a named segment of a decoded sound, from `start` to `end` seconds.
  *

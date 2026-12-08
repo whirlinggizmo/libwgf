@@ -10,6 +10,7 @@
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_time.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Screen effects, libwgt's (wgrender's post-processing): the frame drawn into a texture of
  * its own instead of the screen, and each effect, a custom material whose shader is a
@@ -48,16 +49,16 @@ typedef struct screen_frame_t {
 static void release_active(void)
 {
     int i;
-    for (i = 0; i < effects.active_count; i++) wgf_resource_release(effects.active[i]);
+    for (i = 0; i < effects.active_count; i++) wgf_core_priv_resource_release(effects.active[i]);
     effects.active_count = 0;
 }
 
 static void release_textures(void)
 {
     int i;
-    if (effects.frame != 0) wgf_resource_release(effects.frame);
+    if (effects.frame != 0) wgf_core_priv_resource_release(effects.frame);
     for (i = 0; i < 2; i++) {
-        if (effects.chain[i] != 0) wgf_resource_release(effects.chain[i]);
+        if (effects.chain[i] != 0) wgf_core_priv_resource_release(effects.chain[i]);
     }
     effects.frame = effects.chain[0] = effects.chain[1] = 0;
     effects.width = effects.height = 0;
@@ -71,8 +72,8 @@ static bool ensure_textures(int width, int height)
     if (effects.frame != 0 && effects.width == width && effects.height == height) return true;
     release_textures();
     if (width <= 0 || height <= 0) return false;
-    effects.frame = wgf_texture_create_target(width, height);
-    for (i = 0; i < 2; i++) effects.chain[i] = wgf_texture_create_target(width, height);
+    effects.frame = wgf_gfx_priv_texture_create_target(width, height);
+    for (i = 0; i < 2; i++) effects.chain[i] = wgf_gfx_priv_texture_create_target(width, height);
     effects.width = width;
     effects.height = height;
     return effects.frame != 0 && effects.chain[0] != 0 && effects.chain[1] != 0;
@@ -277,7 +278,7 @@ bool wgf_render_add_effect(wgf_material_t material)
 void wgf_render_clear_effects(void)
 {
     int i;
-    for (i = 0; i < effects.count; i++) wgf_resource_release(effects.materials[i]);
+    for (i = 0; i < effects.count; i++) wgf_core_priv_resource_release(effects.materials[i]);
     effects.count = 0;
 }
 

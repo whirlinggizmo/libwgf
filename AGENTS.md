@@ -9,6 +9,7 @@ Each is CONVENTIONS.md's; the words here only find it.
 - The layer table, and that dependencies point down ("Layers and dependencies").
 - An optional part reached through its hook, never by name ("Layers and dependencies").
 - The hard rule: what a public call may accept and return; handles typed by kind; math values returned, never accepted ("Public API").
+- A resource's public create is a shell over a private function, which libwgf's own code calls; inside libwgf, `wgf_core_priv_resource_release`, never `wgf_resource_release` ("Public API").
 - No backend identifier in a public header ("Public API", "Other rules").
 - `dist/`, the staged SDK, never `build/`, for anything built against the library; `dist/` contains the SDK alone ("Build").
 - Third-party source in `deps/`, never fetched ("Dependencies").

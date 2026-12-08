@@ -63,12 +63,12 @@ typedef wgf_handle_t wgf_sheet_t;
  *
  * Returns 0 for a `texture` that isn't a texture, a frame size not above 0, or a `count`,
  * `margin`, or `spacing` below 0. */
-WGF_API wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int frame_width, int frame_height, int count,
+WGF_API_CREATE wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int frame_width, int frame_height, int count,
                                           int margin, int spacing);
 /* Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
  * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
  * room for another sheet. */
-WGF_API wgf_sheet_t wgf_sheet_create(const char *path);
+WGF_API_CREATE wgf_sheet_t wgf_sheet_create(const char *path);
 /* Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
  * reference frees it. */
 WGF_API void wgf_sheet_destroy(wgf_sheet_t sheet);

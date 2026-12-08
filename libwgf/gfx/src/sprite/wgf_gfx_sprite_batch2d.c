@@ -21,6 +21,7 @@
 #define SOKOL_GLCORE
 #endif
 #include "shaders/wgf_gfx_quads.glsl.h"
+#include "wgf_core_resource_priv.h"
 
 /* Sprite batches on a 2D layer: an actor containing many quads as 32-byte records, the
  * application's to write in bulk, drawn as one instanced draw among the frame's immediate mode
@@ -292,7 +293,7 @@ static void free_batch(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
     wgf_gfx_priv_sprite_batch_t *b = actor_ptr->as.sprite_batch;
     (void)actor;
     if (b == NULL) return;
-    if (b->texture != 0) wgf_resource_release(b->texture);
+    if (b->texture != 0) wgf_core_priv_resource_release(b->texture);
     if (b->buffer.id != SG_INVALID_ID && sb.ready) {
         /* drawn this frame: its buffer is bound by a command still to be replayed */
         if (b->written == sb.frame + 1 &&
@@ -357,7 +358,7 @@ bool wgf_sprite_batch_set_texture(wgf_actor_t batch, wgf_texture_t texture)
     if (b == NULL || !is_texture(texture)) return false;
     if (texture == b->texture) return true;
     if (texture != 0) wgf_gfx_priv_texture_retain(texture);
-    if (b->texture != 0) wgf_resource_release(b->texture);
+    if (b->texture != 0) wgf_core_priv_resource_release(b->texture);
     b->texture = texture;
     return true;
 }

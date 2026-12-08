@@ -131,7 +131,7 @@ typedef enum wgf_tilemap_property_type_t {
  * It loads as a resource does: it is PENDING at once, and READY or FAILED in a later update.
  * The same path again returns the same map, with one more reference. Returns 0 only if there
  * isn't room for another map. */
-WGF_API wgf_tilemap_t wgf_tilemap_create(const char *path);
+WGF_API_CREATE wgf_tilemap_t wgf_tilemap_create(const char *path);
 
 /* Returns the map's size in tiles, and a tile's size in pixels. */
 WGF_API int wgf_tilemap_get_columns(wgf_tilemap_t map);

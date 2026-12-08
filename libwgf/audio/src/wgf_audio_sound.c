@@ -12,6 +12,7 @@
 #include "wgf_log.h"
 #include "wgf_resource.h"
 #include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
+#include "wgf_audio_create_priv.h"
 
 /* Sounds: the resource half of audio, the same on both platforms; what loading one
  * means is each platform's (wgf_audio_priv.h). Decoded and streamed sounds are two
@@ -190,17 +191,17 @@ static bool install(int streamed)
 
 /* ------------------------------------------------------------- the public API ---- */
 
-wgf_handle_t wgf_sound_create(const char *path)
+wgf_handle_t wgf_audio_priv_sound_create(const char *path)
 {
     return install(0) ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_AUDIO_SOUND, path) : 0;
 }
 
-wgf_handle_t wgf_sound_create_streamed(const char *path)
+wgf_handle_t wgf_audio_priv_sound_create_streamed(const char *path)
 {
     return install(1) ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_AUDIO_SOUND_STREAMED, path) : 0;
 }
 
-wgf_handle_t wgf_sound_create_from_samples(const float *samples, int count, int channels, int sample_rate)
+wgf_handle_t wgf_audio_priv_sound_create_from_samples(const float *samples, int count, int channels, int sample_rate)
 {
     wgf_handle_t sound;
     wgf_audio_priv_sound_t *sound_ptr;
@@ -219,7 +220,7 @@ wgf_handle_t wgf_sound_create_from_samples(const float *samples, int count, int 
     }
     if (!wgf_audio_priv_sound_from_samples(sound, sound_ptr, samples, count / channels, channels, sample_rate)) {
         wgf_log_error("wgf_sound_create_from_samples: no memory for %d samples", count);
-        wgf_resource_release(sound);
+        wgf_core_priv_resource_release(sound);
         return 0;
     }
     return sound;
@@ -333,4 +334,23 @@ float wgf_sound_get_duration(wgf_handle_t sound)
 {
     const wgf_audio_priv_sound_t *sound_ptr = wgf_audio_priv_sound_of(sound);
     return sound_ptr != NULL && sound_ptr->resource.status == WGF_RESOURCE_STATUS_READY ? sound_ptr->duration : 0.0f;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_handle_t wgf_sound_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_audio_priv_sound_create(path));
+}
+
+wgf_handle_t wgf_sound_create_from_samples(const float *samples, int count, int channels, int sample_rate)
+{
+    return wgf_core_priv_resource_own(
+        wgf_audio_priv_sound_create_from_samples(samples, count, channels, sample_rate));
+}
+
+wgf_handle_t wgf_sound_create_streamed(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_audio_priv_sound_create_streamed(path));
 }

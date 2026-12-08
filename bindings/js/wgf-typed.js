@@ -2399,6 +2399,10 @@ export const Resource = Object.freeze({
     getPath: raw.wgf_resource_get_path,
     // wgf: call wgf_resource_release
     release: raw.wgf_resource_release,
+    // wgf: call wgf_resource_set_owner
+    setOwner: raw.wgf_resource_set_owner,
+    // wgf: call wgf_resource_get_owner
+    getOwner: raw.wgf_resource_get_owner,
     // wgf: call wgf_resource_set_load_budget
     setLoadBudget: raw.wgf_resource_set_load_budget,
     // wgf: call wgf_resource_get_load_budget

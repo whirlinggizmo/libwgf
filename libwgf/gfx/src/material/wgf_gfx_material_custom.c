@@ -11,6 +11,8 @@
 #include "wgf_core_handle_priv.h"
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Custom materials, libwgt's (wgrender's): a material drawn by a shader of its own
  * (wgf_shader.h), its values and textures stored by the shader's names. Set before the
@@ -127,14 +129,14 @@ static const wgf_gfx_priv_shader_t *bind(wgf_gfx_priv_material_t *material_ptr)
         const int t = wgf_gfx_priv_shader_find_texture(shader, custom->texture_names[i]);
         if (t < 0) {
             wgf_log_warn("wgf_gfx_material: its shader doesn't have a texture '%s'", custom->texture_names[i]);
-            if (custom->textures[i].texture != 0) wgf_resource_release(custom->textures[i].texture);
+            if (custom->textures[i].texture != 0) wgf_core_priv_resource_release(custom->textures[i].texture);
             continue;
         }
         if (custom->textures[i].cube != shader->texture_cube[t]) {
             if (custom->textures[i].texture != 0) {
                 wgf_log_warn("wgf_gfx_material: its shader's '%s' is a %s: what was set is dropped",
                              custom->texture_names[i], shader->texture_cube[t] ? "textureCube" : "texture2D");
-                wgf_resource_release(custom->textures[i].texture);
+                wgf_core_priv_resource_release(custom->textures[i].texture);
                 custom->textures[i].texture = 0;
             }
             custom->textures[i].cube = shader->texture_cube[t]; /* its sampling, set alone, retained */
@@ -225,7 +227,7 @@ static wgf_gfx_priv_material_texture_t *texture(wgf_gfx_priv_material_t *materia
         return NULL;
     }
     if (at >= 0) { /* set as the other while the shader loads: what was set goes, its sampling stays */
-        if (custom->textures[at].texture != 0) wgf_resource_release(custom->textures[at].texture);
+        if (custom->textures[at].texture != 0) wgf_core_priv_resource_release(custom->textures[at].texture);
         custom->textures[at].texture = 0;
         custom->textures[at].cube = cube;
         return &custom->textures[at];
@@ -249,11 +251,11 @@ static void clear(wgf_gfx_priv_material_t *material_ptr)
     wgf_gfx_priv_material_custom_t *custom = material_ptr->values;
     int i;
     for (i = 0; custom != NULL && i < custom->texture_count; i++) {
-        if (custom->textures[i].texture != 0) wgf_resource_release(custom->textures[i].texture);
+        if (custom->textures[i].texture != 0) wgf_core_priv_resource_release(custom->textures[i].texture);
     }
     free(custom);
     material_ptr->values = NULL;
-    if (material_ptr->shader != 0) wgf_resource_release(material_ptr->shader);
+    if (material_ptr->shader != 0) wgf_core_priv_resource_release(material_ptr->shader);
     material_ptr->shader = 0;
 }
 
@@ -322,7 +324,7 @@ const wgf_gfx_priv_shader_t *wgf_gfx_priv_material_custom_bind(
 
 /* ------------------------------------------------------------ public API ---- */
 
-wgf_material_t wgf_material_create_custom(wgf_shader_t shader)
+wgf_material_t wgf_gfx_priv_material_create_custom(wgf_shader_t shader)
 {
     wgf_gfx_priv_material_custom_t *custom;
     wgf_gfx_priv_material_t *material_ptr;
@@ -333,7 +335,7 @@ wgf_material_t wgf_material_create_custom(wgf_shader_t shader)
         return 0;
     }
     custom = (wgf_gfx_priv_material_custom_t *)calloc(1, sizeof(*custom));
-    material = custom != NULL ? wgf_material_create(WGF_MATERIAL_SHADING_UNLIT) : 0;
+    material = custom != NULL ? wgf_gfx_priv_material_create(WGF_MATERIAL_SHADING_UNLIT) : 0;
     material_ptr = wgf_gfx_priv_material_make_custom(material);
     if (material_ptr == NULL) {
         free(custom);
@@ -350,4 +352,12 @@ wgf_shader_t wgf_material_get_shader(wgf_material_t material)
 {
     const wgf_gfx_priv_material_t *material_ptr = wgf_gfx_priv_material_get(material);
     return material_ptr != NULL ? material_ptr->shader : 0;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_material_t wgf_material_create_custom(wgf_shader_t shader)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_material_create_custom(shader));
 }

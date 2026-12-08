@@ -8,6 +8,7 @@
 #include "wgf_mesh.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
+#include "wgf_gfx_create_priv.h"
 
 /* A sprite drawn with a material (wgf_sprite_set_material): on a 3D layer, a quad shaded as
  * a model's part is, an item of the layer's (wgf_gfx_layer3d.c's material_sprite). This file
@@ -25,7 +26,9 @@ static wgf_mesh_t quad_mesh(void)
     static const float normals[12] = {0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f};
     static const float uvs[8] = {0.0f, 1.0f, 1.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f};
     static const int indices[6] = {0, 1, 2, 0, 2, 3}; /* counterclockwise from its front */
-    if (!wgf_handle_is_alive(quad)) quad = wgf_mesh_create_triangles(positions, 12, normals, 12, uvs, 8, indices, 6);
+    if (!wgf_handle_is_alive(quad)) {
+        quad = wgf_gfx_priv_mesh_create_triangles(positions, 12, normals, 12, uvs, 8, indices, 6);
+    }
     return quad;
 }
 
@@ -83,7 +86,7 @@ bool wgf_sprite_set_material(wgf_actor_t sprite, wgf_material_t material)
     held = &actor_ptr->as.sprite.material;
     if (*held == material) return true;
     if (material != 0) wgf_core_priv_resource_retain(material);
-    if (*held != 0) wgf_resource_release(*held);
+    if (*held != 0) wgf_core_priv_resource_release(*held);
     *held = material;
     return true;
 }

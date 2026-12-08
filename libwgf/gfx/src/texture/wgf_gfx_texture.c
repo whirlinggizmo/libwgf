@@ -16,6 +16,7 @@
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Textures: a resource, loaded on create through core's load pipeline. A worker reads
  * and decodes the file (stb_image) and builds its mipmaps, or reads a compressed (KTX)
@@ -575,7 +576,7 @@ wgf_texture_t wgf_gfx_priv_texture_create_decoded(void *decoded_data)
     texture_ptr = texture_of(texture);
     if (texture_ptr == NULL || !make_image(decoded->width, decoded->height, decoded->mip_count, decoded->levels,
                                            &texture_ptr->image, &texture_ptr->view)) {
-        if (texture != 0) wgf_resource_release(texture);
+        if (texture != 0) wgf_core_priv_resource_release(texture);
         discard(decoded);
         return 0;
     }
@@ -592,7 +593,7 @@ wgf_texture_t wgf_gfx_priv_texture_create_ktx(const wgf_gfx_priv_ktx_t *ktx, con
     if (ensure_pool()) texture = wgf_core_priv_resource_add(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE);
     texture_ptr = texture_of(texture);
     if (texture_ptr == NULL || !make_ktx_image(ktx, what, &texture_ptr->image, &texture_ptr->view)) {
-        if (texture != 0) wgf_resource_release(texture);
+        if (texture != 0) wgf_core_priv_resource_release(texture);
         return 0;
     }
     texture_ptr->width = ktx->width;
@@ -696,7 +697,7 @@ static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_texture_cre
                                                       .init = init_texture,
                                                       .free = free_texture};
 
-wgf_texture_t wgf_texture_create(const char *path)
+wgf_texture_t wgf_gfx_priv_texture_create(const char *path)
 {
     resource_kind.map = map_path;
     resource_kind.loader = loader_of;
@@ -810,7 +811,7 @@ static bool make_target_objects(texture_t *t)
            sg_query_view_state(t->view) == SG_RESOURCESTATE_VALID;
 }
 
-wgf_texture_t wgf_texture_create_target(int width, int height)
+wgf_texture_t wgf_gfx_priv_texture_create_target(int width, int height)
 {
     wgf_texture_t texture = 0;
     texture_t *t;
@@ -833,7 +834,7 @@ wgf_texture_t wgf_texture_create_target(int width, int height)
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
     if (!make_target_objects(t)) {
         wgf_log_error("wgf_texture_create_target: the GPU didn't accept a %dx%d target", width, height);
-        wgf_resource_release(texture);
+        wgf_core_priv_resource_release(texture);
         return 0;
     }
     return texture;
@@ -857,7 +858,7 @@ static bool make_blank_objects(texture_t *t)
     return sg_query_image_state(t->image) == SG_RESOURCESTATE_VALID;
 }
 
-wgf_texture_t wgf_texture_create_blank(int width, int height)
+wgf_texture_t wgf_gfx_priv_texture_create_blank(int width, int height)
 {
     wgf_texture_t texture = 0;
     texture_t *t;
@@ -878,7 +879,7 @@ wgf_texture_t wgf_texture_create_blank(int width, int height)
     if (wgf_gfx_priv_render_is_lost()) return texture; /* its GPU objects made when the context is back */
     if (!make_blank_objects(t)) {
         wgf_log_error("wgf_texture_create_blank: the GPU didn't accept a %dx%d texture", width, height);
-        wgf_resource_release(texture);
+        wgf_core_priv_resource_release(texture);
         return 0;
     }
     return texture;
@@ -920,11 +921,11 @@ static bool bind_view(texture_t *texture_ptr, sg_view *view, sg_sampler *sampler
 /* A view's reference to its source released; at shutdown the source may have gone first. */
 static void release_source(texture_t *view)
 {
-    if (wgf_resource_get_status(view->source) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(view->source);
+    if (wgf_resource_get_status(view->source) != WGF_RESOURCE_STATUS_NONE) wgf_core_priv_resource_release(view->source);
     view->source = 0;
 }
 
-wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height)
+wgf_texture_t wgf_gfx_priv_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height)
 {
     const texture_t *of = texture_of(texture);
     const texture_t *root;
@@ -1296,4 +1297,27 @@ void wgf_gfx_priv_texture_shutdown(void)
             }
         }
     }
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_texture_t wgf_texture_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_texture_create(path));
+}
+
+wgf_texture_t wgf_texture_create_blank(int width, int height)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_texture_create_blank(width, height));
+}
+
+wgf_texture_t wgf_texture_create_target(int width, int height)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_texture_create_target(width, height));
+}
+
+wgf_texture_t wgf_texture_create_view(wgf_texture_t texture, int x, int y, int width, int height)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_texture_create_view(texture, x, y, width, height));
 }

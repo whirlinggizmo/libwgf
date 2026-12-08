@@ -27,6 +27,7 @@
 #include "wgf_sprite.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 #define CLIPS_MAX 64
 #define SHEET_NAME_MAX 64
@@ -505,10 +506,10 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
     if (s == NULL) return WGF_CORE_PRIV_LOAD_FAILED;
     /* its image, beside it: loading, drawn once READY. Created before the old one is let go of,
      * so the same image stays loaded */
-    texture = wgf_texture_create(a->image);
+    texture = wgf_gfx_priv_texture_create(a->image);
     s = sheet_of(resource); /* a texture created: sheets don't move, but be sure */
     if (s == NULL) {
-        wgf_resource_release(texture);
+        wgf_core_priv_resource_release(texture);
         return WGF_CORE_PRIV_LOAD_FAILED;
     }
     keep(s, a);
@@ -516,7 +517,7 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
     free(s->frames);
     old = s->texture;
     s->texture = texture;
-    if (old != 0) wgf_resource_release(old);
+    if (old != 0) wgf_core_priv_resource_release(old);
     s->frames = a->frames;
     s->frame_count = a->frame_count;
     memcpy(s->clips, a->clips, sizeof(a->clips));
@@ -553,7 +554,7 @@ static void free_sheet(wgf_handle_t sheet, void *record)
     (void)sheet;
     for (i = 0; i < s->clip_count; i++) free_clip(&s->clips[i]);
     free(s->frames);
-    if (s->texture != 0) wgf_resource_release(s->texture);
+    if (s->texture != 0) wgf_core_priv_resource_release(s->texture);
     s->frames = NULL;
     s->clip_count = 0;
     s->texture = 0;
@@ -579,13 +580,14 @@ static bool ensure_started(void)
 
 /* ---- the calls ----------------------------------------------------------------------- */
 
-wgf_sheet_t wgf_sheet_create(const char *path)
+wgf_sheet_t wgf_gfx_priv_sheet_create(const char *path)
 {
     if (!ensure_started()) return 0;
     return wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_SHEET, path);
 }
 
-wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int frame_width, int frame_height, int count, int margin,
+wgf_sheet_t wgf_gfx_priv_sheet_create_grid(wgf_texture_t texture, int frame_width, int frame_height, int count,
+                                           int margin,
                                   int spacing)
 {
     wgf_sheet_t sheet;
@@ -609,7 +611,7 @@ wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int frame_width, int fr
 
 void wgf_sheet_destroy(wgf_sheet_t sheet)
 {
-    if (sheet_of(sheet) != NULL) wgf_resource_release(sheet);
+    if (sheet_of(sheet) != NULL) wgf_core_priv_resource_release(sheet);
 }
 
 wgf_texture_t wgf_sheet_get_texture(wgf_sheet_t sheet)
@@ -920,4 +922,19 @@ const char *wgf_sprite_get_clip_facing(wgf_actor_t sprite)
 {
     const player_t *p = player_of(sprite);
     return p != NULL ? p->facing : "";
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_sheet_t wgf_sheet_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_sheet_create(path));
+}
+
+wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int frame_width, int frame_height, int count, int margin,
+                                  int spacing)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_sheet_create_grid(texture, frame_width, frame_height, count, margin, spacing));
 }

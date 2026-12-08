@@ -45,7 +45,7 @@ typedef wgf_handle_t wgf_image_t;
  *
  * Returns 0 only if there isn't room for another image. A path or file that can't be loaded
  * returns an image that FAILED (logged once, naming the file). */
-WGF_API wgf_image_t wgf_image_create(const char *path);
+WGF_API_CREATE wgf_image_t wgf_image_create(const char *path);
 
 /* Creates images in code, `width` by `height` pixels, READY at once.
  *
@@ -53,14 +53,14 @@ WGF_API wgf_image_t wgf_image_create(const char *path);
  * (logged). */
 
 /* Creates an image with every pixel `color`. */
-WGF_API wgf_image_t wgf_image_create_color(int width, int height, wgf_color_t color);
+WGF_API_CREATE wgf_image_t wgf_image_create_color(int width, int height, wgf_color_t color);
 /* Creates a gradient from `start` to `end` along a direction.
  *
  * - `angle` is in degrees, clockwise from rightward. 0 runs left to right, and 90 top to
  *   bottom.
  * - The corner furthest back along the direction is exactly `start`.
  * - The corner furthest along it is exactly `end`. */
-WGF_API wgf_image_t wgf_image_create_gradient_linear(int width, int height, float angle, wgf_color_t start,
+WGF_API_CREATE wgf_image_t wgf_image_create_gradient_linear(int width, int height, float angle, wgf_color_t start,
                                                      wgf_color_t end);
 /* Creates a gradient out from the middle, in circles.
  *
@@ -68,17 +68,18 @@ WGF_API wgf_image_t wgf_image_create_gradient_linear(int width, int height, floa
  * - The image is `inner` within `density` of the radius (0 to 1, clamped).
  * - It then blends toward `outer`, reaching it at the radius, and stays `outer` beyond.
  * - So the middle is `inner`, and the corners are `outer`. */
-WGF_API wgf_image_t wgf_image_create_gradient_radial(int width, int height, float density, wgf_color_t inner,
+WGF_API_CREATE wgf_image_t wgf_image_create_gradient_radial(int width, int height, float density, wgf_color_t inner,
                                                      wgf_color_t outer);
 /* Creates a gradient as wgf_image_create_gradient_radial does, in squares rather than circles.
  *
  * The image is `inner` within `density` of the way from the middle to the edges. It then
  * blends toward `outer`, and every edge pixel is `outer`. */
-WGF_API wgf_image_t wgf_image_create_gradient_square(int width, int height, float density, wgf_color_t inner,
+WGF_API_CREATE wgf_image_t wgf_image_create_gradient_square(int width, int height, float density, wgf_color_t inner,
                                                      wgf_color_t outer);
 /* Creates a checkerboard of `check_width` by `check_height` pixel squares, with `a` at the
  * top-left. Also returns 0 for a check's side of 0 or less. */
-WGF_API wgf_image_t wgf_image_create_checked(int width, int height, int check_width, int check_height, wgf_color_t a,
+WGF_API_CREATE wgf_image_t wgf_image_create_checked(int width, int height, int check_width, int check_height,
+                                                    wgf_color_t a,
                                              wgf_color_t b);
 
 /* Creates noise images, in opaque gray.
@@ -88,7 +89,7 @@ WGF_API wgf_image_t wgf_image_create_checked(int width, int height, int check_wi
 
 /* Creates white noise: each pixel is white with the chance `factor` (0 to 1, clamped), and
  * black otherwise. */
-WGF_API wgf_image_t wgf_image_create_white_noise(int width, int height, float factor, int seed);
+WGF_API_CREATE wgf_image_t wgf_image_create_white_noise(int width, int height, float factor, int seed);
 /* Creates Perlin noise in six octaves. Each octave has twice the last one's frequency and half
  * its weight.
  *
@@ -96,7 +97,7 @@ WGF_API wgf_image_t wgf_image_create_white_noise(int width, int height, float fa
  * - `offset_x` and `offset_y` shift the noise, in pixels, so neighboring images tile.
  *
  * Also returns 0 for a `scale` of 0 or less, over 4096, or not finite. */
-WGF_API wgf_image_t wgf_image_create_perlin_noise(int width, int height, int offset_x, int offset_y, float scale,
+WGF_API_CREATE wgf_image_t wgf_image_create_perlin_noise(int width, int height, int offset_x, int offset_y, float scale,
                                                   int seed);
 /* Creates cells (Worley noise).
  *
@@ -104,12 +105,12 @@ WGF_API wgf_image_t wgf_image_create_perlin_noise(int width, int height, int off
  * the nearest point, and white a tile's side away.
  *
  * Also returns 0 for a `tile_size` of 0 or less. */
-WGF_API wgf_image_t wgf_image_create_cellular(int width, int height, int tile_size, int seed);
+WGF_API_CREATE wgf_image_t wgf_image_create_cellular(int width, int height, int tile_size, int seed);
 
 /* Creates an image from a copy of a texture's pixels read back (wgf_texture_read, DONE).
  *
  * The image is READY at once. Returns 0 for a read that isn't DONE (logged). */
-WGF_API wgf_image_t wgf_image_create_from_read(wgf_texture_read_t read);
+WGF_API_CREATE wgf_image_t wgf_image_create_from_read(wgf_texture_read_t read);
 
 /* Returns the image's size in pixels, or 0 until it is READY. */
 WGF_API int wgf_image_get_width(wgf_image_t image);
@@ -151,7 +152,7 @@ WGF_API wgf_fs_task_t wgf_image_save(wgf_image_t image, const char *path);
  *   the frame it is created, because this is that frame's one write.
  *
  * Returns 0 for an image that isn't READY, or before gfx runs (logged). */
-WGF_API wgf_texture_t wgf_texture_create_from_image(wgf_image_t image);
+WGF_API_CREATE wgf_texture_t wgf_texture_create_from_image(wgf_image_t image);
 /* Writes a texture created in code whole with the image's pixels, as wgf_texture_write does.
  *
  * Returns false for a texture not created in code, an image that isn't READY or isn't the

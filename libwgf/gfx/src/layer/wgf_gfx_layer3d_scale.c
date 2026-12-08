@@ -10,6 +10,8 @@
 #include "wgf_draw.h"
 #include "wgf_resource.h"
 #include "wgf_texture.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* The 3D scale (wgf_render_set_3d_scale), as Godot's scaling_3d_scale and Unity's render
  * scale: a layer's view of the screen drawn into a target of its own at the scale of the
@@ -42,7 +44,7 @@ static void release_targets(void)
 {
     int i;
     for (i = 0; i < scaling.count; i++) {
-        if (scaling.targets[i].texture != 0) wgf_resource_release(scaling.targets[i].texture);
+        if (scaling.targets[i].texture != 0) wgf_core_priv_resource_release(scaling.targets[i].texture);
     }
     free(scaling.targets);
     scaling.targets = NULL;
@@ -71,8 +73,8 @@ static wgf_texture_t next_target(int width, int height)
     }
     target = &scaling.targets[scaling.used];
     if (target->texture == 0 || target->width != width || target->height != height) {
-        if (target->texture != 0) wgf_resource_release(target->texture);
-        target->texture = wgf_texture_create_target(width, height);
+        if (target->texture != 0) wgf_core_priv_resource_release(target->texture);
+        target->texture = wgf_gfx_priv_texture_create_target(width, height);
         target->width = target->texture != 0 ? width : 0;
         target->height = target->texture != 0 ? height : 0;
         if (target->texture == 0) return 0;

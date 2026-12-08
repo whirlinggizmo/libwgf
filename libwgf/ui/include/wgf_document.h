@@ -114,7 +114,7 @@ typedef enum wgf_document_event_t {
  *
  * A path created before returns the same document, with one more reference. Returns 0 only
  * when there isn't room for another document (at most 4096). */
-WGF_API wgf_document_t wgf_document_create(const char *path);
+WGF_API_CREATE wgf_document_t wgf_document_create(const char *path);
 
 /* Shows or hides a document, or gets whether it is shown.
  *

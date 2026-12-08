@@ -11,6 +11,8 @@
 #include "wgf_log.h"
 #include "wgf_resource.h"
 #include "wgf_scene_file.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_ecs_create_priv.h"
 
 /* Scenes made from files (wgf_scene.h, wgf_scene_create_from_file): each scene with its file,
  * built once the file is READY (at once, or on a later frame, a change to it waiting), and the
@@ -68,7 +70,7 @@ static void update(void)
     int i = 0;
     while (i < made_count) {
         if (!wgf_handle_is_alive(made[i].scene)) { /* its scene destroyed: its file let go of */
-            wgf_resource_release(made[i].file);
+            wgf_core_priv_resource_release(made[i].file);
             made[i] = made[--made_count];
             continue;
         }
@@ -103,11 +105,11 @@ wgf_actor_t wgf_scene_create_from_file(const char *path)
         made = grown;
         made_capacity = capacity;
     }
-    file = wgf_scene_file_create(path);
+    file = wgf_ecs_priv_scene_file_create(path);
     if (file == 0) return 0;
     scene = wgf_scene_create();
     if (scene == 0) {
-        wgf_resource_release(file);
+        wgf_core_priv_resource_release(file);
         return 0;
     }
     wgf_ecs_priv_scene_file_set_scene(&side);

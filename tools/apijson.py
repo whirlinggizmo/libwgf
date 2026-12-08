@@ -13,7 +13,9 @@ what a binding is generated from, and not how libwgf's own bindings place it:
   functions       each exported call, and each static inline one (C's sugar over them, such
                   as the matrix helpers, for a binding that compiles C: "static" true, "exported" false), in header order:
                   its result and parameters, each type as the header spells it and as it is
-                  through every typedef, whether it is variadic, its header, and its doc comment
+                  through every typedef, whether it is variadic, its header, and its doc comment;
+                  "creates" true for a call that returns a new reference to a resource
+                  (WGF_API_CREATE: the resource owner's where one is set, wgf_resource.h)
   enums           each enum: its values in declaration order, its header, its doc
   structs         each struct: its fields (an array's element type, and its count), its
                   header, its doc
@@ -60,6 +62,7 @@ def write(api, version, stamp, mark):
             'params': [dict(name=p.name, **_type(p.type, p.canonical)) for p in f.params],
             'variadic': f.variadic,
             'exported': f.exported,
+            'creates': f.creates,
             'static': f.static,
             'header': f.header,
             'doc': f.doc,

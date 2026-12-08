@@ -14,6 +14,8 @@
 #include "wgf_light.h"
 #include "wgf_log.h"
 #include "wgf_resource.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* A glTF file's models (libwgt's build_tree, its nodes made actors): a model of a file's
  * mesh is the file's root, and once the mesh is READY its node tree is made actors under it,
@@ -215,7 +217,7 @@ static void build(wgf_actor_t root, wgf_mesh_t mesh)
         actor_ptr = wgf_gfx_priv_actor_of(actor);
         if (shows && actor_ptr->as.model.mesh != record->parts[node->mesh] &&
             wgf_gfx_priv_mesh_retain(record->parts[node->mesh])) {
-            if (actor_ptr->as.model.mesh != 0) wgf_resource_release(actor_ptr->as.model.mesh);
+            if (actor_ptr->as.model.mesh != 0) wgf_core_priv_resource_release(actor_ptr->as.model.mesh);
             actor_ptr->as.model.mesh = record->parts[node->mesh]; /* the nodes showing one mesh share it */
         }
         actor_ptr->position = node->position;
@@ -296,8 +298,8 @@ static wgf_material_t placeholder_material;
 static bool placeholder(wgf_mesh_t *mesh, wgf_material_t *material)
 {
     if (!wgf_handle_is_alive(placeholder_mesh) || !wgf_handle_is_alive(placeholder_material)) {
-        placeholder_mesh = wgf_mesh_create_cube(1.0f, 1.0f, 1.0f);
-        placeholder_material = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
+        placeholder_mesh = wgf_gfx_priv_mesh_create_cube(1.0f, 1.0f, 1.0f);
+        placeholder_material = wgf_gfx_priv_material_create(WGF_MATERIAL_SHADING_UNLIT);
         wgf_material_set_texture(placeholder_material, "base_color_texture", wgf_gfx_priv_texture_get_placeholder());
     }
     *mesh = placeholder_mesh;
@@ -305,7 +307,7 @@ static bool placeholder(wgf_mesh_t *mesh, wgf_material_t *material)
     return *mesh != 0 && *material != 0;
 }
 
-static const wgf_gfx_priv_model_file_t part = {add, forget, build, wgf_mesh_create, placeholder};
+static const wgf_gfx_priv_model_file_t part = {add, forget, build, wgf_gfx_priv_mesh_create, placeholder};
 
 void wgf_gfx_priv_model_file_install(void)
 {

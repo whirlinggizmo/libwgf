@@ -99,6 +99,8 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 **Handles are typed by kind.** A public handle parameter or return uses the kind's typedef (`wgf_texture_t`), never bare `wgf_handle_t`, except a call that accepts any kind (`wgf_handle_get_kind_name`, `wgf_resource_release`). Actors of every kind are `wgf_actor_t`. A handle is valid only in the running application: never saved, never sent. 0 is none.
 
+**A resource's create is a shell.** A public call that returns a new reference to a resource is marked `WGF_API_CREATE`, and is a one-line shell: it calls its private function (`wgf_<layer>_priv_<kind>_create...`, declared in `wgf_<layer>_create_priv.h`), and gives the reference to the resource owner where one is set (`wgf_core_priv_resource_own`; `wgf_resource.h`). libwgf's own code calls the private function, and `wgf_core_priv_resource_release` for a release, so what the library creates for itself is never an owner's. Inside libwgf a call of a marked function, or of `wgf_resource_release`, doesn't compile (`wgf_api.h`), and `check_api` fails a create without its mark.
+
 **A dead handle is refused, and reported.** A call on a handle whose thing was destroyed or released refuses (false, 0, or nothing), as it does 0; in a debug build it also warns, once a call, naming the call and the handle (`wgf_core_priv_handle_stale`, through `WGF_CORE_PRIV_CALLER` where a call resolves). Code that expects a handle may be dead queries `wgf_handle_is_alive` (every typed handle's `isAlive()`) first; the checks themselves (`is_alive`, an actor's `get_kind`) never warn.
 
 **Shape of calls.**

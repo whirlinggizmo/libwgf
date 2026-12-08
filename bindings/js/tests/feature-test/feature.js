@@ -1016,6 +1016,15 @@ function scenes() {
         "no assets; a layer removed");
     Stage.draw();
     Stage.setLoadingScene(0);
+    // resources owned by a scene: the stage set the one on top; a level's own, freed with it
+    expect(Resource.getOwner() === play, "the scene on top is the resource owner");
+    const level = Scene.create();
+    expect(Resource.setOwner(level) && Resource.getOwner() === level, "a level's scene the owner");
+    const levelTexture = Texture.createBlank(4, 4);
+    Actor.destroy(level, ActorDestroy.DESTROY_CHILDREN);
+    expect(Resource.getStatus(levelTexture) === ResourceStatus.NONE && Resource.getOwner() === 0,
+        "destroyed: its texture freed without a release, and no owner");
+    expect(Resource.setOwner(play), "the owner the stage set, again");
 }
 
 function ecs() {

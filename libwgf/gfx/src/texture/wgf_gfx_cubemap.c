@@ -17,6 +17,7 @@
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Cubemaps, raylib's LoadTextureCubemap: six square faces on the GPU, an RGBA8 cube image
  * with its mipmaps, which a custom shader samples as samplerCube. From one image in a layout
@@ -716,7 +717,7 @@ static bool ensure_part(void)
 
 /* ---------------------------------------------------------- public API ---- */
 
-wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout)
+wgf_cubemap_t wgf_gfx_priv_cubemap_create(const char *path, wgf_cubemap_layout_t layout)
 {
     wgf_cubemap_t cubemap;
     cubemap_t *cubemap_ptr;
@@ -738,7 +739,7 @@ wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout)
     return cubemap;
 }
 
-wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negative_x, const char *positive_y,
+wgf_cubemap_t wgf_gfx_priv_cubemap_create_faces(const char *positive_x, const char *negative_x, const char *positive_y,
                                        const char *negative_y, const char *positive_z, const char *negative_z)
 {
     const char *const paths[6] = {positive_x, negative_x, positive_y, negative_y, positive_z, negative_z};
@@ -789,4 +790,19 @@ wgf_cubemap_layout_t wgf_cubemap_get_layout(wgf_cubemap_t cubemap)
 {
     const cubemap_t *cubemap_ptr = cubemap_of(cubemap);
     return cubemap_ptr != NULL ? cubemap_ptr->layout : WGF_CUBEMAP_LAYOUT_AUTO;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_cubemap_t wgf_cubemap_create(const char *path, wgf_cubemap_layout_t layout)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_cubemap_create(path, layout));
+}
+
+wgf_cubemap_t wgf_cubemap_create_faces(const char *positive_x, const char *negative_x, const char *positive_y,
+                                       const char *negative_y, const char *positive_z, const char *negative_z)
+{
+    return wgf_core_priv_resource_own(
+        wgf_gfx_priv_cubemap_create_faces(positive_x, negative_x, positive_y, negative_y, positive_z, negative_z));
 }

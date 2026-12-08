@@ -112,7 +112,7 @@ typedef enum wgf_alpha_mode_t {
  *
  * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there isn't room for another
  * material. */
-WGF_API wgf_material_t wgf_material_create(wgf_material_shading_t shading);
+WGF_API_CREATE wgf_material_t wgf_material_create(wgf_material_shading_t shading);
 
 /* Creates a material drawn by `shader` (wgf_shader_create), which may still be loading.
  * The material retains its own reference to the shader.
@@ -123,7 +123,7 @@ WGF_API wgf_material_t wgf_material_create(wgf_material_shading_t shading);
  *
  * Returns 0 if `shader` isn't a shader (logged), or if there isn't room for another
  * material. */
-WGF_API wgf_material_t wgf_material_create_custom(wgf_shader_t shader);
+WGF_API_CREATE wgf_material_t wgf_material_create_custom(wgf_shader_t shader);
 
 /* Returns a custom material's shader, or 0 for a material with built-in shading. */
 WGF_API wgf_shader_t wgf_material_get_shader(wgf_material_t material);

@@ -26,6 +26,7 @@
 #include "wgf_resource.h"
 #include "wgf_texture.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* A mesh from a glTF file (`.gltf` with its buffers and images, or `.glb`), read by cgltf:
  * its loader (prepare on a worker, finish on the main thread a step at a time), the files
@@ -284,7 +285,7 @@ static void set_texture(prepared_t *prepared, wgf_material_t material, const cha
 static wgf_material_t create_gltf_material(prepared_t *prepared, const cgltf_material *src)
 {
     const wgf_material_t material =
-        wgf_material_create(src != NULL && src->unlit ? WGF_MATERIAL_SHADING_UNLIT : WGF_MATERIAL_SHADING_PBR);
+        wgf_gfx_priv_material_create(src != NULL && src->unlit ? WGF_MATERIAL_SHADING_UNLIT : WGF_MATERIAL_SHADING_PBR);
     float strength;
 
     if (material == 0 || src == NULL) return material;
@@ -896,7 +897,7 @@ static void discard(void *data)
             wgf_gfx_priv_texture_decoded_free(prepared->images[i].decoded);
             wgf_gfx_priv_texture_ktx_free(prepared->images[i].ktx_file);
             /* materials retain theirs */
-            if (prepared->images[i].texture != 0) wgf_resource_release(prepared->images[i].texture);
+            if (prepared->images[i].texture != 0) wgf_core_priv_resource_release(prepared->images[i].texture);
         }
     }
     free(prepared->images);
@@ -969,7 +970,7 @@ static bool make_parts(prepared_t *prepared, wgf_mesh_t **out, int *out_count)
         if (parts[m] == 0) {
             int made;
             for (made = 0; made < m; made++) {
-                if (parts[made] != 0) wgf_resource_release(parts[made]);
+                if (parts[made] != 0) wgf_core_priv_resource_release(parts[made]);
             }
             free(parts);
             return false;
@@ -1245,7 +1246,7 @@ static bool is_gltf_path(const char *path)
     return false;
 }
 
-wgf_mesh_t wgf_mesh_create(const char *path)
+wgf_mesh_t wgf_gfx_priv_mesh_create(const char *path)
 {
     wgf_mesh_t mesh;
     wgf_gfx_priv_mesh_record_t *record;
@@ -1259,4 +1260,12 @@ wgf_mesh_t wgf_mesh_create(const char *path)
     record = wgf_gfx_priv_mesh_record(mesh);
     if (record != NULL) record->from_file = true;
     return mesh;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_mesh_t wgf_mesh_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create(path));
 }

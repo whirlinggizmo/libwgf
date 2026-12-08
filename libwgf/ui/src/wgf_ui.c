@@ -336,7 +336,7 @@ bool wgf_ui_set_style_font(wgf_font_t font)
                       wgf_resource_get_status(font) == WGF_RESOURCE_STATUS_NONE))
         return false;
     if (font != 0) wgf_gfx_priv_font_retain(font); /* before the release, in case it is the same */
-    if (ui.font != 0) wgf_resource_release(ui.font);
+    if (ui.font != 0) wgf_core_priv_resource_release(ui.font);
     ui.font = font;
     return true;
 }
@@ -694,7 +694,9 @@ static void stop(void)
         block = next;
     }
     /* the font may have gone with text, which stops first */
-    if (ui.font != 0 && wgf_resource_get_status(ui.font) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(ui.font);
+    if (ui.font != 0 && wgf_resource_get_status(ui.font) != WGF_RESOURCE_STATUS_NONE) {
+        wgf_core_priv_resource_release(ui.font);
+    }
     if (skins != NULL) skins->reset();
     if (text_hooks != NULL) text_hooks->stop();
     free(ui.here.memory);

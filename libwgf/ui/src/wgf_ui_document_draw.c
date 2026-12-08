@@ -24,6 +24,8 @@
 #define SOKOL_GLCORE
 #endif
 #include "shaders/wgf_ui_document.glsl.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* What documents draw, as RmlUi's render interface requires (wgf_ui_rmlui_priv.h's drawing
  * calls), into the frame: triangles into immediate mode (sokol_gl) with the transform as
@@ -212,7 +214,9 @@ static void doom_buffer(sg_buffer buffer)
 
 static void release_texture(wgf_texture_t texture)
 {
-    if (texture != 0 && wgf_resource_get_status(texture) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(texture);
+    if (texture != 0 && wgf_resource_get_status(texture) != WGF_RESOURCE_STATUS_NONE) {
+        wgf_core_priv_resource_release(texture);
+    }
 }
 
 static void free_doomed(void)
@@ -582,7 +586,7 @@ static void release_pool(void)
 static wgf_texture_t pooled(wgf_texture_t *slot)
 {
     if (*slot == 0) {
-        *slot = wgf_texture_create_target(dr.width, dr.height);
+        *slot = wgf_gfx_priv_texture_create_target(dr.width, dr.height);
         if (*slot != 0) wgf_render_set_target_clear_color(*slot, 0); /* transparent */
     }
     return *slot;
@@ -1132,7 +1136,7 @@ static wgf_texture_t save_region(int x, int y, int width, int height, int *pixel
     *pixel_h = (int)ceilf((float)height * dr.scale);
     if (!dr.drawing || top == 0 || width <= 0 || height <= 0) return 0;
     if (dr.depth > 0 && dr.fresh[dr.depth]) sync(); /* never drawn into: cleared first */
-    saved = wgf_texture_create_target(*pixel_w, *pixel_h);
+    saved = wgf_gfx_priv_texture_create_target(*pixel_w, *pixel_h);
     if (saved == 0) return 0;
     wgf_render_set_target_clear_color(saved, 0);
     enter_raw(saved);

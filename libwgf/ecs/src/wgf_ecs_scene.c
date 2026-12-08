@@ -13,6 +13,7 @@
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 #include "wgf_render.h"
+#include "wgf_resource.h"
 #include "wgf_layer2d.h"
 #include "wgf_layer3d.h"
 
@@ -196,6 +197,7 @@ static void apply(void)
     sc.target = 0;
     sc.counted = false;
     refresh();
+    wgf_resource_set_owner(after); /* the scene on top is given what is created while it is (wgf_resource.h) */
     if (before != after) {
         if (before != 0) wgf_ecs_priv_raise(WGF_WORLD_EVENT_SCENE_EXIT, (int)before, (int)after, 0);
         if (after != 0) wgf_ecs_priv_raise(WGF_WORLD_EVENT_SCENE_ENTER, (int)after, (int)before, 0);

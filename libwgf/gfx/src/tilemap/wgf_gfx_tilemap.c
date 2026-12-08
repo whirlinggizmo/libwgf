@@ -24,6 +24,7 @@
 #include "wgf_resource.h"
 #include "wgf_trig.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 #define MAX_SIDE 65536          /* a map's columns or rows */
 #define MAX_CELLS (1 << 24)     /* a map's cells */
@@ -89,7 +90,7 @@ static void free_data(wgf_gfx_priv_tilemap_data_t *d)
         }
         free(l->objects);
         free(l->image);
-        if (l->texture != 0) wgf_resource_release(l->texture);
+        if (l->texture != 0) wgf_core_priv_resource_release(l->texture);
         free_properties(&l->properties);
     }
     free(d->layers);
@@ -106,7 +107,7 @@ static void free_data(wgf_gfx_priv_tilemap_data_t *d)
         wgf_gfx_priv_tilemap_tileset_t *t = &d->tilesets[i];
         free(t->name);
         free(t->image);
-        if (t->texture != 0) wgf_resource_release(t->texture);
+        if (t->texture != 0) wgf_core_priv_resource_release(t->texture);
         for (k = 0; t->tiles != NULL && k < t->tile_count; k++) {
             if (t->tiles[k] == NULL) continue;
             free(t->tiles[k]->class_name);
@@ -907,14 +908,14 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
     ((prepared_t *)prepared)->data = NULL; /* the map's now */
     for (i = 0; i < d->tileset_count; i++) { /* its images, loading; drawn once READY */
         wgf_gfx_priv_tilemap_tileset_t *t = &d->tilesets[i];
-        t->texture = wgf_texture_create(t->image);
+        t->texture = wgf_gfx_priv_texture_create(t->image);
         wgf_texture_set_sampling(t->texture, WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
                                  WGF_TEXTURE_FILTER_NEAREST);
     }
     for (i = 0; i < d->layer_count; i++) { /* image layers' too */
         wgf_gfx_priv_tilemap_layer_data_t *l = &d->layers[i];
         if (l->image == NULL) continue;
-        l->texture = wgf_texture_create(l->image);
+        l->texture = wgf_gfx_priv_texture_create(l->image);
         wgf_texture_set_sampling(l->texture, WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP,
                                  WGF_TEXTURE_FILTER_NEAREST);
     }
@@ -1261,12 +1262,12 @@ void wgf_gfx_priv_tilemap_retain(wgf_tilemap_t map)
 
 void wgf_gfx_priv_tilemap_release(wgf_tilemap_t map)
 {
-    if (tm.ready && wgf_handle_is_alive(map)) wgf_resource_release(map);
+    if (tm.ready && wgf_handle_is_alive(map)) wgf_core_priv_resource_release(map);
 }
 
 /* ---- the calls ----------------------------------------------------------------------- */
 
-wgf_tilemap_t wgf_tilemap_create(const char *path)
+wgf_tilemap_t wgf_gfx_priv_tilemap_create(const char *path)
 {
     if (!ensure_started()) return 0;
     return wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TILEMAP, path);
@@ -1753,4 +1754,12 @@ int wgf_tilemap_get_tile_terrain(wgf_tilemap_t map, int set, int gid, int place)
     }
     found = wgf_gfx_priv_tilemap_terrain_tile(t, tile);
     return found >= 0 ? t->places[found][place] : 0;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_tilemap_t wgf_tilemap_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_tilemap_create(path));
 }

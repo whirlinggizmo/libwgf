@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "baac9d01de4f7a1e" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "1f0784f9bbcdc491" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -3400,12 +3400,59 @@ export function wgf_resource_get_path(resource) {
  * Objects, and resources such as a material, retain their own references. So passing a
  * resource to an object and releasing it right away is the normal pattern.
  *
+ * Where an owner holds a reference to the resource (wgf_resource_set_owner), that reference is
+ * the one released: the owner set's first, otherwise another's. So a resource can be freed
+ * early, and its owner doesn't release it again.
+ *
  * Returns false for a handle that isn't a resource: 0, an object, or a resource already
  * freed.
  */
 export function wgf_resource_release(resource) {
     const value = host["_wgf_resource_release"](resource);
     return value !== 0;
+}
+
+// wgf: call wgf_resource_set_owner
+/**
+ * Sets or gets the resource owner: an actor that is given the reference each create returns
+ * (default: 0, none).
+ *
+ * Without an owner, the reference a create returns is yours, and you release it. With one:
+ * - Each create's reference belongs to the owner: every wgf_<kind>_create call, whatever it
+ *   creates from. The same path created twice is two references.
+ * - Destroying the owner (wgf_actor_destroy) releases each of them once. A resource that
+ *   something else still uses, such as a sprite of another scene or your own reference from
+ *   another create, stays until that is released too.
+ * - wgf_resource_release still releases one early (see there).
+ *
+ * So a level's resources are freed with the level, without a release for each: set its scene
+ * (wgf_scene.h) or its top actor as the owner while it is created, and destroy that when the
+ * level ends. The stage sets the scene on top as the owner at every change (wgf_stage.h).
+ *
+ * What libwgf creates for itself is never an owner's: the actors of a scene file, a model's
+ * meshes, a font's pages. Those are released by what uses them.
+ *
+ * A handle isn't moved between owners. A resource that must outlive its owner is created again
+ * under the other: it is already loaded, so only a reference is added.
+ *
+ * set_owner returns false for a handle that isn't alive (0 is allowed). get_owner returns 0 once
+ * the owner has been destroyed.
+ */
+export function wgf_resource_set_owner(owner) {
+    const value = host["_wgf_resource_set_owner"](owner);
+    return value !== 0;
+}
+
+// wgf: call wgf_resource_get_owner
+/**
+ * Sets or gets the resource owner: an actor that is given the reference each create returns
+ * (default: 0, none).
+ *
+ * See wgf_resource_set_owner for the rest.
+ */
+export function wgf_resource_get_owner() {
+    const value = host["_wgf_resource_get_owner"]();
+    return value >>> 0;
 }
 
 // wgf: call wgf_resource_set_load_budget
@@ -18939,6 +18986,12 @@ export function wgf_scene_is_wait_loads(scene) {
  * - replace_scene returns false as push_scene does, or without a scene to replace.
  *
  * All of them return false while a change runs.
+ *
+ * As a change is made, the scene then on top is set as the resource owner (wgf_resource_set_owner;
+ * none for an empty stack). So what your game creates while a scene is on top is released when
+ * that scene is destroyed, without a release for each. A popped scene is retained, with what it
+ * owns, until you destroy it. Set the owner yourself for what is created before a scene is
+ * pushed, such as a level built ahead.
  */
 export function wgf_stage_push_scene(scene) {
     const value = host["_wgf_stage_push_scene"](scene);

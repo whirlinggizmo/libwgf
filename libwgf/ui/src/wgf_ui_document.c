@@ -33,6 +33,8 @@
 #include "wgf_ui_priv.h"
 #include "wgf_ui_rmlui_priv.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
+#include "wgf_ui_create_priv.h"
 
 /* Documents (wgf_document.h): RmlUi's documents as libwgf's resources, their elements as
  * handles, and what RmlUi requires of libwgf (wgf_ui_rmlui_priv.h's C side): files read through
@@ -417,7 +419,9 @@ static void free_held(held_t *h)
 {
     int i;
     for (i = 0; i < h->image_count; i++) {
-        if (wgf_resource_get_status(h->images[i]) != WGF_RESOURCE_STATUS_NONE) wgf_resource_release(h->images[i]);
+        if (wgf_resource_get_status(h->images[i]) != WGF_RESOURCE_STATUS_NONE) {
+            wgf_core_priv_resource_release(h->images[i]);
+        }
     }
     free(h->name);
     free(h->value);
@@ -464,12 +468,12 @@ static void hold_image(const char *uri, const char *fallback_uri, bool required,
     if (wgf_core_priv_fs_exists(path)) return;
     texture = wgf_core_priv_resource_find(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE, path);
     if (texture != 0 && wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_READY) {
-        wgf_resource_release(texture);
+        wgf_core_priv_resource_release(texture);
         return;
     }
-    if (texture != 0) wgf_resource_release(texture);
+    if (texture != 0) wgf_core_priv_resource_release(texture);
     if (images->held->image_count == HELD_IMAGES) return; /* more than that: the rest as RmlUi finds them */
-    texture = wgf_texture_create(path);
+    texture = wgf_gfx_priv_texture_create(path);
     if (texture != 0) images->held->images[images->held->image_count++] = texture;
 }
 
@@ -654,7 +658,7 @@ static void update(float dt)
 static void free_texture(texture_t *t)
 {
     if (t->texture != 0 && wgf_resource_get_status(t->texture) != WGF_RESOURCE_STATUS_NONE)
-        wgf_resource_release(t->texture);
+        wgf_core_priv_resource_release(t->texture);
     if (t->view.id != SG_INVALID_ID) sg_destroy_view(t->view);
     if (t->image.id != SG_INVALID_ID) sg_destroy_image(t->image);
     memset(t, 0, sizeof(*t));
@@ -690,7 +694,7 @@ static void stop(void)
     wgf_ui_priv_doc_draw_stop();
     for (i = 0; i < doc.family_count; i++) { /* the fonts may have gone with text, which stops first */
         if (wgf_resource_get_status(doc.families[i].font) != WGF_RESOURCE_STATUS_NONE)
-            wgf_resource_release(doc.families[i].font);
+            wgf_core_priv_resource_release(doc.families[i].font);
     }
     free(doc.faces);
     free(doc.clipboard);
@@ -734,7 +738,7 @@ static void ensure_started(void)
 
 /* ---- the public API: documents ------------------------------------------------------- */
 
-wgf_document_t wgf_document_create(const char *path)
+wgf_document_t wgf_ui_priv_document_create(const char *path)
 {
     ensure_started();
     if (!doc.started) return 0;
@@ -1040,7 +1044,7 @@ bool wgf_ui_set_document_font_face(const char *family, int weight, bool italic, 
         doc.families[at].font = 0;
     }
     if (font != 0) wgf_gfx_priv_font_retain(font); /* before the release, in case it is the same */
-    if (doc.families[at].font != 0) wgf_resource_release(doc.families[at].font);
+    if (doc.families[at].font != 0) wgf_core_priv_resource_release(doc.families[at].font);
     doc.families[at].font = font;
     if (font == 0) doc.families[at] = doc.families[--doc.family_count];
     doc.font_version++;
@@ -1283,7 +1287,7 @@ uintptr_t wgf_ui_priv_doc_texture_load(const char *path, int *width, int *height
     /* a texture the application has at the path, loaded */
     t.texture = wgf_core_priv_resource_find(WGF_CORE_PRIV_HANDLE_KIND_TEXTURE, normalized);
     if (t.texture != 0 && wgf_resource_get_status(t.texture) != WGF_RESOURCE_STATUS_READY) {
-        wgf_resource_release(t.texture);
+        wgf_core_priv_resource_release(t.texture);
         t.texture = 0;
     }
     if (t.texture == 0) { /* else the file, decoded now: it is local, the document's loader made it so */
@@ -1303,7 +1307,7 @@ uintptr_t wgf_ui_priv_doc_texture_load(const char *path, int *width, int *height
     *height = t.height;
     {
         const uintptr_t handle = add_texture(&t);
-        if (handle == 0) wgf_resource_release(t.texture);
+        if (handle == 0) wgf_core_priv_resource_release(t.texture);
         return handle;
     }
 }
@@ -1388,7 +1392,7 @@ uintptr_t wgf_ui_priv_doc_texture_adopt(wgf_texture_t target, int width, int hei
     t.width = width;
     t.height = height;
     handle = add_texture(&t);
-    if (handle == 0) wgf_resource_release(target);
+    if (handle == 0) wgf_core_priv_resource_release(target);
     return handle;
 }
 
@@ -1559,4 +1563,12 @@ bool wgf_ui_priv_document_element_bounds(uint32_t element, float *x, float *y, f
     *x += doc.origin_x;
     *y += doc.origin_y;
     return true;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_document_t wgf_document_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_ui_priv_document_create(path));
 }

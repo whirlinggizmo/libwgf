@@ -46,6 +46,8 @@ class Function:
     doc: str         # the comment above it, as text ('' when none)
     variadic: bool = False
     exported: bool = False   # marked WGF_API: clang's visibility attribute
+    creates: bool = False    # marked WGF_API_CREATE: returns a new reference to a resource (clang's
+                             # annotation, the one the API has: its JSON doesn't carry the annotation's text)
     static: bool = False     # static inline: C sugar a binding doesn't see
     offset: int = -1         # where its name is in the header, in bytes (-1 when unknown)
 
@@ -319,6 +321,7 @@ def read(root=ROOT, headers=None, emcc=None):
                 canonical(returns, aliases) if returns is not None else None, params, header, _doc(node, sources),
                 variadic=bool(node.get('variadic')),
                 exported=any(k.get('kind') == 'VisibilityAttr' for k in node.get('inner') or ()),
+                creates=any(k.get('kind') == 'AnnotateAttr' for k in node.get('inner') or ()),
                 static=node.get('storageClass') == 'static', offset=node.get('loc', {}).get('offset', -1)))
         elif kind == 'TypedefDecl':
             pending.append((node, header))

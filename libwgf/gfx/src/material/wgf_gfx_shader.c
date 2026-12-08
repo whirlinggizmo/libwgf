@@ -14,6 +14,7 @@
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Custom shaders, libwgt's wgt_gfx_shader.c (wgrender's wgr_shader): .wgfshader files from
  * wgf-pack-shader (libwgf/gfx/pack_shader/, where the format is written), through core's load pipeline.
@@ -503,7 +504,7 @@ static wgf_core_priv_part_t part = {.name = "shaders",
 
 /* ---------------------------------------------------------- public API ---- */
 
-wgf_shader_t wgf_shader_create(const char *path)
+wgf_shader_t wgf_gfx_priv_shader_create(const char *path)
 {
     if (!pool_ready) {
         pool_ready = wgf_core_priv_handle_pool_init(&pool, WGF_CORE_PRIV_HANDLE_KIND_SHADER, (void **)&shaders,
@@ -513,4 +514,12 @@ wgf_shader_t wgf_shader_create(const char *path)
     }
     wgf_core_priv_part_install(&part);
     return wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_SHADER, path);
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_shader_t wgf_shader_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_shader_create(path));
 }

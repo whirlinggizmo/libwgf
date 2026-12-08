@@ -8,12 +8,14 @@
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_core_part_priv.h"
+#include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
 #include "wgf_render.h"
 
 #if defined(__EMSCRIPTEN__)
 #include <emscripten.h>
+#include "wgf_core_resource_priv.h"
 
 /* A screenshot offered to the page's visitor as a download, named `name`, as helix-raylib's
  * TakeScreenshot does in a page: an application's own files are stored in the browser's store,
@@ -85,7 +87,7 @@ static void read_target(read_t *read_ptr)
             warned = true;
         }
     }
-    wgf_resource_release(read_ptr->target);
+    wgf_core_priv_resource_release(read_ptr->target);
     read_ptr->target = 0;
     read_ptr->status = data != NULL ? WGF_TEXTURE_READ_STATUS_DONE : WGF_TEXTURE_READ_STATUS_FAILED;
     if (data == NULL) return;
@@ -150,7 +152,7 @@ static void end_frame(void)
 
 static void free_read(read_t *read_ptr)
 {
-    if (read_ptr->target != 0) wgf_resource_release(read_ptr->target);
+    if (read_ptr->target != 0) wgf_core_priv_resource_release(read_ptr->target);
     free(read_ptr->data);
 }
 

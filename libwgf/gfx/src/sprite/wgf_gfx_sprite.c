@@ -13,6 +13,7 @@
 #include "util/sokol_gl.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_resource.h"
+#include "wgf_core_resource_priv.h"
 
 /* Sprites on a 2D layer: a textured quad, its corners placed through the actor into the
  * frame's logical pixels and drawn through the frame's immediate mode recording, as
@@ -252,9 +253,9 @@ float wgf_sprite_get_pick_alpha(wgf_actor_t sprite)
 static void free_sprite(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
 {
     (void)actor;
-    if (actor_ptr->as.sprite.texture != 0) wgf_resource_release(actor_ptr->as.sprite.texture);
+    if (actor_ptr->as.sprite.texture != 0) wgf_core_priv_resource_release(actor_ptr->as.sprite.texture);
     actor_ptr->as.sprite.texture = 0;
-    if (actor_ptr->as.sprite.material != 0) wgf_resource_release(actor_ptr->as.sprite.material);
+    if (actor_ptr->as.sprite.material != 0) wgf_core_priv_resource_release(actor_ptr->as.sprite.material);
     actor_ptr->as.sprite.material = 0;
 }
 
@@ -312,7 +313,7 @@ bool wgf_sprite_set_texture(wgf_actor_t sprite, wgf_texture_t texture)
     if (sprite_ptr == NULL || !is_texture(texture)) return false;
     if (texture == sprite_ptr->texture) return true;
     if (texture != 0) wgf_gfx_priv_texture_retain(texture);
-    if (sprite_ptr->texture != 0) wgf_resource_release(sprite_ptr->texture);
+    if (sprite_ptr->texture != 0) wgf_core_priv_resource_release(sprite_ptr->texture);
     sprite_ptr->texture = texture;
     forget_quad(sprite);
     return true;

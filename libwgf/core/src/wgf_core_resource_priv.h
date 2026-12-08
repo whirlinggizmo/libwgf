@@ -22,6 +22,7 @@ typedef struct wgf_core_priv_resource_t {
     int refs;
     wgf_resource_status_t status;
     bool permanent;                         /* a built-in: never freed, and release doesn't do anything */
+    int owned;                              /* of its refs, how many are owners' (wgf_resource_set_owner) */
     bool reloading;                         /* its file loading again (wgf_core_priv_resource_reload): its status
                                                retained */
     char path[WGF_CORE_PRIV_FS_PATH_MAX];  /* the path it was created from, normalized, which finds it again; "" none */
@@ -90,6 +91,22 @@ void wgf_core_priv_resource_set_path(wgf_handle_t resource, const char *path);
 wgf_handle_t wgf_core_priv_resource_add(wgf_core_priv_handle_kind_t kind);
 
 void wgf_core_priv_resource_retain(wgf_handle_t resource);
+
+/* A reference released, as wgf_resource_release states, by libwgf itself: its own reference, never
+ * an owner's. The public call is the application's (WGF_API_RELEASE). */
+bool wgf_core_priv_resource_release(wgf_handle_t resource);
+
+/* The reference a public create returns given to the resource owner, where one is set
+ * (wgf_resource_set_owner): `resource`, returned as it is. What every public create's shell
+ * calls on its private function's result; libwgf's own creates don't. */
+wgf_handle_t wgf_core_priv_resource_own(wgf_handle_t resource);
+
+/* `owner` destroyed: each reference it was given released, once. Called by what destroys an
+ * actor (gfx). */
+void wgf_core_priv_resource_owner_gone(wgf_handle_t owner);
+
+/* The owners' list freed, and no owner set: core's shutdown. */
+void wgf_core_priv_resource_deinit(void);
 
 /* From the module's loader, when the load into `resource` is done: READY, read from
  * `found` (a path under fs's root; NULL: the file it was asked to read), or FAILED. */

@@ -40,7 +40,7 @@ typedef wgf_handle_t wgf_environment_t;
  *
  * Returns 0 only if there isn't room for another environment. A path or file that can't be
  * loaded returns an environment that FAILED. */
-WGF_API wgf_environment_t wgf_environment_create(const char *path);
+WGF_API_CREATE wgf_environment_t wgf_environment_create(const char *path);
 
 #ifdef __cplusplus
 }

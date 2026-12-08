@@ -131,7 +131,7 @@ static void reset(void)
     for (w = 0; w < WIDGETS; w++) {
         for (p = 0; p < PARTS; p++) {
             for (s = 0; s < STATES; s++) {
-                if (skins[w][p][s].texture != 0) wgf_resource_release(skins[w][p][s].texture);
+                if (skins[w][p][s].texture != 0) wgf_core_priv_resource_release(skins[w][p][s].texture);
             }
         }
     }
@@ -168,7 +168,7 @@ bool wgf_ui_set_skin(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t 
     install();
     skin = &skins[widget][part][state];
     if (texture != 0) wgf_core_priv_resource_retain(texture); /* before the release, in case it is the same */
-    if (skin->texture != 0) wgf_resource_release(skin->texture);
+    if (skin->texture != 0) wgf_core_priv_resource_release(skin->texture);
     skin->texture = texture;
     memcpy(skin->source, source, sizeof(source));
     return true;

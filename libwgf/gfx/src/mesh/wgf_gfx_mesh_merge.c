@@ -15,6 +15,7 @@
 #include "wgf_log.h"
 #include "wgf_mat4.h"
 #include "wgf_resource.h"
+#include "wgf_gfx_create_priv.h"
 
 /* Meshes merged (wgf_mesh_create_merged): helix-raylib's LoadModelFromModels, in libwgf's
  * terms. The merged mesh waits, PENDING, for its pieces (a part's update looks each frame),
@@ -756,7 +757,7 @@ done:
     }
     if (materials != NULL) {
         for (i = 0; i < group_count; i++) {
-            if (materials[i] != 0) wgf_resource_release(materials[i]);
+            if (materials[i] != 0) wgf_core_priv_resource_release(materials[i]);
         }
         free(materials);
     }
@@ -788,8 +789,8 @@ done:
 static void let_go(pending_t *job)
 {
     int i;
-    for (i = 0; i < job->piece_count; i++) wgf_resource_release(job->pieces[i]);
-    if (job->skeleton != 0) wgf_resource_release(job->skeleton);
+    for (i = 0; i < job->piece_count; i++) wgf_core_priv_resource_release(job->pieces[i]);
+    if (job->skeleton != 0) wgf_core_priv_resource_release(job->skeleton);
 }
 
 /* Each merge waiting: made once every piece is READY, FAILED once one is; one released
@@ -853,7 +854,7 @@ static wgf_core_priv_part_t part = {.name = "merged meshes",
                                     .update = update,
                                     .stop = stop};
 
-wgf_mesh_t wgf_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_t skeleton)
+wgf_mesh_t wgf_gfx_priv_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_t skeleton)
 {
     pending_t *job;
     wgf_mesh_t merged;
@@ -902,4 +903,12 @@ wgf_mesh_t wgf_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_
     job->skeleton = skeleton;
     if (skeleton != 0) wgf_core_priv_resource_retain(skeleton);
     return merged;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_mesh_t wgf_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_t skeleton)
+{
+    return wgf_core_priv_resource_own(wgf_gfx_priv_mesh_create_merged(meshes, count, skeleton));
 }

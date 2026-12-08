@@ -158,8 +158,8 @@ static void free_voice(wgf_handle_t voice)
     let_go = voice_ptr->let_go;
     wgf_core_priv_handle_pool_free(&vp.pool, voice);
     wgf_audio_priv_unlock();
-    if (sound != 0) wgf_resource_release(sound);
-    if (let_go != 0) wgf_resource_release(let_go);
+    if (sound != 0) wgf_core_priv_resource_release(sound);
+    if (let_go != 0) wgf_core_priv_resource_release(let_go);
 }
 
 void wgf_voice_destroy(wgf_handle_t voice)
@@ -203,7 +203,7 @@ bool wgf_voice_set_sound(wgf_handle_t voice, wgf_handle_t sound)
     }
     keep_state(voice, voice_ptr);
     wgf_audio_priv_unlock();
-    if (release != 0) wgf_resource_release(release);
+    if (release != 0) wgf_core_priv_resource_release(release);
     return true;
 }
 
@@ -801,7 +801,7 @@ void wgf_audio_priv_voice_sweep(void)
     wgf_audio_priv_voice_each(sweep_one, &sweep);
     find_dead(vp.voices, vp.pool.capacity, &sweep);
     wgf_audio_priv_unlock();
-    for (int i = 0; i < sweep.let_go_count; i++) wgf_resource_release(sweep.let_go[i]);
+    for (int i = 0; i < sweep.let_go_count; i++) wgf_core_priv_resource_release(sweep.let_go[i]);
     for (int i = 0; i < sweep.dead_count; i++) free_voice(sweep.dead[i]);
     free(sweep.dead);
     free(sweep.let_go);

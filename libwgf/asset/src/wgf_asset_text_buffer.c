@@ -12,6 +12,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
+#include "wgf_asset_create_priv.h"
 
 /* Text buffers: a resource of a pool of its own ("asset.text_buffer"), text in memory. One
  * from a file is read on a worker and moved into its record on the main thread; one made in
@@ -199,13 +200,13 @@ static bool ensure_started(void)
 
 /* --- the public API --------------------------------------------------------- */
 
-wgf_text_buffer_t wgf_text_buffer_create(const char *path)
+wgf_text_buffer_t wgf_asset_priv_text_buffer_create(const char *path)
 {
     resource_kind.loader = loader_of;
     return ensure_started() ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_TEXT_BUFFER, path) : 0;
 }
 
-wgf_text_buffer_t wgf_text_buffer_create_text(const char *text)
+wgf_text_buffer_t wgf_asset_priv_text_buffer_create_text(const char *text)
 {
     wgf_text_buffer_t buffer;
     buffer_t *buffer_ptr;
@@ -223,7 +224,7 @@ wgf_text_buffer_t wgf_text_buffer_create_text(const char *text)
         return 0;
     }
     if (!reserve(buffer_ptr, length, "wgf_text_buffer_create_text")) { /* READY as it was added: let go of */
-        wgf_resource_release(buffer);
+        wgf_core_priv_resource_release(buffer);
         return 0;
     }
     if (length > 0) memcpy(buffer_ptr->text, text, length);
@@ -281,4 +282,17 @@ int wgf_text_buffer_get_version(wgf_text_buffer_t buffer)
 {
     const buffer_t *buffer_ptr = ready_of(buffer);
     return buffer_ptr != NULL ? buffer_ptr->version : 0;
+}
+
+/* ---- the application's creates: each its private function's result, its reference the
+ * resource owner's where one is set (wgf_resource.h; WGF_API_CREATE) ---- */
+
+wgf_text_buffer_t wgf_text_buffer_create(const char *path)
+{
+    return wgf_core_priv_resource_own(wgf_asset_priv_text_buffer_create(path));
+}
+
+wgf_text_buffer_t wgf_text_buffer_create_text(const char *text)
+{
+    return wgf_core_priv_resource_own(wgf_asset_priv_text_buffer_create_text(text));
 }

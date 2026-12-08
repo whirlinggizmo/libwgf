@@ -51,13 +51,13 @@ extern "C" {
  *             radius. rings run around the ring, segments around the tube (3..512) */
 typedef wgf_handle_t wgf_mesh_t;
 
-WGF_API wgf_mesh_t wgf_mesh_create_plane(float width, float length, int subdivisions);
-WGF_API wgf_mesh_t wgf_mesh_create_cube(float width, float height, float length);
-WGF_API wgf_mesh_t wgf_mesh_create_sphere(float radius, int rings, int segments);
-WGF_API wgf_mesh_t wgf_mesh_create_cylinder(float radius, float height, int segments);
-WGF_API wgf_mesh_t wgf_mesh_create_cone(float radius, float height, int segments);
-WGF_API wgf_mesh_t wgf_mesh_create_capsule(float radius, float height, int rings, int segments);
-WGF_API wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int rings, int segments);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_plane(float width, float length, int subdivisions);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_cube(float width, float height, float length);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_sphere(float radius, int rings, int segments);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_cylinder(float radius, float height, int segments);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_cone(float radius, float height, int segments);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_capsule(float radius, float height, int rings, int segments);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int rings, int segments);
 
 /* Creates a mesh of the application's own triangles, such as a road along a centerline, or a
  * terrain.
@@ -75,7 +75,7 @@ WGF_API wgf_mesh_t wgf_mesh_create_torus(float radius, float thickness, int ring
  * metallic, roughness 0.5. The arrays are copied.
  *
  * Returns 0 if the counts don't fit, or if an index is past the corners (logged). */
-WGF_API wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int position_count, const float *normals,
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int position_count, const float *normals,
                                              int normal_count, const float *uvs, int uv_count, const int *indices,
                                              int index_count);
 
@@ -97,7 +97,7 @@ WGF_API wgf_mesh_t wgf_mesh_create_triangles(const float *positions, int positio
  * - There are fewer than 2 columns or rows, or more than 4096 of either.
  * - `height_count` isn't a whole number of rows.
  * - `width` or `length` is 0 or less. */
-WGF_API wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_count, int columns, float width,
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_heightmap(const float *heights, int height_count, int columns, float width,
                                              float height, float length);
 
 /* Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
@@ -182,7 +182,7 @@ WGF_API int wgf_mesh_get_colors(wgf_mesh_t mesh, float *colors, int color_count)
  * read. A game's data beside its geometry is a file of its own.
  *
  * Returns 0 if `path` is empty, or isn't .gltf or .glb (logged). */
-WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create(const char *path);
 
 /* Creates one mesh of several, drawn with fewer draws.
  *
@@ -226,7 +226,7 @@ WGF_API wgf_mesh_t wgf_mesh_create(const char *path);
  *
  * Returns 0 (logged) if there aren't any meshes or there are more than 64, if a handle isn't a
  * mesh, or if `skeleton` isn't a glTF file's mesh. */
-WGF_API wgf_mesh_t wgf_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_t skeleton);
+WGF_API_CREATE wgf_mesh_t wgf_mesh_create_merged(const wgf_mesh_t *meshes, int count, wgf_mesh_t skeleton);
 
 /* Returns how many materials the mesh has, and the material at a slot (wgf_material.h).
  *

@@ -8,6 +8,8 @@
 #include "wgf_core_load_priv.h"
 #include "wgf_resource.h"
 #include "wgf_core_format_priv.h"
+#include "wgf_core_resource_priv.h"
+#include "wgf_gfx_create_priv.h"
 
 /* An emitter's scene file line (BUILDING.md, "Scene files": emitter2d, emitter3d): its keys
  * applied and its line written, on the emitter core's own record, reached by the scene file
@@ -38,9 +40,9 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, int count
     int i;
     if (e == NULL) return;
     if (strcmp(key, "texture") == 0) {
-        const wgf_texture_t texture = text[0] != '\0' ? wgf_texture_create(text) : 0;
+        const wgf_texture_t texture = text[0] != '\0' ? wgf_gfx_priv_texture_create(text) : 0;
         wgf_gfx_priv_emitter_set_texture(e, texture);
-        if (texture != 0) wgf_resource_release(texture); /* the emitter retains its own */
+        if (texture != 0) wgf_core_priv_resource_release(texture); /* the emitter retains its own */
     } else if (strcmp(key, "source") == 0) {
         const bool whole = !(n[2] > 0.0) || !(n[3] > 0.0);
         for (i = 0; i < 4; i++) e->source[i] = whole ? 0.0f : (float)n[i];

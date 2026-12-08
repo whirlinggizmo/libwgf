@@ -41,7 +41,7 @@ typedef wgf_handle_t wgf_shader_t;
  * - a file produced by another version of wgf-pack-shader;
  * - a file without a program for this graphics backend;
  * - a file the graphics backend refused. */
-WGF_API wgf_shader_t wgf_shader_create(const char *path);
+WGF_API_CREATE wgf_shader_t wgf_shader_create(const char *path);
 
 #ifdef __cplusplus
 }
