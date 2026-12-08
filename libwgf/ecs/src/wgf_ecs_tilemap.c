@@ -1,9 +1,9 @@
-/* A placed Tiled map in the ecs (wgf_scene_spawn_objects, wgf_arcade2d_set_grid_from_layer):
- * its objects spawned as a scene's prefabs by their class, and a tile layer's cells as a 2D
+/* A placed Tiled map in the ecs (wgf_scene_file_spawn_objects, wgf_arcade2d_set_grid_from_layer):
+ * its objects spawned as a scene file's prefabs by their class, and a tile layer's cells as a 2D
  * body's solid grid. Through the map's public calls (wgf_tilemap.h, wgf_tilemap_layer.h); in
  * a file of its own, so an application that doesn't place a map doesn't link one through the ecs. */
 #include "wgf_arcade2d.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -27,7 +27,7 @@ static void set_params(wgf_tilemap_t map, int layer, int object, wgf_actor_t act
         for (p = 0; p < properties; p++) {
             const char *name = wgf_tilemap_get_property_name(map, layer, object, p);
             if (!wgf_behavior_set_param(actor, id, name, wgf_tilemap_get_property(map, layer, object, name))) {
-                wgf_log_warn("wgf_scene_spawn_objects: object %d's property %s isn't a parameter its behavior %s "
+                wgf_log_warn("wgf_scene_file_spawn_objects: object %d's property %s isn't a parameter its behavior %s "
                              "can accept (a key of 1 to 63 bytes, text under 256, 32 at most)",
                              wgf_tilemap_get_object_id(map, layer, object), name,
                              wgf_behavior_get_name(actor, id));
@@ -36,13 +36,13 @@ static void set_params(wgf_tilemap_t map, int layer, int object, wgf_actor_t act
     }
 }
 
-int wgf_scene_spawn_objects(wgf_scene_t scene, wgf_actor_t layer)
+int wgf_scene_file_spawn_objects(wgf_scene_file_t scene_file, wgf_actor_t layer)
 {
     const wgf_tilemap_t map = wgf_tilemap_layer_get_map(layer);
     const int index = wgf_tilemap_layer_get_index(layer);
     int object, spawned = 0;
     if (map == 0 || wgf_tilemap_get_layer_kind(map, index) != WGF_TILEMAP_LAYER_KIND_OBJECTS ||
-        wgf_resource_get_status(scene) != WGF_RESOURCE_STATUS_READY) {
+        wgf_resource_get_status(scene_file) != WGF_RESOURCE_STATUS_READY) {
         return 0;
     }
     for (object = 0; object < wgf_tilemap_get_object_count(map, index); object++) {
@@ -50,8 +50,8 @@ int wgf_scene_spawn_objects(wgf_scene_t scene, wgf_actor_t layer)
         wgf_prefab_t prefab;
         wgf_actor_t actor, drawn;
         wgf_vec2_t middle;
-        if (class_name[0] == '\0' || !wgf_scene_has_prefab(scene, class_name)) continue;
-        prefab = wgf_scene_find_prefab(scene, class_name);
+        if (class_name[0] == '\0' || !wgf_scene_file_has_prefab(scene_file, class_name)) continue;
+        prefab = wgf_scene_file_find_prefab(scene_file, class_name);
         middle = wgf_tilemap_get_object_middle(map, index, object);
         actor = wgf_prefab_spawn_at(prefab, layer, middle.x, middle.y, 0.0f,
                                     wgf_tilemap_get_object_rotation(map, index, object));

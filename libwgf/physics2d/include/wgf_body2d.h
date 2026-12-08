@@ -24,7 +24,7 @@ extern "C" {
  *
  * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
- * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ * created again from them, at rest. Set them together, before the first tick, as a scene file does.
  *
  * The actor's transform is the body's: its position's x and y, and its rotation about z.
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a

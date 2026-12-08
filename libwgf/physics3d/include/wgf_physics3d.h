@@ -23,15 +23,15 @@ extern "C" {
  *
  * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with
  * the first call in this header, or in wgf_body3d.h or wgf_vehicle.h. Until then, a body or
- * vehicle component is refused (logged once), whether it is added or is a scene's line. A
- * game whose scene has bodies sets the gravity before it loads the scene. */
+ * vehicle component is refused (logged once), whether it is added or is a scene file's line. A
+ * game whose scene file has bodies sets the gravity before it loads the scene. */
 
 /* Enables characters (WGF_BODY3D_TYPE_CHARACTER in wgf_body3d.h, Jolt's CharacterVirtual), or
  * gets whether they are enabled.
  *
  * Characters are linked on purpose. This call links them, so a game without characters doesn't
  * carry any of their code (about 42 KB). A game enables them with "characters" in wgf.json's
- * features. Without it, a character type is refused (logged), in a scene too. Call it any time
+ * features. Without it, a character type is refused (logged), in a scene file too. Call it any time
  * before the first character. */
 WGF_API bool wgf_physics3d_enable_characters(void);
 WGF_API bool wgf_physics3d_is_characters_enabled(void);
@@ -41,7 +41,7 @@ WGF_API bool wgf_physics3d_is_characters_enabled(void);
  *
  * Vehicles are linked on purpose. This call links them, so a game with physics but without a
  * car doesn't carry any of their code (about 46 KB). A game enables them with "vehicles" in
- * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene too.
+ * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene file too.
  * Call it any time before the first vehicle. */
 WGF_API bool wgf_physics3d_enable_vehicles(void);
 WGF_API bool wgf_physics3d_is_vehicles_enabled(void);

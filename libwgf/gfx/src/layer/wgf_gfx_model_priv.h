@@ -18,7 +18,7 @@ struct wgf_gfx_priv_mesh_skin_t;
 void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh);
 
 /* The file part (wgf_gfx_model_file.c): a file root's tree, made once its mesh is READY,
- * glTF's create, which a scene's `model path=` loads through, and what a failed model
+ * glTF's create, which a scene file's `model path=` loads through, and what a failed model
  * draws (only a file's mesh can fail). The models reach it through these, installed as the
  * application starts by glTF's file when the application links it (WGF_CORE_PRIV_ON_LINK), so an
  * application that never calls wgf_mesh_create doesn't link any of glTF (27.8 KB of gzip on

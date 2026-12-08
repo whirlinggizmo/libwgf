@@ -277,7 +277,7 @@ void wgf_gfx_priv_model_mesh_done(wgf_mesh_t mesh)
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(root);
         if (actor_ptr == NULL || actor_ptr->type != WGF_ACTOR_KIND_MODEL || actor_ptr->as.model.mesh != mesh) continue;
         if (wgf_resource_get_status(mesh) == WGF_RESOURCE_STATUS_READY) build(root, mesh);
-        wgf_gfx_priv_model_built(root); /* what a scene put under it, made now (the list may grow) */
+        wgf_gfx_priv_model_built(root); /* what a scene file put under it, made now (the list may grow) */
     }
     for (i = 0; i < root_count; i++) { /* the other files' roots: one may obtain its clips from this file */
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(roots[i]);

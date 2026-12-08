@@ -1,4 +1,4 @@
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 
 #include <errno.h>
 #include <math.h>
@@ -18,7 +18,7 @@
 #include "wgf_core_load_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_ecs_priv.h"
-#include "wgf_ecs_scene_priv.h"
+#include "wgf_ecs_scene_file_priv.h"
 #include "wgf_font.h"
 #include "wgf_lifetime.h"
 #include "wgf_log.h"
@@ -31,22 +31,22 @@
 #include "wgf_voice.h"
 #include "wgf_core_format_priv.h"
 
-/* Scenes (wgf_scene.h): a resource whose file is read and parsed whole on a worker, every
+/* Scene files (wgf_scene_file.h): a resource whose file is read and parsed whole on a worker, every
  * line checked against the table of kinds, components, and keys below, stored as each
  * line's settings in their text; creating an actor creates it of its kind, applies its lines in
  * order (a prefab's first when it starts as one), then creates its children (the prefab's,
  * then its own). The format's values are parsed by the same functions when the file is
  * read and when its lines are applied, so what was checked is what is used. Loaded again in
- * place (wgf_asset_reload), where wgf_scene_enable_reload was called: what each actor's block
+ * place (wgf_asset_reload), where wgf_scene_file_enable_reload was called: what each actor's block
  * changed in the file is changed on it, blocks gone are removed and new ones made, by their
- * paths: wgf_ecs_scene_reload.c, a file of its own, reached through the pointer
- * wgf_scene_enable_reload sets, so an application that never calls it doesn't link any of it. */
+ * paths: wgf_ecs_scene_file_reload.c, a file of its own, reached through the pointer
+ * wgf_scene_file_enable_reload sets, so an application that never calls it doesn't link any of it. */
 
 #define FILE_MAX (4 << 20)
 #define LINE_MAX_BYTES 4096
 #define WORDS_MAX 128
 #define POINTS_MAX 2048 /* floats in a polygon: 1024 points, as wgf_shape2d_set_polygon accepts */
-#define DEPTH_MAX WGF_ECS_PRIV_SCENE_DEPTH_MAX /* actors inside actors */
+#define DEPTH_MAX WGF_ECS_PRIV_SCENE_FILE_DEPTH_MAX /* actors inside actors */
 #define KEYS_MAX 40     /* a line's keys, an emitter's the most */
 
 /* ---- the format's table --------------------------------------------------------------- */
@@ -80,10 +80,10 @@ typedef struct scene_key_t {
 } scene_key_t;
 
 enum {
-    ROLE_TRANSFORM = WGF_ECS_PRIV_SCENE_ROLE_TRANSFORM,
-    ROLE_KIND = WGF_ECS_PRIV_SCENE_ROLE_KIND,
-    ROLE_COMPONENT = WGF_ECS_PRIV_SCENE_ROLE_COMPONENT,
-    ROLE_BEHAVIOR = WGF_ECS_PRIV_SCENE_ROLE_BEHAVIOR
+    ROLE_TRANSFORM = WGF_ECS_PRIV_SCENE_FILE_ROLE_TRANSFORM,
+    ROLE_KIND = WGF_ECS_PRIV_SCENE_FILE_ROLE_KIND,
+    ROLE_COMPONENT = WGF_ECS_PRIV_SCENE_FILE_ROLE_COMPONENT,
+    ROLE_BEHAVIOR = WGF_ECS_PRIV_SCENE_FILE_ROLE_BEHAVIOR
 };
 
 typedef struct kind_t {
@@ -397,13 +397,13 @@ static bool parse_value(int type, const char *text, value_t *v)
 
 /* ---- the parsed file ---------------------------------------------------------------- */
 
-/* its types are the scene's reload's too (wgf_ecs_scene_priv.h) */
-typedef wgf_ecs_priv_scene_setting_t setting_t;
-typedef wgf_ecs_priv_scene_line_t line_t;
-typedef wgf_ecs_priv_scene_thing_t thing_t;
-#define PATH_MAX_BYTES WGF_ECS_PRIV_SCENE_PATH_MAX
+/* its types are the scene file's reload's too (wgf_ecs_scene_file_priv.h) */
+typedef wgf_ecs_priv_scene_file_setting_t setting_t;
+typedef wgf_ecs_priv_scene_file_line_t line_t;
+typedef wgf_ecs_priv_scene_file_thing_t thing_t;
+#define PATH_MAX_BYTES WGF_ECS_PRIV_SCENE_FILE_PATH_MAX
 
-void wgf_ecs_priv_scene_data_free(wgf_ecs_priv_scene_data_t *data)
+void wgf_ecs_priv_scene_file_data_free(wgf_ecs_priv_scene_file_data_t *data)
 {
     int i, j, k;
     if (data == NULL) return;
@@ -422,12 +422,12 @@ typedef struct parser_t {
     const char *path;
     int line;
     bool failed;
-    value_t *scratch; /* the parse's own: scenes parse on several workers at once natively */
+    value_t *scratch; /* the parse's own: scene files parse on several workers at once natively */
 } parser_t;
 
 static void fail(parser_t *parser, const char *what, const char *word)
 {
-    wgf_log_error("wgf_scene: %s:%d: %s%s%s%s", parser->path, parser->line, what, word != NULL ? " (\"" : "",
+    wgf_log_error("wgf_scene_file: %s:%d: %s%s%s%s", parser->path, parser->line, what, word != NULL ? " (\"" : "",
                   word != NULL ? word : "", word != NULL ? "\")" : "");
     parser->failed = true;
 }
@@ -483,7 +483,7 @@ static int key_type(int kind, const char *key)
     return kinds[kind].open ? V_TEXT : -1; /* a behavior's parameter: any text */
 }
 
-static int find_prefab(const wgf_ecs_priv_scene_data_t *data, const char *name)
+static int find_prefab(const wgf_ecs_priv_scene_file_data_t *data, const char *name)
 {
     int i;
     for (i = 0; i < data->count; i++) {
@@ -492,9 +492,9 @@ static int find_prefab(const wgf_ecs_priv_scene_data_t *data, const char *name)
     return -1;
 }
 
-/* The block above whose path is `path`, a prefab's or a scene's actor's as `prefab` specifies;
+/* The block above whose path is `path`, a prefab's or a scene file's actor's as `prefab` specifies;
  * -1 for none. */
-static int find_path(const wgf_ecs_priv_scene_data_t *data, const char *path, bool prefab)
+static int find_path(const wgf_ecs_priv_scene_file_data_t *data, const char *path, bool prefab)
 {
     int i;
     for (i = 0; i < data->count; i++) {
@@ -504,7 +504,7 @@ static int find_path(const wgf_ecs_priv_scene_data_t *data, const char *path, bo
 }
 
 /* The kind a block is: its own kind line's, or its prefab's (-1: a plain actor). */
-static int kind_of(const wgf_ecs_priv_scene_data_t *data, int thing)
+static int kind_of(const wgf_ecs_priv_scene_file_data_t *data, int thing)
 {
     int depth;
     for (depth = 0; thing >= 0 && depth < DEPTH_MAX; depth++) {
@@ -568,10 +568,10 @@ static bool add_line(parser_t *parser, thing_t *thing, int kind, char **words)
     return true;
 }
 
-wgf_ecs_priv_scene_data_t *wgf_ecs_priv_scene_parse(const char *text, size_t size, const char *path)
+wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, size_t size, const char *path)
 {
     parser_t parser = {path, 0, false, NULL};
-    wgf_ecs_priv_scene_data_t *data = (wgf_ecs_priv_scene_data_t *)calloc(1, sizeof(*data));
+    wgf_ecs_priv_scene_file_data_t *data = (wgf_ecs_priv_scene_file_data_t *)calloc(1, sizeof(*data));
     const char *p = text, *end = text + size;
     int open = -1; /* the block open, into things */
     bool header = false;
@@ -579,12 +579,12 @@ wgf_ecs_priv_scene_data_t *wgf_ecs_priv_scene_parse(const char *text, size_t siz
     if (data == NULL || parser.scratch == NULL) {
         free(data);
         free(parser.scratch);
-        wgf_log_error("wgf_scene: %s: out of memory", path);
+        wgf_log_error("wgf_scene_file: %s: out of memory", path);
         return NULL;
     }
     if (size > FILE_MAX) {
-        wgf_log_error("wgf_scene: %s: larger than 4 MB", path);
-        wgf_ecs_priv_scene_data_free(data);
+        wgf_log_error("wgf_scene_file: %s: larger than 4 MB", path);
+        wgf_ecs_priv_scene_file_data_free(data);
         free(parser.scratch);
         return NULL;
     }
@@ -736,7 +736,7 @@ wgf_ecs_priv_scene_data_t *wgf_ecs_priv_scene_parse(const char *text, size_t siz
                 thing->kind = kind;
             }
             if (!add_line(&parser, thing, kind, words + 1)) {
-                wgf_log_error("wgf_scene: %s: out of memory", path);
+                wgf_log_error("wgf_scene_file: %s: out of memory", path);
                 parser.failed = true;
             }
         }
@@ -746,7 +746,7 @@ wgf_ecs_priv_scene_data_t *wgf_ecs_priv_scene_parse(const char *text, size_t siz
         fail(&parser, "the file ended inside an actor or prefab: its `end` is missing", NULL);
     free(parser.scratch);
     if (parser.failed) {
-        wgf_ecs_priv_scene_data_free(data);
+        wgf_ecs_priv_scene_file_data_free(data);
         return NULL;
     }
     return data;
@@ -784,7 +784,7 @@ static int what_of(int kind)
  * emitter); a burst and a prewarm retained for when it is placed. */
 static void apply_emitter(wgf_actor_t e, const char *key, const value_t *v, after_t *after)
 {
-    const wgf_gfx_priv_emitter_scene_t *hooks = wgf_gfx_priv_get_emitter_scene();
+    const wgf_gfx_priv_emitter_scene_file_t *hooks = wgf_gfx_priv_get_emitter_scene_file();
     if (strcmp(key, "burst") == 0) {
         after->burst = (int)v->n[0];
     } else if (strcmp(key, "prewarm") == 0) {
@@ -794,11 +794,11 @@ static void apply_emitter(wgf_actor_t e, const char *key, const value_t *v, afte
     }
 }
 
-/* Set by wgf_scene_enable_arcade2d (wgf_ecs_scene_arcade2d.c) and _arcade3d (_arcade3d.c): the
+/* Set by wgf_scene_file_enable_arcade2d (wgf_ecs_scene_file_arcade2d.c) and _arcade3d (_arcade3d.c): the
  * first an arcade2d line's setting, the second an arcade3d line's or a collider's box, applied by
- * their calls. NULL: a scene with one is refused, and an application that loads scenes doesn't
+ * their calls. NULL: a scene file with one is refused, and an application that loads scene files doesn't
  * link that arcade body, or box colliders' meetings. */
-static wgf_ecs_priv_scene_arcade_t scene_arcade[2];
+static wgf_ecs_priv_scene_file_arcade_t scene_arcade[2];
 
 /* Whether `what` (an arcade line, a collider's box) can be applied: without the hook, an error, once. */
 static bool arcade_enabled(bool three, const char *what)
@@ -806,8 +806,8 @@ static bool arcade_enabled(bool three, const char *what)
     static bool logged[2];
     if (scene_arcade[three] != NULL) return true;
     if (!logged[three]) {
-        wgf_log_error("wgf_scene: %s requires wgf_scene_enable_arcade%s, called before the scene's actors are "
-                      "created: skipped, as every %s is",
+        wgf_log_error("wgf_scene_file: %s requires wgf_scene_file_enable_arcade%s, called before the scene file's "
+                      "actors are created: skipped, as every %s is",
                       what, three ? "3d" : "2d", three ? "arcade3d line and collider box" : "arcade2d line");
         logged[three] = true;
     }
@@ -858,7 +858,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
                 int i, n = v->count < WGF_COLLIDER_POLYGON_MAX * 2 ? v->count : WGF_COLLIDER_POLYGON_MAX * 2;
                 for (i = 0; i < n; i++) points[i] = f(v, i);
                 if (!wgf_collider_set_polygon(e, points, v->count)) {
-                    wgf_log_warn("wgf_scene: a collider's polygon has 3 to %d points", WGF_COLLIDER_POLYGON_MAX);
+                    wgf_log_warn("wgf_scene_file: a collider's polygon has 3 to %d points", WGF_COLLIDER_POLYGON_MAX);
                 }
             } else if (strcmp(key, "segment") == 0) wgf_collider_set_segment(e, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
             else if (strcmp(key, "offset") == 0) wgf_collider_set_offset(e, f(v, 0), f(v, 1));
@@ -869,7 +869,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case WGF_COMPONENT_ARCADE2D:
         case WGF_COMPONENT_ARCADE3D:
         { /* through its hook: its line wasn't added without it */
-            const wgf_ecs_priv_scene_arcade_t set = scene_arcade[what_of(kind) == WGF_COMPONENT_ARCADE3D];
+            const wgf_ecs_priv_scene_file_arcade_t set = scene_arcade[what_of(kind) == WGF_COMPONENT_ARCADE3D];
             if (set != NULL) set(e, (wgf_component_t)what_of(kind), key, v->n);
             break;
         }
@@ -992,7 +992,8 @@ static void apply_sound(wgf_actor_t e, const line_t *line, value_t *v)
 /* A block's lines on `actor`, a prefab's it starts as first. */
 static value_t scratch; /* a value parsed into as a setting is applied: the main thread's */
 
-static void apply_thing(const wgf_ecs_priv_scene_data_t *data, const thing_t *thing, wgf_actor_t actor, after_t *after,
+static void apply_thing(const wgf_ecs_priv_scene_file_data_t *data, const thing_t *thing, wgf_actor_t actor,
+                        after_t *after,
                         int *behavior, int depth)
 {
     value_t *v = &scratch;
@@ -1017,7 +1018,7 @@ static void apply_thing(const wgf_ecs_priv_scene_data_t *data, const thing_t *th
                     *behavior = wgf_actor_add_behavior(actor, line->settings[j].value);
             }
             if (*behavior == 0) {
-                wgf_log_warn("wgf_scene: line %d: parameters for a behavior, but the actor doesn't have one yet",
+                wgf_log_warn("wgf_scene_file: line %d: parameters for a behavior, but the actor doesn't have one yet",
                              line->number);
                 continue;
             }
@@ -1031,7 +1032,7 @@ static void apply_thing(const wgf_ecs_priv_scene_data_t *data, const thing_t *th
 
 /* An actor of a block's kind (its own kind line's, or its prefab's): a plain actor for none,
  * and for a model before any layer is made (logged by the hooks' absence). */
-static wgf_actor_t make_kind(const wgf_ecs_priv_scene_data_t *data, int thing)
+static wgf_actor_t make_kind(const wgf_ecs_priv_scene_file_data_t *data, int thing)
 {
     const int kind = kind_of(data, thing);
     switch (kind >= 0 ? kinds[kind].what : -1) {
@@ -1041,24 +1042,25 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_data_t *data, int thing)
         case WGF_ACTOR_KIND_EMITTER2D:
         case WGF_ACTOR_KIND_EMITTER3D: {
             /* through the particles part's hooks: an application makes emitters to link them */
-            const wgf_gfx_priv_emitter_scene_t *hooks = wgf_gfx_priv_get_emitter_scene();
+            const wgf_gfx_priv_emitter_scene_file_t *hooks = wgf_gfx_priv_get_emitter_scene_file();
             if (hooks != NULL) return hooks->create(kinds[kind].what == WGF_ACTOR_KIND_EMITTER2D);
-            wgf_log_error("wgf_scene: the application doesn't have particles (a game: \"emitters\" in wgf.json's "
+            wgf_log_error("wgf_scene_file: the application doesn't have particles (a game: \"emitters\" in wgf.json's "
                           "features; C: call wgf_emitter2d_create): a plain actor made in its place");
             return wgf_actor_create();
         }
         case WGF_ACTOR_KIND_MODEL: { /* through a layer's hooks: an application with no layer doesn't link 3D */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             if (hooks != NULL) return hooks->create();
-            wgf_log_warn("wgf_scene: a model is drawn on a layer: make one first (a plain actor created in its place)");
+            wgf_log_warn("wgf_scene_file: a model is drawn on a layer: make one first (a plain actor created in its "
+                         "place)");
             return wgf_actor_create();
         }
         default: return wgf_actor_create();
     }
 }
 
-static wgf_actor_t make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t parent, int depth);
-static void overlay(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t node, int depth);
+static wgf_actor_t make(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent, int depth);
+static void overlay(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t node, int depth);
 static bool defer(int thing, wgf_actor_t root, int depth);
 static void remember(int thing, wgf_actor_t actor, bool node);
 
@@ -1068,8 +1070,8 @@ static struct {
     float x, y, z, angle;
 } placement;
 
-/* The scene whose blocks are being made: what a glTF file's root waits with. */
-static wgf_scene_t making;
+/* The scene file whose blocks are being made: what a glTF file's root waits with. */
+static wgf_scene_file_t making;
 
 /* The node of a glTF file named `name` directly under `actor` (a file's root or one of its
  * nodes); 0 for none, and for any other actor. */
@@ -1099,7 +1101,7 @@ static bool file_loading(wgf_actor_t actor)
 
 /* The blocks inside block `thing`, each made under `actor`: a block naming one of a glTF
  * file's nodes there is that node, its lines applied to it (overlay); any other a new actor. */
-static void make_children(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t actor, int depth)
+static void make_children(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t actor, int depth)
 {
     int i;
     if (depth >= DEPTH_MAX) return;
@@ -1115,20 +1117,20 @@ static void make_children(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_
 
 /* The blocks inside block `thing`, under `actor`: made now, or, `actor` a glTF file's root
  * still loading, once its tree is (its nodes are what they name). */
-static void make_children_of(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t actor, int depth)
+static void make_children_of(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t actor, int depth)
 {
     if (file_loading(actor) && defer(thing, actor, depth)) return;
     make_children(data, thing, actor, depth);
 }
 
 /* Block `thing`'s lines on a glTF file's node, which the file made: its kind the file's. */
-static void overlay(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t node, int depth)
+static void overlay(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t node, int depth)
 {
     after_t after = {0, 0.0f, false};
     int behavior = 0;
     const int kind = kind_of(data, thing);
     if (kind >= 0 && kinds[kind].role == ROLE_KIND && (int)kinds[kind].what != (int)wgf_actor_get_kind(node)) {
-        wgf_log_warn("wgf_scene: %s: a glTF file's node is the kind its file makes it, not a %s",
+        wgf_log_warn("wgf_scene_file: %s: a glTF file's node is the kind its file makes it, not a %s",
                      data->things[thing].path, kinds[kind].name);
     }
     remember(thing, node, true);
@@ -1140,7 +1142,7 @@ static void overlay(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_
 
 /* Block `thing`'s actor, its lines applied, then its children made, then it placed where it
  * is, its smoothing ended: so what is made with it (a burst) starts there. */
-static wgf_actor_t make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t parent, int depth)
+static wgf_actor_t make(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent, int depth)
 {
     after_t after = {0, 0.0f, false};
     int behavior = 0;
@@ -1163,8 +1165,8 @@ static wgf_actor_t make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_ac
         wgf_actor_set_rotation(actor, angles.x, angles.y, angles.z);
     }
     wgf_actor_snap(actor);
-    if ((after.prewarm > 0.0f || after.burst > 0) && wgf_gfx_priv_get_emitter_scene() != NULL) {
-        wgf_gfx_priv_get_emitter_scene()->placed(actor, after.prewarm, after.burst); /* nothing for another kind */
+    if ((after.prewarm > 0.0f || after.burst > 0) && wgf_gfx_priv_get_emitter_scene_file() != NULL) {
+        wgf_gfx_priv_get_emitter_scene_file()->placed(actor, after.prewarm, after.burst); /* nothing for another kind */
     }
     if (after.play) wgf_voice_play(wgf_actor_get_voice(actor));
     return actor;
@@ -1174,13 +1176,13 @@ static wgf_actor_t make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_ac
 
 typedef struct scene_t {
     wgf_core_priv_resource_t resource; /* first: the resource core's */
-    wgf_ecs_priv_scene_data_t *data;
+    wgf_ecs_priv_scene_file_data_t *data;
     wgf_prefab_t *prefabs; /* by block, its prefab's handle once found; NULL until the first */
 } scene_t;
 
-/* A prefab: its scene, and its block there. */
+/* A prefab: its scene file, and its block there. */
 typedef struct prefab_t {
-    wgf_scene_t scene;
+    wgf_scene_file_t scene_file;
     int thing;
 } prefab_t;
 
@@ -1190,14 +1192,14 @@ static prefab_t *prefab_records;
 
 static bool pool_ready;
 static wgf_core_priv_handle_pool_t scene_pool;
-static scene_t *scenes;
+static scene_t *scene_files;
 static wgf_core_priv_resource_kind_t resource_kind;
 
-static scene_t *scene_of_at(wgf_scene_t scene, const char *caller)
+static scene_t *scene_of_at(wgf_scene_file_t scene_file, const char *caller)
 {
     uint16_t index;
-    if (!pool_ready || !wgf_core_priv_handle_pool_resolve_at(&scene_pool, scene, &index, caller)) return NULL;
-    return &scenes[index];
+    if (!pool_ready || !wgf_core_priv_handle_pool_resolve_at(&scene_pool, scene_file, &index, caller)) return NULL;
+    return &scene_files[index];
 }
 #define scene_of(...) scene_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
@@ -1205,38 +1207,38 @@ static void *prepare(const char *path)
 {
     unsigned char *bytes;
     int size;
-    wgf_ecs_priv_scene_data_t *data;
+    wgf_ecs_priv_scene_file_data_t *data;
     if (!wgf_core_priv_fs_read(path, &bytes, &size)) {
-        wgf_log_warn("wgf_scene: %s: couldn't be read", path);
+        wgf_log_warn("wgf_scene_file: %s: couldn't be read", path);
         return NULL;
     }
-    data = wgf_ecs_priv_scene_parse((const char *)bytes, (size_t)size, path);
+    data = wgf_ecs_priv_scene_file_parse((const char *)bytes, (size_t)size, path);
     wgf_core_priv_fs_read_free(bytes);
     return data;
 }
 
-/* Set by wgf_scene_enable_reload: what a scene's file loaded again changes, and what it retains
- * to change (wgf_ecs_scene_reload.c). NULL: scenes don't load again, and it doesn't retain anything. */
-static const wgf_ecs_priv_scene_reload_t *scene_reload;
+/* Set by wgf_scene_file_enable_reload: what a scene's file loaded again changes, and what it retains
+ * to change (wgf_ecs_scene_file_reload.c). NULL: scene files don't load again, and it doesn't retain anything. */
+static const wgf_ecs_priv_scene_file_reload_t *scene_reload;
 
-/* The file's data the scene's, READY; in place of what it contained when it loads again, what it
+/* The file's data the scene file's, READY; in place of what it contained when it loads again, what it
  * made changed to the new file (again). */
 static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
 {
     scene_t *scene_ptr = scene_of(resource);
-    wgf_ecs_priv_scene_data_t *now, *was;
+    wgf_ecs_priv_scene_file_data_t *now, *was;
     if (scene_ptr == NULL) return WGF_CORE_PRIV_LOAD_FAILED;
-    /* taken out of what core discards after this: the scene's now */
-    now = (wgf_ecs_priv_scene_data_t *)malloc(sizeof(wgf_ecs_priv_scene_data_t));
+    /* taken out of what core discards after this: the scene file's now */
+    now = (wgf_ecs_priv_scene_file_data_t *)malloc(sizeof(wgf_ecs_priv_scene_file_data_t));
     if (now == NULL) return WGF_CORE_PRIV_LOAD_FAILED;
-    memcpy(now, prepared, sizeof(wgf_ecs_priv_scene_data_t));
-    memset(prepared, 0, sizeof(wgf_ecs_priv_scene_data_t));
+    memcpy(now, prepared, sizeof(wgf_ecs_priv_scene_file_data_t));
+    memset(prepared, 0, sizeof(wgf_ecs_priv_scene_file_data_t));
     was = scene_ptr->data;
     scene_ptr->data = now;
     if (was != NULL) {
-        /* only with scene reload is its loader one that reloads */
+        /* only with scene file reload is its loader one that reloads */
         if (scene_reload != NULL) scene_reload->again(resource, was, now);
-        wgf_ecs_priv_scene_data_free(was);
+        wgf_ecs_priv_scene_file_data_free(was);
     }
     wgf_core_priv_resource_loaded(resource, NULL);
     return WGF_CORE_PRIV_LOAD_DONE;
@@ -1244,7 +1246,7 @@ static wgf_core_priv_load_step_t finish(void *prepared, wgf_handle_t resource)
 
 static void discard(void *prepared)
 {
-    wgf_ecs_priv_scene_data_free((wgf_ecs_priv_scene_data_t *)prepared);
+    wgf_ecs_priv_scene_file_data_free((wgf_ecs_priv_scene_file_data_t *)prepared);
 }
 
 static void failed(wgf_handle_t resource)
@@ -1252,7 +1254,7 @@ static void failed(wgf_handle_t resource)
     wgf_core_priv_resource_failed(resource);
 }
 
-/* The scene's loader; the second, which states that it loads again, once wgf_scene_enable_reload is
+/* The scene file's loader; the second, which states that it loads again, once wgf_scene_file_enable_reload is
  * called: until then a scene's file saved is the application started again. */
 static const wgf_core_priv_loader_t loader = {"scene", prepare, finish, discard, failed, NULL, false, NULL};
 static const wgf_core_priv_loader_t reloading_loader = {"scene", prepare, finish, discard, failed, NULL, true, NULL};
@@ -1263,48 +1265,49 @@ static const wgf_core_priv_loader_t *loader_of(const char *path)
     return scene_reload != NULL ? &reloading_loader : &loader;
 }
 
-static void free_scene(wgf_handle_t scene, void *record)
+static void free_scene(wgf_handle_t scene_file, void *record)
 {
     scene_t *scene_ptr = (scene_t *)record;
     int i;
-    if (scene_reload != NULL) scene_reload->forget(scene); /* what it made is no longer its */
+    if (scene_reload != NULL) scene_reload->forget(scene_file); /* what it made is no longer its */
     for (i = 0; scene_ptr->prefabs != NULL && scene_ptr->data != NULL && i < scene_ptr->data->count; i++) {
         if (scene_ptr->prefabs[i] != 0) wgf_core_priv_handle_pool_free(&prefab_pool, scene_ptr->prefabs[i]);
     }
     free(scene_ptr->prefabs);
     scene_ptr->prefabs = NULL;
-    wgf_ecs_priv_scene_data_free(scene_ptr->data);
+    wgf_ecs_priv_scene_file_data_free(scene_ptr->data);
     scene_ptr->data = NULL;
 }
 
-static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_scene_create", .free = free_scene};
+static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_scene_file_create", .free = free_scene};
 
-wgf_scene_t wgf_scene_create(const char *path)
+wgf_scene_file_t wgf_scene_file_create(const char *path)
 {
-    if (!wgf_ecs_priv_start()) return 0; /* the ecs's stop frees scenes too */
+    if (!wgf_ecs_priv_start()) return 0; /* the ecs's stop frees scene files too */
     if (!pool_ready) {
-        pool_ready = wgf_core_priv_handle_pool_init(&scene_pool, WGF_CORE_PRIV_HANDLE_KIND_SCENE, (void **)&scenes,
+        pool_ready = wgf_core_priv_handle_pool_init(&scene_pool, WGF_CORE_PRIV_HANDLE_KIND_SCENE_FILE,
+                                                    (void **)&scene_files,
                                                     sizeof(scene_t), 8, 4096);
         if (!pool_ready) return 0;
         wgf_core_priv_resource_register(&scene_pool, &resource_kind);
     }
     resource_kind.loader = loader_of;
-    return wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_SCENE, path);
+    return wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_SCENE_FILE, path);
 }
 
-static const wgf_ecs_priv_scene_data_t *ready(wgf_scene_t scene)
+static const wgf_ecs_priv_scene_file_data_t *ready(wgf_scene_file_t scene_file)
 {
-    const scene_t *scene_ptr = scene_of(scene);
+    const scene_t *scene_ptr = scene_of(scene_file);
     return scene_ptr != NULL && scene_ptr->resource.status == WGF_RESOURCE_STATUS_READY ? scene_ptr->data : NULL;
 }
 
 /* ---- blocks under a glTF file still loading ---------------------------------------- */
 
-/* A file's root whose file was loading as its scene made it: the blocks inside block `thing`
+/* A file's root whose file was loading as its scene file made it: the blocks inside block `thing`
  * are made under it once its tree is (the file part's hook, wgf_gfx_priv_model_built), the
- * scene retained until then. */
+ * scene file retained until then. */
 typedef struct deferred_t {
-    wgf_scene_t scene;
+    wgf_scene_file_t scene_file;
     int thing, depth;
     wgf_actor_t root;
 } deferred_t;
@@ -1332,7 +1335,7 @@ static void forget_gone(void)
             i++;
             continue;
         }
-        wgf_resource_release(deferred[i].scene);
+        wgf_resource_release(deferred[i].scene_file);
         deferred[i] = deferred[--deferred_count];
     }
 }
@@ -1344,8 +1347,8 @@ static void file_built(wgf_actor_t root)
     int i = 0;
     while (i < deferred_count) {
         deferred_t wait;
-        const wgf_ecs_priv_scene_data_t *data;
-        const wgf_scene_t before = making;
+        const wgf_ecs_priv_scene_file_data_t *data;
+        const wgf_scene_file_t before = making;
         const wgf_gfx_priv_actor_t *root_ptr;
         if (deferred[i].root != root) {
             i++;
@@ -1353,19 +1356,19 @@ static void file_built(wgf_actor_t root)
         }
         wait = deferred[i];
         deferred[i] = deferred[--deferred_count];
-        data = ready(wait.scene);
+        data = ready(wait.scene_file);
         root_ptr = wgf_gfx_priv_actor_of(root);
         if (data != NULL && root_ptr != NULL &&
             wgf_resource_get_status(root_ptr->as.model.mesh) == WGF_RESOURCE_STATUS_READY) {
-            making = wait.scene;
+            making = wait.scene_file;
             make_children(data, wait.thing, root, wait.depth);
             making = before;
             if (!waits(root)) resolve_tree(root);
         } else if (data != NULL) {
-            wgf_log_warn("wgf_scene: %s: what the scene places under it isn't created: its file failed",
+            wgf_log_warn("wgf_scene_file: %s: what the scene file places under it isn't created: its file failed",
                          data->things[wait.thing].path[0] != '\0' ? data->things[wait.thing].path : "a model");
         }
-        wgf_resource_release(wait.scene);
+        wgf_resource_release(wait.scene_file);
         i = 0; /* creating may have changed the list */
     }
     forget_gone();
@@ -1383,7 +1386,7 @@ static bool defer(int thing, wgf_actor_t root, int depth)
         deferred_capacity = capacity;
     }
     wgf_core_priv_resource_retain(making);
-    deferred[deferred_count].scene = making;
+    deferred[deferred_count].scene_file = making;
     deferred[deferred_count].thing = thing;
     deferred[deferred_count].depth = depth;
     deferred[deferred_count].root = root;
@@ -1393,7 +1396,7 @@ static bool defer(int thing, wgf_actor_t root, int depth)
 }
 
 /* The references in the behaviors of `actor` and everything under it found, as it and all
- * made with it are there: the actors a scene just made, so another tree isn't walked. A file's
+ * made with it are there: the actors a scene file just made, so another tree isn't walked. A file's
  * root that waits for its file is left until its tree is made, so it can refer into it. */
 static void resolve_tree(wgf_actor_t actor)
 {
@@ -1405,7 +1408,7 @@ static void resolve_tree(wgf_actor_t actor)
 
 /* ---- loading again in place ------------------------------------------------------ */
 
-/* `actor`, created from block `thing` of the scene being created, retained by scene reload to change in
+/* `actor`, created from block `thing` of the scene file being created, retained by scene file reload to change in
  * place when the file loads again (the hook make and overlay call); nothing where reload isn't
  * enabled. */
 static void remember(int thing, wgf_actor_t actor, bool node)
@@ -1413,68 +1416,69 @@ static void remember(int thing, wgf_actor_t actor, bool node)
     if (scene_reload != NULL && making != 0 && actor != 0) scene_reload->remember(making, thing, actor, node);
 }
 
-/* The parent an instantiate of the scene being created places its top actors under, retained alike. */
+/* The parent an instantiate of the scene file being created places its top actors under, retained alike. */
 static void remember_parent(wgf_actor_t parent)
 {
     if (scene_reload != NULL && making != 0) scene_reload->remember_parent(making, parent);
 }
 
-/* ---- what the scene's reload reaches (wgf_ecs_scene_priv.h) ---------------------------- */
+/* ---- what the scene file's reload reaches (wgf_ecs_scene_file_priv.h) ---------------------------- */
 
-int wgf_ecs_priv_scene_role(int kind)
+int wgf_ecs_priv_scene_file_role(int kind)
 {
     return kind >= 0 && kind < KIND_COUNT ? kinds[kind].role : -1;
 }
 
-int wgf_ecs_priv_scene_what(int kind)
+int wgf_ecs_priv_scene_file_what(int kind)
 {
     return kind >= 0 && kind < KIND_COUNT ? kinds[kind].what : -1;
 }
 
-int wgf_ecs_priv_scene_find_path(const wgf_ecs_priv_scene_data_t *data, const char *path, bool prefab)
+int wgf_ecs_priv_scene_file_find_path(const wgf_ecs_priv_scene_file_data_t *data, const char *path, bool prefab)
 {
     return find_path(data, path, prefab);
 }
 
-int wgf_ecs_priv_scene_kind_of(const wgf_ecs_priv_scene_data_t *data, int thing)
+int wgf_ecs_priv_scene_file_kind_of(const wgf_ecs_priv_scene_file_data_t *data, int thing)
 {
     return kind_of(data, thing);
 }
 
-void wgf_ecs_priv_scene_apply(wgf_actor_t actor, int kind, const setting_t *setting, int behavior)
+void wgf_ecs_priv_scene_file_apply(wgf_actor_t actor, int kind, const setting_t *setting, int behavior)
 {
     after_t after = {0, 0.0f, false}; /* a voice's play isn't played again */
     apply_setting(actor, kind, setting, &scratch, &after, behavior);
 }
 
-void wgf_ecs_priv_scene_apply_sound(wgf_actor_t actor, const line_t *line)
+void wgf_ecs_priv_scene_file_apply_sound(wgf_actor_t actor, const line_t *line)
 {
     apply_sound(actor, line, &scratch);
 }
 
-wgf_actor_t wgf_ecs_priv_scene_make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_actor_t parent, int depth)
+wgf_actor_t wgf_ecs_priv_scene_file_make(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent,
+                                         int depth)
 {
     return make(data, thing, parent, depth);
 }
 
-void wgf_ecs_priv_scene_resolve(wgf_actor_t actor)
+void wgf_ecs_priv_scene_file_resolve(wgf_actor_t actor)
 {
     resolve_tree(actor);
 }
 
-wgf_scene_t wgf_ecs_priv_scene_set_making(wgf_scene_t scene)
+wgf_scene_file_t wgf_ecs_priv_scene_file_set_making(wgf_scene_file_t scene_file)
 {
-    const wgf_scene_t before = making;
-    making = scene;
+    const wgf_scene_file_t before = making;
+    making = scene_file;
     return before;
 }
 
-void wgf_ecs_priv_scene_set_reload(const wgf_ecs_priv_scene_reload_t *reload)
+void wgf_ecs_priv_scene_file_set_reload(const wgf_ecs_priv_scene_file_reload_t *reload)
 {
     scene_reload = reload;
 }
 
-void wgf_ecs_priv_scene_set_arcade(bool three, wgf_ecs_priv_scene_arcade_t set)
+void wgf_ecs_priv_scene_file_set_arcade(bool three, wgf_ecs_priv_scene_file_arcade_t set)
 {
     scene_arcade[three] = set;
 }
@@ -1482,10 +1486,10 @@ void wgf_ecs_priv_scene_set_arcade(bool three, wgf_ecs_priv_scene_arcade_t set)
 /* `scene`'s file loaded again: its prefabs' handles following them by their names (one gone
  * from the file let go of), and what waits for a glTF file its block by its path, or
  * dropped. */
-void wgf_ecs_priv_scene_follow(wgf_scene_t scene, const wgf_ecs_priv_scene_data_t *was,
-                               const wgf_ecs_priv_scene_data_t *now)
+void wgf_ecs_priv_scene_file_follow(wgf_scene_file_t scene_file, const wgf_ecs_priv_scene_file_data_t *was,
+                               const wgf_ecs_priv_scene_file_data_t *now)
 {
-    scene_t *scene_ptr = scene_of(scene);
+    scene_t *scene_ptr = scene_of(scene_file);
     wgf_prefab_t *prefabs;
     int i, j;
     prefabs = (wgf_prefab_t *)calloc((size_t)(now->count > 0 ? now->count : 1), sizeof(wgf_prefab_t));
@@ -1504,7 +1508,7 @@ void wgf_ecs_priv_scene_follow(wgf_scene_t scene, const wgf_ecs_priv_scene_data_
     free(scene_ptr->prefabs);
     scene_ptr->prefabs = prefabs;
     for (i = 0; i < deferred_count;) {
-        if (deferred[i].scene != scene) {
+        if (deferred[i].scene_file != scene_file) {
             i++;
             continue;
         }
@@ -1513,41 +1517,41 @@ void wgf_ecs_priv_scene_follow(wgf_scene_t scene, const wgf_ecs_priv_scene_data_
             deferred[i++].thing = j;
             continue;
         }
-        wgf_resource_release(deferred[i].scene);
+        wgf_resource_release(deferred[i].scene_file);
         deferred[i] = deferred[--deferred_count];
     }
 }
 
-bool wgf_scene_is_reload_enabled(void)
+bool wgf_scene_file_is_reload_enabled(void)
 {
     return scene_reload != NULL;
 }
 
-bool wgf_scene_is_arcade2d_enabled(void)
+bool wgf_scene_file_is_arcade2d_enabled(void)
 {
     return scene_arcade[0] != NULL;
 }
 
-bool wgf_scene_is_arcade3d_enabled(void)
+bool wgf_scene_file_is_arcade3d_enabled(void)
 {
     return scene_arcade[1] != NULL;
 }
 
-int wgf_scene_instantiate(wgf_scene_t scene, wgf_actor_t parent)
+int wgf_scene_file_instantiate(wgf_scene_file_t scene_file, wgf_actor_t parent)
 {
-    const wgf_ecs_priv_scene_data_t *data = ready(scene);
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
     wgf_actor_t *made_actors;
     int i, top = 0;
     if (data == NULL || (parent != 0 && wgf_actor_get_kind(parent) == WGF_ACTOR_KIND_NONE)) return 0;
     made_actors = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)(data->count > 0 ? data->count : 1));
     if (made_actors == NULL) {
-        wgf_log_error("wgf_scene: out of memory instantiating");
+        wgf_log_error("wgf_scene_file: out of memory instantiating");
         return 0;
     }
-    making = scene;
+    making = scene_file;
     remember_parent(parent);
     for (i = 0; i < data->count; i++) {
-        data = ready(scene); /* creating actors doesn't free the scene, but look again */
+        data = ready(scene_file); /* creating actors doesn't free the scene file, but look again */
         if (!data->things[i].prefab && data->things[i].parent < 0) {
             const wgf_actor_t actor = make(data, i, parent, 0);
             if (actor != 0) made_actors[top++] = actor;
@@ -1559,10 +1563,10 @@ int wgf_scene_instantiate(wgf_scene_t scene, wgf_actor_t parent)
     return top;
 }
 
-wgf_prefab_t wgf_scene_find_prefab(wgf_scene_t scene, const char *name)
+wgf_prefab_t wgf_scene_file_find_prefab(wgf_scene_file_t scene_file, const char *name)
 {
-    const wgf_ecs_priv_scene_data_t *data = ready(scene);
-    scene_t *scene_ptr = scene_of(scene);
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
+    scene_t *scene_ptr = scene_of(scene_file);
     const int thing = data != NULL && name != NULL ? find_prefab(data, name) : -1;
     uint16_t index;
     if (thing < 0) return 0;
@@ -1579,28 +1583,28 @@ wgf_prefab_t wgf_scene_find_prefab(wgf_scene_t scene, const char *name)
     scene_ptr->prefabs[thing] = wgf_core_priv_handle_pool_alloc(&prefab_pool);
     if (scene_ptr->prefabs[thing] == 0 ||
         !wgf_core_priv_handle_pool_resolve(&prefab_pool, scene_ptr->prefabs[thing], &index)) {
-        wgf_log_error("wgf_scene_find_prefab: no room for another prefab");
+        wgf_log_error("wgf_scene_file_find_prefab: no room for another prefab");
         return 0;
     }
-    prefab_records[index].scene = scene;
+    prefab_records[index].scene_file = scene_file;
     prefab_records[index].thing = thing;
     return scene_ptr->prefabs[thing];
 }
 
 wgf_actor_t wgf_prefab_spawn(wgf_prefab_t prefab, wgf_actor_t parent)
 {
-    const wgf_ecs_priv_scene_data_t *data;
+    const wgf_ecs_priv_scene_file_data_t *data;
     const prefab_t *prefab_ptr;
     wgf_actor_t actor;
     uint16_t index;
     if (!prefabs_ready || !wgf_core_priv_handle_pool_resolve(&prefab_pool, prefab, &index)) return 0;
     prefab_ptr = &prefab_records[index];
-    data = ready(prefab_ptr->scene);
+    data = ready(prefab_ptr->scene_file);
     if (data == NULL || prefab_ptr->thing < 0 || prefab_ptr->thing >= data->count ||
         (parent != 0 && wgf_actor_get_kind(parent) == WGF_ACTOR_KIND_NONE)) {
         return 0;
     }
-    making = prefab_ptr->scene;
+    making = prefab_ptr->scene_file;
     actor = make(data, prefab_ptr->thing, parent, 0);
     making = 0;
     resolve_tree(actor);
@@ -1620,21 +1624,21 @@ wgf_actor_t wgf_prefab_spawn_at(wgf_prefab_t prefab, wgf_actor_t parent, float x
     return actor;
 }
 
-int wgf_scene_get_actor_count(wgf_scene_t scene)
+int wgf_scene_file_get_actor_count(wgf_scene_file_t scene_file)
 {
-    const wgf_ecs_priv_scene_data_t *data = ready(scene);
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
     return data != NULL ? data->actors : 0;
 }
 
-int wgf_scene_get_prefab_count(wgf_scene_t scene)
+int wgf_scene_file_get_prefab_count(wgf_scene_file_t scene_file)
 {
-    const wgf_ecs_priv_scene_data_t *data = ready(scene);
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
     return data != NULL ? data->prefabs : 0;
 }
 
-const char *wgf_scene_get_prefab_name(wgf_scene_t scene, int index)
+const char *wgf_scene_file_get_prefab_name(wgf_scene_file_t scene_file, int index)
 {
-    const wgf_ecs_priv_scene_data_t *data = ready(scene);
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
     int i, n = 0;
     if (data == NULL || index < 0) return "";
     for (i = 0; i < data->count; i++) {
@@ -1643,16 +1647,16 @@ const char *wgf_scene_get_prefab_name(wgf_scene_t scene, int index)
     return "";
 }
 
-bool wgf_scene_has_prefab(wgf_scene_t scene, const char *name)
+bool wgf_scene_file_has_prefab(wgf_scene_file_t scene_file, const char *name)
 {
-    const wgf_ecs_priv_scene_data_t *data = ready(scene);
+    const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
     return data != NULL && name != NULL && find_prefab(data, name) >= 0;
 }
 
-void wgf_ecs_priv_scene_shutdown(void)
+void wgf_ecs_priv_scene_file_shutdown(void)
 {
     int i;
-    for (i = 0; i < deferred_count; i++) wgf_resource_release(deferred[i].scene);
+    for (i = 0; i < deferred_count; i++) wgf_resource_release(deferred[i].scene_file);
     free(deferred);
     deferred = NULL;
     deferred_count = deferred_capacity = 0;

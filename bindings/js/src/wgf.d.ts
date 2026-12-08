@@ -35,7 +35,7 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  *     Behavior.register("Rock", Rock);
  *
  * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
- * scene's `behavior name=...` line. The run creates one object for each, before the next tick or
+ * scene file's `behavior name=...` line. The run creates one object for each, before the next tick or
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.

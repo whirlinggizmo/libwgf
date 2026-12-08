@@ -5,7 +5,7 @@ isn't reached by it.
     tools/check_features.py [--only STEP[,STEP...]] [--browser PATH]
 
 The feature test (bindings/js/tests/feature-test/) is one test reaching the whole public
-API, every component in a scene among it, its host wrapped so every call into it is counted
+API, every component in a scene file among it, its host wrapped so every call into it is counted
 (reach.js). It fails naming each call it never made. The steps:
   node        under node, on the headless web host, the examples' assets copied into its
               storage

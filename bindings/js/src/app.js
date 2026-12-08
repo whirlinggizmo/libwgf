@@ -79,7 +79,7 @@ export function wgf_app_run(init, tick, frame, shutdown) {
     if (typeof host["_wgf_app_enable_autopilot"] === "function") host["_wgf_app_enable_autopilot"]();
     // a host that can load assets again in place retains what a reload requires; a game's web
     // export leaves the call out (`wgf export`), so its host doesn't retain anything for one
-    if (typeof host["_wgf_scene_enable_reload"] === "function") host["_wgf_scene_enable_reload"]();
+    if (typeof host["_wgf_scene_file_enable_reload"] === "function") host["_wgf_scene_file_enable_reload"]();
     else if (typeof host["_wgf_asset_enable_reload"] === "function") host["_wgf_asset_enable_reload"]();
     return host["_wgf_app_run"](trampolines[0], trampolines[1], trampolines[2], trampolines[3], 0) !== 0;
 }

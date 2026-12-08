@@ -18,7 +18,7 @@
 #include "wgf_random.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 #include "wgf_shape2d.h"
 #include "wgf_window.h"
 
@@ -30,7 +30,7 @@
  * means anything. */
 
 static wgf_actor_t world, ship;
-static wgf_scene_t scene;
+static wgf_scene_file_t scene_file;
 static wgf_prefab_t spark_prefab;
 static bool made;
 static float spawn_clock;
@@ -42,7 +42,7 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
     wgf_random_set_seed(7);
     world = wgf_layer2d_create();
-    scene = wgf_scene_create("scenes/field.scene");
+    scene_file = wgf_scene_file_create("scenes/field.scene");
 }
 
 /* What the systems raised since the last frame: a spark meeting a rock colors the rock. */
@@ -62,17 +62,17 @@ static void read_events(void)
 static void frame(void *user)
 {
     const float dt = wgf_loop_get_frame_delta_time();
-    const wgf_resource_status_t status = wgf_resource_get_status(scene);
+    const wgf_resource_status_t status = wgf_resource_get_status(scene_file);
     (void)user;
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (status == WGF_RESOURCE_STATUS_READY && !made) {
         made = true;
-        wgf_scene_instantiate(scene, world);
+        wgf_scene_file_instantiate(scene_file, world);
         ship = wgf_layer2d_find(world, "ship"); /* found once, its handle retained */
-        spark_prefab = wgf_scene_find_prefab(scene, "spark"); /* and the prefab it sparks */
+        spark_prefab = wgf_scene_file_find_prefab(scene_file, "spark"); /* and the prefab it sparks */
     } else if (status == WGF_RESOURCE_STATUS_FAILED && !made) {
         made = true;
-        wgf_log_message(WGF_LOG_LEVEL_ERROR, "ecs-scene: scenes/field.scene failed to load (see above)");
+        wgf_log_message(WGF_LOG_LEVEL_ERROR, "ecs-scene-file: scenes/field.scene failed to load (see above)");
     }
     if (made && status == WGF_RESOURCE_STATUS_READY) {
         spawn_clock += dt;
@@ -87,12 +87,12 @@ static void frame(void *user)
         read_events();
     }
     wgf_layer2d_draw(world);
-    wgf_draw_text(0, "libwgf: ecs-scene", 12, 12, 20, WGF_COLOR_WHITE);
+    wgf_draw_text(0, "libwgf: ecs-scene-file", 12, 12, 20, WGF_COLOR_WHITE);
 }
 
 int main(void)
 {
-    wgf_window_set_title("ecs-scene");
+    wgf_window_set_title("ecs-scene-file");
     wgf_window_set_size(800, 450);
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;

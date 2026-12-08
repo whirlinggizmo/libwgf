@@ -68,8 +68,8 @@ typedef enum wgf_core_priv_handle_kind_t {
     WGF_CORE_PRIV_HANDLE_KIND_CUBEMAP = 27,      /* "gfx.cubemap": six square faces, a resource */
     /* ecs: 32.. */
     WGF_CORE_PRIV_HANDLE_KIND_COMPONENTS = 32, /* "ecs.components" */
-    WGF_CORE_PRIV_HANDLE_KIND_SCENE = 33,  /* "ecs.scene": a scene file, a resource */
-    WGF_CORE_PRIV_HANDLE_KIND_PREFAB = 34, /* "ecs.prefab": one of a scene's prefabs */
+    WGF_CORE_PRIV_HANDLE_KIND_SCENE_FILE = 33,  /* "ecs.scene": a scene file, a resource */
+    WGF_CORE_PRIV_HANDLE_KIND_PREFAB = 34, /* "ecs.prefab": one of a scene file's prefabs */
     WGF_CORE_PRIV_HANDLE_KIND_TWEEN = 35,  /* "ecs.tween" */
     /* audio: 40.. */
     WGF_CORE_PRIV_HANDLE_KIND_AUDIO_SOUND = 40,          /* "audio.sound": decoded whole */

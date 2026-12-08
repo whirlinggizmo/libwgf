@@ -2,15 +2,15 @@
 
 #include "wgf_arcade2d.h"
 #include "wgf_component.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 
-#include "wgf_ecs_scene_priv.h"
+#include "wgf_ecs_scene_file_priv.h"
 
-/* A scene's 2D arcade bodies: its arcade2d lines, applied by the body's calls, which install its
+/* A scene file's 2D arcade bodies: its arcade2d lines, applied by the body's calls, which install its
  * system.
  *
- * A file of its own, linked by wgf_scene_enable_arcade2d alone, which passes the scene file its
- * one function: an application that loads scenes without calling it doesn't link the body. */
+ * A file of its own, linked by wgf_scene_file_enable_arcade2d alone, which passes the scene file its
+ * one function: an application that loads scene files without calling it doesn't link the body. */
 
 static void set(wgf_actor_t actor, wgf_component_t component, const char *key, const double *n)
 {
@@ -23,8 +23,8 @@ static void set(wgf_actor_t actor, wgf_component_t component, const char *key, c
     else wgf_arcade2d_set_solid_mask(actor, (int)n[0]);
 }
 
-bool wgf_scene_enable_arcade2d(void)
+bool wgf_scene_file_enable_arcade2d(void)
 {
-    wgf_ecs_priv_scene_set_arcade(false, set);
+    wgf_ecs_priv_scene_file_set_arcade(false, set);
     return true;
 }

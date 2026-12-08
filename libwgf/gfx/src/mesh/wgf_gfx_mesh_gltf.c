@@ -1225,7 +1225,7 @@ WGF_CORE_PRIV_ON_LINK(register_gltf_listers)
 {
     wgf_core_priv_load_set_lister(".gltf", list_gltf_dependencies);
     wgf_core_priv_load_set_lister(".glb", list_gltf_dependencies);
-    wgf_gfx_priv_model_file_install(); /* a file's models, and a scene's model path= */
+    wgf_gfx_priv_model_file_install(); /* a file's models, and a scene file's model path= */
 }
 
 /* Whether `path` names a .gltf or a .glb, in any case, before a "?" or "#" it ends with. */

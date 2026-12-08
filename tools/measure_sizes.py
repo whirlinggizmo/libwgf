@@ -91,7 +91,7 @@ ROWS = [
     ('gfx-sprite2d', 'gfx-sprite2d', 'sprite2d', ''),
     ('gfx-particles', 'gfx-particles', 'particles', ''),
     ('gfx-tilemap', 'gfx-tilemap', 'tilemap',
-     "libwgf's is its own: a Tiled map, its objects made actors from a scene's prefabs, a body sliding on "
+     "libwgf's is its own: a Tiled map, its objects made actors from a scene file's prefabs, a body sliding on "
      "its cells, and a painted trail; the references' is a map of sprites with coins the pointer picks"),
     ('audio-music', 'audio-music', 'audio', ''),
     ('asset-fetch', None, 'fetch', ''),

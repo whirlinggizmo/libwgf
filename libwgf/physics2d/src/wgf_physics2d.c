@@ -617,7 +617,7 @@ static void body_remove(wgf_actor_t actor)
     forget_points(b);
 }
 
-/* A scene line's value as numbers, a comma-separated list of up to `most`: how many, -1 for
+/* A scene file line's value as numbers, a comma-separated list of up to `most`: how many, -1 for
  * text that isn't one. */
 static int numbers_of(const char *text, float *n, int most)
 {
@@ -661,7 +661,7 @@ static const line_key_t body_keys[] = {
     {"bullet", -2},  {"velocity", 2}, {"spin", 1},           {"rolling_resistance", 1}, {"step_height", 1},
     {"max_slope", 1}};
 
-/* A scene's body2d line's setting. */
+/* A scene file's body2d line's setting. */
 static void body_set(wgf_actor_t actor, const char *key, const char *text)
 {
     body_t *b = body_of(actor);

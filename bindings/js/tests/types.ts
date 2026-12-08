@@ -2,7 +2,7 @@
 // check_js_binding.py): what an application should be able to write compiles, and each line
 // marked as an expected error is a mistake the types must catch. Checked, never run.
 import * as wgf from '../wgf.js';
-import { Actor, Behavior, Prefab, Scene, Texture, Sprite, World, Presentation, KeyboardKey, Keyboard }
+import { Actor, Behavior, Prefab, SceneFile, Texture, Sprite, World, Presentation, KeyboardKey, Keyboard }
     from '../wgf-typed.js';
 
 export function frame(): void {
@@ -62,11 +62,11 @@ export function typed(): void {
     const sprite: Actor = Sprite.create(texture);
     const moved: boolean = Actor.setPosition(sprite, 1, 2, 3);
     const alive: boolean = Actor.isAlive(sprite);
-    const scene: Scene = Scene.create('scenes/field.scene');
-    const rock: Prefab = Scene.prefab(scene, 'rock');
+    const sceneFile: SceneFile = SceneFile.create('scenes/field.scene');
+    const rock: Prefab = SceneFile.prefab(sceneFile, 'rock');
     const spawned: Actor = Prefab.spawnAt(rock, sprite, 1, 2, 0, 0.5);
-    const once: Actor = Scene.spawnPrefab(scene, 'rock', sprite);
-    const placed: Actor = Scene.spawnPrefab(scene, 'rock', sprite, 1, 2, 0, 0.5);
+    const once: Actor = SceneFile.spawnPrefab(sceneFile, 'rock', sprite);
+    const placed: Actor = SceneFile.spawnPrefab(sceneFile, 'rock', sprite, 1, 2, 0, 0.5);
     const found: number = Actor.findWithBehavior('Rock', [spawned, once, placed]);
     const events: number = World.popEvents(new Int32Array(64));
     Presentation.setBarColor(0xff000000);

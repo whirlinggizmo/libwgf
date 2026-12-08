@@ -71,7 +71,7 @@ WGF_API const char *wgf_behavior_get_name(wgf_actor_t actor, int behavior);
  *   doesn't have, or one that isn't a number.
  *
  * A value starting with '@' refers to another actor. The actor is found once, when the value
- * is set, and again when all of a scene's actors are created. It is then stored, so
+ * is set, and again when all of a scene file's actors are created. It is then stored, so
  * get_param_actor returns it without a search.
  * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find).
  * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).

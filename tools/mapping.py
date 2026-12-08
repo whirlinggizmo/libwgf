@@ -20,7 +20,7 @@ VECTORS = {'wgf_vec2_t': ('Vec2', 2), 'wgf_vec3_t': ('Vec3', 3), 'wgf_vec4_t': (
 TYPE_NAMES = {'behavior': 'BehaviorComponent'}
 # A call whose member's name isn't the one its C name implies, with why.
 MEMBER_NAMES = {
-    'wgf_scene_find_prefab': 'prefab',  # scene.prefab("bullet"), then bullet.spawnAt(...): read as what it returns
+    'wgf_scene_file_find_prefab': 'prefab',  # sceneFile.prefab("bullet"), then bullet.spawnAt(...): read as what it returns
 }
 
 

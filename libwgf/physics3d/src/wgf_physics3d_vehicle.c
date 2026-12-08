@@ -32,7 +32,7 @@ typedef struct vehicle_t {
     int index; /* Jolt's; -1 until created */
     wgf_actor_t wheels[WHEELS_MAX];
     int wheel_count;
-    char names[NAMES_MAX]; /* a scene's wheels=, found among its children as it is created */
+    char names[NAMES_MAX]; /* a scene file's wheels=, found among its children as it is created */
     float radius, width, travel, stiffness, damping, steering, grip, torque, max_rpm;
     float gears[GEARS_MAX];
     int gear_count, drive;
@@ -101,7 +101,7 @@ static void unmake_vehicle(vehicle_t *v)
     v->index = -1;
 }
 
-/* A scene's wheels=, comma-separated names, found among the actor's children. */
+/* A scene file's wheels=, comma-separated names, found among the actor's children. */
 static void find_wheels(wgf_actor_t actor, vehicle_t *v)
 {
     char names[NAMES_MAX];

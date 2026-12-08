@@ -2404,41 +2404,41 @@ export const Resource = Object.freeze({
     // wgf: call wgf_resource_get_load_budget
     getLoadBudget: raw.wgf_resource_get_load_budget,
 });
-// wgf: typed Scene
-export const Scene = Object.freeze({
-    // wgf: call wgf_scene_enable_reload
-    enableReload: raw.wgf_scene_enable_reload,
-    // wgf: call wgf_scene_is_reload_enabled
-    isReloadEnabled: raw.wgf_scene_is_reload_enabled,
-    // wgf: call wgf_scene_enable_arcade2d
-    enableArcade2d: raw.wgf_scene_enable_arcade2d,
-    // wgf: call wgf_scene_is_arcade2d_enabled
-    isArcade2dEnabled: raw.wgf_scene_is_arcade2d_enabled,
-    // wgf: call wgf_scene_enable_arcade3d
-    enableArcade3d: raw.wgf_scene_enable_arcade3d,
-    // wgf: call wgf_scene_is_arcade3d_enabled
-    isArcade3dEnabled: raw.wgf_scene_is_arcade3d_enabled,
-    // wgf: call wgf_scene_create
-    create: raw.wgf_scene_create,
-    // wgf: call wgf_scene_instantiate
-    instantiate: raw.wgf_scene_instantiate,
-    // wgf: call wgf_scene_find_prefab
-    prefab: raw.wgf_scene_find_prefab,
-    // wgf: call wgf_scene_get_actor_count
-    getActorCount: raw.wgf_scene_get_actor_count,
-    // wgf: call wgf_scene_get_prefab_count
-    getPrefabCount: raw.wgf_scene_get_prefab_count,
-    // wgf: call wgf_scene_get_prefab_name
-    getPrefabName: raw.wgf_scene_get_prefab_name,
-    // wgf: call wgf_scene_has_prefab
-    hasPrefab: raw.wgf_scene_has_prefab,
-    // wgf: call wgf_scene_spawn_objects
-    spawnObjects: raw.wgf_scene_spawn_objects,
+// wgf: typed SceneFile
+export const SceneFile = Object.freeze({
+    // wgf: call wgf_scene_file_enable_reload
+    enableReload: raw.wgf_scene_file_enable_reload,
+    // wgf: call wgf_scene_file_is_reload_enabled
+    isReloadEnabled: raw.wgf_scene_file_is_reload_enabled,
+    // wgf: call wgf_scene_file_enable_arcade2d
+    enableArcade2d: raw.wgf_scene_file_enable_arcade2d,
+    // wgf: call wgf_scene_file_is_arcade2d_enabled
+    isArcade2dEnabled: raw.wgf_scene_file_is_arcade2d_enabled,
+    // wgf: call wgf_scene_file_enable_arcade3d
+    enableArcade3d: raw.wgf_scene_file_enable_arcade3d,
+    // wgf: call wgf_scene_file_is_arcade3d_enabled
+    isArcade3dEnabled: raw.wgf_scene_file_is_arcade3d_enabled,
+    // wgf: call wgf_scene_file_create
+    create: raw.wgf_scene_file_create,
+    // wgf: call wgf_scene_file_instantiate
+    instantiate: raw.wgf_scene_file_instantiate,
+    // wgf: call wgf_scene_file_find_prefab
+    prefab: raw.wgf_scene_file_find_prefab,
+    // wgf: call wgf_scene_file_get_actor_count
+    getActorCount: raw.wgf_scene_file_get_actor_count,
+    // wgf: call wgf_scene_file_get_prefab_count
+    getPrefabCount: raw.wgf_scene_file_get_prefab_count,
+    // wgf: call wgf_scene_file_get_prefab_name
+    getPrefabName: raw.wgf_scene_file_get_prefab_name,
+    // wgf: call wgf_scene_file_has_prefab
+    hasPrefab: raw.wgf_scene_file_has_prefab,
+    // wgf: call wgf_scene_file_spawn_objects
+    spawnObjects: raw.wgf_scene_file_spawn_objects,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
-    // wgf: call wgf_scene_find_prefab wgf_prefab_spawn wgf_prefab_spawn_at
-    spawnPrefab(scene, name, parent, x, y, z, angle) {
-        const prefab = raw.wgf_scene_find_prefab(scene, name);
+    // wgf: call wgf_scene_file_find_prefab wgf_prefab_spawn wgf_prefab_spawn_at
+    spawnPrefab(sceneFile, name, parent, x, y, z, angle) {
+        const prefab = raw.wgf_scene_file_find_prefab(sceneFile, name);
         return x === undefined ? raw.wgf_prefab_spawn(prefab, parent)
             : raw.wgf_prefab_spawn_at(prefab, parent, x, y ?? 0, z ?? 0, angle ?? 0);
     },

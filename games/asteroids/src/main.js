@@ -27,10 +27,10 @@ const WIDTH = 960, HEIGHT = 720;
 const TITLE = 0, PLAYING = 1, GAME_OVER = 2;
 const LARGE = 0, SMALL = 2;
 
-let world = 0, scene = 0, sounds = null;
+let world = 0, sceneFile = 0, sounds = null;
 let state = TITLE, score = 0, lives = 3, wave = 0, best = 0;
 let ready = false, waveDelay = 0, respawnDelay = 0, ship = 0;
-// the scene's prefabs, found once it has loaded and retained: what is spawned, with no lookup
+// the scene file's prefabs, found once it has loaded and retained: what is spawned, with no lookup
 let rockPrefabs = [], bulletPrefab = 0, explosionPrefab = 0, shipPrefab = 0;
 
 const color = (stock) => wgf.wgf_color_get(stock);
@@ -123,7 +123,7 @@ const PREFABS = ["rock_large", "rock_medium", "rock_small"];
 const RADII = [44, 24, 12];
 const SPEEDS = [50, 90, 140];
 const POINTS = [20, 50, 100];
-const SHIP_LAYER = 1, BULLET_LAYER = 4; // the scene's layers: the ship 1, rocks 2, bullets 4
+const SHIP_LAYER = 1, BULLET_LAYER = 4; // the scene file's layers: the ship 1, rocks 2, bullets 4
 
 function spawnRock(size, x, y, direction) {
     const rock = wgf.wgf_prefab_spawn_at(rockPrefabs[size], world, x, y, 0, 0);
@@ -254,7 +254,7 @@ function init() {
     wgf.wgf_asset_set_host("assets");
     wgf.wgf_render_set_clear_color(wgf.wgf_color_make(6, 8, 14, 255));
     world = wgf.wgf_layer2d_create();
-    scene = wgf.wgf_scene_create("scenes/asteroids.scene");
+    sceneFile = wgf.wgf_scene_file_create("scenes/asteroids.scene");
     sounds = new Sounds();
     Behavior.register("Ship", Ship);
     Behavior.register("Rock", Rock);
@@ -290,16 +290,16 @@ function publish() {
     wgf.wgf_probe_set_value("asteroids.score", score);
     wgf.wgf_probe_set_value("asteroids.lives", lives);
     wgf.wgf_probe_set_value("asteroids.wave", wave);
-    wgf.wgf_probe_set_value("asteroids.ready", ready ? 1 : 0); // its scene loaded: what an autopilot waits for
+    wgf.wgf_probe_set_value("asteroids.ready", ready ? 1 : 0); // its scene file loaded: what an autopilot waits for
 }
 
 function frame() {
-    if (!ready && wgf.wgf_resource_get_status(scene) === wgf.WGF_RESOURCE_STATUS_READY) {
+    if (!ready && wgf.wgf_resource_get_status(sceneFile) === wgf.WGF_RESOURCE_STATUS_READY) {
         ready = true;
-        rockPrefabs = PREFABS.map((name) => wgf.wgf_scene_find_prefab(scene, name));
-        bulletPrefab = wgf.wgf_scene_find_prefab(scene, "bullet");
-        explosionPrefab = wgf.wgf_scene_find_prefab(scene, "explosion");
-        shipPrefab = wgf.wgf_scene_find_prefab(scene, "ship");
+        rockPrefabs = PREFABS.map((name) => wgf.wgf_scene_file_find_prefab(sceneFile, name));
+        bulletPrefab = wgf.wgf_scene_file_find_prefab(sceneFile, "bullet");
+        explosionPrefab = wgf.wgf_scene_file_find_prefab(sceneFile, "explosion");
+        shipPrefab = wgf.wgf_scene_file_find_prefab(sceneFile, "ship");
         titleField();
         wgf.wgf_ui_set_focus("play");
     }

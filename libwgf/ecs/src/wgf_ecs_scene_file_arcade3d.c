@@ -3,15 +3,15 @@
 #include "wgf_arcade3d.h"
 #include "wgf_collider.h"
 #include "wgf_component.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 
-#include "wgf_ecs_scene_priv.h"
+#include "wgf_ecs_scene_file_priv.h"
 
-/* A scene's 3D arcade bodies and box colliders: its arcade3d lines and a collider's box, applied
+/* A scene file's 3D arcade bodies and box colliders: its arcade3d lines and a collider's box, applied
  * by their calls, which install the body's system and box colliders' meetings.
  *
- * A file of its own, linked by wgf_scene_enable_arcade3d alone, which passes the scene file its
- * one function: an application that loads scenes without calling it doesn't link either. */
+ * A file of its own, linked by wgf_scene_file_enable_arcade3d alone, which passes the scene file its
+ * one function: an application that loads scene files without calling it doesn't link either. */
 
 static void set(wgf_actor_t actor, wgf_component_t component, const char *key, const double *n)
 {
@@ -24,8 +24,8 @@ static void set(wgf_actor_t actor, wgf_component_t component, const char *key, c
     else wgf_arcade3d_set_solid_mask(actor, (int)n[0]);
 }
 
-bool wgf_scene_enable_arcade3d(void)
+bool wgf_scene_file_enable_arcade3d(void)
 {
-    wgf_ecs_priv_scene_set_arcade(true, set);
+    wgf_ecs_priv_scene_file_set_arcade(true, set);
     return true;
 }

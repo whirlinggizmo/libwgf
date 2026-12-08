@@ -42,7 +42,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | asset | where a resource's file comes from | core, math |
 | gfx | drawing | platform, asset, core, math |
 | audio | sounds and voices | platform, asset, core, math |
-| ecs (module) | components and behaviors on actors, systems, scenes | gfx, audio, platform, asset, core, math |
+| ecs (module) | components and behaviors on actors, systems, scene files | gfx, audio, platform, asset, core, math |
 | physics2d (module) | bodies, sensors, joints, and characters in 2D, on Box2D | ecs, gfx, core, math |
 | physics3d (module) | bodies, sensors, and wheeled vehicles, on Jolt | ecs, gfx, core, math |
 | ui (module) | layout and widgets | gfx, platform, asset, core, math |
@@ -126,7 +126,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 - Four spaces, no tabs; lines up to 120 columns (`tools/check_lines.py` checks both, in the tests); a function's opening brace on its own line, a block's on the line of its statement. Comments are `/* */`, sentences, stating what and why, not how, written as "Writing" specifies.
 - A public header comment states what the call does now, and is changed in the commit that changes the behavior. When a header and the code disagree, the header is the bug.
 - What a simulation starts from or steps with is the same to the bit on every target: trigonometry there is `wgf_trig.h`'s (the JS binding's `Trig`), never the C library's or a binding's own, whose results differ by target (glibc's and Emscripten's `sinf` disagree in a last bit); a multiply and an add are never fused into one rounding (`-ffp-contract=off`, for the library and for an application `wgf_app.cmake` builds), which clang does by default on ARM64 and not on x86 or the web; and a check compares a pile of physics bodies with one hash on every target (`wgf_physics3d_test`, and in 2D `wgf_physics2d_test`).
-- Untrusted input (files, autopilot files, scene text) is checked before it is read: sizes and offsets bounded, numbers parsed with their range checked. A parser refuses rather than guessing.
+- Untrusted input (files, autopilot files, scene file text) is checked before it is read: sizes and offsets bounded, numbers parsed with their range checked. A parser refuses rather than guessing.
 
 ## Build
 
@@ -198,7 +198,7 @@ The nouns, each with one meaning:
 
 - **application:** what a developer builds on libwgf, and runs: a game, an example, a benchmark, in any language. Its files are the application's (its `.js` and `.wasm`, its executable). Never "program", which means only a GPU program (a shader's, sokol-shdc's `@program`); a test is a test, and a tool a tool.
 - **actor:** an object placed in a scene tree, such as a sprite, model, light, camera, text, or emitter.
-- **object:** what an application creates and ends with its own destroy call, and that isn't shared: an actor, a voice, a bus, a tween, a scene, a document, a file task (ARCHITECTURE.md, "Resources and objects").
+- **object:** what an application creates and ends with its own destroy call, and that isn't shared: an actor, a voice, a bus, a tween, a scene file, a document, a file task (ARCHITECTURE.md, "Resources and objects").
 - **component:** data an actor carries that a system runs, such as motion, a collider, or a body.
 - **resource:** shared, reference-counted data, loaded or created, such as a texture, mesh, material, font, sound, or shader.
 - **asset:** a file a game ships (an image, a glTF file, a sound), loaded as a resource.

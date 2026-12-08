@@ -9,10 +9,10 @@
 #include "wgf_resource.h"
 #include "wgf_core_format_priv.h"
 
-/* An emitter's scene line (BUILDING.md, "Scene files": emitter2d, emitter3d): its keys
- * applied and its line written, on the emitter core's own record, reached by the scene
+/* An emitter's scene file line (BUILDING.md, "Scene files": emitter2d, emitter3d): its keys
+ * applied and its line written, on the emitter core's own record, reached by the scene file
  * through the hooks this file sets as it is linked (wgf_gfx_actor_priv.h), so an application
- * loading scenes doesn't link particles unless it creates an emitter. The rules are the public
+ * loading scene files doesn't link particles unless it creates an emitter. The rules are the public
  * calls' (wgf_emitter2d.h): a value they would refuse doesn't change anything. */
 
 static wgf_gfx_priv_emitter_t *emitter_of(wgf_actor_t actor)
@@ -159,7 +159,7 @@ static bool two_ends(const float *times, int keys)
     return keys == 2 && times[0] == 0.0f && times[1] == 1.0f;
 }
 
-/* The line as a scene writes it: its curves (size= and color=, with their keys after where
+/* The line as a scene file writes it: its curves (size= and color=, with their keys after where
  * there are more than the two ends), and its palette. */
 static const char *line(wgf_actor_t actor)
 {
@@ -209,5 +209,6 @@ static const char *line(wgf_actor_t actor)
     return out.text;
 }
 
-const wgf_gfx_priv_emitter_scene_t wgf_gfx_priv_emitter_scene_hooks = {wgf_gfx_priv_emitter_create, apply, placed,
+const wgf_gfx_priv_emitter_scene_file_t wgf_gfx_priv_emitter_scene_file_hooks = {wgf_gfx_priv_emitter_create, apply,
+        placed,
                                                                         line};

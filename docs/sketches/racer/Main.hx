@@ -8,7 +8,7 @@ import wgf.*;
 **/
 class Main {
 	public static var layer:Layer3d;
-	public static var scene:Scene;
+	public static var sceneFile:SceneFile;
 	public static var car:Actor = 0;
 	public static var state = State.LOADING;
 
@@ -44,7 +44,7 @@ class Main {
 		loading.add("track/collision.glb");
 		loading.add("track/section_00.glb");
 		loading.add("car/car.glb");
-		scene = Scene.create("scenes/racer.scene"); // prefabs: car, checkpoint, cone, tree
+		sceneFile = SceneFile.create("scenes/racer.scene"); // prefabs: car, checkpoint, cone, tree
 
 		camera = new ChaseCamera(layer);
 		mirror = Texture.createTarget(320, 120);
@@ -74,9 +74,9 @@ class Main {
 	static function tick() {
 		switch state {
 			case State.LOADING:
-				if (loading.getStatus() == AssetTaskStatus.DONE && Resource.getStatus(scene) == ResourceStatus.READY) {
-					scene.instantiate(layer); // the track's static parts, checkpoints, props
-					car = scene.spawnPrefab("car", layer, 0, 0.5, 0, 0); // placed, turned, and snapped
+				if (loading.getStatus() == AssetTaskStatus.DONE && Resource.getStatus(sceneFile) == ResourceStatus.READY) {
+					sceneFile.instantiate(layer); // the track's static parts, checkpoints, props
+					car = sceneFile.spawnPrefab("car", layer, 0, 0.5, 0, 0); // placed, turned, and snapped
 					camera.follow(car);
 					state = State.COUNTDOWN;
 				}

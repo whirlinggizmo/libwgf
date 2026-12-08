@@ -348,7 +348,7 @@ const wgf_gfx_priv_actor_kind_t *wgf_gfx_priv_actor_get_kind(wgf_actor_kind_t ty
 wgf_mat4_t wgf_gfx_priv_camera3d_view_projection(wgf_actor_t camera, float aspect, wgf_vec3_t *position);
 
 /* The ecs's model component's way to models (wgf_gfx_model.c), installed by the first
- * layer created, so an application loading scenes doesn't link 3D until it creates a layer: a model
+ * layer created, so an application loading scene files doesn't link 3D until it creates a layer: a model
  * actor created; given the generated mesh `shape` names ("cube") with its create call's
  * parameters (false for a shape that isn't one); its mesh described so (NULL for one of
  * no generated shape); and its tint. NULL before a layer is created. */
@@ -367,28 +367,28 @@ typedef struct wgf_gfx_priv_model_hooks_t {
 void wgf_gfx_priv_set_model_hooks(const wgf_gfx_priv_model_hooks_t *hooks);
 const wgf_gfx_priv_model_hooks_t *wgf_gfx_priv_get_model_hooks(void);
 
-/* A scene's way to emitters (wgf_gfx_emitter_scene.c), set as the emitter part's file is
- * linked, so an application loading scenes doesn't link particles unless it creates an emitter (or,
- * a game, its scenes name one: tools/wgf/game.py retains them): an emitter created, 2D or 3D;
- * a key of its scene line applied, its value parsed (numbers, colors, a truth, or text);
- * what is done once it is placed (a prewarm, a burst); and its line, as a scene writes it,
+/* A scene file's way to emitters (wgf_gfx_emitter_scene_file.c), set as the emitter part's file is
+ * linked, so an application loading scene files doesn't link particles unless it creates an emitter (or,
+ * a game, its scene files name one: tools/wgf/game.py retains them): an emitter created, 2D or 3D;
+ * a key of its scene file line applied, its value parsed (numbers, colors, a truth, or text);
+ * what is done once it is placed (a prewarm, a burst); and its line, as a scene file writes it,
  * without its indent or end (borrowed until the next). NULL when it isn't linked. */
-typedef struct wgf_gfx_priv_emitter_scene_t {
+typedef struct wgf_gfx_priv_emitter_scene_file_t {
     wgf_actor_t (*create)(bool two_d);
     void (*apply)(wgf_actor_t emitter, const char *key, const double *numbers, int count, const wgf_color_t *colors,
                   int color_count, bool truth, const char *text);
     void (*placed)(wgf_actor_t emitter, float prewarm, int burst);
     const char *(*line)(wgf_actor_t emitter);
-} wgf_gfx_priv_emitter_scene_t;
-void wgf_gfx_priv_set_emitter_scene(const wgf_gfx_priv_emitter_scene_t *hooks);
-const wgf_gfx_priv_emitter_scene_t *wgf_gfx_priv_get_emitter_scene(void);
+} wgf_gfx_priv_emitter_scene_file_t;
+void wgf_gfx_priv_set_emitter_scene_file(const wgf_gfx_priv_emitter_scene_file_t *hooks);
+const wgf_gfx_priv_emitter_scene_file_t *wgf_gfx_priv_get_emitter_scene_file(void);
 
 /* The hooks above set: the layer's first create. */
 void wgf_gfx_priv_model_install(void);
 
 /* A glTF file's root as its file's load ends: its tree made, or made again in place (the
  * file loaded again), or its file FAILED (its mesh's status says which). Called by the file
- * part, it calls each hook added (up to 4, each once): the ecs's, by a scene with blocks
+ * part, it calls each hook added (up to 4, each once): the ecs's, by a scene file with blocks
  * under such a root, made then; physics', whose bodies over the tree are made again. False
  * when there isn't room for another. */
 bool wgf_gfx_priv_add_model_built_hook(void (*built)(wgf_actor_t root));

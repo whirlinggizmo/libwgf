@@ -12,13 +12,13 @@
 #include "wgf_fs.h"
 #include "wgf_log.h"
 #include "wgf_resource.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 #include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_time.h"
 
-/* A placed Tiled map in the ecs, headless: an object layer's objects spawned as a scene's
+/* A placed Tiled map in the ecs, headless: an object layer's objects spawned as a scene file's
  * prefabs by class, at their middles, turned, named, hidden, and their properties set on
  * their behaviors (a tile object's sprite replaced by its prefab); and a tile layer made a 2D
  * body's solid grid, the body standing on it. */
@@ -86,7 +86,7 @@ static void step(float dt)
 int main(void)
 {
     wgf_tilemap_t map;
-    wgf_scene_t scene;
+    wgf_scene_file_t scene_file;
     wgf_actor_t layer, root, walls, things, gold, hidden, turned, hero;
     int i;
 
@@ -96,23 +96,23 @@ int main(void)
     write_file("tilemap_ecs/level.tmj", map_text);
     write_file("tilemap_ecs/coins.scene", scene_text);
     map = wgf_tilemap_create("tilemap_ecs/level.tmj");
-    scene = wgf_scene_create("tilemap_ecs/coins.scene");
+    scene_file = wgf_scene_file_create("tilemap_ecs/coins.scene");
     layer = wgf_layer2d_create();
-    wait_for(scene);
+    wait_for(scene_file);
     wait_for(map);
     expect(wgf_resource_get_status(map) == WGF_RESOURCE_STATUS_READY &&
-               wgf_resource_get_status(scene) == WGF_RESOURCE_STATUS_READY,
-           "the map and the scene READY");
+               wgf_resource_get_status(scene_file) == WGF_RESOURCE_STATUS_READY,
+           "the map and the scene file READY");
     root = wgf_tilemap_instantiate(map, layer);
     walls = wgf_actor_find(root, "walls");
     things = wgf_actor_find(root, "things");
 
     expect(wgf_tilemap_layer_get_object_actor(things, 1) != 0 && wgf_actor_get_child_count(things) == 1,
            "placed: the tile object drawn as its tile");
-    expect(wgf_scene_spawn_objects(scene, things) == 3 && wgf_actor_get_child_count(things) == 3 &&
+    expect(wgf_scene_file_spawn_objects(scene_file, things) == 3 && wgf_actor_get_child_count(things) == 3 &&
                wgf_tilemap_layer_get_object_actor(things, 1) == 0,
-           "the objects of a class the scene has a prefab of spawned, under their layer; the prefab in place of the "
-           "tile object's sprite");
+           "the objects of a class the scene file has a prefab of spawned, under their layer; the prefab in place of "
+           "the tile object's sprite");
     gold = wgf_actor_find(things, "gold");
     hidden = wgf_actor_get_child(things, 1);
     turned = wgf_actor_get_child(things, 2);
@@ -129,9 +129,10 @@ int main(void)
     expect(near(wgf_actor_get_position(turned).x, -8) && near(wgf_actor_get_position(turned).y, 8) &&
                near(wgf_actor_get_rotation(turned).z, 1.5707963f),
            "a turned object at its turned middle, turned");
-    expect(wgf_scene_spawn_objects(scene, walls) == 0 && wgf_scene_spawn_objects(scene, root) == 0 &&
-               wgf_scene_spawn_objects(0, things) == 0,
-           "a layer of tiles, an actor that isn't a layer, no scene: none");
+    expect(wgf_scene_file_spawn_objects(scene_file, walls) == 0 && wgf_scene_file_spawn_objects(scene_file,
+                                                                                                root) == 0 &&
+               wgf_scene_file_spawn_objects(0, things) == 0,
+           "a layer of tiles, an actor that isn't a layer, no scene file: none");
 
     hero = wgf_actor_create();
     wgf_actor_set_parent(hero, root);
@@ -156,7 +157,7 @@ int main(void)
 
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(map);
-    wgf_resource_release(scene);
+    wgf_resource_release(scene_file);
     {
         const wgf_fs_task_t remove = wgf_fs_rmdir("tilemap_ecs");
         for (i = 0; i < 1000 && wgf_fs_task_get_status(remove) == WGF_FS_TASK_STATUS_PENDING; i++)

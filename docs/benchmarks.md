@@ -45,7 +45,7 @@ Each libwgf example beside the nearest application of libwgt and of wgrender-c, 
 - <a id="note-gfx-materials"></a>**gfx-materials**: libwgf's spheres are generated and a gold torus stands where wgrender-c's animated character is ([its header](../examples/c/gfx-materials/main.c)).
 - <a id="note-gfx-lights"></a>**gfx-lights**: libwgf's models are generated capsules where wgrender-c's are animated characters, and its lit billboards don't have a normal map ([its header](../examples/c/gfx-lights/main.c)).
 - <a id="note-gfx-shaders"></a>**gfx-shaders**: libwgf's leaves out the logo's sprite effects (libwgt's sprite effects shader isn't ported, and a 2D layer's sprite doesn't use a material); the rest is libwgt's ([its header](../examples/c/gfx-shaders/main.c)).
-- <a id="note-gfx-tilemap"></a>**gfx-tilemap**: libwgf's is its own: a Tiled map, its objects made actors from a scene's prefabs, a body sliding on its cells, and a painted trail; the references' is a map of sprites with coins the pointer picks ([its header](../examples/c/gfx-tilemap/main.c)).
+- <a id="note-gfx-tilemap"></a>**gfx-tilemap**: libwgf's is its own: a Tiled map, its objects made actors from a scene file's prefabs, a body sliding on its cells, and a painted trail; the references' is a map of sprites with coins the pointer picks ([its header](../examples/c/gfx-tilemap/main.c)).
 - <a id="note-asset-loading"></a>**asset-loading**: libwgf's loads textures and sounds of like weight where wgrender-c's loads models and environments ([its header](../examples/c/asset-loading/main.c)).
 
 ## The feature cost ladder
@@ -106,9 +106,9 @@ Each game's web export flown by its autopilot in a browser (`tools/bench/measure
 | game:asteroids | 2501 | 0.35 | 0.16 | 0.83 | 1.33 | 92.06 | 2 | 1 | 9 (15.74, 5.25) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, playthrough.autopilot, 5069277 2026-11-30 |
 | game:racer | 854 | 3.33 | 2.03 | 6.73 | 14.84 | 103.57 | 7 | 3 | 8 (10.69, 3.98) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, bench.autopilot, 5069277 2026-11-30 |
 | game:wardens | 1369 | 2.26 | 1.86 | 2.9 | 8.97 | 121.4 | 7 | 4 | 15 (22.17, 3.81) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.351 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, playthrough.autopilot, 5069277 2026-11-30 |
-| scene:scene-depot | 901 | 4.13 | 3.8 | 5.79 | 7.36 | 218.59 | 1 | 1 | 1 (2.03, 2.03) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, frames.autopilot, d80367b 2026-10-12 |
-| scene:scene-showroom | 601 | 1.18 | 0.81 | 1.51 | 2.26 | 195.93 | 3 | 1 | 2 (2.84, 1.64) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, frames.autopilot, d80367b 2026-10-12 |
-| scene:scene-stream | 959 | 2.05 | 1.66 | 2.84 | 5.29 | 167.01 | 2 | 2 | 2 (3.59, 1.99) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, frames.autopilot, d80367b 2026-10-12 |
+| scene file:scene-depot | 901 | 4.13 | 3.8 | 5.79 | 7.36 | 218.59 | 1 | 1 | 1 (2.03, 2.03) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, frames.autopilot, d80367b 2026-10-12 |
+| scene file:scene-showroom | 601 | 1.18 | 0.81 | 1.51 | 2.26 | 195.93 | 3 | 1 | 2 (2.84, 1.64) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, frames.autopilot, d80367b 2026-10-12 |
+| scene file:scene-stream | 959 | 2.05 | 1.66 | 2.84 | 5.29 | 167.01 | 2 | 2 | 2 (3.59, 1.99) | 13th Gen Intel(R) Core(TM) i9-13900HX, ANGLE (NVIDIA, Vulkan 1.4.312 (NVIDIA NVIDIA GeForce RTX 4080 Laptop GPU (0x000027E0)), NVIDIA), xvfb, CPU throttled 4x, frames.autopilot, d80367b 2026-10-12 |
 
 ## shadowbench
 
@@ -228,7 +228,7 @@ What a 2D mover and a crate cost (`tools/bench/measure_physics2d.py`, the applic
 | js:ui | 315.7 | 70.0 | 128.0 | 25.1 | 106.7 | 22.4 | 153.1 | 129.1 |
 | gfx-tilemap-grids | 328.1 | 53.4 | 137.2 | 20.3 | 114.5 | 18.1 | 157.5 | 132.6 |
 | js:screens | 343.8 | 77.2 | 130.0 | 27.5 | 108.0 | 24.6 | 157.5 | 132.6 |
-| ecs-scene | 346.8 | 59.1 | 140.8 | 22.2 | 117.0 | 19.8 | 163.0 | 136.7 |
+| ecs-scene-file | 346.8 | 59.1 | 140.8 | 22.2 | 117.0 | 19.8 | 163.0 | 136.7 |
 | ladder-5-ui | 354.3 | 58.5 | 142.1 | 22.2 | 117.3 | 19.7 | 164.3 | 137.0 |
 | ui-pinned | 370.6 | 55.3 | 146.2 | 21.0 | 120.5 | 18.7 | 167.2 | 139.2 |
 | gfx-materials | 489.3 | 53.4 | 147.4 | 20.3 | 115.1 | 18.1 | 167.7 | 133.2 |

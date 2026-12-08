@@ -5,7 +5,7 @@ A game's directory:
   wgf.json        its name, title (its page's), language (lang: js), main module (the one
                   its page loads), where its sources, assets, and autopilot are, its web
                   size budget, gzipped (web_budget_kb), the optional parts its data requires
-                  (features: features.py's, as "gltf" for a scene's model path=, "emitters"
+                  (features: features.py's, as "gltf" for a scene file's model path=, "emitters"
                   for its emitter lines), and its playthrough (playthrough: the autopilot
                   file, in its autopilot folder, that libwgf's checks fly;
                   playthrough.autopilot by default; its frame times fly

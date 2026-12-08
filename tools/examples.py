@@ -25,18 +25,18 @@ SCENES = ROOT / 'examples' / 'scenes'
 
 
 def _sources():
-    """Each C example's and scene's directory, by its name."""
+    """Each C example's and scene file's directory, by its name."""
     return {d.name: d for folder in (EXAMPLES, SCENES) if folder.is_dir() for d in folder.iterdir()
             if (d / 'CMakeLists.txt').exists()}
 
 
 def names():
-    """Every C example and scene, by its directory's name."""
+    """Every C example and scene file, by its directory's name."""
     return sorted(_sources())
 
 
 def source(name):
-    """An example's or scene's directory."""
+    """An example's or scene file's directory."""
     return _sources()[name]
 
 

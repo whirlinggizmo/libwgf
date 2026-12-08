@@ -14,7 +14,7 @@
 /* The ecs's own code: the store (wgf_ecs_store_priv.h), the records of the actors with
  * components or behaviors, the systems, and the events (wgf_ecs.c); an actor's components and behaviors
  * added and let go of (wgf_ecs_actor.c); the components' calls (wgf_ecs_components.c,
- * wgf_ecs_behavior.c); scenes (wgf_ecs_scene.c) and the dump (wgf_ecs_dump.c).
+ * wgf_ecs_behavior.c); scene files (wgf_ecs_scene_file.c) and the dump (wgf_ecs_dump.c).
  *
  * One kind of object, the actor (docs/HISTORY.md, "One kind of object, the actor"): an actor
  * with a component or a behavior has a record here, its handle in the actor's own record
@@ -90,7 +90,8 @@ typedef struct wgf_ecs_priv_ids_t {
 typedef struct wgf_ecs_priv_param_t {
     char *key;
     char *value;
-    wgf_actor_t actor; /* a value "@...": the actor it refers to, found when set or when its scene's actors were made */
+    wgf_actor_t actor; /* a value "@...": the actor it refers to,
+            found when set or when its scene file's actors were made */
 } wgf_ecs_priv_param_t;
 
 typedef struct wgf_ecs_priv_behavior_t {
@@ -147,7 +148,7 @@ wgf_actor_t *wgf_ecs_priv_actors(int *count);
 wgf_ecs_priv_id_t wgf_ecs_priv_behavior_tag(const char *name, bool make);
 
 /* Every reference ("@name", "@path") in the parameters of `actor`'s behaviors found again,
- * as a scene's actors are all made: one not found warned. */
+ * as a scene file's actors are all made: one not found warned. */
 void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor);
 
 /* A component an optional part maintains (physics3d's body and vehicle, physics2d's body and joint), its data a store
@@ -157,12 +158,12 @@ typedef struct wgf_ecs_priv_part_component_t {
     wgf_ecs_priv_id_t id;                 /* its store component: what has and the finds read */
     void (*add)(wgf_actor_t actor);       /* its data made, with its defaults */
     void (*remove)(wgf_actor_t actor);    /* the part's own let go of; the ecs removes the data after */
-    /* a scene line's setting, its value's text: the part reads it, and warns of what it can't */
+    /* a scene file line's setting, its value's text: the part reads it, and warns of what it can't */
     void (*set)(wgf_actor_t actor, const char *key, const char *value);
     void (*describe)(wgf_actor_t actor, char *out, size_t size); /* its dump line's " key=value"s */
 } wgf_ecs_priv_part_component_t;
 void wgf_ecs_priv_set_part_component(wgf_component_t component, const wgf_ecs_priv_part_component_t *part);
-/* Whether a component is a part's (a body, a vehicle, a 2D body or joint), and its scene line's word. */
+/* Whether a component is a part's (a body, a vehicle, a 2D body or joint), and its scene file line's word. */
 bool wgf_ecs_priv_is_part_component(wgf_component_t component);
 const char *wgf_ecs_priv_part_component_name(wgf_component_t component);
 const wgf_ecs_priv_part_component_t *wgf_ecs_priv_get_part_component(wgf_component_t component);
@@ -176,7 +177,7 @@ void wgf_ecs_priv_forget_pairs(wgf_actor_t actor);
 /* The last dump freed, with the ecs's stop. */
 void wgf_ecs_priv_dump_shutdown(void);
 
-/* Text for a scene line's value: quoted, its " and \ escaped, into `out`. */
+/* Text for a scene file line's value: quoted, its " and \ escaped, into `out`. */
 void wgf_ecs_priv_quote(const char *text, char *out, size_t out_size);
 
 /* A collider's bounds in its parent's space, left, top, right, bottom (as the sweep finds

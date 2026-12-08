@@ -73,8 +73,8 @@ WGF_API int wgf_world_get_event_count(void);
 WGF_API int wgf_world_pop_events(int *out, int count);
 
 /* Returns how many actors have a component or a behavior: the simulated ones. An actor without
- * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene
- * file contains, see wgf_scene_get_actor_count. */
+ * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene file
+ * file contains, see wgf_scene_file_get_actor_count. */
 WGF_API int wgf_actor_get_count(void);
 
 /* Destroys every actor with a component or a behavior, with every actor under it, oldest
@@ -89,12 +89,12 @@ WGF_API void wgf_world_clear(void);
 WGF_API bool wgf_world_set_listener(wgf_actor_t actor);
 WGF_API wgf_actor_t wgf_world_get_listener(void);
 
-/* Returns the simulated actors as a scene's text, in wgf_scene.h's format.
+/* Returns the simulated actors as a scene file's text, in wgf_scene_file.h's format.
  *
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
  *   or a behavior, and its parent doesn't have any.
  * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
- *   actors under it, as they are now. Loading the text as a scene and instantiating it creates
+ *   actors under it, as they are now. Loading the text as a scene file and instantiating it creates
  *   the same actors again.
  * - An actor under a glTF file's model is written with the file's root, as its `model path=`
  *   block.

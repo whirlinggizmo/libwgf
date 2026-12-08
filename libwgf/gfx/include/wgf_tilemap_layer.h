@@ -94,7 +94,7 @@ WGF_API bool wgf_tilemap_layer_paint_terrain(wgf_actor_t layer, int column, int 
  * the layer (see wgf_tilemap_instantiate).
  *
  * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
- * that was destroyed. wgf_scene_spawn_objects destroys a sprite when it spawns a prefab in its
+ * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
  * place. */
 WGF_API wgf_actor_t wgf_tilemap_layer_get_object_actor(wgf_actor_t layer, int object);
 

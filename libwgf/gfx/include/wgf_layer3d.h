@@ -14,8 +14,7 @@ extern "C" {
 
 /* A 3D layer: the root of a 3D tree, seen through a 3D camera (wgf_camera3d.h).
  *
- * It is lit by its lights (wgf_light.h) and its ambient light. It isn't called a scene,
- * since a scene is the ecs's data file (wgf_scene.h).
+ * It is lit by its lights (wgf_light.h) and its ambient light.
  *
  * It draws when requested, in order with the frame's other draws. For example: a backdrop 2D
  * layer, then this layer, then a HUD 2D layer over it. It draws into the presentation's

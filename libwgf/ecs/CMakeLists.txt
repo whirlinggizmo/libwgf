@@ -1,4 +1,4 @@
-# ecs: actors' components, behaviors, systems, and scenes, their plain data in sparse sets
+# ecs: actors' components, behaviors, systems, and scene files, their plain data in sparse sets
 # (wgf_ecs_store.c, behind wgf_ecs_store_priv.h), which replaced flecs by measurement
 # (docs/HISTORY.md, "flecs or sparse sets, measured").
 wgf_layer(ecs
@@ -12,10 +12,10 @@ wgf_layer(ecs
         src/wgf_ecs_query.c
         src/wgf_ecs_actor.c
         src/wgf_ecs_store.c
-        src/wgf_ecs_scene.c
-        src/wgf_ecs_scene_arcade2d.c
-        src/wgf_ecs_scene_arcade3d.c
-        src/wgf_ecs_scene_reload.c
+        src/wgf_ecs_scene_file.c
+        src/wgf_ecs_scene_file_arcade2d.c
+        src/wgf_ecs_scene_file_arcade3d.c
+        src/wgf_ecs_scene_file_reload.c
         src/wgf_ecs_screen.c
         src/wgf_ecs_tilemap.c
         src/wgf_ecs_tween.c
@@ -32,7 +32,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
     wgf_test(ecs wgf_ecs_actor_test)
     wgf_test(ecs wgf_ecs_tween_test)
     wgf_test(ecs wgf_ecs_systems_test)
-    wgf_test(ecs wgf_ecs_scene_test)
+    wgf_test(ecs wgf_ecs_scene_file_test)
     wgf_test(ecs wgf_ecs_screen_test)
     wgf_test(ecs wgf_ecs_tilemap_test)
     if(EMSCRIPTEN)
@@ -50,7 +50,7 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              wgf_ecs_arcade2d.c wgf_ecs_arcade3d.c wgf_collide2d_move_rects wgf_collide3d_move_boxes
                              wgf_collide3d_move_cells meet_boxes wgf_collide3d_box_box wgf_collide3d_sphere_box
                              wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray
-                             wgf_ecs_scene_arcade2d.c wgf_ecs_scene_arcade3d.c)
+                             wgf_ecs_scene_file_arcade2d.c wgf_ecs_scene_file_arcade3d.c)
         endif()
     endif()
 endif()

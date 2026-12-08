@@ -1278,11 +1278,11 @@ static void install(void)
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_EMITTER3D, &kind_3d);
 }
 
-/* A scene's emitter lines, through the hooks set as this file is linked (the scene's half
- * is wgf_gfx_emitter_scene.c, pulled with it). */
-extern const wgf_gfx_priv_emitter_scene_t wgf_gfx_priv_emitter_scene_hooks;
+/* A scene file's emitter lines, through the hooks set as this file is linked (the scene file's half
+ * is wgf_gfx_emitter_scene_file.c, pulled with it). */
+extern const wgf_gfx_priv_emitter_scene_file_t wgf_gfx_priv_emitter_scene_file_hooks;
 
 WGF_CORE_PRIV_ON_LINK(link_scene_lines)
 {
-    wgf_gfx_priv_set_emitter_scene(&wgf_gfx_priv_emitter_scene_hooks);
+    wgf_gfx_priv_set_emitter_scene_file(&wgf_gfx_priv_emitter_scene_file_hooks);
 }

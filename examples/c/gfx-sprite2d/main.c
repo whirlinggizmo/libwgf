@@ -38,7 +38,7 @@
  * its pick alpha allows the pointer through the logo's see-through parts. Positions are
  * logical pixels.
  *
- * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene and canvas are
+ * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene file and canvas are
  * a layer3d and a layer2d, and the animation is named in the one call that plays it.
  *
  *   Esc   quit, where quitting means anything */
@@ -52,7 +52,7 @@ enum { SPRITE_COUNT = 5, TINT_SPRITE = 4, PALETTE_SIZE = 24 };
 static const char *names[SPRITE_COUNT] = {"sheet", "spin", "swing", "flip", "tint"};
 
 static struct {
-    wgf_actor_t scene, camera, layer, model;
+    wgf_actor_t scene_file, camera, layer, model;
     wgf_texture_t logo;
     wgf_color_t palette[PALETTE_SIZE];
     wgf_actor_t sprites[SPRITE_COUNT];
@@ -75,24 +75,24 @@ static void init(void *user)
                                       (int)(127 + 127 * sinf(a + 4.2f)), 255);
     }
 
-    g.scene = wgf_layer3d_create();
+    g.scene_file = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_actor_set_position(g.camera, 0, 1.4f, 5.5f);
     wgf_actor_look_at(g.camera, 0, 1, 0, 0, 1, 0);
-    wgf_actor_set_parent(g.camera, g.scene);
-    wgf_layer3d_set_camera(g.scene, g.camera);
+    wgf_actor_set_parent(g.camera, g.scene_file);
+    wgf_layer3d_set_camera(g.scene_file, g.camera);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.7f, 0, 1, 0);
     wgf_light_set_intensity(sun, 3.0f);
-    wgf_actor_set_parent(sun, g.scene);
-    wgf_layer3d_set_ambient(g.scene, WGF_COLOR_WHITE, 0.35f);
+    wgf_actor_set_parent(sun, g.scene_file);
+    wgf_layer3d_set_ambient(g.scene_file, WGF_COLOR_WHITE, 0.35f);
 
     mesh = wgf_mesh_create(CHARACTER_PATH);
     g.model = wgf_model_create(mesh); /* its nodes appear once it has loaded */
     wgf_resource_release(mesh);
     wgf_model_play_animation(g.model, 3, 0.0f); /* plays once the file is there */
     wgf_model_set_animation_loop(g.model, true);
-    wgf_actor_set_parent(g.model, g.scene);
+    wgf_actor_set_parent(g.model, g.scene_file);
 
     g.layer = wgf_layer2d_create();
     g.logo = wgf_texture_create(LOGO_PATH); /* retained for the one-off draw */
@@ -114,7 +114,7 @@ static void init(void *user)
     wgf_actor_set_position(g.sprites[TINT_SPRITE], 450, 110, 0);
     wgf_sprite_set_size(g.sprites[TINT_SPRITE], 96, 96);
 
-    wgf_pointer_set_interactive(g.scene, true);
+    wgf_pointer_set_interactive(g.scene_file, true);
     wgf_pointer_set_interactive(g.layer, true); /* drawn last: on top */
 }
 
@@ -145,7 +145,7 @@ static void frame(void *user)
     }
     if (hovered != 0 && wgf_actor_get_kind(hovered) == WGF_ACTOR_KIND_MODEL) hover_name = "model";
 
-    wgf_layer3d_draw(g.scene);
+    wgf_layer3d_draw(g.scene_file);
     wgf_layer2d_draw(g.layer);
     wgf_draw_texture(g.logo, (float)wgf_window_get_width() - 74, 10, 64, 64, WGF_COLOR_WHITE); /* one-off, no actor */
 

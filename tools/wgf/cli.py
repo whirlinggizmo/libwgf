@@ -24,7 +24,7 @@
                                          saved as a PNG (default build/screenshot.png);
                                          --timeout as autopilot's
     wgf dump [--frame N] [--autopilot FILE] [--no-build]
-                                         the ecs's world at frame N, as a scene's text,
+                                         the ecs's world at frame N, as a scene file's text,
                                          from a headless run
   (screenshot's and dump's --autopilot flies the game there first: the file's inputs up
   to the frame, which is the file's end when --frame isn't given)
@@ -390,7 +390,7 @@ def parser():
                         'second)')
     p.add_argument('--no-build', action='store_true')
     p.set_defaults(run=cmd_screenshot)
-    p = sub.add_parser('dump', help='the ecs\'s world at a frame, as a scene\'s text')
+    p = sub.add_parser('dump', help='the ecs\'s world at a frame, as a scene file\'s text')
     p.add_argument('--frame', type=int, help='the frame (default: the autopilot\'s end, or 60)')
     p.add_argument('--autopilot', help='an autopilot file to fly it there first')
     p.add_argument('--no-build', action='store_true')

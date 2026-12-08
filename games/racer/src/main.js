@@ -26,7 +26,7 @@
 import createWgfHost from "./wgf-host.js";
 import { Action, Actor, App, Asset, Behavior, Color, ColorStock, Draw, Environment, Fs, FsTask, FsTaskStatus,
     GamepadAxis, GamepadButton, Keyboard, KeyboardKey, Light, LightType, Loop, Physics3d, Presentation,
-    PresentationMode, Probe, Render, Resource, ResourceStatus, Scene, Layer3d, Layer3dTonemap, Text, TextHalign,
+    PresentationMode, Probe, Render, Resource, ResourceStatus, SceneFile, Layer3d, Layer3dTonemap, Text, TextHalign,
     TextValign, Ui, UiAlign, Window, attach } from "./wgf-typed.js";
 import { Car } from "./car.js";
 import { ChaseCamera } from "./chase-camera.js";
@@ -62,10 +62,10 @@ const SUN_Z = -0.6943; // -cos 25 cos 40
 const MIRROR = true;
 const EFFECT = true;
 
-/** What the other modules read and call: the layer, the car's scene, the car, the state. */
+/** What the other modules read and call: the layer, the car's scene file, the car, the state. */
 export const Main = {
     layer: 0,
-    scene: 0,
+    sceneFile: 0,
     car: null,
     state: State.LOADING,
     carReady,
@@ -80,7 +80,7 @@ let sky = 0;
 let track = 0;
 let recoveries = 0;
 let storage = 0;
-let failed = false; // a scene didn't load: reported on the loading screen, which stays
+let failed = false; // a scene file didn't load: reported on the loading screen, which stays
 let gantry = 0; // the start gantry's lap board (section 0's), once it is placed
 let gantrySays = "";
 
@@ -95,7 +95,7 @@ function init() {
     Render.setClearColor(Color.make(150, 196, 236, 255)); // behind the sky until it has loaded
     Loop.setTickRate(60); // the car's intent and the ecs, at a fixed rate
 
-    Physics3d.setGravity(0, -9.81, 0); // physics started: before the scene's bodies load
+    Physics3d.setGravity(0, -9.81, 0); // physics started: before the scene file's bodies load
     const layer = Main.layer = Layer3d.create();
     Layer3d.setTonemap(layer, Layer3dTonemap.NEUTRAL, EXPOSURE);
     // the sun: aimed along the sky's own sun (25 degrees up, 40 from -z toward +x, the
@@ -151,7 +151,7 @@ function carReady(c) {
 }
 
 function spawn() {
-    Scene.spawnPrefab(Main.scene, "car", Main.layer);
+    SceneFile.spawnPrefab(Main.sceneFile, "car", Main.layer);
 }
 
 /** The car on the grid, behind the line, waiting for the start (or counting down to it). */
@@ -226,7 +226,7 @@ function gantryBoard() {
 }
 
 /**
- * The start: once its files are local, the sky, the scenes (the car's, and the track's
+ * The start: once its files are local, the sky, the scene files (the car's, and the track's
  * collision and checkpoints, created once its file has loaded), and the grid's sections;
  * then the car on the grid once all of them are in, the sky prepared on a worker (or
  * failed), so the start a player makes is after every load a recording counts from.
@@ -247,13 +247,13 @@ function load() {
         sky = Environment.create("sky/sky.hdr");
         Layer3d.setEnvironment(layer, sky, SKY_LIGHT, 0);
         Layer3d.setBackground(layer, sky, 0);
-        Main.scene = Scene.create("scenes/racer.scene");
-        track = Scene.create("scenes/track.scene");
+        Main.sceneFile = SceneFile.create("scenes/racer.scene");
+        track = SceneFile.create("scenes/track.scene");
     }
-    const scene = Main.scene;
-    failed = Resource.getStatus(scene) === ResourceStatus.FAILED || Resource.getStatus(track) === ResourceStatus.FAILED;
-    if (!placed && Resource.getStatus(scene) === ResourceStatus.READY && Resource.getStatus(track) === ResourceStatus.READY) {
-        Scene.instantiate(track, layer);
+    const sceneFile = Main.sceneFile;
+    failed = Resource.getStatus(sceneFile) === ResourceStatus.FAILED || Resource.getStatus(track) === ResourceStatus.FAILED;
+    if (!placed && Resource.getStatus(sceneFile) === ResourceStatus.READY && Resource.getStatus(track) === ResourceStatus.READY) {
+        SceneFile.instantiate(track, layer);
         placed = true;
     }
     Stream.update(GRID);

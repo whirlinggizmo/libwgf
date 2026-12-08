@@ -19,7 +19,7 @@
 #include "wgf_model.h"
 #include "wgf_physics3d.h"
 #include "wgf_resource.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 #include "wgf_layer3d.h"
 #include "wgf_time.h"
 #include "wgf_vehicle.h"
@@ -28,7 +28,7 @@
 /* Physics, headless: refused before it starts; a ball falling onto a floor and coming to
  * rest, its actor set where the world placed it; a sensor notifying both of an overlap; a body
  * placed somewhere new by the application; a kinematic body pushing a dynamic one; a car on four
- * wheels driven, steered, its wheels' actors moved, and reset; a scene's body and vehicle
+ * wheels driven, steered, its wheels' actors moved, and reset; a scene file's body and vehicle
  * lines; the dump writing them back; and a mesh body of a glTF file's nodes. */
 
 static int failures;
@@ -333,19 +333,20 @@ int main(void)
     }
     expect(wgf_vehicle_reset(car) && fabsf(wgf_vehicle_get_speed(car)) < 1e-3f, "reset: at rest");
 
-    /* a scene's lines, and the dump */
+    /* a scene file's lines, and the dump */
     {
-        wgf_scene_t scene;
+        wgf_scene_file_t scene_file;
         wgf_actor_t made;
         double start;
         const char *dump;
         write_file("scenes/garage.scene", garage);
-        scene = wgf_scene_create("scenes/garage.scene");
+        scene_file = wgf_scene_file_create("scenes/garage.scene");
         start = wgf_time_get_seconds();
-        while (wgf_resource_get_status(scene) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0) {
+        while (wgf_resource_get_status(scene_file) == WGF_RESOURCE_STATUS_PENDING &&
+               wgf_time_get_seconds() - start < 30.0) {
             wgf_core_priv_update();
         }
-        expect(wgf_scene_instantiate(scene, layer) == 1, "a scene's car");
+        expect(wgf_scene_file_instantiate(scene_file, layer) == 1, "a scene file's car");
         made = wgf_layer3d_find(layer, "car");
         expect(wgf_actor_has_component(made, WGF_COMPONENT_BODY3D) && wgf_body3d_get_mass(made) == 1200.0f &&
                    wgf_body3d_get_layer(made) == 2 && wgf_body3d_get_damping(made).y == 0.2f,
@@ -361,8 +362,8 @@ int main(void)
                    strstr(dump, "vehicle wheels=_0,_1,_2,_3 ") != NULL &&
                    strstr(dump, "vehicle wheels=wheel_fl,wheel_fr,wheel_rl,wheel_rr radius=0.340000004") != NULL &&
                    strstr(dump, "gears=3.20000005,2.0999999,1.5 drive=rear") != NULL,
-               "dumped as scene lines");
-        wgf_resource_release(scene);
+               "dumped as scene file lines");
+        wgf_resource_release(scene_file);
     }
 
     /* gone */
@@ -442,7 +443,7 @@ int main(void)
     /* the same to the bit natively and in a browser: a pile of boxes, each created turned (the
        rotations' trigonometry, wgf_trig.h, the same on every target), dropped onto a floor
        and settled, their poses hashed and held to one number on every target (the
-       experiments' 1,000-box scene came apart across targets before it) */
+       experiments' 1,000-box scene file came apart across targets before it) */
     {
         enum { SIDE = 5, BOXES = SIDE * SIDE * SIDE };
         wgf_actor_t pile[BOXES], ground;

@@ -1,5 +1,5 @@
 // The feature test in JS: one application reaching every call of libwgf's public API through the
-// JS binding's typed layer, every component in a scene with them, section by section, with its
+// JS binding's typed layer, every component in a scene file with them, section by section, with its
 // checks and its messages.
 // It runs under node on the headless web host (node.js) and in a page on the full host
 // (main.js). Each section is a group of calls with what it can check where the answer is the
@@ -18,7 +18,7 @@ const {
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
-    PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, ShadowShape, Shape2d,
+    PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, SceneFile, Screen, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
     SpriteFacing, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
@@ -27,7 +27,7 @@ const {
     UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Window, WindowFlag, WindowOrientation, World, attach,
 } = counted(layer);
 
-// The scene's rocks: counted as created, and as they meet a collider.
+// The scene file's rocks: counted as created, and as they meet a collider.
 let rocksMade = 0;
 let rockHits = 0;
 
@@ -80,7 +80,7 @@ let menuDone = false;
 let click = 0;
 let music = 0;
 let voice = 0;
-let scene = 0;
+let sceneFile = 0;
 let instantiated = false;
 let tasks = [];
 let ensure = 0;
@@ -346,9 +346,9 @@ function assetsSection() {
     expect(Asset.setHost(assetsHost) && Asset.getHost() !== "", "the asset host (beside the application)");
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
     expect(Asset.enableReload() && Asset.isReloadEnabled(), "reload enabled");
-    expect(Scene.enableReload() && Scene.isReloadEnabled(), "scene reload enabled");
-    expect(Scene.enableArcade2d() && Scene.isArcade2dEnabled(), "a scene's arcade2d lines enabled");
-    expect(Scene.enableArcade3d() && Scene.isArcade3dEnabled(), "a scene's arcade3d lines and boxes enabled");
+    expect(SceneFile.enableReload() && SceneFile.isReloadEnabled(), "scene reload enabled");
+    expect(SceneFile.enableArcade2d() && SceneFile.isArcade2dEnabled(), "a scene file's arcade2d lines enabled");
+    expect(SceneFile.enableArcade3d() && SceneFile.isArcade3dEnabled(), "a scene file's arcade3d lines and boxes enabled");
     expect(Asset.reload("nothing/made/from.png") === 0, "a reload of a path that wasn't loaded: none");
     expect(!Asset.canReload("nothing/made/from.png"), "a path that wasn't loaded can't load again");
     Asset.setCacheDir("feature-cache");
@@ -1020,7 +1020,7 @@ function screens() {
 function ecs() {
     screens();
     Behavior.register("Rock", Rock);
-    scene = Scene.create("scenes/field.scene");
+    sceneFile = SceneFile.create("scenes/field.scene");
     const ship = Shape2d.create();
     Actor.setParent(ship, world);
     expect(Actor.setName(ship, "probe ship") && Layer2d.find(world, "probe ship") === ship, "named");
@@ -1466,19 +1466,19 @@ function frame() {
             && Debug.getRecordedFrameTimes([0, 0], false) === 0, "a recording stopped before its first frame ended");
     }
     waitOnTasks();
-    if (!instantiated && Resource.getStatus(scene) === ResourceStatus.READY) {
+    if (!instantiated && Resource.getStatus(sceneFile) === ResourceStatus.READY) {
         instantiated = true;
-        expect(Scene.getActorCount(scene) === 4 && Scene.getPrefabCount(scene) === 2 && Scene.getPrefabName(scene, 0) === "rock"
-            && Scene.hasPrefab(scene, "spark"), "the scene file");
-        expect(Scene.instantiate(scene, world) === 4, "the scene's actors created");
-        const spark = Scene.prefab(scene, "spark");
+        expect(SceneFile.getActorCount(sceneFile) === 4 && SceneFile.getPrefabCount(sceneFile) === 2 && SceneFile.getPrefabName(sceneFile, 0) === "rock"
+            && SceneFile.hasPrefab(sceneFile, "spark"), "the scene file");
+        expect(SceneFile.instantiate(sceneFile, world) === 4, "the scene file's actors created");
+        const spark = SceneFile.prefab(sceneFile, "spark");
         expect(spark !== 0 && Prefab.isAlive(spark) && Prefab.spawn(spark, world) !== 0, "a prefab found once, spawned");
         const placed = Prefab.spawnAt(spark, world, 10, 20, 0, 0.5);
         expect(placed !== 0 && near(Actor.getPosition(placed).x, 10) && near(Actor.getRotation(placed).z, 0.5),
             "a prefab spawned at a place, turned");
-        // the typed layer's Scene.spawnPrefab: the prefab found, then spawned or spawned at a place
-        expect(Prefab.spawn(Scene.prefab(scene, "spark"), world) !== 0
-            && near(Actor.getPosition(Prefab.spawnAt(Scene.prefab(scene, "spark"), world, 5, 6, 0, 0)).y, 6),
+        // the typed layer's SceneFile.spawnPrefab: the prefab found, then spawned or spawned at a place
+        expect(Prefab.spawn(SceneFile.prefab(sceneFile, "spark"), world) !== 0
+            && near(Actor.getPosition(Prefab.spawnAt(SceneFile.prefab(sceneFile, "spark"), world, 5, 6, 0, 0)).y, 6),
             "spawned by name, at its own transform or placed");
         expect(Actor.isAlive(placed) && !Actor.isAlive(0) && Handle.isAlive(placed), "alive");
         Behavior.tag("Spark");
@@ -1496,7 +1496,7 @@ function frame() {
         finish();
     }
     if (frames > 600 && !reported) {
-        expect(false, `still waiting at frame 600 (scene ${Resource.getStatus(scene)}, storage step ${step})`);
+        expect(false, `still waiting at frame 600 (scene file ${Resource.getStatus(sceneFile)}, storage step ${step})`);
         finish();
     }
 }
@@ -1773,7 +1773,7 @@ function skinning() {
 
 function finish() {
     reported = true;
-    expect(rocksMade === 3, `the scene's rocks assigned their behaviors (${rocksMade})`);
+    expect(rocksMade === 3, `the scene file's rocks assigned their behaviors (${rocksMade})`);
     expect(titleEntered === 1 && titleExited === 1, `a screen's behavior notified it came and went (${titleEntered}, ${titleExited})`);
     expect(tiles !== 0 && Texture.getWidth(tiles) > 0 && Texture.getHeight(tiles) > 0, "a texture loaded");
     expect(Resource.getPath(tiles) === "textures/tiles.png" && Resource.getStatus(tiles) === ResourceStatus.READY, "a resource");
@@ -1811,7 +1811,7 @@ function finish() {
     Voice.destroy(voice);
     World.clear();
     expect(Actor.getCount() === 0, "the world cleared");
-    expect(Resource.release(scene) && Resource.release(music), "resources released");
+    expect(Resource.release(sceneFile) && Resource.release(music), "resources released");
     // the run ends after this frame, which finishes first: the verdict is still reported
     App.canQuit();
     App.quit();
@@ -1887,7 +1887,7 @@ function tilemap() {
     const walls = things;
     expect(Arcade2d.setGridFromLayer(walls, props) && Arcade2d.getGridCell(walls, 21, 9) === 1 && Arcade2d.getGridCell(walls, 4, 9) === 0,
         "a layer's cells a 2D body's solid grid");
-    expect(Scene.spawnObjects(scene, things) === 0, "the field's scene doesn't have a prefab of the map's classes");
+    expect(SceneFile.spawnObjects(sceneFile, things) === 0, "the field's scene file doesn't have a prefab of the map's classes");
     Actor.destroy(root, ActorDestroy.DESTROY_CHILDREN);
     Resource.release(island);
 }

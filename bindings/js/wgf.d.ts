@@ -40,7 +40,7 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  *     Behavior.register("Rock", Rock);
  *
  * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
- * scene's `behavior name=...` line. The run creates one object for each, before the next tick or
+ * scene file's `behavior name=...` line. The run creates one object for each, before the next tick or
  * frame, and calls what the class overrides:
  *
  * - `onCreate` once, before the next tick or frame, never inside the call that added it.
@@ -146,8 +146,8 @@ export type wgf_bus_t = number & { readonly [kind]: "wgf_bus_t" };
 export type wgf_sound_t = number & { readonly [kind]: "wgf_sound_t" };
 /** A handle of kind wgf_voice_t; 0 is none. */
 export type wgf_voice_t = number & { readonly [kind]: "wgf_voice_t" };
-/** A handle of kind wgf_scene_t; 0 is none. */
-export type wgf_scene_t = number & { readonly [kind]: "wgf_scene_t" };
+/** A handle of kind wgf_scene_file_t; 0 is none. */
+export type wgf_scene_file_t = number & { readonly [kind]: "wgf_scene_file_t" };
 /** A handle of kind wgf_prefab_t; 0 is none. */
 export type wgf_prefab_t = number & { readonly [kind]: "wgf_prefab_t" };
 /** A handle of kind wgf_tween_t; 0 is none. */
@@ -586,7 +586,7 @@ export type wgf_window_os_t = typeof WGF_WINDOW_OS_OTHER | typeof WGF_WINDOW_OS_
  *
  * A path is an asset. Creating a resource from a path goes through here, as does every
  * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
- * scene's files. Those calls are what link this layer, so an application that only creates
+ * scene file's files. Those calls are what link this layer, so an application that only creates
  * generated content doesn't link any of it.
  *
  * A relative path is looked for under the asset host, which doesn't require setting:
@@ -626,7 +626,7 @@ export type wgf_window_os_t = typeof WGF_WINDOW_OS_OTHER | typeof WGF_WINDOW_OS_
  * task is DONE once all of them are local.
  * - A glTF file's buffers and images are listed, in an application with glTF (one that calls
  *   wgf_mesh_create).
- * - A scene's files aren't listed yet. To ensure a scene ahead, also ensure the files its
+ * - A scene's files aren't listed yet. To ensure a scene file ahead, also ensure the files its
  *   lines name.
  */
 export declare const WGF_ASSET_TASK_STATUS_NONE: 0;
@@ -1177,8 +1177,8 @@ export type wgf_bounds_mode_t = typeof WGF_BOUNDS_MODE_WRAP | typeof WGF_BOUNDS_
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
  *   meetings are in the application once it calls wgf_collider_set_box, so an application
- *   without boxes doesn't link them. A scene's box key calls it, once the application has
- *   called wgf_scene_enable_arcade3d (wgf_scene.h).
+ *   without boxes doesn't link them. A scene file's box key calls it, once the application has
+ *   called wgf_scene_file_enable_arcade3d (wgf_scene_file.h).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -1322,7 +1322,7 @@ export type wgf_world_event_t = typeof WGF_WORLD_EVENT_NONE | typeof WGF_WORLD_E
  *
  * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
- * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ * created again from them, at rest. Set them together, before the first tick, as a scene file does.
  *
  * The actor's transform is the body's: its position's x and y, and its rotation about z.
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
@@ -1399,7 +1399,7 @@ export type wgf_joint2d_type_t = typeof WGF_JOINT2D_TYPE_REVOLUTE | typeof WGF_J
  * Friction, bounce, and damping take effect at once, and the body's motion is preserved. A car's
  * drag on grass can be set as it goes. Its other settings take effect at the next tick, when
  * the world's body is created again from them, at rest. Set them together, before the first
- * tick, as a scene does.
+ * tick, as a scene file does.
  *
  * The actor's transform is the body's:
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
@@ -4020,7 +4020,7 @@ export declare function wgf_asset_is_reload_enabled(): boolean;
  * - A FAILED resource that now loads becomes READY.
  * - These load again: a texture (compressed ones too), an image, a cubemap, a glTF mesh
  *   with its images, a sprite sheet, a Tiled map, an environment, a shader, a sound, a
- *   font, a text buffer, a UI document, and a scene (with wgf_scene_enable_reload). Each
+ *   font, a text buffer, a UI document, and a scene file (with wgf_scene_file_enable_reload). Each
  *   kind's header describes what is preserved across it.
  * - A resource still loading is left as it is.
  *
@@ -11352,7 +11352,7 @@ export declare function wgf_tilemap_layer_paint_terrain(layer: wgf_actor_t | 0, 
  * the layer (see wgf_tilemap_instantiate).
  *
  * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
- * that was destroyed. wgf_scene_spawn_objects destroys a sprite when it spawns a prefab in its
+ * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
  * place.
  */
 export declare function wgf_tilemap_layer_get_object_actor(layer: wgf_actor_t | 0, object: number): wgf_actor_t;
@@ -12464,7 +12464,7 @@ export declare function wgf_behavior_get_name(actor: wgf_actor_t | 0, behavior: 
  *   doesn't have, or one that isn't a number.
  *
  * A value starting with '@' refers to another actor. The actor is found once, when the value
- * is set, and again when all of a scene's actors are created. It is then stored, so
+ * is set, and again when all of a scene file's actors are created. It is then stored, so
  * get_param_actor returns it without a search.
  * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find).
  * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
@@ -12859,95 +12859,95 @@ export declare function wgf_motion_set_max_speed(actor: wgf_actor_t | 0, speed: 
 export declare function wgf_motion_get_max_speed(actor: wgf_actor_t | 0): number;
 
 /**
- * Enables loading scenes again in place, or reports whether it is enabled.
+ * Enables loading scene files again in place, or reports whether it is enabled.
  *
- * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene reload
+ * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene file reload
  *   requires: an application that reloads only its other assets calls that alone.
  * - The wgf tool's own builds call it; a game's export doesn't, and doesn't carry any of
- *   scene reload's code where the linker drops what isn't called (the web).
- * - Call it before the scenes' actors are created: what a scene creates is recorded from then on.
+ *   scene file reload's code where the linker drops what isn't called (the web).
+ * - Call it before the scene files' actors are created: what a scene file creates is recorded from then on.
  * - Without it, a scene's file saved isn't loaded again in place: the application loads it again
  *   itself, or starts over.
  *
  * Returns true.
  */
-export declare function wgf_scene_enable_reload(): boolean;
+export declare function wgf_scene_file_enable_reload(): boolean;
 
 /**
- * Enables loading scenes again in place, or reports whether it is enabled.
+ * Enables loading scene files again in place, or reports whether it is enabled.
  *
- * See wgf_scene_enable_reload for the rest.
+ * See wgf_scene_file_enable_reload for the rest.
  */
-export declare function wgf_scene_is_reload_enabled(): boolean;
+export declare function wgf_scene_file_is_reload_enabled(): boolean;
 
 /**
- * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
  * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
  *
- * - Call it before the scenes' actors are created.
+ * - Call it before the scene files' actors are created.
  * - Without it, each of those lines and every collider's box is skipped, with one error logged:
  *   the actor doesn't receive the body, and a collider keeps the shape it had.
- * - An application that loads scenes without calling one doesn't carry that arcade body's system,
+ * - An application that loads scene files without calling one doesn't carry that arcade body's system,
  *   or box colliders' meetings, where the linker drops what isn't called (the web).
  * - Each stays enabled until the application exits.
  *
  * Returns true.
  */
-export declare function wgf_scene_enable_arcade2d(): boolean;
+export declare function wgf_scene_file_enable_arcade2d(): boolean;
 
 /**
- * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
  * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
  *
- * See wgf_scene_enable_arcade2d for the rest.
+ * See wgf_scene_file_enable_arcade2d for the rest.
  */
-export declare function wgf_scene_is_arcade2d_enabled(): boolean;
+export declare function wgf_scene_file_is_arcade2d_enabled(): boolean;
 
 /**
- * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
  * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
  *
- * See wgf_scene_enable_arcade2d for the rest.
+ * See wgf_scene_file_enable_arcade2d for the rest.
  */
-export declare function wgf_scene_enable_arcade3d(): boolean;
+export declare function wgf_scene_file_enable_arcade3d(): boolean;
 
 /**
- * Enables a scene's arcade bodies, or reports whether they are enabled. wgf_scene_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_enable_arcade3d enables its `arcade3d`
+ * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
+ * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
  * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
  *
- * See wgf_scene_enable_arcade2d for the rest.
+ * See wgf_scene_file_enable_arcade2d for the rest.
  */
-export declare function wgf_scene_is_arcade3d_enabled(): boolean;
+export declare function wgf_scene_file_is_arcade3d_enabled(): boolean;
 
 /**
- * Creates the scene at `path`, and starts loading it. The same path again returns the same
- * scene, with one more reference. Returns 0 only when there isn't room for another scene.
+ * Creates the scene file at `path`, and starts loading it. The same path again returns the same
+ * scene file, with one more reference. Returns 0 only when there isn't room for another scene.
  */
-export declare function wgf_scene_create(path: string | null): wgf_scene_t;
+export declare function wgf_scene_file_create(path: string | null): wgf_scene_file_t;
 
 /**
- * Makes the scene's top actors' trees, in file order, under `parent` (0 for none).
+ * Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
  *
  * Each actor is created as the file specifies, and each behavior's CREATED is raised. Returns the
- * number of top actors created. Returns 0 for a scene that isn't READY, or a `parent` that isn't
+ * number of top actors created. Returns 0 for a scene file that isn't READY, or a `parent` that isn't
  * an actor (0 is allowed).
  */
-export declare function wgf_scene_instantiate(scene: wgf_scene_t | 0, parent: wgf_actor_t | 0): number;
+export declare function wgf_scene_file_instantiate(scene_file: wgf_scene_file_t | 0, parent: wgf_actor_t | 0): number;
 
 /**
- * Returns the prefab `name` of a READY scene, to spawn. It returns the same handle on each call.
+ * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
  *
- * Returns 0 for a scene that isn't READY, or a prefab it doesn't have. A released scene's
+ * Returns 0 for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
  * prefabs are released with it, and their handles go stale.
  */
-export declare function wgf_scene_find_prefab(scene: wgf_scene_t | 0, name: string | null): wgf_prefab_t;
+export declare function wgf_scene_file_find_prefab(scene_file: wgf_scene_file_t | 0, name: string | null): wgf_prefab_t;
 
 /**
- * Returns what the file contains, once the scene is READY.
+ * Returns what the file contains, once the scene file is READY.
  *
  * - get_actor_count returns the number of top actors in the file: those without a parent
  *   there, whatever they are. It is not how many actors are simulated now
@@ -12955,36 +12955,36 @@ export declare function wgf_scene_find_prefab(scene: wgf_scene_t | 0, name: stri
  * - get_prefab_count returns the number of prefabs.
  * - get_prefab_name returns each prefab's name in file order, or "" past the end.
  *
- * They return 0 and "" until the scene is READY.
+ * They return 0 and "" until the scene file is READY.
  */
-export declare function wgf_scene_get_actor_count(scene: wgf_scene_t | 0): number;
+export declare function wgf_scene_file_get_actor_count(scene_file: wgf_scene_file_t | 0): number;
 
 /**
- * Returns what the file contains, once the scene is READY.
+ * Returns what the file contains, once the scene file is READY.
  *
- * See wgf_scene_get_actor_count for the rest.
+ * See wgf_scene_file_get_actor_count for the rest.
  */
-export declare function wgf_scene_get_prefab_count(scene: wgf_scene_t | 0): number;
+export declare function wgf_scene_file_get_prefab_count(scene_file: wgf_scene_file_t | 0): number;
 
 /**
- * Returns what the file contains, once the scene is READY.
+ * Returns what the file contains, once the scene file is READY.
  *
- * See wgf_scene_get_actor_count for the rest.
+ * See wgf_scene_file_get_actor_count for the rest.
  */
-export declare function wgf_scene_get_prefab_name(scene: wgf_scene_t | 0, index: number): string;
+export declare function wgf_scene_file_get_prefab_name(scene_file: wgf_scene_file_t | 0, index: number): string;
 
 /**
- * Returns what the file contains, once the scene is READY.
+ * Returns what the file contains, once the scene file is READY.
  *
- * See wgf_scene_get_actor_count for the rest.
+ * See wgf_scene_file_get_actor_count for the rest.
  */
-export declare function wgf_scene_has_prefab(scene: wgf_scene_t | 0, name: string | null): boolean;
+export declare function wgf_scene_file_has_prefab(scene_file: wgf_scene_file_t | 0, name: string | null): boolean;
 
 /**
  * Makes one tree of the prefab under `parent` (0 for none), and returns its top actor.
  *
  * Each actor is created as the file specifies, each behavior's CREATED is raised, and the tree's
- * references are found. Returns 0 for a prefab that isn't one (or whose scene is gone), or a
+ * references are found. Returns 0 for a prefab that isn't one (or whose scene file is gone), or a
  * `parent` that isn't an actor.
  */
 export declare function wgf_prefab_spawn(prefab: wgf_prefab_t | 0, parent: wgf_actor_t | 0): wgf_actor_t;
@@ -13004,7 +13004,7 @@ export declare function wgf_prefab_spawn_at(prefab: wgf_prefab_t | 0, parent: wg
 /**
  * Makes actors from a placed Tiled map's object layer (wgf_tilemap_layer.h).
  *
- * For each object whose class (wgf_tilemap_get_object_class) names one of the scene's
+ * For each object whose class (wgf_tilemap_get_object_class) names one of the scene file's
  * prefabs, that prefab is spawned under the layer (see wgf_prefab_spawn_at):
  * - It is placed at the object's middle (wgf_tilemap_get_object_middle). That is a point
  *   object's point, a polygon's or polyline's place, or a tile object's tile as drawn.
@@ -13016,13 +13016,13 @@ export declare function wgf_prefab_spawn_at(prefab: wgf_prefab_t | 0, parent: wg
  *   on its top actor (wgf_tilemap_get_property). A value starting with '@' is a reference
  *   (wgf_behavior.h). This happens before the binding receives their CREATED.
  *
- * Objects without a class, or a class the scene doesn't have a prefab of, are left for your
+ * Objects without a class, or a class the scene file doesn't have a prefab of, are left for your
  * game to read.
  *
- * Returns the number spawned. Returns 0 for a scene that isn't READY, or an actor that isn't
+ * Returns the number spawned. Returns 0 for a scene file that isn't READY, or an actor that isn't
  * a placed object layer.
  */
-export declare function wgf_scene_spawn_objects(scene: wgf_scene_t | 0, layer: wgf_actor_t | 0): number;
+export declare function wgf_scene_file_spawn_objects(scene_file: wgf_scene_file_t | 0, layer: wgf_actor_t | 0): number;
 
 /**
  * Creates a screen: an actor at the top of its own tree, off the stack and switched off.
@@ -13429,8 +13429,8 @@ export declare function wgf_world_pop_events(out: number[] | Int32Array | null):
 
 /**
  * Returns how many actors have a component or a behavior: the simulated ones. An actor without
- * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene
- * file contains, see wgf_scene_get_actor_count.
+ * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene file
+ * file contains, see wgf_scene_file_get_actor_count.
  */
 export declare function wgf_actor_get_count(): number;
 
@@ -13457,12 +13457,12 @@ export declare function wgf_world_set_listener(actor: wgf_actor_t | 0): boolean;
 export declare function wgf_world_get_listener(): wgf_actor_t;
 
 /**
- * Returns the simulated actors as a scene's text, in wgf_scene.h's format.
+ * Returns the simulated actors as a scene file's text, in wgf_scene_file.h's format.
  *
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
  *   or a behavior, and its parent doesn't have any.
  * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
- *   actors under it, as they are now. Loading the text as a scene and instantiating it creates
+ *   actors under it, as they are now. Loading the text as a scene file and instantiating it creates
  *   the same actors again.
  * - An actor under a glTF file's model is written with the file's root, as its `model path=`
  *   block.
@@ -13488,7 +13488,7 @@ export declare function wgf_world_dump(): string;
  *
  * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
- * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ * created again from them, at rest. Set them together, before the first tick, as a scene file does.
  *
  * The actor's transform is the body's: its position's x and y, and its rotation about z.
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
@@ -13519,7 +13519,7 @@ export declare function wgf_body2d_set_type(actor: wgf_actor_t | 0, type: wgf_bo
  *
  * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
  * is preserved. Its other settings take effect at the next tick, when the world's body is
- * created again from them, at rest. Set them together, before the first tick, as a scene does.
+ * created again from them, at rest. Set them together, before the first tick, as a scene file does.
  *
  * The actor's transform is the body's: its position's x and y, and its rotation about z.
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
@@ -14247,7 +14247,7 @@ export declare function wgf_physics2d_overlap_box(x: number, y: number, width: n
  * Friction, bounce, and damping take effect at once, and the body's motion is preserved. A car's
  * drag on grass can be set as it goes. Its other settings take effect at the next tick, when
  * the world's body is created again from them, at rest. Set them together, before the first
- * tick, as a scene does.
+ * tick, as a scene file does.
  *
  * The actor's transform is the body's:
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
@@ -14282,7 +14282,7 @@ export declare function wgf_body3d_set_type(actor: wgf_actor_t | 0, type: wgf_bo
  * Friction, bounce, and damping take effect at once, and the body's motion is preserved. A car's
  * drag on grass can be set as it goes. Its other settings take effect at the next tick, when
  * the world's body is created again from them, at rest. Set them together, before the first
- * tick, as a scene does.
+ * tick, as a scene file does.
  *
  * The actor's transform is the body's:
  * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
@@ -14571,7 +14571,7 @@ export declare function wgf_body3d_get_max_slope(actor: wgf_actor_t | 0): number
  *
  * Characters are linked on purpose. This call links them, so a game without characters doesn't
  * carry any of their code (about 42 KB). A game enables them with "characters" in wgf.json's
- * features. Without it, a character type is refused (logged), in a scene too. Call it any time
+ * features. Without it, a character type is refused (logged), in a scene file too. Call it any time
  * before the first character.
  */
 export declare function wgf_physics3d_enable_characters(): boolean;
@@ -14590,7 +14590,7 @@ export declare function wgf_physics3d_is_characters_enabled(): boolean;
  *
  * Vehicles are linked on purpose. This call links them, so a game with physics but without a
  * car doesn't carry any of their code (about 46 KB). A game enables them with "vehicles" in
- * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene too.
+ * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene file too.
  * Call it any time before the first vehicle.
  */
 export declare function wgf_physics3d_enable_vehicles(): boolean;

@@ -1,7 +1,7 @@
 """libwgf's optional parts a game links on purpose: what each is, the web host's export that
 links it, and the C call an application makes instead.
 
-A part a game's data requires, though its code never names it (a scene's model path=, its emitter
+A part a game's data requires, though its code never names it (a scene file's model path=, its emitter
 lines), is a feature it declares in wgf.json ("features"): a fact about the game, the same in
 every build. The autopilot's runner and reload are the build's instead: the tool's own builds
 have them, and an export doesn't (the runner unless --keep-autopilot). The tool doesn't read a game's files to guess: an
@@ -15,19 +15,19 @@ Feature = namedtuple('Feature', 'export call what')
 
 FEATURES = {
     'gltf': Feature('_wgf_mesh_create', 'wgf_mesh_create',
-                    "glTF files: a scene's model path= lines"),
+                    "glTF files: a scene file's model path= lines"),
     'emitters': Feature('_wgf_emitter2d_create', 'wgf_emitter2d_create',
-                        "particles: a scene's emitter2d and emitter3d lines"),
+                        "particles: a scene file's emitter2d and emitter3d lines"),
     'characters': Feature('_wgf_physics3d_enable_characters', 'wgf_physics3d_enable_characters',
-                          "characters: a body of type character (Jolt's CharacterVirtual), in code or a scene"),
+                          "characters: a body of type character (Jolt's CharacterVirtual), in code or a scene file"),
     'vehicles': Feature('_wgf_physics3d_enable_vehicles', 'wgf_physics3d_enable_vehicles',
-                        "vehicles: a vehicle component (Jolt's wheeled vehicle), in code or a scene"),
+                        "vehicles: a vehicle component (Jolt's wheeled vehicle), in code or a scene file"),
     'bitmap_fonts': Feature('_wgf_font_enable_bitmaps', 'wgf_font_enable_bitmaps',
                             "bitmap fonts: a font created from a .fnt or an image of glyphs"),
     'autopilot': Feature('_wgf_app_enable_autopilot', 'wgf_app_enable_autopilot',
                          "the autopilot's runner: the build's, not the game's (--keep-autopilot)"),
-    'reload': Feature('_wgf_scene_enable_reload', 'wgf_scene_enable_reload',
-                      "loading a saved asset again in place, scenes too (wgf serve): the build's, not the game's"),
+    'reload': Feature('_wgf_scene_file_enable_reload', 'wgf_scene_file_enable_reload',
+                      "loading a saved asset again in place, scene files too (wgf serve): the build's, not the game's"),
 }
 
 # Features a game declares; the rest are a build's.

@@ -389,7 +389,7 @@ static void body_remove(wgf_actor_t actor)
     if (b != NULL) unmake_body(actor, b);
 }
 
-/* A scene line's value as numbers, a comma-separated list of up to `most`: how many, -1
+/* A scene file line's value as numbers, a comma-separated list of up to `most`: how many, -1
  * for text that isn't one. */
 static int numbers_of(const char *text, double *n, int most)
 {
@@ -416,7 +416,7 @@ static int word_of(const char *text, const char *const *words, int count)
     return -1;
 }
 
-/* What a scene's line specified, as the keys it can have (the words' keys first). */
+/* What a scene file's line specified, as the keys it can have (the words' keys first). */
 typedef wgf_physics3d_priv_line_key_t line_key_t; /* wgf_physics3d_priv.h's, the vehicles' lines' too */
 
 static const line_key_t body_keys[] = {{"type", 0},     {"shape", 0},    {"size", 3},    {"radius", 1}, {"height", 1},
@@ -445,7 +445,7 @@ static int read_value(const char *line, const line_key_t *keys, int key_count, c
     return count;
 }
 
-/* A scene's body line's setting. */
+/* A scene file's body line's setting. */
 static void body_set(wgf_actor_t actor, const char *key, const char *text)
 {
     body_t *b = body_of(actor);

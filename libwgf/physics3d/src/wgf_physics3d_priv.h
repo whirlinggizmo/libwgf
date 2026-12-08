@@ -40,7 +40,7 @@ void wgf_physics3d_priv_set_vehicles(const wgf_physics3d_priv_vehicles_t *vehicl
 
 /* What the vehicles obtain from physics3d: physics started (as a body's setter starts it),
  * whether it is; a body's Jolt id, whether it waits to be created again, and its type (false: the
- * actor doesn't have a body); and a scene line's value read as its keys specify. */
+ * actor doesn't have a body); and a scene file line's value read as its keys specify. */
 bool wgf_physics3d_priv_start(void);
 bool wgf_physics3d_priv_is_started(void);
 bool wgf_physics3d_priv_body_info(wgf_actor_t actor, uint32_t *id, bool *dirty, int *type);

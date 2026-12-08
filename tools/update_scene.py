@@ -18,7 +18,7 @@ The rule (BUILDING.md, "Scene files"):
 A block starting `from` a prefab and adding a kind its prefab hasn't is refused (in
 version 2 it would create a second part): the file is left as it is, and the line named.
 --check doesn't change anything, and fails naming each file still at version 1. Standard library
-only; words are split as the scene parser splits them, by spaces, a comment's `#`
+only; words are split as the scene file parser splits them, by spaces, a comment's `#`
 outside quotes.
 """
 import argparse
@@ -137,7 +137,7 @@ def main():
             print(f'{path}: already wgf-scene 2')
             continue
         if args.check:
-            print(f'{path}: {version or "not a scene"}: tools/update_scene.py updates it')
+            print(f'{path}: {version or "not a scene file"}: tools/update_scene.py updates it')
             failed += 1
             continue
         try:

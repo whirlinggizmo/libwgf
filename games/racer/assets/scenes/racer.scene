@@ -2,7 +2,7 @@ wgf-scene 2
 # The car as data: a prefab of generated meshes with its physics (the track is
 # scenes/track.scene and its sections, written by tools/gen_track.py). Physics is started
 # (Physics.setGravity) before this loads; the sun that casts is made in code (src/Main.hx: a
-# scene has no light).
+# scene file has no light).
 
 # The car: a dynamic box body with a vehicle on it (Jolt's wheeled vehicle), driven by
 # src/Drive.hx's intent each tick. It faces +z, its origin the body's center. Each wheel is

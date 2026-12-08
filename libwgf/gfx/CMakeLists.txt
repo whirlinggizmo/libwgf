@@ -22,7 +22,7 @@ wgf_layer(gfx
         src/emitter/wgf_gfx_emitter.c
         src/emitter/wgf_gfx_emitter2d.c
         src/emitter/wgf_gfx_emitter3d.c
-        src/emitter/wgf_gfx_emitter_scene.c
+        src/emitter/wgf_gfx_emitter_scene_file.c
         src/material/wgf_gfx_material.c
         src/material/wgf_gfx_material_custom.c
         src/material/wgf_gfx_shader.c

@@ -30,8 +30,8 @@ extern "C" {
  *
  * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with
  * the first call in this header but set_units_per_meter, or in wgf_body2d.h. Until then, a body
- * component is refused (logged once), whether it is added or is a scene's line. A game whose
- * scene has bodies sets the gravity before it loads the scene. */
+ * component is refused (logged once), whether it is added or is a scene file's line. A game whose
+ * scene file has bodies sets the gravity before it loads the scene. */
 
 /* Sets or gets how many of a layer's units are a meter (default: 1). A game in pixels sets
  * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.

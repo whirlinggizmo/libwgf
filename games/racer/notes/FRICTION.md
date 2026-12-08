@@ -6,7 +6,7 @@ Eight parts:
 - **Part 1** (below): the slice, on arcade motion.
 - **[Part 2](#part-2-the-car-on-physics-physics3d-jolt):** the car on physics3d's Jolt vehicle, the track a static body, the checkpoints sensors.
 - **[Part 3](#part-3-the-track-as-a-gltf-file):** the track as a glTF file the game generates and loads, its nodes the collision.
-- **[Part 4](#part-4-a-sun-that-casts-shadow-maps):** a sun that casts, set in the scene where it can be, and what it costs.
+- **[Part 4](#part-4-a-sun-that-casts-shadow-maps):** a sun that casts, set in the scene file where it can be, and what it costs.
 - **[Part 5](#part-5-a-sky-and-reflections-environments):** a sky and reflections, and gen_track.py the same bytes on every system.
 - **[Part 6](#part-6-the-track-streamed-as-racing-kit-pieces):** the track as Kenney's Racing Kit pieces, streamed in sections behind a loading screen, with a manifest; and recovery from Rob's roll over a barrier.
 - **[Part 7](#part-7-many-things-on-the-track-instancing-particles-sprites-and-text-in-3d):** trackside props, signs and a start gantry in sprites and text, and tire smoke.
@@ -16,7 +16,7 @@ Eight parts:
 
 ## Summary
 
-**Done:** a box car (a scene prefab of generated meshes) on a flat circuit built in code from a Catmull-Rom centerline (asphalt planes, curbs, gates, 140 trees), driven arcade-style by Motion (`ArcadeDrive.hx`, the one class a vehicle replaces), a yaw-sprung chase camera, 8 checkpoints in order as collider triggers, lap timing over 3 laps with a results screen and Race again, a drawn-text HUD, keyboard and pad through actions, EXPAND presentation. Four autopilots: `lap` (recorded with `wgf autopilot --record`: the start, all 9 checkpoint passes in order at their frames, lap 2 reached, the lap time in a window) **passes headless, in a browser, and against both release exports** (`wgf export --autopilot`). `pad` passes headless and in a browser. `smoke` is the export smoke run. `race` (3 laps, results, Race again) passes headless only. Web export: 258 KB gzipped.
+**Done:** a box car (a scene file prefab of generated meshes) on a flat circuit built in code from a Catmull-Rom centerline (asphalt planes, curbs, gates, 140 trees), driven arcade-style by Motion (`ArcadeDrive.hx`, the one class a vehicle replaces), a yaw-sprung chase camera, 8 checkpoints in order as collider triggers, lap timing over 3 laps with a results screen and Race again, a drawn-text HUD, keyboard and pad through actions, EXPAND presentation. Four autopilots: `lap` (recorded with `wgf autopilot --record`: the start, all 9 checkpoint passes in order at their frames, lap 2 reached, the lap time in a window) **passes headless, in a browser, and against both release exports** (`wgf export --autopilot`). `pad` passes headless and in a browser. `smoke` is the export smoke run. `race` (3 laps, results, Race again) passes headless only. Web export: 258 KB gzipped.
 
 **What mattered most:**
 
@@ -37,7 +37,7 @@ Severity counts: 1 blocker (with a workaround), 5 workaround, 6 awkward, 5 docs 
 - **What I tried:** to write the sketches' intent as it stands.
 - **What I expected:** the brief says physics comes later. The rest of the sketches' calls I checked against the headers.
 - **What happened:** these don't exist, and each one changed the slice:
-  - `Vehicle`, a `vehicle` scene line, `body` (physics3d), sensors with `shape=box`. The car drives with Motion (`ArcadeDrive.hx`), and the checkpoints are sphere colliders (see 8).
+  - `Vehicle`, a `vehicle` scene file line, `body` (physics3d), sensors with `shape=box`. The car drives with Motion (`ArcadeDrive.hx`), and the checkpoints are sphere colliders (see 8).
   - glTF models (`track/*.glb`, `car/car.glb`), `AssetGroup` streaming. Everything is generated meshes, and the car is a prefab of `model cube=`/`cylinder=` lines (`assets/scenes/racer.scene`).
   - `Environment.create`, `layer.setEnvironment` and `setBackground`. The sky is the clear color.
   - `Light.setShadowCasting` and `setShadowDistance`. The light header says shadows are "milestone 2, step 8's". No shadows.
@@ -83,7 +83,7 @@ Severity counts: 1 blocker (with a workaround), 5 workaround, 6 awkward, 5 docs 
 ### 6. A recording starts at frame 0, but loading takes real time
 - **What I tried:** flying the first recording back.
 - **What I expected:** the same race. BUILDING's "Recording one" says it replays the same.
-- **What happened:** the recorder writes `seed`, the inputs, and `end`, with no `wait`. The inputs are frame-numbered from the program's first frame. The countdown started when the scene finished loading, and that takes real time: different frames natively, headless, and in a browser that fetches. So the recorded keys would land at a different point in the race on replay. The sketch's lap has the same flaw (`at 240 expect racer.state == 2`).
+- **What happened:** the recorder writes `seed`, the inputs, and `end`, with no `wait`. The inputs are frame-numbered from the program's first frame. The countdown started when the scene file finished loading, and that takes real time: different frames natively, headless, and in a browser that fetches. So the recorded keys would land at a different point in the race on replay. The sketch's lap has the same flaw (`at 240 expect racer.state == 2`).
 - **Workaround:** the race now starts on the throttle (`Main.hx:212`, state READY; `Main.hx:118`), so the inputs themselves make the start. `drive.py` adds `at 1 wait racer.state >= 1`, so a slower load shifts every later line together. It also takes out the driver's Escape: a recorded quit ends the replay before its `end`, which is an error.
 - **Cost:** 20 minutes, one game state, one re-record.
 - **Severity:** docs gap. BUILDING's recording section could say "a recording counts frames from the start: add a `wait` for your load, and start play on an input".
@@ -151,7 +151,7 @@ Severity counts: 1 blocker (with a workaround), 5 workaround, 6 awkward, 5 docs 
 
 # Part 2: the car on physics (physics3d, Jolt)
 
-2026-10-07, about 3 hours, against libwgf 0.1.0 at `5309723` (physics3d's public side in `42fc45e`). Read as a user would: `wgf_physics.h`, `wgf_body.h`, `wgf_vehicle.h`, ARCHITECTURE's physics3d section, BUILDING's scene lines, and `examples/c/physics3d-vehicle`.
+2026-10-07, about 3 hours, against libwgf 0.1.0 at `5309723` (physics3d's public side in `42fc45e`). Read as a user would: `wgf_physics.h`, `wgf_body.h`, `wgf_vehicle.h`, ARCHITECTURE's physics3d section, BUILDING's scene file lines, and `examples/c/physics3d-vehicle`.
 
 ## Summary
 
@@ -189,7 +189,7 @@ Severity counts: 0 blockers, 2 workaround, 5 awkward, 3 docs gap, 5 good surpris
 - **What happened:** the sketch's car prefab maps onto the real keys almost one for one: `drive=rear` for `differential=rear`, and one `vehicle` line where the sketch had two. The keys are listed in a single long sentence in BUILDING ("`body` and `vehicle` are physics'...") rather than in the kinds table. The C example was the clearest reference.
 - **Two things the sketch didn't show:**
   - **A wheel actor's transform belongs to the vehicle.** The vehicle sets each wheel's transform every tick. A cylinder model needs an axle actor above it carrying the 90° turn; put on the wheel itself, the turn is overwritten. wgf_vehicle.h says so ("a model under it with its axle along x shows the wheel"), and the example does it.
-  - **Physics must start before the scene loads.** `Physics.setGravity` before `Scene.create`, or the body lines are refused. wgf_physics.h says so.
+  - **Physics must start before the scene file loads.** `Physics.setGravity` before `SceneFile.create`, or the body lines are refused. wgf_physics.h says so.
 - **Sketch items still out of reach:** `Vehicle.getWheelSlip` for smoke works, but there's still no emitter3d, and a `convex` body would have taken in the wheels' cylinders, so it's a box.
 - **Cost:** 20 minutes.
 - **Severity:** good surprise (with a docs gap: the vehicle keys deserve the table).
@@ -265,7 +265,7 @@ Severity counts: 0 blockers, 2 workaround, 5 awkward, 3 docs gap, 5 good surpris
 ### P12. Smaller things
 - **The vehicle's steer sign matches the actions.** −1 is full left in both, so `Action.getAxis("steer")` goes straight in. Good.
 - **`Vehicle.reset` after `setTransform` put the car back on the grid at rest.** Restart and Race again needed no settling time. Good.
-- **Units:** `stiffness` is in Hz and `suspension` is travel in metres. Both are clear in the header, but the scene keys don't say so. Docs gap, minor.
+- **Units:** `stiffness` is in Hz and `suspension` is travel in metres. Both are clear in the header, but the scene file keys don't say so. Docs gap, minor.
 
 ### P13. Settings take effect "made again, at rest"
 - **What happened:** wgf_body.h and wgf_vehicle.h both say changed settings remake the body or vehicle at rest at the next tick. That rules out live tuning (grip on a surface, a wing's downforce, damping as drag) from game code during a race. I designed around it and never tried, so this is unmeasured.
@@ -291,7 +291,7 @@ Severity counts: 0 blockers, 2 workaround, 5 awkward, 3 docs gap, 5 good surpris
 
 # Part 3: the track as a glTF file
 
-2026-10-09, about 2 hours, against libwgf at `961e09b` (glTF in `6b282a7`). Read as a user would: `wgf_mesh.h` (`wgf_mesh_create`, and the new `wgf_mesh_create_triangles`), `wgf_model.h`, ARCHITECTURE's mesh, model, and glTF paragraphs, BUILDING's scene keys (`model path=`, and the body note that a mesh body reads glTF nodes, scale included), and `measure_frames.py --help` for the benchmark autopilot.
+2026-10-09, about 2 hours, against libwgf at `961e09b` (glTF in `6b282a7`). Read as a user would: `wgf_mesh.h` (`wgf_mesh_create`, and the new `wgf_mesh_create_triangles`), `wgf_model.h`, ARCHITECTURE's mesh, model, and glTF paragraphs, BUILDING's scene file keys (`model path=`, and the body note that a mesh body reads glTF nodes, scale included), and `measure_frames.py --help` for the benchmark autopilot.
 
 ## Summary
 
@@ -305,7 +305,7 @@ Severity counts: 0 blockers, 2 workaround, 5 awkward, 3 docs gap, 5 good surpris
 **What mattered most:**
 1. **Good surprise: loading a glTF and making collision from its nodes was a few lines and worked the first time** (G1). Nodes are found by path, a mesh body takes a node's subtree, and a sensor under a node works.
 2. **Docs gap: the file can carry no game data.** There's no glTF `extras`, so the centerline is written twice by one tool, as triangles and as Haxe literals (G3).
-3. **Awkward: a scene can't put a body on a node of a glTF file.** Per-surface bodies are code that polls for the file's nodes after load (G2).
+3. **Awkward: a scene file can't put a body on a node of a glTF file.** Per-surface bodies are code that polls for the file's nodes after load (G2).
 4. **Awkward: `wgf dump` gets the file's nodes wrong once they have components.** The bodied nodes come out as top-level `model` actors with no mesh, and the 8 sensors under the gates are left out entirely (G4).
 5. **A smoother road made a faster car.** drive.py's braking assumption no longer held, and the first recording went wide and missed a gate (G5).
 
@@ -325,12 +325,12 @@ Severity counts: 0 blockers, 0 workaround, 4 awkward, 2 docs gap, 3 good surpris
 - **Cost:** 30 minutes, the generator included.
 - **Severity:** good surprise.
 
-### G2. Bodies on a file's nodes are code, not scene
+### G2. Bodies on a file's nodes are code, not scene file
 - **What I tried:** to say it in `racer.scene`, as the car's physics is.
-- **What happened:** a scene's `model path="track/track.glb"` loads the file, but its nodes appear only once it loads, and a scene block can't name one (`actor track/road` would be a new actor, not the file's node). One `body type=static shape=mesh` on the root would take the whole file as one body, at one friction: grass, asphalt, and walls alike.
+- **What happened:** a scene file's `model path="track/track.glb"` loads the file, but its nodes appear only once it loads, and a scene file block can't name one (`actor track/road` would be a new actor, not the file's node). One `body type=static shape=mesh` on the root would take the whole file as one body, at one friction: grass, asphalt, and walls alike.
 - **Workaround:** `Track.ready()` (`Track.hx:64-76`) polls READY and `find("road")` each tick of loading, then adds the four bodies. Main waits on it before spawning the car.
 - **Cost:** 15 lines.
-- **Severity:** awkward. A scene line that addresses a file's node (`node road` under a `model path=` block, say), or per-material friction from the file, would keep the track's physics in data.
+- **Severity:** awkward. A scene file line that addresses a file's node (`node road` under a `model path=` block, say), or per-material friction from the file, would keep the track's physics in data.
 
 ### G3. No game data in the file
 - **What I tried:** to make the glb the one source of the track: the gates are nodes, but the centerline (what the grid, the grass test, the HUD's checkpoint, and drive.py use) isn't geometry.
@@ -381,14 +381,14 @@ Severity counts: 0 blockers, 0 workaround, 4 awkward, 2 docs gap, 3 good surpris
 
 # Part 4: a sun that casts (shadow maps)
 
-2026-10-09, about 2 hours, against libwgf at `b181e3e` (shadows in `2cb3a36`). Read as a user would: wgf_light.h's and wgf_model.h's shadow calls, ARCHITECTURE's shadows paragraph, BUILDING's `model ... cast_shadows= receive_shadows=` keys and its new section on a glTF file's nodes as scene blocks, `examples/c/gfx-shadows`, and `measure_frames.py --help` with benchmarks.md's frame-time and shadowbench tables.
+2026-10-09, about 2 hours, against libwgf at `b181e3e` (shadows in `2cb3a36`). Read as a user would: wgf_light.h's and wgf_model.h's shadow calls, ARCHITECTURE's shadows paragraph, BUILDING's `model ... cast_shadows= receive_shadows=` keys and its new section on a glTF file's nodes as scene file blocks, `examples/c/gfx-shadows`, and `measure_frames.py --help` with benchmarks.md's frame-time and shadowbench tables.
 
 ## Summary
 
 **Done:**
-- **The sun casts**, from `Main.hx`, since a scene has no light kind: a 2048 map, strength 0.85, distance **35 m**, lowered to about 34° so shadows read as shadows.
+- **The sun casts**, from `Main.hx`, since a scene file has no light kind: a 2048 map, strength 0.85, distance **35 m**, lowered to about 34° so shadows read as shadows.
 - **What casts:** the car (every part), the barriers, the gates, and the trees.
-- **What only receives:** the ground, the road, its curbs, and its line, set `cast_shadows=false` in the scene: a flat surface casting onto itself is only a draw and a risk of acne.
+- **What only receives:** the ground, the road, its curbs, and its line, set `cast_shadows=false` in the scene file: a flat surface casting onto itself is only a draw and a risk of acne.
 - **The track moved into the scene file**, using libwgf's new node blocks: the file, each surface's body, the shadow flags, and the 8 checkpoints under their gate nodes (`from checkpoint`, `behavior index=N`). Part 3's code for bodies and polling is gone.
 - **No re-recording needed:** physics came out identical (18.3941 m/s at frame 400, before and after), so the recordings stand.
 - **Autopilots:** smoke, lap, pad, bench, and race **pass headless and in a browser**, and the lap passes against both release exports. The web export is 533.9 KB gzipped (+9.8 KB: the shadow part), within the 550 KB budget.
@@ -404,13 +404,13 @@ Severity counts: 1 blocker (frame budget, open), 0 workaround, 3 awkward, 3 docs
 
 ## Log
 
-### S1. The track as scene blocks: bodies, shadows, checkpoints
+### S1. The track as scene file blocks: bodies, shadows, checkpoints
 - **What I tried:** BUILDING's new "A glTF file's nodes are blocks too": `actor track` with `model path="track/track.glb"`, then `actor track/road` with `body type=static shape=mesh friction=1`, and so on.
 - **What happened:** it worked as written, and the physics came out bit-identical to part 3's code-built bodies, so no recording changed.
 - **More of it worked than the docs say:**
   - **Shadow flags on node blocks:** `model cast_shadows=false` on a node block was taken. BUILDING says a node's block has "no kind line (a `model tint=` aside)", so I wasn't sure it would be.
   - **Checkpoints as blocks under nodes:** `actor track/gates/gate_0/checkpoint` with `from checkpoint` and `behavior index=0` makes a new actor under a node, behavior parameter included.
-- **What went:** `Track.ready()`, `Track.body()`, `Track.gate()`, and the spawn loop. Main instantiates the scene and waits for `countWithBehavior("Checkpoint") == 8` before the car.
+- **What went:** `Track.ready()`, `Track.body()`, `Track.gate()`, and the spawn loop. Main instantiates the scene file and waits for `countWithBehavior("Checkpoint") == 8` before the car.
 - **Dump:** `wgf dump` writes the file's root as its `model path=` block and each changed node under it (part 3's G4, fixed), sensors included. See S7 for what it still loses.
 - **Cost:** 20 minutes.
 - **Severity:** good surprise (and a small docs gap: say a node block takes the model's shadow keys).
@@ -420,10 +420,10 @@ Severity counts: 1 blocker (frame budget, open), 0 workaround, 3 awkward, 3 docs
 - **Cost:** 5 minutes, 16 lines.
 - **Severity:** awkward. The message was exact. A file's node could count as a block for its children, since the file is above it either way.
 
-### S3. No light in a scene
+### S3. No light in a scene file
 - **What happened:** BUILDING's kinds have no `light`, so the sun, its shadow settings, and its aim are code (`Main.hx`). That's the part of the shadow setup "the scene file where you can" couldn't take. A glTF file's KHR_lights_punctual lights do come in, but a light from the track file wouldn't carry shadow settings either.
 - **Cost:** none (the sun was already code).
-- **Severity:** docs gap (a `light` kind with `cast_shadows=`, `shadow_distance=`, would complete the scene).
+- **Severity:** docs gap (a `light` kind with `cast_shadows=`, `shadow_distance=`, would complete the scene file).
 
 ### S4. The shadow pass's cost is fixed, and past the frame budget
 - **What I measured:** the bench run (the lap's first 600 frames), traced as `measure_frames.py` traces, on the reference setup. ms a frame, main thread:
@@ -474,7 +474,7 @@ Severity counts: 1 blocker (frame budget, open), 0 workaround, 3 awkward, 3 docs
 
 ## Files (part 4)
 - `game/assets/scenes/racer.scene`: the track's file, its surfaces' bodies and shadow flags, and the checkpoints under its gates.
-- `game/src/Main.hx`: the sun casts (distance, map size, strength), lower; the scene instantiated and the checkpoints waited for. `game/src/Track.hx`: the centerline and the trees only.
+- `game/src/Main.hx`: the sun casts (distance, map size, strength), lower; the scene file instantiated and the checkpoints waited for. `game/src/Track.hx`: the centerline and the trees only.
 - `game/tools/frames.py`: this game's frame times, as libwgf's measure_frames measures them, held to 16.7 ms at the 95th percentile.
 
 ---
@@ -543,10 +543,10 @@ Severity counts: 0 blockers, 0 workaround, 3 awkward, 3 docs gap, 2 good surpris
 
 ### E5. A material per model, in code
 - **What I tried:** a glossy body and glass for the car, to give the sky something to show in.
-- **What happened:** the car's parts are generated meshes from the scene (`model cube=... tint=`), which share their mesh's one material (rough 0.5). A scene can tint a model but can't set a material's numbers.
+- **What happened:** the car's parts are generated meshes from the scene file (`model cube=... tint=`), which share their mesh's one material (rough 0.5). A scene file can tint a model but can't set a material's numbers.
 - **Workaround:** `Car.gloss()` makes a PBR material per part and sets it on the model (`setMaterial(-1, m)`), the tint back to white (`Car.hx`).
 - **Cost:** 10 minutes, 20 lines.
-- **Severity:** awkward. `model roughness= metallic=` on a scene line would keep the car's look in its prefab.
+- **Severity:** awkward. `model roughness= metallic=` on a scene file line would keep the car's look in its prefab.
 
 ### E6. Size: 0.3 KB over
 - **What happened:** the web export is 550.3 KB gzipped, 0.3 KB over the game's 550 KB budget (wgf.json). The environment part added about 16 KB, and the 6-decimal TrackData took about 5 KB off racer.js.
@@ -576,21 +576,21 @@ Severity counts: 0 blockers, 0 workaround, 3 awkward, 3 docs gap, 2 good surpris
 
 # Part 6: the track streamed, as Racing Kit pieces
 
-2026-10-10, about 5 hours, against libwgf at `675a439` (asset groups and manifests carried from libwgt, `Ui.progress` in `835ec8c`, compressed textures in `7ca8a01` and `c4d5b49`, `check_racer_stream.py` in `675a439`). Read as a user would: `wgf_asset.h`, `wgf_ui.h`'s progress bar, `wgf_resource.h`'s load budget, `wgf_fs.h`, `wgf_scene.h`, BUILDING's scene-file and tool tables, ARCHITECTURE's asset section, and the `--help` of `gen_manifest.py`, `compress_textures.py`, and `check_racer_stream.py`.
+2026-10-10, about 5 hours, against libwgf at `675a439` (asset groups and manifests carried from libwgt, `Ui.progress` in `835ec8c`, compressed textures in `7ca8a01` and `c4d5b49`, `check_racer_stream.py` in `675a439`). Read as a user would: `wgf_asset.h`, `wgf_ui.h`'s progress bar, `wgf_resource.h`'s load budget, `wgf_fs.h`, `wgf_scene_file.h`, BUILDING's scene-file and tool tables, ARCHITECTURE's asset section, and the `--help` of `gen_manifest.py`, `compress_textures.py`, and `check_racer_stream.py`.
 
 ## Summary
 
 **Done:**
 - **The track's form: libwgf's recommendation, Kenney's Racing Kit** (CC0, version 2.0, credited in `assets/CREDITS.md`). gen_track.py stays the source:
   - **The layout:** 15 straights and corners on the kit's grid at 16 m a tile, walked as a turtle and checked to close. It's 754 m, about the old track's 742.
-  - **Eight section scenes:** 275 pieces placed (21 road pieces, 156 barrier walls, 8 gantries over the checkpoints, 90 trees), 37 KB of scene text.
+  - **Eight section scene files:** 275 pieces placed (21 road pieces, 156 barrier walls, 8 gantries over the checkpoints, 90 trees), 37 KB of scene file text.
   - **One collision file** (`track/collision.glb`, 63 KB): the ground (drawn), the road and its shoulders, and the walls.
-  - **TrackData:** the centerline, the checkpoints, and each section's first sample and files (its scene, then the pieces it places first).
+  - **TrackData:** the centerline, the checkpoints, and each section's first sample and files (its scene file, then the pieces it places first).
   - **The manifests:** gen_track.py writes them last.
   - **The pieces** go through `tools/gen_kit.py` (P3).
 - **I didn't choose the alternatives.** The generated track cut into sections ships about 448 KB where this ships 63 KB of collision, 84 KB of pieces and 37 KB of scenes. Building the meshes at start-up leaves nothing to stream. The kit also looks far better than my flat strips.
-- **The start:** a loading screen with libwgf's progress bar (`Ui.progress`) over one asset group of the start's files: the two scenes, the collision, the sky, and the first two sections' scenes and pieces. Its last 30% is the pieces' meshes loading.
-- **During the race** (`src/Stream.hx`): from the start's press, the rest comes a section at a time, nearest first, once its start is within 280 m ahead of the car. Each section's files are one asset group, then its scene loads and is placed, and it counts as ready once every piece it shows has loaded. When the race starts 4 of 8 sections are still to come, and none has been late.
+- **The start:** a loading screen with libwgf's progress bar (`Ui.progress`) over one asset group of the start's files: the two scene files, the collision, the sky, and the first two sections' scene files and pieces. Its last 30% is the pieces' meshes loading.
+- **During the race** (`src/Stream.hx`): from the start's press, the rest comes a section at a time, nearest first, once its start is within 280 m ahead of the car. Each section's files are one asset group, then its scene file loads and is placed, and it counts as ready once every piece it shows has loaded. When the race starts 4 of 8 sections are still to come, and none has been late.
 - **The manifest** (`Asset.setManifest("manifest.json")`): a returning visit downloads nothing, and offline the race starts from the cache.
 - **Compressed textures:** not used. The kit draws with material colors, not textures; the only image is the HDR sky, which `compress_textures.py` doesn't take.
 - **Rob's bug:**
@@ -610,7 +610,7 @@ Severity counts: 0 blockers, 0 workaround, 3 awkward, 3 docs gap, 2 good surpris
 1. **Workaround: the root manifest was fetched before the browser's file store was ready, so it was lost.** The stream check failed its second visit (P1). The file store clears "a cache from an older build" after it opens, and that wiped the root manifest the game had just been sent. The game now makes one `Fs.exists` request and asks for its files once that answers.
 2. **Awkward: a recording made while the start loads through asset groups counts from the program's first frame.** The recorder only waits for core's loads, and ensures aren't counted as loads, so the replay's grid lasted 23 frames where the recording's lasted 10, and the lap diverged at the first S-bend (P2). drive.py now counts every input from the grid's first frame.
 3. **Awkward: a stale manifest fails a file outright, and the export doesn't write manifests** (P4). The game keeps them in `assets/`, written by gen_track.py, which has to be run after every asset change.
-4. **Awkward: a model that collides but isn't drawn takes code.** Scene lines have no `visible=` (P5).
+4. **Awkward: a model that collides but isn't drawn takes code.** Scene file lines have no `visible=` (P5).
 5. **Good surprises:** the progress bar, asset groups, and the manifest worked as their headers say. The kit's pieces loaded unchanged (lit, once my importer fixed their colors). The taller hidden walls held a car at 32 m/s, and nothing tunnelled (P6).
 
 Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surprises.
@@ -641,20 +641,20 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
 - **Severity:** good surprise (for libwgf; the kit's quirks are the kit's).
 
 ### P4. A stale manifest fails the file, and nothing writes one at export
-- **What happened:** after an edit to `racer.scene`, the browser refused it ("isn't what the manifest lists ... not kept", then "not found"). The loading screen waited for ever, since my game didn't yet treat a failed scene as an end.
+- **What happened:** after an edit to `racer.scene`, the browser refused it ("isn't what the manifest lists ... not kept", then "not found"). The loading screen waited for ever, since my game didn't yet treat a failed scene file as an end.
 - **Why:** gen_manifest.py says to run it "on what is deployed, after the last file is in place", but `wgf export` doesn't run it, and `check_racer_stream.py` exports for itself. So the manifests have to be in `assets/` before an export: gen_track.py writes them last, over the whole tree, and its `--check` fails a stale one.
 - **What else it took:**
   - Every file under `assets/` is now committed without line-ending conversion (`.gitattributes`), since a CRLF checkout would change their hashes.
-  - The loading screen now says when a scene failed.
+  - The loading screen now says when a scene file failed.
 - **Cost:** 20 minutes.
 - **Severity:** awkward. `wgf export` writing the manifests into what it exports, and `wgf serve` leaving the manifest out, would keep them right without a step to remember.
 
 ### P5. A body's model that isn't drawn
 - **What I tried:** the sketch's `model path=track/collision.glb visible=false`, with each node's body in the scene.
-- **What happened:** a scene's `model` line has no `visible` key (BUILDING: `tint`, `cast_shadows`, `receive_shadows`). The bodies are made from the models as they are, drawn or not.
+- **What happened:** a scene file's `model` line has no `visible` key (BUILDING: `tint`, `cast_shadows`, `receive_shadows`). The bodies are made from the models as they are, drawn or not.
 - **Workaround:** `Track.hideCollision` finds `track/road` and `track/walls` each tick until the file's nodes exist, then `setVisible(false)` on each. Hidden, they still collide and cast nothing (wgf_model.h).
 - **Cost:** 15 minutes, 15 lines.
-- **Severity:** awkward. `visible=false` on a scene line, or a body whose shape comes from a file and has no model, would keep the collision's setup in the scene.
+- **Severity:** awkward. `visible=false` on a scene file line, or a body whose shape comes from a file and has no model, would keep the collision's setup in the scene.
 
 ### P6. The barriers: taller in collision, and no tunnelling
 - **What I did:** the drawn barriers are kit walls (0.9 m tall, 0.5 m thick). Their collision is a box per wall, on the same chords, 2.6 m tall and 0.7 m thick, plus the gantries' posts.
@@ -673,7 +673,7 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
 - **Severity:** awkward. Either the budget's advice or the measurement should say which frames count: a loading screen spending its frames on loading is what the advice wants, and the frame budget reads it as slow frames.
 
 ### P8. Smaller things
-- **Asset groups need their own lists:** wgf_asset.h says no libwgf format "names others yet" for an ensure, so ensuring a section's scene doesn't bring the pieces it places. TrackData lists each section's pieces beside its scene. Severity: docs gap (ARCHITECTURE's glTF paragraph says a lister names a glTF's buffers and images, which the header contradicts).
+- **Asset groups need their own lists:** wgf_asset.h says no libwgf format "names others yet" for an ensure, so ensuring a section's scene file doesn't bring the pieces it places. TrackData lists each section's pieces beside its scene. Severity: docs gap (ARCHITECTURE's glTF paragraph says a lister names a glTF's buffers and images, which the header contradicts).
 - **The frame budget is in the docs now:** BUILDING's measure_frames row gives a game's budget as a median of 6 ms, a 95th percentile of 10 ms, and no frame over 33 ms once play starts. `tools/frames.py` now holds the bench run to the first two (part 4's 16.7 was my guess). Severity: good surprise.
 - **`wgf screenshot --timeout` exists now** (part 5's E8). Severity: good surprise.
 - **`LogLevel.WARN`, not `WARNING`.** The compiler said so. Severity: none.
@@ -702,20 +702,20 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
 
 # Part 7: many things on the track (instancing, particles, sprites and text in 3D)
 
-2026-10-11, about 4 hours, against libwgf at `239fe13`, exported at `a137a1f` (automatic instancing, GPU particles, sprites and text in 3D, and their scene keys). Read as a user would: `wgf_emitter3d.h`, `wgf_sprite.h`, `wgf_text.h`, `wgf_vehicle.h`'s slip, BUILDING's scene table (`emitter3d`, `sprite`, `text`, and the new `visible=`), and ARCHITECTURE's paragraphs on layer3d, sprites in 3D, and particles.
+2026-10-11, about 4 hours, against libwgf at `239fe13`, exported at `a137a1f` (automatic instancing, GPU particles, sprites and text in 3D, and their scene file keys). Read as a user would: `wgf_emitter3d.h`, `wgf_sprite.h`, `wgf_text.h`, `wgf_vehicle.h`'s slip, BUILDING's scene file table (`emitter3d`, `sprite`, `text`, and the new `visible=`), and ARCHITECTURE's paragraphs on layer3d, sprites in 3D, and particles.
 
 **A slip of mine first:** a `grep` over libwgf's `docs/*.md` for "instanc" matched its denied `docs/FRICTION.md`, `ROADMAP.md`, and `HISTORY.md`, and printed a few of their lines. I didn't use them (everything below comes from the headers, BUILDING, ARCHITECTURE, and my own measurements), and from then on named the allowed files one by one.
 
 ## Summary
 
 **Done:**
-- **Trackside props** from Kenney's Racing Kit (credited in `assets/CREDITS.md`). gen_kit.py imports eight more pieces: the pylon, three flags, two banner towers, the large light post, and the grandstand. gen_track.py places 376 of them in the streamed section scenes, and each section asks for its pieces before it is placed:
+- **Trackside props** from Kenney's Racing Kit (credited in `assets/CREDITS.md`). gen_kit.py imports eight more pieces: the pylon, three flags, two banner towers, the large light post, and the grandstand. gen_track.py places 376 of them in the streamed section scene files, and each section asks for its pieces before it is placed:
   - 288 cones along the barriers through every corner, from 20 m before it;
   - flags every 16 m on the straights, red and green, with a light post at every third;
   - a banner tower before each corner, on its outside;
   - checkered flags either side of the line;
   - eight grandstands along the start straight.
-- **Signs, in the scenes:** sprites of one generated atlas (`assets/signs/signs.png`, 256 by 128) and text, all `alpha=mask`:
+- **Signs, in the scene files:** sprites of one generated atlas (`assets/signs/signs.png`, 256 by 128) and text, all `alpha=mask`:
   - chevrons through each corner (`facing=free`);
   - distance boards at 100 m and 50 m before the corners, where the approach is straight;
   - turn numbers on discs (`facing=camera-y`);
@@ -733,7 +733,7 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
   - Again: 0 files downloaded, worst 8.1 ms.
   - Offline: the race started from the cache, worst 8.4 ms.
   - Before the emitters were warmed it was 32.5 ms (R4).
-- **Draws, counted by a WebGL2 hook in a copy of the exported page, the car on the grid:** 62 draws before the props, 126 with them (296 instances in 49 instanced draws). The order of the scene's lines made no difference (R1).
+- **Draws, counted by a WebGL2 hook in a copy of the exported page, the car on the grid:** 62 draws before the props, 126 with them (296 instances in 49 instanced draws). The order of the scene file's lines made no difference (R1).
 - **Frame times** (`tools/frames.py`, in a browser, three runs each; the table holds the run reported):
 
   | Build | Median | p95 | p99 |
@@ -753,17 +753,17 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
 
 **What mattered most:**
 1. **Workaround: an emitter's first particles cost a frame of about 25 ms** (R4). It pushed the stream check's worst frame from 4 ms to 32.5, a hair under its line, and it took an hour to find, because halving the sections came first. A puff from each emitter on the grid, cleared two frames later, fixed it.
-2. **Good surprise: instancing needed nothing.** The props are model lines like the pieces, and libwgf gathers alike parts across the layer whatever the scene's order (R1). The props doubled the draws, from 62 to 126, but cost less than the noise in frame time.
-3. **Awkward: the effect lives half in the scene and half in Haxe.** A scene line has two size keys and two colour keys, so the smoke's curves are code (R3). Slip pegs at 10, so its rate needed a threshold found by probing a lap (R6). The puffs are cut flat by the road, with no soft particles (R5).
-4. **Awkward: text over a camera-facing sprite loses the depth test at a distance** (R7). A pair facing the camera can't be separated along the view in a scene, so the turn numbers are offset 0.3 m toward the track.
+2. **Good surprise: instancing needed nothing.** The props are model lines like the pieces, and libwgf gathers alike parts across the layer whatever the scene file's order (R1). The props doubled the draws, from 62 to 126, but cost less than the noise in frame time.
+3. **Awkward: the effect lives half in the scene file and half in Haxe.** A scene file line has two size keys and two colour keys, so the smoke's curves are code (R3). Slip pegs at 10, so its rate needed a threshold found by probing a lap (R6). The puffs are cut flat by the road, with no soft particles (R5).
+4. **Awkward: text over a camera-facing sprite loses the depth test at a distance** (R7). A pair facing the camera can't be separated along the view in a scene file, so the turn numbers are offset 0.3 m toward the track.
 5. **Good surprise: sprites and text in 3D did what BUILDING says on the first try:** `alpha=mask`, `facing=free` and `camera-y`, a `source=` cell of one atlas, and `size=` in metres (R8). Part 6's `visible=` and the export's manifests landed, and two workarounds came out (R10).
 
 Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surprises.
 
 ## Log
 
-### R1. Instancing: nothing to do, and the order of a scene's lines doesn't matter
-- **What I did:** placed the props as models in the section scenes, as the pieces are, and nothing else. Every prop is a kit file, so each one's mesh is shared by path and its parts are the same materials.
+### R1. Instancing: nothing to do, and the order of a scene file's lines doesn't matter
+- **What I did:** placed the props as models in the section scene files, as the pieces are, and nothing else. Every prop is a kit file, so each one's mesh is shared by path and its parts are the same materials.
 - **What I measured:** libwgf has no draw counter a game can read, so I wrapped WebGL2's draw calls in a copy of the exported page and counted them each frame, the car on the grid (`scratch`, not committed). The grid sees the first two sections.
 
   | Build | Plain draws | Instanced draws (instances) | Array draws | All draws |
@@ -772,7 +772,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
   | Props, each section's grouped by model | 58 | 49 (296) | 19 | 126 |
   | Props in the loop's order (a cone, a flag, a cone...) | 58 | 49 (296) | 19 | 126 |
 
-- **What I expected:** the brief says a prop that differs from its neighbour breaks a run, so I wrote the props both ways. The counts are identical: libwgf gathers alike parts across the layer whatever order the scene gives them. gen_track writes them in the loop's order.
+- **What I expected:** the brief says a prop that differs from its neighbour breaks a run, so I wrote the props both ways. The counts are identical: libwgf gathers alike parts across the layer whatever order the scene file gives them. gen_track writes them in the loop's order.
 - **What still costs:** a kit prop is several parts (a flag 4, a banner tower 3, the light post 3, the grandstand 4), each its own run, in each pass. The 58 plain draws are runs of one: parts nothing else shares, the car's generated meshes among them.
 - **Severity:** good surprise. A draw counter a program can read (a probe, `render.draws`) would have saved the page hook.
 
@@ -781,11 +781,11 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 - **`skipTrail()`** on recovery and on the grid's reset keeps a teleport from laying a line of puffs across the track. The header names the case.
 - **Severity:** good surprise (the header said everything I needed).
 
-### R3. The smoke's curves are code: a scene line has two keys
+### R3. The smoke's curves are code: a scene file line has two keys
 - **What I wanted:** a puff that fades in as it leaves the tire, grows fast then slowly, and greys as it thins: three or four keys each for colour and size.
-- **What a scene line says:** `size=start,end[,variance]` and `color=#..,#..`, two keys each.
+- **What a scene file line says:** `size=start,end[,variance]` and `color=#..,#..`, two keys each.
 - **Workaround:** `Car.curves` clears the keys and adds four colour keys and three size keys in Haxe, 15 lines.
-- **Severity:** awkward. A `size=` and `color=` that took `t:value` lists (`color=0:#E0E0E000,0.08:#E0E0E06E,...`) would keep the effect in the scene with its other settings.
+- **Severity:** awkward. A `size=` and `color=` that took `t:value` lists (`color=0:#E0E0E000,0.08:#E0E0E06E,...`) would keep the effect in the scene file with its other settings.
 
 ### R4. An emitter's first particles cost a 25 ms frame
 - **What happened:** after the smoke went in, `check_racer_stream.py`'s worst frame from the race's start rose from about 4.4 ms (part 6) to 16.7 to 32.5 ms, a hair under its 33 ms line.
@@ -813,8 +813,8 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 - **Severity:** awkward. A camera-facing pair can't be separated along the view in a scene. A depth offset for text over its parent, or a text drawn as the sprite's label, would fix it. Boards facing `free` have no such problem: the text sits 3 cm in front along the board's own z.
 
 ### R8. Signs and text in 3D: mostly as the headers say
-- **Scene keys:** `sprite ... alpha=mask cutoff=0.5 facing=free` and `text ... facing=free` did what BUILDING says, first time. A sprite's `source=` picks a cell of one atlas, so every sign is the same texture.
-- **Sizes:** a 3D text's size is one unit a line unless `size=` says otherwise, as the brief warned. Every text in the scenes sets it: the race's name 0.9 m on the gantry's beam, the lap board's 0.9, the distance boards' 0.55, the sponsors' 0.75, the turn numbers 1.3.
+- **Scene file keys:** `sprite ... alpha=mask cutoff=0.5 facing=free` and `text ... facing=free` did what BUILDING says, first time. A sprite's `source=` picks a cell of one atlas, so every sign is the same texture.
+- **Sizes:** a 3D text's size is one unit a line unless `size=` says otherwise, as the brief warned. Every text in the scene files sets it: the race's name 0.9 m on the gantry's beam, the lap board's 0.9, the distance boards' 0.55, the sponsors' 0.75, the turn numbers 1.3.
 - **The gantry at a distance:** screenshots from the lap's last straight (frames 2660 to 2850, at 82 to 117 km/h). The lap board (a dark `#202020` board, yellow text 0.9 m) reads from about 60 m. The race's name, white text 0.9 m tall on the kit's white overhead, read only from about 30 m: it was the colour, not the size or the facing. It's red now (`#C8282C`, the sponsors' red), and reads from about 60 m, as the board does. That's my mistake, not libwgf's; the text drew crisp at every distance, with no shimmer.
 - **Smoke against text:** in no screenshot did a puff cross a sign. The header says why it could go wrong: BLEND emitters are sorted by the emitter's position, and a text in 3D is among the see-through things, so a puff born 20 m back sorts as if it were at the car. With the signs outside the barriers and the smoke on the road, the two rarely overlap on screen, and a puff lives under 2 s.
 - **The gantry's lap:** `Main.gantryBoard` finds `gantry_board/lap` once its section is placed and sets its string when the lap changes ("LAP 2 / 3", "FINAL LAP", "FINISH"), published as the text probe `racer.gantry`, which the lap and race autopilots expect. That's code by nature.
@@ -830,7 +830,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 - **Severity:** good surprise.
 
 ### R10. Part 6's frictions, fixed upstream
-- **`visible=false` on a scene line (part 6's P5):** the collision's road and walls are hidden in `track.scene`, and `Track.hideCollision` is gone (replaced by a check that the file's nodes exist, which spawning still needs).
+- **`visible=false` on a scene file line (part 6's P5):** the collision's road and walls are hidden in `track.scene`, and `Track.hideCollision` is gone (replaced by a check that the file's nodes exist, which spawning still needs).
 - **The web export writes the manifests (part 6's P4):** BUILDING says so. gen_track.py no longer writes them, and `assets/` keeps none, so there is no stale manifest to forget. The stream check passes with the export's own.
 - **An autopilot by its name (part 6's P8):** BUILDING now says `wgf autopilot lap.autopilot` finds it in the game's folder.
 - **The root manifest and the file store (part 6's P1):** a libwgf commit says asset tasks now wait for the browser's store, but its header doesn't say so, and I kept the game's `Fs.exists` wait.
@@ -845,7 +845,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 ## Files (part 7)
 - `game/tools/gen_kit.py`: eight more kit pieces, and the `pylon` and `checkers` materials.
 - `game/tools/gen_track.py`:
-  - the props and the signs in the section scenes;
+  - the props and the signs in the section scene files;
   - the gantry;
   - the signs' atlas and the smoke's puff, PNGs checked by their pixels;
   - `visible=false` on the collision;
@@ -862,7 +862,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 
 2026-10-12, about 4 hours, against libwgf at `38c5dec` (`54d4ecb` after it changes only CI; render targets in `688843d`, their read-back in `de8a65e`). Read as a user would:
 - the headers: `wgf_render.h` (targets, effects), `wgf_texture.h` (`create_target`, `read`), `wgf_layer3d.h` (`draw_with`), `wgf_shader.h`, `wgf_material.h`'s custom materials, `wgf_sprite.h`, `wgf_layer2d.h`, `wgf_camera3d.h`, `wgf_draw.h`;
-- `wgf.glsl` (the staged copy, `share/wgf/shaders/`), BUILDING's "Shaders" and its scene table's `emitter3d`, and `pack_shader.py --help`;
+- `wgf.glsl` (the staged copy, `share/wgf/shaders/`), BUILDING's "Shaders" and its scene file table's `emitter3d`, and `pack_shader.py --help`;
 - the Haxe binding's `Render`, `Texture`, `TextureRead`, `Shader`, `Material`, and `Sprite`;
 - `examples/c/gfx-postprocess` and `examples/shaders/vignette.glsl`.
 
@@ -878,7 +878,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
   - **What it leaves alone:** the HUD's two panels and the mirror are rectangles the effect leaves as they are (S3).
 - **Part 7's workarounds undone:**
   - **The emitters' warm-up is gone.** The stream check's worst frame from the race's start, the first smoke's frame among them, is now 9.6, 9.5 and 11.2 ms over its three visits. Part 7 measured 32.5 ms without the warm-up and 8.1 to 8.4 ms with it. That's within 3 ms of the warm-up and far under the 33 ms line, so the warm-up stays out (S6).
-  - **The smoke's curves are in the scene:** `size_keys=0:0.4,0.25:1.8,1:3.6 color_keys=0:#EBEBEB00,...`, exactly what `Car.curves` said. A `wgf dump` reads them back key for key. `Car.curves` is gone.
+  - **The smoke's curves are in the scene file:** `size_keys=0:0.4,0.25:1.8,1:3.6 color_keys=0:#EBEBEB00,...`, exactly what `Car.curves` said. A `wgf dump` reads them back key for key. `Car.curves` is gone.
 - **Probes and expectations:**
   - **Probes:** `racer.mirror` is 1 on a frame it is drawn. Once, half a second into the countdown, the mirror's pixels are read back (S8) (`Texture.read`): `racer.mirror_read` is 2 when DONE, 3 when FAILED (headless), and `racer.mirror_seen` is the share of pixels unlike its clear color, -1 when unread. `racer.effect` is the effect's strength.
   - **lap and stream** expect none of either on the grid, the mirror drawn by the race's start, its read answered, `mirror_seen != 0` (a share in a browser, -1 headless), and the effect above 0.5 approaching the line.
@@ -908,7 +908,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 3. **Workaround: the read-back's stall broke the stream check's line** (S8). One frame over 33 ms, so the read moved to the countdown.
 4. **Awkward: nothing that draws a target can flip it** (S2). A sprite scaled -1 in x on a 2D layer of its own does, though no header says so.
 5. **Awkward: a game's tool has to find `pack_shader.py` itself** (S1). Writing and packing the shader was otherwise smooth: the errors cite my file and line, and the export and the stream carry the packed file like any asset.
-6. **Good surprise: Part 7's two fixes held** (S6). The warm-up is gone with the stream check under 12 ms, and the smoke's curves are scene keys.
+6. **Good surprise: Part 7's two fixes held** (S6). The warm-up is gone with the stream check under 12 ms, and the smoke's curves are scene file keys.
 7. **How far the mirror sees is its cost, not its pixels.** At 120 m it adds about 0.5 ms of median; at the camera's default 1000 m the p95 is past the budget.
 
 Severity counts: 0 blockers, 3 workarounds, 3 awkward, 0 docs gaps, 1 good surprise.

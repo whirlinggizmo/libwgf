@@ -13,7 +13,7 @@
 #include "wgf_joint2d.h"
 #include "wgf_log.h"
 #include "wgf_physics2d.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 #include "wgf_layer2d.h"
 #include "wgf_resource.h"
 #include "wgf_time.h"
@@ -23,7 +23,7 @@
 /* 2D physics, headless: refused before it starts; a ball falling onto a floor (y down) and coming
  * to rest, its actor set where the world placed it; asleep; placed somewhere new and pushed; a
  * sensor notifying both of an overlap; layers and masks; a kinematic body pushing a dynamic one;
- * a chain's one side; the queries; contacts; a scene's body2d line and the dump writing it back;
+ * a chain's one side; the queries; contacts; a scene file's body2d line and the dump writing it back;
  * joints; a character; and a pile of turned boxes the same to the bit on every target. */
 
 static int failures;
@@ -329,20 +329,22 @@ int main(void)
                "nothing there, no direction, no size: none");
     }
 
-    /* a scene's body2d lines, and the dump writing them back */
+    /* a scene file's body2d lines, and the dump writing them back */
     {
-        wgf_scene_t scene;
+        wgf_scene_file_t scene_file;
         wgf_actor_t ramp_actor, scene_crate;
         const char *dump;
         float points[8];
         double began;
         write_file("scenes/ramp.scene", ramp);
-        scene = wgf_scene_create("scenes/ramp.scene");
+        scene_file = wgf_scene_file_create("scenes/ramp.scene");
         began = wgf_time_get_seconds();
-        while (wgf_resource_get_status(scene) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - began < 30.0) {
+        while (wgf_resource_get_status(scene_file) == WGF_RESOURCE_STATUS_PENDING &&
+               wgf_time_get_seconds() - began < 30.0) {
             wgf_core_priv_update();
         }
-        expect(wgf_scene_instantiate(scene, layer) == 4, "a scene's ramp, flap and its hinge, and crate");
+        expect(wgf_scene_file_instantiate(scene_file, layer) == 4,
+               "a scene file's ramp, flap and its hinge, and crate");
         ramp_actor = wgf_layer2d_find(layer, "ramp");
         scene_crate = wgf_layer2d_find(layer, "crate");
         expect(wgf_body2d_get_type(ramp_actor) == WGF_BODY2D_TYPE_STATIC &&
@@ -350,18 +352,18 @@ int main(void)
                    wgf_body2d_get_points(ramp_actor, points, 8) == 6 && points[3] == 1.0f &&
                    wgf_body2d_get_layer(ramp_actor) == 2 && wgf_body2d_get_mask(ramp_actor) == 3 &&
                    fabsf(wgf_body2d_get_friction(ramp_actor) - 0.3f) < 1e-6f,
-               "a chain from a scene line");
+               "a chain from a scene file line");
         expect(wgf_body2d_get_shape(scene_crate) == WGF_BODY2D_SHAPE_POLYGON &&
                    wgf_body2d_get_mass(scene_crate) == 3.0f &&
                    wgf_body2d_get_bounce(scene_crate) == 0.25f && wgf_body2d_get_damping(scene_crate).y == 0.2f &&
                    wgf_body2d_get_rolling_resistance(scene_crate) == 0.5f &&
                    wgf_body2d_get_gravity_scale(scene_crate) == 2.0f && wgf_body2d_is_fixed_rotation(scene_crate) &&
                    wgf_body2d_is_bullet(scene_crate),
-               "a polygon from a scene line, every key");
+               "a polygon from a scene file line, every key");
         step(2);
         expect(wgf_joint2d_get_target(wgf_layer2d_find(layer, "flap")) == wgf_layer2d_find(layer, "hinge") &&
                    wgf_joint2d_get_limits(wgf_layer2d_find(layer, "flap")).y == 0.5f,
-               "a joint from a scene line, its target found by name");
+               "a joint from a scene file line, its target found by name");
         dump = wgf_world_dump();
         if (getenv("WGF_TEST_SHOW")) printf("%s", dump);
         expect(strstr(dump, "body2d type=static shape=chain points=-4,0,0,1,4,1 mass=0 friction=0.300000012") != NULL &&

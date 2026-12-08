@@ -90,7 +90,7 @@ typedef struct wgf_core_priv_part_t {
        again under their ids first, empty but for small ones, wgf_platform_priv.h) */
     void (*restore)(void);
     void (*stop)(void);      /* when its layer stops: what it retains released */
-    /* the part's state as text, for an autopilot run's dump (ecs: the world as a scene); its
+    /* the part's state as text, for an autopilot run's dump (ecs: the world as a scene file); its
        to keep until its next dump */
     const char *(*dump)(void);
     bool installed;          /* on the list; its layer's stop clears it */

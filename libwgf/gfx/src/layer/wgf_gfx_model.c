@@ -180,8 +180,8 @@ static const char *get_path(wgf_actor_t model)
     return wgf_resource_get_path(actor_ptr->as.model.mesh);
 }
 
-/* A scene's cast_shadows= and receive_shadows=: the model's own flags, which the shadow
-   part reads, written here so a scene names them without linking it */
+/* A scene file's cast_shadows= and receive_shadows=: the model's own flags, which the shadow
+   part reads, written here so a scene file names them without linking it */
 static void set_shadows(wgf_actor_t model, bool cast, bool on)
 {
     wgf_gfx_priv_actor_t *actor_ptr = model_of(model);

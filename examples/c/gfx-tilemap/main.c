@@ -14,7 +14,7 @@
 #include "wgf_mouse.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_scene.h"
+#include "wgf_scene_file.h"
 #include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
@@ -49,7 +49,7 @@
 static struct {
     wgf_actor_t layer, camera, root, ground, trail, things, hero, clouds;
     wgf_tilemap_t map;
-    wgf_scene_t scene;
+    wgf_scene_file_t scene_file;
     wgf_actor_t coins[MAX_COINS];
     int coin_count, taken, score, worth, sanded;
     int trail_set, dirt, painted, last_column, last_row; /* the trail's terrain set and terrain, cells painted */
@@ -71,8 +71,8 @@ static void init(void *user)
     g.camera = wgf_camera2d_create();
     wgf_layer2d_set_camera(g.layer, g.camera);
     g.map = wgf_tilemap_create(MAP_PATH);
-    wgf_scene_enable_arcade2d(); /* the scene's hero has an arcade2d line */
-    g.scene = wgf_scene_create(SCENE_PATH);
+    wgf_scene_file_enable_arcade2d(); /* the scene file's hero has an arcade2d line */
+    g.scene_file = wgf_scene_file_create(SCENE_PATH);
     g.zoom = 200.0f;
     g.walk = 1.0f;
 }
@@ -82,7 +82,7 @@ static double coin_value(wgf_actor_t coin)
     return wgf_behavior_get_param_number(coin, wgf_actor_find_behavior(coin, "Coin"), "value");
 }
 
-/* Once the map and the scene are READY: the map placed, its objects spawned, the hero assigned
+/* Once the map and the scene file are READY: the map placed, its objects spawned, the hero assigned
  * the props layer as its walls. */
 static void place(void)
 {
@@ -95,7 +95,7 @@ static void place(void)
     g.dirt = wgf_tilemap_find_terrain(g.map, g.trail_set, "dirt");
     g.last_column = g.last_row = -1;
     g.things = wgf_actor_find(g.root, "things");
-    wgf_scene_spawn_objects(g.scene, g.things);
+    wgf_scene_file_spawn_objects(g.scene_file, g.things);
     g.hero = wgf_actor_find(g.things, "hero");
     g.speed = (float)wgf_behavior_get_param_number(g.hero, wgf_actor_find_behavior(g.hero, "Hero"), "speed");
     if (g.speed <= 0.0f) g.speed = 40.0f;
@@ -188,7 +188,7 @@ static void frame(void *user)
     while (wgf_world_pop_events(events, 4 * 64) > 0) {
     }
     if (g.root == 0 && wgf_resource_get_status(g.map) == WGF_RESOURCE_STATUS_READY &&
-        wgf_resource_get_status(g.scene) == WGF_RESOURCE_STATUS_READY) {
+        wgf_resource_get_status(g.scene_file) == WGF_RESOURCE_STATUS_READY) {
         place();
     }
     if (g.hero != 0) {

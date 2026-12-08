@@ -123,7 +123,7 @@ class Gltf:
         return len(lights) - 1
 
     def add_node(self, name, mesh=None, translation=None, rotation=None, scale=None, light=None, parent=None):
-        """A node, under `parent` (a node's index) or at the scene's top; its index."""
+        """A node, under `parent` (a node's index) or at the scene file's top; its index."""
         node = {'name': name}
         if mesh is not None:
             node['mesh'] = mesh

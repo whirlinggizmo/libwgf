@@ -16,7 +16,7 @@ what it printed:
               and why; one named without its folder found in the game's autopilot
               folder, and a missing one named, not a traceback;
               --web saving an autopilot's two named screenshots
-  dump        the ship, as a scene's text; flown by --autopilot to its end, turned on
+  dump        the ship, as a scene file's text; flown by --autopilot to its end, turned on
   screenshot  a PNG of frame 30, from a browser, and one flown there by --autopilot
   serve       the page reached in a browser, its module edited while it runs: the page
               loads again, the new code saying so, its frame count from the start; then a
@@ -219,7 +219,7 @@ def step_dump(game):
         return why
     code, out = wgf(game, 'dump', '--frame', '20', '--no-build')
     if code != 0 or not out.startswith('wgf-scene 2') or 'actor "ship"' not in out or 'motion ' not in out:
-        return problem('wgf dump: not the ship as a scene', out)
+        return problem('wgf dump: not the ship as a scene file', out)
     early = turned(out)
     fly = game / 'autopilot' / 'fly.autopilot'
     fly.write_text('wgf-autopilot 1\nat 40 expect frames >= 40\nat 90 end\n')
@@ -227,7 +227,7 @@ def step_dump(game):
     late = turned(out) if code == 0 else None
     if late is None or early is None or not late > early:
         return problem(f'wgf dump --autopilot: not the ship turned on to frame 90 ({early} at 20, {late} after)', out)
-    print(f'check_cli: dump: the ship, as a scene\'s text; flown on by an autopilot, turned {early:.2f} -> {late:.2f}')
+    print(f'check_cli: dump: the ship, as a scene file\'s text; flown on by an autopilot, turned {early:.2f} -> {late:.2f}')
     return True
 
 

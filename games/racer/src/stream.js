@@ -1,16 +1,16 @@
 // The track's files, streamed. The start loads what the grid requires behind the loading
-// screen: the scenes (the car's, and the track's collision and checkpoints), the collision
+// screen: the scene files (the car's, and the track's collision and checkpoints), the collision
 // file, the sky, and the first FIRST sections of kit pieces (TrackData: the grid's and the
 // next). The rest come once the race is started, a section at a time, nearest first, each
-// once its start is within LOOKAHEAD m ahead of the car: its files (its scene and the kit
-// pieces it places first) fetched as one asset group, then its scene loaded and placed,
+// once its start is within LOOKAHEAD m ahead of the car: its files (its scene file and the kit
+// pieces it places first) fetched as one asset group, then its scene file loaded and placed,
 // and it is ready once every piece it shows has loaded. The manifest (main.js's init) makes a
 // second visit read all of it from the cache.
 //
 // Its probes: racer.stream_ready and racer.stream_pending (sections), racer.stream_late
 // (sections the car drove into before they were ready: 0 is the goal), and
 // racer.stream_pending_at_start (what was still to come when the race first started).
-import { Asset, AssetTask, AssetTaskStatus, Log, LogLevel, Mesh, Probe, Resource, ResourceStatus, Scene,
+import { Asset, AssetTask, AssetTaskStatus, Log, LogLevel, Mesh, Probe, Resource, ResourceStatus, SceneFile,
     Texture } from "./wgf-typed.js";
 import { Track } from "./track.js";
 import { TrackData } from "./track-data.js";
@@ -23,14 +23,14 @@ const START_FILES = ["scenes/racer.scene", "scenes/track.scene", "track/collisio
 // A section's status.
 const WAITING = 0; // not requested yet
 const FETCHING = 1; // its files on their way
-const LOADING = 2; // its scene loading
-const PLACED = 3; // its scene's actors created, their pieces loading
+const LOADING = 2; // its scene file loading
+const PLACED = 3; // its scene file's actors created, their pieces loading
 const READY = 4;
 
 const count = TrackData.SECTIONS;
 const status = new Array(count).fill(WAITING);
 const files = new Array(count).fill(0);
-const scenes = new Array(count).fill(0);
+const sceneFiles = new Array(count).fill(0);
 const reached = new Array(count).fill(false);
 const held = new Map(); // each section's kit pieces and textures, by path
 let layer = 0;
@@ -101,7 +101,7 @@ export const Stream = {
                     busy = true;
                     if (n >= FIRST && AssetTask.getStatus(files[n]) !== AssetTaskStatus.PENDING) {
                         if (AssetTask.getStatus(files[n]) === AssetTaskStatus.FAILED)
-                            Log.message(LogLevel.WARN, `racer: section ${n}'s files failed; its scene tried anyway`);
+                            Log.message(LogLevel.WARN, `racer: section ${n}'s files failed; its scene file tried anyway`);
                         AssetTask.destroy(files[n]);
                         files[n] = 0;
                         load(n);
@@ -109,9 +109,9 @@ export const Stream = {
                     break;
                 case LOADING: {
                     busy = true;
-                    const s = Resource.getStatus(scenes[n]);
+                    const s = Resource.getStatus(sceneFiles[n]);
                     if (s === ResourceStatus.READY) {
-                        Scene.instantiate(scenes[n], layer);
+                        SceneFile.instantiate(sceneFiles[n], layer);
                         status[n] = PLACED;
                     } else if (s === ResourceStatus.FAILED) {
                         status[n] = READY; // nothing to wait for: the collision is whole without it
@@ -154,9 +154,9 @@ export const Stream = {
 
 function load(n) {
     const sectionFiles = TrackData.sectionFiles[n];
-    scenes[n] = Scene.create(sectionFiles[0]);
+    sceneFiles[n] = SceneFile.create(sectionFiles[0]);
     // retain each kit piece's mesh and each texture it brings (shared by path with the
-    // models and sprites its scene creates), so that they are observed loaded
+    // models and sprites its scene file creates), so that they are observed loaded
     for (let k = 1; k < sectionFiles.length; k++) {
         const path = sectionFiles[k];
         held.set(path, path.endsWith(".png") ? Texture.create(path) : Mesh.create(path));

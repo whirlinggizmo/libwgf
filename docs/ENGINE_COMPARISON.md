@@ -31,7 +31,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Engine written in** | C (C++ only for Jolt and RmlUi) | C++ | C++ | Haxe |
 | **Games written in** | JS and TypeScript (the JS binding), C; other languages through their own bindings of `libwgf-api.json` | Lua (LuaJIT natively, Lua 5.1 on the web); C and C++ in native extensions | GDScript, C# (not on the web), C++ through GDExtension, and others through GDExtension bindings | Haxe |
 | **Retained or immediate** | both: actors on layers, and immediate drawing | retained: game objects, components, collections | retained: nodes in scenes | immediate (raylib's API) |
-| **Editor** | none: text files (scenes, prefabs), `wgf new` and `wgf serve` | a scene editor (2D, 3D, GUI, particles), curves, a code editor, a debugger | a full editor: scenes, scripts, shaders (visual too), animation, a debugger, a profiler | none |
+| **Editor** | none: text files (scene files, prefabs), `wgf new` and `wgf serve` | a scene editor (2D, 3D, GUI, particles), curves, a code editor, a debugger | a full editor: scenes, scripts, shaders (visual too), animation, a debugger, a profiler | none |
 | **Build** | CMake; the `wgf` tool for games | `bob.jar` or the editor; native extensions on a build server (Extender) | the editor's export templates | Haxe's compilers (JS, hxcpp) |
 | **XR** | none | none | OpenXR, WebXR | raylib's VR stereo |
 
@@ -190,7 +190,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 |---|---|---|---|---|
 | **Objects** | actors in trees under layers; enabled, visible, paused | game objects with components in collections | nodes in scenes | none: the game's own |
 | **Behaviors** | components and their systems; behaviors (a game's code on actors, by name) | scripts on game objects; messages by URL | scripts on nodes; signals | none |
-| **Scenes and prefabs** | text scene files, prefabs spawned | collections, factories, collection proxies | scenes instanced | none |
+| **Scene files and prefabs** | text scene files, prefabs spawned | collections, factories, collection proxies | scenes instanced | none |
 | **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D layer; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
 | **Navigation** | none (ROADMAP: milestone 3) | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
@@ -231,7 +231,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
-| **Hot reload** | changed files reloaded in place (textures, maps, scenes); the page reloaded on a code change | scripts, shaders, GUI, particles, on device too | scripts, scenes, resources | a dev build's assets and shaders (web) |
+| **Hot reload** | changed files reloaded in place (textures, maps, scene files); the page reloaded on a code change | scripts, shaders, GUI, particles, on device too | scripts, scenes, resources | a dev build's assets and shaders (web) |
 | **Profiling** | a frame-rate overlay; probes | an on-screen profiler, a web profiler (Remotery) | the editor's profiler, monitors, a visual profiler | the Debug extra's frame stats |
 | **Automated testing** | autopilot runs: input recorded and replayed, expectations, headless or in a browser | a testing guide; no recorder | none built in (GUT, a plugin) | raylib's automation events; parity suites |
 | **Debugger** | the platform's (gdb, the browser's) | a Lua debugger | the editor's | Haxe's |

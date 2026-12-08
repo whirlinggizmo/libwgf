@@ -1,5 +1,5 @@
 wgf-scene 2
-# The scene example's level: a floor, two ledges, two clouds, and a dropper that patrols above
+# The scene file example's level: a floor, two ledges, two clouds, and a dropper that patrols above
 # them. Edit this file to change the level. The program only loads it, finds the dropper by its
 # name, and spawns the crate prefab under it. Layers: the ground is 1.
 

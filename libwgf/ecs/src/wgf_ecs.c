@@ -16,7 +16,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_ecs_priv.h"
 #include "wgf_ecs_store_priv.h"
-#include "wgf_ecs_scene_priv.h"
+#include "wgf_ecs_scene_file_priv.h"
 #include "wgf_log.h"
 #include "wgf_actor.h"
 #include "wgf_probe.h"
@@ -896,7 +896,7 @@ static void stop(void)
         free_behaviors(record);
     }
     wgf_gfx_priv_actor_set_components_hook(NULL);
-    wgf_ecs_priv_scene_shutdown();
+    wgf_ecs_priv_scene_file_shutdown();
     wgf_ecs_priv_dump_shutdown();
     wgf_ecs_priv_store_query_free(ecs.q_motion);
     wgf_ecs_priv_store_query_free(ecs.q_bounds);

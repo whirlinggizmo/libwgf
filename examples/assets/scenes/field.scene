@@ -1,6 +1,6 @@
 wgf-scene 2
 # A field of rocks drifting and wrapping, and a ship held inside the screen; the
-# ecs-scene example spawns the sparks at run time.
+# ecs-scene-file example spawns the sparks at run time.
 
 prefab rock
   motion spin=0,0,0.4

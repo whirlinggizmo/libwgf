@@ -67,7 +67,7 @@ export const Track = {
 
     /**
      * Whether the collision file's nodes are created, and with them the track's bodies (its
-     * scene hides the road and walls: visible=false).
+     * scene file hides the road and walls: visible=false).
      */
     collisionPlaced(layer) {
         return Actor.find(layer, "track/road") !== 0 && Actor.find(layer, "track/walls") !== 0;

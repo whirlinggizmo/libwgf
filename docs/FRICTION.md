@@ -113,7 +113,7 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 
 ### Asteroids: spawn protection by `setMask(0)` doesn't protect (a live bug)
 
-- **Where:** `games/asteroids/src/Ship.hx` (`setMask(0)` while it blinks, `setMask(2)` after); the scene's ship `layer=1 mask=2`, rock `layer=2 mask=5`
+- **Where:** `games/asteroids/src/Ship.hx` (`setMask(0)` while it blinks, `setMask(2)` after); the scene file's ship `layer=1 mask=2`, rock `layer=2 mask=5`
 - **Missing:** the collider's rule where it was needed: `wgf_collider.h`'s opening comment states it (a pair meets when either side's mask has the other's layer), but the mask's own line said only "what it is, and what it meets", and the game read it as one-sided, so a rock (mask 5) still met a ship whose mask was 0, and a ship respawned onto a rock died blinking; and a way to switch a collider off without editing bits the scene file owns
 - **Workaround:** none that works: the game believed the mask protected it
 - **Cost:** a bug a player meets, which no autopilot checked
@@ -122,12 +122,12 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 
 ### Asteroids: no logical resolution or screen fitting; on the web the canvas is pinned to the top-left
 
-- **Where:** `games/asteroids/src/Main.hx` (`WIDTH`, `HEIGHT` in five places, `Window.setSize`); the scene's `bounds rect=0,0,960,720`, three times
+- **Where:** `games/asteroids/src/Main.hx` (`WIDTH`, `HEIGHT` in five places, `Window.setSize`); the scene file's `bounds rect=0,0,960,720`, three times
 - **Missing:** a design size with a fit mode, bounds that can take the design area, the UI and `Draw` sharing its coordinates; and the docs saying that `Window.setSize` on the web fixes the canvas's size over the page's fill
 - **Workaround:** none: the game is 960 by 720 at the top-left of any browser
 - **Cost:** cut off on a phone, a corner of a large monitor; on a resized desktop window the menus and the field drift apart
 - **Found by:** the adversarial review (its #2); the clean-room rebuild's #11 too
-- **Triage:** fixed in milestone 2, step 2: Asteroids sets a 960 by 720 design, fit, and its scene's bounds take the visible area (`bounds visible=true`); the `Window.setSize` sentence fixed in step 0 (`wgf_window.h`), and pointed at the presentation in step 2
+- **Triage:** fixed in milestone 2, step 2: Asteroids sets a 960 by 720 design, fit, and its scene file's bounds take the visible area (`bounds visible=true`); the `Window.setSize` sentence fixed in step 0 (`wgf_window.h`), and pointed at the presentation in step 2
 
 ### Asteroids: input mapped by hand
 
@@ -158,7 +158,7 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 
 ### Asteroids: prefab variants by name and string parameters; numbers twice
 
-- **Where:** `games/asteroids/src/Rock.hx` (`PREFABS`, `RADII`, `SPEEDS`, `POINTS` by size; `setParam("size", ...)` after the spawn); the scene's collider radii and margins
+- **Where:** `games/asteroids/src/Rock.hx` (`PREFABS`, `RADII`, `SPEEDS`, `POINTS` by size; `setParam("size", ...)` after the spawn); the scene file's collider radii and margins
 - **Missing:** typed behavior fields (milestone 3's); and the docs saying when `onCreate` runs (at the runtime's next poll, after the code that spawned it returns, so a parameter set right after `spawn` is there)
 - **Workaround:** the size set as text after the spawn and read back as a number; radii kept twice
 - **Cost:** a hidden ordering contract, and tuning that has to happen in two files
@@ -168,29 +168,29 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 ### Asteroids: collider bits, the gun's offset, and the lives icon kept in code
 
 - **Where:** `Ship.hx` (`setMask(2)`, the muzzle at 18 units, `drawIcon`'s outline)
-- **Missing:** named layers in the scene format; named points on a prefab (markers, sockets)
+- **Missing:** named layers in the scene file format; named points on a prefab (markers, sockets)
 - **Workaround:** the numbers in code
-- **Cost:** a few constants in step with the scene by hand
+- **Cost:** a few constants in step with the scene file by hand
 - **Found by:** the adversarial review (its #7)
 - **Triage:** named layers: task, milestone 2.5; markers: milestone 3 (SPEC's sockets); `setMask(2)` goes with the collider's enable in step 0; the icon: fine
 
 ### Asteroids: a one-shot effect is an entity with a lifetime tuned by hand
 
-- **Where:** `Rock.hx`'s `explosion`; the scene's `explosion` prefab (`lifetime seconds=1.2` against particles living up to 1.0)
+- **Where:** `Rock.hx`'s `explosion`; the scene file's `explosion` prefab (`lifetime seconds=1.2` against particles living up to 1.0)
 - **Missing:** an emitter whose entity ends when it is empty; an owner's particles allowed to finish when it goes
 - **Workaround:** a lifetime longer than the particles'
 - **Cost:** two numbers in step by hand; the ship's exhaust vanishing with it
 - **Found by:** the adversarial review (its #8)
-- **Triage:** fixed in step 11: an emitter set ending destroys its actor once it has nothing left to emit and its last particle has died, and one set lingering, destroyed with particles alive, lets them finish at its layer's top (`wgf_emitter2d_set_ending`, `_set_lingering`, the 3D ones too; scene keys `ending=`, `lingering=`); the explosion prefab ends itself, its lifetime gone, and the ship's exhaust lingers
+- **Triage:** fixed in step 11: an emitter set ending destroys its actor once it has nothing left to emit and its last particle has died, and one set lingering, destroyed with particles alive, lets them finish at its layer's top (`wgf_emitter2d_set_ending`, `_set_lingering`, the 3D ones too; scene file keys `ending=`, `lingering=`); the explosion prefab ends itself, its lifetime gone, and the ship's exhaust lingers
 
 ### Asteroids: spawning is four lines each time, and a missed `snap` is a trap
 
 - **Where:** `Main.hx`, `Rock.hx` (twice), `Bullet.hx`: `spawn`, `setPosition`, `snap`
-- **Missing:** a spawn at a place, snapped (`scene.spawnAt`), and a scene's default parent
+- **Missing:** a spawn at a place, snapped (`scene.spawnAt`), and a scene file's default parent
 - **Workaround:** the pattern, four times
 - **Cost:** 12 lines; a forgotten snap draws a sweep from the origin
 - **Found by:** the adversarial review (its #9)
-- **Triage:** task: milestone 2, step 4 (`wgf_scene_spawn_at`; the racer spawns its car and props)
+- **Triage:** task: milestone 2, step 4 (`wgf_scene_file_spawn_at`; the racer spawns its car and props)
 
 ### Asteroids: trigger handling by type tests, a stale-entity guard, and an empty behavior class
 
@@ -221,8 +221,8 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 
 ### Asteroids: the load gate, polled by hand
 
-- **Where:** `Main.hx` (`ready` when the scene is READY; Play guarded by it)
-- **Missing:** nothing structural (polling is the one async model); the template doesn't show the gate, and `Scene.spawn` returning 0 before READY says nothing
+- **Where:** `Main.hx` (`ready` when the scene file is READY; Play guarded by it)
+- **Missing:** nothing structural (polling is the one async model); the template doesn't show the gate, and `SceneFile.spawn` returning 0 before READY says nothing
 - **Workaround:** the `ready` flag
 - **Cost:** a trap every game meets once
 - **Found by:** the adversarial review (its #13)
@@ -242,7 +242,7 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 - **Where:** `gfx/src/emitter/wgf_gfx_emitter2d.c`'s update; any emitter under an entity's node or a subtree switched off
 - **Missing:** the update stepping an emitter only when it and every node above it are enabled, as `wgf_node.h` promises ("skipped altogether, with everything under it"). It read the emitter's own flag alone, so particles were born, moved, and aged unseen, and showed aged when the parent came back. libwgt's emitter checks the chain (`enabled_in_tree`); libwgf's CPU emitter, written new in milestone 1, lost it
 - **Workaround:** none in the game (Asteroids never disables a parent)
-- **Cost:** none seen yet; a pause menu over a scene with emitters would have shown it
+- **Cost:** none seen yet; a pause menu over a scene file with emitters would have shown it
 - **Found by:** Rob's question during step 0's triage
 - **Triage:** fixed in step 0 (libwgt's check, with a test); the CPU emitter itself is retired at milestone 2, step 11, by libwgt's GPU emitters, which have the check
 
@@ -259,7 +259,7 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 ### Asteroids: a playthrough raced its game's load
 
 - **Where:** `games/asteroids/autopilot/playthrough.autopilot`, flown by the JS Asteroids in CI (0bb429e's run): `at 30 key tap enter`, then `at 31 expect asteroids.state == 1`
-- **Missing:** a way for an autopilot to wait for the program: its frames are virtual time, but a load takes real time, so on CI's slower runner the scene hadn't loaded by frame 30, the title ignored Play, and the run failed; the Haxe game's playthrough had the same race and hadn't lost it yet
+- **Missing:** a way for an autopilot to wait for the program: its frames are virtual time, but a load takes real time, so on CI's slower runner the scene file hadn't loaded by frame 30, the title ignored Play, and the run failed; the Haxe game's playthrough had the same race and hadn't lost it yet
 - **Workaround:** none: the run failed
 - **Cost:** a CI failure on a commit that had passed locally; a flake in every playthrough that acts before its loads end
 - **Found by:** CI
@@ -315,7 +315,7 @@ Racer (milestone 2), from step 4: the game-developer session that wrote the driv
 ### Racer: a recording counts frames from the start, but loading takes real time
 
 - **Where:** the game's start (`Main.hx:118, 212`) and its `lap.autopilot`; BUILDING.md's "Recording one"
-- **Missing:** a recording that waits for its load: the recorder writes the inputs by frame from the program's first, and a countdown begun when the scene loaded starts at a different frame natively, headless, and in a browser, so the keys land elsewhere in the race on replay; the sketch's lap has the same flaw
+- **Missing:** a recording that waits for its load: the recorder writes the inputs by frame from the program's first, and a countdown begun when the scene file loaded starts at a different frame natively, headless, and in a browser, so the keys land elsewhere in the race on replay; the sketch's lap has the same flaw
 - **Workaround:** the race starts on the throttle, and the driver adds `at 1 wait racer.state >= 1`
 - **Cost:** 20 minutes, one game state, a re-record
 - **Found by:** the racer's session (its #6)
@@ -438,7 +438,7 @@ Racer (milestone 2), from step 5: the game-developer session's part 2, the car o
 - **Workaround:** geometry: a flat 0.4 m body box, the wheels attached just below its middle on a 2.0 m track, grip 1.5; the model drawn taller than the physics box
 - **Cost:** 30 minutes, three tries
 - **Found by:** the racer's session (its P3)
-- **Triage:** fixed in step 5: `wgf_body3d_set_mass_offset` (`mass_offset=` in a scene) moves the center of mass off the shape's, and `wgf_vehicle_set_anti_roll` (`anti_roll=`) gives each axle an anti-roll bar, taken at once
+- **Triage:** fixed in step 5: `wgf_body3d_set_mass_offset` (`mass_offset=` in a scene file) moves the center of mass off the shape's, and `wgf_vehicle_set_anti_roll` (`anti_roll=`) gives each axle an anti-roll bar, taken at once
 
 ### Racer: wheel slip read 1/60 rolling and 1 driving
 
@@ -485,9 +485,9 @@ Racer (milestone 2), from step 5: the game-developer session's part 2, the car o
 - **Found by:** the racer's session (its P9)
 - **Triage:** fixed in step 5: the runner ends at the run's result line alone ("PASS (" or "FAIL ("), and check_cli screenshots past a failed expectation
 
-### Racer: the vehicle's scene keys, their units, and what physics costs, undocumented
+### Racer: the vehicle's scene file keys, their units, and what physics costs, undocumented
 
-- **Where:** BUILDING.md's scene lines (one sentence for `body` and `vehicle`); the template's 400 KB web budget against an export of 485.6 KB with Jolt; a mesh body's models' scale
+- **Where:** BUILDING.md's scene file lines (one sentence for `body` and `vehicle`); the template's 400 KB web budget against an export of 485.6 KB with Jolt; a mesh body's models' scale
 - **Missing:** the keys in the table with their units (stiffness in Hz, suspension as travel in m), what physics adds to a page, and that a convex or mesh body reads each model's transform, scale included
 - **Workaround:** the C example read for the keys; the budget raised to 550 KB
 - **Cost:** minutes
@@ -497,7 +497,7 @@ Racer (milestone 2), from step 5: the game-developer session's part 2, the car o
 ### Racer: the debug view's lines dashed on coplanar asphalt
 
 - **Where:** the debug view (B) over the road
-- **Missing:** lines drawn over the scene rather than depth-tested against it
+- **Missing:** lines drawn over the scene file rather than depth-tested against it
 - **Workaround:** none needed
 - **Cost:** none
 - **Found by:** the racer's session (its P7)
@@ -523,14 +523,14 @@ Racer (milestone 2), from step 5: the game-developer session's part 2, the car o
 
 Racer (milestone 2), from step 6: the game-developer session's part 3, the track as a glTF file (`games/racer/notes/FRICTION.md`, "Part 3", its entries G1 to G8; the game at db88e32), 2026-10-09.
 
-### Racer: a scene can't put a body on a node of a glTF file
+### Racer: a scene file can't put a body on a node of a glTF file
 
 - **Where:** the game's `Track.hx:64-76`, which polls the file's status and `find("road")` each tick of its load, then gives each surface node a body
-- **Missing:** a scene line that addresses a file's node: `actor track/road` under a `model path=` block made a new actor, and one body on the root took the whole file at one friction (grass, asphalt, and walls alike)
+- **Missing:** a scene file line that addresses a file's node: `actor track/road` under a `model path=` block made a new actor, and one body on the root took the whole file at one friction (grass, asphalt, and walls alike)
 - **Workaround:** the bodies in code, after the load; Main waits on it before spawning the car
 - **Cost:** 15 lines
 - **Found by:** the racer's session (its G2)
-- **Triage:** fixed in step 6: a block under a file's model naming one of the file's nodes is that node (Godot's editable children), its lines applied and the blocks under it made once the file has loaded, the scene held until then; a block naming no node is a new actor there (a checkpoint under a gate); BUILDING.md's "Scene files" shows a track's surfaces each with its own body
+- **Triage:** fixed in step 6: a block under a file's model naming one of the file's nodes is that node (Godot's editable children), its lines applied and the blocks under it made once the file has loaded, the scene file held until then; a block naming no node is a new actor there (a checkpoint under a gate); BUILDING.md's "Scene files" shows a track's surfaces each with its own body
 
 ### Racer: `wgf dump` wrote a file's bodied nodes as top actors, and left out what was under them
 
@@ -539,7 +539,7 @@ Racer (milestone 2), from step 6: the game-developer session's part 3, the track
 - **Workaround:** none needed (dump is a debugging tool)
 - **Cost:** 10 minutes
 - **Found by:** the racer's session (its G4)
-- **Triage:** fixed in step 6: a simulated actor at or under a file's node is written with the file's root, as its `model path=` block, and a node only where it or something under it has more than its file gives (its transform, components, behaviors, and the actors under it), with no kind line; loaded again it is the same tree (`wgf_ecs_scene_test`)
+- **Triage:** fixed in step 6: a simulated actor at or under a file's node is written with the file's root, as its `model path=` block, and a node only where it or something under it has more than its file gives (its transform, components, behaviors, and the actors under it), with no kind line; loaded again it is the same tree (`wgf_ecs_scene_file_test`)
 
 ### Racer: a glTF file carries no game data
 
@@ -606,9 +606,9 @@ Racer (milestone 2), from step 8: the game-developer session's part 4, a sun tha
 - **Found by:** the racer's session (its S5)
 - **Triage:** fixed in step 8: `measure_frames.py <a game's folder>`; the budget (a median of 6 ms and a 95th percentile of 10 ms of main-thread work on the reference machine, no frame over 33 ms once play has started, milestone 2's plan's) in BUILDING, the tool's help, and the template's README
 
-### Racer: a file's node in between needs an empty block, and a scene has no light
+### Racer: a file's node in between needs an empty block, and a scene file has no light
 
-- **Where:** `actor track/gates/gate_0/checkpoint` refused until `actor track/gates/gate_0` had a block of its own, though the file makes it (eight empty blocks); and the sun, with its shadows, written in code, as a scene has no `light` kind
+- **Where:** `actor track/gates/gate_0/checkpoint` refused until `actor track/gates/gate_0` had a block of its own, though the file makes it (eight empty blocks); and the sun, with its shadows, written in code, as a scene file has no `light` kind
 - **Missing:** a file's nodes counting as blocks above a block; a `light` kind with its shadow keys
 - **Workaround:** the blocks written; the sun in `Main.hx`
 - **Cost:** 5 minutes, 16 lines
@@ -618,7 +618,7 @@ Racer (milestone 2), from step 8: the game-developer session's part 4, a sun tha
 ### Racer: what worked on shadows (three notes)
 
 - **Where:** the racer's session's S1, S6, S8
-- **Missing:** nothing. The track's bodies, shadow flags, and checkpoints moved into the scene as file-node blocks, physics bit-identical, so no recording changed; the default bias and a 35 m distance gave crisp shadows with no acne. The barriers stand 15 m out behind the run-off, so their shadows fall on the grass rather than the asphalt: the track's layout, the game's to move if it wants (S6)
+- **Missing:** nothing. The track's bodies, shadow flags, and checkpoints moved into the scene file as file-node blocks, physics bit-identical, so no recording changed; the default bias and a 35 m distance gave crisp shadows with no acne. The barriers stand 15 m out behind the run-off, so their shadows fall on the grass rather than the asphalt: the track's layout, the game's to move if it wants (S6)
 - **Workaround:** none
 - **Cost:** none
 - **Found by:** the racer's session
@@ -664,8 +664,8 @@ Racer (milestone 2), from step 9: the game-developer session's part 5, a sky and
 
 ### Racer: a model's material numbers only in code
 
-- **Where:** the car's glossy paint and glass: a scene can tint a model but not set its material's roughness or metal
-- **Missing:** `model roughness= metallic=` in scenes
+- **Where:** the car's glossy paint and glass: a scene file can tint a model but not set its material's roughness or metal
+- **Missing:** `model roughness= metallic=` in scene files
 - **Workaround:** a material a part in `Car.hx`, 20 lines
 - **Cost:** 10 minutes
 - **Found by:** the racer's session (its E5)
@@ -730,7 +730,7 @@ Racer (milestone 2), from step 10: the game-developer session's part 6, the trac
 
 ### Racer: a stale manifest fails its file, and the export wrote none
 
-- **Where:** an edit to a scene, then the browser refused it ("isn't what the manifest lists"); gen_manifest.py says to run it on what is deployed, which `wgf export` didn't
+- **Where:** an edit to a scene file, then the browser refused it ("isn't what the manifest lists"); gen_manifest.py says to run it on what is deployed, which `wgf export` didn't
 - **Missing:** the export writing the manifests over what it exports
 - **Workaround:** the game's generator writes the manifests into `assets/` last, its `--check` failing a stale one; `.gitattributes` keeps line endings out of their hashes
 - **Cost:** 20 minutes
@@ -739,8 +739,8 @@ Racer (milestone 2), from step 10: the game-developer session's part 6, the trac
 
 ### Racer: a body's model that isn't drawn took code
 
-- **Where:** the collision file's road and walls, which collide unseen: a scene's `model` line had no `visible=`, so the game hid each node in code once the file had made it
-- **Missing:** the actor's visible flag in scenes
+- **Where:** the collision file's road and walls, which collide unseen: a scene file's `model` line had no `visible=`, so the game hid each node in code once the file had made it
+- **Missing:** the actor's visible flag in scene files
 - **Workaround:** `Track.hideCollision`, each tick until the nodes exist, 15 lines
 - **Cost:** 15 minutes
 - **Found by:** the racer's session (its P5)
@@ -767,11 +767,11 @@ Racer (milestone 2), from step 10: the game-developer session's part 6, the trac
 ### Racer: smaller things on streaming
 
 - **Where:** the racer's session's P8
-- **Missing:** an ensured scene brings none of the files it names, where `wgf_asset.h` said no format names others and ARCHITECTURE that glTF's do; `wgf export --autopilot lap.autopilot` ended in a traceback, where `autopilot/lap.autopilot` worked
-- **Workaround:** the game lists each section's pieces beside its scene; the autopilot's folder named
+- **Missing:** an ensured scene file brings none of the files it names, where `wgf_asset.h` said no format names others and ARCHITECTURE that glTF's do; `wgf export --autopilot lap.autopilot` ended in a traceback, where `autopilot/lap.autopilot` worked
+- **Workaround:** the game lists each section's pieces beside its scene file; the autopilot's folder named
 - **Cost:** a few minutes each
 - **Found by:** the racer's session (its P8)
-- **Triage:** `wgf_asset.h` says now which formats list their files (glTF's, in a program with glTF; a scene's not yet), and a scene's lister is milestone 2.5's (ROADMAP.md, "From the racer's friction"); the `wgf` tool finds an autopilot by its name in the game's autopilot folder, and names a missing one, before anything is built. The frame budget documented, `wgf screenshot --timeout`, and the environment prepared in steps (its worst loading frame 103 ms, from 1.48 s) were the session's good surprises
+- **Triage:** `wgf_asset.h` says now which formats list their files (glTF's, in a program with glTF; a scene file's not yet), and a scene file's lister is milestone 2.5's (ROADMAP.md, "From the racer's friction"); the `wgf` tool finds an autopilot by its name in the game's autopilot folder, and names a missing one, before anything is built. The frame budget documented, `wgf screenshot --timeout`, and the environment prepared in steps (its worst loading frame 103 ms, from 1.48 s) were the session's good surprises
 
 Racer (milestone 2), from step 11: the game-developer session's part 7, props, signs, the gantry, and tire smoke (`games/racer/notes/FRICTION.md`, "Part 7", its entries R1 to R11; the game at b1704d9), 2026-10-11.
 
@@ -784,10 +784,10 @@ Racer (milestone 2), from step 11: the game-developer session's part 7, props, s
 - **Found by:** the racer's session (its R4)
 - **Triage:** fixed: the shader and pipelines are made with the first emitter (where a game makes its emitters, behind its loading screen), not at its first particles. Chrome may still finish some of it at the first draw (ANGLE makes its pipelines lazily); part 8 measures the launch without the workaround, and what is left belongs with milestone 2.5's shaders warmed before the first frame
 
-### Racer: the smoke's curves were code, a scene line holding two keys of each
+### Racer: the smoke's curves were code, a scene file line holding two keys of each
 
 - **Where:** a puff that fades in, grows fast then slowly, and greys as it thins: three or four keys of size and color
-- **Missing:** a scene line said only `size=start,end` and `color=#..,#..`
+- **Missing:** a scene file line said only `size=start,end` and `color=#..,#..`
 - **Workaround:** `Car.curves`, 15 lines clearing the keys and adding them in Haxe
 - **Cost:** a few minutes
 - **Found by:** the racer's session (its R3)
@@ -797,7 +797,7 @@ Racer (milestone 2), from step 11: the game-developer session's part 7, props, s
 
 - **Where:** whether the props were drawn as runs: libwgf gave no count, so the session wrapped WebGL2's draw calls in a copy of the exported page
 - **Missing:** a frame's draw count a program reads (a probe)
-- **Workaround:** the hooked page (62 draws before the props, 126 with 376 of them, the order of a scene's lines making no difference: instancing needed nothing)
+- **Workaround:** the hooked page (62 draws before the props, 126 with 376 of them, the order of a scene file's lines making no difference: instancing needed nothing)
 - **Cost:** half an hour
 - **Found by:** the racer's session (its R1, otherwise a good surprise)
 - **Triage:** milestone 2.5 (ROADMAP.md, "From the racer's friction"): a frame's draws and instances, read by a program and published as a probe (libwgt's `get_last_frame_stats`, carried)
@@ -866,7 +866,7 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 ### Racer: what worked in part 8 (good surprises)
 
 - **Found by:** the racer's session (its S1, S6, S7)
-- **Triage:** fine as built. A shader's errors cite the game's file and line, the export and the stream carry a packed shader as any asset, and an effect is skipped until its shader is READY; a custom material's parameters set before its shader loads are kept; part 7's two fixes held (no emitter warm-up, the stream check's worst frame 9.2 to 11.2 ms; the smoke's curves as scene keys). The mirror's cost is how far its camera sees, not its pixels: 120 m adds about 0.5 ms of median, the default 1000 m put the 95th percentile past the budget
+- **Triage:** fine as built. A shader's errors cite the game's file and line, the export and the stream carry a packed shader as any asset, and an effect is skipped until its shader is READY; a custom material's parameters set before its shader loads are kept; part 7's two fixes held (no emitter warm-up, the stream check's worst frame 9.2 to 11.2 ms; the smoke's curves as scene file keys). The mirror's cost is how far its camera sees, not its pixels: 120 m adds about 0.5 ms of median, the default 1000 m put the 95th percentile past the budget
 
 ### examples: JS has no behavior class
 
@@ -951,7 +951,7 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 
 ### examples: findWithBehavior needs an array already sized (JS)
 
-- **Where:** examples/js/scene/main.js
+- **Where:** examples/js/scene-file/main.js
 - **Missing:** `Actor.findWithBehavior(name, out)` fills as many as `out` is long, so `[]` gets nothing, silently. The same holds for `Physics3d.castRay`'s `actors`. The typed layer's docs only say "as many as fit in `count`".
 - **Workaround:** `new Array(Actor.countWithBehavior(name)).fill(0)`.
 - **Cost:** A silent empty result. Reported by two agents.
@@ -1033,7 +1033,7 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 ### examples: small things
 
 - **Where:** several examples
-- **Missing:** (a) `Scene.getActorCount` (the file's top actors) and `Actor.getCount` (simulated actors) are easy to confuse, and a text-only actor is in neither. (b) `voice.getSound()` returns the voice's own reference, easy to release by mistake. (c) Stick y running down is documented in `wgf_gamepad.h` only, not where actions are bound. (d) `Ui.number` works in floats, so a whole-number setting needs `Std.int` in Haxe. (e) Reaching a behavior's object in Haxe is `cast Behavior.of(actor, "Name")`, with no typed lookup. (f) Pressing play on a paused animation resumes it silently. (g) A behavior on a frozen actor gets no `onFrame`, said only in a comment on `tickAll`. (h) Loading a 1.6 MB glTF file took about 470 frames headless, 190 in a browser.
+- **Missing:** (a) `SceneFile.getActorCount` (the file's top actors) and `Actor.getCount` (simulated actors) are easy to confuse, and a text-only actor is in neither. (b) `voice.getSound()` returns the voice's own reference, easy to release by mistake. (c) Stick y running down is documented in `wgf_gamepad.h` only, not where actions are bound. (d) `Ui.number` works in floats, so a whole-number setting needs `Std.int` in Haxe. (e) Reaching a behavior's object in Haxe is `cast Behavior.of(actor, "Name")`, with no typed lookup. (f) Pressing play on a paused animation resumes it silently. (g) A behavior on a frozen actor gets no `onFrame`, said only in a comment on `tickAll`. (h) Loading a 1.6 MB glTF file took about 470 frames headless, 190 in a browser.
 - **Workaround:** each worked around in its example
 - **Cost:** Minor, each. Listed so none is lost.
 - **Found by:** the agents that wrote the curated Haxe and JS examples (2026-11-22), each from the docs, the headers, and the bindings alone.

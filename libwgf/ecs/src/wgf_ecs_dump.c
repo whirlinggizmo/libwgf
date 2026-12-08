@@ -21,8 +21,8 @@
 #include "wgf_voice.h"
 #include "wgf_core_format_priv.h"
 
-/* The simulated actors written as a scene (wgf_world_dump): each top one, oldest first, and
- * everything under it, every setting each has, in the format wgf_scene.h reads, numbers to
+/* The simulated actors written as a scene file (wgf_world_dump): each top one, oldest first, and
+ * everything under it, every setting each has, in the format wgf_scene_file.h reads, numbers to
  * 9 significant digits so a float reads back as itself. */
 
 #define PATH_BYTES 256
@@ -81,7 +81,7 @@ void wgf_ecs_priv_quote(const char *text, char *out, size_t out_size)
     out[n] = '\0';
 }
 
-/* A resource's path as it was created from ("" for none), which a scene names it by. */
+/* A resource's path as it was created from ("" for none), which a scene file names it by. */
 static const char *path_of(wgf_handle_t resource)
 {
     const wgf_core_priv_resource_t *record = resource != 0 ? wgf_core_priv_resource_get(resource) : NULL;
@@ -141,7 +141,7 @@ static void dump_shape(out_t *out, wgf_actor_t actor)
     end_kind(out, actor);
 }
 
-/* The scene format's words for an alpha mode and a facing (wgf_ecs_scene.c's), in their enums' order. */
+/* The scene file format's words for an alpha mode and a facing (wgf_ecs_scene_file.c's), in their enums' order. */
 static const char *const alpha_modes[] = {"opaque", "mask", "blend", "add"};
 static const char *const facings[] = {"camera", "camera-y", "up", "free"};
 
@@ -187,7 +187,7 @@ static void dump_text(out_t *out, wgf_actor_t actor)
 /* An emitter, 2D or 3D, as the particles part writes its line (set: there is one). */
 static void dump_emitter(out_t *out, wgf_actor_t actor)
 {
-    put(out, "    %s", wgf_gfx_priv_get_emitter_scene()->line(actor));
+    put(out, "    %s", wgf_gfx_priv_get_emitter_scene_file()->line(actor));
     end_kind(out, actor);
 }
 
@@ -268,7 +268,7 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
                 dump_model(out, e);
             }
             break;
-        default: break; /* a plain actor, or a kind scenes don't create: its transform and the rest alone */
+        default: break; /* a plain actor, or a kind scene files don't create: its transform and the rest alone */
     }
     put(out, "%s    transform position=%.9g,%.9g,%.9g rotation=%.9g,%.9g,%.9g scale=%.9g,%.9g,%.9g\n", pad, p.x, p.y,
         p.z, r.x, r.y, r.z, s.x, s.y, s.z);
@@ -346,7 +346,7 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
     for (i = WGF_COMPONENT_BODY3D; i <= WGF_COMPONENT_JOINT2D; i++) { /* a part's, as the part writes them */
         const wgf_ecs_priv_part_component_t *part = wgf_ecs_priv_get_part_component((wgf_component_t)i);
         if (part != NULL && wgf_actor_has_component(e, (wgf_component_t)i)) {
-            char settings[4096] = ""; /* a scene's line at most: a 2D chain's points */
+            char settings[4096] = ""; /* a scene file's line at most: a 2D chain's points */
             part->describe(e, settings, sizeof(settings));
             put(out, "%s    %s%s\n", pad, wgf_ecs_priv_part_component_name((wgf_component_t)i), settings);
         }
@@ -380,7 +380,7 @@ static bool node_written(wgf_actor_t node, int depth)
  * actor under it, a block of its own naming `e` as its parent by path: an unnamed one is
  * given the name `_<index>` among its siblings, so its block has a path. A glTF file's node
  * is written only for what it has more than its file (node_written): its file's root's path
- * creates it again, and the scene's block for it is applied to it then. */
+ * creates it again, and the scene file's block for it is applied to it then. */
 static void dump_actor(out_t *out, wgf_actor_t e, const char *path)
 {
     int i;

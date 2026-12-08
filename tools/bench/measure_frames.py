@@ -123,7 +123,7 @@ def export(name, game=None):
 
 
 def build_scene(name):
-    """A scene's page, built fresh in wasm32-release, and its frames autopilot: (the site, it)."""
+    """A scene file's page, built fresh in wasm32-release, and its frames autopilot: (the site, it)."""
     if name not in examples.names() or examples.source(name).parent != examples.SCENES:
         raise RuntimeError(f'no scene examples/scenes/{name}/')
     examples.prepare('wasm32-release')

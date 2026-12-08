@@ -13,7 +13,7 @@ export const TrackData = Object.freeze({
     /** Each section's first sample, in the loop's order from the grid. */
     sectionStarts: [0, 48, 96, 150, 197, 244, 287, 346],
 
-    /** Each section's files: its scene, then the kit pieces first placed in it. */
+    /** Each section's files: its scene file, then the kit pieces first placed in it. */
     sectionFiles: [
         ["track/section_0.scene", "kit/roadStartPositions.glb", "kit/roadStraightLong.glb", "kit/barrierWall.glb", "kit/overhead.glb", "kit/treeSmall.glb", "kit/treeLarge.glb", "kit/pylon.glb", "kit/lightPostLarge.glb", "kit/flagGreen.glb", "kit/flagRed.glb", "kit/bannerTowerGreen.glb", "kit/flagCheckers.glb", "kit/grandStand.glb", "signs/signs.png"],
         ["track/section_1.scene", "kit/roadCornerLarger.glb"],

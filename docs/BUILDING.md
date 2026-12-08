@@ -152,7 +152,7 @@ wgf build [--web | --headless]      # into build/<target>/
 wgf run [--frames N | --autopilot FILE]   # headless, under node
 wgf autopilot autopilot/smoke.autopilot [--web]   # an autopilot run: PASS or FAIL; --web saves its screenshots
 wgf screenshot --frame 60 [--autopilot FILE]   # the web build at a frame, as a PNG
-wgf dump --frame 60 [--autopilot FILE]         # the ecs's world, as a scene's text
+wgf dump --frame 60 [--autopilot FILE]         # the ecs's world, as a scene file's text
 wgf export [--autopilot FILE]       # export/web (a trimmed host and binding, minified), smoke-tested or flown by FILE
 ```
 
@@ -202,7 +202,7 @@ screenshot <name>               "wgf_autopilot: SCREENSHOT <name>" logged, for a
                                 build/screenshots/<name>.png (--screenshots another folder), as
                                 near its frame as the browser's capture allows
 dump                            after the frame, each optional part's state as text (the ecs's
-                                world, as a scene), logged a line at a time
+                                world, as a scene file), logged a line at a time
 rotate                          the device turned: the window's width and height swapped (on the
                                 web the canvas's size on the page), and the run a phone's, so a
                                 game made for one orientation (wgf_presentation_set_orientation)
@@ -232,12 +232,12 @@ at 120 end
 
 ### Scene files
 
-A scene is a text file of actors -- their kinds, components, and behaviors -- and prefabs, the trees a game creates at run time (`wgf_scene.h`). `wgf_world_dump` and `wgf dump` write the simulated actors in the same format, so a dump loads again as a scene. Like Godot's `.tscn` it is a line per fact, so a scene diffs and merges line by line; and like `.tscn` a tree is written flat, each actor a block naming its parent by path, never blocks inside blocks. A line each, `#` starting a comment, words split by spaces:
+A scene file is a text file of actors -- their kinds, components, and behaviors -- and prefabs, the trees a game creates at run time (`wgf_scene_file.h`). `wgf_world_dump` and `wgf dump` write the simulated actors in the same format, so a dump loads again as a scene. Like Godot's `.tscn` it is a line per fact, so a scene file diffs and merges line by line; and like `.tscn` a tree is written flat, each actor a block naming its parent by path, never blocks inside blocks. A line each, `#` starting a comment, words split by spaces:
 
 ```
 wgf-scene 2                     the first line: the format and its version
 prefab <path>                   a prefab's actor, until its end: created by wgf_prefab_spawn
-actor [<path>]                  an actor created by wgf_scene_instantiate, until its end
+actor [<path>]                  an actor created by wgf_scene_file_instantiate, until its end
   from <prefab>                 (first) starting as that prefab's tree, the lines after it
                                 changing its top actor
   <kind> key=value ...          what the actor is: one kind line at most, none a plain actor
@@ -249,7 +249,7 @@ end
 
 A path is the actor's name, or its parent's path, `/`, and its name: `prefab ship` and then `prefab ship/flame` is the ship with an actor named `flame` under it. A parent comes before its children in the file, and the two are both prefabs or both actors; an `actor` without a name doesn't have children. An actor's name is the one `wgf_actor_find` and `wgf_layer2d_find` look for. Settings not specified retain their defaults; a kind or component line given twice changes the first.
 
-A value is a number, a list of numbers (`1,2,3`), a color (`#RRGGBB` or `#RRGGBBAA`), a word (`true`, `wrap`), or text in double quotes (`"a \"b\" \\ c"`, with `\"` and `\\` escapes). A behavior's parameter starting with `@` refers to another actor: `@start_gate` is the one actor so named on the layer, `@car/wheel_rl` a path from it, `@./flame` a path from the actor itself, `@../gun` from its parent. It is found once, when the scene's actors are all created (or the prefab is spawned), and retained: the behavior reads it with `wgf_behavior_get_param_actor`; one that doesn't find it is warned. The kinds and their keys:
+A value is a number, a list of numbers (`1,2,3`), a color (`#RRGGBB` or `#RRGGBBAA`), a word (`true`, `wrap`), or text in double quotes (`"a \"b\" \\ c"`, with `\"` and `\\` escapes). A behavior's parameter starting with `@` refers to another actor: `@start_gate` is the one actor so named on the layer, `@car/wheel_rl` a path from it, `@./flame` a path from the actor itself, `@../gun` from its parent. It is found once, when the scene file's actors are all created (or the prefab is spawned), and retained: the behavior reads it with `wgf_behavior_get_param_actor`; one that doesn't find it is warned. The kinds and their keys:
 
 ```
 shape2d    rectangle=w,h | circle=r | line=x0,y0,x1,y1 | polygon=x,y,x,y,...
@@ -271,7 +271,7 @@ emitter2d  texture="path"  source=x,y,w,h  frames=columns,rows,count,per_second 
            alpha=opaque|mask|blend|add  cutoff=c  seed=n  ending=true|false
            lingering=true|false (wgf_emitter2d.h), and as it is created, placed: prewarm=s,
            burst=n (that many at once) (in an application with emitters: one that creates one,
-           as a game is whose scenes name one; elsewhere a plain actor, warned)
+           as a game is whose scene files name one; elsewhere a plain actor, warned)
 emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_sphere=r,
            velocity=x,y,z[,spread[,variance]], gravity=x,y,z (wgf_emitter3d.h; created once a
            layer3d has been, as a model is)
@@ -300,7 +300,7 @@ collider   radius=r | rectangle=w,h | box=w,h,d | polygon=x,y,x,y,... (3 to 16 p
            offset=x,y  layer=bits  mask=bits  enabled=true|false
 arcade2d     size=w,h  velocity=x,y  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
 arcade3d     size=w,h,d  velocity=x,y,z  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
-           (arcade2d: after wgf_scene_enable_arcade2d; arcade3d and a collider's box: after _arcade3d)
+           (arcade2d: after wgf_scene_file_enable_arcade2d; arcade3d and a collider's box: after _arcade3d)
 voice      sound="path"  streamed=true|false  volume=v  pitch=p  pan=p  loop=true|false
            play=true|false (played as it is created)
 body3d     type=static|dynamic|kinematic|sensor|character  shape=box|sphere|capsule|convex|mesh
@@ -325,7 +325,7 @@ joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the la
            collide_connected=true|false  break_force=f
 ```
 
-**A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `cast_shadows=false`). They are created once the file has loaded, the scene deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene:
+**A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `cast_shadows=false`). They are created once the file has loaded, the scene file deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene file:
 
 ```
 actor track
@@ -370,11 +370,11 @@ actor start_gate
 end
 ```
 
-Paths in values name files as `wgf_texture_create` and the others accept them, through the asset layer. A file of more than 4 MB, a line of more than 4096 bytes, an unknown line, kind, component, or key, a second kind, a value of the wrong shape, a duplicate or unknown prefab, a path whose parent isn't above it, a block inside another, a tree deeper than 32, or a block left without its `end`, is refused: the scene FAILED, each bad line logged with its number.
+Paths in values name files as `wgf_texture_create` and the others accept them, through the asset layer. A file of more than 4 MB, a line of more than 4096 bytes, an unknown line, kind, component, or key, a second kind, a value of the wrong shape, a duplicate or unknown prefab, a path whose parent isn't above it, a block inside another, a tree deeper than 32, or a block left without its `end`, is refused: the scene file FAILED, each bad line logged with its number.
 
 Room is reserved for structured values (milestone 3's lists and nested data) without giving up a line per fact: a key with `.`, `[`, or `]` in it (`wheels[0].radius=0.34`) is refused now, so it can mean a field of a list or a record later and a file written today doesn't read differently then.
 
-**Version 1** (`wgf-scene 1`, before actors) is refused with a line stating so; `tools/update_scene.py FILE...` updates a file in place. The rule: `entity` becomes `actor`; a block's first kind line is its actor's own, and each further one becomes an actor under it named after its kind (`actor ship/emitter2d`), as a version 1 entity drew each of its kinds from its own place; an unnamed entity with such a part is named `_<n>`; everything else stays the actor's. A block `from` a prefab that adds a kind its prefab hasn't is left for a hand to write, the line named. A JSON form of a scene, created and read outside the runtime, is ROADMAP's.
+**Version 1** (`wgf-scene 1`, before actors) is refused with a line stating so; `tools/update_scene.py FILE...` updates a file in place. The rule: `entity` becomes `actor`; a block's first kind line is its actor's own, and each further one becomes an actor under it named after its kind (`actor ship/emitter2d`), as a version 1 entity drew each of its kinds from its own place; an unnamed entity with such a part is named `_<n>`; everything else stays the actor's. A block `from` a prefab that adds a kind its prefab hasn't is left for a hand to write, the line named. A JSON form of a scene file, created and read outside the runtime, is ROADMAP's.
 
 ## Windows
 

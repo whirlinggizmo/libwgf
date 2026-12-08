@@ -1,0 +1,4 @@
+{
+ "assets": "examples/js/scene-file/assets",
+ "autopilot": "examples/js/scene-file/smoke.autopilot"
+}

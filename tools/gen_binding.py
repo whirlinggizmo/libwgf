@@ -36,17 +36,17 @@ HOST_EXTRA = jsbinding.LIBRARY
 # Members written here rather than generated, a typed type's sugar over its calls, in the
 # typed JS layer (jsbinding's, from JS_EXTRAS).
 SPAWN_PREFAB_DOC = (
-    'The prefab `name` found (scene.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
+    'The prefab `name` found (sceneFile.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
     'snapped when a place is given (Prefab.spawnAt), else at the prefab\'s own transform (Prefab.spawn). It looks '
     'the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.')
 JS_EXTRAS = {
-    'Scene': ('spawnPrefab', SPAWN_PREFAB_DOC, ('wgf_scene_find_prefab', 'wgf_prefab_spawn', 'wgf_prefab_spawn_at'),
-              'spawnPrefab(scene, name, parent, x, y, z, angle) {\n'
-              '        const prefab = raw.wgf_scene_find_prefab(scene, name);\n'
+    'SceneFile': ('spawnPrefab', SPAWN_PREFAB_DOC, ('wgf_scene_file_find_prefab', 'wgf_prefab_spawn', 'wgf_prefab_spawn_at'),
+              'spawnPrefab(sceneFile, name, parent, x, y, z, angle) {\n'
+              '        const prefab = raw.wgf_scene_file_find_prefab(sceneFile, name);\n'
               '        return x === undefined ? raw.wgf_prefab_spawn(prefab, parent)\n'
               '            : raw.wgf_prefab_spawn_at(prefab, parent, x, y ?? 0, z ?? 0, angle ?? 0);\n'
               '    }',
-              '(scene: raw.wgf_scene_t | 0, name: string | null, parent: raw.wgf_actor_t | 0, x?: number, y?: number, '
+              '(sceneFile: raw.wgf_scene_file_t | 0, name: string | null, parent: raw.wgf_actor_t | 0, x?: number, y?: number, '
               'z?: number, angle?: number) => raw.wgf_actor_t'),
 }
 

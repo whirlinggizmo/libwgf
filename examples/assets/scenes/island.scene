@@ -1,6 +1,6 @@
 wgf-scene 2
 # gfx-tilemap's prefabs: each spawned where an object of its class is in maps/island.tmj
-# (wgf_scene_spawn_objects), the object's custom properties its behaviors' parameters.
+# (wgf_scene_file_spawn_objects), the object's custom properties its behaviors' parameters.
 prefab tree
   sprite texture="textures/tiles.png" source=2,22,16,32 size=16,32
 end

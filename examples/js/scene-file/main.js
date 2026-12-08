@@ -4,8 +4,8 @@
 // with its components set in the file. The file also contains two prefabs, a cloud and a crate.
 // Change the level by editing the file: this code only does these things.
 //
-// - It loads the scene, a resource, and waits for it to be READY.
-// - It instantiates the scene under a 2D layer.
+// - It loads the scene file, a resource, and waits for it to be READY.
+// - It instantiates the scene file under a 2D layer.
 // - It finds the dropper by name on the layer, and the dropper's label by its path.
 // - It spawns the crate prefab under the dropper, on a key press and every second.
 // - It registers Patrol, the behavior the file names on the dropper.
@@ -17,7 +17,7 @@
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Asset, Behavior, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Motion, Prefab, Presentation,
-    PresentationMode, Probe, Render, Resource, ResourceStatus, Scene, Layer2d, Text, Window, attach,
+    PresentationMode, Probe, Render, Resource, ResourceStatus, SceneFile, Layer2d, Text, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -33,9 +33,9 @@ attach(host);
 const DROP_EVERY = 1.0; // seconds between the crates that drop on their own
 
 let layer = 0;
-let scene = 0;
+let sceneFile = 0;
 let loaded = false;
-let crate = 0; // found once the scene is READY, and retained
+let crate = 0; // found once the scene file is READY, and retained
 let dropper = 0;
 let label = 0;
 let spawned = 0;
@@ -66,22 +66,22 @@ function init() {
     Render.setClearColor(Color.make(150, 196, 230, 255));
     layer = Layer2d.create();
     Behavior.register("Patrol", Patrol);
-    Scene.enableArcade2d(); // the level has an arcade2d line
-    scene = Scene.create("level.scene"); // PENDING now: it loads while the frames go on
+    SceneFile.enableArcade2d(); // the level has an arcade2d line
+    sceneFile = SceneFile.create("level.scene"); // PENDING now: it loads while the frames go on
     publish();
 }
 
-// The scene is READY: its actors created, and what the application requires from it found once.
+// The scene file is READY: its actors created, and what the application requires from it found once.
 function start() {
     loaded = true;
-    Scene.instantiate(scene, layer);
+    SceneFile.instantiate(sceneFile, layer);
     dropper = Layer2d.find(layer, "dropper"); // by name, anywhere on the layer
     label = Actor.find(dropper, "label"); // by path, from the dropper
-    crate = Scene.prefab(scene, "crate");
+    crate = SceneFile.prefab(sceneFile, "crate");
 }
 
 function frame() {
-    if (!loaded && Resource.getStatus(scene) === ResourceStatus.READY) start();
+    if (!loaded && Resource.getStatus(sceneFile) === ResourceStatus.READY) start();
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
     if (loaded) {
         clock += Loop.getFrameDeltaTime();
@@ -103,7 +103,7 @@ function drop() {
 function hud() {
     const ink = Color.make(30, 34, 44, 255);
     Draw.text(0, "level.scene: a level as data", 16, 12, 20, ink);
-    if (Resource.getStatus(scene) === ResourceStatus.FAILED) {
+    if (Resource.getStatus(sceneFile) === ResourceStatus.FAILED) {
         Draw.text(0, "level.scene failed to load (see the log)", 16, 40, 16, Color.get(ColorStock.MAROON));
         return;
     }
@@ -111,8 +111,8 @@ function hud() {
         Draw.text(0, "loading...", 16, 40, 16, ink);
         return;
     }
-    const prefabs = Scene.getPrefabCount(scene);
-    Draw.text(0, `the file: ${Scene.getActorCount(scene)} actors, ${prefabs} prefabs`, 16, 40, 16, ink);
+    const prefabs = SceneFile.getPrefabCount(sceneFile);
+    Draw.text(0, `the file: ${SceneFile.getActorCount(sceneFile)} actors, ${prefabs} prefabs`, 16, 40, 16, ink);
     Draw.text(0, `simulated actors now: ${Actor.getCount()}`, 16, 60, 16, ink);
     Draw.text(0, "space: drop a crate (one drops each second)", 16, 80, 16, ink);
 }
@@ -124,7 +124,7 @@ function publish() {
     Probe.setValue("scene.spawned", spawned);
 }
 
-Window.setTitle("libwgf scene (JS)");
+Window.setTitle("libwgf scene file (JS)");
 // The design size, fitted to any window or page. A desktop window opens at this size.
 Presentation.set(PresentationMode.FIT, 800, 450);
 Window.setFlags(WindowFlag.MSAA);

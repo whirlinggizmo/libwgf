@@ -28,7 +28,7 @@ In this order. Each milestone leaves everything before it working, and every gam
      - a jam game can go from `wgf new` to deployed on Pages in one sitting, which is checked by doing it
 3. **An ARPG vertical slice with co-op** (Diablo / Torchlight / Darksburg style). One village at night, one player class with three abilities, three enemy types with navmesh pathing, loot drops, an inventory, and 2 to 4 players in co-op through a central server. This proves skinned animation with blending, many lit instances, navmesh and AI, an authoritative server, and replication.
 
-   **The slice is the first scene of Rob's game design "Whispers in the Shadows"** (WITS, an ARPG with in-world puzzles): a small town near a university, at night, whose seemingly normal townsfolk put on red hooded cloaks and try to sacrifice you (Rob's decision, 2026-10-10). A village rather than a dungeon level, since lantern- and window-lit streets prove many lit instances far better than corridors, the navmesh gets streets, alleys, and squares, and it is WITS's own setting.
+   **The slice is the first scene file of Rob's game design "Whispers in the Shadows"** (WITS, an ARPG with in-world puzzles): a small town near a university, at night, whose seemingly normal townsfolk put on red hooded cloaks and try to sacrifice you (Rob's decision, 2026-10-10). A village rather than a dungeon level, since lantern- and window-lit streets prove many lit instances far better than corridors, the navmesh gets streets, alleys, and squares, and it is WITS's own setting.
    - **The player** is the modular character below dressed as a noir investigator, the gumshoe, through wearables on the shared skeleton: a fedora, a trench coat, perhaps a lantern on a socket. (Rob's earlier gumshoe was a Unity Asset Store model, not redistributable, so it isn't used.)
    - **The enemies** (three types) include the cultists: Rob's cultist model (`~/media/models/cultist`, his to publish), re-rigged to Quaternius's Universal Animation Library's skeleton and animated with its clips (CC0, `~/media/models/quaternius/universal-animation-library`). Its Mixamo rig and animations (`cultist-mixamo-reference.glb`) stay out of every public repository, a game's import into libwgf's `games/` included: Adobe's terms allow Mixamo's animations in a shipped project but not as redistributed files, and the auto-rig's output is a grey area, so the retarget removes both; the Mixamo file may serve as a private reference for how it should move. A townsperson turning cultist by putting on the red hooded cloak is a wearable swap, replicated as an item id, so the modular-character and replication work shows in play.
    - **One co-op puzzle**, chosen because it tests the replication of shared world state rather than of entities: a rune-locked crypt door at the town's edge that the players open together (runes found, placed in order; two players reaching for the same rune resolved by the server). The crypt's inside is outside the slice.
@@ -103,7 +103,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 - Read the reference repos (below) freely, but treat them as read-only. Don't look anywhere else on this machine.
 - Before building any feature, read how the references did it, along with their `docs/HISTORY.md` entries for it. Carry over what works, redesign what doesn't, and record the decision in libwgf's `docs/HISTORY.md` with the reason.
 - Testing comes first. Unit tests for logic. A headless smoke run of every game and example that fails on a crash, a hang, or an error log. A browser check that loads every game in headless Chromium. Image comparison for rendering once a regression slips past smoke.
-- A feature-test scene that exercises every component and the whole public API, run in CI on Linux, Windows, and the web.
+- A feature-test scene file that exercises every component and the whole public API, run in CI on Linux, Windows, and the web.
 - Test machines, besides CI:
   - This machine (Linux) runs the web builds with Emscripten 7.0.1 from `$EMSDK`, and the browser checks in headless Brave.
   - Windows builds cross-compiled with MinGW run their tests under Wine, located as libwgt's `tools/wine.py` locates it (Steam's Proton).
@@ -116,7 +116,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 ## Reference repos (read-only north star)
 
 - `~/projects/github/whirlinggizmo/libwgt`: the latest. Layers, nodes (keep the idea), handles checked by clang, linking only what an application uses, the tools, and the Haxe binding plan. Its `docs/LINEAGE.md` is the summary of the whole line.
-- `~/projects/github/whirlinggizmo/wgrender-c`: the most complete. glTF with skinning, scenes, picking, audio, async assets, the web harness, the JS and Haxe bindings, and Clay UI. Its `docs/HISTORY.md` is the deep record. It was the proving ground: what succeeded there was fed into libwgt, and some of it hasn't arrived yet (the JS binding, for one). When wgrender-c has something libwgt lacks, treat it as proven, not as abandoned.
+- `~/projects/github/whirlinggizmo/wgrender-c`: the most complete. glTF with skinning, scene files, picking, audio, async assets, the web harness, the JS and Haxe bindings, and Clay UI. Its `docs/HISTORY.md` is the deep record. It was the proving ground: what succeeded there was fed into libwgt, and some of it hasn't arrived yet (the JS binding, for one). When wgrender-c has something libwgt lacks, treat it as proven, not as abandoned.
 - `~/projects/github/whirlinggizmo/wgrender-hx`, `hotreload-hx`, `hotreload-nim`: bindings and hot reload.
 - `~/projects/github/whirlinggizmo/flecs_wrapper-c`, `wgutils-c` (WebSocket client for desktop and wasm), `experiments/`.
 - `~/media/models/`: source art (Blender files, textures), read-only. Exports go into libwgf.
@@ -164,7 +164,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
     - by component or behavior (`with(Health)`);
     - spatial queries (an area, a ray);
     - and, in co-op, a stable id.
-    Lookups are indexed, never a walk of the tree, and many results go into a caller-owned array. The docs teach finding once and keeping the handle, never a find every frame. Scene files refer to other actors by name or path (`target=@start_gate`), resolved once when the scene loads. The unification step covers handles, paths, names, and lookup by component or behavior; tags, spatial queries and stable ids come where the ROADMAP has them.
+    Lookups are indexed, never a walk of the tree, and many results go into a caller-owned array. The docs teach finding once and keeping the handle, never a find every frame. Scene files refer to other actors by name or path (`target=@start_gate`), resolved once when the scene file loads. The unification step covers handles, paths, names, and lookup by component or behavior; tags, spatial queries and stable ids come where the ROADMAP has them.
   - **An actor benchmark** is recorded beside sizes and frame times: 10k and 50k actors, static and moving, in deep and flat trees, with and without behaviors, and churn (1,000 spawned and destroyed a second). It records bytes and time per actor, and CI fails a regression the way the size table does.
   - The internals stay data-oriented C behind handles (Godot's servers are the same shape). flecs, or plain arrays, store the components; milestone 3 settles which by measurement.
 - **Physics:** Box2D v3 (C) for 2D. Jolt (through its C API) for 3D, which provides vehicles for the racing game. Each is an optional module.
@@ -182,20 +182,20 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
 ## Architecture
 
 - **Layers with dependencies pointing down:** core, platform, gfx, audio, asset, then the optional modules (ecs, physics2d, physics3d, ui, net), then app. Each is listed in `docs/ARCHITECTURE.md`.
-- **Scenes as data:** a text scene format (diffable) containing entities, components and prefabs. Prefabs are spawned at runtime.
+- **Scene files as data:** a text scene file format (diffable) containing entities, components and prefabs. Prefabs are spawned at runtime.
 - **Behavior in the application's language** (JS or TS for libwgf's games), attached to actors. Lifecycle: create, tick (fixed rate), frame (interpolated), destroy, trigger enter and exit.
-- **Reloading assets and scenes while an application runs:** an application can choose to reload changed assets and scenes at run time. It enables it with `wgf_asset_enable_reload` (and `wgf_scene_enable_reload`, for scenes), and `wgf_asset_reload(path)` then loads a changed asset or scene again in place, each resource retaining its handle. Natively, with reload enabled, libwgf also watches the files it loaded and reloads one when it is saved. An application's code is not libwgf's to reload. `wgf serve` uses this for a JS game in the browser, the everyday loop: an asset or a scene saved is reloaded in the running page, and a module saved loads the page again.
+- **Reloading assets and scene files while an application runs:** an application can choose to reload changed assets and scene files at run time. It enables it with `wgf_asset_enable_reload` (and `wgf_scene_file_enable_reload`, for scene files), and `wgf_asset_reload(path)` then loads a changed asset or scene file again in place, each resource retaining its handle. Natively, with reload enabled, libwgf also watches the files it loaded and reloads one when it is saved. An application's code is not libwgf's to reload. `wgf serve` uses this for a JS game in the browser, the everyday loop: an asset or a scene file saved is reloaded in the running page, and a module saved loads the page again.
 - **Export:** one command (`wgf export`) builds a JS game for the web, a static folder with its host trimmed to the calls it makes, then smoke-tests the result. A C application builds natively with CMake.
 
 ## Agent-drivable
 
 An agent must be able to build and check a game without a human looking:
 
-- `wgf` CLI: create a project from a template, build, run headless for N frames, screenshot, dump the scene as text, and run a scripted input sequence.
+- `wgf` CLI: create a project from a template, build, run headless for N frames, screenshot, dump the world as text, and run a scripted input sequence.
 - Each game ships a scripted playthrough (inputs over time with assertions) that runs in CI.
 - If a change can only be checked by a human looking at it, that is a missing tool. Build the tool first.
 
 ## Not in v1
 
-- **No editor GUI.** Scenes are text, and the CLI plus hot reload are the authoring loop. Build an in-game inspector on the Dear ImGui module when a milestone requires one. A web editor comes after milestone 3, designed from what the ARPG slice required.
+- **No editor GUI.** Scene files are text, and the CLI plus hot reload are the authoring loop. Build an in-game inspector on the Dear ImGui module when a milestone requires one. A web editor comes after milestone 3, designed from what the ARPG slice required.
 - Also out: consoles, native mobile, a scripting language built into libwgf (another language is a binding of its own), our own abstraction over multiple render backends, and accounts, matchmaking or persistence on the server.

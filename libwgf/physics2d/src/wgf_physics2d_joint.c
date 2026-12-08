@@ -27,7 +27,7 @@ typedef struct joint_t {
     b2JointId id; /* Box2D's; b2_nullJointId until created */
     int type;
     wgf_actor_t target;
-    char target_name[TARGET_NAME_MAX]; /* a scene's target=, found on the actor's layer as it is created */
+    char target_name[TARGET_NAME_MAX]; /* a scene file's target=, found on the actor's layer as it is created */
     float anchor[2], target_anchor[2], axis[2], length, limits[2], motor[2], spring[2], break_force;
     bool limited, collide, broken;
     bool dirty; /* created again at the next tick */
@@ -88,7 +88,7 @@ static b2Vec2 axis_of(const joint_t *j)
 /* The target's body: its own, or the world's without one; false where it doesn't have one yet. */
 static bool target_body(wgf_actor_t actor, joint_t *j, b2BodyId *id)
 {
-    if (j->target_name[0] != '\0') { /* a scene's, found on the actor's layer */
+    if (j->target_name[0] != '\0') { /* a scene file's, found on the actor's layer */
         wgf_actor_t root = actor, found;
         int depth;
         for (depth = 0; depth < 64 && wgf_actor_get_parent(root) != 0; depth++) root = wgf_actor_get_parent(root);
@@ -294,7 +294,7 @@ static void joint_remove(wgf_actor_t actor)
 
 static const char *const type_words[] = {"revolute", "distance", "prismatic", "wheel", "weld"};
 
-/* A scene line's numbers, a comma-separated list of exactly `want`: false for text that isn't. */
+/* A scene file line's numbers, a comma-separated list of exactly `want`: false for text that isn't. */
 static bool numbers_of(const char *text, float *n, int want)
 {
     int count = 0;
@@ -309,7 +309,7 @@ static bool numbers_of(const char *text, float *n, int want)
     }
 }
 
-/* A scene's joint2d line's setting. */
+/* A scene file's joint2d line's setting. */
 static void joint_set(wgf_actor_t actor, const char *key, const char *text)
 {
     static const struct {
