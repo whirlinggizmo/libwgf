@@ -8,7 +8,7 @@
 #include "wgf_ease.h"
 #include "wgf_handle.h"
 #include "wgf_log.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tween.h"
 
 /* Tweens and easing, headless, the tick stepped by the test: the eases' ends and shapes; a
@@ -42,7 +42,7 @@ static int near(float a, float b)
 int main(void)
 {
     wgf_tween_t t;
-    wgf_actor_t stage, box;
+    wgf_actor_t layer, box;
     int e, ends = 1;
 
     wgf_core_priv_init();
@@ -114,9 +114,9 @@ int main(void)
     expect(wgf_handle_is_alive(t) && near(wgf_tween_get_value(t), 0.5f), "for ever");
     wgf_tween_destroy(t);
 
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     box = wgf_actor_create();
-    wgf_actor_set_parent(box, stage);
+    wgf_actor_set_parent(box, layer);
     wgf_actor_set_position(box, 100, 0, 0);
     t = wgf_tween_move(box, 200, 50, 0, 1, WGF_EASING_LINEAR);
     ticks(5);
@@ -138,11 +138,11 @@ int main(void)
     expect(!wgf_handle_is_alive(t), "its actor gone: let go of");
 
     expect(wgf_tween_create(0, 1, 0, WGF_EASING_LINEAR) == 0 &&
-               wgf_tween_move(stage + 1, 0, 0, 0, 1, WGF_EASING_LINEAR) == 0 &&
+               wgf_tween_move(layer + 1, 0, 0, 0, 1, WGF_EASING_LINEAR) == 0 &&
                !wgf_tween_set_paused(12345, true),
            "no time, an actor that isn't one, a handle that isn't a tween: refused");
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

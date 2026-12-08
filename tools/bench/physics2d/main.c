@@ -12,7 +12,7 @@
 #include "wgf_component.h"
 #include "wgf_loop.h"
 #include "wgf_physics2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_world.h"
 
 /* The 2D physics benchmark (tools/bench/measure_physics2d.py runs it): what a mover and a crate
@@ -70,7 +70,7 @@ typedef struct mover_t {
 
 static struct {
     const row_t *row;
-    wgf_actor_t stage;
+    wgf_actor_t layer;
     int cells[ROWS * COLUMNS];
     int cubes[ROWS * COLUMNS * DEPTH]; /* the 3D level: levels up y, rows along z, columns along x */
     mover_t *movers;
@@ -121,7 +121,7 @@ static void level_cubes(void)
             }
         }
     }
-    wgf_arcade3d_set_grid(bench.stage, bench.cubes, ROWS * COLUMNS * DEPTH, COLUMNS, DEPTH, CELL, left(), 0, 0);
+    wgf_arcade3d_set_grid(bench.layer, bench.cubes, ROWS * COLUMNS * DEPTH, COLUMNS, DEPTH, CELL, left(), 0, 0);
 }
 
 /* The level as static boxes: one for each run of solid cells in a row. */
@@ -135,7 +135,7 @@ static void level_bodies(void)
             if (!bench.cells[r * COLUMNS + c]) continue;
             while (start + 1 < COLUMNS && bench.cells[r * COLUMNS + start + 1]) start++;
             box = wgf_actor_create();
-            wgf_actor_set_parent(box, bench.stage);
+            wgf_actor_set_parent(box, bench.layer);
             wgf_actor_set_position(box, left() + ((float)c + (float)(start - c + 1) / 2) * CELL,
                                    top() + ((float)r + 0.5f) * CELL, 0);
             wgf_actor_add_component(box, WGF_COMPONENT_BODY2D);
@@ -153,7 +153,7 @@ static void movers(kind_t kind, int count)
         mover_t *m = &bench.movers[i];
         const wgf_actor_t actor = wgf_actor_create();
         const float x = random_between(left() + 2 * CELL, -left() - 2 * CELL);
-        wgf_actor_set_parent(actor, bench.stage);
+        wgf_actor_set_parent(actor, bench.layer);
         wgf_actor_set_position(actor, x, top() + 1.6f * CELL, 0);
         if (kind == ARCADE3D) { /* y up: as high as the others, in the middle row */
             wgf_actor_set_position(actor, x, (ROWS - 1.6f) * CELL, DEPTH * CELL / 2);
@@ -188,7 +188,7 @@ static void pile(int count)
     for (i = 0; i < count; i++) {
         const wgf_actor_t crate = wgf_actor_create();
         const int column = i % across, row = i / across;
-        wgf_actor_set_parent(crate, bench.stage);
+        wgf_actor_set_parent(crate, bench.layer);
         wgf_actor_set_position(crate, left() + 2 * CELL + (float)column * (CRATE + 4) + (float)(row % 2) * 8,
                                -top() - 1.5f * CELL - (float)row * (CRATE + 3), 0);
         wgf_actor_set_rotation(crate, 0, 0, (float)((i * 7919) % 401 - 200) / 1000); /* -0.2 to 0.2 */
@@ -204,10 +204,10 @@ static void init(void *user)
     const row_t *row = bench.row;
     (void)user;
     srand(1);
-    bench.stage = wgf_stage2d_create();
+    bench.layer = wgf_layer2d_create();
     level(row->kind != PILE);
     if (row->kind == ARCADE) {
-        wgf_arcade2d_set_grid(bench.stage, bench.cells, ROWS * COLUMNS, COLUMNS, CELL, left(), top());
+        wgf_arcade2d_set_grid(bench.layer, bench.cells, ROWS * COLUMNS, COLUMNS, CELL, left(), top());
     } else if (row->kind == ARCADE3D) {
         level_cubes();
     } else {

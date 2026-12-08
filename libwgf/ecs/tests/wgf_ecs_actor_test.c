@@ -6,7 +6,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_behavior.h"
 #include "wgf_bounds.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_arcade2d.h"
 #include "wgf_collider.h"
 #include "wgf_component.h"
@@ -48,17 +48,17 @@ static int take(int *out, int most)
 
 int main(void)
 {
-    wgf_actor_t stage, ship, shape, child;
+    wgf_actor_t layer, ship, shape, child;
     int events[4 * 64], rock, shield, second;
 
     wgf_core_priv_init();
     expect(wgf_gfx_priv_start(), "gfx");
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     expect(wgf_world_dump()[0] == '\0' && wgf_actor_get_count() == 0, "before the first component: nothing");
 
     /* components, with their defaults, on a plain actor */
     ship = wgf_actor_create();
-    wgf_actor_set_parent(ship, stage);
+    wgf_actor_set_parent(ship, layer);
     expect(!wgf_actor_has_component(ship, WGF_COMPONENT_MOTION) &&
                wgf_actor_add_component(ship, WGF_COMPONENT_MOTION) &&
                wgf_actor_has_component(ship, WGF_COMPONENT_MOTION) && wgf_actor_get_count() == 1,
@@ -95,7 +95,7 @@ int main(void)
            "a voice of no sound yet");
     { /* a spatial voice placed at its actor, and the listener at its actor, each frame */
         const wgf_actor_t ear = wgf_actor_create();
-        wgf_actor_set_parent(ear, stage);
+        wgf_actor_set_parent(ear, layer);
         wgf_actor_set_position(ear, 5, 6, 7);
         expect(wgf_world_set_listener(ear) && wgf_world_get_listener() == ear && !wgf_world_set_listener(12345),
                "a listener actor; a handle that isn't one refused");
@@ -109,7 +109,7 @@ int main(void)
         wgf_actor_destroy(ear, WGF_ACTOR_DESTROY_CHILDREN);
     }
     expect(!wgf_actor_add_component(ship, WGF_COMPONENT_NONE) && !wgf_actor_add_component(ship, (wgf_component_t)99) &&
-               !wgf_actor_add_component(12345, WGF_COMPONENT_MOTION) && !wgf_motion_set_velocity(stage, 1, 0, 0),
+               !wgf_actor_add_component(12345, WGF_COMPONENT_MOTION) && !wgf_motion_set_velocity(layer, 1, 0, 0),
            "a component that isn't one, a handle that isn't an actor, or an actor without it: refused");
     expect(wgf_actor_remove_component(ship, WGF_COMPONENT_LIFETIME) && wgf_lifetime_get_seconds(ship) == 0 &&
                !wgf_lifetime_set_seconds(ship, 3) && !wgf_actor_remove_component(ship, WGF_COMPONENT_LIFETIME),
@@ -117,7 +117,7 @@ int main(void)
 
     /* on an actor of a kind: a shape is what it draws, and it moves as its components specify */
     shape = wgf_shape2d_create();
-    wgf_actor_set_parent(shape, stage);
+    wgf_actor_set_parent(shape, layer);
     expect(wgf_actor_add_component(shape, WGF_COMPONENT_MOTION) && wgf_motion_set_velocity(shape, 0, 10, 0),
            "a shape with motion");
 
@@ -232,7 +232,7 @@ int main(void)
     expect(wgf_actor_get_count() == 0 && wgf_actor_get_kind(shape) == WGF_ACTOR_KIND_NONE,
            "cleared: the actors destroyed");
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

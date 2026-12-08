@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-/* A 3D shape: an actor that draws a simple shape on a 3D stage (wgf_stage3d.h), in one
+/* A 3D shape: an actor that draws a simple shape on a 3D layer (wgf_layer3d.h), in one
  * color, unlit.
  *
  * Use shapes to draw debug views and markers. A shape is one of:
@@ -20,10 +20,10 @@ extern "C" {
  * - a filled rectangle, or a circle's outline, in its local x-y plane;
  * - a line, or a line strip.
  *
- * On a 2D stage it doesn't draw anything. For 2D shapes, see wgf_shape2d.h. Place, turn, scale, and
+ * On a 2D layer it doesn't draw anything. For 2D shapes, see wgf_shape2d.h. Place, turn, scale, and
  * parent it with the actor calls.
  *
- * On a stage, shapes are drawn after its opaque models and before its see-through ones,
+ * On a layer, shapes are drawn after its opaque models and before its see-through ones,
  * depth tested. A see-through color blends over what is behind it, in the order the shapes
  * are found. Lines are a pixel wide. */
 typedef enum wgf_shape3d_kind_t {

@@ -15,7 +15,7 @@
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Asset, Camera3d, Color, ColorStock, Debug, Draw, Keyboard, KeyboardKey, Light, LightType, Loop,
-    Material, MaterialShading, Mesh, Model, Probe, Render, Resource, ResourceStatus, Stage3d, Window, attach,
+    Material, MaterialShading, Mesh, Model, Probe, Render, Resource, ResourceStatus, Layer3d, Window, attach,
 } from "./wgf-typed.js";
 import { Presentation, PresentationMode, WindowFlag } from "./wgf-typed.js";
 
@@ -36,23 +36,23 @@ const statusNames = {
     [ResourceStatus.PENDING]: "pending", [ResourceStatus.READY]: "ready", [ResourceStatus.FAILED]: "failed",
 };
 
-const g = { stage: 0, camera: 0, robot: 0, started: false, paused: false, clip: -1, since: 0, angle: 0 };
+const g = { layer: 0, camera: 0, robot: 0, started: false, paused: false, clip: -1, since: 0, angle: 0 };
 
 function init() {
     Asset.setHost("assets");
     Render.setClearColor(Color.make(24, 26, 34, 255));
 
     g.camera = Camera3d.create();
-    g.stage = Stage3d.create();
-    Stage3d.setCamera(g.stage, g.camera);
-    Stage3d.setAmbient(g.stage, Color.get(ColorStock.WHITE), 0.35);
+    g.layer = Layer3d.create();
+    Layer3d.setCamera(g.layer, g.camera);
+    Layer3d.setAmbient(g.layer, Color.get(ColorStock.WHITE), 0.35);
 
     const sun = Light.create(LightType.DIRECTIONAL);
     Actor.lookAt(sun, -0.4, -1.0, -0.6, 0, 1, 0); // from the origin, shining that way
     Light.setIntensity(sun, 2.5);
     Light.setShadowCasting(sun, true);
     Light.setShadowDistance(sun, 20);
-    Actor.setParent(sun, g.stage);
+    Actor.setParent(sun, g.layer);
 
     // The ground: a generated mesh, with a material of its own.
     const plane = Mesh.createPlane(40, 40, 0);
@@ -63,13 +63,13 @@ function init() {
     Material.setFloat(material, "roughness", 0.9);
     Model.setMaterial(ground, -1, material); // -1: every slot
     Resource.release(material);
-    Actor.setParent(ground, g.stage);
+    Actor.setParent(ground, g.layer);
 
     // The robot: its file starts loading now, and the model draws once it is READY.
     const mesh = Mesh.create(PATH);
     g.robot = Model.create(mesh);
     Resource.release(mesh);
-    Actor.setParent(g.robot, g.stage);
+    Actor.setParent(g.robot, g.layer);
 }
 
 // Once the file is READY: its clips are there, found by name.
@@ -106,7 +106,7 @@ function frame() {
     Actor.setPosition(g.camera, 9 * Math.sin(g.angle), 4, 9 * Math.cos(g.angle));
     Actor.lookAt(g.camera, 0, 1.8, 0, 0, 1, 0);
 
-    Stage3d.draw(g.stage);
+    Layer3d.draw(g.layer);
 
     const white = Color.get(ColorStock.RAYWHITE);
     const gray = Color.get(ColorStock.LIGHTGRAY);

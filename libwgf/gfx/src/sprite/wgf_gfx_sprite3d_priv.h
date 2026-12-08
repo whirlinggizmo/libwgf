@@ -8,8 +8,8 @@
 #include "wgf_mat4.h"
 #include "wgf_vec3.h"
 
-/* Sprites on a 3D stage (wgf_gfx_sprite3d.c): libwgt's sprite geometry in a scene
- * (wgrender-c's sprite3d), what a stage3d's draw records into the sprite batch. */
+/* Sprites on a 3D layer (wgf_gfx_sprite3d.c): libwgt's sprite geometry in a scene
+ * (wgrender-c's sprite3d), what a layer3d's draw records into the sprite batch. */
 
 /* The billboards' axes for a camera placed by `camera_world`. */
 wgf_gfx_priv_sprite_view_t wgf_gfx_priv_sprite_view_of(wgf_mat4_t camera_world);

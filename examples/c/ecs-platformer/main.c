@@ -12,7 +12,7 @@
 #include "wgf_motion.h"
 #include "wgf_render.h"
 #include "wgf_shape2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_text.h"
 #include "wgf_window.h"
 #include "wgf_world.h"
@@ -87,9 +87,9 @@ static void init(void *user)
     int r, c;
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(16, 18, 30, 255));
-    world = wgf_stage2d_create();
+    world = wgf_layer2d_create();
     camera = wgf_camera2d_create();
-    wgf_stage2d_set_camera(world, camera);
+    wgf_layer2d_set_camera(world, camera);
 
     for (r = 0; r < ROWS; r++) { /* the grid: solid cells, drawn */
         for (c = 0; c < COLUMNS; c++) {
@@ -194,7 +194,7 @@ static void frame(void *user)
     snprintf(text, sizeof(text), "libwgf: ecs-platformer   coins %d of %d%s", coins_taken, coins_taken + coins_left,
              wgf_arcade2d_is_grounded(hero) ? "" : "   (in the air)");
     wgf_text_set_string(label, text);
-    wgf_stage2d_draw(world);
+    wgf_layer2d_draw(world);
 }
 
 int main(void)

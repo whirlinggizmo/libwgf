@@ -5,17 +5,17 @@
 
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "sokol_gfx.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_light.h"
 #include "wgf_mat4.h"
 #include "wgf_material.h"
 #include "wgf_vec3.h"
 
 /* Shadow maps, libwgt's (wgrender's wgr_shadow): once a frame, before anything is shaded,
- * each casting light of the frame's first stage draw with any (up to 4) draws the casters
+ * each casting light of the frame's first layer draw with any (up to 4) draws the casters
  * into its layer of one depth array, and the model shader compares each surface against it
  * through a comparison sampler. A part (wgf_gfx_shadow.c), installed by the first light set
- * to cast, so an application that never casts doesn't link any of it: the stage records what the pass
+ * to cast, so an application that never casts doesn't link any of it: the layer records what the pass
  * requires as it draws (each light's shadow settings, each part's casting and receiving, and
  * the casters out of view whose shadows reach it), and binds what the pass made, or an
  * empty map when actors didn't cast. */
@@ -53,7 +53,7 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_spot(wgf_vec3_t position, wgf_
                                                        float distance, float near_plane, int map_size);
 
 /* How far a casting light's shadows reach: its distance, or a spot's range when nearer. */
-static inline float wgf_gfx_priv_shadow_reach(const wgf_gfx_priv_stage3d_light_t *light)
+static inline float wgf_gfx_priv_shadow_reach(const wgf_gfx_priv_layer3d_light_t *light)
 {
     return light->type == WGF_LIGHT_TYPE_SPOT && light->range > 0.0f && light->range < light->shadow_distance
                ? light->range
@@ -74,8 +74,8 @@ typedef struct wgf_gfx_priv_shadow_slot_t {
     float near_z, far_z;
 } wgf_gfx_priv_shadow_slot_t;
 
-/* What a stage draw requires to shade with the frame's shadows: valid once the pass drew its
- * casting lights' maps (a light's slot is its stage3d light's `shadow_slot`). */
+/* What a layer draw requires to shade with the frame's shadows: valid once the pass drew its
+ * casting lights' maps (a light's slot is its layer3d light's `shadow_slot`). */
 typedef struct wgf_gfx_priv_shadow_binding_t {
     bool valid;
     sg_view map;
@@ -85,42 +85,42 @@ typedef struct wgf_gfx_priv_shadow_binding_t {
     bool flipped; /* the map's first row is its top */
 } wgf_gfx_priv_shadow_binding_t;
 
-/* The stage draw the pass draws for, from the stage (wgf_gfx_stage3d.c): the frame's first
+/* The layer draw the pass draws for, from the layer (wgf_gfx_layer3d.c): the frame's first
  * with a casting light, something that casts, and something that receives. Its camera, its
  * casting lights a slot each, its items (into the frame's), and where the pass places its
  * maps. False when there isn't one. */
 typedef struct wgf_gfx_priv_shadow_frame_t {
     wgf_gfx_priv_shadow_camera_t camera;
-    const wgf_gfx_priv_stage3d_light_t *lights[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
+    const wgf_gfx_priv_layer3d_light_t *lights[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
     int light_count;
     int first, count;
     wgf_gfx_priv_shadow_binding_t *binding;
 } wgf_gfx_priv_shadow_frame_t;
-bool wgf_gfx_priv_stage3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out);
+bool wgf_gfx_priv_layer3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out);
 
 /* Item `item` of the frame's as a caster: an opaque part of a model that casts, its box in
- * the stage, its primitive (its `skin` SG_INVALID_ID unless it is drawn skinned), and its
+ * the layer, its primitive (its `skin` SG_INVALID_ID unless it is drawn skinned), and its
  * material; where it stands is its record in the frame's instance texture
- * (wgf_gfx_priv_stage3d_record). False for any other. */
-bool wgf_gfx_priv_stage3d_caster(int item, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_gfx_priv_mesh_primitive_t *primitive,
+ * (wgf_gfx_priv_layer3d_record). False for any other. */
+bool wgf_gfx_priv_layer3d_caster(int item, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_gfx_priv_mesh_primitive_t *primitive,
                                  wgf_material_t *material);
 /* Whether casters `a` and `b` can go up as one draw: the same mesh, primitive, and material
  * (what the depth pass binds and alpha-tests with). */
-bool wgf_gfx_priv_stage3d_same_caster(int a, int b);
+bool wgf_gfx_priv_layer3d_same_caster(int a, int b);
 /* Item `item`'s record in the frame's instance texture (model parts are numbered in drawing
  * order, so a run's are consecutive); -1 for an item with none. */
-int wgf_gfx_priv_stage3d_record(int item);
+int wgf_gfx_priv_layer3d_record(int item);
 /* The frame's instance records, written before the passes: false when there aren't any, or
  * they didn't fit (models aren't drawn then). */
-bool wgf_gfx_priv_stage3d_instances(sg_view *view, sg_sampler *sampler);
+bool wgf_gfx_priv_layer3d_instances(sg_view *view, sg_sampler *sampler);
 /* The frame's joint matrices, which a skinned caster's are among (its record specifies where):
  * false when they weren't written (no skin drawn, or they didn't fit: a skinned part isn't drawn). */
-bool wgf_gfx_priv_stage3d_joints(sg_view *view, sg_sampler *sampler);
+bool wgf_gfx_priv_layer3d_joints(sg_view *view, sg_sampler *sampler);
 
 /* The shadow part's blob source, set as a model is first given a blob (wgf_model_set_shadow_shape):
- * a blob's mesh and material, which the stage's draw flattens and places under each model casting
- * one. Until then the stage doesn't cast any blob, or link what makes one. */
-void wgf_gfx_priv_stage3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material));
+ * a blob's mesh and material, which the layer's draw flattens and places under each model casting
+ * one. Until then the layer doesn't cast any blob, or link what makes one. */
+void wgf_gfx_priv_layer3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material));
 
 /* The part installed: the first light set to cast. */
 void wgf_gfx_priv_shadow_install(void);

@@ -5,7 +5,7 @@
 #include "wgf_app.h"
 #include "wgf_asset.h"
 #include "wgf_behavior.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_world.h"
@@ -41,7 +41,7 @@ static void init(void *user)
     wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
     wgf_random_set_seed(7);
-    world = wgf_stage2d_create();
+    world = wgf_layer2d_create();
     scene = wgf_scene_create("scenes/field.scene");
 }
 
@@ -68,7 +68,7 @@ static void frame(void *user)
     if (status == WGF_RESOURCE_STATUS_READY && !made) {
         made = true;
         wgf_scene_instantiate(scene, world);
-        ship = wgf_stage2d_find(world, "ship"); /* found once, its handle retained */
+        ship = wgf_layer2d_find(world, "ship"); /* found once, its handle retained */
         spark_prefab = wgf_scene_find_prefab(scene, "spark"); /* and the prefab it sparks */
     } else if (status == WGF_RESOURCE_STATUS_FAILED && !made) {
         made = true;
@@ -86,7 +86,7 @@ static void frame(void *user)
         }
         read_events();
     }
-    wgf_stage2d_draw(world);
+    wgf_layer2d_draw(world);
     wgf_draw_text(0, "libwgf: ecs-scene", 12, 12, 20, WGF_COLOR_WHITE);
 }
 

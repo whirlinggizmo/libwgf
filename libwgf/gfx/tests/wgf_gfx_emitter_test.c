@@ -13,8 +13,8 @@
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
 #include "wgf_random.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 
 /* Particle emitters on sokol's dummy backend (a headless build), libwgt's emitter test
  * (wgrender's): spawning by rate and burst, lives, the ring's limit, seeds, the velocity
@@ -22,7 +22,7 @@
  * circle, flipbooks, and moving -- the trail along a move, velocity inherited, a skipped
  * trail -- with the position its actor's; and libwgf's own: velocity turned with the actor,
  * the default seed drawn from wgf_random, ending, lingering, and an emitter drawn on a 3D
- * stage and a 2D one. helix-raylib's: wander, orbit, pulse, shells, local space, and
+ * layer and a 2D one. helix-raylib's: wander, orbit, pulse, shells, local space, and
  * alignment to motion, their particles worked out as vs_particle does
  * (wgf_gfx_priv_emitter_particle_now). The frame update is the parts'
  * (wgf_core_priv_part_update), as the runtime runs it. Pixels: wgf_gfx_emitter_web_test. */
@@ -446,10 +446,10 @@ static void test_turned(void)
 /* Ending, and lingering. */
 static void test_ending(void)
 {
-    const wgf_actor_t stage = wgf_stage2d_create(), ship = wgf_actor_create();
+    const wgf_actor_t layer = wgf_layer2d_create(), ship = wgf_actor_create();
     const wgf_actor_t boom = wgf_emitter2d_create(), flame = wgf_emitter2d_create();
     wgf_actor_t left;
-    wgf_actor_set_parent(boom, stage);
+    wgf_actor_set_parent(boom, layer);
     expect(wgf_emitter2d_set_ending(boom, true) && wgf_emitter2d_is_ending(boom), "ending");
     update(0.1f);
     expect(wgf_actor_get_kind(boom) == WGF_ACTOR_KIND_EMITTER2D, "no particle yet: waits for its first");
@@ -459,47 +459,47 @@ static void test_ending(void)
     update(0.3f);
     expect(wgf_actor_get_kind(boom) == WGF_ACTOR_KIND_NONE, "ended with its last particle");
 
-    /* lingering: its ship destroyed, the flame's particles finish at the stage's top */
-    wgf_actor_set_parent(ship, stage);
+    /* lingering: its ship destroyed, the flame's particles finish at the layer's top */
+    wgf_actor_set_parent(ship, layer);
     wgf_actor_set_parent(flame, ship);
     wgf_actor_set_position(ship, 40, 30, 0);
     expect(wgf_emitter2d_set_lingering(flame, true) && wgf_emitter2d_is_lingering(flame), "lingering");
     expect(wgf_emitter2d_set_life(flame, 1, 1) && wgf_emitter2d_set_rate(flame, 100), "a rate");
     update(0.2f);
     wgf_actor_destroy(ship, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_actor_get_kind(flame) == WGF_ACTOR_KIND_NONE && wgf_actor_get_child_count(stage) == 0,
+    expect(wgf_actor_get_kind(flame) == WGF_ACTOR_KIND_NONE && wgf_actor_get_child_count(layer) == 0,
            "the ship and its flame gone");
     update(0.1f);
-    left = wgf_actor_get_child(stage, 0);
+    left = wgf_actor_get_child(layer, 0);
     expect(wgf_actor_get_kind(left) == WGF_ACTOR_KIND_EMITTER2D && wgf_emitter2d_get_count(left) == 20 &&
                !wgf_emitter2d_is_emitting(left) && wgf_emitter2d_is_ending(left) &&
                fabsf(wgf_actor_get_position(left).x - 40.0f) < 1e-3f,
-           "its particles at the stage's top, where it was, not emitting, ending");
+           "its particles at the layer's top, where it was, not emitting, ending");
     update(1.0f);
     expect(wgf_actor_get_kind(left) == WGF_ACTOR_KIND_NONE, "and gone with them");
 
     /* not lingering, or nothing alive: gone with its actor */
     {
         const wgf_actor_t quiet = wgf_emitter2d_create();
-        wgf_actor_set_parent(quiet, stage);
+        wgf_actor_set_parent(quiet, layer);
         wgf_emitter2d_set_lingering(quiet, true);
         wgf_actor_destroy(quiet, WGF_ACTOR_DESTROY_CHILDREN);
         update(0.1f);
-        expect(wgf_actor_get_child_count(stage) == 0, "nothing alive: nothing left");
+        expect(wgf_actor_get_child_count(layer) == 0, "nothing alive: nothing left");
     }
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* Emitters drawn: 3D ones on a 3D stage and a 2D one on a 2D stage, each a draw, and none
- * hidden or on the other's stage. */
+/* Emitters drawn: 3D ones on a 3D layer and a 2D one on a 2D layer, each a draw, and none
+ * hidden or on the other's layer. */
 static void test_drawing(void)
 {
-    const wgf_actor_t world = wgf_stage3d_create(), camera = wgf_camera3d_create(), flat = wgf_stage2d_create();
+    const wgf_actor_t world = wgf_layer3d_create(), camera = wgf_camera3d_create(), flat = wgf_layer2d_create();
     const wgf_actor_t fire = wgf_emitter3d_create(), smoke = wgf_emitter3d_create();
     const wgf_actor_t confetti = wgf_emitter2d_create();
     wgf_actor_set_position(camera, 0, 2, 10);
     wgf_actor_set_parent(camera, world);
-    wgf_stage3d_set_camera(world, camera);
+    wgf_layer3d_set_camera(world, camera);
     wgf_emitter3d_set_alpha_mode(smoke, WGF_ALPHA_MODE_BLEND, 0);
     wgf_actor_set_parent(fire, world);
     wgf_actor_set_parent(smoke, world);
@@ -509,22 +509,22 @@ static void test_drawing(void)
     wgf_emitter2d_burst(confetti, 50);
     wgf_platform_priv_set_size(64, 64);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(world);
-    wgf_stage2d_draw(flat);
+    wgf_layer3d_draw(world);
+    wgf_layer2d_draw(flat);
     wgf_gfx_priv_end_frame();
     expect(wgf_gfx_priv_emitter_get_draw_count() == 3, "a draw each");
     wgf_actor_set_visible(fire, false);
     wgf_actor_set_parent(confetti, world);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(world);
-    wgf_stage2d_draw(flat);
+    wgf_layer3d_draw(world);
+    wgf_layer2d_draw(flat);
     wgf_gfx_priv_end_frame();
-    expect(wgf_gfx_priv_emitter_get_draw_count() == 1, "hidden, or a 2D one on a 3D stage: none");
+    expect(wgf_gfx_priv_emitter_get_draw_count() == 1, "hidden, or a 2D one on a 3D layer: none");
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* The quad's axes before spin: a 2D stage's (right, and up the screen, -y) and a 3D
+/* The quad's axes before spin: a 2D layer's (right, and up the screen, -y) and a 3D
  * camera's looking down -z. */
 static const wgf_vec3_t SCREEN_X = {1, 0, 0}, SCREEN_UP_2D = {0, -1, 0}, SCREEN_UP_3D = {0, 1, 0};
 
@@ -587,7 +587,7 @@ static void test_behavior_settings(void)
 }
 
 /* Wander: off the path by at most twice its distance an axis (its course's two waves),
- * starting on it, none across a 2D stage's depth, and the same for the same seed. */
+ * starting on it, none across a 2D layer's depth, and the same for the same seed. */
 static void test_wander(void)
 {
     float now[6], again[6], born[4], motion[4], shape[4];
@@ -631,7 +631,7 @@ static void test_wander(void)
     wgf_actor_destroy(c, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* Orbit: the distance from the axis preserved, the angle advancing at its speed: on a 2D stage
+/* Orbit: the distance from the axis preserved, the angle advancing at its speed: on a 2D layer
  * clockwise on screen about where the emitter was; in 3D about its velocity's line (up,
  * with none), counterclockwise seen from above. */
 static void test_orbit(void)
@@ -938,14 +938,14 @@ static void test_aligned(void)
     wgf_actor_destroy(deep, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* Every behavior at once, drawn: on a 2D stage and a 3D one. */
+/* Every behavior at once, drawn: on a 2D layer and a 3D one. */
 static void test_behaviors_drawn(void)
 {
-    const wgf_actor_t world = wgf_stage3d_create(), camera = wgf_camera3d_create(), flat = wgf_stage2d_create();
+    const wgf_actor_t world = wgf_layer3d_create(), camera = wgf_camera3d_create(), flat = wgf_layer2d_create();
     const wgf_actor_t deep = wgf_emitter3d_create(), thin = wgf_emitter2d_create();
     wgf_actor_set_position(camera, 0, 2, 10);
     wgf_actor_set_parent(camera, world);
-    wgf_stage3d_set_camera(world, camera);
+    wgf_layer3d_set_camera(world, camera);
     wgf_actor_set_parent(deep, world);
     wgf_actor_set_parent(thin, flat);
     wgf_emitter3d_set_wander(deep, 1, 1);
@@ -963,8 +963,8 @@ static void test_behaviors_drawn(void)
     update(0.1f);
     wgf_platform_priv_set_size(64, 64);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(world);
-    wgf_stage2d_draw(flat);
+    wgf_layer3d_draw(world);
+    wgf_layer2d_draw(flat);
     wgf_gfx_priv_end_frame();
     expect(wgf_gfx_priv_emitter_get_draw_count() == 2, "drawn with every behavior");
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);

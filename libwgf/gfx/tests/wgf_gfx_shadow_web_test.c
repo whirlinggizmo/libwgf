@@ -13,7 +13,7 @@
 #include "wgf_mesh.h"
 #include "wgf_model.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 #include "wgf_web_canvas.h"
 
@@ -61,9 +61,9 @@ static int shadow_start(void)
 
 static wgf_actor_t floor_model;
 
-static wgf_actor_t pillar_stage(wgf_actor_t light, float pillar_y)
+static wgf_actor_t pillar_layer(wgf_actor_t light, float pillar_y)
 {
-    const wgf_actor_t room = wgf_stage3d_create(), eye = wgf_camera3d_create();
+    const wgf_actor_t room = wgf_layer3d_create(), eye = wgf_camera3d_create();
     const wgf_mesh_t floor_mesh = wgf_mesh_create_plane(40, 40, 0), pillar_mesh = wgf_mesh_create_cube(0.12f, 3, 0.12f);
     const wgf_actor_t pillar = wgf_model_create(pillar_mesh);
     floor_model = wgf_model_create(floor_mesh);
@@ -75,9 +75,9 @@ static wgf_actor_t pillar_stage(wgf_actor_t light, float pillar_y)
     wgf_actor_set_position(eye, 1, 10, 0);
     wgf_actor_look_at(eye, 1, 0, 0, 0, 0, -1);
     wgf_actor_set_parent(eye, room);
-    wgf_stage3d_set_camera(room, eye);
-    wgf_stage3d_set_tonemap(room, WGF_STAGE3D_TONEMAP_NONE, 0);
-    wgf_stage3d_set_ambient(room, WGF_COLOR_WHITE, 0.05f);
+    wgf_layer3d_set_camera(room, eye);
+    wgf_layer3d_set_tonemap(room, WGF_LAYER3D_TONEMAP_NONE, 0);
+    wgf_layer3d_set_ambient(room, WGF_COLOR_WHITE, 0.05f);
     wgf_actor_set_parent(light, room);
     wgf_actor_set_parent(floor_model, room);
     wgf_actor_set_position(pillar, 0, pillar_y, 0);
@@ -85,11 +85,11 @@ static wgf_actor_t pillar_stage(wgf_actor_t light, float pillar_y)
     return room;
 }
 
-static void draw(wgf_actor_t stage)
+static void draw(wgf_actor_t layer)
 {
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
 }
 
@@ -109,7 +109,7 @@ static void run_test(void)
     wgf_light_set_shadow_casting(light, true);
     wgf_light_set_shadow_map_size(light, 1024);
     wgf_light_set_shadow_distance(light, 11.0f);
-    room = pillar_stage(light, 1.5f);
+    room = pillar_layer(light, 1.5f);
     draw(room);
     start = shadow_start();
     printf("spot: the shadow starts %.2f units past the foot\n", (start - 100) / 100.0);
@@ -124,7 +124,7 @@ static void run_test(void)
     wgf_light_set_shadow_casting(light, true);
     wgf_light_set_shadow_map_size(light, 1024);
     wgf_light_set_shadow_distance(light, 20.0f);
-    room = pillar_stage(light, 1.5f);
+    room = pillar_layer(light, 1.5f);
     draw(room);
     start = shadow_start();
     printf("directional: the shadow starts %.2f units past the foot\n", (start - 100) / 100.0);
@@ -141,7 +141,7 @@ static void run_test(void)
     wgf_light_set_shadow_casting(light, true);
     wgf_light_set_shadow_map_size(light, 1024);
     wgf_light_set_shadow_distance(light, 20.0f);
-    room = pillar_stage(light, 12.5f);
+    room = pillar_layer(light, 12.5f);
     draw(room);
     printf("out of view: the floor under it reads %d, beside it %d\n", red_at(100, 200), red_at(150, 200));
     expect(red_at(100, 200) < 100 && red_at(150, 200) > 150, "a caster out of view still shadows the floor in it");

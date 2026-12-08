@@ -181,7 +181,7 @@ Asteroids (milestone 1), from step 0 of milestone 2: the clean-room rebuild (`..
 - **Workaround:** a lifetime longer than the particles'
 - **Cost:** two numbers in step by hand; the ship's exhaust vanishing with it
 - **Found by:** the adversarial review (its #8)
-- **Triage:** fixed in step 11: an emitter set ending destroys its actor once it has nothing left to emit and its last particle has died, and one set lingering, destroyed with particles alive, lets them finish at its stage's top (`wgf_emitter2d_set_ending`, `_set_lingering`, the 3D ones too; scene keys `ending=`, `lingering=`); the explosion prefab ends itself, its lifetime gone, and the ship's exhaust lingers
+- **Triage:** fixed in step 11: an emitter set ending destroys its actor once it has nothing left to emit and its last particle has died, and one set lingering, destroyed with particles alive, lets them finish at its layer's top (`wgf_emitter2d_set_ending`, `_set_lingering`, the 3D ones too; scene keys `ending=`, `lingering=`); the explosion prefab ends itself, its lifetime gone, and the ship's exhaust lingers
 
 ### Asteroids: spawning is four lines each time, and a missed `snap` is a trap
 
@@ -423,7 +423,7 @@ Racer (milestone 2), from step 4: the game-developer session that wrote the driv
 ### Racer: what worked (seven notes)
 
 - **Where:** the racer's session's #13
-- **Missing:** nothing. A lap recorded on the debug desktop build replayed frame-exact headless, in a browser, and against both release exports, across hxcpp's and JS's float math; the recorder took synthetic and real input alike, its probe comments making expectations quick to write; the car and gates are prefabs of generated meshes, placed by `spawnPrefab`; collider triggers worked on a 3D stage with a layer and mask; actions read well (`getBindingText` made the prompt); EXPAND with `Presentation.getVisible` anchored the HUD in two lines; and it all compiled and ran first build, its web export 258 KB gzipped (77 calls in its trimmed host), both exports smoke-tested in 23 s
+- **Missing:** nothing. A lap recorded on the debug desktop build replayed frame-exact headless, in a browser, and against both release exports, across hxcpp's and JS's float math; the recorder took synthetic and real input alike, its probe comments making expectations quick to write; the car and gates are prefabs of generated meshes, placed by `spawnPrefab`; collider triggers worked on a 3D layer with a layer and mask; actions read well (`getBindingText` made the prompt); EXPAND with `Presentation.getVisible` anchored the HUD in two lines; and it all compiled and ran first build, its web export 258 KB gzipped (77 calls in its trimmed host), both exports smoke-tested in 23 s
 - **Workaround:** none
 - **Cost:** none
 - **Found by:** the racer's session
@@ -571,7 +571,7 @@ Racer (milestone 2), from step 6: the game-developer session's part 3, the track
 ### Racer: what worked on glTF (three notes)
 
 - **Where:** the racer's session's G1, G5, G8
-- **Missing:** nothing. Loading a glTF and making collision from its nodes was a few lines and worked the first time (nodes found by path, a mesh body over a node's subtree, a sensor under a node); glTF linked for hxcpp and the trimmed web host with nothing done; the stage draws 280 trees and 15 file nodes where it drew 763 models; a hand-written .glb loaded as glTF says (winding, 32-bit indices, flat normals, linear colors). The faster car on a seamless road (G5) was the better geometry's, and the driver tool's to absorb; the track's file outside the web budget (G8) is fair, the budget counting the program
+- **Missing:** nothing. Loading a glTF and making collision from its nodes was a few lines and worked the first time (nodes found by path, a mesh body over a node's subtree, a sensor under a node); glTF linked for hxcpp and the trimmed web host with nothing done; the layer draws 280 trees and 15 file nodes where it drew 763 models; a hand-written .glb loaded as glTF says (winding, 32-bit indices, flat normals, linear colors). The faster car on a seamless road (G5) was the better geometry's, and the driver tool's to absorb; the track's file outside the web budget (G8) is fair, the budget counting the program
 - **Workaround:** none
 - **Cost:** none
 - **Found by:** the racer's session
@@ -834,7 +834,7 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 - **Workaround:** three rectangles the game's shader leaves alone, set each frame from the HUD's layout; the speed on a panel so its clear patch reads as one
 - **Cost:** under an hour
 - **Found by:** the racer's session (its S3)
-- **Triage:** milestone 2.5 (ROADMAP.md, "From the racer's friction"): effects applied mid-frame, or an effect over the stages alone
+- **Triage:** milestone 2.5 (ROADMAP.md, "From the racer's friction"): effects applied mid-frame, or an effect over the layers alone
 
 ### Racer: a read-back's stall put a race frame over 33 ms
 
@@ -849,7 +849,7 @@ Racer (milestone 2), from step 12: the game-developer session's part 8, a rear-v
 
 - **Where:** the mirror shown left-right flipped (its S2); the speed effect's shader packed by the game's own `tools/pack_shaders.py`, which must find libwgf's `pack_shader.py` itself (its S1)
 - **Missing:** a flip where a texture is drawn, and a header saying a negative scale mirrors a sprite (it does); `wgf build` and `wgf serve` packing a game's `shaders/*.glsl`
-- **Workaround:** a sprite of the target scaled -1 on a 2D stage of its own; the game's tool takes `--libwgf`, `$LIBWGF`, or a checkout beside it, and `--check`s the packed file
+- **Workaround:** a sprite of the target scaled -1 on a 2D layer of its own; the game's tool takes `--libwgf`, `$LIBWGF`, or a checkout beside it, and `--check`s the packed file
 - **Cost:** under an hour together
 - **Found by:** the racer's session (its S1, S2)
 - **Triage:** milestone 2.5 (ROADMAP.md, "From the racer's friction"): a negative source width to `wgf_draw_texture_region` or a sprite's flip, the sprite header's sentence, and the `wgf` tool packing shaders

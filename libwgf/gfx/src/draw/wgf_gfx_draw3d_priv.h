@@ -10,7 +10,7 @@
 
 /* Immediate mode's 3D geometry (wgf_gfx_draw3d.c), wgrender's shape3d's, recorded into
  * the frame's sokol_gl recording through whatever projection and model-view are loaded:
- * shared by wgf_draw.h's 3D calls and a stage's 3D shape actors. The rectangle and the
+ * shared by wgf_draw.h's 3D calls and a layer's 3D shape actors. The rectangle and the
  * circle are in the local x-y plane, about the origin. */
 void wgf_gfx_priv_draw3d_line(float x0, float y0, float z0, float x1, float y1, float z1, wgf_color_t color);
 void wgf_gfx_priv_draw3d_cube(float cx, float cy, float cz, float width, float height, float length,
@@ -26,7 +26,7 @@ bool wgf_gfx_priv_draw3d_is_on(void);
 /* A model as it stands this frame (wgf_gfx_draw_model.c), what immediate mode's model draws
  * read and a test checks: each primitive of its mesh (or, a file's root, of each of its
  * tree's visible nodes) passed to `posed` as its vertices' places in the world (3 floats
- * each, `vertex_count` of them; skinned on the CPU as its skin poses it, with the stage's
+ * each, `vertex_count` of them; skinned on the CPU as its skin poses it, with the layer's
  * joint matrices) and its triangles' indices. The places are immediate mode's scratch,
  * good until `posed` returns. False for a handle that isn't a model, or a model with
  * nothing READY to pose (a file's root before its tree is made). */

@@ -14,7 +14,7 @@ extern "C" {
 /* Components: the simulation's data on an actor, run each tick by libwgf's systems
  * (wgf_world.h).
  *
- * Any actor of any kind can carry components, a 2D stage's UI actors and cameras included. libwgf
+ * Any actor of any kind can carry components, a 2D layer's UI actors and cameras included. libwgf
  * has one kind of object, the actor, arranged like Godot's tree and given components like Unity's
  * (https://github.com/whirlinggizmo/libwgf/blob/main/docs/SPEC.md):
  * - What an actor draws is its kind: a shape, a sprite, a model.

@@ -13,7 +13,7 @@ A gap that libwgf is to close is a ROADMAP item (ROADMAP.md, "Defold as a second
 
 ## What each is
 
-- **libwgf** is a game framework in C, retained mode: an application creates actors (sprites, models, text, lights, cameras) in trees under stages, and the library retains them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
+- **libwgf** is a game framework in C, retained mode: an application creates actors (sprites, models, text, lights, cameras) in trees under layers, and the library retains them, places them, culls them, and draws them each frame. Games are written in JS or TypeScript through its JS binding, or in C; other languages through bindings of their own. One wasm module in a page; sokol underneath.
 - **Defold** is a game engine in C++, retained mode: game objects with components in collections, scripted in Lua and sent messages by URL. A render script in Lua controls every pass. It is built by `bob.jar` or its editor, and native extensions by a build server.
 - **Godot** is a game engine in C++ with a full editor, retained mode: nodes in scenes, scripted in GDScript, C#, or C++ through GDExtension. Three renderers (Forward+, Mobile, Compatibility); the web uses Compatibility.
 - **helix-raylib** is raylib 5.5's API in Haxe, immediate mode: an application draws what it wants each frame (`DrawTexture`, `DrawModel`) and maintains its own structure. In a page it is JS on WebGL2, without wasm; natively, hxcpp on SDL3 with sokol (GL 4.1) or SDL_GPU (Vulkan, D3D12, Metal). It is one engine over helix's libraries (platform, services, formats, math, geometry, tweens, Jolt, Box2D).
@@ -30,7 +30,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **License** | zlib | Defold License (Apache 2.0 with 4(a)): games may be sold, an engine derived from it may not | MIT | its own repository's |
 | **Engine written in** | C (C++ only for Jolt and RmlUi) | C++ | C++ | Haxe |
 | **Games written in** | JS and TypeScript (the JS binding), C; other languages through their own bindings of `libwgf-api.json` | Lua (LuaJIT natively, Lua 5.1 on the web); C and C++ in native extensions | GDScript, C# (not on the web), C++ through GDExtension, and others through GDExtension bindings | Haxe |
-| **Retained or immediate** | both: actors on stages, and immediate drawing | retained: game objects, components, collections | retained: nodes in scenes | immediate (raylib's API) |
+| **Retained or immediate** | both: actors on layers, and immediate drawing | retained: game objects, components, collections | retained: nodes in scenes | immediate (raylib's API) |
 | **Editor** | none: text files (scenes, prefabs), `wgf new` and `wgf serve` | a scene editor (2D, 3D, GUI, particles), curves, a code editor, a debugger | a full editor: scenes, scripts, shaders (visual too), animation, a debugger, a profiler | none |
 | **Build** | CMake; the `wgf` tool for games | `bob.jar` or the editor; native extensions on a build server (Extender) | the editor's export templates | Haxe's compilers (JS, hxcpp) |
 | **XR** | none | none | OpenXR, WebXR | raylib's VR stereo |
@@ -84,11 +84,11 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Lightmaps** | none (ROADMAP: deferred) | none | LightmapGI | none |
 | **Fog** | none | none built in | depth, height, volumetric | none |
 | **Decals** | none | none | Decal | none |
-| **3D sprites and text** | sprites and text on a 3D stage, billboarded or not | the label component (world-space text) | Sprite3D, Label3D | raylib's billboards |
+| **3D sprites and text** | sprites and text on a 3D layer, billboarded or not | the label component (world-space text) | Sprite3D, Label3D | raylib's billboards |
 | **Render targets** | 8-bit, as textures, with a stencil | color and depth, MSAA, resized | SubViewport, any format | render textures |
 | **Custom shaders** | a `.wgfshader` (GLSL through sokol-shdc), surface or screen | GLSL `.vp`/`.fp`, translated per backend | Godot's shading language, visual shaders | raylib's shaders |
 | **Compute shaders** | none | `render.dispatch_compute` | RenderingDevice (not in Compatibility) | none |
-| **Render pipeline** | fixed: stages drawn in order | a Lua render script controls every pass | Forward+, Mobile, Compatibility; a compositor | the application's own calls |
+| **Render pipeline** | fixed: layers drawn in order | a Lua render script controls every pass | Forward+, Mobile, Compatibility; a compositor | the application's own calls |
 | **Generated meshes** | plane, cube, sphere, cylinder, cone, capsule, torus; meshes from arrays, changed in place | meshes from buffers | primitive meshes, ArrayMesh, SurfaceTool, ImmediateMesh | `GenMesh*`, par_shapes |
 | **Global illumination** | the environment's light only | none | VoxelGI, SDFGI, LightmapGI | none |
 | **Reflection probes** | none | none | ReflectionProbe | none |
@@ -188,10 +188,10 @@ One row a feature, one column an engine; the rows are every feature any of the f
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
-| **Objects** | actors in trees under stages; enabled, visible, paused | game objects with components in collections | nodes in scenes | none: the game's own |
+| **Objects** | actors in trees under layers; enabled, visible, paused | game objects with components in collections | nodes in scenes | none: the game's own |
 | **Behaviors** | components and their systems; behaviors (a game's code on actors, by name) | scripts on game objects; messages by URL | scripts on nodes; signals | none |
 | **Scenes and prefabs** | text scene files, prefabs spawned | collections, factories, collection proxies | scenes instanced | none |
-| **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D stage; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
+| **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D layer; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
 | **Navigation** | none (ROADMAP: milestone 3) | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
 | **Events** | triggers, polled events | messages by URL | signals | none |
@@ -324,9 +324,9 @@ Actor.setPosition(player, at.x - base.x, at.y - base.y, at.z - base.z);
 // each frame: move only the platform
 Actor.setPosition(platform, x, y, 0);
 
-// leaving: back on the stage, where it is
+// leaving: back on the layer, where it is
 const now = Actor.getWorldPosition(player);
-Actor.setParent(player, stage);
+Actor.setParent(player, layer);
 Actor.setPosition(player, now.x, now.y, now.z);
 ```
 

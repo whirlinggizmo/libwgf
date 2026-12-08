@@ -18,8 +18,8 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -30,15 +30,15 @@
  * (console.timeStamp): "spritebench <case> <sprites>" as a case's measured frames begin,
  * "spritebench rest" as they end.
  *
- *   grid 2d            sprites on a 2D stage in a grid, one texture: the simplest case
+ *   grid 2d            sprites on a 2D layer in a grid, one texture: the simplest case
  *   grid 2d, 4 tex     the same, the texture changing from one sprite to the next: a 2D
- *                      stage preserves its order, so every sprite a batch (wgrender-c's
+ *                      layer preserves its order, so every sprite a batch (wgrender-c's
  *                      "texture switching is the cliff")
  *   particles 2d       sprites thrown up and falling, each moved every frame, 1/120 of them
  *                      replaced every frame (a 2 s life), blended
  *   emitter 2d         the same particles from one emitter, each written once at birth and
  *                      moved by the GPU
- *   field 3d           sprites scattered on the ground of a 3D stage under an orbiting
+ *   field 3d           sprites scattered on the ground of a 3D layer under an orbiting
  *                      camera, facings mixed as a game would (camera-facing coins, upright
  *                      trees turning about Y, flat decals), blended and sorted back to front
  *                      each frame, from one atlas: the instanced batch's case
@@ -79,7 +79,7 @@ typedef struct particle_t {
 } particle_t;
 
 static struct {
-    wgf_actor_t stage, emitter;
+    wgf_actor_t layer, emitter;
     wgf_actor_t world, camera; /* the 3D cases' */
     float radius, angle;
     wgf_actor_t sprites[MAX_SPRITES];
@@ -181,7 +181,7 @@ static void setup(void)
         wgf_emitter2d_set_size(b.emitter, 8, 8, 0);
         wgf_emitter2d_set_alpha_mode(b.emitter, WGF_ALPHA_MODE_BLEND, 0.5f);
         wgf_actor_set_position(b.emitter, SCREEN_W * 0.5f, SCREEN_H - 40.0f, 0);
-        wgf_actor_set_parent(b.emitter, b.stage);
+        wgf_actor_set_parent(b.emitter, b.layer);
         wgf_emitter2d_prewarm(b.emitter, 2.0f);
     } else {
         for (i = 0; i < count; i++) {
@@ -194,7 +194,7 @@ static void setup(void)
                 wgf_actor_set_position(b.sprites[i], 8.0f + (float)(i % side) * (SCREEN_W - 16.0f) / (float)side,
                                        8.0f + (float)(i / side) * (SCREEN_H - 16.0f) / (float)side, 0);
             }
-            wgf_actor_set_parent(b.sprites[i], b.stage);
+            wgf_actor_set_parent(b.sprites[i], b.layer);
         }
     }
     b.frame = 0;
@@ -242,11 +242,11 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(0x101420FFu);
-    b.stage = wgf_stage2d_create();
-    b.world = wgf_stage3d_create();
+    b.layer = wgf_layer2d_create();
+    b.world = wgf_layer3d_create();
     b.camera = wgf_camera3d_create();
     wgf_actor_set_parent(b.camera, b.world);
-    wgf_stage3d_set_camera(b.world, b.camera);
+    wgf_layer3d_set_camera(b.world, b.camera);
     for (i = 0; i < 4; i++) b.textures[i] = wgf_texture_create(paths[i]);
 }
 
@@ -282,9 +282,9 @@ static void frame(void *user)
     if (b.step >= CASES * COUNT_STEPS) return;
     update(wgf_loop_get_frame_delta_time());
     if (b.which >= CASE_FIELD) {
-        wgf_stage3d_draw(b.world);
+        wgf_layer3d_draw(b.world);
     } else {
-        wgf_stage2d_draw(b.stage);
+        wgf_layer2d_draw(b.layer);
     }
     b.frame++;
 }

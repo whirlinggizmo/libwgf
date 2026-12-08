@@ -22,8 +22,8 @@
 #include "wgf_shape2d.h"
 #include "wgf_shape3d.h"
 #include "wgf_sprite.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
 
@@ -36,7 +36,7 @@
  * frame by frame as the loop runs it, with mouse and touch events fed as the window's: hover
  * entered and left, the HUD over the world, a press on a 3D actor that doesn't capture and
  * a click, a press on a 2D actor that does, dragged off and let go (no click), the UI's
- * capture, a stage not drawn last frame, a click by touch, and edges a tick observes once. */
+ * capture, a layer not drawn last frame, a click by touch, and edges a tick observes once. */
 
 static int failures;
 
@@ -154,14 +154,14 @@ static void write_glb(const char *path)
 
 static void picking_3d(void)
 {
-    wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create(), cube, far_cube, side, ball, root;
+    wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create(), cube, far_cube, side, ball, root;
     wgf_mesh_t cube_mesh = wgf_mesh_create_cube(2, 2, 2), file_mesh;
     wgf_vec3_t o, d, forward;
     float hit[8];
 
-    wgf_actor_set_parent(camera, stage);
+    wgf_actor_set_parent(camera, layer);
     wgf_actor_set_position(camera, 0, 0, 5);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
 
     /* the screen's middle: along the camera's forward, from its near plane */
     o = wgf_camera3d_screen_to_origin(camera, 400, 300);
@@ -175,71 +175,71 @@ static void picking_3d(void)
 
     /* a cube model in the middle */
     cube = wgf_model_create(cube_mesh);
-    wgf_actor_set_parent(cube, stage);
+    wgf_actor_set_parent(cube, layer);
     memset(hit, 0x7f, sizeof(hit));
-    expect(wgf_stage3d_pick(stage, 400, 300, hit, 8) == cube, "the middle hits the cube");
+    expect(wgf_layer3d_pick(layer, 400, 300, hit, 8) == cube, "the middle hits the cube");
     expect(near(hit[0], 0) && near(hit[1], 0) && near(hit[2], 1) && near(hit[3], 0),
            "its normal: +z, toward the camera");
     expect(near(hit[4], 0) && near(hit[5], 0) && near(hit[6], 1), "its point: the front face's middle");
     expect(near(hit[7], 3.9f), "its distance: 3.9 from the near plane");
-    expect(wgf_stage3d_pick_ray(stage, 5, 0.5f, 0, -2, 0, 0, hit, 8) == cube && near(hit[0], 1) && near(hit[4], 1) &&
+    expect(wgf_layer3d_pick_ray(layer, 5, 0.5f, 0, -2, 0, 0, hit, 8) == cube && near(hit[0], 1) && near(hit[4], 1) &&
                near(hit[5], 0.5f) && near(hit[7], 2),
            "any ray: from the side, its time in the direction's lengths");
     {
         float some[3] = {9, 9, 9};
-        expect(wgf_stage3d_pick(stage, 400, 300, some, 3) == cube && near(some[2], 1), "as many as fit");
+        expect(wgf_layer3d_pick(layer, 400, 300, some, 3) == cube && near(some[2], 1), "as many as fit");
     }
 
     /* turned and scaled: its box first, then its triangles, in its own space */
     wgf_actor_set_scale(cube, 1, 1, 2);
-    expect(wgf_stage3d_pick(stage, 400, 300, hit, 8) == cube && near(hit[6], 2) && near(hit[7], 2.9f),
+    expect(wgf_layer3d_pick(layer, 400, 300, hit, 8) == cube && near(hit[6], 2) && near(hit[7], 2.9f),
            "scaled along z: the front face at 2");
     wgf_actor_set_scale(cube, 1, 1, 1);
 
     /* the nearest of several */
     far_cube = wgf_model_create(cube_mesh);
-    wgf_actor_set_parent(far_cube, stage);
+    wgf_actor_set_parent(far_cube, layer);
     wgf_actor_set_position(far_cube, 0, 0, -4);
     side = wgf_model_create(cube_mesh);
-    wgf_actor_set_parent(side, stage);
+    wgf_actor_set_parent(side, layer);
     wgf_actor_set_position(side, 10, 0, 0);
-    expect(wgf_stage3d_pick(stage, 400, 300, hit, 8) == cube, "the nearest of two in line");
+    expect(wgf_layer3d_pick(layer, 400, 300, hit, 8) == cube, "the nearest of two in line");
     wgf_actor_set_position(cube, 0, 0, -8); /* moved behind the other */
-    expect(wgf_stage3d_pick(stage, 400, 300, hit, 8) == far_cube && near(hit[6], -3), "moved behind: the other");
+    expect(wgf_layer3d_pick(layer, 400, 300, hit, 8) == far_cube && near(hit[6], -3), "moved behind: the other");
     wgf_actor_set_position(cube, 0, 0, 0);
     wgf_actor_set_pickable(cube, false);
-    expect(wgf_stage3d_pick(stage, 400, 300, NULL, 0) == far_cube && !wgf_actor_is_pickable(cube),
+    expect(wgf_layer3d_pick(layer, 400, 300, NULL, 0) == far_cube && !wgf_actor_is_pickable(cube),
            "not pickable: the ray goes through");
     expect(wgf_model_pick_ray(cube, 0, 0, 10, 0, 0, -1, hit, 8) && near(hit[6], 1),
            "a model tested alone: pickable or not");
     wgf_actor_set_pickable(cube, true);
     wgf_actor_set_visible(cube, false);
-    expect(wgf_stage3d_pick(stage, 400, 300, NULL, 0) == far_cube, "not visible: through");
+    expect(wgf_layer3d_pick(layer, 400, 300, NULL, 0) == far_cube, "not visible: through");
     wgf_actor_set_visible(cube, true);
     wgf_actor_set_enabled(cube, false);
-    expect(wgf_stage3d_pick(stage, 400, 300, NULL, 0) == far_cube, "not enabled: through");
+    expect(wgf_layer3d_pick(layer, 400, 300, NULL, 0) == far_cube, "not enabled: through");
     wgf_actor_set_enabled(cube, true);
 
     /* a 3D shape's sphere, nearer */
     ball = wgf_shape3d_create();
     wgf_shape3d_set_sphere(ball, 0.5f);
-    wgf_actor_set_parent(ball, stage);
+    wgf_actor_set_parent(ball, layer);
     wgf_actor_set_position(ball, 0, 0, 2);
-    expect(wgf_stage3d_pick(stage, 400, 300, hit, 8) == ball && near(hit[6], 2.5f) && near(hit[2], 1),
+    expect(wgf_layer3d_pick(layer, 400, 300, hit, 8) == ball && near(hit[6], 2.5f) && near(hit[2], 1),
            "a shape's sphere, in front");
     wgf_actor_destroy(ball, WGF_ACTOR_DESTROY_CHILDREN);
 
     /* a miss */
     memset(hit, 0x7f, sizeof(hit));
-    expect(wgf_stage3d_pick_ray(stage, 0, 10, 0, 0, 1, 0, hit, 8) == 0 && hit[0] == 0.0f && hit[4] == 0.0f &&
+    expect(wgf_layer3d_pick_ray(layer, 0, 10, 0, 0, 1, 0, hit, 8) == 0 && hit[0] == 0.0f && hit[4] == 0.0f &&
                hit[7] == 0.0f,
            "a ray up: nothing, its hit all 0");
-    expect(wgf_stage3d_pick(stage, 10, 10, NULL, 0) == 0, "a corner of the screen: nothing");
-    expect(wgf_stage3d_pick_ray(stage, 0, 0, 5, 0, 0, 0, NULL, 0) == 0 &&
-               wgf_stage3d_pick_ray(stage, 0, 0, NAN, 0, 0, -1, NULL, 0) == 0 &&
-               wgf_stage3d_pick(camera, 400, 300, NULL, 0) == 0 &&
+    expect(wgf_layer3d_pick(layer, 10, 10, NULL, 0) == 0, "a corner of the screen: nothing");
+    expect(wgf_layer3d_pick_ray(layer, 0, 0, 5, 0, 0, 0, NULL, 0) == 0 &&
+               wgf_layer3d_pick_ray(layer, 0, 0, NAN, 0, 0, -1, NULL, 0) == 0 &&
+               wgf_layer3d_pick(camera, 400, 300, NULL, 0) == 0 &&
                !wgf_model_pick_ray(camera, 0, 0, 5, 0, 0, -1, NULL, 0),
-           "refused: no direction, not finite, not a stage, not a model");
+           "refused: no direction, not finite, not a layer, not a model");
     wgf_actor_set_enabled(cube, false);
     wgf_actor_set_enabled(far_cube, false);
     wgf_actor_set_enabled(side, false);
@@ -249,22 +249,22 @@ static void picking_3d(void)
     root = wgf_model_create(file_mesh);
     settle(file_mesh);
     expect(wgf_resource_get_status(file_mesh) == WGF_RESOURCE_STATUS_READY, "the skinned file READY");
-    wgf_actor_set_parent(root, stage);
+    wgf_actor_set_parent(root, layer);
     wgf_actor_set_position(root, 10, 0, 0);
-    expect(wgf_stage3d_pick_ray(stage, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0,
+    expect(wgf_layer3d_pick_ray(layer, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0,
            "at rest, the triangle is below the ray");
     expect(wgf_model_play_animation(root, 0, 0.0f) && wgf_model_set_animation_time(root, 0.5f), "played at 0.5 s");
-    expect(wgf_stage3d_pick_ray(stage, 10.1f, 1.2f, 5, 0, 0, -1, hit, 8) == root && near(hit[4], 10.1f) &&
+    expect(wgf_layer3d_pick_ray(layer, 10.1f, 1.2f, 5, 0, 0, -1, hit, 8) == root && near(hit[4], 10.1f) &&
                near(hit[5], 1.2f) && near(hit[6], 0) && near(hit[2], 1) && near(hit[7], 5),
            "posed half a unit up: hit, as the file's root");
     expect(wgf_model_pick_ray(root, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0), "the root tested alone: its nodes");
-    expect(wgf_stage3d_pick_ray(stage, 10.1f, 0.2f, 5, 0, 0, -1, NULL, 0) == 0, "where it was at rest: nothing now");
+    expect(wgf_layer3d_pick_ray(layer, 10.1f, 0.2f, 5, 0, 0, -1, NULL, 0) == 0, "where it was at rest: nothing now");
     wgf_actor_set_visible(root, false);
-    expect(wgf_stage3d_pick_ray(stage, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0, "its root hidden: through");
+    expect(wgf_layer3d_pick_ray(layer, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0, "its root hidden: through");
     wgf_actor_set_visible(root, true);
     wgf_actor_set_pickable(root, false);
-    expect(wgf_stage3d_pick_ray(stage, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0, "its root not pickable: through");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    expect(wgf_layer3d_pick_ray(layer, 10.1f, 1.2f, 5, 0, 0, -1, NULL, 0) == 0, "its root not pickable: through");
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(file_mesh);
     wgf_resource_release(cube_mesh);
 }
@@ -288,7 +288,7 @@ static void write_half(const char *path)
 
 static void picking_2d(void)
 {
-    const wgf_actor_t stage = wgf_stage2d_create();
+    const wgf_actor_t layer = wgf_layer2d_create();
     wgf_texture_t texture;
     wgf_actor_t back, front, round;
     float hit[4];
@@ -303,27 +303,27 @@ static void picking_2d(void)
     back = wgf_sprite_create(texture);
     wgf_sprite_set_size(back, 40, 40);
     wgf_actor_set_position(back, 100, 100, 0);
-    wgf_actor_set_parent(back, stage);
+    wgf_actor_set_parent(back, layer);
     front = wgf_sprite_create(texture);
     wgf_sprite_set_size(front, 40, 40);
     wgf_actor_set_position(front, 120, 100, 0);
-    wgf_actor_set_parent(front, stage);
-    expect(wgf_stage2d_pick(stage, 90, 100, hit, 4) == back && near(hit[0], 90) && near(hit[2], -10) &&
+    wgf_actor_set_parent(front, layer);
+    expect(wgf_layer2d_pick(layer, 90, 100, hit, 4) == back && near(hit[0], 90) && near(hit[2], -10) &&
                near(hit[3], 0),
            "the first alone: hit, its own point from its middle");
-    expect(wgf_stage2d_pick(stage, 110, 100, NULL, 0) == front, "where both are: the one drawn last");
-    expect(wgf_stage2d_pick(stage, 150, 100, hit, 4) == 0 && hit[0] == 0.0f && hit[2] == 0.0f, "outside both: none");
+    expect(wgf_layer2d_pick(layer, 110, 100, NULL, 0) == front, "where both are: the one drawn last");
+    expect(wgf_layer2d_pick(layer, 150, 100, hit, 4) == 0 && hit[0] == 0.0f && hit[2] == 0.0f, "outside both: none");
     wgf_actor_set_pickable(front, false);
-    expect(wgf_stage2d_pick(stage, 110, 100, NULL, 0) == back, "the front not pickable: the one under it");
+    expect(wgf_layer2d_pick(layer, 110, 100, NULL, 0) == back, "the front not pickable: the one under it");
     wgf_actor_set_pickable(front, true);
 
     /* turned a quarter and scaled: (100, 100) + its own (0, -15) turned is (115, 100) */
     wgf_actor_set_rotation(back, 0, 0, 1.5707963f);
     wgf_actor_set_scale(back, 1, 0.5f, 1);
     wgf_actor_set_visible(front, false);
-    expect(wgf_stage2d_pick(stage, 109, 100, hit, 4) == back && near(hit[2], 0) && near(hit[3], -18),
+    expect(wgf_layer2d_pick(layer, 109, 100, hit, 4) == back && near(hit[2], 0) && near(hit[3], -18),
            "turned and squashed: its own point turned back");
-    expect(wgf_stage2d_pick(stage, 115, 100, NULL, 0) == 0, "and not where it was unturned");
+    expect(wgf_layer2d_pick(layer, 115, 100, NULL, 0) == 0, "and not where it was unturned");
     wgf_actor_set_rotation(back, 0, 0, 0);
     wgf_actor_set_scale(back, 1, 1, 1);
     wgf_actor_set_visible(front, true);
@@ -331,17 +331,17 @@ static void picking_2d(void)
     /* by its texels: the picture's right half is clear */
     expect(wgf_sprite_set_pick_alpha(front, 0.5f) && near(wgf_sprite_get_pick_alpha(front), 0.5f) &&
                !wgf_sprite_set_pick_alpha(front, 1.5f) && !wgf_sprite_set_pick_alpha(front, -0.1f) &&
-               !wgf_sprite_set_pick_alpha(stage, 0.5f) && near(wgf_sprite_get_pick_alpha(front), 0.5f),
+               !wgf_sprite_set_pick_alpha(layer, 0.5f) && near(wgf_sprite_get_pick_alpha(front), 0.5f),
            "a threshold in 0..1, the rest refused");
-    expect(wgf_stage2d_pick(stage, 130, 100, NULL, 0) == front, "before its texels are read: its quad");
+    expect(wgf_layer2d_pick(layer, 130, 100, NULL, 0) == front, "before its texels are read: its quad");
     start = wgf_time_get_seconds();
-    while (wgf_stage2d_pick(stage, 130, 100, NULL, 0) != 0 && wgf_time_get_seconds() - start < 30.0) {
+    while (wgf_layer2d_pick(layer, 130, 100, NULL, 0) != 0 && wgf_time_get_seconds() - start < 30.0) {
         wgf_core_priv_update();
     }
-    expect(wgf_stage2d_pick(stage, 130, 100, NULL, 0) == 0, "its clear half: through, once read");
-    expect(wgf_stage2d_pick(stage, 110, 100, NULL, 0) == front, "its solid half: hit");
+    expect(wgf_layer2d_pick(layer, 130, 100, NULL, 0) == 0, "its clear half: through, once read");
+    expect(wgf_layer2d_pick(layer, 110, 100, NULL, 0) == front, "its solid half: hit");
     wgf_actor_set_position(back, 140, 100, 0);
-    expect(wgf_stage2d_pick(stage, 125, 100, NULL, 0) == back, "clear over the other: the other");
+    expect(wgf_layer2d_pick(layer, 125, 100, NULL, 0) == back, "clear over the other: the other");
     wgf_actor_set_position(back, 100, 100, 0);
 
     /* a rounded rectangle's corner */
@@ -350,18 +350,18 @@ static void picking_2d(void)
     wgf_shape2d_set_pivot(round, 0, 0);
     wgf_shape2d_set_corner_radius(round, 20);
     wgf_actor_set_position(round, 300, 300, 0);
-    wgf_actor_set_parent(round, stage);
-    expect(wgf_stage2d_pick(stage, 301, 301, NULL, 0) == 0 && wgf_stage2d_pick(stage, 310, 310, NULL, 0) == round &&
-               wgf_stage2d_pick(stage, 350, 301, NULL, 0) == round,
+    wgf_actor_set_parent(round, layer);
+    expect(wgf_layer2d_pick(layer, 301, 301, NULL, 0) == 0 && wgf_layer2d_pick(layer, 310, 310, NULL, 0) == round &&
+               wgf_layer2d_pick(layer, 350, 301, NULL, 0) == round,
            "a rounded rectangle: its corner's outside missed, inside hit");
     wgf_shape2d_set_corner_radius(round, 0);
-    expect(wgf_stage2d_pick(stage, 301, 301, NULL, 0) == round, "square: its corner hit");
+    expect(wgf_layer2d_pick(layer, 301, 301, NULL, 0) == round, "square: its corner hit");
     wgf_shape2d_set_pivot(round, 0.5f, 0.5f); /* as a rectangle is created: 250 to 350 across, 270 to 330 down */
-    expect(wgf_stage2d_pick(stage, 255, 275, NULL, 0) == round && wgf_stage2d_pick(stage, 345, 325, NULL, 0) == round &&
-               wgf_stage2d_pick(stage, 355, 300, NULL, 0) == 0 && wgf_stage2d_pick(stage, 300, 335, NULL, 0) == 0,
+    expect(wgf_layer2d_pick(layer, 255, 275, NULL, 0) == round && wgf_layer2d_pick(layer, 345, 325, NULL, 0) == round &&
+               wgf_layer2d_pick(layer, 355, 300, NULL, 0) == 0 && wgf_layer2d_pick(layer, 300, 335, NULL, 0) == 0,
            "centered: hit about its actor's position");
-    expect(wgf_stage2d_pick(back, 100, 100, NULL, 0) == 0, "not a stage: nothing");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    expect(wgf_layer2d_pick(back, 100, 100, NULL, 0) == 0, "not a layer: nothing");
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(texture);
 }
 
@@ -405,8 +405,8 @@ static void begin(void)
 static void end(void)
 {
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(world);
-    if (hud_drawn) wgf_stage2d_draw(hud);
+    wgf_layer3d_draw(world);
+    if (hud_drawn) wgf_layer2d_draw(hud);
     wgf_gfx_priv_end_frame();
     wgf_platform_priv_input_end_tick();
     wgf_platform_priv_input_end_frame();
@@ -423,14 +423,14 @@ static void pointer(void)
     const wgf_mesh_t cube_mesh = wgf_mesh_create_cube(2, 2, 2);
     wgf_actor_t camera, cube, button, cover;
 
-    world = wgf_stage3d_create();
+    world = wgf_layer3d_create();
     camera = wgf_camera3d_create();
     wgf_actor_set_parent(camera, world);
     wgf_actor_set_position(camera, 0, 0, 5);
-    wgf_stage3d_set_camera(world, camera);
+    wgf_layer3d_set_camera(world, camera);
     cube = wgf_model_create(cube_mesh);
     wgf_actor_set_parent(cube, world);
-    hud = wgf_stage2d_create();
+    hud = wgf_layer2d_create();
     button = wgf_shape2d_create();
     wgf_shape2d_set_rectangle(button, 100, 50);
     wgf_shape2d_set_pivot(button, 0, 0);
@@ -445,10 +445,10 @@ static void pointer(void)
     expect(wgf_pointer_set_interactive(world, true) && wgf_pointer_set_interactive(hud, true) &&
                wgf_pointer_set_interactive(hud, true) && wgf_pointer_is_interactive(world) &&
                !wgf_pointer_set_interactive(cube, true) && !wgf_pointer_is_interactive(cube),
-           "stages made interactive, anything else refused");
+           "layers made interactive, anything else refused");
     mouse(SAPP_EVENTTYPE_MOUSE_MOVE, 75, 75);
     begin();
-    expect(wgf_pointer_get_hovered() == 0, "no stage drawn yet: nothing hovered");
+    expect(wgf_pointer_get_hovered() == 0, "no layer drawn yet: nothing hovered");
     end();
 
     begin();
@@ -530,7 +530,7 @@ static void pointer(void)
            "let go: no click; the UI's gone, the button entered again");
     end();
 
-    /* a stage not drawn last frame is skipped */
+    /* a layer not drawn last frame is skipped */
     hud_drawn = false;
     frame();
     begin();
@@ -564,11 +564,11 @@ static void pointer(void)
     expect(wgf_pointer_is_clicked(button), "the frame: clicked");
     end();
 
-    /* stages leave the list */
+    /* layers leave the list */
     expect(wgf_pointer_set_interactive(hud, false) && !wgf_pointer_is_interactive(hud), "the HUD taken off");
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     frame();
-    expect(!wgf_pointer_is_interactive(world) && wgf_pointer_get_hovered() == 0, "a destroyed stage: gone");
+    expect(!wgf_pointer_is_interactive(world) && wgf_pointer_get_hovered() == 0, "a destroyed layer: gone");
     wgf_actor_destroy(hud, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(cube_mesh);
 }

@@ -1,4 +1,4 @@
-/* A stage's models (libwgf/gfx/src/stage/wgf_gfx_stage.c): glTF metallic-roughness materials,
+/* A layer's models (libwgf/gfx/src/layer/wgf_gfx_layer.c): glTF metallic-roughness materials,
  * lit by up to 8 lights, tone mapped. libwgt's wgt_gfx_model.glsl and wgt_gfx_pbr.glsl
  * (wgrender's). The vertex shaders: a static part's (vs), a GPU-skinned one's (vs_skinned, its
  * joints from the frame's joint texture, wgf_gfx_instance.glsl), and a skinned one's rigid
@@ -29,7 +29,7 @@
  *   u_uv_row0[i], u_uv_row1[i]  texture slot i (base color, metallic-roughness, normal,
  *                     occlusion, emissive): xyz the rows of its 2x3 texture transform,
  *                     u_uv_row0[i].w its texture coordinate set (0 or 1)
- * fs_scene, the stage's: u_camera_pos (xyz), u_ambient (rgb, linear, times intensity),
+ * fs_scene, the layer's: u_camera_pos (xyz), u_ambient (rgb, linear, times intensity),
  *   u_tonemap (x mode: 0 none, 1 Khronos PBR Neutral, 2 ACES; y exposure scale, 2^EV),
  *   its environment's light: u_env (x intensity, 0 none; y the prefiltered cube's last mip;
  *   z/w the cosine and sine of its rotation about +y) and u_sh[9] (its irradiance over pi,
@@ -435,7 +435,7 @@ void main() {
 
         vec3 diffuse = (1.0 - fresnel) * c_diff / PI;
         vec3 specular = fresnel * distribution * visibility;
-        /* a light with a map is shadowed by it; the rest light the stage as before */
+        /* a light with a map is shadowed by it; the rest light the layer as before */
 #ifdef WGF_SHADOWS
         int slot = int(u_light_spot[i].z);
         if (slot >= 0) {
@@ -627,7 +627,7 @@ void main() {
 @include_block model_fs
 @end
 /* The programs: one with everything a vertex shader's draw may bind, for each vertex shader, which the
- * stage makes every variant from, putting in the variant's fragment shader and leaving out the
+ * layer makes every variant from, putting in the variant's fragment shader and leaving out the
  * bindings it doesn't declare; and one for each fragment shader, so its text is generated. */
 @program model vs fs_lit_shadows_env_maps_test
 @program model_skinned vs_skinned fs_lit_shadows_env_maps_test

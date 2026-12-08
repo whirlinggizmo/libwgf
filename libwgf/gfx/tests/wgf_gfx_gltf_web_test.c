@@ -15,7 +15,7 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 #include "wgf_web_canvas.h"
 
@@ -27,7 +27,7 @@
 static int failures, frames, step;
 static wgf_fs_task_t tasks[4];
 static wgf_mesh_t meshes[3]; /* the .gltf, the .glb, the missing one */
-static wgf_actor_t stage;
+static wgf_actor_t layer;
 
 static void expect(int ok, const char *what)
 {
@@ -135,11 +135,11 @@ static void draw_and_check(void)
     for (i = 0; i < 3; i++) {
         const wgf_actor_t model = wgf_model_create(meshes[i]);
         wgf_actor_set_position(model, places[i], 0, 0);
-        wgf_actor_set_parent(model, stage);
+        wgf_actor_set_parent(model, layer);
     }
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
     expect_pixel(22, 16, wgf_color_make(255, 0, 0, 255), "the .gltf's square: its image, from the file beside it");
     expect_pixel(42, 16, wgf_color_make(0, 255, 0, 255), "the .glb's square: its color");
@@ -198,12 +198,12 @@ int main(void)
     wgf_actor_t camera;
     web_canvas_set_size(64, 32);
     wgf_render_set_clear_color(WGF_COLOR_DARKGRAY);
-    stage = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(stage, WGF_STAGE3D_TONEMAP_NONE, 0.0f);
+    layer = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0.0f);
     camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(camera, 0.9f);
     wgf_actor_set_position(camera, 0.0f, 0.0f, 5.0f);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;
 }

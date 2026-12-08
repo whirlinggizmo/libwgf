@@ -7,7 +7,7 @@
 #include "wgf_core_priv.h"
 #include "wgf_screen.h"
 #include "wgf_resource.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_texture.h"
 #include "wgf_world.h"
 
@@ -31,13 +31,13 @@ static int near(float a, float b)
     return fabsf(a - b) < 1e-3f;
 }
 
-/* A screen with a 2D stage on it. */
-static wgf_actor_t screen_with_stage(void)
+/* A screen with a 2D layer on it. */
+static wgf_actor_t screen_with_layer(void)
 {
-    const wgf_actor_t screen = wgf_screen_create(), stage = wgf_stage2d_create();
-    expect(wgf_screen_add_stage(screen, stage) && !wgf_screen_add_stage(screen, stage) &&
-               !wgf_screen_add_stage(screen, screen),
-           "a stage added; again, or an actor that isn't a stage: refused");
+    const wgf_actor_t screen = wgf_screen_create(), layer = wgf_layer2d_create();
+    expect(wgf_screen_add_layer(screen, layer) && !wgf_screen_add_layer(screen, layer) &&
+               !wgf_screen_add_layer(screen, screen),
+           "a layer added; again, or an actor that isn't a layer: refused");
     return screen;
 }
 
@@ -58,11 +58,11 @@ int main(void)
 
     wgf_core_priv_init();
     expect(wgf_gfx_priv_start(), "gfx");
-    title = screen_with_stage();
-    play = screen_with_stage();
-    pause = screen_with_stage();
-    hud = screen_with_stage();
-    loading = screen_with_stage();
+    title = screen_with_layer();
+    play = screen_with_layer();
+    pause = screen_with_layer();
+    hud = screen_with_layer();
+    loading = screen_with_layer();
     expect(title != 0 && !wgf_actor_is_enabled(title) && wgf_actor_is_paused(title) && wgf_screen_get_count() == 0 &&
                wgf_screen_get_top() == 0,
            "made off the stack: off and paused, none on it");
@@ -89,9 +89,9 @@ int main(void)
                wgf_screen_get(1) == pause,
            "pushed over play");
     expect(wgf_actor_is_enabled(play) && wgf_actor_is_paused(play) &&
-               wgf_actor_is_paused_in_tree(wgf_screen_get_stage(play, 0)) && wgf_screen_get_stage_count(play) == 1 &&
+               wgf_actor_is_paused_in_tree(wgf_screen_get_layer(play, 0)) && wgf_screen_get_layer_count(play) == 1 &&
                !wgf_actor_is_paused(pause),
-           "play under it: on, paused, its stage paused in the tree");
+           "play under it: on, paused, its layer paused in the tree");
     told(0, 0, 0);
     expect(wgf_screen_pop() && wgf_screen_get_top() == play && !wgf_actor_is_paused(play) &&
                !wgf_actor_is_enabled(pause),

@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_actor.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_draw.h"
@@ -12,14 +12,14 @@
 #include "wgf_texture.h"
 
 /* The 3D scale (wgf_render_set_3d_scale), as Godot's scaling_3d_scale and Unity's render
- * scale: a stage's view of the screen drawn into a target of its own at the scale of the
+ * scale: a layer's view of the screen drawn into a target of its own at the scale of the
  * visible area's pixels, cleared to nothing, then drawn back over the visible area where the
  * view was drawn, so 2D, text, and the UI before and after it stay at the screen's pixels.
- * The target's colors are premultiplied by their alpha (the stage's pipelines add alpha as
+ * The target's colors are premultiplied by their alpha (the layer's pipelines add alpha as
  * premultiplying does), so it is drawn back PREMULTIPLIED, and 2D under it shows where it
  * didn't draw anything. Each view drawn in a frame has a target of its own, as every target's pass
  * is drawn before the screen's. A view drawn into the application's own target is drawn as it
- * is: its size is the application's. Its own file, set as stage3d's hook by the first call, so
+ * is: its size is the application's. Its own file, set as layer3d's hook by the first call, so
  * an application that doesn't set a scale doesn't link any of it. */
 
 #define LEAST_SCALE 0.25f
@@ -82,16 +82,16 @@ static wgf_texture_t next_target(int width, int height)
     return target->texture;
 }
 
-/* Stage3d's hook: the screen's view, drawn at the scale. */
-static bool draw_scaled(wgf_actor_t stage, wgf_actor_t camera,
-                        void (*draw)(wgf_actor_t stage, wgf_actor_t camera, bool screen))
+/* Layer3d's hook: the screen's view, drawn at the scale. */
+static bool draw_scaled(wgf_actor_t layer, wgf_actor_t camera,
+                        void (*draw)(wgf_actor_t layer, wgf_actor_t camera, bool screen))
 {
     int viewport[4], width, height;
     float x, y, w, h;
     wgf_texture_t target;
     wgf_alpha_mode_t mode;
     if (scaling.scale == 1.0f || !wgf_gfx_priv_is_in_frame() || wgf_gfx_priv_render_get_pass() != 0) return false;
-    if (wgf_actor_get_kind(stage) != WGF_ACTOR_KIND_STAGE3D || wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA3D) {
+    if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER3D || wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA3D) {
         return false; /* drawn as it is, to be refused as it is */
     }
     wgf_gfx_priv_render_get_visible_viewport(viewport);
@@ -101,7 +101,7 @@ static bool draw_scaled(wgf_actor_t stage, wgf_actor_t camera,
     wgf_gfx_priv_render_get_visible(&x, &y, &w, &h);
     target = next_target(width, height);
     if (target == 0 || !wgf_render_begin_target(target)) return false;
-    draw(stage, camera, true);
+    draw(layer, camera, true);
     wgf_render_end_target();
     mode = wgf_draw_get_blend_mode();
     wgf_draw_set_blend_mode(WGF_ALPHA_MODE_PREMULTIPLIED);
@@ -114,7 +114,7 @@ static void stop(void)
 {
     release_targets();
     scaling.scale = 0.0f;
-    wgf_gfx_priv_set_stage3d_scaled(NULL);
+    wgf_gfx_priv_set_layer3d_scaled(NULL);
 }
 
 static wgf_core_priv_part_t part = {.name = "3d scale",
@@ -128,7 +128,7 @@ bool wgf_render_set_3d_scale(float scale)
 {
     if (!(scale >= LEAST_SCALE && scale <= MOST_SCALE)) return false; /* NaN too */
     wgf_core_priv_part_install(&part);
-    wgf_gfx_priv_set_stage3d_scaled(draw_scaled);
+    wgf_gfx_priv_set_layer3d_scaled(draw_scaled);
     scaling.scale = scale;
     if (scale == 1.0f) release_targets();
     return true;

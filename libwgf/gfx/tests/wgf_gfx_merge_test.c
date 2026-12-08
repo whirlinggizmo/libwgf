@@ -15,7 +15,7 @@
 #include "wgf_model.h"
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 
 /* Meshes merged (wgf_mesh_create_merged), headless. Two pieces of one character: a.glb, the
@@ -187,7 +187,7 @@ int main(void)
     static const float red[4] = {1, 0, 0, 1}, blue[4] = {0, 0, 1, 1}, white[4] = {1, 1, 1, 1};
     unsigned char bin[512];
     wgf_mesh_t a, b, merged, plain, failed, pieces[3];
-    wgf_actor_t stage, root;
+    wgf_actor_t layer, root;
 
     wgf_core_priv_init();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below are logged, on purpose */
@@ -195,7 +195,7 @@ int main(void)
     write_glb("models/b.glb", b_json, bin, b_bin(bin));
     wgf_platform_priv_set_size(640, 480);
     expect(wgf_gfx_priv_start(), "gfx starts");
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
 
     /* merged while its pieces load: PENDING until they are in */
     a = wgf_mesh_create("models/a.glb");
@@ -206,7 +206,7 @@ int main(void)
     expect(merged != 0 && wgf_resource_get_status(merged) == WGF_RESOURCE_STATUS_PENDING,
            "PENDING while its pieces load");
     root = wgf_model_create(merged);
-    wgf_actor_set_parent(root, stage);
+    wgf_actor_set_parent(root, layer);
     settle(a);
     settle(b);
     settle(merged);
@@ -267,7 +267,7 @@ int main(void)
            "refused: no meshes, or more than 64");
     {
         const wgf_mesh_t cube = wgf_mesh_create_cube(1, 1, 1);
-        const wgf_mesh_t odd[1] = {(wgf_mesh_t)stage};
+        const wgf_mesh_t odd[1] = {(wgf_mesh_t)layer};
         expect(wgf_mesh_create_merged(odd, 1, 0) == 0, "refused: a piece that isn't a mesh");
         expect(wgf_mesh_create_merged(pieces, 2, cube) == 0, "refused: a skeleton that isn't a glTF file's");
         wgf_resource_release(cube);
@@ -280,7 +280,7 @@ int main(void)
     wgf_resource_release(pieces[2]);
     wgf_resource_release(b);
     wgf_resource_release(a);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     if (failures == 0) printf("wgf_gfx_merge_test: all passed\n");

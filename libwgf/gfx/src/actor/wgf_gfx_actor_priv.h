@@ -19,7 +19,7 @@
  * the shared ones, and the transforms as matrices. libwgt's, with its 2D types. */
 
 typedef struct wgf_gfx_priv_sprite_t {
-    /* what a 2D stage's walk reads first (wgf_gfx_priv_actor_t's) */
+    /* what a 2D layer's walk reads first (wgf_gfx_priv_actor_t's) */
     wgf_texture_t texture;
     wgf_color_t tint;
     int alpha_mode; /* wgf_alpha_mode_t */
@@ -27,15 +27,15 @@ typedef struct wgf_gfx_priv_sprite_t {
     float size[2];   /* <= 0: the source's size */
     float pivot[2];
     float alpha_cutoff; /* MASK's */
-    int facing;         /* wgf_sprite_facing_t: on a 3D stage */
+    int facing;         /* wgf_sprite_facing_t: on a 3D layer */
     /* a frame trimmed when packed (a sheet's atlas): its texels' offset into the whole
        picture, and the picture's size; trim[2] <= 0: none. The sprite is the whole picture:
        its default size, and its pivot a fraction of it; what is drawn, the region within it. */
     float trim[4];
     float nine[4]; /* a nine-slice's borders in texels (left, top, right, bottom); all 0: none */
     float pick_alpha; /* a pick passes through its texels with less alpha (0..1); 0: its whole quad */
-    float depth_offset; /* on a 3D stage: drawn this far nearer the camera, on its line of sight */
-    wgf_material_t material; /* on a 3D stage: drawn with it, as a model is (wgf_sprite_set_material); 0 none */
+    float depth_offset; /* on a 3D layer: drawn this far nearer the camera, on its line of sight */
+    wgf_material_t material; /* on a 3D layer: drawn with it, as a model is (wgf_sprite_set_material); 0 none */
 } wgf_gfx_priv_sprite_t;
 
 /* A trimmed sprite's drawing: the region's size `region_w` by `region_h` within the whole
@@ -66,11 +66,11 @@ typedef struct wgf_gfx_priv_shape2d_t {
     wgf_color_t color;
 } wgf_gfx_priv_shape2d_t;
 
-typedef struct wgf_gfx_priv_stage2d_t {
+typedef struct wgf_gfx_priv_layer2d_t {
     wgf_actor_t camera;
     unsigned drawn_frame; /* when it was last drawn on the screen, and its place then (render_note_drawn) */
     int drawn_order;
-} wgf_gfx_priv_stage2d_t;
+} wgf_gfx_priv_layer2d_t;
 
 typedef struct wgf_gfx_priv_text_t {
     wgf_font_t font;
@@ -80,9 +80,9 @@ typedef struct wgf_gfx_priv_text_t {
     float wrap_width;
     wgf_text_halign_t halign;
     wgf_text_valign_t valign;
-    int facing; /* on a stage3d: a wgf_sprite_facing_t (CAMERA by default) */
+    int facing; /* on a layer3d: a wgf_sprite_facing_t (CAMERA by default) */
     float letter_spacing, line_spacing; /* logical pixels added */
-    float depth_offset; /* on a stage3d: drawn this far nearer the camera, on its line of sight */
+    float depth_offset; /* on a layer3d: drawn this far nearer the camera, on its line of sight */
 } wgf_gfx_priv_text_t;
 
 typedef struct wgf_gfx_priv_camera3d_t {
@@ -92,14 +92,14 @@ typedef struct wgf_gfx_priv_camera3d_t {
     float ortho_height;
 } wgf_gfx_priv_camera3d_t;
 
-typedef struct wgf_gfx_priv_stage3d_t {
+typedef struct wgf_gfx_priv_layer3d_t {
     wgf_actor_t camera;
     wgf_color_t ambient_color;
     float ambient_intensity;
-    int tonemap; /* wgf_stage3d_tonemap_t */
+    int tonemap; /* wgf_layer3d_tonemap_t */
     float exposure;
     bool culling;
-    /* its environment (wgf_environment.h; a reference held on each, released as the stage
+    /* its environment (wgf_environment.h; a reference held on each, released as the layer
        goes): the one lighting it, and the one behind it */
     wgf_handle_t environment;
     float environment_intensity, environment_rotation;
@@ -107,7 +107,7 @@ typedef struct wgf_gfx_priv_stage3d_t {
     float background_blur;
     unsigned drawn_frame; /* when it was last drawn on the screen through its camera, and its place then */
     int drawn_order;
-} wgf_gfx_priv_stage3d_t;
+} wgf_gfx_priv_layer3d_t;
 
 typedef struct wgf_gfx_priv_light_t {
     int type; /* wgf_light_type_t */
@@ -136,14 +136,14 @@ typedef struct wgf_gfx_priv_model_t {
     bool file_root; /* of a glTF file's mesh: its tree is actors under it, and it doesn't draw anything itself */
     bool shadow_off, receive_off; /* casting and receiving shadows, each on unless set off (wgf_gfx_shadow.c) */
     /* what it casts, a wgf_shadow_shape_t (wgf_gfx_shadow.c); a BLOB's draw `blob_draw` of frame
-       `blob_frame` recorded already (wgf_gfx_stage3d.c), so a file's tree casts one */
+       `blob_frame` recorded already (wgf_gfx_layer3d.c), so a file's tree casts one */
     unsigned char shadow_shape;
     unsigned blob_frame;
     int blob_draw;
-    /* a file root's, once its tree is made (stage/wgf_gfx_model_priv.h): its nodes' actors and
+    /* a file root's, once its tree is made (layer/wgf_gfx_model_priv.h): its nodes' actors and
        its skins' joints for the frame; malloc'd, NULL for any other model */
     struct wgf_gfx_priv_model_tree_t *tree;
-    /* a file root's animation player (stage/wgf_gfx_animation.c), once an animation call created
+    /* a file root's animation player (layer/wgf_gfx_animation.c), once an animation call created
        one; malloc'd, NULL for none */
     struct wgf_gfx_priv_animation_t *animation;
     /* a file's node showing a skinned mesh: the root whose skin `skin` (into its file's skins)
@@ -167,7 +167,7 @@ typedef struct wgf_gfx_priv_previous_t {
 } wgf_gfx_priv_previous_t;
 
 typedef struct wgf_gfx_priv_actor_t {
-    /* first what a 2D stage's walk reads of each actor, together, then the rest: drawing
+    /* first what a 2D layer's walk reads of each actor, together, then the rest: drawing
        50,000 sprites in a page was bound by the cache lines each record touched */
     wgf_actor_kind_t type;
     int live_children; /* children, holes not counted */
@@ -176,7 +176,7 @@ typedef struct wgf_gfx_priv_actor_t {
     bool world_dirty;
     bool child_holes;
     bool from_file; /* created from a glTF file's nodes, under its root: the root's path recreates it */
-    /* a file's node nothing under it draws (a rig's bones, mostly): a stage's walk doesn't go
+    /* a file's node nothing under it draws (a rig's bones, mostly): a layer's walk doesn't go
        into it, and its transforms are its file root's player's (wgf_gfx_priv_actor_set_file_hooks) */
     bool barren;
     /* Simulated (it has a component the ticks move, ecs/): `position`, `rotation`, and
@@ -193,11 +193,11 @@ typedef struct wgf_gfx_priv_actor_t {
         wgf_gfx_priv_text_t text;
         float camera2d_zoom;
         wgf_gfx_priv_camera3d_t camera3d;
-        wgf_gfx_priv_stage3d_t stage3d;
+        wgf_gfx_priv_layer3d_t layer3d;
         wgf_gfx_priv_light_t light;
         wgf_gfx_priv_model_t model;
         wgf_gfx_priv_shape3d_t shape3d;
-        wgf_gfx_priv_stage2d_t stage2d;
+        wgf_gfx_priv_layer2d_t layer2d;
         wgf_gfx_priv_shape2d_t shape2d;
         struct wgf_gfx_priv_emitter_t *emitter; /* malloc'd (emitter/wgf_gfx_emitter_priv.h) */
         struct wgf_gfx_priv_sprite_batch_t *sprite_batch; /* malloc'd (sprite/wgf_gfx_sprite_batch2d.c) */
@@ -222,7 +222,7 @@ typedef struct wgf_gfx_priv_actor_t {
        two reads: it, or one above it, paused; it, or one above it, not suspendable */
     bool paused_tree;
     bool unsuspendable_tree;
-    bool pickable; /* hit by a pick (wgf_stage2d_pick, wgf_stage3d_pick); off, a pick passes through it */
+    bool pickable; /* hit by a pick (wgf_layer2d_pick, wgf_layer3d_pick); off, a pick passes through it */
     wgf_actor_t file_root; /* a file's node's: the root its file's tree is under; 0 for any other actor */
     wgf_handle_t components; /* the ecs's record of its components and behaviors; 0 for none */
 } wgf_gfx_priv_actor_t;
@@ -244,11 +244,11 @@ wgf_actor_t wgf_gfx_priv_actor_create(wgf_actor_kind_t type);
 /* Its slot in the actors' pool: what a part storing something for some actors indexes by. */
 int wgf_gfx_priv_actor_index_of(const wgf_gfx_priv_actor_t *actor_ptr);
 
-/* The one actor named `name` on the tree whose root is `stage`, the stage itself not
+/* The one actor named `name` on the tree whose root is `layer`, the layer itself not
  * counted, found by the names' index; 0 for none, and 0 (warned) for two or more. */
-wgf_actor_t wgf_gfx_priv_actor_find_on_stage(wgf_actor_t stage, const char *name);
+wgf_actor_t wgf_gfx_priv_actor_find_on_layer(wgf_actor_t layer, const char *name);
 
-/* The root of the tree `actor` is in: its stage, or the actor itself when it doesn't have a parent. */
+/* The root of the tree `actor` is in: its layer, or the actor itself when it doesn't have a parent. */
 wgf_actor_t wgf_gfx_priv_actor_get_root(wgf_actor_t actor);
 
 /* The actor `actor` names; NULL for anything else. The pointer moves when an actor is
@@ -258,7 +258,7 @@ wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_at(wgf_actor_t actor, const char *ca
 wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_of_silently(wgf_actor_t actor);
 /* The same, and a glTF file's node not brought up to date with its file root's pose first
  * (wgf_gfx_priv_actor_set_file_hooks): for what reads only the nodes that pose keeps current,
- * a stage's walk and the animation part itself. */
+ * a layer's walk and the animation part itself. */
 wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_raw(wgf_actor_t actor);
 
 /* The animation part's, set as it installs (NULL before). A file root's player keeps its pose
@@ -323,17 +323,17 @@ typedef struct wgf_gfx_priv_actor_kind_t {
     /* what it holds let go of: a sprite's texture reference, a text's font reference
        and string, an emitter's particles */
     void (*free)(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr);
-    /* drawn on a 2D stage: `placed` is its world matrix through the stage's view, into the
-       frame's logical pixels; `view` the view alone (stage units to logical pixels) */
+    /* drawn on a 2D layer: `placed` is its world matrix through the layer's view, into the
+       frame's logical pixels; `view` the view alone (layer units to logical pixels) */
     void (*draw)(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *placed,
                  const wgf_mat4_t *view);
-    /* placed on a 3D stage (text's): the matrix its block's plane goes into the stage by,
+    /* placed on a 3D layer (text's): the matrix its block's plane goes into the layer by,
        and its corners there (culling's); false with nothing to show */
     bool (*place_3d)(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world, const wgf_gfx_priv_sprite_view_t *view,
                      wgf_mat4_t *plane, wgf_vec3_t corners[4]);
-    /* drawn on a 3D stage through `plane`, into the immediate-mode layer current */
+    /* drawn on a 3D layer through `plane`, into the immediate-mode layer current */
     void (*draw_3d)(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *plane);
-    /* a 2D stage's fast way for one with no children (a sprite's): drawn as `draw` would
+    /* a 2D layer's fast way for one with no children (a sprite's): drawn as `draw` would
        draw it, placed in its parent, `parent` the parent's world matrix through the view,
        without making its own world matrix. False, not having drawn anything, when it can't
        (turned, simulated, its quad not retained): the walk then draws it the usual way. */
@@ -348,10 +348,10 @@ const wgf_gfx_priv_actor_kind_t *wgf_gfx_priv_actor_get_kind(wgf_actor_kind_t ty
 wgf_mat4_t wgf_gfx_priv_camera3d_view_projection(wgf_actor_t camera, float aspect, wgf_vec3_t *position);
 
 /* The ecs's model component's way to models (wgf_gfx_model.c), installed by the first
- * stage created, so an application loading scenes doesn't link 3D until it creates a stage: a model
+ * layer created, so an application loading scenes doesn't link 3D until it creates a layer: a model
  * actor created; given the generated mesh `shape` names ("cube") with its create call's
  * parameters (false for a shape that isn't one); its mesh described so (NULL for one of
- * no generated shape); and its tint. NULL before a stage is created. */
+ * no generated shape); and its tint. NULL before a layer is created. */
 typedef struct wgf_gfx_priv_model_hooks_t {
     wgf_actor_t (*create)(void);
     bool (*set_shape)(wgf_actor_t model, const char *shape, const float *params, int count);
@@ -383,7 +383,7 @@ typedef struct wgf_gfx_priv_emitter_scene_t {
 void wgf_gfx_priv_set_emitter_scene(const wgf_gfx_priv_emitter_scene_t *hooks);
 const wgf_gfx_priv_emitter_scene_t *wgf_gfx_priv_get_emitter_scene(void);
 
-/* The hooks above set: the stage's first create. */
+/* The hooks above set: the layer's first create. */
 void wgf_gfx_priv_model_install(void);
 
 /* A glTF file's root as its file's load ends: its tree made, or made again in place (the

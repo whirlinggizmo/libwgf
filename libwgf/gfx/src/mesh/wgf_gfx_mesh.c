@@ -876,7 +876,7 @@ static bool rigid_vertex(const primitive_t *primitive, uint32_t vertex)
 }
 
 /* A skinned primitive's indices for the GPU: its triangles of rigid vertices first, each part in
- * its order, so a stage draws them without the joints' blend (wgf_gfx_model.glsl's
+ * its order, so a layer draws them without the joints' blend (wgf_gfx_model.glsl's
  * vs_skinned_rigid); how many those are into `rigid`. NULL out of memory: drawn as they are. */
 /* `primitive`'s indices, each vertex replaced by the first with its place and, skinned, its
  * joints and weights, compared to the bit: what a depth pass reads of a vertex, so a hard

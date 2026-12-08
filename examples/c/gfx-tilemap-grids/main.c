@@ -13,12 +13,12 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shape2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_window.h"
 
-/* Tiled maps of every grid, side by side on one 2D stage (written by tools/gen_tilemaps.py):
+/* Tiled maps of every grid, side by side on one 2D layer (written by tools/gen_tilemaps.py):
  *   - maps/grids_iso.tmj: isometric, its blocks and trees taller than their diamonds drawn in
  *     Tiled's order (by diagonals), a lamp a tile object, its pond's water animated
  *   - maps/grids_staggered.tmj: staggered, every other row moved half a diamond
@@ -39,10 +39,10 @@ static const char *const paths[MAPS] = {"maps/grids_iso.tmj", "maps/grids_stagge
 static const char *const names[MAPS] = {"isometric", "staggered", "hexagonal", "infinite"};
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     wgf_tilemap_t maps[MAPS];
     wgf_actor_t roots[MAPS], grounds[MAPS], rings[MAPS];
-    float left[MAPS], top[MAPS]; /* each map's box's top-left on the stage */
+    float left[MAPS], top[MAPS]; /* each map's box's top-left on the layer */
     float width, height;         /* all four's */
     int columns[MAPS], rows[MAPS];
     bool placed;
@@ -58,9 +58,9 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(26, 30, 40, 255));
     g.text = wgf_color_make(235, 238, 245, 255);
     g.dim = wgf_color_make(150, 156, 170, 255);
-    g.stage = wgf_stage2d_create();
+    g.layer = wgf_layer2d_create();
     g.camera = wgf_camera2d_create();
-    wgf_stage2d_set_camera(g.stage, g.camera);
+    wgf_layer2d_set_camera(g.layer, g.camera);
     for (i = 0; i < MAPS; i++) g.maps[i] = wgf_tilemap_create(paths[i]);
 }
 
@@ -85,7 +85,7 @@ static void place(void)
         const float oy = (float)(wgf_tilemap_get_origin_row(g.maps[i]) * wgf_tilemap_get_tile_height(g.maps[i]));
         g.left[i] = (i % 2 == 0) ? column_w - widths[i] : column_w + GAP;
         g.top[i] = (i < 2) ? row_h - heights[i] : row_h + GAP;
-        g.roots[i] = wgf_tilemap_instantiate(g.maps[i], g.stage);
+        g.roots[i] = wgf_tilemap_instantiate(g.maps[i], g.layer);
         wgf_actor_set_position(g.roots[i], g.left[i] - ox, g.top[i] - oy, 0.0f);
         g.grounds[i] = wgf_actor_find(g.roots[i], "ground");
         g.rings[i] = wgf_shape2d_create();
@@ -101,7 +101,7 @@ static void place(void)
 static void mark(int *columns, int *rows)
 {
     const wgf_vec2_t mouse = wgf_mouse_get_position();
-    const wgf_vec2_t world = wgf_stage2d_screen_to_world(g.stage, mouse.x, mouse.y);
+    const wgf_vec2_t world = wgf_layer2d_screen_to_world(g.layer, mouse.x, mouse.y);
     const int step = g.frame / 20;
     int i;
     for (i = 0; i < MAPS; i++) {
@@ -141,12 +141,12 @@ static void frame(void *user)
         mark(columns, rows);
     }
 
-    wgf_stage2d_draw(g.stage);
+    wgf_layer2d_draw(g.layer);
     wgf_draw_text(0, "libwgf tilemap grids: Tiled's isometric, staggered, hexagonal, and infinite maps", 20, 16, 20,
                   g.text);
     wgf_draw_text(0, "point at a cell (left alone, a ring walks each map's cells)", 20, 42, 15, g.dim);
     for (i = 0; g.placed && i < MAPS; i++) {
-        const wgf_vec2_t at = wgf_stage2d_world_to_screen(g.stage, g.left[i], g.top[i]);
+        const wgf_vec2_t at = wgf_layer2d_world_to_screen(g.layer, g.left[i], g.top[i]);
         snprintf(line, sizeof(line), "%s %d by %d: cell %d, %d", names[i], g.columns[i], g.rows[i], columns[i],
                  rows[i]);
         wgf_draw_text(0, line, at.x, at.y - 18.0f, 14, g.text);

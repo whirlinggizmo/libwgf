@@ -3,7 +3,7 @@
 #include <string.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_shadow_priv.h"
+#include "layer/wgf_gfx_shadow_priv.h"
 #include "wgf_actor.h"
 #include "wgf_camera3d.h"
 #include "wgf_color.h"
@@ -15,7 +15,7 @@
 #include "wgf_model.h"
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 
 /* Shadows on sokol's dummy backend (a headless build), libwgt's checks (wgrender's): the
@@ -203,25 +203,25 @@ static void test_fit_spot(void)
     }
 }
 
-/* A frame of `stage`, ended: how many casters went into its shadow maps (every layer's),
- * the layers drawn, and the parts the stage retained (drawn, or retained for their shadows). */
-static int shadow_draws(wgf_actor_t stage, int *layers, int *kept)
+/* A frame of `layer`, ended: how many casters went into its shadow maps (every layer's),
+ * the layers drawn, and the parts the layer retained (drawn, or retained for their shadows). */
+static int shadow_draws(wgf_actor_t layer, int *layers, int *kept)
 {
     wgf_platform_priv_set_size(64, 64);
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
-    if (kept != NULL) *kept = wgf_gfx_priv_stage3d_get_item_count();
+    wgf_layer3d_draw(layer);
+    if (kept != NULL) *kept = wgf_gfx_priv_layer3d_get_item_count();
     wgf_gfx_priv_end_frame();
     if (layers != NULL) *layers = wgf_gfx_priv_shadow_get_layers();
     return wgf_gfx_priv_shadow_get_casters();
 }
 
-static wgf_actor_t add_model(wgf_actor_t stage, wgf_mesh_t mesh, float x, float y, float z)
+static wgf_actor_t add_model(wgf_actor_t layer, wgf_mesh_t mesh, float x, float y, float z)
 {
     const wgf_actor_t model = wgf_model_create(mesh);
     wgf_actor_set_position(model, x, y, z);
-    wgf_actor_set_parent(model, stage);
+    wgf_actor_set_parent(model, layer);
     return model;
 }
 
@@ -229,7 +229,7 @@ static wgf_actor_t add_model(wgf_actor_t stage, wgf_mesh_t mesh, float x, float 
  * same mesh, primitive, and material) a draw. */
 static void test_casters(void)
 {
-    const wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
     const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL), spot = wgf_light_create(WGF_LIGHT_TYPE_SPOT);
     const wgf_mesh_t cube = wgf_mesh_create_cube(1, 1, 1), plane = wgf_mesh_create_plane(20, 20, 0);
     wgf_actor_t floor, a, b, c, glass;
@@ -237,29 +237,29 @@ static void test_casters(void)
 
     wgf_actor_set_position(camera, 0, 5, 12);
     wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
-    wgf_actor_set_parent(sun, stage);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_parent(sun, layer);
     wgf_actor_look_at(sun, -0.3f, -1.0f, -0.2f, 0, 1, 0); /* from the origin, down and away */
-    floor = add_model(stage, plane, 0, 0, 0);
-    a = add_model(stage, cube, -2, 1, 0);
-    b = add_model(stage, cube, 0, 1, 0);
-    c = add_model(stage, cube, 2, 1, 0);
+    floor = add_model(layer, plane, 0, 0, 0);
+    a = add_model(layer, cube, -2, 1, 0);
+    b = add_model(layer, cube, 0, 1, 0);
+    c = add_model(layer, cube, 2, 1, 0);
 
-    CHECK(shadow_draws(stage, &layers, &kept) == 0 && layers == 0 && kept == 4); /* no light casts: no pass */
+    CHECK(shadow_draws(layer, &layers, &kept) == 0 && layers == 0 && kept == 4); /* no light casts: no pass */
     wgf_light_set_shadow_casting(sun, true);
-    CHECK(shadow_draws(stage, &layers, NULL) == 4 && layers == 1); /* the floor and the three cubes */
+    CHECK(shadow_draws(layer, &layers, NULL) == 4 && layers == 1); /* the floor and the three cubes */
     CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2);            /* the floor, and the cubes as one */
     wgf_model_set_shadow_casting(floor, false);
-    CHECK(shadow_draws(stage, NULL, NULL) == 3); /* a floor that only receives */
+    CHECK(shadow_draws(layer, NULL, NULL) == 3); /* a floor that only receives */
     wgf_actor_set_visible(c, false);
-    CHECK(shadow_draws(stage, NULL, &kept) == 2 && kept == 3); /* hidden: drawn nowhere, its shadow too */
+    CHECK(shadow_draws(layer, NULL, &kept) == 2 && kept == 3); /* hidden: drawn nowhere, its shadow too */
     wgf_actor_set_visible(c, true);
 
     /* see-through parts don't cast: a blob shadow would double up */
-    glass = add_model(stage, cube, 0, 3, 0);
+    glass = add_model(layer, cube, 0, 3, 0);
     wgf_model_set_tint(glass, wgf_color_make(255, 255, 255, 100));
-    CHECK(shadow_draws(stage, NULL, NULL) == 3);
+    CHECK(shadow_draws(layer, NULL, NULL) == 3);
 
     /* a map that isn't sampled is a pass for nothing */
     wgf_model_set_shadow_receiving(floor, false);
@@ -267,7 +267,7 @@ static void test_casters(void)
     wgf_model_set_shadow_receiving(b, false);
     wgf_model_set_shadow_receiving(c, false);
     wgf_model_set_shadow_receiving(glass, false);
-    CHECK(shadow_draws(stage, &layers, NULL) == 0 && layers == 0);
+    CHECK(shadow_draws(layer, &layers, NULL) == 0 && layers == 0);
     wgf_model_set_shadow_receiving(floor, true);
 
     /* two casting lights: a layer each, the casters drawn into both */
@@ -275,27 +275,27 @@ static void test_casters(void)
     wgf_actor_look_at(spot, 0, 0, 0, 0, 0, -1);
     wgf_light_set_range(spot, 20.0f);
     wgf_light_set_shadow_casting(spot, true);
-    wgf_actor_set_parent(spot, stage);
-    CHECK(shadow_draws(stage, &layers, NULL) == 6 && layers == 2);
+    wgf_actor_set_parent(spot, layer);
+    CHECK(shadow_draws(layer, &layers, NULL) == 6 && layers == 2);
     CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2); /* the cubes as one draw a layer */
     /* a hidden light doesn't shine, so it doesn't cast anything */
     wgf_actor_set_visible(spot, false);
-    CHECK(shadow_draws(stage, &layers, NULL) == 3 && layers == 1);
+    CHECK(shadow_draws(layer, &layers, NULL) == 3 && layers == 1);
 
     /* culling retains a caster out of view whose shadow could fall into it -- the sun shines
        down, so a cube high above the view throws its shadow into it -- and drops one whose
        shadow can't */
     {
-        const wgf_actor_t high = add_model(stage, cube, 0, 40, 0), aside = add_model(stage, cube, 200, 1, 0);
-        CHECK(shadow_draws(stage, NULL, &kept) == 4 && kept == 6); /* floor, 3 cubes, glass, and high's shadow */
+        const wgf_actor_t high = add_model(layer, cube, 0, 40, 0), aside = add_model(layer, cube, 200, 1, 0);
+        CHECK(shadow_draws(layer, NULL, &kept) == 4 && kept == 6); /* floor, 3 cubes, glass, and high's shadow */
         wgf_model_set_shadow_casting(high, false);
-        CHECK(shadow_draws(stage, NULL, &kept) == 3 && kept == 5); /* one that doesn't cast: culled as any */
+        CHECK(shadow_draws(layer, NULL, &kept) == 3 && kept == 5); /* one that doesn't cast: culled as any */
         (void)aside;
     }
 
     wgf_resource_release(cube);
     wgf_resource_release(plane);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 /* A glTF file's root's shadow settings apply to its whole tree: a file of a "body" showing a
@@ -312,7 +312,7 @@ static void test_file_root(void)
         "\"bufferViews\":[{\"buffer\":0,\"byteLength\":36}],"
         "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\","
         "\"min\":[0,0,0],\"max\":[1,1,0]}]}";
-    const wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
     const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     const wgf_mesh_t plane = wgf_mesh_create_plane(20, 20, 0);
     const wgf_fs_task_t write =
@@ -327,38 +327,38 @@ static void test_file_root(void)
     file = wgf_mesh_create("shadow-test/two.gltf");
     wgf_actor_set_position(camera, 0, 5, 12);
     wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
-    wgf_actor_set_parent(sun, stage);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_parent(sun, layer);
     wgf_actor_look_at(sun, -0.3f, -1.0f, -0.2f, 0, 1, 0);
     wgf_light_set_shadow_casting(sun, true);
-    floor = add_model(stage, plane, 0, 0, 0);
-    root = add_model(stage, file, 0, 1, 0);
+    floor = add_model(layer, plane, 0, 0, 0);
+    root = add_model(layer, file, 0, 1, 0);
     while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0) {
         wgf_core_priv_update();
     }
     CHECK(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_READY && wgf_actor_find(root, "body/arm") != 0);
-    CHECK(shadow_draws(stage, NULL, NULL) == 3); /* the floor, the body, and the arm */
+    CHECK(shadow_draws(layer, NULL, NULL) == 3); /* the floor, the body, and the arm */
     wgf_model_set_shadow_casting(root, false);
-    CHECK(shadow_draws(stage, NULL, NULL) == 1); /* the root's off: its tree's off, the floor alone */
+    CHECK(shadow_draws(layer, NULL, NULL) == 1); /* the root's off: its tree's off, the floor alone */
     wgf_model_set_shadow_casting(root, true);
     wgf_model_set_shadow_casting(wgf_actor_find(root, "body/arm"), false);
-    CHECK(shadow_draws(stage, NULL, NULL) == 2); /* a node's own setting: that node alone */
+    CHECK(shadow_draws(layer, NULL, NULL) == 2); /* a node's own setting: that node alone */
     wgf_model_set_shadow_receiving(floor, false);
     wgf_model_set_shadow_receiving(root, false);
-    CHECK(shadow_draws(stage, NULL, NULL) == 0); /* nothing receives, the tree's parts by their root: no pass */
+    CHECK(shadow_draws(layer, NULL, NULL) == 0); /* nothing receives, the tree's parts by their root: no pass */
     wgf_model_set_shadow_receiving(root, true);
-    CHECK(shadow_draws(stage, NULL, NULL) == 2); /* the tree's parts receive again */
+    CHECK(shadow_draws(layer, NULL, NULL) == 2); /* the tree's parts receive again */
     wgf_resource_release(plane);
     wgf_resource_release(file);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 /* A blob in place of a model's meshes (wgf_model_set_shadow_shape): one caster for a file's
  * whole tree, and one for a model of a mesh; none where casting is off. test_file_root's file. */
 static void test_blob(void)
 {
-    const wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
     const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     const wgf_mesh_t plane = wgf_mesh_create_plane(20, 20, 0), cube_mesh = wgf_mesh_create_cube(1, 1, 1);
     const wgf_mesh_t file = wgf_mesh_create("shadow-test/two.gltf");
@@ -366,27 +366,27 @@ static void test_blob(void)
     wgf_actor_t root, cube;
     wgf_actor_set_position(camera, 0, 5, 12);
     wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
-    wgf_actor_set_parent(sun, stage);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_parent(sun, layer);
     wgf_actor_look_at(sun, -0.3f, -1.0f, -0.2f, 0, 1, 0);
     wgf_light_set_shadow_casting(sun, true);
-    (void)add_model(stage, plane, 0, 0, 0);
-    root = add_model(stage, file, -2, 1, 0);
-    cube = add_model(stage, cube_mesh, 2, 1, 0);
+    (void)add_model(layer, plane, 0, 0, 0);
+    root = add_model(layer, file, -2, 1, 0);
+    cube = add_model(layer, cube_mesh, 2, 1, 0);
     while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0) {
         wgf_core_priv_update();
     }
     CHECK(wgf_model_get_shadow_shape(root) == WGF_SHADOW_SHAPE_MESH); /* the default */
-    CHECK(shadow_draws(stage, NULL, NULL) == 4);                     /* the floor, the body, the arm, the cube */
+    CHECK(shadow_draws(layer, NULL, NULL) == 4);                     /* the floor, the body, the arm, the cube */
     CHECK(wgf_model_set_shadow_shape(root, WGF_SHADOW_SHAPE_BLOB) &&
           wgf_model_get_shadow_shape(root) == WGF_SHADOW_SHAPE_BLOB);
-    CHECK(shadow_draws(stage, NULL, NULL) == 3); /* the floor, the file's one blob, the cube */
+    CHECK(shadow_draws(layer, NULL, NULL) == 3); /* the floor, the file's one blob, the cube */
     CHECK(wgf_model_set_shadow_shape(cube, WGF_SHADOW_SHAPE_BLOB));
-    CHECK(shadow_draws(stage, NULL, NULL) == 3);       /* the floor and two blobs */
+    CHECK(shadow_draws(layer, NULL, NULL) == 3);       /* the floor and two blobs */
     CHECK(wgf_gfx_priv_shadow_get_draw_calls() == 2); /* the floor, and the blobs as one */
     wgf_model_set_shadow_casting(root, false);
-    CHECK(shadow_draws(stage, NULL, NULL) == 2); /* casting off: no blob either */
+    CHECK(shadow_draws(layer, NULL, NULL) == 2); /* casting off: no blob either */
     wgf_model_set_shadow_casting(root, true);
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals warn, on purpose */
     CHECK(!wgf_model_set_shadow_shape(cube, (wgf_shadow_shape_t)2) &&
@@ -394,11 +394,11 @@ static void test_blob(void)
     CHECK(!wgf_model_set_shadow_shape(camera, WGF_SHADOW_SHAPE_BLOB) &&
           wgf_model_get_shadow_shape(camera) == WGF_SHADOW_SHAPE_MESH);
     wgf_log_set_level(WGF_LOG_LEVEL_INFO);
-    CHECK(wgf_model_set_shadow_shape(root, WGF_SHADOW_SHAPE_MESH) && shadow_draws(stage, NULL, NULL) == 4);
+    CHECK(wgf_model_set_shadow_shape(root, WGF_SHADOW_SHAPE_MESH) && shadow_draws(layer, NULL, NULL) == 4);
     wgf_resource_release(plane);
     wgf_resource_release(cube_mesh);
     wgf_resource_release(file);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 int main(void)

@@ -1,4 +1,4 @@
-/* What a stage's shaders share (wgf_gfx_model.glsl, wgf_gfx_background.glsl): sRGB's two
+/* What a layer's shaders share (wgf_gfx_model.glsl, wgf_gfx_background.glsl): sRGB's two
  * ways, Khronos PBR Neutral and ACES tone mapping, a linear color to the framebuffer's sRGB
  * with exposure and tone mapping (`tonemap` as fs_scene's u_tonemap), and a direction in an
  * environment's frame. libwgt's wgt_gfx_pbr.glsl's color block. Included, not a program of

@@ -4,7 +4,7 @@
 #include "wgf_app.h"
 #include "wgf_asset.h"
 #include "wgf_camera2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_emitter2d.h"
@@ -20,7 +20,7 @@
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
-/* A 2D world on a 2D stage with a camera, and a HUD stage over it: a polygon rock
+/* A 2D world on a 2D layer with a camera, and a HUD layer over it: a polygon rock
  * turning, a ring and a box, a sprite of a loaded texture, a gem turning (a sprite playing
  * an atlas's clip, sheets/gem.json), a text actor on a nine-slice panel, and a particle emitter circling and
  * trailing; the camera zooms in and out. Escape quits where
@@ -39,9 +39,9 @@ static void init(void *user)
     wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
 
-    world = wgf_stage2d_create();
+    world = wgf_layer2d_create();
     camera = wgf_camera2d_create();
-    wgf_stage2d_set_camera(world, camera);
+    wgf_layer2d_set_camera(world, camera);
 
     rock = wgf_shape2d_create();
     wgf_shape2d_set_polygon(rock, rock_points, (int)(sizeof(rock_points) / sizeof(rock_points[0])));
@@ -82,7 +82,7 @@ static void init(void *user)
     wgf_emitter2d_set_color(emitter, WGF_COLOR_GOLD, wgf_color_make(255, 60, 0, 0));
     wgf_actor_set_parent(emitter, world);
 
-    hud = wgf_stage2d_create();
+    hud = wgf_layer2d_create();
     { /* the label's panel: a sprite drawn as a nine-slice of ui-document's skin */
         const wgf_texture_t skin = wgf_texture_create("ui/skin.png");
         const wgf_actor_t panel = wgf_sprite_create(skin);
@@ -95,7 +95,7 @@ static void init(void *user)
         wgf_actor_set_parent(panel, hud);
     }
     label = wgf_text_create(0);
-    wgf_text_set_string(label, "libwgf: gfx-stage2d");
+    wgf_text_set_string(label, "libwgf: gfx-layer2d");
     wgf_text_set_font_size(label, 20);
     wgf_actor_set_position(label, 12, 12, 0);
     wgf_actor_set_parent(label, hud);
@@ -115,14 +115,14 @@ static void frame(void *user)
         wgf_sprite_set_sheet(gem, gems);
         wgf_sprite_play_clip(gem, "gem", true);
     }
-    wgf_stage2d_draw(world);
-    wgf_stage2d_draw(hud);
-    wgf_draw_text(0, "immediate mode text, over the 2D stages", 12, 40, 14, WGF_COLOR_LIGHTGRAY);
+    wgf_layer2d_draw(world);
+    wgf_layer2d_draw(hud);
+    wgf_draw_text(0, "immediate mode text, over the 2D layers", 12, 40, 14, WGF_COLOR_LIGHTGRAY);
 }
 
 int main(void)
 {
-    wgf_window_set_title("gfx-stage2d");
+    wgf_window_set_title("gfx-layer2d");
     wgf_window_set_size(800, 450);
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;

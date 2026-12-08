@@ -12,22 +12,22 @@
 #include "wgf_mesh.h"
 #include "wgf_model.h"
 #include "wgf_render.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
 /* Render targets, in a window (tools/run_in_xvfb.py, OpenGL on a virtual display), their
- * pixels read back through the screen they are drawn on: a 32 by 32 target with a stage
+ * pixels read back through the screen they are drawn on: a 32 by 32 target with a layer
  * (an unlit red plane above the middle, one-sided, facing the camera) and a yellow square
  * at its top-left, drawn at the screen's left, the right half blue: the square at the top,
  * as drawn (a GL target is drawn flipped, so stored top-down), and the plane seen (its
  * winding turned with the flip, else culled). A target begun twice in a frame preserves the
  * first pass's drawing; a clip inside a target clips there, and the screen's doesn't; a
- * target drawn into itself doesn't draw anything; and the stage through another camera (looking
+ * target drawn into itself doesn't draw anything; and the layer through another camera (looking
  * away) doesn't show any of the plane, its own camera left as it was. */
 
 static int failures;
-static wgf_actor_t stage, away;
+static wgf_actor_t layer, away;
 static wgf_texture_t target;
 
 static void expect(int ok, const char *what)
@@ -75,13 +75,13 @@ static void on_frame(void *user)
     if (++frames != 2) return;
 
     begin_frame();
-    wgf_stage3d_draw(stage); /* on the screen, unflipped: its face toward the camera */
+    wgf_layer3d_draw(layer); /* on the screen, unflipped: its face toward the camera */
     wgf_gfx_priv_end_frame();
     expect_pixel(32, 6, WGF_COLOR_RED, 0, "the plane on the screen");
 
     begin_frame();
     expect(wgf_render_begin_target(target), "begun");
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_draw_rectangle(0, 0, 8, 8, WGF_COLOR_YELLOW);
     wgf_render_end_target();
     show_target();
@@ -119,11 +119,11 @@ static void on_frame(void *user)
 
     begin_frame();
     wgf_render_begin_target(target);
-    wgf_stage3d_draw_with(stage, away);
+    wgf_layer3d_draw_with(layer, away);
     wgf_render_end_target();
     show_target();
     expect_pixel(16, 6, WGF_COLOR_DARKGRAY, 0, "through a camera looking away: none of the plane");
-    expect(wgf_stage3d_get_camera(stage) != away, "the stage's own camera left as it was");
+    expect(wgf_layer3d_get_camera(layer) != away, "the layer's own camera left as it was");
     exit(failures == 0 ? 0 : 1);
 }
 
@@ -141,12 +141,12 @@ int main(void)
 
     wgf_window_set_size(64, 32);
     wgf_render_set_clear_color(WGF_COLOR_BLACK);
-    stage = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(stage, WGF_STAGE3D_TONEMAP_NONE, 0.0f);
+    layer = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0.0f);
     camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(camera, 0.9f);
     wgf_actor_set_position(camera, 0.0f, 0.0f, 5.0f);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
     away = wgf_camera3d_create();
     wgf_actor_set_position(away, 0.0f, 0.0f, 5.0f);
     wgf_actor_set_rotation(away, 0.0f, 3.14159265f, 0.0f);
@@ -157,7 +157,7 @@ int main(void)
     wgf_model_set_material(plane, 0, red);
     wgf_actor_set_rotation(plane, 1.5707963f, 0.0f, 0.0f); /* facing the camera */
     wgf_actor_set_position(plane, 0.0f, 0.9f, 0.0f);
-    wgf_actor_set_parent(plane, stage);
+    wgf_actor_set_parent(plane, layer);
 
     wgf_app_run(init, NULL, on_frame, NULL, NULL);
     return 0;

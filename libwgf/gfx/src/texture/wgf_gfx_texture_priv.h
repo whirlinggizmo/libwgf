@@ -42,7 +42,7 @@ bool wgf_gfx_priv_texture_get_view_binding(wgf_texture_t texture, sg_view *view,
 void wgf_gfx_priv_texture_region_uv(const wgf_gfx_priv_texture_uv_t *at, float x, float y, float width, float height,
                                     int tw, int th, float uv[4]);
 
-/* On while a 2D stage walks its actors, which doesn't load or change a texture: get_binding
+/* On while a 2D layer walks its actors, which doesn't load or change a texture: get_binding
  * returns the binding it returned last again, for the same texture, without its lookups. Off
  * again when the walk ends. */
 void wgf_gfx_priv_texture_hold_bindings(bool on);
@@ -122,7 +122,7 @@ void wgf_gfx_priv_texture_shutdown(void);
 
 /* A view and its image released (either may be invalid): destroyed at once outside a frame,
  * and inside one once the frame is drawn (wgf_gfx_priv_texture_frame_drawn, after its
- * commit), as the frame's immediate draws and its stages' layers may still sample them. */
+ * commit), as the frame's immediate draws and its layers' side layers may still sample them. */
 void wgf_gfx_priv_destroy_later(sg_view view, sg_image image);
 void wgf_gfx_priv_texture_frame_drawn(void);
 

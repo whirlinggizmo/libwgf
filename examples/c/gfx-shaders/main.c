@@ -20,7 +20,7 @@
 #include "wgf_render.h"
 #include "wgf_shader.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -30,20 +30,20 @@
  *   - middle: a sphere dissolving and coming back through a noise texture, with a
  *     glowing edge (time, a texture, discard)
  *   - right: a sphere of water rippling in waves (a vertex hook moves the surface)
- *     reflecting the stage's environment
+ *     reflecting the layer's environment
  *
  * The shaders are the .glsl files in examples/shaders, packed for every graphics
  * backend by wgf-pack-shader into the .wgfshader files in examples/assets/shaders
  * (tools/gen_shaders.py). Each loads as any file does, and its material is created at
  * once: the values set on it are retained until the shader has loaded. A sun, a point light
- * circling in front, and an environment (a sunset, lighting only) light the stage.
+ * circling in front, and an environment (a sunset, lighting only) light the layer.
  *
  *   1 / 2    the sun / the point light on and off
  *   Esc      quit, where quitting means anything
  *
  * libwgt's gfx-shaders (wgrender's shaders), but for its logo, outlined and flashing by its
  * sprite effects shader in the world and in the screen's corner: that shader reads the
- * sprite's own texture, which libwgf doesn't pass a custom shader, and a 2D stage's sprite
+ * sprite's own texture, which libwgf doesn't pass a custom shader, and a 2D layer's sprite
  * doesn't use a material (milestone 2.5). The rest is libwgt's. */
 
 #define CHARACTER_PATH "models/woman_casual/woman_casual.glb"
@@ -54,7 +54,7 @@
 #define SPHERE_Y (FLOOR_Y + 0.5f) /* spheres 1 m across, resting on the floor */
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     wgf_actor_t character, dissolving, rippling; /* models */
     wgf_actor_t sun, lamp, lamp_marker;
     wgf_material_t toon; /* the character's body's, once its file's tree is built */
@@ -85,13 +85,13 @@ static void set_slot_below(wgf_actor_t actor, int slot, wgf_material_t material)
     }
 }
 
-/* A model of `mesh` at (x, y, z), on the stage. */
+/* A model of `mesh` at (x, y, z), on the layer. */
 static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z)
 {
     const wgf_actor_t model = wgf_model_create(mesh);
     wgf_resource_release(mesh); /* the model retains it */
     wgf_actor_set_position(model, x, y, z);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -101,14 +101,14 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_actor_set_position(g.camera, 0, 1.2f, 5.0f);
     wgf_actor_look_at(g.camera, 0, 0.3f, 0, 0, 1, 0);
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, WGF_COLOR_WHITE, 0.15f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, WGF_COLOR_WHITE, 0.15f);
     g.environment = wgf_environment_create(ENVIRONMENT_PATH);
-    wgf_stage3d_set_environment(g.stage, g.environment, 1.0f, 0.0f); /* lighting only: the background stays dark */
+    wgf_layer3d_set_environment(g.layer, g.environment, 1.0f, 0.0f); /* lighting only: the background stays dark */
     g.load_budget = wgf_resource_get_load_budget();
     wgf_resource_set_load_budget(50.0f); /* more of each frame while the environment is prepared */
 
@@ -116,13 +116,13 @@ static void init(void *user)
     wgf_light_set_color(g.sun, wgf_color_make(255, 244, 228, 255));
     wgf_light_set_intensity(g.sun, 1.5f); /* soft: the point light and the environment show too */
     wgf_actor_look_at(g.sun, -0.4f, -0.7f, -0.6f, 0, 1, 0); /* from the origin, shining that way */
-    wgf_actor_set_parent(g.sun, g.stage);
+    wgf_actor_set_parent(g.sun, g.layer);
 
     g.lamp = wgf_light_create(WGF_LIGHT_TYPE_POINT);
     wgf_light_set_color(g.lamp, wgf_color_make(120, 190, 255, 255));
     wgf_light_set_intensity(g.lamp, 9.0f); /* falls off with distance squared: ~2.3 at 2 m */
     wgf_light_set_range(g.lamp, 8.0f);
-    wgf_actor_set_parent(g.lamp, g.stage);
+    wgf_actor_set_parent(g.lamp, g.layer);
     g.lamp_marker = wgf_shape3d_create();
     wgf_shape3d_set_sphere(g.lamp_marker, 0.05f);
     wgf_shape3d_set_color(g.lamp_marker, WGF_COLOR_SKYBLUE);
@@ -196,7 +196,7 @@ static void frame(void *user)
     wgf_actor_set_rotation(g.dissolving, 0, g.time * 0.4f, 0);
     if (g.environment != 0 && wgf_resource_get_status(g.environment) != WGF_RESOURCE_STATUS_PENDING) {
         wgf_resource_set_load_budget(g.load_budget);
-        wgf_resource_release(g.environment); /* the stage retains its own reference */
+        wgf_resource_release(g.environment); /* the layer retains its own reference */
         g.environment = 0;
     }
     if (g.toon != 0 && wgf_actor_get_child_count(g.character) > 0) {
@@ -205,7 +205,7 @@ static void frame(void *user)
         g.toon = 0;
     }
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, "libwgf custom shaders: toon, dissolve, water", 12, 36, 20, WGF_COLOR_RAYWHITE);
     wgf_draw_text(0, wgf_app_can_quit() ? "1 sun, 2 point light, Esc quit" : "1 sun, 2 point light", 12, 64, 16,
                   WGF_COLOR_LIGHTGRAY);

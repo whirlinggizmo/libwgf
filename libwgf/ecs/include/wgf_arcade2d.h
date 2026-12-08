@@ -16,7 +16,7 @@ extern "C" {
  *
  * It slides along what is solid, and its velocity stops against it. It records what it touches:
  * the ground under it, a wall on either side, and a ceiling. Use it for a platformer's player
- * or enemy, or, without gravity, for a top-down character. It works on a 2D stage, where y
+ * or enemy, or, without gravity, for a top-down character. It works on a 2D layer, where y
  * points down: positive gravity pulls down, and the ground is under it.
  *
  * Its box is `size`, centered on the actor's position and scaled by the actor's scale. The

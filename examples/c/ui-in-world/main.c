@@ -15,7 +15,7 @@
 #include "wgf_resource.h"
 #include "wgf_shape3d.h"
 #include "wgf_sprite.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_ui.h"
 #include "wgf_vec3.h"
@@ -46,7 +46,7 @@
 
 static const char *const names[WALKERS] = {"Ash", "Bram", "Cleo"};
 
-static wgf_actor_t stage, camera, door, terminal;
+static wgf_actor_t layer, camera, door, terminal;
 static struct {
     wgf_actor_t body, rail, fill;
     float health;
@@ -77,25 +77,25 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets");
     wgf_render_set_clear_color(wgf_color_make(24, 28, 36, 255));
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
 
     ground = wgf_shape3d_create();
     wgf_shape3d_set_cube(ground, 20.0f, 0.1f, 14.0f);
     wgf_shape3d_set_color(ground, wgf_color_make(52, 58, 70, 255));
     wgf_actor_set_position(ground, 0.0f, -0.05f, 0.0f);
-    wgf_actor_set_parent(ground, stage);
+    wgf_actor_set_parent(ground, layer);
     wall = wgf_shape3d_create(); /* the walkers pass behind it: their bars hidden with them */
     wgf_shape3d_set_cube(wall, 3.0f, 3.0f, 0.4f);
     wgf_shape3d_set_color(wall, wgf_color_make(120, 110, 100, 255));
     wgf_actor_set_position(wall, 0.0f, 1.5f, 1.0f);
-    wgf_actor_set_parent(wall, stage);
+    wgf_actor_set_parent(wall, layer);
     door = wgf_shape3d_create();
     wgf_shape3d_set_cube(door, 1.6f, 2.4f, 0.3f);
     wgf_shape3d_set_color(door, wgf_color_make(160, 90, 50, 255));
-    wgf_actor_set_parent(door, stage);
+    wgf_actor_set_parent(door, layer);
 
     for (i = 0; i < WALKERS; i++) {
         walkers[i].body = wgf_shape3d_create();
@@ -103,7 +103,7 @@ static void init(void *user)
         wgf_shape3d_set_color(walkers[i].body, i == 0   ? wgf_color_make(230, 41, 55, 255)
                                                : i == 1 ? wgf_color_make(0, 121, 241, 255)
                                                         : wgf_color_make(0, 228, 48, 255));
-        wgf_actor_set_parent(walkers[i].body, stage);
+        wgf_actor_set_parent(walkers[i].body, layer);
         walkers[i].rail = bar_part("ui/kenney/rail.png", walkers[i].body);
         walkers[i].fill = bar_part("ui/kenney/rail_fill.png", walkers[i].body);
         wgf_sprite_set_depth_offset(walkers[i].fill, 0.02f); /* over its rail */
@@ -115,7 +115,7 @@ static void init(void *user)
     wgf_shape3d_set_cube(post, 0.2f, 1.2f, 0.2f);
     wgf_shape3d_set_color(post, WGF_COLOR_DARKGRAY);
     wgf_actor_set_position(post, -3.2f, 0.6f, 2.6f);
-    wgf_actor_set_parent(post, stage);
+    wgf_actor_set_parent(post, layer);
     screen = wgf_texture_create_target(SCREEN_W, SCREEN_H);
     terminal = wgf_sprite_create(screen);
     wgf_sprite_set_size(terminal, 2.6f, 2.6f * SCREEN_H / SCREEN_W);
@@ -123,7 +123,7 @@ static void init(void *user)
     wgf_sprite_set_alpha_mode(terminal, WGF_ALPHA_MODE_OPAQUE, 0.0f);
     wgf_actor_set_position(terminal, -3.2f, 1.9f, 2.6f);
     wgf_actor_set_rotation(terminal, 0.0f, 0.4f, 0.0f);
-    wgf_actor_set_parent(terminal, stage);
+    wgf_actor_set_parent(terminal, layer);
 }
 
 /* Where the mouse meets the terminal, in its target's pixels: the ray under it met with the
@@ -212,8 +212,8 @@ static void frame(void *user)
     wgf_actor_set_position(camera, sinf(t * 0.2f) * 1.5f, 4.5f, 9.5f);
     wgf_actor_look_at(camera, 0.0f, 1.2f, 0.0f, 0, 1, 0);
 
-    terminal_ui(); /* into its target: drawn before the screen, so the stage shows it this frame */
-    wgf_stage3d_draw(stage);
+    terminal_ui(); /* into its target: drawn before the screen, so the layer shows it this frame */
+    wgf_layer3d_draw(layer);
     names_over_heads();
     wgf_draw_text(0, "libwgf UI in the world", 12, 12, 24, WGF_COLOR_RAYWHITE);
     wgf_draw_text(0, "bars of nine-sliced sprites, hidden by the wall; a terminal's own UI: point and click", 12,

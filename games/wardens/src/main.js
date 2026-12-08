@@ -17,7 +17,7 @@
 import createWgfHost from "./wgf-host.js";
 import { Action, Actor, App, Asset, Bus, Camera3d, Color, ColorStock, Draw, GamepadAxis, GamepadButton, Identity,
     KeyboardKey, Light, LightType, Loop, Material, MaterialShading, Mesh, Model, Presentation, PresentationMode, Probe,
-    Random, Render, Resource, Sound, Stage3d, Stage3dTonemap, TextHalign, TextValign, Touch, Trig, Voice, Window,
+    Random, Render, Resource, Sound, Layer3d, Layer3dTonemap, TextHalign, TextValign, Touch, Trig, Voice, Window,
     WindowFlag, attach } from "./wgf-typed.js";
 import { Assets } from "./assets.js";
 import { Game } from "./game.js";
@@ -57,9 +57,9 @@ const screen = { x: 0, y: 0, z: 0 };
 const stickAt = { x: 0, y: 0 };
 const knobAt = { x: 0, y: 0 };
 
-/** What the other modules read and call: the stage, the camera, a sound played, a point in view. */
+/** What the other modules read and call: the layer, the camera, a sound played, a point in view. */
 export const Main = {
-    stage: 0,
+    layer: 0,
     camera: 0,
     play,
     inView,
@@ -76,12 +76,12 @@ function init() {
     Assets.load();
     Render.setClearColor(Color.make(22, 20, 26, 255));
 
-    const stage = Main.stage = Stage3d.create();
+    const layer = Main.layer = Layer3d.create();
     const camera = Main.camera = Camera3d.create();
     Camera3d.setFov(camera, 0.87); // 50 degrees
     Camera3d.setClip(camera, 0.3, 120);
-    Stage3d.setCamera(stage, camera);
-    Stage3d.setTonemap(stage, Stage3dTonemap.NEUTRAL, 0);
+    Layer3d.setCamera(layer, camera);
+    Layer3d.setTonemap(layer, Layer3dTonemap.NEUTRAL, 0);
     // one sun, and a soft fill from above
     const sun = Light.create(LightType.DIRECTIONAL);
     Light.setColor(sun, Color.make(255, 238, 214, 255));
@@ -91,16 +91,16 @@ function init() {
     Light.setShadowDistance(sun, 32);
     Light.setShadowMapSize(sun, 2048);
     Light.setShadowStrength(sun, 0.7);
-    Actor.setParent(sun, stage);
+    Actor.setParent(sun, layer);
     const fill = Light.create(LightType.DIRECTIONAL);
     Light.setColor(fill, Color.make(170, 190, 255, 255));
     Light.setIntensity(fill, 0.7);
     Actor.lookAt(fill, 0.05, -1.0, 0.02, 0, 0, -1);
-    Actor.setParent(fill, stage);
-    Stage3d.setAmbient(stage, Color.make(150, 160, 190, 255), 0.35);
+    Actor.setParent(fill, layer);
+    Layer3d.setAmbient(layer, Color.make(150, 160, 190, 255), 0.35);
 
     buildArena();
-    game = new Game(stage, enemies, seed);
+    game = new Game(layer, enemies, seed);
     game.reset();
     bindControls();
     Probe.setValue("wardens.ready", 0);
@@ -108,7 +108,7 @@ function init() {
 
 /** The ground (40 by 40, a grid drawn on it each frame), low walls of the dungeon kit's wall around it, pillars at its corners, props outside. */
 function buildArena() {
-    const stage = Main.stage;
+    const layer = Main.layer;
     const groundMesh = Mesh.createPlane(160, 160, 0);
     const ground = Model.create(groundMesh);
     Resource.release(groundMesh);
@@ -119,7 +119,7 @@ function buildArena() {
     Model.setMaterial(ground, -1, stone);
     Resource.release(stone);
     Model.setShadowCasting(ground, false);
-    Actor.setParent(ground, stage);
+    Actor.setParent(ground, layer);
     const inner = Mesh.createPlane(Game.HALF * 2, Game.HALF * 2, 0);
     const floor = Model.create(inner);
     Resource.release(inner);
@@ -131,7 +131,7 @@ function buildArena() {
     Resource.release(slab);
     Model.setShadowCasting(floor, false);
     Actor.setPosition(floor, 0, 0.005, 0);
-    Actor.setParent(floor, stage);
+    Actor.setParent(floor, layer);
 
     // the kit's wall is 4 long (x), 1 thick, 4 high: scaled to 1.2 m high and half thick, ten a side, just outside the edge
     const wallY = 0.3, wallT = 0.5;
@@ -153,14 +153,14 @@ function buildArena() {
                 default:
                     Actor.setTransform(w, out, 0, along, 0, -Math.PI / 2, 0, 1, wallY, wallT);
             }
-            Actor.setParent(w, stage);
+            Actor.setParent(w, layer);
         }
     }
     const corner = Game.HALF + 0.4;
     for (const c of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const p = Model.create(Assets.pillar);
         Actor.setTransform(p, c[0] * corner, 0, c[1] * corner, 0, 0, 0, 0.6, 0.45, 0.6);
-        Actor.setParent(p, stage);
+        Actor.setParent(p, layer);
     }
     // props stand about outside the walls: they don't change anything
     const spots = [
@@ -170,7 +170,7 @@ function buildArena() {
     for (const s of spots) {
         const m = Model.create(Assets.props[Math.trunc(s[2])]);
         Actor.setTransform(m, s[0], 0, s[1], 0, s[0] * 0.7 + s[1], 0, 0.6, 0.6, 0.6);
-        Actor.setParent(m, stage);
+        Actor.setParent(m, layer);
     }
 }
 
@@ -347,7 +347,7 @@ function frame() {
     if (Touch.getCount() > 0) touched = true;
     bindTouch();
     placeCamera(dt);
-    Stage3d.draw(Main.stage);
+    Layer3d.draw(Main.layer);
     if (state !== State.LOADING) drawWorldExtras();
     Presentation.getVisible(visible);
     switch (state) {

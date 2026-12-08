@@ -423,7 +423,7 @@ def step_serve(game):
     main.write_text(main.read_text()
                     .replace('Window, attach } from "./wgf-typed.js";', f'Window, {imports}attach }} from "./wgf-typed.js";')
                     .replace('let flips = 0;\n', 'let flips = 0;\n' + declared)
-                    .replace('    world = Stage2d.create();\n', '    world = Stage2d.create();\n' + made)
+                    .replace('    world = Layer2d.create();\n', '    world = Layer2d.create();\n' + made)
                     .replace('`hello, frame ${frames}`', f'`hello, frame ${{frames}}; {said}`'))
     text = main.read_text()
     if any(a['make'] not in text or a['say'] not in text for a in assets) or 'Cubemap, ' not in text:

@@ -12,7 +12,7 @@
  * each sprite is one small record, appended in the order it is added, and drawn as
  * instanced quads whose corners the GPU builds (wgf_gfx_sprite.glsl). Consecutive sprites
  * with the same texture, pipeline, and camera share one draw: a batch, which belongs to the
- * 3D stage draw that recorded it, replayed in its place. Without lit sprites (milestone
+ * 3D layer draw that recorded it, replayed in its place. Without lit sprites (milestone
  * 2.5); 2D sprites are drawn in runs (wgf_gfx_sprite_run.c). */
 
 /* One sprite, as the shader reads it (per-instance vertex data). */
@@ -41,7 +41,7 @@ int wgf_gfx_priv_sprite_batch_add_camera(const float view_proj[16], wgf_vec3_t r
 int wgf_gfx_priv_sprite_batch_add_3d(const wgf_gfx_priv_sprite_quad_t *instance, sg_view view, sg_sampler sampler,
                                      wgf_alpha_mode_t mode, int camera, bool extend);
 
-/* Sprites added between these don't require their order (a 3D stage's opaque, masked, and
+/* Sprites added between these don't require their order (a 3D layer's opaque, masked, and
  * added ones): end_unordered records them grouped by texture and mode, so 4 textures in
  * any order make 4 draws, and returns the batches they went into, `*count` of them from the
  * one it returns (none: -1). extend: the first may join the batch recorded last. */

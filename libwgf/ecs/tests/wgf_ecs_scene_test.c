@@ -6,7 +6,7 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "wgf_behavior.h"
 #include "wgf_bounds.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_arcade2d.h"
 #include "wgf_collider.h"
 #include "wgf_color.h"
@@ -25,7 +25,7 @@
 #include "wgf_scene.h"
 #include "wgf_mesh.h"
 #include "wgf_model.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_shape2d.h"
 #include "wgf_sprite.h"
 #include "wgf_text.h"
@@ -138,7 +138,7 @@ static void settle_reload(wgf_scene_t scene)
  * spawned copy following it; and a file with a bad line preserving the scene as it was. */
 static void test_reload(void)
 {
-    const wgf_actor_t world = wgf_stage2d_create();
+    const wgf_actor_t world = wgf_layer2d_create();
     wgf_scene_t level = load("scenes/level.scene", level_before);
     wgf_prefab_t bullet, dust;
     wgf_actor_t ship, flame, rock, sign, shot;
@@ -258,14 +258,14 @@ static const char *shapes_scene = "wgf-scene 2\n"
 
 int main(void)
 {
-    wgf_actor_t stage, ship, rock, small;
+    wgf_actor_t layer, ship, rock, small;
     wgf_scene_t field;
 
     wgf_core_priv_init();
     wgf_scene_enable_reload(); /* what wgf serve does, to load its files again, scenes too */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below log, on purpose */
     expect(wgf_gfx_priv_start(), "gfx");
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
 
     /* loaded */
     field = load("scenes/field.scene", field_scene);
@@ -284,10 +284,10 @@ int main(void)
     /* instantiated */
     wgf_world_pop_events(NULL, 0);
     expect(wgf_scene_instantiate(field, 12345) == 0, "a parent that isn't an actor is refused");
-    expect(wgf_scene_instantiate(field, stage) == 2 && wgf_actor_get_count() == 2, "both made");
-    ship = wgf_actor_find(stage, "ship");
-    expect(ship != 0 && wgf_actor_get_parent(ship) == stage && wgf_actor_get_kind(ship) == WGF_ACTOR_KIND_SHAPE2D,
-           "the ship, a shape, under the stage");
+    expect(wgf_scene_instantiate(field, layer) == 2 && wgf_actor_get_count() == 2, "both made");
+    ship = wgf_actor_find(layer, "ship");
+    expect(ship != 0 && wgf_actor_get_parent(ship) == layer && wgf_actor_get_kind(ship) == WGF_ACTOR_KIND_SHAPE2D,
+           "the ship, a shape, under the layer");
     expect(near(wgf_actor_get_position(ship).x, 400) && near(wgf_actor_get_rotation(ship).z, 1.5f), "its transform");
     expect(wgf_motion_get_damping(ship) == 0.5f && wgf_motion_get_max_speed(ship) == 300, "its motion");
     expect(wgf_bounds_get_mode(ship) == WGF_BOUNDS_MODE_CLAMP && wgf_bounds_get_rect(ship).z == 800,
@@ -327,23 +327,23 @@ int main(void)
     }
 
     /* spawned */
-    small = wgf_prefab_spawn(wgf_scene_find_prefab(field, "small_rock"), stage);
+    small = wgf_prefab_spawn(wgf_scene_find_prefab(field, "small_rock"), layer);
     expect(small != 0 && wgf_collider_get_radius(small) == 8 && wgf_collider_get_layer(small) == 2 &&
                wgf_behavior_get_param_number(small, wgf_actor_find_behavior(small, "Spinner"), "size") == 1 &&
                wgf_behavior_get_param_number(small, wgf_actor_find_behavior(small, "Rock"), "size") == 3 &&
                wgf_actor_find(small, "dust") != 0,
            "a prefab from another: its lines over the other's, `behavior` without a name the last one's, its tree");
     expect(wgf_scene_find_prefab(field, "nothing") == 0 && wgf_scene_find_prefab(12345, "rock") == 0 &&
-               wgf_prefab_spawn(0, stage) == 0 && wgf_prefab_spawn(12345, stage) == 0,
+               wgf_prefab_spawn(0, layer) == 0 && wgf_prefab_spawn(12345, layer) == 0,
            "a prefab it hasn't, or a scene that isn't one, is refused");
     expect(wgf_actor_count_with_behavior("Rock") == 2, "two rocks");
     {
         const wgf_prefab_t rock_prefab = wgf_scene_find_prefab(field, "rock");
-        const wgf_actor_t placed = wgf_prefab_spawn_at(rock_prefab, stage, 30, 40, 0, 1.25f);
+        const wgf_actor_t placed = wgf_prefab_spawn_at(rock_prefab, layer, 30, 40, 0, 1.25f);
         expect(near(wgf_actor_get_position(placed).x, 30) && near(wgf_actor_get_position(placed).y, 40) &&
                    near(wgf_actor_get_rotation(placed).z, 1.25f) && wgf_actor_count_with_behavior("Rock") == 3,
-               "spawned at a place, turned about z on a 2D stage");
-        expect(wgf_prefab_spawn_at(0, stage, 0, 0, 0, 0) == 0 &&
+               "spawned at a place, turned about z on a 2D layer");
+        expect(wgf_prefab_spawn_at(0, layer, 0, 0, 0, 0) == 0 &&
                    wgf_prefab_spawn_at(rock_prefab, 12345, 0, 0, 0, 0) == 0,
                "and refused as a spawn is");
         expect(rock_prefab != 0 && wgf_scene_find_prefab(field, "rock") == rock_prefab &&
@@ -361,9 +361,9 @@ int main(void)
         wgf_world_clear();
         again = load("scenes/dumped.scene", dumped);
         expect(wgf_resource_get_status(again) == WGF_RESOURCE_STATUS_READY, "it loads");
-        expect(wgf_scene_instantiate(again, stage) == 3, "the three made again");
+        expect(wgf_scene_instantiate(again, layer) == 3, "the three made again");
         expect(strcmp(wgf_world_dump(), dumped) == 0, "dumped again: the same text");
-        ship = wgf_actor_find(stage, "ship");
+        ship = wgf_actor_find(layer, "ship");
         expect(near(wgf_actor_get_position(ship).x, 400) && wgf_actor_count_with_behavior("Rock") == 2 &&
                    wgf_actor_get_kind(wgf_actor_find(ship, "label")) == WGF_ACTOR_KIND_TEXT,
                "the same actors");
@@ -372,7 +372,7 @@ int main(void)
     {
         const wgf_prefab_t rock_prefab = wgf_scene_find_prefab(field, "rock");
         wgf_resource_release(field);
-        expect(rock_prefab != 0 && wgf_prefab_spawn(rock_prefab, stage) == 0,
+        expect(rock_prefab != 0 && wgf_prefab_spawn(rock_prefab, layer) == 0,
                "a released scene's prefabs go with it: their handles stale");
     }
 
@@ -393,11 +393,11 @@ int main(void)
                                                                  "actor early_block\n"
                                                                  "  collider box=4,2,6 layer=4\n"
                                                                  "end\n");
-            const wgf_actor_t block = (wgf_scene_instantiate(early, stage), wgf_actor_find(stage, "early_block"));
+            const wgf_actor_t block = (wgf_scene_instantiate(early, layer), wgf_actor_find(layer, "early_block"));
             expect(!wgf_scene_is_arcade2d_enabled() && !wgf_scene_is_arcade3d_enabled() && block != 0,
                    "made without the arcade");
-            expect(!wgf_actor_has_component(wgf_actor_find(stage, "early_hero"), WGF_COMPONENT_ARCADE2D) &&
-                       !wgf_actor_has_component(wgf_actor_find(stage, "early_walker"), WGF_COMPONENT_ARCADE3D),
+            expect(!wgf_actor_has_component(wgf_actor_find(layer, "early_hero"), WGF_COMPONENT_ARCADE2D) &&
+                       !wgf_actor_has_component(wgf_actor_find(layer, "early_walker"), WGF_COMPONENT_ARCADE3D),
                    "an arcade line not enabled: no body");
             expect(wgf_actor_has_component(block, WGF_COMPONENT_COLLIDER) &&
                        wgf_collider_get_shape(block) != WGF_COLLIDER_SHAPE_BOX && wgf_collider_get_layer(block) == 4,
@@ -408,22 +408,22 @@ int main(void)
         expect(wgf_scene_enable_arcade2d() && wgf_scene_is_arcade2d_enabled() && !wgf_scene_is_arcade3d_enabled(),
                "the 2D arcade enabled alone");
         expect(wgf_scene_enable_arcade3d() && wgf_scene_is_arcade3d_enabled(), "the 3D arcade and boxes enabled");
-        expect(wgf_scene_instantiate(shapes, stage) == 6, "four shaped colliders and two bodies");
+        expect(wgf_scene_instantiate(shapes, layer) == 6, "four shaped colliders and two bodies");
         {
-            const wgf_actor_t hero = wgf_actor_find(stage, "hero");
+            const wgf_actor_t hero = wgf_actor_find(layer, "hero");
             expect(near(wgf_arcade2d_get_size(hero).y, 20) && near(wgf_arcade2d_get_gravity(hero), 900) &&
                        near(wgf_arcade2d_get_max_fall_speed(hero), 600) && wgf_arcade2d_get_solid_mask(hero) == 3,
                    "a 2D body");
         }
         {
-            const wgf_actor_t block = wgf_actor_find(stage, "block"), walker = wgf_actor_find(stage, "walker");
+            const wgf_actor_t block = wgf_actor_find(layer, "block"), walker = wgf_actor_find(layer, "walker");
             expect(wgf_collider_get_shape(block) == WGF_COLLIDER_SHAPE_BOX && near(wgf_collider_get_box(block).z, 6) &&
                        wgf_actor_has_component(walker, WGF_COMPONENT_ARCADE3D),
                    "a box collider; a 3D body");
         }
         {
-            const wgf_actor_t crate = wgf_actor_find(stage, "crate"), ramp = wgf_actor_find(stage, "ramp"),
-                              wall = wgf_actor_find(stage, "wall");
+            const wgf_actor_t crate = wgf_actor_find(layer, "crate"), ramp = wgf_actor_find(layer, "ramp"),
+                              wall = wgf_actor_find(layer, "wall");
             float points[8];
             expect(wgf_collider_get_shape(crate) == WGF_COLLIDER_SHAPE_RECTANGLE &&
                        near(wgf_collider_get_size(crate).y, 8) &&
@@ -447,13 +447,13 @@ int main(void)
                "dumped as written");
         wgf_world_clear();
         again = load("scenes/shapes_dumped.scene", dumped);
-        expect(wgf_scene_instantiate(again, stage) == 6 && strcmp(wgf_world_dump(), dumped) == 0,
+        expect(wgf_scene_instantiate(again, layer) == 6 && strcmp(wgf_world_dump(), dumped) == 0,
                "loaded again: dumped the same");
         wgf_resource_release(again);
         wgf_resource_release(shapes);
     }
 
-    /* references: by a name on the stage, a path from one, from the actor and its parent,
+    /* references: by a name on the layer, a path from one, from the actor and its parent,
        found once as the scene's actors are all made (a later one too), and again when spawned */
     {
         wgf_scene_t track;
@@ -475,14 +475,14 @@ int main(void)
                                            "end\n"
                                            "actor start_gate\n"
                                            "end\n");
-        expect(wgf_scene_instantiate(track, stage) == 2, "two top actors");
-        car = wgf_stage2d_find(stage, "car");
-        gate = wgf_stage2d_find(stage, "start_gate");
+        expect(wgf_scene_instantiate(track, layer) == 2, "two top actors");
+        car = wgf_layer2d_find(layer, "car");
+        gate = wgf_layer2d_find(layer, "start_gate");
         wheel = wgf_actor_find(car, "wheel_rl");
         smoke = wgf_actor_find(car, "wheel_rl/smoke");
         b = wgf_actor_find_behavior(car, "Car");
         expect(gate != 0 && wgf_behavior_get_param_actor(car, b, "gate") == gate,
-               "a name on the stage, made after the actor referring to it");
+               "a name on the layer, made after the actor referring to it");
         expect(wgf_behavior_get_param_actor(car, b, "smoke") == smoke &&
                    wgf_behavior_get_param_actor(car, b, "wheel") == wheel,
                "a path from the actor, and one from a name");
@@ -495,7 +495,7 @@ int main(void)
         expect(wgf_behavior_get_param_actor(wheel, b, "car") == car &&
                    wgf_behavior_get_param_actor(wheel, b, "gate") == gate &&
                    wgf_behavior_get_param_actor(wheel, b, "past") == 0,
-               "the parent, a path up and down again, and up past the stage: none");
+               "the parent, a path up and down again, and up past the layer: none");
         spawned = wgf_prefab_spawn(wgf_scene_find_prefab(track, "marker"), smoke);
         b = wgf_actor_find_behavior(spawned, "Marker");
         expect(wgf_behavior_get_param_actor(spawned, b, "car") == car &&
@@ -516,13 +516,13 @@ int main(void)
     }
 
     /* models: a generated mesh by its create call's parameters, shared, and its tint, once
-       a stage is made; the dump writes them the same */
+       a layer is made; the dump writes them the same */
     {
         wgf_scene_t garage;
         wgf_actor_t car, world3d, cone;
         wgf_mesh_t cube;
         wgf_world_clear();
-        world3d = wgf_stage3d_create();
+        world3d = wgf_layer3d_create();
         garage = load("scenes/garage.scene", "wgf-scene 2\n"
                                              "prefab cone\n"
                                              "  transform rotation=0.5,0,0 scale=2,2,2\n"
@@ -543,9 +543,9 @@ int main(void)
                                              "  sprite size=8,8 pick_alpha=0.5\n"
                                              "  motion\n"
                                              "end\n");
-        expect(wgf_scene_instantiate(garage, stage) == 4, "the models made, and the 2D");
+        expect(wgf_scene_instantiate(garage, layer) == 4, "the models made, and the 2D");
         {
-            const wgf_actor_t panel = wgf_actor_find(stage, "panel"), coin = wgf_actor_find(stage, "coin");
+            const wgf_actor_t panel = wgf_actor_find(layer, "panel"), coin = wgf_actor_find(layer, "coin");
             expect(!wgf_actor_is_pickable(panel) && near(wgf_shape2d_get_corner_radius(panel), 6) &&
                        near(wgf_sprite_get_pick_alpha(coin), 0.5f) && wgf_actor_is_pickable(coin),
                    "pickable=false, a corner radius, and a sprite's pick alpha");
@@ -557,8 +557,8 @@ int main(void)
         cone = wgf_prefab_spawn_at(wgf_scene_find_prefab(garage, "cone"), world3d, 1, 2, 3, 0.25f);
         expect(near(wgf_actor_get_position(cone).z, 3) && near(wgf_actor_get_rotation(cone).y, 0.25f) &&
                    near(wgf_actor_get_rotation(cone).x, 0.5f) && near(wgf_actor_get_scale(cone).x, 2),
-               "on a 3D stage, turned about y, its other angle and its scale the prefab's");
-        car = wgf_actor_find(stage, "car");
+               "on a 3D layer, turned about y, its other angle and its scale the prefab's");
+        car = wgf_actor_find(layer, "car");
         cube = wgf_mesh_create_cube(2, 1, 4);
         expect(wgf_actor_get_kind(car) == WGF_ACTOR_KIND_MODEL && wgf_model_get_mesh(car) == cube &&
                    wgf_model_get_tint(car) == 0xFF0000FFu,
@@ -569,7 +569,7 @@ int main(void)
         expect(strstr(wgf_world_dump(), "model cube=2,1,4 tint=#FF0000FF cast_shadows=false receive_shadows=true\n") !=
                    NULL,
                "dumped as it was written");
-        expect(!wgf_actor_is_visible(wgf_actor_find(stage, "wall")) && wgf_actor_is_visible(car),
+        expect(!wgf_actor_is_visible(wgf_actor_find(layer, "wall")) && wgf_actor_is_visible(car),
                "visible=false: the actor's own output off (a body's model, say), and only its");
         expect(strstr(wgf_world_dump(), "model cube=1,1,1 tint=#FFFFFFFF cast_shadows=true receive_shadows=true "
                                         "visible=false\n") != NULL,
@@ -586,8 +586,8 @@ int main(void)
                                                          "  motion\n"
                                                          "end\n");
             wgf_actor_t smoke;
-            expect(wgf_scene_instantiate(fire, stage) == 1, "an emitter made");
-            smoke = wgf_actor_find(stage, "smoke");
+            expect(wgf_scene_instantiate(fire, layer) == 1, "an emitter made");
+            smoke = wgf_actor_find(layer, "smoke");
             expect(wgf_actor_get_kind(smoke) == WGF_ACTOR_KIND_EMITTER3D && wgf_emitter3d_get_rate(smoke) == 10 &&
                        wgf_emitter3d_get_max(smoke) == 32 && near(wgf_emitter3d_get_spread(smoke), 0.5f) &&
                        wgf_emitter3d_get_alpha_mode(smoke) == WGF_ALPHA_MODE_BLEND && wgf_emitter3d_is_ending(smoke) &&
@@ -631,9 +631,9 @@ int main(void)
                                                            "  motion\n"
                                                            "end\n");
             wgf_actor_t board, banner;
-            expect(wgf_scene_instantiate(signs, stage) == 2, "a sprite and a text made");
-            board = wgf_actor_find(stage, "board");
-            banner = wgf_actor_find(stage, "banner");
+            expect(wgf_scene_instantiate(signs, layer) == 2, "a sprite and a text made");
+            board = wgf_actor_find(layer, "board");
+            banner = wgf_actor_find(layer, "banner");
             expect(wgf_sprite_get_alpha_mode(board) == WGF_ALPHA_MODE_MASK &&
                        near(wgf_sprite_get_alpha_cutoff(board), 0.25f) &&
                        wgf_sprite_get_facing(board) == WGF_SPRITE_FACING_CAMERA_FIXED_Y &&
@@ -671,14 +671,14 @@ int main(void)
                    "\"bufferViews\":[{\"buffer\":0,\"byteLength\":36}],"
                    "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\","
                    "\"min\":[0,0,0],\"max\":[1,1,0]}]}");
-        wgf_stage3d_create();
+        wgf_layer3d_create();
         showroom = load("scenes/showroom.scene", "wgf-scene 2\n"
                                                  "actor car\n"
                                                  "  model path=models/tri.gltf\n"
                                                  "  motion\n"
                                                  "end\n");
-        expect(wgf_scene_instantiate(showroom, stage) == 1, "a model of a file made");
-        car = wgf_actor_find(stage, "car");
+        expect(wgf_scene_instantiate(showroom, layer) == 1, "a model of a file made");
+        car = wgf_actor_find(layer, "car");
         file = wgf_model_get_mesh(car);
         start = wgf_time_get_seconds();
         while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
@@ -741,9 +741,9 @@ int main(void)
                    "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\","
                    "\"min\":[0,0,0],\"max\":[1,1,0]}]}");
         circuit = load("scenes/circuit.scene", track_scene);
-        expect(wgf_scene_instantiate(circuit, stage) == 1, "a file's model made, its blocks waiting");
-        track = wgf_actor_find(stage, "track");
-        kit = wgf_prefab_spawn(wgf_scene_find_prefab(circuit, "kit"), stage);
+        expect(wgf_scene_instantiate(circuit, layer) == 1, "a file's model made, its blocks waiting");
+        track = wgf_actor_find(layer, "track");
+        kit = wgf_prefab_spawn(wgf_scene_find_prefab(circuit, "kit"), layer);
         file = wgf_model_get_mesh(track);
         expect(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_actor_get_child_count(track) == 0,
                "nothing under it while its file loads");
@@ -770,7 +770,7 @@ int main(void)
                "a prefab's the same");
         wgf_actor_destroy(kit, WGF_ACTOR_DESTROY_CHILDREN);
         circuit = load("scenes/circuit.scene", track_scene); /* let go of with the last wait */
-        kit = wgf_prefab_spawn(wgf_scene_find_prefab(circuit, "kit"), stage);
+        kit = wgf_prefab_spawn(wgf_scene_find_prefab(circuit, "kit"), layer);
         expect(wgf_actor_has_component(wgf_actor_find(kit, "road"), WGF_COMPONENT_LIFETIME),
                "its file READY, a spawn's blocks are made at once");
         wgf_actor_destroy(kit, WGF_ACTOR_DESTROY_CHILDREN);
@@ -788,8 +788,8 @@ int main(void)
         wgf_world_clear();
         again = load("scenes/circuit_again.scene", dump);
         free(dump);
-        expect(wgf_scene_instantiate(again, stage) == 1, "the dump loaded again");
-        track = wgf_actor_find(stage, "track");
+        expect(wgf_scene_instantiate(again, layer) == 1, "the dump loaded again");
+        track = wgf_actor_find(layer, "track");
         file = wgf_model_get_mesh(track);
         start = wgf_time_get_seconds();
         while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
@@ -804,7 +804,7 @@ int main(void)
                    wgf_actor_get_child_count(track) == 3,
                "the same tree");
         {   /* the file READY: a block under it made at once */
-            const wgf_actor_t twin = wgf_prefab_spawn(wgf_scene_find_prefab(again, "kit"), stage);
+            const wgf_actor_t twin = wgf_prefab_spawn(wgf_scene_find_prefab(again, "kit"), layer);
             expect(twin == 0, "a dump doesn't have prefabs");
         }
         wgf_actor_destroy(track, WGF_ACTOR_DESTROY_CHILDREN);
@@ -818,8 +818,8 @@ int main(void)
                                              "actor wreck/road\n"
                                              "  motion\n"
                                              "end\n");
-        expect(wgf_scene_instantiate(broken, stage) == 1, "a model of a missing file made");
-        track = wgf_actor_find(stage, "wreck");
+        expect(wgf_scene_instantiate(broken, layer) == 1, "a model of a missing file made");
+        track = wgf_actor_find(layer, "wreck");
         file = wgf_model_get_mesh(track);
         start = wgf_time_get_seconds();
         while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
@@ -878,7 +878,7 @@ int main(void)
            "comments anywhere: not refused");
 
     wgf_world_clear();
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     test_reload();
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();

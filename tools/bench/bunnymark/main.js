@@ -7,7 +7,7 @@
 // count=N, or incrementCount=N with startCount=M. It prints main.c's JSON line, with
 // "lang":"js", then logs "bunnymark-js: done" (measure_frames.py's bench:bunnymark-js).
 import createWgfHost from "./wgf-host.js";
-import { Actor, App, Asset, Log, LogLevel, Render, Resource, ResourceStatus, Sprite, Stage2d, Texture, Window,
+import { Actor, App, Asset, Log, LogLevel, Render, Resource, ResourceStatus, Sprite, Layer2d, Texture, Window,
     WindowFlag, attach } from "./wgf-typed.js";
 
 const host = await createWgfHost({
@@ -19,7 +19,7 @@ attach(host);
 const SCREEN_W = 800, SCREEN_H = 450, BUNNY = 32, WARMUP = 120, TIMED = 600, MAX_SPRITES = 65536;
 
 let seed = 0x92D68CA2; // 2463534242
-let stage = 0, texture = 0;
+let layer = 0, texture = 0;
 const bunnies = [], sprites = [];
 let limit = false, asked = 1000, increment = 0, frameIndex = -1, last = 0, windowStart = 0, maxCount = 0;
 const deltas = [];
@@ -55,7 +55,7 @@ function spawn(n) {
         Sprite.setSize(sprite, BUNNY, BUNNY);
         Sprite.setPivot(sprite, 0, 0); // raylib's DrawTexture places the top-left
         Sprite.setTint(sprite, ((red << 24) | (green << 16) | (blue << 8) | 0xFF) >>> 0);
-        Actor.setParent(sprite, stage);
+        Actor.setParent(sprite, layer);
         sprites.push(sprite);
     }
 }
@@ -69,7 +69,7 @@ function finish() {
 function init() {
     Asset.setHost("assets");
     Render.setClearColor(0xF5F5F5FF);
-    stage = Stage2d.create();
+    layer = Layer2d.create();
     texture = Texture.create("textures/wabbit_alpha.png");
 }
 
@@ -89,7 +89,7 @@ function frame() {
         if (b.y + BUNNY / 2 > SCREEN_H || b.y + BUNNY / 2 - 40 < 0) b.vy *= -1;
         Actor.setPosition(sprites[i], Math.trunc(b.x), Math.trunc(b.y), 0);
     }
-    Stage2d.draw(stage);
+    Layer2d.draw(layer);
 
     if (increment === 0) {
         if (deltas.length === WARMUP + TIMED) {

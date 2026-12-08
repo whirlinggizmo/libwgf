@@ -2,7 +2,7 @@
 
 #include "wgf_app.h"
 #include "wgf_asset.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_component.h"
@@ -19,8 +19,8 @@
  * skeleton (examples/c/app-skeleton) and, each adding one thing to the one before,
  *   1. text: one line drawn in the built-in font (fontstash, stb_truetype, the font).
  *   2. textures: one image loaded and drawn (the texture loader, stb_image).
- *   3. 2D sprites: the image as a sprite actor on a 2D stage (actors, 2D stages, sprites).
- *   4. ecs: a shape with motion on the stage2d (its store, the systems).
+ *   3. 2D sprites: the image as a sprite actor on a 2D layer (actors, 2D layers, sprites).
+ *   4. ecs: a shape with motion on the layer2d (its store, the systems).
  * Each step's size less the one before is what its feature costs on its own. Nothing to
  * look at for its own sake: it is measured, not shown. */
 
@@ -33,7 +33,7 @@ static void init(void *user)
     wgf_render_set_clear_color(WGF_COLOR_RAYWHITE);
     wgf_asset_set_host("../assets");
     tiles = wgf_texture_create("textures/tiles.png");
-    world = wgf_stage2d_create();
+    world = wgf_layer2d_create();
     {
         const wgf_actor_t sprite = wgf_sprite_create(tiles);
         wgf_actor_set_position(sprite, 400, 300, 0);
@@ -54,7 +54,7 @@ static void frame(void *user)
     (void)user;
     wgf_draw_text(0, "libwgf", 40, 40, 32, WGF_COLOR_DARKGRAY);
     wgf_draw_texture(tiles, 40, 100, 128, 128, WGF_COLOR_WHITE);
-    wgf_stage2d_draw(world);
+    wgf_layer2d_draw(world);
 }
 
 int main(void)

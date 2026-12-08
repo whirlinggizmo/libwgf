@@ -1,8 +1,8 @@
-// Sprites and input actions, in JS: textured sprites on a 2D stage, and one the player moves.
+// Sprites and input actions, in JS: textured sprites on a 2D layer, and one the player moves.
 //
 // It shows:
 // - sprites created from two textures, each sized and placed, one turned, one scaled, one tinted
-// - draw order: a 2D stage draws its children in order, so a later one is drawn on top
+// - draw order: a 2D layer draws its children in order, so a later one is drawn on top
 // - input actions (player.js): "move_x", "move_y", and "fire", each bound to keys and to a pad
 // - a help line made from the actions' own bindings, as a remap screen would list them
 //
@@ -20,7 +20,7 @@
 import createWgfHost from "./wgf-host.js";
 import {
     Action, Actor, App, Asset, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Presentation,
-    PresentationMode, Probe, Render, Resource, ResourceStatus, Sprite, Stage2d, Texture, Window, attach,
+    PresentationMode, Probe, Render, Resource, ResourceStatus, Sprite, Layer2d, Texture, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 import { bindActions, makePlayer, updatePlayer } from "./player.js";
@@ -37,18 +37,18 @@ const host = await createWgfHost({
 });
 attach(host);
 
-let stage = 0, black = 0, white = 0;
+let layer = 0, black = 0, white = 0;
 let spinner = 0, pulse = 0, rainbow = 0;
 let player = null;
 let help = [];
 let time = 0;
 
-// A sprite of `texture`, `size` pixels square, centered on (x, y) on the stage.
+// A sprite of `texture`, `size` pixels square, centered on (x, y) on the layer.
 function addSprite(texture, x, y, size) {
     const sprite = Sprite.create(texture); // it retains its own reference to the texture
     Sprite.setSize(sprite, size, size);
     Actor.setPosition(sprite, x, y, 0);
-    Actor.setParent(sprite, stage);
+    Actor.setParent(sprite, layer);
     return sprite;
 }
 
@@ -68,7 +68,7 @@ function init() {
     // Textures load in the background. A sprite doesn't draw anything until its texture is ready.
     black = Texture.create("wg-logo-bw-alpha.png");
     white = Texture.create("wg-logo-white-alpha.png");
-    stage = Stage2d.create();
+    layer = Layer2d.create();
     // Added in this order, so drawn in it: the player, last, starts on top of the two it overlaps.
     spinner = addSprite(black, 250, 330, 220);
     pulse = addSprite(black, 550, 330, 220);
@@ -87,7 +87,7 @@ function frame() {
     Sprite.setTint(rainbow, Color.makeHsv(time * 90, 0.8, 1, 255)); // round the color wheel every 4 s
     updatePlayer(player, dt);
 
-    Stage2d.draw(stage);
+    Layer2d.draw(layer);
     const gray = Color.get(ColorStock.DARKGRAY);
     Draw.text(0, "Move the orange logo. Fire sends it behind the others, or back in front.", 20, 16, 16, gray);
     help.forEach((line, i) => Draw.text(0, line, 20, 40 + i * 20, 16, Color.get(ColorStock.GRAY)));

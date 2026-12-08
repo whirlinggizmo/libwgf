@@ -21,7 +21,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shader.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_ui.h"
 #include "wgf_window.h"
@@ -38,7 +38,7 @@
  *   P            the particles on and off
  *   Esc          quit, where quitting means anything
  *
- * It mixes the stage, shadows, particles, the UI, the 3D scale, and an effect in one frame,
+ * It mixes the layer, shadows, particles, the UI, the 3D scale, and an effect in one frame,
  * which other examples don't; what it found is in docs/HISTORY.md ("Milestone 2, step 13"). It
  * drew into a target of its own once, the menu with it, so below 100% a click missed the
  * button it showed; the 3D scale leaves the menu at the screen's pixels, so it doesn't. */
@@ -50,7 +50,7 @@
 static const int SCALES[] = {50, 75, 100}; /* percent of the screen's pixels */
 
 static struct {
-    wgf_actor_t stage, camera, platform, car, smoke, sparks;
+    wgf_actor_t layer, camera, platform, car, smoke, sparks;
     wgf_material_t vignette;
     int scale; /* an index of SCALES */
     bool vignette_on, particles_on;
@@ -96,10 +96,10 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
 
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(110, 130, 170, 255), 0.18f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(110, 130, 170, 255), 0.18f);
 
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_color(sun, wgf_color_make(255, 228, 196, 255));
@@ -107,16 +107,16 @@ static void init(void *user)
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.35f, 0, 1, 0); /* from the origin, shining that way */
     wgf_light_set_shadow_casting(sun, true);
     wgf_light_set_shadow_distance(sun, 14.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     floor = model(wgf_mesh_create_plane(18.0f, 18.0f, 0), 0.08f, 0.08f, 0.09f, 0.7f);
-    wgf_actor_set_parent(floor, g.stage);
+    wgf_actor_set_parent(floor, g.layer);
     wall = model(wgf_mesh_create_cube(18.0f, 5.0f, 0.4f), 0.25f, 0.27f, 0.32f, 0.9f);
     wgf_actor_set_position(wall, 0, 2.5f, -4.0f);
-    wgf_actor_set_parent(wall, g.stage);
+    wgf_actor_set_parent(wall, g.layer);
     g.platform = model(wgf_mesh_create_cylinder(2.7f, 0.2f, 64), 0.55f, 0.56f, 0.6f, 0.3f);
     wgf_actor_set_position(g.platform, 0, 0.1f, 0);
-    wgf_actor_set_parent(g.platform, g.stage);
+    wgf_actor_set_parent(g.platform, g.layer);
     {
         const wgf_mesh_t mesh = wgf_mesh_create(CAR_PATH);
         g.car = wgf_model_create(mesh);
@@ -148,7 +148,7 @@ static void init(void *user)
     g.sparks = wgf_emitter3d_create(); /* a grinder at work by the wall */
     wgf_emitter3d_set_texture(g.sparks, particle);
     wgf_actor_set_position(g.sparks, 3.6f, 1.0f, -3.6f);
-    wgf_actor_set_parent(g.sparks, g.stage);
+    wgf_actor_set_parent(g.sparks, g.layer);
     wgf_emitter3d_set_max(g.sparks, 1024);
     wgf_emitter3d_set_rate(g.sparks, 300.0f);
     wgf_emitter3d_set_life(g.sparks, 0.4f, 0.9f);
@@ -235,7 +235,7 @@ static void frame(void *user)
 
     wgf_render_set_3d_scale((float)SCALES[g.scale] / 100.0f);
     wgf_probe_set_value("showroom.scale", SCALES[g.scale]); /* for an autopilot */
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     menu();
 }
 

@@ -1,4 +1,4 @@
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -11,40 +11,40 @@
 #include "wgf_log.h"
 #include "wgf_render.h"
 
-/* 2D stages: a 2D tree drawn depth first through the frame's immediate mode recording,
+/* 2D layers: a 2D tree drawn depth first through the frame's immediate mode recording,
  * each actor's world transform computed on the way down, with a list rather than C
  * recursion so a deep tree can't run out of stack. Each type with something to draw
- * draws through its kind (wgf_gfx_actor_priv.h), so the stage doesn't name a part. libwgt's,
+ * draws through its kind (wgf_gfx_actor_priv.h), so the layer doesn't name a part. libwgt's,
  * without picking or clip actors. */
 
-wgf_actor_t wgf_stage2d_create(void)
+wgf_actor_t wgf_layer2d_create(void)
 {
-    return wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_STAGE2D);
+    return wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_LAYER2D);
 }
 
-bool wgf_stage2d_set_camera(wgf_actor_t stage, wgf_actor_t camera)
+bool wgf_layer2d_set_camera(wgf_actor_t layer, wgf_actor_t camera)
 {
-    wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of(stage);
-    if (stage_ptr == NULL || stage_ptr->type != WGF_ACTOR_KIND_STAGE2D) return false;
+    wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer);
+    if (layer_ptr == NULL || layer_ptr->type != WGF_ACTOR_KIND_LAYER2D) return false;
     if (camera != 0 && wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA2D) return false;
-    stage_ptr->as.stage2d.camera = camera;
+    layer_ptr->as.layer2d.camera = camera;
     return true;
 }
 
-wgf_actor_t wgf_stage2d_get_camera(wgf_actor_t stage)
+wgf_actor_t wgf_layer2d_get_camera(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of(stage);
-    if (stage_ptr == NULL || stage_ptr->type != WGF_ACTOR_KIND_STAGE2D) return 0;
-    /* a camera destroyed since leaves the stage with none */
-    return wgf_actor_get_kind(stage_ptr->as.stage2d.camera) == WGF_ACTOR_KIND_CAMERA2D ? stage_ptr->as.stage2d.camera
+    const wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer);
+    if (layer_ptr == NULL || layer_ptr->type != WGF_ACTOR_KIND_LAYER2D) return 0;
+    /* a camera destroyed since leaves the layer with none */
+    return wgf_actor_get_kind(layer_ptr->as.layer2d.camera) == WGF_ACTOR_KIND_CAMERA2D ? layer_ptr->as.layer2d.camera
                                                                                       : 0;
 }
 
-/* Stage units to the frame's logical pixels: none without a camera; with one, its
+/* Layer units to the frame's logical pixels: none without a camera; with one, its
  * world position to the frame's center, turned back by its angle and zoomed. */
-static wgf_mat4_t view_in(wgf_actor_t stage, float x, float y, float width, float height)
+static wgf_mat4_t view_in(wgf_actor_t layer, float x, float y, float width, float height)
 {
-    const wgf_actor_t camera = wgf_stage2d_get_camera(stage);
+    const wgf_actor_t camera = wgf_layer2d_get_camera(layer);
     wgf_mat4_t world, view, step;
     wgf_vec3_t position;
     float zoom, angle;
@@ -62,22 +62,22 @@ static wgf_mat4_t view_in(wgf_actor_t stage, float x, float y, float width, floa
 }
 
 /* In the frame's visible area: the camera looks at what is visible's center. */
-static wgf_mat4_t view_of(wgf_actor_t stage)
+static wgf_mat4_t view_of(wgf_actor_t layer)
 {
     float x, y, width, height;
     wgf_gfx_priv_render_get_visible(&x, &y, &width, &height);
-    return view_in(stage, x, y, width, height);
+    return view_in(layer, x, y, width, height);
 }
 
 /* In the presentation's visible area now: the screen's, outside a frame too. */
-static wgf_mat4_t view_now(wgf_actor_t stage)
+static wgf_mat4_t view_now(wgf_actor_t layer)
 {
     const wgf_vec4_t visible = wgf_presentation_get_visible();
-    return view_in(stage, visible.x, visible.y, visible.z, visible.w);
+    return view_in(layer, visible.x, visible.y, visible.z, visible.w);
 }
 
 /* An actor the walk is in: its record, its children (holes closed), the next of them to
- * draw, and its world matrix through the stage's view, which its children are placed in. */
+ * draw, and its world matrix through the layer's view, which its children are placed in. */
 typedef struct frame_t {
     wgf_gfx_priv_actor_t *actor_ptr;
     const wgf_actor_t *children;
@@ -85,11 +85,11 @@ typedef struct frame_t {
     wgf_mat4_t placed;
 } frame_t;
 
-/* Retained from draw to draw, as a frame's stages walk the same trees. */
+/* Retained from draw to draw, as a frame's layers walk the same trees. */
 static frame_t *frames;
 static int frame_capacity;
 
-/* `actor` drawn, its world matrix made clean under `parent_ptr` (NULL for the stage); its
+/* `actor` drawn, its world matrix made clean under `parent_ptr` (NULL for the layer); its
  * children, if it has any, then the next frame of the walk (`*count` one more). False when
  * there isn't room for that frame: its children aren't drawn. */
 static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_gfx_priv_actor_t *parent_ptr,
@@ -98,7 +98,7 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
     const wgf_gfx_priv_actor_kind_t *kind;
     const wgf_actor_t *dense;
     int dense_count;
-    wgf_mat4_t world_of_stage, placed;
+    wgf_mat4_t world_of_layer, placed;
     const wgf_mat4_t *world;
     /* retained from the last draw unless something moved: top down, a dirty actor's parent
        was just made clean, so this rebuilds one matrix at most. A hidden actor still
@@ -106,8 +106,8 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
     if (parent_ptr != NULL) {
         world = wgf_gfx_priv_actor_world_under(actor_ptr, parent_ptr);
     } else {
-        world_of_stage = wgf_gfx_priv_actor_world_of(actor, actor_ptr);
-        world = &world_of_stage;
+        world_of_layer = wgf_gfx_priv_actor_world_of(actor, actor_ptr);
+        world = &world_of_layer;
     }
     placed = viewed ? wgf_mat4_mul(*view, *world) : *world;
     kind = actor_ptr->visible ? wgf_gfx_priv_actor_get_kind(actor_ptr->type) : NULL;
@@ -118,7 +118,7 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
         const int capacity = frame_capacity > 0 ? frame_capacity * 2 : 16;
         frame_t *grown = (frame_t *)realloc(frames, sizeof(frame_t) * (size_t)capacity);
         if (grown == NULL) {
-            wgf_log_error("wgf_gfx_stage2d: out of memory drawing a stage");
+            wgf_log_error("wgf_gfx_layer2d: out of memory drawing a layer");
             return false;
         }
         frames = grown;
@@ -133,23 +133,23 @@ static bool enter(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr, const wgf_
     return true;
 }
 
-void wgf_stage2d_draw(wgf_actor_t stage)
+void wgf_layer2d_draw(wgf_actor_t layer)
 {
-    wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of(stage);
+    wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer);
     wgf_mat4_t view;
     bool viewed;
     int count = 0;
 
-    if (stage_ptr == NULL || stage_ptr->type != WGF_ACTOR_KIND_STAGE2D || !wgf_gfx_priv_is_in_frame()) return;
+    if (layer_ptr == NULL || layer_ptr->type != WGF_ACTOR_KIND_LAYER2D || !wgf_gfx_priv_is_in_frame()) return;
     wgf_gfx_priv_render_set_2d(); /* vertices go in already placed */
-    wgf_gfx_priv_render_note_drawn(&stage_ptr->as.stage2d.drawn_frame, &stage_ptr->as.stage2d.drawn_order);
-    view = view_of(stage);
+    wgf_gfx_priv_render_note_drawn(&layer_ptr->as.layer2d.drawn_frame, &layer_ptr->as.layer2d.drawn_order);
+    view = view_of(layer);
     { /* no camera: an actor is placed by its world matrix alone */
         const wgf_mat4_t identity = wgf_mat4_identity();
         viewed = memcmp(&view, &identity, sizeof(view)) != 0;
     }
     wgf_gfx_priv_texture_hold_bindings(true); /* neighbouring sprites mostly share a texture */
-    if (stage_ptr->enabled) enter(stage, stage_ptr, NULL, &view, viewed, &count);
+    if (layer_ptr->enabled) enter(layer, layer_ptr, NULL, &view, viewed, &count);
     /* depth first, each actor's children in order, each drawn before the next's: an actor
        with none is drawn by its kind's fast way when it has one (draw_leaf_2d), which
        places it in its parent without making its own world matrix */
@@ -176,24 +176,24 @@ void wgf_stage2d_draw(wgf_actor_t stage)
     wgf_gfx_priv_texture_hold_bindings(false);
 }
 
-wgf_actor_t wgf_stage2d_find(wgf_actor_t stage, const char *name)
+wgf_actor_t wgf_layer2d_find(wgf_actor_t layer, const char *name)
 {
-    if (wgf_actor_get_kind(stage) != WGF_ACTOR_KIND_STAGE2D) return 0;
-    return wgf_gfx_priv_actor_find_on_stage(stage, name);
+    if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER2D) return 0;
+    return wgf_gfx_priv_actor_find_on_layer(layer, name);
 }
 
-wgf_vec2_t wgf_stage2d_world_to_screen(wgf_actor_t stage, float x, float y)
+wgf_vec2_t wgf_layer2d_world_to_screen(wgf_actor_t layer, float x, float y)
 {
     wgf_vec3_t at;
-    if (wgf_actor_get_kind(stage) != WGF_ACTOR_KIND_STAGE2D) return wgf_vec2_make(0.0f, 0.0f);
-    at = wgf_mat4_transform_point(view_now(stage), wgf_vec3_make(x, y, 0.0f));
+    if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER2D) return wgf_vec2_make(0.0f, 0.0f);
+    at = wgf_mat4_transform_point(view_now(layer), wgf_vec3_make(x, y, 0.0f));
     return wgf_vec2_make(at.x, at.y);
 }
 
-wgf_vec2_t wgf_stage2d_screen_to_world(wgf_actor_t stage, float x, float y)
+wgf_vec2_t wgf_layer2d_screen_to_world(wgf_actor_t layer, float x, float y)
 {
     wgf_vec3_t at;
-    if (wgf_actor_get_kind(stage) != WGF_ACTOR_KIND_STAGE2D) return wgf_vec2_make(0.0f, 0.0f);
-    at = wgf_mat4_transform_point(wgf_mat4_invert(view_now(stage)), wgf_vec3_make(x, y, 0.0f));
+    if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER2D) return wgf_vec2_make(0.0f, 0.0f);
+    at = wgf_mat4_transform_point(wgf_mat4_invert(view_now(layer)), wgf_vec3_make(x, y, 0.0f));
     return wgf_vec2_make(at.x, at.y);
 }

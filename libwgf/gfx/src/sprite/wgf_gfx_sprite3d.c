@@ -6,10 +6,10 @@
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_sprite.h"
 
-/* Sprites on a 3D stage: libwgt's (gfx/src/sprite/wgt_gfx_sprite.c, "in a scene",
+/* Sprites on a 3D layer: libwgt's (gfx/src/sprite/wgt_gfx_sprite.c, "in a scene",
  * wgrender-c's sprite3d), with wgrender-c's facing fix of 2026-09-18 (CAMERA spherical,
  * CAMERA_FIXED_Y cylindrical, neither tilting, and FIXED_Y never collapsing to no width
- * when the camera looks straight down). Linked by the stage3d, which records its sprites
+ * when the camera looks straight down). Linked by the layer3d, which records its sprites
  * into the instanced batch (wgf_gfx_sprite_batch.c): a 2D-only application doesn't link any of it. */
 
 wgf_gfx_priv_sprite_view_t wgf_gfx_priv_sprite_view_of(wgf_mat4_t camera_world)
@@ -59,7 +59,7 @@ void wgf_gfx_priv_facing_axes(int facing, wgf_mat4_t world, const wgf_gfx_priv_s
     }
 }
 
-/* Its size in the stage: its own (1 by 1 unset), times its actor's scale. */
+/* Its size in the layer: its own (1 by 1 unset), times its actor's scale. */
 static void world_size(const wgf_gfx_priv_sprite_t *sprite, wgf_mat4_t world, float *width, float *height)
 {
     const wgf_vec3_t scale = wgf_mat4_get_scale(world);

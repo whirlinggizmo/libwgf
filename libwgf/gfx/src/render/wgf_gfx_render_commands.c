@@ -5,7 +5,7 @@
 #include "util/sokol_gl.h"
 #include "wgf_log.h"
 
-/* The frame's commands: draws of sokol_gfx's own (a stage's models) between the
+/* The frame's commands: draws of sokol_gfx's own (a layer's models) between the
  * frame's immediate mode, as libwgt's (wgrender's render commands). Immediate mode
  * records into a sokol_gl layer; a command closes the layer before it and opens the
  * next, so at the frame's end layer 0 is drawn, then command 0, then layer 1, and so on,
@@ -17,7 +17,7 @@
  * A command created with no replay closes a layer and doesn't draw anything: a render target's
  * begin or end (wgf_gfx_render_target.c), so each layer is drawn in the pass it was
  * recorded in, as libwgt's.
- * Its own file, reached only by a command's maker, so an application that doesn't draw a stage
+ * Its own file, reached only by a command's maker, so an application that doesn't draw a layer
  * doesn't link any of it: render.c only calls the drawing installed here. */
 
 typedef struct command_t {
@@ -76,7 +76,7 @@ bool wgf_gfx_priv_render_is_last_command(void (*replay)(int index), int index)
     return sgl_num_commands() == c->first;
 }
 
-/* Side layers: immediate mode recorded for a command to draw itself (a stage's 3D
+/* Side layers: immediate mode recorded for a command to draw itself (a layer's 3D
  * shapes), numbered past every layer the frame's commands can open. */
 #define SIDE_LAYER_BASE (1 << 20)
 static int side_layers;

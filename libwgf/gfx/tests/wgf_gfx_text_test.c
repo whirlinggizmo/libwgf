@@ -16,8 +16,8 @@
 #include "wgf_fs.h"
 #include "wgf_handle.h"
 #include "wgf_time.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_camera3d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
@@ -274,10 +274,10 @@ int main(void)
 
     /* what is recorded */
     {
-        const wgf_handle_t stage = wgf_stage2d_create(), empty = wgf_text_create(0);
+        const wgf_handle_t layer = wgf_layer2d_create(), empty = wgf_text_create(0);
         int before, after_text, after_empty;
-        wgf_actor_set_parent(text, stage);
-        wgf_actor_set_parent(empty, stage);
+        wgf_actor_set_parent(text, layer);
+        wgf_actor_set_parent(empty, layer);
         wgf_draw_text(0, "outside", 0, 0, 16, WGF_COLOR_WHITE); /* outside a frame */
         begin_frame(64, 64, 1.0f);
         expect(sgl_num_vertices() == 0, "text outside a frame doesn't record anything");
@@ -286,25 +286,25 @@ int main(void)
         before = sgl_num_vertices();
         wgf_actor_set_visible(empty, true);
         wgf_actor_set_visible(text, false);
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         after_empty = sgl_num_vertices();
         wgf_actor_set_visible(text, true);
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         after_text = sgl_num_vertices();
         wgf_gfx_priv_end_frame();
         expect(after_empty == before, "an empty or hidden text actor doesn't draw anything");
-        expect(after_text > after_empty, "a text actor on a 2D stage draws its string");
-        wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+        expect(after_text > after_empty, "a text actor on a 2D layer draws its string");
+        wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     }
-    { /* on a 3D stage: libwgt's, a block facing as it is told, each in a side layer of its own */
-        const wgf_actor_t world = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    { /* on a 3D layer: libwgt's, a block facing as it is told, each in a side layer of its own */
+        const wgf_actor_t world = wgf_layer3d_create(), camera = wgf_camera3d_create();
         const wgf_actor_t sign = wgf_text_create(0), other = wgf_text_create(0);
         int alone, both, culled;
         wgf_actor_set_position(camera, 0, 0, 20);
         wgf_actor_set_parent(camera, world);
-        wgf_stage3d_set_camera(world, camera);
+        wgf_layer3d_set_camera(world, camera);
         wgf_actor_set_parent(sign, world);
-        expect(wgf_text_get_font_size(sign) == 1, "unset on a 3D stage: one unit a line");
+        expect(wgf_text_get_font_size(sign) == 1, "unset on a 3D layer: one unit a line");
         expect(wgf_text_get_facing(sign) == WGF_SPRITE_FACING_CAMERA &&
                    wgf_text_set_facing(sign, WGF_SPRITE_FACING_CAMERA_FIXED_Y) &&
                    wgf_text_get_facing(sign) == WGF_SPRITE_FACING_CAMERA_FIXED_Y &&
@@ -316,13 +316,13 @@ int main(void)
                    !wgf_text_set_depth_offset(camera, 1) && wgf_text_set_depth_offset(sign, 0),
                "a depth offset: none by default, one that isn't finite refused");
         begin_frame(320, 240, 1.0f);
-        wgf_stage3d_draw(world);
+        wgf_layer3d_draw(world);
         expect(sgl_num_vertices() == 0, "no string: nothing");
         wgf_gfx_priv_end_frame();
         wgf_text_set_string(sign, "START");
         wgf_text_set_align(sign, WGF_TEXT_HALIGN_CENTER, WGF_TEXT_VALIGN_MIDDLE);
         begin_frame(320, 240, 1.0f);
-        wgf_stage3d_draw(world);
+        wgf_layer3d_draw(world);
         alone = sgl_num_vertices();
         wgf_gfx_priv_end_frame();
         expect(alone == 5 * 6, "its glyphs, a quad each");
@@ -330,13 +330,13 @@ int main(void)
         wgf_actor_set_position(other, 0, 2, -5);
         wgf_actor_set_parent(other, world);
         begin_frame(320, 240, 1.0f);
-        wgf_stage3d_draw(world);
+        wgf_layer3d_draw(world);
         both = sgl_num_vertices();
         wgf_gfx_priv_end_frame();
         expect(both == 7 * 6, "two texts, both drawn");
         wgf_actor_set_position(other, 0, 0, 40); /* behind the camera */
         begin_frame(320, 240, 1.0f);
-        wgf_stage3d_draw(world);
+        wgf_layer3d_draw(world);
         culled = sgl_num_vertices();
         wgf_gfx_priv_end_frame();
         expect(culled == alone, "one behind the camera: culled");

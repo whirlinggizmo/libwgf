@@ -15,7 +15,7 @@
 #include "wgf_platform_gamepad_priv.h"
 #include "wgf_platform_input_priv.h"
 #include "wgf_platform_priv.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 
 /* Cameras flown by input, headless: the frame's input fed as the window's events (and a
  * test pad), and the part's update stepped by the test as the loop runs it, between a
@@ -83,7 +83,7 @@ static void hold(sapp_keycode key, int n)
 
 int main(void)
 {
-    wgf_actor_t stage, eye, flat, plain, holder, under;
+    wgf_actor_t layer, eye, flat, plain, holder, under;
     wgf_platform_priv_gamepad_t pad;
     wgf_vec3_t at, d;
     wgf_vec2_t look;
@@ -95,9 +95,9 @@ int main(void)
     wgf_platform_priv_set_size(800, 600);
     wgf_platform_priv_input_reset();
 
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     eye = wgf_camera3d_create();
-    wgf_actor_set_parent(eye, stage);
+    wgf_actor_set_parent(eye, layer);
     wgf_actor_set_position(eye, 0, 2, 0);
 
     /* the settings, before it flies, and their getters */
@@ -247,7 +247,7 @@ int main(void)
     /* under a turned parent: moved in the world */
     holder = wgf_actor_create();
     under = wgf_camera3d_create();
-    wgf_actor_set_parent(holder, stage);
+    wgf_actor_set_parent(holder, layer);
     wgf_actor_set_parent(under, holder);
     wgf_actor_set_position(holder, 10, 0, 0);
     wgf_actor_set_rotation(holder, 0, 1.5707963f, 0); /* facing -x */
@@ -297,7 +297,7 @@ int main(void)
 
     wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(plain, WGF_ACTOR_DESTROY_CHILDREN);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

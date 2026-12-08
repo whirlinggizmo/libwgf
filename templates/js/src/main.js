@@ -4,7 +4,7 @@
 // beside it with libwgf's web host (wgf-host.js and .wasm).
 import createWgfHost from "./wgf-host.js";
 import { Actor, App, Asset, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Log, LogLevel, Motion,
-    Presentation, PresentationMode, Probe, Render, Shape2d, Stage2d, Window, attach } from "./wgf-typed.js";
+    Presentation, PresentationMode, Probe, Render, Shape2d, Layer2d, Window, attach } from "./wgf-typed.js";
 
 const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
@@ -23,7 +23,7 @@ let ship = 0;
 function init() {
     Asset.setHost("assets"); // the application's files, beside it everywhere
     Render.setClearColor(Color.make(12, 14, 22, 255));
-    world = Stage2d.create();
+    world = Layer2d.create();
     // an actor: a shape, which the ecs moves (its motion's spin); the application only sets its intent
     ship = Shape2d.create();
     Shape2d.setPolygon(ship, [18, 0, -12, -10, -6, 0, -12, 10]);
@@ -45,7 +45,7 @@ function frame() {
     Probe.setValue("frames", frames); // probes: what an autopilot expects on
     Probe.setValue("flips", flips);
     if (frames % 60 === 0) Log.message(LogLevel.INFO, `hello, frame ${frames}`);
-    Stage2d.draw(world);
+    Layer2d.draw(world);
     Draw.text(0, "@NAME@", 12, 12, 20, Color.get(ColorStock.WHITE));
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
 }

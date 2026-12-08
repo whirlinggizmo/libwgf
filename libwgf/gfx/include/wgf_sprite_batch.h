@@ -14,7 +14,7 @@
 extern "C" {
 #endif
 
-/* A sprite batch: one actor that draws many quads of one texture on a 2D stage, in one draw.
+/* A sprite batch: one actor that draws many quads of one texture on a 2D layer, in one draw.
  *
  * Use a batch when there are too many quads to make each an actor: bullets, a crowd, or a
  * bunnymark's bunnies. Each quad has a position, a size, a turn, a region of the texture, and
@@ -26,7 +26,7 @@ extern "C" {
  *
  * - While the texture is PENDING, the batch doesn't draw anything.
  * - Once the texture has FAILED, it draws the placeholder checker over every quad.
- * - A batch on a 3D stage doesn't draw anything.
+ * - A batch on a 3D layer doesn't draw anything.
  *
  * A quad created by set_count starts like this, until written:
  * - at 0, 0;
@@ -72,7 +72,7 @@ WGF_API int wgf_sprite_batch_set_sizes(wgf_actor_t batch, int first, const float
 WGF_API int wgf_sprite_batch_get_sizes(wgf_actor_t batch, int first, float *out, int count);
 
 /* Sets or gets the quads' turns about their pivots, in radians. There is one float a quad
- * (`count` floats, for `count` quads). On a 2D stage they turn clockwise, as an actor's turn
+ * (`count` floats, for `count` quads). On a 2D layer they turn clockwise, as an actor's turn
  * does. */
 WGF_API int wgf_sprite_batch_set_rotations(wgf_actor_t batch, int first, const float *radians, int count);
 WGF_API int wgf_sprite_batch_get_rotations(wgf_actor_t batch, int first, float *out, int count);

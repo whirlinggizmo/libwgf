@@ -27,7 +27,7 @@ extern "C" {
 /* How a game's design resolution is fitted to the window or the screen.
  *
  * A game is written for a design resolution. Its logical coordinates stay the design's at any
- * window size and in fullscreen. That applies to drawing, 2D stages, the UI, the pointer and
+ * window size and in fullscreen. That applies to drawing, 2D layers, the UI, the pointer and
  * touches (mapped back into those coordinates), and an autopilot's mouse. It works the same
  * on the desktop, in a resized browser window, and in fullscreen.
  *
@@ -81,7 +81,7 @@ WGF_API int wgf_presentation_get_height(void);
  * - Under FILL, it is less of the design area.
  * - Under EXPAND, it is more, with x and y below 0 when it grows.
  *
- * The world, a backdrop, or a 2D stage's view fills this; a HUD anchored to a corner places
+ * The world, a backdrop, or a 2D layer's view fills this; a HUD anchored to a corner places
  * itself from the safe area (wgf_presentation_get_safe_visible), so a phone's notch doesn't
  * cover it. */
 WGF_API wgf_vec4_t wgf_presentation_get_visible(void);

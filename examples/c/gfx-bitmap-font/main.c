@@ -10,7 +10,7 @@
 #include "wgf_keyboard.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_text.h"
 #include "wgf_window.h"
 
@@ -27,7 +27,7 @@
 #define IMAGE_PATH "fonts/gizmo5/gizmo5_image.png"
 
 static wgf_font_t fnt, image;
-static wgf_actor_t stage, paragraph;
+static wgf_actor_t layer, paragraph;
 static bool spaced;
 
 static void frame(void *user)
@@ -74,7 +74,7 @@ static void frame(void *user)
     wgf_draw_text(image, "An image of glyphs, in its colors!", 40, 220, wgf_font_get_size(image) * 3, WGF_COLOR_WHITE);
 
     /* a text actor wrapping a paragraph */
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
 
     snprintf(line, sizeof(line), "[F] filter: %s   [S] letter spacing: %s",
              wgf_font_get_filter(fnt) == WGF_TEXTURE_FILTER_NEAREST ? "NEAREST" : "LINEAR", spaced ? "2" : "0");
@@ -88,7 +88,7 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(24, 24, 36, 255));
     fnt = wgf_font_create(FNT_PATH);
     image = wgf_font_create(IMAGE_PATH);
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     paragraph = wgf_text_create(fnt);
     wgf_text_set_string(paragraph, "A text actor in a bitmap font, wrapped at 400 pixels: its lines break between "
                                    "words, and its size is twice the font's own, so every texel is two pixels.");
@@ -96,13 +96,13 @@ static void init(void *user)
     wgf_text_set_wrap_width(paragraph, 400);
     wgf_text_set_color(paragraph, WGF_COLOR_LIME);
     wgf_actor_set_position(paragraph, 40, 290, 0);
-    wgf_actor_set_parent(paragraph, stage);
+    wgf_actor_set_parent(paragraph, layer);
 }
 
 static void on_shutdown(void *user)
 {
     (void)user;
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(fnt);
     wgf_resource_release(image);
 }

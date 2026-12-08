@@ -1,4 +1,4 @@
-/* Toon shading (examples/c/gfx-shaders): the stage's lights in a few flat bands, and a rim
+/* Toon shading (examples/c/gfx-shaders): the layer's lights in a few flat bands, and a rim
  * of light around the silhouette. libwgt's examples/shaders/toon.glsl. Packed by
  * wgf-pack-shader (tools/gen_shaders.py). */
 @fs fs

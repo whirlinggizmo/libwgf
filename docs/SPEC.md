@@ -143,7 +143,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
   - Source: wgrender-c's `bindings/js` (generator, runtime, guest, type tests, examples), proven there and not yet carried into libwgt. Its runtime rules carry over: records through one fixed slot, strings released per call, getters that fill a caller's object or array, quoted keys.
   - Checked by: a TypeScript type test, JS examples in the browser checks, the JS-to-wasm call benchmark, and the binding's size in the size table. Its cost was about 3% of download in wgrender; it stays measured, not assumed.
   - Versioned like the C API, with the version stamps checked at startup.
-- **One kind of object: the actor** (Rob's decision, before the racer). This is Godot's tree with Unity-style components, named like the theatre it plays in: **actors** on a **stage**, loaded from **scene** files. Unreal's Actor-with-components is the same model, and wg-core's `actor` the same word. The roots are `stage2d` and `stage3d`, like the other 2d/3d pairs (camera, shape, emitter) and Flash's Stage and Stage3D. The old names (`wgf_node`, `canvas`, `stage`) go, without aliases.
+- **One kind of object: the actor** (Rob's decision, before the racer). This is Godot's tree with Unity-style components, named like the theatre it plays in: **actors** on a **layer**, loaded from **scene** files. Unreal's Actor-with-components is the same model, and wg-core's `actor` the same word. The roots are `layer2d` and `layer3d`, like the other 2d/3d pairs (camera, shape, emitter) and Flash's Layer and Layer3D. The old names (`wgf_node`, `canvas`, `layer`) go, without aliases.
   - Everything is an actor in one tree, with a transform and a place in the hierarchy. There isn't a separate entity object.
   - Visuals are actor kinds: sprite, shape, text, emitter, model, light, camera.
   - Any actor can carry behaviors (several, even of one type) and data components (motion, collider, game data), UI actors and cameras included.
@@ -159,7 +159,7 @@ Each game lives in `games/<name>/`, uses only libwgf's public API, and is deploy
   - **Finding an actor:**
     - keep the handle `spawn` returns (a behavior always has its own actor);
     - a path relative to an actor (`car.find("wheel_rl/smoke")`) for a prefab's parts;
-    - a name unique within its stage (`stage.find("player")`);
+    - a name unique within its layer (`layer.find("player")`);
     - tags (`tagged("enemy")`);
     - by component or behavior (`with(Health)`);
     - spatial queries (an area, a ray);

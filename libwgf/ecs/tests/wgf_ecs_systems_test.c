@@ -7,7 +7,7 @@
 #include "wgf_arcade2d.h"
 #include "wgf_arcade3d.h"
 #include "wgf_bounds.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_collider.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
@@ -59,7 +59,7 @@ static wgf_actor_t make(wgf_actor_t parent)
     return actor;
 }
 
-/* Where it is drawn, across: its world matrix's, a child of a 2D stage at the origin. */
+/* Where it is drawn, across: its world matrix's, a child of a 2D layer at the origin. */
 static float drawn_x(wgf_actor_t actor)
 {
     const wgf_mat4_t world = wgf_gfx_priv_actor_get_world_matrix(actor);
@@ -88,16 +88,16 @@ static int count_events(int kind, wgf_actor_t actor, wgf_actor_t other)
 
 int main(void)
 {
-    wgf_actor_t stage, other_stage;
+    wgf_actor_t layer, other_layer;
     wgf_actor_t e, a, b, c;
 
     wgf_core_priv_init();
     expect(wgf_gfx_priv_start(), "gfx");
-    stage = wgf_stage2d_create();
-    other_stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
+    other_layer = wgf_layer2d_create();
 
     /* motion */
-    e = mover(stage, 0, 0);
+    e = mover(layer, 0, 0);
     wgf_motion_set_velocity(e, 60, 0, 0);
     wgf_motion_set_spin(e, 0, 0, 1);
     step(0.5f);
@@ -110,13 +110,13 @@ int main(void)
     wgf_motion_set_damping(e, 0.75f);
     step(1.0f);
     expect(near(wgf_motion_get_velocity(e).x, 2.5f), "damped: a quarter retained a second");
-    expect(!wgf_motion_set_velocity(make(stage), 1, 0, 0), "no motion: refused");
+    expect(!wgf_motion_set_velocity(make(layer), 1, 0, 0), "no motion: refused");
     {
         /* a spin about y past a quarter turn goes on turning (it once read its angles back,
          * which there aren't the ones set, and turned back) */
         int i;
         wgf_vec3_t heading;
-        e = mover(stage, 0, 0);
+        e = mover(layer, 0, 0);
         wgf_motion_set_spin(e, 0, 1, 0);
         for (i = 0; i < 6; i++) step(0.5f); /* 3 radians */
         heading = wgf_actor_get_world_direction(e, 0, 0, 1);
@@ -126,7 +126,7 @@ int main(void)
     wgf_world_clear();
 
     /* bounds: wrapping, drawn moving on */
-    e = mover(stage, 95, 50);
+    e = mover(layer, 95, 50);
     wgf_actor_add_component(e, WGF_COMPONENT_BOUNDS);
     expect(wgf_bounds_set_rect(e, 0, 0, 100, 100) && !wgf_bounds_set_rect(e, 0, 0, -1, 1), "a rectangle");
     wgf_motion_set_velocity(e, 10, 0, 0);
@@ -194,7 +194,7 @@ int main(void)
     expect(wgf_actor_get_kind(e) == WGF_ACTOR_KIND_NONE, "outside: destroyed");
 
     /* lifetimes */
-    e = make(stage);
+    e = make(layer);
     wgf_actor_add_component(e, WGF_COMPONENT_LIFETIME);
     expect(wgf_lifetime_set_seconds(e, 1) && !wgf_lifetime_set_seconds(e, -1) && !wgf_lifetime_set_seconds(e, NAN),
            "a lifetime");
@@ -205,9 +205,9 @@ int main(void)
     wgf_world_clear();
 
     /* colliders */
-    a = make(stage);
-    b = make(stage);
-    c = make(other_stage);
+    a = make(layer);
+    b = make(layer);
+    c = make(other_layer);
     wgf_actor_add_component(a, WGF_COMPONENT_COLLIDER);
     wgf_actor_add_component(b, WGF_COMPONENT_COLLIDER);
     wgf_actor_add_component(c, WGF_COMPONENT_COLLIDER);
@@ -284,7 +284,7 @@ int main(void)
     expect(wgf_world_get_event_count() == 0, "one destroyed: its pairs forgotten, no exit");
 
     { /* shapes: rectangles, a turned one, a polygon, a segment, an offset; pushes */
-        const wgf_actor_t p = make(stage), q = make(stage);
+        const wgf_actor_t p = make(layer), q = make(layer);
         const float triangle[6] = {0, -5, 5, 5, -5, 5}, two[4] = {0, 0, 1, 1}, odd[7] = {0, 0, 1, 0, 1, 1, 0};
         float points[8];
         wgf_actor_t met[2];
@@ -361,7 +361,7 @@ int main(void)
     }
 
     { /* boxes, for 3D: against boxes and spheres, with z, never turned; not against the plane's shapes */
-        const wgf_actor_t p = make(stage), q = make(stage);
+        const wgf_actor_t p = make(layer), q = make(layer);
         wgf_actor_t met[2];
         wgf_vec3_t push;
         wgf_actor_add_component(p, WGF_COMPONENT_COLLIDER);
@@ -417,7 +417,7 @@ int main(void)
     }
 
     { /* paused: an actor and everything under it stopped, its systems leaving it */
-        const wgf_actor_t level = make(stage), mover = make(level), dying = make(level), faller = make(level);
+        const wgf_actor_t level = make(layer), mover = make(level), dying = make(level), faller = make(level);
         int i;
         wgf_actor_add_component(mover, WGF_COMPONENT_MOTION);
         wgf_motion_set_velocity(mover, 60, 0, 0);
@@ -426,7 +426,7 @@ int main(void)
         wgf_actor_add_component(faller, WGF_COMPONENT_ARCADE2D);
         wgf_arcade2d_set_gravity(faller, 100);
         expect(wgf_actor_set_paused(level, true) && wgf_actor_is_paused(level) && !wgf_actor_is_paused(mover) &&
-                   wgf_actor_is_paused_in_tree(mover) && !wgf_actor_is_paused_in_tree(stage),
+                   wgf_actor_is_paused_in_tree(mover) && !wgf_actor_is_paused_in_tree(layer),
                "paused: its own flag, paused in the tree under it");
         for (i = 0; i < 60; i++) step(1.0f / 60.0f);
         expect(near(wgf_actor_get_position(mover).x, 0) && wgf_handle_is_alive(dying) &&
@@ -442,7 +442,7 @@ int main(void)
         { /* what reaches an actor is retained on it (paused in the tree, not suspendable in the tree),
              right through a pause set twice, a paused actor destroyed, reparenting in and out
              of a paused tree, and a paused parent destroyed retaining its children */
-            const wgf_actor_t other = make(stage), under = make(other), gone = make(stage);
+            const wgf_actor_t other = make(layer), under = make(other), gone = make(layer);
             wgf_actor_set_paused(other, true);
             wgf_actor_set_paused(other, true);
             wgf_actor_set_paused(gone, true);
@@ -451,12 +451,12 @@ int main(void)
             expect(wgf_actor_is_paused_in_tree(under) && !wgf_actor_is_paused_in_tree(mover),
                    "one still paused: paused in the tree under it alone");
             {
-                const wgf_actor_t loose = make(stage), deep = make(loose), holder = make(stage);
+                const wgf_actor_t loose = make(layer), deep = make(loose), holder = make(layer);
                 const wgf_actor_t kept = make(holder);
                 wgf_actor_set_parent(loose, under);
                 expect(wgf_actor_is_paused_in_tree(loose) && wgf_actor_is_paused_in_tree(deep),
                        "moved under a paused tree: paused in it, and everything under it");
-                wgf_actor_set_parent(loose, stage);
+                wgf_actor_set_parent(loose, layer);
                 expect(!wgf_actor_is_paused_in_tree(loose) && !wgf_actor_is_paused_in_tree(deep),
                        "moved out: running again, all of it");
                 wgf_actor_set_suspendable(holder, false);
@@ -483,7 +483,7 @@ int main(void)
         }
         { /* the game suspended (wgf_loop_set_suspended): every actor paused in the tree but those
              not suspendable and under them; an actor paused under one of those paused all the same */
-            const wgf_actor_t menu = make(stage), spinner = make(menu), still = make(menu);
+            const wgf_actor_t menu = make(layer), spinner = make(menu), still = make(menu);
             const float x = wgf_actor_get_position(mover).x;
             wgf_actor_add_component(spinner, WGF_COMPONENT_MOTION);
             wgf_motion_set_velocity(spinner, 60, 0, 0);
@@ -494,7 +494,7 @@ int main(void)
                        wgf_actor_is_suspendable(spinner) && !wgf_actor_set_suspendable(0, false),
                    "not suspendable: its own flag (suspendable by default); no actor refused");
             wgf_core_priv_set_suspended(true);
-            expect(wgf_actor_is_paused_in_tree(mover) && wgf_actor_is_paused_in_tree(stage) &&
+            expect(wgf_actor_is_paused_in_tree(mover) && wgf_actor_is_paused_in_tree(layer) &&
                        !wgf_actor_is_paused_in_tree(menu) &&
                        !wgf_actor_is_paused_in_tree(spinner) && wgf_actor_is_paused_in_tree(still),
                    "suspended: paused in the tree, but what isn't suspendable and under it; paused, all the same");
@@ -513,7 +513,7 @@ int main(void)
     }
 
     { /* 2D bodies: falling onto a floor, walking into a wall, a jump to a ceiling, a grid */
-        const wgf_actor_t floor = make(stage), wall = make(stage), roof = make(stage), hero = make(stage);
+        const wgf_actor_t floor = make(layer), wall = make(layer), roof = make(layer), hero = make(layer);
         const int cells[8] = {0, 0, 0, 0, 1, 1, 1, 1}; /* two rows of four: the lower solid */
         int i;
         wgf_actor_add_component(floor, WGF_COMPONENT_COLLIDER);
@@ -561,31 +561,31 @@ int main(void)
 
         /* a grid of cells: under another parent */
         wgf_arcade2d_set_solid_mask(hero, -1);
-        wgf_actor_set_parent(hero, other_stage);
+        wgf_actor_set_parent(hero, other_layer);
         wgf_actor_set_position(hero, 20, 0, 0);
         wgf_arcade2d_set_gravity(hero, 1000);
-        expect(wgf_arcade2d_set_grid(other_stage, cells, 8, 4, 16, 0, 0) &&
-                   wgf_arcade2d_get_grid_cell(other_stage, 1, 1) == 1 &&
-                   wgf_arcade2d_get_grid_cell(other_stage, 1, 0) == 0 &&
-                   wgf_arcade2d_get_grid_cell(other_stage, 9, 9) == 0,
+        expect(wgf_arcade2d_set_grid(other_layer, cells, 8, 4, 16, 0, 0) &&
+                   wgf_arcade2d_get_grid_cell(other_layer, 1, 1) == 1 &&
+                   wgf_arcade2d_get_grid_cell(other_layer, 1, 0) == 0 &&
+                   wgf_arcade2d_get_grid_cell(other_layer, 9, 9) == 0,
                "a grid, its cells read");
         for (i = 0; i < 60; i++) step(1.0f / 60.0f);
         expect(near(wgf_actor_get_position(hero).y, 11) && wgf_arcade2d_is_grounded(hero),
                "standing on the grid's solid row");
-        expect(wgf_arcade2d_set_grid_cell(other_stage, 1, 1, 0) && wgf_arcade2d_set_grid_cell(other_stage, 0, 1, 0) &&
-                   !wgf_arcade2d_set_grid_cell(other_stage, 4, 0, 1),
+        expect(wgf_arcade2d_set_grid_cell(other_layer, 1, 1, 0) && wgf_arcade2d_set_grid_cell(other_layer, 0, 1, 0) &&
+                   !wgf_arcade2d_set_grid_cell(other_layer, 4, 0, 1),
                "cells under it opened; one outside refused");
         for (i = 0; i < 30; i++) step(1.0f / 60.0f);
         expect(wgf_actor_get_position(hero).y > 40, "fallen through the opening");
-        expect(wgf_arcade2d_clear_grid(other_stage) && wgf_arcade2d_get_grid_cell(other_stage, 2, 1) == 0 &&
-                   !wgf_arcade2d_clear_grid(other_stage),
+        expect(wgf_arcade2d_clear_grid(other_layer) && wgf_arcade2d_get_grid_cell(other_layer, 2, 1) == 0 &&
+                   !wgf_arcade2d_clear_grid(other_layer),
                "the grid cleared");
         expect(!wgf_arcade2d_set_size(hero, -1, 1) && !wgf_arcade2d_set_velocity(hero, NAN, 0) &&
                    !wgf_arcade2d_set_gravity(hero, INFINITY) &&
-                   !wgf_arcade2d_set_grid(other_stage, cells, 8, 0, 16, 0, 0) &&
-                   !wgf_arcade2d_set_grid(other_stage, NULL, 8, 4, 16, 0, 0) &&
+                   !wgf_arcade2d_set_grid(other_layer, cells, 8, 0, 16, 0, 0) &&
+                   !wgf_arcade2d_set_grid(other_layer, NULL, 8, 4, 16, 0, 0) &&
                    !wgf_arcade2d_set_grid(12345, cells, 8, 4, 16, 0, 0) &&
-                   !wgf_arcade2d_set_grid(other_stage, cells, 8, 4, 0, 0, 0),
+                   !wgf_arcade2d_set_grid(other_layer, cells, 8, 4, 0, 0, 0),
                "refusals");
         expect(!wgf_arcade2d_set_size(floor, 1, 1) && !wgf_arcade2d_is_grounded(floor), "no body: false");
         wgf_actor_destroy(floor, WGF_ACTOR_DESTROY_CHILDREN);
@@ -597,7 +597,7 @@ int main(void)
     }
 
     { /* 2D bodies on moving platforms: carried across, up, and down, and pushed up by one rising */
-        const wgf_actor_t platform = make(stage), wall = make(stage), hero = make(stage), lift = make(stage);
+        const wgf_actor_t platform = make(layer), wall = make(layer), hero = make(layer), lift = make(layer);
         int i;
         wgf_actor_add_component(platform, WGF_COMPONENT_COLLIDER);
         wgf_collider_set_rectangle(platform, 100, 20);
@@ -670,8 +670,8 @@ int main(void)
     }
 
     { /* 3D bodies: a floor, a wall, a ceiling, along z, a heightmap's grid, a moving platform, a push */
-        const wgf_actor_t floor = make(stage), wall = make(stage), roof = make(stage), hero = make(stage);
-        const wgf_actor_t lift = make(stage);
+        const wgf_actor_t floor = make(layer), wall = make(layer), roof = make(layer), hero = make(layer);
+        const wgf_actor_t lift = make(layer);
         const int heights[6] = {1, 1, 2, 1, 1, 1}; /* two rows of three: column 2 of row 0 a step higher */
         wgf_vec3_t blocked;
         int i;
@@ -755,14 +755,14 @@ int main(void)
                "a box rising into it pushes it up onto it");
 
         /* a heightmap's grid: under another parent */
-        wgf_actor_set_parent(hero, other_stage);
+        wgf_actor_set_parent(hero, other_layer);
         wgf_actor_set_position(hero, 0.5f, 4, 0.5f);
         wgf_arcade3d_set_size(hero, 0.5f, 1, 0.5f);
-        expect(wgf_arcade3d_set_grid_from_heights(other_stage, heights, 6, 3, 1, 0, 0, 0) &&
-                   wgf_arcade3d_get_grid_cell(other_stage, 2, 0, 1) == 1 &&
-                   wgf_arcade3d_get_grid_cell(other_stage, 0, 0, 1) == 0 &&
-                   wgf_arcade3d_get_grid_cell(other_stage, 1, 1, 0) == 1 &&
-                   wgf_arcade3d_get_grid_cell(other_stage, 9, 0, 0) == 0,
+        expect(wgf_arcade3d_set_grid_from_heights(other_layer, heights, 6, 3, 1, 0, 0, 0) &&
+                   wgf_arcade3d_get_grid_cell(other_layer, 2, 0, 1) == 1 &&
+                   wgf_arcade3d_get_grid_cell(other_layer, 0, 0, 1) == 0 &&
+                   wgf_arcade3d_get_grid_cell(other_layer, 1, 1, 0) == 1 &&
+                   wgf_arcade3d_get_grid_cell(other_layer, 9, 0, 0) == 0,
                "a grid from heights, its cells read");
         for (i = 0; i < 60; i++) step(1.0f / 60.0f);
         expect(near(wgf_actor_get_position(hero).y, 1.5f) && wgf_arcade3d_is_grounded(hero),
@@ -773,24 +773,24 @@ int main(void)
         }
         expect(near(wgf_actor_get_position(hero).x, 1.75f) && wgf_arcade3d_get_blocked(hero).x == 1,
                "into the higher column: stopped at its side");
-        expect(wgf_arcade3d_set_grid_cell(other_stage, 1, 0, 0, 0) &&
-                   wgf_arcade3d_set_grid_cell(other_stage, 0, 0, 0, 0) &&
-                   !wgf_arcade3d_set_grid_cell(other_stage, 3, 0, 0, 1),
+        expect(wgf_arcade3d_set_grid_cell(other_layer, 1, 0, 0, 0) &&
+                   wgf_arcade3d_set_grid_cell(other_layer, 0, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid_cell(other_layer, 3, 0, 0, 1),
                "cells under it opened; one outside refused");
         wgf_arcade3d_set_velocity(hero, 0, 0, 0);
         for (i = 0; i < 60; i++) step(1.0f / 60.0f);
         expect(wgf_actor_get_position(hero).y < -1, "fallen through the opening");
-        expect(wgf_arcade3d_clear_grid(other_stage) && wgf_arcade3d_get_grid_cell(other_stage, 2, 0, 1) == 0 &&
-                   !wgf_arcade3d_clear_grid(other_stage),
+        expect(wgf_arcade3d_clear_grid(other_layer) && wgf_arcade3d_get_grid_cell(other_layer, 2, 0, 1) == 0 &&
+                   !wgf_arcade3d_clear_grid(other_layer),
                "the grid cleared");
         expect(!wgf_arcade3d_set_size(hero, -1, 1, 1) && !wgf_arcade3d_set_velocity(hero, 0, NAN, 0) &&
                    !wgf_arcade3d_set_gravity(hero, INFINITY) &&
-                   !wgf_arcade3d_set_grid(other_stage, heights, 6, 3, 0, 1, 0, 0, 0) &&
-                   !wgf_arcade3d_set_grid(other_stage, heights, 5, 3, 2, 1, 0, 0, 0) &&
-                   !wgf_arcade3d_set_grid(other_stage, NULL, 6, 3, 2, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid(other_layer, heights, 6, 3, 0, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid(other_layer, heights, 5, 3, 2, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid(other_layer, NULL, 6, 3, 2, 1, 0, 0, 0) &&
                    !wgf_arcade3d_set_grid(12345, heights, 6, 3, 2, 1, 0, 0, 0) &&
-                   !wgf_arcade3d_set_grid_from_heights(other_stage, heights, 5, 3, 1, 0, 0, 0) &&
-                   !wgf_arcade3d_set_grid_from_heights(other_stage, heights, 6, 3, 0, 0, 0, 0),
+                   !wgf_arcade3d_set_grid_from_heights(other_layer, heights, 5, 3, 1, 0, 0, 0) &&
+                   !wgf_arcade3d_set_grid_from_heights(other_layer, heights, 6, 3, 0, 0, 0, 0),
                "refusals");
         expect(!wgf_arcade3d_set_size(floor, 1, 1, 1) && !wgf_arcade3d_is_grounded(floor) &&
                    near(wgf_arcade3d_get_blocked(floor).y, 0),
@@ -805,7 +805,7 @@ int main(void)
     }
 
     { /* the colliders' query: what is within a radius, what a ray meets */
-        const wgf_actor_t room = make(stage), ball = make(room), plank = make(room), rail = make(room),
+        const wgf_actor_t room = make(layer), ball = make(room), plank = make(room), rail = make(room),
                           crate = make(room), tri = make(room);
         const float triangle[6] = {0, -5, 5, 5, -5, 5};
         wgf_actor_t found[8];
@@ -874,7 +874,7 @@ int main(void)
 
     /* interpolation */
     wgf_world_clear();
-    e = mover(stage, 0, 0);
+    e = mover(layer, 0, 0);
     wgf_motion_set_velocity(e, 10, 0, 0);
     wgf_actor_set_rotation(e, 0, 0, 3.0f);
     wgf_motion_set_spin(e, 0, 0, 0.5f);
@@ -886,8 +886,8 @@ int main(void)
     expect(near(drawn_x(e), 10), "snapped: drawn where it is");
 
     wgf_world_clear();
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
-    wgf_actor_destroy(other_stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(other_layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

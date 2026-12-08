@@ -15,7 +15,7 @@ extern "C" {
 /* Physics in 3D: rigid bodies on actors (wgf_body3d.h), and wheeled vehicles (wgf_vehicle.h).
  *
  * Physics is simulated in the tick, after your game's tick and the ecs's systems.
- * - There is one world for every 3D stage, and its gravity is set here.
+ * - There is one world for every 3D layer, and its gravity is set here.
  * - A body's actor moves where the world moves it. It is drawn between ticks, as any
  *   simulated actor is (wgf_actor.h).
  * - The same steps yield the same world, to the bit, on every target. An autopilot's lap is
@@ -63,7 +63,7 @@ WGF_API void wgf_physics3d_draw_bodies(wgf_color_t color);
 /* Casts a ray or a sphere through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 3D stage's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_layer), and
+ * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y`, `z` and goes along `dx`, `dy`, `dz` for `distance`. The

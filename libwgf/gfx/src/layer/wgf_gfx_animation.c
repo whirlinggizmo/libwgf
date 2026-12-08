@@ -8,7 +8,7 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
@@ -20,7 +20,7 @@
  * (wgt_gfx_animation.c), its clip played as a voice plays a sound, advanced by a part once a
  * frame and written into the tree's own actors, so a joint is an actor that moves (and what
  * hangs under it moves with it), and the skin's joints place the skinned parts when they are
- * drawn (wgf_gfx_stage3d.c). Redesigned from libwgt's: a clip is chosen as it is played, a
+ * drawn (wgf_gfx_layer3d.c). Redesigned from libwgt's: a clip is chosen as it is played, a
  * crossfade blends the clip faded from (still moving, or the pose it held) into the new one
  * over seconds, every animated node starts each pose from the file's rest so what one clip
  * moves and the next doesn't goes back, and a clip moved on is posed at once in the part's
@@ -394,7 +394,7 @@ static bool fit(animation_t *anim, int count)
 
 /* Writes the pose into the tree's actors and computes their world matrices, parents first, as a
  * file's tree lists them. That is cheaper than marking each moved actor dirty and computing its
- * world matrix again as the stage walks it.
+ * world matrix again as the layer walks it.
  *
  * A node is placed when its parent is the one its file assigns it, and that parent is the
  * root or was placed in this pass. Its world matrix is then its parent's times its own, kept

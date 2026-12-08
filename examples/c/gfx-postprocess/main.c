@@ -20,12 +20,12 @@
 #include "wgf_resource.h"
 #include "wgf_shader.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* Screen effects over the finished frame (wgf_render_add_effect).
  *
- * The frame is an ordinary lit stage: a walking character on a floor, generated shapes, a circling
+ * The frame is an ordinary lit layer: a walking character on a floor, generated shapes, a circling
  * point light. The effects are custom materials whose shaders are screen effects
  * (examples/shaders/vignette.glsl and scanlines.glsl, packed by wgf-pack-shader;
  * tools/gen_shaders.py):
@@ -45,14 +45,14 @@
  *   Esc          quit, where quitting means anything
  *
  * libwgt's gfx-postprocess (wgrender's), the same application for the size table: "libwgt" reads
- * "libwgf", its scene is a stage3d, and the frame rate is libwgf's overlay. */
+ * "libwgf", its scene is a layer3d, and the frame rate is libwgf's overlay. */
 
 #define CHARACTER_PATH "models/woman_casual/woman_casual.glb"
 
 enum { SHAPE_COUNT = 3 };
 
 static struct {
-    wgf_actor_t stage, camera, character, lamp, lamp_marker;
+    wgf_actor_t layer, camera, character, lamp, lamp_marker;
     wgf_actor_t shapes[SHAPE_COUNT];
     wgf_material_t vignette, scanlines; /* the effects' materials, their shaders loading */
     bool vignette_on, scanlines_on, breathing, orbit;
@@ -100,22 +100,22 @@ static void init(void *user)
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(16, 18, 24, 255));
 
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(90, 110, 160, 255), 0.12f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(90, 110, 160, 255), 0.12f);
 
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_color(sun, wgf_color_make(255, 215, 170, 255));
     wgf_light_set_intensity(sun, 2.2f);
     wgf_actor_look_at(sun, -0.4f, -1.0f, -0.5f, 0, 1, 0); /* from the origin, shining that way */
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     g.lamp = wgf_light_create(WGF_LIGHT_TYPE_POINT);
     wgf_light_set_color(g.lamp, wgf_color_make(80, 220, 255, 255));
     wgf_light_set_intensity(g.lamp, 18.0f);
     wgf_light_set_range(g.lamp, 6.0f);
-    wgf_actor_set_parent(g.lamp, g.stage);
+    wgf_actor_set_parent(g.lamp, g.layer);
     g.lamp_marker = wgf_shape3d_create();
     wgf_shape3d_set_sphere(g.lamp_marker, 0.1f);
     wgf_shape3d_set_color(g.lamp_marker, wgf_color_make(80, 220, 255, 255));
@@ -129,7 +129,7 @@ static void init(void *user)
     wgf_material_set_float(material, "roughness", 0.85f);
     wgf_model_set_material(floor, -1, material);
     wgf_resource_release(material);
-    wgf_actor_set_parent(floor, g.stage);
+    wgf_actor_set_parent(floor, g.layer);
 
     for (i = 0; i < SHAPE_COUNT; i++) {
         material = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
@@ -140,14 +140,14 @@ static void init(void *user)
         wgf_material_set_float(material, "roughness", 0.4f);
         wgf_model_set_material(g.shapes[i], 0, material);
         wgf_resource_release(material);
-        wgf_actor_set_parent(g.shapes[i], g.stage);
+        wgf_actor_set_parent(g.shapes[i], g.layer);
     }
 
     mesh = wgf_mesh_create(CHARACTER_PATH);
     g.character = wgf_model_create(mesh);
     wgf_resource_release(mesh);
     wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
-    wgf_actor_set_parent(g.character, g.stage);
+    wgf_actor_set_parent(g.character, g.layer);
 
     g.vignette = custom("shaders/vignette.wgfshader");
     wgf_material_set_float(g.vignette, "strength", g.strength);
@@ -196,7 +196,7 @@ static void frame(void *user)
     strength = g.breathing ? g.strength * (0.55f + 0.45f * sinf(g.time * 0.8f)) : g.strength;
     wgf_material_set_float(g.vignette, "strength", strength);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, "libwgf post-processing: screen effects over the finished frame", 12, 36, 20, WGF_COLOR_RAYWHITE);
     snprintf(line, sizeof(line), "[1] vignette %s   [2] scanlines %s   effects: %d", g.vignette_on ? "on" : "off",
              g.scanlines_on ? "on" : "off", wgf_render_get_effect_count());

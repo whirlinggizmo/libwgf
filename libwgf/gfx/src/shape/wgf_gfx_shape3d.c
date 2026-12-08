@@ -10,7 +10,7 @@
 #include "wgf_log.h"
 
 /* 3D shape actors, libwgt's (wgrender's shape3d): their settings, and their drawing
- * through immediate mode's 3D geometry (wgf_gfx_draw3d.c), which a stage's draw
+ * through immediate mode's 3D geometry (wgf_gfx_draw3d.c), which a layer's draw
  * records into a layer of its own and draws among its models. A line strip's points
  * come from a caller-owned array, as a 2D polygon's do. */
 

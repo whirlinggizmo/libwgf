@@ -16,7 +16,7 @@ extern "C" {
  * - A box is moved and slid against solid rectangles, or against a grid of solid cells, as a
  *   platformer or a top-down game requires.
  *
- * y runs down, as it does on a 2D stage. A rectangle is its top-left x and y, then its width
+ * y runs down, as it does on a 2D layer. A rectangle is its top-left x and y, then its width
  * and its height. A polygon is its points, x and y in turn, `count` floats in all.
  *
  * What a test found goes into `hit`, an array you pass. As many of these values as fit in

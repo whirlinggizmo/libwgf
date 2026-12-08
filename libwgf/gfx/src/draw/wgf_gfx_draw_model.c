@@ -10,7 +10,7 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_model.h"
 #include "wgf_resource.h"
@@ -19,7 +19,7 @@
 
 /* Immediate mode's model draws, raylib's DrawModelWires and DrawModelPoints and
  * helix-raylib's skeleton: a model as it stands this frame, its skinned parts posed on the
- * CPU with the joint matrices the stage poses them with on the GPU
+ * CPU with the joint matrices the layer poses them with on the GPU
  * (wgf_gfx_priv_model_joint_matrix), recorded through the 3D camera's view. Its own file,
  * so an application not drawing a model this way doesn't link any of it. */
 
@@ -62,7 +62,7 @@ static const wgf_gfx_priv_mesh_skin_t *skin_of(const wgf_gfx_priv_actor_t *actor
     return &file->skins[skin];
 }
 
-/* One model actor's own mesh posed, a primitive at a time, as the stage draws it: a static
+/* One model actor's own mesh posed, a primitive at a time, as the layer draws it: a static
  * part placed by the actor, a skinned one by its root, moved by its joints. False when its
  * mesh isn't READY. */
 static bool pose_mesh(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, wgf_gfx_priv_draw_posed_t posed,

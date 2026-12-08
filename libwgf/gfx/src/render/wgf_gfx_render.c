@@ -17,7 +17,7 @@
  * device, and each frame one pass into the window, both as the platform provides them
  * (sokol_glue). A frame is recorded first and drawn at its end, so what its parts must
  * send to the GPU first (text's glyph atlas) goes up before the pass opens, which it
- * can't inside one. Immediate mode (sokol_gl) records the frame, and a stage's draw is a
+ * can't inside one. Immediate mode (sokol_gl) records the frame, and a layer's draw is a
  * command between its layers (wgf_gfx_render_commands.c), drawn in the same pass. A
  * render target is a pass of its own (wgf_gfx_render_target.c), drawn before the screen's:
  * while one is recorded, the frame's size, presentation, and clips here are the target's,
@@ -27,7 +27,7 @@ static bool setup;
 static bool in_frame;
 static unsigned frame_number;
 static unsigned last_frame;
-static int drawn_order; /* stages drawn on the screen this frame, counted */
+static int drawn_order; /* layers drawn on the screen this frame, counted */
 static wgf_color_t clear_color = 0x000000FFu; /* black */
 static wgf_color_t bar_color = 0x000000FFu;   /* black: the presentation's bars (wgf_presentation.h) */
 static int frame_width;

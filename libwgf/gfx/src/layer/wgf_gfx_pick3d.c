@@ -1,11 +1,11 @@
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 
 #include <math.h>
 #include <stdint.h>
 #include <stdlib.h>
 
 #include "actor/wgf_gfx_actor_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
 #include "draw/wgf_gfx_draw3d_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "wgf_camera3d.h"
@@ -15,7 +15,7 @@
 #include "wgf_resource.h"
 #include "wgf_shape3d.h"
 
-/* Picking in a 3D stage, libwgt's scene pick: a ray tested against each model's box, placed
+/* Picking in a 3D layer, libwgt's scene pick: a ray tested against each model's box, placed
  * as it is now, and then, when the box is met nearer than the nearest hit so far, against its
  * triangles as they are drawn -- a skinned part in its pose this frame, posed on the CPU as
  * immediate mode's model draws pose it (wgf_gfx_priv_draw_model_pose), with no box first --
@@ -86,7 +86,7 @@ static ray_t ray_into(const ray_t *ray, const wgf_mat4_t *inverse)
 }
 
 /* A hit found in a space placed by `world` (`inverse` its inverse) brought back to the
- * stage's: its point placed, its normal turned by the inverse's transpose, made a unit
+ * layer's: its point placed, its normal turned by the inverse's transpose, made a unit
  * facing the ray again; its time is the same along the ray in either space. */
 static void hit_out_of(float *hit, const wgf_mat4_t *world, const wgf_mat4_t *inverse, const ray_t *ray)
 {
@@ -233,22 +233,22 @@ static bool make_ray(float ox, float oy, float oz, float dx, float dy, float dz,
            (dx != 0.0f || dy != 0.0f || dz != 0.0f);
 }
 
-wgf_actor_t wgf_stage3d_pick_ray(wgf_actor_t stage, float ox, float oy, float oz, float dx, float dy, float dz,
+wgf_actor_t wgf_layer3d_pick_ray(wgf_actor_t layer, float ox, float oy, float oz, float dx, float dy, float dz,
                                  float *hit, int hit_count)
 {
     best_t best = {0};
     ray_t ray;
-    const wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of(stage); /* a dead one warned of */
-    if (stage_ptr != NULL && stage_ptr->type == WGF_ACTOR_KIND_STAGE3D && make_ray(ox, oy, oz, dx, dy, dz, &ray)) {
-        walk(stage, &ray, &best, 0);
+    const wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer); /* a dead one warned of */
+    if (layer_ptr != NULL && layer_ptr->type == WGF_ACTOR_KIND_LAYER3D && make_ray(ox, oy, oz, dx, dy, dz, &ray)) {
+        walk(layer, &ray, &best, 0);
     }
     put_hit(&best, hit, hit_count);
     return best.any ? best.actor : 0;
 }
 
-wgf_actor_t wgf_stage3d_pick(wgf_actor_t stage, float x, float y, float *hit, int hit_count)
+wgf_actor_t wgf_layer3d_pick(wgf_actor_t layer, float x, float y, float *hit, int hit_count)
 {
-    const wgf_actor_t camera = wgf_stage3d_get_camera(stage);
+    const wgf_actor_t camera = wgf_layer3d_get_camera(layer);
     wgf_vec3_t o, d;
     if (camera == 0) {
         const best_t none = {0};
@@ -257,7 +257,7 @@ wgf_actor_t wgf_stage3d_pick(wgf_actor_t stage, float x, float y, float *hit, in
     }
     o = wgf_camera3d_screen_to_origin(camera, x, y);
     d = wgf_camera3d_screen_to_direction(camera, x, y);
-    return wgf_stage3d_pick_ray(stage, o.x, o.y, o.z, d.x, d.y, d.z, hit, hit_count);
+    return wgf_layer3d_pick_ray(layer, o.x, o.y, o.z, d.x, d.y, d.z, hit, hit_count);
 }
 
 bool wgf_model_pick_ray(wgf_actor_t model, float ox, float oy, float oz, float dx, float dy, float dz, float *hit,

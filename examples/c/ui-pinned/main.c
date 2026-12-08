@@ -13,7 +13,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_ui.h"
 #include "wgf_window.h"
@@ -34,7 +34,7 @@
 static const char *const names[WALKERS] = {"Ash", "Bram", "Cleo", "Dov", "Esme"};
 static const uint32_t colors[WALKERS] = {0xE62937FFu, 0x0079F1FFu, 0xFDF900FFu, 0x00E430FFu, 0xC87AFFFFu}; /* RGBA */
 
-static wgf_actor_t stage, camera, walkers[WALKERS];
+static wgf_actor_t layer, camera, walkers[WALKERS];
 static float health[WALKERS], t;
 static struct {
     int walker;
@@ -49,16 +49,16 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets");
     wgf_render_set_clear_color(wgf_color_make(24, 28, 36, 255));
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
     for (i = 0; i < WALKERS; i++) {
         walkers[i] = wgf_shape3d_create();
         wgf_shape3d_set_cube(walkers[i], 0.8f, 1.8f, 0.8f);
         wgf_shape3d_set_color(walkers[i], wgf_color_make((uint8_t)(colors[i] >> 24), (uint8_t)(colors[i] >> 16),
                                                          (uint8_t)(colors[i] >> 8), 255));
-        wgf_actor_set_parent(walkers[i], stage);
+        wgf_actor_set_parent(walkers[i], layer);
         health[i] = 0.35f + 0.15f * (float)i;
     }
 
@@ -171,7 +171,7 @@ static void frame(void *user)
     wgf_draw_begin_3d(camera);
     wgf_draw_grid(24, 1.0f, WGF_COLOR_DARKGRAY);
     wgf_draw_end_3d();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     damage();
     tags();
     wgf_draw_text(0, "libwgf UI pinned to the world", 12, 12, 24, WGF_COLOR_RAYWHITE);

@@ -17,7 +17,7 @@
 #include "wgf_motion.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* 3D collision without a physics world: a hero (the 3D arcade body) running and jumping over a
@@ -38,14 +38,14 @@
 #define FERRY_SPEED 1.5f
 
 static struct {
-    wgf_actor_t stage, camera, hero, ferry;
+    wgf_actor_t layer, camera, hero, ferry;
     int heights[SIDE * SIDE];
     float facing_x, facing_z, since_jump, since_turn;
     int coins_left;
     bool played; /* a key pressed: no longer running by itself */
 } g;
 
-/* A cube model under the stage, `w` by `h` by `d` about `x`, `y`, `z`. */
+/* A cube model under the layer, `w` by `h` by `d` about `x`, `y`, `z`. */
 static wgf_actor_t block(float w, float h, float d, float x, float y, float z, wgf_color_t color)
 {
     const wgf_mesh_t mesh = wgf_mesh_create_cube(w, h, d);
@@ -53,7 +53,7 @@ static wgf_actor_t block(float w, float h, float d, float x, float y, float z, w
     wgf_resource_release(mesh);
     wgf_model_set_tint(model, color);
     wgf_actor_set_position(model, x, y, z);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -71,14 +71,14 @@ static void init(void *user)
     int r, c, i;
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(150, 180, 210, 255));
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(150, 170, 200, 255), 0.45f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(150, 170, 200, 255), 0.45f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.4f, -1.0f, -0.3f, 0, 1, 0);
     wgf_light_set_intensity(sun, 1.1f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     for (r = 0; r < SIDE; r++) { /* the ground: a meter high, a terrace two, a tower and a rim three */
         for (c = 0; c < SIDE; c++) {
@@ -91,7 +91,7 @@ static void init(void *user)
                   wgf_color_make(shade - 20, shade + 20, shade - 30, 255));
         }
     }
-    wgf_arcade3d_set_grid_from_heights(g.stage, g.heights, SIDE * SIDE, SIDE, 1, -SIDE / 2, 0, -SIDE / 2);
+    wgf_arcade3d_set_grid_from_heights(g.layer, g.heights, SIDE * SIDE, SIDE, 1, -SIDE / 2, 0, -SIDE / 2);
 
     solid(block(0.5f, 2, 6, -2, 2, -3, wgf_color_make(150, 110, 90, 255)), 0.5f, 2, 6); /* a wall */
     g.ferry = block(2.5f, 0.4f, 2.5f, -5, 2.0f, 4, wgf_color_make(60, 200, 90, 255)); /* the moving platform */
@@ -105,7 +105,7 @@ static void init(void *user)
         const wgf_actor_t coin = wgf_model_create(ball);
         wgf_model_set_tint(coin, WGF_COLOR_GOLD);
         wgf_actor_set_position(coin, at[i][0], at[i][1], at[i][2]);
-        wgf_actor_set_parent(coin, g.stage);
+        wgf_actor_set_parent(coin, g.layer);
         wgf_actor_add_component(coin, WGF_COMPONENT_COLLIDER);
         wgf_collider_set_radius(coin, 0.25f);
         wgf_collider_set_layer(coin, COIN_LAYER);
@@ -167,7 +167,7 @@ static void tick(void *user)
     { /* the coins within its reach: taken */
         const wgf_vec3_t at = wgf_actor_get_position(g.hero);
         wgf_actor_t near[COINS];
-        const int n = wgf_collider_overlap_sphere(g.stage, at.x, at.y, at.z, 0.6f, COIN_LAYER, near, COINS);
+        const int n = wgf_collider_overlap_sphere(g.layer, at.x, at.y, at.z, 0.6f, COIN_LAYER, near, COINS);
         int i;
         for (i = 0; i < n; i++) wgf_actor_destroy(near[i], WGF_ACTOR_DESTROY_CHILDREN);
         g.coins_left -= n;
@@ -182,12 +182,12 @@ static void frame(void *user)
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     wgf_actor_set_position(g.camera, at.x - 5, at.y + 6, at.z + 9);
     wgf_actor_look_at(g.camera, at.x, at.y, at.z, 0, 1, 0);
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     if (wgf_draw_begin_3d(g.camera)) { /* its sight: 6 meters ahead, or to the box a ray meets */
         wgf_actor_t met;
         float hit[7];
         float reach = 6;
-        const int seen = wgf_collider_cast_ray(g.stage, at.x, at.y, at.z, g.facing_x, 0, g.facing_z, reach, 1, &met, 1,
+        const int seen = wgf_collider_cast_ray(g.layer, at.x, at.y, at.z, g.facing_x, 0, g.facing_z, reach, 1, &met, 1,
                                                hit, 7);
         if (seen > 0) {
             reach = hit[6];

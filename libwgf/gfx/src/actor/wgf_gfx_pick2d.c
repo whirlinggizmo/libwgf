@@ -1,4 +1,4 @@
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -14,17 +14,17 @@
 #include "wgf_resource.h"
 #include "wgf_shape2d.h"
 
-/* Picking on a 2D stage, libwgt's canvas pick: the screen's point taken into the stage
+/* Picking on a 2D layer, libwgt's canvas pick: the screen's point taken into the layer
  * through its camera, then into each actor's own units through its world transform, and
  * tested against what the actor draws -- a sprite's quad (and its texels' alpha, with a
- * threshold), a 2D shape's rectangle, circle, or polygon, a text's block. The stage is
+ * threshold), a 2D shape's rectangle, circle, or polygon, a text's block. The layer is
  * walked as it is drawn, so the last hit is the topmost. A sprite's texels come from an
  * image (wgf_image.h) of its texture's file, created the first time a pick requires them and retained
  * here, one a texture, while the texture lives: a part of its own, which lets them go at
  * gfx's stop, before the images. Its own file, so an application that never picks doesn't link any of
  * it. */
 
-#define HIT_FLOATS 4 /* the point in the stage's units, then in the actor's own */
+#define HIT_FLOATS 4 /* the point in the layer's units, then in the actor's own */
 
 typedef struct alpha_t {
     wgf_texture_t texture;
@@ -178,18 +178,18 @@ static bool actor_hit(const wgf_gfx_priv_actor_t *actor_ptr, float x, float y)
     return false;
 }
 
-wgf_actor_t wgf_stage2d_pick(wgf_actor_t stage, float x, float y, float *hit, int hit_count)
+wgf_actor_t wgf_layer2d_pick(wgf_actor_t layer, float x, float y, float *hit, int hit_count)
 {
     float found[HIT_FLOATS] = {0.0f, 0.0f, 0.0f, 0.0f};
     wgf_actor_t *todo, picked = 0;
     wgf_vec2_t at;
     int count = 0, capacity = 64, i;
-    const wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of(stage); /* a dead one warned of */
-    const bool is_stage = stage_ptr != NULL && stage_ptr->type == WGF_ACTOR_KIND_STAGE2D;
-    if (is_stage && (todo = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)capacity)) != NULL) {
-        at = wgf_stage2d_screen_to_world(stage, x, y);
-        todo[count++] = stage;
-        while (count > 0) { /* as the stage draws: a parent, then its children in order */
+    const wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer); /* a dead one warned of */
+    const bool is_layer = layer_ptr != NULL && layer_ptr->type == WGF_ACTOR_KIND_LAYER2D;
+    if (is_layer && (todo = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)capacity)) != NULL) {
+        at = wgf_layer2d_screen_to_world(layer, x, y);
+        todo[count++] = layer;
+        while (count > 0) { /* as the layer draws: a parent, then its children in order */
             const wgf_actor_t next = todo[--count];
             wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_silently(next);
             const wgf_actor_t *dense;
@@ -223,7 +223,7 @@ wgf_actor_t wgf_stage2d_pick(wgf_actor_t stage, float x, float y, float *hit, in
             }
         }
         free(todo);
-    } else if (is_stage) {
+    } else if (is_layer) {
         wgf_log_error("wgf_gfx_pick2d: out of memory picking");
     }
     for (i = 0; hit != NULL && i < hit_count && i < HIT_FLOATS; i++) hit[i] = found[i];

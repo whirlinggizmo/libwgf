@@ -18,7 +18,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shader.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* Skinned, animated models: Quaternius's robot (raylib's example model), its glTF file's
@@ -62,7 +62,7 @@ static const char *const part_paths[PARTS] = {"models/characters/Adventurer_Body
                                               "models/characters/Adventurer_Feet.glb"};
 
 static struct {
-    wgf_actor_t stage, camera, robots[ROBOTS], character, parts[PARTS], merged;
+    wgf_actor_t layer, camera, robots[ROBOTS], character, parts[PARTS], merged;
     bool dressed;
     bool started, orbit, paused, blobs;
     int clip; /* the front robot's */
@@ -81,15 +81,15 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(24, 26, 34, 255));
 
     g.camera = wgf_camera3d_create();
-    g.stage = wgf_stage3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, WGF_COLOR_WHITE, 0.35f);
+    g.layer = wgf_layer3d_create();
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, WGF_COLOR_WHITE, 0.35f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.4f, -1.0f, -0.6f, 0, 1, 0);
     wgf_light_set_intensity(sun, 2.5f);
     wgf_light_set_shadow_casting(sun, true);
     wgf_light_set_shadow_distance(sun, 30.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     mesh = wgf_mesh_create_plane(40.0f, 40.0f, 0);
     floor = wgf_model_create(mesh);
@@ -99,12 +99,12 @@ static void init(void *user)
     wgf_material_set_float(ground, "roughness", 0.9f);
     wgf_model_set_material(floor, -1, ground);
     wgf_resource_release(ground);
-    wgf_actor_set_parent(floor, g.stage);
+    wgf_actor_set_parent(floor, g.layer);
 
     mesh = wgf_mesh_create(MODEL_PATH); /* loading: the robots don't draw anything until it is READY */
     for (i = 0; i < ROBOTS; i++) {
         g.robots[i] = wgf_model_create(mesh); /* the file's root: each its own tree, the one mesh */
-        wgf_actor_set_parent(g.robots[i], g.stage);
+        wgf_actor_set_parent(g.robots[i], g.layer);
         if (i == 0) {
             wgf_actor_set_position(g.robots[i], 0.0f, 0.0f, 3.0f);
         } else {
@@ -114,7 +114,7 @@ static void init(void *user)
     wgf_resource_release(mesh); /* each robot retains its own reference */
 
     g.character = wgf_actor_create();
-    wgf_actor_set_parent(g.character, g.stage);
+    wgf_actor_set_parent(g.character, g.layer);
     wgf_actor_set_position(g.character, 5.0f, 0.0f, 3.0f);
     wgf_actor_set_scale(g.character, 2.0f, 2.0f, 2.0f); /* the pack's people are half a robot's height */
     mesh = wgf_mesh_create(CLIPS_PATH);
@@ -133,7 +133,7 @@ static void init(void *user)
         g.merged = wgf_model_create(merged);
         wgf_resource_release(merged);
         wgf_model_set_animations(g.merged, mesh);
-        wgf_actor_set_parent(g.merged, g.stage);
+        wgf_actor_set_parent(g.merged, g.layer);
         wgf_actor_set_position(g.merged, -5.0f, 0.0f, 3.0f);
         wgf_actor_set_scale(g.merged, 2.0f, 2.0f, 2.0f);
     }
@@ -208,7 +208,7 @@ static void start(void)
 
 static const char *const debug_views[4] = {"", "wires", "points", "skeleton"};
 
-/* The Adventurer drawn over itself as the debug view has it, through the stage's camera. */
+/* The Adventurer drawn over itself as the debug view has it, through the layer's camera. */
 static void draw_debug(void)
 {
     int i;
@@ -270,7 +270,7 @@ static void frame(void *user)
     wgf_actor_set_position(g.camera, 19.0f * sinf(g.angle), 7.0f, 19.0f * cosf(g.angle));
     wgf_actor_look_at(g.camera, 0, 1.5f, 0, 0, 1, 0);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     draw_debug();
     if (g.started) {
         snprintf(line, sizeof(line), "libwgf skinning: %s, %.2f s%s%s%s",

@@ -7,12 +7,12 @@
 #include "wgf_camera3d.h"
 #include "wgf_platform_priv.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 
 /* 3D shape actors on sokol's dummy backend: each kind's settings, read back, and their
- * refusals; a line strip from a caller's array, and read back into one; and a stage's
+ * refusals; a line strip from a caller's array, and read back into one; and a layer's
  * draw recording its shapes (and nothing for a shape with nothing to draw, or hidden).
- * Pixels: wgf_gfx_stage3d_web_test. */
+ * Pixels: wgf_gfx_layer3d_web_test. */
 
 static int failures;
 
@@ -29,13 +29,13 @@ static int near(float a, float b)
     return fabsf(a - b) < 1e-5f;
 }
 
-/* How many vertices a frame drawing `stage` records. */
-static int recorded(wgf_actor_t stage)
+/* How many vertices a frame drawing `layer` records. */
+static int recorded(wgf_actor_t layer)
 {
     int count;
     wgf_gfx_priv_begin_frame();
     count = sgl_num_vertices();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     count = sgl_num_vertices() - count;
     wgf_gfx_priv_end_frame();
     return count;
@@ -45,7 +45,7 @@ int main(void)
 {
     const float strip[9] = {0, 0, 0, 1, 0, 0, 1, 1, 0};
     float back[9] = {0};
-    wgf_actor_t shape, stage, camera, plain;
+    wgf_actor_t shape, layer, camera, plain;
     wgf_vec3_t v;
 
     expect(wgf_gfx_priv_start(), "setup");
@@ -81,23 +81,23 @@ int main(void)
     expect(!wgf_shape3d_set_cube(plain, 1, 1, 1) && wgf_shape3d_get_kind(plain) == WGF_SHAPE3D_KIND_NONE,
            "an actor that isn't a 3D shape: refused");
 
-    /* on a stage */
-    stage = wgf_stage3d_create();
+    /* on a layer */
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
     wgf_actor_set_position(camera, 0, 0, 10);
-    wgf_stage3d_set_camera(stage, camera);
-    expect(recorded(stage) == 0, "a stage of nothing doesn't record anything");
-    wgf_actor_set_parent(shape, stage);
-    expect(recorded(stage) == 3, "a strip of three points");
+    wgf_layer3d_set_camera(layer, camera);
+    expect(recorded(layer) == 0, "a layer of nothing doesn't record anything");
+    wgf_actor_set_parent(shape, layer);
+    expect(recorded(layer) == 3, "a strip of three points");
     wgf_shape3d_set_cube(shape, 1, 1, 1);
-    expect(recorded(stage) == 36, "a cube: six faces of two triangles");
+    expect(recorded(layer) == 36, "a cube: six faces of two triangles");
     wgf_actor_set_visible(shape, false);
-    expect(recorded(stage) == 0, "a hidden shape: nothing");
+    expect(recorded(layer) == 0, "a hidden shape: nothing");
     wgf_actor_set_visible(shape, true);
     wgf_actor_destroy(shape, WGF_ACTOR_DESTROY_CHILDREN);
     shape = wgf_shape3d_create();
-    wgf_actor_set_parent(shape, stage);
-    expect(recorded(stage) == 0, "a shape with nothing set: nothing");
+    wgf_actor_set_parent(shape, layer);
+    expect(recorded(layer) == 0, "a shape with nothing set: nothing");
 
     wgf_gfx_priv_stop();
     printf("%s\n", failures == 0 ? "PASS" : "FAIL");

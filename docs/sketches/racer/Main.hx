@@ -2,12 +2,12 @@ import wgf.*;
 
 /**
 	The racer's flow: load behind a screen, count down, race laps, show the results.
-	What the framework does: the stage draws the track, car, props, sky, and shadows;
+	What the framework does: the layer draws the track, car, props, sky, and shadows;
 	physics3d drives the car from its intent; the ecs raises the checkpoints' triggers.
 	What this does: the states, the camera, the HUD.
 **/
 class Main {
-	public static var stage:Stage3d;
+	public static var layer:Layer3d;
 	public static var scene:Scene;
 	public static var car:Actor = 0;
 	public static var state = State.LOADING;
@@ -28,16 +28,16 @@ class Main {
 		Asset.setHost("assets");
 		Asset.setManifest("manifest.json"); // a second visit reads everything from the cache
 
-		stage = Stage3d.create();
+		layer = Layer3d.create();
 		final sun = Light.create(LightType.DIRECTIONAL);
 		sun.setRotation(-0.9, 0.6, 0);
 		sun.setIntensity(3);
 		sun.setShadowCasting(true);
 		sun.setShadowDistance(80);
-		sun.setParent(stage); // a light is an actor on the stage
-		stage.setEnvironment(Environment.create("sky/meadow_1k.hdr"), 1.0, 0);
-		stage.setBackground(Environment.create("sky/meadow_1k.hdr"), 0);
-		stage.setTonemap(Stage3dTonemap.NEUTRAL, 0);
+		sun.setParent(layer); // a light is an actor on the layer
+		layer.setEnvironment(Environment.create("sky/meadow_1k.hdr"), 1.0, 0);
+		layer.setBackground(Environment.create("sky/meadow_1k.hdr"), 0);
+		layer.setTonemap(Layer3dTonemap.NEUTRAL, 0);
 
 		// the start: the collision mesh, the car, and the nearest sections; the rest streams
 		loading = AssetGroup.create();
@@ -46,7 +46,7 @@ class Main {
 		loading.add("car/car.glb");
 		scene = Scene.create("scenes/racer.scene"); // prefabs: car, checkpoint, cone, tree
 
-		camera = new ChaseCamera(stage);
+		camera = new ChaseCamera(layer);
 		mirror = Texture.createTarget(320, 120);
 		mirrorCamera = Camera3d.create();
 		mirrorCamera.setFov(50);
@@ -75,8 +75,8 @@ class Main {
 		switch state {
 			case State.LOADING:
 				if (loading.getStatus() == AssetTaskStatus.DONE && Resource.getStatus(scene) == ResourceStatus.READY) {
-					scene.instantiate(stage); // the track's static parts, checkpoints, props
-					car = scene.spawnPrefab("car", stage, 0, 0.5, 0, 0); // placed, turned, and snapped
+					scene.instantiate(layer); // the track's static parts, checkpoints, props
+					car = scene.spawnPrefab("car", layer, 0, 0.5, 0, 0); // placed, turned, and snapped
 					camera.follow(car);
 					state = State.COUNTDOWN;
 				}
@@ -99,16 +99,16 @@ class Main {
 		}
 		camera.update(Loop.getFrameDelta());
 
-		// the mirror: the same stage, from the car looking back, into the target
+		// the mirror: the same layer, from the car looking back, into the target
 		final at = car.getPosition();
 		final heading = car.getRotation().y;
 		mirrorCamera.setPosition(at.x, at.y + 1.2, at.z);
 		mirrorCamera.setRotation(0, heading + Math.PI, 0);
 		Render.beginTarget(mirror);
-		stage.drawWith(mirrorCamera);
+		layer.drawWith(mirrorCamera);
 		Render.endTarget();
 
-		stage.draw();
+		layer.draw();
 		speedEffect((car : Vehicle).getSpeed());
 		hud();
 	}

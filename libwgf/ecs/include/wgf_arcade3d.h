@@ -16,7 +16,7 @@ extern "C" {
  *
  * It slides along what is solid, and its velocity stops against it. It records what it touches:
  * the ground under it, a wall on each side, and a ceiling. Use it for a jam game's player or
- * enemy walking around a room, without a physics world. It works on a 3D stage, where y points
+ * enemy walking around a room, without a physics world. It works on a 3D layer, where y points
  * up: positive gravity pulls down, and the ground is under it. It doesn't climb slopes or ramps,
  * and it isn't stopped by meshes: those are the physics world's character's (wgf_body3d.h).
  *

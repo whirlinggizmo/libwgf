@@ -16,7 +16,7 @@
 #endif
 #include "shaders/wgf_gfx_sprites.glsl.h"
 
-/* 2D sprites drawn in runs, as PixiJS's batcher draws its sprites: each sprite a stage draws
+/* 2D sprites drawn in runs, as PixiJS's batcher draws its sprites: each sprite a layer draws
  * is a 48-byte record, made then, added to the run drawn last when it can join it
  * (wgf_gfx_priv_render_is_last_command) and to a new run, a command of its own, when not.
  * The frame's records go up to one buffer in its first run's replay, and each run binds it

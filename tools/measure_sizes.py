@@ -85,7 +85,7 @@ ROWS = [
     ('gfx-postprocess', 'gfx-postprocess', 'postprocess', ''),
     ('gfx-shaders', 'gfx-shaders', 'shaders',
      "libwgf's leaves out the logo's sprite effects (libwgt's sprite effects shader isn't ported, and a 2D "
-     "stage's sprite doesn't use a material); the rest is libwgt's"),
+     "layer's sprite doesn't use a material); the rest is libwgt's"),
     ('gfx-sprite3d', 'gfx-sprite3d', 'sprite3d', ''),
     ('gfx-text3d', 'gfx-text3d', 'text3d', ''),
     ('gfx-sprite2d', 'gfx-sprite2d', 'sprite2d', ''),

@@ -1,13 +1,13 @@
-#ifndef WGF_GFX_STAGE3D_DRAW_PRIV_H
-#define WGF_GFX_STAGE3D_DRAW_PRIV_H
+#ifndef WGF_GFX_LAYER3D_DRAW_PRIV_H
+#define WGF_GFX_LAYER3D_DRAW_PRIV_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 #include "sokol_gfx.h"
-#include "stage/wgf_gfx_environment_priv.h"
-#include "stage/wgf_gfx_shadow_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_shadow_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_mat4.h"
 #include "wgf_material.h"
 #include "wgf_mesh.h"
@@ -16,12 +16,12 @@
  * environment, and maps, each with the alpha test or without. */
 #define MODEL_FRAGMENTS 18
 
-/* A stage's frame as wgf_gfx_stage3d.c records it -- its items, its draws, and the GPU's
+/* A layer's frame as wgf_gfx_layer3d.c records it -- its items, its draws, and the GPU's
  * objects they are drawn with -- for the code that draws an item it doesn't: a custom
- * material's (wgf_gfx_stage3d_custom.c), reached through the material's hooks
+ * material's (wgf_gfx_layer3d_custom.c), reached through the material's hooks
  * (material/wgf_gfx_material_priv.h), so an application without one doesn't link any of it. */
 
-typedef struct wgf_gfx_priv_stage3d_item_t {
+typedef struct wgf_gfx_priv_layer3d_item_t {
     wgf_mat4_t world;
     wgf_mesh_t mesh;
     int primitive;
@@ -46,7 +46,7 @@ typedef struct wgf_gfx_priv_stage3d_item_t {
     int light_count;
     bool casting, receiving; /* shadows: its model's */
     bool shadow_only;        /* out of view, retained for its shadow: drawn into the shadow map alone */
-    wgf_vec3_t box_lo, box_hi; /* its model's box in the stage */
+    wgf_vec3_t box_lo, box_hi; /* its model's box in the layer */
     /* a sprite drawn with a material: a quad shaded as a model's part is, seen from both sides,
        its texture the material's base color texture, over its region of it */
     bool material_sprite;
@@ -54,13 +54,13 @@ typedef struct wgf_gfx_priv_stage3d_item_t {
     sg_sampler base_sampler;
     float uv[4];  /* its region: its texture coordinates' scale (x, y) and offset (z, w) */
     float cutoff; /* its alpha cutoff (MASK); 0 none */
-} wgf_gfx_priv_stage3d_item_t;
+} wgf_gfx_priv_layer3d_item_t;
 
-typedef struct wgf_gfx_priv_stage3d_draw_t {
+typedef struct wgf_gfx_priv_layer3d_draw_t {
     int first, count; /* its items */
     int first_light, light_count;
     int shapes; /* its 3D shapes' side layer of immediate mode (-1: none), drawn after its opaque models */
-    wgf_actor_t stage;
+    wgf_actor_t layer;
     bool screen;         /* drawn for the screen: in its pass, or in a target the 3D scale draws it into */
     bool flipped;        /* drawn with clip space's y flipped (a render target on GL) */
     wgf_mat4_t view_proj;
@@ -77,25 +77,25 @@ typedef struct wgf_gfx_priv_stage3d_draw_t {
     wgf_handle_t environment, background;       /* 0: none */
     float environment_intensity, environment_rotation;
     float background_intensity, background_rotation, background_blur;
-} wgf_gfx_priv_stage3d_draw_t;
+} wgf_gfx_priv_layer3d_draw_t;
 
-typedef struct wgf_gfx_priv_stage3d_frame_t {
-    wgf_gfx_priv_stage3d_item_t *items;
+typedef struct wgf_gfx_priv_layer3d_frame_t {
+    wgf_gfx_priv_layer3d_item_t *items;
     int item_count, item_capacity;
     struct text_record_t *texts; /* a draw's texts, for the sort */
     int text_count, text_capacity;
     struct sprite_record_t *sprites; /* a draw's see-through sprites, for the sort */
     int sprite_count, sprite_capacity;
-    wgf_gfx_priv_stage3d_draw_t *draws;
+    wgf_gfx_priv_layer3d_draw_t *draws;
     int draw_count, draw_capacity;
     int shadowed; /* the draw the shadows were fit for (-1: none) */
-    wgf_gfx_priv_stage3d_light_t *lights;
+    wgf_gfx_priv_layer3d_light_t *lights;
     int light_count, light_capacity;
     wgf_actor_t *todo; /* the walk's */
     int todo_capacity;
     /* the GPU's, made at the first replay */
     bool ready;
-    sg_shader shaders[3 * MODEL_FRAGMENTS]; /* by the stage's shader_index; made when first required */
+    sg_shader shaders[3 * MODEL_FRAGMENTS]; /* by the layer's shader_index; made when first required */
     sg_pipeline pipelines[8 * 3 * MODEL_FRAGMENTS]; /* by blended, double sided, mirrored, and the shader */
     sg_image white_image, flat_normal_image;
     sg_view white_view, flat_normal_view;
@@ -127,13 +127,13 @@ typedef struct wgf_gfx_priv_stage3d_frame_t {
     bool joints_written;
     bool joint_overflow_logged;
     int draw_calls, last_draw_calls; /* for tests: the shading pass's draws */
-} wgf_gfx_priv_stage3d_frame_t;
+} wgf_gfx_priv_layer3d_frame_t;
 
-/* The custom part's (wgf_gfx_stage3d_custom.c), the custom material's hooks' draw: items
+/* The custom part's (wgf_gfx_layer3d_custom.c), the custom material's hooks' draw: items
  * `first` to `first + count - 1` of `frame`, alike (a run sharing one custom material),
  * drawn by its surface shader's model program through `draw`'s camera, shadowed by
  * `shadow`, lit by `env` (NULL: no environment). */
-void wgf_gfx_priv_stage3d_draw_custom(wgf_gfx_priv_stage3d_frame_t *frame, const wgf_gfx_priv_stage3d_draw_t *draw,
+void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw,
                                       int first, int count, const wgf_gfx_priv_shadow_binding_t *shadow,
                                       const wgf_gfx_priv_env_lighting_t *env);
 

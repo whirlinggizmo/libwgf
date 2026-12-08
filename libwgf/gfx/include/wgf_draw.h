@@ -258,7 +258,7 @@ WGF_API void wgf_draw_circle_3d(float cx, float cy, float cz, float radius, floa
  *
  * The model's mesh is placed by the model's actor. For a file's root (wgf_mesh_create),
  * each visible node of its tree is placed by its own actor. A skinned part is posed as its
- * animation has it, using the stage's joint matrices applied on the CPU.
+ * animation has it, using the layer's joint matrices applied on the CPU.
  *
  * - Wires draw every triangle's three edges.
  * - Points draw every vertex, a few pixels wide.

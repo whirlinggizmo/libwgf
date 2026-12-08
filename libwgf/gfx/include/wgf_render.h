@@ -28,23 +28,23 @@ WGF_API wgf_color_t wgf_render_get_clear_color(void);
  * - While there isn't a surface, these return 0, 0, and 1.
  * - Inside a render target (wgf_render_begin_target), they return the target's size, and 1.
  *   Drawing there is in the target's own pixels, without a presentation (wgf_presentation.h).
- *   A stage's camera sees the target at its aspect ratio. */
+ *   A layer's camera sees the target at its aspect ratio. */
 WGF_API int wgf_render_get_width(void);
 WGF_API int wgf_render_get_height(void);
 WGF_API float wgf_render_get_dpi_scale(void);
 
-/* Sets or gets the 3D scale: the fraction of the screen's pixels a 3D stage's view is drawn at
+/* Sets or gets the 3D scale: the fraction of the screen's pixels a 3D layer's view is drawn at
  * (default 1), as Godot's scaling_3d_scale and Unity's render scale.
  *
  * - Below 1, the 3D costs less to draw, at the cost of sharpness: at 0.5, a quarter of the
  *   pixels. Above 1, it is drawn larger and scaled down, smoothing its edges.
- * - Only stages' views on the screen are scaled (wgf_stage3d_draw and _draw_with). 2D, text,
+ * - Only layers' views on the screen are scaled (wgf_layer3d_draw and _draw_with). 2D, text,
  *   and the UI stay at the screen's pixels, so a HUD stays sharp, and the pointer and the
  *   game's coordinates are as they were. 2D drawn before a view shows where it doesn't draw
  *   anything.
  * - Each view is drawn into a target of its own, at the scale of the visible area, and drawn
  *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
- *   view's models; a stage's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
+ *   view's models; a layer's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
  * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
  *   unscaled: its size is the application's.
  * - An application that never sets it doesn't link any of this.
@@ -55,7 +55,7 @@ WGF_API float wgf_render_get_3d_scale(void);
 
 /* Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
  *
- * - Draw calls and triangles count every pass: the stages', the shadows', the render
+ * - Draw calls and triangles count every pass: the layers', the shadows', the render
  *   targets', and immediate mode's.
  * - GPU bytes count the buffers and images alive now, at their sizes as created, with each mip
  *   level and slice. A GPU's own padding isn't counted.
@@ -74,7 +74,7 @@ WGF_API double wgf_render_get_gpu_bytes(void);
  *
  * While the context is lost (is_context_lost), libwgf doesn't draw anything or send
  * anything to the GPU. Frames, ticks, input, and sound go on.
- * - A draw, a stage's draw, a document's draw, or a target begun doesn't do anything, silently.
+ * - A draw, a layer's draw, a document's draw, or a target begun doesn't do anything, silently.
  * - A UI is laid out and its buttons answer, but it isn't drawn.
  * - A texture, mesh, shader, font, or other resource that is loading finishes once the
  *   context is back.
@@ -100,7 +100,7 @@ WGF_API bool wgf_render_is_context_restored(void);
 /* Begins drawing into a render target (wgf_texture_create_target) instead of the screen,
  * until wgf_render_end_target.
  *
- * - Call it inside a frame. Everything then draws into the target: stages, sprites,
+ * - Call it inside a frame. Everything then draws into the target: layers, sprites,
  *   particles, text, the UI, and immediate mode.
  * - Targets are drawn before the screen, in the order begun, so the screen shows what they
  *   drew this frame.
@@ -135,7 +135,7 @@ WGF_API wgf_color_t wgf_render_get_target_clear_color(wgf_texture_t target);
 
 /* Adds, clears, or counts screen effects: post-processing of the finished frame.
  *
- * The finished frame (stages, sprites, text, and the UI) is redrawn by each effect in the
+ * The finished frame (layers, sprites, text, and the UI) is redrawn by each effect in the
  * order added. The last effect draws onto the screen.
  *
  * - An effect is a custom material (wgf_material_create_custom) whose shader is a screen
@@ -159,7 +159,7 @@ WGF_API int wgf_render_get_effect_count(void);
  *
  * - The rectangle is in logical pixels from the top-left. Inside a render target, it is in
  *   the target's own pixels.
- * - Everything drawn between push and pop is clipped: immediate mode, and the 2D stages
+ * - Everything drawn between push and pop is clipped: immediate mode, and the 2D layers
  *   drawn there.
  * - Clips nest. Each push intersects with the clip it's pushed inside, so a scroll area
  *   inside a panel stays inside the panel.

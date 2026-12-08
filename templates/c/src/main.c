@@ -12,7 +12,7 @@
 #include "wgf_probe.h"
 #include "wgf_render.h"
 #include "wgf_shape2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_window.h"
 
 /* @NAME@, an application on libwgf in C: a ship that the ecs turns, its turn reversed by Space, a
@@ -27,7 +27,7 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("assets"); /* the application's files, beside it everywhere */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
-    world = wgf_stage2d_create();
+    world = wgf_layer2d_create();
     /* an actor: a shape, which the ecs moves (its motion's spin); the application only sets its intent */
     ship = wgf_shape2d_create();
     wgf_shape2d_set_polygon(ship, outline, 8);
@@ -51,7 +51,7 @@ static void frame(void *user)
     wgf_probe_set_value("frames", frames); /* probes: what an autopilot expects on */
     wgf_probe_set_value("flips", flips);
     if (frames % 60 == 0) wgf_log_info("hello, frame %d", frames);
-    wgf_stage2d_draw(world);
+    wgf_layer2d_draw(world);
     wgf_draw_text(0, "@NAME@", 12.0f, 12.0f, 20.0f, WGF_COLOR_WHITE);
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
 }

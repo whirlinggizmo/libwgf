@@ -247,7 +247,7 @@ static void *prepare(const char *path)
     return decoded;
 }
 
-/* The binding last returned while a 2D stage walks its actors (wgf_gfx_priv_texture_hold_bindings):
+/* The binding last returned while a 2D layer walks its actors (wgf_gfx_priv_texture_hold_bindings):
  * neighbouring sprites mostly share a texture, and a walk doesn't load or change one,
  * so the same answer is returned again without its lookups. Anything here that changes what a
  * texture binds forgets it. */

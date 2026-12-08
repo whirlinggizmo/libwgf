@@ -1,4 +1,4 @@
-/* The shadow maps' depth pass (libwgf/gfx/src/stage/wgf_gfx_shadow.c): the casters as a light
+/* The shadow maps' depth pass (libwgf/gfx/src/layer/wgf_gfx_shadow.c): the casters as a light
  * sees them. libwgt's wgt_gfx_depth.glsl (wgrender's), trimmed as the model shader is:
  * where each caster stands is its record in the frame's instance texture
  * (wgf_gfx_instance.glsl), the one the shading pass reads, so a run of casters that agree

@@ -29,7 +29,7 @@ How each piece works is ARCHITECTURE.md's ("The bindings"); why, HISTORY.md's.
   - **A section over a kind** -- every call of it accepts that kind first, or creates one -- is a type whose members accept that kind: a `Shape2d` member accepts an `Actor`, and `Shape2d.create()` creates one. Components are the same: `Motion.setVelocity(ship, ...)`.
   - **Any other call** is a member of its header's section (`Draw.text`, `Ui.button`), and a call accepting any handle (`wgf_handle_t`) stays one (`Resource.release`).
   - **A section named like a runtime type** receives another name, listed with its reason in the generator's model (`TYPE_NAMES`, `tools/mapping.py`): `wgf_behavior_*`, an actor's behaviors' calls, is `BehaviorComponent`, since `Behavior` is the runtime's base class for a game's behaviors (SPEC's name), which reaches its own parameters through it (`getParamNumber("size")`).
-  - **An enum** is an object of its values, less their shared prefix (`ActorKind.STAGE2D`; a value that would start with a digit retains the prefix's last word: `KEY_0`).
+  - **An enum** is an object of its values, less their shared prefix (`ActorKind.LAYER2D`; a value that would start with a digit retains the prefix's last word: `KEY_0`).
 
 ## How values cross
 

@@ -17,8 +17,8 @@
 extern "C" {
 #endif
 
-/* A sprite: an actor that shows a texture, or a region of one, on a 2D stage, or on a 3D
- * stage as a billboard facing the camera.
+/* A sprite: an actor that shows a texture, or a region of one, on a 2D layer, or on a 3D
+ * layer as a billboard facing the camera.
  *
  * Sprites are actors (wgf_actor.h): place, turn, scale, parent, and destroy them with the
  * actor calls. A sprite retains a reference to its texture. It drops that reference when it is
@@ -27,9 +27,9 @@ extern "C" {
  * - While its texture is PENDING, a sprite doesn't draw anything.
  * - Once its texture has FAILED, it draws the placeholder checker.
  *
- * On a 2D stage, a sprite is drawn in the stage's units through immediate mode.
+ * On a 2D layer, a sprite is drawn in the layer's units through immediate mode.
  *
- * On a 3D stage, a sprite is a quad in the stage's units. Its size defaults to 1 by 1 (a size
+ * On a 3D layer, a sprite is a quad in the layer's units. Its size defaults to 1 by 1 (a size
  * of 0, the default). It faces as its facing specifies, by default the camera (a billboard: a
  * coin, a glow, a health bar over a head), and is scaled by its actor. It is culled
  * by the box its quad can reach. Sprites are drawn instanced:
@@ -38,7 +38,7 @@ extern "C" {
  * - BLEND sprites are drawn among the see-through models, back to front.
  * - ADD sprites are drawn after those.
  *
- * A sprite on a 3D stage doesn't cast a shadow, and is unlit. */
+ * A sprite on a 3D layer doesn't cast a shadow, and is unlit. */
 
 /* Creates a sprite showing `texture`. With 0 for no texture, it doesn't draw anything.
  *
@@ -60,9 +60,9 @@ WGF_API wgf_vec4_t wgf_sprite_get_source(wgf_actor_t sprite);
 /* Sets or gets the sprite's size, in its own units.
  *
  * A width or height of 0 or less (the default) means a size isn't set. The sprite then draws
- * at its region's size in pixels on a 2D stage, and at 1 by 1 on a 3D stage.
+ * at its region's size in pixels on a 2D layer, and at 1 by 1 on a 3D layer.
  *
- * get_size returns the size set, or else the region's size in pixels, on either stage. It
+ * get_size returns the size set, or else the region's size in pixels, on either layer. It
  * returns 0, 0 while the texture isn't READY and a size isn't set. The setter returns false
  * for a handle that isn't a sprite. */
 WGF_API bool wgf_sprite_set_size(wgf_actor_t sprite, float width, float height);
@@ -86,7 +86,7 @@ WGF_API wgf_vec2_t wgf_sprite_get_pivot(wgf_actor_t sprite);
  * - The edges stretch along their length.
  * - The middle stretches both ways.
  *
- * On a 3D stage, a texel of the borders is 0.01 units (Godot's pixel size and Unity's 100
+ * On a 3D layer, a texel of the borders is 0.01 units (Godot's pixel size and Unity's 100
  * pixels a unit), times the actor's scale. So a health bar's frame 2 units wide, from a 32 by
  * 32 picture with borders of 8, has corners 0.08 units across.
  *
@@ -106,7 +106,7 @@ WGF_API wgf_color_t wgf_sprite_get_tint(wgf_actor_t sprite);
  *
  * - OPAQUE draws without blending.
  * - ADD adds its color.
- * - MASK draws blended on a 2D stage, since immediate mode doesn't cut anything out.
+ * - MASK draws blended on a 2D layer, since immediate mode doesn't cut anything out.
  *
  * The setter returns false for a handle that isn't a sprite, or a `mode` that isn't an alpha
  * mode. */
@@ -114,10 +114,10 @@ WGF_API bool wgf_sprite_set_alpha_mode(wgf_actor_t sprite, wgf_alpha_mode_t mode
 WGF_API wgf_alpha_mode_t wgf_sprite_get_alpha_mode(wgf_actor_t sprite);
 WGF_API float wgf_sprite_get_alpha_cutoff(wgf_actor_t sprite);
 
-/* Sets or gets the material (wgf_material.h) a sprite is drawn with on a 3D stage, as a
+/* Sets or gets the material (wgf_material.h) a sprite is drawn with on a 3D layer, as a
  * model's part is. 0 (the default) goes back to the texture times the tint.
  *
- * - A PBR material is lit by the stage's lights (the up to 8 reaching it most) and its
+ * - A PBR material is lit by the layer's lights (the up to 8 reaching it most) and its
  *   environment, and shadows fall on it.
  * - An UNLIT material draws its base color.
  * - A custom material (wgf_material_create_custom) draws by its shader, with the same lights.
@@ -134,7 +134,7 @@ WGF_API float wgf_sprite_get_alpha_cutoff(wgf_actor_t sprite);
  * - The sprite's facing, size, pivot, and depth offset still determine where it draws.
  *
  * A sprite with a material doesn't cast a shadow, and is drawn whole (no nine-slice). Sprites with
- * the same texture, material, and lights go up as one draw. A 2D stage doesn't have lights, so
+ * the same texture, material, and lights go up as one draw. A 2D layer doesn't have lights, so
  * there the material isn't used and the sprite draws as it would without one.
  *
  * The sprite retains a reference to the material. The setter returns false for a handle that
@@ -143,8 +143,8 @@ WGF_API bool wgf_sprite_set_material(wgf_actor_t sprite, wgf_material_t material
 WGF_API wgf_material_t wgf_sprite_get_material(wgf_actor_t sprite);
 
 /* Sets or gets the alpha below which a pick passes through the sprite's texels, so a round
- * button or a character is hit only where it shows. This applies to picks on a 2D stage
- * (wgf_stage2d_pick, and the pointer, wgf_pointer.h).
+ * button or a character is hit only where it shows. This applies to picks on a 2D layer
+ * (wgf_layer2d_pick, and the pointer, wgf_pointer.h).
  *
  * `threshold` is 0..1. At 0 (the default), the whole quad is hit.
  *
@@ -156,7 +156,7 @@ WGF_API wgf_material_t wgf_sprite_get_material(wgf_actor_t sprite);
 WGF_API bool wgf_sprite_set_pick_alpha(wgf_actor_t sprite, float threshold);
 WGF_API float wgf_sprite_get_pick_alpha(wgf_actor_t sprite);
 
-/* How a sprite on a 3D stage faces. On a 2D stage, a sprite lies in the stage, turned by its
+/* How a sprite on a 3D layer faces. On a 2D layer, a sprite lies in the layer, turned by its
  * actor. */
 typedef enum wgf_sprite_facing_t {
     WGF_SPRITE_FACING_CAMERA = 0,         /* faces the camera, parallel to its view: a coin, a glow */
@@ -164,13 +164,13 @@ typedef enum wgf_sprite_facing_t {
     WGF_SPRITE_FACING_Y_UP = 2,           /* lies flat on the ground, facing up: a decal, a shadow */
     WGF_SPRITE_FACING_FREE = 3            /* lies in its actor's x-y plane, turned as the actor is: a sign */
 } wgf_sprite_facing_t;
-/* Sets or gets how the sprite faces on a 3D stage (default: CAMERA). The setter returns false
+/* Sets or gets how the sprite faces on a 3D layer (default: CAMERA). The setter returns false
  * for a handle that isn't a sprite, or a `facing` that isn't a facing. */
 WGF_API bool wgf_sprite_set_facing(wgf_actor_t sprite, wgf_sprite_facing_t facing);
 WGF_API wgf_sprite_facing_t wgf_sprite_get_facing(wgf_actor_t sprite);
 
-/* Sets or gets how far the sprite is drawn nearer the camera on a 3D stage, along its line of
- * sight, in stage units (default: 0, where it is).
+/* Sets or gets how far the sprite is drawn nearer the camera on a 3D layer, along its line of
+ * sight, in layer units (default: 0, where it is).
  *
  * The sprite stays in the same place on the screen, but wins the depth test over whatever
  * shares its place: a bar's fill over its back, or a label over its sprite. A negative

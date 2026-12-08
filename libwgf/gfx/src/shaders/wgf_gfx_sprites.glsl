@@ -1,5 +1,5 @@
 /* 2D sprites drawn in runs (libwgf/gfx/src/sprite/wgf_gfx_sprite_run.c): the sprites a 2D
- * stage draws one after another, one instanced draw, each sprite a 48-byte record created as it
+ * layer draws one after another, one instanced draw, each sprite a 48-byte record created as it
  * is drawn. A run contains up to 8 textures, and each record specifies which of them it shows, so a
  * run doesn't end where the texture changes. Written once in sokol-shdc's annotated GLSL;
  * tools/gen_shaders.py generates wgf_gfx_sprites.glsl.h, committed.

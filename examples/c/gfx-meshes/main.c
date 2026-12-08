@@ -16,7 +16,7 @@
 #include "wgf_actor.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -28,7 +28,7 @@
  *
  * wgrender-c's meshes example done 1:1 for the size table (libwgt doesn't have one). The
  * differences:
- *   - the stage is an actor: the models are its children, and the sun is a light actor
+ *   - the layer is an actor: the models are its children, and the sun is a light actor
  *     aimed with wgf_actor_look_at, where wgrender's is passed a direction;
  *   - the camera is placed and aimed each frame with the actor calls, where wgrender's
  *     camera3d_set_view accepts the eye, target, and up at once;
@@ -40,7 +40,7 @@
 enum { SHAPE_COUNT = 7 };
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     bool orbit;
     float angle;
 } g = {.orbit = true};
@@ -71,13 +71,13 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
 
     g.camera = wgf_camera3d_create();
-    g.stage = wgf_stage3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, WGF_COLOR_WHITE, 0.25f);
+    g.layer = wgf_layer3d_create();
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, WGF_COLOR_WHITE, 0.25f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0, 1, 0); /* from the origin, shining that way */
     wgf_light_set_intensity(sun, 3.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     plane = wgf_mesh_create_plane(12.0f, 12.0f, 0);
     floor = wgf_model_create(plane);
@@ -88,7 +88,7 @@ static void init(void *user)
     wgf_material_set_float(ground, "roughness", 0.9f);
     wgf_model_set_material(floor, -1, ground);
     wgf_resource_release(ground);
-    wgf_actor_set_parent(floor, g.stage);
+    wgf_actor_set_parent(floor, g.layer);
 
     normal_map = wgf_texture_create(NORMAL_MAP_PATH); /* a flat normal until it loads */
     for (i = 0; i < SHAPE_COUNT; i++) {
@@ -104,7 +104,7 @@ static void init(void *user)
         wgf_material_set_texture(material, "normal_texture", normal_map);
         wgf_model_set_material(model, 0, material);
         wgf_resource_release(material); /* the model retains it */
-        wgf_actor_set_parent(model, g.stage);
+        wgf_actor_set_parent(model, g.layer);
     }
     wgf_resource_release(normal_map); /* the materials retain their own references */
 }
@@ -118,7 +118,7 @@ static void frame(void *user)
     wgf_actor_set_position(g.camera, 9.0f * sinf(g.angle), 3.5f, 9.0f * cosf(g.angle));
     wgf_actor_look_at(g.camera, 0, 0.4f, 0, 0, 1, 0);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, "libwgf generated meshes: plane, cube, sphere, cylinder, cone, capsule, torus", 12, 36, 20,
                   WGF_COLOR_RAYWHITE);
     if (wgf_app_can_quit()) { /* the quit key's hint, where there is one */

@@ -12,7 +12,7 @@
 #include "wgf_window.h"
 #include "wgf.h"
 #include "wgf_handle.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_actor.h"
@@ -21,7 +21,7 @@
 #include "wgf_text.h"
 
 /* Text, in a browser (tools/run_in_browser.py), in the built-in font on a 64 by 64
- * WebGL2 stage: where glyphs light pixels and where they don't, a centered and a
+ * WebGL2 layer: where glyphs light pixels and where they don't, a centered and a
  * right-aligned block landing on the right sides (an actor's, and immediate text aligned
  * the same way), wrapping producing more lines, and a
  * shape drawn after text retaining its exact color. Glyph shapes aren't compared:
@@ -90,7 +90,7 @@ static void begin(void)
 
 static void run_test(void)
 {
-    wgf_handle_t stage, centered, right, wrapped;
+    wgf_handle_t layer, centered, right, wrapped;
     int one_line, three_lines;
 
 
@@ -128,14 +128,14 @@ static void run_test(void)
     }
 
     /* text actors: centered on x 32, then right-aligned to x 60 */
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     centered = wgf_text_create(0);
     wgf_text_set_string(centered, "MMMM");
     wgf_text_set_align(centered, WGF_TEXT_HALIGN_CENTER, WGF_TEXT_VALIGN_MIDDLE);
     wgf_actor_set_position(centered, 32, 32, 0);
-    wgf_actor_set_parent(centered, stage);
+    wgf_actor_set_parent(centered, layer);
     begin();
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     wgf_gfx_priv_end_frame();
     {
         const int left = lit(0, 20, 32, 44), right_half = lit(32, 20, 64, 44);
@@ -149,9 +149,9 @@ static void run_test(void)
     wgf_text_set_string(right, "MM");
     wgf_text_set_align(right, WGF_TEXT_HALIGN_RIGHT, WGF_TEXT_VALIGN_TOP);
     wgf_actor_set_position(right, 60, 2, 0);
-    wgf_actor_set_parent(right, stage);
+    wgf_actor_set_parent(right, layer);
     begin();
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     wgf_gfx_priv_end_frame();
     expect(lit(40, 2, 61, 22) > 20, "right-aligned: ink just left of its position");
     expect(lit(0, 0, 36, 64) == 0 && lit(62, 0, 64, 64) == 0, "and none far left of it, or right of it");
@@ -168,20 +168,20 @@ static void run_test(void)
     wrapped = wgf_text_create(0);
     wgf_text_set_string(wrapped, "MM MM MM");
     wgf_actor_set_position(wrapped, 2, 2, 0);
-    wgf_actor_set_parent(wrapped, stage);
+    wgf_actor_set_parent(wrapped, layer);
     begin();
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     wgf_gfx_priv_end_frame();
     one_line = lit(0, 22, 64, 64);
     wgf_text_set_wrap_width(wrapped, 24);
     begin();
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     wgf_gfx_priv_end_frame();
     three_lines = lit(0, 22, 64, 64);
     expect(one_line == 0, "unwrapped: one line, nothing below it");
     expect(three_lines > 40, "wrapped: more lines below the first");
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     emscripten_force_exit(failures == 0 ? 0 : 1);
 }
 
@@ -197,7 +197,7 @@ static void on_frame(void *user)
     if (ready == 2) run_test(); /* exits */
 }
 
-/* The page's stage, 64 by 64, through app's runtime: the test runs in a frame. */
+/* The page's layer, 64 by 64, through app's runtime: the test runs in a frame. */
 int main(void)
 {
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);

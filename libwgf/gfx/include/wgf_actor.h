@@ -14,12 +14,12 @@ extern "C" {
 /* Actors: everything placed in a scene tree.
  *
  * A plain actor is only a transform, used as a group or a pivot. The other kinds are actors
- * with content: 2D stages, sprites, shapes, text, particle emitters, and cameras. Each is created
+ * with content: 2D layers, sprites, shapes, text, particle emitters, and cameras. Each is created
  * by its own create call, and every actor call below works on any of them.
  *
  * - An actor's transform is relative to its parent, so moving a parent moves every actor
  *   under it.
- * - On a 2D stage, an actor uses x and y, and rotates about z.
+ * - On a 2D layer, an actor uses x and y, and rotates about z.
  *
  * An actor is an object. Whoever created it owns it, and ends it with wgf_actor_destroy (see
  * "Resources and objects" in
@@ -32,14 +32,14 @@ typedef wgf_handle_t wgf_actor_t;
 typedef enum wgf_actor_kind_t {
     WGF_ACTOR_KIND_NONE = 0, /* not an actor */
     WGF_ACTOR_KIND_PLAIN = 1, /* a plain actor */
-    WGF_ACTOR_KIND_STAGE2D = 2,
+    WGF_ACTOR_KIND_LAYER2D = 2,
     WGF_ACTOR_KIND_SPRITE = 3,
     WGF_ACTOR_KIND_CAMERA2D = 4,
     WGF_ACTOR_KIND_TEXT = 5,
     WGF_ACTOR_KIND_SHAPE2D = 6,
     WGF_ACTOR_KIND_EMITTER2D = 7,
     WGF_ACTOR_KIND_CAMERA3D = 8,
-    WGF_ACTOR_KIND_STAGE3D = 9,
+    WGF_ACTOR_KIND_LAYER3D = 9,
     WGF_ACTOR_KIND_LIGHT = 10,
     WGF_ACTOR_KIND_MODEL = 11,
     WGF_ACTOR_KIND_SHAPE3D = 12,
@@ -67,7 +67,7 @@ WGF_API wgf_actor_t wgf_actor_create(void);
  * reference to its texture. */
 WGF_API void wgf_actor_destroy(wgf_actor_t actor, wgf_actor_destroy_t children);
 
-/* Returns the actor's kind (a sprite, a model, a stage), which determines which calls accept it.
+/* Returns the actor's kind (a sprite, a model, a layer), which determines which calls accept it.
  *
  * Returns NONE if `actor` isn't an actor, or is gone. */
 WGF_API wgf_actor_kind_t wgf_actor_get_kind(wgf_actor_t actor);
@@ -81,7 +81,7 @@ WGF_API wgf_actor_kind_t wgf_actor_get_kind(wgf_actor_t actor);
  * set_parent returns false if:
  * - `parent` isn't an actor.
  * - `parent` is `actor`, or is under it.
- * - `actor` is a 2D or 3D stage. Stages are always roots. */
+ * - `actor` is a 2D or 3D layer. Layers are always roots. */
 WGF_API bool wgf_actor_set_parent(wgf_actor_t actor, wgf_actor_t parent);
 WGF_API wgf_actor_t wgf_actor_get_parent(wgf_actor_t actor);
 WGF_API int wgf_actor_get_child_count(wgf_actor_t actor);
@@ -90,7 +90,7 @@ WGF_API wgf_actor_t wgf_actor_get_child(wgf_actor_t actor, int index);
 
 /* Sets or gets where `actor` is among its parent's children.
  *
- * On a 2D stage this is the drawing order: later children draw over earlier ones. An index
+ * On a 2D layer this is the drawing order: later children draw over earlier ones. An index
  * past either end is clamped to that end, so a large index moves the actor to the front.
  *
  * set_index returns false if the actor doesn't have a parent. */
@@ -98,7 +98,7 @@ WGF_API bool wgf_actor_set_index(wgf_actor_t actor, int index);
 WGF_API int wgf_actor_get_index(wgf_actor_t actor);
 /* Moves `actor` to the last place among its parent's children, or the first.
  *
- * On a 2D stage the last child draws over the others (the front), and the first under them
+ * On a 2D layer the last child draws over the others (the front), and the first under them
  * (the back). Each returns false if the actor doesn't have a parent. */
 WGF_API bool wgf_actor_move_to_front(wgf_actor_t actor);
 WGF_API bool wgf_actor_move_to_back(wgf_actor_t actor);
@@ -132,7 +132,7 @@ WGF_API bool wgf_actor_set_transform(wgf_actor_t actor, float position_x, float 
  * isn't simulated. */
 WGF_API bool wgf_actor_snap(wgf_actor_t actor);
 
-/* Returns where the actor is in its tree's root's space. On a 2D stage, that is stage units.
+/* Returns where the actor is in its tree's root's space. On a 2D layer, that is layer units.
  *
  * - The world position is the simulation's, as the transform is (see wgf_actor_snap). It is
  *   the same in a tick and in a frame.
@@ -170,7 +170,7 @@ WGF_API bool wgf_actor_look_at(wgf_actor_t actor, float x, float y, float z, flo
  * - NULL or "" means no name (default: no name).
  * - get_name returns "" for no name. The string is borrowed, and valid until the name changes
  *   or the actor is gone.
- * - Its stage finds the actor by name (wgf_stage2d_find, wgf_stage3d_find) when it is the only
+ * - Its layer finds the actor by name (wgf_layer2d_find, wgf_layer3d_find) when it is the only
  *   actor so named there.
  * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
  *   siblings. */
@@ -206,7 +206,7 @@ WGF_API wgf_actor_t wgf_actor_find(wgf_actor_t actor, const char *path);
  *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
  *             level under a dialog (wgf_screen.h pauses the screens under the top one). Its
  *             colliders still meet as triggers.
- *   pickable  off: a pick (wgf_stage2d_pick, wgf_stage3d_pick) and the pointer
+ *   pickable  off: a pick (wgf_layer2d_pick, wgf_layer3d_pick) and the pointer
  *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
  *             still be hit, as a panel that isn't clickable can contain buttons that are. Only
  *             actors with a surface to hit are ever picked: a sprite, a 2D shape, a text, a
@@ -232,7 +232,7 @@ WGF_API bool wgf_actor_is_enabled_in_tree(wgf_actor_t actor);
 WGF_API bool wgf_actor_is_paused_in_tree(wgf_actor_t actor);
 
 /* Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
- * everything under it (default: yes). Set it off on a pause menu's stage, so its animations,
+ * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
  * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
  * above it (wgf_actor_set_paused), still stops it. */
 WGF_API bool wgf_actor_set_suspendable(wgf_actor_t actor, bool suspendable);

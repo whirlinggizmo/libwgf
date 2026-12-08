@@ -11,7 +11,7 @@
 #include "wgf_world.h"
 #include "wgf_loop.h"
 #include "wgf_motion.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_time.h"
 
 /* The actor benchmark (SPEC.md, "An actor benchmark"; tools/bench/measure_actors.py runs
@@ -25,7 +25,7 @@
  *           actors, over their count: everything an actor brings, its pools' slack
  *           included, past the fixed cost the first one's component incurs (the world)
  *   time    the frames' own cost (wgf_loop_get_frame_cost: the tick, its systems, the
- *           stage walked and drawn) over the actors, in nanoseconds an actor a frame,
+ *           layer walked and drawn) over the actors, in nanoseconds an actor a frame,
  *           the lookup row's finds taken out; its finds' rows, nanoseconds a find (by
  *           component, an actor found)
  *
@@ -62,7 +62,7 @@ static const row_t rows[] = {
 
 static struct {
     const row_t *row;
-    wgf_actor_t stage;
+    wgf_actor_t layer;
     wgf_actor_t *actors, *cars;
     char (*names)[16]; /* the lookup row's names, made before the finding is timed */
     wgf_actor_t churned[CHURN];
@@ -106,7 +106,7 @@ static void destroy(wgf_actor_t actor)
 
 static wgf_actor_t find_name(const char *name)
 {
-    return wgf_stage2d_find(bench.stage, name);
+    return wgf_layer2d_find(bench.layer, name);
 }
 
 static wgf_actor_t find_path(wgf_actor_t from, const char *path)
@@ -129,8 +129,8 @@ static void init(void *user)
     int i;
     (void)user;
     srand(1);
-    bench.stage = wgf_stage2d_create();
-    first = make(bench.stage, true, true, NULL); /* the ecs's world created: a fixed cost, not an actor's */
+    bench.layer = wgf_layer2d_create();
+    first = make(bench.layer, true, true, NULL); /* the ecs's world created: a fixed cost, not an actor's */
     destroy(first);
     bench.actors = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)row->count);
     bench.cars = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * CARS);
@@ -141,7 +141,7 @@ static void init(void *user)
     }
     bench.heap_made = heap();
     for (i = 0; i < row->count; i++) {
-        const wgf_actor_t parent = row->deep && i % DEEP != 0 ? bench.actors[i - 1] : bench.stage;
+        const wgf_actor_t parent = row->deep && i % DEEP != 0 ? bench.actors[i - 1] : bench.layer;
         if (row->lookup) snprintf(name, sizeof(name), "a%d", i);
         bench.actors[i] = make(parent, row->moving, row->behaviors, row->lookup ? name : NULL);
     }
@@ -151,7 +151,7 @@ static void init(void *user)
     for (i = 0; row->lookup && i < CARS; i++) {
         wgf_actor_t wheel;
         snprintf(name, sizeof(name), "car%d", i);
-        bench.cars[i] = make(bench.stage, false, false, name);
+        bench.cars[i] = make(bench.layer, false, false, name);
         wheel = make(bench.cars[i], false, false, "wheel_rl");
         make(wheel, false, false, "smoke");
     }
@@ -166,7 +166,7 @@ static void churn(void)
             bench.churn_head = (bench.churn_head + 1) % CHURN;
             bench.churn_count--;
         }
-        bench.churned[(bench.churn_head + bench.churn_count) % CHURN] = make(bench.stage, true, true, NULL);
+        bench.churned[(bench.churn_head + bench.churn_count) % CHURN] = make(bench.layer, true, true, NULL);
         bench.churn_count++;
         bench.spawned++;
     }
@@ -211,7 +211,7 @@ static void frame(void *user)
     if (row->churn) churn();
     if (row->toggle) toggle();
     if (row->lookup && bench.frame >= WARM) lookups();
-    wgf_stage2d_draw(bench.stage);
+    wgf_layer2d_draw(bench.layer);
     if (++bench.frame == WARM + MEASURED + 1) {
         const double frames = MEASURED;
         printf("bench_actors: %s actors=%d bytes=%.1f ns=%.2f\n", row->name, row->count,

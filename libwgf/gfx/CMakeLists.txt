@@ -33,7 +33,7 @@ wgf_layer(gfx
         src/mesh/wgf_gfx_mesh_shapes.c
         src/actor/wgf_gfx_camera2d.c
         src/actor/wgf_gfx_camera3d.c
-        src/actor/wgf_gfx_stage2d.c
+        src/actor/wgf_gfx_layer2d.c
         src/actor/wgf_gfx_pick2d.c
         src/actor/wgf_gfx_pointer.c
         src/actor/wgf_gfx_actor.c
@@ -55,16 +55,16 @@ wgf_layer(gfx
         src/sprite/wgf_gfx_sprite_batch2d.c
         src/sprite/wgf_gfx_sprite_run.c
         src/sprite/wgf_gfx_sheet.c
-        src/stage/wgf_gfx_animation.c
-        src/stage/wgf_gfx_light.c
-        src/stage/wgf_gfx_model.c
-        src/stage/wgf_gfx_model_file.c
-        src/stage/wgf_gfx_shadow.c
-        src/stage/wgf_gfx_environment.c
-        src/stage/wgf_gfx_stage3d.c
-        src/stage/wgf_gfx_stage3d_custom.c
-        src/stage/wgf_gfx_stage3d_scale.c
-        src/stage/wgf_gfx_pick3d.c
+        src/layer/wgf_gfx_animation.c
+        src/layer/wgf_gfx_light.c
+        src/layer/wgf_gfx_model.c
+        src/layer/wgf_gfx_model_file.c
+        src/layer/wgf_gfx_shadow.c
+        src/layer/wgf_gfx_environment.c
+        src/layer/wgf_gfx_layer3d.c
+        src/layer/wgf_gfx_layer3d_custom.c
+        src/layer/wgf_gfx_layer3d_scale.c
+        src/layer/wgf_gfx_pick3d.c
         src/text/wgf_gfx_font.c
         src/text/wgf_gfx_font_bitmap.c
         src/text/wgf_gfx_font_bitmap_read.c
@@ -98,7 +98,7 @@ set_source_files_properties(src/texture/wgf_gfx_stb_impl.c src/text/wgf_gfx_font
 # an environment's preparation is numeric loops, which unoptimized take seconds on the web for a
 # 1024 by 512 image (CI's browser check found it still loading at 20 s): optimized in every
 # build (MSVC's debug runtime checks forbid it there, and its builds aren't the web's)
-set_source_files_properties(src/stage/wgf_gfx_environment.c
+set_source_files_properties(src/layer/wgf_gfx_environment.c
                             PROPERTIES COMPILE_OPTIONS "$<$<NOT:$<C_COMPILER_ID:MSVC>>:-O2>")
 # what includes gfx's private headers (app, gfx's tests) sees sokol's
 target_include_directories(wgf_gfx_priv SYSTEM INTERFACE "${PROJECT_SOURCE_DIR}/deps/sokol"
@@ -122,7 +122,7 @@ if(WGF_TESTS)
         wgf_test(gfx wgf_gfx_gltf_test)
         wgf_test(gfx wgf_gfx_skin_test)
         wgf_test(gfx wgf_gfx_merge_test)
-        wgf_test(gfx wgf_gfx_stage3d_test)
+        wgf_test(gfx wgf_gfx_layer3d_test)
         wgf_test(gfx wgf_gfx_shadow_test)
         wgf_test(gfx wgf_gfx_environment_test)
         wgf_test(gfx wgf_gfx_shape3d_test)
@@ -162,7 +162,7 @@ if(WGF_TESTS)
     wgf_web_test(gfx wgf_gfx_presentation_web_test 1)
     wgf_window_test(gfx wgf_gfx_presentation_window_test)
     wgf_window_test(gfx wgf_gfx_draw3d_window_test)
-    wgf_window_test(gfx wgf_gfx_stage3d_window_test)
+    wgf_window_test(gfx wgf_gfx_layer3d_window_test)
     wgf_window_test(gfx wgf_gfx_texture_window_test)
     wgf_window_test(gfx wgf_gfx_target_window_test)
     wgf_window_test(gfx wgf_gfx_shader_window_test)
@@ -182,12 +182,12 @@ if(WGF_TESTS)
     wgf_web_test(gfx wgf_gfx_texture_web_test 1)
     wgf_web_test(gfx wgf_gfx_decode_web_test 1)
     wgf_web_test(gfx wgf_gfx_text_web_test 1)
-    wgf_web_test(gfx wgf_gfx_stage2d_web_test 1)
+    wgf_web_test(gfx wgf_gfx_layer2d_web_test 1)
     wgf_web_test(gfx wgf_gfx_draw3d_web_test 1)
-    wgf_web_test(gfx wgf_gfx_stage3d_web_test 1)
+    wgf_web_test(gfx wgf_gfx_layer3d_web_test 1)
     wgf_web_test(gfx wgf_gfx_shadow_web_test 1)
     if(TARGET wgf_gfx_shadow_web_test)
-        # a 3D stage whose sprites don't have borders or a material doesn't link either's code: its
+        # a 3D layer whose sprites don't have borders or a material doesn't link either's code: its
         # link map read by tools/check_link_map.py (wasm-ld drops what isn't reached in any build)
         target_link_options(wgf_gfx_shadow_web_test PRIVATE
                             "-Wl,--Map=$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map")
@@ -197,7 +197,7 @@ if(WGF_TESTS)
                      COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_link_map.py"
                              "$<TARGET_FILE_DIR:wgf_gfx_shadow_web_test>/wgf_gfx_shadow_web_test.map" --absent
                              wgf_gfx_sprite_nine3d.c wgf_gfx_priv_sprite_nine3d wgf_gfx_sprite_material.c
-                             wgf_gfx_stage3d_scale.c wgf_render_set_3d_scale)
+                             wgf_gfx_layer3d_scale.c wgf_render_set_3d_scale)
         endif()
     endif()
     wgf_web_test(gfx wgf_gfx_target_web_test 1)

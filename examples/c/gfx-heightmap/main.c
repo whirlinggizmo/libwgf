@@ -16,7 +16,7 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_trig.h"
 #include "wgf_window.h"
 
@@ -33,7 +33,7 @@ enum { SIDE = 96, CORNERS = SIDE * SIDE };
 #define HEIGHT 2.5f  /* a height of 1, in units */
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     wgf_mesh_t land;
     bool orbit, rippling;
     float angle, time;
@@ -95,13 +95,13 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(150, 190, 225, 255));
 
     g.camera = wgf_camera3d_create();
-    g.stage = wgf_stage3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(170, 200, 255, 255), 0.35f);
+    g.layer = wgf_layer3d_create();
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(170, 200, 255, 255), 0.35f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.6f, -1.0f, -0.3f, 0, 1, 0); /* from the origin, shining that way */
     wgf_light_set_intensity(sun, 3.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     for (row = 0; row < SIDE; row++) { /* rolling hills, higher toward the back */
         for (column = 0; column < SIDE; column++) {
@@ -117,7 +117,7 @@ static void init(void *user)
     wgf_material_set_float(ground, "roughness", 0.85f);
     wgf_model_set_material(model, 0, ground);
     wgf_resource_release(ground); /* the model retains it */
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     shape_land();
 }
 
@@ -135,7 +135,7 @@ static void frame(void *user)
     wgf_actor_set_position(g.camera, 16.0f * wgf_trig_sin(g.angle), 9.5f, 16.0f * wgf_trig_cos(g.angle));
     wgf_actor_look_at(g.camera, 0, 0.5f, 0, 0, 1, 0);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, "libwgf heightmap: a mesh changed in place each frame, colored at its corners", 12, 36, 20,
                   WGF_COLOR_BLACK);
     wgf_draw_text(0,

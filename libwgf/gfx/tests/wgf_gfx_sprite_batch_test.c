@@ -9,14 +9,14 @@
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
 #include "wgf_sprite_batch.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 
 /* Sprite batches on sokol's dummy backend (a headless build): the defaults, each array
- * written and read back, what is refused and clipped, and what a stage draws: nothing while
+ * written and read back, what is refused and clipped, and what a layer draws: nothing while
  * the texture is PENDING or with no quads, every quad in one draw once READY, the checker
- * once FAILED, a batch drawn by two stages written once, and nothing on a 3D stage. */
+ * once FAILED, a batch drawn by two layers written once, and nothing on a 3D layer. */
 
 static int failures;
 
@@ -42,8 +42,8 @@ static int drawn(wgf_actor_t first, wgf_actor_t second, int *draws)
     wgf_platform_priv_set_size(320, 240);
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     wgf_gfx_priv_begin_frame();
-    wgf_stage2d_draw(first);
-    if (second != 0) wgf_stage2d_draw(second);
+    wgf_layer2d_draw(first);
+    if (second != 0) wgf_layer2d_draw(second);
     wgf_gfx_priv_end_frame();
     if (draws != NULL) *draws = wgf_gfx_priv_sprite_batch2d_get_draw_calls();
     return wgf_gfx_priv_sprite_batch2d_get_drawn();
@@ -59,7 +59,7 @@ static void settle(wgf_texture_t texture)
 
 int main(void)
 {
-    wgf_actor_t stage, batch;
+    wgf_actor_t layer, batch;
     wgf_texture_t texture, missing;
     wgf_fs_task_t write;
     float xy[8] = {1, 2, 3, 4, 5, 6, 7, 8}, out[16] = {0};
@@ -73,10 +73,10 @@ int main(void)
     for (i = 0; i < 1000 && wgf_fs_task_get_status(write) == WGF_FS_TASK_STATUS_PENDING; i++) wgf_core_priv_update();
     wgf_fs_task_destroy(write);
 
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     texture = wgf_texture_create("sprite_batch_test/rgbw.png");
     batch = wgf_sprite_batch_create(texture);
-    wgf_actor_set_parent(batch, stage);
+    wgf_actor_set_parent(batch, layer);
     expect(wgf_actor_get_kind(batch) == WGF_ACTOR_KIND_SPRITE_BATCH && wgf_sprite_batch_get_texture(batch) == texture &&
                wgf_sprite_batch_get_count(batch) == 0,
            "a batch, with no quads");
@@ -89,10 +89,10 @@ int main(void)
     expect(wgf_sprite_batch_get_tints(batch, 0, tints_out, 4) == 4 && tints_out[3] == WGF_COLOR_WHITE &&
                wgf_sprite_batch_get_positions(batch, 0, out, 8) == 8 && out[7] == 0.0f,
            "made white, at 0, 0");
-    expect(drawn(stage, 0, NULL) == 0, "nothing drawn while the texture is PENDING");
+    expect(drawn(layer, 0, NULL) == 0, "nothing drawn while the texture is PENDING");
     settle(texture);
-    expect(drawn(stage, 0, &draws) == 4 && draws == 1, "READY: every quad, one draw");
-    expect(drawn(stage, stage, &draws) == 8 && draws == 2, "drawn twice in a frame: two draws, one upload");
+    expect(drawn(layer, 0, &draws) == 4 && draws == 1, "READY: every quad, one draw");
+    expect(drawn(layer, layer, &draws) == 8 && draws == 2, "drawn twice in a frame: two draws, one upload");
 
     expect(wgf_sprite_batch_set_positions(batch, 0, xy, 8) == 4 &&
                wgf_sprite_batch_get_positions(batch, 1, out, 6) == 6 &&
@@ -131,10 +131,10 @@ int main(void)
                wgf_sprite_batch_get_alpha_cutoff(batch) == 1.0f &&
                !wgf_sprite_batch_set_alpha_mode(batch, (wgf_alpha_mode_t)7, 0.5f),
            "an alpha mode: its cutoff clamped, one that isn't refused");
-    expect(drawn(stage, 0, &draws) == 4 && draws == 1, "drawn after writes");
+    expect(drawn(layer, 0, &draws) == 4 && draws == 1, "drawn after writes");
 
     expect(wgf_sprite_batch_set_count(batch, 2) && wgf_sprite_batch_get_count(batch) == 2 &&
-               wgf_sprite_batch_get_tints(batch, 0, tints_out, 4) == 2 && drawn(stage, 0, NULL) == 2,
+               wgf_sprite_batch_get_tints(batch, 0, tints_out, 4) == 2 && drawn(layer, 0, NULL) == 2,
            "fewer: those past the count dropped");
     expect(wgf_sprite_batch_set_count(batch, 3) && wgf_sprite_batch_get_tints(batch, 2, tints_out, 1) == 1 &&
                tints_out[0] == WGF_COLOR_WHITE,
@@ -142,27 +142,27 @@ int main(void)
     expect(!wgf_sprite_batch_set_count(batch, -1) && !wgf_sprite_batch_set_count(batch, (1 << 24) + 1) &&
                wgf_sprite_batch_get_count(batch) == 3,
            "a count below 0 or too large refused");
-    expect(wgf_sprite_batch_set_count(batch, 20000) && drawn(stage, 0, NULL) == 20000, "the buffer grown: 20,000");
+    expect(wgf_sprite_batch_set_count(batch, 20000) && drawn(layer, 0, NULL) == 20000, "the buffer grown: 20,000");
 
-    { /* on a 3D stage: nothing */
-        const wgf_actor_t world = wgf_stage3d_create();
+    { /* on a 3D layer: nothing */
+        const wgf_actor_t world = wgf_layer3d_create();
         const wgf_actor_t other = wgf_sprite_batch_create(texture);
         wgf_sprite_batch_set_count(other, 5);
         wgf_actor_set_parent(other, world);
         wgf_platform_priv_set_size(320, 240);
         wgf_gfx_priv_begin_frame();
-        wgf_stage3d_draw(world);
+        wgf_layer3d_draw(world);
         wgf_gfx_priv_end_frame();
-        expect(wgf_gfx_priv_sprite_batch2d_get_drawn() == 0, "a batch on a 3D stage doesn't draw anything");
+        expect(wgf_gfx_priv_sprite_batch2d_get_drawn() == 0, "a batch on a 3D layer doesn't draw anything");
         wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     }
     { /* destroyed in the frame it was drawn: its buffer retained until the frame's end */
         const wgf_actor_t doomed = wgf_sprite_batch_create(texture);
         wgf_sprite_batch_set_count(doomed, 3);
-        wgf_actor_set_parent(doomed, stage);
+        wgf_actor_set_parent(doomed, layer);
         wgf_platform_priv_set_size(320, 240);
         wgf_gfx_priv_begin_frame();
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         wgf_actor_destroy(doomed, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_gfx_priv_end_frame();
         expect(wgf_gfx_priv_sprite_batch2d_get_drawn() == 20003, "a batch destroyed after its draw is still drawn");
@@ -173,16 +173,16 @@ int main(void)
            "another texture");
     wgf_resource_release(missing);
     settle(missing);
-    expect(drawn(stage, 0, NULL) == 20000, "a FAILED texture: the checker, drawn");
-    expect(wgf_sprite_batch_set_texture(batch, 0) && drawn(stage, 0, NULL) == 0, "no texture: nothing");
-    expect(!wgf_sprite_batch_set_texture(batch, stage) && wgf_sprite_batch_create(stage) == 0,
+    expect(drawn(layer, 0, NULL) == 20000, "a FAILED texture: the checker, drawn");
+    expect(wgf_sprite_batch_set_texture(batch, 0) && drawn(layer, 0, NULL) == 0, "no texture: nothing");
+    expect(!wgf_sprite_batch_set_texture(batch, layer) && wgf_sprite_batch_create(layer) == 0,
            "a handle that isn't a texture is refused");
-    expect(!wgf_sprite_batch_set_count(stage, 3) && wgf_sprite_batch_get_count(stage) == 0 &&
-               wgf_sprite_batch_set_positions(stage, 0, xy, 2) == 0,
+    expect(!wgf_sprite_batch_set_count(layer, 3) && wgf_sprite_batch_get_count(layer) == 0 &&
+               wgf_sprite_batch_set_positions(layer, 0, xy, 2) == 0,
            "batch calls refuse other kinds of actor");
 
     wgf_resource_release(texture);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     write = wgf_fs_rmdir("sprite_batch_test");
     for (i = 0; i < 1000 && wgf_fs_task_get_status(write) == WGF_FS_TASK_STATUS_PENDING; i++) wgf_core_priv_update();
     wgf_fs_task_destroy(write);

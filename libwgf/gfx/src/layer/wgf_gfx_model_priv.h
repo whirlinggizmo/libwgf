@@ -36,7 +36,7 @@ void wgf_gfx_priv_model_file_install(void);
 
 /* A file root's tree (the file part's build creates it): each of its file's nodes' actor, by
  * the node's index (0: one not made, or destroyed since), and, a skin at a time, where the
- * stage last placed its joint matrices among the frame's (`serial` the frame's number, `base`
+ * layer last placed its joint matrices among the frame's (`serial` the frame's number, `base`
  * the first matrix) and the box around its posed vertices in the root's space. */
 typedef struct wgf_gfx_priv_model_tree_t {
     wgf_actor_t *nodes;
@@ -52,7 +52,7 @@ typedef struct wgf_gfx_priv_model_tree_t {
 } wgf_gfx_priv_model_tree_t;
 
 /* Joint `joint` of `skin` (one of the file's skins, the tree's root's) as a skinned part is
- * posed by it, on the GPU (the stage) and on the CPU (immediate mode's model draws): the
+ * posed by it, on the GPU (the layer) and on the CPU (immediate mode's model draws): the
  * joint's actor's world matrix taken into the root's space (`to_root`, the inverse of the
  * root's world matrix) times the joint's inverse bind matrix; the identity for a joint not
  * made, or destroyed since. */

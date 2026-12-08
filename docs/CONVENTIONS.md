@@ -71,7 +71,7 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | Typed layer's type (JS) | `<Section>` | `Actor` |
 | C example dir | `<layer>-<name>` | `gfx-shapes` |
 
-- A name states what it acts on: a call named for a kind of handle (`wgf_prefab_spawn`) accepts that kind first among its handles, or, not accepting one, returns one; a call named for what an actor is or has (`wgf_sprite_*`, `wgf_motion_*`, `wgf_stage2d_*`) accepts the actor. A call that accepts what it is created from first (`wgf_sprite_create(texture)`) is listed with why; `tools/check_api.py` fails any other, so a call is never named for a part of libwgf (an "ecs") rather than what it acts on: `wgf_actor_find_with_behavior`, `wgf_world_pop_events`.
+- A name states what it acts on: a call named for a kind of handle (`wgf_prefab_spawn`) accepts that kind first among its handles, or, not accepting one, returns one; a call named for what an actor is or has (`wgf_sprite_*`, `wgf_motion_*`, `wgf_layer2d_*`) accepts the actor. A call that accepts what it is created from first (`wgf_sprite_create(texture)`) is listed with why; `tools/check_api.py` fails any other, so a call is never named for a part of libwgf (an "ecs") rather than what it acts on: `wgf_actor_find_with_behavior`, `wgf_world_pop_events`.
 - A request the platform may refuse or grant later is `request_`, its answer read back with `is_`, `get_`, or `can_`: `wgf_window_request_fullscreen` returns whether the request was made, never whether it was granted, which `wgf_window_is_fullscreen` reports (wgrender-c's design; `can_` reports whether to offer it at all).
 - Public names don't carry the layer, except the layer-wide calls of app, asset, audio, and ui (`wgf_app_run`, `wgf_ui_begin`). Section names are unique across layers, since they are the public names. A section named after its layer lives in `<layer>/src/wgf_<layer>.c`.
 - Platform-specific code goes in its own file with a platform suffix: `_web`, `_native`, `_posix`, `_windows`, `_linux`, `_macos`, `_headless` (the build without a window), `_none` (a section without anything to use). CMake picks the files. Shared files don't contain a platform `#if`.
@@ -202,7 +202,7 @@ The nouns, each with one meaning:
 - **component:** data an actor carries that a system runs, such as motion, a collider, or a body.
 - **resource:** shared, reference-counted data, loaded or created, such as a texture, mesh, material, font, sound, or shader.
 - **asset:** a file a game ships (an image, a glTF file, a sound), loaded as a resource.
-- **stage:** a 2D or 3D scene root that draws its actors.
+- **layer:** a root of a tree of actors, 2D or 3D, with its camera, drawn in order with the others (`layer2d`, `layer3d`; a stage until 2026-12-08). Where a tilemap's layer, a collider's layer, or one of libwgf's own (core, gfx, ecs: "Layers and dependencies") is near, each is named in full.
 - **handle:** the number a call returns for an object or a resource. 0 is none.
 - **element:** an RmlUi document's element, and nothing else.
 

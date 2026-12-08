@@ -17,7 +17,7 @@ layout(binding=0) uniform particle_params {
     vec4 counts;      /* x size keys, y color keys, z alpha (> 0 the cutoff, < 0 opaque, 0 as it is), w unused */
     vec4 source;      /* the texture region: u0, v0, u1, v1 */
     vec4 dynamics;    /* x drag (per second), y stretch (seconds of motion; 0 none), z 1 aligned to motion,
-                         w 1 on a 2D stage */
+                         w 1 on a 2D layer */
     vec4 wander_pulse; /* x how far a particle wanders off its path (0 none), y its course's turns a second,
                           z the pulse's beats a second (0 none), w how far a beat takes the alpha down (0..1) */
     vec4 emitter_now; /* xyz where the emitter is now, w 1 when its particles move with it (local space) */
@@ -109,7 +109,7 @@ void main() {
         vel = motion.xyz + gravity_now.xyz * age;
     }
     /* its orbit: where it is from where the emitter was at its birth, turned about the axis
-       through that point (counterclockwise seen from where the axis points; on a 2D stage
+       through that point (counterclockwise seen from where the axis points; on a 2D layer
        +z, clockwise on screen), its motion turned with it and the orbit's own added */
     if (origin.w != 0.0) {
         float turn = origin.w * age;
@@ -126,7 +126,7 @@ void main() {
         pos += emitter_now.xyz - origin.xyz;
     }
     /* a smooth wandering course off its path, starting on it (helix-raylib's), and its
-       motion along it; none across a 2D stage's depth */
+       motion along it; none across a 2D layer's depth */
     if (wander_pulse.x > 0.0) {
         float course = 6.28318530718 * wander_pulse.y * age;
         vec3 first = fract(shape.w * vec3(1.0, 7.31, 13.7)) * 6.28318530718;

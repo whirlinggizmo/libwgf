@@ -5,7 +5,7 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_actor.h"
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
@@ -18,7 +18,7 @@
 #include "wgf_model.h"
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 
 /* Skins and animations, headless: a glTF file of two joints ("hip", and "arm" a unit above
@@ -242,7 +242,7 @@ static float arm_y(wgf_actor_t root)
 int main(void)
 {
     wgf_mesh_t mesh;
-    wgf_actor_t root, stage, camera, body, hip, plain;
+    wgf_actor_t root, layer, camera, body, hip, plain;
 
     wgf_core_priv_init();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
@@ -251,16 +251,16 @@ int main(void)
     write_glb("models/clips.glb", clips_json);
     wgf_platform_priv_set_size(640, 480);
     expect(wgf_gfx_priv_start(), "gfx starts");
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(stage, camera);
-    wgf_actor_set_parent(camera, stage);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_parent(camera, layer);
     wgf_actor_set_position(camera, 0, 0, 10);
 
     /* played before the file has loaded: it plays once the file is there */
     mesh = wgf_mesh_create("models/arm.glb");
     root = wgf_model_create(mesh);
-    wgf_actor_set_parent(root, stage);
+    wgf_actor_set_parent(root, layer);
     expect(wgf_model_get_animation_count(root) == 0 && wgf_model_find_animation(root, "raise") == -1,
            "no animations while the file loads");
     expect(wgf_model_play_animation(root, 0, 0.0f), "played while it loads");
@@ -332,13 +332,13 @@ int main(void)
     wgf_actor_set_position(root, 10, 0, 0);
     wgf_actor_set_position(camera, 10, 0, 10);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     {
         wgf_mat4_t world, arm;
-        expect(wgf_gfx_priv_stage3d_get_item_count() == 1, "the skinned part drawn");
-        expect(wgf_gfx_priv_stage3d_get_item_world(0, &world) && near(world.m[12], 10.0f),
+        expect(wgf_gfx_priv_layer3d_get_item_count() == 1, "the skinned part drawn");
+        expect(wgf_gfx_priv_layer3d_get_item_world(0, &world) && near(world.m[12], 10.0f),
                "placed by its root, not its node");
-        expect(wgf_gfx_priv_stage3d_get_joint_count() == 2 && wgf_gfx_priv_stage3d_get_joint(1, &arm) &&
+        expect(wgf_gfx_priv_layer3d_get_joint_count() == 2 && wgf_gfx_priv_layer3d_get_joint(1, &arm) &&
                    near(arm.m[13], 0.5f) && near(arm.m[12], 0.0f) && near(arm.m[0], 1.0f),
                "the arm's joint matrix: half a unit up from its bind, in the root's space");
     }
@@ -465,7 +465,7 @@ int main(void)
     { /* clips from another file: its channels on this file's nodes of the same names */
         const wgf_mesh_t clips = wgf_mesh_create("models/clips.glb");
         const wgf_actor_t other = wgf_model_create(mesh);
-        wgf_actor_set_parent(other, stage);
+        wgf_actor_set_parent(other, layer);
         settle(clips);
         expect(wgf_resource_get_status(clips) == WGF_RESOURCE_STATUS_READY,
                "a file of animations alone loads: no triangles, no lights");
@@ -517,7 +517,7 @@ int main(void)
 
     { /* a model synced to another: its clip, time, and layer; a socket found by name */
         const wgf_actor_t part = wgf_model_create(mesh);
-        wgf_actor_set_parent(part, stage);
+        wgf_actor_set_parent(part, layer);
         wgf_model_set_animation_speed(root, 1.0f);
         wgf_model_play_animation(root, 0, 0.0f);
         wgf_model_set_animation_time(root, 1.5f);

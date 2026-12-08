@@ -17,7 +17,7 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* The shadow benchmark: what a casting light costs a frame, libwgt's shadowbench (ported
@@ -26,7 +26,7 @@
  * apart by the marks this application leaves in the trace (console.timeStamp): "shadowbench
  * <case> <models>" as a case's measured frames begin, "shadowbench rest" as they end.
  *
- * The same stage each time -- a floor and a grid of generated shapes, half of them turning,
+ * The same layer each time -- a floor and a grid of generated shapes, half of them turning,
  * under a perspective camera -- drawn with:
  *
  *   off                no light casts: the baseline
@@ -42,7 +42,7 @@
  *                      model is drawn into the map as well as to the screen
  *   look away          the sun casts, the camera faces away from the grid: culling should
  *                      submit almost nothing
- *   away, no cull      the same with the stage's culling off: what culling is worth
+ *   away, no cull      the same with the layer's culling off: what culling is worth
  *
  * at four model counts, to see what scales with casters and what doesn't. It doesn't load anything:
  * the shapes are generated, so the numbers are the renderer's. Natively it runs too, and
@@ -76,7 +76,7 @@ enum { COUNT_STEPS = 4 };
 static const int MODEL_COUNTS[COUNT_STEPS] = {100, 400, 1000, 4000};
 
 static struct {
-    wgf_actor_t stage, camera, sun, spot, floor;
+    wgf_actor_t layer, camera, sun, spot, floor;
     wgf_actor_t models[MAX_MODELS];
     int model_count;
     bench_case_t which;
@@ -114,7 +114,7 @@ static wgf_material_t lit_material(float r, float g, float bl)
     return material;
 }
 
-/* One model of `mesh` on the stage, with a material of its own. */
+/* One model of `mesh` on the layer, with a material of its own. */
 static wgf_actor_t place(wgf_mesh_t mesh, float r, float g, float bl)
 {
     const wgf_actor_t model = wgf_model_create(mesh);
@@ -122,7 +122,7 @@ static wgf_actor_t place(wgf_mesh_t mesh, float r, float g, float bl)
     wgf_resource_release(mesh);
     wgf_model_set_material(model, -1, material);
     wgf_resource_release(material);
-    wgf_actor_set_parent(model, b.stage);
+    wgf_actor_set_parent(model, b.layer);
     return model;
 }
 
@@ -145,7 +145,7 @@ static void setup(void)
             b.models[i] = wgf_model_create(mesh);
             wgf_model_set_material(b.models[i], -1, material);
             place_in_grid(b.models[i], i, side);
-            wgf_actor_set_parent(b.models[i], b.stage);
+            wgf_actor_set_parent(b.models[i], b.layer);
         }
         wgf_resource_release(mesh);
         wgf_resource_release(material);
@@ -164,7 +164,7 @@ static void setup(void)
     /* "wide" reaches the whole grid, so a model isn't culled out of the map */
     wgf_light_set_shadow_distance(b.sun, which == CASE_WIDE_EACH || which == CASE_WIDE_SHARED ? 400.0f : 40.0f);
     wgf_light_set_shadow_casting(b.spot, which == CASE_TWO_LIGHTS);
-    wgf_stage3d_set_culling(b.stage, which != CASE_AWAY_NO_CULL);
+    wgf_layer3d_set_culling(b.layer, which != CASE_AWAY_NO_CULL);
     wgf_light_set_shadow_map_size(b.sun, which == CASE_2048 ? 2048 : which == CASE_4096 ? 4096 : 1024);
     wgf_light_set_shadow_map_size(b.spot, 1024);
     for (i = 0; i < count; i++) wgf_model_set_shadow_receiving(b.models[i], which != CASE_NO_RECEIVE);
@@ -204,16 +204,16 @@ static void init(void *user)
 {
     (void)user;
     wgf_render_set_clear_color(0x7896C8FFu);
-    b.stage = wgf_stage3d_create();
+    b.layer = wgf_layer3d_create();
     b.camera = wgf_camera3d_create();
-    wgf_actor_set_parent(b.camera, b.stage);
-    wgf_stage3d_set_camera(b.stage, b.camera);
-    wgf_stage3d_set_ambient(b.stage, 0x8CAAE1FFu, 0.25f);
+    wgf_actor_set_parent(b.camera, b.layer);
+    wgf_layer3d_set_camera(b.layer, b.camera);
+    wgf_layer3d_set_ambient(b.layer, 0x8CAAE1FFu, 0.25f);
 
     b.sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(b.sun, -0.6f, -1.0f, -0.35f, 0, 1, 0);
     wgf_light_set_intensity(b.sun, 3.0f);
-    wgf_actor_set_parent(b.sun, b.stage);
+    wgf_actor_set_parent(b.sun, b.layer);
 
     b.spot = wgf_light_create(WGF_LIGHT_TYPE_SPOT);
     wgf_actor_set_position(b.spot, 6.0f, 9.0f, 6.0f);
@@ -222,7 +222,7 @@ static void init(void *user)
     wgf_light_set_range(b.spot, 30.0f);
     wgf_light_set_spot_cone(b.spot, 0.35f, 0.5f);
     wgf_light_set_shadow_distance(b.spot, 30.0f);
-    wgf_actor_set_parent(b.spot, b.stage);
+    wgf_actor_set_parent(b.spot, b.layer);
     setup();
 }
 
@@ -250,7 +250,7 @@ static void frame(void *user)
     }
     if (b.step >= CASES * COUNT_STEPS) return;
     update(wgf_loop_get_frame_delta_time());
-    wgf_stage3d_draw(b.stage);
+    wgf_layer3d_draw(b.layer);
     b.frame++;
 }
 

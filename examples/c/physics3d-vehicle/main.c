@@ -17,7 +17,7 @@
 #include "wgf_physics3d.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_vehicle.h"
 #include "wgf_window.h"
 #include "wgf_world.h"
@@ -33,11 +33,11 @@
 enum { BOXES = 10 };
 
 static struct {
-    wgf_actor_t stage, camera, car, gate, gate_model;
+    wgf_actor_t layer, camera, car, gate, gate_model;
     bool show_bodies, in_gate;
 } g;
 
-/* A model of a generated box, `w` by `h` by `d`, on the stage at (x, y, z), tinted, with a
+/* A model of a generated box, `w` by `h` by `d`, on the layer at (x, y, z), tinted, with a
  * body of the same size. */
 static wgf_actor_t block(float w, float h, float d, float x, float y, float z, wgf_color_t tint, wgf_body3d_type_t type)
 {
@@ -46,7 +46,7 @@ static wgf_actor_t block(float w, float h, float d, float x, float y, float z, w
     wgf_resource_release(mesh); /* the model retains its own */
     wgf_model_set_tint(model, tint);
     wgf_actor_set_position(model, x, y, z);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     wgf_actor_add_component(model, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(model, type);
     wgf_body3d_set_shape(model, WGF_BODY3D_SHAPE_BOX, w, h, d);
@@ -68,14 +68,14 @@ static void init(void *user)
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(150, 180, 210, 255));
     wgf_physics3d_set_gravity(0, -9.81f, 0); /* physics starts here: the bodies below require it */
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(150, 170, 200, 255), 0.35f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(150, 170, 200, 255), 0.35f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.4f, -1.0f, -0.3f, 0, 1, 0);
     wgf_light_set_intensity(sun, 1.2f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     block(60, 1, 60, 0, -0.5f, 0, wgf_color_make(90, 120, 80, 255), WGF_BODY3D_TYPE_STATIC); /* the floor */
     {
@@ -94,7 +94,7 @@ static void init(void *user)
     /* a gate: a sensor across the way, its frame a model with no body */
     g.gate = wgf_actor_create();
     wgf_actor_set_position(g.gate, 0, 1.5f, 10);
-    wgf_actor_set_parent(g.gate, g.stage);
+    wgf_actor_set_parent(g.gate, g.layer);
     wgf_actor_add_component(g.gate, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(g.gate, WGF_BODY3D_TYPE_SENSOR);
     wgf_body3d_set_shape(g.gate, WGF_BODY3D_SHAPE_BOX, 8, 3, 1);
@@ -167,7 +167,7 @@ static void frame(void *user)
         wgf_actor_set_position(g.camera, at.x - fx * 9.0f, at.y + 4.0f, at.z - fz * 9.0f);
         wgf_actor_look_at(g.camera, at.x + fx * 4.0f, at.y + 0.8f, at.z + fz * 4.0f, 0, 1, 0);
     }
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     if (g.show_bodies && wgf_draw_begin_3d(g.camera)) {
         wgf_physics3d_draw_bodies(wgf_color_make(255, 255, 0, 255));
         wgf_draw_end_3d();

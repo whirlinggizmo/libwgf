@@ -20,7 +20,7 @@ const {
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Random, Render, Replay, Resource, ResourceStatus, Scene, Screen, Shader, ShadowShape, Shape2d,
     Shape2dKind, Shape3d, Shape3dKind, Sheet, SheetDirection, Sound, Spline, SplineKind, Sprite, SpriteBatch,
-    SpriteFacing, Stage2d, Stage3d, Stage3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
+    SpriteFacing, Layer2d, Layer3d, Layer3dTonemap, Text, TextBuffer, TextHalign, TextValign, Texture, TextureFilter,
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
@@ -446,25 +446,25 @@ function audio() {
 let camera3d = 0;
 let camera3dMade = false;
 
-let stage3d = 0;
+let layer3d = 0;
 
-/** A stage, its lights, and its models. */
-function makeStage() {
-    stage3d = Stage3d.create();
-    expect(Stage3d.setCamera(stage3d, camera3d) && Stage3d.getCamera(stage3d) === camera3d, "a stage's camera");
-    expect(Stage3d.setAmbient(stage3d, Color.get(ColorStock.WHITE), 0.2) && Stage3d.getAmbientColor(stage3d) === Color.get(ColorStock.WHITE)
-        && Math.abs(Stage3d.getAmbientIntensity(stage3d) - 0.2) < 1e-6, "its ambient light");
-    expect(Stage3d.setTonemap(stage3d, Stage3dTonemap.ACES, 0.5) && Stage3d.getTonemap(stage3d) === Stage3dTonemap.ACES
-        && Stage3d.getExposure(stage3d) === 0.5 && Stage3d.setTonemap(stage3d, Stage3dTonemap.NEUTRAL, 0), "its tone mapping");
-    expect(Stage3d.setCulling(stage3d, false) && !Stage3d.isCulling(stage3d) && Stage3d.setCulling(stage3d, true), "its culling");
+/** A layer, its lights, and its models. */
+function makeLayer() {
+    layer3d = Layer3d.create();
+    expect(Layer3d.setCamera(layer3d, camera3d) && Layer3d.getCamera(layer3d) === camera3d, "a layer's camera");
+    expect(Layer3d.setAmbient(layer3d, Color.get(ColorStock.WHITE), 0.2) && Layer3d.getAmbientColor(layer3d) === Color.get(ColorStock.WHITE)
+        && Math.abs(Layer3d.getAmbientIntensity(layer3d) - 0.2) < 1e-6, "its ambient light");
+    expect(Layer3d.setTonemap(layer3d, Layer3dTonemap.ACES, 0.5) && Layer3d.getTonemap(layer3d) === Layer3dTonemap.ACES
+        && Layer3d.getExposure(layer3d) === 0.5 && Layer3d.setTonemap(layer3d, Layer3dTonemap.NEUTRAL, 0), "its tone mapping");
+    expect(Layer3d.setCulling(layer3d, false) && !Layer3d.isCulling(layer3d) && Layer3d.setCulling(layer3d, true), "its culling");
     const sky = Environment.create("textures/tiles.png"); // any image is a panorama
-    expect(sky !== 0 && Stage3d.setEnvironment(stage3d, sky, 0.5, 1) && Stage3d.getEnvironment(stage3d) === sky
-        && Stage3d.getEnvironmentIntensity(stage3d) === 0.5 && Stage3d.getEnvironmentRotation(stage3d) === 1, "its environment");
-    expect(Stage3d.setBackground(stage3d, sky, 0.25) && Stage3d.getBackground(stage3d) === sky
-        && Stage3d.getBackgroundBlur(stage3d) === 0.25, "its background");
-    Resource.release(sky); // the stage retains its own
+    expect(sky !== 0 && Layer3d.setEnvironment(layer3d, sky, 0.5, 1) && Layer3d.getEnvironment(layer3d) === sky
+        && Layer3d.getEnvironmentIntensity(layer3d) === 0.5 && Layer3d.getEnvironmentRotation(layer3d) === 1, "its environment");
+    expect(Layer3d.setBackground(layer3d, sky, 0.25) && Layer3d.getBackground(layer3d) === sky
+        && Layer3d.getBackgroundBlur(layer3d) === 0.25, "its background");
+    Resource.release(sky); // the layer retains its own
     const smoke = Emitter3d.create();
-    Actor.setParent(smoke, stage3d);
+    Actor.setParent(smoke, layer3d);
     expect(Emitter3d.setTexture(smoke, tiles) && Emitter3d.getTexture(smoke) === tiles && Emitter3d.setTexture(smoke, 0),
         "an emitter3d's texture, and none");
     expect(Emitter3d.setSource(smoke, 0, 0, 16, 16) && near(Emitter3d.getSource(smoke).z, 16), "its source");
@@ -521,14 +521,14 @@ function makeStage() {
         "a burst at a place");
     Emitter3d.clear(smoke);
     Emitter3d.burst(smoke, 8);
-    const sign = Sprite.create(tiles); // a 3D stage's sprite: the instanced batch
-    Actor.setParent(sign, stage3d);
+    const sign = Sprite.create(tiles); // a 3D layer's sprite: the instanced batch
+    Actor.setParent(sign, layer3d);
     Actor.setPosition(sign, 0, 2, 0);
-    expect(Sprite.setFacing(sign, SpriteFacing.CAMERA_FIXED_Y) && Sprite.setSize(sign, 1, 1), "a sprite on the 3D stage");
-    const banner = Text.create(0); // a 3D stage's text: a block facing as specified
-    Actor.setParent(banner, stage3d);
+    expect(Sprite.setFacing(sign, SpriteFacing.CAMERA_FIXED_Y) && Sprite.setSize(sign, 1, 1), "a sprite on the 3D layer");
+    const banner = Text.create(0); // a 3D layer's text: a block facing as specified
+    Actor.setParent(banner, layer3d);
     Actor.setPosition(banner, 0, 3, 0);
-    expect(Text.setString(banner, "START") && Text.getFontSize(banner) === 1, "text on the 3D stage, a unit a line");
+    expect(Text.setString(banner, "START") && Text.getFontSize(banner) === 1, "text on the 3D layer, a unit a line");
     expect(Text.setFacing(banner, SpriteFacing.CAMERA_FIXED_Y) && Text.getFacing(banner) === SpriteFacing.CAMERA_FIXED_Y,
         "its facing");
     expect(Sprite.setDepthOffset(sign, 0.01) && near(Sprite.getDepthOffset(sign), 0.01) && Text.setDepthOffset(banner, 0.02)
@@ -540,8 +540,8 @@ function makeStage() {
         "its strength");
     expect(Light.setSpotCone(sun, 0.25, 0.5) && Light.getSpotInnerAngle(sun) === 0.25 && Light.getSpotOuterAngle(sun) === 0.5,
         "its cone");
-    Actor.setParent(sun, stage3d);
-    expect(Actor.setName(sun, "sun") && Stage3d.find(stage3d, "sun") === sun, "found on its stage");
+    Actor.setParent(sun, layer3d);
+    expect(Actor.setName(sun, "sun") && Layer3d.find(layer3d, "sun") === sun, "found on its layer");
     Actor.setPosition(sun, 0, 5, 0);
     const cube = Mesh.createCube(1, 1, 1);
     const model = Model.create(cube);
@@ -551,7 +551,7 @@ function makeStage() {
         && Model.getTint(model) === Color.get(ColorStock.WHITE), "a model");
     const own = Material.create(MaterialShading.UNLIT);
     expect(Model.setMaterial(model, 0, own) && Model.getMaterial(model, 0) === own && Resource.release(own), "its own material");
-    Actor.setParent(model, stage3d);
+    Actor.setParent(model, layer3d);
     expect(Light.setShadowCasting(sun, true) && Light.isShadowCasting(sun) && Light.setShadowDistance(sun, 30)
         && Light.getShadowDistance(sun) === 30 && Light.setShadowMapSize(sun, 1000) && Light.getShadowMapSize(sun) === 512,
         "a light's shadows: on, their reach, their map (a power of two)");
@@ -570,7 +570,7 @@ function makeStage() {
         && Model.setShadowShape(model, ShadowShape.MESH), "a model's shadow: its meshes, or a blob");
     Resource.release(cube);
     const moving = Model.create(0);
-    Actor.setParent(moving, stage3d);
+    Actor.setParent(moving, layer3d);
     expect(Actor.addComponent(moving, Component.MOTION) && Motion.setVelocity(moving, 0, 0, 1), "a model with motion");
     const shape = Shape3d.create();
     expect(Shape3d.getKind(shape) === Shape3dKind.NONE && Shape3d.setCube(shape, 1, 2, 3) && Shape3d.getKind(shape) === Shape3dKind.CUBE
@@ -584,7 +584,7 @@ function makeStage() {
     expect(Shape3d.setLineStrip(shape, points) && Shape3d.getPointCount(shape) === 3 && Shape3d.getPoints(shape, back) === 9
         && back[7] === 1, "a line strip, from an array and back into one");
     expect(Shape3d.setColor(shape, Color.get(ColorStock.LIME)) && Shape3d.getColor(shape) === Color.get(ColorStock.LIME), "its color");
-    Actor.setParent(shape, stage3d);
+    Actor.setParent(shape, layer3d);
 }
 
 /** Generated meshes and materials. */
@@ -701,8 +701,8 @@ function threeD() {
         expect(Actor.lookAt(camera3d, 0, 0, 0, 0, 1, 0) && !Actor.lookAt(camera3d, 6, 4, 6, 0, 1, 0), "aimed with lookAt");
     }
     if (frames === 2) meshes();
-    if (frames === 2) makeStage();
-    if (frames >= 2) Stage3d.draw(stage3d);
+    if (frames === 2) makeLayer();
+    if (frames >= 2) Layer3d.draw(layer3d);
     if (frames === 2) renderTarget();
     expect(Draw.begin3d(camera3d), "3D immediate mode");
     Draw.grid(4, 1, Color.get(ColorStock.GRAY));
@@ -776,14 +776,14 @@ function gfx() {
     menu = Document.create("ui/options.rml");
     expect(Document.setVisible(menu, true) && Document.isVisible(menu), "a document, shown once loaded");
 
-    world = Stage2d.create();
-    hud = Stage2d.create();
+    world = Layer2d.create();
+    hud = Layer2d.create();
     camera = Camera2d.create();
     expect(Camera2d.setZoom(camera, 1.5) && near(Camera2d.getZoom(camera), 1.5), "a camera's zoom");
-    expect(Stage2d.setCamera(world, camera) && Stage2d.getCamera(world) === camera, "a 2D stage's camera");
+    expect(Layer2d.setCamera(world, camera) && Layer2d.getCamera(world) === camera, "a 2D layer's camera");
     {
-        const shown = Stage2d.worldToScreen(world, 10, 20), under = Stage2d.screenToWorld(world, shown.x, shown.y);
-        expect(near(under.x, 10) && near(under.y, 20), "a 2D stage's point on the screen and back");
+        const shown = Layer2d.worldToScreen(world, 10, 20), under = Layer2d.screenToWorld(world, shown.x, shown.y);
+        expect(near(under.x, 10) && near(under.y, 20), "a 2D layer's point on the screen and back");
     }
     const follower = Camera2d.create(), followed = Actor.create();
     expect(Follow.setTarget(follower, followed) && Follow.getTarget(follower) === followed, "a camera following");
@@ -810,9 +810,9 @@ function gfx() {
 
     const node = Actor.create(); // named apart from the asset group
     expect(Actor.setParent(node, world) && Actor.getParent(node) === world && Actor.getChildCount(world) === 1
-        && Actor.getChild(world, 0) === node, "an actor on a 2D stage");
-    expect(Actor.setName(node, "group") && Actor.getName(node) === "group" && Stage2d.find(world, "group") === node
-        && Actor.find(world, "group") === node, "named: found on its stage, and by its path");
+        && Actor.getChild(world, 0) === node, "an actor on a 2D layer");
+    expect(Actor.setName(node, "group") && Actor.getName(node) === "group" && Layer2d.find(world, "group") === node
+        && Actor.find(world, "group") === node, "named: found on its layer, and by its path");
     expect(Actor.setTransform(node, 5, 6, 0, 0, 0, 0.5, 2, 2, 1), "a transform at once");
     expect(Actor.setPosition(node, 10, 20, 0) && near(Actor.getPosition(node).x, 10), "a position");
     expect(Actor.setRotation(node, 0, 0, 1) && near(Actor.getRotation(node).z, 1), "a rotation");
@@ -867,7 +867,7 @@ function gfx() {
     expect(Sprite.setNineSlice(sprite, 4, 4, 4, 4) && Sprite.getNineSlice(sprite).x === 4 && Sprite.setNineSlice(sprite, 0, 0, 0, 0),
         "a nine-slice");
     expect(Sprite.setFacing(sprite, SpriteFacing.CAMERA_FIXED_Y) && Sprite.getFacing(sprite) === SpriteFacing.CAMERA_FIXED_Y
-        && Sprite.setFacing(sprite, SpriteFacing.CAMERA), "its facing on a 3D stage");
+        && Sprite.setFacing(sprite, SpriteFacing.CAMERA), "its facing on a 3D layer");
     const sheet = Sheet.createGrid(tiles, 16, 16, 0, 0, 0);
     expect(Sheet.getTexture(sheet) === tiles && Sheet.addClip(sheet, "spin", [0, 1, 2], 0.1, SheetDirection.PING_PONG)
         && Sheet.getClipCount(sheet) === 1, "a sprite sheet and a clip");
@@ -992,9 +992,9 @@ function screens() {
     Behavior.register("Title", Title);
     behaviorsRunning = true;
     const title = Screen.create(), play = Screen.create(), pauseMenu = Screen.create(), loading = Screen.create();
-    const playStage = Stage2d.create();
-    expect(title !== 0 && Screen.addStage(play, playStage) && Screen.getStageCount(play) === 1
-        && Screen.getStage(play, 0) === playStage, "screens, one with a stage");
+    const playLayer = Layer2d.create();
+    expect(title !== 0 && Screen.addLayer(play, playLayer) && Screen.getLayerCount(play) === 1
+        && Screen.getLayer(play, 0) === playLayer, "screens, one with a layer");
     Actor.addBehavior(title, "Title");
     expect(Screen.setTransition(Transition.NONE, 0) && Screen.getTransition() === Transition.NONE
         && Screen.getTransitionSeconds() === 0, "changes at once");
@@ -1005,14 +1005,14 @@ function screens() {
     expect(Screen.replace(play) && Screen.getTop() === play, "replaced by play");
     expect(Screen.setOpaque(pauseMenu, false) && !Screen.isOpaque(pauseMenu) && Screen.setPausing(pauseMenu, true)
         && Screen.isPausing(pauseMenu), "a pause menu over it");
-    expect(Screen.push(pauseMenu) && Actor.isPausedInTree(playStage) && Screen.pop() && !Actor.isPausedInTree(playStage),
+    expect(Screen.push(pauseMenu) && Actor.isPausedInTree(playLayer) && Screen.pop() && !Actor.isPausedInTree(playLayer),
         "pushed, play paused; popped");
     expect(Screen.setLoadingScreen(loading) && Screen.getLoadingScreen() === loading && Screen.getLoadProgress() === 1
         && !Screen.isChanging() && Screen.getChangeProgress() === 0, "a loading screen; nothing changing");
     expect(!Screen.isWaitLoads(play) && Screen.setWaitLoads(play, true) && Screen.isWaitLoads(play)
         && Screen.setWaitLoads(play, false), "waiting for every load, or not");
-    expect(Screen.setAssets(play, 0) && Screen.getAssets(play) === 0 && Screen.removeStage(play, playStage),
-        "no assets; a stage removed");
+    expect(Screen.setAssets(play, 0) && Screen.getAssets(play) === 0 && Screen.removeLayer(play, playLayer),
+        "no assets; a layer removed");
     Screen.draw();
     Screen.setLoadingScreen(0);
 }
@@ -1023,7 +1023,7 @@ function ecs() {
     scene = Scene.create("scenes/field.scene");
     const ship = Shape2d.create();
     Actor.setParent(ship, world);
-    expect(Actor.setName(ship, "probe ship") && Stage2d.find(world, "probe ship") === ship, "named");
+    expect(Actor.setName(ship, "probe ship") && Layer2d.find(world, "probe ship") === ship, "named");
     expect(Actor.setTransform(ship, 100, 100, 0, 0, 0, 0, 1, 1, 1) && Actor.snap(ship), "a transform, snapped");
     for (const c of [Component.MOTION, Component.BOUNDS, Component.LIFETIME, Component.COLLIDER, Component.VOICE])
         expect(Actor.addComponent(ship, c) && Actor.hasComponent(ship, c), `a component: ${c}`);
@@ -1136,7 +1136,7 @@ function ecs() {
 function physics() {
     expect(Physics3d.setGravity(0, -9.81, 0) && near(Physics3d.getGravity().y, -9.81), "physics started, its gravity");
     const floor = Actor.create();
-    Actor.setParent(floor, stage3d);
+    Actor.setParent(floor, layer3d);
     expect(Actor.addComponent(floor, Component.BODY3D) && Actor.hasComponent(floor, Component.BODY3D), "a body");
     const body = floor;
     expect(Body3d.setType(body, Body3dType.STATIC) && Body3d.getType(body) === Body3dType.STATIC, "static");
@@ -1151,7 +1151,7 @@ function physics() {
     expect(Body3d.setOffset(body, 0, 0.5, 0) && near(Body3d.getOffset(body).y, 0.5) && Body3d.setMassOffset(body, 0, -0.2, 0)
         && near(Body3d.getMassOffset(body).y, -0.2), "its offsets");
     const racer = Actor.create(); // named apart from the glTF file's car
-    Actor.setParent(racer, stage3d);
+    Actor.setParent(racer, layer3d);
     Actor.setPosition(racer, 0, 1, 0);
     Actor.addComponent(racer, Component.BODY3D);
     const carBody = racer;
@@ -1189,7 +1189,7 @@ function physics() {
     Physics3d.overlapSphere(0, 0, 0, 1, 0x7FFF, found);
     Physics3d.overlapBox(0, 0, 0, 1, 1, 1, 0x7FFF, found);
     const walker = Actor.create();
-    Actor.setParent(walker, stage3d);
+    Actor.setParent(walker, layer3d);
     Actor.setPosition(walker, 10, 3, 0);
     Actor.addComponent(walker, Component.BODY3D);
     const character = walker;
@@ -1268,7 +1268,7 @@ let target = 0;
 let targetRead = 0;
 let screenRead = 0;
 
-/** A render target: drawn into with the stage through another camera, then on the screen. */
+/** A render target: drawn into with the layer through another camera, then on the screen. */
 function renderTarget() {
     target = Texture.createTarget(64, 48);
     expect(target !== 0 && Texture.getWidth(target) === 64, "a render target");
@@ -1276,7 +1276,7 @@ function renderTarget() {
         && Render.getTargetClearColor(target) === Color.get(ColorStock.DARKGRAY), "its clear color");
     expect(!Render.beginTarget(tiles) && Render.beginTarget(target), "a texture that isn't a target refused, a target begun");
     expect(Render.getWidth() === 64 && Render.getHeight() === 48 && Render.getDpiScale() === 1, "inside it, its size");
-    Stage3d.drawWith(stage3d, camera3d);
+    Layer3d.drawWith(layer3d, camera3d);
     Render.endTarget();
     Draw.texture(target, 220, 4, 64, 48, Color.get(ColorStock.WHITE));
     targetRead = Texture.read(target);
@@ -1360,27 +1360,27 @@ function targetReadBack() {
 
 // ---- the frames ----------------------------------------------------------------------
 
-/** Picking in 3D and 2D, and the pointer over a stage's actors. */
+/** Picking in 3D and 2D, and the pointer over a layer's actors. */
 function picking() {
     const hit = zeros(8);
     const cube = Mesh.createCube(1, 1, 1);
     const box = Model.create(cube);
     Resource.release(cube); // the model retains its own
-    Actor.setParent(box, stage3d);
+    Actor.setParent(box, layer3d);
     Actor.setPosition(box, 100, 0, 0);
-    expect(Stage3d.pickRay(stage3d, 100, 0, 10, 0, 0, -1, hit) === box && near(hit[2], 1) && near(hit[6], 0.5)
+    expect(Layer3d.pickRay(layer3d, 100, 0, 10, 0, 0, -1, hit) === box && near(hit[2], 1) && near(hit[6], 0.5)
         && near(hit[7], 9.5), "a ray picks the nearest model: its normal, point, and distance");
     expect(Model.pickRay(box, 100, 0, 10, 0, 0, -1, hit) && near(hit[6], 0.5), "a model tested alone");
-    expect(Stage3d.pickRay(stage3d, 100, 10, 10, 0, 0, -1, hit) === 0 && hit[7] === 0, "a ray past it: nothing");
-    Stage3d.pick(stage3d, 320, 180, hit); // the screen's middle: whatever the stage has there
+    expect(Layer3d.pickRay(layer3d, 100, 10, 10, 0, 0, -1, hit) === 0 && hit[7] === 0, "a ray past it: nothing");
+    Layer3d.pick(layer3d, 320, 180, hit); // the screen's middle: whatever the layer has there
     Actor.destroy(box, ActorDestroy.DESTROY_CHILDREN);
 
     const mark = Shape2d.create();
     Shape2d.setRectangle(mark, 20, 20);
     Actor.setPosition(mark, 600, 300, 0);
     Actor.setParent(mark, hud);
-    expect(Stage2d.pick(hud, 605, 307, hit) === mark && near(hit[2], 5) && near(hit[3], 7), "a 2D pick, its own point");
-    expect(Stage2d.pick(hud, 500, 300, hit) === 0, "a 2D miss");
+    expect(Layer2d.pick(hud, 605, 307, hit) === mark && near(hit[2], 5) && near(hit[3], 7), "a 2D pick, its own point");
+    expect(Layer2d.pick(hud, 500, 300, hit) === 0, "a 2D miss");
     const pointer = hud;
     expect(Pointer.setInteractive(pointer, true) && Pointer.isInteractive(pointer), "the HUD under the pointer");
     Pointer.getHovered();
@@ -1397,9 +1397,9 @@ function tick() {}
 function frame() {
     frames++;
     Physics3d.drawBodies(Color.get(ColorStock.YELLOW)); // outside a 3D drawing: nothing, but reached
-    Stage2d.draw(world);
+    Layer2d.draw(world);
     Physics2d.drawBodies(world, Color.get(ColorStock.YELLOW));
-    Stage2d.draw(hud);
+    Layer2d.draw(hud);
     Draw.rectangle(4, 4, 20, 10, Color.get(ColorStock.RED));
     Draw.rectangleLines(4, 20, 20, 10, 1, Color.get(ColorStock.GREEN));
     Draw.rectangleRounded(30, 4, 30, 16, 6, 0, Color.get(ColorStock.RED));
@@ -1484,7 +1484,7 @@ function frame() {
         Behavior.tag("Spark");
         expect(World.dump().indexOf("wgf-scene 2") === 0, "the world dumped");
     }
-    if (frames >= 30 && instantiated && stage > 3 && menuDone && !reported
+    if (frames >= 30 && instantiated && step > 3 && menuDone && !reported
         && Resource.getStatus(Model.getMesh(robot)) !== ResourceStatus.PENDING
         && Resource.getStatus(gems) !== ResourceStatus.PENDING && Resource.getStatus(island) !== ResourceStatus.PENDING
         && Resource.getStatus(pixelFont) !== ResourceStatus.PENDING && Resource.getStatus(picture) !== ResourceStatus.PENDING) {
@@ -1496,7 +1496,7 @@ function frame() {
         finish();
     }
     if (frames > 600 && !reported) {
-        expect(false, `still waiting at frame 600 (scene ${Resource.getStatus(scene)}, storage stage ${stage})`);
+        expect(false, `still waiting at frame 600 (scene ${Resource.getStatus(scene)}, storage step ${step})`);
         finish();
     }
 }
@@ -1709,18 +1709,18 @@ function input() {
     expect(Window.getOrientationLock() === WindowOrientation.ANY, "no orientation locked");
 }
 
-/** The storage's tasks, a stage at a time: each stage's done before the next is requested. */
-let stage = 0;
+/** The storage's tasks, a step at a time: each step's done before the next is requested. */
+let step = 0;
 
 function waitOnTasks() {
-    if (stage > 3)
+    if (step > 3)
         return;
     for (const task of tasks)
         if (FsTask.getStatus(task) === FsTaskStatus.PENDING)
             return;
     for (const task of tasks) {
         const status = FsTask.getStatus(task);
-        switch (stage) {
+        switch (step) {
             case 0: // mkdir, write
                 expect(status === FsTaskStatus.DONE, `created and written: ${FsTask.getPath(task)}`);
                 break;
@@ -1734,7 +1734,7 @@ function waitOnTasks() {
         }
         FsTask.destroy(task);
     }
-    switch (stage++) {
+    switch (step++) {
         case 0: tasks = [Fs.read("feature/a.txt"), Fs.exists("feature/a.txt")]; break;
         case 1: tasks = [Fs.remove("feature/a.txt")]; break;
         case 2: tasks = [Fs.rmdir("feature")]; break;

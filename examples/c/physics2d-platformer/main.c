@@ -13,7 +13,7 @@
 #include "wgf_physics2d.h"
 #include "wgf_render.h"
 #include "wgf_shape2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_text.h"
 #include "wgf_window.h"
 #include "wgf_world.h"
@@ -40,7 +40,7 @@
 #define HERO 2
 #define COIN 4
 
-static wgf_actor_t stage, hero, lift, lantern, rope, label;
+static wgf_actor_t layer, hero, lift, lantern, rope, label;
 static int coins_left, coins_taken, facing = 1;
 static float air_time, since_jump, since_check, checked_x;
 static bool played, show_bodies; /* played: a key pressed, so no longer running by itself */
@@ -52,7 +52,7 @@ static wgf_actor_t box(float x, float y, float w, float h, wgf_body2d_type_t typ
     wgf_shape2d_set_rectangle(actor, w, h);
     wgf_shape2d_set_color(actor, color);
     wgf_actor_set_position(actor, x, y, 0);
-    wgf_actor_set_parent(actor, stage);
+    wgf_actor_set_parent(actor, layer);
     wgf_actor_add_component(actor, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_shape(actor, WGF_BODY2D_SHAPE_BOX, w, h);
     wgf_body2d_set_type(actor, type);
@@ -64,7 +64,7 @@ static wgf_actor_t polygon(const float *points, int count, wgf_color_t color)
     const wgf_actor_t actor = wgf_shape2d_create();
     wgf_shape2d_set_polygon(actor, points, count);
     wgf_shape2d_set_color(actor, color);
-    wgf_actor_set_parent(actor, stage);
+    wgf_actor_set_parent(actor, layer);
     wgf_actor_add_component(actor, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_points(actor, points, count);
     wgf_body2d_set_shape(actor, WGF_BODY2D_SHAPE_POLYGON, 0, 0);
@@ -78,7 +78,7 @@ static void coin(float x, float y)
     wgf_shape2d_set_circle(actor, 8);
     wgf_shape2d_set_color(actor, WGF_COLOR_GOLD);
     wgf_actor_set_position(actor, x, y, 0);
-    wgf_actor_set_parent(actor, stage);
+    wgf_actor_set_parent(actor, layer);
     wgf_actor_add_component(actor, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_shape(actor, WGF_BODY2D_SHAPE_CIRCLE, 8, 0);
     wgf_body2d_set_type(actor, WGF_BODY2D_TYPE_SENSOR);
@@ -99,9 +99,9 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(16, 18, 30, 255));
     wgf_physics2d_set_units_per_meter(32); /* a crate of 28 pixels is near a meter to Box2D */
     wgf_physics2d_set_gravity(0, 900);
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     camera = wgf_camera2d_create();
-    wgf_stage2d_set_camera(stage, camera);
+    wgf_layer2d_set_camera(layer, camera);
 
     /* The room: a floor, walls, and a ceiling; a ramp up to a ledge; a platform the lift
      * reaches. Static, the default. */
@@ -136,7 +136,7 @@ static void init(void *user)
     wgf_shape2d_set_circle(lantern, 12);
     wgf_shape2d_set_color(lantern, WGF_COLOR_ORANGE);
     wgf_actor_set_position(lantern, 200, -60, 0);
-    wgf_actor_set_parent(lantern, stage);
+    wgf_actor_set_parent(lantern, layer);
     wgf_actor_add_component(lantern, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_shape(lantern, WGF_BODY2D_SHAPE_CIRCLE, 12, 0);
     wgf_body2d_set_type(lantern, WGF_BODY2D_TYPE_DYNAMIC);
@@ -146,7 +146,7 @@ static void init(void *user)
     rope = wgf_shape2d_create();
     wgf_shape2d_set_color(rope, wgf_color_make(200, 200, 200, 255));
     wgf_shape2d_set_outline(rope, 2);
-    wgf_actor_set_parent(rope, stage);
+    wgf_actor_set_parent(rope, layer);
 
     coin(-200, 6);
     coin(314, 104);
@@ -160,7 +160,7 @@ static void init(void *user)
     wgf_shape2d_set_corner_radius(hero, 10);
     wgf_shape2d_set_color(hero, WGF_COLOR_LIME);
     wgf_actor_set_position(hero, -240, FLOOR - 20, 0);
-    wgf_actor_set_parent(hero, stage);
+    wgf_actor_set_parent(hero, layer);
     wgf_actor_add_component(hero, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_shape(hero, WGF_BODY2D_SHAPE_CAPSULE, 10, 40);
     wgf_body2d_set_type(hero, WGF_BODY2D_TYPE_CHARACTER);
@@ -171,7 +171,7 @@ static void init(void *user)
     wgf_text_set_font_size(label, 18);
     wgf_text_set_color(label, WGF_COLOR_WHITE);
     wgf_actor_set_position(label, -WIDTH / 2 + 44, -HEIGHT / 2 + 44, 0);
-    wgf_actor_set_parent(label, stage);
+    wgf_actor_set_parent(label, layer);
 }
 
 /* The game, each tick: the hero's input, the lift, and the coins. */
@@ -232,8 +232,8 @@ static void frame(void *user)
     snprintf(text, sizeof(text), "libwgf: physics2d-platformer   coins %d of %d%s", coins_taken,
              coins_taken + coins_left, wgf_body2d_is_grounded(hero) ? "" : "   (in the air)");
     wgf_text_set_string(label, text);
-    wgf_stage2d_draw(stage);
-    if (show_bodies) wgf_physics2d_draw_bodies(stage, WGF_COLOR_RED);
+    wgf_layer2d_draw(layer);
+    if (show_bodies) wgf_physics2d_draw_bodies(layer, WGF_COLOR_RED);
 }
 
 int main(void)

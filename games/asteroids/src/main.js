@@ -253,7 +253,7 @@ function addScore(points) {
 function init() {
     wgf.wgf_asset_set_host("assets");
     wgf.wgf_render_set_clear_color(wgf.wgf_color_make(6, 8, 14, 255));
-    world = wgf.wgf_stage2d_create();
+    world = wgf.wgf_layer2d_create();
     scene = wgf.wgf_scene_create("scenes/asteroids.scene");
     sounds = new Sounds();
     Behavior.register("Ship", Ship);
@@ -303,7 +303,7 @@ function frame() {
         titleField();
         wgf.wgf_ui_set_focus("play");
     }
-    wgf.wgf_stage2d_draw(world);
+    wgf.wgf_layer2d_draw(world);
     if (state === TITLE) {
         titleScreen();
     } else {

@@ -11,8 +11,8 @@
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
 #include "wgf_presentation.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 
 /* Cameras that follow, headless, the part's update stepped by the test: a 2D camera
  * catching up, free in its dead zone, kept in its bounds, and shaken; a 3D camera behind a
@@ -41,7 +41,7 @@ static int near(float a, float b, float within)
 
 int main(void)
 {
-    wgf_actor_t stage, camera, hero, world, eye, car;
+    wgf_actor_t layer, camera, hero, world, eye, car;
     wgf_vec3_t at;
 
     wgf_core_priv_init();
@@ -50,11 +50,11 @@ int main(void)
     wgf_platform_priv_set_size(800, 600);
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
 
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     camera = wgf_camera2d_create();
     hero = wgf_actor_create();
-    wgf_actor_set_parent(camera, stage);
-    wgf_actor_set_parent(hero, stage);
+    wgf_actor_set_parent(camera, layer);
+    wgf_actor_set_parent(hero, layer);
     expect(!wgf_follow_set_target(hero, camera) && !wgf_follow_set_smoothing(camera, 2), "only a camera follows");
     expect(wgf_follow_set_target(camera, hero) && wgf_follow_get_target(camera) == hero &&
                near(wgf_follow_get_smoothing(camera), 8, 1e-6f),
@@ -96,7 +96,7 @@ int main(void)
     at = wgf_actor_get_position(camera);
     expect(wgf_follow_get_trauma(camera) == 0.0f && near(at.x, 600, 1e-3f), "settled");
 
-    world = wgf_stage3d_create();
+    world = wgf_layer3d_create();
     eye = wgf_camera3d_create();
     car = wgf_actor_create();
     wgf_actor_set_parent(eye, world);
@@ -135,18 +135,18 @@ int main(void)
     expect(wgf_follow_set_target(eye, 0) && wgf_follow_get_target(eye) == 0, "stopped following");
 
     { /* the screen and the world */
-        const wgf_actor_t flat = wgf_stage2d_create(), view = wgf_camera2d_create();
-        const wgf_actor_t space = wgf_stage3d_create(), lens = wgf_camera3d_create();
+        const wgf_actor_t flat = wgf_layer2d_create(), view = wgf_camera2d_create();
+        const wgf_actor_t space = wgf_layer3d_create(), lens = wgf_camera3d_create();
         wgf_vec2_t p;
         wgf_vec3_t q;
         wgf_actor_set_parent(view, flat);
-        wgf_stage2d_set_camera(flat, view);
+        wgf_layer2d_set_camera(flat, view);
         wgf_actor_set_position(view, 300, 200, 0);
         wgf_camera2d_set_zoom(view, 2);
-        p = wgf_stage2d_world_to_screen(flat, 310, 200);
-        expect(near(p.x, 420, 1e-3f) && near(p.y, 300, 1e-3f), "2D: a point of the stage on the screen, zoomed");
-        p = wgf_stage2d_screen_to_world(flat, 400, 300);
-        expect(near(p.x, 300, 1e-3f) && near(p.y, 200, 1e-3f), "and the screen's center back in the stage");
+        p = wgf_layer2d_world_to_screen(flat, 310, 200);
+        expect(near(p.x, 420, 1e-3f) && near(p.y, 300, 1e-3f), "2D: a point of the layer on the screen, zoomed");
+        p = wgf_layer2d_screen_to_world(flat, 400, 300);
+        expect(near(p.x, 300, 1e-3f) && near(p.y, 200, 1e-3f), "and the screen's center back in the layer");
         wgf_actor_set_parent(lens, space);
         wgf_actor_set_position(lens, 0, 0, 10);
         q = wgf_camera3d_world_to_screen(lens, 0, 0, 0);
@@ -167,13 +167,13 @@ int main(void)
             expect(near(o.x + d.x * t, 2, 1e-2f) && near(o.y + d.y * t, -1, 1e-2f),
                    "a point's place on the screen, cast back, meets it");
         }
-        expect(wgf_camera3d_world_to_screen(flat, 0, 0, 0).x == 0 && wgf_stage2d_world_to_screen(space, 1, 1).x == 0,
+        expect(wgf_camera3d_world_to_screen(flat, 0, 0, 0).x == 0 && wgf_layer2d_world_to_screen(space, 1, 1).x == 0,
                "the wrong kind: 0");
         wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(space, WGF_ACTOR_DESTROY_CHILDREN);
     }
     wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

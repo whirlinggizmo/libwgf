@@ -1,7 +1,7 @@
 /* The frame's per-placement records (wgf_gfx_model.glsl's shading pass and
  * wgf_gfx_depth.glsl's shadow pass read them): libwgt's wgt_gfx_instance.glsl (wgrender's).
  * One record a part of a model, eight texels, 128 records a row of an RGBA32F texture the
- * stage writes before any pass (libwgf/gfx/src/stage/wgf_gfx_stage3d.c); a draw specifies where
+ * layer writes before any pass (libwgf/gfx/src/layer/wgf_gfx_layer3d.c); a draw specifies where
  * its first record is and the hardware counts from there, so any number of parts that
  * agree on everything else go up as one draw; and the joint matrices skinned parts are
  * posed by. Included, not a program of its own

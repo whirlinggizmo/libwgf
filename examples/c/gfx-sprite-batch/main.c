@@ -9,7 +9,7 @@
 #include "wgf_loop.h"
 #include "wgf_render.h"
 #include "wgf_sprite_batch.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -29,12 +29,12 @@ static void init(void *user)
 {
     static float regions[QUADS * 4], sizes[QUADS * 2], places[BUNNIES * 2];
     static wgf_color_t tints[QUADS];
-    wgf_actor_t stage, bunnies;
+    wgf_actor_t layer, bunnies;
     int i;
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
 
     spiral = wgf_sprite_batch_create(wgf_texture_create("textures/tiles.png"));
     wgf_sprite_batch_set_count(spiral, QUADS);
@@ -49,7 +49,7 @@ static void init(void *user)
     wgf_sprite_batch_set_sizes(spiral, 0, sizes, QUADS * 2);
     wgf_sprite_batch_set_tints(spiral, 0, tints, QUADS);
     wgf_actor_set_position(spiral, 400, 300, 0);
-    wgf_actor_set_parent(spiral, stage);
+    wgf_actor_set_parent(spiral, layer);
 
     bunnies = wgf_sprite_batch_create(wgf_texture_create("textures/wabbit_alpha.png"));
     wgf_sprite_batch_set_count(bunnies, BUNNIES);
@@ -60,7 +60,7 @@ static void init(void *user)
     }
     wgf_sprite_batch_set_positions(bunnies, 0, places, BUNNIES * 2);
     wgf_sprite_batch_set_pivot(bunnies, 0, 0);
-    wgf_actor_set_parent(bunnies, stage);
+    wgf_actor_set_parent(bunnies, layer);
 }
 
 static void frame(void *user)
@@ -78,7 +78,7 @@ static void frame(void *user)
     wgf_sprite_batch_set_positions(spiral, 0, positions, QUADS * 2);
     wgf_sprite_batch_set_rotations(spiral, 0, rotations, QUADS);
     wgf_actor_set_rotation(spiral, 0, 0, time_passed * 0.1f);
-    wgf_stage2d_draw(wgf_actor_get_parent(spiral));
+    wgf_layer2d_draw(wgf_actor_get_parent(spiral));
 }
 
 int main(void)

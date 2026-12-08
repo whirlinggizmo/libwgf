@@ -17,7 +17,7 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -26,7 +26,7 @@
  * character, lit by an environment alone -- no lights, no ambient light. Metals mirror the
  * world around them; rougher surfaces blur it. The environment is prepared on a worker
  * as it loads (on the web, a step at a time within the load budget, which this application
- * raises while one is loading, as a loading screen would); until it is READY the stage is
+ * raises while one is loading, as a loading screen would); until it is READY the layer is
  * unlit.
  *
  *   E            environment: sunset, studio, none
@@ -37,7 +37,7 @@
  *   Escape       quit, where quitting means anything
  *
  * libwgt's gfx-environment (wgrender's environment), the same application for the size table:
- * "libwgt" reads "libwgf", its scene is a stage3d, the animation is named in the call that
+ * "libwgt" reads "libwgf", its scene is a layer3d, the animation is named in the call that
  * plays it, and the load budget is raised while an environment loads (libwgt prepares one on
  * threads on the web too; libwgf steps it within the budget there). */
 
@@ -52,11 +52,11 @@ static const char *TONEMAP_NAMES[] = {"none", "Neutral", "ACES"};
 static const float BLURS[BLUR_COUNT] = {0.0f, 0.35f, 0.8f};
 
 static struct {
-    wgf_actor_t stage, camera, character;
+    wgf_actor_t layer, camera, character;
     wgf_environment_t environments[ENVIRONMENT_COUNT];
     int environment; /* an index; ENVIRONMENT_COUNT: none */
     int blur;        /* an index into BLURS; BLUR_COUNT: no background */
-    wgf_stage3d_tonemap_t tonemap;
+    wgf_layer3d_tonemap_t tonemap;
     float exposure, rotation, time;
     float load_budget; /* the default, restored once loading stops */
 } g;
@@ -64,9 +64,9 @@ static struct {
 static void apply_environment(void)
 {
     const wgf_environment_t env = g.environment < ENVIRONMENT_COUNT ? g.environments[g.environment] : 0;
-    wgf_stage3d_set_environment(g.stage, env, 1.0f, g.rotation);
-    wgf_stage3d_set_background(g.stage, g.blur < BLUR_COUNT ? env : 0, g.blur < BLUR_COUNT ? BLURS[g.blur] : 0.0f);
-    wgf_stage3d_set_tonemap(g.stage, g.tonemap, g.exposure);
+    wgf_layer3d_set_environment(g.layer, env, 1.0f, g.rotation);
+    wgf_layer3d_set_background(g.layer, g.blur < BLUR_COUNT ? env : 0, g.blur < BLUR_COUNT ? BLURS[g.blur] : 0.0f);
+    wgf_layer3d_set_tonemap(g.layer, g.tonemap, g.exposure);
 }
 
 /* A sphere of its own material at (x, y). */
@@ -81,7 +81,7 @@ static wgf_actor_t create_sphere(wgf_mesh_t mesh, float x, float y, float r, flo
     wgf_actor_set_position(model, x, y, 0);
     wgf_model_set_material(model, 0, material);
     wgf_resource_release(material); /* the model retains it */
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -96,12 +96,12 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
-    g.tonemap = WGF_STAGE3D_TONEMAP_NEUTRAL;
+    g.tonemap = WGF_LAYER3D_TONEMAP_NEUTRAL;
     g.load_budget = wgf_resource_get_load_budget();
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_actor_set_parent(g.camera, g.stage);
-    wgf_stage3d_set_camera(g.stage, g.camera);
+    wgf_actor_set_parent(g.camera, g.layer);
+    wgf_layer3d_set_camera(g.layer, g.camera);
 
     for (c = 0; c < COLUMNS; c++) {
         const float x = ((float)c - (COLUMNS - 1) * 0.5f) * spacing;
@@ -120,9 +120,9 @@ static void init(void *user)
     wgf_resource_release(character);
     wgf_actor_set_transform(g.character, 1.3f, -1.3f, 0, 0, 0.4f, 0, 0.3f, 0.3f, 0.3f);
     wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
-    wgf_actor_set_parent(g.character, g.stage);
+    wgf_actor_set_parent(g.character, g.layer);
 
-    /* the lighting is prepared on a worker: the stage shows it once it is READY */
+    /* the lighting is prepared on a worker: the layer shows it once it is READY */
     for (i = 0; i < ENVIRONMENT_COUNT; i++) g.environments[i] = wgf_environment_create(ENVIRONMENT_PATHS[i]);
     apply_environment();
 }
@@ -139,9 +139,9 @@ static void frame(void *user)
         g.environment = (g.environment + 1) % (ENVIRONMENT_COUNT + 1), changed = true;
     if (wgf_keyboard_is_pressed(WGF_KEY_B)) g.blur = (g.blur + 1) % (BLUR_COUNT + 1), changed = true;
     if (wgf_keyboard_is_pressed(WGF_KEY_T)) {
-        g.tonemap = g.tonemap == WGF_STAGE3D_TONEMAP_NEUTRAL ? WGF_STAGE3D_TONEMAP_ACES
-                    : g.tonemap == WGF_STAGE3D_TONEMAP_ACES  ? WGF_STAGE3D_TONEMAP_NONE
-                                                             : WGF_STAGE3D_TONEMAP_NEUTRAL;
+        g.tonemap = g.tonemap == WGF_LAYER3D_TONEMAP_NEUTRAL ? WGF_LAYER3D_TONEMAP_ACES
+                    : g.tonemap == WGF_LAYER3D_TONEMAP_ACES  ? WGF_LAYER3D_TONEMAP_NONE
+                                                             : WGF_LAYER3D_TONEMAP_NEUTRAL;
         changed = true;
     }
     if (wgf_keyboard_is_pressed(WGF_KEY_UP)) g.exposure += 0.5f, changed = true;
@@ -162,7 +162,7 @@ static void frame(void *user)
     g.time += dt;
     wgf_actor_set_position(g.camera, sinf(g.time * 0.15f) * 7.5f, 1.2f, cosf(g.time * 0.15f) * 7.5f);
     wgf_actor_look_at(g.camera, 0, 0.3f, 0, 0, 1, 0);
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
 
     wgf_draw_rectangle(0, 0, 4000, 60, wgf_color_make(0, 0, 0, 150));
     wgf_draw_text(0, "libwgf environment lighting: reflections, background and tone mapping", 12, 12, 16,

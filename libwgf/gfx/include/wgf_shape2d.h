@@ -12,7 +12,7 @@
 extern "C" {
 #endif
 
-/* A 2D shape: an actor that draws a rectangle, a circle, a line, or a polygon on a 2D stage.
+/* A 2D shape: an actor that draws a rectangle, a circle, a line, or a polygon on a 2D layer.
  *
  * A shape is filled or outlined, in one color. Shapes are actors (wgf_actor.h): place, turn,
  * scale, parent, and destroy them with the actor calls. The shape turns and scales with its

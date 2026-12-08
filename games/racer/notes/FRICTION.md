@@ -39,9 +39,9 @@ Severity counts: 1 blocker (with a workaround), 5 workaround, 6 awkward, 5 docs 
 - **What happened:** these don't exist, and each one changed the slice:
   - `Vehicle`, a `vehicle` scene line, `body` (physics3d), sensors with `shape=box`. The car drives with Motion (`ArcadeDrive.hx`), and the checkpoints are sphere colliders (see 8).
   - glTF models (`track/*.glb`, `car/car.glb`), `AssetGroup` streaming. Everything is generated meshes, and the car is a prefab of `model cube=`/`cylinder=` lines (`assets/scenes/racer.scene`).
-  - `Environment.create`, `stage.setEnvironment` and `setBackground`. The sky is the clear color.
+  - `Environment.create`, `layer.setEnvironment` and `setBackground`. The sky is the clear color.
   - `Light.setShadowCasting` and `setShadowDistance`. The light header says shadows are "milestone 2, step 8's". No shadows.
-  - `Texture.createTarget`, `Render.beginTarget`, `stage.drawWith(camera)`. **The rear-view mirror is skipped.**
+  - `Texture.createTarget`, `Render.beginTarget`, `layer.drawWith(camera)`. **The rear-view mirror is skipped.**
   - `Shader.create`, `Material.createCustom`, `Render.addEffect`. **The speed vignette is skipped.**
   - `Emitter3d` (`emitter2d` only). **Tire smoke is skipped.**
   - `Ui.progress` (the sketch knew). The loading screen is drawn text.
@@ -136,7 +136,7 @@ Severity counts: 1 blocker (with a workaround), 5 workaround, 6 awkward, 5 docs 
 - **Determinism, everywhere.** A lap recorded on the debug desktop build replayed frame-exact: every checkpoint at the recorded frame, ±0, headless (hxcpp, debug), in a browser (JS on wasm), and against both **release** exports (`wgf export --autopilot autopilot/lap.autopilot`: web and desktop PASS). That held across hxcpp and JS float math, with a hand-rolled steering spring in the game.
 - **The recorder is honest.** It took XTEST key events from xdotool like any keyboard and captured the real pad. The probes' last values as comments made writing expectations quick.
 - **Prefabs of generated meshes.** The whole car, wheels and lamps included, and the checkpoint gates are data (`racer.scene`). No model code, and `spawnPrefab(name, parent, x, y, z, angle)` placed and turned them in one call.
-- **Collider triggers just worked on a 3D stage.** One `onTriggerEnter` per checkpoint, a layer and mask, nothing else.
+- **Collider triggers just worked on a 3D layer.** One `onTriggerEnter` per checkpoint, a layer and mask, nothing else.
 - **Actions read well.** `Action.getBindingText("throttle", 0)` made the "press Up to start" line for free, and pad trigger and stick bindings with threshold and direction needed no game code.
 - **EXPAND with `Presentation.getVisible`.** The HUD anchored to the page's corners at any size in two lines, and the 3D view filled the page.
 - **It all compiled and ran on the first build.** The web export is 258 KB gzipped (77 calls in its trimmed host), and `wgf export` smoke-tested both builds in 23 s.
@@ -236,7 +236,7 @@ Severity counts: 0 blockers, 2 workaround, 5 awkward, 3 docs gap, 5 good surpris
 
 ### P8. Sensors at the line, centered on their actor
 - **What happened:** a `body type=sensor shape=box size=15,4,1` is the gate the spheres of part 1 couldn't be (#8): the line triggers at the line now.
-- **Awkward:** the shape is centered on its actor with no offset, so the checkpoint spawns at y = 2 to sit on the road (`Main.hx:99`), and its posts and banner are offset by −2 in the scene. The posts are static box bodies under the sensor's actor. Bodies under a body worked, each in the stage's space.
+- **Awkward:** the shape is centered on its actor with no offset, so the checkpoint spawns at y = 2 to sit on the road (`Main.hx:99`), and its posts and banner are offset by −2 in the scene. The posts are static box bodies under the sensor's actor. Bodies under a body worked, each in the layer's space.
 - **Cost:** 5 minutes.
 - **Severity:** awkward.
 
@@ -314,14 +314,14 @@ Severity counts: 0 blockers, 0 workaround, 4 awkward, 2 docs gap, 3 good surpris
 ## Log
 
 ### G1. glTF in, collision out: it just worked
-- **What I tried:** `Mesh.create("track/track.glb")`, a `Model` of it on the stage. Then, once `Resource.getStatus(mesh) == READY`, `root.find("road")`, `addComponent(BODY)`, `setShape(MESH)`, for each surface node (`Track.hx:53, 64-87`). The checkpoints are `scene.spawnPrefab("checkpoint", Track.gate(i))`, under `gates/gate_i` (`Main.hx:98`).
+- **What I tried:** `Mesh.create("track/track.glb")`, a `Model` of it on the layer. Then, once `Resource.getStatus(mesh) == READY`, `root.find("road")`, `addComponent(BODY)`, `setShape(MESH)`, for each surface node (`Track.hx:53, 64-87`). The checkpoints are `scene.spawnPrefab("checkpoint", Track.gate(i))`, under `gates/gate_i` (`Main.hx:98`).
 - **What happened:** all of it, first build:
   - the nodes named and placed as written;
   - each mesh body built from its node's subtree (the road's includes its curbs and line, the gates' every post and banner);
   - the car on the road at the same height as before (0.586 m);
   - the sensors triggering where they hang under nodes the file made.
 - **Linking:** glTF linked for hxcpp (desktop, record build, and export) and for the trimmed web host without my doing anything. The call is in the code, not a scene.
-- **Draw count:** the stage draws 280 tree models and 15 file nodes, down from 763 static models.
+- **Draw count:** the layer draws 280 tree models and 15 file nodes, down from 763 static models.
 - **Cost:** 30 minutes, the generator included.
 - **Severity:** good surprise.
 
@@ -481,12 +481,12 @@ Severity counts: 1 blocker (frame budget, open), 0 workaround, 3 awkward, 3 docs
 
 # Part 5: a sky and reflections (environments)
 
-2026-10-10, about 3 hours, against libwgf at `1cc552c` (environments in `a45f0f3`; part 4's shadow stall fixed in `44688c7`, and its sokol fork in `1cc552c`). Read as a user would: `wgf_environment.h`, wgf_stage3d.h's `set_environment` and `set_background`, ARCHITECTURE's environments paragraph, `examples/assets/CREDITS.md`, and `tools/gen_sky.py --help` for the sky's sun.
+2026-10-10, about 3 hours, against libwgf at `1cc552c` (environments in `a45f0f3`; part 4's shadow stall fixed in `44688c7`, and its sokol fork in `1cc552c`). Read as a user would: `wgf_environment.h`, wgf_layer3d.h's `set_environment` and `set_background`, ARCHITECTURE's environments paragraph, `examples/assets/CREDITS.md`, and `tools/gen_sky.py --help` for the sky's sun.
 
 ## Summary
 
 **Done:**
-- **Sky and light:** `assets/sky/sky.hdr` (libwgf's generated sky; see E2) lights the stage (`setEnvironment`, intensity 0.7) and is drawn behind it (`setBackground`, sharp). It takes the place of the flat ambient light. The sketch's three calls matched the binding exactly.
+- **Sky and light:** `assets/sky/sky.hdr` (libwgf's generated sky; see E2) lights the layer (`setEnvironment`, intensity 0.7) and is drawn behind it (`setBackground`, sharp). It takes the place of the flat ambient light. The sketch's three calls matched the binding exactly.
 - **Sun:** aimed along the sky's own sun (25° up, 40° from −z toward +x, read from gen_sky.py), so the light, the shadows, and the bright disc agree. Intensity 3.5; I chose sky 0.7 / sun 3.5 / exposure 0 from three side-by-side crops for contrast in the shadows.
 - **Reflections:** the car's paint (roughness 0.22) and cabin glass (0.08) have materials of their own, so the sky shows in them.
 - **gen_track.py** now makes the same bytes on every system:
@@ -513,8 +513,8 @@ Severity counts: 0 blockers, 0 workaround, 3 awkward, 3 docs gap, 2 good surpris
 ## Log
 
 ### E1. The sky in three calls, and shadows fixed upstream
-- **What I tried:** the sketch's `Environment.create("sky/....hdr")`, `stage.setEnvironment(sky, intensity, rotation)`, and `stage.setBackground(sky, blur)`.
-- **What happened:** they matched the binding name for name and worked first time. The sky draws behind everything, the stage is lit from it, and glossy surfaces reflect it.
+- **What I tried:** the sketch's `Environment.create("sky/....hdr")`, `layer.setEnvironment(sky, intensity, rotation)`, and `layer.setBackground(sky, blur)`.
+- **What happened:** they matched the binding name for name and worked first time. The sky draws behind everything, the layer is lit from it, and glossy surfaces reflect it.
 - **Shadows:** libwgf's stall fix (sokol's per-pass framebuffer check skipped in release web builds) took the racer's bench run from part 4's 20.78 ms at the 95th percentile back to 2.07 with the sun casting.
 - **Severity:** good surprise.
 
@@ -702,7 +702,7 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
 
 # Part 7: many things on the track (instancing, particles, sprites and text in 3D)
 
-2026-10-11, about 4 hours, against libwgf at `239fe13`, exported at `a137a1f` (automatic instancing, GPU particles, sprites and text in 3D, and their scene keys). Read as a user would: `wgf_emitter3d.h`, `wgf_sprite.h`, `wgf_text.h`, `wgf_vehicle.h`'s slip, BUILDING's scene table (`emitter3d`, `sprite`, `text`, and the new `visible=`), and ARCHITECTURE's paragraphs on stage3d, sprites in 3D, and particles.
+2026-10-11, about 4 hours, against libwgf at `239fe13`, exported at `a137a1f` (automatic instancing, GPU particles, sprites and text in 3D, and their scene keys). Read as a user would: `wgf_emitter3d.h`, `wgf_sprite.h`, `wgf_text.h`, `wgf_vehicle.h`'s slip, BUILDING's scene table (`emitter3d`, `sprite`, `text`, and the new `visible=`), and ARCHITECTURE's paragraphs on layer3d, sprites in 3D, and particles.
 
 **A slip of mine first:** a `grep` over libwgf's `docs/*.md` for "instanc" matched its denied `docs/FRICTION.md`, `ROADMAP.md`, and `HISTORY.md`, and printed a few of their lines. I didn't use them (everything below comes from the headers, BUILDING, ARCHITECTURE, and my own measurements), and from then on named the allowed files one by one.
 
@@ -753,7 +753,7 @@ Severity counts: 0 blockers, 1 workaround, 5 awkward, 1 docs gap, 4 good surpris
 
 **What mattered most:**
 1. **Workaround: an emitter's first particles cost a frame of about 25 ms** (R4). It pushed the stream check's worst frame from 4 ms to 32.5, a hair under its line, and it took an hour to find, because halving the sections came first. A puff from each emitter on the grid, cleared two frames later, fixed it.
-2. **Good surprise: instancing needed nothing.** The props are model lines like the pieces, and libwgf gathers alike parts across the stage whatever the scene's order (R1). The props doubled the draws, from 62 to 126, but cost less than the noise in frame time.
+2. **Good surprise: instancing needed nothing.** The props are model lines like the pieces, and libwgf gathers alike parts across the layer whatever the scene's order (R1). The props doubled the draws, from 62 to 126, but cost less than the noise in frame time.
 3. **Awkward: the effect lives half in the scene and half in Haxe.** A scene line has two size keys and two colour keys, so the smoke's curves are code (R3). Slip pegs at 10, so its rate needed a threshold found by probing a lap (R6). The puffs are cut flat by the road, with no soft particles (R5).
 4. **Awkward: text over a camera-facing sprite loses the depth test at a distance** (R7). A pair facing the camera can't be separated along the view in a scene, so the turn numbers are offset 0.3 m toward the track.
 5. **Good surprise: sprites and text in 3D did what BUILDING says on the first try:** `alpha=mask`, `facing=free` and `camera-y`, a `source=` cell of one atlas, and `size=` in metres (R8). Part 6's `visible=` and the export's manifests landed, and two workarounds came out (R10).
@@ -772,7 +772,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
   | Props, each section's grouped by model | 58 | 49 (296) | 19 | 126 |
   | Props in the loop's order (a cone, a flag, a cone...) | 58 | 49 (296) | 19 | 126 |
 
-- **What I expected:** the brief says a prop that differs from its neighbour breaks a run, so I wrote the props both ways. The counts are identical: libwgf gathers alike parts across the stage whatever order the scene gives them. gen_track writes them in the loop's order.
+- **What I expected:** the brief says a prop that differs from its neighbour breaks a run, so I wrote the props both ways. The counts are identical: libwgf gathers alike parts across the layer whatever order the scene gives them. gen_track writes them in the loop's order.
 - **What still costs:** a kit prop is several parts (a flag 4, a banner tower 3, the light post 3, the grandstand 4), each its own run, in each pass. The 58 plain draws are runs of one: parts nothing else shares, the car's generated meshes among them.
 - **Severity:** good surprise. A draw counter a program can read (a probe, `render.draws`) would have saved the page hook.
 
@@ -861,7 +861,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 # Part 8: a rear-view mirror and a speed effect (render targets, custom shaders, screen effects)
 
 2026-10-12, about 4 hours, against libwgf at `38c5dec` (`54d4ecb` after it changes only CI; render targets in `688843d`, their read-back in `de8a65e`). Read as a user would:
-- the headers: `wgf_render.h` (targets, effects), `wgf_texture.h` (`create_target`, `read`), `wgf_stage3d.h` (`draw_with`), `wgf_shader.h`, `wgf_material.h`'s custom materials, `wgf_sprite.h`, `wgf_stage2d.h`, `wgf_camera3d.h`, `wgf_draw.h`;
+- the headers: `wgf_render.h` (targets, effects), `wgf_texture.h` (`create_target`, `read`), `wgf_layer3d.h` (`draw_with`), `wgf_shader.h`, `wgf_material.h`'s custom materials, `wgf_sprite.h`, `wgf_layer2d.h`, `wgf_camera3d.h`, `wgf_draw.h`;
 - `wgf.glsl` (the staged copy, `share/wgf/shaders/`), BUILDING's "Shaders" and its scene table's `emitter3d`, and `pack_shader.py --help`;
 - the Haxe binding's `Render`, `Texture`, `TextureRead`, `Shader`, `Material`, and `Sprite`;
 - `examples/c/gfx-postprocess` and `examples/shaders/vignette.glsl`.
@@ -870,8 +870,8 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 
 **Done:**
 - **The rear-view mirror** (`src/Mirror.hx`):
-  - **Into a target:** the stage is drawn a second time each frame, into a 480 by 120 render target, through a camera parented to the car behind its cabin. Unturned, the camera looks back. It has a 0.36 rad vertical field (about 69 degrees across at 4:1) and sees 120 m (`setClip`).
-  - **On the screen:** the target is shown at the top, 400 by 100 in a dark frame, left-right mirrored by a sprite on a 2D stage of its own, scaled -1 in x (S2). It shows during the countdown and the race, and not on the loading screen, the grid's "press to start", or the results.
+  - **Into a target:** the layer is drawn a second time each frame, into a 480 by 120 render target, through a camera parented to the car behind its cabin. Unturned, the camera looks back. It has a 0.36 rad vertical field (about 69 degrees across at 4:1) and sees 120 m (`setClip`).
+  - **On the screen:** the target is shown at the top, 400 by 100 in a dark frame, left-right mirrored by a sprite on a 2D layer of its own, scaled -1 in x (S2). It shows during the countdown and the race, and not on the loading screen, the grid's "press to start", or the results.
 - **The speed effect** (`src/SpeedEffect.hx`, `shaders/speed.glsl`, packed by `tools/pack_shaders.py` into `assets/shaders/speed.wgfshader`, committed):
   - **What it does:** toward the frame's edges, the picture is blurred along the line to the middle (eight taps) and darkened, and everything warms a little.
   - **How strong:** none below 8 m/s (29 km/h) and all of it at 32 m/s (115 km/h), about the lap's top speed. It is set from the car's speed every frame, and is off outside the race.
@@ -898,7 +898,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 
   - **The mirror costs about 0.5 ms of median, and the effect about 0.1.** With both, the game is within libwgf's budget of a 6 ms median and a 10 ms p95.
   - **How far the mirror sees is what matters, not its pixels.** At 256 by 64 it costs the same as at 480 by 120. Left at the camera's default 1000 m, the second view draws the whole loop's pieces and props behind the car, and the p95 goes past the budget. At 120 m it draws the near track only.
-  - **frames.py measures main-thread work** (Chrome's trace), so it shows what drawing the stage twice costs to submit, not what it costs the GPU (S7).
+  - **frames.py measures main-thread work** (Chrome's trace), so it shows what drawing the layer twice costs to submit, not what it costs the GPU (S7).
   - **The extra frame over 33 ms** is the read-back, as `wgf_texture.h` says: it stalls the next frame's update until the GPU has drawn. It came once a race, in the race. It is in the countdown now (S8). These runs were made before that move.
 - **`wgf export --web --desktop --autopilot autopilot/lap.autopilot`:** the lap **passes against both release exports**. The web export is **584.8 KB gzipped** against the game's 600: wgf-host.wasm 536.0 KB, wgf-host.js 23.0, wgf.js 4.6, racer.js 18.4, index.html 2.7, with 135 host calls. That's up 13.0 KB from part 7's 571.8: 11.3 in libwgf's wasm (targets, read-back, effects) and 1.2 in the game's racer.js.
 
@@ -906,7 +906,7 @@ Severity counts: 0 blockers, 1 workaround, 4 awkward, 0 docs gaps, 5 good surpri
 1. **Workaround: an effect redraws the HUD** (S3). The speed effect's blur and darkening are strongest at the frame's edges, where the lap panel, the speed and the mirror are. The shader takes three rectangles to leave alone, and the speed went on a panel so its patch reads as one.
 2. **Workaround: a release export crashed where every other run passed** (S5). The trimmed web host lacked `get_size`, which `getData` uses, and only `frames.py`'s export run found it, at the read.
 3. **Workaround: the read-back's stall broke the stream check's line** (S8). One frame over 33 ms, so the read moved to the countdown.
-4. **Awkward: nothing that draws a target can flip it** (S2). A sprite scaled -1 in x on a 2D stage of its own does, though no header says so.
+4. **Awkward: nothing that draws a target can flip it** (S2). A sprite scaled -1 in x on a 2D layer of its own does, though no header says so.
 5. **Awkward: a game's tool has to find `pack_shader.py` itself** (S1). Writing and packing the shader was otherwise smooth: the errors cite my file and line, and the export and the stream carry the packed file like any asset.
 6. **Good surprise: Part 7's two fixes held** (S6). The warm-up is gone with the stream check under 12 ms, and the smoke's curves are scene keys.
 7. **How far the mirror sees is its cost, not its pixels.** At 120 m it adds about 0.5 ms of median; at the camera's default 1000 m the p95 is past the budget.
@@ -936,20 +936,20 @@ Severity counts: 0 blockers, 3 workarounds, 3 awkward, 0 docs gaps, 1 good surpr
   - `Draw.texture` has no flip, and `Draw.textureRegion` takes a source width of 0 or less as "the whole texture", not a flip.
   - A camera's scale is ignored (`wgf_camera3d.h`).
   - An effect redraws the screen, not a target, so a UV flip in a shader would need a 3D quad with a custom surface material in front of a camera.
-- **What worked:** a 2D stage of its own with one sprite of the target, scaled -1 in x. `wgf_sprite.h` and `wgf_actor.h` don't say a negative scale mirrors a sprite, but it does. It's drawn in the HUD's coordinates, in order with the immediate-mode calls around it.
+- **What worked:** a 2D layer of its own with one sprite of the target, scaled -1 in x. `wgf_sprite.h` and `wgf_actor.h` don't say a negative scale mirrors a sprite, but it does. It's drawn in the HUD's coordinates, in order with the immediate-mode calls around it.
 - **Severity:** awkward. `Draw.textureRegion` with a negative source width as a flip, or a flip flag on a sprite, would be one line.
 - **The rest of the mirror:**
   - **Size and aspect:** the target's own size sets the aspect its camera sees (`wgf_render.h` says so), and the field is vertical, so a 4:1 mirror needs its field worked out from the width it should show.
   - **Drawing less than the main view:** the far clip (`setClip`) was enough, and it's the setting that mattered (the table above).
   - **Things a mirror might want to draw less of, which it can't:** the tire smoke and the signs, with no layer or mask on `drawWith`. It didn't need them.
-  - **Shadows:** the frame's shadows are fitted around the main view (`wgf_stage3d.h` says so), so the mirror shows none behind the car. A mirror doesn't need them; nothing looked wrong.
+  - **Shadows:** the frame's shadows are fitted around the main view (`wgf_layer3d.h` says so), so the mirror shows none behind the car. A mirror doesn't need them; nothing looked wrong.
   - **Text in the mirror reads backwards,** the sponsors' boards and the gantry's name, as in a real mirror. That's right.
 
 ### S3. An effect redraws the HUD
-- **What happens:** `wgf_render.h` says it: the finished frame, stages, sprites, text, and the UI, is what an effect redraws. The speed effect's edge blur and darkening sat on the lap panel (top left), the speed (bottom right), and the mirror (top), all at the frame's edges where the effect is strongest.
+- **What happens:** `wgf_render.h` says it: the finished frame, layers, sprites, text, and the UI, is what an effect redraws. The speed effect's edge blur and darkening sat on the lap panel (top left), the speed (bottom right), and the mirror (top), all at the frame's edges where the effect is strongest.
 - **Workaround:** three `vec4` parameters (`keep0` to `keep2`), the panels' and the mirror's rectangles in the frame's 0..1, which the shader leaves alone with a soft 3-pixel edge. `Main.hud` sets them each frame from the design's coordinates and the visible area.
   - A rectangle left alone is visible as a box against the blurred, darkened, warmer frame around it. That's fine for the lap panel and the mirror, which are boxes, but the speed's bare digits sat in a clear patch. They're on a shaded panel now.
-- **What would fix it:** effects applied before the HUD, e.g. `Render.applyEffects()` called mid-frame, or a flag on `addEffect` for "the stages only". The racer's HUD and libwgf's UI would then draw over the effect untouched.
+- **What would fix it:** effects applied before the HUD, e.g. `Render.applyEffects()` called mid-frame, or a flag on `addEffect` for "the layers only". The racer's HUD and libwgf's UI would then draw over the effect untouched.
 - **Severity:** workaround.
 
 ### S4. What the effect wanted and couldn't have
@@ -992,7 +992,7 @@ Severity counts: 0 blockers, 3 workarounds, 3 awkward, 0 docs gaps, 1 good surpr
 - `game/src/Mirror.hx` (new): the target, its camera on the car, the mirrored sprite, the read-back in the countdown.
 - `game/src/SpeedEffect.hx`, `game/shaders/speed.glsl` (new), and `game/assets/shaders/speed.wgfshader` (packed, committed).
 - `game/tools/pack_shaders.py` (new): packs `shaders/*.glsl` into `assets/shaders/`, with `--check`.
-- `game/src/Main.hx`: the `MIRROR` and `EFFECT` switches, the mirror drawn before the stage, the effect's strength each frame, and the HUD's kept rectangles and the speed's panel.
+- `game/src/Main.hx`: the `MIRROR` and `EFFECT` switches, the mirror drawn before the layer, the effect's strength each frame, and the HUD's kept rectangles and the speed's panel.
 - `game/src/Car.hx`: the warm-up and `curves()` gone. `game/assets/scenes/racer.scene`: `size_keys=` and `color_keys=` on both emitters.
 - `game/autopilot/lap`, `stream` and `race`: the mirror's and the effect's expectations. `game/tools/drive.py` writes them.
 - `game/README.md`.

@@ -14,13 +14,13 @@
 extern "C" {
 #endif
 
-/* A model: an actor that shows a mesh on a stage (wgf_stage3d.h), lit by the stage's lights.
+/* A model: an actor that shows a mesh on a layer (wgf_layer3d.h), lit by the layer's lights.
  *
  * - Each of the mesh's material slots is drawn with the mesh's material, or with one of the
  *   model's own (wgf_material.h).
  * - The model retains a reference to its mesh and to its own materials.
  * - Place it with the actor calls.
- * - On a 2D stage it doesn't draw anything. */
+ * - On a 2D layer it doesn't draw anything. */
 
 /* Creates a model of `mesh`. A `mesh` of 0 means none yet.
  *
@@ -97,7 +97,7 @@ WGF_API float wgf_model_get_instance_value(wgf_actor_t model);
 WGF_API bool wgf_model_set_material(wgf_actor_t model, int slot, wgf_material_t material);
 WGF_API wgf_material_t wgf_model_get_material(wgf_actor_t model, int slot);
 
-/* Sets or gets whether the model casts and receives shadows, when a light on its stage casts
+/* Sets or gets whether the model casts and receives shadows, when a light on its layer casts
  * them (see wgf_light_set_shadow_casting).
  *
  * - Casting (default: on): the model is drawn into the light's depth map, so it shadows what
@@ -289,10 +289,10 @@ WGF_API wgf_vec3_t wgf_model_get_bounds_max(wgf_actor_t actor);
  *   its pose this frame.
  * - For a glTF file's root, it tests its file's visible nodes.
  * - It tests the model whether it is pickable or not (wgf_actor_set_pickable). To find a model
- *   among others, see wgf_stage3d_pick.
+ *   among others, see wgf_layer3d_pick.
  *
- * The ray is its origin and its direction, in its stage's space. The direction need not be a
- * unit vector. The hit goes into `hit` as wgf_stage3d_pick_ray's does, all 0 after a miss.
+ * The ray is its origin and its direction, in its layer's space. The direction need not be a
+ * unit vector. The hit goes into `hit` as wgf_layer3d_pick_ray's does, all 0 after a miss.
  *
  * Returns false for a miss, a handle that isn't a model, a mesh that isn't READY, or a
  * direction of 0 or not finite. */

@@ -13,8 +13,8 @@
 #include "wgf_handle.h"
 #include "wgf_time.h"
 #include "wgf_camera2d.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_color.h"
 #include "wgf_actor.h"
 #include "wgf_quat.h"
@@ -23,7 +23,7 @@
 
 /* Actors on sokol's dummy backend (a headless build): the tree, transforms, both
  * ways of destroying, what a sprite retains and releases, a camera's fallback, and
- * what a 2D stage draws. Pixels: wgf_gfx_stage2d_web_test. */
+ * what a 2D layer draws. Pixels: wgf_gfx_layer2d_web_test. */
 
 static const unsigned char png_2x2[] = {
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52, 0x00,
@@ -77,24 +77,24 @@ static void settle_texture(wgf_handle_t texture)
 
 static void test_tree(void)
 {
-    const wgf_handle_t stage = wgf_stage2d_create();
+    const wgf_handle_t layer = wgf_layer2d_create();
     const wgf_handle_t a = wgf_actor_create(), b = wgf_actor_create(), c = wgf_actor_create(), d = wgf_actor_create();
 
-    expect(wgf_actor_get_kind(stage) == WGF_ACTOR_KIND_STAGE2D && wgf_actor_get_kind(a) == WGF_ACTOR_KIND_PLAIN,
+    expect(wgf_actor_get_kind(layer) == WGF_ACTOR_KIND_LAYER2D && wgf_actor_get_kind(a) == WGF_ACTOR_KIND_PLAIN,
            "types");
     expect(wgf_actor_get_kind(0) == WGF_ACTOR_KIND_NONE, "0 is not an actor");
-    expect(wgf_actor_set_parent(a, stage) && wgf_actor_set_parent(b, stage) && wgf_actor_set_parent(c, stage),
+    expect(wgf_actor_set_parent(a, layer) && wgf_actor_set_parent(b, layer) && wgf_actor_set_parent(c, layer),
            "three children");
-    expect(wgf_actor_get_child_count(stage) == 3 && wgf_actor_get_child(stage, 0) == a &&
-               wgf_actor_get_child(stage, 2) == c,
+    expect(wgf_actor_get_child_count(layer) == 3 && wgf_actor_get_child(layer, 0) == a &&
+               wgf_actor_get_child(layer, 2) == c,
            "in the order they were added");
-    expect(wgf_actor_get_child(stage, 3) == 0 && wgf_actor_get_child(stage, -1) == 0, "no child past either end");
-    expect(wgf_actor_get_parent(b) == stage && wgf_actor_get_index(b) == 1, "parent and index");
-    expect(wgf_actor_set_index(a, 99) && wgf_actor_get_index(a) == 2 && wgf_actor_get_child(stage, 0) == b,
+    expect(wgf_actor_get_child(layer, 3) == 0 && wgf_actor_get_child(layer, -1) == 0, "no child past either end");
+    expect(wgf_actor_get_parent(b) == layer && wgf_actor_get_index(b) == 1, "parent and index");
+    expect(wgf_actor_set_index(a, 99) && wgf_actor_get_index(a) == 2 && wgf_actor_get_child(layer, 0) == b,
            "a large index moves it to the front of the drawing");
     expect(wgf_actor_set_index(a, -5) && wgf_actor_get_index(a) == 0, "a negative one to the back");
     expect(!wgf_actor_set_index(d, 0), "a detached actor doesn't have a place to move");
-    expect(wgf_actor_move_to_front(a) && wgf_actor_get_index(a) == wgf_actor_get_child_count(stage) - 1,
+    expect(wgf_actor_move_to_front(a) && wgf_actor_get_index(a) == wgf_actor_get_child_count(layer) - 1,
            "moved to the front: the last child");
     expect(wgf_actor_move_to_back(a) && wgf_actor_get_index(a) == 0, "moved to the back: the first");
     expect(!wgf_actor_move_to_front(d) && !wgf_actor_move_to_back(d), "a detached actor doesn't have a front or back");
@@ -102,16 +102,16 @@ static void test_tree(void)
     expect(wgf_actor_set_parent(d, a) && wgf_actor_get_parent(d) == a, "a grandchild");
     expect(!wgf_actor_set_parent(a, d), "an actor can't go under its own child");
     expect(!wgf_actor_set_parent(a, a), "nor under itself");
-    expect(!wgf_actor_set_parent(stage, a), "a 2D stage is always a root");
+    expect(!wgf_actor_set_parent(layer, a), "a 2D layer is always a root");
     expect(!wgf_actor_set_parent(a, 12345), "a parent that isn't an actor is refused");
     expect(wgf_actor_set_parent(d, 0) && wgf_actor_get_parent(d) == 0 && wgf_actor_get_child_count(a) == 0, "detach");
     expect(wgf_actor_set_parent(d, b) && wgf_actor_get_parent(d) == b, "and attach elsewhere");
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_actor_get_kind(stage) == WGF_ACTOR_KIND_NONE && wgf_actor_get_kind(a) == WGF_ACTOR_KIND_NONE &&
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+    expect(wgf_actor_get_kind(layer) == WGF_ACTOR_KIND_NONE && wgf_actor_get_kind(a) == WGF_ACTOR_KIND_NONE &&
                wgf_actor_get_kind(d) == WGF_ACTOR_KIND_NONE,
-           "destroying a 2D stage takes its whole tree");
-    expect(!wgf_actor_set_position(d, 1, 2, 3) && wgf_actor_get_child_count(stage) == 0, "and its handles go stale");
+           "destroying a 2D layer takes its whole tree");
+    expect(!wgf_actor_set_position(d, 1, 2, 3) && wgf_actor_get_child_count(layer) == 0, "and its handles go stale");
 }
 
 static void test_transforms(void)
@@ -153,7 +153,7 @@ static void test_transforms(void)
 
 /* An unturned actor's world matrix is its parent's columns scaled and moved, not a full
  * product: the product's values exactly (a zero's sign may differ), whether read or made by
- * a 2D stage's walk. */
+ * a 2D layer's walk. */
 static int same_matrix(const wgf_mat4_t *a, const wgf_mat4_t *b)
 {
     int i;
@@ -165,9 +165,9 @@ static int same_matrix(const wgf_mat4_t *a, const wgf_mat4_t *b)
 
 static void test_unturned(void)
 {
-    const wgf_handle_t stage = wgf_stage2d_create(), parent = wgf_actor_create(), child = wgf_actor_create();
+    const wgf_handle_t layer = wgf_layer2d_create(), parent = wgf_actor_create(), child = wgf_actor_create();
     wgf_mat4_t want;
-    wgf_actor_set_parent(parent, stage);
+    wgf_actor_set_parent(parent, layer);
     wgf_actor_set_parent(child, parent);
     wgf_actor_set_transform(parent, 5.25f, -6.5f, 0.75f, 0.3f, -0.2f, 0.7f, 2.0f, 3.0f, 0.5f);
     wgf_actor_set_transform(child, 3.1f, 4.7f, -1.3f, 0, 0, 0, 1.5f, -2.0f, 1.25f);
@@ -180,14 +180,14 @@ static void test_unturned(void)
     }
     wgf_actor_set_position(child, 3.1f, 4.7f, -1.3f); /* dirty again, for the walk to make */
     begin_frame(64, 64, 1.0f);
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     wgf_gfx_priv_end_frame();
     {
         const wgf_gfx_priv_actor_t *child_ptr = wgf_gfx_priv_actor_of(child);
         expect(child_ptr != NULL && !child_ptr->world_dirty && same_matrix(&child_ptr->world, &want),
-               "and made by a 2D stage's walk");
+               "and made by a 2D layer's walk");
     }
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 /* World matrices are retained between reads: whatever moves, every read below must
@@ -266,7 +266,7 @@ static void test_keep_children(void)
 
 static void test_sprites_and_references(void)
 {
-    wgf_handle_t texture, other, sprite, twin, stage, camera;
+    wgf_handle_t texture, other, sprite, twin, layer, camera;
     update_until_done(wgf_fs_write("node_test/rgbw.png", png_2x2, (int)sizeof(png_2x2)));
     texture = wgf_texture_create("node_test/rgbw.png");
     settle_texture(texture);
@@ -315,41 +315,41 @@ static void test_sprites_and_references(void)
     expect(!wgf_sprite_set_tint(wgf_actor_create(), WGF_COLOR_RED), "sprite calls refuse other kinds of actor");
 
     /* a camera, and what happens when it goes */
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     camera = wgf_camera2d_create();
     expect(wgf_camera2d_get_zoom(camera) == 1.0f && wgf_camera2d_set_zoom(camera, 2) &&
                wgf_camera2d_get_zoom(camera) == 2,
            "zoom");
     expect(!wgf_camera2d_set_zoom(camera, 0) && !wgf_camera2d_set_zoom(camera, -1), "a zoom of 0 or less is refused");
-    expect(wgf_stage2d_set_camera(stage, camera) && wgf_stage2d_get_camera(stage) == camera, "a 2D stage's camera");
-    expect(!wgf_stage2d_set_camera(stage, sprite), "only a 2D camera");
+    expect(wgf_layer2d_set_camera(layer, camera) && wgf_layer2d_get_camera(layer) == camera, "a 2D layer's camera");
+    expect(!wgf_layer2d_set_camera(layer, sprite), "only a 2D camera");
     wgf_actor_destroy(camera, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_stage2d_get_camera(stage) == 0, "a destroyed camera leaves the stage with none");
+    expect(wgf_layer2d_get_camera(layer) == 0, "a destroyed camera leaves the layer with none");
 
-    /* what a 2D stage draws */
+    /* what a 2D layer draws */
     {
         const wgf_handle_t hidden = wgf_actor_create(), under = wgf_sprite_create(wgf_sprite_get_texture(sprite));
         int empty, one, two, three;
-        wgf_actor_set_parent(sprite, stage);
-        wgf_actor_set_parent(hidden, stage);
+        wgf_actor_set_parent(sprite, layer);
+        wgf_actor_set_parent(hidden, layer);
         wgf_actor_set_parent(under, hidden);
         begin_frame(64, 64, 1.0f);
         empty = sgl_num_vertices();
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         one = sgl_num_vertices();
         wgf_actor_set_visible(hidden, false);
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         two = sgl_num_vertices();
         expect(two - one == one - empty, "a hidden actor's children still draw (it doesn't draw anything itself)");
         wgf_actor_set_enabled(hidden, false);
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         three = sgl_num_vertices();
         wgf_gfx_priv_end_frame();
         expect(three - two == (one - empty) / 2, "an actor not enabled takes what is under it with it");
-        wgf_stage2d_draw(stage); /* outside a frame: nothing, and no harm */
+        wgf_layer2d_draw(layer); /* outside a frame: nothing, and no harm */
     }
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_actor_get_kind(sprite) == WGF_ACTOR_KIND_NONE, "gone with its stage");
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
+    expect(wgf_actor_get_kind(sprite) == WGF_ACTOR_KIND_NONE, "gone with its layer");
     update_until_done(wgf_fs_rmdir("node_test"));
 }
 
@@ -462,11 +462,11 @@ static void test_many_children(void)
 
 static void test_finding(void)
 {
-    const wgf_actor_t stage = wgf_stage2d_create(), other = wgf_stage2d_create();
+    const wgf_actor_t layer = wgf_layer2d_create(), other = wgf_layer2d_create();
     const wgf_actor_t car = wgf_actor_create(), wheel = wgf_actor_create(), smoke = wgf_actor_create();
     const wgf_actor_t twin = wgf_actor_create(), elsewhere = wgf_actor_create(), loose = wgf_actor_create();
     int i;
-    wgf_actor_set_parent(car, stage);
+    wgf_actor_set_parent(car, layer);
     wgf_actor_set_parent(wheel, car);
     wgf_actor_set_parent(smoke, wheel);
     wgf_actor_set_parent(elsewhere, other);
@@ -475,38 +475,38 @@ static void test_finding(void)
     wgf_actor_set_name(smoke, "smoke");
     wgf_actor_set_name(elsewhere, "smoke");
     wgf_actor_set_name(loose, "car");
-    expect(wgf_actor_find(car, "wheel_rl/smoke") == smoke && wgf_actor_find(stage, "car/wheel_rl") == wheel,
+    expect(wgf_actor_find(car, "wheel_rl/smoke") == smoke && wgf_actor_find(layer, "car/wheel_rl") == wheel,
            "a path, child by child");
     expect(wgf_actor_find(car, "smoke") == 0 && wgf_actor_find(car, "wheel_rl//smoke") == 0 &&
                wgf_actor_find(car, "") == 0 && wgf_actor_find(car, NULL) == 0 && wgf_actor_find(car, "wheel_rl/") == 0,
            "a path looks only among children; empty steps are none");
-    expect(wgf_stage2d_find(stage, "smoke") == smoke && wgf_stage2d_find(other, "smoke") == elsewhere &&
-               wgf_stage2d_find(stage, "car") == car,
-           "a name on a stage, at any depth, that stage's only (an actor in no tree isn't on one)");
-    expect(wgf_stage2d_find(stage, "nobody") == 0 && wgf_stage2d_find(car, "smoke") == 0 &&
-               wgf_stage3d_find(stage, "smoke") == 0,
-           "none, and not from an actor that isn't a stage of that kind");
-    wgf_actor_set_parent(twin, stage);
+    expect(wgf_layer2d_find(layer, "smoke") == smoke && wgf_layer2d_find(other, "smoke") == elsewhere &&
+               wgf_layer2d_find(layer, "car") == car,
+           "a name on a layer, at any depth, that layer's only (an actor in no tree isn't on one)");
+    expect(wgf_layer2d_find(layer, "nobody") == 0 && wgf_layer2d_find(car, "smoke") == 0 &&
+               wgf_layer3d_find(layer, "smoke") == 0,
+           "none, and not from an actor that isn't a layer of that kind");
+    wgf_actor_set_parent(twin, layer);
     wgf_actor_set_name(twin, "smoke");
-    expect(wgf_stage2d_find(stage, "smoke") == 0, "a name shared on a stage doesn't find one");
+    expect(wgf_layer2d_find(layer, "smoke") == 0, "a name shared on a layer doesn't find one");
     wgf_actor_set_name(twin, "twin");
-    expect(wgf_stage2d_find(stage, "smoke") == smoke && wgf_stage2d_find(stage, "twin") == twin, "renamed, found anew");
+    expect(wgf_layer2d_find(layer, "smoke") == smoke && wgf_layer2d_find(layer, "twin") == twin, "renamed, found anew");
     wgf_actor_set_parent(wheel, other);
-    expect(wgf_stage2d_find(stage, "smoke") == 0 && wgf_stage2d_find(other, "smoke") == 0,
-           "moved to another stage, it is found there (where now two share the name)");
+    expect(wgf_layer2d_find(layer, "smoke") == 0 && wgf_layer2d_find(other, "smoke") == 0,
+           "moved to another layer, it is found there (where now two share the name)");
     wgf_actor_destroy(elsewhere, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_stage2d_find(other, "smoke") == smoke, "a destroyed actor leaves the index");
+    expect(wgf_layer2d_find(other, "smoke") == smoke, "a destroyed actor leaves the index");
     for (i = 0; i < 2000; i++) {
         char name[32];
         const wgf_actor_t a = wgf_actor_create();
         snprintf(name, sizeof(name), "rock %d", i);
-        wgf_actor_set_parent(a, stage);
+        wgf_actor_set_parent(a, layer);
         wgf_actor_set_name(a, name);
     }
-    expect(wgf_stage2d_find(stage, "rock 1234") == wgf_actor_get_child(stage, 1236) &&
-               wgf_actor_find(stage, "rock 1999") == wgf_actor_get_child(stage, 2001),
+    expect(wgf_layer2d_find(layer, "rock 1234") == wgf_actor_get_child(layer, 1236) &&
+               wgf_actor_find(layer, "rock 1999") == wgf_actor_get_child(layer, 2001),
            "among many");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(loose, WGF_ACTOR_DESTROY_CHILDREN);
 }
@@ -526,10 +526,10 @@ int main(void)
     test_finding();
     {
         /* gfx shutting down with actors still alive releases what they retain */
-        const wgf_handle_t stage = wgf_stage2d_create();
-        wgf_actor_set_parent(wgf_actor_create(), stage);
+        const wgf_handle_t layer = wgf_layer2d_create();
+        wgf_actor_set_parent(wgf_actor_create(), layer);
         wgf_gfx_priv_stop();
-        expect(wgf_actor_get_kind(stage) == WGF_ACTOR_KIND_NONE, "shutdown ends every actor");
+        expect(wgf_actor_get_kind(layer) == WGF_ACTOR_KIND_NONE, "shutdown ends every actor");
     }
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

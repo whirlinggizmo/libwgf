@@ -5,8 +5,8 @@
 // Change the level by editing the file: this code only does these things.
 //
 // - It loads the scene, a resource, and waits for it to be READY.
-// - It instantiates the scene under a 2D stage.
-// - It finds the dropper by name on the stage, and the dropper's label by its path.
+// - It instantiates the scene under a 2D layer.
+// - It finds the dropper by name on the layer, and the dropper's label by its path.
 // - It spawns the crate prefab under the dropper, on a key press and every second.
 // - It registers Patrol, the behavior the file names on the dropper.
 //
@@ -17,7 +17,7 @@
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Asset, Behavior, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Motion, Prefab, Presentation,
-    PresentationMode, Probe, Render, Resource, ResourceStatus, Scene, Stage2d, Text, Window, attach,
+    PresentationMode, Probe, Render, Resource, ResourceStatus, Scene, Layer2d, Text, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -32,7 +32,7 @@ attach(host);
 
 const DROP_EVERY = 1.0; // seconds between the crates that drop on their own
 
-let stage = 0;
+let layer = 0;
 let scene = 0;
 let loaded = false;
 let crate = 0; // found once the scene is READY, and retained
@@ -64,7 +64,7 @@ class Patrol extends Behavior {
 function init() {
     Asset.setHost("assets");
     Render.setClearColor(Color.make(150, 196, 230, 255));
-    stage = Stage2d.create();
+    layer = Layer2d.create();
     Behavior.register("Patrol", Patrol);
     Scene.enableArcade2d(); // the level has an arcade2d line
     scene = Scene.create("level.scene"); // PENDING now: it loads while the frames go on
@@ -74,8 +74,8 @@ function init() {
 // The scene is READY: its actors created, and what the application requires from it found once.
 function start() {
     loaded = true;
-    Scene.instantiate(scene, stage);
-    dropper = Stage2d.find(stage, "dropper"); // by name, anywhere on the stage
+    Scene.instantiate(scene, layer);
+    dropper = Layer2d.find(layer, "dropper"); // by name, anywhere on the layer
     label = Actor.find(dropper, "label"); // by path, from the dropper
     crate = Scene.prefab(scene, "crate");
 }
@@ -87,7 +87,7 @@ function frame() {
         clock += Loop.getFrameDeltaTime();
         if (Keyboard.isPressed(KeyboardKey.SPACE) || clock >= DROP_EVERY) drop();
     }
-    Stage2d.draw(stage);
+    Layer2d.draw(layer);
     hud();
     publish();
 }
@@ -95,7 +95,7 @@ function frame() {
 function drop() {
     clock = 0;
     Actor.getPosition(dropper, at);
-    Prefab.spawnAt(crate, stage, at.x, at.y + 24, 0, 0);
+    Prefab.spawnAt(crate, layer, at.x, at.y + 24, 0, 0);
     spawned++;
     Text.setString(label, `dropped ${spawned}`);
 }

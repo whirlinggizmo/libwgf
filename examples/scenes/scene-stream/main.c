@@ -22,7 +22,7 @@
 #include "wgf_random.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_ui.h"
 #include "wgf_window.h"
 
@@ -56,7 +56,7 @@ static piece_t layout[PIECES_MAX];
 static int layout_count;
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     wgf_actor_t pieces[PIECES_MAX]; /* 0 until requested */
     int asked;                      /* pieces requested so far, in the layout's order */
     wgf_actor_t drops[DROPS_MAX];
@@ -100,7 +100,7 @@ static void ask(int i)
     wgf_actor_set_position(g.pieces[i], p->x * S, 0, p->z * S);
     wgf_actor_set_rotation(g.pieces[i], 0, p->turn * 1.5707963f, 0);
     wgf_actor_set_scale(g.pieces[i], S, S, S);
-    wgf_actor_set_parent(g.pieces[i], g.stage);
+    wgf_actor_set_parent(g.pieces[i], g.layer);
     /* a static body of its triangles, created as requested: physics creates it once the file's
        models are built (and again should the file load again) */
     wgf_actor_add_component(g.pieces[i], WGF_COMPONENT_BODY3D);
@@ -143,7 +143,7 @@ static void drop(void)
         const wgf_actor_t d = wgf_model_create(ball ? g.ball : g.crate);
         wgf_model_set_material(d, -1, ball ? g.ball_material : g.crate_material);
         wgf_actor_set_position(d, wgf_random_get_range(-3.0f, 14.0f), 18.0f, wgf_random_get_range(-20.0f, 16.0f));
-        wgf_actor_set_parent(d, g.stage);
+        wgf_actor_set_parent(d, g.layer);
         wgf_actor_add_component(d, WGF_COMPONENT_BODY3D);
         if (ball) {
             wgf_body3d_set_shape(d, WGF_BODY3D_SHAPE_SPHERE, 0.45f, 0, 0);
@@ -174,17 +174,17 @@ static void init(void *user)
     make_layout();
     wgf_physics3d_set_gravity(0, -9.81f, 0);
 
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(150, 170, 210, 255), 0.35f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(150, 170, 210, 255), 0.35f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_color(sun, wgf_color_make(255, 240, 220, 255));
     wgf_light_set_intensity(sun, 2.4f);
     wgf_actor_look_at(sun, -0.45f, -1.0f, -0.3f, 0, 1, 0);
     wgf_light_set_shadow_casting(sun, true);
     wgf_light_set_shadow_distance(sun, 60.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     g.ball = wgf_mesh_create_sphere(0.45f, 16, 24);
     g.crate = wgf_mesh_create_cube(0.8f, 0.8f, 0.8f);
@@ -250,7 +250,7 @@ static void frame(void *user)
 
     wgf_actor_set_position(g.camera, 6.0f + 30.0f * sinf(g.time * 0.08f), 16.0f, -2.0f + 30.0f * cosf(g.time * 0.08f));
     wgf_actor_look_at(g.camera, 6.0f, 0, -2.0f, 0, 1, 0);
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     if (g.done_time == 0 || g.time - g.done_time < 2.0f) progress(count);
 }
 

@@ -12,38 +12,38 @@ extern "C" {
 #endif
 
 /* The pointer over actors: hover, press, and click on the actors of interactive 2D and 3D
- * stages.
+ * layers.
  *
- * It works from the stages' picks (wgf_stage2d_pick, wgf_stage3d_pick), at the mouse's left
+ * It works from the layers' picks (wgf_layer2d_pick, wgf_layer3d_pick), at the mouse's left
  * button. On a touch screen, the first finger drives the mouse (wgf_touch_set_mouse_emulated),
  * so it works there too.
  *
- * - Once a frame, before its ticks, the interactive stages drawn on the screen in the last
+ * - Once a frame, before its ticks, the interactive layers drawn on the screen in the last
  *   frame are picked at the pointer.
- * - The stage drawn last is picked first. So a HUD drawn over the world receives the pointer where
+ * - The layer drawn last is picked first. So a HUD drawn over the world receives the pointer where
  *   they overlap.
- * - A stage not drawn in the last frame is skipped.
+ * - A layer not drawn in the last frame is skipped.
  * - Actors are hit as those picks hit them. A glTF file's node is hit as its file's root.
  *
  * While the game's UI has the pointer (wgf_input_set_pointer_captured), an actor isn't under it,
  * and a press doesn't start on an actor.
  *
- * - A press on a 2D stage's actor captures the pointer (wgf_input_is_pointer_captured) until it
+ * - A press on a 2D layer's actor captures the pointer (wgf_input_is_pointer_captured) until it
  *   is let go, through the frame it is let go in. So camera drags and the game's own clicks
  *   leave it alone.
- * - A press on a 3D stage's actor doesn't capture it, so the world's camera still turns under
+ * - A press on a 3D layer's actor doesn't capture it, so the world's camera still turns under
  *   a drag.
  *
  * Read the states inside a tick or a frame. Their edges are since the previous tick, or the
  * previous frame, as keys' are. */
 
-/* Sets or gets whether the pointer picks a stage (default: not picked).
+/* Sets or gets whether the pointer picks a layer (default: not picked).
  *
- * A stage that is destroyed leaves the list by itself.
+ * A layer that is destroyed leaves the list by itself.
  *
- * set_interactive returns false if `stage` isn't a 2D or a 3D stage. */
-WGF_API bool wgf_pointer_set_interactive(wgf_actor_t stage, bool interactive);
-WGF_API bool wgf_pointer_is_interactive(wgf_actor_t stage);
+ * set_interactive returns false if `layer` isn't a 2D or a 3D layer. */
+WGF_API bool wgf_pointer_set_interactive(wgf_actor_t layer, bool interactive);
+WGF_API bool wgf_pointer_is_interactive(wgf_actor_t layer);
 
 /* Returns the topmost actor under the pointer, or 0 if there isn't one. */
 WGF_API wgf_actor_t wgf_pointer_get_hovered(void);

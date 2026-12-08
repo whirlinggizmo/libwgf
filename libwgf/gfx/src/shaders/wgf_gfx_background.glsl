@@ -1,6 +1,6 @@
-/* An environment behind a stage's models (libwgf/gfx/src/stage/wgf_gfx_environment.c): a
+/* An environment behind a layer's models (libwgf/gfx/src/layer/wgf_gfx_environment.c): a
  * full-screen triangle at the far plane, each pixel the environment in its view direction,
- * a mip of its background cube for blur, tone mapped as the stage is. libwgt's background
+ * a mip of its background cube for blur, tone mapped as the layer is. libwgt's background
  * program (wgrender's), in a file of its own so a program with no environment doesn't link any
  * of it. Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py generates
  * wgf_gfx_background.glsl.h, committed.

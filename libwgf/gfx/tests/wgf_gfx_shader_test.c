@@ -3,7 +3,7 @@
 
 #include "material/wgf_gfx_shader_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_actor.h"
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
@@ -17,7 +17,7 @@
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
 #include "wgf_shader.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
 
@@ -26,7 +26,7 @@
  * refuses one (another format version, not a .wgfshader, no program for this backend, a
  * missing file); a custom material's values retained by the shader's names, set before it
  * loads and checked once it has, and refused after by name and type; its shading, its
- * shader, and the references between them; and a stage drawing a model with one. The
+ * shader, and the references between them; and a layer drawing a model with one. The
  * files are written here, their sources stand-ins (the dummy backend checks the layout
  * only). Pixels: wgf_gfx_shader_window_test and _web_test. */
 
@@ -219,21 +219,21 @@ static void test_material(void)
     wgf_resource_release(target); /* the material retains it */
     CHECK(wgf_resource_get_status(target) == WGF_RESOURCE_STATUS_READY);
 
-    /* a stage draws a model with it: one draw of its own shader */
+    /* a layer draws a model with it: one draw of its own shader */
     {
-        const wgf_actor_t stage = wgf_stage3d_create(), camera = wgf_camera3d_create();
+        const wgf_actor_t layer = wgf_layer3d_create(), camera = wgf_camera3d_create();
         const wgf_mesh_t mesh = wgf_mesh_create_cube(1.0f, 1.0f, 1.0f);
         const wgf_actor_t model = wgf_model_create(mesh);
         wgf_resource_release(mesh);
         wgf_actor_set_position(camera, 0.0f, 0.0f, 5.0f);
-        wgf_stage3d_set_camera(stage, camera);
+        wgf_layer3d_set_camera(layer, camera);
         wgf_model_set_material(model, 0, material);
-        wgf_actor_set_parent(model, stage);
+        wgf_actor_set_parent(model, layer);
         wgf_platform_priv_set_size(64, 64);
         wgf_gfx_priv_begin_frame();
-        wgf_stage3d_draw(stage);
+        wgf_layer3d_draw(layer);
         wgf_gfx_priv_end_frame();
-        CHECK(wgf_gfx_priv_stage3d_get_draw_calls() == 1);
+        CHECK(wgf_gfx_priv_layer3d_get_draw_calls() == 1);
 
         /* its shader loaded again in place, a parameter gone and one new: the material's
            values checked against it again, and drawn by the new program */
@@ -256,16 +256,16 @@ static void test_material(void)
             CHECK(wgf_material_get_int(material, "count") == 0 && !wgf_material_set_int(material, "count", 1));
             CHECK(wgf_material_set_float(material, "glow", 2.0f)); /* the new one's */
             wgf_gfx_priv_begin_frame();
-            wgf_stage3d_draw(stage);
+            wgf_layer3d_draw(layer);
             wgf_gfx_priv_end_frame();
-            CHECK(wgf_gfx_priv_stage3d_get_draw_calls() == 1);
+            CHECK(wgf_gfx_priv_layer3d_get_draw_calls() == 1);
             write_file("good.wgfshader", "not a shader\n", 13);
             CHECK(wgf_asset_reload("good.wgfshader") == 1);
             settle_reload(shader);
             CHECK(wgf_resource_get_status(shader) == WGF_RESOURCE_STATUS_READY &&
                   wgf_material_get_float(material, "glow") == 2.0f); /* a broken file: what it had is retained */
         }
-        wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(camera, WGF_ACTOR_DESTROY_CHILDREN);
     }
 

@@ -649,7 +649,7 @@ wgf_actor_kind_t wgf_actor_get_kind(wgf_actor_t actor)
 bool wgf_actor_set_parent(wgf_actor_t actor, wgf_actor_t parent)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
-    if (actor_ptr == NULL || actor_ptr->type == WGF_ACTOR_KIND_STAGE2D || actor_ptr->type == WGF_ACTOR_KIND_STAGE3D) {
+    if (actor_ptr == NULL || actor_ptr->type == WGF_ACTOR_KIND_LAYER2D || actor_ptr->type == WGF_ACTOR_KIND_LAYER3D) {
         return false;
     }
     if (parent != 0 && (wgf_gfx_priv_actor_of(parent) == NULL || is_under(parent, actor))) return false;
@@ -842,8 +842,8 @@ wgf_vec3_t wgf_actor_get_drawn_direction(wgf_actor_t actor, float x, float y, fl
 
 /* ---- names, indexed --------------------------------------------------------------- */
 
-/* Every named actor, in buckets by its name's hash: a stage's find looks in one bucket,
- * never walks a tree. A bucket contains the actors whose names hash there, any stage's. */
+/* Every named actor, in buckets by its name's hash: a layer's find looks in one bucket,
+ * never walks a tree. A bucket contains the actors whose names hash there, any layer's. */
 static struct {
     wgf_actor_t **buckets; /* each an array of its counts[] actors, room for capacities[] */
     int *counts, *capacities;
@@ -1008,21 +1008,21 @@ wgf_actor_t wgf_gfx_priv_actor_get_root(wgf_actor_t actor)
     return actor;
 }
 
-wgf_actor_t wgf_gfx_priv_actor_find_on_stage(wgf_actor_t stage, const char *name)
+wgf_actor_t wgf_gfx_priv_actor_find_on_layer(wgf_actor_t layer, const char *name)
 {
     wgf_actor_t found = 0;
     int b, i;
-    if (name == NULL || name[0] == '\0' || names.bucket_count == 0 || wgf_gfx_priv_actor_of(stage) == NULL) return 0;
+    if (name == NULL || name[0] == '\0' || names.bucket_count == 0 || wgf_gfx_priv_actor_of(layer) == NULL) return 0;
     b = (int)(name_hash(name) & (uint32_t)(names.bucket_count - 1));
     for (i = 0; i < names.counts[b]; i++) {
         const wgf_actor_t actor = names.buckets[b][i];
         const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
-        if (actor_ptr == NULL || strcmp(actor_ptr->name, name) != 0 || actor == stage ||
-            wgf_gfx_priv_actor_get_root(actor) != stage) {
+        if (actor_ptr == NULL || strcmp(actor_ptr->name, name) != 0 || actor == layer ||
+            wgf_gfx_priv_actor_get_root(actor) != layer) {
             continue;
         }
         if (found != 0) {
-            wgf_log_warn("wgf_gfx_actor: two actors on a stage are named \"%s\": find one by its path instead", name);
+            wgf_log_warn("wgf_gfx_actor: two actors on a layer are named \"%s\": find one by its path instead", name);
             return 0;
         }
         found = actor;

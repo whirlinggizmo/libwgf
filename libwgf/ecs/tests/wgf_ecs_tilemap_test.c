@@ -13,7 +13,7 @@
 #include "wgf_log.h"
 #include "wgf_resource.h"
 #include "wgf_scene.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_time.h"
@@ -87,7 +87,7 @@ int main(void)
 {
     wgf_tilemap_t map;
     wgf_scene_t scene;
-    wgf_actor_t stage, root, walls, things, gold, hidden, turned, hero;
+    wgf_actor_t layer, root, walls, things, gold, hidden, turned, hero;
     int i;
 
     wgf_core_priv_init();
@@ -97,13 +97,13 @@ int main(void)
     write_file("tilemap_ecs/coins.scene", scene_text);
     map = wgf_tilemap_create("tilemap_ecs/level.tmj");
     scene = wgf_scene_create("tilemap_ecs/coins.scene");
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     wait_for(scene);
     wait_for(map);
     expect(wgf_resource_get_status(map) == WGF_RESOURCE_STATUS_READY &&
                wgf_resource_get_status(scene) == WGF_RESOURCE_STATUS_READY,
            "the map and the scene READY");
-    root = wgf_tilemap_instantiate(map, stage);
+    root = wgf_tilemap_instantiate(map, layer);
     walls = wgf_actor_find(root, "walls");
     things = wgf_actor_find(root, "things");
 
@@ -154,7 +154,7 @@ int main(void)
     for (i = 0; i < 60; i++) step(1.0f / 60.0f);
     expect(near(wgf_actor_get_position(hero).y, 43), "the grid where the layer is in its parent");
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_resource_release(map);
     wgf_resource_release(scene);
     {

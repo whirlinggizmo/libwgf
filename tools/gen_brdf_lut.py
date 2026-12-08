@@ -3,7 +3,7 @@
 
     tools/gen_brdf_lut.py [--check]
 
-The table image-based lighting reads (libwgf/gfx/src/stage/wgf_gfx_environment.c): for each
+The table image-based lighting reads (libwgf/gfx/src/layer/wgf_gfx_environment.c): for each
 n.v (x) and perceptual roughness (y), 64 of each at their texels' centres, the scale A and
 bias B that turn F0 into the specular reflectance of a GGX surface under uniform light
 (Karis' split sum), integrated over 256 GGX importance samples (Hammersley points) with

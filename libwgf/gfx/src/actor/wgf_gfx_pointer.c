@@ -9,12 +9,12 @@
 #include "wgf_log.h"
 #include "wgf_mouse.h"
 #include "wgf_platform_input_priv.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 
-/* The pointer over the interactive stages' actors: libwgt's pointer (wgt_gfx_pointer.c),
- * over libwgf's stages, which stack by the order they were drawn on the screen in the last
- * frame. A part of its own, installed by the first stage made interactive: picked at the
+/* The pointer over the interactive layers' actors: libwgt's pointer (wgt_gfx_pointer.c),
+ * over libwgf's layers, which stack by the order they were drawn on the screen in the last
+ * frame. A part of its own, installed by the first layer made interactive: picked at the
  * pointer as a frame begins, before its ticks (begin_frame), its edges stored for the frame and
  * for the ticks, each set cleared as input's are (end_frame, and after each tick). */
 
@@ -28,7 +28,7 @@ typedef struct edges_t {
 
 static struct {
     bool installed;
-    wgf_actor_t *stages; /* the interactive ones */
+    wgf_actor_t *layers; /* the interactive ones */
     int count, capacity;
     wgf_actor_t hovered;
     wgf_actor_t press_target; /* what the held press started on; 0 for none */
@@ -37,62 +37,62 @@ static struct {
     edges_t frame, tick;
 } pointer;
 
-static int find(wgf_actor_t stage)
+static int find(wgf_actor_t layer)
 {
     int i;
     for (i = 0; i < pointer.count; i++) {
-        if (pointer.stages[i] == stage) return i;
+        if (pointer.layers[i] == layer) return i;
     }
     return -1;
 }
 
-/* Where a stage was drawn in the last frame; -1 when it wasn't, or is gone. */
-static int drawn_order(wgf_actor_t stage)
+/* Where a layer was drawn in the last frame; -1 when it wasn't, or is gone. */
+static int drawn_order(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of_silently(stage);
+    const wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of_silently(layer);
     const unsigned last = wgf_gfx_priv_render_get_last_frame();
-    if (stage_ptr == NULL || last == 0) return -1;
-    if (stage_ptr->type == WGF_ACTOR_KIND_STAGE2D) {
-        return stage_ptr->as.stage2d.drawn_frame == last ? stage_ptr->as.stage2d.drawn_order : -1;
+    if (layer_ptr == NULL || last == 0) return -1;
+    if (layer_ptr->type == WGF_ACTOR_KIND_LAYER2D) {
+        return layer_ptr->as.layer2d.drawn_frame == last ? layer_ptr->as.layer2d.drawn_order : -1;
     }
-    if (stage_ptr->type == WGF_ACTOR_KIND_STAGE3D) {
-        return stage_ptr->as.stage3d.drawn_frame == last ? stage_ptr->as.stage3d.drawn_order : -1;
+    if (layer_ptr->type == WGF_ACTOR_KIND_LAYER3D) {
+        return layer_ptr->as.layer3d.drawn_frame == last ? layer_ptr->as.layer3d.drawn_order : -1;
     }
     return -1;
 }
 
-/* What is under (x, y), among the interactive stages drawn last frame, the last drawn
- * first; `*in_2d` reports whether it was a 2D stage's. Stages gone leave the list. */
+/* What is under (x, y), among the interactive layers drawn last frame, the last drawn
+ * first; `*in_2d` reports whether it was a 2D layer's. Layers gone leave the list. */
 static wgf_actor_t pick(float x, float y, bool *in_2d)
 {
     int i = 0, best_order;
     *in_2d = false;
     while (i < pointer.count) {
-        const wgf_actor_kind_t kind = wgf_actor_get_kind(pointer.stages[i]);
-        if (kind != WGF_ACTOR_KIND_STAGE2D && kind != WGF_ACTOR_KIND_STAGE3D) {
-            pointer.stages[i] = pointer.stages[--pointer.count];
+        const wgf_actor_kind_t kind = wgf_actor_get_kind(pointer.layers[i]);
+        if (kind != WGF_ACTOR_KIND_LAYER2D && kind != WGF_ACTOR_KIND_LAYER3D) {
+            pointer.layers[i] = pointer.layers[--pointer.count];
         } else {
             i++;
         }
     }
     best_order = 1 << 30;
-    for (;;) { /* the stages from the last drawn down: few, so a pass for each */
-        wgf_actor_t stage = 0, hit;
+    for (;;) { /* the layers from the last drawn down: few, so a pass for each */
+        wgf_actor_t layer = 0, hit;
         int order = -1;
         for (i = 0; i < pointer.count; i++) {
-            const int o = drawn_order(pointer.stages[i]);
+            const int o = drawn_order(pointer.layers[i]);
             if (o > order && o < best_order) {
                 order = o;
-                stage = pointer.stages[i];
+                layer = pointer.layers[i];
             }
         }
-        if (stage == 0) return 0;
+        if (layer == 0) return 0;
         best_order = order;
-        if (wgf_actor_get_kind(stage) == WGF_ACTOR_KIND_STAGE2D) {
-            hit = wgf_stage2d_pick(stage, x, y, NULL, 0);
+        if (wgf_actor_get_kind(layer) == WGF_ACTOR_KIND_LAYER2D) {
+            hit = wgf_layer2d_pick(layer, x, y, NULL, 0);
             if (hit != 0) *in_2d = true;
         } else {
-            hit = wgf_stage3d_pick(stage, x, y, NULL, 0);
+            hit = wgf_layer3d_pick(layer, x, y, NULL, 0);
         }
         if (hit != 0) return hit;
     }
@@ -132,8 +132,8 @@ static void begin_frame(void)
         pointer.press_target = hit;
         pointer.press_down = true;
         pressed_on = hit;
-        /* a press on a 2D stage's actor captures the pointer, as wgrender's 2D members do;
-           one on a 3D stage's doesn't, so the world under a HUD still has its drags */
+        /* a press on a 2D layer's actor captures the pointer, as wgrender's 2D members do;
+           one on a 3D layer's doesn't, so the world under a HUD still has its drags */
         if (hit != 0 && in_2d) wgf_platform_priv_input_set_pointer_held(true);
     }
     if (released && pointer.press_down) {
@@ -169,7 +169,7 @@ static void end_frame(void)
 
 static void stop(void)
 {
-    free(pointer.stages);
+    free(pointer.layers);
     if (pointer.press_down || pointer.releasing) wgf_platform_priv_input_set_pointer_held(false);
     memset(&pointer, 0, sizeof(pointer));
 }
@@ -196,39 +196,39 @@ static bool in_list(const wgf_actor_t *list, int count, wgf_actor_t actor)
     return false;
 }
 
-bool wgf_pointer_set_interactive(wgf_actor_t stage, bool interactive)
+bool wgf_pointer_set_interactive(wgf_actor_t layer, bool interactive)
 {
-    const wgf_gfx_priv_actor_t *stage_ptr = wgf_gfx_priv_actor_of(stage); /* a dead one warned of */
-    const wgf_actor_kind_t kind = stage_ptr != NULL ? stage_ptr->type : WGF_ACTOR_KIND_NONE;
-    const int index = find(stage);
-    if (kind != WGF_ACTOR_KIND_STAGE2D && kind != WGF_ACTOR_KIND_STAGE3D) return false;
+    const wgf_gfx_priv_actor_t *layer_ptr = wgf_gfx_priv_actor_of(layer); /* a dead one warned of */
+    const wgf_actor_kind_t kind = layer_ptr != NULL ? layer_ptr->type : WGF_ACTOR_KIND_NONE;
+    const int index = find(layer);
+    if (kind != WGF_ACTOR_KIND_LAYER2D && kind != WGF_ACTOR_KIND_LAYER3D) return false;
     if (!interactive) {
-        if (index >= 0) pointer.stages[index] = pointer.stages[--pointer.count];
+        if (index >= 0) pointer.layers[index] = pointer.layers[--pointer.count];
         return true;
     }
     if (index >= 0) return true;
     if (pointer.count == pointer.capacity) {
         const int capacity = pointer.capacity > 0 ? pointer.capacity * 2 : 4;
-        wgf_actor_t *grown = (wgf_actor_t *)realloc(pointer.stages, sizeof(wgf_actor_t) * (size_t)capacity);
+        wgf_actor_t *grown = (wgf_actor_t *)realloc(pointer.layers, sizeof(wgf_actor_t) * (size_t)capacity);
         if (grown == NULL) {
             wgf_log_error("wgf_gfx_pointer: out of memory");
             return false;
         }
-        pointer.stages = grown;
+        pointer.layers = grown;
         pointer.capacity = capacity;
     }
     if (!pointer.installed) {
         wgf_core_priv_part_install(&part);
         pointer.installed = true;
     }
-    pointer.stages[pointer.count++] = stage;
+    pointer.layers[pointer.count++] = layer;
     return true;
 }
 
-bool wgf_pointer_is_interactive(wgf_actor_t stage)
+bool wgf_pointer_is_interactive(wgf_actor_t layer)
 {
-    const wgf_actor_kind_t kind = wgf_actor_get_kind(stage);
-    return (kind == WGF_ACTOR_KIND_STAGE2D || kind == WGF_ACTOR_KIND_STAGE3D) && find(stage) >= 0;
+    const wgf_actor_kind_t kind = wgf_actor_get_kind(layer);
+    return (kind == WGF_ACTOR_KIND_LAYER2D || kind == WGF_ACTOR_KIND_LAYER3D) && find(layer) >= 0;
 }
 
 wgf_actor_t wgf_pointer_get_hovered(void)

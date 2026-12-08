@@ -7,10 +7,10 @@
 #include "sprite/wgf_gfx_sprite_batch_priv.h"
 #include "sprite/wgf_gfx_sprite_run_priv.h"
 #include "wgf_camera3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_core_priv.h"
 #include "wgf_fs.h"
@@ -22,12 +22,12 @@
 
 /* Sprites on sokol's dummy backend (a headless build): the defaults, each setting read
  * back, sizes before and after the texture is READY, what is refused, and what a
- * stage draws: nothing while the texture is PENDING, the checker once it FAILED, the
+ * layer draws: nothing while the texture is PENDING, the checker once it FAILED, the
  * texture once READY, its quad retained between draws until a setter changes it; and on a 3D
- * stage, its facing and alpha modes, and the instanced batch: alike sprites one draw,
+ * layer, its facing and alpha modes, and the instanced batch: alike sprites one draw,
  * see-through ones sorted, culled out of view. References
  * are wgf_gfx_actor_test's. Pixels:
- * wgf_gfx_stage2d_web_test. */
+ * wgf_gfx_layer2d_web_test. */
 
 static int failures;
 
@@ -46,37 +46,37 @@ static const unsigned char png_2x2[] = {
     0x34, 0x18, 0x00, 0x00, 0x49, 0xc8, 0x09, 0xf7, 0xf9, 0xab, 0xb6, 0x0d, 0x00, 0x00, 0x00, 0x00, 0x49,
     0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82};
 
-/* One frame drawing a 3D stage: the sprites it drew, and in `draws` the batches. */
-static int drawn_3d(wgf_actor_t stage, int *draws)
+/* One frame drawing a 3D layer: the sprites it drew, and in `draws` the batches. */
+static int drawn_3d(wgf_actor_t layer, int *draws)
 {
     wgf_platform_priv_set_size(320, 240);
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
     if (draws != NULL) *draws = wgf_gfx_priv_sprite_batch_get_draw_calls();
     return wgf_gfx_priv_sprite_batch_get_drawn();
 }
 
-/* The quads a 2D stage draws in a frame: immediate mode's (6 vertices a quad) and its runs'
+/* The quads a 2D layer draws in a frame: immediate mode's (6 vertices a quad) and its runs'
  * (wgf_gfx_sprite_run.c), and the runs' draws. */
-static int drawn_runs(wgf_actor_t stage, int *draws)
+static int drawn_runs(wgf_actor_t layer, int *draws)
 {
     int before;
     wgf_platform_priv_set_size(320, 240);
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     wgf_gfx_priv_begin_frame();
     before = sgl_num_vertices();
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     before = sgl_num_vertices() - before;
     wgf_gfx_priv_end_frame();
     if (draws != NULL) *draws = wgf_gfx_priv_sprite_run_get_draw_calls();
     return before / 6 + wgf_gfx_priv_sprite_run_get_drawn();
 }
 
-static int drawn(wgf_actor_t stage)
+static int drawn(wgf_actor_t layer)
 {
-    return drawn_runs(stage, NULL);
+    return drawn_runs(layer, NULL);
 }
 
 static void settle(wgf_texture_t texture)
@@ -89,7 +89,7 @@ static void settle(wgf_texture_t texture)
 
 int main(void)
 {
-    wgf_actor_t stage, sprite;
+    wgf_actor_t layer, sprite;
     wgf_texture_t texture, missing;
     wgf_fs_task_t write;
     int i;
@@ -101,20 +101,20 @@ int main(void)
     for (i = 0; i < 1000 && wgf_fs_task_get_status(write) == WGF_FS_TASK_STATUS_PENDING; i++) wgf_core_priv_update();
     wgf_fs_task_destroy(write);
 
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     texture = wgf_texture_create("sprite_test/rgbw.png");
     sprite = wgf_sprite_create(texture);
-    wgf_actor_set_parent(sprite, stage);
+    wgf_actor_set_parent(sprite, layer);
     expect(wgf_actor_get_kind(sprite) == WGF_ACTOR_KIND_SPRITE && wgf_sprite_get_texture(sprite) == texture,
            "a sprite");
     expect(wgf_sprite_get_pivot(sprite).x == 0.5f && wgf_sprite_get_pivot(sprite).y == 0.5f &&
                wgf_sprite_get_tint(sprite) == WGF_COLOR_WHITE && wgf_sprite_get_source(sprite).z == 0.0f,
            "defaults: centered, white, the whole texture");
     expect(wgf_sprite_get_size(sprite).x == 0.0f, "no size while its texture is PENDING and one isn't set");
-    expect(drawn(stage) == 0, "and nothing drawn");
+    expect(drawn(layer) == 0, "and nothing drawn");
     settle(texture);
     expect(wgf_sprite_get_size(sprite).x == 2.0f && wgf_sprite_get_size(sprite).y == 2.0f, "READY: the texture's size");
-    expect(drawn(stage) == 1, "drawn: one quad");
+    expect(drawn(layer) == 1, "drawn: one quad");
     { /* its quad retained from draw to draw, forgotten by a setter, and not a new sprite's in its slot */
         const int slot = wgf_gfx_priv_actor_index_of(wgf_gfx_priv_actor_of(sprite));
         const wgf_gfx_priv_kept_quad_t *quad = wgf_gfx_priv_sprite_run_quad(slot, false);
@@ -123,24 +123,24 @@ int main(void)
         wgf_sprite_set_size(sprite, 8, 4);
         quad = wgf_gfx_priv_sprite_run_quad(slot, false);
         expect(quad != NULL && !quad->kept, "a size set: forgotten");
-        expect(drawn(stage) == 1, "drawn again");
+        expect(drawn(layer) == 1, "drawn again");
         quad = wgf_gfx_priv_sprite_run_quad(slot, false);
         expect(quad != NULL && quad->kept && quad->rect[2] - quad->rect[0] == 8.0f &&
                    quad->rect[3] - quad->rect[1] == 4.0f,
                "retained again, at its new size");
         wgf_sprite_set_size(sprite, 0, 0);
         other = wgf_sprite_create(texture);
-        wgf_actor_set_parent(other, stage);
-        expect(drawn(stage) == 2, "two drawn");
+        wgf_actor_set_parent(other, layer);
+        expect(drawn(layer) == 2, "two drawn");
         wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
         other = wgf_sprite_create(texture);
         quad = wgf_gfx_priv_sprite_run_quad(wgf_gfx_priv_actor_index_of(wgf_gfx_priv_actor_of(other)), false);
         expect(quad == NULL || !quad->kept, "a new sprite: no quad retained for it yet");
         wgf_actor_destroy(other, WGF_ACTOR_DESTROY_CHILDREN);
     }
-    { /* a stage's sprites in runs: one draw over 8 textures in any order, a new one past them,
+    { /* a layer's sprites in runs: one draw over 8 textures in any order, a new one past them,
          or for another alpha mode, or after anything immediate mode draws between */
-        wgf_actor_t runs = wgf_stage2d_create(), sprites[12];
+        wgf_actor_t runs = wgf_layer2d_create(), sprites[12];
         wgf_texture_t textures[9];
         int k, draws;
         for (k = 0; k < 9; k++) textures[k] = wgf_texture_create_blank(2, 2);
@@ -196,13 +196,13 @@ int main(void)
     wgf_sprite_set_alpha_mode(sprite, WGF_ALPHA_MODE_BLEND, 0.5f);
     wgf_sprite_set_facing(sprite, WGF_SPRITE_FACING_CAMERA);
 
-    { /* on a 3D stage: the instanced batch */
-        const wgf_actor_t world = wgf_stage3d_create(), camera = wgf_camera3d_create();
+    { /* on a 3D layer: the instanced batch */
+        const wgf_actor_t world = wgf_layer3d_create(), camera = wgf_camera3d_create();
         wgf_actor_t field[10];
         int k, draws;
         wgf_actor_set_position(camera, 0, 0, 20);
         wgf_actor_set_parent(camera, world);
-        wgf_stage3d_set_camera(world, camera);
+        wgf_layer3d_set_camera(world, camera);
         for (k = 0; k < 10; k++) {
             field[k] = wgf_sprite_create(texture);
             wgf_actor_set_position(field[k], (float)k - 5.0f, 0, (float)k * 0.1f);
@@ -227,16 +227,16 @@ int main(void)
     expect(wgf_sprite_set_texture(sprite, missing) && wgf_sprite_get_texture(sprite) == missing, "another texture");
     wgf_resource_release(missing);
     settle(missing);
-    expect(drawn(stage) == 1, "a FAILED texture: the checker, drawn");
-    expect(wgf_sprite_set_texture(sprite, 0) && drawn(stage) == 0, "no texture: nothing");
-    expect(!wgf_sprite_set_texture(sprite, stage) && !wgf_sprite_set_texture(sprite, 12345),
+    expect(drawn(layer) == 1, "a FAILED texture: the checker, drawn");
+    expect(wgf_sprite_set_texture(sprite, 0) && drawn(layer) == 0, "no texture: nothing");
+    expect(!wgf_sprite_set_texture(sprite, layer) && !wgf_sprite_set_texture(sprite, 12345),
            "a handle that isn't a texture is refused");
-    expect(wgf_sprite_create(stage) == 0, "and a sprite of one");
-    expect(!wgf_sprite_set_tint(stage, WGF_COLOR_RED) && wgf_sprite_get_texture(stage) == 0,
+    expect(wgf_sprite_create(layer) == 0, "and a sprite of one");
+    expect(!wgf_sprite_set_tint(layer, WGF_COLOR_RED) && wgf_sprite_get_texture(layer) == 0,
            "sprite calls refuse other kinds of actor");
 
     wgf_resource_release(texture);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     write = wgf_fs_rmdir("sprite_test");
     for (i = 0; i < 1000 && wgf_fs_task_get_status(write) == WGF_FS_TASK_STATUS_PENDING; i++) wgf_core_priv_update();
     wgf_fs_task_destroy(write);

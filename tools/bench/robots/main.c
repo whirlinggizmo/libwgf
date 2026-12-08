@@ -28,7 +28,7 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 #include "wgf_window.h"
 
@@ -42,7 +42,7 @@
  * on the GPU (wgf_model.h).
  *
  * Options, from the page's query (natively --count=N and so on): count=N (default 50), and
- * culling=0 to draw every robot without the stage's frustum culling (wgf_stage3d_set_culling),
+ * culling=0 to draw every robot without the layer's frustum culling (wgf_layer3d_set_culling),
  * as a renderer that doesn't cull draws them: here every robot is in view, so culling only
  * costs. It draws 120 frames to warm up once the file is READY, then times 600 frame to
  * frame, prints helix's JSON line (mean_ms, median_ms, p95_ms), and logs "robots: done".
@@ -63,7 +63,7 @@
 #define FPS 60.0f
 
 static struct {
-    wgf_actor_t stage, camera, *robots;
+    wgf_actor_t layer, camera, *robots;
     int count, frame_count, frame, ndeltas;
     bool culling, woman, lit, shadows;
     int filter, map_size;
@@ -111,13 +111,13 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(r.lit ? 0x8C9AAEFFu : 0xF5F5F5FFu);
-    r.stage = wgf_stage3d_create();
+    r.layer = wgf_layer3d_create();
     r.camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(r.camera, 45.0f * 3.14159265f / 180.0f);
     wgf_actor_set_position(r.camera, 0.0f, 0.9f * w, 0.9f * w);
     wgf_actor_look_at(r.camera, 0.0f, 1.5f, 0.0f, 0.0f, 1.0f, 0.0f);
-    wgf_actor_set_parent(r.camera, r.stage);
-    wgf_stage3d_set_camera(r.stage, r.camera);
+    wgf_actor_set_parent(r.camera, r.layer);
+    wgf_layer3d_set_camera(r.layer, r.camera);
     if (r.lit) {
         const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
         const wgf_mesh_t plane = wgf_mesh_create_plane(w + 8.0f, w + 8.0f, 0);
@@ -129,27 +129,27 @@ static void init(void *user)
         wgf_light_set_shadow_map_size(sun, r.map_size);
         wgf_light_set_shadow_distance(sun, 2.0f * w);
         wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0.0f, 1.0f, 0.0f);
-        wgf_actor_set_parent(sun, r.stage);
-        wgf_stage3d_set_ambient(r.stage, 0xA0B4DCFFu, 0.35f);
+        wgf_actor_set_parent(sun, r.layer);
+        wgf_layer3d_set_ambient(r.layer, 0xA0B4DCFFu, 0.35f);
         wgf_material_set_vec4(ground, "base_color", 0.45f, 0.47f, 0.5f, 1.0f);
         wgf_material_set_float(ground, "roughness", 0.9f);
         floor = wgf_model_create(plane);
         wgf_model_set_material(floor, -1, ground);
         wgf_model_set_shadow_receiving(floor, r.receive);
-        wgf_actor_set_parent(floor, r.stage);
+        wgf_actor_set_parent(floor, r.layer);
         wgf_resource_release(plane);
         wgf_resource_release(ground);
     } else {
-        wgf_stage3d_set_ambient(r.stage, 0xFFFFFFFFu, 1.0f);
+        wgf_layer3d_set_ambient(r.layer, 0xFFFFFFFFu, 1.0f);
     }
-    wgf_stage3d_set_culling(r.stage, r.culling);
+    wgf_layer3d_set_culling(r.layer, r.culling);
     mesh = wgf_mesh_create(r.woman ? "models/woman_casual/woman_casual.glb" : "models/robot.glb");
     r.robots = (wgf_actor_t *)calloc((size_t)r.count, sizeof(wgf_actor_t));
     for (i = 0; r.robots != NULL && i < r.count; i++) {
         r.robots[i] = wgf_model_create(mesh);
         wgf_actor_set_position(r.robots[i], ((float)(i % columns) - (float)(columns - 1) * 0.5f) * 4.0f, 0.0f,
                                ((float)(i / columns) - (float)(columns - 1) * 0.5f) * 4.0f);
-        wgf_actor_set_parent(r.robots[i], r.stage);
+        wgf_actor_set_parent(r.robots[i], r.layer);
         wgf_model_set_shadow_receiving(r.robots[i], r.receive);
     }
     wgf_resource_release(mesh);
@@ -188,7 +188,7 @@ static void frame(void *user)
         wgf_model_set_animation_time(r.robots[i], (float)((r.frame + 1 + i * 5) % r.frame_count) / FPS);
     }
     r.frame++;
-    wgf_stage3d_draw(r.stage);
+    wgf_layer3d_draw(r.layer);
     if (r.ndeltas == WARMUP + TIMED) {
         static double sorted[TIMED];
         double sum = 0, mean;

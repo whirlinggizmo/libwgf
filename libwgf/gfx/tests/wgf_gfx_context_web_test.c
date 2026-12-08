@@ -23,8 +23,8 @@
 #include "wgf_resource.h"
 #include "wgf_shader.h"
 #include "wgf_sprite_batch.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 #include "wgf_web_canvas.h"
@@ -50,7 +50,7 @@ static wgf_fs_task_t tasks[5];
 static wgf_texture_t checked, written, target, lost_target, lost_blank, lost_load;
 static wgf_mesh_t square_file;
 static wgf_material_t flat;
-static wgf_actor_t stage3d, stage2d;
+static wgf_actor_t layer3d, layer2d;
 static unsigned char before[WIDTH * HEIGHT * 4], after[WIDTH * HEIGHT * 4];
 static unsigned char code_pixels[128 * 64 * 4]; /* 32 KB: more than sokol's restore retains */
 
@@ -107,39 +107,39 @@ static void finish_test(void)
     emscripten_force_exit(failures == 0 ? 0 : 1);
 }
 
-/* The 3D stage: the glTF's square, the custom shader's, a mesh from numbers, and a cube's
+/* The 3D layer: the glTF's square, the custom shader's, a mesh from numbers, and a cube's
  * shadow on a plane, under a directional light that casts. */
-static void make_stage3d(void)
+static void make_layer3d(void)
 {
     static const float quad[18] = {-0.5f, -0.5f, 0, 0.5f, -0.5f, 0, 0.5f, 0.5f, 0,
                                    -0.5f, -0.5f, 0, 0.5f, 0.5f,  0, -0.5f, 0.5f, 0};
     wgf_actor_t camera, light, model;
     wgf_shader_t shader;
-    stage3d = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(stage3d, WGF_STAGE3D_TONEMAP_NONE, 0.0f);
+    layer3d = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(layer3d, WGF_LAYER3D_TONEMAP_NONE, 0.0f);
     camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(camera, 0.9f);
     wgf_actor_set_position(camera, 0.0f, 1.0f, 5.0f);
-    wgf_stage3d_set_camera(stage3d, camera);
+    wgf_layer3d_set_camera(layer3d, camera);
     light = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(light, 1, -4, -1, 0, 1, 0);
     wgf_light_set_intensity(light, 3.0f);
     wgf_light_set_shadow_casting(light, true);
     wgf_light_set_shadow_map_size(light, 512);
     wgf_light_set_shadow_distance(light, 20.0f);
-    wgf_actor_set_parent(light, stage3d);
+    wgf_actor_set_parent(light, layer3d);
 
     model = wgf_model_create(wgf_mesh_create_plane(3.0f, 2.0f, 0)); /* the floor, receiving */
     wgf_actor_set_position(model, 0.0f, -1.2f, 0.0f);
-    wgf_actor_set_parent(model, stage3d);
+    wgf_actor_set_parent(model, layer3d);
     model = wgf_model_create(wgf_mesh_create_cube(0.4f, 0.4f, 0.4f)); /* casting */
     wgf_actor_set_position(model, 0.0f, -0.6f, 0.0f);
     wgf_model_set_shadow_casting(model, true);
-    wgf_actor_set_parent(model, stage3d);
+    wgf_actor_set_parent(model, layer3d);
 
     model = wgf_model_create(wgf_mesh_create_triangles(quad, 18, NULL, 0, NULL, 0, NULL, 0)); /* from numbers */
     wgf_actor_set_position(model, 1.6f, 0.0f, 0.0f);
-    wgf_actor_set_parent(model, stage3d);
+    wgf_actor_set_parent(model, layer3d);
 
     shader = wgf_shader_create("shaders/flat.wgfshader");
     flat = wgf_material_create_custom(shader);
@@ -150,26 +150,26 @@ static void make_stage3d(void)
     wgf_actor_set_rotation(model, 1.5707963f, 0.0f, 0.0f); /* facing the camera */
     wgf_actor_set_position(model, -1.6f, 0.0f, 0.0f);
     wgf_model_set_material(model, 0, flat);
-    wgf_actor_set_parent(model, stage3d);
+    wgf_actor_set_parent(model, layer3d);
 
     model = wgf_model_create(square_file);
     wgf_actor_set_position(model, 0.0f, 0.4f, 0.0f);
-    wgf_actor_set_parent(model, stage3d);
+    wgf_actor_set_parent(model, layer3d);
 }
 
-/* The 2D stage: a sprite batch of two quads of the file's texture, and particles: one burst,
+/* The 2D layer: a sprite batch of two quads of the file's texture, and particles: one burst,
  * standing still, living long, so every frame shows the same. */
-static void make_stage2d(void)
+static void make_layer2d(void)
 {
     static const float positions[4] = {84, 8, 100, 8};
     static const float sizes[4] = {12, 12, 12, 12};
     wgf_actor_t batch, emitter;
-    stage2d = wgf_stage2d_create();
+    layer2d = wgf_layer2d_create();
     batch = wgf_sprite_batch_create(checked);
     wgf_sprite_batch_set_count(batch, 2);
     wgf_sprite_batch_set_positions(batch, 0, positions, 2);
     wgf_sprite_batch_set_sizes(batch, 0, sizes, 2);
-    wgf_actor_set_parent(batch, stage2d);
+    wgf_actor_set_parent(batch, layer2d);
     emitter = wgf_emitter2d_create();
     wgf_emitter2d_set_rate(emitter, 0.0f);
     wgf_emitter2d_set_life(emitter, 10000.0f, 10000.0f);
@@ -177,7 +177,7 @@ static void make_stage2d(void)
     wgf_emitter2d_set_size(emitter, 6.0f, 6.0f, 0.0f);
     wgf_emitter2d_set_color(emitter, WGF_COLOR_WHITE, WGF_COLOR_WHITE);
     wgf_actor_set_position(emitter, 118.0f, 8.0f, 0.0f);
-    wgf_actor_set_parent(emitter, stage2d);
+    wgf_actor_set_parent(emitter, layer2d);
     wgf_emitter2d_burst(emitter, 1);
 }
 
@@ -195,12 +195,12 @@ static void draw_target(void)
 static void draw(bool target_too)
 {
     if (target_too) draw_target();
-    wgf_stage3d_draw(stage3d);
+    wgf_layer3d_draw(layer3d);
     wgf_draw_texture(checked, 0, 0, 24, 24, WGF_COLOR_WHITE);
     wgf_draw_texture(written, 24, 0, 24, 24, WGF_COLOR_WHITE);
     wgf_draw_text(0, "Ab", 50, 2, 16, WGF_COLOR_WHITE);
     wgf_draw_texture(target, 0, 26, 16, 16, WGF_COLOR_WHITE);
-    wgf_stage2d_draw(stage2d);
+    wgf_layer2d_draw(layer2d);
     wgf_gfx_priv_end_frame();
 }
 
@@ -284,8 +284,8 @@ static void on_frame(void *user)
         expect(wgf_texture_write(written, code_pixels, (int)sizeof(code_pixels)), "the code texture written");
         target = wgf_texture_create_target(16, 16);
         wgf_render_set_target_clear_color(target, WGF_COLOR_YELLOW);
-        make_stage3d();
-        make_stage2d();
+        make_layer3d();
+        make_layer2d();
         step++;
         return;
     case 2:

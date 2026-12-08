@@ -8,7 +8,7 @@
 #include "wgf_handle.h"
 #include "wgf_log.h"
 #include "wgf_resource.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_time.h"
@@ -242,10 +242,10 @@ int main(void)
            "no map: no terrain sets");
     test_read(m);
     {
-        const wgf_actor_t stage = wgf_stage2d_create();
-        const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
+        const wgf_actor_t layer = wgf_layer2d_create();
+        const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
         const wgf_actor_t ground = wgf_actor_find(root, "ground"), roads = wgf_actor_find(root, "roads");
-        const wgf_actor_t other = wgf_actor_find(wgf_tilemap_instantiate(s, stage), "ground");
+        const wgf_actor_t other = wgf_actor_find(wgf_tilemap_instantiate(s, layer), "ground");
         test_corners(ground);
         test_edges(roads);
         expect(!wgf_tilemap_layer_paint_terrain(ground, 5, 0, 0, 2) &&
@@ -257,7 +257,7 @@ int main(void)
                    !wgf_tilemap_layer_paint_terrain(root, 0, 0, 0, 1) &&
                    !wgf_tilemap_layer_paint_terrain(other, 0, 0, 0, 1),
                "refused: outside, a terrain or set the map hasn't, a mixed set, not a layer, a staggered map");
-        wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     }
     wgf_resource_release(m);
     wgf_resource_release(s);

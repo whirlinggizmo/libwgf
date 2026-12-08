@@ -33,7 +33,7 @@ const files = new Array(count).fill(0);
 const scenes = new Array(count).fill(0);
 const reached = new Array(count).fill(false);
 const held = new Map(); // each section's kit pieces and textures, by path
-let stage = 0;
+let layer = 0;
 
 export const Stream = {
     loading: 0, // the start's files, as one group
@@ -43,7 +43,7 @@ export const Stream = {
 
     /** Request the start's files: the loading screen's bar is their progress. */
     begin(on) {
-        stage = on;
+        layer = on;
         Stream.loading = Asset.groupCreate();
         for (const path of START_FILES) Asset.groupAdd(Stream.loading, Asset.ensure(path, null, 0));
         for (let n = 0; n < FIRST; n++) {
@@ -111,7 +111,7 @@ export const Stream = {
                     busy = true;
                     const s = Resource.getStatus(scenes[n]);
                     if (s === ResourceStatus.READY) {
-                        Scene.instantiate(scenes[n], stage);
+                        Scene.instantiate(scenes[n], layer);
                         status[n] = PLACED;
                     } else if (s === ResourceStatus.FAILED) {
                         status[n] = READY; // nothing to wait for: the collision is whole without it

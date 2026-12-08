@@ -19,8 +19,8 @@
 #include "wgf_draw.h"
 #include "wgf_font.h"
 #include "wgf_fs.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_text.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
@@ -372,39 +372,39 @@ int main(void)
 
     /* drawn: what is recorded */
     {
-        const wgf_actor_t stage = wgf_stage2d_create(), label = wgf_text_create(font);
+        const wgf_actor_t layer = wgf_layer2d_create(), label = wgf_text_create(font);
         int drawn, actor;
         wgf_text_set_string(label, "AV A");
-        wgf_actor_set_parent(label, stage);
+        wgf_actor_set_parent(label, layer);
         begin_frame(64, 64, 1.0f);
         wgf_draw_text(font, "AV A", 0, 0, 10, WGF_COLOR_WHITE);
         drawn = sgl_num_vertices();
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         actor = sgl_num_vertices() - drawn;
         wgf_draw_text_aligned(image, "!", 32, 32, 10, WGF_COLOR_WHITE, WGF_TEXT_HALIGN_CENTER, WGF_TEXT_VALIGN_MIDDLE);
         expect(sgl_num_vertices() - drawn - actor == 6, "an image font's glyph: a quad");
         wgf_gfx_priv_end_frame();
         expect(drawn == 3 * 6, "draw_text: a quad a glyph, none for a space");
         expect(actor == 3 * 6, "a text actor in a bitmap font draws its glyphs");
-        wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     }
     {
-        const wgf_actor_t world = wgf_stage3d_create(), camera = wgf_camera3d_create(), sign = wgf_text_create(font);
+        const wgf_actor_t world = wgf_layer3d_create(), camera = wgf_camera3d_create(), sign = wgf_text_create(font);
         int drawn, direct;
         wgf_actor_set_position(camera, 0, 0, 20);
         wgf_actor_set_parent(camera, world);
-        wgf_stage3d_set_camera(world, camera);
+        wgf_layer3d_set_camera(world, camera);
         wgf_actor_set_parent(sign, world);
         wgf_text_set_string(sign, "AVA");
         begin_frame(320, 240, 1.0f);
-        wgf_stage3d_draw(world);
+        wgf_layer3d_draw(world);
         drawn = sgl_num_vertices();
         wgf_draw_begin_3d(camera);
         wgf_draw_text_3d(font, "AV", 0, 0, 0, 1, WGF_COLOR_WHITE);
         wgf_draw_end_3d();
         direct = sgl_num_vertices() - drawn;
         wgf_gfx_priv_end_frame();
-        expect(drawn == 3 * 6, "a text actor on a 3D stage in a bitmap font: a quad a glyph");
+        expect(drawn == 3 * 6, "a text actor on a 3D layer in a bitmap font: a quad a glyph");
         expect(direct == 2 * 6, "draw_text_3d in a bitmap font");
         wgf_actor_destroy(world, WGF_ACTOR_DESTROY_CHILDREN);
     }

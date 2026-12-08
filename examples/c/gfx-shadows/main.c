@@ -19,12 +19,12 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
-/* A casting light and what it does to a stage. The sun casts (wgf_light_set_shadow_casting):
+/* A casting light and what it does to a layer. The sun casts (wgf_light_set_shadow_casting):
  * once a frame it draws everything that casts into a depth map, and the lit shading darkens
- * what is behind something. The stage is a floor, a wall, some generated shapes, and a
+ * what is behind something. The layer is a floor, a wall, some generated shapes, and a
  * walking character, so the shadows fall across each other and across themselves. A spot light circling
  * overhead casts through its own cone: two lights casting at once, a layer of the map each.
  * The ball on the left doesn't cast anything (wgf_model_set_shadow_casting), so it floats as
@@ -33,7 +33,7 @@
  * 3D shape, marks the spot, not casting anything, as shapes don't.
  *
  *   1 / 2        the sun's / the spot's shadows on and off
- *   UP / DOWN    shadow distance: less covers less of the stage with the same map, so the
+ *   UP / DOWN    shadow distance: less covers less of the layer with the same map, so the
  *                shadows sharpen
  *   [ / ]        depth bias: too little stripes the lit surfaces ("acne"), too much lifts a
  *                shadow away from what casts it
@@ -45,7 +45,7 @@
  *   Escape       quit, where quitting means anything
  *
  * libwgt's gfx-shadows (wgrender's shadows), the same application for the size table: "libwgt"
- * reads "libwgf", its scene is a stage3d, the animation is named in the call that plays it,
+ * reads "libwgf", its scene is a layer3d, the animation is named in the call that plays it,
  * and the frame rate is libwgf's overlay. */
 
 #define CHARACTER_PATH "models/woman_casual/woman_casual.glb"
@@ -58,7 +58,7 @@ static const char *TINT_NAMES[TINT_COUNT] = {"none", "cool", "warm"};
 static const char *FILTER_NAMES[3] = {"hard", "soft", "softer"};
 
 static struct {
-    wgf_actor_t stage, camera, sun, spot, spot_marker, character;
+    wgf_actor_t layer, camera, sun, spot, spot_marker, character;
     bool shadows, spot_shadows, orbit;
     float distance, bias, strength;
     int size_index, tint_index;
@@ -67,7 +67,7 @@ static struct {
 } g = {.shadows = true, .spot_shadows = true, .orbit = true, .distance = 30.0f, .bias = 1.0f, .strength = 1.0f,
        .size_index = 1, .filter = WGF_LIGHT_SHADOW_FILTER_SOFT};
 
-/* A model of `mesh` at (x, y, z) in one color, on the stage. */
+/* A model of `mesh` at (x, y, z) in one color, on the layer. */
 static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float r, float gr, float b, float roughness)
 {
     const wgf_actor_t model = wgf_model_create(mesh);
@@ -79,7 +79,7 @@ static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float r, fl
     wgf_material_set_float(material, "roughness", roughness);
     wgf_model_set_material(model, -1, material);
     wgf_resource_release(material);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -89,11 +89,11 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(120, 150, 200, 255));
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
-    wgf_actor_set_parent(g.camera, g.stage);
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(140, 170, 225, 255), 0.25f);
+    wgf_actor_set_parent(g.camera, g.layer);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(140, 170, 225, 255), 0.25f);
 
     g.sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_color(g.sun, wgf_color_make(255, 244, 224, 255));
@@ -103,10 +103,10 @@ static void init(void *user)
     wgf_light_set_shadow_map_size(g.sun, MAP_SIZES[g.size_index]);
     wgf_light_set_shadow_strength(g.sun, g.strength);
     wgf_light_set_shadow_color(g.sun, TINTS[g.tint_index]);
-    wgf_actor_set_parent(g.sun, g.stage);
+    wgf_actor_set_parent(g.sun, g.layer);
     wgf_actor_look_at(g.sun, -0.75f, -0.85f, -0.35f, 0, 1, 0);
 
-    /* a second caster: a spot light circling the stage, shadowing through its own cone.
+    /* a second caster: a spot light circling the layer, shadowing through its own cone.
        Both share the map, so both use the same size */
     g.spot = wgf_light_create(WGF_LIGHT_TYPE_SPOT);
     wgf_light_set_color(g.spot, wgf_color_make(150, 210, 255, 255));
@@ -116,11 +116,11 @@ static void init(void *user)
     wgf_light_set_shadow_casting(g.spot, true);
     wgf_light_set_shadow_map_size(g.spot, MAP_SIZES[g.size_index]);
     wgf_light_set_shadow_distance(g.spot, 24.0f);
-    wgf_actor_set_parent(g.spot, g.stage);
+    wgf_actor_set_parent(g.spot, g.layer);
     g.spot_marker = wgf_shape3d_create();
     wgf_shape3d_set_sphere(g.spot_marker, 0.16f);
     wgf_shape3d_set_color(g.spot_marker, wgf_color_make(150, 210, 255, 255));
-    wgf_actor_set_parent(g.spot_marker, g.stage);
+    wgf_actor_set_parent(g.spot_marker, g.layer);
 
     place(wgf_mesh_create_plane(40.0f, 40.0f, 0), 0, 0, 0, 0.42f, 0.44f, 0.46f, 0.9f);
     /* a wall to throw a long shadow across the floor */
@@ -139,7 +139,7 @@ static void init(void *user)
     g.character = wgf_model_create(mesh);
     wgf_resource_release(mesh);
     wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
-    wgf_actor_set_parent(g.character, g.stage);
+    wgf_actor_set_parent(g.character, g.layer);
 }
 
 static void frame(void *user)
@@ -183,7 +183,7 @@ static void frame(void *user)
     }
 
     g.time += dt;
-    /* the spot circles overhead, always aimed at the middle of the stage */
+    /* the spot circles overhead, always aimed at the middle of the layer */
     sx = 7.0f * sinf(g.time * 0.35f);
     sz = 7.0f * cosf(g.time * 0.35f);
     wgf_actor_set_position(g.spot, sx, 6.5f, sz);
@@ -192,7 +192,7 @@ static void frame(void *user)
     if (g.orbit) g.angle += dt * 0.18f;
     wgf_actor_set_position(g.camera, 11.0f * sinf(g.angle), 5.0f, 11.0f * cosf(g.angle));
     wgf_actor_look_at(g.camera, 0, 1.2f, 0, 0, 1, 0);
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
 
     wgf_draw_text(0, "libwgf shadows: lights casting into a depth map", 12, 36, 20, WGF_COLOR_RAYWHITE);
     snprintf(line, sizeof(line), "[1] sun %s   [2] spot %s   map %d   distance %.0f   bias %.1f texels",

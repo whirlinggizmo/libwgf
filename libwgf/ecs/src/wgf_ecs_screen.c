@@ -12,8 +12,8 @@
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 #include "wgf_render.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 
 /* Screens (wgf_screen.h): the stack, each screen known by its actor with its settings, and the
  * change running, moved on each frame by a part on real time (a paused game still changes
@@ -22,14 +22,14 @@
  * without screens doesn't link any of it. */
 
 #define STACK_MAX 32
-#define STAGES_MAX 8
+#define LAYERS_MAX 8
 
 typedef struct known_t {
     wgf_actor_t actor;
     bool opaque, pausing, wait_loads;
     wgf_asset_task_t assets;
-    wgf_actor_t stages[STAGES_MAX];
-    int stage_count;
+    wgf_actor_t layers[LAYERS_MAX];
+    int layer_count;
 } known_t;
 
 enum { OP_NONE, OP_PUSH, OP_POP, OP_REPLACE };
@@ -90,7 +90,7 @@ static known_t *know(wgf_actor_t actor)
     k->opaque = k->pausing = true;
     k->wait_loads = false;
     k->assets = 0;
-    k->stage_count = 0;
+    k->layer_count = 0;
     return k;
 }
 
@@ -103,15 +103,15 @@ static int index_of(wgf_actor_t actor)
     return -1;
 }
 
-/* A screen and its stages switched on or off, and paused or not. */
+/* A screen and its layers switched on or off, and paused or not. */
 static void switch_screen(const known_t *k, bool enabled, bool paused)
 {
     int s;
     wgf_actor_set_enabled(k->actor, enabled);
     wgf_actor_set_paused(k->actor, paused);
-    for (s = 0; s < k->stage_count; s++) {
-        wgf_actor_set_enabled(k->stages[s], enabled);
-        wgf_actor_set_paused(k->stages[s], paused);
+    for (s = 0; s < k->layer_count; s++) {
+        wgf_actor_set_enabled(k->layers[s], enabled);
+        wgf_actor_set_paused(k->layers[s], paused);
     }
 }
 
@@ -124,13 +124,13 @@ static void refresh(void)
         if (wgf_handle_is_alive(sc.known[i].actor)) sc.known[kept++] = sc.known[i];
     }
     sc.known_count = kept;
-    for (i = 0; i < sc.known_count; i++) { /* its stages destroyed leave it */
+    for (i = 0; i < sc.known_count; i++) { /* its layers destroyed leave it */
         known_t *k = &sc.known[i];
         int s, left = 0;
-        for (s = 0; s < k->stage_count; s++) {
-            if (wgf_handle_is_alive(k->stages[s])) k->stages[left++] = k->stages[s];
+        for (s = 0; s < k->layer_count; s++) {
+            if (wgf_handle_is_alive(k->layers[s])) k->layers[left++] = k->layers[s];
         }
-        k->stage_count = left;
+        k->layer_count = left;
     }
     kept = 0;
     for (i = 0; i < sc.count; i++) { /* a screen destroyed on the stack leaves it */
@@ -298,48 +298,48 @@ wgf_actor_t wgf_screen_create(void)
     return actor;
 }
 
-bool wgf_screen_add_stage(wgf_actor_t screen, wgf_actor_t stage)
+bool wgf_screen_add_layer(wgf_actor_t screen, wgf_actor_t layer)
 {
     known_t *k = known_of(screen);
-    const wgf_actor_kind_t kind = wgf_actor_get_kind(stage);
+    const wgf_actor_kind_t kind = wgf_actor_get_kind(layer);
     int i;
-    if (k == NULL || (kind != WGF_ACTOR_KIND_STAGE2D && kind != WGF_ACTOR_KIND_STAGE3D) ||
-        k->stage_count == STAGES_MAX) {
+    if (k == NULL || (kind != WGF_ACTOR_KIND_LAYER2D && kind != WGF_ACTOR_KIND_LAYER3D) ||
+        k->layer_count == LAYERS_MAX) {
         return false;
     }
-    for (i = 0; i < k->stage_count; i++) {
-        if (k->stages[i] == stage) return false;
+    for (i = 0; i < k->layer_count; i++) {
+        if (k->layers[i] == layer) return false;
     }
-    k->stages[k->stage_count++] = stage;
+    k->layers[k->layer_count++] = layer;
     refresh(); /* switched as its screen is */
     return true;
 }
 
-bool wgf_screen_remove_stage(wgf_actor_t screen, wgf_actor_t stage)
+bool wgf_screen_remove_layer(wgf_actor_t screen, wgf_actor_t layer)
 {
     known_t *k = known_of(screen);
     int i;
-    for (i = 0; k != NULL && i < k->stage_count; i++) {
-        if (k->stages[i] != stage) continue;
-        memmove(&k->stages[i], &k->stages[i + 1], sizeof(wgf_actor_t) * (size_t)(k->stage_count - i - 1));
-        k->stage_count--;
+    for (i = 0; k != NULL && i < k->layer_count; i++) {
+        if (k->layers[i] != layer) continue;
+        memmove(&k->layers[i], &k->layers[i + 1], sizeof(wgf_actor_t) * (size_t)(k->layer_count - i - 1));
+        k->layer_count--;
         return true;
     }
     return false;
 }
 
-int wgf_screen_get_stage_count(wgf_actor_t screen)
+int wgf_screen_get_layer_count(wgf_actor_t screen)
 {
     const known_t *k = known_of(screen);
     refresh();
-    return k != NULL ? k->stage_count : 0;
+    return k != NULL ? k->layer_count : 0;
 }
 
-wgf_actor_t wgf_screen_get_stage(wgf_actor_t screen, int index)
+wgf_actor_t wgf_screen_get_layer(wgf_actor_t screen, int index)
 {
     const known_t *k = known_of(screen);
     refresh();
-    return k != NULL && index >= 0 && index < k->stage_count ? k->stages[index] : 0;
+    return k != NULL && index >= 0 && index < k->layer_count ? k->layers[index] : 0;
 }
 
 wgf_actor_t wgf_screen_get_top(void)
@@ -520,15 +520,15 @@ float wgf_screen_get_change_progress(void)
 
 /* ---- drawing ------------------------------------------------------------------------- */
 
-/* `screen`'s stages, in their order. */
+/* `screen`'s layers, in their order. */
 static void draw_screen(wgf_actor_t screen)
 {
     const known_t *k = known_of(screen);
     int i;
-    for (i = 0; k != NULL && i < k->stage_count; i++) {
-        const wgf_actor_t stage = k->stages[i];
-        if (wgf_actor_get_kind(stage) == WGF_ACTOR_KIND_STAGE2D) wgf_stage2d_draw(stage);
-        else wgf_stage3d_draw(stage);
+    for (i = 0; k != NULL && i < k->layer_count; i++) {
+        const wgf_actor_t layer = k->layers[i];
+        if (wgf_actor_get_kind(layer) == WGF_ACTOR_KIND_LAYER2D) wgf_layer2d_draw(layer);
+        else wgf_layer3d_draw(layer);
     }
 }
 

@@ -159,7 +159,7 @@ void wgf_gfx_priv_render_set_bars(void (*fill)(void));
 void wgf_gfx_priv_render_fill_visible(void);
 
 /* What the frame shows, in logical pixels (the presentation's visible area,
- * wgf_presentation.h): where a 2D stage centers its view and the UI lays out. */
+ * wgf_presentation.h): where a 2D layer centers its view and the UI lays out. */
 void wgf_gfx_priv_render_get_visible(float *x, float *y, float *width, float *height);
 /* What is drawn over each frame on the screen, after everything the application drew: the turn
  * screen (wgf_presentation_set_orientation's); NULL for nothing. */
@@ -210,9 +210,9 @@ bool wgf_gfx_priv_render_send_image(sg_image image, const void *data, size_t siz
 void wgf_gfx_priv_render_set_staging(void (*hook)(bool stop));
 int wgf_gfx_priv_render_get_staging_count(void); /* the staging buffers retained now, for tests */
 
-/* A stage drawn on the screen: the frame it was drawn in and its place among the stages
- * drawn in it (1 first), into `frame` and `order`, the stage's own; nothing outside a frame,
- * or into a render target. The pointer (wgf_gfx_pointer.c) picks the stages drawn in the
+/* A layer drawn on the screen: the frame it was drawn in and its place among the layers
+ * drawn in it (1 first), into `frame` and `order`, the layer's own; nothing outside a frame,
+ * or into a render target. The pointer (wgf_gfx_pointer.c) picks the layers drawn in the
  * last frame, the one drawn last first. */
 void wgf_gfx_priv_render_note_drawn(unsigned *frame, int *order);
 

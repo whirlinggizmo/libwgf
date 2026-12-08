@@ -4,7 +4,7 @@
 #include "wgf_asset.h"
 #include "wgf_body3d.h"
 #include "wgf_camera3d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_environment.h"
@@ -19,7 +19,7 @@
 #include "wgf_resource.h"
 #include "wgf_shape2d.h"
 #include "wgf_sprite.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_ui.h"
 #include "wgf_window.h"
@@ -28,16 +28,16 @@
  * skeleton (examples/c/app-skeleton) and, each adding one thing to the one before,
  *   1. text: one line drawn in the built-in font (fontstash, stb_truetype, the font).
  *   2. textures: one image loaded and drawn (the texture loader, stb_image).
- *   3. 2D sprites: the image as a sprite actor on a 2D stage (actors, 2D stages, sprites).
- *   4. ecs: a shape with motion on the stage2d (its store, the systems).
+ *   3. 2D sprites: the image as a sprite actor on a 2D layer (actors, 2D layers, sprites).
+ *   4. ecs: a shape with motion on the layer2d (its store, the systems).
  *   5. ui: a panel with a label and a button (Clay, the widgets).
- *   6. 3D model: a lit glTF model on a stage behind it all (the stage, its shader,
+ *   6. 3D model: a lit glTF model on a layer behind it all (the layer, its shader,
  *      lights, meshes, materials, and the glTF loader, cgltf).
  *   7. physics3d: the model a body, falling onto a floor (Jolt, physics3d's layer over it,
  *      its components, and C++'s runtime).
  *   8. lights and shadows: a spot light beside the sun, both casting shadows (the shadow
  *      part: its calls, the depth pass and its shader, the fits, the map).
- *   9. environment: a .hdr lighting the stage and drawn behind it (the environment part:
+ *   9. environment: a .hdr lighting the layer and drawn behind it (the environment part:
  *      the .hdr decoder, the irradiance and prefiltering, the half-float cubes, the
  *      background's shader and the BRDF table).
  * Each step's size less the one before is what its feature costs on its own. Nothing to
@@ -45,7 +45,7 @@
 
 static wgf_texture_t tiles;
 static wgf_actor_t world;
-static wgf_actor_t stage;
+static wgf_actor_t layer;
 
 static void init(void *user)
 {
@@ -53,7 +53,7 @@ static void init(void *user)
     wgf_render_set_clear_color(WGF_COLOR_RAYWHITE);
     wgf_asset_set_host("../assets");
     tiles = wgf_texture_create("textures/tiles.png");
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     {
         const wgf_actor_t camera = wgf_camera3d_create();
         const wgf_mesh_t car = wgf_mesh_create("models/toy_car.glb");
@@ -62,15 +62,15 @@ static void init(void *user)
         wgf_resource_release(car);
         wgf_actor_set_position(camera, 2, 2, 4);
         wgf_actor_look_at(camera, 0, 0, 0, 0, 1, 0);
-        wgf_stage3d_set_camera(stage, camera);
+        wgf_layer3d_set_camera(layer, camera);
         {
             const wgf_environment_t sky = wgf_environment_create("environments/venice_sunset_1k.hdr");
-            wgf_stage3d_set_environment(stage, sky, 1.0f, 0.0f);
-            wgf_stage3d_set_background(stage, sky, 0.0f);
-            wgf_resource_release(sky); /* the stage holds it */
+            wgf_layer3d_set_environment(layer, sky, 1.0f, 0.0f);
+            wgf_layer3d_set_background(layer, sky, 0.0f);
+            wgf_resource_release(sky); /* the layer holds it */
         }
         wgf_actor_set_rotation(sun, -0.8f, 0.4f, 0);
-        wgf_actor_set_parent(sun, stage);
+        wgf_actor_set_parent(sun, layer);
         wgf_light_set_shadow_casting(sun, true);
         {
             const wgf_actor_t lamp = wgf_light_create(WGF_LIGHT_TYPE_SPOT);
@@ -78,22 +78,22 @@ static void init(void *user)
             wgf_actor_look_at(lamp, 0, 0, 0, 0, 1, 0);
             wgf_light_set_range(lamp, 12);
             wgf_light_set_shadow_casting(lamp, true);
-            wgf_actor_set_parent(lamp, stage);
+            wgf_actor_set_parent(lamp, layer);
         }
-        wgf_actor_set_parent(model, stage);
+        wgf_actor_set_parent(model, layer);
         wgf_physics3d_set_gravity(0, -9.81f, 0);
         wgf_actor_set_position(model, 0, 3, 0);
         wgf_actor_add_component(model, WGF_COMPONENT_BODY3D); /* a dynamic box of 1 by 1 by 1 */
         {
             const wgf_actor_t floor_actor = wgf_actor_create();
             wgf_actor_set_position(floor_actor, 0, -1, 0);
-            wgf_actor_set_parent(floor_actor, stage);
+            wgf_actor_set_parent(floor_actor, layer);
             wgf_actor_add_component(floor_actor, WGF_COMPONENT_BODY3D);
             wgf_body3d_set_type(floor_actor, WGF_BODY3D_TYPE_STATIC);
             wgf_body3d_set_shape(floor_actor, WGF_BODY3D_SHAPE_BOX, 10, 1, 10);
         }
     }
-    world = wgf_stage2d_create();
+    world = wgf_layer2d_create();
     {
         const wgf_actor_t sprite = wgf_sprite_create(tiles);
         wgf_actor_set_position(sprite, 400, 300, 0);
@@ -112,10 +112,10 @@ static void init(void *user)
 static void frame(void *user)
 {
     (void)user;
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_draw_text(0, "libwgf", 40, 40, 32, WGF_COLOR_DARKGRAY);
     wgf_draw_texture(tiles, 40, 100, 128, 128, WGF_COLOR_WHITE);
-    wgf_stage2d_draw(world);
+    wgf_layer2d_draw(world);
     if (wgf_ui_begin()) {
         wgf_ui_begin_panel("panel");
         wgf_ui_label("libwgf", 0);

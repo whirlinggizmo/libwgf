@@ -24,7 +24,7 @@
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
 #include "wgf_sprite_batch.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -38,7 +38,7 @@
  * seed (2463534242) as helix's and raylib C's: x in [0, 768], y in [40, 418], a speed of
  * rnd(-250, 250) / 60 a frame on each axis, a tint of (rnd(50, 240), rnd(80, 240),
  * rnd(100, 240), 255); raylib's update and bounce, its positions truncated to whole pixels
- * as raylib draws them. Each bunny is a sprite on a 2D stage, an actor of its own, as a
+ * as raylib draws them. Each bunny is a sprite on a 2D layer, an actor of its own, as a
  * libwgf game would write it (helix-legacy's row, a Sprite2D each, is the like of it).
  *
  * The bunny is raylib's wabbit_alpha.png, as helix's is (examples/assets/CREDITS.md).
@@ -66,7 +66,7 @@ typedef struct bunny_t {
 } bunny_t;
 
 static struct {
-    wgf_actor_t stage;
+    wgf_actor_t layer;
     wgf_texture_t texture;
     wgf_actor_t sprites[MAX_SPRITES];
     bunny_t *bunnies;
@@ -150,7 +150,7 @@ static void spawn(int n)
             wgf_sprite_set_size(sprite, BUNNY, BUNNY);
             wgf_sprite_set_pivot(sprite, 0, 0); /* raylib's DrawTexture places the top-left */
             wgf_sprite_set_tint(sprite, (uint32_t)tint);
-            wgf_actor_set_parent(sprite, b.stage);
+            wgf_actor_set_parent(sprite, b.layer);
             b.sprites[b.count] = sprite;
         }
         b.count++;
@@ -175,12 +175,12 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(0xF5F5F5FFu);
-    b.stage = wgf_stage2d_create();
+    b.layer = wgf_layer2d_create();
     b.texture = wgf_texture_create("textures/wabbit_alpha.png");
     if (b.batched) {
         b.batch = wgf_sprite_batch_create(b.texture);
         wgf_sprite_batch_set_pivot(b.batch, 0, 0); /* raylib's DrawTexture places the top-left */
-        wgf_actor_set_parent(b.batch, b.stage);
+        wgf_actor_set_parent(b.batch, b.layer);
     }
 }
 
@@ -215,7 +215,7 @@ static void frame(void *user)
         }
     }
     if (b.batched) wgf_sprite_batch_set_positions(b.batch, 0, b.positions, 2 * b.count);
-    wgf_stage2d_draw(b.stage);
+    wgf_layer2d_draw(b.layer);
 
     if (!b.increment) {
         if (b.ndeltas == WARMUP + TIMED) {

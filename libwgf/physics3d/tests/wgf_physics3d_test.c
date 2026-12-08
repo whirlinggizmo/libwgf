@@ -20,7 +20,7 @@
 #include "wgf_physics3d.h"
 #include "wgf_resource.h"
 #include "wgf_scene.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 #include "wgf_vehicle.h"
 #include "wgf_world.h"
@@ -98,7 +98,7 @@ static const char *garage =
 
 int main(void)
 {
-    wgf_actor_t stage, floor_actor, ball, gate, pusher, car, wheels[4];
+    wgf_actor_t layer, floor_actor, ball, gate, pusher, car, wheels[4];
     wgf_vec3_t at;
     int i;
 
@@ -106,10 +106,10 @@ int main(void)
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals log, on purpose */
     expect(wgf_gfx_priv_start(), "gfx");
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
 
     /* before physics starts */
-    ball = put(stage, 0, 5, 0);
+    ball = put(layer, 0, 5, 0);
     expect(!wgf_actor_add_component(ball, WGF_COMPONENT_BODY3D) && !wgf_actor_has_component(ball, WGF_COMPONENT_BODY3D),
            "a body before physics starts: refused");
     expect(wgf_physics3d_get_gravity().y == -9.81f, "its gravity, as it will start");
@@ -119,7 +119,7 @@ int main(void)
     /* started; a ball onto a floor */
     expect(wgf_physics3d_set_gravity(0, -9.81f, 0) && wgf_physics3d_get_gravity().y == -9.81f,
            "started, by its gravity");
-    floor_actor = put(stage, 0, -0.5f, 0);
+    floor_actor = put(layer, 0, -0.5f, 0);
     expect(wgf_actor_add_component(floor_actor, WGF_COMPONENT_BODY3D) &&
                wgf_body3d_set_type(floor_actor, WGF_BODY3D_TYPE_STATIC) &&
                wgf_body3d_set_shape(floor_actor, WGF_BODY3D_SHAPE_BOX, 200, 1, 200),
@@ -146,7 +146,7 @@ int main(void)
     expect(fabsf(at.y - 0.5f) < 0.05f && fabsf(at.x) < 0.01f, "at rest on the floor");
     expect(fabsf(wgf_body3d_get_velocity(ball).y) < 0.05f, "still");
     step(60);
-    expect(wgf_body3d_is_sleeping(ball) && !wgf_body3d_is_sleeping(floor_actor) && !wgf_body3d_is_sleeping(stage),
+    expect(wgf_body3d_is_sleeping(ball) && !wgf_body3d_is_sleeping(floor_actor) && !wgf_body3d_is_sleeping(layer),
            "still for a while: asleep; a static body, and no body, are not");
 
     /* placed somewhere new by the application, and pushed */
@@ -161,7 +161,7 @@ int main(void)
     expect(fabsf(wgf_body3d_get_velocity(ball).z) < 1e-4f, "its velocity set");
 
     /* a sensor, telling both */
-    gate = put(stage, -6, 2, 0);
+    gate = put(layer, -6, 2, 0);
     wgf_actor_add_component(gate, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(gate, WGF_BODY3D_TYPE_SENSOR);
     wgf_body3d_set_shape(gate, WGF_BODY3D_SHAPE_BOX, 2, 1, 2);
@@ -216,7 +216,7 @@ int main(void)
 
     /* a shape off its actor, a center of mass off its shape, a setting taken at once */
     {
-        const wgf_actor_t tipper = put(stage, -20, 0.5f, 0), slider = put(stage, -30, 0.5f, 0);
+        const wgf_actor_t tipper = put(layer, -20, 0.5f, 0), slider = put(layer, -30, 0.5f, 0);
         wgf_quat_t before;
         wgf_actor_add_component(tipper, WGF_COMPONENT_BODY3D);
         expect(wgf_body3d_set_mass_offset(tipper, 0.8f, 0, 0) && wgf_body3d_get_mass_offset(tipper).x == 0.8f &&
@@ -239,7 +239,7 @@ int main(void)
     }
 
     /* a kinematic body moved by the application, pushing */
-    pusher = put(stage, 10, 0.5f, 0);
+    pusher = put(layer, 10, 0.5f, 0);
     wgf_actor_add_component(pusher, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(pusher, WGF_BODY3D_TYPE_KINEMATIC);
     wgf_actor_set_position(ball, 11.2f, 0.5f, 0);
@@ -270,7 +270,7 @@ int main(void)
            "a static body: refused");
 
     /* a car */
-    car = put(stage, 0, 1, 20);
+    car = put(layer, 0, 1, 20);
     wgf_actor_add_component(car, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_shape(car, WGF_BODY3D_SHAPE_BOX, 1.8f, 0.6f, 4);
     wgf_body3d_set_mass(car, 1200);
@@ -345,8 +345,8 @@ int main(void)
         while (wgf_resource_get_status(scene) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0) {
             wgf_core_priv_update();
         }
-        expect(wgf_scene_instantiate(scene, stage) == 1, "a scene's car");
-        made = wgf_stage3d_find(stage, "car");
+        expect(wgf_scene_instantiate(scene, layer) == 1, "a scene's car");
+        made = wgf_layer3d_find(layer, "car");
         expect(wgf_actor_has_component(made, WGF_COMPONENT_BODY3D) && wgf_body3d_get_mass(made) == 1200.0f &&
                    wgf_body3d_get_layer(made) == 2 && wgf_body3d_get_damping(made).y == 0.2f,
                "its body as the line specifies");
@@ -392,7 +392,7 @@ int main(void)
         file = wgf_mesh_create("models/deck.gltf");
         deck = wgf_model_create(file);
         wgf_resource_release(file);
-        wgf_actor_set_parent(deck, stage);
+        wgf_actor_set_parent(deck, layer);
         wgf_actor_set_position(deck, -60, 3, -60); /* clear of the rest */
         expect(wgf_actor_add_component(deck, WGF_COMPONENT_BODY3D) &&
                    wgf_body3d_set_type(deck, WGF_BODY3D_TYPE_STATIC) &&
@@ -403,8 +403,8 @@ int main(void)
         while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
             wgf_core_priv_update();
         expect(wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_READY, "the file loaded");
-        on_deck = put(stage, -40, 6, -60);
-        beside = put(stage, -60, 6, -60); /* where the file's mesh would be, unplaced */
+        on_deck = put(layer, -40, 6, -60);
+        beside = put(layer, -60, 6, -60); /* where the file's mesh would be, unplaced */
         wgf_actor_add_component(on_deck, WGF_COMPONENT_BODY3D);
         wgf_body3d_set_shape(on_deck, WGF_BODY3D_SHAPE_SPHERE, 0.5f, 0, 0);
         wgf_actor_add_component(beside, WGF_COMPONENT_BODY3D);
@@ -448,7 +448,7 @@ int main(void)
         wgf_actor_t pile[BOXES], ground;
         uint32_t seed = 12345u, hash = 2166136261u;
         int b, k;
-        ground = put(stage, 300, -0.5f, 0);
+        ground = put(layer, 300, -0.5f, 0);
         wgf_actor_add_component(ground, WGF_COMPONENT_BODY3D);
         wgf_body3d_set_type(ground, WGF_BODY3D_TYPE_STATIC);
         wgf_body3d_set_shape(ground, WGF_BODY3D_SHAPE_BOX, 40, 1, 40);
@@ -456,7 +456,7 @@ int main(void)
             float yaw;
             seed = seed * 1664525u + 1013904223u;
             yaw = ((float)(seed >> 8) / 16777216.0f - 0.5f) * 0.4f;
-            pile[b] = put(stage, 300 + (float)(b % SIDE) * 0.65f, 3 + (float)(b / (SIDE * SIDE)) * 0.65f,
+            pile[b] = put(layer, 300 + (float)(b % SIDE) * 0.65f, 3 + (float)(b / (SIDE * SIDE)) * 0.65f,
                           (float)((b / SIDE) % SIDE) * 0.65f);
             wgf_actor_set_rotation(pile[b], 0, yaw, 0);
             wgf_actor_add_component(pile[b], WGF_COMPONENT_BODY3D);
@@ -488,10 +488,10 @@ int main(void)
     {
         const wgf_mesh_t file = wgf_mesh_create("models/deck.gltf");
         const wgf_actor_t scaled = wgf_model_create(file);
-        const wgf_actor_t on_scaled = put(stage, -152, 9, -60);
+        const wgf_actor_t on_scaled = put(layer, -152, 9, -60);
         const double start = wgf_time_get_seconds();
         wgf_resource_release(file);
-        wgf_actor_set_parent(scaled, stage);
+        wgf_actor_set_parent(scaled, layer);
         wgf_actor_set_position(scaled, -200, 10, -60);
         wgf_actor_set_scale(scaled, 2, 2, 2);
         wgf_actor_add_component(scaled, WGF_COMPONENT_BODY3D);
@@ -506,8 +506,8 @@ int main(void)
                "a scaled root's mesh body scaled with it: a ball rests where only the scaled deck reaches");
     }
     { /* queries, contacts, and a character, at x 60 and beyond on the floor */
-        const wgf_actor_t pillar = put(stage, 60, 1, 5), drop = put(stage, 64, 3, 0), walker = put(stage, 70, 3, 0);
-        const wgf_actor_t wall = put(stage, 74, 1, 0);
+        const wgf_actor_t pillar = put(layer, 60, 1, 5), drop = put(layer, 64, 3, 0), walker = put(layer, 70, 3, 0);
+        const wgf_actor_t wall = put(layer, 74, 1, 0);
         wgf_actor_t found[8];
         float hits[7 * 8];
         int n;

@@ -138,7 +138,7 @@ WGF_API wgf_actor_t wgf_prefab_spawn(wgf_prefab_t prefab, wgf_actor_t parent);
 /* Makes one tree of the prefab, as wgf_prefab_spawn does, with its top actor placed and turned.
  *
  * - The top actor is placed at `x`, `y`, `z` in `parent`'s space.
- * - It is turned `angle` radians about its stage's up axis: y on a 3D stage, z otherwise.
+ * - It is turned `angle` radians about its layer's up axis: y on a 3D layer, z otherwise.
  * - Its other angles and its scale are the prefab's.
  *
  * The actor is then snapped, so it is drawn there from its first frame. Whatever it bursts as

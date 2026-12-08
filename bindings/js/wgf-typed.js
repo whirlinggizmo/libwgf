@@ -1695,6 +1695,78 @@ export const Keyboard = Object.freeze({
     // wgf: call wgf_keyboard_get_last_pressed
     getLastPressed: raw.wgf_keyboard_get_last_pressed,
 });
+// wgf: typed Layer2d
+export const Layer2d = Object.freeze({
+    // wgf: call wgf_layer2d_create
+    create: raw.wgf_layer2d_create,
+    // wgf: call wgf_layer2d_draw
+    draw: raw.wgf_layer2d_draw,
+    // wgf: call wgf_layer2d_set_camera
+    setCamera: raw.wgf_layer2d_set_camera,
+    // wgf: call wgf_layer2d_get_camera
+    getCamera: raw.wgf_layer2d_get_camera,
+    // wgf: call wgf_layer2d_world_to_screen
+    worldToScreen: raw.wgf_layer2d_world_to_screen,
+    // wgf: call wgf_layer2d_screen_to_world
+    screenToWorld: raw.wgf_layer2d_screen_to_world,
+    // wgf: call wgf_layer2d_pick
+    pick: raw.wgf_layer2d_pick,
+    // wgf: call wgf_layer2d_find
+    find: raw.wgf_layer2d_find,
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
+});
+// wgf: typed Layer3d
+export const Layer3d = Object.freeze({
+    // wgf: call wgf_layer3d_create
+    create: raw.wgf_layer3d_create,
+    // wgf: call wgf_layer3d_draw
+    draw: raw.wgf_layer3d_draw,
+    // wgf: call wgf_layer3d_draw_with
+    drawWith: raw.wgf_layer3d_draw_with,
+    // wgf: call wgf_layer3d_set_camera
+    setCamera: raw.wgf_layer3d_set_camera,
+    // wgf: call wgf_layer3d_get_camera
+    getCamera: raw.wgf_layer3d_get_camera,
+    // wgf: call wgf_layer3d_find
+    find: raw.wgf_layer3d_find,
+    // wgf: call wgf_layer3d_pick
+    pick: raw.wgf_layer3d_pick,
+    // wgf: call wgf_layer3d_pick_ray
+    pickRay: raw.wgf_layer3d_pick_ray,
+    // wgf: call wgf_layer3d_set_ambient
+    setAmbient: raw.wgf_layer3d_set_ambient,
+    // wgf: call wgf_layer3d_get_ambient_color
+    getAmbientColor: raw.wgf_layer3d_get_ambient_color,
+    // wgf: call wgf_layer3d_get_ambient_intensity
+    getAmbientIntensity: raw.wgf_layer3d_get_ambient_intensity,
+    // wgf: call wgf_layer3d_set_tonemap
+    setTonemap: raw.wgf_layer3d_set_tonemap,
+    // wgf: call wgf_layer3d_get_tonemap
+    getTonemap: raw.wgf_layer3d_get_tonemap,
+    // wgf: call wgf_layer3d_get_exposure
+    getExposure: raw.wgf_layer3d_get_exposure,
+    // wgf: call wgf_layer3d_set_environment
+    setEnvironment: raw.wgf_layer3d_set_environment,
+    // wgf: call wgf_layer3d_get_environment
+    getEnvironment: raw.wgf_layer3d_get_environment,
+    // wgf: call wgf_layer3d_get_environment_intensity
+    getEnvironmentIntensity: raw.wgf_layer3d_get_environment_intensity,
+    // wgf: call wgf_layer3d_get_environment_rotation
+    getEnvironmentRotation: raw.wgf_layer3d_get_environment_rotation,
+    // wgf: call wgf_layer3d_set_background
+    setBackground: raw.wgf_layer3d_set_background,
+    // wgf: call wgf_layer3d_get_background
+    getBackground: raw.wgf_layer3d_get_background,
+    // wgf: call wgf_layer3d_get_background_blur
+    getBackgroundBlur: raw.wgf_layer3d_get_background_blur,
+    // wgf: call wgf_layer3d_set_culling
+    setCulling: raw.wgf_layer3d_set_culling,
+    // wgf: call wgf_layer3d_is_culling
+    isCulling: raw.wgf_layer3d_is_culling,
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
+});
 // wgf: typed Lifetime
 export const Lifetime = Object.freeze({
     // wgf: call wgf_lifetime_set_seconds
@@ -2375,14 +2447,14 @@ export const Scene = Object.freeze({
 export const Screen = Object.freeze({
     // wgf: call wgf_screen_create
     create: raw.wgf_screen_create,
-    // wgf: call wgf_screen_add_stage
-    addStage: raw.wgf_screen_add_stage,
-    // wgf: call wgf_screen_remove_stage
-    removeStage: raw.wgf_screen_remove_stage,
-    // wgf: call wgf_screen_get_stage_count
-    getStageCount: raw.wgf_screen_get_stage_count,
-    // wgf: call wgf_screen_get_stage
-    getStage: raw.wgf_screen_get_stage,
+    // wgf: call wgf_screen_add_layer
+    addLayer: raw.wgf_screen_add_layer,
+    // wgf: call wgf_screen_remove_layer
+    removeLayer: raw.wgf_screen_remove_layer,
+    // wgf: call wgf_screen_get_layer_count
+    getLayerCount: raw.wgf_screen_get_layer_count,
+    // wgf: call wgf_screen_get_layer
+    getLayer: raw.wgf_screen_get_layer,
     // wgf: call wgf_screen_push
     push: raw.wgf_screen_push,
     // wgf: call wgf_screen_pop
@@ -2719,78 +2791,6 @@ export const SpriteBatch = Object.freeze({
     getAlphaMode: raw.wgf_sprite_batch_get_alpha_mode,
     // wgf: call wgf_sprite_batch_get_alpha_cutoff
     getAlphaCutoff: raw.wgf_sprite_batch_get_alpha_cutoff,
-    // wgf: call wgf_handle_is_alive
-    isAlive: raw.wgf_handle_is_alive,
-});
-// wgf: typed Stage2d
-export const Stage2d = Object.freeze({
-    // wgf: call wgf_stage2d_create
-    create: raw.wgf_stage2d_create,
-    // wgf: call wgf_stage2d_draw
-    draw: raw.wgf_stage2d_draw,
-    // wgf: call wgf_stage2d_set_camera
-    setCamera: raw.wgf_stage2d_set_camera,
-    // wgf: call wgf_stage2d_get_camera
-    getCamera: raw.wgf_stage2d_get_camera,
-    // wgf: call wgf_stage2d_world_to_screen
-    worldToScreen: raw.wgf_stage2d_world_to_screen,
-    // wgf: call wgf_stage2d_screen_to_world
-    screenToWorld: raw.wgf_stage2d_screen_to_world,
-    // wgf: call wgf_stage2d_pick
-    pick: raw.wgf_stage2d_pick,
-    // wgf: call wgf_stage2d_find
-    find: raw.wgf_stage2d_find,
-    // wgf: call wgf_handle_is_alive
-    isAlive: raw.wgf_handle_is_alive,
-});
-// wgf: typed Stage3d
-export const Stage3d = Object.freeze({
-    // wgf: call wgf_stage3d_create
-    create: raw.wgf_stage3d_create,
-    // wgf: call wgf_stage3d_draw
-    draw: raw.wgf_stage3d_draw,
-    // wgf: call wgf_stage3d_draw_with
-    drawWith: raw.wgf_stage3d_draw_with,
-    // wgf: call wgf_stage3d_set_camera
-    setCamera: raw.wgf_stage3d_set_camera,
-    // wgf: call wgf_stage3d_get_camera
-    getCamera: raw.wgf_stage3d_get_camera,
-    // wgf: call wgf_stage3d_find
-    find: raw.wgf_stage3d_find,
-    // wgf: call wgf_stage3d_pick
-    pick: raw.wgf_stage3d_pick,
-    // wgf: call wgf_stage3d_pick_ray
-    pickRay: raw.wgf_stage3d_pick_ray,
-    // wgf: call wgf_stage3d_set_ambient
-    setAmbient: raw.wgf_stage3d_set_ambient,
-    // wgf: call wgf_stage3d_get_ambient_color
-    getAmbientColor: raw.wgf_stage3d_get_ambient_color,
-    // wgf: call wgf_stage3d_get_ambient_intensity
-    getAmbientIntensity: raw.wgf_stage3d_get_ambient_intensity,
-    // wgf: call wgf_stage3d_set_tonemap
-    setTonemap: raw.wgf_stage3d_set_tonemap,
-    // wgf: call wgf_stage3d_get_tonemap
-    getTonemap: raw.wgf_stage3d_get_tonemap,
-    // wgf: call wgf_stage3d_get_exposure
-    getExposure: raw.wgf_stage3d_get_exposure,
-    // wgf: call wgf_stage3d_set_environment
-    setEnvironment: raw.wgf_stage3d_set_environment,
-    // wgf: call wgf_stage3d_get_environment
-    getEnvironment: raw.wgf_stage3d_get_environment,
-    // wgf: call wgf_stage3d_get_environment_intensity
-    getEnvironmentIntensity: raw.wgf_stage3d_get_environment_intensity,
-    // wgf: call wgf_stage3d_get_environment_rotation
-    getEnvironmentRotation: raw.wgf_stage3d_get_environment_rotation,
-    // wgf: call wgf_stage3d_set_background
-    setBackground: raw.wgf_stage3d_set_background,
-    // wgf: call wgf_stage3d_get_background
-    getBackground: raw.wgf_stage3d_get_background,
-    // wgf: call wgf_stage3d_get_background_blur
-    getBackgroundBlur: raw.wgf_stage3d_get_background_blur,
-    // wgf: call wgf_stage3d_set_culling
-    setCulling: raw.wgf_stage3d_set_culling,
-    // wgf: call wgf_stage3d_is_culling
-    isCulling: raw.wgf_stage3d_is_culling,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -3646,7 +3646,7 @@ export { Behavior } from "./wgf.js";
 // wgf: enum ActorDestroy
 export const ActorDestroy = Object.freeze({ DESTROY_CHILDREN: 0, KEEP_CHILDREN: 1 });
 // wgf: enum ActorKind
-export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, STAGE2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, STAGE3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15 });
+export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 3, CAMERA2D: 4, TEXT: 5, SHAPE2D: 6, EMITTER2D: 7, CAMERA3D: 8, LAYER3D: 9, LIGHT: 10, MODEL: 11, SHAPE3D: 12, EMITTER3D: 13, SPRITE_BATCH: 14, TILEMAP_LAYER: 15 });
 // wgf: enum AlphaMode
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
 // wgf: enum AssetCacheMode
@@ -3699,6 +3699,8 @@ export const InputState = Object.freeze({ UP: 0, PRESSED: 1, DOWN: 2, RELEASED: 
 export const Joint2dType = Object.freeze({ REVOLUTE: 0, DISTANCE: 1, PRISMATIC: 2, WHEEL: 3, WELD: 4 });
 // wgf: enum KeyboardKey
 export const KeyboardKey = Object.freeze({ NONE: 0, SPACE: 32, APOSTROPHE: 39, COMMA: 44, MINUS: 45, PERIOD: 46, SLASH: 47, KEY_0: 48, KEY_1: 49, KEY_2: 50, KEY_3: 51, KEY_4: 52, KEY_5: 53, KEY_6: 54, KEY_7: 55, KEY_8: 56, KEY_9: 57, SEMICOLON: 59, EQUAL: 61, A: 65, B: 66, C: 67, D: 68, E: 69, F: 70, G: 71, H: 72, I: 73, J: 74, K: 75, L: 76, M: 77, N: 78, O: 79, P: 80, Q: 81, R: 82, S: 83, T: 84, U: 85, V: 86, W: 87, X: 88, Y: 89, Z: 90, LEFT_BRACKET: 91, BACKSLASH: 92, RIGHT_BRACKET: 93, GRAVE_ACCENT: 96, WORLD_1: 161, WORLD_2: 162, ESCAPE: 256, ENTER: 257, TAB: 258, BACKSPACE: 259, INSERT: 260, DELETE: 261, RIGHT: 262, LEFT: 263, DOWN: 264, UP: 265, PAGE_UP: 266, PAGE_DOWN: 267, HOME: 268, END: 269, CAPS_LOCK: 280, SCROLL_LOCK: 281, NUM_LOCK: 282, PRINT_SCREEN: 283, PAUSE: 284, F1: 290, F2: 291, F3: 292, F4: 293, F5: 294, F6: 295, F7: 296, F8: 297, F9: 298, F10: 299, F11: 300, F12: 301, F13: 302, F14: 303, F15: 304, F16: 305, F17: 306, F18: 307, F19: 308, F20: 309, F21: 310, F22: 311, F23: 312, F24: 313, F25: 314, KP_0: 320, KP_1: 321, KP_2: 322, KP_3: 323, KP_4: 324, KP_5: 325, KP_6: 326, KP_7: 327, KP_8: 328, KP_9: 329, KP_DECIMAL: 330, KP_DIVIDE: 331, KP_MULTIPLY: 332, KP_SUBTRACT: 333, KP_ADD: 334, KP_ENTER: 335, KP_EQUAL: 336, LEFT_SHIFT: 340, LEFT_CONTROL: 341, LEFT_ALT: 342, LEFT_SUPER: 343, RIGHT_SHIFT: 344, RIGHT_CONTROL: 345, RIGHT_ALT: 346, RIGHT_SUPER: 347, MENU: 348 });
+// wgf: enum Layer3dTonemap
+export const Layer3dTonemap = Object.freeze({ NONE: 0, NEUTRAL: 1, ACES: 2 });
 // wgf: enum LightShadowFilter
 export const LightShadowFilter = Object.freeze({ HARD: 0, SOFT: 1, SOFTER: 2 });
 // wgf: enum LightType
@@ -3729,8 +3731,6 @@ export const SheetDirection = Object.freeze({ FORWARD: 0, BACKWARD: 1, PING_PONG
 export const SplineKind = Object.freeze({ LINEAR: 0, BASIS: 1, CATMULL_ROM: 2, BEZIER_QUADRATIC: 3, BEZIER_CUBIC: 4 });
 // wgf: enum SpriteFacing
 export const SpriteFacing = Object.freeze({ CAMERA: 0, CAMERA_FIXED_Y: 1, Y_UP: 2, FREE: 3 });
-// wgf: enum Stage3dTonemap
-export const Stage3dTonemap = Object.freeze({ NONE: 0, NEUTRAL: 1, ACES: 2 });
 // wgf: enum TextHalign
 export const TextHalign = Object.freeze({ LEFT: 0, CENTER: 1, RIGHT: 2 });
 // wgf: enum TextValign

@@ -44,7 +44,7 @@ Each libwgf example beside the nearest application of libwgt and of wgrender-c, 
 - <a id="note-gfx-model"></a>**gfx-model**: libwgf's is its own: the toy car (tools/gen_model.py), its parts found by name, under a camera that circles or flies; the references' is an animated character (libwgf's gfx-skinning) ([its header](../examples/c/gfx-model/main.c)).
 - <a id="note-gfx-materials"></a>**gfx-materials**: libwgf's spheres are generated and a gold torus stands where wgrender-c's animated character is ([its header](../examples/c/gfx-materials/main.c)).
 - <a id="note-gfx-lights"></a>**gfx-lights**: libwgf's models are generated capsules where wgrender-c's are animated characters, and its lit billboards don't have a normal map ([its header](../examples/c/gfx-lights/main.c)).
-- <a id="note-gfx-shaders"></a>**gfx-shaders**: libwgf's leaves out the logo's sprite effects (libwgt's sprite effects shader isn't ported, and a 2D stage's sprite doesn't use a material); the rest is libwgt's ([its header](../examples/c/gfx-shaders/main.c)).
+- <a id="note-gfx-shaders"></a>**gfx-shaders**: libwgf's leaves out the logo's sprite effects (libwgt's sprite effects shader isn't ported, and a 2D layer's sprite doesn't use a material); the rest is libwgt's ([its header](../examples/c/gfx-shaders/main.c)).
 - <a id="note-gfx-tilemap"></a>**gfx-tilemap**: libwgf's is its own: a Tiled map, its objects made actors from a scene's prefabs, a body sliding on its cells, and a painted trail; the references' is a map of sprites with coins the pointer picks ([its header](../examples/c/gfx-tilemap/main.c)).
 - <a id="note-asset-loading"></a>**asset-loading**: libwgf's loads textures and sounds of like weight where wgrender-c's loads models and environments ([its header](../examples/c/asset-loading/main.c)).
 
@@ -221,7 +221,7 @@ What a 2D mover and a crate cost (`tools/bench/measure_physics2d.py`, the applic
 | js:behaviors | 276.7 | 79.4 | 110.4 | 28.2 | 93.2 | 25.3 | 138.6 | 118.5 |
 | asset-fetch | 282.3 | 56.4 | 117.6 | 21.4 | 97.8 | 19.0 | 139.0 | 116.9 |
 | ecs-screens | 321.3 | 52.7 | 121.5 | 20.0 | 100.0 | 17.9 | 141.6 | 117.9 |
-| gfx-stage2d | 295.4 | 53.4 | 121.3 | 20.3 | 101.4 | 18.1 | 141.6 | 119.5 |
+| gfx-layer2d | 295.4 | 53.4 | 121.3 | 20.3 | 101.4 | 18.1 | 141.6 | 119.5 |
 | gfx-text3d | 311.7 | 53.5 | 128.2 | 20.3 | 106.6 | 18.1 | 148.5 | 124.7 |
 | gfx-heightmap | 453.5 | 49.6 | 129.7 | 18.9 | 100.9 | 16.9 | 148.6 | 117.8 |
 | gfx-particles | 320.0 | 53.4 | 129.5 | 20.3 | 107.9 | 18.0 | 149.8 | 125.9 |

@@ -4,7 +4,7 @@
 //
 // A part's tree (its joints and its skinned mesh) is created once its file is there. The
 // models with meshes in it are collected then (`nodes`), for the tint and the hit flash,
-// which are each model's own. A part swapped for another outfit's is created off the stage,
+// which are each model's own. A part swapped for another outfit's is created off the layer,
 // and put on once its tree is there, playing as the others do (Model.syncAnimation), so the
 // animation doesn't jump.
 import { Actor, ActorDestroy, ActorKind, Color, ColorStock, Mesh, Model } from "./wgf-typed.js";

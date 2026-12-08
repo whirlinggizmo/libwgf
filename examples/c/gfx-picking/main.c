@@ -21,15 +21,15 @@
 #include "wgf_resource.h"
 #include "wgf_shape2d.h"
 #include "wgf_sprite.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_trig.h"
 #include "wgf_window.h"
 
-/* Picking and the pointer: click 3D models and 2D sprites to select them. A 3D stage of
+/* Picking and the pointer: click 3D models and 2D sprites to select them. A 3D layer of
  * shapes and an animated robot (Quaternius's, skinned: picked as it is posed this frame),
- * each hit by its triangles through the camera (wgf_stage3d_pick, through the pointer,
+ * each hit by its triangles through the camera (wgf_layer3d_pick, through the pointer,
  * wgf_pointer.h): the one under the pointer drawn in wires, a click selecting it (gold).
  * Over it, a HUD of rounded-rectangle panels (wgf_draw_rectangle_rounded, a 2D shape's
  * corner radius) and bunnies hit only where their texels show (wgf_sprite_set_pick_alpha):
@@ -64,11 +64,11 @@ static void init(void *user)
     wgf_asset_set_host("../assets");
     wgf_render_set_clear_color(wgf_color_make(34, 40, 52, 255));
 
-    g.world = wgf_stage3d_create();
+    g.world = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_actor_set_parent(g.camera, g.world);
-    wgf_stage3d_set_camera(g.world, g.camera);
-    wgf_stage3d_set_ambient(g.world, WGF_COLOR_WHITE, 0.35f);
+    wgf_layer3d_set_camera(g.world, g.camera);
+    wgf_layer3d_set_ambient(g.world, WGF_COLOR_WHITE, 0.35f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0, 1, 0);
     wgf_light_set_intensity(sun, 2.5f);
@@ -100,7 +100,7 @@ static void init(void *user)
     }
 
     /* the HUD: two rounded buttons, and bunnies hit only where they show */
-    g.hud = wgf_stage2d_create();
+    g.hud = wgf_layer2d_create();
     bunny = wgf_texture_create("textures/wabbit_alpha.png");
     for (i = 0; i < BUNNIES; i++) {
         g.bunnies[i] = wgf_sprite_create(bunny);
@@ -205,9 +205,9 @@ static void frame(void *user)
 
     place_hud(vw, vh);
 
-    wgf_stage3d_draw(g.world);
+    wgf_layer3d_draw(g.world);
     /* the world under the pointer, picked here too: its point marked, the hovered model in wires */
-    under = wgf_input_is_pointer_captured() ? 0 : wgf_stage3d_pick(g.world, at.x, at.y, hit, 8);
+    under = wgf_input_is_pointer_captured() ? 0 : wgf_layer3d_pick(g.world, at.x, at.y, hit, 8);
     if (wgf_draw_begin_3d(g.camera)) {
         wgf_draw_grid(12, 1.0f, wgf_color_make(70, 80, 96, 255));
         if (hovered != 0 && wgf_actor_get_kind(hovered) == WGF_ACTOR_KIND_MODEL) {
@@ -241,7 +241,7 @@ static void frame(void *user)
     snprintf(line, sizeof(line), "clicks: %d   drag the background to turn%s", g.clicks,
              wgf_app_can_quit() ? "   ESC: quit" : "");
     wgf_draw_text(0, line, 28, 78, 16, wgf_color_make(150, 160, 180, 255));
-    wgf_stage2d_draw(g.hud);
+    wgf_layer2d_draw(g.hud);
     wgf_draw_text(0, "select all", 54, vh - 54, 18, WGF_COLOR_WHITE);
     wgf_draw_text(0, "select none", 218, vh - 54, 18, WGF_COLOR_WHITE);
 }

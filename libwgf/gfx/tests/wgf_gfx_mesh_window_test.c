@@ -11,7 +11,7 @@
 #include "wgf_mesh.h"
 #include "wgf_model.h"
 #include "wgf_render.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* A mesh created from numbers, in a window (tools/run_in_xvfb.py, OpenGL on a virtual
@@ -21,7 +21,7 @@
  * drawn in its new place and color, the clear color where the red one was. */
 
 static int failures;
-static wgf_actor_t stage;
+static wgf_actor_t layer;
 static wgf_mesh_t mesh;
 
 static void expect_pixel(int x, int y, wgf_color_t color, int slack, const char *what)
@@ -41,7 +41,7 @@ static void draw_frame(void)
 {
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
 }
 
@@ -108,12 +108,12 @@ int main(void)
 
     wgf_window_set_size(64, 32);
     wgf_render_set_clear_color(WGF_COLOR_DARKGRAY);
-    stage = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(stage, WGF_STAGE3D_TONEMAP_NONE, 0.0f);
+    layer = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0.0f);
     camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(camera, 0.9f);
     wgf_actor_set_position(camera, 0.0f, 0.0f, 5.0f);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
 
     put_square(positions, 0, -3.0f);
     put_square(positions, 1, 1.0f);
@@ -128,7 +128,7 @@ int main(void)
     wgf_material_set_color(white, "base_color", WGF_COLOR_WHITE);
     model = wgf_model_create(mesh);
     wgf_model_set_material(model, 0, white);
-    wgf_actor_set_parent(model, stage);
+    wgf_actor_set_parent(model, layer);
 
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;

@@ -1,9 +1,9 @@
-// The three screens. Each is a behavior on its screen's actor: it builds the screen's 2D stage,
+// The three screens. Each is a behavior on its screen's actor: it builds the screen's 2D layer,
 // hears when its screen comes to the top (onScreenEnter) or leaves it (onScreenExit), and works
-// each frame it isn't frozen (onFrame). Every actor of a screen hangs under its 2D stage, so the
+// each frame it isn't frozen (onFrame). Every actor of a screen hangs under its 2D layer, so the
 // screen switches, pauses, and draws them together.
 import {
-    Actor, App, Behavior, Color, ColorStock, Easing, Probe, Screen, Shape2d, Stage2d, Text, TextHalign, TextValign,
+    Actor, App, Behavior, Color, ColorStock, Easing, Probe, Screen, Shape2d, Layer2d, Text, TextHalign, TextValign,
     Tween,
 } from "./wgf-typed.js";
 
@@ -11,12 +11,12 @@ export const WIDTH = 800;
 export const HEIGHT = 450;
 const CX = WIDTH / 2;
 
-// A screen's behavior: it creates the screen's 2D stage, and places shapes and text on it.
+// A screen's behavior: it creates the screen's 2D layer, and places shapes and text on it.
 class ScreenBehavior extends Behavior {
     constructor(screen, ...rest) {
         super(screen, ...rest);
-        this.stage = Stage2d.create();
-        Screen.addStage(screen, this.stage);
+        this.layer = Layer2d.create();
+        Screen.addLayer(screen, this.layer);
     }
 
     rect(x, y, width, height, color) {
@@ -35,7 +35,7 @@ class ScreenBehavior extends Behavior {
     place(shape, x, y, color) {
         Shape2d.setColor(shape, color);
         Actor.setPosition(shape, x, y, 0);
-        Actor.setParent(shape, this.stage);
+        Actor.setParent(shape, this.layer);
         return shape;
     }
 
@@ -47,7 +47,7 @@ class ScreenBehavior extends Behavior {
         Text.setColor(text, color);
         Text.setAlign(text, TextHalign.CENTER, TextValign.MIDDLE);
         Actor.setPosition(text, x, y, 0);
-        Actor.setParent(text, this.stage);
+        Actor.setParent(text, this.layer);
         return text;
     }
 }
@@ -103,7 +103,7 @@ const METER_WIDTH = 300;
 // The play screen: a ball bouncing and a block gliding, each on a tween that loops for ever,
 // and a charge meter filled by a number's tween read each frame.
 //
-// When the pause screen covers play, the screen stack pauses play and its stage. The tweens
+// When the pause screen covers play, the screen stack pauses play and its layer. The tweens
 // of actors on it freeze with them, and so does this behavior: its onFrame isn't called.
 // A number's tween doesn't belong to an actor, so this pauses it.
 export class Play extends ScreenBehavior {

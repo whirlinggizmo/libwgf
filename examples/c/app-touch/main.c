@@ -4,7 +4,7 @@
 
 #include "wgf_app.h"
 #include "wgf_asset.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_input.h"
@@ -42,7 +42,7 @@
 #define FINGERS 8
 
 static struct {
-    wgf_actor_t stage, logo, coin;
+    wgf_actor_t layer, logo, coin;
     float logo_x, logo_y, logo_scale, logo_rotation;
     float lifted[FINGERS][3]; /* x, y, fade (1 down to 0) where a finger lifted */
     wgf_color_t colors[FINGERS];
@@ -99,7 +99,7 @@ static void frame(void *user)
         }
     }
 
-    wgf_stage2d_draw(g.stage);
+    wgf_layer2d_draw(g.layer);
     for (i = 0; i < FINGERS; i++) {
         if (g.lifted[i][2] > 0.0f) {
             wgf_draw_circle_lines(g.lifted[i][0], g.lifted[i][1], RING * (2.0f - g.lifted[i][2]), 1,
@@ -138,13 +138,13 @@ static void init(void *user)
     logo_texture = wgf_texture_create(LOGO_PATH);
     tiles = wgf_texture_create(TILES_PATH);
     wgf_render_set_clear_color(wgf_color_make(22, 25, 33, 255));
-    g.stage = wgf_stage2d_create();
-    wgf_pointer_set_interactive(g.stage, true);
+    g.layer = wgf_layer2d_create();
+    wgf_pointer_set_interactive(g.layer, true);
 
     g.logo = wgf_sprite_create(logo_texture);
     wgf_sprite_set_size(g.logo, 240, 240);
     wgf_actor_set_pickable(g.logo, false); /* the pointer drags the coin, not the logo */
-    wgf_actor_set_parent(g.logo, g.stage);
+    wgf_actor_set_parent(g.logo, g.layer);
     g.logo_x = (float)wgf_window_get_width() * 0.5f;
     g.logo_y = (float)wgf_window_get_height() * 0.45f;
     g.logo_scale = 1.0f;
@@ -154,7 +154,7 @@ static void init(void *user)
     wgf_sprite_set_source(g.coin, 42, 22, 16, 16); /* the coin, in the tile sheet (wgrender tools/gen_tiles.py) */
     wgf_sprite_set_size(g.coin, COIN, COIN);
     wgf_actor_set_position(g.coin, (float)wgf_window_get_width() * 0.5f, (float)wgf_window_get_height() * 0.8f, 0);
-    wgf_actor_set_parent(g.coin, g.stage);
+    wgf_actor_set_parent(g.coin, g.layer);
 
     /* the sprites retain their textures */
     wgf_resource_release(logo_texture);

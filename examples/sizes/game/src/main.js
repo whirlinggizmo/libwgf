@@ -15,7 +15,7 @@ import createWgfHost from "./wgf-host.js";
 import { Actor, App, Asset, Camera2d, Camera3d, Collide2d, Collide3d, Color, ColorStock, Debug, Draw, Font, Fs,
     FsTask, FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, Keyboard, KeyboardKey, Light, LightType, Loop,
     Material, Mesh, Model, Mouse, MouseButton, Presentation, PresentationMode, Random, Render, Resource, Shader,
-    Sheet, SheetDirection, Sound, Sprite, Stage2d, Stage3d, Text, Texture, Touch, Voice, Window,
+    Sheet, SheetDirection, Sound, Sprite, Layer2d, Layer3d, Text, Texture, Touch, Voice, Window,
     attach } from "./wgf-typed.js";
 
 const host = await createWgfHost({
@@ -37,14 +37,14 @@ function init() {
     Asset.setHost("assets");
     Render.setClearColor(Color.get(ColorStock.BLACK));
 
-    // 3D: a lit stage, the hero on it
+    // 3D: a lit layer, the hero on it
     camera = Camera3d.create();
     Actor.setPosition(camera, 6, 4, 6);
     Actor.lookAt(camera, 0, 1.5, 0, 0, 1, 0);
-    world = Stage3d.create();
-    Stage3d.setCamera(world, camera);
+    world = Layer3d.create();
+    Layer3d.setCamera(world, camera);
     Actor.setParent(camera, world);
-    Stage3d.setAmbient(world, Color.get(ColorStock.WHITE), 0.3);
+    Layer3d.setAmbient(world, Color.get(ColorStock.WHITE), 0.3);
     const sun = Light.create(LightType.POINT);
     Actor.setPosition(sun, 2, 4, 2);
     Light.setIntensity(sun, 20);
@@ -64,11 +64,11 @@ function init() {
     Render.addEffect(effect);
 
     // 2D: tiles and a sprite from a sheet under a 2D camera, then the text
-    overlay = Stage2d.create();
+    overlay = Layer2d.create();
     const camera2d = Camera2d.create();
     Camera2d.setZoom(camera2d, 1);
     Actor.setParent(camera2d, overlay);
-    Stage2d.setCamera(overlay, camera2d);
+    Layer2d.setCamera(overlay, camera2d);
     tile = Sprite.create(Texture.create("textures/hex_tiles.png"));
     Sprite.setSource(tile, 0, 0, 32, 32);
     Sprite.setPivot(tile, 0, 0);
@@ -163,7 +163,7 @@ function frame() {
     // the world into the target; the target to the screen, through the effect
     Material.setFloat(effect, "flicker", 0.05 + 0.05 * Math.sin(time * 6)); // driven by time, as helix's wave shader is
     if (Render.beginTarget(target)) {
-        Stage3d.draw(world);
+        Layer3d.draw(world);
         Draw.begin3d(camera);
         Draw.grid(20, 1, Color.get(ColorStock.GRAY));
         Draw.sphere(coinX, 0.5, coinZ, 0.5, Color.get(ColorStock.GOLD));
@@ -177,7 +177,7 @@ function frame() {
     if (Collide2d.rectRect(pointer.x - 416, pointer.y - 241, 32, 32, -400, 193, 32, 32, hit))
         Draw.rectangleLines(pointer.x - 16, pointer.y - 16, 32, 32, 2, Color.get(ColorStock.RED));
     Text.setString(scoreText, `Score ${score}`);
-    Stage2d.draw(overlay);
+    Layer2d.draw(overlay);
     Draw.text(0, `Best ${best}`, 20, 60, 20, Color.get(ColorStock.LIGHTGRAY));
 }
 

@@ -928,7 +928,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             else if (strcmp(key, "facing") == 0) wgf_text_set_facing(actor, (wgf_sprite_facing_t)(int)v->n[0]);
             else wgf_text_set_align(actor, (wgf_text_halign_t)(int)v->n[0], (wgf_text_valign_t)(int)v->n[1]);
             break;
-        case KIND + WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: a model wasn't made without one */
+        case KIND + WGF_ACTOR_KIND_MODEL: { /* through a layer's hooks: a model wasn't made without one */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             float params[4];
             int i;
@@ -1030,7 +1030,7 @@ static void apply_thing(const wgf_ecs_priv_scene_data_t *data, const thing_t *th
 }
 
 /* An actor of a block's kind (its own kind line's, or its prefab's): a plain actor for none,
- * and for a model before any stage is made (logged by the hooks' absence). */
+ * and for a model before any layer is made (logged by the hooks' absence). */
 static wgf_actor_t make_kind(const wgf_ecs_priv_scene_data_t *data, int thing)
 {
     const int kind = kind_of(data, thing);
@@ -1047,10 +1047,10 @@ static wgf_actor_t make_kind(const wgf_ecs_priv_scene_data_t *data, int thing)
                           "features; C: call wgf_emitter2d_create): a plain actor made in its place");
             return wgf_actor_create();
         }
-        case WGF_ACTOR_KIND_MODEL: { /* through a stage's hooks: an application with no stage doesn't link 3D */
+        case WGF_ACTOR_KIND_MODEL: { /* through a layer's hooks: an application with no layer doesn't link 3D */
             const wgf_gfx_priv_model_hooks_t *hooks = wgf_gfx_priv_get_model_hooks();
             if (hooks != NULL) return hooks->create();
-            wgf_log_warn("wgf_scene: a model is drawn on a stage: make one first (a plain actor created in its place)");
+            wgf_log_warn("wgf_scene: a model is drawn on a layer: make one first (a plain actor created in its place)");
             return wgf_actor_create();
         }
         default: return wgf_actor_create();
@@ -1154,7 +1154,7 @@ static wgf_actor_t make(const wgf_ecs_priv_scene_data_t *data, int thing, wgf_ac
     make_children_of(data, thing, actor, depth);
     if (depth == 0 && placement.set) {
         wgf_vec3_t angles = wgf_actor_get_rotation(actor);
-        if (wgf_gfx_priv_actor_get_root_type(actor) == WGF_ACTOR_KIND_STAGE3D) {
+        if (wgf_gfx_priv_actor_get_root_type(actor) == WGF_ACTOR_KIND_LAYER3D) {
             angles.y = placement.angle;
         } else {
             angles.z = placement.angle;

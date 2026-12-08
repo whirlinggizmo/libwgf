@@ -6,7 +6,7 @@
 
 #include "actor/wgf_gfx_actor_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_load_priv.h"
 #include "wgf_core_part_priv.h"
@@ -27,8 +27,8 @@
  * and vs_particle works out where it is, how big, what color, and how turned from its age;
  * the CPU only spawns, and drops the dead from the front of each emitter's ring. Each
  * emitter draws with one instanced draw of its live window, copied into the frame's
- * particle buffer: on a 2D stage, a command among the frame's immediate mode
- * (wgf_gfx_render_commands.c); on a 3D stage, an item of its draw (wgf_gfx_stage3d.c).
+ * particle buffer: on a 2D layer, a command among the frame's immediate mode
+ * (wgf_gfx_render_commands.c); on a 3D layer, an item of its draw (wgf_gfx_layer3d.c).
  *
  * libwgf's own: an emitter's velocity is turned by its actor's world rotation (milestone
  * 1's 2D emitter's, a ship's exhaust leaving its back); its default seed is drawn from
@@ -63,7 +63,7 @@ enum {
 };
 
 /* A lingering emitter's particles, its actor destroyed: made an actor of its own again at
- * the next update, under the stage it was on, where it was. */
+ * the next update, under the layer it was on, where it was. */
 typedef struct lingering_t {
     wgf_gfx_priv_emitter_t *emitter;
     wgf_actor_t root;
@@ -85,7 +85,7 @@ static struct {
     int draw_count, draw_capacity;
     int last_draw_count; /* the last ended frame's */
     wgf_actor_t *emitters; /* every emitter actor, to update */
-    wgf_actor_t *roots;    /* the stage each was under at the last update (0: none) */
+    wgf_actor_t *roots;    /* the layer each was under at the last update (0: none) */
     int emitter_count, emitter_capacity;
     lingering_t *lingering;
     int lingering_count, lingering_capacity;
@@ -228,7 +228,7 @@ static wgf_vec3_t spawn_offset(wgf_gfx_priv_emitter_t *e)
 }
 
 /* The axis a new particle orbits: the emitter's velocity's direction, turned as its actor
- * is (up, turned, when it doesn't have one); on a 2D stage, +z, so clockwise on screen. */
+ * is (up, turned, when it doesn't have one); on a 2D layer, +z, so clockwise on screen. */
 static wgf_vec3_t orbit_axis(const wgf_gfx_priv_emitter_t *e)
 {
     const wgf_vec3_t v = e->velocity;
@@ -395,7 +395,7 @@ static bool enabled_in_tree(wgf_actor_t actor)
     return !wgf_gfx_priv_actor_is_paused_in_tree(actor);
 }
 
-/* The top of `actor`'s tree: its stage, when it is on one. */
+/* The top of `actor`'s tree: its layer, when it is on one. */
 static wgf_actor_t root_of(wgf_actor_t actor)
 {
     wgf_actor_t parent;
@@ -464,7 +464,7 @@ static void emitter_free(wgf_gfx_priv_emitter_t *e)
 }
 
 /* An emitter actor let go of: its emitter freed, or, lingering with particles alive on a
- * stage, retained for the next update to provide an actor of its own. */
+ * layer, retained for the next update to provide an actor of its own. */
 static void free_actor(wgf_actor_t actor, wgf_gfx_priv_actor_t *actor_ptr)
 {
     wgf_gfx_priv_emitter_t *e = actor_ptr->as.emitter;
@@ -560,7 +560,7 @@ wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d)
     return actor;
 }
 
-/* The lingering emitters given actors of their own, each under the stage it was on, where
+/* The lingering emitters given actors of their own, each under the layer it was on, where
  * it was, ending once its particles are done. */
 static void adopt_lingering(void)
 {
@@ -572,7 +572,7 @@ static void adopt_lingering(void)
                                                                            : WGF_ACTOR_KIND_EMITTER3D)
                                       : 0;
         wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
-        if (actor_ptr == NULL || !listed(actor)) { /* its stage gone, or no room: its particles go */
+        if (actor_ptr == NULL || !listed(actor)) { /* its layer gone, or no room: its particles go */
             if (actor_ptr != NULL) wgf_actor_destroy(actor, WGF_ACTOR_DESTROY_CHILDREN);
             emitter_free(e);
             continue;
@@ -783,7 +783,7 @@ bool wgf_gfx_priv_emitter_burst_place(wgf_actor_t actor, int count, wgf_vec3_t a
     wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_place(actor);
     if (e == NULL) return false;
     /* a local emitter's place is in its own space, as Godot's emit_particle and Unity's Emit
-       accept it: moved, turned, and scaled by the actor, then born there in the stage */
+       accept it: moved, turned, and scaled by the actor, then born there in the layer */
     if (e->local && isfinite(at.x) && isfinite(at.y) && isfinite(at.z)) {
         at = wgf_mat4_transform_point(wgf_gfx_priv_actor_get_world_matrix(actor), at);
     }
@@ -1230,9 +1230,9 @@ static void stop(void)
 
 /* ------------------------------------------------------------- the part ---- */
 
-/* On a 2D stage: the particles in the stage's units, through its view and the frame's 2D
+/* On a 2D layer: the particles in the layer's units, through its view and the frame's 2D
  * projection, a command among the frame's immediate mode. The quads' right and up are the
- * screen's, read back into the stage's units. */
+ * screen's, read back into the layer's units. */
 static void draw_2d(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *placed,
                     const wgf_mat4_t *view)
 {
@@ -1247,8 +1247,8 @@ static void draw_2d(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, co
     if (index >= 0) wgf_gfx_priv_render_add_command(wgf_gfx_priv_emitter_draw, index);
 }
 
-/* On a 3D stage, through its hook: the particles recorded, and their alpha mode, which
- * specifies where among the stage's parts they are drawn. */
+/* On a 3D layer, through its hook: the particles recorded, and their alpha mode, which
+ * specifies where among the layer's parts they are drawn. */
 static int record_3d(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y, int *mode)
 {
     const wgf_gfx_priv_emitter_t *e = wgf_gfx_priv_emitter_of_at(actor, false, NULL);
@@ -1267,7 +1267,7 @@ static wgf_core_priv_part_t part = {.name = "particles",
                                     .end_frame = end_frame,
                                     .stop = stop};
 static const wgf_gfx_priv_actor_kind_t kind_2d = {free_actor, draw_2d, NULL, NULL, NULL};
-static const wgf_gfx_priv_actor_kind_t kind_3d = {free_actor, NULL, NULL, NULL, NULL}; /* a 3D stage draws its own */
+static const wgf_gfx_priv_actor_kind_t kind_3d = {free_actor, NULL, NULL, NULL, NULL}; /* a 3D layer draws its own */
 
 /* The first emitter: particles join the frame, and freeing and drawing actors. */
 static void install(void)

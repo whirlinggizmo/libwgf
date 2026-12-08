@@ -16,9 +16,9 @@ extern "C" {
 /* Screens and scene flow: a game as a stack of screens, such as a title, play, a pause menu,
  * and game over. There isn't a callback.
  *
- * A screen is an actor, and your game's behaviors for it go on it. Its stages, 2D and 3D, are
- * added to it in the order they draw. Stages are always roots: they belong to the screen
- * without being its children. Every other actor of the screen hangs under its stages.
+ * A screen is an actor, and your game's behaviors for it go on it. Its layers, 2D and 3D, are
+ * added to it in the order they draw. Layers are always roots: they belong to the screen
+ * without being its children. Every other actor of the screen hangs under its layers.
  *
  * The stack:
  * - push places a screen on top.
@@ -26,16 +26,16 @@ extern "C" {
  * - replace swaps the top screen for another.
  *
  * The top screen runs. The screens under it run or pause:
- * - A screen under one that pauses (the default) is paused, with its stages
+ * - A screen under one that pauses (the default) is paused, with its layers
  *   (wgf_actor_set_paused: drawn, but stopped).
  * - A screen under one that doesn't pause, such as a HUD laid over play, runs on.
- * - What a paused screen's stages contain waits with them: their actors' motion, behaviors, and
- *   tweens. A number's tween (wgf_tween_create) doesn't belong to a stage, and runs on.
- * - A screen off the stack is switched off and paused, with its stages (wgf_actor_set_enabled:
+ * - What a paused screen's layers contain waits with them: their actors' motion, behaviors, and
+ *   tweens. A number's tween (wgf_tween_create) doesn't belong to a layer, and runs on.
+ * - A screen off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
  *   not drawn, and nothing under them moving). It is retained for your game to push again or
  *   destroy.
  *
- * wgf_screen_draw draws what is shown. It draws from the bottom up, each screen's stages in
+ * wgf_screen_draw draws what is shown. It draws from the bottom up, each screen's layers in
  * their order, but not a screen under an opaque one (the default). It then draws the
  * transition's cover.
  *
@@ -71,17 +71,17 @@ typedef enum wgf_transition_t {
  * Returns 0 when there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_screen_create(void);
 
-/* Adds, removes, or lists a screen's stages, drawn in the order added (at most 8).
+/* Adds, removes, or lists a screen's layers, drawn in the order added (at most 8).
  *
- * - add_stage returns false for an actor that isn't a screen, one that isn't a stage, or a
- *   stage the screen already has.
- * - remove_stage returns false for a stage the screen doesn't have.
+ * - add_layer returns false for an actor that isn't a screen, one that isn't a layer, or a
+ *   layer the screen already has.
+ * - remove_layer returns false for a layer the screen doesn't have.
  *
- * A stage that is destroyed leaves its screen. */
-WGF_API bool wgf_screen_add_stage(wgf_actor_t screen, wgf_actor_t stage);
-WGF_API bool wgf_screen_remove_stage(wgf_actor_t screen, wgf_actor_t stage);
-WGF_API int wgf_screen_get_stage_count(wgf_actor_t screen);
-WGF_API wgf_actor_t wgf_screen_get_stage(wgf_actor_t screen, int index);
+ * A layer that is destroyed leaves its screen. */
+WGF_API bool wgf_screen_add_layer(wgf_actor_t screen, wgf_actor_t layer);
+WGF_API bool wgf_screen_remove_layer(wgf_actor_t screen, wgf_actor_t layer);
+WGF_API int wgf_screen_get_layer_count(wgf_actor_t screen);
+WGF_API wgf_actor_t wgf_screen_get_layer(wgf_actor_t screen, int index);
 
 /* Changes the stack, through the transition.
  *
@@ -117,7 +117,7 @@ WGF_API bool wgf_screen_is_opaque(wgf_actor_t screen);
 WGF_API bool wgf_screen_set_pausing(wgf_actor_t screen, bool pausing);
 WGF_API bool wgf_screen_is_pausing(wgf_actor_t screen);
 
-/* Draws what is shown, into this frame: each shown screen's stages, then the cover. */
+/* Draws what is shown, into this frame: each shown screen's layers, then the cover. */
 WGF_API void wgf_screen_draw(void);
 
 /* Sets or gets the transition the changes run through.

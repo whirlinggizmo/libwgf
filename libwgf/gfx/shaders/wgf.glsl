@@ -56,12 +56,12 @@
  * and functions:
  *   wgf_time()             seconds since the program started
  *   wgf_camera_position()  world space
- *   wgf_ambient()          the stage's ambient light, linear rgb
+ *   wgf_ambient()          the layer's ambient light, linear rgb
  *   wgf_light_count()      the lights reaching this model (0..8)
  *   wgf_light(i, pos, out to_light)   light i's radiance arriving at world position `pos`
  *                         (linear rgb, attenuated), and the unit direction from `pos`
  *                         toward the light
- *   wgf_environment_intensity()   the stage's environment lighting strength (0: none;
+ *   wgf_environment_intensity()   the layer's environment lighting strength (0: none;
  *                         the functions below then return black)
  *   wgf_environment_diffuse(n)    light from the environment arriving around normal n
  *                         (irradiance / pi, linear rgb): times the diffuse color
@@ -71,7 +71,7 @@
  *   wgf_environment_brdf(n_dot_v, roughness)   split-sum scale (x) and bias (y): specular
  *                         reflection = wgf_environment_specular(...) * (f0 * x + y)
  *   wgf_shadow(i, pos, n)  how much of light i reaches `pos` on a surface facing `n`: 1 in
- *                         the open, 0 in shadow. A light that casts (up to four a stage)
+ *                         the open, 0 in shadow. A light that casts (up to four a layer)
  *                         has a map; the rest, and every light on a model that doesn't
  *                         receive shadows, are 1. Multiply it into that light's share, as
  *                         built-in materials do; it has the light's shadow strength in it,
@@ -80,7 +80,7 @@
  *   wgf_srgb_to_linear(c), wgf_linear_to_srgb(c)
  *   wgf_output(color, alpha)   write the pixel: `color` is linear rgb. Applies the
  *                         placement's tint, the material's alpha cutoff (MASK), and the
- *                         stage's exposure and tone mapping, then encodes sRGB. Call it
+ *                         layer's exposure and tone mapping, then encodes sRGB. Call it
  *                         once, at the end.
  *   wgf_output_untinted(color, alpha)   the same without the tint, for a shader that
  *                         applies wgf_tint itself, where it wants: a hit's flash to white

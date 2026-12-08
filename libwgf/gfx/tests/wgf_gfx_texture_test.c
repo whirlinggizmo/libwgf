@@ -310,7 +310,7 @@ int main(void)
                "a size of 0 or too large");
         wgf_resource_release(blank);
     }
-    { /* held while a 2D stage walks: the same answer returned again, and never a stale one */
+    { /* held while a 2D layer walks: the same answer returned again, and never a stale one */
         const wgf_texture_t a = wgf_texture_create_blank(4, 2), b = wgf_texture_create_blank(8, 8);
         sg_view view;
         sg_sampler linear, nearest, other;

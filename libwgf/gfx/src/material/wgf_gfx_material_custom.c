@@ -6,7 +6,7 @@
 
 #include "material/wgf_gfx_material_priv.h"
 #include "material/wgf_gfx_shader_priv.h"
-#include "stage/wgf_gfx_stage3d_draw_priv.h"
+#include "layer/wgf_gfx_layer3d_draw_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_log.h"
@@ -18,7 +18,7 @@
  * value of another type, is warned about and dropped); after, each as it is set; and all
  * again when the shader has loaded again. A part of
  * its own, reached through the hooks wgf_material_create_custom sets on the material it
- * creates (material.c's setters, and the stage's draw), so an application without one doesn't link any
+ * creates (material.c's setters, and the layer's draw), so an application without one doesn't link any
  * of it. */
 
 #define CUSTOM_VALUES WGF_GFX_PRIV_SHADER_MAX_PARAMS
@@ -257,7 +257,7 @@ static void clear(wgf_gfx_priv_material_t *material_ptr)
     material_ptr->shader = 0;
 }
 
-static const wgf_gfx_priv_material_custom_hooks_t hooks = {value, texture, clear, wgf_gfx_priv_stage3d_draw_custom};
+static const wgf_gfx_priv_material_custom_hooks_t hooks = {value, texture, clear, wgf_gfx_priv_layer3d_draw_custom};
 
 /* -------------------------------------------------------------- internal ---- */
 
@@ -293,7 +293,7 @@ const wgf_gfx_priv_shader_t *wgf_gfx_priv_material_custom_bind(
     wgf_material_t material, const unsigned char **params,
     const wgf_gfx_priv_material_texture_t *textures[WGF_GFX_PRIV_SHADER_MAX_TEXTURES])
 {
-    /* the record is the material part's, read-only to the stage; its values are this part's */
+    /* the record is the material part's, read-only to the layer; its values are this part's */
     wgf_gfx_priv_material_t *material_ptr = (wgf_gfx_priv_material_t *)wgf_gfx_priv_material_get(material);
     const wgf_gfx_priv_shader_t *shader;
     wgf_gfx_priv_material_custom_t *custom;

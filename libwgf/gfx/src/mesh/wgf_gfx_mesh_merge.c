@@ -8,7 +8,7 @@
 #include "material/wgf_gfx_material_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"

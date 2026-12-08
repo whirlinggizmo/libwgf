@@ -2,7 +2,7 @@
 //
 // This is the C example ecs-screens, through the JS binding's
 // typed layer. The screens are a stack (Screen). Each screen is an actor with a behavior on it
-// (screens.js: Title, Play, Pause), which builds its own 2D stage and hears when its screen
+// (screens.js: Title, Play, Pause), which builds its own 2D layer and hears when its screen
 // comes to the top or leaves it. Tweens (Tween) move, turn, scale, and count, each on its own
 // easing.
 //

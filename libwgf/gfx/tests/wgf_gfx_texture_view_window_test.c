@@ -16,7 +16,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -33,7 +33,7 @@
 
 static int failures, frames;
 static wgf_texture_t target, strip, half;
-static wgf_actor_t stage;
+static wgf_actor_t layer;
 static wgf_texture_read_t read;
 
 static void expect(int ok, const char *what)
@@ -59,7 +59,7 @@ static void on_frame(void *user)
     frames++;
     if (frames == 2) { /* the first frame's drawing may wait on the window */
         wgf_render_begin_target(target);
-        wgf_stage2d_draw(stage); /* the sprite, at 16 */
+        wgf_layer2d_draw(layer); /* the sprite, at 16 */
         wgf_draw_texture(half, 0, 0, 16, 16, WGF_COLOR_WHITE);
         wgf_draw_texture_nine_slice(half, 0, 0, 0, 0, 0.5f, 0.5f, 0.5f, 0.5f, 32, 0, 16, 16, WGF_COLOR_WHITE);
         wgf_draw_texture_tiled(half, 0, 0, 0, 0, 48, 0, 16, 16, 2.0f, WGF_COLOR_WHITE);
@@ -97,12 +97,12 @@ static void init(void *user)
            "sampled nearest");
     half = wgf_texture_create_view(strip, 2, 0, 2, 4);
     expect(half != 0 && wgf_texture_get_filter(half) == WGF_TEXTURE_FILTER_NEAREST, "a view, its texture's filter");
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     sprite = wgf_sprite_create(half);
     wgf_sprite_set_pivot(sprite, 0, 0);
     wgf_sprite_set_size(sprite, 16, 16);
     wgf_actor_set_position(sprite, 16, 0, 0);
-    wgf_actor_set_parent(sprite, stage);
+    wgf_actor_set_parent(sprite, layer);
 }
 
 int main(void)

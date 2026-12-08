@@ -19,10 +19,10 @@
  * grouped into batches: consecutive sprites with the same texture, pipeline, and camera.
  * Before the pass, the instances go up in one buffer update (or, without base-instance
  * draws, one float texture's); each batch then draws its range with one instanced draw, in
- * its place in a 3D stage's draw (wgf_gfx_stage3d.c). 2D sprites stay on immediate mode
+ * its place in a 3D layer's draw (wgf_gfx_layer3d.c). 2D sprites stay on immediate mode
  * (docs/HISTORY.md, "spritebench, and 2D sprites kept on immediate mode"); no lit or
  * custom-material sprites yet (milestone 2.5), nor render targets' flipped pipelines (step
- * 12). The part is installed by the first sprite a stage3d draws. */
+ * 12). The part is installed by the first sprite a layer3d draws. */
 
 #define INSTANCES_INITIAL 1024
 /* Without base-instance draws (WebGL2, GL before 4.2) the sprites go into a float texture
@@ -44,7 +44,7 @@
 
 enum {
     PIPELINE_OPAQUE,    /* opaque and masked: no blending, depth written */
-    PIPELINE_BLEND,     /* blended, depth not written (a stage's sorted pass) */
+    PIPELINE_BLEND,     /* blended, depth not written (a layer's sorted pass) */
     PIPELINE_ADD,       /* added, depth not written */
     PIPELINE_COUNT
 };

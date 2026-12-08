@@ -18,12 +18,12 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
-/* Screen-space sprites over a 3D stage, libwgt's gfx-sprite2d (wgrender's sprite2d), the same
+/* Screen-space sprites over a 3D layer, libwgt's gfx-sprite2d (wgrender's sprite2d), the same
  * application for the size table:
  *   - "sheet": the 256x256 logo treated as a 2x2 sprite sheet; its source steps
  *     through the four quadrants like animation frames
@@ -33,13 +33,13 @@
  *   - "tint": a white copy of the logo cycling through tint colors (a tint multiplies
  *     the texture's color, so it can't show on the black logo)
  *   - a one-off wgf_draw_texture in the corner (no actor)
- * The sprites are on a 2D stage drawn after the 3D one, so they're over the model and
- * picked first: both stages are interactive. Hovering enlarges the sprite under the pointer;
+ * The sprites are on a 2D layer drawn after the 3D one, so they're over the model and
+ * picked first: both layers are interactive. Hovering enlarges the sprite under the pointer;
  * its pick alpha allows the pointer through the logo's see-through parts. Positions are
  * logical pixels.
  *
  * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene and canvas are
- * a stage3d and a stage2d, and the animation is named in the one call that plays it.
+ * a layer3d and a layer2d, and the animation is named in the one call that plays it.
  *
  *   Esc   quit, where quitting means anything */
 
@@ -52,7 +52,7 @@ enum { SPRITE_COUNT = 5, TINT_SPRITE = 4, PALETTE_SIZE = 24 };
 static const char *names[SPRITE_COUNT] = {"sheet", "spin", "swing", "flip", "tint"};
 
 static struct {
-    wgf_actor_t scene, camera, stage, model;
+    wgf_actor_t scene, camera, layer, model;
     wgf_texture_t logo;
     wgf_color_t palette[PALETTE_SIZE];
     wgf_actor_t sprites[SPRITE_COUNT];
@@ -75,17 +75,17 @@ static void init(void *user)
                                       (int)(127 + 127 * sinf(a + 4.2f)), 255);
     }
 
-    g.scene = wgf_stage3d_create();
+    g.scene = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_actor_set_position(g.camera, 0, 1.4f, 5.5f);
     wgf_actor_look_at(g.camera, 0, 1, 0, 0, 1, 0);
     wgf_actor_set_parent(g.camera, g.scene);
-    wgf_stage3d_set_camera(g.scene, g.camera);
+    wgf_layer3d_set_camera(g.scene, g.camera);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.7f, 0, 1, 0);
     wgf_light_set_intensity(sun, 3.0f);
     wgf_actor_set_parent(sun, g.scene);
-    wgf_stage3d_set_ambient(g.scene, WGF_COLOR_WHITE, 0.35f);
+    wgf_layer3d_set_ambient(g.scene, WGF_COLOR_WHITE, 0.35f);
 
     mesh = wgf_mesh_create(CHARACTER_PATH);
     g.model = wgf_model_create(mesh); /* its nodes appear once it has loaded */
@@ -94,14 +94,14 @@ static void init(void *user)
     wgf_model_set_animation_loop(g.model, true);
     wgf_actor_set_parent(g.model, g.scene);
 
-    g.stage = wgf_stage2d_create();
+    g.layer = wgf_layer2d_create();
     g.logo = wgf_texture_create(LOGO_PATH); /* retained for the one-off draw */
     white = wgf_texture_create(WHITE_LOGO_PATH);
     for (i = 0; i < SPRITE_COUNT; i++) {
         g.sprites[i] = wgf_sprite_create(i == TINT_SPRITE ? white : g.logo);
         wgf_sprite_set_size(g.sprites[i], 128, 128);
         wgf_sprite_set_pick_alpha(g.sprites[i], 0.5f);
-        wgf_actor_set_parent(g.sprites[i], g.stage);
+        wgf_actor_set_parent(g.sprites[i], g.layer);
     }
     wgf_resource_release(white); /* the sprite retains its own reference */
     wgf_actor_set_position(g.sprites[0], 140, 170, 0);
@@ -115,7 +115,7 @@ static void init(void *user)
     wgf_sprite_set_size(g.sprites[TINT_SPRITE], 96, 96);
 
     wgf_pointer_set_interactive(g.scene, true);
-    wgf_pointer_set_interactive(g.stage, true); /* drawn last: on top */
+    wgf_pointer_set_interactive(g.layer, true); /* drawn last: on top */
 }
 
 static void frame(void *user)
@@ -137,7 +137,7 @@ static void frame(void *user)
     wgf_actor_set_rotation(g.sprites[2], 0, 0, sinf(g.time * 1.5f) * 0.8f);
     wgf_sprite_set_tint(g.sprites[TINT_SPRITE], g.palette[(int)(g.time * 6.0f) % PALETTE_SIZE]);
 
-    /* hover: the 2D stage's sprites are picked before the model behind them */
+    /* hover: the 2D layer's sprites are picked before the model behind them */
     for (i = 0; i < SPRITE_COUNT; i++) {
         const float grow = g.sprites[i] == hovered ? 1.15f : 1.0f;
         wgf_actor_set_scale(g.sprites[i], i == 3 ? -grow : grow, grow, 1); /* "flip" preserves its mirror */
@@ -145,8 +145,8 @@ static void frame(void *user)
     }
     if (hovered != 0 && wgf_actor_get_kind(hovered) == WGF_ACTOR_KIND_MODEL) hover_name = "model";
 
-    wgf_stage3d_draw(g.scene);
-    wgf_stage2d_draw(g.stage);
+    wgf_layer3d_draw(g.scene);
+    wgf_layer2d_draw(g.layer);
     wgf_draw_texture(g.logo, (float)wgf_window_get_width() - 74, 10, 64, 64, WGF_COLOR_WHITE); /* one-off, no actor */
 
     wgf_draw_text(0, "libwgf sprite2d: source rect, pivot, rotation, flip, picking", 12, 12, 16, WGF_COLOR_RAYWHITE);

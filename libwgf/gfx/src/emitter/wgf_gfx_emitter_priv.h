@@ -107,9 +107,9 @@ bool wgf_gfx_priv_emitter_set_frames(wgf_gfx_priv_emitter_t *emitter, int column
                                      float per_second);
 bool wgf_gfx_priv_emitter_prewarm(wgf_gfx_priv_emitter_t *emitter, float seconds);
 bool wgf_gfx_priv_emitter_burst(wgf_gfx_priv_emitter_t *emitter, int count);
-/* A burst around `at`, in the stage's space (the particles' own), not the actor's place. */
+/* A burst around `at`, in the layer's space (the particles' own), not the actor's place. */
 bool wgf_gfx_priv_emitter_burst_at(wgf_gfx_priv_emitter_t *emitter, int count, wgf_vec3_t at);
-/* The public burst_at: `at` in the stage, or for a local emitter in its own space. */
+/* The public burst_at: `at` in the layer, or for a local emitter in its own space. */
 bool wgf_gfx_priv_emitter_burst_place(wgf_actor_t actor, int count, wgf_vec3_t at);
 void wgf_gfx_priv_emitter_set_seed(wgf_gfx_priv_emitter_t *emitter, uint32_t seed);
 int wgf_gfx_priv_emitter_count_alive(const wgf_gfx_priv_emitter_t *emitter);
@@ -121,7 +121,7 @@ wgf_gfx_priv_emitter_t *wgf_gfx_priv_emitter_place(wgf_actor_t actor);
 
 /* Record `actor`'s particles for the frame, seen through `view_proj` (OpenGL's clip
  * space) with `axis_x` and `axis_y` the quad's right and up before spin (3D: the camera's;
- * 2D: right and up the screen, in stage units), 2D or 3D's pipelines: its live window
+ * 2D: right and up the screen, in layer units), 2D or 3D's pipelines: its live window
  * into the frame's buffer, and one draw. The draw's number, to draw it in its place; -1
  * for nothing to draw. */
 int wgf_gfx_priv_emitter_record(wgf_actor_t actor, const float view_proj[16], wgf_vec3_t axis_x, wgf_vec3_t axis_y);

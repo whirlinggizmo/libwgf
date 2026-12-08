@@ -16,7 +16,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_text.h"
 #include "wgf_window.h"
 
@@ -25,9 +25,9 @@
  *   - labels facing the camera above a cube, a sphere, and a rectangle
  *   - a sign: text facing FREE, turned with its actor
  *   - circle outlines on the ground, and a line-strip spiral
- *   - hover: the stage is interactive, so the pointer finds what is under it (the labels
+ *   - hover: the layer is interactive, so the pointer finds what is under it (the labels
  *     included) and highlights it
- * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene is a stage3d, the
+ * Where it isn't libwgt's word for word: "libwgt" reads "libwgf", its scene is a layer3d, the
  * spiral's points are passed at once (libwgt adds them one by one), and the frame rate is
  * libwgf's overlay.
  *
@@ -40,7 +40,7 @@
 enum { LABEL_COUNT = 3 };
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     wgf_font_t font;
     wgf_color_t grey, gold, teal, rose, highlight, ring;
     wgf_actor_t cube, sphere, panel, spiral, sign;
@@ -53,7 +53,7 @@ static wgf_actor_t add_shape(float x, float y, float z, float rx, float ry)
 {
     const wgf_actor_t shape = wgf_shape3d_create();
     wgf_actor_set_transform(shape, x, y, z, rx, ry, 0, 1, 1, 1);
-    wgf_actor_set_parent(shape, g.stage);
+    wgf_actor_set_parent(shape, g.layer);
     return shape;
 }
 
@@ -64,7 +64,7 @@ static wgf_actor_t add_label(const char *string, float x, float y, float z)
     wgf_text_set_font_size(label, 0.35f);
     wgf_text_set_color(label, WGF_COLOR_RAYWHITE);
     wgf_actor_set_position(label, x, y, z);
-    wgf_actor_set_parent(label, g.stage);
+    wgf_actor_set_parent(label, g.layer);
     return label;
 }
 
@@ -83,14 +83,14 @@ static void init(void *user)
     g.ring = wgf_color_make(120, 130, 160, 255);
     g.font = wgf_font_create(FONT_PATH); /* the text draws once it has loaded */
 
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(g.camera, 3.14159265f / 4.0f);
     wgf_actor_set_position(g.camera, 0, 4.0f, 9.0f);
     wgf_actor_look_at(g.camera, 0, 0.8f, 0, 0, 1, 0);
-    wgf_actor_set_parent(g.camera, g.stage);
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_pointer_set_interactive(g.stage, true);
+    wgf_actor_set_parent(g.camera, g.layer);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_pointer_set_interactive(g.layer, true);
 
     g.cube = add_shape(-3, 0.6f, 0, 0, 0);
     wgf_shape3d_set_cube(g.cube, 1.2f, 1.2f, 1.2f);
@@ -149,7 +149,7 @@ static void frame(void *user)
     wgf_draw_begin_3d(g.camera);
     wgf_draw_grid(16, 1.0f, g.grey);
     wgf_draw_end_3d();
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
 
     wgf_draw_text(wgf_text_get_font(g.sign), "libwgf text3d: text in 3D, shapes, picking", 12, 10, 20,
                   WGF_COLOR_RAYWHITE);

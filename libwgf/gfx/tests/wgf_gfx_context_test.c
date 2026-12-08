@@ -15,12 +15,12 @@
 #include "wgf_platform_priv.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 
 /* A lost GPU context's bookkeeping on sokol's dummy backend (a headless build), the loss a
  * test's (wgf_platform_priv_headless_set_gpu_lost): while lost a frame doesn't begin, so a draw,
- * a stage's draw, and a target begun don't do anything; a target or blank texture created meanwhile
+ * a layer's draw, and a target begun don't do anything; a target or blank texture created meanwhile
  * is READY with no GPU objects, and a blank texture's writes are accepted; restored, the
  * parts' restores run once, before the frame, which is_context_restored marks alone; a
  * mesh's buffers are dropped and sent again by its next draw, and the target's objects
@@ -57,12 +57,12 @@ static bool has_target_objects(wgf_texture_t texture)
 }
 
 /* The frame app's runtime runs, as far as gfx goes: the context queried first. */
-static void frame(wgf_actor_t stage)
+static void frame(wgf_actor_t layer)
 {
     wgf_gfx_priv_render_update_context();
     wgf_gfx_priv_begin_frame();
     wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED);
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
 }
 
@@ -70,7 +70,7 @@ int main(void)
 {
     static const float positions[9] = {-1, -1, 0, 1, -1, 0, 0, 1, 0};
     unsigned char pixels[4 * 4 * 4];
-    wgf_actor_t stage, camera, model;
+    wgf_actor_t layer, camera, model;
     wgf_mesh_t mesh;
     wgf_texture_t target, made_lost, blank;
     const wgf_gfx_priv_mesh_record_t *record;
@@ -82,19 +82,19 @@ int main(void)
     wgf_core_priv_part_install(&test_part);
     expect(!wgf_render_is_context_lost() && !wgf_render_is_context_restored(), "not lost, not restored, at the start");
 
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
     wgf_actor_set_position(camera, 0, 0, 5);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
     mesh = wgf_mesh_create_triangles(positions, 9, NULL, 0, NULL, 0, NULL, 0);
     model = wgf_model_create(mesh);
-    wgf_actor_set_parent(model, stage);
+    wgf_actor_set_parent(model, layer);
     target = wgf_texture_create_target(16, 16);
     blank = wgf_texture_create_blank(4, 4);
     memset(pixels, 0x80, sizeof(pixels));
     expect(wgf_texture_write(blank, pixels, (int)sizeof(pixels)), "a blank texture written");
 
-    frame(stage);
+    frame(layer);
     record = wgf_gfx_priv_mesh_record(mesh);
     expect(record != NULL && record->primitive_count == 1 && record->primitives[0].position_buffer.id != SG_INVALID_ID,
            "a drawn mesh's buffers created");
@@ -111,9 +111,9 @@ int main(void)
     wgf_draw_rectangle(0, 0, 10, 10, WGF_COLOR_RED); /* nothing, and nothing reported */
     wgf_render_push_clip(0, 0, 4, 4);
     wgf_render_pop_clip();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
-    frame(stage);
+    frame(layer);
     expect(wgf_gfx_priv_render_get_frame() == frame_before, "no frame counted while lost");
     made_lost = wgf_texture_create_target(8, 8);
     expect(made_lost != 0 && wgf_resource_get_status(made_lost) == WGF_RESOURCE_STATUS_READY,
@@ -136,11 +136,11 @@ int main(void)
     expect(wgf_gfx_priv_is_in_frame(), "a frame begins once back");
     expect(!wgf_texture_write(blank, pixels, (int)sizeof(pixels)) || !wgf_gfx_priv_render_can_be_lost(),
            "the frame it is back in doesn't accept a write where the last was retained");
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
     record = wgf_gfx_priv_mesh_record(mesh);
     expect(record->primitives[0].position_buffer.id != SG_INVALID_ID, "the mesh's buffers sent again as it drew");
-    frame(stage);
+    frame(layer);
     expect(!wgf_render_is_context_restored(), "restored for one frame alone");
     expect(restores_run == 1, "no restore without a loss");
 

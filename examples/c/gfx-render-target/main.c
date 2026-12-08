@@ -19,16 +19,16 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
 /* Drawing into textures (wgf_texture_create_target, wgf_render_begin_target):
  *
- *   - "pixel view": the stage drawn into a 160x100 texture and shown 4x larger with
+ *   - "pixel view": the layer drawn into a 160x100 texture and shown 4x larger with
  *     nearest filtering, a low-resolution pixel-art look
- *   - "minimap": the same stage from a top-down orthographic camera
- *     (wgf_stage3d_draw_with), in a 256x256 texture
+ *   - "minimap": the same layer from a top-down orthographic camera
+ *     (wgf_layer3d_draw_with), in a 256x256 texture
  *   - "label": text in two fonts drawn into a 256x128 texture, used as the base color
  *     texture of the spinning sphere's material, and shown on its own
  *
@@ -36,8 +36,8 @@
  * Escape quits, where quitting means anything.
  *
  * libwgt's gfx-render-target (wgrender's), the same application for the size table: "libwgt"
- * reads "libwgf", its scene is a stage3d, the minimap's camera is passed to the draw
- * (wgf_stage3d_draw_with) where libwgt sets the scene's camera and back, and the frame rate
+ * reads "libwgf", its scene is a layer3d, the minimap's camera is passed to the draw
+ * (wgf_layer3d_draw_with) where libwgt sets the scene's camera and back, and the frame rate
  * is libwgf's overlay. */
 
 #define CHARACTER_PATH "models/woman_casual/woman_casual.glb"
@@ -49,14 +49,14 @@ static const wgf_color_t BACKGROUND = 0x181A22FFu;
 static const wgf_color_t FRAME_COLOR = 0x5A606EFFu;
 
 static struct {
-    wgf_actor_t stage, camera, top_camera;
+    wgf_actor_t layer, camera, top_camera;
     wgf_texture_t pixel_view, minimap, label; /* render targets */
     wgf_font_t font;
     wgf_actor_t character, globe;
     float time;
 } g;
 
-/* A model of `mesh` at (x, y, z), scaled, with `material` (0: the mesh's), on the stage. */
+/* A model of `mesh` at (x, y, z), scaled, with `material` (0: the mesh's), on the layer. */
 static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float scale, float scale_y,
                          wgf_material_t material)
 {
@@ -68,7 +68,7 @@ static wgf_actor_t place(wgf_mesh_t mesh, float x, float y, float z, float scale
         wgf_model_set_material(model, -1, material);
         wgf_resource_release(material); /* and its material */
     }
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -89,11 +89,11 @@ static void init(void *user)
     g.label = wgf_texture_create_target(LABEL_W, LABEL_H);
     wgf_render_set_target_clear_color(g.label, wgf_color_make(30, 60, 140, 255));
 
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_actor_set_position(g.camera, 0, 6.0f, 10.0f);
     wgf_actor_look_at(g.camera, 0, 0.8f, 0, 0, 1, 0);
-    wgf_stage3d_set_camera(g.stage, g.camera);
+    wgf_layer3d_set_camera(g.layer, g.camera);
     g.top_camera = wgf_camera3d_create();
     wgf_camera3d_set_orthographic(g.top_camera, true);
     wgf_camera3d_set_ortho_height(g.top_camera, 9.0f);
@@ -103,8 +103,8 @@ static void init(void *user)
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_intensity(sun, 3.0f);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0, 1, 0); /* from the origin, shining that way */
-    wgf_actor_set_parent(sun, g.stage);
-    wgf_stage3d_set_ambient(g.stage, WGF_COLOR_WHITE, 0.25f);
+    wgf_actor_set_parent(sun, g.layer);
+    wgf_layer3d_set_ambient(g.layer, WGF_COLOR_WHITE, 0.25f);
 
     /* ground: a flattened sphere */
     material = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
@@ -116,7 +116,7 @@ static void init(void *user)
     g.character = wgf_model_create(mesh);
     wgf_resource_release(mesh);
     wgf_model_play_animation(g.character, 3, 0.0f); /* plays once the file is there */
-    wgf_actor_set_parent(g.character, g.stage);
+    wgf_actor_set_parent(g.character, g.layer);
 
     /* the globe wears the label: drawn into each frame, used as any texture */
     material = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
@@ -159,15 +159,15 @@ static void frame(void *user)
         wgf_render_end_target();
     }
 
-    /* 2. a low-resolution view of the stage */
+    /* 2. a low-resolution view of the layer */
     if (wgf_render_begin_target(g.pixel_view)) {
-        wgf_stage3d_draw(g.stage);
+        wgf_layer3d_draw(g.layer);
         wgf_render_end_target();
     }
 
     /* 3. the minimap, from above */
     if (wgf_render_begin_target(g.minimap)) {
-        wgf_stage3d_draw_with(g.stage, g.top_camera);
+        wgf_layer3d_draw_with(g.layer, g.top_camera);
         wgf_render_end_target();
     }
 

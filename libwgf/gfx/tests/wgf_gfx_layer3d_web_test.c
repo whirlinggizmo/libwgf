@@ -18,23 +18,23 @@
 #include "wgf_render.h"
 #include "wgf_shape3d.h"
 #include "wgf_sprite.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 #include "wgf_web_canvas.h"
 
-/* A stage, in a browser (tools/run_in_browser.py) on a WebGL2 canvas, its pixels read
+/* A layer, in a browser (tools/run_in_browser.py) on a WebGL2 canvas, its pixels read
  * back: an unlit red cube in front of the camera, its color exact (no tone
  * mapping of an unlit color: NONE), with a green 3D shape (unlit) above it; a lit white
  * cube beside it, black with no light, then lit by a sun facing it; a see-through blue
  * plane in front of the red, blended over it; two sprites facing the camera at one place, the
  * one's depth offset placing it over the other (a bar's fill over its back), a negative one
  * behind; a nine-slice sprite, its corners preserved and its edges and middle stretched; and 2D
- * drawn before and after the stage,
+ * drawn before and after the layer,
  * under and over it. The same at a 3D scale of a half. Then under a presentation (FIT, 32 by 32 on
- * 64 by 32): the stage fills the design area, between the bars, scaled too. */
+ * 64 by 32): the layer fills the design area, between the bars, scaled too. */
 
 static int failures;
-static wgf_actor_t stage, camera, lit, glass, sun, bar_back, bar_fill, frame;
+static wgf_actor_t layer, camera, lit, glass, sun, bar_back, bar_fill, frame;
 static wgf_actor_t unlit; /* the red cube */
 
 static void expect(int ok, const char *what)
@@ -64,8 +64,8 @@ static void draw_frame(void)
 {
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_draw_rectangle(0, 28, 64, 4, WGF_COLOR_YELLOW); /* under the stage, where the stage doesn't cover it */
-    wgf_stage3d_draw(stage);
+    wgf_draw_rectangle(0, 28, 64, 4, WGF_COLOR_YELLOW); /* under the layer, where the layer doesn't cover it */
+    wgf_layer3d_draw(layer);
     wgf_draw_rectangle(0, 0, 2, 2, WGF_COLOR_WHITE); /* after it, over it */
     wgf_gfx_priv_end_frame();
 }
@@ -95,14 +95,14 @@ static void on_frame(void *user)
     draw_frame();
     expect_pixel(24, 16, WGF_COLOR_RED, 0, "the unlit cube: its color as it is");
     expect_pixel(40, 16, WGF_COLOR_BLACK, 0, "the lit cube, with no light: black");
-    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "2D drawn before the stage, where it doesn't draw anything");
+    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "2D drawn before the layer, where it doesn't draw anything");
     expect_pixel(1, 1, WGF_COLOR_WHITE, 0, "2D drawn after it, over it");
     expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "the clear color past the models");
-    expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "a 3D shape on the stage");
+    expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "a 3D shape on the layer");
 
     /* one model's instance value: the built-in shading flashes it toward white, it alone */
     expect(wgf_model_set_instance_value(unlit, 1.0f) && wgf_model_get_instance_value(unlit) == 1.0f &&
-               !wgf_model_set_instance_value(stage, 1.0f) && !wgf_model_set_instance_value(unlit, 1.0f / 0.0f * 0.0f),
+               !wgf_model_set_instance_value(layer, 1.0f) && !wgf_model_set_instance_value(unlit, 1.0f / 0.0f * 0.0f),
            "an instance value set; not a model, or not finite, refused");
     draw_frame();
     expect_pixel(24, 16, WGF_COLOR_WHITE, 0, "an instance value of 1: the cube white");
@@ -116,7 +116,7 @@ static void on_frame(void *user)
                  2, "of a half: halfway from its red to white");
     wgf_model_set_instance_value(unlit, 0.0f);
 
-    wgf_actor_set_parent(sun, stage); /* the sun, from behind the camera */
+    wgf_actor_set_parent(sun, layer); /* the sun, from behind the camera */
     draw_frame();
     {
         unsigned char rgba[4];
@@ -147,7 +147,7 @@ static void on_frame(void *user)
        y 5 to 27; its corners 4 texels of 0.01 units, scaled by 10: 0.4 units, 4.4 pixels */
     wgf_actor_set_visible(frame, true);
     draw_frame();
-    expect_pixel(17, 7, WGF_COLOR_RED, 0, "a nine-slice on a 3D stage: its corner");
+    expect_pixel(17, 7, WGF_COLOR_RED, 0, "a nine-slice on a 3D layer: its corner");
     expect_pixel(24, 7, WGF_COLOR_GREEN, 0, "its top edge, stretched past the corner (drawn whole: the corner)");
     expect_pixel(17, 16, WGF_COLOR_GREEN, 0, "its left edge");
     expect_pixel(24, 16, WGF_COLOR_BLUE, 0, "its middle, stretched (drawn whole: the left edge)");
@@ -169,10 +169,10 @@ static void on_frame(void *user)
         expect(wgf_render_get_gpu_bytes() > before, "scaled: a target created for the view");
     }
     expect_pixel(24, 16, WGF_COLOR_RED, 0, "scaled: the unlit cube, its color as it is");
-    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "scaled: 2D drawn before the stage, where it doesn't draw anything");
+    expect_pixel(1, 30, WGF_COLOR_YELLOW, 0, "scaled: 2D drawn before the layer, where it doesn't draw anything");
     expect_pixel(1, 1, WGF_COLOR_WHITE, 0, "scaled: 2D drawn after it, over it");
     expect_pixel(60, 4, WGF_COLOR_DARKGRAY, 0, "scaled: the clear color past the models");
-    expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "scaled: a 3D shape on the stage");
+    expect_pixel(32, 4, WGF_COLOR_GREEN, 0, "scaled: a 3D shape on the layer");
     wgf_actor_set_visible(glass, true);
     draw_frame();
     expect_pixel(24, 15,
@@ -185,12 +185,12 @@ static void on_frame(void *user)
 
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 32, 32);
     draw_frame();
-    expect_pixel(4, 16, WGF_COLOR_BLUE, 0, "fit: the bar, nothing of the stage in it");
+    expect_pixel(4, 16, WGF_COLOR_BLUE, 0, "fit: the bar, nothing of the layer in it");
     expect_pixel(17, 1, WGF_COLOR_WHITE, 0, "fit: 2D at the design's corner");
     expect_pixel(22, 16, WGF_COLOR_RED, 0, "fit: the unlit cube in the design area");
     wgf_render_set_3d_scale(0.5f);
     draw_frame();
-    expect_pixel(4, 16, WGF_COLOR_BLUE, 0, "fit, scaled: the bar, nothing of the stage in it");
+    expect_pixel(4, 16, WGF_COLOR_BLUE, 0, "fit, scaled: the bar, nothing of the layer in it");
     expect_pixel(22, 16, WGF_COLOR_RED, 0, "fit, scaled: the unlit cube in the design area");
     emscripten_force_exit(failures == 0 ? 0 : 1);
 }
@@ -204,12 +204,12 @@ int main(void)
     web_canvas_set_size(64, 32);
     wgf_render_set_clear_color(WGF_COLOR_DARKGRAY);
     wgf_presentation_set_bar_color(WGF_COLOR_BLUE);
-    stage = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(stage, WGF_STAGE3D_TONEMAP_NONE, 0.0f);
+    layer = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0.0f);
     camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(camera, 0.9f);
     wgf_actor_set_position(camera, 0.0f, 0.0f, 5.0f);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
     cube = wgf_mesh_create_cube(1.5f, 1.5f, 1.5f);
 
     red = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
@@ -218,11 +218,11 @@ int main(void)
     unlit = model;
     wgf_model_set_material(model, 0, red);
     wgf_actor_set_position(model, -1.5f, 0.0f, 0.0f);
-    wgf_actor_set_parent(model, stage);
+    wgf_actor_set_parent(model, layer);
 
     lit = wgf_model_create(cube); /* the mesh's own material: white, lit */
     wgf_actor_set_position(lit, 1.5f, 0.0f, 0.0f);
-    wgf_actor_set_parent(lit, stage);
+    wgf_actor_set_parent(lit, layer);
 
     blue = wgf_material_create(WGF_MATERIAL_SHADING_UNLIT);
     wgf_material_set_color(blue, "base_color", WGF_COLOR_BLUE);
@@ -241,16 +241,16 @@ int main(void)
         wgf_sprite_set_alpha_mode(bar_back, WGF_ALPHA_MODE_OPAQUE, 0.0f);
         wgf_sprite_set_alpha_mode(bar_fill, WGF_ALPHA_MODE_OPAQUE, 0.0f);
         expect(wgf_sprite_set_depth_offset(bar_fill, 0.01f) && wgf_sprite_get_depth_offset(bar_fill) == 0.01f &&
-                   !wgf_sprite_set_depth_offset(bar_fill, 1.0f / 0.0f) && !wgf_sprite_set_depth_offset(stage, 1.0f),
+                   !wgf_sprite_set_depth_offset(bar_fill, 1.0f / 0.0f) && !wgf_sprite_set_depth_offset(layer, 1.0f),
                "a depth offset set; one that isn't finite, or not a sprite's, refused");
         wgf_actor_set_position(bar_back, -1.15f, 0.0f, 1.2f); /* over the red, nearer */
         wgf_actor_set_position(bar_fill, -1.15f, 0.0f, 1.2f);
-        wgf_actor_set_parent(bar_back, stage);
-        wgf_actor_set_parent(bar_fill, stage);
+        wgf_actor_set_parent(bar_back, layer);
+        wgf_actor_set_parent(bar_fill, layer);
         wgf_actor_set_visible(bar_back, false);
         wgf_actor_set_visible(bar_fill, false);
     }
-    wgf_actor_set_parent(glass, stage);
+    wgf_actor_set_parent(glass, layer);
 
     frame = wgf_sprite_create(0); /* its picture created once gfx runs */
     expect(wgf_sprite_set_nine_slice(frame, 4.0f, 4.0f, 4.0f, 4.0f) && wgf_sprite_set_size(frame, 0.3f, 0.2f),
@@ -259,14 +259,14 @@ int main(void)
     wgf_actor_set_scale(frame, 10.0f, 10.0f, 10.0f);
     wgf_actor_set_position(frame, 0.0f, 0.0f, 2.0f);
     wgf_actor_set_visible(frame, false);
-    wgf_actor_set_parent(frame, stage);
+    wgf_actor_set_parent(frame, layer);
 
     {
         const wgf_actor_t marker = wgf_shape3d_create();
         wgf_shape3d_set_cube(marker, 0.8f, 0.6f, 0.8f);
         wgf_shape3d_set_color(marker, WGF_COLOR_GREEN);
         wgf_actor_set_position(marker, 0.0f, 1.6f, 0.0f);
-        wgf_actor_set_parent(marker, stage);
+        wgf_actor_set_parent(marker, layer);
     }
 
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);

@@ -10,9 +10,9 @@
 extern "C" {
 #endif
 
-/* A 2D camera: an actor whose position is the point a 2D stage shows at the frame's center.
+/* A 2D camera: an actor whose position is the point a 2D layer shows at the frame's center.
  *
- * - Give it to a stage with wgf_stage2d_set_camera.
+ * - Give it to a layer with wgf_layer2d_set_camera.
  * - Its rotation about z turns the view.
  * - Its world position is what counts, so a camera parented to the player follows the player.
  * - It doesn't draw anything itself. */

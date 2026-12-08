@@ -21,7 +21,7 @@ extern "C" {
  * - Load the .wgfshader file here, and draw with it through wgf_material_create_custom
  *   (wgf_material.h). The material's parameters and textures are the shader's. Set them by
  *   their names with the wgf_material_set_* calls.
- * - A surface shader draws a stage's models, but not their shadows. A model casts the shadow
+ * - A surface shader draws a layer's models, but not their shadows. A model casts the shadow
  *   of its mesh as it is, without the vertex hook.
  * - A screen effect redraws the finished frame (wgf_render_add_effect, wgf_render.h).
  * - A shader is a resource (wgf_resource.h): shared by its path, reference counted, and

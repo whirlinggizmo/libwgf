@@ -9,15 +9,15 @@
 extern "C" {
 #endif
 
-/* An environment: the light all around a 3D stage, from a panorama image.
+/* An environment: the light all around a 3D layer, from a panorama image.
  *
  * The panorama is an equirectangular (2:1 latitude-longitude) image, either:
  * - a .hdr file (Radiance RGBE), at its full brightness, or
  * - a PNG or JPEG, taken as sRGB.
  *
- * An environment lights a stage's PBR models with soft light from every direction, and with
+ * An environment lights a layer's PBR models with soft light from every direction, and with
  * reflections sharp or blurred by each surface's roughness. It can also be drawn behind them
- * (wgf_stage3d_set_environment, wgf_stage3d_set_background).
+ * (wgf_layer3d_set_environment, wgf_layer3d_set_background).
  *
  * An environment is a resource (wgf_resource.h): shared, reference counted, and loaded on
  * create, as a texture is. It is then uploaded during the runtime's update.
@@ -29,7 +29,7 @@ extern "C" {
  *   a few hundred of them.
  * - A PNG or JPEG's decoding is one step, as a texture's is.
  *
- * While it is PENDING, or once it has FAILED (logged once, naming the file), a stage it is
+ * While it is PENDING, or once it has FAILED (logged once, naming the file), a layer it is
  * set on is lit and drawn as if it didn't have one.
  *
  * A backend that can't filter half-float textures doesn't have environments: each one FAILS, with

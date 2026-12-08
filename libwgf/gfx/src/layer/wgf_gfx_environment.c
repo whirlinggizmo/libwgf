@@ -8,7 +8,7 @@
 #include "data/wgf_gfx_brdf_lut.h"
 #include "material/wgf_gfx_material_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_environment_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_asset_priv.h" /* a resource made from a path: the asset part locates it */
 #include "wgf_core_fs_priv.h"
@@ -35,7 +35,7 @@
  * BRDF table is baked (tools/gen_brdf_lut.py), in bytes where libwgt's is half floats. The
  * background is a full-screen triangle at
  * the far plane. A part, installed by the first wgf_environment_create, which sets the
- * stage's hooks; once gfx runs it queries whether the backend filters half floats. */
+ * layer's hooks; once gfx runs it queries whether the backend filters half floats. */
 
 #define MIN_SOURCE_CUBE_SIZE 64   /* the source cubemap matches the image: width / 4 a face, */
 #define MAX_SOURCE_CUBE_SIZE 1024 /* rounded down to a power of two */
@@ -770,7 +770,7 @@ static bool make_cube_image(const wgf_gfx_priv_env_cube_t *cube, sg_image *image
  * thread prepares, it spreads over frames: the .hdr's rows decoded, the irradiance a band
  * of rows at a time, the source cube a band of a face at a time and its mips, then the
  * prefiltered cube a band of a face of a mip at a time. */
-typedef enum stage_t { STAGE_DECODE, STAGE_PIXELS, STAGE_SH, STAGE_SOURCE, STAGE_PREFILTER, STAGE_DONE } stage_t;
+typedef enum phase_t { PHASE_DECODE, PHASE_PIXELS, PHASE_SH, PHASE_SOURCE, PHASE_PREFILTER, PHASE_DONE } phase_t;
 
 #define STEP_PIXELS 32768  /* the image's pixels a step: decoding, the irradiance */
 #define STEP_SAMPLES 16384 /* the equirect samples a step (4 a source texel), or prefilter samples a step */
@@ -780,11 +780,11 @@ typedef struct prepared_t {
     wgf_gfx_priv_env_cube_t source;
     wgf_gfx_priv_env_cube_t prefiltered;
     /* the steps' own */
-    stage_t stage;
+    phase_t phase;
     char path[WGF_CORE_PRIV_FS_PATH_MAX];
     unsigned char *bytes; /* the file, while its .hdr rows are read */
     hdr_reader_t reader;
-    void *pending; /* a PNG's or JPEG's decode, the browser's, until it is done (STAGE_PIXELS) */
+    void *pending; /* a PNG's or JPEG's decode, the browser's, until it is done (PHASE_PIXELS) */
     wgf_gfx_priv_env_image_t image;
     double sums[9][3];
     int face, mip, row;
@@ -820,7 +820,7 @@ static void *prepare(const char *path)
     if (prepared->reader.bytes == NULL) { /* decoded whole, or its decode the browser's, waited for by a step */
         wgf_core_priv_fs_read_free(prepared->bytes);
         prepared->bytes = NULL;
-        prepared->stage = prepared->pending != NULL ? STAGE_PIXELS : STAGE_SH;
+        prepared->phase = prepared->pending != NULL ? PHASE_PIXELS : PHASE_SH;
     }
     return prepared;
 }
@@ -835,8 +835,8 @@ static wgf_core_priv_load_step_t prepare_step(void *data)
 {
     prepared_t *p = (prepared_t *)data;
     wgf_gfx_priv_env_image_t *image = &p->image;
-    switch (p->stage) {
-        case STAGE_DECODE: {
+    switch (p->phase) {
+        case PHASE_DECODE: {
             const int end = p->row + rows_for(STEP_PIXELS, image->width) < image->height
                                 ? p->row + rows_for(STEP_PIXELS, image->width)
                                 : image->height;
@@ -851,11 +851,11 @@ static wgf_core_priv_load_step_t prepare_step(void *data)
                 free(p->reader.scanline);
                 p->reader.scanline = NULL;
                 p->row = 0;
-                p->stage = STAGE_SH;
+                p->phase = PHASE_SH;
             }
             return WGF_CORE_PRIV_LOAD_MORE;
         }
-        case STAGE_PIXELS: { /* in a page: the browser's decode, waited for, then its colors made linear */
+        case PHASE_PIXELS: { /* in a page: the browser's decode, waited for, then its colors made linear */
             void *decoded = p->pending;
             if (wgf_gfx_priv_texture_decoded_wait(decoded, p->path) == WGF_GFX_PRIV_DECODE_PENDING) {
                 return WGF_CORE_PRIV_LOAD_MORE;
@@ -865,10 +865,10 @@ static wgf_core_priv_load_step_t prepare_step(void *data)
                 wgf_log_warn("wgf_gfx_environment: %s: not an image it can read", p->path);
                 return WGF_CORE_PRIV_LOAD_FAILED;
             }
-            p->stage = STAGE_SH;
+            p->phase = PHASE_SH;
             return WGF_CORE_PRIV_LOAD_MORE;
         }
-        case STAGE_SH: {
+        case PHASE_SH: {
             const int step = rows_for(STEP_PIXELS, image->width);
             const int end = p->row + step < image->height ? p->row + step : image->height;
             project_sh_rows(image, p->row, end, p->sums);
@@ -879,11 +879,11 @@ static wgf_core_priv_load_step_t prepare_step(void *data)
                 while (size * 2 <= image->width / 4 && size < MAX_SOURCE_CUBE_SIZE) size *= 2;
                 if (!cube_alloc(&p->source, size, mip_count_of(size))) break;
                 p->row = p->face = 0;
-                p->stage = STAGE_SOURCE;
+                p->phase = PHASE_SOURCE;
             }
             return WGF_CORE_PRIV_LOAD_MORE;
         }
-        case STAGE_SOURCE: {
+        case PHASE_SOURCE: {
             const int size = p->source.size, step = rows_for(STEP_SAMPLES / 4, size);
             const int end = p->row + step < size ? p->row + step : size;
             cube_rows(image, &p->source, p->face, p->row, end);
@@ -899,11 +899,11 @@ static wgf_core_priv_load_step_t prepare_step(void *data)
                 }
                 p->row = p->face = p->mip = 0;
                 p->sample_count = 0;
-                p->stage = STAGE_PREFILTER;
+                p->phase = PHASE_PREFILTER;
             }
             return WGF_CORE_PRIV_LOAD_MORE;
         }
-        case STAGE_PREFILTER: {
+        case PHASE_PREFILTER: {
             const int s = p->prefiltered.size >> p->mip > 0 ? p->prefiltered.size >> p->mip : 1;
             const int step = rows_for(STEP_SAMPLES, s * (p->mip > 0 ? p->sample_count : 1));
             const int end = p->row + step < s ? p->row + step : s;
@@ -914,14 +914,14 @@ static wgf_core_priv_load_step_t prepare_step(void *data)
             if (++p->face < 6) return WGF_CORE_PRIV_LOAD_MORE;
             p->face = 0;
             if (++p->mip == p->prefiltered.mip_count) {
-                p->stage = STAGE_DONE;
+                p->phase = PHASE_DONE;
                 return WGF_CORE_PRIV_LOAD_DONE;
             }
             p->sample_count =
                 prefilter_samples(&p->source, p->mip, p->prefiltered.mip_count, PREFILTER_SAMPLES, p->samples);
             return WGF_CORE_PRIV_LOAD_MORE;
         }
-        case STAGE_DONE:
+        case PHASE_DONE:
             return WGF_CORE_PRIV_LOAD_DONE;
     }
     wgf_log_warn("wgf_gfx_environment: %s: out of memory preparing it", p->path);
@@ -1115,7 +1115,7 @@ static void stop(void)
 }
 
 /* The GPU's context restored: every environment READY prepared again from its file (as
- * this run has it), its cubes black meanwhile (the stage lit by its ambient alone), the new
+ * this run has it), its cubes black meanwhile (the layer lit by its ambient alone), the new
  * made before the old go, as a reload's. The table, the background's triangle, and the
  * shader came back with sokol's objects (wgf_platform_priv_gpu_restore). */
 static void restore(void)
@@ -1135,7 +1135,7 @@ static wgf_core_priv_part_t part = {.name = "environment",
 
 static const wgf_gfx_priv_environment_hooks_t hooks = {wgf_gfx_priv_environment_get_lighting, draw_background};
 
-/* The first environment: environments join gfx's stop and the stage's hooks, and the
+/* The first environment: environments join gfx's stop and the layer's hooks, and the
  * backend is queried once gfx runs; false until it runs. */
 static bool ensure(void)
 {

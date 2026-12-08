@@ -17,11 +17,11 @@ class ChaseCamera {
 	final velocity = new Vec3();
 	final world = new Vec3();
 
-	public function new(stage:Stage3d) {
+	public function new(layer:Layer3d) {
 		camera = Camera3d.create();
 		camera.setFov(65);
 		camera.setClip(0.1, 800);
-		stage.setCamera(camera);
+		layer.setCamera(camera);
 	}
 
 	public function follow(car:Actor) {

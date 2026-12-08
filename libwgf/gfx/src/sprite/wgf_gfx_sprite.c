@@ -7,14 +7,14 @@
 #include "render/wgf_gfx_render_priv.h"
 #include "sprite/wgf_gfx_sprite3d_priv.h"
 #include "sprite/wgf_gfx_sprite_run_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "texture/wgf_gfx_texture_priv.h"
 #include "util/sokol_gl.h"
 #include "wgf_core_handle_priv.h"
 #include "wgf_resource.h"
 
-/* Sprites on a 2D stage: a textured quad, its corners placed through the actor into the
+/* Sprites on a 2D layer: a textured quad, its corners placed through the actor into the
  * frame's logical pixels and drawn through the frame's immediate mode recording, as
  * libwgt's 2D sprites, through sokol_gl in place of its instanced batch
  * (docs/HISTORY.md, "2D drawn through sokol_gl"). */
@@ -138,8 +138,8 @@ static int drawn_mode(const wgf_gfx_priv_sprite_t *sprite)
     return sprite->alpha_mode == WGF_ALPHA_MODE_MASK ? WGF_ALPHA_MODE_BLEND : sprite->alpha_mode;
 }
 
-/* Its one quad added to the stage's run (wgf_gfx_sprite_run.c), through `placed`, the six
- * numbers of its matrix a 2D quad reads: both ways a stage draws a sprite come here. True
+/* Its one quad added to the layer's run (wgf_gfx_sprite_run.c), through `placed`, the six
+ * numbers of its matrix a 2D quad reads: both ways a layer draws a sprite come here. True
  * when that is done, or there isn't anything to draw; false for a nine-slice, drawn in nine. */
 static bool add_quad(const wgf_gfx_priv_actor_t *actor_ptr, const float placed[6])
 {
@@ -387,7 +387,7 @@ bool wgf_sprite_set_nine_slice(wgf_actor_t sprite, float left, float top, float 
     sprite_ptr->nine[2] = right > 0.0f ? right : 0.0f;
     sprite_ptr->nine[3] = bottom > 0.0f ? bottom : 0.0f;
     if (left > 0.0f || top > 0.0f || right > 0.0f || bottom > 0.0f) {
-        wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine3d); /* a 3D stage's way to draw it */
+        wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine3d); /* a 3D layer's way to draw it */
     }
     forget_quad(sprite);
     return true;

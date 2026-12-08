@@ -1,4 +1,4 @@
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -10,12 +10,12 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_environment_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
-#include "stage/wgf_gfx_shadow_priv.h"
+#include "layer/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_shadow_priv.h"
 #include "sprite/wgf_gfx_sprite3d_priv.h"
-#include "stage/wgf_gfx_stage3d_draw_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_draw_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
@@ -31,7 +31,7 @@
 #include "shaders/wgf_gfx_model.glsl.h"
 #include "wgf_math_draw_trig_priv.h"
 
-/* Stages: libwgt's scene, without its picking. A draw walks the stage's tree as it is
+/* Layers: libwgt's scene, without its picking. A draw walks the layer's tree as it is
  * now -- its lights (the first 4 that cast shadows each given a slot of the frame's shadow
  * map), then its models, each part of a model's mesh an item: placed, culled against the
  * camera's view (a caster out of view retained for the shadow pass alone when its shadow
@@ -58,15 +58,15 @@
  * and only neighbours alike share a draw. Before the frame's pass the shadow part, when a
  * light casts, draws the first such draw's casters into its map from the same records
  * (wgf_gfx_shadow.c); then the command draws the items with sokol_gfx, between the
- * immediate mode drawn before and after the stage, its background first. An environment's
+ * immediate mode drawn before and after the layer, its background first. An environment's
  * lighting and background are the environment part's (wgf_gfx_environment.c), reached
  * through its hooks: an application with
- * none doesn't link any of it. A part, installed by the first stage made: its end of frame
+ * none doesn't link any of it. A part, installed by the first layer made: its end of frame
  * forgets the frame's items, and its stop frees its pipelines and default textures. */
 
-typedef wgf_gfx_priv_stage3d_item_t item_t;
+typedef wgf_gfx_priv_layer3d_item_t item_t;
 
-typedef wgf_gfx_priv_stage3d_draw_t stage_draw_t;
+typedef wgf_gfx_priv_layer3d_draw_t layer_draw_t;
 
 /* A text waiting for the sort: what its side layer is recorded from. */
 typedef struct text_record_t {
@@ -82,7 +82,7 @@ typedef struct sprite_record_t {
     int mode; /* wgf_alpha_mode_t */
 } sprite_record_t;
 
-static wgf_gfx_priv_stage3d_frame_t frame;
+static wgf_gfx_priv_layer3d_frame_t frame;
 
 /* What the sort orders an item by (sort_items, below), and its room, retained between frames. */
 typedef struct sort_key_t {
@@ -123,13 +123,13 @@ static struct {
 
 static wgf_gfx_priv_environment_hooks_t environment_hooks; /* the environment part's, once installed */
 /* What converts a sprite with a material into an item, wgf_gfx_sprite_material.c's once a sprite is
- * given one: a stage whose sprites don't have one doesn't link any of it. */
+ * given one: a layer whose sprites don't have one doesn't link any of it. */
 static wgf_gfx_priv_sprite_item_t material_sprite_item;
 /* What cuts a nine-slice sprite into its pieces, wgf_gfx_sprite_nine3d.c's once a sprite is
  * given borders. */
 static wgf_gfx_priv_sprite_nine_t sprite_nine;
-/* What draws a view at the 3D scale, wgf_gfx_stage3d_scale.c's once the scale is set. */
-static wgf_gfx_priv_stage3d_scaled_t stage3d_scaled;
+/* What draws a view at the 3D scale, wgf_gfx_layer3d_scale.c's once the scale is set. */
+static wgf_gfx_priv_layer3d_scaled_t layer3d_scaled;
 static wgf_gfx_priv_particle_hooks_t particle_hooks;       /* the particles part's, once installed */
 
 void wgf_gfx_priv_set_sprite_item(wgf_gfx_priv_sprite_item_t fill)
@@ -142,9 +142,9 @@ void wgf_gfx_priv_set_sprite_nine(wgf_gfx_priv_sprite_nine_t cut)
     sprite_nine = cut;
 }
 
-void wgf_gfx_priv_set_stage3d_scaled(wgf_gfx_priv_stage3d_scaled_t scaled)
+void wgf_gfx_priv_set_layer3d_scaled(wgf_gfx_priv_layer3d_scaled_t scaled)
 {
-    stage3d_scaled = scaled;
+    layer3d_scaled = scaled;
 }
 
 void wgf_gfx_priv_set_particle_hooks(const wgf_gfx_priv_particle_hooks_t *hooks)
@@ -174,7 +174,7 @@ static bool grow(void **items, int *capacity, int needed, size_t size)
     while (next < needed) next *= 2;
     grown = realloc(*items, size * (size_t)next);
     if (grown == NULL) {
-        wgf_log_error("wgf_gfx_stage: out of memory drawing a stage");
+        wgf_log_error("wgf_gfx_layer: out of memory drawing a layer");
         return false;
     }
     *items = grown;
@@ -244,107 +244,107 @@ static void stop(void)
     memset(&frame, 0, sizeof(frame));
 }
 
-static wgf_core_priv_part_t part = {.name = "stage",
+static wgf_core_priv_part_t part = {.name = "layer",
                                     .layer = WGF_CORE_PRIV_PART_LAYER_GFX,
-                                    .order = WGF_CORE_PRIV_PART_STAGE3D,
+                                    .order = WGF_CORE_PRIV_PART_LAYER3D,
                                     .flush = flush,
                                     .end_frame = end_frame,
                                     .stop = stop};
 
-/* ------------------------------------------------------------ the stage ---- */
+/* ------------------------------------------------------------ the layer ---- */
 
-static wgf_gfx_priv_actor_t *stage_of_at(wgf_actor_t stage, const char *caller)
+static wgf_gfx_priv_actor_t *layer_of_at(wgf_actor_t layer, const char *caller)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_at(stage, caller);
-    return actor_ptr != NULL && actor_ptr->type == WGF_ACTOR_KIND_STAGE3D ? actor_ptr : NULL;
+    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of_at(layer, caller);
+    return actor_ptr != NULL && actor_ptr->type == WGF_ACTOR_KIND_LAYER3D ? actor_ptr : NULL;
 }
-#define stage_of(...) stage_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
+#define layer_of(...) layer_of_at(__VA_ARGS__, WGF_CORE_PRIV_CALLER)
 
-/* A stage released: its environments' references. */
-static void stage_free(wgf_actor_t stage, wgf_gfx_priv_actor_t *actor_ptr)
+/* A layer released: its environments' references. */
+static void layer_free(wgf_actor_t layer, wgf_gfx_priv_actor_t *actor_ptr)
 {
-    (void)stage;
-    if (actor_ptr->as.stage3d.environment != 0) wgf_resource_release(actor_ptr->as.stage3d.environment);
-    if (actor_ptr->as.stage3d.background != 0) wgf_resource_release(actor_ptr->as.stage3d.background);
+    (void)layer;
+    if (actor_ptr->as.layer3d.environment != 0) wgf_resource_release(actor_ptr->as.layer3d.environment);
+    if (actor_ptr->as.layer3d.background != 0) wgf_resource_release(actor_ptr->as.layer3d.background);
 }
 
-static const wgf_gfx_priv_actor_kind_t actor_kind = {stage_free, NULL, NULL, NULL, NULL};
+static const wgf_gfx_priv_actor_kind_t actor_kind = {layer_free, NULL, NULL, NULL, NULL};
 
-wgf_actor_t wgf_stage3d_create(void)
+wgf_actor_t wgf_layer3d_create(void)
 {
-    const wgf_actor_t stage = wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_STAGE3D);
-    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(stage);
+    const wgf_actor_t layer = wgf_gfx_priv_actor_create(WGF_ACTOR_KIND_LAYER3D);
+    wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(layer);
     if (actor_ptr == NULL) return 0;
-    actor_ptr->as.stage3d.tonemap = WGF_STAGE3D_TONEMAP_NEUTRAL;
-    actor_ptr->as.stage3d.culling = true;
-    wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_STAGE3D, &actor_kind);
+    actor_ptr->as.layer3d.tonemap = WGF_LAYER3D_TONEMAP_NEUTRAL;
+    actor_ptr->as.layer3d.culling = true;
+    wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_LAYER3D, &actor_kind);
     wgf_core_priv_part_install(&part);
     wgf_gfx_priv_model_install(); /* the ecs's model component, now that there is somewhere to draw one */
-    return stage;
+    return layer;
 }
 
-bool wgf_stage3d_set_camera(wgf_actor_t stage, wgf_actor_t camera)
+bool wgf_layer3d_set_camera(wgf_actor_t layer, wgf_actor_t camera)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
     if (actor_ptr == NULL || (camera != 0 && wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA3D)) return false;
-    actor_ptr->as.stage3d.camera = camera;
+    actor_ptr->as.layer3d.camera = camera;
     return true;
 }
 
-wgf_actor_t wgf_stage3d_get_camera(wgf_actor_t stage)
+wgf_actor_t wgf_layer3d_get_camera(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    if (actor_ptr == NULL || wgf_actor_get_kind(actor_ptr->as.stage3d.camera) != WGF_ACTOR_KIND_CAMERA3D) return 0;
-    return actor_ptr->as.stage3d.camera;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    if (actor_ptr == NULL || wgf_actor_get_kind(actor_ptr->as.layer3d.camera) != WGF_ACTOR_KIND_CAMERA3D) return 0;
+    return actor_ptr->as.layer3d.camera;
 }
 
-wgf_actor_t wgf_stage3d_find(wgf_actor_t stage, const char *name)
+wgf_actor_t wgf_layer3d_find(wgf_actor_t layer, const char *name)
 {
-    if (wgf_actor_get_kind(stage) != WGF_ACTOR_KIND_STAGE3D) return 0;
-    return wgf_gfx_priv_actor_find_on_stage(stage, name);
+    if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER3D) return 0;
+    return wgf_gfx_priv_actor_find_on_layer(layer, name);
 }
 
-bool wgf_stage3d_set_ambient(wgf_actor_t stage, wgf_color_t color, float intensity)
+bool wgf_layer3d_set_ambient(wgf_actor_t layer, wgf_color_t color, float intensity)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
     if (actor_ptr == NULL) return false;
-    actor_ptr->as.stage3d.ambient_color = color;
-    actor_ptr->as.stage3d.ambient_intensity = intensity > 0.0f ? intensity : 0.0f;
+    actor_ptr->as.layer3d.ambient_color = color;
+    actor_ptr->as.layer3d.ambient_intensity = intensity > 0.0f ? intensity : 0.0f;
     return true;
 }
 
-wgf_color_t wgf_stage3d_get_ambient_color(wgf_actor_t stage)
+wgf_color_t wgf_layer3d_get_ambient_color(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.ambient_color : 0;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.ambient_color : 0;
 }
 
-float wgf_stage3d_get_ambient_intensity(wgf_actor_t stage)
+float wgf_layer3d_get_ambient_intensity(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.ambient_intensity : 0.0f;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.ambient_intensity : 0.0f;
 }
 
-bool wgf_stage3d_set_tonemap(wgf_actor_t stage, wgf_stage3d_tonemap_t tonemap, float exposure)
+bool wgf_layer3d_set_tonemap(wgf_actor_t layer, wgf_layer3d_tonemap_t tonemap, float exposure)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    if (actor_ptr == NULL || (int)tonemap < WGF_STAGE3D_TONEMAP_NONE || tonemap > WGF_STAGE3D_TONEMAP_ACES)
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    if (actor_ptr == NULL || (int)tonemap < WGF_LAYER3D_TONEMAP_NONE || tonemap > WGF_LAYER3D_TONEMAP_ACES)
         return false;
-    actor_ptr->as.stage3d.tonemap = tonemap;
-    actor_ptr->as.stage3d.exposure = exposure;
+    actor_ptr->as.layer3d.tonemap = tonemap;
+    actor_ptr->as.layer3d.exposure = exposure;
     return true;
 }
 
-wgf_stage3d_tonemap_t wgf_stage3d_get_tonemap(wgf_actor_t stage)
+wgf_layer3d_tonemap_t wgf_layer3d_get_tonemap(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? (wgf_stage3d_tonemap_t)actor_ptr->as.stage3d.tonemap : WGF_STAGE3D_TONEMAP_NONE;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? (wgf_layer3d_tonemap_t)actor_ptr->as.layer3d.tonemap : WGF_LAYER3D_TONEMAP_NONE;
 }
 
-float wgf_stage3d_get_exposure(wgf_actor_t stage)
+float wgf_layer3d_get_exposure(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.exposure : 0.0f;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.exposure : 0.0f;
 }
 
 static bool is_environment(wgf_handle_t handle)
@@ -363,68 +363,68 @@ static void hold(wgf_handle_t *held, wgf_handle_t environment)
     if (old != 0) wgf_resource_release(old);
 }
 
-bool wgf_stage3d_set_environment(wgf_actor_t stage, wgf_environment_t environment, float intensity, float rotation)
+bool wgf_layer3d_set_environment(wgf_actor_t layer, wgf_environment_t environment, float intensity, float rotation)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
     if (actor_ptr == NULL || (environment != 0 && !is_environment(environment))) return false;
-    hold(&actor_ptr->as.stage3d.environment, environment);
-    actor_ptr->as.stage3d.environment_intensity = environment != 0 ? (intensity > 0.0f ? intensity : 0.0f) : 0.0f;
-    actor_ptr->as.stage3d.environment_rotation = environment != 0 ? rotation : 0.0f;
+    hold(&actor_ptr->as.layer3d.environment, environment);
+    actor_ptr->as.layer3d.environment_intensity = environment != 0 ? (intensity > 0.0f ? intensity : 0.0f) : 0.0f;
+    actor_ptr->as.layer3d.environment_rotation = environment != 0 ? rotation : 0.0f;
     return true;
 }
 
-wgf_environment_t wgf_stage3d_get_environment(wgf_actor_t stage)
+wgf_environment_t wgf_layer3d_get_environment(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.environment : 0;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.environment : 0;
 }
 
-float wgf_stage3d_get_environment_intensity(wgf_actor_t stage)
+float wgf_layer3d_get_environment_intensity(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.environment_intensity : 0.0f;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.environment_intensity : 0.0f;
 }
 
-float wgf_stage3d_get_environment_rotation(wgf_actor_t stage)
+float wgf_layer3d_get_environment_rotation(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.environment_rotation : 0.0f;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.environment_rotation : 0.0f;
 }
 
-bool wgf_stage3d_set_background(wgf_actor_t stage, wgf_environment_t environment, float blur)
+bool wgf_layer3d_set_background(wgf_actor_t layer, wgf_environment_t environment, float blur)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
     if (actor_ptr == NULL || (environment != 0 && !is_environment(environment))) return false;
-    hold(&actor_ptr->as.stage3d.background, environment);
-    actor_ptr->as.stage3d.background_blur =
+    hold(&actor_ptr->as.layer3d.background, environment);
+    actor_ptr->as.layer3d.background_blur =
         environment != 0 ? (blur < 0.0f ? 0.0f : (blur > 1.0f ? 1.0f : blur)) : 0.0f;
     return true;
 }
 
-wgf_environment_t wgf_stage3d_get_background(wgf_actor_t stage)
+wgf_environment_t wgf_layer3d_get_background(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.background : 0;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.background : 0;
 }
 
-float wgf_stage3d_get_background_blur(wgf_actor_t stage)
+float wgf_layer3d_get_background_blur(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL ? actor_ptr->as.stage3d.background_blur : 0.0f;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL ? actor_ptr->as.layer3d.background_blur : 0.0f;
 }
 
-bool wgf_stage3d_set_culling(wgf_actor_t stage, bool culling)
+bool wgf_layer3d_set_culling(wgf_actor_t layer, bool culling)
 {
-    wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
+    wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
     if (actor_ptr == NULL) return false;
-    actor_ptr->as.stage3d.culling = culling;
+    actor_ptr->as.layer3d.culling = culling;
     return true;
 }
 
-bool wgf_stage3d_is_culling(wgf_actor_t stage)
+bool wgf_layer3d_is_culling(wgf_actor_t layer)
 {
-    const wgf_gfx_priv_actor_t *actor_ptr = stage_of(stage);
-    return actor_ptr != NULL && actor_ptr->as.stage3d.culling;
+    const wgf_gfx_priv_actor_t *actor_ptr = layer_of(layer);
+    return actor_ptr != NULL && actor_ptr->as.layer3d.culling;
 }
 
 /* ------------------------------------------------------------- the draw ---- */
@@ -496,7 +496,7 @@ static bool drawn(int type)
            type == WGF_ACTOR_KIND_SPRITE || type == WGF_ACTOR_KIND_TEXT || type == WGF_ACTOR_KIND_SHAPE3D;
 }
 
-/* Walks the tree from `root`, depth first, as a 2D stage walks it. A disabled actor is skipped
+/* Walks the tree from `root`, depth first, as a 2D layer walks it. A disabled actor is skipped
  * with its children. Each visible actor a visitor draws is stored in `seen`, with its world
  * matrix. One walk serves every visitor, because an animated model's tree is mostly joints,
  * which visitors don't draw. If memory runs out, what it found stays. */
@@ -538,15 +538,15 @@ static void visit_each(visit_t visit, void *user)
 
 static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
-    stage_draw_t *draw;
+    layer_draw_t *draw;
     (void)actor;
     (void)user;
     if (actor_ptr->type != WGF_ACTOR_KIND_LIGHT || frame.light_count - frame.draws[frame.draw_count].first_light >=
-                                                    WGF_GFX_PRIV_MAX_STAGE_LIGHTS) {
+                                                    WGF_GFX_PRIV_MAX_LAYER_LIGHTS) {
         return;
     }
     if (!grow((void **)&frame.lights, &frame.light_capacity, frame.light_count + 1,
-              sizeof(wgf_gfx_priv_stage3d_light_t))) {
+              sizeof(wgf_gfx_priv_layer3d_light_t))) {
         return;
     }
     wgf_gfx_priv_light_resolve(actor_ptr, *world, &frame.lights[frame.light_count]);
@@ -560,11 +560,11 @@ static void visit_light(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
 
 /* Whether a caster out of view at [lo, hi] could still shadow what is in it: its box swept
  * along each casting light as far as that light's shadows reach (wgrender's visible()). */
-static bool shadow_reaches_view(const stage_draw_t *draw, const float planes[6][4], wgf_vec3_t lo, wgf_vec3_t hi)
+static bool shadow_reaches_view(const layer_draw_t *draw, const float planes[6][4], wgf_vec3_t lo, wgf_vec3_t hi)
 {
     int i;
     for (i = 0; i < draw->shadow_count; i++) {
-        const wgf_gfx_priv_stage3d_light_t *light = &frame.lights[draw->shadow_lights[i]];
+        const wgf_gfx_priv_layer3d_light_t *light = &frame.lights[draw->shadow_lights[i]];
         const wgf_vec3_t step = wgf_vec3_scale(light->direction, wgf_gfx_priv_shadow_reach(light));
         const wgf_vec3_t far_lo = wgf_vec3_add(lo, step), far_hi = wgf_vec3_add(hi, step);
         const wgf_vec3_t swept_lo = wgf_vec3_make(fminf(lo.x, far_lo.x), fminf(lo.y, far_lo.y), fminf(lo.z, far_lo.z));
@@ -595,7 +595,7 @@ static wgf_vec3_t toward_camera(const walk_models_t *w, wgf_vec3_t at, float off
 
 static void visit_shape(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     (void)actor;
     (void)user;
     if (actor_ptr->type != WGF_ACTOR_KIND_SHAPE3D || actor_ptr->as.shape3d.kind == 0) return;
@@ -607,7 +607,7 @@ static void visit_shape(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
  * outside the instance record -- its material, its primitive's buffers (its mesh and
  * primitive), the pipeline (blended, double sided, mirrored), the shadows it receives, the
  * lights selected for it, and whether it is drawn at all (a caster retained for its shadow
- * alone isn't). The camera and the environment are the stage draw's. libwgt's. */
+ * alone isn't). The camera and the environment are the layer draw's. libwgt's. */
 typedef struct group_key_t {
     wgf_material_t material;
     wgf_mesh_t mesh;
@@ -759,12 +759,12 @@ static bool mirrors(const wgf_mat4_t *m)
                         wgf_vec3_cross(wgf_vec3_make(a[4], a[5], a[6]), wgf_vec3_make(a[8], a[9], a[10]))) < 0.0f;
 }
 
-/* The shadow part's (wgf_gfx_priv_stage3d_set_blob_source): a blob's mesh and material, so an
+/* The shadow part's (wgf_gfx_priv_layer3d_set_blob_source): a blob's mesh and material, so an
  * application that doesn't cast a blob doesn't link what makes them. NULL until a model is
  * given one. */
 static bool (*blob_source)(wgf_mesh_t *mesh, wgf_material_t *material);
 
-void wgf_gfx_priv_stage3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material))
+void wgf_gfx_priv_layer3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_material_t *material))
 {
     blob_source = source;
 }
@@ -775,7 +775,7 @@ void wgf_gfx_priv_stage3d_set_blob_source(bool (*source)(wgf_mesh_t *mesh, wgf_m
 static void blob_item(wgf_actor_t owner, wgf_gfx_priv_actor_t *owner_ptr, wgf_vec3_t lo, wgf_vec3_t hi,
                       const walk_models_t *w)
 {
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     const float height = hi.y - lo.y;
     wgf_vec3_t center;
     wgf_vec3_t radii;
@@ -833,7 +833,7 @@ static void shadow_settings(const wgf_gfx_priv_actor_t *actor_ptr, bool *casts, 
 static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     wgf_mesh_t mesh = actor_ptr->type == WGF_ACTOR_KIND_MODEL ? actor_ptr->as.model.mesh : 0;
     wgf_material_t forced = 0; /* the placeholder's, for a failed mesh */
     wgf_vec3_t lo, hi, box_lo, box_hi;
@@ -869,7 +869,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         /* this didn't create anything, but read it again all the same */
         actor_ptr = wgf_gfx_priv_actor_of_silently(actor);
         if (actor_ptr == NULL) return;
-        if (skinned) { /* its skinned parts' box, posed, in the stage; with its static parts' */
+        if (skinned) { /* its skinned parts' box, posed, in the layer; with its static parts' */
             wgf_vec3_t a, b;
             place_box(&skin_world, skin_lo, skin_hi, &a, &b);
             box_lo = wgf_vec3_min(box_lo, a);
@@ -953,7 +953,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
 static void visit_emitter(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     item_t *item;
     int index, mode = WGF_ALPHA_MODE_ADD;
     if (actor_ptr->type != WGF_ACTOR_KIND_EMITTER3D || particle_hooks.record == NULL) return;
@@ -992,7 +992,7 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
                             const wgf_gfx_priv_sprite_quad_t *quad, sg_view view, sg_sampler sampler, wgf_vec3_t at,
                             wgf_vec3_t reach)
 {
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     const wgf_gfx_priv_material_t *material = wgf_gfx_priv_material_get(actor_ptr->as.sprite.material);
     item_t *item = material != NULL ? new_item() : NULL;
     group_key_t key;
@@ -1023,7 +1023,7 @@ static void keep_sprite_quad(walk_models_t *w, const wgf_gfx_priv_actor_t *actor
                              const wgf_gfx_priv_sprite_quad_t *quad, sg_view view, sg_sampler sampler, wgf_vec3_t at,
                              wgf_vec3_t reach)
 {
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     int mode;
     if (actor_ptr->as.sprite.material != 0 && material_sprite_item != NULL) { /* shaded as a model's part is */
         material_sprite(w, actor_ptr, quad, view, sampler, at, reach);
@@ -1058,7 +1058,7 @@ static void keep_sprite_quad(walk_models_t *w, const wgf_gfx_priv_actor_t *actor
     }
 }
 
-/* A sprite on the stage (wgf_gfx_sprite3d.c), culled by the box its quad can reach, retained: a
+/* A sprite on the layer (wgf_gfx_sprite3d.c), culled by the box its quad can reach, retained: a
  * nine-slice as its pieces, each a quad of its own. */
 static void visit_sprite(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
@@ -1120,7 +1120,7 @@ static void sprite_pass_item(bool additive, int camera)
 
 /* After the sort: the see-through sprites recorded in its order, neighbours alike in one
  * batch (the items after the first of a batch not retaining any of their own). */
-static void record_sprites(const stage_draw_t *draw, int camera)
+static void record_sprites(const layer_draw_t *draw, int camera)
 {
     int i, last = -2;
     for (i = draw->first; i < draw->first + draw->count; i++) {
@@ -1251,13 +1251,13 @@ static void sort_items(int first, int count)
     }
 }
 
-/* A text on the stage (its kind's place_3d, wgf_gfx_text.c), culled by the box around its
+/* A text on the layer (its kind's place_3d, wgf_gfx_text.c), culled by the box around its
  * block: always a see-through item (its glyphs' edges blend), sorted by where it is. libwgt's. */
 static void visit_text(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *world, void *user)
 {
     const walk_models_t *w = (const walk_models_t *)user;
     const wgf_gfx_priv_actor_kind_t *kind;
-    stage_draw_t *draw = &frame.draws[frame.draw_count];
+    layer_draw_t *draw = &frame.draws[frame.draw_count];
     wgf_mat4_t plane;
     wgf_vec3_t corners[4], lo, hi, at;
     item_t *item;
@@ -1296,7 +1296,7 @@ static void visit_text(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr,
 
 /* Each sorted text's glyphs into a side layer of its own, through the draw's camera, the
  * layer drawn in its place among the see-through items. */
-static void record_texts(stage_draw_t *draw)
+static void record_texts(layer_draw_t *draw)
 {
     const wgf_gfx_priv_actor_kind_t *kind = wgf_gfx_priv_actor_get_kind(WGF_ACTOR_KIND_TEXT);
     int i;
@@ -1318,20 +1318,20 @@ static void record_texts(stage_draw_t *draw)
 
 static void replay(int index);
 
-/* `stage` seen through `camera`, recorded for the frame's end; `screen`: the screen's view,
+/* `layer` seen through `camera`, recorded for the frame's end; `screen`: the screen's view,
  * though drawn into a target (the 3D scale's). */
-static void draw_through(wgf_actor_t stage, wgf_actor_t camera, bool screen)
+static void draw_through(wgf_actor_t layer, wgf_actor_t camera, bool screen)
 {
-    const wgf_gfx_priv_actor_t *stage_ptr = stage_of(stage);
+    const wgf_gfx_priv_actor_t *layer_ptr = layer_of(layer);
     float x, y, width, height, ambient[4];
     walk_models_t w;
-    stage_draw_t *draw;
+    layer_draw_t *draw;
     wgf_mat4_t camera_world;
 
-    if (stage_ptr == NULL || wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA3D || !wgf_gfx_priv_is_in_frame()) {
+    if (layer_ptr == NULL || wgf_actor_get_kind(camera) != WGF_ACTOR_KIND_CAMERA3D || !wgf_gfx_priv_is_in_frame()) {
         return;
     }
-    if (!grow((void **)&frame.draws, &frame.draw_capacity, frame.draw_count + 1, sizeof(stage_draw_t))) return;
+    if (!grow((void **)&frame.draws, &frame.draw_capacity, frame.draw_count + 1, sizeof(layer_draw_t))) return;
     if (frame.serial == 0) frame.serial = 1; /* the first frame's: 0 is none's */
     draw = &frame.draws[frame.draw_count];
     memset(draw, 0, sizeof(*draw));
@@ -1342,23 +1342,23 @@ static void draw_through(wgf_actor_t stage, wgf_actor_t camera, bool screen)
     draw->clip_proj = wgf_gfx_priv_render_clip(draw->view_proj);
     draw->flipped = wgf_gfx_priv_render_is_flipped();
     draw->screen = screen || wgf_gfx_priv_render_get_pass() == 0;
-    draw->stage = stage;
+    draw->layer = layer;
     wgf_gfx_priv_render_get_visible_viewport(draw->viewport);
-    stage_ptr = stage_of(stage);
-    linear_color(stage_ptr->as.stage3d.ambient_color, ambient);
-    draw->ambient[0] = ambient[0] * stage_ptr->as.stage3d.ambient_intensity;
-    draw->ambient[1] = ambient[1] * stage_ptr->as.stage3d.ambient_intensity;
-    draw->ambient[2] = ambient[2] * stage_ptr->as.stage3d.ambient_intensity;
-    draw->tonemap = stage_ptr->as.stage3d.tonemap;
-    draw->exposure = stage_ptr->as.stage3d.exposure;
-    draw->environment = stage_ptr->as.stage3d.environment;
-    draw->environment_intensity = stage_ptr->as.stage3d.environment_intensity;
-    draw->environment_rotation = stage_ptr->as.stage3d.environment_rotation;
-    draw->background = stage_ptr->as.stage3d.background;
-    draw->background_blur = stage_ptr->as.stage3d.background_blur;
+    layer_ptr = layer_of(layer);
+    linear_color(layer_ptr->as.layer3d.ambient_color, ambient);
+    draw->ambient[0] = ambient[0] * layer_ptr->as.layer3d.ambient_intensity;
+    draw->ambient[1] = ambient[1] * layer_ptr->as.layer3d.ambient_intensity;
+    draw->ambient[2] = ambient[2] * layer_ptr->as.layer3d.ambient_intensity;
+    draw->tonemap = layer_ptr->as.layer3d.tonemap;
+    draw->exposure = layer_ptr->as.layer3d.exposure;
+    draw->environment = layer_ptr->as.layer3d.environment;
+    draw->environment_intensity = layer_ptr->as.layer3d.environment_intensity;
+    draw->environment_rotation = layer_ptr->as.layer3d.environment_rotation;
+    draw->background = layer_ptr->as.layer3d.background;
+    draw->background_blur = layer_ptr->as.layer3d.background_blur;
     draw->background_intensity = draw->background == draw->environment ? draw->environment_intensity : 1.0f;
     draw->background_rotation = draw->background == draw->environment ? draw->environment_rotation : 0.0f;
-    w.culling = stage_ptr->as.stage3d.culling;
+    w.culling = layer_ptr->as.layer3d.culling;
     frustum_planes(&draw->view_proj, w.planes);
     camera_world = wgf_gfx_priv_actor_get_world_matrix(camera);
     w.eye = draw->camera_position;
@@ -1381,7 +1381,7 @@ static void draw_through(wgf_actor_t stage, wgf_actor_t camera, bool screen)
 
     /* its lights first, every model lit by the same list; then its models */
     draw->first_light = frame.light_count;
-    gather(stage);
+    gather(layer);
     visit_each(visit_light, NULL);
     draw = &frame.draws[frame.draw_count];
     draw->light_count = frame.light_count - draw->first_light;
@@ -1412,25 +1412,25 @@ static void draw_through(wgf_actor_t stage, wgf_actor_t camera, bool screen)
 }
 
 /* A view drawn at the 3D scale where it is set, else as it is. */
-static void draw_view(wgf_actor_t stage, wgf_actor_t camera)
+static void draw_view(wgf_actor_t layer, wgf_actor_t camera)
 {
-    if (stage3d_scaled == NULL || !stage3d_scaled(stage, camera, draw_through)) draw_through(stage, camera, false);
+    if (layer3d_scaled == NULL || !layer3d_scaled(layer, camera, draw_through)) draw_through(layer, camera, false);
 }
 
-void wgf_stage3d_draw(wgf_actor_t stage)
+void wgf_layer3d_draw(wgf_actor_t layer)
 {
-    wgf_gfx_priv_actor_t *stage_ptr;
-    const wgf_actor_t camera = wgf_stage3d_get_camera(stage);
-    draw_view(stage, camera);
-    stage_ptr = wgf_gfx_priv_actor_of_silently(stage);
-    if (stage_ptr != NULL && stage_ptr->type == WGF_ACTOR_KIND_STAGE3D && camera != 0) {
-        wgf_gfx_priv_render_note_drawn(&stage_ptr->as.stage3d.drawn_frame, &stage_ptr->as.stage3d.drawn_order);
+    wgf_gfx_priv_actor_t *layer_ptr;
+    const wgf_actor_t camera = wgf_layer3d_get_camera(layer);
+    draw_view(layer, camera);
+    layer_ptr = wgf_gfx_priv_actor_of_silently(layer);
+    if (layer_ptr != NULL && layer_ptr->type == WGF_ACTOR_KIND_LAYER3D && camera != 0) {
+        wgf_gfx_priv_render_note_drawn(&layer_ptr->as.layer3d.drawn_frame, &layer_ptr->as.layer3d.drawn_order);
     }
 }
 
-void wgf_stage3d_draw_with(wgf_actor_t stage, wgf_actor_t camera)
+void wgf_layer3d_draw_with(wgf_actor_t layer, wgf_actor_t camera)
 {
-    draw_view(stage, camera);
+    draw_view(layer, camera);
 }
 
 /* ------------------------------------------------------------ the replay ---- */
@@ -1667,17 +1667,17 @@ static sg_view texture_view(const wgf_gfx_priv_material_texture_t *texture, sg_v
 /* Items `first` to `first + count - 1`, alike (same_group), as one draw: their records
  * are side by side in the instance texture. `lit`: the draw's environment, READY, in
  * `env`. */
-/* The shadow maps `draw` is shaded with: its own, or, seeing the stage the shadows were
+/* The shadow maps `draw` is shaded with: its own, or, seeing the layer the shadows were
  * fit for, theirs. */
-static const wgf_gfx_priv_shadow_binding_t *shadow_of(const stage_draw_t *draw)
+static const wgf_gfx_priv_shadow_binding_t *shadow_of(const layer_draw_t *draw)
 {
-    const stage_draw_t *fit = frame.shadowed >= 0 && frame.shadowed < frame.draw_count ? &frame.draws[frame.shadowed]
+    const layer_draw_t *fit = frame.shadowed >= 0 && frame.shadowed < frame.draw_count ? &frame.draws[frame.shadowed]
                                                                                        : NULL;
-    if (draw->shadow.valid || fit == NULL || fit->stage != draw->stage) return &draw->shadow;
+    if (draw->shadow.valid || fit == NULL || fit->layer != draw->layer) return &draw->shadow;
     return &fit->shadow;
 }
 
-static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, const wgf_gfx_priv_env_lighting_t *env)
+static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, const wgf_gfx_priv_env_lighting_t *env)
 {
     const wgf_gfx_priv_shadow_binding_t *shadow = shadow_of(draw);
     const item_t *item = &frame.items[first];
@@ -1789,7 +1789,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
 
     memset(&lights, 0, sizeof(lights));
     for (i = 0; i < item->light_count; i++) {
-        const wgf_gfx_priv_stage3d_light_t *l = &frame.lights[draw->first_light + item->lights[i]];
+        const wgf_gfx_priv_layer3d_light_t *l = &frame.lights[draw->first_light + item->lights[i]];
         lights.u_light_pos_range[i][0] = l->position.x;
         lights.u_light_pos_range[i][1] = l->position.y;
         lights.u_light_pos_range[i][2] = l->position.z;
@@ -1853,7 +1853,7 @@ static void draw_run(const stage_draw_t *draw, int first, int count, bool lit, c
 
 /* The items from `i` to before `end`, each run of alike ones a draw; those retained for the
  * shadow pass alone (a run of their own) are skipped. */
-static void draw_items(const stage_draw_t *draw, int i, int end, bool lit, const wgf_gfx_priv_env_lighting_t *env)
+static void draw_items(const layer_draw_t *draw, int i, int end, bool lit, const wgf_gfx_priv_env_lighting_t *env)
 {
     while (i < end) {
         int last = i;
@@ -1884,7 +1884,7 @@ static void draw_items(const stage_draw_t *draw, int i, int end, bool lit, const
 
 static void replay(int index)
 {
-    const stage_draw_t *draw;
+    const layer_draw_t *draw;
     wgf_gfx_priv_env_lighting_t env;
     bool lit;
     int i;
@@ -2000,7 +2000,7 @@ static void flush_joints(void)
     if (rows > max_rows || !grow((void **)&frame.joints, &frame.joint_capacity, rows * JOINTS_PER_ROW,
                                  sizeof(float) * JOINT_FLOATS)) {
         if (!frame.joint_overflow_logged) {
-            wgf_log_error("wgf_gfx_stage: %d joint matrices in a frame, more than the joint texture contains; no "
+            wgf_log_error("wgf_gfx_layer: %d joint matrices in a frame, more than the joint texture contains; no "
                           "skinned part drawn", frame.joint_count);
             frame.joint_overflow_logged = true;
         }
@@ -2061,7 +2061,7 @@ static void flush(void)
     if (wanted > frame.instance_capacity) {
         float *grown = (float *)realloc(frame.instances, sizeof(float) * INSTANCE_FLOATS * (size_t)wanted);
         if (grown == NULL) {
-            wgf_log_error("wgf_gfx_stage: out of memory drawing a stage");
+            wgf_log_error("wgf_gfx_layer: out of memory drawing a layer");
             return;
         }
         frame.instances = grown;
@@ -2069,7 +2069,7 @@ static void flush(void)
     }
     if (!ensure_instance_texture(rows)) {
         if (!frame.instance_overflow_logged) {
-            wgf_log_error("wgf_gfx_stage: %d parts of models in a frame, more than the instance texture contains; none "
+            wgf_log_error("wgf_gfx_layer: %d parts of models in a frame, more than the instance texture contains; none "
                           "drawn", records);
             frame.instance_overflow_logged = true;
         }
@@ -2096,14 +2096,14 @@ static void flush(void)
 /* ------------------------------------------------- the shadow pass's view ---- */
 
 /* The draw the frame's shadows are fit around: the first with a casting light into the
- * screen, else into a target (a mirror, a minimap). Another draw of the same stage reads
+ * screen, else into a target (a mirror, a minimap). Another draw of the same layer reads
  * its maps where they reach (shadow_of). */
-bool wgf_gfx_priv_stage3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out)
+bool wgf_gfx_priv_layer3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out)
 {
     int d, i, s;
     frame.shadowed = -1;
     for (d = 0; d < frame.draw_count * 2; d++) {
-        stage_draw_t *draw = &frame.draws[d % frame.draw_count];
+        layer_draw_t *draw = &frame.draws[d % frame.draw_count];
         bool casters = false, receivers = false;
         if (draw->shadow_count == 0 || (d < frame.draw_count) != draw->screen) continue;
         for (i = draw->first; i < draw->first + draw->count && !(casters && receivers); i++) {
@@ -2123,7 +2123,7 @@ bool wgf_gfx_priv_stage3d_shadow_frame(wgf_gfx_priv_shadow_frame_t *out)
     return false;
 }
 
-bool wgf_gfx_priv_stage3d_caster(int index, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_gfx_priv_mesh_primitive_t *primitive,
+bool wgf_gfx_priv_layer3d_caster(int index, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_gfx_priv_mesh_primitive_t *primitive,
                                  wgf_material_t *material)
 {
     const item_t *item = index >= 0 && index < frame.item_count ? &frame.items[index] : NULL;
@@ -2136,26 +2136,26 @@ bool wgf_gfx_priv_stage3d_caster(int index, wgf_vec3_t *lo, wgf_vec3_t *hi, wgf_
     return !item->skinned || frame.joints_written;
 }
 
-int wgf_gfx_priv_stage3d_record(int item)
+int wgf_gfx_priv_layer3d_record(int item)
 {
     return item >= 0 && item < frame.item_count ? frame.items[item].record : -1;
 }
 
-bool wgf_gfx_priv_stage3d_same_caster(int a, int b)
+bool wgf_gfx_priv_layer3d_same_caster(int a, int b)
 {
     const item_t *x = &frame.items[a], *y = &frame.items[b];
     return x->mesh == y->mesh && x->primitive == y->primitive && x->material == y->material &&
            x->skinned == y->skinned;
 }
 
-bool wgf_gfx_priv_stage3d_joints(sg_view *view, sg_sampler *sampler)
+bool wgf_gfx_priv_layer3d_joints(sg_view *view, sg_sampler *sampler)
 {
     *view = frame.joint_view;
     *sampler = frame.instance_sampler;
     return frame.joints_written;
 }
 
-bool wgf_gfx_priv_stage3d_instances(sg_view *view, sg_sampler *sampler)
+bool wgf_gfx_priv_layer3d_instances(sg_view *view, sg_sampler *sampler)
 {
     *view = frame.instance_view;
     *sampler = frame.instance_sampler;
@@ -2163,36 +2163,36 @@ bool wgf_gfx_priv_stage3d_instances(sg_view *view, sg_sampler *sampler)
 }
 
 /* For tests: the draws the last frame's shading pass made (a run of alike parts one). */
-int wgf_gfx_priv_stage3d_get_draw_calls(void)
+int wgf_gfx_priv_layer3d_get_draw_calls(void)
 {
     return frame.last_draw_calls;
 }
 
-/* For tests: how many parts the frame's stage draws drew (after culling), and how many
+/* For tests: how many parts the frame's layer draws drew (after culling), and how many
  * lights the last one's first part was lit by. */
-int wgf_gfx_priv_stage3d_get_item_count(void)
+int wgf_gfx_priv_layer3d_get_item_count(void)
 {
     return frame.item_count;
 }
 
-int wgf_gfx_priv_stage3d_get_item_lights(int item)
+int wgf_gfx_priv_layer3d_get_item_lights(int item)
 {
     return item >= 0 && item < frame.item_count ? frame.items[item].light_count : -1;
 }
 
-bool wgf_gfx_priv_stage3d_get_item_world(int item, wgf_mat4_t *world)
+bool wgf_gfx_priv_layer3d_get_item_world(int item, wgf_mat4_t *world)
 {
     if (item < 0 || item >= frame.item_count) return false;
     *world = frame.items[item].world;
     return true;
 }
 
-int wgf_gfx_priv_stage3d_get_joint_count(void)
+int wgf_gfx_priv_layer3d_get_joint_count(void)
 {
     return frame.joint_count;
 }
 
-bool wgf_gfx_priv_stage3d_get_joint(int index, wgf_mat4_t *joint)
+bool wgf_gfx_priv_layer3d_get_joint(int index, wgf_mat4_t *joint)
 {
     const float *r;
     int row, col;

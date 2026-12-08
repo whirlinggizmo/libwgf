@@ -8,7 +8,7 @@
 #include "wgf_motion.h"
 #include "wgf_resource.h"
 #include "wgf_scene.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_window.h"
 #include "wgf_world.h"
 
@@ -22,10 +22,10 @@ static int ticks;
 
 static void init(void *user)
 {
-    const wgf_actor_t stage = wgf_stage2d_create(), ship = wgf_actor_create(), rock = wgf_actor_create();
+    const wgf_actor_t layer = wgf_layer2d_create(), ship = wgf_actor_create(), rock = wgf_actor_create();
     (void)user;
-    wgf_actor_set_parent(ship, stage);
-    wgf_actor_set_parent(rock, stage);
+    wgf_actor_set_parent(ship, layer);
+    wgf_actor_set_parent(rock, layer);
     wgf_actor_add_component(ship, WGF_COMPONENT_COLLIDER);
     wgf_collider_set_radius(ship, 10);
     wgf_actor_add_component(rock, WGF_COMPONENT_COLLIDER);

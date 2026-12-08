@@ -5,7 +5,7 @@
 
 #include "data/wgf_gfx_brdf_lut.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_environment_priv.h"
 #include "wgf_actor.h"
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
@@ -16,14 +16,14 @@
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 
 /* Environments, as libwgt's test (wgrender's checks): the CPU preparation -- the direction
  * mappings, irradiance, prefiltering, half floats -- and the baked BRDF table against the
  * values it is known to have; then, on sokol's dummy backend (a headless build), the
  * resource -- a .hdr loaded, shared by its path, a missing file FAILED, loaded again in
- * place, released while it loads -- and a stage's hold on one, and a stage drawn with one.
+ * place, released while it loads -- and a layer's hold on one, and a layer drawn with one.
  * Pixels: wgf_gfx_environment_web_test. */
 
 static int failures;
@@ -324,7 +324,7 @@ static void test_api(void)
     wgf_gfx_priv_env_image_t image;
     wgf_gfx_priv_env_lighting_t lighting;
     wgf_environment_t env, missing;
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
 
     memset(&lighting, 0, sizeof(lighting)); /* read below even when the lighting isn't had */
     { /* run-length encoded: the same image; cut short: refused */
@@ -375,40 +375,40 @@ static void test_api(void)
     CHECK(wgf_gfx_priv_environment_get_lighting(env, &lighting));
     CHECK_VEC3_NEAR(wgf_gfx_priv_environment_eval_sh(&lighting.sh, wgf_vec3_make(0, 1, 0)), 4, 4, 4, 0.04f);
 
-    /* a stage's hold on it */
-    stage = wgf_stage3d_create();
-    CHECK(wgf_stage3d_get_environment(stage) == 0 && wgf_stage3d_get_background(stage) == 0);
-    CHECK(wgf_stage3d_set_environment(stage, env, 1.5f, 0.5f) && wgf_stage3d_get_environment(stage) == env &&
-          wgf_stage3d_get_environment_intensity(stage) == 1.5f && wgf_stage3d_get_environment_rotation(stage) == 0.5f);
-    CHECK(wgf_stage3d_set_background(stage, env, 2.0f) && wgf_stage3d_get_background(stage) == env &&
-          wgf_stage3d_get_background_blur(stage) == 1.0f);
-    CHECK(!wgf_stage3d_set_environment(stage, stage, 1.0f, 0.0f)); /* not an environment */
-    CHECK(!wgf_stage3d_set_background(stage, missing, 0.0f));      /* gone */
-    CHECK(!wgf_stage3d_set_environment(env, env, 1.0f, 0.0f));     /* not a stage */
-    CHECK(wgf_stage3d_set_environment(stage, env, -1.0f, 0.0f) && wgf_stage3d_get_environment_intensity(stage) == 0.0f);
-    wgf_resource_release(env); /* the stage still retains it, twice */
+    /* a layer's hold on it */
+    layer = wgf_layer3d_create();
+    CHECK(wgf_layer3d_get_environment(layer) == 0 && wgf_layer3d_get_background(layer) == 0);
+    CHECK(wgf_layer3d_set_environment(layer, env, 1.5f, 0.5f) && wgf_layer3d_get_environment(layer) == env &&
+          wgf_layer3d_get_environment_intensity(layer) == 1.5f && wgf_layer3d_get_environment_rotation(layer) == 0.5f);
+    CHECK(wgf_layer3d_set_background(layer, env, 2.0f) && wgf_layer3d_get_background(layer) == env &&
+          wgf_layer3d_get_background_blur(layer) == 1.0f);
+    CHECK(!wgf_layer3d_set_environment(layer, layer, 1.0f, 0.0f)); /* not an environment */
+    CHECK(!wgf_layer3d_set_background(layer, missing, 0.0f));      /* gone */
+    CHECK(!wgf_layer3d_set_environment(env, env, 1.0f, 0.0f));     /* not a layer */
+    CHECK(wgf_layer3d_set_environment(layer, env, -1.0f, 0.0f) && wgf_layer3d_get_environment_intensity(layer) == 0.0f);
+    wgf_resource_release(env); /* the layer still retains it, twice */
     CHECK(wgf_resource_get_status(env) == WGF_RESOURCE_STATUS_READY);
-    CHECK(wgf_stage3d_set_background(stage, 0, 0.5f) && wgf_stage3d_get_background(stage) == 0 &&
-          wgf_stage3d_get_background_blur(stage) == 0.0f);
+    CHECK(wgf_layer3d_set_background(layer, 0, 0.5f) && wgf_layer3d_get_background(layer) == 0 &&
+          wgf_layer3d_get_background_blur(layer) == 0.0f);
     CHECK(wgf_resource_get_status(env) == WGF_RESOURCE_STATUS_READY);
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN); /* its last reference */
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN); /* its last reference */
     CHECK(wgf_resource_get_status(env) == WGF_RESOURCE_STATUS_NONE);
 
-    /* a stage drawn with one, background and all */
+    /* a layer drawn with one, background and all */
     env = wgf_environment_create("environment_test/two.hdr");
     settle(env);
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
-    wgf_stage3d_set_environment(stage, env, 1.0f, 0.0f);
-    wgf_stage3d_set_background(stage, env, 0.5f);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_layer3d_set_environment(layer, env, 1.0f, 0.0f);
+    wgf_layer3d_set_background(layer, env, 0.5f);
     wgf_resource_release(env);
     wgf_platform_priv_set_size(32, 32);
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     CHECK(wgf_resource_get_status(env) == WGF_RESOURCE_STATUS_NONE);
 
     /* released while it loads */

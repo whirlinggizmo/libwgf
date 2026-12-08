@@ -29,7 +29,7 @@ def pack_tool():
     system = {'Windows': 'windows-x64', 'Darwin': 'macos-arm64'}.get(platform.system(), 'linux-x64')
     path = os.path.join(home, 'bin', system, 'wgf-pack-shader' + ('.exe' if system.startswith('windows') else ''))
     if not os.path.isfile(path):
-        sys.exit(f"pack_shaders: no wgf-pack-shader at {path}: set WGF_HOME to a libwgf, or stage a native "
+        sys.exit(f"pack_shaders: no wgf-pack-shader at {path}: set WGF_HOME to a libwgf, or layer a native "
                  "variant of this checkout (tools/stage_variant.py)")
     return path
 

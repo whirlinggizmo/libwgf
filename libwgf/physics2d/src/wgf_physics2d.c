@@ -19,7 +19,7 @@
 #include "wgf_mat4.h"
 #include "wgf_physics2d_priv.h"
 #include "wgf_quat.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_trig.h"
 #include "wgf_world.h"
 
@@ -1690,83 +1690,83 @@ float wgf_body2d_get_max_slope(wgf_actor_t actor)
 
 /* ---- the debug view ---------------------------------------------------------------------- */
 
-/* Whether `actor` is on `stage`: the stage is its root. */
-static bool on_stage(wgf_actor_t actor, wgf_actor_t stage)
+/* Whether `actor` is on `layer`: the layer is its root. */
+static bool on_layer(wgf_actor_t actor, wgf_actor_t layer)
 {
     int depth;
     for (depth = 0; depth < 64; depth++) {
         const wgf_actor_t parent = wgf_actor_get_parent(actor);
-        if (parent == 0) return actor == stage;
+        if (parent == 0) return actor == layer;
         actor = parent;
     }
     return false;
 }
 
-static void draw_line(wgf_actor_t stage, b2Transform t, b2Vec2 a, b2Vec2 b, wgf_color_t color)
+static void draw_line(wgf_actor_t layer, b2Transform t, b2Vec2 a, b2Vec2 b, wgf_color_t color)
 {
     const b2Vec2 wa = b2TransformPoint(t, a), wb = b2TransformPoint(t, b);
-    const wgf_vec2_t sa = wgf_stage2d_world_to_screen(stage, wa.x, wa.y);
-    const wgf_vec2_t sb = wgf_stage2d_world_to_screen(stage, wb.x, wb.y);
+    const wgf_vec2_t sa = wgf_layer2d_world_to_screen(layer, wa.x, wa.y);
+    const wgf_vec2_t sb = wgf_layer2d_world_to_screen(layer, wb.x, wb.y);
     wgf_draw_line(sa.x, sa.y, sb.x, sb.y, 0.0f, color);
 }
 
 /* A circle of `radius` about `center`, in the body's space, as 24 lines. */
-static void draw_round(wgf_actor_t stage, b2Transform t, b2Vec2 center, float radius, wgf_color_t color)
+static void draw_round(wgf_actor_t layer, b2Transform t, b2Vec2 center, float radius, wgf_color_t color)
 {
     int i;
     for (i = 0; i < 24; i++) {
         const wgf_vec2_t c0 = wgf_trig_cos_sin(6.2831853f * (float)i / 24.0f);
         const wgf_vec2_t c1 = wgf_trig_cos_sin(6.2831853f * (float)(i + 1) / 24.0f);
-        draw_line(stage, t, vec(center.x + radius * c0.x, center.y + radius * c0.y),
+        draw_line(layer, t, vec(center.x + radius * c0.x, center.y + radius * c0.y),
                   vec(center.x + radius * c1.x, center.y + radius * c1.y), color);
     }
 }
 
-static void draw_shape(wgf_actor_t stage, b2Transform t, b2ShapeId shape, wgf_color_t c)
+static void draw_shape(wgf_actor_t layer, b2Transform t, b2ShapeId shape, wgf_color_t c)
 {
     int i;
     switch (b2Shape_GetType(shape)) {
         case b2_circleShape: {
             const b2Circle circle = b2Shape_GetCircle(shape);
-            draw_round(stage, t, circle.center, circle.radius, c);
-            draw_line(stage, t, circle.center, vec(circle.center.x + circle.radius, circle.center.y), c); /* its turn */
+            draw_round(layer, t, circle.center, circle.radius, c);
+            draw_line(layer, t, circle.center, vec(circle.center.x + circle.radius, circle.center.y), c); /* its turn */
             break;
         }
         case b2_capsuleShape: {
             const b2Capsule cap = b2Shape_GetCapsule(shape);
             const b2Vec2 d = b2Normalize(b2Sub(cap.center2, cap.center1));
             const b2Vec2 side = vec(-d.y * cap.radius, d.x * cap.radius);
-            draw_round(stage, t, cap.center1, cap.radius, c);
-            draw_round(stage, t, cap.center2, cap.radius, c);
-            draw_line(stage, t, b2Add(cap.center1, side), b2Add(cap.center2, side), c);
-            draw_line(stage, t, b2Sub(cap.center1, side), b2Sub(cap.center2, side), c);
+            draw_round(layer, t, cap.center1, cap.radius, c);
+            draw_round(layer, t, cap.center2, cap.radius, c);
+            draw_line(layer, t, b2Add(cap.center1, side), b2Add(cap.center2, side), c);
+            draw_line(layer, t, b2Sub(cap.center1, side), b2Sub(cap.center2, side), c);
             break;
         }
         case b2_polygonShape: {
             const b2Polygon p = b2Shape_GetPolygon(shape);
-            for (i = 0; i < p.count; i++) draw_line(stage, t, p.vertices[i], p.vertices[(i + 1) % p.count], c);
+            for (i = 0; i < p.count; i++) draw_line(layer, t, p.vertices[i], p.vertices[(i + 1) % p.count], c);
             break;
         }
         case b2_segmentShape: {
             const b2Segment s = b2Shape_GetSegment(shape);
-            draw_line(stage, t, s.point1, s.point2, c);
+            draw_line(layer, t, s.point1, s.point2, c);
             break;
         }
         case b2_chainSegmentShape: {
             const b2ChainSegment s = b2Shape_GetChainSegment(shape);
-            draw_line(stage, t, s.segment.point1, s.segment.point2, c);
+            draw_line(layer, t, s.segment.point1, s.segment.point2, c);
             break;
         }
         default: break;
     }
 }
 
-void wgf_physics2d_draw_bodies(wgf_actor_t stage, wgf_color_t color)
+void wgf_physics2d_draw_bodies(wgf_actor_t layer, wgf_color_t color)
 {
     void *fields[2];
     wgf_ecs_priv_id_t entity;
     b2ShapeId shapes[64];
-    if (!physics.started || stage == 0) return;
+    if (!physics.started || layer == 0) return;
     wgf_ecs_priv_store_walk(physics.bodies);
     while (wgf_ecs_priv_store_next(physics.bodies, fields, &entity)) {
         const body_t *b = (const body_t *)fields[0];
@@ -1776,13 +1776,13 @@ void wgf_physics2d_draw_bodies(wgf_actor_t stage, wgf_color_t color)
         b2ShapeId *all;
         b2Transform t;
         int n, i;
-        if (!B2_IS_NON_NULL(b->id) || !on_stage(actor, stage)) continue;
+        if (!B2_IS_NON_NULL(b->id) || !on_layer(actor, layer)) continue;
         t = b2Body_GetTransform(b->id);
         n = b2Body_GetShapeCount(b->id); /* a chain's segments may be many */
         all = n <= 64 ? shapes : (b2ShapeId *)malloc(sizeof(b2ShapeId) * (size_t)n);
         if (all == NULL) continue;
         n = b2Body_GetShapes(b->id, all, n);
-        for (i = 0; i < n; i++) draw_shape(stage, t, all[i], c);
+        for (i = 0; i < n; i++) draw_shape(layer, t, all[i], c);
         if (all != shapes) free(all);
     }
 }

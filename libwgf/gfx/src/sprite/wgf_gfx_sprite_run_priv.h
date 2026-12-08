@@ -7,11 +7,11 @@
 #include "sokol_gfx.h"
 #include "wgf_mat4.h"
 
-/* 2D sprites drawn in runs (wgf_gfx_sprite_run.c): a sprite on a 2D stage is a record
- * added to the run its stage is drawing, one instanced draw among the frame's immediate
+/* 2D sprites drawn in runs (wgf_gfx_sprite_run.c): a sprite on a 2D layer is a record
+ * added to the run its layer is drawing, one instanced draw among the frame's immediate
  * mode (a command), not immediate mode's own quad. A run goes on while another draw isn't
  * made between its sprites, they share an alpha mode, and it has room for their texture
- * (8 to a run), so a stage of sprites over a few textures is a draw or a few, in the order
+ * (8 to a run), so a layer of sprites over a few textures is a draw or a few, in the order
  * drawn. */
 
 /* A sprite's quad: `rect` x0, y0, x1, y1 in its own units, through `placed` (into the

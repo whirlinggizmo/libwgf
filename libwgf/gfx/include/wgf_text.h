@@ -15,8 +15,8 @@ extern "C" {
 
 /* A text actor: a string drawn in a font.
  *
- * - On a 2D stage it is flat on the screen.
- * - On a 3D stage it is a block in the world, facing as it is set (wgf_text_set_facing).
+ * - On a 2D layer it is flat on the screen.
+ * - On a 3D layer it is a block in the world, facing as it is set (wgf_text_set_facing).
  *   It is depth tested, and sorted with the other see-through drawing.
  * - Its actor's position is where its block of lines sits, by its alignment. The actor
  *   turns and scales it like any other.
@@ -53,11 +53,11 @@ WGF_API wgf_font_t wgf_text_get_font(wgf_actor_t text);
 WGF_API bool wgf_text_set_string(wgf_actor_t text, const char *string);
 WGF_API const char *wgf_text_get_string(wgf_actor_t text);
 
-/* Sets or gets the text's font size: the height of its lines in stage units, before the
+/* Sets or gets the text's font size: the height of its lines in layer units, before the
  * actor's scale.
  *
  * It is called a font size so it isn't taken for a sprite's size. A size of 0 or less (the
- * default) is 16 on a 2D stage, and 1 on a 3D one. The getter returns the size it draws at.
+ * default) is 16 on a 2D layer, and 1 on a 3D one. The getter returns the size it draws at.
  *
  * The setter returns false for a handle that isn't text. */
 WGF_API bool wgf_text_set_font_size(wgf_actor_t text, float size);
@@ -67,7 +67,7 @@ WGF_API float wgf_text_get_font_size(wgf_actor_t text);
 WGF_API bool wgf_text_set_color(wgf_actor_t text, wgf_color_t color);
 WGF_API wgf_color_t wgf_text_get_color(wgf_actor_t text);
 
-/* Sets or gets the width the text's lines wrap to, in stage units (default: 0).
+/* Sets or gets the width the text's lines wrap to, in layer units (default: 0).
  *
  * - Lines wrap at spaces and tabs to fit `width`.
  * - A word wider than `width` occupies a line of its own.
@@ -98,7 +98,7 @@ WGF_API bool wgf_text_set_spacing(wgf_actor_t text, float letter, float line);
 WGF_API float wgf_text_get_letter_spacing(wgf_actor_t text);
 WGF_API float wgf_text_get_line_spacing(wgf_actor_t text);
 
-/* Sets or gets which way the text's block faces on a 3D stage, as a sprite's does
+/* Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
  * (wgf_sprite.h).
  *
  * It faces one of these:
@@ -107,12 +107,12 @@ WGF_API float wgf_text_get_line_spacing(wgf_actor_t text);
  * - up, lying flat;
  * - the way its actor is turned.
  *
- * Text on a 2D stage is flat on the screen whatever this specifies. The setter returns false if
+ * Text on a 2D layer is flat on the screen whatever this specifies. The setter returns false if
  * `facing` isn't a facing. */
 WGF_API bool wgf_text_set_facing(wgf_actor_t text, wgf_sprite_facing_t facing);
 WGF_API wgf_sprite_facing_t wgf_text_get_facing(wgf_actor_t text);
 
-/* Sets or gets how far nearer the camera the text is drawn on a 3D stage, in stage units.
+/* Sets or gets how far nearer the camera the text is drawn on a 3D layer, in layer units.
  *
  * It works as a sprite's does (wgf_sprite_set_depth_offset). Use it for text over the sprite
  * it labels, to keep the text in front at a distance.

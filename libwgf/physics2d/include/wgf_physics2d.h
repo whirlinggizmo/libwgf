@@ -15,7 +15,7 @@ extern "C" {
 /* Physics in 2D: rigid bodies on actors (wgf_body2d.h), on Box2D.
  *
  * Physics is simulated in the tick, after your game's tick and the ecs's systems.
- * - There is one world for every 2D stage, and its gravity is set here.
+ * - There is one world for every 2D layer, and its gravity is set here.
  * - A body's actor moves where the world moves it. It is drawn between ticks, as any
  *   simulated actor is (wgf_actor.h).
  * - The same steps yield the same world, to the bit, on every target.
@@ -24,7 +24,7 @@ extern "C" {
  * walls, such as a platformer's player on a tilemap, the arcade body (wgf_arcade2d.h) is
  * smaller and simpler. The two don't meet: an arcade body doesn't collide with a body here.
  *
- * Sizes, places, and speeds are in a 2D stage's units, with y down. Box2D is tuned for
+ * Sizes, places, and speeds are in a 2D layer's units, with y down. Box2D is tuned for
  * objects from about 0.1 to 10 meters, so a game in pixels sets how many units a meter is
  * (wgf_physics2d_set_units_per_meter) before anything else.
  *
@@ -33,7 +33,7 @@ extern "C" {
  * component is refused (logged once), whether it is added or is a scene's line. A game whose
  * scene has bodies sets the gravity before it loads the scene. */
 
-/* Sets or gets how many of a stage's units are a meter (default: 1). A game in pixels sets
+/* Sets or gets how many of a layer's units are a meter (default: 1). A game in pixels sets
  * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
  *
  * It is set before physics starts. The setter returns false once physics has started, and for
@@ -48,18 +48,18 @@ WGF_API float wgf_physics2d_get_units_per_meter(void);
 WGF_API bool wgf_physics2d_set_gravity(float x, float y);
 WGF_API wgf_vec2_t wgf_physics2d_get_gravity(void);
 
-/* Draws the shape of every body on `stage` outlined in `color`, as a debug view.
+/* Draws the shape of every body on `layer` outlined in `color`, as a debug view.
  *
  * - A sensor is outlined at half the color's alpha.
- * - It draws through the stage's camera, as the stage draws (wgf_stage2d.h), so call it after
- *   drawing the stage, in the same frame.
+ * - It draws through the layer's camera, as the layer draws (wgf_layer2d.h), so call it after
+ *   drawing the layer, in the same frame.
  * - It doesn't draw anything outside a frame, or before physics starts. */
-WGF_API void wgf_physics2d_draw_bodies(wgf_actor_t stage, wgf_color_t color);
+WGF_API void wgf_physics2d_draw_bodies(wgf_actor_t layer, wgf_color_t color);
 
 /* Casts a ray or a circle through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 2D stage's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+ * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may

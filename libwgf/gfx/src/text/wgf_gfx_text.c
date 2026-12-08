@@ -12,7 +12,7 @@
 #include "wgf_font.h"
 #include "wgf_resource.h"
 
-/* Text actors: a string in a font, laid out and drawn by its stage each frame, as
+/* Text actors: a string in a font, laid out and drawn by its layer each frame, as
  * libwgt's are in its canvas. */
 
 static wgf_gfx_priv_actor_t *text_of_at(wgf_actor_t text, const char *caller)
@@ -36,12 +36,12 @@ static bool text_place_3d(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t worl
 static void text_draw_3d(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *plane);
 static const wgf_gfx_priv_actor_kind_t kind = {text_free, text_draw, text_place_3d, text_draw_3d, NULL};
 
-/* Its size unset: 16 logical pixels on a 2D stage, 1 world unit on a 3D one (libwgt's). */
-#define TEXT_STAGE3D_SIZE 1.0f
+/* Its size unset: 16 logical pixels on a 2D layer, 1 world unit on a 3D one (libwgt's). */
+#define TEXT_LAYER3D_SIZE 1.0f
 static float size_of(wgf_actor_t text, const wgf_gfx_priv_actor_t *actor_ptr)
 {
     if (actor_ptr->as.text.size > 0.0f) return actor_ptr->as.text.size;
-    return wgf_gfx_priv_actor_get_root_type(text) == WGF_ACTOR_KIND_STAGE3D ? TEXT_STAGE3D_SIZE
+    return wgf_gfx_priv_actor_get_root_type(text) == WGF_ACTOR_KIND_LAYER3D ? TEXT_LAYER3D_SIZE
                                                                             : WGF_GFX_PRIV_FONT_DEFAULT_SIZE;
 }
 
@@ -237,16 +237,16 @@ float wgf_text_get_depth_offset(wgf_actor_t text)
     return actor_ptr != NULL ? actor_ptr->as.text.depth_offset : 0.0f;
 }
 
-/* On a 3D stage, libwgt's (wgrender-c's text3d): the block's plane (x right, y down, world
+/* On a 3D layer, libwgt's (wgrender-c's text3d): the block's plane (x right, y down, world
  * units, about its position by its alignment) along its facing's axes, scaled by its actor,
- * and its corners (top-left, top-right, bottom-right, bottom-left). Drawn by the stage3d,
+ * and its corners (top-left, top-right, bottom-right, bottom-left). Drawn by the layer3d,
  * which reaches these through the kind, so a 3D application that doesn't create text doesn't link a font. */
 static bool text_place_3d(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t world,
                           const wgf_gfx_priv_sprite_view_t *view, wgf_mat4_t *plane, wgf_vec3_t corners[4])
 {
     const wgf_gfx_priv_text_t *text = &actor_ptr->as.text;
     const wgf_vec3_t scale = wgf_mat4_get_scale(world), position = wgf_mat4_get_translation(world);
-    const float size = text->size > 0.0f ? text->size : TEXT_STAGE3D_SIZE;
+    const float size = text->size > 0.0f ? text->size : TEXT_LAYER3D_SIZE;
     wgf_vec3_t right, up;
     float left, top, width, height;
     bool laid_out;
@@ -274,7 +274,7 @@ static void text_draw_3d(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t
 {
     const wgf_gfx_priv_text_t *text = &actor_ptr->as.text;
     wgf_gfx_priv_font_set_spacing(true, text->letter_spacing, text->line_spacing);
-    wgf_gfx_priv_font_draw_block_3d(text->font, text->string, text->size > 0.0f ? text->size : TEXT_STAGE3D_SIZE,
+    wgf_gfx_priv_font_draw_block_3d(text->font, text->string, text->size > 0.0f ? text->size : TEXT_LAYER3D_SIZE,
                                     text->color, text->wrap_width, text->halign, text->valign, plane->m);
     wgf_gfx_priv_font_set_spacing(false, 0.0f, 0.0f);
 }

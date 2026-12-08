@@ -17,7 +17,7 @@
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Behavior, Bounds, Collider, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Lifetime, Motion,
-    Presentation, PresentationMode, Probe, Random, Render, Shape2d, Stage2d, TextHalign, TextValign, Window, attach,
+    Presentation, PresentationMode, Probe, Random, Render, Shape2d, Layer2d, TextHalign, TextValign, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -179,7 +179,7 @@ function bumper(x, y, spin, stock) {
 function init() {
     Render.setClearColor(Color.make(14, 16, 26, 255));
     Random.setSeed(7);
-    world = Stage2d.create();
+    world = Layer2d.create();
 
     // Each behavior of this name is created as this class, before the next tick or frame.
     Behavior.register("Spawner", Spawner);
@@ -208,7 +208,7 @@ function tick() {
 
 function frame() {
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
-    Stage2d.draw(world);
+    Layer2d.draw(world);
     Draw.text(0, `hits: ${hits}`, 16, 14, 28, Color.get(ColorStock.RAYWHITE));
     Draw.text(0, `balls: ${Actor.countWithBehavior("Ball")}`, 16, 48, 18, Color.get(ColorStock.LIGHTGRAY));
     Draw.textAligned(0, "behaviors (JS)", WIDTH - 16, 16, 18, Color.get(ColorStock.GRAY), TextHalign.RIGHT,

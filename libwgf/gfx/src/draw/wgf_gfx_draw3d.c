@@ -13,7 +13,7 @@
 
 /* Immediate mode in 3D, libwgt's (wgrender's shape3d geometry): recorded into the
  * frame's sokol_gl recording through a 3D camera's view, depth tested; its geometry is
- * also a stage's 3D shape actors' (wgf_gfx_shape3d.c). Its own file, so an application drawing
+ * also a layer's 3D shape actors' (wgf_gfx_shape3d.c). Its own file, so an application drawing
  * only in 2D doesn't link any of it. */
 
 #define PI 3.14159265358979323846f

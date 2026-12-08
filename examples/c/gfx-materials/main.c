@@ -16,7 +16,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shape3d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
@@ -27,7 +27,7 @@
  *     normal map moves
  * One sphere mesh backs every sphere; each model draws it with a material of its own.
  * A sun, an orbiting point light (a small unlit sphere marks it), and a little ambient
- * light the stage. Keys: 1 the sun, 2 the point light, Escape quits where quitting
+ * light the layer. Keys: 1 the sun, 2 the point light, Escape quits where quitting
  * means anything.
  *
  * wgrender-c's materials example, which differs for the size table: its spheres are a
@@ -45,7 +45,7 @@
 enum { COLUMNS = 5, SPHERE_COUNT = 2 * COLUMNS + 4 };
 
 static struct {
-    wgf_actor_t stage, camera, sun, lamp, lamp_marker, torus;
+    wgf_actor_t layer, camera, sun, lamp, lamp_marker, torus;
     wgf_actor_t spheres[SPHERE_COUNT];
     float time;
 } g;
@@ -57,7 +57,7 @@ static wgf_actor_t create_sphere(wgf_mesh_t mesh, float x, float y, wgf_material
     wgf_actor_set_position(model, x, y, 0);
     wgf_model_set_material(model, 0, material);
     wgf_resource_release(material);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -85,21 +85,21 @@ static void init(void *user)
     g.camera = wgf_camera3d_create();
     wgf_actor_set_position(g.camera, 0, 1.6f, 7.5f);
     wgf_actor_look_at(g.camera, 0, 1.2f, 0, 0, 1, 0);
-    g.stage = wgf_stage3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, WGF_COLOR_WHITE, 0.12f);
+    g.layer = wgf_layer3d_create();
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, WGF_COLOR_WHITE, 0.12f);
 
     g.sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(g.sun, -0.4f, -0.7f, -0.6f, 0, 1, 0);
     wgf_light_set_color(g.sun, wgf_color_make(255, 244, 228, 255));
     wgf_light_set_intensity(g.sun, 3.0f);
-    wgf_actor_set_parent(g.sun, g.stage);
+    wgf_actor_set_parent(g.sun, g.layer);
 
     g.lamp = wgf_light_create(WGF_LIGHT_TYPE_POINT);
     wgf_light_set_color(g.lamp, wgf_color_make(120, 190, 255, 255));
     wgf_light_set_intensity(g.lamp, 8.0f);
     wgf_light_set_range(g.lamp, 10.0f);
-    wgf_actor_set_parent(g.lamp, g.stage);
+    wgf_actor_set_parent(g.lamp, g.layer);
     g.lamp_marker = wgf_shape3d_create(); /* shapes are unlit, so it shows the light's color */
     wgf_shape3d_set_sphere(g.lamp_marker, 0.06f);
     wgf_shape3d_set_color(g.lamp_marker, WGF_COLOR_SKYBLUE);
@@ -146,7 +146,7 @@ static void init(void *user)
         wgf_actor_set_position(g.torus, 2 * spacing, 0.0f, 0);
         wgf_model_set_material(g.torus, 0, create_pbr(1.0f, 0.77f, 0.34f, 1.0f, 0.3f));
         wgf_resource_release(wgf_model_get_material(g.torus, 0));
-        wgf_actor_set_parent(g.torus, g.stage);
+        wgf_actor_set_parent(g.torus, g.layer);
     }
 }
 
@@ -167,7 +167,7 @@ static void frame(void *user)
     }
     wgf_actor_set_rotation(g.torus, 0.6f, g.time * 0.5f, 0);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, "libwgf materials: metallic-roughness, unlit, emissive, normal map, blend", 12, 12, 16,
                   WGF_COLOR_RAYWHITE);
     wgf_draw_text(0, "roughness 0 -> 1 (left to right)   rows: plastic, gold", 12, 36, 16, WGF_COLOR_LIGHTGRAY);

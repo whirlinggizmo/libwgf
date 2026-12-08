@@ -1,5 +1,5 @@
 /* A sprite batch's quads (libwgf/gfx/src/sprite/wgf_gfx_sprite_batch2d.c): many quads of one
- * texture on a 2D stage, one instanced draw, each quad a 32-byte record the program writes
+ * texture on a 2D layer, one instanced draw, each quad a 32-byte record the program writes
  * (wgf_sprite_batch.h). Written once in sokol-shdc's annotated GLSL; tools/gen_shaders.py
  * generates wgf_gfx_quads.glsl.h, committed.
  *

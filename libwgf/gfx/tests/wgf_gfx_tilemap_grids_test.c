@@ -11,7 +11,7 @@
 #include "wgf_log.h"
 #include "wgf_resource.h"
 #include "wgf_sprite_batch.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_time.h"
@@ -160,10 +160,10 @@ static int batches_are(wgf_tilemap_t m, wgf_actor_t layer, const int *tilesets, 
     return wgf_actor_get_child_count(layer) == i;
 }
 
-static void test_overlap(wgf_actor_t stage)
+static void test_overlap(wgf_actor_t layer)
 {
     const wgf_tilemap_t m = load("grids_test/tall.tmj", tall);
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
+    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
     const wgf_actor_t ground = wgf_actor_find(root, "ground"), flat = wgf_actor_find(root, "flat");
     float x, y, rx;
     {
@@ -208,20 +208,20 @@ static void test_overlap(wgf_actor_t stage)
     wgf_resource_release(m);
     {
         const wgf_tilemap_t lu = load("grids_test/leftup.tmj", left_up);
-        const wgf_actor_t layer = wgf_actor_find(wgf_tilemap_instantiate(lu, stage), "ground");
+        const wgf_actor_t ground = wgf_actor_find(wgf_tilemap_instantiate(lu, layer), "ground");
         float rx2;
-        quad(wgf_actor_get_child(layer, 0), 0, &x, &y, &rx);
-        quad(wgf_actor_get_child(layer, 0), 1, &x, &y, &rx2);
-        expect(wgf_actor_get_child_count(layer) == 2 && rx == 16.0f && rx2 == 0.0f && x == 8.0f && y == 16.0f,
+        quad(wgf_actor_get_child(ground, 0), 0, &x, &y, &rx);
+        quad(wgf_actor_get_child(ground, 0), 1, &x, &y, &rx2);
+        expect(wgf_actor_get_child_count(ground) == 2 && rx == 16.0f && rx2 == 0.0f && x == 8.0f && y == 16.0f,
                "left-up: the bottom row first, from the right");
         wgf_resource_release(lu);
     }
 }
 
-static void test_isometric(wgf_actor_t stage)
+static void test_isometric(wgf_actor_t layer)
 {
     const wgf_tilemap_t m = load("grids_test/iso.tmj", iso);
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
+    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
     const wgf_actor_t ground = wgf_actor_find(root, "ground"), things = wgf_actor_find(root, "things");
     const wgf_vec2_t middle = wgf_tilemap_get_cell_middle(m, 1, 0);
     const wgf_actor_t crate = wgf_tilemap_layer_get_object_actor(things, 1);
@@ -259,10 +259,10 @@ static void test_isometric(wgf_actor_t stage)
     wgf_resource_release(m);
 }
 
-static void test_staggered(wgf_actor_t stage)
+static void test_staggered(wgf_actor_t layer)
 {
     const wgf_tilemap_t m = load("grids_test/stag.tmj", staggered);
-    const wgf_actor_t ground = wgf_actor_find(wgf_tilemap_instantiate(m, stage), "ground");
+    const wgf_actor_t ground = wgf_actor_find(wgf_tilemap_instantiate(m, layer), "ground");
     float x, y, rx;
     expect(wgf_tilemap_get_orientation(m) == WGF_TILEMAP_ORIENTATION_STAGGERED &&
                wgf_tilemap_get_pixel_width(m) == 112 &&
@@ -283,10 +283,10 @@ static void test_staggered(wgf_actor_t stage)
     wgf_resource_release(m);
 }
 
-static void test_hexagonal(wgf_actor_t stage)
+static void test_hexagonal(wgf_actor_t layer)
 {
     const wgf_tilemap_t m = load("grids_test/hex.tmj", hexagonal);
-    const wgf_actor_t ground = wgf_actor_find(wgf_tilemap_instantiate(m, stage), "ground");
+    const wgf_actor_t ground = wgf_actor_find(wgf_tilemap_instantiate(m, layer), "ground");
     float x, y, rx;
     expect(wgf_tilemap_get_orientation(m) == WGF_TILEMAP_ORIENTATION_HEXAGONAL &&
                wgf_tilemap_get_pixel_width(m) == 80 &&
@@ -308,10 +308,10 @@ static void test_hexagonal(wgf_actor_t stage)
     wgf_resource_release(m);
 }
 
-static void test_infinite(wgf_actor_t stage)
+static void test_infinite(wgf_actor_t layer)
 {
     const wgf_tilemap_t m = load("grids_test/inf.tmj", infinite);
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
+    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
     const wgf_actor_t ground = wgf_actor_find(root, "ground"), deco = wgf_actor_find(root, "deco");
     float x, y, rx;
     expect(wgf_tilemap_is_infinite(m) && wgf_tilemap_get_columns(m) == 8 && wgf_tilemap_get_rows(m) == 4 &&
@@ -346,18 +346,18 @@ static void add(const char *uri, const char *fallback, bool required, void *cont
 
 int main(void)
 {
-    wgf_actor_t stage;
+    wgf_actor_t layer;
     wgf_core_priv_init();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
     expect(wgf_gfx_priv_start(), "setup");
     write_file("grids_test/a.png", png_2x2, (int)sizeof(png_2x2));
     write_file("grids_test/b.png", png_2x2, (int)sizeof(png_2x2));
-    stage = wgf_stage2d_create();
-    test_overlap(stage);
-    test_isometric(stage);
-    test_staggered(stage);
-    test_hexagonal(stage);
-    test_infinite(stage);
+    layer = wgf_layer2d_create();
+    test_overlap(layer);
+    test_isometric(layer);
+    test_staggered(layer);
+    test_hexagonal(layer);
+    test_infinite(layer);
     expect(wgf_tilemap_get_cell_middle(0, 0, 0).x == 0.0f && wgf_tilemap_get_column_at(0, 5.0f, 5.0f) == 0 &&
                wgf_tilemap_get_orientation(0) == WGF_TILEMAP_ORIENTATION_NONE && wgf_tilemap_get_pixel_width(0) == 0,
            "no map: none");
@@ -369,7 +369,7 @@ int main(void)
         expect(list != NULL && listed == 1 && strcmp(named[0], "sky.png") == 0,
                "a map's lister names its image layers' images, in groups too");
     }
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     {
         const wgf_fs_task_t remove = wgf_fs_rmdir("grids_test");
         int i;

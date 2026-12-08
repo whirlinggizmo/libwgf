@@ -18,10 +18,10 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
-/* A glTF file on a lit stage, under a circling camera: a model of it is created at once, and
+/* A glTF file on a lit layer, under a circling camera: a model of it is created at once, and
  * the file's nodes appear under it once it has loaded (tools/gen_model.py's toy car: a body,
  * a see-through cabin, four wheels, emissive headlights, and a spot light at each). Its parts
  * are found by name, as any actor is: the wheels turn, and H switches the headlights' lights.
@@ -39,7 +39,7 @@ static const char *const wheel_names[4] = {"toy_car/body/wheel_fl", "toy_car/bod
                                             "toy_car/body/wheel_rr"};
 
 static struct {
-    wgf_actor_t stage, camera, car;
+    wgf_actor_t layer, camera, car;
     bool orbit, lights;
     float angle, roll;
     wgf_fly_mode_t fly; /* NONE: circling */
@@ -69,13 +69,13 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
 
     g.camera = wgf_camera3d_create();
-    g.stage = wgf_stage3d_create();
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, WGF_COLOR_WHITE, 0.2f);
+    g.layer = wgf_layer3d_create();
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, WGF_COLOR_WHITE, 0.2f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0, 1, 0); /* from the origin, shining that way */
     wgf_light_set_intensity(sun, 2.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     mesh = wgf_mesh_create_plane(14.0f, 14.0f, 0);
     floor = wgf_model_create(mesh);
@@ -85,12 +85,12 @@ static void init(void *user)
     wgf_material_set_float(ground, "roughness", 0.9f);
     wgf_model_set_material(floor, -1, ground);
     wgf_resource_release(ground);
-    wgf_actor_set_parent(floor, g.stage);
+    wgf_actor_set_parent(floor, g.layer);
 
     mesh = wgf_mesh_create(MODEL_PATH); /* loading: its model doesn't draw anything until it is READY */
     g.car = wgf_model_create(mesh);
     wgf_resource_release(mesh);
-    wgf_actor_set_parent(g.car, g.stage);
+    wgf_actor_set_parent(g.car, g.layer);
 }
 
 static void frame(void *user)
@@ -120,7 +120,7 @@ static void frame(void *user)
     g.roll += dt * 3.0f; /* the wheels, found by name */
     for (i = 0; loaded && i < 4; i++) wgf_actor_set_rotation(wgf_actor_find(g.car, wheel_names[i]), g.roll, 0, 0);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, loaded ? "libwgf glTF model: " MODEL_PATH : "libwgf glTF model: loading " MODEL_PATH,
                   12, 36, 20, WGF_COLOR_RAYWHITE);
     wgf_draw_text(0, wgf_app_can_quit() ? "O: the camera   C: fly it   H: the headlights   ESC: quit"

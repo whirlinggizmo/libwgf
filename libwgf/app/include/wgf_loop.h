@@ -58,7 +58,7 @@ WGF_API float wgf_loop_get_time_scale(void);
  * - Voices hold where they are, and one played while suspended waits to start. Each still
  *   reads PLAYING.
  * - What is set not suspendable runs on: an actor and everything under it
- *   (wgf_actor_set_suspendable: a pause menu's stage), a number's tween (its fade), a voice
+ *   (wgf_actor_set_suspendable: a pause menu's layer), a number's tween (its fade), a voice
  *   (its music), and a sound's plays (its clicks). Ticks still count for them: their
  *   components' systems, tweens, and behaviors tick.
  *

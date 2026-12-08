@@ -4,10 +4,10 @@
 #include <stddef.h>
 
 #include "material/wgf_gfx_material_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_math_draw_trig_priv.h"
 
-/* Lights: actors that light their stage, and what a stage's draw makes of them. The
+/* Lights: actors that light their layer, and what a layer's draw makes of them. The
  * selection, attenuation, and cone are libwgt's (wgrender's wgr_light). */
 
 #define PI 3.14159265358979323846f
@@ -116,7 +116,7 @@ float wgf_light_get_spot_outer_angle(wgf_actor_t light)
 /* -------------------------------------------------------------- shading ---- */
 
 void wgf_gfx_priv_light_resolve(const wgf_gfx_priv_actor_t *light_ptr, wgf_mat4_t world,
-                                wgf_gfx_priv_stage3d_light_t *out)
+                                wgf_gfx_priv_layer3d_light_t *out)
 {
     const wgf_color_t color = light_ptr->as.light.color;
     const float intensity = light_ptr->as.light.intensity;
@@ -170,7 +170,7 @@ static float clampf(float v, float lo, float hi)
 }
 
 /* What `light` is estimated to contribute to a model in the box [bmin, bmax]; 0: it can't reach it. */
-static float score_light(const wgf_gfx_priv_stage3d_light_t *light, wgf_vec3_t bmin, wgf_vec3_t bmax)
+static float score_light(const wgf_gfx_priv_layer3d_light_t *light, wgf_vec3_t bmin, wgf_vec3_t bmax)
 {
     float score = 0.2126f * light->radiance.x + 0.7152f * light->radiance.y + 0.0722f * light->radiance.z;
     wgf_vec3_t nearest, center, to_center;
@@ -200,13 +200,13 @@ static float score_light(const wgf_gfx_priv_stage3d_light_t *light, wgf_vec3_t b
     return score;
 }
 
-int wgf_gfx_priv_light_select(const wgf_gfx_priv_stage3d_light_t *lights, int count, wgf_vec3_t world_min,
+int wgf_gfx_priv_light_select(const wgf_gfx_priv_layer3d_light_t *lights, int count, wgf_vec3_t world_min,
                               wgf_vec3_t world_max, int *out_indices, int max_out)
 {
-    float scores[WGF_GFX_PRIV_MAX_STAGE_LIGHTS];
+    float scores[WGF_GFX_PRIV_MAX_LAYER_LIGHTS];
     int chosen = 0, i, j;
-    if (max_out > WGF_GFX_PRIV_MAX_STAGE_LIGHTS) max_out = WGF_GFX_PRIV_MAX_STAGE_LIGHTS;
-    for (i = 0; i < count && i < WGF_GFX_PRIV_MAX_STAGE_LIGHTS; i++) {
+    if (max_out > WGF_GFX_PRIV_MAX_LAYER_LIGHTS) max_out = WGF_GFX_PRIV_MAX_LAYER_LIGHTS;
+    for (i = 0; i < count && i < WGF_GFX_PRIV_MAX_LAYER_LIGHTS; i++) {
         const float score = score_light(&lights[i], world_min, world_max);
         int at = chosen;
         if (score <= 0.0f) continue;

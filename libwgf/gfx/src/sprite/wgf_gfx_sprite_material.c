@@ -1,17 +1,17 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "material/wgf_gfx_material_priv.h"
 #include "sprite/wgf_gfx_sprite_batch_priv.h"
-#include "stage/wgf_gfx_stage3d_draw_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_layer3d_draw_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_handle.h"
 #include "wgf_mesh.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
 
-/* A sprite drawn with a material (wgf_sprite_set_material): on a 3D stage, a quad shaded as
- * a model's part is, an item of the stage's (wgf_gfx_stage3d.c's material_sprite). This file
- * is the quad, the item's making, and the call; the stage reaches it through the hook the
+/* A sprite drawn with a material (wgf_sprite_set_material): on a 3D layer, a quad shaded as
+ * a model's part is, an item of the layer's (wgf_gfx_layer3d.c's material_sprite). This file
+ * is the quad, the item's making, and the call; the layer reaches it through the hook the
  * call sets, so an application whose sprites don't have a material doesn't link any of it. */
 
 /* The sprites' quad: one unit across in x and y about its middle, facing +z, its texture
@@ -29,10 +29,10 @@ static wgf_mesh_t quad_mesh(void)
     return quad;
 }
 
-/* The stage's hook (wgf_gfx_stage3d_priv.h): the quad placed by the facing's axes, the
+/* The layer's hook (wgf_gfx_layer3d_priv.h): the quad placed by the facing's axes, the
  * sprite's size, and its pivot, as wgf_gfx_sprite.glsl places a sprite's own. */
 static bool fill_item(const wgf_gfx_priv_actor_t *sprite, const wgf_gfx_priv_sprite_quad_t *q,
-                      const wgf_gfx_priv_sprite_view_t *view, wgf_gfx_priv_stage3d_item_t *item)
+                      const wgf_gfx_priv_sprite_view_t *view, wgf_gfx_priv_layer3d_item_t *item)
 {
     const int mode = sprite->as.sprite.alpha_mode;
     wgf_vec3_t right, up, normal, center;
@@ -79,7 +79,7 @@ bool wgf_sprite_set_material(wgf_actor_t sprite, wgf_material_t material)
     wgf_material_t *held;
     if (actor_ptr == NULL || actor_ptr->type != WGF_ACTOR_KIND_SPRITE) return false;
     if (material != 0 && wgf_gfx_priv_material_get(material) == NULL) return false;
-    if (material != 0) wgf_gfx_priv_set_sprite_item(fill_item); /* the stage's way here */
+    if (material != 0) wgf_gfx_priv_set_sprite_item(fill_item); /* the layer's way here */
     held = &actor_ptr->as.sprite.material;
     if (*held == material) return true;
     if (material != 0) wgf_core_priv_resource_retain(material);

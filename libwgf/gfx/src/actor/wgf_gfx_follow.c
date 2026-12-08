@@ -78,8 +78,8 @@ static void place(wgf_actor_t camera, float x, float y, float z)
 {
     const wgf_actor_t parent = wgf_actor_get_parent(camera);
     wgf_vec3_t at = wgf_vec3_make(x, y, z);
-    if (parent != 0 && wgf_actor_get_kind(parent) != WGF_ACTOR_KIND_STAGE2D &&
-        wgf_actor_get_kind(parent) != WGF_ACTOR_KIND_STAGE3D) {
+    if (parent != 0 && wgf_actor_get_kind(parent) != WGF_ACTOR_KIND_LAYER2D &&
+        wgf_actor_get_kind(parent) != WGF_ACTOR_KIND_LAYER3D) {
         at = wgf_mat4_transform_point(wgf_mat4_invert(wgf_gfx_priv_actor_get_world_matrix(parent)), at);
     }
     wgf_actor_set_position(camera, at.x, at.y, at.z);

@@ -20,12 +20,12 @@
 #include "wgf_random.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_text.h"
 #include "wgf_window.h"
 
 /* A combination scene (step 13): a depot, flown through. Rows of stacks of crates and
- * barrels -- about two thousand models sharing two meshes and two materials, so the stage
+ * barrels -- about two thousand models sharing two meshes and two materials, so the layer
  * draws them instanced, each with a tint of its own -- under a sun casting shadows, every
  * stack labeled in the world with 3D text facing the camera, and the camera flying a loop
  * down the aisles and back over the top.
@@ -47,7 +47,7 @@
 #define LOOP_SECONDS 60.0f
 
 static struct {
-    wgf_actor_t stage, camera;
+    wgf_actor_t layer, camera;
     int models, labels;
     bool stopped;
     float clock;
@@ -69,7 +69,7 @@ static void place(wgf_mesh_t mesh, wgf_material_t material, float x, float y, fl
     wgf_model_set_tint(model, tint);
     wgf_actor_set_position(model, x, y, z);
     wgf_actor_set_rotation(model, 0, turn, 0);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     g.models++;
 }
 
@@ -111,7 +111,7 @@ static void stack(wgf_mesh_t crate, wgf_mesh_t barrel, wgf_material_t wood, wgf_
         wgf_text_set_font_size(label, 0.5f);
         wgf_text_set_color(label, wgf_color_make(255, 220, 120, 255));
         wgf_actor_set_position(label, x, top + 0.6f, z);
-        wgf_actor_set_parent(label, g.stage);
+        wgf_actor_set_parent(label, g.layer);
         g.labels++;
     }
 }
@@ -128,24 +128,24 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(150, 180, 215, 255));
     wgf_random_set_seed(11);
 
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(g.camera, 1.1f);
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    wgf_stage3d_set_ambient(g.stage, wgf_color_make(160, 180, 220, 255), 0.3f);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    wgf_layer3d_set_ambient(g.layer, wgf_color_make(160, 180, 220, 255), 0.3f);
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_color(sun, wgf_color_make(255, 236, 210, 255));
     wgf_light_set_intensity(sun, 2.5f);
     wgf_actor_look_at(sun, -0.35f, -1.0f, -0.55f, 0, 1, 0);
     wgf_light_set_shadow_casting(sun, true);
     wgf_light_set_shadow_distance(sun, 45.0f);
-    wgf_actor_set_parent(sun, g.stage);
+    wgf_actor_set_parent(sun, g.layer);
 
     plane = wgf_mesh_create_plane(90.0f, 90.0f, 0);
     concrete = pbr(0.42f, 0.42f, 0.4f, 0.9f, 0.0f);
     ground = wgf_model_create(plane);
     wgf_model_set_material(ground, -1, concrete);
-    wgf_actor_set_parent(ground, g.stage);
+    wgf_actor_set_parent(ground, g.layer);
     wgf_resource_release(plane);
     wgf_resource_release(concrete);
 
@@ -196,7 +196,7 @@ static void frame(void *user)
     wgf_actor_set_position(g.camera, x, y, z);
     wgf_actor_look_at(g.camera, ax, ay - 0.4f, az, 0, 1, 0);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     snprintf(line, sizeof(line), "%d models, %d labels", g.models, g.labels);
     wgf_draw_text(0, line, 12, 36, 16, WGF_COLOR_RAYWHITE);
 }

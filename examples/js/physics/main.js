@@ -18,7 +18,7 @@ import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Behavior, Body3d, Body3dShape, Body3dType, Camera3d, Color, ColorStock, Component, Draw, Keyboard,
     KeyboardKey, Light, LightType, Loop, Mesh, Model, Mouse, Physics3d, Presentation, PresentationMode, Probe,
-    Render, Resource, Stage3d, Window, attach,
+    Render, Resource, Layer3d, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -34,7 +34,7 @@ attach(host);
 // Each body's layer. The pile meets everything; the floor and the sensor meet only the pile.
 const PILE = 1, FLOOR = 2, SENSE = 4;
 
-let stage = 0, camera = 0, sensor = 0, yellow = 0;
+let layer = 0, camera = 0, sensor = 0, yellow = 0;
 const pieces = []; // { actor, tint, x, y, z, turn }: each body of the pile, and where it starts
 let hovered = null;
 let kicks = 0, nextKick = 0;
@@ -43,12 +43,12 @@ const mouse = { x: 0, y: 0 };
 const origin = { x: 0, y: 0, z: 0 }, direction = { x: 0, y: 0, z: 0 };
 const hit = new Uint32Array(1);
 
-// A model of `mesh` on the stage at (x, y, z), tinted, with a body (a dynamic box until set).
+// A model of `mesh` on the layer at (x, y, z), tinted, with a body (a dynamic box until set).
 function body(mesh, tint, x, y, z) {
     const model = Model.create(mesh);
     Model.setTint(model, tint);
     Actor.setPosition(model, x, y, z);
-    Actor.setParent(model, stage);
+    Actor.setParent(model, layer);
     Actor.addComponent(model, Component.BODY3D);
     return model;
 }
@@ -78,16 +78,16 @@ function init() {
     Physics3d.setGravity(0, -9.81, 0); // physics starts here, before the first body
     yellow = Color.get(ColorStock.YELLOW);
 
-    stage = Stage3d.create();
+    layer = Layer3d.create();
     camera = Camera3d.create();
     Actor.setPosition(camera, 0, 7, 12);
     Actor.lookAt(camera, 0, 1.5, 0, 0, 1, 0);
-    Stage3d.setCamera(stage, camera);
-    Stage3d.setAmbient(stage, Color.make(150, 170, 200, 255), 0.35);
+    Layer3d.setCamera(layer, camera);
+    Layer3d.setAmbient(layer, Color.make(150, 170, 200, 255), 0.35);
     const sun = Light.create(LightType.DIRECTIONAL);
     Actor.lookAt(sun, -0.4, -1.0, -0.3, 0, 1, 0);
     Light.setIntensity(sun, 1.2);
-    Actor.setParent(sun, stage);
+    Actor.setParent(sun, layer);
 
     // The floor: a static box, its top at y = 0.
     const slab = Mesh.createCube(20, 1, 20);
@@ -101,8 +101,8 @@ function init() {
     // The pile: two layers of three by three, boxes and spheres in turn.
     const cube = Mesh.createCube(0.9, 0.9, 0.9), ball = Mesh.createSphere(0.45, 16, 24);
     for (let i = 0; i < 18; i++) {
-        const layer = Math.floor(i / 9);
-        const x = ((i % 3) - 1) * 1.2 + layer * 0.3, y = 4 + layer * 1.3, z = ((Math.floor(i / 3) % 3) - 1) * 1.2;
+        const tier = Math.floor(i / 9);
+        const x = ((i % 3) - 1) * 1.2 + tier * 0.3, y = 4 + tier * 1.3, z = ((Math.floor(i / 3) % 3) - 1) * 1.2;
         const isBox = i % 2 === 0;
         const tint = isBox ? Color.make(210, 140, 60, 255) : Color.make(70, 120, 220, 255);
         const actor = body(isBox ? cube : ball, tint, x, y, z);
@@ -127,7 +127,7 @@ function init() {
     // The sensor: a body with no model, which the pile falls through on its way down.
     sensor = Actor.create();
     Actor.setPosition(sensor, 0, 2.6, 0);
-    Actor.setParent(sensor, stage);
+    Actor.setParent(sensor, layer);
     Actor.addComponent(sensor, Component.BODY3D);
     Body3d.setType(sensor, Body3dType.SENSOR);
     Body3d.setShape(sensor, Body3dShape.BOX, 5, 0.8, 5);
@@ -184,7 +184,7 @@ function tick() {
 
 function frame() {
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
-    Stage3d.draw(stage);
+    Layer3d.draw(layer);
 
     // The sensor doesn't have a model: its outline is drawn, bright for a moment after each entry.
     if (Draw.begin3d(camera)) {

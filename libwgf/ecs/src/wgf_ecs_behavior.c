@@ -123,7 +123,7 @@ const char *wgf_behavior_get_name(wgf_actor_t actor, int behavior)
 
 /* The actor a reference refers to from `actor`, the text after its '@': steps joined by '/'.
  * A first step of "." or ".." starts at the actor itself or its parent (and ".." again
- * goes up again); any other first step is a name on the actor's stage (the one actor so
+ * goes up again); any other first step is a name on the actor's layer (the one actor so
  * named there). Each step after is a child's name. 0 for none. */
 static wgf_actor_t resolve(wgf_actor_t actor, const char *reference)
 {
@@ -142,7 +142,7 @@ static wgf_actor_t resolve(wgf_actor_t actor, const char *reference)
             relative = true;
             at = wgf_actor_get_parent(at);
         } else if (first) {
-            at = length > 0 ? wgf_gfx_priv_actor_find_on_stage(wgf_gfx_priv_actor_get_root(actor), step) : 0;
+            at = length > 0 ? wgf_gfx_priv_actor_find_on_layer(wgf_gfx_priv_actor_get_root(actor), step) : 0;
         } else {
             relative = false; /* ".." only before the first name */
             at = wgf_actor_find(at, step);
@@ -165,7 +165,7 @@ void wgf_ecs_priv_behaviors_resolve(wgf_actor_t actor)
             if (param->value[0] != '@') continue;
             param->actor = resolve(actor, param->value + 1);
             if (param->actor == 0) {
-                wgf_log_warn("wgf_scene: %s's %s=%s doesn't refer to an actor (a name on the stage, unique there, or a "
+                wgf_log_warn("wgf_scene: %s's %s=%s doesn't refer to an actor (a name on the layer, unique there, or a "
                              "path from one)",
                              behavior->name, param->key, param->value);
             }

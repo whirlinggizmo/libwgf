@@ -17,12 +17,12 @@
 #include "wgf_model.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_time.h"
 #include "wgf_window.h"
 
 /* Many models that share a mesh and a material. This application doesn't request instancing: it is
- * what a stage does when models agree on everything but where they stand and their tint.
+ * what a layer does when models agree on everything but where they stand and their tint.
  * A field of cubes shares one mesh and one material, so it is one draw; six walkers share
  * one file, each at its own point in the walk; a few cubes are see-through, and
  * those retain their back-to-front order. SPACE assigns every cube its own material instead,
@@ -33,7 +33,7 @@
  *   Escape   quit, where quitting means anything
  *
  * libwgt's gfx-instancing (wgrender's), the same application for the size table: "libwgt" reads
- * "libwgf", its scene is a stage3d, a walker's clip is played held (a speed of 0) and its
+ * "libwgf", its scene is a layer3d, a walker's clip is played held (a speed of 0) and its
  * time set each frame, where libwgt's is set without playing, and the frame rate is libwgf's
  * overlay. */
 
@@ -44,7 +44,7 @@
 #define WALKERS 6
 #define GLASS 5
 
-static wgf_actor_t stage, camera;
+static wgf_actor_t layer, camera;
 static wgf_material_t shared_material;
 static wgf_actor_t cubes[FIELD_COUNT], walkers[WALKERS];
 static bool own_materials;
@@ -83,18 +83,18 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
-    wgf_actor_set_parent(camera, stage);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_actor_set_parent(camera, layer);
+    wgf_layer3d_set_camera(layer, camera);
 
     sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
     wgf_light_set_intensity(sun, 3.0f);
     wgf_light_set_shadow_distance(sun, 60.0f);
     wgf_light_set_shadow_casting(sun, true); /* the depth pass batches the same way */
-    wgf_actor_set_parent(sun, stage);
+    wgf_actor_set_parent(sun, layer);
     wgf_actor_look_at(sun, -0.5f, -1.0f, -0.4f, 0, 1, 0);
-    wgf_stage3d_set_ambient(stage, wgf_color_make(160, 180, 220, 255), 0.35f);
+    wgf_layer3d_set_ambient(layer, wgf_color_make(160, 180, 220, 255), 0.35f);
 
     /* something for the field to stand over */
     floor_mesh = wgf_mesh_create_plane(60.0f, 60.0f, 0);
@@ -104,7 +104,7 @@ static void init(void *user)
     floor = wgf_model_create(floor_mesh);
     wgf_model_set_material(floor, -1, floor_material);
     wgf_actor_set_position(floor, 0, -0.6f, 0);
-    wgf_actor_set_parent(floor, stage);
+    wgf_actor_set_parent(floor, layer);
     wgf_resource_release(floor_mesh);
     wgf_resource_release(floor_material);
 
@@ -115,7 +115,7 @@ static void init(void *user)
     for (i = 0; i < FIELD_COUNT; i++) {
         cubes[i] = wgf_model_create(cube);
         wgf_model_set_tint(cubes[i], field_tint(i));
-        wgf_actor_set_parent(cubes[i], stage);
+        wgf_actor_set_parent(cubes[i], layer);
     }
     set_materials(false);
 
@@ -125,7 +125,7 @@ static void init(void *user)
         wgf_model_set_material(glass, -1, shared_material);
         wgf_model_set_tint(glass, wgf_color_make(255, 255, 255, 110));
         wgf_actor_set_transform(glass, (float)i * 2.0f - 4.0f, 5.2f, 5.0f, 0, 0, 0, 2, 2, 2);
-        wgf_actor_set_parent(glass, stage);
+        wgf_actor_set_parent(glass, layer);
     }
     wgf_resource_release(cube);
 
@@ -136,7 +136,7 @@ static void init(void *user)
         wgf_actor_set_transform(walkers[i], (float)i * 2.4f - 6.0f, 0.0f, -2.0f, 0, 3.14159f, 0, 1, 1, 1);
         wgf_model_play_animation(walkers[i], 3, 0.0f); /* held: the frame sets its time */
         wgf_model_set_animation_speed(walkers[i], 0.0f);
-        wgf_actor_set_parent(walkers[i], stage);
+        wgf_actor_set_parent(walkers[i], layer);
     }
     wgf_resource_release(character);
 }
@@ -163,7 +163,7 @@ static void frame(void *user)
         /* the same walk, out of step: a shared mesh, but each its own pose */
         wgf_model_set_animation_time(walkers[i], t + (float)i * 0.35f);
     }
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
 
     wgf_draw_text(0, "libwgf instancing: models that share a mesh and a material go up as one draw", 12, 36, 20,
                   WGF_COLOR_RAYWHITE);

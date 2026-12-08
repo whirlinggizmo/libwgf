@@ -14,14 +14,14 @@
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
 #include "wgf_sprite_batch.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_time.h"
 
 /* Tiled maps, headless: a map with a tileset in a file of its own and one embedded, a group
  * flattened, tile layers as CSV, base64 zlib, and base64 gzip, objects of each shape, and
- * custom properties of the map, a layer, an object, and a tile, read; placed on a stage, its
+ * custom properties of the map, a layer, an object, and a tile, read; placed on a layer, its
  * cells drawn as sprite batches' quads, flipped and faded as the map specifies, animated tiles
  * stepping and held under a paused actor; cells read and set, singly and in bulk; columns
  * and rows from points; an image layer drawn as a sprite of its image, and tile objects as
@@ -153,8 +153,8 @@ static void settle_reload(wgf_tilemap_t tilemap)
 /* Loaded again in place: from its file, then from the tileset file it names. */
 static void test_reload(wgf_tilemap_t m)
 {
-    const wgf_actor_t stage = wgf_stage2d_create();
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
+    const wgf_actor_t layer = wgf_layer2d_create();
+    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
     const wgf_actor_t ground = wgf_actor_find(root, "ground"), walls = wgf_actor_find(root, "walls");
     const wgf_actor_t things = wgf_actor_find(root, "things");
     const wgf_actor_t mine = wgf_actor_create(); /* the game's, under a layer */
@@ -196,7 +196,7 @@ static void test_reload(wgf_tilemap_t m)
     expect(wgf_resource_get_status(m) == WGF_RESOURCE_STATUS_READY && wgf_tilemap_get_layer_count(m) == 3 &&
                wgf_actor_find(root, "ground") == ground,
            "a file that doesn't load: what was loaded retained");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 static void test_read(wgf_tilemap_t m)
@@ -286,14 +286,14 @@ static void quad(wgf_actor_t batch, int index, float out[10], wgf_color_t *tint)
 
 static void test_placed(wgf_tilemap_t m)
 {
-    const wgf_actor_t stage = wgf_stage2d_create();
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, stage);
+    const wgf_actor_t layer = wgf_layer2d_create();
+    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
     wgf_actor_t ground, walls, things, tiles, small;
     float q[10];
     wgf_color_t tint = 0;
     int cells[6];
     const int six[6] = {2, 0, 2 + (1 << 28), 0, 7 + (4 << 28), 0};
-    expect(root != 0 && strcmp(wgf_actor_get_name(root), "map") == 0 && wgf_actor_get_parent(root) == stage &&
+    expect(root != 0 && strcmp(wgf_actor_get_name(root), "map") == 0 && wgf_actor_get_parent(root) == layer &&
                wgf_actor_get_child_count(root) == 5,
            "placed: a root named for its file, a layer actor each");
     ground = wgf_actor_find(root, "ground");
@@ -426,7 +426,7 @@ static void test_placed(wgf_tilemap_t m)
                wgf_tilemap_get_pixel_height(m) == 2,
            "orthogonal, finite, its size in pixels");
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 int main(void)

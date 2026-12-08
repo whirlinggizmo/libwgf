@@ -247,9 +247,9 @@ actor [<path>]                  an actor created by wgf_scene_instantiate, until
 end
 ```
 
-A path is the actor's name, or its parent's path, `/`, and its name: `prefab ship` and then `prefab ship/flame` is the ship with an actor named `flame` under it. A parent comes before its children in the file, and the two are both prefabs or both actors; an `actor` without a name doesn't have children. An actor's name is the one `wgf_actor_find` and `wgf_stage2d_find` look for. Settings not specified retain their defaults; a kind or component line given twice changes the first.
+A path is the actor's name, or its parent's path, `/`, and its name: `prefab ship` and then `prefab ship/flame` is the ship with an actor named `flame` under it. A parent comes before its children in the file, and the two are both prefabs or both actors; an `actor` without a name doesn't have children. An actor's name is the one `wgf_actor_find` and `wgf_layer2d_find` look for. Settings not specified retain their defaults; a kind or component line given twice changes the first.
 
-A value is a number, a list of numbers (`1,2,3`), a color (`#RRGGBB` or `#RRGGBBAA`), a word (`true`, `wrap`), or text in double quotes (`"a \"b\" \\ c"`, with `\"` and `\\` escapes). A behavior's parameter starting with `@` refers to another actor: `@start_gate` is the one actor so named on the stage, `@car/wheel_rl` a path from it, `@./flame` a path from the actor itself, `@../gun` from its parent. It is found once, when the scene's actors are all created (or the prefab is spawned), and retained: the behavior reads it with `wgf_behavior_get_param_actor`; one that doesn't find it is warned. The kinds and their keys:
+A value is a number, a list of numbers (`1,2,3`), a color (`#RRGGBB` or `#RRGGBBAA`), a word (`true`, `wrap`), or text in double quotes (`"a \"b\" \\ c"`, with `\"` and `\\` escapes). A behavior's parameter starting with `@` refers to another actor: `@start_gate` is the one actor so named on the layer, `@car/wheel_rl` a path from it, `@./flame` a path from the actor itself, `@../gun` from its parent. It is found once, when the scene's actors are all created (or the prefab is spawned), and retained: the behavior reads it with `wgf_behavior_get_param_actor`; one that doesn't find it is warned. The kinds and their keys:
 
 ```
 shape2d    rectangle=w,h | circle=r | line=x0,y0,x1,y1 | polygon=x,y,x,y,...
@@ -257,7 +257,7 @@ shape2d    rectangle=w,h | circle=r | line=x0,y0,x1,y1 | polygon=x,y,x,y,...
 sprite     texture="path"  source=x,y,w,h  size=w,h  pivot=x,y  tint=#..
            alpha=opaque|mask|blend|add  cutoff=c  facing=camera|camera-y|up|free
            pick_alpha=a (picked only where its texels' alpha reaches a, wgf_sprite.h)
-           (on a stage3d: wgf_sprite.h)
+           (on a layer3d: wgf_sprite.h)
 text       string="..."  font="path"  size=s  color=#..  wrap=w
            align=left|center|right,top|middle|bottom  facing=camera|camera-y|up|free
 emitter2d  texture="path"  source=x,y,w,h  frames=columns,rows,count,per_second  rate=r
@@ -274,7 +274,7 @@ emitter2d  texture="path"  source=x,y,w,h  frames=columns,rows,count,per_second 
            as a game is whose scenes name one; elsewhere a plain actor, warned)
 emitter3d  as emitter2d, in 3D: spawn_box=hx,hy,hz | spawn_sphere=r,
            velocity=x,y,z[,spread[,variance]], gravity=x,y,z (wgf_emitter3d.h; created once a
-           stage3d has been, as a model is)
+           layer3d has been, as a model is)
 model      a glTF file, path="path" (its nodes created under it once it loads; in an application
            with glTF, one that calls wgf_mesh_create, as a game's exports are), or a
            generated mesh (wgf_mesh.h), its create call's parameters in order:
@@ -282,11 +282,11 @@ model      a glTF file, path="path" (its nodes created under it once it loads; i
            cylinder=r,h,segments | cone=r,h,segments | capsule=r,h,rings,segments |
            torus=r,thickness,rings,segments; and tint=#.., cast_shadows=true|false,
            receive_shadows=true|false (wgf_model.h; both true by default) (created once a
-           stage3d has been, as it is drawn on one: before, a plain actor, warned)
+           layer3d has been, as it is drawn on one: before, a plain actor, warned)
 each kind  visible=true|false (wgf_actor.h, true by default): false, the actor's own output
            isn't drawn, its children as they are -- a body's model that collides unseen;
            pickable=true|false (true by default): false, a pick and the pointer pass
-           through it (wgf_stage2d_pick, wgf_stage3d_pick, wgf_pointer.h)
+           through it (wgf_layer2d_pick, wgf_layer3d_pick, wgf_pointer.h)
 ```
 
 and the transform and the components:
@@ -318,8 +318,8 @@ body2d     type=static|dynamic|kinematic|sensor|character  shape=box|circle|caps
            offset=x,y  mass=kg (0: its shape's)  friction=f  bounce=b  rolling_resistance=r
            damping=linear,angular  step_height=h  max_slope=radians (a character's)
            gravity_scale=s  fixed_rotation=true|false  bullet=true|false  layer=bits  mask=bits
-           velocity=x,y  spin=radians/s (all in the stage's units: wgf_physics2d_set_units_per_meter)
-joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the stage; none: the world)
+           velocity=x,y  spin=radians/s (all in the layer's units: wgf_physics2d_set_units_per_meter)
+joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the layer; none: the world)
            anchor=x,y (on the actor)  target_anchor=x,y (a distance joint's other end)  axis=x,y
            length=l  limits=lower,upper  limited=true|false  motor=speed,most  spring=hertz,ratio
            collide_connected=true|false  break_force=f

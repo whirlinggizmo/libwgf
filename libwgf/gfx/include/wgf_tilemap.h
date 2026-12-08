@@ -308,7 +308,7 @@ WGF_API int wgf_tilemap_get_tile_terrain(wgf_tilemap_t map, int set, int gid, in
  * it is a layer actor (wgf_tilemap_layer.h) for each of the map's layers, in their order. Each
  * layer actor is named for its layer, and shown or hidden and offset as in Tiled.
  *
- * The map draws on a 2D stage. Each layer is faded by its opacity.
+ * The map draws on a 2D layer. Each layer is faded by its opacity.
  *
  * A tile layer's cells are drawn as sprite batches' quads (wgf_sprite_batch.h) under it:
  * - Each tile is flipped as the map specifies. Its bottom-left is on its cell's box's bottom-left.

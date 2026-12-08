@@ -12,7 +12,7 @@
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 #include "wgf_physics2d_priv.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_world.h"
 
 /* physics2d's joints (wgf_joint2d.h): the joint component, the ecs's through its hooks for a
@@ -27,7 +27,7 @@ typedef struct joint_t {
     b2JointId id; /* Box2D's; b2_nullJointId until created */
     int type;
     wgf_actor_t target;
-    char target_name[TARGET_NAME_MAX]; /* a scene's target=, found on the actor's stage as it is created */
+    char target_name[TARGET_NAME_MAX]; /* a scene's target=, found on the actor's layer as it is created */
     float anchor[2], target_anchor[2], axis[2], length, limits[2], motor[2], spring[2], break_force;
     bool limited, collide, broken;
     bool dirty; /* created again at the next tick */
@@ -88,11 +88,11 @@ static b2Vec2 axis_of(const joint_t *j)
 /* The target's body: its own, or the world's without one; false where it doesn't have one yet. */
 static bool target_body(wgf_actor_t actor, joint_t *j, b2BodyId *id)
 {
-    if (j->target_name[0] != '\0') { /* a scene's, found on the actor's stage */
+    if (j->target_name[0] != '\0') { /* a scene's, found on the actor's layer */
         wgf_actor_t root = actor, found;
         int depth;
         for (depth = 0; depth < 64 && wgf_actor_get_parent(root) != 0; depth++) root = wgf_actor_get_parent(root);
-        found = wgf_stage2d_find(root, j->target_name);
+        found = wgf_layer2d_find(root, j->target_name);
         if (found == 0) return false;
         j->target = found;
         j->target_name[0] = '\0';

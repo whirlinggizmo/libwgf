@@ -1,4 +1,4 @@
-#include "stage/wgf_gfx_shadow_priv.h"
+#include "layer/wgf_gfx_shadow_priv.h"
 
 #include <math.h>
 #include <string.h>
@@ -26,7 +26,7 @@
  * the part, so an application that never casts doesn't link any of this (wgrender's lesson: its
  * setters in the light's file kept the module linked); the fits; the depth array, a layer a
  * casting light, and its comparison sampler; and the pass, as the frame flushes, drawing the
- * stage's casters into each layer, one caster a draw (libwgt batches them through its
+ * layer's casters into each layer, one caster a draw (libwgt batches them through its
  * instance records, step 11's). */
 
 #define SHADOW_PULLBACK 50.0f /* world units the light's near plane is pulled back */
@@ -210,9 +210,9 @@ bool wgf_model_is_shadow_receiving(wgf_actor_t model)
     return actor_ptr != NULL && !actor_ptr->as.model.receive_off;
 }
 
-/* A blob's mesh and material (wgf_gfx_priv_stage3d_set_blob_source), made the first time one is
+/* A blob's mesh and material (wgf_gfx_priv_layer3d_set_blob_source), made the first time one is
  * cast and made again after gfx's stop, which releases every mesh and material: a unit sphere,
- * which the stage flattens and places under its model. */
+ * which the layer flattens and places under its model. */
 static wgf_mesh_t blob_mesh;
 static wgf_material_t blob_material;
 
@@ -234,7 +234,7 @@ bool wgf_model_set_shadow_shape(wgf_actor_t model, wgf_shadow_shape_t shape)
         return false;
     }
     actor_ptr->as.model.shadow_shape = (unsigned char)shape;
-    if (shape == WGF_SHADOW_SHAPE_BLOB) wgf_gfx_priv_stage3d_set_blob_source(blob_source);
+    if (shape == WGF_SHADOW_SHAPE_BLOB) wgf_gfx_priv_layer3d_set_blob_source(blob_source);
     return true;
 }
 
@@ -353,7 +353,7 @@ wgf_gfx_priv_shadow_fit_t wgf_gfx_priv_shadow_fit_spot(wgf_vec3_t position, wgf_
     return fit;
 }
 
-static wgf_gfx_priv_shadow_fit_t fit_light(const wgf_gfx_priv_stage3d_light_t *light,
+static wgf_gfx_priv_shadow_fit_t fit_light(const wgf_gfx_priv_layer3d_light_t *light,
                                            const wgf_gfx_priv_shadow_camera_t *camera, int map_size)
 {
     if (light->type == WGF_LIGHT_TYPE_SPOT) { /* a spot only lights its cone, as far as its range */
@@ -520,7 +520,7 @@ static bool outside(float planes[6][4], wgf_vec3_t lo, wgf_vec3_t hi)
 static bool casts(float planes[6][4], int i, wgf_gfx_priv_mesh_primitive_t *primitive, wgf_material_t *material)
 {
     wgf_vec3_t lo, hi;
-    return wgf_gfx_priv_stage3d_caster(i, &lo, &hi, primitive, material) && !outside(planes, lo, hi);
+    return wgf_gfx_priv_layer3d_caster(i, &lo, &hi, primitive, material) && !outside(planes, lo, hi);
 }
 
 /* The casters of `job` that the light's fit reaches into the open layer, through its
@@ -533,7 +533,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
     sg_view instances, joints;
     sg_sampler instance_sampler, joint_sampler;
     int i = job->first, applied = -1; /* the caster kind whose pipeline is applied */
-    if (!wgf_gfx_priv_stage3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
+    if (!wgf_gfx_priv_layer3d_instances(&instances, &instance_sampler)) return; /* the records didn't fit */
     frustum_planes(&view_proj, planes);
     while (i < end) {
         wgf_gfx_priv_mesh_primitive_t primitive, next_primitive;
@@ -547,7 +547,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
             continue;
         }
         for (last = i; last + 1 < end && casts(planes, last + 1, &next_primitive, &next_material) &&
-                       wgf_gfx_priv_stage3d_same_caster(i, last + 1);
+                       wgf_gfx_priv_layer3d_same_caster(i, last + 1);
              last++) {
         }
         material = wgf_gfx_priv_material_get(material_handle);
@@ -557,7 +557,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
         }
         memset(&bindings, 0, sizeof(bindings));
         kind = 0;
-        if (primitive.skin.id != SG_INVALID_ID && wgf_gfx_priv_stage3d_joints(&joints, &joint_sampler)) {
+        if (primitive.skin.id != SG_INVALID_ID && wgf_gfx_priv_layer3d_joints(&joints, &joint_sampler)) {
             kind |= CASTER_SKINNED;
             bindings.views[VIEW_joint_tex] = joints;
             bindings.samplers[SMP_joint_smp] = joint_sampler;
@@ -590,7 +590,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
         sg_apply_bindings(&bindings);
         memset(&vs, 0, sizeof(vs));
         memcpy(vs.light_view_proj, view_proj.m, sizeof(vs.light_view_proj));
-        vs.instance_base[0] = (float)wgf_gfx_priv_stage3d_record(i);
+        vs.instance_base[0] = (float)wgf_gfx_priv_layer3d_record(i);
         sg_apply_uniforms(UB_vs_depth_params, &SG_RANGE(vs));
         if (kind & CASTER_TESTED) {
             const float values[4] = {material->alpha_cutoff, 0.0f, 0.0f, 0.0f};
@@ -603,7 +603,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
     }
 }
 
-/* The part's flush, before the frame's pass: the stage draw with casting lights, each
+/* The part's flush, before the frame's pass: the layer draw with casting lights, each
  * light's caster drawn into its layer, and how to read them passed to its shading. */
 static void flush(void)
 {
@@ -611,7 +611,7 @@ static void flush(void)
     int size = 0, i;
     sm.draw_calls = sm.casters = 0;
     sm.last_layers = 0;
-    if (!wgf_gfx_priv_stage3d_shadow_frame(&job)) {
+    if (!wgf_gfx_priv_layer3d_shadow_frame(&job)) {
         sm.last_draw_calls = sm.last_casters = 0;
         return;
     }
@@ -623,7 +623,7 @@ static void flush(void)
         return;
     }
     for (i = 0; i < job.light_count; i++) {
-        const wgf_gfx_priv_stage3d_light_t *light = job.lights[i];
+        const wgf_gfx_priv_layer3d_light_t *light = job.lights[i];
         const wgf_gfx_priv_shadow_fit_t fit = fit_light(light, &job.camera, size);
         wgf_gfx_priv_shadow_slot_t *slot = &job.binding->slots[i];
         begin_layer(i);

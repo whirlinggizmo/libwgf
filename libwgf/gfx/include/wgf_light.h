@@ -11,11 +11,11 @@
 extern "C" {
 #endif
 
-/* A light: an actor that lights the stage it is on (wgf_stage3d.h).
+/* A light: an actor that lights the layer it is on (wgf_layer3d.h).
  *
  * Place and aim it with the actor calls (wgf_actor_look_at). A light shines down its -z.
  *
- * - Lighting isn't implicit. A stage without lights or ambient light is black.
+ * - Lighting isn't implicit. A layer without lights or ambient light is black.
  * - Each model is lit by the up to 8 lights that reach it most, by their brightness and their
  *   falloff at its box. Point and spot lights whose range doesn't reach a model are skipped
  *   for it.
@@ -83,9 +83,9 @@ WGF_API float wgf_light_get_spot_outer_angle(wgf_actor_t light);
  *   anything.
  * - Directional and spot lights cast. A point light doesn't: turning it on is refused (returns
  *   false, warned), since it would require six maps, one each way.
- * - Up to 4 lights cast at once: the first ones a stage's draw finds in its tree. Past that, a
- *   light lights the stage without shadowing it.
- * - Shadows fall on the frame's first stage drawn with a casting light. A stage drawn after it
+ * - Up to 4 lights cast at once: the first ones a layer's draw finds in its tree. Past that, a
+ *   light lights the layer without shadowing it.
+ * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
  *   (a HUD's) is lit without shadows.
  * - A model out of the camera's view still casts when its shadow reaches the view. */
 WGF_API bool wgf_light_set_shadow_casting(wgf_actor_t light, bool casting);

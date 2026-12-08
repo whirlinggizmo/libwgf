@@ -17,13 +17,13 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
 /* 2D sprites drawn in runs (wgf_gfx_sprite_run.c) blend as drawn one by one: overlapping
- * see-through sprites over 4 textures and 4 alpha modes, drawn by a stage into a render
- * target and read back, each pixel what the blend produces drawing them in the stage's order,
+ * see-through sprites over 4 textures and 4 alpha modes, drawn by a layer into a render
+ * target and read back, each pixel what the blend produces drawing them in the layer's order,
  * worked out here, within 2 of 255. The first three, of three textures, are one run, so
  * their overlaps show a run preserves its sprites' order; an ADD, a BLEND of a see-through
  * texture, a MULTIPLY, and an OPAQUE each begin a run of their own. In a window
@@ -55,7 +55,7 @@ static const sprite_t sprites[] = {
 
 static int failures, frames;
 static wgf_texture_t textures[4], target;
-static wgf_actor_t stage;
+static wgf_actor_t layer;
 static wgf_texture_read_t read;
 
 static void expect(int ok, const char *what)
@@ -130,7 +130,7 @@ static void on_frame(void *user)
     frames++;
     if (frames == 2) { /* the first frame's drawing may wait on the window */
         wgf_render_begin_target(target);
-        wgf_stage2d_draw(stage);
+        wgf_layer2d_draw(layer);
         wgf_render_end_target();
         read = wgf_texture_read(target);
     } else if (frames == 3) {
@@ -171,7 +171,7 @@ static void init(void *user)
         textures[i] = wgf_texture_create_from_image(image);
         wgf_resource_release(image);
     }
-    stage = wgf_stage2d_create();
+    layer = wgf_layer2d_create();
     for (i = 0; i < SPRITES; i++) {
         const sprite_t *s = &sprites[i];
         const wgf_actor_t sprite = wgf_sprite_create(textures[s->texture]);
@@ -180,7 +180,7 @@ static void init(void *user)
         wgf_sprite_set_tint(sprite, s->tint);
         wgf_sprite_set_alpha_mode(sprite, s->mode, 0.5f);
         wgf_actor_set_position(sprite, s->x, s->y, 0);
-        wgf_actor_set_parent(sprite, stage);
+        wgf_actor_set_parent(sprite, layer);
     }
 }
 

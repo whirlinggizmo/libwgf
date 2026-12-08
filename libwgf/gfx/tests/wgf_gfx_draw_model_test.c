@@ -6,7 +6,7 @@
 #include "draw/wgf_gfx_draw3d_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
 #include "render/wgf_gfx_render_priv.h"
 #include "sokol_gfx.h" /* sokol_gl requires it first */
 #include "util/sokol_gl.h"

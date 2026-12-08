@@ -5,7 +5,7 @@
 #include <GL/gl.h>
 
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_environment_priv.h"
+#include "layer/wgf_gfx_environment_priv.h"
 #include "texture/wgf_gfx_png_priv.h"
 #include "wgf_app.h"
 #include "wgf_camera3d.h"
@@ -18,7 +18,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shader.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* Cubemaps sampled by a custom shader, in a window (tools/run_in_xvfb.py, OpenGL on a
@@ -41,7 +41,7 @@ static const char *const face_files[6] = {"cubes/px.png", "cubes/nx.png", "cubes
                                           "cubes/ny.png", "cubes/pz.png", "cubes/nz.png"};
 
 static int failures, frames;
-static wgf_actor_t stage, plane;
+static wgf_actor_t layer, plane;
 static wgf_material_t material;
 static wgf_cubemap_t cross, tall, six, missing;
 static wgf_fs_task_t writes[9];
@@ -136,13 +136,13 @@ static bool pixel_is(wgf_color_t color, int slack, unsigned char rgba[4])
            abs(rgba[2] - (int)wgf_color_get_blue(color)) <= slack;
 }
 
-/* One frame of the stage sampling along `dir`, the frame's pixels left to read. */
+/* One frame of the layer sampling along `dir`, the frame's pixels left to read. */
 static void draw(wgf_vec3_t dir)
 {
     wgf_material_set_vec3(material, "dir", dir.x, dir.y, dir.z);
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
 }
 
@@ -244,16 +244,16 @@ int main(void)
 
     wgf_window_set_size(32, 32);
     wgf_render_set_clear_color(WGF_COLOR_BLACK);
-    stage = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(stage, WGF_STAGE3D_TONEMAP_NONE, 0.0f);
+    layer = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0.0f);
     camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(camera, 0.9f);
     wgf_actor_set_position(camera, 0.0f, 0.0f, 5.0f);
-    wgf_stage3d_set_camera(stage, camera);
+    wgf_layer3d_set_camera(layer, camera);
 
     plane = wgf_model_create(wgf_mesh_create_plane(10.0f, 10.0f, 0)); /* the whole canvas */
     wgf_actor_set_rotation(plane, 1.5707963f, 0.0f, 0.0f);           /* facing the camera */
-    wgf_actor_set_parent(plane, stage);
+    wgf_actor_set_parent(plane, layer);
 
     wgf_app_run(init, NULL, on_frame, NULL, NULL);
     return 0;

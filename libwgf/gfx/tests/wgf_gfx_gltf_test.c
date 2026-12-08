@@ -6,8 +6,8 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
-#include "stage/wgf_gfx_model_priv.h"
-#include "stage/wgf_gfx_stage3d_priv.h"
+#include "layer/wgf_gfx_model_priv.h"
+#include "layer/wgf_gfx_layer3d_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_camera3d.h"
 #include "wgf_actor.h"
@@ -23,7 +23,7 @@
 #include "wgf_model.h"
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
 
@@ -214,13 +214,13 @@ static void expect_tree(wgf_actor_t root, wgf_mesh_t mesh, const char *what)
     expect(!wgf_model_set_mesh(wheel, 0) && !wgf_model_set_mesh(root, 0), line);
 }
 
-/* One frame drawing `stage`: how many parts it retained. */
-static int drawn(wgf_actor_t stage)
+/* One frame drawing `layer`: how many parts it retained. */
+static int drawn(wgf_actor_t layer)
 {
     int count;
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
-    count = wgf_gfx_priv_stage3d_get_item_count();
+    wgf_layer3d_draw(layer);
+    count = wgf_gfx_priv_layer3d_get_item_count();
     wgf_gfx_priv_end_frame();
     return count;
 }
@@ -231,7 +231,7 @@ int main(void)
     static const char lost[] = TRI_JSON("\"uri\":\"gone.bin\",");
     static const char not_gltf[] = "{ this is not glTF";
     wgf_mesh_t mesh, glb, early, failed[3], part;
-    wgf_actor_t root, early_root, stage, camera;
+    wgf_actor_t root, early_root, layer, camera;
     wgf_vec3_t lo, hi;
 
     wgf_core_priv_init();
@@ -244,10 +244,10 @@ int main(void)
     write_glb("models/tri.glb");
     wgf_platform_priv_set_size(640, 480);
     expect(wgf_gfx_priv_start(), "gfx starts");
-    stage = wgf_stage3d_create();
+    layer = wgf_layer3d_create();
     camera = wgf_camera3d_create();
-    wgf_stage3d_set_camera(stage, camera);
-    wgf_actor_set_parent(camera, stage);
+    wgf_layer3d_set_camera(layer, camera);
+    wgf_actor_set_parent(camera, layer);
     wgf_actor_set_position(camera, 0, 0, 5);
 
     /* a model created while its mesh loads: its tree created when the mesh is READY */
@@ -255,19 +255,19 @@ int main(void)
     expect(early != 0 && wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_PENDING, "pending at once");
     early_root = wgf_model_create(early);
     expect(early_root != 0 && wgf_actor_get_child_count(early_root) == 0, "a model of it: no tree yet");
-    wgf_actor_set_parent(early_root, stage);
-    expect(drawn(stage) == 0, "a pending file doesn't draw anything");
+    wgf_actor_set_parent(early_root, layer);
+    expect(drawn(layer) == 0, "a pending file doesn't draw anything");
     settle(&early, 1);
     expect(wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_READY, "then READY");
     expect_tree(early_root, early, "created while pending");
-    expect(drawn(stage) == 2, "then its nodes' meshes draw, the root nothing of its own");
+    expect(drawn(layer) == 2, "then its nodes' meshes draw, the root nothing of its own");
     {
         /* the root stands for its file: its visibility and tint reach its nodes */
         const wgf_actor_t node = wgf_actor_find(early_root, "body");
         wgf_color_t tint = 0x80FF40FFu;
-        expect(wgf_actor_set_visible(early_root, false) && drawn(stage) == 0,
+        expect(wgf_actor_set_visible(early_root, false) && drawn(layer) == 0,
                "its root hidden: none of its nodes drawn");
-        expect(wgf_actor_set_visible(early_root, true) && drawn(stage) == 2, "shown again: they draw");
+        expect(wgf_actor_set_visible(early_root, true) && drawn(layer) == 2, "shown again: they draw");
         expect(wgf_model_set_tint(node, 0x80FF40FFu) && wgf_model_set_tint(early_root, 0xFF808080u), "tints set");
         {
             float value = 0.25f; /* the node's own */
@@ -356,8 +356,8 @@ int main(void)
     expect(wgf_resource_get_status(failed[2]) == WGF_RESOURCE_STATUS_FAILED, "a missing buffer: FAILED");
     root = wgf_model_create(failed[0]);
     expect(root != 0 && wgf_actor_get_child_count(root) == 0, "a model of a failed file: no tree");
-    wgf_actor_set_parent(root, stage);
-    expect(drawn(stage) == 1, "a failed file draws the placeholder");
+    wgf_actor_set_parent(root, layer);
+    expect(drawn(layer) == 1, "a failed file draws the placeholder");
     wgf_actor_destroy(root, WGF_ACTOR_DESTROY_CHILDREN);
     expect(wgf_mesh_create("models/tri.obj") == 0 && wgf_mesh_create("") == 0 && wgf_mesh_create(NULL) == 0,
            "a path that isn't glTF: none (logged)");
@@ -466,7 +466,7 @@ int main(void)
         for (i = 0; i < 200; i++) wgf_core_priv_update();
     }
 
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_gfx_priv_stop();
     expect(wgf_resource_get_status(glb) == WGF_RESOURCE_STATUS_NONE &&
                wgf_resource_get_status(early) == WGF_RESOURCE_STATUS_NONE,

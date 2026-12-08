@@ -622,7 +622,7 @@ wgf_texture_filter_t wgf_font_get_filter(wgf_font_t font)
 #define RASTER_FINE 64.0f  /* whole pixels up to it, then steps of 4 (helix-raylib's) */
 
 /* What glyphs of `size` are rasterized at: the frame's pixels a logical pixel (the
- * presentation's scale, the DPI scale under NONE) times `zoom` (a 2D stage's view and the
+ * presentation's scale, the DPI scale under NONE) times `zoom` (a 2D layer's view and the
  * actor's scale). Stepped by the glyphs' size in pixels, not the scale, so a window dragged
  * larger rasterizes a few sizes, not one a frame, and a glyph is within half a pixel of its
  * size: whole pixels up to 64, steps of 4 past it, held to RASTER_MOST. Drawn scaled back,

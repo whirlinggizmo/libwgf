@@ -17,26 +17,26 @@
 #include "wgf_mouse.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
-#include "wgf_stage2d.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_window.h"
 
 /* Particle emitters, libwgt's gfx-particles (wgrender's particles example). 3D emitters on
- * a 3D stage: a fountain (blended drops under gravity), sparks (added, from a point
+ * a 3D layer: a fountain (blended drops under gravity), sparks (added, from a point
  * circling the fountain: they trail behind it, are thrown along by it, slowed by drag, and
  * stretched along their motion), and a campfire: flames (added puffs from a flipbook
  * texture, colored by a curve) under smoke (blended, with size and color curves: a dark
  * puff that spreads, lightens, and fades as it rises). The steady ones are prewarmed, so
  * they're already going when they appear. Click or tap anywhere for a 2D confetti burst
- * there, on a 2D stage over the 3D one: squares cut from the middle of the particle
+ * there, on a 2D layer over the 3D one: squares cut from the middle of the particle
  * texture (so their spin shows), each tinted by a color picked from the emitter's palette.
- * The camera turns slowly around the stage. Each emitter is an actor: the sparks' source
+ * The camera turns slowly around the layer. Each emitter is an actor: the sparks' source
  * moves by its actor's position.
  *
  * helix-raylib's particle behaviors, each on by default and switched by a key: fireflies
  * that wander and pulse; a vortex born on a sphere's shell, orbiting its upward axis; on
- * the 2D stage, a comet circling the lower right whose aura, born on a circle's shell and
+ * the 2D layer, a comet circling the lower right whose aura, born on a circle's shell and
  * orbiting it, moves with it in local space; and rabbits thrown from the lower left, each
  * turned along its motion as it arcs.
  *
@@ -50,7 +50,7 @@
  *   Esc           quit, where quitting means anything
  *
  * libwgt's, 1:1: "libwgt" reads "libwgf" in the title and heading, its scene and canvas
- * are libwgf's 3D and 2D stages, and its frame rate libwgf's overlay. */
+ * are libwgf's 3D and 2D layers, and its frame rate libwgf's overlay. */
 
 #define PARTICLE_PATH "textures/particle.png"
 #define FLAME_PATH "textures/flame.png" /* a 4x4 flipbook */
@@ -60,7 +60,7 @@
 #define ORBIT_SPEED 0.15f /* radians a second */
 
 static struct {
-    wgf_actor_t stage, camera, flat;
+    wgf_actor_t layer, camera, flat;
     wgf_actor_t fountain, sparks, smoke, flame, confetti;
     wgf_actor_t fireflies, vortex, aura, rabbits; /* helix-raylib's behaviors */
     bool paused, orbit;
@@ -73,7 +73,7 @@ static wgf_actor_t add_emitter(wgf_texture_t texture, float x, float y, float z)
     const wgf_actor_t emitter = wgf_emitter3d_create();
     wgf_emitter3d_set_texture(emitter, texture);
     wgf_actor_set_position(emitter, x, y, z);
-    wgf_actor_set_parent(emitter, g.stage);
+    wgf_actor_set_parent(emitter, g.layer);
     return emitter;
 }
 
@@ -217,7 +217,7 @@ static void make_vortex(wgf_texture_t texture)
     wgf_emitter3d_prewarm(g.vortex, 3.0f);
 }
 
-/* The comet's aura, on the 2D stage: born on a circle's shell around it, orbiting it, and
+/* The comet's aura, on the 2D layer: born on a circle's shell around it, orbiting it, and
  * carried along with it (local space). */
 static void make_aura(wgf_texture_t texture)
 {
@@ -269,12 +269,12 @@ static void init(void *user)
     wgf_render_set_clear_color(wgf_color_make(14, 16, 24, 255));
     g.orbit = true;
     g.wander = g.pulse = g.circling = g.shell = g.local = g.aligned = true;
-    g.stage = wgf_stage3d_create();
+    g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
     wgf_camera3d_set_fov(g.camera, 3.14159265f / 4.0f);
-    wgf_actor_set_parent(g.camera, g.stage);
-    wgf_stage3d_set_camera(g.stage, g.camera);
-    g.flat = wgf_stage2d_create(); /* the confetti's, over the 3D stage */
+    wgf_actor_set_parent(g.camera, g.layer);
+    wgf_layer3d_set_camera(g.layer, g.camera);
+    g.flat = wgf_layer2d_create(); /* the confetti's, over the 3D layer */
 
     /* the emitters run at once; their particles are drawn once the textures load */
     particle = wgf_texture_create(PARTICLE_PATH);
@@ -359,8 +359,8 @@ static void frame(void *user)
     wgf_draw_begin_3d(g.camera);
     wgf_draw_grid(24, 1.0f, WGF_COLOR_DARKGRAY);
     wgf_draw_end_3d();
-    wgf_stage3d_draw(g.stage);
-    wgf_stage2d_draw(g.flat);
+    wgf_layer3d_draw(g.layer);
+    wgf_layer2d_draw(g.flat);
 
     wgf_draw_text(0, "libwgf particles", 12, 36, 24, WGF_COLOR_RAYWHITE);
     snprintf(line, sizeof(line), "click / tap: confetti   space: %s   O: %s the camera", g.paused ? "resume" : "pause",

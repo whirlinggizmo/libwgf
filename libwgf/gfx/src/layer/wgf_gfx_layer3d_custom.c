@@ -4,12 +4,12 @@
 #include "material/wgf_gfx_material_priv.h"
 #include "material/wgf_gfx_shader_priv.h"
 #include "mesh/wgf_gfx_mesh_priv.h"
-#include "stage/wgf_gfx_stage3d_draw_priv.h"
+#include "layer/wgf_gfx_layer3d_draw_priv.h"
 #include "texture/wgf_gfx_texture_priv.h"
 #include "wgf_time.h"
 #include "wgf_math_draw_trig_priv.h"
 
-/* A stage's items drawn by a custom material's shader (wgf_shader.h), libwgt's scene's
+/* A layer's items drawn by a custom material's shader (wgf_shader.h), libwgt's scene's
  * draw_custom (wgrender's): its model program (a skinned part: its skinned one) with
  * libwgf's vertex shader, which reads the placements from the frame's instance records as
  * the built-in shading does, and the
@@ -49,7 +49,7 @@ static const int static_locations[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {0, 1, 2, 3, 4
 static const int skinned_locations[WGF_GFX_PRIV_MESH_ATTR_COUNT] = {0, 1, 2, 3, 4, 5, 6, 7};
 
 /* The pipeline for `shader` drawing see-through or not, double sided or not, its winding
- * turned or not, skinned or not: the built-in shading's (wgf_gfx_stage3d.c's pipeline), made
+ * turned or not, skinned or not: the built-in shading's (wgf_gfx_layer3d.c's pipeline), made
  * the first time it's required. A skinned part's joints and weights are at wgf.glsl's
  * locations 6 and 7. */
 static sg_pipeline pipeline_of(wgf_gfx_priv_shader_t *shader, bool blended, bool double_sided, bool mirrored,
@@ -82,8 +82,8 @@ static sg_pipeline pipeline_of(wgf_gfx_priv_shader_t *shader, bool blended, bool
 }
 
 /* The fragment block for `item` in `draw`, lit as the built-in shading lights it. */
-static void fill_frame(const wgf_gfx_priv_stage3d_frame_t *frame, const wgf_gfx_priv_stage3d_draw_t *draw,
-                       const wgf_gfx_priv_stage3d_item_t *item, const wgf_gfx_priv_material_t *material,
+static void fill_frame(const wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw,
+                       const wgf_gfx_priv_layer3d_item_t *item, const wgf_gfx_priv_material_t *material,
                        const wgf_gfx_priv_shadow_binding_t *shadow, const wgf_gfx_priv_env_lighting_t *env,
                        frame_block_t *out)
 {
@@ -102,7 +102,7 @@ static void fill_frame(const wgf_gfx_priv_stage3d_frame_t *frame, const wgf_gfx_
     out->output[1] = (float)draw->tonemap;
     out->output[2] = exp2f(draw->exposure);
     for (i = 0; i < item->light_count; i++) {
-        const wgf_gfx_priv_stage3d_light_t *l = &frame->lights[draw->first_light + item->lights[i]];
+        const wgf_gfx_priv_layer3d_light_t *l = &frame->lights[draw->first_light + item->lights[i]];
         out->light_pos_range[i][0] = l->position.x;
         out->light_pos_range[i][1] = l->position.y;
         out->light_pos_range[i][2] = l->position.z;
@@ -153,11 +153,11 @@ static void bind_library(const wgf_gfx_priv_shader_program_t *program, wgf_gfx_p
     if (program->library_sampler[which] >= 0) bindings->samplers[program->library_sampler[which]] = sampler;
 }
 
-void wgf_gfx_priv_stage3d_draw_custom(wgf_gfx_priv_stage3d_frame_t *frame, const wgf_gfx_priv_stage3d_draw_t *draw,
+void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const wgf_gfx_priv_layer3d_draw_t *draw,
                                       int first, int count, const wgf_gfx_priv_shadow_binding_t *shadow,
                                       const wgf_gfx_priv_env_lighting_t *env)
 {
-    const wgf_gfx_priv_stage3d_item_t *item = &frame->items[first];
+    const wgf_gfx_priv_layer3d_item_t *item = &frame->items[first];
     const wgf_gfx_priv_material_t *material = wgf_gfx_priv_material_get(item->material);
     const wgf_gfx_priv_material_texture_t *textures[WGF_GFX_PRIV_SHADER_MAX_TEXTURES];
     const unsigned char *params;

@@ -15,7 +15,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_scene.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_window.h"
@@ -47,7 +47,7 @@
 #define SAND 2 /* tiles.tsj's second tile */
 
 static struct {
-    wgf_actor_t stage, camera, root, ground, trail, things, hero, clouds;
+    wgf_actor_t layer, camera, root, ground, trail, things, hero, clouds;
     wgf_tilemap_t map;
     wgf_scene_t scene;
     wgf_actor_t coins[MAX_COINS];
@@ -67,9 +67,9 @@ static void init(void *user)
     g.shade = wgf_color_make(18, 20, 28, 190);
     g.text = wgf_color_make(235, 238, 245, 255);
     g.dim = wgf_color_make(140, 146, 158, 255);
-    g.stage = wgf_stage2d_create();
+    g.layer = wgf_layer2d_create();
     g.camera = wgf_camera2d_create();
-    wgf_stage2d_set_camera(g.stage, g.camera);
+    wgf_layer2d_set_camera(g.layer, g.camera);
     g.map = wgf_tilemap_create(MAP_PATH);
     wgf_scene_enable_arcade2d(); /* the scene's hero has an arcade2d line */
     g.scene = wgf_scene_create(SCENE_PATH);
@@ -87,7 +87,7 @@ static double coin_value(wgf_actor_t coin)
 static void place(void)
 {
     int i;
-    g.root = wgf_tilemap_instantiate(g.map, g.stage);
+    g.root = wgf_tilemap_instantiate(g.map, g.layer);
     g.ground = wgf_actor_find(g.root, "ground");
     g.trail = wgf_actor_find(g.root, "trail");
     g.clouds = wgf_actor_find(g.root, "clouds");
@@ -207,7 +207,7 @@ static void frame(void *user)
     }
     place_camera();
 
-    wgf_stage2d_draw(g.stage);
+    wgf_layer2d_draw(g.layer);
     wgf_draw_rectangle(0, 0, width, 88, g.shade);
     snprintf(line, sizeof(line), "libwgf tilemap: %s, a Tiled map on sprite batches",
              g.root != 0 ? wgf_tilemap_get_property(g.map, -1, -1, "title") : "loading");

@@ -84,20 +84,20 @@ extern "C" {
 typedef wgf_handle_t wgf_material_t;
 
 typedef enum wgf_material_shading_t {
-    WGF_MATERIAL_SHADING_PBR = 0,   /* glTF metallic-roughness, lit by the stage's lights */
+    WGF_MATERIAL_SHADING_PBR = 0,   /* glTF metallic-roughness, lit by the layer's lights */
     WGF_MATERIAL_SHADING_UNLIT = 1, /* base color times texture times tint, ignoring lights (KHR_materials_unlit) */
     WGF_MATERIAL_SHADING_CUSTOM = 2 /* drawn by your own shader (wgf_material_create_custom); create refuses it */
 } wgf_material_shading_t;
 
 /* How a material, sprite, particle, or 2D drawing uses its alpha.
  *
- * On a stage, the modes draw in this order:
+ * On a layer, the modes draw in this order:
  * - OPAQUE and MASK write depth and are drawn first, unsorted.
  * - BLEND is drawn next, sorted back to front.
  * - ADD is drawn last. It is for particles only: a material refuses it.
  *
  * MULTIPLY and PREMULTIPLIED are for 2D drawing only: immediate mode
- * (wgf_draw_set_blend_mode), and sprites on a 2D stage. A sprite on a 3D stage draws them
+ * (wgf_draw_set_blend_mode), and sprites on a 2D layer. A sprite on a 3D layer draws them
  * as BLEND. Materials, emitters, and sprite batches refuse them. */
 typedef enum wgf_alpha_mode_t {
     WGF_ALPHA_MODE_OPAQUE = 0,       /* alpha ignored */
@@ -117,7 +117,7 @@ WGF_API wgf_material_t wgf_material_create(wgf_material_shading_t shading);
 /* Creates a material drawn by `shader` (wgf_shader_create), which may still be loading.
  * The material retains its own reference to the shader.
  *
- * - With a surface shader, the material draws a stage's models.
+ * - With a surface shader, the material draws a layer's models.
  * - With a screen effect's shader, the material is added to the frame's effects
  *   (wgf_render_add_effect).
  *

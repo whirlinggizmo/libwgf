@@ -1,7 +1,7 @@
-// The rear-view mirror: the stage seen from the car looking back, drawn into a render target
+// The rear-view mirror: the layer seen from the car looking back, drawn into a render target
 // on each frame it shows (the countdown and the race), and shown at the top of the screen,
 // wide and short in a dark frame, left-right mirrored as a mirror is. The mirroring is the
-// sprite's: a sprite on a 2D stage of its own, scaled -1 in x (Draw.texture can't flip, a
+// sprite's: a sprite on a 2D layer of its own, scaled -1 in x (Draw.texture can't flip, a
 // camera's scale is ignored, and an effect redraws the screen, not a target).
 //
 // Its camera rides on the car, behind the cabin, and sees only the near track (FAR m), so
@@ -11,7 +11,7 @@
 // countdown, its pixels are read back (Texture.read): racer.mirror_read (2 DONE, 3 FAILED,
 // as headless builds don't have a GPU to read), racer.mirror_seen (the share of its pixels
 // unlike its clear color; -1 where it couldn't be read).
-import { Actor, AlphaMode, Camera3d, Color, Draw, Probe, Render, Sprite, Stage2d, Stage3d, Texture, TextureRead,
+import { Actor, AlphaMode, Camera3d, Color, Draw, Probe, Render, Sprite, Layer2d, Layer3d, Texture, TextureRead,
     TextureReadStatus } from "./wgf-typed.js";
 import { Main, State } from "./main.js";
 
@@ -50,7 +50,7 @@ export const Mirror = {
         Camera3d.setClip(camera, 0.3, FAR);
         Actor.setParent(camera, car);
         Actor.setPosition(camera, 0, 1.05, -2.4); // behind the cabin; unturned it looks down -z, back
-        hud = Stage2d.create();
+        hud = Layer2d.create();
         sprite = Sprite.create(target);
         Sprite.setSize(sprite, SHOWN_WIDTH, SHOWN_HEIGHT);
         Sprite.setAlphaMode(sprite, AlphaMode.OPAQUE, 0.5);
@@ -60,12 +60,12 @@ export const Mirror = {
     },
 
     /** Into the target, when it shows this frame: before the screen, whatever the order. */
-    draw(stage, show) {
+    draw(layer, show) {
         Mirror.shown = show && target !== 0;
         Probe.setValue("racer.mirror", Mirror.shown ? 1 : 0);
         if (!Mirror.shown) return;
         if (Render.beginTarget(target)) {
-            Stage3d.drawWith(stage, camera);
+            Layer3d.drawWith(layer, camera);
             Render.endTarget();
         }
         check();
@@ -82,7 +82,7 @@ export const Mirror = {
         rect.w = SHOWN_HEIGHT + 2 * BORDER;
         Draw.rectangle(rect.x, rect.y, rect.z, rect.w, Color.make(20, 20, 24, 255));
         Actor.setPosition(sprite, x, y, 0);
-        Stage2d.draw(hud);
+        Layer2d.draw(hud);
     },
 };
 

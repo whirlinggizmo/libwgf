@@ -17,7 +17,7 @@
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_shader.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 
 /* A cubemap (wgf_cubemap.h) sampled by shaders of your own, raylib's skybox example and
@@ -37,7 +37,7 @@
 #define SKYBOX_PATH "textures/skybox.png"
 
 static struct {
-    wgf_actor_t stage, camera, sky, torus, cube;
+    wgf_actor_t layer, camera, sky, torus, cube;
     float time, angle;
     bool circling;
 } g = {.circling = true};
@@ -64,7 +64,7 @@ static wgf_actor_t mirror(wgf_mesh_t mesh, wgf_cubemap_t cubemap, float x, float
     wgf_model_set_material(model, 0, material);
     wgf_resource_release(material);
     wgf_actor_set_position(model, x, y, z);
-    wgf_actor_set_parent(model, g.stage);
+    wgf_actor_set_parent(model, g.layer);
     return model;
 }
 
@@ -75,11 +75,11 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(20, 22, 28, 255));
-    g.stage = wgf_stage3d_create();
-    wgf_stage3d_set_tonemap(g.stage, WGF_STAGE3D_TONEMAP_NONE, 0.0f); /* the sky's own colors */
+    g.layer = wgf_layer3d_create();
+    wgf_layer3d_set_tonemap(g.layer, WGF_LAYER3D_TONEMAP_NONE, 0.0f); /* the sky's own colors */
     g.camera = wgf_camera3d_create();
     wgf_camera3d_set_clip(g.camera, 0.1f, 500.0f);
-    wgf_stage3d_set_camera(g.stage, g.camera);
+    wgf_layer3d_set_camera(g.layer, g.camera);
 
     cubemap = wgf_cubemap_create(SKYBOX_PATH, WGF_CUBEMAP_LAYOUT_AUTO);
 
@@ -89,7 +89,7 @@ static void init(void *user)
     wgf_material_set_double_sided(material, true);
     wgf_model_set_material(g.sky, 0, material);
     wgf_resource_release(material);
-    wgf_actor_set_parent(g.sky, g.stage);
+    wgf_actor_set_parent(g.sky, g.layer);
 
     mirror(wgf_mesh_create_sphere(1.0f, 48, 96), cubemap, 0, 0, 0, WGF_COLOR_WHITE, 0.6f); /* chrome */
     g.torus = mirror(wgf_mesh_create_torus(2.2f, 0.25f, 32, 96), cubemap, 0, 0, 0, wgf_color_make(120, 200, 255, 255),
@@ -119,7 +119,7 @@ static void frame(void *user)
     wgf_actor_set_rotation(g.torus, 0.6f + sinf(g.time * 0.5f) * 0.3f, g.time * 0.6f, 0.0f);
     wgf_actor_set_rotation(g.cube, g.time * 0.4f, g.time * 0.7f, 0.0f);
 
-    wgf_stage3d_draw(g.stage);
+    wgf_layer3d_draw(g.layer);
     wgf_draw_text(0, "libwgf cubemaps: a skybox and reflections", 12, 36, 20, WGF_COLOR_RAYWHITE);
     wgf_draw_text(0, wgf_app_can_quit() ? "Space stop or start the camera, Esc quit" : "Space stop or start the camera",
                   12, 64, 16, WGF_COLOR_LIGHTGRAY);

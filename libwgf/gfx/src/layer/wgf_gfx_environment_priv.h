@@ -10,9 +10,9 @@
 #include "wgf_vec3.h"
 
 /* Environments, for gfx's own code: the CPU preparation of an environment map (libwgt's
- * wgt_gfx_environment, wgrender's wgr_environment), and how a stage reaches one. An
+ * wgt_gfx_environment, wgrender's wgr_environment), and how a layer reaches one. An
  * optional part (wgf_gfx_environment.c), installed by the first wgf_environment_create,
- * which sets the stage's hooks (below): a 3D application with no environment doesn't link any of it.
+ * which sets the layer's hooks (below): a 3D application with no environment doesn't link any of it.
  *
  * Conventions:
  * - Directions are world space, +y up.
@@ -82,12 +82,12 @@ typedef struct wgf_gfx_priv_env_lighting_t {
 /* The lighting hook itself, for the tests. */
 bool wgf_gfx_priv_environment_get_lighting(wgf_handle_t environment, wgf_gfx_priv_env_lighting_t *out);
 
-/* The stage's ways to environments, set by the environment part as it installs (NULL
+/* The layer's ways to environments, set by the environment part as it installs (NULL
  * before): an environment's lighting (false, nothing set, for one not READY), and its
  * background drawn into the open pass behind everything, seen through `view_projection`
  * (GL's -1..1 clip depth), `blur` 0..1, its intensity and rotation about +y, tone mapped
- * as the stage is (nothing for one not READY). The functions live in the stage
- * (wgf_gfx_stage3d.c), which every 3D application links. */
+ * as the layer is (nothing for one not READY). The functions live in the layer
+ * (wgf_gfx_layer3d.c), which every 3D application links. */
 typedef struct wgf_gfx_priv_environment_hooks_t {
     bool (*lighting)(wgf_handle_t environment, wgf_gfx_priv_env_lighting_t *out);
     void (*background)(wgf_handle_t environment, wgf_mat4_t view_projection, float blur, float intensity,

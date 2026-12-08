@@ -129,8 +129,8 @@ GETTERS_PAIRED = {
     'wgf_shape3d_set_line': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_line_start', 'wgf_shape3d_get_line_end'),
     'wgf_shape3d_set_line_strip': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_point_count', 'wgf_shape3d_get_points'),
     'wgf_material_set_alpha_mode': ('wgf_material_get_alpha_mode', 'wgf_material_get_alpha_cutoff'),
-    'wgf_stage3d_set_ambient': ('wgf_stage3d_get_ambient_color', 'wgf_stage3d_get_ambient_intensity'),
-    'wgf_stage3d_set_tonemap': ('wgf_stage3d_get_tonemap', 'wgf_stage3d_get_exposure'),
+    'wgf_layer3d_set_ambient': ('wgf_layer3d_get_ambient_color', 'wgf_layer3d_get_ambient_intensity'),
+    'wgf_layer3d_set_tonemap': ('wgf_layer3d_get_tonemap', 'wgf_layer3d_get_exposure'),
     'wgf_light_set_spot_cone': ('wgf_light_get_spot_inner_angle', 'wgf_light_get_spot_outer_angle'),
     'wgf_material_set_texture_sampling': ('wgf_material_get_texture_wrap_u', 'wgf_material_get_texture_wrap_v',
                                           'wgf_material_get_texture_filter'),
@@ -147,9 +147,9 @@ ANY_HANDLE = {
 }
 
 # Sections named for what an actor is, or has, whose calls accept the actor: wgf_sprite_*
-# on a sprite, wgf_motion_* on an actor with motion, wgf_stage2d_* on a 2D stage.
+# on a sprite, wgf_motion_* on an actor with motion, wgf_layer2d_* on a 2D layer.
 ACTOR_FACETS = ('sprite', 'text', 'shape2d', 'shape3d', 'emitter2d', 'model', 'light', 'camera2d', 'camera3d',
-                'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'stage2d', 'stage3d', 'body', 'vehicle',
+                'collider', 'motion', 'bounds', 'lifetime', 'behavior', 'layer2d', 'layer3d', 'body', 'vehicle',
                 'tilemap_layer')
 
 # The calls that accept what they are made from, before what they act on: their first handle

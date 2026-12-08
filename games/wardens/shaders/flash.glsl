@@ -1,5 +1,5 @@
 /* Wardens' hit flash: a struck enemy drawn white for a tenth of a second, still posed by its
- * animation (libwgf's skinned program runs the joints before this) and lit by the stage's
+ * animation (libwgf's skinned program runs the joints before this) and lit by the layer's
  * lights, as its own material would be. Each material slot of a part has one of these, its
  * `base` that slot's color, so what shows through the white is the part as it was. */
 @fs fs

@@ -33,9 +33,9 @@ extern "C" {
  * Shapes:
  * - A circle, which is a sphere: its z counts against another circle's. Its radius is scaled
  *   by the larger of the actor's scale's x and y.
- * - A rectangle, a convex polygon, or a segment, on a 2D stage's plane (x and y, with z
+ * - A rectangle, a convex polygon, or a segment, on a 2D layer's plane (x and y, with z
  *   ignored). Each is scaled by the actor's scale and turned by its turn about z.
- * - A box, for a 3D stage: centered, axis-aligned, and never turned, whatever the actor's
+ * - A box, for a 3D layer: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
  *   meetings are in the application once it calls wgf_collider_set_box, so an application
@@ -136,14 +136,14 @@ WGF_API int wgf_collider_get_overlaps(wgf_actor_t actor, wgf_actor_t *out, int c
  * overlap.
  *
  * get_push_3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
- * stage's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's. */
+ * layer's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's. */
 WGF_API wgf_vec2_t wgf_collider_get_push(wgf_actor_t actor, wgf_actor_t other);
 WGF_API wgf_vec3_t wgf_collider_get_push_3d(wgf_actor_t actor, wgf_actor_t other);
 
 /* Finds the colliders under `parent` that overlap a sphere, and returns how many.
  *
  * The sphere is `radius` about `x`, `y`, `z`, in the parent's space. A circle meets it as a
- * sphere, and a box as a box. A rectangle, a polygon, or a segment, of a 2D stage's plane,
+ * sphere, and a box as a box. A rectangle, a polygon, or a segment, of a 2D layer's plane,
  * meets it as a circle in x and y, its z ignored. The query sees the colliders as they are
  * now, switched on, whose layer is in `mask`; their own masks don't count. Use it for an
  * explosion's reach, or what is near a player, without a collider of its own.

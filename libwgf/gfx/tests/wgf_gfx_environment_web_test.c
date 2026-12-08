@@ -17,7 +17,7 @@
 #include "wgf_mesh.h"
 #include "wgf_model.h"
 #include "wgf_resource.h"
-#include "wgf_stage3d.h"
+#include "wgf_layer3d.h"
 #include "wgf_window.h"
 #include "wgf_web_canvas.h"
 
@@ -88,11 +88,11 @@ static void pixel_at(int x, int y, int rgb[3])
     rgb[2] = rgba[2];
 }
 
-static void draw(wgf_actor_t stage)
+static void draw(wgf_actor_t layer)
 {
     if (wgf_gfx_priv_is_in_frame()) wgf_gfx_priv_end_frame();
     wgf_gfx_priv_begin_frame();
-    wgf_stage3d_draw(stage);
+    wgf_layer3d_draw(layer);
     wgf_gfx_priv_end_frame();
 }
 
@@ -100,12 +100,12 @@ static void test_background(void)
 {
     static const float looks[3][3] = {{0, 0, -1}, {1, 0, 0}, {0, 1, 0.001f}};
     static const char *names[3] = {"looking down -z", "looking down +x", "looking up"};
-    const wgf_actor_t sky = wgf_stage3d_create(), eye = wgf_camera3d_create();
+    const wgf_actor_t sky = wgf_layer3d_create(), eye = wgf_camera3d_create();
     int i, c, rgb[3];
     wgf_actor_set_parent(eye, sky);
-    wgf_stage3d_set_camera(sky, eye);
-    wgf_stage3d_set_tonemap(sky, WGF_STAGE3D_TONEMAP_NONE, 0);
-    expect(wgf_stage3d_set_background(sky, environment, 0.0f), "a background");
+    wgf_layer3d_set_camera(sky, eye);
+    wgf_layer3d_set_tonemap(sky, WGF_LAYER3D_TONEMAP_NONE, 0);
+    expect(wgf_layer3d_set_background(sky, environment, 0.0f), "a background");
     for (i = 0; i < 3; i++) {
         int want[3];
         bool near = true;
@@ -121,18 +121,18 @@ static void test_background(void)
         expect(near, names[i]);
     }
     /* fully blurred: looking up, toward the average (0.5 a channel) */
-    wgf_stage3d_set_background(sky, environment, 1.0f);
+    wgf_layer3d_set_background(sky, environment, 1.0f);
     draw(sky);
     pixel_at(SIZE / 2, SIZE / 2, rgb);
     expect(rgb[1] < to_srgb8(0.95f) && abs(rgb[0] - rgb[2]) <= 12, "blurred: toward the average");
     wgf_actor_destroy(sky, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* A stage with a sphere of radius 1 filling most of the frame, seen down -z, lit by the
+/* A layer with a sphere of radius 1 filling most of the frame, seen down -z, lit by the
  * environment alone. */
-static wgf_actor_t sphere_stage(float metallic, float roughness)
+static wgf_actor_t sphere_layer(float metallic, float roughness)
 {
-    const wgf_actor_t stage = wgf_stage3d_create(), eye = wgf_camera3d_create();
+    const wgf_actor_t layer = wgf_layer3d_create(), eye = wgf_camera3d_create();
     const wgf_mesh_t mesh = wgf_mesh_create_sphere(1.0f, 32, 48);
     const wgf_material_t material = wgf_material_create(WGF_MATERIAL_SHADING_PBR);
     const wgf_actor_t ball = wgf_model_create(mesh);
@@ -145,21 +145,21 @@ static wgf_actor_t sphere_stage(float metallic, float roughness)
     wgf_camera3d_set_ortho_height(eye, 2.5f);
     wgf_actor_set_position(eye, 0, 0, 5);
     wgf_actor_look_at(eye, 0, 0, 0, 0, 1, 0);
-    wgf_actor_set_parent(eye, stage);
-    wgf_stage3d_set_camera(stage, eye);
-    wgf_stage3d_set_tonemap(stage, WGF_STAGE3D_TONEMAP_NONE, 0);
-    wgf_actor_set_parent(ball, stage);
-    return stage;
+    wgf_actor_set_parent(eye, layer);
+    wgf_layer3d_set_camera(layer, eye);
+    wgf_layer3d_set_tonemap(layer, WGF_LAYER3D_TONEMAP_NONE, 0);
+    wgf_actor_set_parent(ball, layer);
+    return layer;
 }
 
 static void test_lighting(void)
 {
     const int edge = (int)(SIZE / 2 * 0.7f); /* 0.7 of the radius out: well on the sphere */
-    wgf_actor_t stage = sphere_stage(0.0f, 1.0f);
+    wgf_actor_t layer = sphere_layer(0.0f, 1.0f);
     int top[3], bottom[3], left[3], right[3], middle[3];
 
-    expect(wgf_stage3d_set_environment(stage, environment, 1.0f, 0.0f), "an environment");
-    draw(stage);
+    expect(wgf_layer3d_set_environment(layer, environment, 1.0f, 0.0f), "an environment");
+    draw(layer);
     pixel_at(SIZE / 2, SIZE / 2 - edge, top);
     pixel_at(SIZE / 2, SIZE / 2 + edge, bottom);
     pixel_at(SIZE / 2 - edge, SIZE / 2, left);
@@ -170,26 +170,26 @@ static void test_lighting(void)
     expect(right[0] > left[0] + 20, "matte: its right, facing +x, redder than its left");
     expect(top[0] > 60 && bottom[1] > 30, "matte: lit all over");
 
-    wgf_stage3d_set_environment(stage, environment, 1.0f, 3.14159265f);
-    draw(stage);
+    wgf_layer3d_set_environment(layer, environment, 1.0f, 3.14159265f);
+    draw(layer);
     pixel_at(SIZE / 2 - edge, SIZE / 2, left);
     pixel_at(SIZE / 2 + edge, SIZE / 2, right);
     expect(left[0] > right[0] + 20, "turned half a turn: its left redder");
 
-    wgf_stage3d_set_environment(stage, environment, 0.0f, 0.0f);
-    draw(stage);
+    wgf_layer3d_set_environment(layer, environment, 0.0f, 0.0f);
+    draw(layer);
     pixel_at(SIZE / 2, SIZE / 2, middle);
     expect(middle[0] < 8 && middle[1] < 8 && middle[2] < 8, "at intensity 0: black");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 
-    stage = sphere_stage(1.0f, 0.0f);
-    wgf_stage3d_set_environment(stage, environment, 1.0f, 0.0f);
-    draw(stage);
+    layer = sphere_layer(1.0f, 0.0f);
+    wgf_layer3d_set_environment(layer, environment, 1.0f, 0.0f);
+    draw(layer);
     pixel_at(SIZE / 2, SIZE / 2, middle);
     printf("mirror: middle %d %d %d\n", middle[0], middle[1], middle[2]);
     expect(middle[2] > middle[0] + 30 && middle[2] > middle[1] + 30,
            "a smooth metal mirrors what is behind the camera");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
 /* The .hdr written to a file and loaded, a frame at a time, then the test. */

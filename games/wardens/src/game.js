@@ -151,13 +151,13 @@ export class Game {
     warnings = [];
     alive = 0;
 
-    constructor(stage, fixedAlive, seed) {
+    constructor(layer, fixedAlive, seed) {
         Game.ENEMY_RED = Color.make(255, 70, 60, 255);
         SPARK_RED = Color.make(255, 50, 30, 255);
         this.fixedAlive = fixedAlive; // --enemies=N: N from the start, held there
         this.seed = seed;
         this.world = Actor.create();
-        Actor.setParent(this.world, stage);
+        Actor.setParent(this.world, layer);
         const adventurer = Assets.ADVENTURER;
         this.warden = new Character(this.world, [adventurer, adventurer, adventurer, adventurer], Color.get(ColorStock.WHITE));
         this.warden.onBodySwap = (old, now) => this.socket(now);

@@ -8,7 +8,7 @@
 #include "wgf_mesh.h"
 #include "wgf_vec3.h"
 
-/* Meshes, for the stage's drawing: libwgt's, its generated meshes' half (glTF's comes
+/* Meshes, for the layer's drawing: libwgt's, its generated meshes' half (glTF's comes
  * at milestone 2, step 6). A mesh is primitives, each its own triangles drawn with one
  * of the mesh's material slots. A vertex is wgrender's 18 floats, so one layout serves
  * every shader: position 3, normal 3, texture coordinates 2 and 2 (a second set),
@@ -56,7 +56,7 @@ bool wgf_gfx_priv_mesh_get_bounds(wgf_mesh_t mesh, wgf_vec3_t *min, wgf_vec3_t *
  * `index`, its buffers uploaded: false when it hasn't that one, gfx isn't running, or
  * the GPU didn't accept them. */
 int wgf_gfx_priv_mesh_get_primitive_count(wgf_mesh_t mesh);
-/* What a stage drawing it reads first, in one lookup: its status, and, READY, its bounds
+/* What a layer drawing it reads first, in one lookup: its status, and, READY, its bounds
  * (as get_bounds returns them) and how many primitives it has, returned; 0 otherwise. */
 int wgf_gfx_priv_mesh_get_drawable(wgf_mesh_t mesh, wgf_resource_status_t *status, wgf_vec3_t *min, wgf_vec3_t *max);
 bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive);

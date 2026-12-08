@@ -11,7 +11,7 @@
 #include "wgf_fs.h"
 #include "wgf_handle.h"
 #include "wgf_camera2d.h"
-#include "wgf_stage2d.h"
+#include "wgf_layer2d.h"
 #include "wgf_color.h"
 #include "wgf_draw.h"
 #include "wgf_emitter2d.h"
@@ -21,13 +21,13 @@
 #include "wgf_sprite.h"
 #include "wgf_texture.h"
 
-/* 2D stages and sprites, pixel by pixel, in a browser (tools/run_in_browser.py):
- * a HUD stage in screen pixels with a sprite and its child, a turned parent carrying
- * its child round, drawing order, a hidden actor, and a second stage whose 2D camera
+/* 2D layers and sprites, pixel by pixel, in a browser (tools/run_in_browser.py):
+ * a HUD layer in screen pixels with a sprite and its child, a turned parent carrying
+ * its child round, drawing order, a hidden actor, and a second layer whose 2D camera
  * is zoomed and centered on a point; then sprites maintained in order around immediate mode
- * drawing and other 2D stages; 2D shapes: a rectangle, an outlined one, a circle, and a
+ * drawing and other 2D layers; 2D shapes: a rectangle, an outlined one, a circle, and a
  * polygon turned by its actor, in order with the sprites; and a 2D particle burst, in
- * stage units under a 2D stage's camera. A frame loop, since the web store opens between
+ * layer units under a 2D layer's camera. A frame loop, since the web store opens between
  * frames. */
 
 /* A 2 by 2 PNG: red, green; blue, white. */
@@ -90,7 +90,7 @@ static void build(void)
     const float quarter = 1.57079632679f;
     wgf_handle_t a, turner, camera;
 
-    hud = wgf_stage2d_create();
+    hud = wgf_layer2d_create();
     /* a: the whole image, 16 by 16 at the top-left; its child, the green texel, 20 to its right */
     a = wgf_sprite_create(image);
     wgf_sprite_set_size(a, 16, 16);
@@ -112,12 +112,12 @@ static void build(void)
     /* hidden: nothing of it drawn */
     wgf_actor_set_visible(texel_sprite(hud, 1, 1, 8, 4, 40), false);
 
-    /* a world stage: a camera at (100, 100), zoom 2; a white texel there, 4 square, centered */
-    world = wgf_stage2d_create();
+    /* a world layer: a camera at (100, 100), zoom 2; a white texel there, 4 square, centered */
+    world = wgf_layer2d_create();
     camera = wgf_camera2d_create();
     wgf_actor_set_position(camera, 100, 100, 0);
     wgf_camera2d_set_zoom(camera, 2);
-    wgf_stage2d_set_camera(world, camera);
+    wgf_layer2d_set_camera(world, camera);
     {
         const wgf_handle_t at = texel_sprite(world, 1, 1, 4, 100, 100);
         wgf_sprite_set_pivot(at, 0.5f, 0.5f);
@@ -129,8 +129,8 @@ static void draw_and_check(void)
 
     wgf_render_set_clear_color(WGF_COLOR_BLACK);
     begin_frame();
-    wgf_stage2d_draw(world);
-    wgf_stage2d_draw(hud);
+    wgf_layer2d_draw(world);
+    wgf_layer2d_draw(hud);
     wgf_gfx_priv_end_frame();
 
     expect_pixel(4, 4, wgf_color_make(255, 0, 0, 255), "a sprite: its top-left texel");
@@ -145,53 +145,53 @@ static void draw_and_check(void)
     expect_pixel(37, 32, wgf_color_make(0, 0, 0, 255), "and no wider");
 }
 
-/* Order: sprites, immediate mode, and 2D stages drawn as called, each over what came
- * before, though the two 2D stages' sprites share a texture. */
+/* Order: sprites, immediate mode, and 2D layers drawn as called, each over what came
+ * before, though the two 2D layers' sprites share a texture. */
 static void check_order(void)
 {
-    const wgf_handle_t first = wgf_stage2d_create(), second = wgf_stage2d_create();
+    const wgf_handle_t first = wgf_layer2d_create(), second = wgf_layer2d_create();
     texel_sprite(first, 0, 0, 16, 40, 40);  /* red */
     texel_sprite(second, 0, 1, 8, 50, 50);  /* blue */
     begin_frame();
-    wgf_stage2d_draw(first);
+    wgf_layer2d_draw(first);
     wgf_draw_rectangle(44, 44, 16, 16, WGF_COLOR_GREEN);
-    wgf_stage2d_draw(second);
+    wgf_layer2d_draw(second);
     wgf_gfx_priv_end_frame();
-    expect_pixel(42, 42, wgf_color_make(255, 0, 0, 255), "a 2D stage's sprite");
+    expect_pixel(42, 42, wgf_color_make(255, 0, 0, 255), "a 2D layer's sprite");
     expect_pixel(46, 46, WGF_COLOR_GREEN, "a rectangle drawn after it, over it");
-    expect_pixel(54, 54, wgf_color_make(0, 0, 255, 255), "the next stage's sprite over that");
+    expect_pixel(54, 54, wgf_color_make(0, 0, 255, 255), "the next layer's sprite over that");
     wgf_actor_destroy(first, WGF_ACTOR_DESTROY_CHILDREN);
     wgf_actor_destroy(second, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* 2D shapes, drawn in tree order with the stage's sprites, and a polygon turned by its actor. */
+/* 2D shapes, drawn in tree order with the layer's sprites, and a polygon turned by its actor. */
 static void check_shapes(void)
 {
-    const wgf_handle_t stage = wgf_stage2d_create(), box = wgf_shape2d_create(), ring = wgf_shape2d_create();
+    const wgf_handle_t layer = wgf_layer2d_create(), box = wgf_shape2d_create(), ring = wgf_shape2d_create();
     const wgf_handle_t dot = wgf_shape2d_create(), wedge = wgf_shape2d_create();
     const float triangle[6] = {0, 0, 10, 0, 0, 10}; /* a right angle at its origin */
     wgf_shape2d_set_rectangle(box, 20, 20);
     wgf_shape2d_set_pivot(box, 0, 0); /* from its top-left corner */
     wgf_shape2d_set_color(box, WGF_COLOR_RED);
     wgf_actor_set_position(box, 4, 4, 0);
-    wgf_actor_set_parent(box, stage);
-    texel_sprite(stage, 0, 1, 8, 8, 8); /* blue, drawn after the box: over it */
+    wgf_actor_set_parent(box, layer);
+    texel_sprite(layer, 0, 1, 8, 8, 8); /* blue, drawn after the box: over it */
     wgf_shape2d_set_rectangle(ring, 20, 20);
     wgf_shape2d_set_pivot(ring, 0, 0);
     wgf_shape2d_set_outline(ring, 3);
     wgf_shape2d_set_color(ring, WGF_COLOR_GREEN);
     wgf_actor_set_position(ring, 36, 4, 0);
-    wgf_actor_set_parent(ring, stage);
+    wgf_actor_set_parent(ring, layer);
     wgf_shape2d_set_circle(dot, 8);
     wgf_shape2d_set_color(dot, WGF_COLOR_YELLOW);
     wgf_actor_set_position(dot, 16, 48, 0);
-    wgf_actor_set_parent(dot, stage);
+    wgf_actor_set_parent(dot, layer);
     wgf_shape2d_set_polygon(wedge, triangle, 6);
     wgf_shape2d_set_color(wedge, WGF_COLOR_RED);
     wgf_actor_set_transform(wedge, 50, 50, 0, 0, 0, 3.14159265f, 1, 1, 1); /* a half turn: up and to the left */
-    wgf_actor_set_parent(wedge, stage);
+    wgf_actor_set_parent(wedge, layer);
     begin_frame();
-    wgf_stage2d_draw(stage);
+    wgf_layer2d_draw(layer);
     wgf_gfx_priv_end_frame();
     expect_pixel(6, 20, WGF_COLOR_RED, "a rectangle, filled");
     expect_pixel(10, 10, wgf_color_make(0, 0, 255, 255), "a sprite after it in the tree: over it");
@@ -201,10 +201,10 @@ static void check_shapes(void)
     expect_pixel(9, 41, WGF_COLOR_BLACK, "and not its box's corner");
     expect_pixel(47, 47, WGF_COLOR_RED, "a polygon turned a half turn by its actor");
     expect_pixel(53, 53, WGF_COLOR_BLACK, "and not where it was unturned");
-    wgf_actor_destroy(stage, WGF_ACTOR_DESTROY_CHILDREN);
+    wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* A 2D burst under the world stage's camera (zoomed 2 at (100, 100)): a particle born
+/* A 2D burst under the world layer's camera (zoomed 2 at (100, 100)): a particle born
  * there shows at the middle of the frame, its 4 units 8 pixels across, its color yellow over
  * its life times its magenta birth color, red. */
 static void check_particles(void)
@@ -217,7 +217,7 @@ static void check_particles(void)
     wgf_actor_set_parent(burst, world);
     wgf_emitter2d_burst(burst, 1);
     begin_frame();
-    wgf_stage2d_draw(world);
+    wgf_layer2d_draw(world);
     wgf_gfx_priv_end_frame();
     expect_pixel(40, 24, wgf_color_make(255, 0, 0, 255), "a particle where its camera places it, colors multiplied");
     expect_pixel(52, 24, WGF_COLOR_BLACK, "and only there");
@@ -262,7 +262,7 @@ static void on_frame(void *user)
     }
 }
 
-/* The page's stage, 64 by 64, through app's runtime, which updates core each
+/* The page's layer, 64 by 64, through app's runtime, which updates core each
  * frame before calling it. */
 int main(void)
 {
