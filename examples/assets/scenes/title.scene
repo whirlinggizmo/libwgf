@@ -1,0 +1,32 @@
+wgf-scene 2
+# A title, a whole scene (wgf_scene_create_from_file): a 3D layer with its camera, a light,
+# and a model turning by its motion, and a 2D layer of text over it.
+actor title
+  scene opaque=true
+end
+actor world
+  layer3d camera=@eye ambient=#8090B0 ambient_intensity=0.4
+end
+actor world/eye
+  camera3d fov=0.9
+  transform position=0,1.5,5 rotation=-0.25,0,0
+end
+actor world/sun
+  light type=directional color=#FFF0D0 intensity=3
+  transform rotation=-0.9,0.6,0
+end
+actor world/crate
+  model cube=1.5,1.5,1.5 tint=#E0A030
+  motion spin=0,1,0.3
+end
+actor hud
+  layer2d
+end
+actor hud/name
+  text string="libwgf: ecs-scene-from-file" size=28 color=#FFFFFF
+  transform position=40,40,0
+end
+actor hud/hint
+  text string="a title and a pause menu, each a file" size=18 color=#C0C0C0
+  transform position=40,80,0
+end
