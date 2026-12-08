@@ -208,11 +208,11 @@ static void test_overlap(wgf_actor_t layer)
     wgf_resource_release(m);
     {
         const wgf_tilemap_t lu = load("grids_test/leftup.tmj", left_up);
-        const wgf_actor_t ground = wgf_actor_find(wgf_tilemap_instantiate(lu, layer), "ground");
+        const wgf_actor_t rows = wgf_actor_find(wgf_tilemap_instantiate(lu, layer), "ground");
         float rx2;
-        quad(wgf_actor_get_child(ground, 0), 0, &x, &y, &rx);
-        quad(wgf_actor_get_child(ground, 0), 1, &x, &y, &rx2);
-        expect(wgf_actor_get_child_count(ground) == 2 && rx == 16.0f && rx2 == 0.0f && x == 8.0f && y == 16.0f,
+        quad(wgf_actor_get_child(rows, 0), 0, &x, &y, &rx);
+        quad(wgf_actor_get_child(rows, 0), 1, &x, &y, &rx2);
+        expect(wgf_actor_get_child_count(rows) == 2 && rx == 16.0f && rx2 == 0.0f && x == 8.0f && y == 16.0f,
                "left-up: the bottom row first, from the right");
         wgf_resource_release(lu);
     }

@@ -914,7 +914,7 @@ export const TrackData = Object.freeze({{
     /** Each section's first sample, in the loop's order from the grid. */
     sectionStarts: [{', '.join(str(s[2]) for s in secs)}],
 
-    /** Each section's files: its scene, then the kit pieces first placed in it. */
+    /** Each section's files: its scene file, then the kit pieces first placed in it. */
     sectionFiles: [
         {files}
     ],
