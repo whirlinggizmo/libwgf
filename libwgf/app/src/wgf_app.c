@@ -146,16 +146,24 @@ static void on_event(const sapp_event *event)
     wgf_app_priv_input_event(event);
 }
 
-/* Pacing for a target fps: false when this frame is skipped (the web). */
+/* Pacing for a target fps: false when this frame is skipped (the web). A run flown by an
+ * autopilot is paced to its own 60 frames a second whatever the target, so a display faster
+ * than that (120 Hz) doesn't show it faster than it was recorded; without a window it isn't
+ * paced at all (the headless platform doesn't wait, wgf_platform_priv_set_paced). Its frame is
+ * due half a frame early (the web's rule too), so on a 60 Hz display, whose refresh comes when
+ * the frame is due, the wait ends with half a frame left to draw in before that refresh, and
+ * not just after it, which would halve the rate. */
 static bool pace(void)
 {
+    const double fps = app.flown ? 1.0 / AUTOPILOT_FRAME : (double)app.target_fps;
+    const double early = app.flown ? 0.5 * AUTOPILOT_FRAME : 0.0;
     double now;
-    if (app.target_fps <= 0) return true;
+    if (fps <= 0.0) return true;
     now = wgf_time_get_seconds();
-    if (app.next_frame > 0.0 && !wgf_platform_priv_pace(app.next_frame - now)) return false;
+    if (app.next_frame > 0.0 && !wgf_platform_priv_pace(app.next_frame - early - now)) return false;
     now = wgf_time_get_seconds();
-    app.next_frame = app.next_frame > 0.0 ? app.next_frame + 1.0 / app.target_fps : now + 1.0 / app.target_fps;
-    if (app.next_frame <= now) app.next_frame = now + 1.0 / app.target_fps; /* fell a frame behind */
+    app.next_frame = app.next_frame > 0.0 ? app.next_frame + 1.0 / fps : now + 1.0 / fps;
+    if (app.next_frame <= now) app.next_frame = now + 1.0 / fps; /* fell a frame behind */
     return true;
 }
 

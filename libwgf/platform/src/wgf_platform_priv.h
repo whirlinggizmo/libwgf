@@ -164,7 +164,7 @@ bool wgf_platform_priv_pace(double wait);
 
 /* Whether frames wait for a display: true at start. A headless build runs unpaced as
    fast as it can (an autopilot run's, whose time is its own); a window's frames are the
-   display's either way. */
+   display's either way. Unpaced, wgf_platform_priv_pace doesn't wait either. */
 void wgf_platform_priv_set_paced(bool paced);
 
 void wgf_platform_priv_set_title(const char *title);

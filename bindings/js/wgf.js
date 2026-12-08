@@ -23711,7 +23711,8 @@ export function wgf_loop_is_suspend_unfocused() {
  * display's rate (default: 0).
  *
  * With vsync on, a cap can only lower the rate. On the web, a frame the browser offers too
- * early is skipped.
+ * early is skipped. A run flown by an autopilot is shown at 60 a second at most, whatever
+ * this is.
  */
 export function wgf_loop_set_target_fps(fps) {
     host["_wgf_loop_set_target_fps"](fps);

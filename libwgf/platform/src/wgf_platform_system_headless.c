@@ -187,7 +187,7 @@ double wgf_platform_priv_get_frame_duration(void)
 
 bool wgf_platform_priv_pace(double wait)
 {
-    if (wait > 0.0) wgf_core_priv_os_sleep(wait);
+    if (paced && wait > 0.0) wgf_core_priv_os_sleep(wait); /* an autopilot's run doesn't wait */
     return true;
 }
 

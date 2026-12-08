@@ -42652,7 +42652,7 @@
    "exported": true,
    "static": false,
    "header": "libwgf/app/include/wgf_loop.h",
-   "doc": "Sets or gets the most frames a second, to save power or heat. 0 or less is the\ndisplay's rate (default: 0).\n\nWith vsync on, a cap can only lower the rate. On the web, a frame the browser offers too\nearly is skipped."
+   "doc": "Sets or gets the most frames a second, to save power or heat. 0 or less is the\ndisplay's rate (default: 0).\n\nWith vsync on, a cap can only lower the rate. On the web, a frame the browser offers too\nearly is skipped. A run flown by an autopilot is shown at 60 a second at most, whatever\nthis is."
   },
   {
    "name": "wgf_loop_get_target_fps",
