@@ -130,7 +130,10 @@ WGF_API const char *wgf_asset_get_cache_dir(void);
  * - Windows: WinHTTP.
  * - Linux: the system's libcurl, loaded as the first download starts. On a machine without
  *   it every download fails, logged with why.
- * - Android and macOS: not yet. An application there downloads the requests itself (below).
+ * - Android: its own HttpURLConnection. An APK requires the INTERNET permission, which
+ *   libwgf's packing asks for when the application turns fetching on. Android refuses an
+ *   http URL unless the APK allows cleartext, which a debug APK does: ship with https.
+ * - macOS: not yet. An application there downloads the requests itself (below).
  * Only http and https URLs are downloaded. Redirects are followed, and certificates are
  * verified. A connection that doesn't open in 15 seconds fails, and so does a download
  * that stalls for 30.

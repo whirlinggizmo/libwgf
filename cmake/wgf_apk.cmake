@@ -247,13 +247,22 @@ if(WGF_APK_LIBRARY)
     else()
         set(debuggable true)
     endif()
+    # the network, asked for only by an application whose library has asset's HTTP client (one
+    # that turns fetching on: wgf_asset_http_android.c names the class it calls); http, which
+    # Android refuses by default, allowed in a debug APK, for a server on the developer's machine
+    file(STRINGS "${WGF_APK_LIBRARY}" downloads REGEX "java/net/HttpURLConnection" LIMIT_COUNT 1)
+    if(downloads)
+        set(network "\n    <uses-permission android:name=\"android.permission.INTERNET\"/>")
+    else()
+        set(network "")
+    endif()
     file(WRITE "${work}/AndroidManifest.xml" "<?xml version=\"1.0\" encoding=\"utf-8\"?>
 <manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"${WGF_APK_ID}\"
           android:versionCode=\"${WGF_APK_VERSION_CODE}\" android:versionName=\"${version_name}\">
     <uses-sdk android:minSdkVersion=\"${wgf_apk_min_sdk}\" android:targetSdkVersion=\"${wgf_apk_target_sdk}\"/>
-    <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\"/>
+    <uses-feature android:glEsVersion=\"0x00030000\" android:required=\"true\"/>${network}
     <application android:label=\"${label}\" android:hasCode=\"false\" android:extractNativeLibs=\"true\"
-                 android:debuggable=\"${debuggable}\">
+                 android:debuggable=\"${debuggable}\" android:usesCleartextTraffic=\"${debuggable}\">
         <activity android:name=\"android.app.NativeActivity\" android:exported=\"true\"
                   android:theme=\"@android:style/Theme.NoTitleBar.Fullscreen\"
                   android:screenOrientation=\"${orientation}\"

@@ -2,8 +2,8 @@
 
 #include "wgf_core_format_priv.h"
 
-/* A system libwgf's downloader doesn't have a client for yet (Android's, through its
- * activity, and macOS's are on the ROADMAP): each request fails, logged with why. An
+/* A system libwgf's downloader doesn't have a client for yet (macOS's is on the ROADMAP),
+ * or can't have (a wasm program under node): each request fails, logged with why. An
  * application there downloads the requests itself (wgf_asset_set_fetch_by_application). */
 
 void wgf_asset_priv_http_install(void)

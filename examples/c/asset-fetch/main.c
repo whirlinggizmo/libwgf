@@ -20,8 +20,8 @@
  * and fetching on, libwgf downloads it through the system's HTTP client (wgf_asset.h), on a
  * thread of its own, so this application doesn't have any download code.
  *
- * Natively it downloads only when requested: WGF_ASSET_HOST names the host (python3
- * tools/server.py's), or "-" for libwgf's own assets on GitHub, over HTTPS; unasked, or
+ * Natively it downloads only when requested: WGF_ASSET_HOST, or the option --host=, names
+ * the host (python3 tools/server.py's), or "-" for libwgf's own assets on GitHub, over HTTPS; unasked, or
  * with no host answering, it reads the local files, and reports it. Two buttons show the cache at work: Fetch asset
  * loads the logo again (releasing the texture, then creating it), and Clear cache
  * forgets what was downloaded, so the next fetch downloads it again. The line under
@@ -99,6 +99,7 @@ static void init(void *user)
 {
     const char *wanted = getenv("WGF_ASSET_HOST");
     (void)user;
+    if (wgf_app_has_option("host")) wanted = wgf_app_get_option("host"); /* --host=, as an APK is started with */
     wgf_render_set_clear_color(wgf_color_make(28, 30, 38, 255));
     if (wanted != NULL && wanted[0] == '\0') wanted = NULL;
     if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, requested: libwgf downloads */

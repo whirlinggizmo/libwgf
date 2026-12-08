@@ -302,6 +302,7 @@ sapp_desc sokol_main(int argc, char *argv[])
         }
         /* its files in the APK, its own directories, and its arguments, before main asks for any */
         wgf_core_priv_os_android_start(activity->assetManager, activity->internalDataPath, extra_args);
+        wgf_core_priv_os_android_set_vm(activity->vm);
         if (size[0] != '\0' && surface_width == 0) {
             wgf_log_warn("wgf_platform: the intent's size \"%s\" isn't WIDTHxHEIGHT: the screen's", size);
         }

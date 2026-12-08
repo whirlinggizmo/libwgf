@@ -4,9 +4,12 @@ if(WGF_BROWSER)
     set(asset_platform_sources src/wgf_asset_web.c)
 else()
     # natively, with libwgf's downloader and the system's HTTP client it downloads through
-    # (docs/ARCHITECTURE.md): WinHTTP, Linux's libcurl loaded at run time, or none yet
+    # (docs/ARCHITECTURE.md): WinHTTP, Android's through JNI, Linux's libcurl loaded at run
+    # time, or none yet
     if(WIN32)
         set(asset_http_source src/wgf_asset_http_winhttp.c)
+    elseif(ANDROID)
+        set(asset_http_source src/wgf_asset_http_android.c)
     elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         set(asset_http_source src/wgf_asset_http_curl.c)
     else()

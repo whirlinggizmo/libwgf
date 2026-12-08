@@ -17,6 +17,17 @@
 static AAssetManager *apk;
 static char files_dir[512];
 static char arguments[2048];
+static void *java_vm;
+
+void wgf_core_priv_os_android_set_vm(void *vm)
+{
+    java_vm = vm;
+}
+
+void *wgf_core_priv_os_android_vm(void)
+{
+    return java_vm;
+}
 
 void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path, const char *args)
 {

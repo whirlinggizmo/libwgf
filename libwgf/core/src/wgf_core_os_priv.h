@@ -22,6 +22,10 @@ FILE *wgf_core_priv_os_open_read(const char *path);
 #define WGF_CORE_PRIV_OS_APK "/apk"
 #if defined(__ANDROID__)
 void wgf_core_priv_os_android_start(void *asset_manager, const char *internal_data_path, const char *arguments);
+/* The activity's Java VM (a JavaVM), recorded at the start with the rest, for what is only
+ * reached through Java (asset's HTTP client); NULL without an activity. */
+void wgf_core_priv_os_android_set_vm(void *vm);
+void *wgf_core_priv_os_android_vm(void);
 /* The arguments the activity was started with, separated by spaces; NULL without an activity. */
 const char *wgf_core_priv_os_android_arguments(void);
 /* WGF_CORE_PRIV_OS_APK into `out`, when started from an activity. */
