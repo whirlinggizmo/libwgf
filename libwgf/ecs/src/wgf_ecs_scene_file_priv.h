@@ -14,9 +14,6 @@ typedef struct wgf_ecs_priv_scene_file_data_t wgf_ecs_priv_scene_file_data_t;
 wgf_ecs_priv_scene_file_data_t *wgf_ecs_priv_scene_file_parse(const char *text, size_t size, const char *path);
 void wgf_ecs_priv_scene_file_data_free(wgf_ecs_priv_scene_file_data_t *data);
 
-/* Every scene file freed, with the ecs's stop. */
-void wgf_ecs_priv_scene_file_shutdown(void);
-
 /* ---- the parsed file, and what the scene file's reload reaches -------------------------------
  * The scene file (wgf_ecs_scene_file.c) parses and creates; loading a scene file again in place
  * (wgf_ecs_scene_file_reload.c, linked only by wgf_scene_file_enable_reload) compares a file's blocks

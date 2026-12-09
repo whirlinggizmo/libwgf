@@ -883,6 +883,15 @@ static void free_behaviors(wgf_ecs_priv_record_t *record)
     record->behavior_count = record->behavior_capacity = 0;
 }
 
+/* The scene files' stop (wgf_ecs_scene_file.c), set by the first scene file created: an
+ * application that doesn't create one doesn't link the scene file's reader. */
+static void (*scene_file_stop)(void);
+
+void wgf_ecs_priv_set_scene_file_stop(void (*stop_scene_files)(void))
+{
+    scene_file_stop = stop_scene_files;
+}
+
 /* Gone with gfx's stop, after its actors (whose going let go of their records). */
 static void stop(void)
 {
@@ -896,7 +905,7 @@ static void stop(void)
         free_behaviors(record);
     }
     wgf_gfx_priv_actor_set_components_hook(NULL);
-    wgf_ecs_priv_scene_file_shutdown();
+    if (scene_file_stop != NULL) scene_file_stop();
     wgf_ecs_priv_dump_shutdown();
     wgf_ecs_priv_store_query_free(ecs.q_motion);
     wgf_ecs_priv_store_query_free(ecs.q_bounds);

@@ -15,6 +15,7 @@ wgf_layer(ecs
         src/wgf_ecs_scene_file.c
         src/wgf_ecs_scene_file_arcade2d.c
         src/wgf_ecs_scene_file_arcade3d.c
+        src/wgf_ecs_scene_file_objects.c
         src/wgf_ecs_scene_file_reload.c
         src/wgf_ecs_scene.c
         src/wgf_ecs_scene_from_file.c
@@ -54,6 +55,19 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              wgf_collide3d_move_cells meet_boxes wgf_collide3d_box_box wgf_collide3d_sphere_box
                              wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray
                              wgf_ecs_scene_file_arcade2d.c wgf_ecs_scene_file_arcade3d.c)
+        endif()
+        # and one that doesn't create a scene file doesn't link the scene file's reader, which the
+        # ecs's stop reaches through the hook the first scene file sets
+        wgf_test(ecs wgf_ecs_unlinked_scene_file_test)
+        target_link_options(wgf_ecs_unlinked_scene_file_test PRIVATE
+                            "-Wl,--Map=$<TARGET_FILE_DIR:wgf_ecs_unlinked_scene_file_test>/wgf_ecs_unlinked_scene_file_test.map")
+        if(Python3_FOUND)
+            add_test(NAME wgf_ecs_unlinked_scene_file_check
+                     COMMAND ${Python3_EXECUTABLE} "${PROJECT_SOURCE_DIR}/tools/check_link_map.py"
+                             "$<TARGET_FILE_DIR:wgf_ecs_unlinked_scene_file_test>/wgf_ecs_unlinked_scene_file_test.map"
+                             --absent wgf_ecs_scene_file.c wgf_ecs_scene_file_objects.c
+                             wgf_ecs_scene_file_reload.c wgf_ecs_scene_from_file.c list_scene_files
+                             wgf_ecs_priv_scene_file_parse)
         endif()
     endif()
 endif()

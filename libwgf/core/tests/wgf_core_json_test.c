@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "wgf_core_json_priv.h"
@@ -39,6 +40,17 @@ int main(void)
                strcmp(wgf_core_priv_json_get_string(json, "list"), "") == 0 && wgf_core_priv_json_at(list, 9) == NULL &&
                wgf_core_priv_json_size(wgf_core_priv_json_get(json, "on")) == 0,
            "none, or the wrong kind: the fallback");
+    {
+        /* printed by core's formatter, not the C library's: ints, fractions, an exponent, and an
+           escaped control character */
+        static const char values[] = "{\"a\":[1,2.5,-0.125,0.1,1e+30,123456.789],\"s\":\"x\\u0001\"}";
+        wgf_core_priv_json_t *parsed = wgf_core_priv_json_parse(values, sizeof(values) - 1);
+        char *printed = wgf_core_priv_json_print(parsed);
+        expect(printed != NULL && strcmp(printed, values) == 0, "a value printed is the text it was read from");
+        if (printed != NULL && strcmp(printed, values) != 0) printf("  printed: %s\n", printed);
+        free(printed);
+        wgf_core_priv_json_free(parsed);
+    }
     wgf_core_priv_json_free(json);
     expect(wgf_core_priv_json_parse("{\"a\": ", 6) == NULL && wgf_core_priv_json_parse(NULL, 0) == NULL,
            "text that isn't JSON: none");

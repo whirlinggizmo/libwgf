@@ -1,0 +1,42 @@
+#include <stdio.h>
+#include <string.h>
+
+#include "wgf_actor.h"
+#include "wgf_app.h"
+#include "wgf_component.h"
+#include "wgf_layer2d.h"
+#include "wgf_motion.h"
+#include "wgf_window.h"
+#include "wgf_world.h"
+
+/* Actors with a component, moved by the ecs, and the world dumped, without a scene file: on the
+ * web its link map (tools/check_link_map.py, wgf_ecs_unlinked_scene_file_check) doesn't contain
+ * the scene file's reader, its reload, its objects from a Tiled map, or scenes made from files,
+ * which the ecs reaches only through the stop the first scene file sets. */
+
+static int ticks;
+
+static void init(void *user)
+{
+    const wgf_actor_t layer = wgf_layer2d_create(), ship = wgf_actor_create();
+    (void)user;
+    wgf_actor_set_parent(ship, layer);
+    wgf_actor_add_component(ship, WGF_COMPONENT_MOTION);
+    wgf_motion_set_velocity(ship, 600, 0, 0);
+}
+
+static void tick(void *user)
+{
+    (void)user;
+    if (++ticks == 10) {
+        printf("wgf_ecs_unlinked_scene_file_test: %d bytes dumped\n", (int)strlen(wgf_world_dump()));
+        wgf_app_quit();
+    }
+}
+
+int main(void)
+{
+    wgf_window_set_size(320, 240);
+    wgf_app_run(init, tick, NULL, NULL, NULL);
+    return ticks >= 10 ? 0 : 1;
+}

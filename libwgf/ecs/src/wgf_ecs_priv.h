@@ -191,6 +191,11 @@ void wgf_ecs_priv_raise(wgf_world_event_t event, int a, int b, int c);
 /* An actor's collider pairs dropped as it goes, or as its collider does, not raising anything. */
 void wgf_ecs_priv_forget_pairs(wgf_actor_t actor);
 
+/* The scene files' stop, which the ecs's stop calls where it frees what scene files made:
+ * set by wgf_ecs_scene_file.c as its first scene file is created (and as its reload is
+ * enabled), so the ecs doesn't name the scene file. */
+void wgf_ecs_priv_set_scene_file_stop(void (*stop_scene_files)(void));
+
 /* The last dump freed, with the ecs's stop. */
 void wgf_ecs_priv_dump_shutdown(void);
 

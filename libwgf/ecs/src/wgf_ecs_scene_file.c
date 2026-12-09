@@ -1661,9 +1661,12 @@ static void free_scene(wgf_handle_t scene_file, void *record)
 
 static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_scene_file_create", .free = free_scene};
 
+static void stop_scene_files(void);
+
 wgf_scene_file_t wgf_ecs_priv_scene_file_create(const char *path)
 {
     if (!wgf_ecs_priv_start()) return 0; /* the ecs's stop frees scene files too */
+    wgf_ecs_priv_set_scene_file_stop(stop_scene_files);
     if (!pool_ready) {
         pool_ready = wgf_core_priv_handle_pool_init(&scene_pool, WGF_CORE_PRIV_HANDLE_KIND_SCENE_FILE,
                                                     (void **)&scene_files,
@@ -1953,6 +1956,7 @@ wgf_scene_file_t wgf_ecs_priv_scene_file_set_making(wgf_scene_file_t scene_file)
 void wgf_ecs_priv_scene_file_set_reload(const wgf_ecs_priv_scene_file_reload_t *reload)
 {
     scene_reload = reload;
+    wgf_ecs_priv_set_scene_file_stop(stop_scene_files);
 }
 
 void wgf_ecs_priv_scene_file_set_arcade(bool three, wgf_ecs_priv_scene_file_arcade_t set)
@@ -2136,7 +2140,8 @@ bool wgf_scene_file_has_prefab(wgf_scene_file_t scene_file, const char *name)
     return data != NULL && name != NULL && find_prefab(data, name) >= 0;
 }
 
-void wgf_ecs_priv_scene_file_shutdown(void)
+/* Every scene file freed, with the ecs's stop (wgf_ecs_priv_set_scene_file_stop). */
+static void stop_scene_files(void)
 {
     int i;
     for (i = 0; i < deferred_count; i++) wgf_core_priv_resource_release(deferred[i].scene_file);
