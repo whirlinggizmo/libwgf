@@ -10,8 +10,9 @@
 extern "C" {
 #endif
 
-/* An asset task: a handle of kind "asset.task". It is an ensure, a group, a ping, or a
- * download that the application answers (a fetch request). */
+/* An asset task: what an ensure, a group, a ping, or a fetch request returns, polled for its
+ * status and its progress: a handle of kind "asset.task". A fetch request is a download that the
+ * application answers. */
 typedef wgf_handle_t wgf_asset_task_t;
 
 /* Assets: where a resource's file comes from.

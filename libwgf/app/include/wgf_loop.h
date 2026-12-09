@@ -7,7 +7,8 @@
 extern "C" {
 #endif
 
-/* The frame loop's timing.
+/* The frame loop's timing, and the game suspended, which is how a game pauses
+ * (wgf_loop_set_suspended).
  *
  * Frames run as fast as the display shows them. Ticks run at a fixed rate, on the
  * runtime's tick clock, which is fed the frames' time. */

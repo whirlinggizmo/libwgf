@@ -91,8 +91,9 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
 # (`wgf_ui_set_skin` is the typed JS layer's `Ui.setSkin`).
 HOW = [
     ('A health bar or a name tag over a character',
-     'the UI placed each frame where the actor shows: `wgf_camera3d_world_to_screen`, then `wgf_ui_set_position` '
-     'and `wgf_ui_progress`', 'ui-pinned'),
+     'the UI placed each frame where the actor shows: `wgf_layer2d_world_to_screen` in 2D or '
+     '`wgf_camera3d_world_to_screen` in 3D, then `wgf_ui_set_position` and `wgf_ui_progress`, the bar\'s size the '
+     'style\'s (`wgf_ui_set_style_value`)', 'ui-pinned'),
     ('Buttons, panels, and bars drawn from the game\'s own art (nine-slice)',
      'a skin a widget: `wgf_ui_set_skin`, `wgf_ui_set_skin_borders`, `wgf_ui_set_skin_patch`', 'ui-pinned'),
     ('A part of a loaded model: a wheel, a hand, a turret',
@@ -104,14 +105,18 @@ HOW = [
     ('A level, a menu, or a whole scene as a file, not code',
      'a scene file: `wgf_scene_create_from_file` for a whole scene, `wgf_scene_file_instantiate` for content, '
      '`wgf_prefab_spawn` for what is created during play', 'ecs-scene-from-file'),
-    ('A title screen, a pause menu, the next level',
+    ('A pause menu',
+     'the game suspended and a modal over it: `wgf_loop_set_suspended`, then `wgf_ui_begin_modal`, its buttons, and '
+     '`wgf_ui_end_modal`, closed where `wgf_ui_is_modal_cancelled`; or a scene of its own pushed over play '
+     '(`wgf_stage_push_scene`), not opaque (`wgf_scene_set_opaque`)', 'ui-widgets'),
+    ('A title screen, game over, the next level',
      'scenes on the stage: `wgf_stage_push_scene`, `wgf_stage_pop_scene`, `wgf_stage_replace_scene`, with a '
      'transition (`wgf_stage_set_transition`) and a loading scene (`wgf_stage_set_loading_scene`)', 'ecs-scenes'),
     ('One layout for a phone and a desktop',
      '`wgf_presentation_set`: a design size fitted to any window, and the safe area for a HUD '
      '(`wgf_presentation_get_safe_visible`)', None),
     ('Check the game without watching it',
-     'an autopilot file plays it headless (`wgf autopilot`), expecting on what the game publishes with '
+     'an autopilot file plays it headless, expecting on what the game publishes with '
      '`wgf_probe_set_value` and `wgf_probe_set_text`', None)]
 
 
@@ -229,12 +234,12 @@ def js_example_doc(path):
 
 
 def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=None, guide_link=None,
-          full_link=None, c_link=None):
+          full_link=None, c_link=None, feature_link=None):
     """The index's text for the API `api` (headers.read's), grouped by what a game does (TASKS):
     type_link(name), example_link(name) for a C example, js_example_link(name) for a JS one, and
     readme_link (the JS binding's README, which states what its runtime provides) are the links;
     guide_link and full_link are the medium and the full files\', and c_link the C index's, where
-    they are written beside it;
+    they are written beside it; feature_link is the feature test's, which makes every call;
     `root` is the checkout whose examples it reads."""
     binding = mapping.Binding(api)
     members, enum_types = {}, {typed: cname for cname, typed in binding.enums.items()}
@@ -266,7 +271,9 @@ def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=
              '`App.run(init, tick, frame, shutdown)`.', '',
              'This is the index: what libwgf has, by what a game does with it. Look here before writing something a '
              'game usually needs; it is likely a call. Each line names a type, links its page (every call there with '
-             'its doc comment), and states what it is for. The names are the C calls\' own (`wgf_sprite_set_texture` is '
+             'its doc comment), and states what it is for. A type has more than its line states: for what isn\'t '
+             'named here, search the full file for the word (pausing is the loop\'s, a point on the screen a '
+             'layer\'s). The names are the C calls\' own (`wgf_sprite_set_texture` is '
              '`Sprite.setTexture`).', '']
     if guide_link:
         lines.append(f'- [The guides]({guide_link}): starting a game, the `wgf` tool, behaviors, scene files, autopilot '
@@ -311,6 +318,9 @@ def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=
             lines.append('- Enums: ' + ', '.join(f'[{t}]({type_link(t)})' for t in enums) + '.')
     if js_example_link:
         lines += ['', '## Examples, in JS', '']
+        if feature_link:
+            lines.append(f'- [the feature test]({feature_link}): every call made at least once: search it for a '
+                         'call to see it made.')
         for example in sorted(p for p in (root / 'examples' / 'js').iterdir() if (p / 'main.js').exists()):
             line = first_sentence(js_example_doc(example / 'main.js'))
             lines.append(f'- [{example.name}]({js_example_link(example.name)}): {line}')
@@ -426,7 +436,9 @@ def index_c(api, header_link, example_link, root=ROOT):
              'an integer typed by its kind (`wgf_actor_t`, `wgf_texture_t`); 0 is none.', '',
              'This is the index: what libwgf has, by what a game does with it. Look here before writing something a '
              'game usually needs; it is likely a call. Each line names a header, links it (every call there with its '
-             'comment above it), and states what it is for.', '', '## How do I...', '']
+             'comment above it), and states what it is for. A header has more than its line states: for what '
+             'isn\'t named here, search the headers for the word (pausing is the loop\'s, a point on the screen a '
+             'layer\'s).', '', '## How do I...', '']
     for entry in data['how']:
         shown = f' Example: [{entry["example"]}]({example_link(entry["example"])}).' if entry['example'] else ''
         lines.append(f'- **{entry["task"]}**: {entry["how"]}.{shown}')

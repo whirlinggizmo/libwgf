@@ -62,7 +62,8 @@ extern "C" {
  * - Destroying a task that is still pending allows it to finish and discards its result, so a
  *   write is never lost. */
 
-/* The task a request returns: a handle of kind "core.fs_task". */
+/* A file task: what each request of local storage returns (a read, a write, a listing), polled
+ * until it is done: a handle of kind "core.fs_task". */
 typedef wgf_handle_t wgf_fs_task_t;
 
 typedef enum wgf_fs_task_status_t {

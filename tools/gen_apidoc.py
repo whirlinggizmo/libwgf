@@ -480,7 +480,8 @@ def main():
     index = llms.index(
         api, lambda name: f'js/{name}.html', lambda name: source + f'examples/c/{name}/main.c',
         source + 'bindings/js/README.md', js_example_link=lambda name: source + f'examples/js/{name}/main.js',
-        guide_link='llms-medium.txt', full_link='llms-full.txt', c_link='llms-c.txt')
+        guide_link='llms-medium.txt', full_link='llms-full.txt', c_link='llms-c.txt',
+        feature_link=source + 'bindings/js/tests/feature-test/feature.js')
     guides = llms.guides()
     (out / 'llms.txt').write_text(index, encoding='utf-8')
     (out / 'llms-medium.txt').write_text(guides, encoding='utf-8')

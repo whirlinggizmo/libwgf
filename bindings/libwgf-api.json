@@ -2336,7 +2336,7 @@
   },
   {
    "path": "libwgf/ui/include/wgf_ui.h",
-   "overview": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders,\nand tiles (a level, an item, or a card to choose: wgf_ui_tile).\n\nYou describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and\nwgf_ui_end, inside the frame callback. libwgf lays them out, answers what the\npointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the\nframe drew before.\n\nThe screen is the root: a column of every widget given, centered both ways, in the safe area\n(wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any\nof it; a modal's dimmed screen covers all of the visible area. A box lays its\nchildren out in a column or a row, sized to fit them unless set otherwise. A button's answer\ncomes from where the widgets were in the frame before, as in every immediate-mode UI. A UI\nthat moves under the pointer is answered where it was.\n\nIn a 3D world: a name tag or a health bar over a head is a box placed where the head shows\n(wgf_ui_set_position), sharp and one size at any distance, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the\nworld, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a\nmodel, answering the pointer the game finds on it, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.\n\nFocus: one widget at a time has it, by its id. A widget that can accept it is a button, a\ntoggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,\nor a text field.\n- The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as\n  last laid out. A grid of tiles moves in two dimensions.\n- Without a widget that way, they move it through the frame's widgets in the order they were\n  given: Down and Right to the next, Up and Left to the one before, wrapping.\n- Tab and Shift+Tab always go in that order.\n- The first press of one places the focus on the first or the last widget.\n- A focused widget retains the arrows it uses. A slider, a number, tabs, a choice, a combo,\n  and a text field retain left and right. A slider that fills up or down, and a list, retain up\n  and down. An open dropdown retains all four.\n- Enter, Space, or a pad's south button activates the focused widget.\n- The pointer activates the widget it is pressed and released over, and assigns it the focus.\n- A focus moved by keys or pads is drawn. One assigned by the pointer isn't.\n- A focused widget that isn't given in a frame loses the focus.\n- A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is\n  never focused.\n\nThe UI reports when it has the pointer and the keyboard:\n- The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box\n  with a color, or while a press on a button is held.\n- The keyboard (wgf_input_set_keyboard_captured), while a button has the focus.\n- A frame without wgf_ui_end releases both.\n\nIds name boxes, panels, groups, and widgets, and are unique in a frame. A second\none is refused (logged). A box, panel, or group doesn't require an id (NULL or \"\"). Text is\ncopied, so it may change or go after the call.\n\nOutside a begun UI, every call but the style's and the skins' returns false, and a widget's\ncall returns its value as given.\n\nA widget with a value accepts it and returns it as the user left it. Your game stores the\nvalue, and the call shows it and reports what was done to it this frame:\n`volume = wgf_ui_slider(\"volume\", volume, 0, 10)`.\n\nDocuments (wgf_document.h): the ui's calls for all of them.",
+   "overview": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, bars,\nmodals (a pause menu, a question), and tiles (a level or an item to choose).\n\nYou describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and\nwgf_ui_end, inside the frame callback. libwgf lays them out, answers what the\npointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the\nframe drew before.\n\nThe screen is the root: a column of every widget given, centered both ways, in the safe area\n(wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any\nof it; a modal's dimmed screen covers all of the visible area. A box lays its\nchildren out in a column or a row, sized to fit them unless set otherwise. A button's answer\ncomes from where the widgets were in the frame before, as in every immediate-mode UI. A UI\nthat moves under the pointer is answered where it was.\n\nOver a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head\nshows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or\nwgf_camera3d_world_to_screen returns), sharp and one size at any distance, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the\nworld, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a\nmodel, answering the pointer the game finds on it, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.\n\nFocus: one widget at a time has it, by its id. A widget that can accept it is a button, a\ntoggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,\nor a text field.\n- The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as\n  last laid out. A grid of tiles moves in two dimensions.\n- Without a widget that way, they move it through the frame's widgets in the order they were\n  given: Down and Right to the next, Up and Left to the one before, wrapping.\n- Tab and Shift+Tab always go in that order.\n- The first press of one places the focus on the first or the last widget.\n- A focused widget retains the arrows it uses. A slider, a number, tabs, a choice, a combo,\n  and a text field retain left and right. A slider that fills up or down, and a list, retain up\n  and down. An open dropdown retains all four.\n- Enter, Space, or a pad's south button activates the focused widget.\n- The pointer activates the widget it is pressed and released over, and assigns it the focus.\n- A focus moved by keys or pads is drawn. One assigned by the pointer isn't.\n- A focused widget that isn't given in a frame loses the focus.\n- A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is\n  never focused.\n\nThe UI reports when it has the pointer and the keyboard:\n- The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box\n  with a color, or while a press on a button is held.\n- The keyboard (wgf_input_set_keyboard_captured), while a button has the focus.\n- A frame without wgf_ui_end releases both.\n\nIds name boxes, panels, groups, and widgets, and are unique in a frame. A second\none is refused (logged). A box, panel, or group doesn't require an id (NULL or \"\"). Text is\ncopied, so it may change or go after the call.\n\nOutside a begun UI, every call but the style's and the skins' returns false, and a widget's\ncall returns its value as given.\n\nA widget with a value accepts it and returns it as the user left it. Your game stores the\nvalue, and the call shows it and reports what was done to it this frame:\n`volume = wgf_ui_slider(\"volume\", volume, 0, 10)`.\n\nDocuments (wgf_document.h): the ui's calls for all of them.",
    "order": [
     "wgf_ui_direction_t",
     "wgf_ui_align_t",
@@ -2442,7 +2442,7 @@
     "wgf_ui_draw_documents"
    ],
    "group": "UI: menus, HUD, health bars, skinned widgets",
-   "purpose": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, and tiles (a level, an item, or a card to choose: wgf_ui_tile)."
+   "purpose": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, bars, modals (a pause menu, a question), and tiles (a level or an item to choose)."
   },
   {
    "path": "libwgf/app/include/wgf_app.h",
@@ -2482,7 +2482,7 @@
   },
   {
    "path": "libwgf/app/include/wgf_loop.h",
-   "overview": "The frame loop's timing.\n\nFrames run as fast as the display shows them. Ticks run at a fixed rate, on the\nruntime's tick clock, which is fed the frames' time.",
+   "overview": "The frame loop's timing, and the game suspended, which is how a game pauses\n(wgf_loop_set_suspended).\n\nFrames run as fast as the display shows them. Ticks run at a fixed rate, on the\nruntime's tick clock, which is fed the frames' time.",
    "order": [
     "wgf_loop_get_frame_delta_time",
     "wgf_loop_set_tick_rate",
@@ -2506,7 +2506,7 @@
     "wgf_loop_get_frame_cost"
    ],
    "group": "Start, run, and fit the screen",
-   "purpose": "The frame loop's timing."
+   "purpose": "The frame loop's timing, and the game suspended, which is how a game pauses (wgf_loop_set_suspended)."
   },
   {
    "path": "libwgf/app/include/wgf_replay.h",
@@ -2551,11 +2551,13 @@
   "how": [
    {
     "task": "A health bar or a name tag over a character",
-    "how": "the UI placed each frame where the actor shows: `wgf_camera3d_world_to_screen`, then `wgf_ui_set_position` and `wgf_ui_progress`",
+    "how": "the UI placed each frame where the actor shows: `wgf_layer2d_world_to_screen` in 2D or `wgf_camera3d_world_to_screen` in 3D, then `wgf_ui_set_position` and `wgf_ui_progress`, the bar's size the style's (`wgf_ui_set_style_value`)",
     "calls": [
+     "wgf_layer2d_world_to_screen",
      "wgf_camera3d_world_to_screen",
      "wgf_ui_set_position",
-     "wgf_ui_progress"
+     "wgf_ui_progress",
+     "wgf_ui_set_style_value"
     ],
     "example": "ui-pinned"
    },
@@ -2601,7 +2603,20 @@
     "example": "ecs-scene-from-file"
    },
    {
-    "task": "A title screen, a pause menu, the next level",
+    "task": "A pause menu",
+    "how": "the game suspended and a modal over it: `wgf_loop_set_suspended`, then `wgf_ui_begin_modal`, its buttons, and `wgf_ui_end_modal`, closed where `wgf_ui_is_modal_cancelled`; or a scene of its own pushed over play (`wgf_stage_push_scene`), not opaque (`wgf_scene_set_opaque`)",
+    "calls": [
+     "wgf_loop_set_suspended",
+     "wgf_ui_begin_modal",
+     "wgf_ui_end_modal",
+     "wgf_ui_is_modal_cancelled",
+     "wgf_stage_push_scene",
+     "wgf_scene_set_opaque"
+    ],
+    "example": "ui-widgets"
+   },
+   {
+    "task": "A title screen, game over, the next level",
     "how": "scenes on the stage: `wgf_stage_push_scene`, `wgf_stage_pop_scene`, `wgf_stage_replace_scene`, with a transition (`wgf_stage_set_transition`) and a loading scene (`wgf_stage_set_loading_scene`)",
     "calls": [
      "wgf_stage_push_scene",
@@ -2623,7 +2638,7 @@
    },
    {
     "task": "Check the game without watching it",
-    "how": "an autopilot file plays it headless (`wgf autopilot`), expecting on what the game publishes with `wgf_probe_set_value` and `wgf_probe_set_text`",
+    "how": "an autopilot file plays it headless, expecting on what the game publishes with `wgf_probe_set_value` and `wgf_probe_set_text`",
     "calls": [
      "wgf_probe_set_value",
      "wgf_probe_set_text"
@@ -41623,7 +41638,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/ui/include/wgf_ui.h",
-   "doc": "Places the open box, panel, or group at a point, out of its parent's layout, as a Godot\nControl's position or a Unity RectTransform's: a name tag or a health bar over a head, placed\neach frame where wgf_camera3d_world_to_screen reports the head shows.\n\n- (x, y) is in the screen's coordinates, as world_to_screen and wgf_mouse_get_position return\n  them. In a target's UI (wgf_ui_begin_target), it is in the target's pixels.\n- `x_align` and `y_align` specify which point of the box is at (x, y): START its left or top,\n  CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom\n  middle on the point.\n- It doesn't occupy room in its parent. It is drawn over the boxes laid out, in the order given,\n  and under popups and a modal. It isn't clipped to its parent, or constrained to the screen.\n- Whether it shows is the game's: a head behind the camera has a depth below 0\n  (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.\n\nReturns false after its first child, with none open, for a scroll area or a modal, an\nalignment that isn't one, or a place that isn't finite."
+   "doc": "Places the open box, panel, or group at a point, out of its parent's layout, as a Godot\nControl's position or a Unity RectTransform's: a name tag or a health bar over a head, placed\neach frame where the head shows: wgf_layer2d_world_to_screen on a 2D layer,\nwgf_camera3d_world_to_screen on a 3D one.\n\n- (x, y) is in the screen's coordinates, as those two and wgf_mouse_get_position return\n  them. In a target's UI (wgf_ui_begin_target), it is in the target's pixels.\n- `x_align` and `y_align` specify which point of the box is at (x, y): START its left or top,\n  CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom\n  middle on the point.\n- It doesn't occupy room in its parent. It is drawn over the boxes laid out, in the order given,\n  and under popups and a modal. It isn't clipped to its parent, or constrained to the screen.\n- Whether it shows is the game's: a head behind the camera has a depth below 0\n  (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.\n\nReturns false after its first child, with none open, for a scroll area or a modal, an\nalignment that isn't one, or a place that isn't finite."
   },
   {
    "name": "wgf_ui_set_color",
@@ -42466,7 +42481,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/ui/include/wgf_ui.h",
-   "doc": "Shows a progress bar for `value`, from 0 (empty) to 1 (full), such as how far a loading\nscreen's files have come (wgf_asset_task_get_progress).\n\n- It fills from the left. The progress bar's fill direction is set with wgf_ui_set_fill.\n  Filling from the top or bottom, its bar width and height swap.\n- It uses the style's bar width and height, its track and fill colors, and its corners.\n- It only shows a value, so the pointer over it isn't the UI's.\n- A value below 0 shows 0, above 1 shows 1, and NaN shows 0."
+   "doc": "Shows a progress bar for `value`, from 0 (empty) to 1 (full), such as how far a loading\nscreen's files have come (wgf_asset_task_get_progress).\n\n- It fills from the left. The progress bar's fill direction is set with wgf_ui_set_fill.\n  Filling from the top or bottom, its bar width and height swap.\n- It uses the style's bar width and height, its track and fill colors, and its corners.\n- Its size is the style's, not its box's: a box's width doesn't change it. For a bar of another\n  size, such as a small one over a character, set WGF_UI_VALUE_BAR_WIDTH and\n  WGF_UI_VALUE_BAR_HEIGHT (wgf_ui_set_style_value) before it.\n- It only shows a value, so the pointer over it isn't the UI's.\n- A value below 0 shows 0, above 1 shows 1, and NaN shows 0."
   },
   {
    "name": "wgf_ui_set_focus",
@@ -47281,7 +47296,7 @@
     }
    ],
    "header": "libwgf/ui/include/wgf_ui.h",
-   "doc": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders,\nand tiles (a level, an item, or a card to choose: wgf_ui_tile).\n\nYou describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and\nwgf_ui_end, inside the frame callback. libwgf lays them out, answers what the\npointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the\nframe drew before.\n\nThe screen is the root: a column of every widget given, centered both ways, in the safe area\n(wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any\nof it; a modal's dimmed screen covers all of the visible area. A box lays its\nchildren out in a column or a row, sized to fit them unless set otherwise. A button's answer\ncomes from where the widgets were in the frame before, as in every immediate-mode UI. A UI\nthat moves under the pointer is answered where it was.\n\nIn a 3D world: a name tag or a health bar over a head is a box placed where the head shows\n(wgf_ui_set_position), sharp and one size at any distance, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the\nworld, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a\nmodel, answering the pointer the game finds on it, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.\n\nFocus: one widget at a time has it, by its id. A widget that can accept it is a button, a\ntoggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,\nor a text field.\n- The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as\n  last laid out. A grid of tiles moves in two dimensions.\n- Without a widget that way, they move it through the frame's widgets in the order they were\n  given: Down and Right to the next, Up and Left to the one before, wrapping.\n- Tab and Shift+Tab always go in that order.\n- The first press of one places the focus on the first or the last widget.\n- A focused widget retains the arrows it uses. A slider, a number, tabs, a choice, a combo,\n  and a text field retain left and right. A slider that fills up or down, and a list, retain up\n  and down. An open dropdown retains all four.\n- Enter, Space, or a pad's south button activates the focused widget.\n- The pointer activates the widget it is pressed and released over, and assigns it the focus.\n- A focus moved by keys or pads is drawn. One assigned by the pointer isn't.\n- A focused widget that isn't given in a frame loses the focus.\n- A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is\n  never focused.\n\nThe UI reports when it has the pointer and the keyboard:\n- The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box\n  with a color, or while a press on a button is held.\n- The keyboard (wgf_input_set_keyboard_captured), while a button has the focus.\n- A frame without wgf_ui_end releases both.\n\nIds name boxes, panels, groups, and widgets, and are unique in a frame. A second\none is refused (logged). A box, panel, or group doesn't require an id (NULL or \"\"). Text is\ncopied, so it may change or go after the call.\n\nOutside a begun UI, every call but the style's and the skins' returns false, and a widget's\ncall returns its value as given.\n\nA widget with a value accepts it and returns it as the user left it. Your game stores the\nvalue, and the call shows it and reports what was done to it this frame:\n`volume = wgf_ui_slider(\"volume\", volume, 0, 10)`."
+   "doc": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, bars,\nmodals (a pause menu, a question), and tiles (a level or an item to choose).\n\nYou describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and\nwgf_ui_end, inside the frame callback. libwgf lays them out, answers what the\npointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the\nframe drew before.\n\nThe screen is the root: a column of every widget given, centered both ways, in the safe area\n(wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any\nof it; a modal's dimmed screen covers all of the visible area. A box lays its\nchildren out in a column or a row, sized to fit them unless set otherwise. A button's answer\ncomes from where the widgets were in the frame before, as in every immediate-mode UI. A UI\nthat moves under the pointer is answered where it was.\n\nOver a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head\nshows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or\nwgf_camera3d_world_to_screen returns), sharp and one size at any distance, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the\nworld, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a\nmodel, answering the pointer the game finds on it, as\nhttps://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.\n\nFocus: one widget at a time has it, by its id. A widget that can accept it is a button, a\ntoggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,\nor a text field.\n- The arrow keys and a pad's D-pad move it to the nearest widget that way on the screen, as\n  last laid out. A grid of tiles moves in two dimensions.\n- Without a widget that way, they move it through the frame's widgets in the order they were\n  given: Down and Right to the next, Up and Left to the one before, wrapping.\n- Tab and Shift+Tab always go in that order.\n- The first press of one places the focus on the first or the last widget.\n- A focused widget retains the arrows it uses. A slider, a number, tabs, a choice, a combo,\n  and a text field retain left and right. A slider that fills up or down, and a list, retain up\n  and down. An open dropdown retains all four.\n- Enter, Space, or a pad's south button activates the focused widget.\n- The pointer activates the widget it is pressed and released over, and assigns it the focus.\n- A focus moved by keys or pads is drawn. One assigned by the pointer isn't.\n- A focused widget that isn't given in a frame loses the focus.\n- A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is\n  never focused.\n\nThe UI reports when it has the pointer and the keyboard:\n- The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box\n  with a color, or while a press on a button is held.\n- The keyboard (wgf_input_set_keyboard_captured), while a button has the focus.\n- A frame without wgf_ui_end releases both.\n\nIds name boxes, panels, groups, and widgets, and are unique in a frame. A second\none is refused (logged). A box, panel, or group doesn't require an id (NULL or \"\"). Text is\ncopied, so it may change or go after the call.\n\nOutside a begun UI, every call but the style's and the skins' returns false, and a widget's\ncall returns its value as given.\n\nA widget with a value accepts it and returns it as the user left it. Your game stores the\nvalue, and the call shows it and reports what was done to it this frame:\n`volume = wgf_ui_slider(\"volume\", volume, 0, 10)`."
   },
   {
    "name": "wgf_ui_align_t",
@@ -47842,7 +47857,7 @@
    "name": "wgf_fs_task_t",
    "type": "wgf_handle_t",
    "header": "libwgf/core/include/wgf_fs.h",
-   "doc": "The task a request returns: a handle of kind \"core.fs_task\"."
+   "doc": "A file task: what each request of local storage returns (a read, a write, a listing), polled\nuntil it is done: a handle of kind \"core.fs_task\"."
   },
   {
    "name": "wgf_generator_t",
@@ -47854,7 +47869,7 @@
    "name": "wgf_asset_task_t",
    "type": "wgf_handle_t",
    "header": "libwgf/asset/include/wgf_asset.h",
-   "doc": "An asset task: a handle of kind \"asset.task\". It is an ensure, a group, a ping, or a\ndownload that the application answers (a fetch request)."
+   "doc": "An asset task: what an ensure, a group, a ping, or a fetch request returns, polled for its\nstatus and its progress: a handle of kind \"asset.task\". A fetch request is a download that the\napplication answers."
   },
   {
    "name": "wgf_text_buffer_t",

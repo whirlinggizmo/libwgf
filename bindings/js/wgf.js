@@ -1715,8 +1715,8 @@ export const WGF_VEHICLE_DRIVE_REAR = 1;
 export const WGF_VEHICLE_DRIVE_ALL = 2;
 
 /**
- * Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders,
- * and tiles (a level, an item, or a card to choose: wgf_ui_tile).
+ * Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, bars,
+ * modals (a pause menu, a question), and tiles (a level or an item to choose).
  *
  * You describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and
  * wgf_ui_end, inside the frame callback. libwgf lays them out, answers what the
@@ -1730,8 +1730,9 @@ export const WGF_VEHICLE_DRIVE_ALL = 2;
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
  *
- * In a 3D world: a name tag or a health bar over a head is a box placed where the head shows
- * (wgf_ui_set_position), sharp and one size at any distance, as
+ * Over a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head
+ * shows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or
+ * wgf_camera3d_world_to_screen returns), sharp and one size at any distance, as
  * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the
  * world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a
  * model, answering the pointer the game finds on it, as
@@ -21930,9 +21931,10 @@ export function wgf_ui_set_stretch(stretch) {
 /**
  * Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
  * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
- * each frame where wgf_camera3d_world_to_screen reports the head shows.
+ * each frame where the head shows: wgf_layer2d_world_to_screen on a 2D layer,
+ * wgf_camera3d_world_to_screen on a 3D one.
  *
- * - (x, y) is in the screen's coordinates, as world_to_screen and wgf_mouse_get_position return
+ * - (x, y) is in the screen's coordinates, as those two and wgf_mouse_get_position return
  *   them. In a target's UI (wgf_ui_begin_target), it is in the target's pixels.
  * - `x_align` and `y_align` specify which point of the box is at (x, y): START its left or top,
  *   CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom
@@ -21954,7 +21956,8 @@ export function wgf_ui_set_position(x, y, x_align, y_align) {
 /**
  * Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
  * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
- * each frame where wgf_camera3d_world_to_screen reports the head shows.
+ * each frame where the head shows: wgf_layer2d_world_to_screen on a 2D layer,
+ * wgf_camera3d_world_to_screen on a 3D one.
  *
  * See wgf_ui_set_position for the rest.
  */
@@ -22535,6 +22538,9 @@ export function wgf_ui_get_alpha() {
  * - It fills from the left. The progress bar's fill direction is set with wgf_ui_set_fill.
  *   Filling from the top or bottom, its bar width and height swap.
  * - It uses the style's bar width and height, its track and fill colors, and its corners.
+ * - Its size is the style's, not its box's: a box's width doesn't change it. For a bar of another
+ *   size, such as a small one over a character, set WGF_UI_VALUE_BAR_WIDTH and
+ *   WGF_UI_VALUE_BAR_HEIGHT (wgf_ui_set_style_value) before it.
  * - It only shows a value, so the pointer over it isn't the UI's.
  * - A value below 0 shows 0, above 1 shows 1, and NaN shows 0.
  */
