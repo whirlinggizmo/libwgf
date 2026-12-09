@@ -13,11 +13,8 @@ wgf_layer(ecs
         src/wgf_ecs_actor.c
         src/wgf_ecs_store.c
         src/wgf_ecs_scene_file.c
-        src/wgf_ecs_scene_file_arcade2d.c
-        src/wgf_ecs_scene_file_arcade3d.c
         src/wgf_ecs_scene_file_objects.c
         src/wgf_ecs_scene_file_reload.c
-        src/wgf_ecs_scene_file_shadows.c
         src/wgf_ecs_scene.c
         src/wgf_ecs_scene_from_file.c
         src/wgf_ecs_tilemap.c
@@ -54,12 +51,12 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              "$<TARGET_FILE_DIR:wgf_ecs_unlinked_test>/wgf_ecs_unlinked_test.map" --absent
                              wgf_ecs_arcade2d.c wgf_ecs_arcade3d.c wgf_collide2d_move_rects wgf_collide3d_move_boxes
                              wgf_collide3d_move_cells meet_boxes wgf_collide3d_box_box wgf_collide3d_sphere_box
-                             wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray
-                             wgf_ecs_scene_file_arcade2d.c wgf_ecs_scene_file_arcade3d.c)
+                             wgf_ecs_query.c wgf_collider_overlap_sphere wgf_collider_cast_ray)
         endif()
         # and one that doesn't create a scene file doesn't link the scene file's reader, which the
-        # ecs's stop reaches through the hook the first scene file sets, nor, with a 3D layer,
-        # the shadows, which wgf_scene_file_enable_shadows alone links for a scene file
+        # ecs's stop reaches through the hook the first scene file sets; nor, with a 3D layer and
+        # every optional part's query asked (wgf_app_is_emitters_enabled and the rest), any of
+        # the parts, which their enables alone link (wgf_app.h)
         wgf_test(ecs wgf_ecs_unlinked_scene_file_test)
         target_link_options(wgf_ecs_unlinked_scene_file_test PRIVATE
                             "-Wl,--Map=$<TARGET_FILE_DIR:wgf_ecs_unlinked_scene_file_test>/wgf_ecs_unlinked_scene_file_test.map")
@@ -69,8 +66,12 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              "$<TARGET_FILE_DIR:wgf_ecs_unlinked_scene_file_test>/wgf_ecs_unlinked_scene_file_test.map"
                              --absent wgf_ecs_scene_file.c wgf_ecs_scene_file_objects.c
                              wgf_ecs_scene_file_reload.c wgf_ecs_scene_from_file.c list_scene_files
-                             wgf_ecs_priv_scene_file_parse wgf_ecs_scene_file_shadows.c
-                             wgf_gfx_priv_shadow_install wgf_light_set_shadow_casting)
+                             wgf_ecs_priv_scene_file_parse
+                             wgf_gfx_priv_shadow_install wgf_light_set_shadow_casting
+                             wgf_gfx_emitter.c wgf_gfx_emitter_scene_file.c wgf_gfx_mesh_gltf.c
+                             wgf_gfx_model_file.c wgf_gfx_environment.c wgf_gfx_font_bitmap_read.c
+                             wgf_ecs_arcade2d.c wgf_ecs_arcade3d.c wgf_physics2d.c wgf_physics3d.c
+                             wgf_physics3d_character.c wgf_physics3d_vehicle.c)
         endif()
     endif()
 endif()

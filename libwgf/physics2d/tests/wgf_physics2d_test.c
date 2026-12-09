@@ -19,6 +19,7 @@
 #include "wgf_time.h"
 #include "wgf_world.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "wgf_physics2d_enable_priv.h"
 
 /* 2D physics, headless: refused before it starts; a ball falling onto a floor (y down) and coming
  * to rest, its actor set where the world placed it; asleep; placed somewhere new and pushed; a
@@ -149,10 +150,13 @@ int main(void)
     expect(wgf_gfx_priv_start(), "gfx");
     layer = wgf_layer2d_create();
 
-    /* before physics starts */
+    /* before physics is enabled, then before it starts */
     ball = put(layer, 0, -5);
     expect(!wgf_actor_add_component(ball, WGF_COMPONENT_BODY2D) && !wgf_actor_has_component(ball, WGF_COMPONENT_BODY2D),
-           "a body before physics starts: refused");
+           "a body before physics is enabled: refused");
+    expect(!wgf_physics2d_set_gravity(0, 9.81f) && !wgf_physics2d_set_units_per_meter(2.0f),
+           "as a set of its gravity or its units is");
+    wgf_physics2d_priv_enable();
     expect(wgf_physics2d_get_units_per_meter() == 1.0f && wgf_physics2d_get_gravity().y == 9.81f,
            "its units and gravity, as it will start");
     expect(!wgf_physics2d_set_units_per_meter(0.0f) && !wgf_physics2d_set_units_per_meter(NAN) &&

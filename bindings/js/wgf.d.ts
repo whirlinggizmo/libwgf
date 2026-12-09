@@ -1182,7 +1182,7 @@ export type wgf_bounds_mode_t = typeof WGF_BOUNDS_MODE_WRAP | typeof WGF_BOUNDS_
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
  *   meetings are in the application once it calls wgf_collider_set_box, so an application
  *   without boxes doesn't link them. A scene file's box key calls it, once the application has
- *   called wgf_scene_file_enable_arcade3d (wgf_scene_file.h).
+ *   called wgf_app_enable_arcade3d (wgf_app.h).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -1435,6 +1435,9 @@ export type wgf_body3d_shape_t = typeof WGF_BODY3D_SHAPE_BOX | typeof WGF_BODY3D
 /**
  * A wheeled vehicle (WGF_COMPONENT_VEHICLE, wgf_component.h), on an actor with a dynamic body
  * (wgf_body3d.h).
+ *
+ * Vehicles are an optional part, enabled with wgf_app_enable_vehicles (wgf_app.h), beside
+ * physics3d's own enable: until then the component is refused (logged once).
  *
  * A vehicle has wheels on springs, an engine, an automatic gearbox, and differentials. Each
  * tick it is driven by your game's intent (see wgf_vehicle_set_input), in the physics world
@@ -5201,31 +5204,14 @@ export declare function wgf_texture_read_destroy(read: wgf_texture_read_t | 0): 
  *   file specifies from then on. Text actors, the UI, and documents lay their text out again.
  * - A file that can't be loaded preserves the font as it was, with one error logged.
  *
+ * Bitmap fonts are an optional part, enabled with wgf_app_enable_bitmap_fonts (wgf_app.h), so an
+ * application with TrueType fonts alone doesn't carry what reads their files.
+ *
  * Returns 0 only if there isn't room for another font. A font that can't be loaded FAILED.
- * A bitmap font also FAILED for a channel-packed .fnt, a page or number out of range, a
- * character given twice, or no glyphs.
+ * A bitmap font also FAILED where bitmap fonts aren't enabled (logged), and for a channel-packed
+ * .fnt, a page or number out of range, a character given twice, or no glyphs.
  */
 export declare function wgf_font_create(path: string | null): wgf_font_t;
-
-/**
- * Enables bitmap fonts (a .fnt, or an image of glyphs: see wgf_font_create), or reports whether
- * they are enabled.
- *
- * Bitmap fonts are linked on purpose. This call links the code that reads their files, so an
- * application with TrueType fonts alone doesn't carry any of it. A game enables them with
- * "bitmap_fonts" in wgf.json's features.
- *
- * Call it before the first bitmap font is created. Without it, a bitmap font FAILED (logged).
- */
-export declare function wgf_font_enable_bitmaps(): boolean;
-
-/**
- * Enables bitmap fonts (a .fnt, or an image of glyphs: see wgf_font_create), or reports whether
- * they are enabled.
- *
- * See wgf_font_enable_bitmaps for the rest.
- */
-export declare function wgf_font_is_bitmaps_enabled(): boolean;
 
 /**
  * Returns a bitmap font's own size: the height of its line, in its pixels.
@@ -6625,7 +6611,9 @@ export declare function wgf_draw_text_3d(font: wgf_font_t | 0, text: string | nu
  * Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 8-unit squares
  * that live a second, drawn added (ADD).
  *
- * Returns 0 if there isn't room for another actor.
+ * Emitters are an optional part, enabled with wgf_app_enable_emitters (wgf_app.h).
+ *
+ * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor.
  */
 export declare function wgf_emitter2d_create(): wgf_actor_t;
 
@@ -7352,7 +7340,9 @@ export declare function wgf_emitter2d_clear(emitter: wgf_actor_t | 0): boolean;
  * Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 1-unit squares
  * that live a second, drawn added (ADD).
  *
- * Returns 0 if there isn't room for another actor.
+ * Emitters are an optional part, enabled with wgf_app_enable_emitters (wgf_app.h).
+ *
+ * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor.
  */
 export declare function wgf_emitter3d_create(): wgf_actor_t;
 
@@ -8084,8 +8074,10 @@ export declare function wgf_emitter3d_clear(emitter: wgf_actor_t | 0): boolean;
 /**
  * Creates an environment from a panorama image file.
  *
- * Returns 0 only if there isn't room for another environment. A path or file that can't be
- * loaded returns an environment that FAILED.
+ * Environments are an optional part, enabled with wgf_app_enable_environments (wgf_app.h).
+ *
+ * Returns 0 if environments aren't enabled (logged once), or there isn't room for another
+ * environment. A path or file that can't be loaded returns an environment that FAILED.
  */
 export declare function wgf_environment_create(path: string | null): wgf_environment_t;
 
@@ -8940,6 +8932,9 @@ export declare function wgf_light_get_spot_outer_angle(light: wgf_actor_t | 0): 
  * - Shadows fall on the frame's first layer drawn with a casting light. A layer drawn after it
  *   (a HUD's) is lit without shadows.
  * - A model out of the camera's view still casts when its shadow reaches the view.
+ *
+ * Shadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,
+ * turning casting on is refused (returns false, logged once).
  */
 export declare function wgf_light_set_shadow_casting(light: wgf_actor_t | 0, casting: boolean): boolean;
 
@@ -9259,7 +9254,10 @@ export declare function wgf_mesh_get_colors(mesh: wgf_mesh_t | 0, colors: number
  * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
  * read. A game's data beside its geometry is a file of its own.
  *
- * Returns 0 if `path` is empty, or isn't .gltf or .glb (logged).
+ * glTF files are an optional part, enabled with wgf_app_enable_gltf (wgf_app.h).
+ *
+ * Returns 0 if glTF files aren't enabled (logged once), or `path` is empty, or isn't .gltf or
+ * .glb (logged).
  */
 export declare function wgf_mesh_create(path: string | null): wgf_mesh_t;
 
@@ -12082,8 +12080,11 @@ export declare function wgf_voice_get_underruns(voice: wgf_voice_t | 0): number;
  * Returns false for a handle that isn't an actor, or a component that isn't one.
  * remove_component also returns false for a component the actor doesn't have.
  *
- * A body or a vehicle belongs to physics (wgf_physics3d.h, wgf_physics2d.h), an optional part.
- * Adding one before its physics has started is refused (logged once).
+ * A body, a joint, or a vehicle belongs to physics (wgf_physics3d.h, wgf_physics2d.h), and an
+ * arcade body to its system (wgf_arcade2d.h, wgf_arcade3d.h): each an optional part, enabled
+ * with its call in wgf_app.h (wgf_app_enable_physics3d and the rest). Adding one before its part
+ * is enabled is refused (returns false, logged once). Adding a body, a joint, or a vehicle
+ * starts its physics.
  */
 export declare function wgf_actor_add_component(actor: wgf_actor_t | 0, component: wgf_component_t): boolean;
 
@@ -12916,74 +12917,6 @@ export declare function wgf_scene_file_enable_reload(): boolean;
  * See wgf_scene_file_enable_reload for the rest.
  */
 export declare function wgf_scene_file_is_reload_enabled(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * - Call it before the scene files' actors are created.
- * - Without it, each of those lines and every collider's box is skipped, with one error logged:
- *   the actor doesn't receive the body, and a collider keeps the shape it had.
- * - An application that loads scene files without calling one doesn't carry that arcade body's system,
- *   or box colliders' meetings, where the linker drops what isn't called (the web).
- * - Each stays enabled until the application exits.
- *
- * Returns true.
- */
-export declare function wgf_scene_file_enable_arcade2d(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * See wgf_scene_file_enable_arcade2d for the rest.
- */
-export declare function wgf_scene_file_is_arcade2d_enabled(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * See wgf_scene_file_enable_arcade2d for the rest.
- */
-export declare function wgf_scene_file_enable_arcade3d(): boolean;
-
-/**
- * Enables a scene file's arcade bodies, or reports whether they are enabled. wgf_scene_file_enable_arcade2d
- * enables its `arcade2d` lines (wgf_arcade2d.h). wgf_scene_file_enable_arcade3d enables its `arcade3d`
- * lines (wgf_arcade3d.h) and a collider's `box` (wgf_collider.h), the 3D body's solids.
- *
- * See wgf_scene_file_enable_arcade2d for the rest.
- */
-export declare function wgf_scene_file_is_arcade3d_enabled(): boolean;
-
-/**
- * Enables a scene file's shadows, or reports whether they are enabled: a light's `shadows=true`
- * (wgf_light_set_shadow_casting).
- *
- * - Call it before the scene files' actors are created.
- * - Without it, a light's `shadows` key is skipped, with one error logged for `shadows=true`: the
- *   light is created and lights, and doesn't cast shadows. Its other shadow keys
- *   (`shadow_distance`, `shadow_strength`, and the rest) are applied either way.
- * - An application that creates a 3D layer without calling it, or wgf_light_set_shadow_casting,
- *   doesn't carry the shadows (their maps, their pass, their shaders), where the linker drops
- *   what isn't called (the web).
- * - It stays enabled until the application exits.
- *
- * Returns true.
- */
-export declare function wgf_scene_file_enable_shadows(): boolean;
-
-/**
- * Enables a scene file's shadows, or reports whether they are enabled: a light's `shadows=true`
- * (wgf_light_set_shadow_casting).
- *
- * See wgf_scene_file_enable_shadows for the rest.
- */
-export declare function wgf_scene_file_is_shadows_enabled(): boolean;
 
 /**
  * Creates the scene file at `path`, and starts loading it. The same path again returns the same
@@ -14238,8 +14171,8 @@ export declare function wgf_joint2d_get_translation(actor: wgf_actor_t | 0): num
  * Sets or gets how many of a layer's units are a meter (default: 1). A game in pixels sets
  * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
  *
- * It is set before physics starts. The setter returns false once physics has started, and for
- * a number not above 0, or one that isn't finite.
+ * It is set before physics starts. The setter returns false once physics has started, where
+ * physics isn't enabled, and for a number not above 0, or one that isn't finite.
  */
 export declare function wgf_physics2d_set_units_per_meter(units: number): boolean;
 
@@ -14254,16 +14187,16 @@ export declare function wgf_physics2d_get_units_per_meter(): number;
 /**
  * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
  * meters a second squared down, which is 9.81 times the units a meter). y points down, so
- * positive y pulls down. Setting it starts physics. The setter returns false only when physics
- * couldn't start (logged), or for a number that isn't finite.
+ * positive y pulls down. Setting it starts physics. The setter returns false when physics isn't
+ * enabled or couldn't start (each logged), or for a number that isn't finite.
  */
 export declare function wgf_physics2d_set_gravity(x: number, y: number): boolean;
 
 /**
  * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
  * meters a second squared down, which is 9.81 times the units a meter). y points down, so
- * positive y pulls down. Setting it starts physics. The setter returns false only when physics
- * couldn't start (logged), or for a number that isn't finite.
+ * positive y pulls down. Setting it starts physics. The setter returns false when physics isn't
+ * enabled or couldn't start (each logged), or for a number that isn't finite.
  */
 export declare function wgf_physics2d_get_gravity<T extends number[] | Float32Array | Float64Array>(into: T): T;
 export declare function wgf_physics2d_get_gravity(into?: wgf_vec2_t | null): wgf_vec2_t;
@@ -14622,7 +14555,8 @@ export declare function wgf_body3d_is_sleeping(actor: wgf_actor_t | 0): boolean;
  * Returns whether a character is standing on ground.
  *
  * A character (Jolt's CharacterVirtual) is moved by its velocity each tick. Use it for a
- * player, or an enemy that walks.
+ * player, or an enemy that walks. Characters are an optional part, enabled with
+ * wgf_app_enable_characters (wgf_app.h): until then the type is refused (logged).
  * - It slides along walls and slopes.
  * - It climbs steps up to its step height, and remains on the floor going down them.
  * - It pushes dynamic bodies.
@@ -14672,54 +14606,16 @@ export declare function wgf_body3d_set_max_slope(actor: wgf_actor_t | 0, radians
 export declare function wgf_body3d_get_max_slope(actor: wgf_actor_t | 0): number;
 
 /**
- * Enables characters (WGF_BODY3D_TYPE_CHARACTER in wgf_body3d.h, Jolt's CharacterVirtual), or
- * gets whether they are enabled.
- *
- * Characters are linked on purpose. This call links them, so a game without characters doesn't
- * carry any of their code (about 42 KB). A game enables them with "characters" in wgf.json's
- * features. Without it, a character type is refused (logged), in a scene file too. Call it any time
- * before the first character.
- */
-export declare function wgf_physics3d_enable_characters(): boolean;
-
-/**
- * Enables characters (WGF_BODY3D_TYPE_CHARACTER in wgf_body3d.h, Jolt's CharacterVirtual), or
- * gets whether they are enabled.
- *
- * See wgf_physics3d_enable_characters for the rest.
- */
-export declare function wgf_physics3d_is_characters_enabled(): boolean;
-
-/**
- * Enables vehicles (wgf_vehicle.h, Jolt's VehicleConstraint), or gets whether they are
- * enabled.
- *
- * Vehicles are linked on purpose. This call links them, so a game with physics but without a
- * car doesn't carry any of their code (about 46 KB). A game enables them with "vehicles" in
- * wgf.json's features. Without it, a vehicle component is refused (logged), in a scene file too.
- * Call it any time before the first vehicle.
- */
-export declare function wgf_physics3d_enable_vehicles(): boolean;
-
-/**
- * Enables vehicles (wgf_vehicle.h, Jolt's VehicleConstraint), or gets whether they are
- * enabled.
- *
- * See wgf_physics3d_enable_vehicles for the rest.
- */
-export declare function wgf_physics3d_is_vehicles_enabled(): boolean;
-
-/**
  * Sets or gets the world's gravity, in units a second squared (default: 0, -9.81, 0, with y
- * up and units in meters). Setting it starts physics. The setter returns false only when
- * physics couldn't start (logged).
+ * up and units in meters). Setting it starts physics. The setter returns false when physics
+ * isn't enabled, or couldn't start (each logged).
  */
 export declare function wgf_physics3d_set_gravity(x: number, y: number, z: number): boolean;
 
 /**
  * Sets or gets the world's gravity, in units a second squared (default: 0, -9.81, 0, with y
- * up and units in meters). Setting it starts physics. The setter returns false only when
- * physics couldn't start (logged).
+ * up and units in meters). Setting it starts physics. The setter returns false when physics
+ * isn't enabled, or couldn't start (each logged).
  */
 export declare function wgf_physics3d_get_gravity<T extends number[] | Float32Array | Float64Array>(into: T): T;
 export declare function wgf_physics3d_get_gravity(into?: wgf_vec3_t | null): wgf_vec3_t;
@@ -16264,6 +16160,189 @@ export declare function wgf_app_enable_autopilot(): boolean;
  * See wgf_app_enable_autopilot for the rest.
  */
 export declare function wgf_app_is_autopilot_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * An optional part is off until its call here. Whatever asks for it before then is refused, with
+ * one error logged that names the call: a call of the part's own, a component added, a file's
+ * path, or a scene file's line, which is skipped. The call is also what links the part, so an
+ * application that doesn't make it doesn't carry any of the part's code, where the linker drops
+ * what isn't called (the web).
+ *
+ * - arcade2d: the 2D arcade body (wgf_arcade2d.h), and a scene file's `arcade2d` lines.
+ * - arcade3d: the 3D arcade body (wgf_arcade3d.h), a scene file's `arcade3d` lines, and its
+ *   collider's `box`. wgf_collider_set_box itself doesn't require it.
+ * - bitmap_fonts: a font from a .fnt or an image of glyphs (wgf_font_create). Without it such a
+ *   font FAILED.
+ * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
+ * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
+ * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
+ * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
+ * - physics2d: bodies and joints in 2D (wgf_physics2d.h, wgf_body2d.h, wgf_joint2d.h), and a
+ *   scene file's `body2d` and `joint2d` lines. Physics starts at the first call that requires it
+ *   once enabled.
+ * - physics3d: bodies in 3D (wgf_physics3d.h, wgf_body3d.h), and a scene file's `body3d` lines.
+ *   It starts as physics2d does. Characters and vehicles are enabled apart from it, and require it.
+ * - shadows: a light that casts (wgf_light_set_shadow_casting), and a scene file's light's
+ *   `shadows=true`. A light's other shadow settings are stored either way.
+ * - vehicles: the vehicle component (wgf_vehicle.h), about 46 KB, and a scene file's `vehicle`
+ *   lines.
+ *
+ * Call it before the part is asked for: before wgf_app_run, or first in init. An enable doesn't
+ * start anything by itself, and one part's enable doesn't enable another. Each lasts until the
+ * application exits.
+ *
+ * An enable returns true.
+ */
+export declare function wgf_app_enable_arcade2d(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_arcade2d_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_arcade3d(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_arcade3d_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_bitmap_fonts(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_bitmap_fonts_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_characters(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_characters_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_emitters(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_emitters_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_environments(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_environments_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_gltf(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_gltf_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_physics2d(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_physics2d_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_physics3d(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_physics3d_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_shadows(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_shadows_enabled(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_enable_vehicles(): boolean;
+
+/**
+ * Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * See wgf_app_enable_arcade2d for the rest.
+ */
+export declare function wgf_app_is_vehicles_enabled(): boolean;
 
 /**
  * Asks the application to quit. The frame under way finishes, then shutdown runs.

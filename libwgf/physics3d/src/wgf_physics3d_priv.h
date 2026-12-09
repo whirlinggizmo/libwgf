@@ -9,8 +9,8 @@
 #include "wgf_physics3d_jolt_priv.h"
 
 /* Characters (WGF_BODY3D_TYPE_CHARACTER), reached by physics3d through the hooks their file sets
- * (wgf_physics3d_character.c, linked by wgf_physics3d_enable_characters), so an application that
- * doesn't create one doesn't link any of Jolt's CharacterVirtual: the Jolt layer's character calls
+ * (wgf_physics3d_character.c, linked by wgf_app_enable_characters), so an application that
+ * doesn't enable them doesn't link any of Jolt's CharacterVirtual: the Jolt layer's character calls
  * (wgf_physics3d_jolt_priv.h). NULL until set; a character type set without them is refused. */
 typedef struct wgf_physics3d_priv_characters_t {
     int (*create)(const wgf_physics3d_priv_body_desc_t *desc, float max_slope);
@@ -23,9 +23,9 @@ typedef struct wgf_physics3d_priv_characters_t {
 void wgf_physics3d_priv_set_characters(const wgf_physics3d_priv_characters_t *characters);
 
 /* Vehicles (WGF_COMPONENT_VEHICLE), reached by physics3d through the hooks their file sets
- * (wgf_physics3d_vehicle.c, linked by wgf_physics3d_enable_vehicles), so an application that doesn't create one
+ * (wgf_physics3d_vehicle.c, linked by wgf_app_enable_vehicles), so an application that doesn't enable them
  * doesn't link any of Jolt's VehicleConstraint: their component created as physics starts (at once, when
- * linked after), released as it stops; before each step each created where it changed and given its
+ * enabled after), released as it stops; before each step each created where it changed and given its
  * driver's input, after it its wheels set; a body created again (its vehicle with it); and the debug
  * view's wheels, drawn with its ring. NULL until set; a vehicle component is refused without. */
 typedef struct wgf_physics3d_priv_vehicles_t {

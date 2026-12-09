@@ -18,6 +18,7 @@
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Environments, as libwgt's test (wgrender's checks): the CPU preparation -- the direction
  * mappings, irradiance, prefiltering, half floats -- and the baked BRDF table against the
@@ -430,6 +431,7 @@ int main(void)
     test_brdf_lut();
     test_half_float();
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_environments();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the missing file warns, on purpose */
     CHECK(wgf_gfx_priv_start());

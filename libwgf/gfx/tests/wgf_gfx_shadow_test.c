@@ -17,6 +17,7 @@
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Shadows on sokol's dummy backend (a headless build), libwgt's checks (wgrender's): the
  * state a light and a model carry, the fits that decide what a light's map covers, then
@@ -404,6 +405,8 @@ static void test_blob(void)
 int main(void)
 {
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
+    wgf_gfx_priv_enable_shadows();
     CHECK(wgf_gfx_priv_start());
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals warn on purpose */
     test_state();

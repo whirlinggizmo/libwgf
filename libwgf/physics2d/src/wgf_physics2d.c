@@ -17,6 +17,7 @@
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 #include "wgf_mat4.h"
+#include "wgf_physics2d_enable_priv.h"
 #include "wgf_physics2d_priv.h"
 #include "wgf_quat.h"
 #include "wgf_layer2d.h"
@@ -127,6 +128,10 @@ static bool keep_points(body_t *b, float *points, int count)
 }
 
 static bool start(void);
+
+/* Enabled (wgf_app_enable_physics2d): stored apart from `physics`, which a stop clears, since an
+ * enable outlives a world. */
+static bool enabled;
 
 static float units_per_meter(void)
 {
@@ -1212,6 +1217,12 @@ static bool start(void)
     b2WorldDef wd;
     const float units = units_per_meter();
     if (physics.started) return true;
+    if (!enabled) {
+        static bool logged;
+        if (!logged) wgf_log_error("wgf_physics2d: physics isn't enabled (wgf_app_enable_physics2d)");
+        logged = true;
+        return false;
+    }
     if (!wgf_ecs_priv_start()) return false;
     b2SetLengthUnitsPerMeter(units);
     wd = b2DefaultWorldDef();
@@ -1243,6 +1254,13 @@ bool wgf_physics2d_priv_start(void)
     return start();
 }
 
+void wgf_physics2d_priv_enable(void)
+{
+    enabled = true;
+    wgf_ecs_priv_set_part_start(WGF_COMPONENT_BODY2D, start); /* a body's or a joint's add starts physics */
+    wgf_ecs_priv_set_part_start(WGF_COMPONENT_JOINT2D, start);
+}
+
 b2WorldId wgf_physics2d_priv_world(void)
 {
     return physics.world;
@@ -1253,6 +1271,7 @@ b2WorldId wgf_physics2d_priv_world(void)
 bool wgf_physics2d_set_units_per_meter(float units)
 {
     if (physics.started || !(units > 0.0f) || !isfinite(units)) return false;
+    if (!enabled) return start(); /* refused, and reported */
     physics.units = units;
     return true;
 }
@@ -1265,6 +1284,7 @@ float wgf_physics2d_get_units_per_meter(void)
 bool wgf_physics2d_set_gravity(float x, float y)
 {
     if (!isfinite(x) || !isfinite(y)) return false;
+    if (!enabled) return start(); /* refused, and reported */
     physics.gravity[0] = x;
     physics.gravity[1] = y;
     physics.gravity_set = true;

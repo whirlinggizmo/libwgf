@@ -40,7 +40,7 @@ extern "C" {
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
  *   meetings are in the application once it calls wgf_collider_set_box, so an application
  *   without boxes doesn't link them. A scene file's box key calls it, once the application has
- *   called wgf_scene_file_enable_arcade3d (wgf_scene_file.h).
+ *   called wgf_app_enable_arcade3d (wgf_app.h).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.

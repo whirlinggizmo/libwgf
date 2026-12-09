@@ -95,7 +95,7 @@ function init() {
     Render.setClearColor(Color.make(150, 196, 236, 255)); // behind the sky until it has loaded
     Loop.setTickRate(60); // the car's intent and the ecs, at a fixed rate
 
-    Physics3d.setGravity(0, -9.81, 0); // physics started: before the scene file's bodies load
+    Physics3d.setGravity(0, -9.81, 0);
     const layer = Main.layer = Layer3d.create();
     Layer3d.setTonemap(layer, Layer3dTonemap.NEUTRAL, EXPOSURE);
     // the sun: aimed along the sky's own sun (25 degrees up, 40 from -z toward +x, the
@@ -371,4 +371,10 @@ if (status) status.textContent = "";
 
 Window.setTitle("Racer");
 Presentation.set(PresentationMode.EXPAND, WIDTH, HEIGHT); // the design at least, the page filled
+App.enableEmitters();
+App.enableEnvironments();
+App.enableGltf();
+App.enablePhysics3d();
+App.enableShadows();
+App.enableVehicles();
 App.run(init, tick, frame, null);

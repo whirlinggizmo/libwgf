@@ -11,6 +11,10 @@ Read libwgf's index, <https://whirlinggizmo.github.io/libwgf/llms.txt>: what lib
 - <https://whirlinggizmo.github.io/libwgf/api/llms-full.txt> is everything in one file. It is large: search it, don't read it whole.
 - The declarations an editor reads are libwgf's `bindings/js/wgf-typed.d.ts`.
 
+## Optional parts are enabled first
+
+Eleven of libwgf's parts are off until the game enables them, before `App.run`: `App.enableEmitters()`, `enableGltf()` (a model's file), `enableEnvironments()`, `enableShadows()`, `enableBitmapFonts()`, `enableArcade2d()`, `enableArcade3d()`, `enablePhysics2d()`, `enablePhysics3d()`, and with it `enableCharacters()` and `enableVehicles()`. Without its enable a part's create returns 0, its calls return false, and a scene file's line for it is skipped, each with one error in the log that names the call. An enable is also what puts the part in the web export, so enable only what the game uses.
+
 ## How this game is checked
 
 - `wgf autopilot autopilot/smoke.autopilot` flies it headless and reports PASS or FAIL. Publish what matters as probes (`Probe.setValue`) and expect on them in the autopilot file.

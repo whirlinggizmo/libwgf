@@ -127,6 +127,19 @@ export function run(host, assets) {
 // ---- init: everything that doesn't require a frame ------------------------------------------
 
 function init() {
+    // the optional parts, each off until its enable: refused before it (an emitter here), enabled after
+    expect(!App.isEmittersEnabled() && Emitter2d.create() === 0, "an emitter before emitters are enabled: refused");
+    expect(!App.isArcade2dEnabled() && App.enableArcade2d() && App.isArcade2dEnabled(), "arcade2d enabled");
+    expect(!App.isArcade3dEnabled() && App.enableArcade3d() && App.isArcade3dEnabled(), "arcade3d enabled");
+    expect(!App.isBitmapFontsEnabled() && App.enableBitmapFonts() && App.isBitmapFontsEnabled(), "bitmapFonts enabled");
+    expect(!App.isCharactersEnabled() && App.enableCharacters() && App.isCharactersEnabled(), "characters enabled");
+    expect(!App.isEmittersEnabled() && App.enableEmitters() && App.isEmittersEnabled(), "emitters enabled");
+    expect(!App.isEnvironmentsEnabled() && App.enableEnvironments() && App.isEnvironmentsEnabled(), "environments enabled");
+    expect(!App.isGltfEnabled() && App.enableGltf() && App.isGltfEnabled(), "gltf enabled");
+    expect(!App.isPhysics2dEnabled() && App.enablePhysics2d() && App.isPhysics2dEnabled(), "physics2d enabled");
+    expect(!App.isPhysics3dEnabled() && App.enablePhysics3d() && App.isPhysics3dEnabled(), "physics3d enabled");
+    expect(!App.isShadowsEnabled() && App.enableShadows() && App.isShadowsEnabled(), "shadows enabled");
+    expect(!App.isVehiclesEnabled() && App.enableVehicles() && App.isVehiclesEnabled(), "vehicles enabled");
     core();
     collide2d();
     tweens();
@@ -348,9 +361,6 @@ function assetsSection() {
     Log.message(LogLevel.INFO, "feature-test assets from " + Asset.getHost());
     expect(Asset.enableReload() && Asset.isReloadEnabled(), "reload enabled");
     expect(SceneFile.enableReload() && SceneFile.isReloadEnabled(), "scene reload enabled");
-    expect(SceneFile.enableArcade2d() && SceneFile.isArcade2dEnabled(), "a scene file's arcade2d lines enabled");
-    expect(SceneFile.enableArcade3d() && SceneFile.isArcade3dEnabled(), "a scene file's arcade3d lines and boxes enabled");
-    expect(SceneFile.enableShadows() && SceneFile.isShadowsEnabled(), "a scene file's shadows enabled");
     expect(Asset.reload("nothing/made/from.png") === 0, "a reload of a path that wasn't loaded: none");
     expect(!Asset.canReload("nothing/made/from.png"), "a path that wasn't loaded can't load again");
     Asset.setCacheDir("feature-cache");
@@ -765,7 +775,6 @@ function gfx() {
     font = Font.create("fonts/JetBrainsMono/JetBrainsMono-Regular.ttf");
     expect(Font.getDefault() === 0 && Font.setDefault(font) && Font.getDefault() === font, "the default font");
     expect(Font.measure(font, "feature", 16).x > 0, "text measured");
-    expect(Font.enableBitmaps() && Font.isBitmapsEnabled(), "bitmap fonts linked");
     pixelFont = Font.create("fonts/gizmo5/gizmo5.fnt");
     expect(Font.getFilter(pixelFont) === TextureFilter.NEAREST && Font.setFilter(pixelFont, TextureFilter.LINEAR)
         && Font.getFilter(pixelFont) === TextureFilter.LINEAR && Font.setFilter(pixelFont, TextureFilter.NEAREST)
@@ -1175,7 +1184,6 @@ function physics() {
         Actor.setParent(wheels[i], racer);
         Actor.setPosition(wheels[i], i % 2 === 0 ? -0.8 : 0.8, -0.2, i < 2 ? 1.4 : -1.4);
     }
-    expect(Physics3d.enableVehicles() && Physics3d.isVehiclesEnabled(), "vehicles linked");
     expect(Actor.addComponent(racer, Component.VEHICLE), "a vehicle");
     const vehicle = racer;
     expect(Vehicle.setWheels(vehicle, wheels) && Vehicle.getWheelCount(vehicle) === 4 && Vehicle.getWheel(vehicle, 0) === wheels[0],
@@ -1206,7 +1214,6 @@ function physics() {
     Actor.setPosition(walker, 10, 3, 0);
     Actor.addComponent(walker, Component.BODY3D);
     const character = walker;
-    expect(Physics3d.enableCharacters() && Physics3d.isCharactersEnabled(), "characters linked");
     expect(Body3d.setType(character, Body3dType.CHARACTER) && Body3d.setShape(character, Body3dShape.CAPSULE, 0.4, 1.8, 0),
         "a character");
     expect(Body3d.setStepHeight(character, 0.25) && near(Body3d.getStepHeight(character), 0.25) && Body3d.setMaxSlope(character, 0.7)

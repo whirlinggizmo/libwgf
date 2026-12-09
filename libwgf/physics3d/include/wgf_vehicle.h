@@ -15,6 +15,9 @@ extern "C" {
 /* A wheeled vehicle (WGF_COMPONENT_VEHICLE, wgf_component.h), on an actor with a dynamic body
  * (wgf_body3d.h).
  *
+ * Vehicles are an optional part, enabled with wgf_app_enable_vehicles (wgf_app.h), beside
+ * physics3d's own enable: until then the component is refused (logged once).
+ *
  * A vehicle has wheels on springs, an engine, an automatic gearbox, and differentials. Each
  * tick it is driven by your game's intent (see wgf_vehicle_set_input), in the physics world
  * (wgf_physics3d.h). It faces its actor's +z, with +y up.

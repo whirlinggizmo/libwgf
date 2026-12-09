@@ -5,6 +5,5 @@
 	"main": "main.js",
 	"source": "src",
 	"assets": "assets",
-	"autopilot": "autopilot",
-	"features": ["emitters"]
+	"autopilot": "autopilot"
 }

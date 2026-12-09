@@ -16,6 +16,39 @@
 #include "wgf_log.h"
 
 static const wgf_ecs_priv_part_component_t *parts[WGF_COMPONENT_JOINT2D + 1];
+static bool (*part_starts[WGF_COMPONENT_JOINT2D + 1])(void); /* kept as the ecs stops */
+static wgf_ecs_priv_arcade_set_t arcade[2];                   /* the 2D body's, the 3D body's: a scene file's way */
+/* Whether each is enabled: a flag of its own, so a call's test doesn't read the pointer, which
+ * would link what applies a scene file's lines into an application that doesn't load one. */
+static bool arcade_on[2];
+
+void wgf_ecs_priv_set_part_start(wgf_component_t component, bool (*start)(void))
+{
+    if (wgf_ecs_priv_is_part_component(component)) part_starts[component] = start;
+}
+
+void wgf_ecs_priv_set_arcade(bool three, wgf_ecs_priv_arcade_set_t set)
+{
+    arcade[three] = set;
+    arcade_on[three] = set != NULL;
+}
+
+wgf_ecs_priv_arcade_set_t wgf_ecs_priv_get_arcade(bool three)
+{
+    return arcade[three];
+}
+
+bool wgf_ecs_priv_arcade_enabled(bool three, const char *call)
+{
+    static bool logged[2];
+    if (arcade_on[three]) return true;
+    if (!logged[three]) {
+        wgf_log_error("%s: arcade%s bodies aren't enabled (wgf_app_enable_arcade%s)", call, three ? "3d" : "2d",
+                      three ? "3d" : "2d");
+    }
+    logged[three] = true;
+    return false;
+}
 
 bool wgf_ecs_priv_is_part_component(wgf_component_t component)
 {
@@ -77,18 +110,19 @@ bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
     if ((int)component <= WGF_COMPONENT_NONE || component > WGF_COMPONENT_ARCADE3D) return false;
     if (wgf_actor_has_component(actor, component)) return true;
     if (wgf_ecs_priv_is_part_component(component)) {
-        static bool told;
-        if (parts[component] == NULL && component == WGF_COMPONENT_VEHICLE && parts[WGF_COMPONENT_BODY3D] != NULL) {
-            /* physics running, its vehicles not linked */
-            wgf_log_error("wgf_ecs: a vehicle, but vehicles aren't linked in this application (a game: \"vehicles\" in "
-                          "wgf.json's features; C: wgf_physics3d_enable_vehicles); refused");
-            return false;
-        }
+        static bool told[WGF_COMPONENT_JOINT2D + 1];
+        /* its part started, where it is enabled and hasn't yet (the start reports what it refuses) */
+        if (parts[component] == NULL && part_starts[component] != NULL) part_starts[component]();
         if (parts[component] == NULL) {
-            if (!told)
-                wgf_log_warn("wgf_ecs: a body or a vehicle before its physics has started "
-                             "(wgf_physics3d_set_gravity, wgf_physics2d_set_gravity); refused");
-            told = true;
+            if (part_starts[component] == NULL && !told[component]) {
+                wgf_log_error("wgf_actor_add_component: a %s: %s enabled (wgf_app_enable_%s); refused",
+                              wgf_ecs_priv_part_component_name(component),
+                              component == WGF_COMPONENT_VEHICLE ? "vehicles aren't" : "its physics isn't",
+                              component == WGF_COMPONENT_VEHICLE  ? "vehicles"
+                              : component == WGF_COMPONENT_BODY3D ? "physics3d"
+                                                                  : "physics2d");
+                told[component] = true;
+            }
             return false;
         }
         if (wgf_ecs_priv_record_make(actor) == NULL) return false;
@@ -132,14 +166,16 @@ bool wgf_actor_add_component(wgf_actor_t actor, wgf_component_t component)
         }
         case WGF_COMPONENT_ARCADE2D: {
             wgf_ecs_priv_arcade2d_t b;
+            if (!wgf_ecs_priv_arcade_enabled(false, "wgf_actor_add_component")) return false;
             memset(&b, 0, sizeof(b));
             b.width = b.height = 1.0f;
             b.solid_mask = -1;
             wgf_ecs_priv_store_set(record->id, ids()->arcade2d, &b);
             return true;
         }
-        case WGF_COMPONENT_ARCADE3D: { /* its system installed by its calls (wgf_ecs_arcade3d.c) */
+        case WGF_COMPONENT_ARCADE3D: {
             wgf_ecs_priv_arcade3d_t b;
+            if (!wgf_ecs_priv_arcade_enabled(true, "wgf_actor_add_component")) return false;
             memset(&b, 0, sizeof(b));
             b.width = b.height = b.depth = 1.0f;
             b.solid_mask = -1;

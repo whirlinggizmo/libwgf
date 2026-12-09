@@ -217,6 +217,7 @@ static void on_frame(void *user)
 
 int main(void)
 {
+    wgf_app_enable_environments();
     web_canvas_set_size(SIZE, SIZE);
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;

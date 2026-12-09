@@ -20,6 +20,7 @@
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Skins and animations, headless: a glTF file of two joints ("hip", and "arm" a unit above
  * it) and a triangle the arm's joint weights, with three animations -- "raise" (the arm's
@@ -245,6 +246,7 @@ int main(void)
     wgf_actor_t root, layer, camera, body, hip, plain;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below warn, on purpose */
     write_glb("models/arm.glb", json);

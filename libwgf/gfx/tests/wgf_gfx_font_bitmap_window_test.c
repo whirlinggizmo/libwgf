@@ -133,7 +133,7 @@ static void on_frame(void *user)
 
 int main(void)
 {
-    wgf_font_enable_bitmaps(); /* what reads a bitmap font's file, linked */
+    wgf_app_enable_bitmap_fonts();
     wgf_window_set_size(W, H);
     wgf_window_set_flags(WGF_WINDOW_FLAG_LOW_DPI); /* one pixel a logical pixel, whatever the display */
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);

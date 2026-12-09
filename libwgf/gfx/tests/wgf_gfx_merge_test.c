@@ -17,6 +17,7 @@
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Meshes merged (wgf_mesh_create_merged), headless. Two pieces of one character: a.glb, the
  * skeleton (a hip, an arm a unit above it, a red triangle the arm weights), and b.glb, bound in
@@ -190,6 +191,7 @@ int main(void)
     wgf_actor_t layer, root;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below are logged, on purpose */
     write_glb("models/a.glb", a_json, bin, a_bin(bin));
     write_glb("models/b.glb", b_json, bin, b_bin(bin));

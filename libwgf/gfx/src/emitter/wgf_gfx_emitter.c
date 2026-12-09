@@ -21,6 +21,7 @@
 #endif
 #include "shaders/wgf_gfx_particle.glsl.h"
 #include "wgf_math_draw_trig_priv.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Particle emitters, libwgt's (wgrender's wgr_emitter.c, its docs/PLAN-sprites.md, steps 4
  * and 5): stateless particles simulated on the GPU. A particle is written once, at birth,
@@ -514,11 +515,25 @@ static bool listed(wgf_actor_t actor)
 
 static void ensure_gpu(void);
 
+/* Set by the enable. A flag of its own, not the scene file's hooks' pointer: a create that read
+ * the pointer would link the scene file's half into an application that doesn't load one. */
+static bool enabled;
+
 wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d)
 {
+    static bool logged;
     wgf_actor_t actor;
     wgf_gfx_priv_actor_t *actor_ptr;
-    wgf_gfx_priv_emitter_t *e = (wgf_gfx_priv_emitter_t *)calloc(1, sizeof(*e));
+    wgf_gfx_priv_emitter_t *e;
+    if (!enabled) {
+        if (!logged) {
+            wgf_log_error("wgf_emitter%s_create: emitters aren't enabled (wgf_app_enable_emitters)",
+                          two_d ? "2d" : "3d");
+        }
+        logged = true;
+        return 0;
+    }
+    e = (wgf_gfx_priv_emitter_t *)calloc(1, sizeof(*e));
     if (e != NULL) e->ring = (wgf_gfx_priv_particle_t *)calloc(DEFAULT_MAX, sizeof(wgf_gfx_priv_particle_t));
     if (e == NULL || e->ring == NULL) {
         if (e != NULL) free(e);
@@ -1278,11 +1293,13 @@ static void install(void)
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_EMITTER3D, &kind_3d);
 }
 
-/* A scene file's emitter lines, through the hooks set as this file is linked (the scene file's half
- * is wgf_gfx_emitter_scene_file.c, pulled with it). */
+/* Emitters enabled (wgf_app_enable_emitters): a scene file's emitter lines reach them through these
+ * hooks (the scene file's half is wgf_gfx_emitter_scene_file.c, pulled with it), and a create is
+ * refused until they are set. */
 extern const wgf_gfx_priv_emitter_scene_file_t wgf_gfx_priv_emitter_scene_file_hooks;
 
-WGF_CORE_PRIV_ON_LINK(link_scene_lines)
+void wgf_gfx_priv_enable_emitters(void)
 {
+    enabled = true;
     wgf_gfx_priv_set_emitter_scene_file(&wgf_gfx_priv_emitter_scene_file_hooks);
 }

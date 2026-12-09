@@ -162,6 +162,7 @@ static void on_frame(void *user)
 
 int main(void)
 {
+    wgf_app_enable_shadows();
     web_canvas_set_size(400, 400);
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;

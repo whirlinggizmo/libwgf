@@ -318,5 +318,8 @@ int main(int argc, char **argv)
     }
     wgf_loop_set_tick_rate(60);
     wgf_app_enable_autopilot(); /* flown a tick a frame (tools/bench/measure_physics2d.py) */
+    wgf_app_enable_arcade2d();
+    wgf_app_enable_arcade3d();
+    wgf_app_enable_physics2d();
     return wgf_app_run(init, tick, frame, NULL, NULL) ? 0 : 1;
 }

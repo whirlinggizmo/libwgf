@@ -27,11 +27,12 @@
 #include "wgf_texture.h"
 #include "wgf_core_format_priv.h"
 #include "wgf_gfx_create_priv.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* A mesh from a glTF file (`.gltf` with its buffers and images, or `.glb`), read by cgltf:
  * its loader (prepare on a worker, finish on the main thread a step at a time), the files
  * it names for the asset part (the lister, registered when this object is linked), and
- * wgf_mesh_create, the one call that references this object, so an application with no glTF
+ * wgf_mesh_create and glTF's enable, the calls that reference this object, so an application with no glTF
  * doesn't link any of cgltf (libwgt's design; its HISTORY, "The glTF leak"). libwgt's
  * wgt_gfx_mesh_gltf.c, with every skin (libwgt read the first) and the file's animations,
  * and with the file's lights (KHR_lights_punctual), which libwgt didn't read. The file's
@@ -1220,13 +1221,13 @@ static void list_gltf_dependencies(const unsigned char *data, int size, wgf_core
     cgltf_free(g);
 }
 
-/* What the asset part ensures with a glTF, from the start: this file is linked by
- * wgf_mesh_create, so glTF loading in the application is enough, before its first create. */
-WGF_CORE_PRIV_ON_LINK(register_gltf_listers)
+/* glTF enabled (wgf_app_enable_gltf): what the asset part ensures with a glTF, and a file's models,
+ * which a scene file's model path= reaches too. A create is refused until then. */
+void wgf_gfx_priv_enable_gltf(void)
 {
     wgf_core_priv_load_set_lister(".gltf", list_gltf_dependencies);
     wgf_core_priv_load_set_lister(".glb", list_gltf_dependencies);
-    wgf_gfx_priv_model_file_install(); /* a file's models, and a scene file's model path= */
+    wgf_gfx_priv_model_file_install();
 }
 
 /* Whether `path` names a .gltf or a .glb, in any case, before a "?" or "#" it ends with. */
@@ -1248,8 +1249,14 @@ static bool is_gltf_path(const char *path)
 
 wgf_mesh_t wgf_gfx_priv_mesh_create(const char *path)
 {
+    static bool logged;
     wgf_mesh_t mesh;
     wgf_gfx_priv_mesh_record_t *record;
+    if (!wgf_gfx_priv_model_has_file()) {
+        if (!logged) wgf_log_error("wgf_mesh_create: glTF files aren't enabled (wgf_app_enable_gltf)");
+        logged = true;
+        return 0;
+    }
     if (path == NULL || !is_gltf_path(path)) {
         wgf_log_error("wgf_mesh_create: \"%s\" isn't a glTF file's path (.gltf or .glb)", path != NULL ? path : "");
         return 0;

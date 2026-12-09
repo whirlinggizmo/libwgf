@@ -66,7 +66,6 @@ function init() {
     Render.setClearColor(Color.make(150, 196, 230, 255));
     layer = Layer2d.create();
     Behavior.register("Patrol", Patrol);
-    SceneFile.enableArcade2d(); // the level has an arcade2d line
     sceneFile = SceneFile.create("level.scene"); // PENDING now: it loads while the frames go on
     publish();
 }
@@ -128,4 +127,5 @@ Window.setTitle("libwgf scene file (JS)");
 // The design size, fitted to any window or page. A desktop window opens at this size.
 Presentation.set(PresentationMode.FIT, 800, 450);
 Window.setFlags(WindowFlag.MSAA);
+App.enableArcade2d(); // the level has an arcade2d line
 App.run(init, null, frame, null);

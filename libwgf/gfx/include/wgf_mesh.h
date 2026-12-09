@@ -181,7 +181,10 @@ WGF_API int wgf_mesh_get_colors(wgf_mesh_t mesh, float *colors, int color_count)
  * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
  * read. A game's data beside its geometry is a file of its own.
  *
- * Returns 0 if `path` is empty, or isn't .gltf or .glb (logged). */
+ * glTF files are an optional part, enabled with wgf_app_enable_gltf (wgf_app.h).
+ *
+ * Returns 0 if glTF files aren't enabled (logged once), or `path` is empty, or isn't .gltf or
+ * .glb (logged). */
 WGF_API_CREATE wgf_mesh_t wgf_mesh_create(const char *path);
 
 /* Creates one mesh of several, drawn with fewer draws.

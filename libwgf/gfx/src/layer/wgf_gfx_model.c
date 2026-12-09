@@ -18,14 +18,19 @@
 
 /* Models: actors showing a mesh, retaining references to it and to their own materials,
  * libwgt's. A model of a file's mesh (wgf_mesh_create) is the file's root, its tree made by
- * the file part (wgf_gfx_model_file.c), reached through its hooks, set as glTF's file links:
- * an application without glTF doesn't link any of it. */
+ * the file part (wgf_gfx_model_file.c), reached through its hooks, set as glTF is enabled
+ * (wgf_app_enable_gltf): an application that doesn't enable it doesn't link any of it. */
 
-static const wgf_gfx_priv_model_file_t *file_part; /* glTF's, when the application links it */
+static const wgf_gfx_priv_model_file_t *file_part; /* glTF's, once enabled */
 
 void wgf_gfx_priv_model_set_file(const wgf_gfx_priv_model_file_t *part)
 {
     file_part = part;
+}
+
+bool wgf_gfx_priv_model_has_file(void)
+{
+    return file_part != NULL;
 }
 
 bool wgf_gfx_priv_model_placeholder(wgf_mesh_t *mesh, wgf_material_t *material)
@@ -168,9 +173,7 @@ static bool set_path(wgf_actor_t model, const char *path)
 {
     wgf_mesh_t mesh;
     if (file_part == NULL) {
-        wgf_log_error("wgf_scene: model path=%s: the application doesn't have glTF loading (a game: \"gltf\" in "
-                      "wgf.json's features; C: call wgf_mesh_create)",
-                      path);
+        wgf_log_error("wgf_scene: model path=%s: glTF files aren't enabled (wgf_app_enable_gltf)", path);
         return false;
     }
     mesh = file_part->create(path);

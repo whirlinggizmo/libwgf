@@ -24,6 +24,7 @@
 #include "wgf_text.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Bitmap fonts on sokol's dummy backend (a headless build): a BMFont in its text and binary
  * forms with its page, and an image of glyphs on magenta, READY with their glyphs' places,
@@ -245,9 +246,9 @@ int main(void)
     wgf_font_t font, binary, image;
     wgf_vec2_t m;
     unsigned char bytes[512];
-    expect(wgf_font_enable_bitmaps() && wgf_font_is_bitmaps_enabled(), "bitmap fonts linked");
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_bitmap_fonts();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
     write_page("bitmap_test/page.png");
     write_text("bitmap_test/test.fnt", FNT);

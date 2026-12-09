@@ -7,6 +7,9 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "wgf_actor.h"
 #include "wgf_collide3d.h"
+#include "wgf_collider.h"
+#include "wgf_component.h"
+#include "wgf_ecs_enable_priv.h"
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 
@@ -50,7 +53,7 @@ static void stop(void);
 
 static wgf_ecs_priv_arcade3d_t *body_of(wgf_actor_t actor)
 {
-    wgf_ecs_priv_set_arcade3d(step, stop); /* any call brings the system in */
+    if (!wgf_ecs_priv_arcade_enabled(true, "wgf_arcade3d")) return NULL;
     return wgf_ecs_priv_started() ? (wgf_ecs_priv_arcade3d_t *)wgf_ecs_priv_get(actor, wgf_ecs_priv_ids()->arcade3d)
                                   : NULL;
 }
@@ -168,7 +171,6 @@ static bool put_grid(wgf_actor_t parent, int *cells, int count, int columns, int
                      float z)
 {
     grid_t *grid = grid_of(parent);
-    wgf_ecs_priv_set_arcade3d(step, stop);
     if (grid == NULL) {
         if (bodies.grid_count == bodies.grid_capacity) {
             const int capacity = bodies.grid_capacity > 0 ? bodies.grid_capacity * 2 : 4;
@@ -208,6 +210,7 @@ bool wgf_arcade3d_set_grid(wgf_actor_t parent, const int *cells, int count, int 
                            float y, float z)
 {
     int *copy;
+    if (!wgf_ecs_priv_arcade_enabled(true, "wgf_arcade3d_set_grid")) return false;
     if (!placed(parent, columns, size, x, y, z) || cells == NULL || rows <= 0 || count < columns * rows) return false;
     copy = (int *)malloc(sizeof(int) * (size_t)count);
     if (copy == NULL) {
@@ -223,6 +226,7 @@ bool wgf_arcade3d_set_grid_from_heights(wgf_actor_t parent, const int *heights, 
 {
     int rows, levels = 1, i, level;
     int *cells;
+    if (!wgf_ecs_priv_arcade_enabled(true, "wgf_arcade3d_set_grid_from_heights")) return false;
     if (!placed(parent, columns, size, x, y, z) || heights == NULL || count <= 0 || count % columns != 0) return false;
     rows = count / columns;
     for (i = 0; i < count; i++) {
@@ -263,7 +267,7 @@ int wgf_arcade3d_get_grid_cell(wgf_actor_t parent, int column, int row, int leve
 {
     const grid_t *grid = grid_of(parent);
     const long at = cell_at(grid, column, row, level);
-    wgf_ecs_priv_set_arcade3d(step, stop);
+    if (!wgf_ecs_priv_arcade_enabled(true, "wgf_arcade3d")) return 0;
     return at >= 0 ? grid->cells[at] : 0;
 }
 
@@ -271,7 +275,7 @@ bool wgf_arcade3d_set_grid_cell(wgf_actor_t parent, int column, int row, int lev
 {
     grid_t *grid = grid_of(parent);
     const long at = cell_at(grid, column, row, level);
-    wgf_ecs_priv_set_arcade3d(step, stop);
+    if (!wgf_ecs_priv_arcade_enabled(true, "wgf_arcade3d")) return false;
     if (at < 0) return false;
     grid->cells[at] = value;
     return true;
@@ -551,4 +555,28 @@ static void stop(void)
     free(bodies.previous);
     free(bodies.boxes);
     memset(&bodies, 0, sizeof(bodies));
+}
+
+/* ---- enabled (wgf_app_enable_arcade3d) ------------------------------------------------ */
+
+/* One setting of a scene file's arcade3d line, or a collider's box, applied by their calls (the
+ * box's installs box colliders' meetings). */
+static void set_from_scene_file(wgf_actor_t actor, wgf_component_t component, const char *key, const double *n)
+{
+    const float x = (float)n[0], y = (float)n[1], z = (float)n[2];
+    if (component == WGF_COMPONENT_COLLIDER) wgf_collider_set_box(actor, x, y, z);
+    else if (strcmp(key, "size") == 0) wgf_arcade3d_set_size(actor, x, y, z);
+    else if (strcmp(key, "velocity") == 0) wgf_arcade3d_set_velocity(actor, x, y, z);
+    else if (strcmp(key, "gravity") == 0) wgf_arcade3d_set_gravity(actor, x);
+    else if (strcmp(key, "max_fall") == 0) wgf_arcade3d_set_max_fall_speed(actor, x);
+    else wgf_arcade3d_set_solid_mask(actor, (int)n[0]);
+}
+
+/* The body's system installed, and what a scene file's arcade3d lines and a collider's box reach
+ * it through set: this is the one reference to this file's system from outside it, so an
+ * application that doesn't enable the body doesn't link it. */
+void wgf_ecs_priv_enable_arcade3d(void)
+{
+    wgf_ecs_priv_set_arcade3d(step, stop);
+    wgf_ecs_priv_set_arcade(true, set_from_scene_file);
 }

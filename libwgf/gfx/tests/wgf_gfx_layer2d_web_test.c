@@ -266,6 +266,7 @@ static void on_frame(void *user)
  * frame before calling it. */
 int main(void)
 {
+    wgf_app_enable_emitters();
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;
 }

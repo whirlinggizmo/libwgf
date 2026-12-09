@@ -7,6 +7,8 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "wgf_actor.h"
 #include "wgf_collide2d.h"
+#include "wgf_component.h"
+#include "wgf_ecs_enable_priv.h"
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 
@@ -51,7 +53,7 @@ static void stop(void);
 
 static wgf_ecs_priv_arcade2d_t *body_of(wgf_actor_t actor)
 {
-    wgf_ecs_priv_set_arcade2d(step, stop); /* any call brings the system in */
+    if (!wgf_ecs_priv_arcade_enabled(false, "wgf_arcade2d")) return NULL;
     return wgf_ecs_priv_started() ? (wgf_ecs_priv_arcade2d_t *)wgf_ecs_priv_get(actor, wgf_ecs_priv_ids()->arcade2d)
                                   : NULL;
 }
@@ -175,7 +177,7 @@ bool wgf_arcade2d_set_grid(wgf_actor_t parent, const int *cells, int count, int 
 {
     grid_t *grid;
     int *copy;
-    wgf_ecs_priv_set_arcade2d(step, stop);
+    if (!wgf_ecs_priv_arcade_enabled(false, "wgf_arcade2d")) return false;
     if (wgf_gfx_priv_actor_of(parent) == NULL || cells == NULL || count <= 0 || columns <= 0 || !isfinite(size) ||
         size <= 0.0f || !isfinite(x) || !isfinite(y)) {
         return false;
@@ -217,7 +219,7 @@ bool wgf_arcade2d_set_grid(wgf_actor_t parent, const int *cells, int count, int 
 bool wgf_arcade2d_clear_grid(wgf_actor_t parent)
 {
     grid_t *grid = grid_of(parent);
-    wgf_ecs_priv_set_arcade2d(step, stop);
+    if (!wgf_ecs_priv_arcade_enabled(false, "wgf_arcade2d")) return false;
     if (grid == NULL) return false;
     free(grid->cells);
     *grid = bodies.grids[--bodies.grid_count];
@@ -228,7 +230,7 @@ int wgf_arcade2d_get_grid_cell(wgf_actor_t parent, int column, int row)
 {
     const grid_t *grid = grid_of(parent);
     long at;
-    wgf_ecs_priv_set_arcade2d(step, stop);
+    if (!wgf_ecs_priv_arcade_enabled(false, "wgf_arcade2d")) return 0;
     if (grid == NULL || column < 0 || row < 0 || column >= grid->columns) return 0;
     at = (long)row * grid->columns + column;
     return at < grid->count ? grid->cells[at] : 0;
@@ -238,7 +240,7 @@ bool wgf_arcade2d_set_grid_cell(wgf_actor_t parent, int column, int row, int val
 {
     grid_t *grid = grid_of(parent);
     long at;
-    wgf_ecs_priv_set_arcade2d(step, stop);
+    if (!wgf_ecs_priv_arcade_enabled(false, "wgf_arcade2d")) return false;
     if (grid == NULL || column < 0 || row < 0 || column >= grid->columns) return false;
     at = (long)row * grid->columns + column;
     if (at >= grid->count) return false;
@@ -487,4 +489,27 @@ static void stop(void)
     free(bodies.previous);
     free(bodies.rects);
     memset(&bodies, 0, sizeof(bodies));
+}
+
+/* ---- enabled (wgf_app_enable_arcade2d) ------------------------------------------------ */
+
+/* One setting of a scene file's arcade2d line, applied by the body's calls. */
+static void set_from_scene_file(wgf_actor_t actor, wgf_component_t component, const char *key, const double *n)
+{
+    const float x = (float)n[0], y = (float)n[1];
+    (void)component;
+    if (strcmp(key, "size") == 0) wgf_arcade2d_set_size(actor, x, y);
+    else if (strcmp(key, "velocity") == 0) wgf_arcade2d_set_velocity(actor, x, y);
+    else if (strcmp(key, "gravity") == 0) wgf_arcade2d_set_gravity(actor, x);
+    else if (strcmp(key, "max_fall") == 0) wgf_arcade2d_set_max_fall_speed(actor, x);
+    else wgf_arcade2d_set_solid_mask(actor, (int)n[0]);
+}
+
+/* The body's system installed, and what a scene file's arcade2d lines reach it through set: this
+ * is the one reference to this file's system from outside it, so an application that doesn't
+ * enable the body doesn't link it. */
+void wgf_ecs_priv_enable_arcade2d(void)
+{
+    wgf_ecs_priv_set_arcade2d(step, stop);
+    wgf_ecs_priv_set_arcade(false, set_from_scene_file);
 }

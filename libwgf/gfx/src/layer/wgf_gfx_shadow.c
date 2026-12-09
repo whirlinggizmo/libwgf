@@ -21,6 +21,7 @@
 #include "shaders/wgf_gfx_depth.glsl.h"
 #include "wgf_math_draw_trig_priv.h"
 #include "wgf_gfx_create_priv.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Shadow maps, libwgt's wgt_gfx_shadow.c and its scene's depth pass (wgrender's
  * wgr_shadow): the light and model calls that turn them on and tune them, which install
@@ -75,9 +76,22 @@ bool wgf_light_set_shadow_casting(wgf_actor_t light, bool casting)
                      "one each way)");
         return false;
     }
+    if (casting && wgf_gfx_priv_get_light_shadows() == NULL) {
+        static bool logged;
+        if (!logged) wgf_log_error("wgf_light_set_shadow_casting: shadows aren't enabled (wgf_app_enable_shadows)");
+        logged = true;
+        return false;
+    }
     if (casting) wgf_gfx_priv_shadow_install(); /* the first to cast brings shadows in */
     actor_ptr->as.light.shadow_casting = casting;
     return true;
+}
+
+/* Shadows enabled (wgf_app_enable_shadows): a light may cast, and a scene file's light reaches the
+ * call that sets it through this pointer. */
+void wgf_gfx_priv_enable_shadows(void)
+{
+    wgf_gfx_priv_set_light_shadows(wgf_light_set_shadow_casting);
 }
 
 bool wgf_light_is_shadow_casting(wgf_actor_t light)

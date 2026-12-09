@@ -204,4 +204,5 @@ Window.setTitle("libwgf physics (JS)");
 // The design size, fitted to any window or page. A desktop window opens at this size.
 Presentation.set(PresentationMode.FIT, 960, 600);
 Window.setFlags(WindowFlag.MSAA);
+App.enablePhysics3d();
 App.run(init, tick, frame, null);

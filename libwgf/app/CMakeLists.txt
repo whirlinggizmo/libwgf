@@ -10,6 +10,18 @@ wgf_layer(app
         src/wgf_app.c
         src/wgf_app_autopilot.c
         src/wgf_app_debug.c
+        src/wgf_app_enable.c
+        src/wgf_app_enable_arcade2d.c
+        src/wgf_app_enable_arcade3d.c
+        src/wgf_app_enable_bitmap_fonts.c
+        src/wgf_app_enable_characters.c
+        src/wgf_app_enable_emitters.c
+        src/wgf_app_enable_environments.c
+        src/wgf_app_enable_gltf.c
+        src/wgf_app_enable_physics2d.c
+        src/wgf_app_enable_physics3d.c
+        src/wgf_app_enable_shadows.c
+        src/wgf_app_enable_vehicles.c
         src/wgf_app_frame_stats.c
         src/wgf_app_options.c
         src/wgf_app_record.c
@@ -17,7 +29,7 @@ wgf_layer(app
         src/wgf_app_tick_clock.c
         ${app_autopilot_source}
     DEPS
-        math core platform gfx)
+        math core platform gfx ecs physics2d physics3d) # the last three for their enables alone
 
 if(WGF_TESTS)
     wgf_test(app wgf_app_tick_clock_test)
@@ -25,6 +37,7 @@ if(WGF_TESTS)
     if(WGF_HEADLESS)
         wgf_test(app wgf_app_loop_test)
         wgf_test(app wgf_app_frame_stats_test)
+        wgf_test(app wgf_app_enable_test)
         wgf_test(app wgf_app_autopilot_test)
         wgf_test(app wgf_app_no_autopilot_test)
         wgf_test(app wgf_app_turn_test)

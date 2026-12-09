@@ -12,6 +12,8 @@
 #include "wgf_color.h"
 #include "wgf_core_priv.h"
 #include "wgf_core_resource_priv.h"
+#include "wgf_ecs_enable_priv.h"
+#include "wgf_gfx_enable_priv.h"
 #include "wgf_world.h"
 #include "wgf_component.h"
 #include "wgf_fs.h"
@@ -275,6 +277,8 @@ int main(void)
     wgf_scene_file_t field;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_emitters();
+    wgf_gfx_priv_enable_gltf();
     wgf_scene_file_enable_reload(); /* what wgf serve does, to load its files again, scene files too */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below log, on purpose */
     expect(wgf_gfx_priv_start(), "gfx");
@@ -396,7 +400,7 @@ int main(void)
         char dumped[4096];
         wgf_world_clear();
         shapes = load("scenes/shapes.scene", shapes_scene);
-        { /* before wgf_scene_file_enable_arcade2d and _arcade3d: the arcade lines and the box skipped, the rest made */
+        { /* before the arcade bodies are enabled: the arcade lines and the box skipped, the rest made */
             const wgf_scene_file_t early = load("scenes/early.scene", "wgf-scene 2\n"
                                                                  "actor early_hero\n"
                                                                  "  arcade2d size=12,20\n"
@@ -408,8 +412,7 @@ int main(void)
                                                                  "  collider box=4,2,6 layer=4\n"
                                                                  "end\n");
             const wgf_actor_t block = (wgf_scene_file_instantiate(early, layer), wgf_actor_find(layer, "early_block"));
-            expect(!wgf_scene_file_is_arcade2d_enabled() && !wgf_scene_file_is_arcade3d_enabled() && block != 0,
-                   "made without the arcade");
+            expect(block != 0, "made without the arcade");
             expect(!wgf_actor_has_component(wgf_actor_find(layer, "early_hero"), WGF_COMPONENT_ARCADE2D) &&
                        !wgf_actor_has_component(wgf_actor_find(layer, "early_walker"), WGF_COMPONENT_ARCADE3D),
                    "an arcade line not enabled: no body");
@@ -419,11 +422,8 @@ int main(void)
             wgf_resource_release(early);
             wgf_world_clear();
         }
-        expect(wgf_scene_file_enable_arcade2d() && wgf_scene_file_is_arcade2d_enabled() &&
-               !wgf_scene_file_is_arcade3d_enabled(),
-               "the 2D arcade enabled alone");
-        expect(wgf_scene_file_enable_arcade3d() && wgf_scene_file_is_arcade3d_enabled(),
-               "the 3D arcade and boxes enabled");
+        wgf_ecs_priv_enable_arcade2d();
+        wgf_ecs_priv_enable_arcade3d(); /* boxes too */
         expect(wgf_scene_file_instantiate(shapes, layer) == 6, "four shaped colliders and two bodies");
         {
             const wgf_actor_t hero = wgf_actor_find(layer, "hero");

@@ -124,6 +124,7 @@ int main(void)
 {
     wgf_window_set_title("gfx-layer2d");
     wgf_window_set_size(800, 450);
+    wgf_app_enable_emitters();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

@@ -787,8 +787,8 @@ static void publish(void)
     }
 }
 
-/* The arcade bodies' systems, once one of their calls installs each: kept as the ecs stops and
- * starts again, as the calls that installed them are linked for good. */
+/* The arcade bodies' systems, once its enable installs each: kept as the ecs stops and starts
+ * again, as an enable lasts until the application exits. */
 typedef struct bodies_system_t {
     wgf_ecs_priv_bodies_step_t step;
     void (*stop)(void);

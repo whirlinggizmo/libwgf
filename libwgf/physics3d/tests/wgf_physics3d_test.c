@@ -24,6 +24,8 @@
 #include "wgf_time.h"
 #include "wgf_vehicle.h"
 #include "wgf_world.h"
+#include "wgf_gfx_enable_priv.h"
+#include "wgf_physics3d_enable_priv.h"
 
 /* Physics, headless: refused before it starts; a ball falling onto a floor and coming to
  * rest, its actor set where the world placed it; a sensor notifying both of an overlap; a body
@@ -103,18 +105,20 @@ int main(void)
     int i;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals log, on purpose */
     expect(wgf_gfx_priv_start(), "gfx");
     layer = wgf_layer3d_create();
 
-    /* before physics starts */
+    /* before physics is enabled */
     ball = put(layer, 0, 5, 0);
     expect(!wgf_actor_add_component(ball, WGF_COMPONENT_BODY3D) && !wgf_actor_has_component(ball, WGF_COMPONENT_BODY3D),
-           "a body before physics starts: refused");
+           "a body before physics is enabled: refused");
+    expect(!wgf_physics3d_set_gravity(0, -9.81f, 0), "as a set of its gravity is");
     expect(wgf_physics3d_get_gravity().y == -9.81f, "its gravity, as it will start");
-    expect(wgf_physics3d_enable_vehicles() && wgf_physics3d_is_vehicles_enabled(),
-           "vehicles linked (named here, so installed as the application loaded)");
+    wgf_physics3d_priv_enable();
+    wgf_physics3d_priv_enable_vehicles();
 
     /* started; a ball onto a floor */
     expect(wgf_physics3d_set_gravity(0, -9.81f, 0) && wgf_physics3d_get_gravity().y == -9.81f,
@@ -561,8 +565,8 @@ int main(void)
         expect(told(WGF_WORLD_EVENT_CONTACT_END, drop, floor_actor), "lifted off: the contact ended");
 
         wgf_actor_add_component(walker, WGF_COMPONENT_BODY3D);
-        expect(wgf_physics3d_enable_characters() && wgf_physics3d_is_characters_enabled(),
-               "characters linked (named here, so installed as the application loaded)");
+        expect(!wgf_body3d_set_type(walker, WGF_BODY3D_TYPE_CHARACTER), "a character before they are enabled: refused");
+        wgf_physics3d_priv_enable_characters();
         expect(wgf_body3d_set_type(walker, WGF_BODY3D_TYPE_CHARACTER) &&
                    wgf_body3d_get_type(walker) == WGF_BODY3D_TYPE_CHARACTER &&
                    wgf_body3d_set_shape(walker, WGF_BODY3D_SHAPE_CAPSULE, 0.4f, 1.8f, 0),

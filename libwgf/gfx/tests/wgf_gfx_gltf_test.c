@@ -26,6 +26,7 @@
 #include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* glTF files, headless: a .gltf with its buffer beside it and the same file as a .glb load
  * in the background to READY, their material and their mesh read (the file's one glTF mesh
@@ -235,6 +236,7 @@ int main(void)
     wgf_vec3_t lo, hi;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
     wgf_asset_enable_reload(); /* what wgf serve does, to load its files again */
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the failures below warn, on purpose */
     write_file("models/tri.gltf", gltf, (int)sizeof(gltf) - 1);

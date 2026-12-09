@@ -206,6 +206,7 @@ int main(void)
     wgf_window_set_title("libwgf: ecs-arcade3d");
     wgf_window_set_size(900, 600);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
+    wgf_app_enable_arcade3d();
     wgf_app_run(init, tick, frame, NULL, NULL);
     return 0;
 }

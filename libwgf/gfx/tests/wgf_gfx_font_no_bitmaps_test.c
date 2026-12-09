@@ -10,8 +10,8 @@
 #include "wgf_resource.h"
 #include "wgf_time.h"
 
-/* An application that never enables bitmap fonts (wgf_font_enable_bitmaps): what reads their files
- * isn't linked, so a .fnt's font FAILED, reported, and a lister doesn't name its pages. */
+/* An application that doesn't enable bitmap fonts (wgf_app_enable_bitmap_fonts): what reads their
+ * files isn't linked, so a .fnt's font FAILED, reported, and a lister doesn't name its pages. */
 
 static int failures;
 
@@ -40,8 +40,8 @@ int main(void)
     wgf_core_priv_init();
     expect(wgf_gfx_priv_start(), "setup");
     wait_task(wgf_fs_write("no_bitmaps_test/test.fnt", (const unsigned char *)fnt, (int)strlen(fnt)));
-    expect(!wgf_font_is_bitmaps_enabled(), "bitmap fonts not linked");
-    expect(wgf_core_priv_load_lister("no_bitmaps_test/test.fnt") == NULL, "and no lister for a .fnt");
+    expect(wgf_core_priv_load_lister("no_bitmaps_test/test.fnt") == NULL,
+           "bitmap fonts not enabled: no lister for a .fnt");
     wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* the refusal logs, on purpose */
     font = wgf_font_create("no_bitmaps_test/test.fnt");
     start = wgf_time_get_seconds();

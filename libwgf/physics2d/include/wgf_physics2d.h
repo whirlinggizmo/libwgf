@@ -28,23 +28,24 @@ extern "C" {
  * objects from about 0.1 to 10 meters, so a game in pixels sets how many units a meter is
  * (wgf_physics2d_set_units_per_meter) before anything else.
  *
- * Physics is an optional part: a game that never starts it doesn't link any of it. It starts with
- * the first call in this header but set_units_per_meter, or in wgf_body2d.h. Until then, a body
- * component is refused (logged once), whether it is added or is a scene file's line. A game whose
- * scene file has bodies sets the gravity before it loads the scene. */
+ * Physics is an optional part, enabled with wgf_app_enable_physics2d (wgf_app.h): an application
+ * that doesn't enable it doesn't link any of it. Until then every call in this header, and in
+ * wgf_body2d.h and wgf_joint2d.h, is refused (logged once), as a body or joint component is,
+ * whether it is added or is a scene file's line. Once enabled, physics starts with the first of
+ * them but set_units_per_meter. */
 
 /* Sets or gets how many of a layer's units are a meter (default: 1). A game in pixels sets
  * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
  *
- * It is set before physics starts. The setter returns false once physics has started, and for
- * a number not above 0, or one that isn't finite. */
+ * It is set before physics starts. The setter returns false once physics has started, where
+ * physics isn't enabled, and for a number not above 0, or one that isn't finite. */
 WGF_API bool wgf_physics2d_set_units_per_meter(float units);
 WGF_API float wgf_physics2d_get_units_per_meter(void);
 
 /* Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
  * meters a second squared down, which is 9.81 times the units a meter). y points down, so
- * positive y pulls down. Setting it starts physics. The setter returns false only when physics
- * couldn't start (logged), or for a number that isn't finite. */
+ * positive y pulls down. Setting it starts physics. The setter returns false when physics isn't
+ * enabled or couldn't start (each logged), or for a number that isn't finite. */
 WGF_API bool wgf_physics2d_set_gravity(float x, float y);
 WGF_API wgf_vec2_t wgf_physics2d_get_gravity(void);
 

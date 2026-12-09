@@ -373,12 +373,12 @@ typedef struct wgf_gfx_priv_model_hooks_t {
 void wgf_gfx_priv_set_model_hooks(const wgf_gfx_priv_model_hooks_t *hooks);
 const wgf_gfx_priv_model_hooks_t *wgf_gfx_priv_get_model_hooks(void);
 
-/* A scene file's way to emitters (wgf_gfx_emitter_scene_file.c), set as the emitter part's file is
- * linked, so an application loading scene files doesn't link particles unless it creates an emitter (or,
- * a game, its scene files name one: tools/wgf/game.py retains them): an emitter created, 2D or 3D;
+/* A scene file's way to emitters (wgf_gfx_emitter_scene_file.c), set as emitters are enabled
+ * (wgf_app_enable_emitters), so an application loading scene files doesn't link particles unless it
+ * enables them; a create is refused until then: an emitter created, 2D or 3D;
  * a key of its scene file line applied, its value parsed (numbers, colors, a truth, or text);
  * what is done once it is placed (a prewarm, a burst); and its line, as a scene file writes it,
- * without its indent or end (borrowed until the next). NULL when it isn't linked. */
+ * without its indent or end (borrowed until the next). NULL until enabled. */
 typedef struct wgf_gfx_priv_emitter_scene_file_t {
     wgf_actor_t (*create)(bool two_d);
     void (*apply)(wgf_actor_t emitter, const char *key, const double *numbers, int count, const wgf_color_t *colors,
@@ -403,12 +403,18 @@ typedef struct wgf_gfx_priv_scene3d_t {
 void wgf_gfx_priv_set_scene3d(const wgf_gfx_priv_scene3d_t *hooks);
 const wgf_gfx_priv_scene3d_t *wgf_gfx_priv_get_scene3d(void);
 
-/* A scene file's way to an environment (a 3D layer's `environment=` and `background=`):
- * wgf_environment_create, set as the environment part's file is linked (an application that
- * calls it, or a game that declares "environments"), so a 3D application whose scene files don't
- * name one doesn't link its loading. NULL when it isn't linked. */
+/* A scene file's way to an environment (a 3D layer's `environment=` and `background=`): its
+ * create, set as environments are enabled (wgf_app_enable_environments), so a 3D application
+ * that doesn't enable them doesn't link their loading. NULL until enabled, and
+ * wgf_environment_create refused. */
 void wgf_gfx_priv_set_environment_create(wgf_handle_t (*create)(const char *path));
 wgf_handle_t (*wgf_gfx_priv_get_environment_create(void))(const char *path);
+
+/* A scene file's way to a light's shadows (its `shadows=`): wgf_light_set_shadow_casting, set as
+ * shadows are enabled (wgf_app_enable_shadows), so a 3D application that doesn't enable them
+ * doesn't link them. NULL until enabled, and a light refused to cast. */
+void wgf_gfx_priv_set_light_shadows(bool (*set)(wgf_actor_t light, bool casting));
+bool (*wgf_gfx_priv_get_light_shadows(void))(wgf_actor_t light, bool casting);
 
 /* The hooks above set: the layer's first create. */
 void wgf_gfx_priv_model_install(void);

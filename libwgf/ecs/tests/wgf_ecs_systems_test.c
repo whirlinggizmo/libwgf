@@ -21,6 +21,7 @@
 #include "wgf_platform_priv.h"
 #include "wgf_presentation.h"
 #include "wgf_probe.h"
+#include "wgf_ecs_enable_priv.h"
 
 /* The systems, headless, ticked as app's runtime ticks them (core's part list): motion
  * with damping and a top speed, bounds wrapping, clamping and destroying, lifetimes,
@@ -92,6 +93,8 @@ int main(void)
     wgf_actor_t e, a, b, c;
 
     wgf_core_priv_init();
+    wgf_ecs_priv_enable_arcade2d();
+    wgf_ecs_priv_enable_arcade3d();
     expect(wgf_gfx_priv_start(), "gfx");
     layer = wgf_layer2d_create();
     other_layer = wgf_layer2d_create();

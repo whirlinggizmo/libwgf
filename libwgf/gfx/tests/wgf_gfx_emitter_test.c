@@ -15,6 +15,7 @@
 #include "wgf_random.h"
 #include "wgf_layer2d.h"
 #include "wgf_layer3d.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Particle emitters on sokol's dummy backend (a headless build), libwgt's emitter test
  * (wgrender's): spawning by rate and burst, lives, the ring's limit, seeds, the velocity
@@ -974,6 +975,7 @@ static void test_behaviors_drawn(void)
 int main(void)
 {
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_emitters();
     expect(wgf_gfx_priv_start(), "setup");
     test_spawning();
     test_particles();

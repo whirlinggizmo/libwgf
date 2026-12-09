@@ -298,15 +298,14 @@ light      type=directional|point|spot (directional without it; what it is creat
            shadows=true|false  shadow_distance=d  shadow_map_size=n  shadow_strength=s
            shadow_filter=hard|soft|softer  shadow_color=#..  shadow_bias=constant,slope
            (wgf_light.h; created once a layer3d has been, as a model is: before, a plain actor, warned;
-           shadows=true: after wgf_scene_file_enable_shadows, skipped with an error without it)
+           shadows=true: after wgf_app_enable_shadows, skipped with an error without it)
 layer2d    camera=@<name> (an actor on it, or "" for none: wgf_layer2d.h)
 layer3d    camera=@<name>  ambient=#..  ambient_intensity=i  tonemap=none|neutral|aces
            exposure=stops  culling=true|false  environment="path" (an HDR image that lights
            it; "" none)  environment_intensity=i  environment_rotation=radians (both after
            environment=)  background="path" (drawn behind it)  background_blur=b
-           (wgf_layer3d.h; an environment in an application with environments: one that calls
-           wgf_environment_create, or a game that declares "environments"; elsewhere none, an
-           error logged)
+           (wgf_layer3d.h; an environment after wgf_app_enable_environments: without it none,
+           an error logged)
            (a layer: a top actor alone, in a file that describes a whole scene, below)
 each kind  visible=true|false (wgf_actor.h, true by default): false, the actor's own output
            isn't drawn, its children as they are -- a body's model that collides unseen;
@@ -325,7 +324,7 @@ collider   radius=r | rectangle=w,h | box=w,h,d | polygon=x,y,x,y,... (3 to 16 p
            offset=x,y  layer=bits  mask=bits  enabled=true|false
 arcade2d     size=w,h  velocity=x,y  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
 arcade3d     size=w,h,d  velocity=x,y,z  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
-           (arcade2d: after wgf_scene_file_enable_arcade2d; arcade3d and a collider's box: after _arcade3d)
+           (arcade2d: after wgf_app_enable_arcade2d; arcade3d and a collider's box: after _arcade3d)
 voice      sound="path"  streamed=true|false  volume=v  pitch=p  pan=p  loop=true|false
            play=true|false (played as it is created)
 body3d     type=static|dynamic|kinematic|sensor|character  shape=box|sphere|capsule|convex|mesh
@@ -391,7 +390,7 @@ actor track/ground
 end
 ```
 
-`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`), and `body2d` and `joint2d` 2D physics' (`wgf_body2d.h`, `wgf_joint2d.h`): each refused until the application has started its physics (`wgf_physics3d_set_gravity`, `wgf_physics2d_set_gravity`), so a game sets the gravity before it loads such a scene. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body created once the files have loaded.
+`body3d` and `vehicle` are physics' (`wgf_body3d.h`, `wgf_vehicle.h`), and `body2d` and `joint2d` 2D physics' (`wgf_body2d.h`, `wgf_joint2d.h`): each refused until the application has enabled its physics (`wgf_app_enable_physics3d`, `wgf_app_enable_physics2d`; a vehicle also `wgf_app_enable_vehicles`, a body of `type=character` `wgf_app_enable_characters`), and the first one starts it. An `emitter2d` or `emitter3d` likewise requires `wgf_app_enable_emitters`, and a `model path=` `wgf_app_enable_gltf`: each optional part is off until its enable (`wgf_app.h`), and a line that asks for one before then is skipped, with one error naming the call. A convex or mesh body is read from the models at and under its actor, each one's transform, scale included: a glTF file's nodes each their own triangles, and the body created once the files have loaded.
 
 For example, a ship with its flame, a rock prefab and a smaller one from it, and a ship placed:
 

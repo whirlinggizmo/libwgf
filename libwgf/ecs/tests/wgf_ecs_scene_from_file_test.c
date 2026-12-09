@@ -11,6 +11,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_core_resource_priv.h"
+#include "wgf_gfx_enable_priv.h"
 #include "wgf_environment.h"
 #include "wgf_fs.h"
 #include "wgf_layer2d.h"
@@ -165,17 +166,18 @@ int main(void)
     int i;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_environments();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
     expect(wgf_gfx_priv_start(), "gfx");
     wgf_scene_file_enable_reload();
     write_file("from_file/pause.scene", pause_text);
     write_file("from_file/content.scene", content_text);
 
-    { /* before wgf_scene_file_enable_shadows: a light's shadows=true skipped, the light made with its other keys */
+    { /* before shadows are enabled: a light's shadows=true skipped, the light made with its other keys */
         const wgf_scene_file_t early = wgf_scene_file_create("from_file/content.scene");
         const wgf_actor_t early_layer = wgf_layer3d_create();
         wait_for(early);
-        expect(!wgf_scene_file_is_shadows_enabled() && wgf_scene_file_instantiate(early, early_layer) == 4,
+        expect(wgf_scene_file_instantiate(early, early_layer) == 4,
                "made without the shadows");
         expect(wgf_light_get_type(wgf_layer3d_find(early_layer, "sun")) == WGF_LIGHT_TYPE_DIRECTIONAL &&
                    near(wgf_light_get_intensity(wgf_layer3d_find(early_layer, "sun")), 3) &&
@@ -184,7 +186,7 @@ int main(void)
         wgf_actor_destroy(early_layer, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_resource_release(early);
     }
-    expect(wgf_scene_file_enable_shadows() && wgf_scene_file_is_shadows_enabled(), "a scene file's shadows enabled");
+    wgf_gfx_priv_enable_shadows();
 
     base = wgf_scene_create();
     expect(wgf_stage_push_scene(base), "a scene built in code, on the stage");

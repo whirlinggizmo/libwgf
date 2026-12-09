@@ -7,6 +7,7 @@
 #include "wgf_core_load_priv.h"
 #include "wgf_font.h"
 #include "wgf_log.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Bitmap fonts' files, read on a worker (wgf_gfx_font_bitmap_priv.h), a file of its own so an
  * application that never enables bitmap fonts doesn't link any of it. BMFont's formats are
@@ -589,18 +590,10 @@ void wgf_gfx_priv_bitmap_list_pages(const unsigned char *data, int size, wgf_cor
 /* What the font loader reads a bitmap font's file with. */
 static const wgf_gfx_priv_bitmap_reader_t reader = {wgf_gfx_priv_bitmap_parse_fnt, wgf_gfx_priv_bitmap_from_image};
 
-/* Linked (wgf_font_enable_bitmaps, or a game's "bitmap_fonts" feature): the font loader's
- * reader set, and the lister that names a .fnt's pages, from the application's start. */
-WGF_CORE_PRIV_ON_LINK(register_bitmap_fonts)
+/* Bitmap fonts enabled (wgf_app_enable_bitmap_fonts): the font loader's reader set, and the lister
+ * that names a .fnt's pages. */
+void wgf_gfx_priv_enable_bitmap_fonts(void)
 {
     wgf_core_priv_load_set_lister(".fnt", wgf_gfx_priv_bitmap_list_pages);
     wgf_gfx_priv_set_bitmap_reader(&reader);
-}
-
-/* ---- linked on purpose ---------------------------------------------------------------- */
-
-bool wgf_font_enable_bitmaps(void)
-{
-    wgf_gfx_priv_set_bitmap_reader(&reader);
-    return true;
 }

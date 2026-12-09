@@ -259,6 +259,7 @@ int main(void)
     wgf_window_set_title("libwgf shadowbench");
     wgf_window_set_size(960, 600);
     wgf_window_set_flags(WGF_WINDOW_FLAG_VSYNC_OFF | WGF_WINDOW_FLAG_LOW_DPI);
+    wgf_app_enable_shadows();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

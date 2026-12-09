@@ -601,4 +601,7 @@ Window.setFlags(WindowFlag.MSAA);
 // the design at least, the window filled: the HUD keeps to the window's edges. The window
 // opens at the design's size natively; on the web the page sizes the canvas
 Presentation.set(PresentationMode.EXPAND, WIDTH, HEIGHT);
+App.enableEmitters();
+App.enableGltf();
+App.enableShadows();
 App.run(init, tick, frame, null);

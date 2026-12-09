@@ -190,6 +190,8 @@ int main(void)
     wgf_window_set_title("libwgf environment");
     wgf_window_set_size(1100, 720);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
+    wgf_app_enable_environments();
+    wgf_app_enable_gltf();
     wgf_app_run(init, NULL, frame, on_shutdown, NULL);
     return 0;
 }

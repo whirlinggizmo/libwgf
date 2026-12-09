@@ -17,6 +17,7 @@
 #include "wgf_tilemap.h"
 #include "wgf_tilemap_layer.h"
 #include "wgf_time.h"
+#include "wgf_ecs_enable_priv.h"
 
 /* A placed Tiled map in the ecs, headless: an object layer's objects spawned as a scene file's
  * prefabs by class, at their middles, turned, named, hidden, and their properties set on
@@ -91,6 +92,7 @@ int main(void)
     int i;
 
     wgf_core_priv_init();
+    wgf_ecs_priv_enable_arcade2d();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
     expect(wgf_gfx_priv_start(), "gfx");
     write_file("tilemap_ecs/level.tmj", map_text);

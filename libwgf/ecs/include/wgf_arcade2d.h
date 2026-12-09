@@ -42,10 +42,10 @@ extern "C" {
  * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *
- * Its system is in the application once it makes any of this header's calls, so an application
- * that doesn't make any doesn't link it. Until then, an arcade body added with
- * wgf_actor_add_component stays where it is. A scene file's arcade2d line makes them, once the
- * application has called wgf_scene_file_enable_arcade2d (wgf_scene_file.h).
+ * The arcade body is an optional part, enabled with wgf_app_enable_arcade2d (wgf_app.h): an
+ * application that doesn't enable it doesn't link its system. Until then every call in this
+ * header returns false or 0 (logged once), and an arcade body isn't added, by
+ * wgf_actor_add_component or a scene file's arcade2d line.
  *
  * Defaults:
  * - size 1 by 1

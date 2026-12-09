@@ -9,7 +9,7 @@
 #include "actor/wgf_gfx_actor_priv.h"
 #include "wgf_body3d.h"
 #include "wgf_component.h"
-#include "wgf_core_load_priv.h" /* WGF_CORE_PRIV_ON_LINK */
+#include "wgf_physics3d_enable_priv.h"
 #include "wgf_ecs_priv.h"
 #include "wgf_log.h"
 #include "wgf_physics3d_jolt_priv.h"
@@ -17,10 +17,10 @@
 #include "wgf_quat.h"
 #include "wgf_core_format_priv.h"
 
-/* Vehicles (wgf_vehicle.h): the vehicle component, a file of its own linked on purpose
- * (wgf_physics3d_enable_vehicles, or a game's "vehicles" feature), so an application with physics and
+/* Vehicles (wgf_vehicle.h): the vehicle component, a file of its own linked by its enable
+ * (wgf_app_enable_vehicles), so an application with physics and
  * no car doesn't carry any of Jolt's VehicleConstraint. physics3d (wgf_physics3d.c) reaches it
- * through the hooks this file sets as it is linked: its component created as physics starts, each
+ * through the hooks its enable sets: its component created as physics starts, each
  * vehicle created where it changed and given its driver's input before each step, its wheels set
  * after it. */
 
@@ -342,15 +342,9 @@ static void draw(wgf_color_t color, void (*ring)(wgf_mat4_t m, float radius, int
 
 static const wgf_physics3d_priv_vehicles_t hooks = {start, stop, before_step, after_step, body_unmade, draw};
 
-WGF_CORE_PRIV_ON_LINK(link_vehicles)
+void wgf_physics3d_priv_enable_vehicles(void)
 {
     wgf_physics3d_priv_set_vehicles(&hooks);
-}
-
-bool wgf_physics3d_enable_vehicles(void)
-{
-    wgf_physics3d_priv_set_vehicles(&hooks);
-    return true;
 }
 
 /* ---- vehicles ---------------------------------------------------------------------------- */

@@ -4,9 +4,7 @@ wgf tool (tools/wgf/cli.py, devserver.py).
 A game's directory:
   wgf.json        its name, title (its page's), language (lang: js), main module (the one
                   its page loads), where its sources, assets, and autopilot are, its web
-                  size budget, gzipped (web_budget_kb), the optional parts its data requires
-                  (features: features.py's, as "gltf" for a scene file's model path=, "emitters"
-                  for its emitter lines), and its playthrough (playthrough: the autopilot
+                  size budget, gzipped (web_budget_kb), and its playthrough (playthrough: the autopilot
                   file, in its autopilot folder, that libwgf's checks fly;
                   playthrough.autopilot by default; its frame times fly
                   autopilot/bench.autopilot when it has one)
@@ -35,7 +33,6 @@ from pathlib import Path
 TOOLS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(TOOLS))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
-import features  # noqa: E402  (tools/wgf/'s own, beside this file)
 import jsbinding  # noqa: E402
 import server  # noqa: E402
 import variants  # noqa: E402
@@ -79,10 +76,6 @@ class Game:
         self.autopilot = self.root / data.get('autopilot', 'autopilot')
         self.budget_kb = data.get('web_budget_kb')
         self.playthrough = self.autopilot / data.get('playthrough', 'playthrough.autopilot')
-        self.features = data.get('features', [])
-        wrong = features.check(self.features, path)
-        if wrong:
-            raise GameError(wrong)
 
     def build_dir(self, target):
         return self.root / 'build' / target
@@ -158,33 +151,40 @@ def place_modules(game, out):
     return modules
 
 
-def js_trim(game, out, names=()):
+# The autopilot's runner is a build's, not a game's: no module names it, so its export is retained
+# for a build that is flown (the binding calls it when it is there), and left out of what ships.
+# An optional part a game uses is in its modules, as its enable (App.enableEmitters()).
+AUTOPILOT = '_wgf_app_enable_autopilot'
+
+
+def js_trim(game, out, autopilot=False):
     """What a JS application's modules call, written as a trimmed host's list in `out`: the raw
     binding's calls and the typed layer's members its text names, the Behavior class's calls
-    when it extends it, and each feature's in `names`. (The listing, the constants it names,
-    the typed members, whether it has behaviors.)"""
+    when it extends it, and the autopilot's runner when `autopilot`. (The listing, the constants
+    it names, the typed members, whether it has behaviors.)"""
     text = ''.join((game.source / m).read_text(encoding='utf-8') for m in js_modules(game))
     calls, constants = jsbinding.names_in(text)
     typed_used, typed_calls = jsbinding.typed_names_in(
         text, (jsbinding.BINDING / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8'))
     behaviors = jsbinding.behavior_calls(text)
     known = set(json.loads(webhost.FULL.read_text(encoding='utf-8'))['exports'])
-    exports = ({'_' + c for c in calls | typed_calls | behaviors} | features.exports(names)) & known
+    exports = ({'_' + c for c in calls | typed_calls | behaviors} | ({AUTOPILOT} if autopilot else set())) & known
     out.write_text(json.dumps({'exports': sorted(exports)}, indent=1) + '\n', encoding='utf-8')
     return out, constants, typed_used, bool(behaviors)
 
 
-def build_web(game, release=False, out=None, exports=None):
+def build_web(game, release=False, out=None, trimmed=False, autopilot=False):
     """The game for the web in `out` (build/web): its page, the host and the JS binding (the
-    variant's staged ones, or trimmed to what its modules call when `exports`, js_trim's names:
-    a list of features), its modules copied, and its assets beside them. The directory."""
+    variant's staged ones, or trimmed to what its modules call when `trimmed`, with the
+    autopilot's runner when `autopilot`: js_trim), its modules copied, and its assets beside
+    them. The directory."""
     out = Path(out) if out else game.build_dir('web')
     out.mkdir(parents=True, exist_ok=True)
     try:
-        if exports is None:
+        if not trimmed:
             webhost.full(variant_for('web', release), out)
         else:
-            listing, constants, typed_used, behaviors = js_trim(game, out / 'exports.json', exports)
+            listing, constants, typed_used, behaviors = js_trim(game, out / 'exports.json', autopilot)
             webhost.build(variant_for('web', release), listing, out, constants=constants, typed_used=typed_used,
                           behaviors=behaviors)
             listing.unlink()

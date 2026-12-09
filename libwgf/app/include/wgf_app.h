@@ -67,6 +67,61 @@ WGF_API bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_a
 WGF_API bool wgf_app_enable_autopilot(void);
 WGF_API bool wgf_app_is_autopilot_enabled(void);
 
+/* Enables one of libwgf's optional parts, or returns whether it is enabled.
+ *
+ * An optional part is off until its call here. Whatever asks for it before then is refused, with
+ * one error logged that names the call: a call of the part's own, a component added, a file's
+ * path, or a scene file's line, which is skipped. The call is also what links the part, so an
+ * application that doesn't make it doesn't carry any of the part's code, where the linker drops
+ * what isn't called (the web).
+ *
+ * - arcade2d: the 2D arcade body (wgf_arcade2d.h), and a scene file's `arcade2d` lines.
+ * - arcade3d: the 3D arcade body (wgf_arcade3d.h), a scene file's `arcade3d` lines, and its
+ *   collider's `box`. wgf_collider_set_box itself doesn't require it.
+ * - bitmap_fonts: a font from a .fnt or an image of glyphs (wgf_font_create). Without it such a
+ *   font FAILED.
+ * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
+ * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
+ * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
+ * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
+ * - physics2d: bodies and joints in 2D (wgf_physics2d.h, wgf_body2d.h, wgf_joint2d.h), and a
+ *   scene file's `body2d` and `joint2d` lines. Physics starts at the first call that requires it
+ *   once enabled.
+ * - physics3d: bodies in 3D (wgf_physics3d.h, wgf_body3d.h), and a scene file's `body3d` lines.
+ *   It starts as physics2d does. Characters and vehicles are enabled apart from it, and require it.
+ * - shadows: a light that casts (wgf_light_set_shadow_casting), and a scene file's light's
+ *   `shadows=true`. A light's other shadow settings are stored either way.
+ * - vehicles: the vehicle component (wgf_vehicle.h), about 46 KB, and a scene file's `vehicle`
+ *   lines.
+ *
+ * Call it before the part is asked for: before wgf_app_run, or first in init. An enable doesn't
+ * start anything by itself, and one part's enable doesn't enable another. Each lasts until the
+ * application exits.
+ *
+ * An enable returns true. */
+WGF_API bool wgf_app_enable_arcade2d(void);
+WGF_API bool wgf_app_is_arcade2d_enabled(void);
+WGF_API bool wgf_app_enable_arcade3d(void);
+WGF_API bool wgf_app_is_arcade3d_enabled(void);
+WGF_API bool wgf_app_enable_bitmap_fonts(void);
+WGF_API bool wgf_app_is_bitmap_fonts_enabled(void);
+WGF_API bool wgf_app_enable_characters(void);
+WGF_API bool wgf_app_is_characters_enabled(void);
+WGF_API bool wgf_app_enable_emitters(void);
+WGF_API bool wgf_app_is_emitters_enabled(void);
+WGF_API bool wgf_app_enable_environments(void);
+WGF_API bool wgf_app_is_environments_enabled(void);
+WGF_API bool wgf_app_enable_gltf(void);
+WGF_API bool wgf_app_is_gltf_enabled(void);
+WGF_API bool wgf_app_enable_physics2d(void);
+WGF_API bool wgf_app_is_physics2d_enabled(void);
+WGF_API bool wgf_app_enable_physics3d(void);
+WGF_API bool wgf_app_is_physics3d_enabled(void);
+WGF_API bool wgf_app_enable_shadows(void);
+WGF_API bool wgf_app_is_shadows_enabled(void);
+WGF_API bool wgf_app_enable_vehicles(void);
+WGF_API bool wgf_app_is_vehicles_enabled(void);
+
 /* Asks the application to quit. The frame under way finishes, then shutdown runs. */
 WGF_API void wgf_app_quit(void);
 

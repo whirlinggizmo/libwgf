@@ -71,7 +71,6 @@ static void init(void *user)
     g.camera = wgf_camera2d_create();
     wgf_layer2d_set_camera(g.layer, g.camera);
     g.map = wgf_tilemap_create(MAP_PATH);
-    wgf_scene_file_enable_arcade2d(); /* the scene file's hero has an arcade2d line */
     g.scene_file = wgf_scene_file_create(SCENE_PATH);
     g.zoom = 200.0f;
     g.walk = 1.0f;
@@ -226,6 +225,7 @@ int main(void)
      * background through as a hairline seam between them. */
     wgf_window_set_title("libwgf tilemap");
     wgf_window_set_size(960, 600);
+    wgf_app_enable_arcade2d();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

@@ -150,7 +150,7 @@ def build_js_bench(name):
                                                'source': str(ROOT / 'tools' / 'bench' / JS_BENCHES[name]),
                                                'assets': str(server.ASSETS)}), encoding='utf-8')
     try:
-        return wgf_game.build_web(wgf_game.Game(work), release=True, out=work / 'site', exports=[])
+        return wgf_game.build_web(wgf_game.Game(work), release=True, out=work / 'site', trimmed=True)
     except wgf_game.GameError as e:
         raise RuntimeError(str(e))
 

@@ -22,6 +22,7 @@
 #include "wgf_platform_priv.h"
 #include "wgf_resource.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Immediate mode's model draws, headless (what is recorded, on sokol's dummy backend): a
  * generated cube's wires (6 vertices a triangle) and points (one a vertex), placed by its
@@ -225,6 +226,7 @@ int main(void)
     bool ok;
 
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below warn, on purpose */
     write_glb("draw-model-test/arm.glb");
     wgf_platform_priv_set_size(640, 480);

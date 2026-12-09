@@ -1059,42 +1059,22 @@ static void apply_emitter(wgf_actor_t e, const char *key, const value_t *v, afte
     }
 }
 
-/* Set by wgf_scene_file_enable_arcade2d (wgf_ecs_scene_file_arcade2d.c) and _arcade3d (_arcade3d.c): the
- * first an arcade2d line's setting, the second an arcade3d line's or a collider's box, applied by
- * their calls. NULL: a scene file with one is refused, and an application that loads scene files doesn't
- * link that arcade body, or box colliders' meetings. */
-static wgf_ecs_priv_scene_file_arcade_t scene_arcade[2];
-
-/* Whether `what` (an arcade line, a collider's box) can be applied: without the hook, an error, once. */
+/* Whether `what` (an arcade line, a collider's box) can be applied: its arcade body enabled
+ * (wgf_app_enable_arcade2d, _arcade3d), which sets what applies an arcade2d line's setting, or an
+ * arcade3d line's or a collider's box (wgf_ecs_priv_get_arcade). Without it, an error, once: an
+ * application that loads scene files doesn't link an arcade body, or box colliders' meetings. */
 static bool arcade_enabled(bool three, const char *what)
 {
     static bool logged[2];
-    if (scene_arcade[three] != NULL) return true;
+    if (wgf_ecs_priv_get_arcade(three) != NULL) return true;
     if (!logged[three]) {
-        wgf_log_error("wgf_scene_file: %s requires wgf_scene_file_enable_arcade%s, called before the scene file's "
-                      "actors are created: skipped, as every %s is",
-                      what, three ? "3d" : "2d", three ? "arcade3d line and collider box" : "arcade2d line");
+        wgf_log_error("wgf_scene_file: %s: arcade%s bodies aren't enabled (wgf_app_enable_arcade%s): skipped, as "
+                      "every %s is",
+                      what, three ? "3d" : "2d", three ? "3d" : "2d",
+                      three ? "arcade3d line and collider box" : "arcade2d line");
         logged[three] = true;
     }
     return false;
-}
-
-/* Set by wgf_scene_file_enable_shadows (wgf_ecs_scene_file_shadows.c): a light's `shadows` key, applied
- * by wgf_light_set_shadow_casting, which links the shadows. NULL: the key is skipped, and an
- * application with a 3D layer doesn't link shadows through its scene files. */
-static wgf_ecs_priv_scene_file_shadows_t scene_shadows;
-
-/* A light's `shadows` key applied: without the hook, `shadows=true` an error, once. */
-static void apply_shadows(wgf_actor_t light, bool casting)
-{
-    static bool logged;
-    if (scene_shadows != NULL) {
-        scene_shadows(light, casting);
-    } else if (casting && !logged) {
-        wgf_log_error("wgf_scene_file: a light's shadows=true requires wgf_scene_file_enable_shadows, called before "
-                      "the scene file's actors are created: skipped, as every light's is");
-        logged = true;
-    }
 }
 
 /* Set by wgf_scene_create_from_file (wgf_ecs_scene_from_file.c): the scenes' side, which creates a
@@ -1146,7 +1126,9 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             if (strcmp(key, "radius") == 0) wgf_collider_set_radius(e, f(v, 0));
             else if (strcmp(key, "rectangle") == 0) wgf_collider_set_rectangle(e, f(v, 0), f(v, 1));
             else if (strcmp(key, "box") == 0) { /* through the hook, which links box colliders' meetings */
-                if (arcade_enabled(true, "a collider's box")) scene_arcade[1](e, WGF_COMPONENT_COLLIDER, key, v->n);
+                if (arcade_enabled(true, "a collider's box")) {
+                    wgf_ecs_priv_get_arcade(true)(e, WGF_COMPONENT_COLLIDER, key, v->n);
+                }
             }
             else if (strcmp(key, "polygon") == 0) {
                 float points[WGF_COLLIDER_POLYGON_MAX * 2];
@@ -1164,7 +1146,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case WGF_COMPONENT_ARCADE2D:
         case WGF_COMPONENT_ARCADE3D:
         { /* through its hook: its line wasn't added without it */
-            const wgf_ecs_priv_scene_file_arcade_t set = scene_arcade[what_of(kind) == WGF_COMPONENT_ARCADE3D];
+            const wgf_ecs_priv_arcade_set_t set = wgf_ecs_priv_get_arcade(what_of(kind) == WGF_COMPONENT_ARCADE3D);
             if (set != NULL) set(e, (wgf_component_t)what_of(kind), key, v->n);
             break;
         }
@@ -1264,10 +1246,6 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case KIND + WGF_ACTOR_KIND_LAYER3D: { /* through the 3D side's hooks: one wasn't made without them */
             const wgf_gfx_priv_scene3d_t *hooks = wgf_gfx_priv_get_scene3d();
             if (hooks == NULL || (int)wgf_actor_get_kind(actor) != what_of(kind) - KIND) break;
-            if (what_of(kind) == KIND + WGF_ACTOR_KIND_LIGHT && strcmp(key, "shadows") == 0) {
-                apply_shadows(actor, v->truth);
-                break;
-            }
             hooks->apply(actor, key, v->n, v->colors[0], v->truth, v->text,
                          type == V_REF ? reference(actor, v->text) : 0);
             break;
@@ -1981,11 +1959,6 @@ void wgf_ecs_priv_scene_file_set_reload(const wgf_ecs_priv_scene_file_reload_t *
     wgf_ecs_priv_set_scene_file_stop(stop_scene_files);
 }
 
-void wgf_ecs_priv_scene_file_set_arcade(bool three, wgf_ecs_priv_scene_file_arcade_t set)
-{
-    scene_arcade[three] = set;
-}
-
 /* `scene`'s file loaded again: its prefabs' handles following them by their names (one gone
  * from the file let go of), and what waits for a glTF file its block by its path, or
  * dropped. */
@@ -2030,25 +2003,6 @@ bool wgf_scene_file_is_reload_enabled(void)
     return scene_reload != NULL;
 }
 
-bool wgf_scene_file_is_arcade2d_enabled(void)
-{
-    return scene_arcade[0] != NULL;
-}
-
-bool wgf_scene_file_is_arcade3d_enabled(void)
-{
-    return scene_arcade[1] != NULL;
-}
-
-void wgf_ecs_priv_scene_file_set_shadows(wgf_ecs_priv_scene_file_shadows_t set)
-{
-    scene_shadows = set;
-}
-
-bool wgf_scene_file_is_shadows_enabled(void)
-{
-    return scene_shadows != NULL;
-}
 
 int wgf_scene_file_instantiate(wgf_scene_file_t scene_file, wgf_actor_t parent)
 {

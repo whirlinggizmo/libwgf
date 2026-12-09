@@ -19,6 +19,7 @@
 #include "wgf_shape2d.h"
 #include "wgf_voice.h"
 #include "wgf_audio.h"
+#include "wgf_ecs_enable_priv.h"
 
 /* Components and behaviors on actors, headless: every component added with its defaults
  * and removed, on a plain actor and on a shape; several behaviors on an actor, their ids and
@@ -52,6 +53,8 @@ int main(void)
     int events[4 * 64], rock, shield, second;
 
     wgf_core_priv_init();
+    wgf_ecs_priv_enable_arcade2d();
+    wgf_ecs_priv_enable_arcade3d();
     expect(wgf_gfx_priv_start(), "gfx");
     layer = wgf_layer2d_create();
     expect(wgf_world_dump()[0] == '\0' && wgf_actor_get_count() == 0, "before the first component: nothing");

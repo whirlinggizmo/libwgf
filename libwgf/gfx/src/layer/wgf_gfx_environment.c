@@ -28,6 +28,7 @@
 #include "wgf_math_draw_trig_priv.h"
 #include "wgf_core_format_priv.h"
 #include "wgf_gfx_create_priv.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Environments, libwgt's wgt_gfx_environment.c (wgrender's wgr_environment): an
  * equirectangular image prepared on a worker -- spherical harmonics for diffuse light, a
@@ -996,16 +997,26 @@ static wgf_core_priv_resource_kind_t resource_kind = {.create = "wgf_environment
                                                       .loader = loader_of,
                                                       .free = free_environment};
 
-wgf_environment_t wgf_gfx_priv_environment_create(const char *path)
+/* The create itself, which a scene file's `environment=` and `background=` reach through the pointer
+ * the enable sets. */
+static wgf_handle_t create(const char *path)
 {
     ensure();
     return ensure_pool() ? wgf_asset_priv_resource_create(WGF_CORE_PRIV_HANDLE_KIND_ENVIRONMENT, path) : 0;
 }
 
-/* A scene file's `environment=` and `background=`, through the pointer set as this file is linked. */
-WGF_CORE_PRIV_ON_LINK(link_scene_lines)
+wgf_environment_t wgf_gfx_priv_environment_create(const char *path)
 {
-    wgf_gfx_priv_set_environment_create(wgf_gfx_priv_environment_create);
+    static bool logged;
+    if (wgf_gfx_priv_get_environment_create() != NULL) return create(path);
+    if (!logged) wgf_log_error("wgf_environment_create: environments aren't enabled (wgf_app_enable_environments)");
+    logged = true;
+    return 0;
+}
+
+void wgf_gfx_priv_enable_environments(void)
+{
+    wgf_gfx_priv_set_environment_create(create);
 }
 
 bool wgf_gfx_priv_environment_get_lighting(wgf_handle_t environment, wgf_gfx_priv_env_lighting_t *out)

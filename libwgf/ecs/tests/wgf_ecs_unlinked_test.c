@@ -14,9 +14,9 @@
 
 /* Actors with components, colliders of the plane meeting as triggers, a scene file asked for, and the
  * world dumped: on the web its link map (tools/check_link_map.py, wgf_ecs_unlinked_check) doesn't
- * contain the arcade bodies' systems, which the ecs reaches only through the hooks their calls
- * install, box colliders' meetings, which wgf_collider_set_box installs, the colliders' query, a
- * file of its own, or the scene file's arcade sides, which wgf_scene_file_enable_arcade2d and _arcade3d alone link. */
+ * contain the arcade bodies' systems, which the ecs reaches only through the hooks their enables
+ * install (wgf_app_enable_arcade2d, _arcade3d), box colliders' meetings, which
+ * wgf_collider_set_box installs, or the colliders' query, a file of its own. */
 
 static int ticks;
 

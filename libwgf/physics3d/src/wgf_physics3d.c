@@ -17,6 +17,7 @@
 #include "wgf_mat4.h"
 #include "wgf_model.h"
 #include "wgf_physics3d_jolt_priv.h"
+#include "wgf_physics3d_enable_priv.h"
 #include "wgf_physics3d_priv.h"
 #include "wgf_quat.h"
 #include "wgf_resource.h"
@@ -28,8 +29,8 @@
  * ecs's systems, the world made to match them (a body or vehicle whose settings changed created
  * again, one the application moved placed where it is), stepped, and the actors set where it placed
  * them; then the sensors' overlaps raised as the ecs's triggers. A part (wgf_core_part_priv.h):
- * installed by the first call that starts physics, so an application that doesn't create a body doesn't link
- * any of it, Jolt included. */
+ * installed by the first call that starts physics once it is enabled (wgf_app_enable_physics3d), so
+ * an application that doesn't enable it doesn't link any of it, Jolt included. */
 
 #define GRAVITY_DEFAULT -9.81f
 
@@ -64,36 +65,35 @@ static struct {
     wgf_ecs_priv_id_t body_id;
     wgf_ecs_priv_query_t *bodies;
     float dt; /* the last tick's, for a kinematic body's moves */
-    const wgf_physics3d_priv_characters_t *characters; /* NULL until linked (wgf_physics3d_enable_characters) */
 } physics;
 
-/* Vehicles' hooks, set as their file is linked (wgf_physics3d_enable_vehicles): stored apart from
- * `physics`, which a stop clears, since they outlive a world. */
+/* What is enabled (wgf_app_enable_physics3d, _characters, _vehicles): physics itself, and the
+ * characters' and vehicles' hooks, NULL until theirs. Stored apart from `physics`, which a stop
+ * clears, since an enable outlives a world. */
+static bool enabled;
+static const wgf_physics3d_priv_characters_t *characters;
 static const wgf_physics3d_priv_vehicles_t *vehicles;
+
+static bool start(void);
+
+void wgf_physics3d_priv_enable(void)
+{
+    enabled = true;
+    wgf_ecs_priv_set_part_start(WGF_COMPONENT_BODY3D, start); /* a body's add starts physics */
+}
 
 void wgf_physics3d_priv_set_vehicles(const wgf_physics3d_priv_vehicles_t *set)
 {
     const bool fresh = vehicles == NULL;
     vehicles = set;
-    if (fresh && set != NULL && physics.started) set->start(); /* linked after physics started */
+    wgf_ecs_priv_set_part_start(WGF_COMPONENT_VEHICLE, start); /* a vehicle's add starts physics */
+    if (fresh && set != NULL && physics.started) set->start();  /* enabled after physics started */
 }
 
-bool wgf_physics3d_is_vehicles_enabled(void)
+void wgf_physics3d_priv_set_characters(const wgf_physics3d_priv_characters_t *set)
 {
-    return vehicles != NULL;
+    characters = set;
 }
-
-void wgf_physics3d_priv_set_characters(const wgf_physics3d_priv_characters_t *characters)
-{
-    physics.characters = characters;
-}
-
-bool wgf_physics3d_is_characters_enabled(void)
-{
-    return physics.characters != NULL;
-}
-
-static bool start(void);
 
 /* ---- the components' data ------------------------------------------------------------- */
 
@@ -255,7 +255,7 @@ static void unmake_body(wgf_actor_t actor, body_t *b)
     if (vehicles != NULL) vehicles->body_unmade(actor); /* its vehicle is created again on the new body */
     if (b->id != WGF_PHYSICS3D_PRIV_NO_BODY) wgf_physics3d_priv_jolt_body_destroy(b->id);
     b->id = WGF_PHYSICS3D_PRIV_NO_BODY;
-    if (b->character > 0 && physics.characters != NULL) physics.characters->destroy(b->character - 1);
+    if (b->character > 0 && characters != NULL) characters->destroy(b->character - 1);
     b->character = 0;
     b->grounded = false;
     forget_edges(b);
@@ -321,7 +321,7 @@ static void make_body(wgf_actor_t actor, body_t *b)
     d.mask = (uint32_t)b->mask;
     d.user = (uint64_t)actor;
     if (b->type == WGF_BODY3D_TYPE_CHARACTER) {
-        b->character = physics.characters != NULL ? physics.characters->create(&d, b->max_slope) + 1 : 0;
+        b->character = characters != NULL ? characters->create(&d, b->max_slope) + 1 : 0;
         b->dirty = false;
         if (b->character == 0) wgf_log_warn("wgf_physics3d: a character couldn't be created "
                                             "(more than 256, or no shape)");
@@ -565,17 +565,17 @@ static void step_character(wgf_actor_t actor, body_t *b, float dt)
     const wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     float p[3], q[4], v[3], out[3];
     const int c = b->character - 1;
-    if (actor_ptr == NULL || c < 0 || physics.characters == NULL) return;
+    if (actor_ptr == NULL || c < 0 || characters == NULL) return;
     if (!same_place(b, actor_ptr)) {
         world_pose(actor, p, q);
-        physics.characters->set_pose(c, p, q);
+        characters->set_pose(c, p, q);
     }
     memcpy(v, b->velocity, sizeof(v));
     if (b->grounded && v[1] < 0.0f) v[1] = 0.0f;
     if (!b->grounded) v[1] += physics.gravity[1] * dt;
-    physics.characters->update(c, v, b->step, dt, p, out);
+    characters->update(c, v, b->step, dt, p, out);
     b->velocity[1] = out[1];
-    b->grounded = physics.characters->ground(c, b->ground);
+    b->grounded = characters->ground(c, b->ground);
     if (b->grounded && b->velocity[1] < 0.0f) b->velocity[1] = 0.0f;
     world_pose(actor, v, q);
     put_actor(actor, p, q);
@@ -686,6 +686,12 @@ static bool start(void)
 {
     wgf_ecs_priv_id_t terms[2];
     if (physics.started) return true;
+    if (!enabled) {
+        static bool logged;
+        if (!logged) wgf_log_error("wgf_physics3d: physics isn't enabled (wgf_app_enable_physics3d)");
+        logged = true;
+        return false;
+    }
     if (!wgf_ecs_priv_start()) return false;
     if (!wgf_physics3d_priv_jolt_start(0.0f, GRAVITY_DEFAULT, 0.0f)) {
         wgf_log_error("wgf_physics3d: couldn't start");
@@ -699,7 +705,7 @@ static bool start(void)
     physics.bodies = wgf_ecs_priv_store_query(terms, 2);
     body_hooks.id = physics.body_id;
     wgf_ecs_priv_set_part_component(WGF_COMPONENT_BODY3D, &body_hooks);
-    if (vehicles != NULL) vehicles->start(); /* its component, if vehicles are linked */
+    if (vehicles != NULL) vehicles->start(); /* its component, if vehicles are enabled */
     wgf_core_priv_part_install(&part);
     wgf_gfx_priv_add_model_built_hook(tree_built); /* room for it: the ecs's and physics' are all */
     return true;
@@ -727,9 +733,8 @@ bool wgf_body3d_set_type(wgf_actor_t actor, wgf_body3d_type_t type)
 {
     body_t *b;
     if ((int)type < WGF_BODY3D_TYPE_STATIC || type > WGF_BODY3D_TYPE_CHARACTER) return false;
-    if (type == WGF_BODY3D_TYPE_CHARACTER && physics.characters == NULL) {
-        wgf_log_error("wgf_body3d_set_type: characters aren't linked in this application (a game: \"characters\" in "
-                      "wgf.json's features; C: wgf_physics3d_enable_characters)");
+    if (type == WGF_BODY3D_TYPE_CHARACTER && characters == NULL) {
+        wgf_log_error("wgf_body3d_set_type: characters aren't enabled (wgf_app_enable_characters)");
         return false;
     }
     if ((b = changing(actor)) == NULL) return false;

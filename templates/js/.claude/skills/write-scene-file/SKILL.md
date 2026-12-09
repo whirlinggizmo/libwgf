@@ -50,7 +50,7 @@ A scene file is text in `assets/`: blocks of actors, each with its kind, compone
 
    A file that FAILED logged each bad line with its number.
 4. **Spawn its prefabs** during play: `Prefab.spawnAt(crate, layer, x, y, 0, angle)`.
-5. **Register the behaviors it names** before it is instantiated (`Behavior.register`), and call `SceneFile.enableArcade2d()` first if it has an `arcade2d` line, `SceneFile.enableArcade3d()` for an `arcade3d` line or a collider's `box`, and `SceneFile.enableShadows()` for a light's `shadows=true`.
+5. **Register the behaviors it names** before it is instantiated (`Behavior.register`), and enable each optional part it asks for before `App.run`: `App.enableArcade2d()` for an `arcade2d` line, `App.enableArcade3d()` for an `arcade3d` line or a collider's `box`, `App.enableEmitters()` for an `emitter2d` or `emitter3d`, `App.enableGltf()` for a `model path=`, `App.enableEnvironments()` for a layer3d's `environment=` or `background=`, `App.enableShadows()` for a light's `shadows=true`, `App.enablePhysics2d()` for a `body2d` or `joint2d`, `App.enablePhysics3d()` for a `body3d`, and with it `App.enableVehicles()` for a `vehicle` and `App.enableCharacters()` for a body of `type=character`. A line whose part isn't enabled is skipped, with one error in the log naming the call.
 6. **A model's parts**: under an actor with `model path="car.glb"`, a block at `car/wheel_fl` is the file's node of that name, its lines applied to it.
 7. **See what is there**: `wgf dump` writes the running game's actors in this same format.
 

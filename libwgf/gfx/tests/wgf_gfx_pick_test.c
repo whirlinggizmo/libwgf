@@ -26,6 +26,7 @@
 #include "wgf_layer3d.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
+#include "wgf_gfx_enable_priv.h"
 
 /* Picking and the pointer, headless. 3D: the screen's middle ray along the camera's forward;
  * a cube model's hit (point, normal, distance) from the screen and from any ray; the nearest
@@ -576,6 +577,7 @@ static void pointer(void)
 int main(void)
 {
     wgf_core_priv_init();
+    wgf_gfx_priv_enable_gltf();
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR);
     write_glb("pick-test/arm.glb");
     wgf_platform_priv_set_size(800, 600);

@@ -168,6 +168,50 @@ export const App = Object.freeze({
     enableAutopilot: raw.wgf_app_enable_autopilot,
     // wgf: call wgf_app_is_autopilot_enabled
     isAutopilotEnabled: raw.wgf_app_is_autopilot_enabled,
+    // wgf: call wgf_app_enable_arcade2d
+    enableArcade2d: raw.wgf_app_enable_arcade2d,
+    // wgf: call wgf_app_is_arcade2d_enabled
+    isArcade2dEnabled: raw.wgf_app_is_arcade2d_enabled,
+    // wgf: call wgf_app_enable_arcade3d
+    enableArcade3d: raw.wgf_app_enable_arcade3d,
+    // wgf: call wgf_app_is_arcade3d_enabled
+    isArcade3dEnabled: raw.wgf_app_is_arcade3d_enabled,
+    // wgf: call wgf_app_enable_bitmap_fonts
+    enableBitmapFonts: raw.wgf_app_enable_bitmap_fonts,
+    // wgf: call wgf_app_is_bitmap_fonts_enabled
+    isBitmapFontsEnabled: raw.wgf_app_is_bitmap_fonts_enabled,
+    // wgf: call wgf_app_enable_characters
+    enableCharacters: raw.wgf_app_enable_characters,
+    // wgf: call wgf_app_is_characters_enabled
+    isCharactersEnabled: raw.wgf_app_is_characters_enabled,
+    // wgf: call wgf_app_enable_emitters
+    enableEmitters: raw.wgf_app_enable_emitters,
+    // wgf: call wgf_app_is_emitters_enabled
+    isEmittersEnabled: raw.wgf_app_is_emitters_enabled,
+    // wgf: call wgf_app_enable_environments
+    enableEnvironments: raw.wgf_app_enable_environments,
+    // wgf: call wgf_app_is_environments_enabled
+    isEnvironmentsEnabled: raw.wgf_app_is_environments_enabled,
+    // wgf: call wgf_app_enable_gltf
+    enableGltf: raw.wgf_app_enable_gltf,
+    // wgf: call wgf_app_is_gltf_enabled
+    isGltfEnabled: raw.wgf_app_is_gltf_enabled,
+    // wgf: call wgf_app_enable_physics2d
+    enablePhysics2d: raw.wgf_app_enable_physics2d,
+    // wgf: call wgf_app_is_physics2d_enabled
+    isPhysics2dEnabled: raw.wgf_app_is_physics2d_enabled,
+    // wgf: call wgf_app_enable_physics3d
+    enablePhysics3d: raw.wgf_app_enable_physics3d,
+    // wgf: call wgf_app_is_physics3d_enabled
+    isPhysics3dEnabled: raw.wgf_app_is_physics3d_enabled,
+    // wgf: call wgf_app_enable_shadows
+    enableShadows: raw.wgf_app_enable_shadows,
+    // wgf: call wgf_app_is_shadows_enabled
+    isShadowsEnabled: raw.wgf_app_is_shadows_enabled,
+    // wgf: call wgf_app_enable_vehicles
+    enableVehicles: raw.wgf_app_enable_vehicles,
+    // wgf: call wgf_app_is_vehicles_enabled
+    isVehiclesEnabled: raw.wgf_app_is_vehicles_enabled,
     // wgf: call wgf_app_quit
     quit: raw.wgf_app_quit,
     // wgf: call wgf_app_can_quit
@@ -1444,10 +1488,6 @@ export const Follow = Object.freeze({
 export const Font = Object.freeze({
     // wgf: call wgf_font_create
     create: raw.wgf_font_create,
-    // wgf: call wgf_font_enable_bitmaps
-    enableBitmaps: raw.wgf_font_enable_bitmaps,
-    // wgf: call wgf_font_is_bitmaps_enabled
-    isBitmapsEnabled: raw.wgf_font_is_bitmaps_enabled,
     // wgf: call wgf_font_get_size
     getSize: raw.wgf_font_get_size,
     // wgf: call wgf_font_set_filter
@@ -2183,14 +2223,6 @@ export const Physics2d = Object.freeze({
 });
 // wgf: typed Physics3d
 export const Physics3d = Object.freeze({
-    // wgf: call wgf_physics3d_enable_characters
-    enableCharacters: raw.wgf_physics3d_enable_characters,
-    // wgf: call wgf_physics3d_is_characters_enabled
-    isCharactersEnabled: raw.wgf_physics3d_is_characters_enabled,
-    // wgf: call wgf_physics3d_enable_vehicles
-    enableVehicles: raw.wgf_physics3d_enable_vehicles,
-    // wgf: call wgf_physics3d_is_vehicles_enabled
-    isVehiclesEnabled: raw.wgf_physics3d_is_vehicles_enabled,
     // wgf: call wgf_physics3d_set_gravity
     setGravity: raw.wgf_physics3d_set_gravity,
     // wgf: call wgf_physics3d_get_gravity
@@ -2449,18 +2481,6 @@ export const SceneFile = Object.freeze({
     enableReload: raw.wgf_scene_file_enable_reload,
     // wgf: call wgf_scene_file_is_reload_enabled
     isReloadEnabled: raw.wgf_scene_file_is_reload_enabled,
-    // wgf: call wgf_scene_file_enable_arcade2d
-    enableArcade2d: raw.wgf_scene_file_enable_arcade2d,
-    // wgf: call wgf_scene_file_is_arcade2d_enabled
-    isArcade2dEnabled: raw.wgf_scene_file_is_arcade2d_enabled,
-    // wgf: call wgf_scene_file_enable_arcade3d
-    enableArcade3d: raw.wgf_scene_file_enable_arcade3d,
-    // wgf: call wgf_scene_file_is_arcade3d_enabled
-    isArcade3dEnabled: raw.wgf_scene_file_is_arcade3d_enabled,
-    // wgf: call wgf_scene_file_enable_shadows
-    enableShadows: raw.wgf_scene_file_enable_shadows,
-    // wgf: call wgf_scene_file_is_shadows_enabled
-    isShadowsEnabled: raw.wgf_scene_file_is_shadows_enabled,
     // wgf: call wgf_scene_file_create
     create: raw.wgf_scene_file_create,
     // wgf: call wgf_scene_file_instantiate

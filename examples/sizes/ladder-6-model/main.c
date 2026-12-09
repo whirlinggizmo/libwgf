@@ -93,6 +93,7 @@ int main(void)
 {
     wgf_window_set_title("ladder-6-model");
     wgf_window_set_size(800, 600);
+    wgf_app_enable_gltf();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

@@ -50,7 +50,9 @@ extern "C" {
 /* Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 8-unit squares
  * that live a second, drawn added (ADD).
  *
- * Returns 0 if there isn't room for another actor. */
+ * Emitters are an optional part, enabled with wgf_app_enable_emitters (wgf_app.h).
+ *
+ * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor. */
 WGF_API wgf_actor_t wgf_emitter2d_create(void);
 
 /* Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't

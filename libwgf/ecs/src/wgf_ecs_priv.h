@@ -170,7 +170,7 @@ void wgf_ecs_priv_scene_order(wgf_actor_t scene, const wgf_actor_t *layers, int 
 
 /* A component an optional part maintains (physics3d's body and vehicle, physics2d's body and joint), its data a store
  * component of the part's own: the ecs reaches it through these, set by the part as it
- * starts (NULL as it stops), so an application that never starts the part doesn't link any of it. */
+ * starts (NULL as it stops), so an application that doesn't enable the part doesn't link any of it. */
 typedef struct wgf_ecs_priv_part_component_t {
     wgf_ecs_priv_id_t id;                 /* its store component: what has and the finds read */
     void (*add)(wgf_actor_t actor);       /* its data made, with its defaults */
@@ -180,6 +180,10 @@ typedef struct wgf_ecs_priv_part_component_t {
     void (*describe)(wgf_actor_t actor, char *out, size_t size); /* its dump line's " key=value"s */
 } wgf_ecs_priv_part_component_t;
 void wgf_ecs_priv_set_part_component(wgf_component_t component, const wgf_ecs_priv_part_component_t *part);
+/* What starts a part's component's part (physics), set as the part is enabled (wgf_app_enable_physics3d,
+ * _physics2d, _vehicles) and kept as the ecs stops: an add of the component before the part has
+ * started calls it. NULL until enabled: the add is refused. */
+void wgf_ecs_priv_set_part_start(wgf_component_t component, bool (*start)(void));
 /* Whether a component is a part's (a body, a vehicle, a 2D body or joint), and its scene file line's word. */
 bool wgf_ecs_priv_is_part_component(wgf_component_t component);
 const char *wgf_ecs_priv_part_component_name(wgf_component_t component);
@@ -233,13 +237,24 @@ bool wgf_ecs_priv_collider_shape(const wgf_ecs_priv_collider_t *c, const struct 
 wgf_ecs_priv_query_t *wgf_ecs_priv_colliders(void);
 
 /* The arcade bodies' systems (wgf_ecs_arcade2d.c, wgf_ecs_arcade3d.c), each reached through its
- * hook, which its calls install, so an application that doesn't make any doesn't link it: each
- * tick, after motion, `step` moves and slides each body by `dt` seconds against the solid
- * colliders of `colliders` and its parent's grid, the 2D bodies first; as the ecs stops, `stop`
- * lets go of the grids. */
+ * hook, which its enable installs (wgf_app_enable_arcade2d, _arcade3d), so an application that
+ * doesn't enable it doesn't link it: each tick, after motion, `step` moves and slides each body by
+ * `dt` seconds against the solid colliders of `colliders` and its parent's grid, the 2D bodies
+ * first; as the ecs stops, `stop` lets go of the grids. */
 typedef void (*wgf_ecs_priv_bodies_step_t)(float dt, wgf_ecs_priv_query_t *bodies, wgf_ecs_priv_query_t *colliders);
 void wgf_ecs_priv_set_arcade2d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void));
 void wgf_ecs_priv_set_arcade3d(wgf_ecs_priv_bodies_step_t step, void (*stop)(void));
+
+/* An arcade body enabled, the 3D one for `three`: what applies one setting of a scene file's
+ * arcade2d line, or of an arcade3d line or a collider's box (`component` the collider), its numbers
+ * in `n`, set by the enable. NULL until then: the body's calls, its component's add, and its scene
+ * file lines are refused, each with one error. wgf_ecs_priv_arcade_enabled is that test for a call,
+ * `call` its name: false, logged once, until enabled. */
+typedef void (*wgf_ecs_priv_arcade_set_t)(wgf_actor_t actor, wgf_component_t component, const char *key,
+                                          const double *n);
+void wgf_ecs_priv_set_arcade(bool three, wgf_ecs_priv_arcade_set_t set);
+wgf_ecs_priv_arcade_set_t wgf_ecs_priv_get_arcade(bool three);
+bool wgf_ecs_priv_arcade_enabled(bool three, const char *call);
 
 /* Box colliders meeting spheres and boxes in the trigger pass, installed by
  * wgf_collider_set_box, so an application that doesn't make a box doesn't link it. */

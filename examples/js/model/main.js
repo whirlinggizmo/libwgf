@@ -138,4 +138,6 @@ Presentation.set(PresentationMode.FIT, 1000, 600);
 Window.setFlags(WindowFlag.MSAA);
 Window.setResizable(true);
 Debug.showFps(0, 12, 10, 16, Color.make(0, 255, 0, 255));
+App.enableGltf();
+App.enableShadows();
 App.run(init, null, frame, null);

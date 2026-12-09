@@ -201,6 +201,7 @@ int main(void)
 {
     wgf_window_set_title("libwgf: ecs-platformer");
     wgf_window_set_size(COLUMNS * 32, ROWS * 32);
+    wgf_app_enable_arcade2d();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

@@ -293,7 +293,7 @@ def export_web_js(game, out, autopilot=None, keep_autopilot=False):
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    games.build_web(game, release=True, out=out, exports=game.features + ['autopilot'])
+    games.build_web(game, release=True, out=out, trimmed=True, autopilot=True)
     binding = [out / 'wgf.js', out / 'wgf-typed.js']
     try:
         webhost.minify([out / m for m in games.js_modules(game)] + binding)  # what ships is smoke-tested
@@ -309,8 +309,7 @@ def export_web_js(game, out, autopilot=None, keep_autopilot=False):
     for line in lines:
         if '[ERROR]' in line or 'FAIL' in line:
             print(line)
-    names = game.features + (['autopilot'] if keep_autopilot else [])
-    listing, constants, typed_used, behaviors = games.js_trim(game, out / 'exports.json', names)
+    listing, constants, typed_used, behaviors = games.js_trim(game, out / 'exports.json', keep_autopilot)
     if not keep_autopilot:  # what ships: the same modules and assets, its host without the runner
         try:
             webhost.build(games.variant_for('web', True), listing, out, constants=constants, typed_used=typed_used,

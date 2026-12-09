@@ -438,6 +438,18 @@ const wgf_gfx_priv_scene3d_t *wgf_gfx_priv_get_scene3d(void)
     return scene3d;
 }
 
+static bool (*light_shadows)(wgf_actor_t light, bool casting);
+
+void wgf_gfx_priv_set_light_shadows(bool (*set)(wgf_actor_t light, bool casting))
+{
+    light_shadows = set;
+}
+
+bool (*wgf_gfx_priv_get_light_shadows(void))(wgf_actor_t light, bool casting)
+{
+    return light_shadows;
+}
+
 static wgf_handle_t (*environment_create)(const char *path);
 
 void wgf_gfx_priv_set_environment_create(wgf_handle_t (*create)(const char *path))

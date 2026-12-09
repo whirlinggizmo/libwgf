@@ -196,6 +196,7 @@ static void on_frame(void *user)
 int main(void)
 {
     wgf_actor_t camera;
+    wgf_app_enable_gltf();
     web_canvas_set_size(64, 32);
     wgf_render_set_clear_color(WGF_COLOR_DARKGRAY);
     layer = wgf_layer3d_create();

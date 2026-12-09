@@ -185,4 +185,5 @@ Window.setTitle("libwgf game rung");
 Window.setSize(800, 450);
 Presentation.set(PresentationMode.FIT, 800, 450); // helix's window: in a page, fitted with bars
 Debug.showFps(0, 700, 20, 16, Color.get(ColorStock.LIME));
+App.enableGltf();
 App.run(init, null, frame, null);

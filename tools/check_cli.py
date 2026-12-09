@@ -358,7 +358,7 @@ def served_assets(packs):
     return source + [
         asset('rock', 'rock.png', 'rock', 'rock = Texture.create("rock.png");', 'Texture.getWidth(rock)',
               png(2), png(4), lambda v: v == 2, lambda v, first: v == 4),
-        asset('body', 'car.gltf', 'car', 'car = Model.create(Mesh.create("car.gltf"));',
+        asset('body', 'car.gltf', 'car', 'App.enableGltf();\n    car = Model.create(Mesh.create("car.gltf"));',
               'Math.trunc(Actor.getPosition(Model.findNode(car, "body")).x)', car_gltf(1).encode(),
               car_gltf(3).encode(), lambda v: v == 1, lambda v, first: v == 3),
         # a sound's length in milliseconds
@@ -372,7 +372,7 @@ def served_assets(packs):
         asset('pic', 'pic.png', 'pic', 'pic = Image.create("pic.png");', 'Image.getWidth(pic)',
               png(2), png(6), lambda v: v == 2, lambda v, first: v == 6),
         # a bitmap font's line height; its page is tiny.png
-        asset('line', 'tiny.fnt', 'tiny', 'Font.enableBitmaps();\n    tiny = Font.create("tiny.fnt");',
+        asset('line', 'tiny.fnt', 'tiny', 'App.enableBitmapFonts();\n    tiny = Font.create("tiny.fnt");',
               'Math.trunc(Font.getSize(tiny))', fnt(10), fnt(12), lambda v: v == 10, lambda v, first: v == 12),
         # a cubemap of one image, a row of six faces: a face's size
         asset('sky', 'sky.png', 'sky', 'sky = Cubemap.create("sky.png", CubemapLayout.AUTO);',

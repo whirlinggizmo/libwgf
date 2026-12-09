@@ -644,7 +644,7 @@ static void on_frame(void *user)
 
 int main(void)
 {
-    wgf_font_enable_bitmaps(); /* the Pixel family's bitmap font */
+    wgf_app_enable_bitmap_fonts(); /* the Pixel family's bitmap font */
     wgf_window_set_size(800, 600);
     wgf_log_set_history(1024);
     wgf_app_run(on_init, NULL, on_frame, NULL, NULL);

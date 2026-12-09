@@ -148,7 +148,8 @@ WGF_API bool wgf_body3d_is_sleeping(wgf_actor_t actor);
 /* Returns whether a character is standing on ground.
  *
  * A character (Jolt's CharacterVirtual) is moved by its velocity each tick. Use it for a
- * player, or an enemy that walks.
+ * player, or an enemy that walks. Characters are an optional part, enabled with
+ * wgf_app_enable_characters (wgf_app.h): until then the type is refused (logged).
  * - It slides along walls and slopes.
  * - It climbs steps up to its step height, and remains on the floor going down them.
  * - It pushes dynamic bodies.

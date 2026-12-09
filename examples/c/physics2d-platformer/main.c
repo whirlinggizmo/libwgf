@@ -240,6 +240,7 @@ int main(void)
 {
     wgf_window_set_title("libwgf: physics2d-platformer");
     wgf_window_set_size(WIDTH, HEIGHT);
+    wgf_app_enable_physics2d();
     wgf_app_run(init, tick, frame, NULL, NULL);
     return 0;
 }

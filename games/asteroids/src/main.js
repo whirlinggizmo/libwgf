@@ -355,4 +355,5 @@ wgf.wgf_window_set_title("Asteroids (JS)");
 // the design the game is written in, fitted to any window or screen, bars around it
 wgf.wgf_presentation_set(wgf.WGF_PRESENTATION_MODE_FIT, WIDTH, HEIGHT);
 wgf.wgf_presentation_set_bar_color(wgf.wgf_color_make(2, 3, 6, 255));
+wgf.wgf_app_enable_emitters();
 wgf.wgf_app_run(init, tick, frame, null);
