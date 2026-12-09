@@ -143,6 +143,10 @@ def step_build(game):
         return why
     hosts = [variants.lib(v) / 'wgf-host.wasm' for v in (variants.web(headless=True), variants.web())]
     before = [h.stat().st_mtime_ns for h in hosts]
+    main = game / 'src' / 'main.js'  # an option it is run with, logged, for --query's checks
+    main.write_text(main.read_text(encoding='utf-8').replace(
+        'attach(host);\n', 'attach(host);\nconsole.log(`check_cli query: seed=${App.getOption("seed")}`);\n', 1),
+        encoding='utf-8')
     code, out = wgf(game, 'build', '--headless')
     built = game / 'build' / 'headless'
     missing = [n for n in ('wgf-host.js', 'wgf-host-headless.js', 'wgf-host.wasm', 'main.js', 'assets/CREDITS.md')
@@ -177,7 +181,11 @@ def step_run(game):
     code, out = wgf(game, 'run', '--autopilot', 'autopilot/fly.autopilot', '--no-build')
     if code != 0 or 'wgf_autopilot: PASS (0 of 1 expectations failed, 91 frames)' not in out:
         return problem('wgf run --autopilot: not the file\'s passing 91-frame run', out)
-    print('check_cli: run: 30 frames, and an autopilot file\'s 91, headless under node, passed')
+    code, out = wgf(game, 'run', '--frames', '5', '--query', 'seed=7&enemies=200', '--no-build')
+    if code != 0 or 'check_cli query: seed=7' not in out:
+        return problem('wgf run --query: the application didn\'t read seed=7 from the query it was run with', out)
+    print('check_cli: run: 30 frames, and an autopilot file\'s 91, headless under node, passed; run with a query, '
+          'its option read')
     return True
 
 
@@ -206,9 +214,11 @@ def step_autopilot(game):
     code, out = wgf(game, 'autopilot', 'nowhere.autopilot', '--no-build')
     if code == 0 or 'no autopilot file nowhere.autopilot' not in out or 'Traceback' in out:
         return problem('wgf autopilot: a missing file wasn\'t named as missing', out)
-    code, out = wgf(game, 'autopilot', 'autopilot/smoke.autopilot', '--web', '--no-build')
+    code, out = wgf(game, 'autopilot', 'autopilot/smoke.autopilot', '--web', '--query', '?seed=9', '--no-build')
     if code != 0 or 'PASS' not in out:
         return problem('wgf autopilot --web: the smoke autopilot didn\'t pass in a browser', out)
+    if 'check_cli query: seed=9' not in out:
+        return problem('wgf autopilot --web --query: the page didn\'t read seed=9 from the query it was run with', out)
     shots = game / 'autopilot' / 'shots.autopilot'
     shots.write_text('wgf-autopilot 1\nat 20 screenshot first\nat 40 screenshot second\nat 60 end\n')
     folder = game / 'build' / 'check-shots'
@@ -219,7 +229,7 @@ def step_autopilot(game):
     if code != 0 or missing:
         return problem(f'wgf autopilot --web --screenshots: {", ".join(missing) or "the run failed"}', out)
     print('check_cli: autopilot: the smoke autopilot passed headless, a failing one failed, saying why on its FAIL '
-          'line; one found by its name alone, a missing one named; the smoke autopilot passed in a browser, its two '
+          'line; one found by its name alone, a missing one named; the smoke autopilot passed in a browser, run with a query, its two '
           'named screenshots saved')
     return True
 
@@ -258,6 +268,15 @@ def step_screenshot(game):
     code, out = wgf(game, 'screenshot', '--frame', '30', '--out', str(shot), '--no-build')
     if code != 0 or not shot.exists() or shot.read_bytes()[:8] != b'\x89PNG\r\n\x1a\n':
         return problem('wgf screenshot: no PNG', out)
+    small = game / 'build' / 'small.png'
+    code, out = wgf(game, 'screenshot', '--frame', '10', '--size', '320x240', '--query', 'seed=3', '--out', str(small),
+                    '--no-build')
+    wide = int.from_bytes(small.read_bytes()[16:20], 'big') if small.exists() else 0
+    if code != 0 or not (0 < wide <= 320):
+        return problem(f'wgf screenshot --size 320x240: not a PNG 320 wide or less ({wide})', out)
+    code, out = wgf(game, 'screenshot', '--size', '320', '--no-build')
+    if code == 0 or 'WIDTHxHEIGHT' not in out:
+        return problem('wgf screenshot --size 320: a size that isn\'t WIDTHxHEIGHT wasn\'t refused', out)
     flown = game / 'build' / 'flown.png'
     fly = game / 'autopilot' / 'fly.autopilot'
     fly.write_text('wgf-autopilot 1\nat 40 expect frames >= 40\nat 90 end\n')
@@ -279,7 +298,8 @@ def step_screenshot(game):
     code, out = wgf(game, 'screenshot', '--frame', '100000', '--timeout', '3', '--out', str(flown), '--no-build')
     if code == 0 or 'within 3 s' not in out or '--timeout' not in out:
         return problem('wgf screenshot --timeout: a frame past the time given wasn\'t reported to have run out of time', out)
-    print(f'check_cli: screenshot: frame 30, {shot.stat().st_size} bytes of PNG; frame 90, flown there, a failed '
+    print(f'check_cli: screenshot: frame 30, {shot.stat().st_size} bytes of PNG; frame 10 at --size 320x240 with a '
+          'query; a size that isn\'t WIDTHxHEIGHT refused; frame 90, flown there, a failed '
           'expectation on the way or not; frame 60 over the autopilot\'s own screenshot line, reported; and a frame past '
           '--timeout reported to have run out of time')
     return True

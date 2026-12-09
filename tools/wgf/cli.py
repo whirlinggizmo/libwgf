@@ -132,15 +132,15 @@ def cmd_build(args):
     return 0
 
 
-def run_headless(game, build, autopilot=None, timeout=600, echo=True):
+def run_headless(game, build, autopilot=None, timeout=600, echo=True, query=None):
     """The game run headless under node on the headless web host, flown by `autopilot` (its
-    text) if given. (Exit code, what it printed.)"""
+    text) if given, `query` its page's query. (Exit code, what it printed.)"""
     out = game.build_dir('headless')
     if build:
         out = games.build_js_headless(game)
     elif not (out / 'wgf-host-headless.js').exists():
         raise games.GameError(f'no headless build ({out}): run without --no-build')
-    return games.run_js_node(out, game, autopilot, timeout=timeout, echo=echo)
+    return games.run_js_node(out, game, autopilot, timeout=timeout, echo=echo, query=query)
 
 
 def verdict(output, flown):
@@ -174,7 +174,7 @@ def cmd_run(args):
         autopilot = Path(args.autopilot).read_text(encoding='utf-8')
     elif args.frames:
         autopilot = games.frames_autopilot(args.frames)
-    code, output = run_headless(game, not args.no_build, autopilot)
+    code, output = run_headless(game, not args.no_build, autopilot, query=args.query)
     return code or verdict(output, autopilot is not None)
 
 
@@ -211,6 +211,17 @@ def web_dir(game, build):
     return out
 
 
+def window_size(text):
+    """--size's WIDTHxHEIGHT as (width, height), each 64 to 4096."""
+    try:
+        w, h = (int(n) for n in text.lower().split('x'))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f'"{text}" isn\'t WIDTHxHEIGHT (640x360)')
+    if not (64 <= w <= 4096 and 64 <= h <= 4096):
+        raise argparse.ArgumentTypeError(f'{text}: each side is 64 to 4096')
+    return w, h
+
+
 def cmd_autopilot(args):
     game = games.find()
     autopilot = autopilot_file(game, args.file).read_text(encoding='utf-8')
@@ -218,10 +229,11 @@ def cmd_autopilot(args):
         site = web_dir(game, not args.no_build)
         shots = Path(args.screenshots).resolve() if args.screenshots else game.root / 'build' / 'screenshots'
         lines = games.run_page(site, 'index.html', autopilot, screenshots=shots,
-                               timeout=args.timeout or games.autopilot_seconds(autopilot))
+                               timeout=args.timeout or games.autopilot_seconds(autopilot), query=args.query,
+                               size=args.size)
         result = games.judged(lines)
     else:
-        code, output = run_headless(game, not args.no_build, autopilot, timeout=args.timeout or 600)
+        code, output = run_headless(game, not args.no_build, autopilot, timeout=args.timeout or 600, query=args.query)
         lines = output.splitlines()
         result = games.judged(output) if code == 0 else False
     if result:
@@ -245,11 +257,13 @@ def cmd_screenshot(args):
         out.unlink()
     autopilot, frame = flown_to(args.autopilot, args.frame, 'screenshot shot', 60)
     timeout = args.timeout or games.autopilot_seconds(autopilot)
-    lines = games.run_page(site, 'index.html', autopilot, screenshot=out, echo=False, timeout=timeout)
+    lines = games.run_page(site, 'index.html', autopilot, screenshot=out, echo=False, timeout=timeout,
+                           query=args.query, size=args.size)
     if not out.exists():
         if any('nothing ended the run within' in line for line in lines):
             raise games.GameError(f'no screenshot: frame {frame} wasn\'t reached within {timeout:g} s (a slow browser '
-                                  'draws a few frames a second): give it longer with --timeout')
+                                  'draws a few frames a second): give it longer with --timeout, or draw fewer '
+                                  'pixels with --size 512x288')
         errors = [line for line in lines if '[ERROR]' in line or '[FATAL]' in line]
         raise games.GameError(f'no screenshot: the page ended before frame {frame}' +
                               (f': {errors[0].strip()}' if errors else ''))
@@ -261,7 +275,7 @@ def cmd_dump(args):
     game = games.find()
     args.autopilot = autopilot_file(game, args.autopilot)
     autopilot, frame = flown_to(args.autopilot, args.frame, 'dump', 0)
-    code, output = run_headless(game, not args.no_build, autopilot, echo=False)
+    code, output = run_headless(game, not args.no_build, autopilot, echo=False, query=args.query)
     text = games.dumped(output)
     if code != 0 or 'wgf_autopilot: DUMP ecs BEGIN' not in output:
         if code != 0:
@@ -368,11 +382,18 @@ def parser():
     p = sub.add_parser('run', help='the game headless under node')
     p.add_argument('--frames', type=int, help='end after this many frames')
     p.add_argument('--autopilot', help='an autopilot file to fly it (app\'s format)')
+    p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '
+                   'what App.getOption reads, and location.search')
     p.add_argument('--no-build', action='store_true')
     p.set_defaults(run=cmd_run)
     p = sub.add_parser('autopilot', help='the game flown by an autopilot file: PASS or FAIL')
     p.add_argument('file', help='the autopilot to fly')
     p.add_argument('--web', action='store_true', help='in a headless browser (default: headless)')
+    p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '
+                   'what App.getOption reads, and location.search')
+    p.add_argument('--size', type=window_size, metavar='WxH',
+                   help='with --web: the browser\'s window (default 1024x900): a browser drawing on the CPU draws a smaller one '
+                        'faster (512x288 about twice)')
     p.add_argument('--screenshots',
                    help='with --web: the folder its named screenshots go in (default build/screenshots)')
     p.add_argument('--timeout', type=float,
@@ -381,8 +402,13 @@ def parser():
     p.add_argument('--no-build', action='store_true')
     p.set_defaults(run=cmd_autopilot)
     p = sub.add_parser('screenshot', help='the web build at a frame, as a PNG')
+    p.add_argument('--size', type=window_size, metavar='WxH',
+                   help='the browser\'s window (default 1024x900): a browser drawing on the CPU draws a smaller one '
+                        'faster (512x288 about twice)')
     p.add_argument('--frame', type=int, help='the frame (default: the autopilot\'s end, or 60)')
     p.add_argument('--autopilot', help='an autopilot file to fly it there first')
+    p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '
+                   'what App.getOption reads, and location.search')
     p.add_argument('--out')
     p.add_argument('--timeout', type=float,
                    help='seconds the page may take to reach the frame (default: two minutes and the frame at 3 a '
@@ -392,6 +418,8 @@ def parser():
     p = sub.add_parser('dump', help='the ecs\'s world at a frame, as a scene file\'s text')
     p.add_argument('--frame', type=int, help='the frame (default: the autopilot\'s end, or 60)')
     p.add_argument('--autopilot', help='an autopilot file to fly it there first')
+    p.add_argument('--query', help='the page\'s query to run with, as a page has it ("enemies=200&seed=1"): '
+                   'what App.getOption reads, and location.search')
     p.add_argument('--no-build', action='store_true')
     p.set_defaults(run=cmd_dump)
     p = sub.add_parser('serve', help='in a browser, rebuilt as a module, a shader, or an asset is saved')

@@ -30,7 +30,8 @@ An autopilot file plays the game: inputs at frames, and expectations on probes, 
 
 ## Look at it
 
-- `wgf screenshot --frame 120 --autopilot autopilot/<name>.autopilot` saves the web build at that frame as `build/screenshot.png`. Read the image.
+- `wgf screenshot --frame 120 --autopilot autopilot/<name>.autopilot` saves the web build at that frame as `build/screenshot.png`. Read the image. A browser drawing on the CPU is slow: `--size 512x288` draws about twice as fast.
+- A game's options from its page's query (`App.getOption`): `--query "enemies=200&seed=1"` on `wgf run`, `autopilot`, `screenshot`, and `dump`.
 - `wgf dump --frame 120` writes the actors then, as a scene file's text: what exists, where, with which components.
 
 ## Export

@@ -224,9 +224,10 @@ def build_js_headless(game, out=None):
     return out
 
 
-def run_js_node(out, game, autopilot=None, timeout=600, echo=True):
+def run_js_node(out, game, autopilot=None, timeout=600, echo=True, query=None):
     """A JS application's headless build in `out`, run under node, flown by `autopilot` (its text) if
-    given: (exit code, what it printed)."""
+    given, with `query` its page's query if given ("enemies=200&seed=1": node_run.mjs's
+    WGF_QUERY): (exit code, what it printed)."""
     node = shutil.which('node')
     if node is None:
         raise GameError('no node on PATH: a JS application runs headless under node')
@@ -236,8 +237,9 @@ def run_js_node(out, game, autopilot=None, timeout=600, echo=True):
             path = Path(scratch) / 'run.autopilot'
             path.write_text(autopilot, encoding='utf-8')
             command.append(str(path))
+        env = dict(os.environ, WGF_QUERY=query) if query else None
         done = subprocess.run(command, cwd=out, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                              errors='replace', timeout=timeout)
+                              errors='replace', timeout=timeout, env=env)
     if echo:
         print(done.stdout, end='')
     return done.returncode, done.stdout
@@ -249,20 +251,22 @@ def frames_autopilot(frames):
 
 
 def run_page(site, page_path, autopilot=None, until=AUTOPILOT_ENDED, timeout=120, on_line=None,
-             browser_path=None, echo=True, screenshot=None, screenshots=None):
+             browser_path=None, echo=True, screenshot=None, screenshots=None, query=None, size=None):
     """`site` served as it is (a game's assets are beside its page), and its page at
-    `page_path` run as run_page_url runs one. The lines logged."""
+    `page_path` run as run_page_url runs one, with `query` its query if given, and `size` the
+    browser's window ((width, height); default the browser module's). The lines logged."""
     base, httpd = server.serve(site, assets=None)
+    search = '?' + query.lstrip('?') if query else ''
     try:
-        return run_page_url(f'{base}/{page_path}', autopilot, until, timeout, on_line, browser_path, echo, screenshot,
-                            screenshots)
+        return run_page_url(f'{base}/{page_path}{search}', autopilot, until, timeout, on_line, browser_path, echo, screenshot,
+                            screenshots, size)
     finally:
         httpd.shutdown()
 
 
 def run_page_url(url, autopilot=None, until=AUTOPILOT_ENDED, timeout=120, on_line=None,
-                 browser_path=None, echo=True, screenshot=None, screenshots=None):
-    """Load `url` in a headless browser, handing the page `autopilot` to fly it,
+                 browser_path=None, echo=True, screenshot=None, screenshots=None, size=None):
+    """Load `url` in a headless browser (its window `size`, (width, height), if given), handing the page `autopilot` to fly it,
     until a console line contains one of `until`, or `on_line(line)`, which receives each line
     first, returns true.
     With `screenshot` (a path), the page is saved there as a PNG when the autopilot logs its
@@ -297,13 +301,17 @@ def run_page_url(url, autopilot=None, until=AUTOPILOT_ENDED, timeout=120, on_lin
             done.set()
 
     try:
-        debug_base, session = browser.launch_browser(processes, browser_path, 'headless')
+        window = {'window_size': f'{size[0]},{size[1]}'} if size else {}
+        debug_base, session = browser.launch_browser(processes, browser_path, 'headless', **window)
         session.close()
         page_target = browser.page_target(debug_base)
         session = browser.open_session(page_target['webSocketDebuggerUrl'])
         session.on_event(on_event)
         session.send('Runtime.enable')
         session.send('Page.enable')
+        if size:  # the page's viewport exactly: a window is no narrower than 500, the browser's least
+            session.send('Emulation.setDeviceMetricsOverride',
+                         {'width': size[0], 'height': size[1], 'deviceScaleFactor': 1, 'mobile': False})
         if autopilot is not None:
             session.send('Page.addScriptToEvaluateOnNewDocument',
                          {'source': f'globalThis.wgfAutopilot = {json.dumps(autopilot)};'})

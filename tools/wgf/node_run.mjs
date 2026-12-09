@@ -1,6 +1,9 @@
 // A JS application run headless, under node, on the headless web host (`wgf run --headless`,
 // `wgf autopilot`, `wgf dump` for an application whose wgf.json specifies "lang": "js"):
 //   node node_run.mjs <the build's folder> <main module> [<autopilot file>]
+// WGF_QUERY, when set, is the page's query the application runs with ("enemies=200&seed=1"):
+// globalThis.location stands in for a page's, so wgf_app_get_option and the application's own
+// reading of location.search see it as in a page.
 // The application creates its host itself (createWgfHost from ./wgf-host.js): the build's
 // wgf-host.js is this runner's wrapper (written by the wgf tool), which creates the real host
 // (wgf-host-headless.js) with the application's options and two of its own: before the application
@@ -19,4 +22,8 @@ globalThis.wgfNodeRun = {
     autopilot: autopilot ? readFileSync(autopilot, "utf8") : null,
 };
 globalThis.document ??= { getElementById: () => null, querySelector: () => null };
+if (process.env.WGF_QUERY) {
+    const search = "?" + process.env.WGF_QUERY.replace(/^\?/, "");
+    globalThis.location ??= { search, href: "http://localhost/index.html" + search, protocol: "http:" };
+}
 await import(pathToFileURL(join(resolve(folder), main)).href);
