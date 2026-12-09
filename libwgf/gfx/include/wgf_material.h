@@ -18,7 +18,7 @@
 extern "C" {
 #endif
 
-/* A material: how a surface is shaded.
+/* A material: how a surface is shaded, its base color, metallic, roughness, and textures read and set by name.
  *
  * A material is a resource (wgf_resource.h). It is shared and reference counted, and it
  * is always created in code, never loaded from a file.
@@ -27,6 +27,11 @@ extern "C" {
  *   model of that mesh shares them, so changing one changes all of those models. To
  *   change a single model, create a material and assign it to that model
  *   (wgf_model_set_material).
+ * - A glTF file's materials are read as any material's, by the names below: a part's
+ *   material (wgf_model_get_material, or wgf_mesh_get_material on its mesh) has its base
+ *   color in wgf_material_get_vec4(material, "base_color"), its metallic and roughness in
+ *   wgf_material_get_float(material, "metallic") and ("roughness"), and its textures in
+ *   wgf_material_get_texture.
  * - wgf_material_create returns a material with glTF's defaults: white, fully metallic,
  *   fully rough, opaque, and single sided. You hold one reference to it. Models acquire their
  *   own, so release yours when you are done with it (see wgf_resource_release).
