@@ -1,7 +1,10 @@
 """libwgf's index for agents, as llms.txt (llmstxt.org; PixiJS's is the model): a line a type
-of the JS binding's typed layer (wgf-typed.js), by layer, and a line a C example, each its link and its doc's first
+of the JS binding's typed layer (wgf-typed.js) and a line an example, each its link and its doc's first
 sentence, from the headers as tools/headers.py reads them and the types as tools/mapping.py
-places them. tools/gen_apidoc.py writes it beside the API reference, linking its pages;
+places them, grouped by what a game does with them (TASKS), under a handful of tasks an agent
+names in other words (HOW). Beside it, the medium file (guides: the docs a game's developer
+reads, whole) and, tools/gen_apidoc.py's, the full file (both, and every call with its comment).
+tools/gen_apidoc.py writes them beside the API reference, linking its pages;
 tools/run_entrant.py into a trial entrant's docs/, linking its copies. Standard library only."""
 from pathlib import Path
 
@@ -60,13 +63,138 @@ def example_doc(path):
     return text[start + 2:text.find('*/', start)].replace('\n *', '\n') if start >= 0 else ''
 
 
-def index(api, type_link, example_link, readme_link, root=ROOT):
-    """The index's text for the API `api` (headers.read's): type_link(name), example_link(name),
-    and readme_link (the JS binding's README, which states what its runtime provides) are the links;
+TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose types are for it, each header once
+    ('Start, run, and fit the screen', ['wgf', 'app', 'loop', 'window', 'presentation', 'render', 'time', 'log']),
+    ('Actors: the tree everything a game shows is in', ['actor', 'layer2d', 'layer3d', 'world', 'handle', 'identity',
+                                                         'play_state']),
+    ('Draw in 2D: sprites, shapes, text, tile maps, particles',
+     ['sprite', 'sprite_batch', 'sheet', 'shape2d', 'draw', 'text', 'font', 'tilemap', 'tilemap_layer', 'camera2d',
+      'emitter2d', 'color', 'image']),
+    ('Draw in 3D: models, materials, lights, shadows',
+     ['model', 'mesh', 'material', 'shader', 'light', 'environment', 'cubemap', 'camera3d', 'shape3d', 'emitter3d']),
+    ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'ease', 'spline']),
+    ('Input: keys, mouse, touch, gamepads, actions', ['input', 'action', 'keyboard', 'mouse', 'gamepad', 'touch', 'tilt',
+                                                      'pointer']),
+    ('Sound and music', ['audio', 'sound', 'voice', 'bus']),
+    ('Game logic on actors: behaviors and components', ['behavior', 'component', 'motion', 'bounds', 'lifetime']),
+    ('Collisions and physics', ['collider', 'collide2d', 'collide3d', 'arcade2d', 'arcade3d', 'physics2d', 'body2d',
+                                'joint2d', 'physics3d', 'body3d', 'vehicle']),
+    ('UI: menus, HUD, health bars, skinned widgets', ['ui', 'document']),
+    ('Scenes, levels, and prefabs: a game\'s structure, in files', ['stage', 'scene', 'scene_file']),
+    ('Loading, files, saves, and downloads', ['resource', 'asset', 'texture', 'fs', 'text_buffer']),
+    ('Testing and debugging without watching', ['probe', 'replay', 'debug']),
+    ('Math and random numbers', ['vec2', 'vec3', 'vec4', 'mat4', 'quat', 'scalar', 'trig', 'random'])]
+
+# A handful of tasks an agent names in words libwgf's types don't: (the task, what does it, its
+# types, a C example or None). Only where the words differ; a type's own line states the rest.
+HOW = [
+    ('A health bar or a name tag over a character',
+     'the UI placed each frame where the actor shows: `Camera3d.worldToScreen`, then `Ui.setPosition` and '
+     '`Ui.progress`', ['Ui', 'Camera3d'], 'ui-pinned'),
+    ('Buttons, panels, and bars drawn from the game\'s own art (nine-slice)',
+     'a skin a widget: `Ui.setSkin`, `Ui.setSkinBorders`, `Ui.setSkinPatch`', ['Ui', 'UiWidget'], 'ui-pinned'),
+    ('A part of a loaded model: a wheel, a hand, a turret',
+     '`Model.findNode(model, name)` returns the glTF node\'s actor, moved and parented to as any actor; a scene '
+     'file addresses it by path (`actor car/wheel_fl`)', ['Model'], 'gfx-model'),
+    ('Find an actor, or walk the tree',
+     '`Actor.find(parent, "path/name")`, `Layer2d.find`, `Layer3d.find`, `Actor.findWithBehavior`, '
+     '`Actor.getChildCount` and `Actor.getChild`', ['Actor'], None),
+    ('A level, a menu, or a whole scene as a file, not code',
+     'a scene file: `Scene.createFromFile(path)` for a whole scene, `SceneFile.instantiate` for content, '
+     '`Prefab.spawn` for what is created during play', ['Scene', 'SceneFile', 'Prefab'], 'ecs-scene-from-file'),
+    ('A title screen, a pause menu, the next level',
+     'scenes on the stage: `Stage.pushScene`, `Stage.popScene`, `Stage.replaceScene`, with a transition and a '
+     'loading scene', ['Stage', 'Scene'], 'ecs-scenes'),
+    ('One layout for a phone and a desktop',
+     '`Presentation.set(mode, width, height)`: a design size fitted to any window, and the safe area for a HUD',
+     ['Presentation'], None),
+    ('Check the game without watching it',
+     'an autopilot file plays it headless (`wgf autopilot`), reading what the game publishes with '
+     '`Probe.setValue`', ['Probe'], None)]
+
+
+def stem_of(header):
+    """libwgf/gfx/include/wgf_model.h -> 'model'; include/wgf.h -> 'wgf'."""
+    return Path(header).stem[4:] or 'wgf'
+
+
+def task_of(api):
+    """Each public header's place in TASKS, by its stem. Fails naming a header without one, one
+    placed twice, and a name that isn't a header: a new header is placed as it is added."""
+    stems = {stem_of(h) for h in api.headers}
+    place = {}
+    for at, (_, names) in enumerate(TASKS):
+        for name in names:
+            if name in place:
+                raise SystemExit(f'llms.py: wgf_{name}.h is in two of TASKS\' groups')
+            if name not in stems:
+                raise SystemExit(f'llms.py: TASKS names wgf_{name}.h, which isn\'t a public header')
+            place[name] = at
+    missing = sorted(stems - set(place))
+    if missing:
+        raise SystemExit('llms.py: place in TASKS (what a game does with it): ' + ', '.join(f'wgf_{m}.h' for m in missing))
+    return place
+
+
+def header_leads(api):
+    """Each header's comments that may state what it is for, each (which, its first sentence):
+    its overview, its first documented enum's, and its first documented call's."""
+    leads = {}
+    for header, text in api.overviews.items():
+        leads.setdefault(header, []).append(('overview', first_sentence(text)))
+    seen = set()
+    for e in api.enums.values():
+        if e.doc and (e.header, 'enum') not in seen:
+            seen.add((e.header, 'enum'))
+            leads.setdefault(e.header, []).append(('enum', first_sentence(e.doc)))
+    for f in api.functions.values():
+        if f.doc and (f.header, 'call') not in seen:
+            seen.add((f.header, 'call'))
+            leads.setdefault(f.header, []).append(('call', first_sentence(f.doc)))
+    return leads
+
+
+def purpose(typed, doc, leads, stem):
+    """What a type is for, in a line: its own doc's first sentence, unless that only states what
+    kind of handle it is ("A voice is an object.") or it doesn't have one. Then the first of its
+    header's comments (header_leads) that names it or its header ("Voices: a voice is one playing
+    of a sound."); and for the type its header is named for, the header's overview, or a comment
+    that states a thing ("A joint: ..."), not what a call does."""
+    line = first_sentence(doc)
+    if line and not line.endswith((' is an object.', ' is a resource.', ', a resource.')):
+        return line
+    words = {typed.lower(), typed.lower().rstrip('y'), stem.replace('_', '')}  # "Buses:", "A body:"
+    for _, lead in leads:
+        head = lead[:max(len(w) for w in words) + 12].lower().replace(' ', '')
+        if any(w in head for w in words):
+            return lead
+    if typed.lower() == stem.replace('_', ''):
+        for which, lead in leads:
+            if which == 'overview' or lead.startswith(('A ', 'An ')):
+                return lead
+    return line
+
+
+def js_example_doc(path):
+    """A JS example's own comment: the // lines its main.js starts with."""
+    lines = []
+    for line in path.read_text(encoding='utf-8').splitlines():
+        if not line.startswith('//'):
+            break
+        lines.append(line[2:].strip())
+    return ' '.join(lines)
+
+
+def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=None, guide_link=None,
+          full_link=None):
+    """The index's text for the API `api` (headers.read's), grouped by what a game does (TASKS):
+    type_link(name), example_link(name) for a C example, js_example_link(name) for a JS one, and
+    readme_link (the JS binding's README, which states what its runtime provides) are the links;
+    guide_link and full_link are the medium and the full files\', where they are written beside it;
     `root` is the checkout whose examples it reads."""
     binding = mapping.Binding(api)
     members, enum_types = {}, {typed: cname for cname, typed in binding.enums.items()}
-    layers = {}
+    place, groups, header_of, leads = task_of(api), {}, {}, header_leads(api)
     for f in binding.functions:
         if f.name in mapping.SKIPPED:
             continue
@@ -75,12 +203,23 @@ def index(api, type_link, example_link, readme_link, root=ROOT):
         except mapping.MapError:
             continue
         if typed not in members:
-            layers.setdefault(layer_of(f.header), []).append(typed)
+            groups.setdefault(place[stem_of(f.header)], []).append(typed)
+            header_of[typed] = f.header
         members.setdefault(typed, []).append(member)
     for typed, cname in enum_types.items():
         if typed not in members:
-            layers.setdefault(layer_of(api.enums[cname].header), []).append(typed)
+            groups.setdefault(place[stem_of(api.enums[cname].header)], []).append(typed)
     class_docs = binding.class_docs()
+    for _, _, types, _ in HOW:
+        for typed in types:
+            if typed not in members and typed not in enum_types:
+                raise SystemExit(f'llms.py: HOW names {typed}, which isn\'t a type of the typed layer')
+    for _, how, _, _ in HOW:  # each `Type.member` a worked line names exists
+        for word in how.split('`')[1::2]:
+            name = word.split('(')[0]
+            typed, _, member = name.partition('.')
+            if member and typed in members and member not in members[typed]:
+                raise SystemExit(f'llms.py: HOW names {name}, which the typed layer doesn\'t have')
     lines = ['# libwgf', '',
              '> libwgf is a C framework for games, natively and on the web. This is its JS binding\'s typed layer, '
              '`wgf-typed.js` (`import { Actor, Window, attach } from "./wgf-typed.js";`), with TypeScript\'s declarations '
@@ -89,31 +228,105 @@ def index(api, type_link, example_link, readme_link, root=ROOT):
              'an object of its values (`KeyboardKey.SPACE`). An application creates the web host (`createWgfHost` from '
              '`./wgf-host.js`), attaches the binding to it (`attach(host)`), and starts with '
              '`App.run(init, tick, frame, shutdown)`.', '',
-             'Each line names a type, links its page (every call there with its doc comment), and states what it is '
-             'for. Read the types a task needs, and the C examples for how the calls fit together: the names are the C '
-             'calls\' own (`wgf_sprite_set_texture` is `Sprite.setTexture`).', '',
-             '## runtime (the binding\'s own)', '',
-             f'- [the JS binding]({readme_link}): creating the host and attaching to it, `App.run`, a behavior (a '
-             'class extending `Behavior` on an actor), vectors filled in place, and what a release trims.']
-    for layer in (name for name in layer_order() if name in layers):
-        lines += ['', f'## {layer}: {LAYER_ROLES.get(layer, "")}', '']
-        said = set()
-        for typed in sorted(layers[layer]):
+             'This is the index: what libwgf has, by what a game does with it. Look here before writing something a '
+             'game usually needs; it is likely a call. Each line names a type, links its page (every call there with '
+             'its doc comment), and states what it is for. The names are the C calls\' own (`wgf_sprite_set_texture` is '
+             '`Sprite.setTexture`).', '']
+    if guide_link:
+        lines.append(f'- [The guides]({guide_link}): starting a game, the `wgf` tool, behaviors, scene files, autopilot '
+                     'files, and a release, in one file.')
+    if full_link:
+        lines.append(f'- [Everything]({full_link}): this index, the guides, and every type\'s calls with their '
+                     'comments, in one file.')
+    lines.append(f'- [The JS binding]({readme_link}): creating the host and attaching to it, `App.run`, a behavior (a '
+                 'class extending `Behavior` on an actor), vectors filled in place, and what a release trims.')
+    lines += ['', '## How do I...', '']
+    for task, how, types, example in HOW:
+        links = ', '.join(f'[{t}]({type_link(t)})' for t in types)
+        shown = f' Example: [{example}]({example_link(example)}).' if example else ''
+        lines.append(f'- **{task}**: {how}. {links}.{shown}')
+    for at, (title, _) in enumerate(TASKS):
+        if at not in groups:
+            continue
+        lines += ['', f'## {title}', '']
+        said, enums = set(), []
+        for typed in sorted(groups[at]):
             if typed in enum_types:
-                cname = enum_types[typed]
-                line = first_sentence(api.enums[cname].doc or '')
-                values = 'its values ' + listed([short for short, _, _ in mapping.enum_members(binding, cname)])
-                line = f'{line} An enum, {values}.' if line and line not in said else f'An enum, {values}.'
-            else:
-                line = first_sentence(class_docs.get(typed) or '')
-                calls = listed(members.get(typed, []))
-                line = line if line and line not in said else f'Calls: {calls}.'
+                enums.append(typed)
+                continue
+            line = purpose(typed, class_docs.get(typed) or '', leads.get(header_of[typed], []), stem_of(header_of[typed]))
+            calls = listed(members.get(typed, []))
+            line = line if line and line not in said else f'Calls: {calls}.'
             said.add(line)
             lines.append(f'- [{typed}]({type_link(typed)}): {line}')
-    lines += ['', '## examples, in C', '']
+        if enums:
+            lines.append('- Enums: ' + ', '.join(f'[{t}]({type_link(t)})' for t in enums) + '.')
+    if js_example_link:
+        lines += ['', '## Examples, in JS', '']
+        for example in sorted(p for p in (root / 'examples' / 'js').iterdir() if (p / 'main.js').exists()):
+            line = first_sentence(js_example_doc(example / 'main.js'))
+            lines.append(f'- [{example.name}]({js_example_link(example.name)}): {line}')
+    lines += ['', '## Examples, in C (the same calls, under their C names)', '']
     for example in sorted(p for p in (root / 'examples' / 'c').iterdir() if (p / 'main.c').exists()):
         lines.append(f'- [{example.name}]({example_link(example.name)}): {first_sentence(example_doc(example / "main.c"))}')
     return '\n'.join(lines) + '\n'
+
+
+GUIDES = [  # the medium file: (the file, a section's heading or None for the whole file, its title there)
+    ('bindings/js/README.md', None, 'The JS binding: the host, the typed layer, behaviors, a release'),
+    ('templates/js/README.md', None, 'A game\'s folder, as `wgf new` creates it'),
+    ('docs/BUILDING.md', 'Games: the `wgf` tool', 'The `wgf` tool, autopilot files, and scene files')]
+
+
+def section(text, heading):
+    """A Markdown file's `## heading` section, its subsections with it, without the heading's
+    line; None where the file doesn't have it."""
+    lines, out, inside, fenced = text.splitlines(), [], False, False
+    for line in lines:
+        if line.startswith('```'):
+            fenced = not fenced
+        if not fenced and line.startswith('## '):
+            if inside:
+                break
+            inside = line[3:].strip() == heading
+            continue
+        if inside:
+            out.append(line)
+    return '\n'.join(out).strip() if inside or out else None
+
+
+def deeper(text):
+    """Markdown whose headings are each a level deeper, outside its code blocks: a file's `#`
+    becomes `##` under the guides' own title."""
+    out, fenced = [], False
+    for line in text.splitlines():
+        if line.startswith('```'):
+            fenced = not fenced
+        out.append('#' + line if not fenced and line.startswith('#') else line)
+    return '\n'.join(out)
+
+
+def guides(root=ROOT):
+    """The medium file's text: the guides a game's developer reads (GUIDES), whole, without the
+    reference. Fails naming a file or a section that is gone."""
+    parts = ['# libwgf: the guides', '',
+             '> How a game on libwgf is started, written, checked, and released, from libwgf\'s own docs: the JS '
+             'binding, a game\'s folder, the `wgf` tool, autopilot files, and the scene file format. What libwgf '
+             'has, a line a type, is the index (llms.txt); every call with its comment is the full file '
+             '(llms-full.txt).']
+    for file, heading, title in GUIDES:
+        path = root / file
+        if not path.exists():
+            raise SystemExit(f'llms.py: GUIDES names {file}, which is gone')
+        text = path.read_text(encoding='utf-8')
+        if heading is not None:
+            text = section(text, heading)
+            if text is None:
+                raise SystemExit(f'llms.py: GUIDES names "{heading}" in {file}, which doesn\'t have that section')
+        else:
+            text = '\n'.join(line for line in text.splitlines() if not line.startswith('# ')).strip()  # its own title
+        parts += ['', f'## {title}', '', f'From `{file}`.', '', deeper(text) if heading is None else text]
+    return '\n'.join(parts) + '\n'
 
 
 def index_c(api, header_link, example_link, root=ROOT):

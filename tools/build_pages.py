@@ -14,7 +14,8 @@ that doesn't build fails the site (the browser check runs them; this doesn't aga
 JS examples (examples/js/<name>/) are built with a trimmed host, to <out>/examples/js/<name>/;
 the launcher's examples.json then lists both by language, and it offers a language beside
 the example. The API
-reference is tools/gen_apidoc.py's, at <out>/api/. The site (default build/pages/) is the
+reference is tools/gen_apidoc.py's, at <out>/api/, with the docs for agents (llms.txt, the index,
+also at the site's root; llms-medium.txt and llms-full.txt). The site (default build/pages/) is the
 games at <out>/<game>/, those, and an index.html linking them, what
 .github/workflows/pages.yml deploys. --no-games, --no-examples, and --no-api leave a part
 out, for a quicker look at the rest. Standard library only.
@@ -144,7 +145,14 @@ def build_api(out):
     """The API reference at <out>/api/: whether it was written."""
     print('== api', flush=True)
     done = subprocess.run([sys.executable, str(ROOT / 'tools' / 'gen_apidoc.py'), '--out', str(out / 'api')])
-    return done.returncode == 0
+    if done.returncode != 0:
+        return False
+    # the index for agents at the site's root too, where one is looked for (llmstxt.org), its
+    # links those of api/'s
+    index = (out / 'api' / 'llms.txt').read_text(encoding='utf-8')
+    (out / 'llms.txt').write_text(index.replace('](js/', '](api/js/').replace('](llms-', '](api/llms-'),
+                                  encoding='utf-8')
+    return True
 
 
 def main():

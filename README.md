@@ -6,6 +6,7 @@ It is done when it ships three games ([SPEC.md](docs/SPEC.md)): Asteroids, a cha
 
 ## Docs
 
+- For an agent writing a game: <https://whirlinggizmo.github.io/libwgf/llms.txt>, the index of what libwgf has, by what a game does with it, which links the guides (`llms-medium.txt`) and everything in one file (`llms-full.txt`).
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): how libwgf works: its layers and modules, handles, resources and tasks, the runtime.
 - [BUILDING.md](docs/BUILDING.md): building and testing on each platform, what to install, and every tool.
 - [docs/CONVENTIONS.md](docs/CONVENTIONS.md): the rules for changing libwgf.

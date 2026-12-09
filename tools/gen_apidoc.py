@@ -20,8 +20,10 @@ the bindings apply it, or, where that is a member's above it on the page, a link
                      member's TypeScript signature (the handle first, as the raw call accepts it)
                      and its raw name (wgf.js), for plain JS and TypeScript alike
 
-llms.txt, at the root, is an index for agents (tools/llms.py's): a line a type of the typed
-JS layer, by layer, and a line a C example, each linking its page or its source.
+llms.txt, at the root, is an index for agents (tools/llms.py's, as PixiJS's): a line a type of
+the typed JS layer, by what a game does with it, and a line an example, each linking its page or
+its source. llms-medium.txt is the guides a game's developer reads, whole; llms-full.txt the
+index, the guides, and every type's calls with their docs, as text.
 
 The root's index.html opens the two and searches every one of them by name, in the page,
 without a server (api-index.json); each language's index searches its own. The out directory
@@ -416,6 +418,34 @@ class Reference:
         return sum(len(e) for _, e in groups)
 
 
+def reference_text(ref):
+    """The typed JS layer's reference as Markdown, for the full file: a type a heading, by
+    name, each member its TypeScript signature and its doc, each enum its values."""
+    out = ['# libwgf: every type of the typed JS layer', '']
+    for typed in sorted(set(ref.members) | set(ref.enum_types)):
+        out += [f'## {typed}', '']
+        if typed in ref.enum_types:
+            cname = ref.enum_types[typed]
+            doc = ' '.join((ref.api.enums[cname].doc or '').split())
+            out += ([doc, ''] if doc else []) + [f'An enum (`{cname}`): ' + ', '.join(
+                f'`{typed}.{short}` = {v}' for short, v, _ in mapping.enum_members(ref.binding, cname)) + '.', '']
+            continue
+        if ref.class_docs.get(typed):
+            out += [ref.class_docs[typed].strip(), '']
+        said = {}
+        for f in ref.members.get(typed, []):
+            _, member, _ = ref.placed[f.name]
+            params, ret = ts_signature(ref.emitter, f)
+            doc = (f.doc or ref.docs.get(f.name, '')).strip()
+            out += [f'### {typed}.{member}', '', '```ts', f'{typed}.{member}({params}): {ret}', '```', '']
+            if doc and doc in said:
+                out += [f'See `{typed}.{said[doc]}`, above.', '']
+            elif doc:
+                said[doc] = member
+                out += [doc, '']
+    return '\n'.join(out)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--out', type=Path, default=ROOT / 'build' / 'apidoc')
@@ -446,9 +476,14 @@ def main():
     (out / 'index.html').write_text(page('libwgf API', nav, body, 'api.css', 'api.js'), encoding='utf-8')
     (out / 'api-index.json').write_text(json.dumps(ref.index, separators=(',', ':')), encoding='utf-8')
     source = f'{REPOSITORY}/blob/main/'
-    (out / 'llms.txt').write_text(llms.index(
+    index = llms.index(
         api, lambda name: f'js/{name}.html', lambda name: source + f'examples/c/{name}/main.c',
-        source + 'bindings/js/README.md'), encoding='utf-8')
+        source + 'bindings/js/README.md', js_example_link=lambda name: source + f'examples/js/{name}/main.js',
+        guide_link='llms-medium.txt', full_link='llms-full.txt')
+    guides = llms.guides()
+    (out / 'llms.txt').write_text(index, encoding='utf-8')
+    (out / 'llms-medium.txt').write_text(guides, encoding='utf-8')
+    (out / 'llms-full.txt').write_text('\n'.join((index, guides, reference_text(ref))), encoding='utf-8')
     (out / 'api.css').write_text(CSS, encoding='utf-8')
     (out / 'api.js').write_text(JS, encoding='utf-8')
     names = sum(1 for i in ref.index if i['lang'] == 'c')
