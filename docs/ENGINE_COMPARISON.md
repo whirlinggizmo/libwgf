@@ -4,7 +4,7 @@ For a game developer choosing an engine, and for Rob deciding where libwgf stand
 
 Where each engine's side comes from:
 
-- **libwgf** comes from ARCHITECTURE.md and ROADMAP.md, as of 2026-12-07.
+- **libwgf** comes from ARCHITECTURE.md and ROADMAP.md, as of 2026-12-08.
 - **Defold** is 1.14.1, read from its manuals and its source on 2026-12-07. Its code isn't copied into libwgf (its license is Apache 2.0 with a clause that stops an engine derived from it from being sold).
 - **Godot** is 4.x, from its documentation. It wasn't checked against Godot's source; its size and its robots frame were measured (4.7).
 - **helix-raylib** was read from helix's own docs (`../helix`: engines/raylib/README.md and api/, libs/*/README.md, docs/PLATFORM.md, docs/benchmarks.md) on 2026-11-27 and checked by helix's session; it is helix's pushed main unless a line states otherwise.
@@ -190,13 +190,13 @@ One row a feature, one column an engine; the rows are every feature any of the f
 |---|---|---|---|---|
 | **Objects** | actors in trees under layers; enabled, visible, paused | game objects with components in collections | nodes in scenes | none: the game's own |
 | **Behaviors** | components and their systems; behaviors (a game's code on actors, by name) | scripts on game objects; messages by URL | scripts on nodes; signals | none |
-| **Scene files and prefabs** | text scene files, prefabs spawned | collections, factories, collection proxies | scenes instanced | none |
+| **Scene files and prefabs** | text scene files, prefabs spawned; a file's lines are any actor kind (cameras and lights among them), components, and behaviors; a glTF file's nodes addressed by path; collider layers by name | collections, factories, collection proxies | scenes instanced | none |
 | **Picking** | the topmost 2D actor (texel-accurate), a ray against a 3D layer; hover and press | ray casts in physics | input events on objects, ray casts | raylib's ray tests |
 | **Navigation** | none (ROADMAP: milestone 3) | none | NavigationServer 2D and 3D: navmeshes, avoidance | none |
 | **Timers** | on the tick clock, ended with their owner | `timer` | Timer, `create_timer` | none |
 | **Events** | triggers, polled events | messages by URL | signals | none |
 | **Time** | a tick clock, a time scale, suspended and paused trees | a collection proxy's time step, `fixed_update` | process modes, a time scale, physics ticks | none |
-| **Scenes in a stack** | the stage: a stack of scenes, with transitions and a loading scene | collection proxies | scene changes | none |
+| **Scenes in a stack** | the stage: a stack of scenes, with transitions and a loading scene; a whole scene (its layers, cameras, lights, and settings) made from one file | collection proxies | scene changes | none |
 | **Cameras that follow** | follow (2D and 3D: chase, fixed, orbit), fly (free, first person) | none | Camera2D's smoothing and limits; none in 3D | raylib's camera modes |
 | **Random numbers** | seeded PCG32, the same on every platform; a game's own generators | Lua's `math.random` | RandomNumberGenerator | raylib's `GetRandomValue` |
 
@@ -207,7 +207,8 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | **Loading** | on create, prepared on workers natively; a per-frame budget | built into archives; loaded with collections | ResourceLoader, threaded loads | the Assets extra: async |
 | **Compressed textures** | KTX: BC7, ASTC, ETC2 | Basis Universal, ASTC; texture profiles | VRAM compression (S3TC, BPTC, ETC2, ASTC), Basis Universal | none |
 | **Saves** | `user:` files | `sys.save` and `sys.load` | `user://` files, ConfigFile | per company and product |
-| **Downloads and content updates** | fetched and cached on the web; manifests, groups; natively an application's download hook (ROADMAP) | live update: archives mounted at run time | PCK files loaded at run time | the Assets extra's hosts and cache |
+| **Resources freed** | counted references; a resource created while a scene is on top is freed with that scene, without a release | counted; a collection's resources freed as its proxy unloads | counted (RefCounted), freed with the last reference | the game's own unloads |
+| **Downloads and content updates** | fetched and cached; manifests, groups; a file made local with the files it names (a scene file's, a glTF file's, a map's); on the web the browser's fetch, on Windows, Linux, and Android the system's HTTP client; macOS an application's download hook (ROADMAP) | live update: archives mounted at run time | PCK files loaded at run time | the Assets extra's hosts and cache |
 | **Encrypted archives** | none | an encryption plugin | PCK encryption | none |
 | **Feature stripping** | automatic: an application links only the parts it calls | an app manifest, by hand | export templates built without modules | per adapter |
 
@@ -215,7 +216,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
-| **HTTP** | on the web, the browser's; natively, the application's download hook (ROADMAP: downloads natively) | `http.request` | HTTPRequest, HTTPClient | helix's HTTP adapter |
+| **HTTP** | none as a call: downloads of files alone (the row above) | `http.request` | HTTPRequest, HTTPClient | helix's HTTP adapter |
 | **Sockets** | none | LuaSocket (TCP, UDP) | TCP, UDP, ENet | an adapter |
 | **WebSockets** | none | extension | WebSocketPeer | not documented |
 | **Multiplayer** | none (ROADMAP: milestone 3) | none | RPCs, synchronizers, spawners, WebRTC | none |
