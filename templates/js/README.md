@@ -9,7 +9,7 @@ wgf autopilot autopilot/smoke.autopilot   # an autopilot run, headless under nod
 wgf export --web            # export/web: a static folder, the host and binding trimmed to what its modules call, smoke-tested
 ```
 
-An agent writing this game reads libwgf's index first, <https://whirlinggizmo.github.io/libwgf/llms.txt>: what libwgf has, by what a game does with it, so that what a game usually requires is called and not written again.
+An agent writing this game reads libwgf's index first, <https://whirlinggizmo.github.io/libwgf/llms.txt>: what libwgf has, by what a game does with it, so that what a game usually requires is called and not written again. `AGENTS.md` states so for an agent (`CLAUDE.md` includes it), and `.claude/skills/` contains the steps for a game's repeated work: starting it, an actor with a behavior, a scene file, a scene, and checking and exporting.
 
 It runs in a page, or headless under node on libwgf's headless web host (`wgf run --headless`, `wgf autopilot`, `wgf dump`): it doesn't have a desktop build. `src/` contains its modules, copied as they are beside libwgf's web host (`wgf-host.js` and `.wasm`) and the JS binding (`wgf.js`, and its typed layer, `wgf-typed.js`); `src/main.js` is the one the page loads. The binding's types are libwgf's `bindings/js/wgf-typed.d.ts`, for an editor that reads them.
 
