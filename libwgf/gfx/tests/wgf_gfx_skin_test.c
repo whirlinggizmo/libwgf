@@ -38,7 +38,9 @@
  * one weighting a joint the skin hasn't: that joint dropped and the vertex's weights made to sum
  * to 1 again; the other triangle rigid, drawn first and apart, but in the file's order, all
  * blended, when the part is see-through. And the box around a joint's sphere posed by a sheared
- * matrix. */
+ * matrix. A third ("keys"): a quarter turn between two keys, slerped (nlerp is 0.9 degrees off at
+ * its quarter); a place in small units moving a little, kept; one in large units barely moving,
+ * kept as one key. */
 
 static int failures;
 
@@ -101,6 +103,10 @@ static int make_bin(unsigned char *bin)
                                                    1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
     static const float stray_weights[24] = {0.5f, 0.25f, 0.25f, 0, 1, 0, 0, 0, 1, 0, 0, 0,             /* 472 */
                                             1,    0,     0,     0, 1, 0, 0, 0, 1, 0, 0, 0};
+    /* "keys": a quarter turn about z; 0.5 to 0.55 thousandths up; 1000 to 1000.05 up */
+    static const float quarter_turn[8] = {0, 0, 0, 1, 0, 0, S2, S2};                           /* 568 */
+    static const float small_places[6] = {0, 0.0005f, 0, 0, 0.00055f, 0};                     /* 600 */
+    static const float large_places[6] = {0, 1000.0f, 0, 0, 1000.05f, 0};                     /* 624 */
     memcpy(bin + 0, positions, sizeof(positions));
     memcpy(bin + 36, joints, sizeof(joints));
     memcpy(bin + 48, weights, sizeof(weights));
@@ -114,7 +120,10 @@ static int make_bin(unsigned char *bin)
     memcpy(bin + 376, stray_positions, sizeof(stray_positions));
     memcpy(bin + 448, stray_joints, sizeof(stray_joints));
     memcpy(bin + 472, stray_weights, sizeof(stray_weights));
-    return 568;
+    memcpy(bin + 568, quarter_turn, sizeof(quarter_turn));
+    memcpy(bin + 600, small_places, sizeof(small_places));
+    memcpy(bin + 624, large_places, sizeof(large_places));
+    return 648;
 }
 
 #define ACCESSOR_LIST \
@@ -135,10 +144,13 @@ static int make_bin(unsigned char *bin)
     "{\"bufferView\":0,\"byteOffset\":376,\"componentType\":5126,\"count\":6,\"type\":\"VEC3\",\"min\":[0,0,0]," \
     "\"max\":[3,1,0]}," \
     "{\"bufferView\":0,\"byteOffset\":448,\"componentType\":5121,\"count\":6,\"type\":\"VEC4\"}," \
-    "{\"bufferView\":0,\"byteOffset\":472,\"componentType\":5126,\"count\":6,\"type\":\"VEC4\"}]}"
+    "{\"bufferView\":0,\"byteOffset\":472,\"componentType\":5126,\"count\":6,\"type\":\"VEC4\"}," \
+    "{\"bufferView\":0,\"byteOffset\":568,\"componentType\":5126,\"count\":2,\"type\":\"VEC4\"}," \
+    "{\"bufferView\":0,\"byteOffset\":600,\"componentType\":5126,\"count\":2,\"type\":\"VEC3\"}," \
+    "{\"bufferView\":0,\"byteOffset\":624,\"componentType\":5126,\"count\":2,\"type\":\"VEC3\"}]}"
 
 #define ACCESSORS \
-    "\"buffers\":[{\"byteLength\":568}],\"bufferViews\":[{\"buffer\":0,\"byteLength\":568}],"           \
+    "\"buffers\":[{\"byteLength\":648}],\"bufferViews\":[{\"buffer\":0,\"byteLength\":648}],"           \
     "\"accessors\":["                                                                                       \
     ACCESSOR_LIST
 
@@ -217,6 +229,18 @@ static const char json_stray[] =
     "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":10,\"JOINTS_0\":11,\"WEIGHTS_0\":12}}]}],"
     ACCESSORS;
 
+/* "keys": three nodes, one clip of three linear channels over 1 s (accessor 6's times): a's
+   quarter turn (13), b's small place (14), c's large one (15). */
+static const char json_keys[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,1,2]}],"
+    "\"nodes\":[{\"name\":\"a\"},{\"name\":\"b\"},{\"name\":\"c\"}],"
+    "\"animations\":[{\"name\":\"keys\",\"channels\":["
+    "{\"sampler\":0,\"target\":{\"node\":0,\"path\":\"rotation\"}},"
+    "{\"sampler\":1,\"target\":{\"node\":1,\"path\":\"translation\"}},"
+    "{\"sampler\":2,\"target\":{\"node\":2,\"path\":\"translation\"}}],"
+    "\"samplers\":[{\"input\":6,\"output\":13},{\"input\":6,\"output\":14},{\"input\":6,\"output\":15}]}],"
+    ACCESSORS;
+
 static void settle_reload(wgf_mesh_t mesh)
 {
     const double start = wgf_time_get_seconds();
@@ -227,7 +251,7 @@ static void settle_reload(wgf_mesh_t mesh)
 static void write_glb(const char *path, const char *text)
 {
     static unsigned char glb[8192];
-    unsigned char bin[640];
+    unsigned char bin[768];
     const int bin_size = make_bin(bin);
     const size_t text_size = strlen(text);
     const unsigned int json_size = (unsigned int)((text_size + 3) & ~3u);
@@ -279,6 +303,7 @@ int main(void)
     write_glb("models/arm.glb", json);
     write_glb("models/clips.glb", clips_json);
     write_glb("models/stray.glb", json_stray);
+    write_glb("models/keys.glb", json_keys);
     wgf_platform_priv_set_size(640, 480);
     expect(wgf_gfx_priv_start(), "gfx starts");
     layer = wgf_layer3d_create();
@@ -666,6 +691,31 @@ int main(void)
         wgf_gfx_priv_layer3d_sphere_box(&sheared, wgf_vec3_make(0, 0, 0), 1.0f, &lo, &hi);
         expect(near(hi.x, sqrtf(2.0f)) && near(lo.x, -sqrtf(2.0f)) && near(hi.y, 0.1f) && near(hi.z, 1.0f),
                "the sheared sphere's box: x reaches the square root of 2, past its longest column's 1.005");
+    }
+
+    /* keys far apart slerped; a channel the same within its own numbers' ten-thousandth */
+    {
+        const wgf_mesh_t keys_mesh = wgf_mesh_create("models/keys.glb");
+        const wgf_actor_t keys = wgf_model_create(keys_mesh);
+        const wgf_gfx_priv_mesh_record_t *record;
+        const wgf_gfx_priv_mesh_channel_t *channels;
+        settle(keys_mesh);
+        record = wgf_gfx_priv_mesh_record(keys_mesh);
+        channels = record != NULL && record->animation_count == 1 && record->animations[0].channel_count == 3
+                       ? record->animations[0].channels
+                       : NULL;
+        expect(channels != NULL && channels[0].slerp && channels[0].key_count == 2,
+               "a quarter turn between two keys: slerped");
+        expect(channels != NULL && channels[1].key_count == 2 && !channels[1].slerp,
+               "a place in small units moving a twentieth of a thousandth: kept, not one key");
+        expect(channels != NULL && channels[2].key_count == 1,
+               "a place in large units moving a twentieth: the same within its ten-thousandth, one key");
+        expect(wgf_model_play_animation(keys, 0, 0.0f) && wgf_model_set_animation_time(keys, 0.25f),
+               "played at a quarter of its turn");
+        expect(fabsf(wgf_actor_get_rotation(wgf_actor_find(keys, "a")).z - 0.39269908f) < 1e-3f,
+               "turned an eighth of a half turn, as slerp turns (nlerp: 0.9 degrees short)");
+        wgf_actor_destroy(keys, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(keys_mesh);
     }
 
     /* refusals */

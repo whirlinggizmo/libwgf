@@ -211,7 +211,8 @@ static void free_animation(animation_t *anim)
 /* ------------------------------------------------------------ sampling ---- */
 
 /* Channel `c` at `t` seconds into `out` (3 floats, or a rotation's 4): before its first key
- * the first, after its last the last; between, linear (a rotation the shorter way, nlerped), the key
+ * the first, after its last the last; between, linear (a rotation the shorter way, nlerped, or
+ * slerped where the loader found two keys far apart), the key
  * before (STEP), or glTF's cubic Hermite spline through its tangents. `hint` is a key to try
  * before searching: the key before `t` in the channel sampled last. A clip's channels usually
  * share their key times, so the hint mostly saves the search. It is left at this channel's key. */
@@ -254,9 +255,14 @@ static void sample(const wgf_gfx_priv_mesh_channel_t *c, float t, float out[4], 
                 for (k = 0; k < comp; k++) {
                     out[k] = h00 * a[k] + h10 * dt * out_tangent[k] + h01 * b[k] + h11 * dt * in_tangent[k];
                 }
+            } else if (comp == 4 && c->slerp) { /* keys far apart: turned evenly */
+                const wgf_quat_t q = wgf_quat_slerp(wgf_quat_make(a[0], a[1], a[2], a[3]),
+                                                    wgf_quat_make(b[0], b[1], b[2], b[3]), u);
+                out[0] = q.x, out[1] = q.y, out[2] = q.z, out[3] = q.w;
             } else if (comp == 4) {
-                /* nlerp: between a clip's keys (a few hundredths of a second apart) it is slerp to the
-                   eye, without its trigonometry. Made unit with one reciprocal, not four divides. */
+                /* nlerp: between keys close together (the loader slerps a channel with keys far
+                   apart) it is slerp to the eye, without its trigonometry. Made unit with one
+                   reciprocal, not four divides. */
                 const float sign = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0.0f ? -1.0f : 1.0f;
                 float length;
                 for (k = 0; k < 4; k++) out[k] = a[k] + (b[k] * sign - a[k]) * u;

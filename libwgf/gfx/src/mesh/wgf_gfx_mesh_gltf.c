@@ -683,6 +683,7 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
             const cgltf_animation_sampler *sampler = from->sampler;
             wgf_gfx_priv_mesh_channel_t *channel = &animation->channels[animation->channel_count];
             bool cubic, ordered = true;
+            float tolerance = 0.0f; /* how near two keys are the same (set below for a linear or step channel) */
             int comp, k, path;
             if (from->target_path == cgltf_animation_path_type_translation) path = WGF_GFX_PRIV_MESH_PATH_TRANSLATION;
             else if (from->target_path == cgltf_animation_path_type_rotation) path = WGF_GFX_PRIV_MESH_PATH_ROTATION;
@@ -746,19 +747,41 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
                 animation->duration = channel->times[channel->key_count - 1];
             }
             /* A channel whose keys are all the same is kept as its first key alone, so it is copied
-               each frame, not interpolated. A key is the same when each of its numbers is within
-               0.0001 of the first key's: an exporter's keys for a bone that doesn't move differ by
-               that little. Most of a clip's channels are such, where a rig's bones only turn. The
-               clip's length was read from the channel's last key above. */
+               each frame, not interpolated. A key is the same when each of its numbers is within a
+               ten-thousandth of the first key's, measured against the channel's largest number (a
+               rotation's against 1): an exporter's keys for a bone that doesn't move differ by that
+               little, in a model's units whatever they are, and a model scaled later scales them
+               alike. Most of a clip's channels are such, where a rig's bones only turn. The clip's
+               length was read from the channel's last key above. */
+            if (!cubic) {
+                float largest = 1.0f;
+                if (path != WGF_GFX_PRIV_MESH_PATH_ROTATION) {
+                    largest = 0.0f;
+                    for (k = 0; k < channel->key_count * comp; k++) largest = fmaxf(largest, fabsf(channel->values[k]));
+                }
+                tolerance = 1e-4f * largest;
+            }
             if (!cubic && channel->key_count > 1) {
                 bool same = true;
                 int v;
                 for (k = comp; same && k < channel->key_count * comp; k += comp) {
                     for (v = 0; same && v < comp; v++) {
-                        same = fabsf(channel->values[k + v] - channel->values[v]) <= 1e-4f;
+                        same = fabsf(channel->values[k + v] - channel->values[v]) <= tolerance;
                     }
                 }
                 if (same) channel->key_count = 1;
+            }
+            /* Between two keys a rotation is nlerped, slerp to the eye where keys are close (an
+               exporter's, sampled at 30 or 60 a second): at most 0.03 degrees off up to 30 degrees
+               apart. A channel with two keys further apart than that (sparse keys set by hand) is
+               slerped instead, which turns evenly and exactly (0.11 degrees off nlerped at 45, 0.9
+               at 90). Chosen here, once. */
+            if (path == WGF_GFX_PRIV_MESH_PATH_ROTATION && channel->interpolation == WGF_GFX_PRIV_MESH_LERP_LINEAR) {
+                for (k = 1; !channel->slerp && k < channel->key_count; k++) {
+                    const float *a = &channel->values[(size_t)(k - 1) * 4u], *b = &channel->values[(size_t)k * 4u];
+                    /* cos(15 degrees): half the angle between them, as a unit quaternion's dot holds it */
+                    channel->slerp = fabsf(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]) < 0.96592583f;
+                }
             }
             if (!cubic && channel->key_count == 1) {
                 const wgf_gfx_priv_mesh_node_t *rest = &mesh->nodes[channel->node];
@@ -775,7 +798,7 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
                     const wgf_vec3_t t = path == WGF_GFX_PRIV_MESH_PATH_TRANSLATION ? rest->position : rest->scale;
                     r[0] = t.x, r[1] = t.y, r[2] = t.z;
                 }
-                for (i = 0; i < comp; i++) at_rest = at_rest && fabsf(v[i] * sign - r[i]) <= 1e-4f;
+                for (i = 0; i < comp; i++) at_rest = at_rest && fabsf(v[i] * sign - r[i]) <= tolerance;
                 channel->at_rest = at_rest;
             }
             mesh->animated[channel->node] = 1;

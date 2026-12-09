@@ -3411,3 +3411,14 @@ Not measured on the phone (no device over adb): the cofactor is three cross prod
 Tested in `wgf_gfx_skin_test`: a file whose vertex weights a joint its skin of 2 doesn't have (the weights left 2/3 and 1/3); its rigid triangle uploaded first, two draws opaque, one draw see-through, the file-order buffer made once; and the box around a unit sphere posed by a sheared matrix (x reaching the square root of 2, where its longest column is about 1.005). Undoing each fix fails its check.
 
 The other findings, read and not changed here: a channel whose keys are all within 0.0001 of the first kept as one key, whatever the model's units; rotations between keys nlerped, which sparse keys far apart turn unevenly; a frame of more joints than the joint texture holds drawing no skinned part at all; one box for every node showing a skin; and the key hint shared across a clip's channels.
+
+## A channel's keys judged in its own units, and sparse turns slerped (2026-12-09)
+
+The rest of the helix session's skinning findings (Rob's go), two choices of the animation player's made again.
+
+- **One key for a channel that doesn't move.** A channel was kept as its first key when every number was within 0.0001 of the first key's ("Channels that don't change kept as one key"), whatever the model's units: a model in thousandths lost a small motion, and one in thousands kept keys that differ by its exporter's noise. The tolerance is now a ten-thousandth of the channel's largest number (a rotation's, of 1, as before), and a key at its node's rest is judged the same way. Exact equality, the helix session's suggestion, gives up the saving, as measured when the rule was made: only 16 of the robot's dance's 119 such channels are exactly the same. With the new tolerance they are all still found: the robot's three clips keep 119, 112, and 123 of 129 channels as one key, and the woman's 175, 166, and 186 of 186, the same as before.
+- **Turns between keys far apart.** A linear rotation was always nlerped, which is slerp to the eye between keys a few hundredths of a second apart. Between keys far apart it turns unevenly and short of slerp: 0.03 degrees at most up to 30 degrees apart, 0.11 at 45, 0.9 at 90. A channel with two keys more than 30 degrees apart is now slerped, chosen once at load (the channel's `slerp`); the rest are nlerped as before. The robot's dance has 1 such channel of 129, the woman's run 3 of 186.
+
+Tested in `wgf_gfx_skin_test` ("keys"): a quarter turn between two keys slerped (at a quarter of its time, an eighth of a half turn, where nlerp is 0.9 degrees short); a place in thousandths moving a twentieth of a thousandth kept; one at 1000 moving a twentieth kept as one key. Undoing either change fails its checks.
+
+The key hint (a key to try before searching, shared by a clip's channels) is left: it saves the search where channels share key times, as an exporter's usually do, and costs one comparison where they don't.
