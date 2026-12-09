@@ -6,8 +6,8 @@ staging makes"), fresh.
 
 Reads PRESET's build directory from CMakePresets.json and runs `cmake --install` into
 dist/. Every variant is staged into the one tree: what is the same for all of them (include/,
-js/, shaders/, cmake/, web/, tools/, and libwgf-api.json, VERSION, and the licenses at its
-top) is emptied first and written again, so a header that was renamed or removed doesn't
+js/, shaders/, cmake/, web/, tools/, docs/, and libwgf-api.json, VERSION, and the licenses at
+its top) is emptied first and written again, so a header that was renamed or removed doesn't
 linger there; of what differs by variant, only this one's, lib/<platform>/<variant>/. Other
 variants' libraries, and the applications built against them (build/applications/), are retained. Build
 the preset first.
@@ -17,7 +17,10 @@ which CMake builds and installs, and beside it the pinned sokol-shdc it runs, co
 the per-user cache (tools/setup_shdc.py --for <os>-<cpu> places it there; staging never fetches
 it, and reports so where it isn't there). A web variant also stages, in its lib/wasm32/<variant>/,
 the full web host linked from its archive (wgf-host.js and .wasm, every call exported), which
-the JS binding in js/ runs on. An application's export trims its own. Standard library only.
+the JS binding in js/ runs on. An application's export trims its own. docs/ is written here,
+not installed by CMake: the guides to libwgf's file formats (tools/llms.py's formats: scene files
+and autopilot files, each cut whole from docs/BUILDING.md), for a game in any language and a
+binding outside libwgf. Standard library only.
 """
 import argparse
 import os
@@ -28,13 +31,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import jsbinding  # noqa: E402
+import llms  # noqa: E402
 import shdc  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 # what every variant stages alike, emptied and written again by each
-SHARED = ('include', 'js', 'shaders', 'cmake', 'web', 'tools',
+SHARED = ('include', 'js', 'shaders', 'cmake', 'web', 'tools', 'docs',
           'LICENSE', 'THIRD_PARTY_NOTICES.md', 'VERSION', 'libwgf-api.json')
 
 
@@ -75,6 +79,10 @@ def main():
     # --install, so an application linked between the build and the staging wasn't relinked: the
     # staged archive was seen by its build tool as older than the application.
     os.utime(archive)
+    # the guides to the file formats, cut from the docs as they are at this commit
+    (home / 'docs').mkdir(exist_ok=True)
+    for file, text in llms.formats((ROOT / 'VERSION').read_text(encoding='utf-8').strip()).items():
+        (home / 'docs' / file).write_text(text, encoding='utf-8')
     if variants.is_web(name):
         try:
             webhost.build(name, out=lib, stage=False)

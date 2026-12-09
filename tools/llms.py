@@ -343,6 +343,44 @@ def section(text, heading):
     return '\n'.join(out).strip() if inside or out else None
 
 
+FORMATS = [  # what staging writes to docs/: (its file, the file cut from, a `### ` section there, its title)
+    ('scene-files.md', 'docs/BUILDING.md', 'Scene files', 'Scene files: the `wgf-scene` format'),
+    ('autopilot-files.md', 'docs/BUILDING.md', 'Autopilot files', 'Autopilot files: the `wgf-autopilot` format')]
+
+
+def subsection(text, heading):
+    """A Markdown file's `### heading` section, to the next heading of its level or above,
+    without the heading's line; None where the file doesn't have it."""
+    out, inside, fenced = [], False, False
+    for line in text.splitlines():
+        if line.startswith('```'):
+            fenced = not fenced
+        if not fenced and line.startswith(('### ', '## ', '# ')):
+            if inside:
+                break
+            inside = line.startswith('### ') and line[4:].strip() == heading
+            continue
+        if inside:
+            out.append(line)
+    return '\n'.join(out).strip() if inside or out else None
+
+
+def formats(version, root=ROOT):
+    """The guides to libwgf's file formats, which are the same in every language a game is
+    written in: {file name: its text}, each a section cut whole from libwgf's docs (FORMATS), for
+    the staged tree's docs/, where a binding outside libwgf reads them at the version it is
+    pinned to. Fails naming a file or a section that is gone."""
+    out = {}
+    for name, file, heading, title in FORMATS:
+        path = root / file
+        text = subsection(path.read_text(encoding='utf-8'), heading) if path.exists() else None
+        if text is None:
+            raise SystemExit(f'llms.py: FORMATS names "{heading}" in {file}, which doesn\'t have that section')
+        out[name] = (f'# {title}\n\nFrom libwgf {version}\'s `{file}`, "{heading}", as it is there: a file it names '
+                     f'(a tool, another doc) is libwgf\'s repository\'s.\n\n{text}\n')
+    return out
+
+
 def deeper(text):
     """Markdown whose headings are each a level deeper, outside its code blocks: a file's `#`
     becomes `##` under the guides' own title."""

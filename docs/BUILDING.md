@@ -66,6 +66,8 @@ dist/                       ($WGF_HOME)
   tools/trim_host.py       the trim step for an application compiled to JS from another language,
                            with the two modules it imports (hostlink.py, jsbinding.py)
   web/page.html            the page a web application is shown in
+  docs/                    the guides to libwgf's file formats, the same in every language:
+                           scene-files.md and autopilot-files.md, cut from this file at staging
   libwgf-api.json          the API as JSON, for a binding's generator
   VERSION  LICENSE  THIRD_PARTY_NOTICES.md
 ```
