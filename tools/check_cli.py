@@ -108,6 +108,12 @@ def step_new(base, game):
     code, out = wgf(base, 'new', str(game))
     if code == 0:
         return problem('wgf new into a game\'s directory wasn\'t refused', out)
+    project = game / 'wgf.json'  # a key the tool doesn't read: refused by name, before anything is built
+    project.write_text(json.dumps({**data, 'web_budget': 100}))
+    code, out = wgf(game, 'build', '--headless')
+    project.write_text(json.dumps(data, indent='\t') + '\n')
+    if code == 0 or '"web_budget" isn\'t a key of wgf.json' not in out or 'web_budget_kb' not in out:
+        return problem('wgf build: a wgf.json with a key the tool doesn\'t read wasn\'t refused naming it', out)
     said = [line for line in made.splitlines() if 'serve` runs it' in line]
     if not said or not (f'{WGF} serve' in said[0] or ' wgf serve' in said[0] or f'{WGF}.cmd serve' in said[0]):
         return problem('wgf new: its message doesn\'t name a wgf that runs from the game', made)
@@ -124,8 +130,8 @@ def step_new(base, game):
                     return problem(f'wgf.cmd in {shell}: {" ".join(args)} exited {done.returncode}, not {wanted}',
                                    done.stdout)
         shells = '; wgf.cmd from cmd and PowerShell, its exit codes preserved'
-    print(f'check_cli: new: created, named, in JS, its message naming the wgf to run; and a second new into it '
-          f'refused{shells}')
+    print(f'check_cli: new: created, named, in JS, its message naming the wgf to run; a second new into it '
+          f'refused; and a wgf.json with a key the tool doesn\'t read refused by name{shells}')
     return True
 
 

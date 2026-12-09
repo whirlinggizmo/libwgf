@@ -3390,3 +3390,9 @@ Removed: `wgf_scene_file_enable_arcade2d`, `_arcade3d`, `_shadows`, `wgf_physics
 Checked by `wgf_app_enable_test` (each refusal, each enable alone, each query) and `wgf_ecs_unlinked_scene_file_check`, which reads a web link map for every part in an application with a 3D layer that asks all eleven queries. The smoke run fails an example on a logged error, so each of the 56 examples flew without a refusal.
 
 Measured, raw wasm, the baseline written again: 36 of 78 pages the same to the byte; the rest between 914 smaller (the JS physics example; the 3D physics rung 1,264,530 to 1,263,759) and 1,299 larger (ecs-arcade3d 569,273 to 570,572; ecs-platformer 282,972 to 284,091; the model rung 741,581 to 742,185): a refusal's test and its error's text where a part is enabled, the constructors and the old enables gone where it shrank. A first measurement had gfx-particles 7,128 larger and the arcade pages about 2 KB: an emitter's create and an arcade body's calls tested the pointer a scene file reaches them through, so the optimizer kept what applies a scene file's lines in a page that doesn't load one. Each tests a flag of its own now, set by the same enable, and the pointer is written and never read where the reader isn't linked.
+
+## A wgf.json key the tool doesn't read is refused (2026-12-09)
+
+Rob's question: what does a key the `wgf` tool doesn't read do in a game's `wgf.json`? It wasn't looked at. So a stale `"features"` was ignored, and so was a misspelt key: `"web_budget"` for `"web_budget_kb"` meant an export without a budget, and a misspelt `"playthrough"` meant the default file was flown, neither reported.
+
+`Game` (`tools/wgf/game.py`) now refuses a key that isn't among its nine (`KEYS`), naming the key and the nine. A file that isn't an object is refused too. `check_cli`'s `new` step writes a misspelt key into the game it created and requires `wgf build` to fail naming it.

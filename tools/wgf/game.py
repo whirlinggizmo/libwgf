@@ -7,7 +7,8 @@ A game's directory:
                   size budget, gzipped (web_budget_kb), and its playthrough (playthrough: the autopilot
                   file, in its autopilot folder, that libwgf's checks fly;
                   playthrough.autopilot by default; its frame times fly
-                  autopilot/bench.autopilot when it has one)
+                  autopilot/bench.autopilot when it has one); a key other than these
+                  is refused, so a misspelt one isn't read as absent
   src/ assets/ autopilot/
   web/index.html  its page: written once from templates/js/ when it doesn't have one, never
                   overwritten; the game's to change
@@ -41,6 +42,8 @@ import webhost  # noqa: E402
 ROOT = TOOLS.parent
 JS_PAGE = ROOT / 'templates' / 'js' / 'web' / 'index.html'
 LANGS = ('js',)  # what wgf.json's lang may specify: the languages this tool builds
+# wgf.json's keys: one that isn't among them is refused
+KEYS = ('name', 'title', 'lang', 'main', 'source', 'assets', 'autopilot', 'web_budget_kb', 'playthrough')
 TARGETS = ('web', 'headless')
 AUTOPILOT_PASS = 'wgf_autopilot: PASS'
 AUTOPILOT_FAIL = 'wgf_autopilot: FAIL'
@@ -63,6 +66,11 @@ class Game:
             data = json.loads(path.read_text(encoding='utf-8'))
         except (OSError, ValueError) as e:
             raise GameError(f'{path}: {e}')
+        if not isinstance(data, dict):
+            raise GameError(f'{path}: an object of keys is required')
+        unknown = sorted(key for key in data if key not in KEYS)
+        if unknown:
+            raise GameError(f'{path}: "{unknown[0]}" isn\'t a key of wgf.json (its keys: {", ".join(KEYS)})')
         self.name = data.get('name', '')
         if not self.name or not self.name.replace('-', '').replace('_', '').isalnum():
             raise GameError(f'{path}: a name of letters, digits, - and _ is required ("{self.name}")')
