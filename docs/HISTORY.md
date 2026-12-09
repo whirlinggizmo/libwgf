@@ -3422,3 +3422,9 @@ The rest of the helix session's skinning findings (Rob's go), two choices of the
 Tested in `wgf_gfx_skin_test` ("keys"): a quarter turn between two keys slerped (at a quarter of its time, an eighth of a half turn, where nlerp is 0.9 degrees short); a place in thousandths moving a twentieth of a thousandth kept; one at 1000 moving a twentieth kept as one key. Undoing either change fails its checks.
 
 The key hint (a key to try before searching, shared by a clip's channels) is left: it saves the search where channels share key times, as an exporter's usually do, and costs one comparison where they don't.
+
+## The wgf tool builds against what is staged (2026-12-09)
+
+Found by scriptc's Wardens trial of TypeScript against Haxe (Rob's go). In a checkout, every `wgf build`, run, and export built libwgf's web variant and staged it again (`examples.prepare`), then copied or linked its host. Under the trial's sandbox that failed twice: staging reads `docs/BUILDING.md`, which the sandbox hides, and left `dist/` without its `wgf-host.wasm`; and linking the full host again needs a writable Emscripten cache, which the sandbox's toolchains aren't. A game built against a release never stages either.
+
+The wgf tool now builds a game against the web variants staged in `dist/` and never builds or stages libwgf (`stage=False` on `webhost.full` and `webhost.build`); a variant not staged is named, with the command that stages it. A change to libwgf reaches a game once its variant is staged again. The checks and tools that run the tool in a checkout stage first (`examples.prepare_games`): check_cli, check_games, build_pages, measure_sizes, measure_frames, check_racer_stream. `run_entrant.py` requires the three web variants staged (it tested for a folder the SDK's layout no longer has), and its entrant's `dist/` is read-only. check_cli's build step requires the staged hosts unwritten by `wgf build`; with the headless build staging again, it fails.

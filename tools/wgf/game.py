@@ -19,7 +19,10 @@ A game's directory:
 A JS application runs in a page, or headless under node on the headless web host: its modules
 are copied as they are beside the web host and the JS binding (the variant's staged ones,
 or a host and binding trimmed to what they call, for an export). It doesn't have a desktop build.
-libwgf is the one this tool is part of: a game doesn't name one. Standard library only.
+libwgf is the one this tool is part of: a game doesn't name one. A game is built against the
+variants staged in its dist/, as a release has them: the tool never builds or stages libwgf, so
+in a checkout a change to libwgf reaches a game once its variant is staged again
+(tools/stage_variant.py <variant>; examples.prepare_games stages all three). Standard library only.
 """
 import json
 import os
@@ -190,11 +193,11 @@ def build_web(game, release=False, out=None, trimmed=False, autopilot=False):
     out.mkdir(parents=True, exist_ok=True)
     try:
         if not trimmed:
-            webhost.full(variant_for('web', release), out)
+            webhost.full(variant_for('web', release), out, stage=False)
         else:
             listing, constants, typed_used, behaviors = js_trim(game, out / 'exports.json', autopilot)
-            webhost.build(variant_for('web', release), listing, out, constants=constants, typed_used=typed_used,
-                          behaviors=behaviors)
+            webhost.build(variant_for('web', release), listing, out, stage=False, constants=constants,
+                          typed_used=typed_used, behaviors=behaviors)
             listing.unlink()
     except RuntimeError as e:
         raise GameError(str(e))
@@ -211,7 +214,7 @@ def build_js_headless(game, out=None):
     out = Path(out) if out else game.build_dir('headless')
     out.mkdir(parents=True, exist_ok=True)
     try:
-        webhost.full(variants.web(headless=True), out)
+        webhost.full(variants.web(headless=True), out, stage=False)
     except RuntimeError as e:
         raise GameError(str(e))
     shutil.move(out / 'wgf-host.js', out / 'wgf-host-headless.js')

@@ -136,10 +136,13 @@ def step_new(base, game):
 
 
 def step_build(game):
-    """Headless (for node) and for the web; a desktop build refused."""
+    """Headless (for node) and for the web, against what is staged, the staged hosts left as they
+    were; a desktop build refused."""
     why = needs()
     if why:
         return why
+    hosts = [variants.lib(v) / 'wgf-host.wasm' for v in (variants.web(headless=True), variants.web())]
+    before = [h.stat().st_mtime_ns for h in hosts]
     code, out = wgf(game, 'build', '--headless')
     built = game / 'build' / 'headless'
     missing = [n for n in ('wgf-host.js', 'wgf-host-headless.js', 'wgf-host.wasm', 'main.js', 'assets/CREDITS.md')
@@ -152,11 +155,13 @@ def step_build(game):
                            'assets/CREDITS.md') if not (site / n).exists()]
     if code != 0 or missing:
         return problem(f'wgf build --web: missing {missing}', out)
+    if [h.stat().st_mtime_ns for h in hosts] != before:
+        return problem('wgf build: the staged web hosts were written again; the tool builds against what is staged')
     code, out = wgf(game, 'build', '--desktop')
     if code == 0:
         return problem('wgf build --desktop: a JS game\'s desktop build wasn\'t refused', out)
-    print('check_cli: build: headless (for node) and for the web, each with its modules and assets beside it; '
-          'a desktop build refused')
+    print('check_cli: build: headless (for node) and for the web, each with its modules and assets beside it, '
+          'the staged hosts left as they were; a desktop build refused')
     return True
 
 
@@ -668,6 +673,12 @@ def main():
     base.mkdir(parents=True)
     game = base / NAME
     skipped, failed = [], []
+    if needs() is None:  # the wgf tool builds against what is staged, never staging itself
+        try:
+            examples.prepare_games()
+        except RuntimeError as e:
+            print(f'check_cli: FAIL (staging the web variants: {e})')
+            return 1
     for name in ['new'] + [s for s in chosen if s != 'new']:
         print(f'== {name}', flush=True)
         if name == 'new':

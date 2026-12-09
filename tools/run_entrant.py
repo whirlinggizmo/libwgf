@@ -41,12 +41,13 @@ worktree's staged linux-x64-debug variant, with libwgf's headers (docs/include/)
 index (docs/llms.txt). They only read the worktree, so they share one.
 
 --libwgf names the worktree of libwgf the entrant builds against, at the commit being
-tried: a checkout of the entrant's own, so it doesn't change under it, its wasm32-debug
-variant built and staged (`wgf build` in any game does it). Its build/ and dist/
-are writable to the entrant, as `wgf build` stages the variant again, fresh, each time:
-two entrants on one worktree would replace each other's staged host as the other builds, so
-the worktree is marked with its entrant (.entrant) and refused to another. Its games/ and
-docs/ are hidden, as they contain libwgf's own Wardens and its history.
+tried: a checkout of the entrant's own, so it doesn't change under it, its three web variants
+built and staged in its dist/ (the headless one, the debug page's, and the release one:
+`tools/check_games.py` stages them, or tools/stage_variant.py each). The wgf tool builds a
+game against what is staged and never stages again, so dist/ is read-only to the entrant;
+its build/ is writable. The worktree is marked with its entrant (.entrant) and refused to
+another. Its games/ and docs/ are hidden, as they contain libwgf's own Wardens and its
+history.
 
 The entrant runs in a bubblewrap sandbox: an empty home with the Claude Code binary, the
 toolchains (Emscripten, node), and libwgf's user cache (sokol-shdc) read-only, and only ~/.claude (its
@@ -83,9 +84,10 @@ PIXI_DOCS = 'https://pixijs.com/llms.txt'
 PLAYWRIGHT_BROWSERS = Path(os.environ.get('PLAYWRIGHT_BROWSERS_PATH', Path.home() / '.cache/ms-playwright'))
 NAME = 'wardens'  # the game's name in wgf.json
 HOME = Path('dist')  # the worktree's staged libwgf, its WGF_HOME
-VARIANT_OUT = HOME / 'lib' / 'wasm32' / 'debug'  # what `wgf build` builds a JS game's page against
+# what the wgf tool builds a JS game against: headless, the debug page's, and an export's
+GAME_VARIANTS = ('wasm32-debug-headless', 'wasm32-debug', 'wasm32-release')
 NATIVE_OUT = HOME / 'lib' / 'linux-x64' / 'debug'  # what a C entrant builds against
-FREE_GB = 20  # the disk an entrant's run requires free: its builds, and the variants staged again
+FREE_GB = 20  # the disk an entrant's run requires free: its builds
 # Claude Code's own session variables, so the entrant starts as a session of its own, not a child of this one (helix's list).
 CLAUDE_VARS = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID',
                'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_BRIDGE_SESSION_ID',
@@ -388,7 +390,7 @@ def sandbox(entrant, libwgf, claude_json):
     for path in (home / '.local/bin', home / '.local/share/claude', home / 'toolchains', home / '.cache/libwgf', libwgf):
         if path.exists():
             args += ['--ro-bind', str(path), str(path)]
-    for path in (home / '.claude', libwgf / 'build', libwgf / 'dist', entrant, entrant.parent / '.home' / entrant.name):
+    for path in (home / '.claude', libwgf / 'build', entrant, entrant.parent / '.home' / entrant.name):
         args += ['--bind', str(path), str(path)]
     for path in (libwgf / 'games', libwgf / 'docs'):
         args += ['--tmpfs', str(path)]
@@ -416,9 +418,11 @@ def main():
     if args.libwgf is None:
         sys.exit('run_entrant: --libwgf names the worktree a libwgf entrant builds against')
     libwgf = args.libwgf.resolve()
-    if not (libwgf / VARIANT_OUT / 'lib').is_dir():
-        sys.exit(f'run_entrant: {libwgf} doesn\'t have a staged {VARIANT_OUT.as_posix()}: '
-                 'run `wgf build` in a game there first')
+    missing = [v for v in GAME_VARIANTS if not (libwgf / HOME / 'lib' / 'wasm32' / v.split('-', 1)[1] /
+                                                'wgf-host.wasm').exists()]
+    if missing:
+        sys.exit(f'run_entrant: {libwgf} doesn\'t have {", ".join(missing)} staged: '
+                 + '; '.join(f'tools/stage_variant.py {v}' for v in missing))
     if not BRIEF.exists():
         sys.exit(f'run_entrant: no JS entrant\'s brief ({BRIEF.relative_to(ROOT).as_posix()}): one is written before '
                  'a JS entrant runs')

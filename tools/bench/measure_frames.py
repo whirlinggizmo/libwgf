@@ -109,6 +109,7 @@ def export(name, game=None):
     `game`: its folder, when it isn't libwgf's games/<name>."""
     game = game or ROOT / 'games' / name
     dest = ROOT / 'build' / 'frames' / name
+    examples.prepare_games(['export'])  # the wgf tool exports against what is staged
     done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--keep-autopilot', '--out', str(dest)], cwd=game,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
     if done.returncode != 0:

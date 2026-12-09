@@ -43,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
+import examples  # noqa: E402
 import server  # noqa: E402
 import webhost  # noqa: E402
 
@@ -95,6 +96,7 @@ def stream_autopilot(game):
 def export(game):
     """The game's web export, created fresh in build/racer_stream/: its site."""
     dest = ROOT / 'build' / 'racer_stream'
+    examples.prepare_games(['export'])  # the wgf tool exports against what is staged
     done = subprocess.run([sys.executable, str(ROOT / 'wgf'), 'export', '--web', '--keep-autopilot', '--out', str(dest)], cwd=game,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace')
     if done.returncode != 0:

@@ -138,6 +138,14 @@ def main():
             print(f'check_games: no step "{step}" ({", ".join(STEPS)})', file=sys.stderr)
             return 2
     skipped, failed = [], []
+    # the wgf tool builds against what is staged, never staging itself: each step's variant first
+    staged = [variant for step, variant in (('playthrough', 'headless'), ('browser', 'page'), ('web', 'export'))
+              if step in steps and why_not(step) is None]
+    try:
+        examples.prepare_games(staged)
+    except RuntimeError as e:
+        print(f'check_games: FAIL (staging the web variants: {e})')
+        return 1
     for name in games(args.games, folder):
         for step in steps:
             print(f'== {name}: {step}', flush=True)

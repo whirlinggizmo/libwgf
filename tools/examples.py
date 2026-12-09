@@ -129,6 +129,17 @@ def prepare(variant):
             path.unlink()
 
 
+def prepare_games(steps=('headless', 'page', 'export')):
+    """The web variants the wgf tool builds a game against, built and staged in dist/: the
+    headless one (wgf run, autopilot, dump under node), the debug page's (wgf build --web,
+    autopilot --web, screenshot, serve), and the release one (wgf export). The wgf tool never
+    builds or stages libwgf itself, as against a release, so a check that runs it in a
+    checkout stages first."""
+    chosen = {'headless': variants.web(headless=True), 'page': variants.web(), 'export': variants.web(debug=False)}
+    for step in steps:
+        prepare(chosen[step])
+
+
 def build(variant, example, defines=None, into=None):
     """Build one example against the staged variant: the path of what to run (the
     executable, or the web page). `defines` are more -D options for its configure

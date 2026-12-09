@@ -312,8 +312,8 @@ def export_web_js(game, out, autopilot=None, keep_autopilot=False):
     listing, constants, typed_used, behaviors = games.js_trim(game, out / 'exports.json', keep_autopilot)
     if not keep_autopilot:  # what ships: the same modules and assets, its host without the runner
         try:
-            webhost.build(games.variant_for('web', True), listing, out, constants=constants, typed_used=typed_used,
-                          behaviors=behaviors)
+            webhost.build(games.variant_for('web', True), listing, out, stage=False, constants=constants,
+                          typed_used=typed_used, behaviors=behaviors)
             webhost.minify(binding)
         except RuntimeError as e:
             raise games.GameError(str(e))

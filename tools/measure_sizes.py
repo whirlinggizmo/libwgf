@@ -198,6 +198,7 @@ def game_dirs():
 
 
 def libwgf_games(only):
+    examples.prepare_games(['export'])  # the wgf tool exports against what is staged
     out = {}
     for game in game_dirs():
         name = json.loads((game / 'wgf.json').read_text())['name']

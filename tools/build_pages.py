@@ -73,6 +73,7 @@ PAGE = """<!doctype html>
 
 def build_games(out):
     """Every game exported into the site: its list items, and the games that failed."""
+    examples.prepare_games(['export'])  # the wgf tool exports against what is staged
     items, failed = [], []
     for game in sorted(d for d in GAMES.iterdir() if (d / 'wgf.json').exists()):
         info = json.loads((game / 'wgf.json').read_text(encoding='utf-8'))
