@@ -83,7 +83,8 @@ def outputs(api):
     files = {apijson.OUT: apijson.write(api, version, stamp, MARK)}
     files.update(jsbinding.outputs(binding, version, stamp, SKIPPED))
     files.update(jsbinding.typed_outputs(*typed_layout(binding, with_skipped=True), JS_EXTRAS,
-                                         binding.member_docs(binding.typed_name), binding.class_docs()))
+                                         binding.member_docs(binding.typed_name), binding.class_docs(),
+                                         jsbinding.signatures(binding, SKIPPED)))
     exports = sorted('_' + f.name for f in binding.functions) + HOST_EXTRA
     files[EXPORTS] = json.dumps({'generated': MARK, 'version': version, 'headers': stamp, 'exports': exports},
                                 indent=1) + '\n'

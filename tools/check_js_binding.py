@@ -8,7 +8,9 @@ The steps, in order:
   generated   tools/gen_binding.py --check: wgf.js, wgf-typed.js, and their .d.ts current
   types       the declarations compile under TypeScript: bindings/js/tests/types.ts
               compiles with --strict, and each mistake it marks @ts-expect-error is
-              caught. Needs tsc: TSC naming one, one on PATH, or TypeScript TYPESCRIPT
+              caught; and each typed member's signature, written out in wgf-typed.d.ts,
+              is assignable to its raw call's and the raw call's to it (tests/
+              typed-equal.ts, written for the check and removed). Needs tsc: TSC naming one, one on PATH, or TypeScript TYPESCRIPT
               in npm's cache
   local       the calls the binding works itself (jsbinding's LOCAL, bindings/js/src/
               local.js) compared with the host's C, to the bit: bindings/js/tests/local.mjs
@@ -174,6 +176,25 @@ def check_input(found):
     return skipped if skipped else True
 
 
+def typed_equal(typed_js):
+    """A TypeScript file requiring each typed member (wgf-typed.js's `member: raw.<call>,`
+    lines, under their `export const <Type>`) and its raw call to be assignable each to the
+    other: the signature wgf-typed.d.ts writes out is the raw one, in the typed names."""
+    lines = ['import * as raw from "../wgf.js";', 'import * as typed from "../wgf-typed.js";']
+    current, n = None, 0
+    for line in typed_js.splitlines():
+        if line.startswith('export const ') and 'Object.freeze({' in line:
+            current = line.split()[2]
+        elif current and line.startswith('    ') and ': raw.wgf_' in line and line.rstrip().endswith(','):
+            member, call = line.strip().rstrip(',').split(': raw.')
+            n += 1
+            lines.append(f'const a{n}: typeof raw.{call} = typed.{current}.{member}; '
+                         f'const b{n}: typeof typed.{current}.{member} = raw.{call}; void a{n}; void b{n};')
+        elif line.startswith('});'):
+            current = None
+    return '\n'.join(lines) + '\n'
+
+
 def step(name, browser_option, wanted=()):
     if name == 'generated':
         done = subprocess.run([sys.executable, ROOT / 'tools' / 'gen_binding.py', '--check'])
@@ -182,8 +203,15 @@ def step(name, browser_option, wanted=()):
         command = tsc()
         if command is None:
             return f'no tsc (npm install -g typescript@{TYPESCRIPT}, or TSC naming one)'
-        done = subprocess.run([*command, '--noEmit', '--strict', '--target', 'es2022', '--module', 'es2022',
-                               '--moduleResolution', 'bundler', 'tests/types.ts'], cwd=jsbinding.BINDING)
+        equal = jsbinding.BINDING / 'tests' / 'typed-equal.ts'
+        equal.write_text(typed_equal((jsbinding.BINDING / 'wgf-typed.js').read_text(encoding='utf-8')),
+                         encoding='utf-8')
+        try:
+            done = subprocess.run([*command, '--noEmit', '--strict', '--target', 'es2022', '--module', 'es2022',
+                                   '--moduleResolution', 'bundler', 'tests/types.ts', 'tests/typed-equal.ts'],
+                                  cwd=jsbinding.BINDING)
+        finally:
+            equal.unlink()
         print(f'check_js_binding: types: {"PASS" if done.returncode == 0 else "FAIL"}')
         return done.returncode == 0
     try:

@@ -7,7 +7,7 @@ libwgf from JavaScript and TypeScript in the browser: one ES module, `wgf.js`, a
 | | |
 |---|---|
 | `wgf.js`, `wgf.d.ts` | every exported C call under its C name, each header comment its JSDoc, and the enums; generated, never edited |
-| `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls by type and member (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.popEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- without wrappers, so a call doesn't allocate -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `SceneFile.spawnPrefab`; generated |
+| `wgf-typed.js`, `wgf-typed.d.ts` | the typed layer: the same calls by type and member (`Actor.setPosition(actor, ...)`, `Prefab.spawnAt(prefab, ...)`, `World.popEvents(...)`), each type a frozen namespace of `wgf.js`'s own functions -- without wrappers, so a call doesn't allocate -- each handle kind its branded type (`Actor`, `Prefab`), each enum an object of its values (`KeyboardKey.SPACE`), and `SceneFile.spawnPrefab`; in `wgf-typed.d.ts` each member's signature written out in the typed names (`bindKey: (action: string \| null, key: KeyboardKey) => boolean`), and each type starting at a `// type <Name>` line; generated |
 | `src/runtime.js` | how a call crosses into the host and back; placed at the top of `wgf.js` |
 | `src/app.js` | `wgf_app_run` for JS, and the version check; placed in `wgf.js` after the runtime |
 | `src/behavior.js` | the `Behavior` class, and its run; placed in `wgf.js` after `app.js`, and retained by a release copy only for an application that names `Behavior` |

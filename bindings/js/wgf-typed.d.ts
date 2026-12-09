@@ -2,6 +2,8 @@
 
 import * as raw from "./wgf.js";
 export { attach, isAttached } from "./wgf.js";
+
+// type Action
 /**
  * Input actions: what the player means, such as "steer", "fire", or "pause".
  *
@@ -49,37 +51,37 @@ export declare const Action: {
      * - a threshold outside 0 to 1
      * - a region with no area
      */
-    readonly bindKey: typeof raw.wgf_action_bind_key;
+    readonly bindKey: (action: string | null, key: KeyboardKey) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
      * See Action.bindKey for the rest.
      */
-    readonly bindKeys: typeof raw.wgf_action_bind_keys;
+    readonly bindKeys: (action: string | null, negative: KeyboardKey, positive: KeyboardKey) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
      * See Action.bindKey for the rest.
      */
-    readonly bindPadButton: typeof raw.wgf_action_bind_pad_button;
+    readonly bindPadButton: (action: string | null, button: GamepadButton) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
      * See Action.bindKey for the rest.
      */
-    readonly bindPadButtons: typeof raw.wgf_action_bind_pad_buttons;
+    readonly bindPadButtons: (action: string | null, negative: GamepadButton, positive: GamepadButton) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
      * See Action.bindKey for the rest.
      */
-    readonly bindPadAxis: typeof raw.wgf_action_bind_pad_axis;
+    readonly bindPadAxis: (action: string | null, axis: GamepadAxis, direction: number, threshold: number) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
      * See Action.bindKey for the rest.
      */
-    readonly bindTouch: typeof raw.wgf_action_bind_touch;
+    readonly bindTouch: (action: string | null, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
@@ -102,68 +104,74 @@ export declare const Action: {
      * - get_stick_knob: where its knob is.
      * Positions are in logical pixels, and 0, 0 while a finger doesn't hold it.
      */
-    readonly bindTouchStick: typeof raw.wgf_action_bind_touch_stick;
+    readonly bindTouchStick: (action_x: string | null, action_y: string | null, x: number, y: number, width: number, height: number, radius: number) => boolean;
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
      * See Action.bindTouchStick for the rest.
      */
-    readonly isStickHeld: typeof raw.wgf_action_is_stick_held;
+    readonly isStickHeld: (action_x: string | null) => boolean;
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
      * See Action.bindTouchStick for the rest.
      */
-    readonly getStickOrigin: typeof raw.wgf_action_get_stick_origin;
+    readonly getStickOrigin: {
+        <T extends number[] | Float32Array | Float64Array>(action_x: string | null, into: T): T;
+        (action_x: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
      * See Action.bindTouchStick for the rest.
      */
-    readonly getStickKnob: typeof raw.wgf_action_get_stick_knob;
+    readonly getStickKnob: {
+        <T extends number[] | Float32Array | Float64Array>(action_x: string | null, into: T): T;
+        (action_x: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Removes every binding of `action` and retains the action, so a remap screen can bind it
      * again.
      *
      * Returns false if the action doesn't exist.
      */
-    readonly clear: typeof raw.wgf_action_clear;
+    readonly clear: (action: string | null) => boolean;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
      * Returns 0, 0, and UP for an action that doesn't exist.
      */
-    readonly getAxis: typeof raw.wgf_action_get_axis;
+    readonly getAxis: (action: string | null) => number;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
      * See Action.getAxis for the rest.
      */
-    readonly getValue: typeof raw.wgf_action_get_value;
+    readonly getValue: (action: string | null) => number;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
      * See Action.getAxis for the rest.
      */
-    readonly getState: typeof raw.wgf_action_get_state;
+    readonly getState: (action: string | null) => InputState;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
      * See Action.getAxis for the rest.
      */
-    readonly isDown: typeof raw.wgf_action_is_down;
+    readonly isDown: (action: string | null) => boolean;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
      * See Action.getAxis for the rest.
      */
-    readonly isPressed: typeof raw.wgf_action_is_pressed;
+    readonly isPressed: (action: string | null) => boolean;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
      * See Action.getAxis for the rest.
      */
-    readonly isReleased: typeof raw.wgf_action_is_released;
+    readonly isReleased: (action: string | null) => boolean;
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
@@ -171,26 +179,28 @@ export declare const Action: {
      * "Left stick X", "Right trigger", or "Touch". libwgf owns the strings, which are valid until
      * the next call here. Returns "" past the end.
      */
-    readonly getCount: typeof raw.wgf_action_get_count;
+    readonly getCount: () => number;
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
      * See Action.getCount for the rest.
      */
-    readonly getName: typeof raw.wgf_action_get_name;
+    readonly getName: (index: number) => string;
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
      * See Action.getCount for the rest.
      */
-    readonly getBindingCount: typeof raw.wgf_action_get_binding_count;
+    readonly getBindingCount: (action: string | null) => number;
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
      * See Action.getCount for the rest.
      */
-    readonly getBindingText: typeof raw.wgf_action_get_binding_text;
+    readonly getBindingText: (action: string | null, index: number) => string;
 };
+
+// type Actor
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Actor = raw.wgf_actor_t;
 /**
@@ -246,20 +256,20 @@ export declare const Actor: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_actor_create;
+    readonly create: () => Actor;
     /**
      * Destroys an actor of any kind, at once.
      *
      * The resources it referenced are released, never destroyed. For example, a sprite drops its
      * reference to its texture.
      */
-    readonly destroy: typeof raw.wgf_actor_destroy;
+    readonly destroy: (actor: Actor | 0, children: ActorDestroy) => void;
     /**
      * Returns the actor's kind (a sprite, a model, a layer), which determines which calls accept it.
      *
      * Returns NONE if `actor` isn't an actor, or is gone.
      */
-    readonly getKind: typeof raw.wgf_actor_get_kind;
+    readonly getKind: (actor: Actor | 0) => ActorKind;
     /**
      * Sets or gets the actor's parent, and reads its children.
      *
@@ -272,23 +282,23 @@ export declare const Actor: {
      * - `parent` is `actor`, or is under it.
      * - `actor` is a 2D or 3D layer. Layers are always roots.
      */
-    readonly setParent: typeof raw.wgf_actor_set_parent;
+    readonly setParent: (actor: Actor | 0, parent: Actor | 0) => boolean;
     /**
      * Sets or gets the actor's parent, and reads its children.
      *
      * See Actor.setParent for the rest.
      */
-    readonly getParent: typeof raw.wgf_actor_get_parent;
+    readonly getParent: (actor: Actor | 0) => Actor;
     /**
      * Sets or gets the actor's parent, and reads its children.
      *
      * See Actor.setParent for the rest.
      */
-    readonly getChildCount: typeof raw.wgf_actor_get_child_count;
+    readonly getChildCount: (actor: Actor | 0) => number;
     /**
      * Returns the child at `index`, 0 first. Returns 0 if there isn't one.
      */
-    readonly getChild: typeof raw.wgf_actor_get_child;
+    readonly getChild: (actor: Actor | 0, index: number) => Actor;
     /**
      * Sets or gets where `actor` is among its parent's children.
      *
@@ -297,26 +307,26 @@ export declare const Actor: {
      *
      * set_index returns false if the actor doesn't have a parent.
      */
-    readonly setIndex: typeof raw.wgf_actor_set_index;
+    readonly setIndex: (actor: Actor | 0, index: number) => boolean;
     /**
      * Sets or gets where `actor` is among its parent's children.
      *
      * See Actor.setIndex for the rest.
      */
-    readonly getIndex: typeof raw.wgf_actor_get_index;
+    readonly getIndex: (actor: Actor | 0) => number;
     /**
      * Moves `actor` to the last place among its parent's children, or the first.
      *
      * On a 2D layer the last child draws over the others (the front), and the first under them
      * (the back). Each returns false if the actor doesn't have a parent.
      */
-    readonly moveToFront: typeof raw.wgf_actor_move_to_front;
+    readonly moveToFront: (actor: Actor | 0) => boolean;
     /**
      * Moves `actor` to the last place among its parent's children, or the first.
      *
      * See Actor.moveToFront for the rest.
      */
-    readonly moveToBack: typeof raw.wgf_actor_move_to_back;
+    readonly moveToBack: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
@@ -325,41 +335,50 @@ export declare const Actor: {
      *   rotation, which may not be the ones given (past a half turn, for example).
      * - Scale 1 is the actor's own size.
      */
-    readonly setPosition: typeof raw.wgf_actor_set_position;
+    readonly setPosition: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
      * See Actor.setPosition for the rest.
      */
-    readonly getPosition: typeof raw.wgf_actor_get_position;
+    readonly getPosition: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
      * See Actor.setPosition for the rest.
      */
-    readonly setRotation: typeof raw.wgf_actor_set_rotation;
+    readonly setRotation: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
      * See Actor.setPosition for the rest.
      */
-    readonly getRotation: typeof raw.wgf_actor_get_rotation;
+    readonly getRotation: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
      * See Actor.setPosition for the rest.
      */
-    readonly setScale: typeof raw.wgf_actor_set_scale;
+    readonly setScale: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
      * See Actor.setPosition for the rest.
      */
-    readonly getScale: typeof raw.wgf_actor_get_scale;
+    readonly getScale: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets position, rotation, and scale at once. It is the cheapest way to move an actor each frame.
      */
-    readonly setTransform: typeof raw.wgf_actor_set_transform;
+    readonly setTransform: (actor: Actor | 0, position_x: number, position_y: number, position_z: number, rotation_x: number, rotation_y: number, rotation_z: number, scale_x: number, scale_y: number, scale_z: number) => boolean;
     /**
      * Ends the smoothing of a simulated actor, so it is drawn where it is now.
      *
@@ -372,7 +391,7 @@ export declare const Actor: {
      * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
      * isn't simulated.
      */
-    readonly snap: typeof raw.wgf_actor_snap;
+    readonly snap: (actor: Actor | 0) => boolean;
     /**
      * Returns where the actor is in its tree's root's space. On a 2D layer, that is layer units.
      *
@@ -384,13 +403,19 @@ export declare const Actor: {
      *
      * The two are the same for an actor with nothing simulated at or above it.
      */
-    readonly getWorldPosition: typeof raw.wgf_actor_get_world_position;
+    readonly getWorldPosition: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns where the actor is in its tree's root's space. On a 2D layer, that is layer units.
      *
      * See Actor.getWorldPosition for the rest.
      */
-    readonly getDrawnPosition: typeof raw.wgf_actor_get_drawn_position;
+    readonly getDrawnPosition: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Turns a direction in the actor's own space into its tree's root's space, at unit length.
      *
@@ -400,13 +425,19 @@ export declare const Actor: {
      *
      * Returns 0, 0, 0 for a direction of (0, 0, 0), or if `actor` isn't an actor.
      */
-    readonly getWorldDirection: typeof raw.wgf_actor_get_world_direction;
+    readonly getWorldDirection: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, x: number, y: number, z: number, into: T): T;
+        (actor: Actor | 0, x: number, y: number, z: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Turns a direction in the actor's own space into its tree's root's space, at unit length.
      *
      * See Actor.getWorldDirection for the rest.
      */
-    readonly getDrawnDirection: typeof raw.wgf_actor_get_drawn_direction;
+    readonly getDrawnDirection: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, x: number, y: number, z: number, into: T): T;
+        (actor: Actor | 0, x: number, y: number, z: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Turns the actor so its -z points at the target (x, y, z).
      *
@@ -418,7 +449,7 @@ export declare const Actor: {
      * Returns false if the target is where the actor is, or if the up direction lies along the
      * line to the target.
      */
-    readonly lookAt: typeof raw.wgf_actor_look_at;
+    readonly lookAt: (actor: Actor | 0, x: number, y: number, z: number, up_x: number, up_y: number, up_z: number) => boolean;
     /**
      * Sets or gets a name to find the actor by.
      *
@@ -430,13 +461,13 @@ export declare const Actor: {
      * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
      *   siblings.
      */
-    readonly setName: typeof raw.wgf_actor_set_name;
+    readonly setName: (actor: Actor | 0, name: string | null) => boolean;
     /**
      * Sets or gets a name to find the actor by.
      *
      * See Actor.setName for the rest.
      */
-    readonly getName: typeof raw.wgf_actor_get_name;
+    readonly getName: (actor: Actor | 0) => string;
     /**
      * Returns the actor at `path` from `actor`.
      *
@@ -447,7 +478,7 @@ export declare const Actor: {
      * Returns 0 if an actor isn't found, if a step is empty ("a//b"), or if `path` is empty or
      * NULL.
      */
-    readonly find: typeof raw.wgf_actor_find;
+    readonly find: (actor: Actor | 0, path: string | null) => Actor;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
@@ -476,25 +507,25 @@ export declare const Actor: {
      *
      * Defaults: enabled, visible, not paused, pickable.
      */
-    readonly setEnabled: typeof raw.wgf_actor_set_enabled;
+    readonly setEnabled: (actor: Actor | 0, enabled: boolean) => boolean;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
      * See Actor.setEnabled for the rest.
      */
-    readonly isEnabled: typeof raw.wgf_actor_is_enabled;
+    readonly isEnabled: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
      * See Actor.setEnabled for the rest.
      */
-    readonly setPaused: typeof raw.wgf_actor_set_paused;
+    readonly setPaused: (actor: Actor | 0, paused: boolean) => boolean;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
      * See Actor.setEnabled for the rest.
      */
-    readonly isPaused: typeof raw.wgf_actor_is_paused;
+    readonly isPaused: (actor: Actor | 0) => boolean;
     /**
      * Returns whether the actor is enabled, and paused, counting what is above it: enabled and
      * paused reach every actor under the one they are set on, and an actor's own flag reads only
@@ -507,7 +538,7 @@ export declare const Actor: {
      *
      * Both return false for a handle that isn't an actor.
      */
-    readonly isEnabledInTree: typeof raw.wgf_actor_is_enabled_in_tree;
+    readonly isEnabledInTree: (actor: Actor | 0) => boolean;
     /**
      * Returns whether the actor is enabled, and paused, counting what is above it: enabled and
      * paused reach every actor under the one they are set on, and an actor's own flag reads only
@@ -515,49 +546,49 @@ export declare const Actor: {
      *
      * See Actor.isEnabledInTree for the rest.
      */
-    readonly isPausedInTree: typeof raw.wgf_actor_is_paused_in_tree;
+    readonly isPausedInTree: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
      * above it (wgf_actor_set_paused), still stops it.
      */
-    readonly setSuspendable: typeof raw.wgf_actor_set_suspendable;
+    readonly setSuspendable: (actor: Actor | 0, suspendable: boolean) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
      * above it (wgf_actor_set_paused), still stops it.
      */
-    readonly isSuspendable: typeof raw.wgf_actor_is_suspendable;
+    readonly isSuspendable: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
      * above it (wgf_actor_set_paused), still stops it.
      */
-    readonly setVisible: typeof raw.wgf_actor_set_visible;
+    readonly setVisible: (actor: Actor | 0, visible: boolean) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
      * above it (wgf_actor_set_paused), still stops it.
      */
-    readonly isVisible: typeof raw.wgf_actor_is_visible;
+    readonly isVisible: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
      * above it (wgf_actor_set_paused), still stops it.
      */
-    readonly setPickable: typeof raw.wgf_actor_set_pickable;
+    readonly setPickable: (actor: Actor | 0, pickable: boolean) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
      * above it (wgf_actor_set_paused), still stops it.
      */
-    readonly isPickable: typeof raw.wgf_actor_is_pickable;
+    readonly isPickable: (actor: Actor | 0) => boolean;
     /**
      * Adds, removes, or checks for a component on an actor.
      *
@@ -574,19 +605,19 @@ export declare const Actor: {
      * is enabled is refused (returns false, logged once). Adding a body, a joint, or a vehicle
      * starts its physics.
      */
-    readonly addComponent: typeof raw.wgf_actor_add_component;
+    readonly addComponent: (actor: Actor | 0, component: Component) => boolean;
     /**
      * Adds, removes, or checks for a component on an actor.
      *
      * See Actor.addComponent for the rest.
      */
-    readonly removeComponent: typeof raw.wgf_actor_remove_component;
+    readonly removeComponent: (actor: Actor | 0, component: Component) => boolean;
     /**
      * Adds, removes, or checks for a component on an actor.
      *
      * See Actor.addComponent for the rest.
      */
-    readonly hasComponent: typeof raw.wgf_actor_has_component;
+    readonly hasComponent: (actor: Actor | 0, component: Component) => boolean;
     /**
      * Returns the voice component's voice, or 0 for an actor without one.
      *
@@ -595,7 +626,7 @@ export declare const Actor: {
      * actor is destroyed, with nothing for your game to end. For a sound played once, use
      * wgf_sound_play.
      */
-    readonly getVoice: typeof raw.wgf_actor_get_voice;
+    readonly getVoice: (actor: Actor | 0) => Voice;
     /**
      * Finds the actors with a component, oldest first.
      *
@@ -606,23 +637,23 @@ export declare const Actor: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly findWithComponent: typeof raw.wgf_actor_find_with_component;
+    readonly findWithComponent: (component: Component, out: Actor[] | Uint32Array | null) => number;
     /**
      * Finds the actors with a component, oldest first.
      *
      * See Actor.findWithComponent for the rest.
      */
-    readonly countWithComponent: typeof raw.wgf_actor_count_with_component;
+    readonly countWithComponent: (component: Component) => number;
     /**
      * Adds a behavior named `name` to `actor`, after the ones it has, and returns its id.
      * Returns 0 if `actor` isn't an actor, the name breaks the limits above, or memory runs
      * out.
      */
-    readonly addBehavior: typeof raw.wgf_actor_add_behavior;
+    readonly addBehavior: (actor: Actor | 0, name: string | null) => number;
     /**
      * Removes a behavior, raising DESTROYED for it.
      */
-    readonly removeBehavior: typeof raw.wgf_actor_remove_behavior;
+    readonly removeBehavior: (actor: Actor | 0, behavior: number) => boolean;
     /**
      * Lists the actor's behaviors, in the order they were added.
      *
@@ -630,19 +661,19 @@ export declare const Actor: {
      * - get_behavior returns the id of the one at `index`, or 0 past the end.
      * - find_behavior returns the id of the first one named `name`, or 0 for none.
      */
-    readonly getBehaviorCount: typeof raw.wgf_actor_get_behavior_count;
+    readonly getBehaviorCount: (actor: Actor | 0) => number;
     /**
      * Lists the actor's behaviors, in the order they were added.
      *
      * See Actor.getBehaviorCount for the rest.
      */
-    readonly getBehavior: typeof raw.wgf_actor_get_behavior;
+    readonly getBehavior: (actor: Actor | 0, index: number) => number;
     /**
      * Lists the actor's behaviors, in the order they were added.
      *
      * See Actor.getBehaviorCount for the rest.
      */
-    readonly findBehavior: typeof raw.wgf_actor_find_behavior;
+    readonly findBehavior: (actor: Actor | 0, name: string | null) => number;
     /**
      * Finds the actors with a behavior named `name`, oldest first.
      *
@@ -653,22 +684,24 @@ export declare const Actor: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly findWithBehavior: typeof raw.wgf_actor_find_with_behavior;
+    readonly findWithBehavior: (name: string | null, out: Actor[] | Uint32Array | null) => number;
     /**
      * Finds the actors with a behavior named `name`, oldest first.
      *
      * See Actor.findWithBehavior for the rest.
      */
-    readonly countWithBehavior: typeof raw.wgf_actor_count_with_behavior;
+    readonly countWithBehavior: (name: string | null) => number;
     /**
      * Returns how many actors have a component or a behavior: the simulated ones. An actor without
      * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene file
      * file contains, see wgf_scene_file_get_actor_count.
      */
-    readonly getCount: typeof raw.wgf_actor_get_count;
+    readonly getCount: () => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type App
 /**
  * The runtime: app opens the window, starts and drives the layers below it, and runs the
  * frame loop. An application runs through it.
@@ -722,14 +755,14 @@ export declare const App: {
      *
      * Returns false once the application is running.
      */
-    readonly enableAutopilot: typeof raw.wgf_app_enable_autopilot;
+    readonly enableAutopilot: () => boolean;
     /**
      * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
      * wgf_app_run, as a build that is tested or checked does.
      *
      * See App.enableAutopilot for the rest.
      */
-    readonly isAutopilotEnabled: typeof raw.wgf_app_is_autopilot_enabled;
+    readonly isAutopilotEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
@@ -764,149 +797,149 @@ export declare const App: {
      *
      * An enable returns true.
      */
-    readonly enableArcade2d: typeof raw.wgf_app_enable_arcade2d;
+    readonly enableArcade2d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isArcade2dEnabled: typeof raw.wgf_app_is_arcade2d_enabled;
+    readonly isArcade2dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableArcade3d: typeof raw.wgf_app_enable_arcade3d;
+    readonly enableArcade3d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isArcade3dEnabled: typeof raw.wgf_app_is_arcade3d_enabled;
+    readonly isArcade3dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableBitmapFonts: typeof raw.wgf_app_enable_bitmap_fonts;
+    readonly enableBitmapFonts: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isBitmapFontsEnabled: typeof raw.wgf_app_is_bitmap_fonts_enabled;
+    readonly isBitmapFontsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableCharacters: typeof raw.wgf_app_enable_characters;
+    readonly enableCharacters: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isCharactersEnabled: typeof raw.wgf_app_is_characters_enabled;
+    readonly isCharactersEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableEmitters: typeof raw.wgf_app_enable_emitters;
+    readonly enableEmitters: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isEmittersEnabled: typeof raw.wgf_app_is_emitters_enabled;
+    readonly isEmittersEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableEnvironments: typeof raw.wgf_app_enable_environments;
+    readonly enableEnvironments: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isEnvironmentsEnabled: typeof raw.wgf_app_is_environments_enabled;
+    readonly isEnvironmentsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableGltf: typeof raw.wgf_app_enable_gltf;
+    readonly enableGltf: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isGltfEnabled: typeof raw.wgf_app_is_gltf_enabled;
+    readonly isGltfEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enablePhysics2d: typeof raw.wgf_app_enable_physics2d;
+    readonly enablePhysics2d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isPhysics2dEnabled: typeof raw.wgf_app_is_physics2d_enabled;
+    readonly isPhysics2dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enablePhysics3d: typeof raw.wgf_app_enable_physics3d;
+    readonly enablePhysics3d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isPhysics3dEnabled: typeof raw.wgf_app_is_physics3d_enabled;
+    readonly isPhysics3dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableShadows: typeof raw.wgf_app_enable_shadows;
+    readonly enableShadows: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isShadowsEnabled: typeof raw.wgf_app_is_shadows_enabled;
+    readonly isShadowsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly enableVehicles: typeof raw.wgf_app_enable_vehicles;
+    readonly enableVehicles: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
      * See App.enableArcade2d for the rest.
      */
-    readonly isVehiclesEnabled: typeof raw.wgf_app_is_vehicles_enabled;
+    readonly isVehiclesEnabled: () => boolean;
     /**
      * Asks the application to quit. The frame under way finishes, then shutdown runs.
      */
-    readonly quit: typeof raw.wgf_app_quit;
+    readonly quit: () => void;
     /**
      * Returns whether quitting means anything on this platform.
      *
      * Returns false on the web, where the page stays when the application would end, and the
      * browser owns Escape. Offer a quit key or button only where this is true.
      */
-    readonly canQuit: typeof raw.wgf_app_can_quit;
+    readonly canQuit: () => boolean;
     /**
      * Returns whether the application is running: from wgf_app_run starting it until shutdown
      * finishes.
      */
-    readonly isRunning: typeof raw.wgf_app_is_running;
+    readonly isRunning: () => boolean;
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
@@ -924,26 +957,28 @@ export declare const App: {
      *
      * For a NULL `name` they return false, "", or `otherwise`.
      */
-    readonly hasOption: typeof raw.wgf_app_has_option;
+    readonly hasOption: (name: string | null) => boolean;
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
      * See App.hasOption for the rest.
      */
-    readonly getOption: typeof raw.wgf_app_get_option;
+    readonly getOption: (name: string | null) => string;
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
      * See App.hasOption for the rest.
      */
-    readonly getOptionInt: typeof raw.wgf_app_get_option_int;
+    readonly getOptionInt: (name: string | null, otherwise: number) => number;
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
      * See App.hasOption for the rest.
      */
-    readonly getOptionFloat: typeof raw.wgf_app_get_option_float;
+    readonly getOptionFloat: (name: string | null, otherwise: number) => number;
 };
+
+// type Arcade2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Arcade2d = raw.wgf_actor_t;
 /**
@@ -996,54 +1031,60 @@ export declare const Arcade2d: {
      * Sets or gets the box's width and height (default: 1 by 1). The setter also returns false
      * for a size below 0, or one that isn't finite.
      */
-    readonly setSize: typeof raw.wgf_arcade2d_set_size;
+    readonly setSize: (actor: Actor | 0, width: number, height: number) => boolean;
     /**
      * Sets or gets the box's width and height (default: 1 by 1). The setter also returns false
      * for a size below 0, or one that isn't finite.
      */
-    readonly getSize: typeof raw.wgf_arcade2d_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the velocity, in units a second, positive right and down. The setter also
      * returns false for numbers that aren't finite.
      */
-    readonly setVelocity: typeof raw.wgf_arcade2d_set_velocity;
+    readonly setVelocity: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the velocity, in units a second, positive right and down. The setter also
      * returns false for numbers that aren't finite.
      */
-    readonly getVelocity: typeof raw.wgf_arcade2d_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
      * is down, and 0 is none, for a top-down game. The setter also returns false for a number
      * that isn't finite.
      */
-    readonly setGravity: typeof raw.wgf_arcade2d_set_gravity;
+    readonly setGravity: (actor: Actor | 0, gravity: number) => boolean;
     /**
      * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
      * is down, and 0 is none, for a top-down game. The setter also returns false for a number
      * that isn't finite.
      */
-    readonly getGravity: typeof raw.wgf_arcade2d_get_gravity;
+    readonly getGravity: (actor: Actor | 0) => number;
     /**
      * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
      * returns false for a number that isn't finite.
      */
-    readonly setMaxFallSpeed: typeof raw.wgf_arcade2d_set_max_fall_speed;
+    readonly setMaxFallSpeed: (actor: Actor | 0, speed: number) => boolean;
     /**
      * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
      * returns false for a number that isn't finite.
      */
-    readonly getMaxFallSpeed: typeof raw.wgf_arcade2d_get_max_fall_speed;
+    readonly getMaxFallSpeed: (actor: Actor | 0) => number;
     /**
      * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
      * -1).
      */
-    readonly setSolidMask: typeof raw.wgf_arcade2d_set_solid_mask;
+    readonly setSolidMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
      * -1).
      */
-    readonly getSolidMask: typeof raw.wgf_arcade2d_get_solid_mask;
+    readonly getSolidMask: (actor: Actor | 0) => number;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
@@ -1059,31 +1100,31 @@ export declare const Arcade2d: {
      * To allow a jump a moment after walking off a ledge (coyote time), check that the air time
      * is short.
      */
-    readonly isGrounded: typeof raw.wgf_arcade2d_is_grounded;
+    readonly isGrounded: (actor: Actor | 0) => boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
      * See Arcade2d.isGrounded for the rest.
      */
-    readonly isBlockedLeft: typeof raw.wgf_arcade2d_is_blocked_left;
+    readonly isBlockedLeft: (actor: Actor | 0) => boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
      * See Arcade2d.isGrounded for the rest.
      */
-    readonly isBlockedRight: typeof raw.wgf_arcade2d_is_blocked_right;
+    readonly isBlockedRight: (actor: Actor | 0) => boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
      * See Arcade2d.isGrounded for the rest.
      */
-    readonly isBlockedAbove: typeof raw.wgf_arcade2d_is_blocked_above;
+    readonly isBlockedAbove: (actor: Actor | 0) => boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
      * See Arcade2d.isGrounded for the rest.
      */
-    readonly getAirTime: typeof raw.wgf_arcade2d_get_air_time;
+    readonly getAirTime: (actor: Actor | 0) => number;
     /**
      * Sets the grid of solid cells that the arcade bodies under `parent` slide against.
      *
@@ -1101,7 +1142,7 @@ export declare const Arcade2d: {
      * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
      * returns false outside the grid.
      */
-    readonly setGrid: typeof raw.wgf_arcade2d_set_grid;
+    readonly setGrid: (parent: Actor | 0, cells: readonly number[] | Int32Array | null, columns: number, size: number, x: number, y: number) => boolean;
     /**
      * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
      *
@@ -1116,28 +1157,30 @@ export declare const Arcade2d: {
      * Also returns false for a layer that isn't a placed tile layer, a map that isn't orthogonal,
      * or a map whose tiles aren't square.
      */
-    readonly setGridFromLayer: typeof raw.wgf_arcade2d_set_grid_from_layer;
+    readonly setGridFromLayer: (parent: Actor | 0, layer: Actor | 0) => boolean;
     /**
      * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
      *
      * See Arcade2d.setGridFromLayer for the rest.
      */
-    readonly clearGrid: typeof raw.wgf_arcade2d_clear_grid;
+    readonly clearGrid: (parent: Actor | 0) => boolean;
     /**
      * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
      *
      * See Arcade2d.setGridFromLayer for the rest.
      */
-    readonly getGridCell: typeof raw.wgf_arcade2d_get_grid_cell;
+    readonly getGridCell: (parent: Actor | 0, column: number, row: number) => number;
     /**
      * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
      *
      * See Arcade2d.setGridFromLayer for the rest.
      */
-    readonly setGridCell: typeof raw.wgf_arcade2d_set_grid_cell;
+    readonly setGridCell: (parent: Actor | 0, column: number, row: number, value_: number) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Arcade3d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Arcade3d = raw.wgf_actor_t;
 /**
@@ -1190,54 +1233,60 @@ export declare const Arcade3d: {
      * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
      * The setter also returns false for a size below 0, or one that isn't finite.
      */
-    readonly setSize: typeof raw.wgf_arcade3d_set_size;
+    readonly setSize: (actor: Actor | 0, width: number, height: number, depth: number) => boolean;
     /**
      * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
      * The setter also returns false for a size below 0, or one that isn't finite.
      */
-    readonly getSize: typeof raw.wgf_arcade3d_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
      * numbers that aren't finite.
      */
-    readonly setVelocity: typeof raw.wgf_arcade3d_set_velocity;
+    readonly setVelocity: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
      * numbers that aren't finite.
      */
-    readonly getVelocity: typeof raw.wgf_arcade3d_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
      * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
      * finite.
      */
-    readonly setGravity: typeof raw.wgf_arcade3d_set_gravity;
+    readonly setGravity: (actor: Actor | 0, gravity: number) => boolean;
     /**
      * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
      * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
      * finite.
      */
-    readonly getGravity: typeof raw.wgf_arcade3d_get_gravity;
+    readonly getGravity: (actor: Actor | 0) => number;
     /**
      * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
      * returns false for a number that isn't finite.
      */
-    readonly setMaxFallSpeed: typeof raw.wgf_arcade3d_set_max_fall_speed;
+    readonly setMaxFallSpeed: (actor: Actor | 0, speed: number) => boolean;
     /**
      * Sets or gets the fastest fall, in units a second. 0 or less means no limit. The setter also
      * returns false for a number that isn't finite.
      */
-    readonly getMaxFallSpeed: typeof raw.wgf_arcade3d_get_max_fall_speed;
+    readonly getMaxFallSpeed: (actor: Actor | 0) => number;
     /**
      * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
      * -1).
      */
-    readonly setSolidMask: typeof raw.wgf_arcade3d_set_solid_mask;
+    readonly setSolidMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the collider layers that are solid to the arcade body (default: every layer,
      * -1).
      */
-    readonly getSolidMask: typeof raw.wgf_arcade3d_get_solid_mask;
+    readonly getSolidMask: (actor: Actor | 0) => number;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
@@ -1253,19 +1302,22 @@ export declare const Arcade3d: {
      * To allow a jump a moment after walking off a ledge (coyote time), check that the air time
      * is short.
      */
-    readonly isGrounded: typeof raw.wgf_arcade3d_is_grounded;
+    readonly isGrounded: (actor: Actor | 0) => boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
      * See Arcade3d.isGrounded for the rest.
      */
-    readonly getBlocked: typeof raw.wgf_arcade3d_get_blocked;
+    readonly getBlocked: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
      * See Arcade3d.isGrounded for the rest.
      */
-    readonly getAirTime: typeof raw.wgf_arcade3d_get_air_time;
+    readonly getAirTime: (actor: Actor | 0) => number;
     /**
      * Sets the grid of solid cells that the arcade bodies under `parent` slide against.
      *
@@ -1285,7 +1337,7 @@ export declare const Arcade3d: {
      * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
      * returns false outside the grid.
      */
-    readonly setGrid: typeof raw.wgf_arcade3d_set_grid;
+    readonly setGrid: (parent: Actor | 0, cells: readonly number[] | Int32Array | null, columns: number, rows: number, size: number, x: number, y: number, z: number) => boolean;
     /**
      * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
@@ -1294,7 +1346,7 @@ export declare const Arcade3d: {
      * Its rows go along z, and its cells are placed as set_grid's are. Also returns false for a
      * `count` that isn't whole rows, or a height below 0.
      */
-    readonly setGridFromHeights: typeof raw.wgf_arcade3d_set_grid_from_heights;
+    readonly setGridFromHeights: (parent: Actor | 0, heights: readonly number[] | Int32Array | null, columns: number, size: number, x: number, y: number, z: number) => boolean;
     /**
      * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
@@ -1302,7 +1354,7 @@ export declare const Arcade3d: {
      *
      * See Arcade3d.setGridFromHeights for the rest.
      */
-    readonly clearGrid: typeof raw.wgf_arcade3d_clear_grid;
+    readonly clearGrid: (parent: Actor | 0) => boolean;
     /**
      * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
@@ -1310,7 +1362,7 @@ export declare const Arcade3d: {
      *
      * See Arcade3d.setGridFromHeights for the rest.
      */
-    readonly getGridCell: typeof raw.wgf_arcade3d_get_grid_cell;
+    readonly getGridCell: (parent: Actor | 0, column: number, row: number, level: number) => number;
     /**
      * Sets the grid from a heightmap: `heights` contains `count` heights, a row of `columns` at a
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
@@ -1318,10 +1370,12 @@ export declare const Arcade3d: {
      *
      * See Arcade3d.setGridFromHeights for the rest.
      */
-    readonly setGridCell: typeof raw.wgf_arcade3d_set_grid_cell;
+    readonly setGridCell: (parent: Actor | 0, column: number, row: number, level: number, value_: number) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Asset
 /**
  * Assets: where a resource's file comes from.
  *
@@ -1442,7 +1496,7 @@ export declare const Asset: {
      * Returns false for a host of 512 bytes or more, or for a relative one that makes too long
      * a path under the application's directory.
      */
-    readonly setHost: typeof raw.wgf_asset_set_host;
+    readonly setHost: (host_: string | null) => boolean;
     /**
      * Returns the host, as set or the default, without a trailing slash.
      *
@@ -1450,7 +1504,7 @@ export declare const Asset: {
      *   path. A relative one is joined to the application's directory.
      * - On the web it is the directory of the document's base URL.
      */
-    readonly getHost: typeof raw.wgf_asset_get_host;
+    readonly getHost: () => string;
     /**
      * Sets the cache directory, natively: where downloads land and later runs find them.
      *
@@ -1466,12 +1520,12 @@ export declare const Asset: {
      * Set it before the first download. Returns false on the web, which caches in the
      * browser, and for a path of 512 bytes or more.
      */
-    readonly setCacheDir: typeof raw.wgf_asset_set_cache_dir;
+    readonly setCacheDir: (dir: string | null) => boolean;
     /**
      * Returns the directory downloads go in, as set or the default above. Returns "" on the
      * web.
      */
-    readonly getCacheDir: typeof raw.wgf_asset_get_cache_dir;
+    readonly getCacheDir: () => string;
     /**
      * Sets or gets whether downloads are on (default: off).
      *
@@ -1479,13 +1533,13 @@ export declare const Asset: {
      * started are still answered. The setter returns false on the web, where the browser
      * downloads.
      */
-    readonly setFetching: typeof raw.wgf_asset_set_fetching;
+    readonly setFetching: (enabled: boolean) => boolean;
     /**
      * Sets or gets whether downloads are on (default: off).
      *
      * See Asset.setFetching for the rest.
      */
-    readonly isFetching: typeof raw.wgf_asset_is_fetching;
+    readonly isFetching: () => boolean;
     /**
      * Sets or gets whether your application downloads the requests (default: off, so libwgf
      * does).
@@ -1494,33 +1548,33 @@ export declare const Asset: {
      * wgf_asset_fetch_next. A request libwgf already started is still answered by libwgf. The
      * setter returns false on the web, where the browser downloads.
      */
-    readonly setFetchByApplication: typeof raw.wgf_asset_set_fetch_by_application;
+    readonly setFetchByApplication: (enabled: boolean) => boolean;
     /**
      * Sets or gets whether your application downloads the requests (default: off, so libwgf
      * does).
      *
      * See Asset.setFetchByApplication for the rest.
      */
-    readonly isFetchByApplication: typeof raw.wgf_asset_is_fetch_by_application;
+    readonly isFetchByApplication: () => boolean;
     /**
      * Returns the next download for your application to do, oldest first, or 0 if there isn't
      * one. Each one is returned once. Returns 0 unless your application downloads the requests
      * (wgf_asset_set_fetch_by_application).
      */
-    readonly fetchNext: typeof raw.wgf_asset_fetch_next;
+    readonly fetchNext: () => AssetTask;
     /**
      * Returns the URL a request downloads, and the destination to write it to.
      *
      * Each string is borrowed, valid until the next call. Returns "" for a handle that isn't a
      * request waiting on its answer, and for a ping's destination.
      */
-    readonly fetchGetUrl: typeof raw.wgf_asset_fetch_get_url;
+    readonly fetchGetUrl: (request: AssetTask | 0) => string;
     /**
      * Returns the URL a request downloads, and the destination to write it to.
      *
      * See Asset.fetchGetUrl for the rest.
      */
-    readonly fetchGetDest: typeof raw.wgf_asset_fetch_get_dest;
+    readonly fetchGetDest: (request: AssetTask | 0) => string;
     /**
      * Returns whether a request is a ping.
      *
@@ -1529,7 +1583,7 @@ export declare const Asset: {
      *
      * Returns false for a handle that isn't a request waiting on its answer.
      */
-    readonly fetchIsPing: typeof raw.wgf_asset_fetch_is_ping;
+    readonly fetchIsPing: (request: AssetTask | 0) => boolean;
     /**
      * Answers a request with whether its download succeeded, or for a ping, whether the host
      * answered. Call it from any thread.
@@ -1537,7 +1591,7 @@ export declare const Asset: {
      * Returns false if the answer can't be taken: `request` isn't a request waiting on its
      * answer, or libwgf stopped meanwhile.
      */
-    readonly fetchDone: typeof raw.wgf_asset_fetch_done;
+    readonly fetchDone: (request: AssetTask | 0, ok: boolean) => boolean;
     /**
      * Sets or gets the fetch timeout, natively: the seconds a download may take, once it has
      * started, before it fails (default: 0, which doesn't limit it).
@@ -1551,14 +1605,14 @@ export declare const Asset: {
      * the web, where the browser fetches and the fetch doesn't have a timeout of its
      * own, and doesn't store anything there.
      */
-    readonly setFetchTimeout: typeof raw.wgf_asset_set_fetch_timeout;
+    readonly setFetchTimeout: (seconds: number) => boolean;
     /**
      * Sets or gets the fetch timeout, natively: the seconds a download may take, once it has
      * started, before it fails (default: 0, which doesn't limit it).
      *
      * See Asset.setFetchTimeout for the rest.
      */
-    readonly getFetchTimeout: typeof raw.wgf_asset_get_fetch_timeout;
+    readonly getFetchTimeout: () => number;
     /**
      * Forgets a cached file, so the next load or ensure fetches it again.
      *
@@ -1573,7 +1627,7 @@ export declare const Asset: {
      * Returns false if there wasn't a cached file, or for a path that isn't under the host (as
      * wgf_asset_ensure reads a path).
      */
-    readonly evict: typeof raw.wgf_asset_evict;
+    readonly evict: (path: string | null) => boolean;
     /**
      * Enables loading assets again in place (wgf_asset_reload), or reports whether it is enabled.
      *
@@ -1589,13 +1643,13 @@ export declare const Asset: {
      *
      * Returns true.
      */
-    readonly enableReload: typeof raw.wgf_asset_enable_reload;
+    readonly enableReload: () => boolean;
     /**
      * Enables loading assets again in place (wgf_asset_reload), or reports whether it is enabled.
      *
      * See Asset.enableReload for the rest.
      */
-    readonly isReloadEnabled: typeof raw.wgf_asset_is_reload_enabled;
+    readonly isReloadEnabled: () => boolean;
     /**
      * Loads again, in place, every resource created from `path`, and every file that names it,
      * such as a glTF whose buffer or image it is. `wgf serve` does this with an asset saved
@@ -1618,7 +1672,7 @@ export declare const Asset: {
      * Returns the number of resources set loading. Returns 0 if libwgf didn't create anything from
      * `path`, for a path that isn't under the host, or when reload isn't enabled (logged once).
      */
-    readonly reload: typeof raw.wgf_asset_reload;
+    readonly reload: (path: string | null) => number;
     /**
      * Returns true if wgf_asset_reload(path) would bring the saved file into everything created
      * from it: at least one resource was created from `path` or from a file that names it, and
@@ -1629,7 +1683,7 @@ export declare const Asset: {
      * libwgf didn't create anything from it (a file not loaded yet),
      * for a path that isn't under the host, or when reload isn't enabled.
      */
-    readonly canReload: typeof raw.wgf_asset_can_reload;
+    readonly canReload: (path: string | null) => boolean;
     /**
      * Forgets every cached file, so the next ensure of any file fetches it again. It also
      * discards what was read of the manifests, so the root manifest is queried again.
@@ -1641,17 +1695,17 @@ export declare const Asset: {
      * Resources already created stay as they are. Call it while there aren't any loads in flight,
      * since a load in flight may fail.
      */
-    readonly clearCache: typeof raw.wgf_asset_clear_cache;
+    readonly clearCache: () => void;
     /**
      * Sets or gets the cache mode (default: REVALIDATE). The setter returns false for a value
      * that isn't a mode.
      */
-    readonly setCacheMode: typeof raw.wgf_asset_set_cache_mode;
+    readonly setCacheMode: (mode: AssetCacheMode) => boolean;
     /**
      * Sets or gets the cache mode (default: REVALIDATE). The setter returns false for a value
      * that isn't a mode.
      */
-    readonly getCacheMode: typeof raw.wgf_asset_get_cache_mode;
+    readonly getCacheMode: () => AssetCacheMode;
     /**
      * Sets the asset manifest, which contains a hash of each file's contents.
      *
@@ -1680,11 +1734,11 @@ export declare const Asset: {
      * Returns false for a path that isn't relative (one starting with "/" or holding "://"),
      * or for one of 512 bytes or more.
      */
-    readonly setManifest: typeof raw.wgf_asset_set_manifest;
+    readonly setManifest: (path: string | null) => boolean;
     /**
      * Returns the root manifest's path, as set, or "" if there isn't one.
      */
-    readonly getManifest: typeof raw.wgf_asset_get_manifest;
+    readonly getManifest: () => string;
     /**
      * Makes a file local. Returns a task that is PENDING, then DONE or FAILED in a later
      * update, never in this call. A DONE task has a local path that opens directly.
@@ -1706,7 +1760,7 @@ export declare const Asset: {
      * The task is retained until wgf_asset_task_destroy. Returns 0 if a path is refused as above,
      * or if there isn't room for another task.
      */
-    readonly ensure: typeof raw.wgf_asset_ensure;
+    readonly ensure: (path: string | null, fetch_url: string | null, flags: number) => AssetTask;
     /**
      * Creates a group: one task for many files, such as a level's files fetched ahead.
      *
@@ -1715,13 +1769,13 @@ export declare const Asset: {
      * - An empty group is DONE at the next update.
      * - Members retain their own statuses and paths.
      */
-    readonly groupCreate: typeof raw.wgf_asset_group_create;
+    readonly groupCreate: () => AssetTask;
     /**
      * Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
      * Returns false for a handle that isn't a file task, for a task already in a group, or for
      * a group that has finished.
      */
-    readonly groupAdd: typeof raw.wgf_asset_group_add;
+    readonly groupAdd: (group: AssetTask | 0, task: AssetTask | 0) => boolean;
     /**
      * Adds a redirect, or clears them all. A redirect loads files from somewhere else, for
      * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
@@ -1750,7 +1804,7 @@ export declare const Asset: {
      * prefix or target, or for a prefix or path target not under the host (as
      * wgf_asset_ensure reads a path). A trailing "/" is preserved.
      */
-    readonly addRedirect: typeof raw.wgf_asset_add_redirect;
+    readonly addRedirect: (prefix: string | null, target: string | null) => boolean;
     /**
      * Adds a redirect, or clears them all. A redirect loads files from somewhere else, for
      * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
@@ -1758,7 +1812,7 @@ export declare const Asset: {
      *
      * See Asset.addRedirect for the rest.
      */
-    readonly clearRedirects: typeof raw.wgf_asset_clear_redirects;
+    readonly clearRedirects: () => void;
     /**
      * Pings an asset host. Returns a task that, in a later update, is DONE if the host answered
      * within `timeout_ms` milliseconds, or FAILED if it didn't.
@@ -1773,13 +1827,15 @@ export declare const Asset: {
      *
      * Returns 0 if there isn't room for another task.
      */
-    readonly pingHost: typeof raw.wgf_asset_ping_host;
+    readonly pingHost: (host_: string | null, timeout_ms: number) => AssetTask;
     /**
      * Returns a DONE ping's round trip, in milliseconds. Returns 0 for a ping that isn't DONE,
      * and for a handle that isn't a ping.
      */
-    readonly pingGetMilliseconds: typeof raw.wgf_asset_ping_get_milliseconds;
+    readonly pingGetMilliseconds: (ping: AssetTask | 0) => number;
 };
+
+// type AssetTask
 /** A handle of kind wgf_asset_task_t: the raw binding's branded type. */
 export type AssetTask = raw.wgf_asset_task_t;
 /**
@@ -1793,7 +1849,7 @@ export declare const AssetTask: {
      * isn't a task. The status changes only in an update, so a frame reading it observes each
      * change once.
      */
-    readonly getStatus: typeof raw.wgf_asset_task_get_status;
+    readonly getStatus: (task: AssetTask | 0) => AssetTaskStatus;
     /**
      * Returns the local path of a DONE file task, which opens directly.
      *
@@ -1801,7 +1857,7 @@ export declare const AssetTask: {
      * borrowed, valid while the task is, until the next ensure. Returns "" until the task is
      * DONE, for a group, and for a handle that isn't a task.
      */
-    readonly getPath: typeof raw.wgf_asset_task_get_path;
+    readonly getPath: (task: AssetTask | 0) => string;
     /**
      * Returns a task's rough progress, from 0 to 1.
      *
@@ -1812,16 +1868,18 @@ export declare const AssetTask: {
      * Returns 0 for a handle that isn't a task. For resources that are loading, read their
      * statuses instead (wgf_resource.h).
      */
-    readonly getProgress: typeof raw.wgf_asset_task_get_progress;
+    readonly getProgress: (task: AssetTask | 0) => number;
     /**
      * Destroys a task. A task still PENDING runs on, and its result is dropped, though a file
      * still lands in the cache. A group's members are destroyed with it. Returns false for a
      * handle that isn't a task.
      */
-    readonly destroy: typeof raw.wgf_asset_task_destroy;
+    readonly destroy: (task: AssetTask | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Audio
 /**
  * Audio as a whole: what every voice (wgf_voice.h) is played through.
  *
@@ -1837,26 +1895,26 @@ export declare const Audio: {
      *
      * Returns false for a negative or non-finite volume.
      */
-    readonly setVolume: typeof raw.wgf_audio_set_volume;
+    readonly setVolume: (volume: number) => boolean;
     /**
      * Sets or gets the volume of every voice, multiplied into each voice's own.
      *
      * See Audio.setVolume for the rest.
      */
-    readonly getVolume: typeof raw.wgf_audio_get_volume;
+    readonly getVolume: () => number;
     /**
      * Sets or gets whether every voice is held where it is, its state unchanged, until unpaused.
      *
      * Use it for a game's pause screen. Paused or not, voices accept play, pause, and stop as
      * usual.
      */
-    readonly setPaused: typeof raw.wgf_audio_set_paused;
+    readonly setPaused: (paused: boolean) => void;
     /**
      * Sets or gets whether every voice is held where it is, its state unchanged, until unpaused.
      *
      * See Audio.setPaused for the rest.
      */
-    readonly isPaused: typeof raw.wgf_audio_is_paused;
+    readonly isPaused: () => boolean;
     /**
      * Returns whether the browser is holding sound back until the page's first key, click, or
      * touch. While it is, a voice played reads PLAYING, is silent, and its position stays.
@@ -1865,7 +1923,7 @@ export declare const Audio: {
      * and after that first input. Before any sound is made it is what the browser reports of the
      * page's input, and true in a browser that doesn't report it.
      */
-    readonly isBlocked: typeof raw.wgf_audio_is_blocked;
+    readonly isBlocked: () => boolean;
     /**
      * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
      * heard from the listener.
@@ -1879,36 +1937,44 @@ export declare const Audio: {
      * Returns false for a non-finite value, and for a facing of no length or straight up or
      * down.
      */
-    readonly setListenerPosition: typeof raw.wgf_audio_set_listener_position;
+    readonly setListenerPosition: (x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
      * heard from the listener.
      *
      * See Audio.setListenerPosition for the rest.
      */
-    readonly getListenerPosition: typeof raw.wgf_audio_get_listener_position;
+    readonly getListenerPosition: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
      * heard from the listener.
      *
      * See Audio.setListenerPosition for the rest.
      */
-    readonly setListenerFacing: typeof raw.wgf_audio_set_listener_facing;
+    readonly setListenerFacing: (x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
      * heard from the listener.
      *
      * See Audio.setListenerPosition for the rest.
      */
-    readonly getListenerFacing: typeof raw.wgf_audio_get_listener_facing;
+    readonly getListenerFacing: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
 };
+
+// type BehaviorComponent
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type BehaviorComponent = raw.wgf_actor_t;
 export declare const BehaviorComponent: {
     /**
      * Returns the behavior's name. The actor owns the string, valid while the behavior is.
      */
-    readonly getName: typeof raw.wgf_behavior_get_name;
+    readonly getName: (actor: Actor | 0, behavior: number) => string;
     /**
      * Sets or gets a parameter, as text.
      *
@@ -1930,44 +1996,46 @@ export declare const BehaviorComponent: {
      * get_param_actor returns 0 for a parameter that isn't a reference, a reference that didn't find
      * an actor, or an actor since destroyed.
      */
-    readonly setParam: typeof raw.wgf_behavior_set_param;
+    readonly setParam: (actor: Actor | 0, behavior: number, key: string | null, value_: string | null) => boolean;
     /**
      * Sets or gets a parameter, as text.
      *
      * See BehaviorComponent.setParam for the rest.
      */
-    readonly getParam: typeof raw.wgf_behavior_get_param;
+    readonly getParam: (actor: Actor | 0, behavior: number, key: string | null) => string;
     /**
      * Sets or gets a parameter, as text.
      *
      * See BehaviorComponent.setParam for the rest.
      */
-    readonly getParamNumber: typeof raw.wgf_behavior_get_param_number;
+    readonly getParamNumber: (actor: Actor | 0, behavior: number, key: string | null) => number;
     /**
      * Sets or gets a parameter, as text.
      *
      * See BehaviorComponent.setParam for the rest.
      */
-    readonly getParamActor: typeof raw.wgf_behavior_get_param_actor;
+    readonly getParamActor: (actor: Actor | 0, behavior: number, key: string | null) => Actor;
     /**
      * Sets or gets a parameter, as text.
      *
      * See BehaviorComponent.setParam for the rest.
      */
-    readonly hasParam: typeof raw.wgf_behavior_has_param;
+    readonly hasParam: (actor: Actor | 0, behavior: number, key: string | null) => boolean;
     /**
      * Lists the behavior's parameters, in the order they were first set. get_param_count returns
      * how many there are, and get_param_key returns each one's key, or "" past the end.
      */
-    readonly getParamCount: typeof raw.wgf_behavior_get_param_count;
+    readonly getParamCount: (actor: Actor | 0, behavior: number) => number;
     /**
      * Lists the behavior's parameters, in the order they were first set. get_param_count returns
      * how many there are, and get_param_key returns each one's key, or "" past the end.
      */
-    readonly getParamKey: typeof raw.wgf_behavior_get_param_key;
+    readonly getParamKey: (actor: Actor | 0, behavior: number, index: number) => string;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Body2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Body2d = raw.wgf_actor_t;
 /**
@@ -2017,7 +2085,7 @@ export declare const Body2d: {
      *
      * The calls return false (or 0) for an actor without a body.
      */
-    readonly setType: typeof raw.wgf_body2d_set_type;
+    readonly setType: (actor: Actor | 0, type: Body2dType) => boolean;
     /**
      * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
      * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
@@ -2047,7 +2115,7 @@ export declare const Body2d: {
      *
      * The calls return false (or 0) for an actor without a body.
      */
-    readonly getType: typeof raw.wgf_body2d_get_type;
+    readonly getType: (actor: Actor | 0) => Body2dType;
     /**
      * Sets or gets the body's shape (default: a box of 1 by 1).
      *
@@ -2059,19 +2127,22 @@ export declare const Body2d: {
      *
      * get_size returns `x` and `y` as set.
      */
-    readonly setShape: typeof raw.wgf_body2d_set_shape;
+    readonly setShape: (actor: Actor | 0, shape: Body2dShape, x: number, y: number) => boolean;
     /**
      * Sets or gets the body's shape (default: a box of 1 by 1).
      *
      * See Body2d.setShape for the rest.
      */
-    readonly getShape: typeof raw.wgf_body2d_get_shape;
+    readonly getShape: (actor: Actor | 0) => Body2dShape;
     /**
      * Sets or gets the body's shape (default: a box of 1 by 1).
      *
      * See Body2d.setShape for the rest.
      */
-    readonly getSize: typeof raw.wgf_body2d_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the points of a polygon, a segment, a chain, or a loop.
      *
@@ -2089,7 +2160,7 @@ export declare const Body2d: {
      * `out` with x and y in turn, as many as fit in `count` floats, and returns how many floats
      * there are.
      */
-    readonly setPoints: typeof raw.wgf_body2d_set_points;
+    readonly setPoints: (actor: Actor | 0, points: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sets or gets the points of a polygon, a segment, a chain, or a loop.
      *
@@ -2097,50 +2168,53 @@ export declare const Body2d: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getPoints: typeof raw.wgf_body2d_get_points;
+    readonly getPoints: (actor: Actor | 0, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
      */
-    readonly setOffset: typeof raw.wgf_body2d_set_offset;
+    readonly setOffset: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
      */
-    readonly getOffset: typeof raw.wgf_body2d_get_offset;
+    readonly getOffset: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
      * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
      */
-    readonly setMass: typeof raw.wgf_body2d_set_mass;
+    readonly setMass: (actor: Actor | 0, kilograms: number) => boolean;
     /**
      * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
      * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
      */
-    readonly getMass: typeof raw.wgf_body2d_get_mass;
+    readonly getMass: (actor: Actor | 0) => number;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * - friction: 0 is ice and 1 is rubber (default: 0.6). It is clamped to 0 or more.
      * - bounce: 0 is none and 1 is all of it (default: 0). It is clamped to 0 to 1.
      */
-    readonly setFriction: typeof raw.wgf_body2d_set_friction;
+    readonly setFriction: (actor: Actor | 0, friction: number) => boolean;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * See Body2d.setFriction for the rest.
      */
-    readonly getFriction: typeof raw.wgf_body2d_get_friction;
+    readonly getFriction: (actor: Actor | 0) => number;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * See Body2d.setFriction for the rest.
      */
-    readonly setBounce: typeof raw.wgf_body2d_set_bounce;
+    readonly setBounce: (actor: Actor | 0, bounce: number) => boolean;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * See Body2d.setFriction for the rest.
      */
-    readonly getBounce: typeof raw.wgf_body2d_get_bounce;
+    readonly getBounce: (actor: Actor | 0) => number;
     /**
      * Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
      * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
@@ -2148,7 +2222,7 @@ export declare const Body2d: {
      * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
      * returns false for a negative number, or one that isn't finite.
      */
-    readonly setRollingResistance: typeof raw.wgf_body2d_set_rolling_resistance;
+    readonly setRollingResistance: (actor: Actor | 0, resistance: number) => boolean;
     /**
      * Sets or gets rolling resistance: how much a circle or a capsule rolling on another shape is
      * slowed, 0 none (default: 0). Without it a ball rolls on as long as it isn't stopped, and a box
@@ -2156,51 +2230,54 @@ export declare const Body2d: {
      * brings them to rest. Taken for a pair, as friction is. It takes effect at once. The setter also
      * returns false for a negative number, or one that isn't finite.
      */
-    readonly getRollingResistance: typeof raw.wgf_body2d_get_rolling_resistance;
+    readonly getRollingResistance: (actor: Actor | 0) => number;
     /**
      * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
      * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
      * (linear, angular).
      */
-    readonly setDamping: typeof raw.wgf_body2d_set_damping;
+    readonly setDamping: (actor: Actor | 0, linear: number, angular: number) => boolean;
     /**
      * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
      * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
      * (linear, angular).
      */
-    readonly getDamping: typeof raw.wgf_body2d_get_damping;
+    readonly getDamping: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
      * rises.
      */
-    readonly setGravityScale: typeof raw.wgf_body2d_set_gravity_scale;
+    readonly setGravityScale: (actor: Actor | 0, scale: number) => boolean;
     /**
      * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
      * rises.
      */
-    readonly getGravityScale: typeof raw.wgf_body2d_get_gravity_scale;
+    readonly getGravityScale: (actor: Actor | 0) => number;
     /**
      * Sets or gets whether the body never turns (default: false), such as a character's box that
      * stays upright.
      */
-    readonly setFixedRotation: typeof raw.wgf_body2d_set_fixed_rotation;
+    readonly setFixedRotation: (actor: Actor | 0, fixed: boolean) => boolean;
     /**
      * Sets or gets whether the body never turns (default: false), such as a character's box that
      * stays upright.
      */
-    readonly isFixedRotation: typeof raw.wgf_body2d_is_fixed_rotation;
+    readonly isFixedRotation: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets whether a dynamic body is a bullet (default: false): a fast body checked
      * against moving bodies along its path, so it doesn't pass through them between ticks. Every
      * body is already checked against static ones. Use it sparingly, as for a pinball.
      */
-    readonly setBullet: typeof raw.wgf_body2d_set_bullet;
+    readonly setBullet: (actor: Actor | 0, bullet: boolean) => boolean;
     /**
      * Sets or gets whether a dynamic body is a bullet (default: false): a fast body checked
      * against moving bodies along its path, so it doesn't pass through them between ticks. Every
      * body is already checked against static ones. Use it sparingly, as for a pinball.
      */
-    readonly isBullet: typeof raw.wgf_body2d_is_bullet;
+    readonly isBullet: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
@@ -2214,25 +2291,25 @@ export declare const Body2d: {
      *   mask. That goes for a moving body and a static one too.
      * - Two static bodies never meet.
      */
-    readonly setLayer: typeof raw.wgf_body2d_set_layer;
+    readonly setLayer: (actor: Actor | 0, layer: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * See Body2d.setLayer for the rest.
      */
-    readonly getLayer: typeof raw.wgf_body2d_get_layer;
+    readonly getLayer: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * See Body2d.setLayer for the rest.
      */
-    readonly setMask: typeof raw.wgf_body2d_set_mask;
+    readonly setMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * See Body2d.setLayer for the rest.
      */
-    readonly getMask: typeof raw.wgf_body2d_get_mask;
+    readonly getMask: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
@@ -2247,31 +2324,34 @@ export declare const Body2d: {
      * A body not yet created in the world (before its first tick) reads 0, and receives them when it
      * is created.
      */
-    readonly setVelocity: typeof raw.wgf_body2d_set_velocity;
+    readonly setVelocity: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body2d.setVelocity for the rest.
      */
-    readonly getVelocity: typeof raw.wgf_body2d_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body2d.setVelocity for the rest.
      */
-    readonly setSpin: typeof raw.wgf_body2d_set_spin;
+    readonly setSpin: (actor: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body2d.setVelocity for the rest.
      */
-    readonly getSpin: typeof raw.wgf_body2d_get_spin;
+    readonly getSpin: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body2d.setVelocity for the rest.
      */
-    readonly addImpulse: typeof raw.wgf_body2d_add_impulse;
+    readonly addImpulse: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Returns whether a dynamic body is asleep: the world stopped simulating it because it has
      * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
@@ -2280,7 +2360,7 @@ export declare const Body2d: {
      * for a body not yet created in the world, and for a static, kinematic, or character body, or a
      * sensor.
      */
-    readonly isSleeping: typeof raw.wgf_body2d_is_sleeping;
+    readonly isSleeping: (actor: Actor | 0) => boolean;
     /**
      * Returns whether a character is standing on ground.
      *
@@ -2306,39 +2386,44 @@ export declare const Body2d: {
      * reported as any body's, with static bodies too. Rays, sensors, and queries find it as a body of
      * its shape.
      */
-    readonly isGrounded: typeof raw.wgf_body2d_is_grounded;
+    readonly isGrounded: (actor: Actor | 0) => boolean;
     /**
      * Returns the normal of the ground a character stands on, pointing up from it (negative y).
      * Returns 0, 0 when it isn't standing, or isn't a character.
      */
-    readonly getGroundNormal: typeof raw.wgf_body2d_get_ground_normal;
+    readonly getGroundNormal: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
      * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
      * setter also returns false for a negative height, or one that isn't finite.
      */
-    readonly setStepHeight: typeof raw.wgf_body2d_set_step_height;
+    readonly setStepHeight: (actor: Actor | 0, height: number) => boolean;
     /**
      * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
      * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
      * setter also returns false for a negative height, or one that isn't finite.
      */
-    readonly getStepHeight: typeof raw.wgf_body2d_get_step_height;
+    readonly getStepHeight: (actor: Actor | 0) => number;
     /**
      * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
      * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
      * returns false for a slope outside 0 to a right angle.
      */
-    readonly setMaxSlope: typeof raw.wgf_body2d_set_max_slope;
+    readonly setMaxSlope: (actor: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
      * degrees). Steeper ground is a wall it slides down. It takes effect at once. The setter also
      * returns false for a slope outside 0 to a right angle.
      */
-    readonly getMaxSlope: typeof raw.wgf_body2d_get_max_slope;
+    readonly getMaxSlope: (actor: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Body3d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Body3d = raw.wgf_actor_t;
 /**
@@ -2391,7 +2476,7 @@ export declare const Body3d: {
      *
      * The calls return false (or 0) for an actor without a body.
      */
-    readonly setType: typeof raw.wgf_body3d_set_type;
+    readonly setType: (actor: Actor | 0, type: Body3dType) => boolean;
     /**
      * A body (WGF_COMPONENT_BODY3D, wgf_component.h): an actor in the physics world
      * (wgf_physics3d.h), as a rigid shape.
@@ -2425,7 +2510,7 @@ export declare const Body3d: {
      *
      * The calls return false (or 0) for an actor without a body.
      */
-    readonly getType: typeof raw.wgf_body3d_get_type;
+    readonly getType: (actor: Actor | 0) => Body3dType;
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
@@ -2436,19 +2521,22 @@ export declare const Body3d: {
      *
      * get_size returns `x`, `y`, `z` as set.
      */
-    readonly setShape: typeof raw.wgf_body3d_set_shape;
+    readonly setShape: (actor: Actor | 0, shape: Body3dShape, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
      * See Body3d.setShape for the rest.
      */
-    readonly getShape: typeof raw.wgf_body3d_get_shape;
+    readonly getShape: (actor: Actor | 0) => Body3dShape;
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
      * See Body3d.setShape for the rest.
      */
-    readonly getSize: typeof raw.wgf_body3d_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
@@ -2458,73 +2546,82 @@ export declare const Body3d: {
      * - The mass offset is how far the center of mass is from the shape's own. Set it low on a
      *   car, so it doesn't roll.
      */
-    readonly setOffset: typeof raw.wgf_body3d_set_offset;
+    readonly setOffset: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
      *
      * See Body3d.setOffset for the rest.
      */
-    readonly getOffset: typeof raw.wgf_body3d_get_offset;
+    readonly getOffset: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
      *
      * See Body3d.setOffset for the rest.
      */
-    readonly setMassOffset: typeof raw.wgf_body3d_set_mass_offset;
+    readonly setMassOffset: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
      *
      * See Body3d.setOffset for the rest.
      */
-    readonly getMassOffset: typeof raw.wgf_body3d_get_mass_offset;
+    readonly getMassOffset: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
      * shape, at 1000 kilograms a cubic meter.
      */
-    readonly setMass: typeof raw.wgf_body3d_set_mass;
+    readonly setMass: (actor: Actor | 0, kilograms: number) => boolean;
     /**
      * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
      * shape, at 1000 kilograms a cubic meter.
      */
-    readonly getMass: typeof raw.wgf_body3d_get_mass;
+    readonly getMass: (actor: Actor | 0) => number;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * - friction: 0 is ice and 1 is rubber (default: 0.5). It is clamped to 0 or more.
      * - bounce: 0 is none and 1 is all of it (default: 0). It is clamped to 0 to 1.
      */
-    readonly setFriction: typeof raw.wgf_body3d_set_friction;
+    readonly setFriction: (actor: Actor | 0, friction: number) => boolean;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * See Body3d.setFriction for the rest.
      */
-    readonly getFriction: typeof raw.wgf_body3d_get_friction;
+    readonly getFriction: (actor: Actor | 0) => number;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * See Body3d.setFriction for the rest.
      */
-    readonly setBounce: typeof raw.wgf_body3d_set_bounce;
+    readonly setBounce: (actor: Actor | 0, bounce: number) => boolean;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
      * See Body3d.setFriction for the rest.
      */
-    readonly getBounce: typeof raw.wgf_body3d_get_bounce;
+    readonly getBounce: (actor: Actor | 0) => number;
     /**
      * Sets or gets damping: the share of its velocity (linear) and of its spin (angular) the body
      * loses each second, 0 to 1 (default: 0.05). get_damping returns (linear, angular).
      */
-    readonly setDamping: typeof raw.wgf_body3d_set_damping;
+    readonly setDamping: (actor: Actor | 0, linear: number, angular: number) => boolean;
     /**
      * Sets or gets damping: the share of its velocity (linear) and of its spin (angular) the body
      * loses each second, 0 to 1 (default: 0.05). get_damping returns (linear, angular).
      */
-    readonly getDamping: typeof raw.wgf_body3d_get_damping;
+    readonly getDamping: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
@@ -2538,25 +2635,25 @@ export declare const Body3d: {
      *   mask. That goes for a moving body and a static one too.
      * - Two static bodies never meet.
      */
-    readonly setLayer: typeof raw.wgf_body3d_set_layer;
+    readonly setLayer: (actor: Actor | 0, layer: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * See Body3d.setLayer for the rest.
      */
-    readonly getLayer: typeof raw.wgf_body3d_get_layer;
+    readonly getLayer: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * See Body3d.setLayer for the rest.
      */
-    readonly setMask: typeof raw.wgf_body3d_set_mask;
+    readonly setMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * See Body3d.setLayer for the rest.
      */
-    readonly getMask: typeof raw.wgf_body3d_get_mask;
+    readonly getMask: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
@@ -2571,31 +2668,37 @@ export declare const Body3d: {
      * A body not yet created in the world (before its first tick) reads 0, and receives them when it
      * is created.
      */
-    readonly setVelocity: typeof raw.wgf_body3d_set_velocity;
+    readonly setVelocity: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body3d.setVelocity for the rest.
      */
-    readonly getVelocity: typeof raw.wgf_body3d_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body3d.setVelocity for the rest.
      */
-    readonly setSpin: typeof raw.wgf_body3d_set_spin;
+    readonly setSpin: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body3d.setVelocity for the rest.
      */
-    readonly getSpin: typeof raw.wgf_body3d_get_spin;
+    readonly getSpin: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * See Body3d.setVelocity for the rest.
      */
-    readonly addImpulse: typeof raw.wgf_body3d_add_impulse;
+    readonly addImpulse: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Returns whether a dynamic body is asleep: the world stopped simulating it because it has
      * been still for about half a second. A touch, a push, or a new position or velocity wakes it.
@@ -2603,7 +2706,7 @@ export declare const Body3d: {
      * Use it to determine whether things have settled, in place of testing each velocity. Returns false
      * for a body not yet created in the world, and for a static, kinematic, or character body.
      */
-    readonly isSleeping: typeof raw.wgf_body3d_is_sleeping;
+    readonly isSleeping: (actor: Actor | 0) => boolean;
     /**
      * Returns whether a character is standing on ground.
      *
@@ -2623,37 +2726,42 @@ export declare const Body3d: {
      * queries find it as a body of its shape. A capsule is its usual shape, with its center at the
      * actor.
      */
-    readonly isGrounded: typeof raw.wgf_body3d_is_grounded;
+    readonly isGrounded: (actor: Actor | 0) => boolean;
     /**
      * Returns the normal of the ground a character stands on. Returns 0, 0, 0 when it isn't
      * standing, or isn't a character.
      */
-    readonly getGroundNormal: typeof raw.wgf_body3d_get_ground_normal;
+    readonly getGroundNormal: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the height of the steps a character climbs (default: 0.3). It takes effect at
      * once. The setter refuses a negative or non-finite height.
      */
-    readonly setStepHeight: typeof raw.wgf_body3d_set_step_height;
+    readonly setStepHeight: (actor: Actor | 0, height: number) => boolean;
     /**
      * Sets or gets the height of the steps a character climbs (default: 0.3). It takes effect at
      * once. The setter refuses a negative or non-finite height.
      */
-    readonly getStepHeight: typeof raw.wgf_body3d_get_step_height;
+    readonly getStepHeight: (actor: Actor | 0) => number;
     /**
      * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
      * degrees). It takes effect at the next tick. The setter refuses a slope outside 0 to a right
      * angle.
      */
-    readonly setMaxSlope: typeof raw.wgf_body3d_set_max_slope;
+    readonly setMaxSlope: (actor: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets the steepest ground a character stands on, in radians from level (default: 50
      * degrees). It takes effect at the next tick. The setter refuses a slope outside 0 to a right
      * angle.
      */
-    readonly getMaxSlope: typeof raw.wgf_body3d_get_max_slope;
+    readonly getMaxSlope: (actor: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Bounds
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Bounds = raw.wgf_actor_t;
 export declare const Bounds: {
@@ -2661,22 +2769,25 @@ export declare const Bounds: {
      * Sets or gets the rectangle. get_rect returns it as x, y, width, height. The setter also
      * returns false for a width or height below 0.
      */
-    readonly setRect: typeof raw.wgf_bounds_set_rect;
+    readonly setRect: (actor: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the rectangle. get_rect returns it as x, y, width, height. The setter also
      * returns false for a width or height below 0.
      */
-    readonly getRect: typeof raw.wgf_bounds_get_rect;
+    readonly getRect: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets the mode (default: WRAP). The setter also returns false for a mode that isn't
      * one.
      */
-    readonly setMode: typeof raw.wgf_bounds_set_mode;
+    readonly setMode: (actor: Actor | 0, mode: BoundsMode) => boolean;
     /**
      * Sets or gets the mode (default: WRAP). The setter also returns false for a mode that isn't
      * one.
      */
-    readonly getMode: typeof raw.wgf_bounds_get_mode;
+    readonly getMode: (actor: Actor | 0) => BoundsMode;
     /**
      * Sets or gets whether the rectangle is the presentation's visible area (default: off).
      *
@@ -2685,28 +2796,30 @@ export declare const Bounds: {
      * `bounds visible=true`. get_rect returns the rectangle as it is now. Setting a rectangle
      * turns this off.
      */
-    readonly setVisible: typeof raw.wgf_bounds_set_visible;
+    readonly setVisible: (actor: Actor | 0, visible: boolean) => boolean;
     /**
      * Sets or gets whether the rectangle is the presentation's visible area (default: off).
      *
      * See Bounds.setVisible for the rest.
      */
-    readonly isVisible: typeof raw.wgf_bounds_is_visible;
+    readonly isVisible: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the margin: how far past the rectangle's edge the actor may go first
      * (default: 0). With a margin, a rock wraps only once it is wholly off the screen. It is
      * clamped to 0 or more.
      */
-    readonly setMargin: typeof raw.wgf_bounds_set_margin;
+    readonly setMargin: (actor: Actor | 0, margin: number) => boolean;
     /**
      * Sets or gets the margin: how far past the rectangle's edge the actor may go first
      * (default: 0). With a margin, a rock wraps only once it is wholly off the screen. It is
      * clamped to 0 or more.
      */
-    readonly getMargin: typeof raw.wgf_bounds_get_margin;
+    readonly getMargin: (actor: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Bus
 /** A handle of kind wgf_bus_t: the raw binding's branded type. */
 export type Bus = raw.wgf_bus_t;
 /**
@@ -2730,31 +2843,31 @@ export declare const Bus: {
     /**
      * Returns one of the three buses that always exist.
      */
-    readonly getMaster: typeof raw.wgf_bus_get_master;
+    readonly getMaster: () => Bus;
     /**
      * Returns one of the three buses that always exist.
      */
-    readonly getMusic: typeof raw.wgf_bus_get_music;
+    readonly getMusic: () => Bus;
     /**
      * Returns one of the three buses that always exist.
      */
-    readonly getEffects: typeof raw.wgf_bus_get_effects;
+    readonly getEffects: () => Bus;
     /**
      * Creates a game's own bus under `parent`, at volume 1, unmuted.
      *
      * Returns 0 if `parent` isn't a bus, or if there are already 64 buses.
      */
-    readonly create: typeof raw.wgf_bus_create;
+    readonly create: (parent: Bus | 0) => Bus;
     /**
      * Destroys `bus`. Its voices, and the buses under it, move to its parent.
      *
      * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus.
      */
-    readonly destroy: typeof raw.wgf_bus_destroy;
+    readonly destroy: (bus: Bus | 0) => void;
     /**
      * Returns the bus's parent. Returns 0 for the master, and for a handle that isn't a bus.
      */
-    readonly getParent: typeof raw.wgf_bus_get_parent;
+    readonly getParent: (bus: Bus | 0) => Bus;
     /**
      * Sets or gets the bus's volume.
      *
@@ -2765,33 +2878,33 @@ export declare const Bus: {
      * Setting it ends a fade. Returns false for a negative or non-finite volume, and for a handle
      * that isn't a bus.
      */
-    readonly setVolume: typeof raw.wgf_bus_set_volume;
+    readonly setVolume: (bus: Bus | 0, volume: number) => boolean;
     /**
      * Sets or gets the bus's volume.
      *
      * See Bus.setVolume for the rest.
      */
-    readonly getVolume: typeof raw.wgf_bus_get_volume;
+    readonly getVolume: (bus: Bus | 0) => number;
     /**
      * Sets or gets whether the bus is muted.
      *
      * While muted, its heard volume is 0, and so is everything heard through it or a bus under it.
      * Its volume is retained for unmuting. Returns false only for a handle that isn't a bus.
      */
-    readonly setMuted: typeof raw.wgf_bus_set_muted;
+    readonly setMuted: (bus: Bus | 0, muted: boolean) => boolean;
     /**
      * Sets or gets whether the bus is muted.
      *
      * See Bus.setMuted for the rest.
      */
-    readonly isMuted: typeof raw.wgf_bus_is_muted;
+    readonly isMuted: (bus: Bus | 0) => boolean;
     /**
      * Returns the volume the bus is heard at now: its volume times its parents'. It is 0 when the
      * bus or a parent is muted.
      *
      * Returns 0 for a handle that isn't a bus.
      */
-    readonly getHeardVolume: typeof raw.wgf_bus_get_heard_volume;
+    readonly getHeardVolume: (bus: Bus | 0) => number;
     /**
      * Fades the bus's volume to `volume` over `seconds` of the runtime's frames.
      *
@@ -2803,16 +2916,18 @@ export declare const Bus: {
      * Returns false for a negative or non-finite volume, non-finite seconds, or a handle that isn't
      * a bus.
      */
-    readonly fade: typeof raw.wgf_bus_fade;
+    readonly fade: (bus: Bus | 0, volume: number, seconds: number) => boolean;
     /**
      * Fades the bus's volume to `volume` over `seconds` of the runtime's frames.
      *
      * See Bus.fade for the rest.
      */
-    readonly isFading: typeof raw.wgf_bus_is_fading;
+    readonly isFading: (bus: Bus | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Camera2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Camera2d = raw.wgf_actor_t;
 /**
@@ -2829,24 +2944,26 @@ export declare const Camera2d: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_camera2d_create;
+    readonly create: () => Actor;
     /**
      * Sets or gets the camera's zoom: how big actors look. A zoom of 2 draws everything twice as
      * big (default: 1).
      *
      * set_zoom returns false for a zoom of 0 or less.
      */
-    readonly setZoom: typeof raw.wgf_camera2d_set_zoom;
+    readonly setZoom: (camera: Actor | 0, zoom: number) => boolean;
     /**
      * Sets or gets the camera's zoom: how big actors look. A zoom of 2 draws everything twice as
      * big (default: 1).
      *
      * See Camera2d.setZoom for the rest.
      */
-    readonly getZoom: typeof raw.wgf_camera2d_get_zoom;
+    readonly getZoom: (camera: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Camera3d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Camera3d = raw.wgf_actor_t;
 /**
@@ -2869,59 +2986,59 @@ export declare const Camera3d: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_camera3d_create;
+    readonly create: () => Actor;
     /**
      * Sets or gets the vertical field of view, in radians.
      *
      * It is clamped to 0.01 to 3.13 (just short of a half turn).
      */
-    readonly setFov: typeof raw.wgf_camera3d_set_fov;
+    readonly setFov: (camera: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets the vertical field of view, in radians.
      *
      * See Camera3d.setFov for the rest.
      */
-    readonly getFov: typeof raw.wgf_camera3d_get_fov;
+    readonly getFov: (camera: Actor | 0) => number;
     /**
      * Sets or gets how near and how far in front of the camera it sees, in units.
      *
      * set_clip returns false unless 0 < `near_z` < `far_z`.
      */
-    readonly setClip: typeof raw.wgf_camera3d_set_clip;
+    readonly setClip: (camera: Actor | 0, near_z: number, far_z: number) => boolean;
     /**
      * Sets or gets how near and how far in front of the camera it sees, in units.
      *
      * See Camera3d.setClip for the rest.
      */
-    readonly getNear: typeof raw.wgf_camera3d_get_near;
+    readonly getNear: (camera: Actor | 0) => number;
     /**
      * Sets or gets how near and how far in front of the camera it sees, in units.
      *
      * See Camera3d.setClip for the rest.
      */
-    readonly getFar: typeof raw.wgf_camera3d_get_far;
+    readonly getFar: (camera: Actor | 0) => number;
     /**
      * Sets or gets whether the camera is orthographic (true) or perspective (false) (default:
      * perspective).
      */
-    readonly setOrthographic: typeof raw.wgf_camera3d_set_orthographic;
+    readonly setOrthographic: (camera: Actor | 0, orthographic: boolean) => boolean;
     /**
      * Sets or gets whether the camera is orthographic (true) or perspective (false) (default:
      * perspective).
      */
-    readonly isOrthographic: typeof raw.wgf_camera3d_is_orthographic;
+    readonly isOrthographic: (camera: Actor | 0) => boolean;
     /**
      * Sets or gets how tall a view an orthographic camera sees, in units (default: 10).
      *
      * set_ortho_height returns false for a height of 0 or less.
      */
-    readonly setOrthoHeight: typeof raw.wgf_camera3d_set_ortho_height;
+    readonly setOrthoHeight: (camera: Actor | 0, height: number) => boolean;
     /**
      * Sets or gets how tall a view an orthographic camera sees, in units (default: 10).
      *
      * See Camera3d.setOrthoHeight for the rest.
      */
-    readonly getOrthoHeight: typeof raw.wgf_camera3d_get_ortho_height;
+    readonly getOrthoHeight: (camera: Actor | 0) => number;
     /**
      * Converts between the world and the screen's logical pixels, through the camera as it is now.
      *
@@ -2938,22 +3055,33 @@ export declare const Camera3d: {
      *
      * Each returns 0, 0, 0 if `camera` isn't a 3D camera.
      */
-    readonly worldToScreen: typeof raw.wgf_camera3d_world_to_screen;
+    readonly worldToScreen: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, x: number, y: number, z: number, into: T): T;
+        (camera: Actor | 0, x: number, y: number, z: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Converts between the world and the screen's logical pixels, through the camera as it is now.
      *
      * See Camera3d.worldToScreen for the rest.
      */
-    readonly screenToOrigin: typeof raw.wgf_camera3d_screen_to_origin;
+    readonly screenToOrigin: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, x: number, y: number, into: T): T;
+        (camera: Actor | 0, x: number, y: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Converts between the world and the screen's logical pixels, through the camera as it is now.
      *
      * See Camera3d.worldToScreen for the rest.
      */
-    readonly screenToDirection: typeof raw.wgf_camera3d_screen_to_direction;
+    readonly screenToDirection: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, x: number, y: number, into: T): T;
+        (camera: Actor | 0, x: number, y: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Collide2d
 /**
  * 2D collision as plain math, without an actor or collider.
  *
@@ -2982,25 +3110,25 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly rectRect: typeof raw.wgf_collide2d_rect_rect;
+    readonly rectRect: (ax: number, ay: number, aw: number, ah: number, bx: number, by: number, bw: number, bh: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly circleCircle: typeof raw.wgf_collide2d_circle_circle;
+    readonly circleCircle: (ax: number, ay: number, ar: number, bx: number, by: number, br: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly circleRect: typeof raw.wgf_collide2d_circle_rect;
+    readonly circleRect: (cx: number, cy: number, r: number, rx: number, ry: number, rw: number, rh: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Tests a circle against the segment from x0, y0 to x1, y1, such as a wall or a slope.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly circleSegment: typeof raw.wgf_collide2d_circle_segment;
+    readonly circleSegment: (cx: number, cy: number, r: number, x0: number, y0: number, x1: number, y1: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Tests a circle against a polygon.
      *
@@ -3008,7 +3136,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly circlePolygon: typeof raw.wgf_collide2d_circle_polygon;
+    readonly circlePolygon: (cx: number, cy: number, r: number, points: readonly number[] | Float32Array | Float64Array | null, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Tests two convex polygons against each other, by the separating axis theorem.
      *
@@ -3016,7 +3144,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly polygonPolygon: typeof raw.wgf_collide2d_polygon_polygon;
+    readonly polygonPolygon: (points: readonly number[] | Float32Array | Float64Array | null, others: readonly number[] | Float32Array | Float64Array | null, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
@@ -3025,25 +3153,25 @@ export declare const Collide2d: {
      * - A triangle.
      * - A polygon, convex or not, tested by counting crossings.
      */
-    readonly pointInRect: typeof raw.wgf_collide2d_point_in_rect;
+    readonly pointInRect: (px: number, py: number, rx: number, ry: number, rw: number, rh: number) => boolean;
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
      * See Collide2d.pointInRect for the rest.
      */
-    readonly pointInCircle: typeof raw.wgf_collide2d_point_in_circle;
+    readonly pointInCircle: (px: number, py: number, cx: number, cy: number, r: number) => boolean;
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
      * See Collide2d.pointInRect for the rest.
      */
-    readonly pointInTriangle: typeof raw.wgf_collide2d_point_in_triangle;
+    readonly pointInTriangle: (px: number, py: number, x0: number, y0: number, x1: number, y1: number, x2: number, y2: number) => boolean;
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
      * See Collide2d.pointInRect for the rest.
      */
-    readonly pointInPolygon: typeof raw.wgf_collide2d_point_in_polygon;
+    readonly pointInPolygon: (px: number, py: number, points: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Tests whether segment a crosses segment b.
      *
@@ -3052,7 +3180,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly segmentSegment: typeof raw.wgf_collide2d_segment_segment;
+    readonly segmentSegment: (ax0: number, ay0: number, ax1: number, ay1: number, bx0: number, by0: number, bx1: number, by1: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Casts a ray from ox, oy along dx, dy against a rectangle or a circle.
      *
@@ -3061,7 +3189,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly rayRect: typeof raw.wgf_collide2d_ray_rect;
+    readonly rayRect: (ox: number, oy: number, dx: number, dy: number, rx: number, ry: number, rw: number, rh: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Casts a ray from ox, oy along dx, dy against a rectangle or a circle.
      *
@@ -3069,7 +3197,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly rayCircle: typeof raw.wgf_collide2d_ray_circle;
+    readonly rayCircle: (ox: number, oy: number, dx: number, dy: number, cx: number, cy: number, r: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sweeps a rectangle, or a circle, by dx, dy, and tests whether it meets another on the way.
      *
@@ -3078,7 +3206,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly sweepRectRect: typeof raw.wgf_collide2d_sweep_rect_rect;
+    readonly sweepRectRect: (ax: number, ay: number, aw: number, ah: number, dx: number, dy: number, bx: number, by: number, bw: number, bh: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sweeps a rectangle, or a circle, by dx, dy, and tests whether it meets another on the way.
      *
@@ -3086,7 +3214,7 @@ export declare const Collide2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly sweepCircleCircle: typeof raw.wgf_collide2d_sweep_circle_circle;
+    readonly sweepCircleCircle: (ax: number, ay: number, ar: number, dx: number, dy: number, bx: number, by: number, br: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Moves a box by dx, dy and slides it along the solids it meets.
      *
@@ -3109,7 +3237,7 @@ export declare const Collide2d: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly moveRects: typeof raw.wgf_collide2d_move_rects;
+    readonly moveRects: (x: number, y: number, w: number, h: number, dx: number, dy: number, rects: readonly number[] | Float32Array | Float64Array | null, out: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Moves a box by dx, dy and slides it along the solids it meets.
      *
@@ -3117,8 +3245,10 @@ export declare const Collide2d: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly moveCells: typeof raw.wgf_collide2d_move_cells;
+    readonly moveCells: (x: number, y: number, w: number, h: number, dx: number, dy: number, size: number, cells: readonly number[] | Int32Array | null, columns: number, out: number[] | Float32Array | Float64Array | null) => boolean;
 };
+
+// type Collide3d
 /**
  * 3D collision as plain math, without an actor or body.
  *
@@ -3144,11 +3274,11 @@ export declare const Collide3d: {
     /**
      * Point tests. Each returns whether the point px, py, pz is inside the box or the sphere.
      */
-    readonly pointInBox: typeof raw.wgf_collide3d_point_in_box;
+    readonly pointInBox: (px: number, py: number, pz: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => boolean;
     /**
      * Point tests. Each returns whether the point px, py, pz is inside the box or the sphere.
      */
-    readonly pointInSphere: typeof raw.wgf_collide3d_point_in_sphere;
+    readonly pointInSphere: (px: number, py: number, pz: number, cx: number, cy: number, cz: number, r: number) => boolean;
     /**
      * Overlap tests: two boxes, two spheres, or a sphere and a box.
      *
@@ -3156,7 +3286,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly boxBox: typeof raw.wgf_collide3d_box_box;
+    readonly boxBox: (ax0: number, ay0: number, az0: number, ax1: number, ay1: number, az1: number, bx0: number, by0: number, bz0: number, bx1: number, by1: number, bz1: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Overlap tests: two boxes, two spheres, or a sphere and a box.
      *
@@ -3164,7 +3294,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly sphereSphere: typeof raw.wgf_collide3d_sphere_sphere;
+    readonly sphereSphere: (ax: number, ay: number, az: number, ar: number, bx: number, by: number, bz: number, br: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Overlap tests: two boxes, two spheres, or a sphere and a box.
      *
@@ -3172,7 +3302,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly sphereBox: typeof raw.wgf_collide3d_sphere_box;
+    readonly sphereBox: (cx: number, cy: number, cz: number, r: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Casts a ray against a sphere, a box, or a triangle, and finds where it first meets it.
      *
@@ -3185,7 +3315,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly raySphere: typeof raw.wgf_collide3d_ray_sphere;
+    readonly raySphere: (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, cx: number, cy: number, cz: number, r: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Casts a ray against a sphere, a box, or a triangle, and finds where it first meets it.
      *
@@ -3193,7 +3323,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly rayBox: typeof raw.wgf_collide3d_ray_box;
+    readonly rayBox: (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Casts a ray against a sphere, a box, or a triangle, and finds where it first meets it.
      *
@@ -3201,7 +3331,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly rayTriangle: typeof raw.wgf_collide3d_ray_triangle;
+    readonly rayTriangle: (ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, points: readonly number[] | Float32Array | Float64Array | null, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sweeps a box, or a sphere, by dx, dy, dz, and tests whether it meets another on the way.
      *
@@ -3211,7 +3341,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly sweepBoxBox: typeof raw.wgf_collide3d_sweep_box_box;
+    readonly sweepBoxBox: (ax0: number, ay0: number, az0: number, ax1: number, ay1: number, az1: number, dx: number, dy: number, dz: number, bx0: number, by0: number, bz0: number, bx1: number, by1: number, bz1: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sweeps a box, or a sphere, by dx, dy, dz, and tests whether it meets another on the way.
      *
@@ -3219,7 +3349,7 @@ export declare const Collide3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly sweepSphereSphere: typeof raw.wgf_collide3d_sweep_sphere_sphere;
+    readonly sweepSphereSphere: (ax: number, ay: number, az: number, ar: number, dx: number, dy: number, dz: number, bx: number, by: number, bz: number, br: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Moves a box by dx, dy, dz and slides it along the solids it meets.
      *
@@ -3246,7 +3376,7 @@ export declare const Collide3d: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly moveBoxes: typeof raw.wgf_collide3d_move_boxes;
+    readonly moveBoxes: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, dx: number, dy: number, dz: number, boxes: readonly number[] | Float32Array | Float64Array | null, out: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Moves a box by dx, dy, dz and slides it along the solids it meets.
      *
@@ -3254,8 +3384,10 @@ export declare const Collide3d: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly moveCells: typeof raw.wgf_collide3d_move_cells;
+    readonly moveCells: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, dx: number, dy: number, dz: number, size: number, cells: readonly number[] | Int32Array | null, columns: number, rows: number, out: number[] | Float32Array | Float64Array | null) => boolean;
 };
+
+// type Collider
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Collider = raw.wgf_actor_t;
 /**
@@ -3306,36 +3438,42 @@ export declare const Collider: {
      * Sets the shape to a circle of `radius`, or gets a circle's radius. The setter also returns
      * false for a radius below 0. get_radius returns 0 for another shape.
      */
-    readonly setRadius: typeof raw.wgf_collider_set_radius;
+    readonly setRadius: (actor: Actor | 0, radius: number) => boolean;
     /**
      * Sets the shape to a circle of `radius`, or gets a circle's radius. The setter also returns
      * false for a radius below 0. get_radius returns 0 for another shape.
      */
-    readonly getRadius: typeof raw.wgf_collider_get_radius;
+    readonly getRadius: (actor: Actor | 0) => number;
     /**
      * Sets the shape to a centered rectangle, `width` by `height`, or gets a rectangle's size.
      * The setter also returns false for a size below 0. get_size returns 0, 0 for another
      * shape.
      */
-    readonly setRectangle: typeof raw.wgf_collider_set_rectangle;
+    readonly setRectangle: (actor: Actor | 0, width: number, height: number) => boolean;
     /**
      * Sets the shape to a centered rectangle, `width` by `height`, or gets a rectangle's size.
      * The setter also returns false for a size below 0. get_size returns 0, 0 for another
      * shape.
      */
-    readonly getSize: typeof raw.wgf_collider_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
      * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
      * for another shape.
      */
-    readonly setBox: typeof raw.wgf_collider_set_box;
+    readonly setBox: (actor: Actor | 0, width: number, height: number, depth: number) => boolean;
     /**
      * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
      * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
      * for another shape.
      */
-    readonly getBox: typeof raw.wgf_collider_get_box;
+    readonly getBox: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets the shape to a convex polygon of `points`, about the actor's position.
      *
@@ -3344,19 +3482,19 @@ export declare const Collider: {
      *
      * Also returns false for no points, too few or too many, or an odd `count`.
      */
-    readonly setPolygon: typeof raw.wgf_collider_set_polygon;
+    readonly setPolygon: (actor: Actor | 0, points: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sets the shape to a segment from `x0`, `y0` to `x1`, `y1`, about the actor's position, such
      * as a wall or a laser.
      */
-    readonly setSegment: typeof raw.wgf_collider_set_segment;
+    readonly setSegment: (actor: Actor | 0, x0: number, y0: number, x1: number, y1: number) => boolean;
     /**
      * Returns the collider's shape, and a polygon's or a segment's points.
      *
      * get_points fills `out` with x and y in turn, as many as fit in `count` floats. It returns
      * how many floats it filled, or 0 for a circle or a rectangle.
      */
-    readonly getShape: typeof raw.wgf_collider_get_shape;
+    readonly getShape: (actor: Actor | 0) => ColliderShape;
     /**
      * Returns the collider's shape, and a polygon's or a segment's points.
      *
@@ -3364,17 +3502,20 @@ export declare const Collider: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getPoints: typeof raw.wgf_collider_get_points;
+    readonly getPoints: (actor: Actor | 0, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the offset: how far the shape is moved from the actor's position, before the
      * actor's scale and turn (default: no offset). It moves a box along x and y.
      */
-    readonly setOffset: typeof raw.wgf_collider_set_offset;
+    readonly setOffset: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the offset: how far the shape is moved from the actor's position, before the
      * actor's scale and turn (default: no offset). It moves a box along x and y.
      */
-    readonly getOffset: typeof raw.wgf_collider_get_offset;
+    readonly getOffset: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
@@ -3383,28 +3524,28 @@ export declare const Collider: {
      * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
      * not meet anything, switch it off (see wgf_collider_set_enabled).
      */
-    readonly setLayer: typeof raw.wgf_collider_set_layer;
+    readonly setLayer: (actor: Actor | 0, layer: number) => boolean;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
      * See Collider.setLayer for the rest.
      */
-    readonly getLayer: typeof raw.wgf_collider_get_layer;
+    readonly getLayer: (actor: Actor | 0) => number;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
      * See Collider.setLayer for the rest.
      */
-    readonly setMask: typeof raw.wgf_collider_set_mask;
+    readonly setMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
      * See Collider.setLayer for the rest.
      */
-    readonly getMask: typeof raw.wgf_collider_get_mask;
+    readonly getMask: (actor: Actor | 0) => number;
     /**
      * Switches the collider on or off, or gets whether it is on (default: on).
      *
@@ -3412,20 +3553,20 @@ export declare const Collider: {
      * TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when it is switched
      * on again it meets as they specify. Use it for a ship that can't be hit while it blinks.
      */
-    readonly setEnabled: typeof raw.wgf_collider_set_enabled;
+    readonly setEnabled: (actor: Actor | 0, enabled: boolean) => boolean;
     /**
      * Switches the collider on or off, or gets whether it is on (default: on).
      *
      * See Collider.setEnabled for the rest.
      */
-    readonly isEnabled: typeof raw.wgf_collider_is_enabled;
+    readonly isEnabled: (actor: Actor | 0) => boolean;
     /**
      * Fills `out` with the actors whose colliders this one overlaps as of the last tick, as many
      * as fit in `count`. Returns how many it filled.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getOverlaps: typeof raw.wgf_collider_get_overlaps;
+    readonly getOverlaps: (actor: Actor | 0, out: Actor[] | Uint32Array | null) => number;
     /**
      * Returns the smallest move of `actor` that would part it from `other`, as of the last tick.
      *
@@ -3436,13 +3577,19 @@ export declare const Collider: {
      * get_push_3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
      * layer's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's.
      */
-    readonly getPush: typeof raw.wgf_collider_get_push;
+    readonly getPush: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, other: Actor | 0, into: T): T;
+        (actor: Actor | 0, other: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the smallest move of `actor` that would part it from `other`, as of the last tick.
      *
      * See Collider.getPush for the rest.
      */
-    readonly getPush3d: typeof raw.wgf_collider_get_push_3d;
+    readonly getPush3d: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, other: Actor | 0, into: T): T;
+        (actor: Actor | 0, other: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Finds the colliders under `parent` that overlap a sphere, and returns how many.
      *
@@ -3457,7 +3604,7 @@ export declare const Collider: {
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly overlapSphere: typeof raw.wgf_collider_overlap_sphere;
+    readonly overlapSphere: (parent: Actor | 0, x: number, y: number, z: number, radius: number, mask: number, actors: Actor[] | Uint32Array | null) => number;
     /**
      * Casts a ray among the colliders under `parent`, and returns how many it meets.
      *
@@ -3479,15 +3626,17 @@ export declare const Collider: {
      *
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly castRay: typeof raw.wgf_collider_cast_ray;
+    readonly castRay: (parent: Actor | 0, x: number, y: number, z: number, dx: number, dy: number, dz: number, distance: number, mask: number, actors: Actor[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Color
 export declare const Color: {
     /**
      * Returns the stock color `stock` names, or 0 (transparent) for a value that doesn't name one.
      */
-    readonly get: typeof raw.wgf_color_get;
+    readonly get: (stock: ColorStock) => raw.wgf_color_t;
     /**
      * Makes a color from components, clamped.
      *
@@ -3495,38 +3644,38 @@ export declare const Color: {
      * - make_float accepts components from 0 to 1, and rounds to the nearest 8-bit step.
      * - Out-of-range components saturate. They never spill into the next channel.
      */
-    readonly make: typeof raw.wgf_color_make;
+    readonly make: (r: number, g: number, b: number, a: number) => raw.wgf_color_t;
     /**
      * Makes a color from components, clamped.
      *
      * See Color.make for the rest.
      */
-    readonly makeFloat: typeof raw.wgf_color_make_float;
+    readonly makeFloat: (r: number, g: number, b: number, a: number) => raw.wgf_color_t;
     /**
      * Returns `color` with its alpha replaced by `a`, clamped to 0..255.
      */
-    readonly withAlpha: typeof raw.wgf_color_with_alpha;
+    readonly withAlpha: (color: raw.wgf_color_t, a: number) => raw.wgf_color_t;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getRed: typeof raw.wgf_color_get_red;
+    readonly getRed: (color: raw.wgf_color_t) => number;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getGreen: typeof raw.wgf_color_get_green;
+    readonly getGreen: (color: raw.wgf_color_t) => number;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getBlue: typeof raw.wgf_color_get_blue;
+    readonly getBlue: (color: raw.wgf_color_t) => number;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getAlpha: typeof raw.wgf_color_get_alpha;
+    readonly getAlpha: (color: raw.wgf_color_t) => number;
     /**
      * Blends straight from `from` (t = 0) to `to` (t = 1), component by component.
      * `t` is clamped to 0..1.
      */
-    readonly lerp: typeof raw.wgf_color_lerp;
+    readonly lerp: (from: raw.wgf_color_t, to: raw.wgf_color_t, t: number) => raw.wgf_color_t;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
@@ -3536,25 +3685,25 @@ export declare const Color: {
      *
      * Use it to walk a palette round the color wheel, or for a hit flash.
      */
-    readonly makeHsv: typeof raw.wgf_color_make_hsv;
+    readonly makeHsv: (hue: number, saturation: number, value_: number, a: number) => raw.wgf_color_t;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
      * See Color.makeHsv for the rest.
      */
-    readonly getHue: typeof raw.wgf_color_get_hue;
+    readonly getHue: (color: raw.wgf_color_t) => number;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
      * See Color.makeHsv for the rest.
      */
-    readonly getSaturation: typeof raw.wgf_color_get_saturation;
+    readonly getSaturation: (color: raw.wgf_color_t) => number;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
      * See Color.makeHsv for the rest.
      */
-    readonly getValue: typeof raw.wgf_color_get_value;
+    readonly getValue: (color: raw.wgf_color_t) => number;
     /**
      * Brightens or multiplies a color.
      *
@@ -3562,14 +3711,16 @@ export declare const Color: {
      *   by a negative `amount`. Its alpha is preserved.
      * - multiply multiplies two colors channel by channel, as a tint is applied.
      */
-    readonly brighten: typeof raw.wgf_color_brighten;
+    readonly brighten: (color: raw.wgf_color_t, amount: number) => raw.wgf_color_t;
     /**
      * Brightens or multiplies a color.
      *
      * See Color.brighten for the rest.
      */
-    readonly multiply: typeof raw.wgf_color_multiply;
+    readonly multiply: (color: raw.wgf_color_t, by: raw.wgf_color_t) => raw.wgf_color_t;
 };
+
+// type Cubemap
 /** A handle of kind wgf_cubemap_t: the raw binding's branded type. */
 export type Cubemap = raw.wgf_cubemap_t;
 /**
@@ -3617,7 +3768,7 @@ export declare const Cubemap: {
      * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there isn't room
      * for another cubemap.
      */
-    readonly create: typeof raw.wgf_cubemap_create;
+    readonly create: (path: string | null, layout: CubemapLayout) => Cubemap;
     /**
      * Creates a cubemap from six image files, one for each face.
      *
@@ -3628,11 +3779,11 @@ export declare const Cubemap: {
      *
      * Returns 0 for a NULL path, or if there isn't room for another cubemap.
      */
-    readonly createFaces: typeof raw.wgf_cubemap_create_faces;
+    readonly createFaces: (positive_x: string | null, negative_x: string | null, positive_y: string | null, negative_y: string | null, positive_z: string | null, negative_z: string | null) => Cubemap;
     /**
      * Returns a face's size in pixels, or 0 until the cubemap is READY.
      */
-    readonly getSize: typeof raw.wgf_cubemap_get_size;
+    readonly getSize: (cubemap: Cubemap | 0) => number;
     /**
      * Returns how the cubemap's faces were read.
      *
@@ -3640,10 +3791,12 @@ export declare const Cubemap: {
      * - It is FACES for a cubemap of six files.
      * - It is AUTO for a handle that isn't a cubemap, or one AUTO hasn't read yet.
      */
-    readonly getLayout: typeof raw.wgf_cubemap_get_layout;
+    readonly getLayout: (cubemap: Cubemap | 0) => CubemapLayout;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Debug
 /**
  * For an application under development: a frame-rate overlay, and each frame's stats, read as
  * they are or recorded over a run.
@@ -3663,19 +3816,19 @@ export declare const Debug: {
      * It is off by default. Showing it again moves or restyles it. An application that never shows
      * it doesn't link any of it.
      */
-    readonly showFps: typeof raw.wgf_debug_show_fps;
+    readonly showFps: (font: Font | 0, x: number, y: number, size: number, color: raw.wgf_color_t) => void;
     /**
      * Shows, hides, or reports the frame-rate overlay, for an application under development.
      *
      * See Debug.showFps for the rest.
      */
-    readonly hideFps: typeof raw.wgf_debug_hide_fps;
+    readonly hideFps: () => void;
     /**
      * Shows, hides, or reports the frame-rate overlay, for an application under development.
      *
      * See Debug.showFps for the rest.
      */
-    readonly isFpsShown: typeof raw.wgf_debug_is_fps_shown;
+    readonly isFpsShown: () => boolean;
     /**
      * Returns a stat of the frames in the last half second.
      *
@@ -3685,7 +3838,7 @@ export declare const Debug: {
      *
      * Returns 0 for a value of `stat` that isn't a stat.
      */
-    readonly getFrameStat: typeof raw.wgf_debug_get_frame_stat;
+    readonly getFrameStat: (stat: FrameStat) => number;
     /**
      * Starts, stops, or reports a recording of frame stats.
      *
@@ -3697,32 +3850,34 @@ export declare const Debug: {
      * - Stop returns false, and doesn't retain anything, if a recording wasn't started.
      * - Recording doesn't change the stats of the last half second.
      */
-    readonly startFrameRecording: typeof raw.wgf_debug_start_frame_recording;
+    readonly startFrameRecording: () => void;
     /**
      * Starts, stops, or reports a recording of frame stats.
      *
      * See Debug.startFrameRecording for the rest.
      */
-    readonly stopFrameRecording: typeof raw.wgf_debug_stop_frame_recording;
+    readonly stopFrameRecording: () => boolean;
     /**
      * Starts, stops, or reports a recording of frame stats.
      *
      * See Debug.startFrameRecording for the rest.
      */
-    readonly isFrameRecording: typeof raw.wgf_debug_is_frame_recording;
+    readonly isFrameRecording: () => boolean;
     /**
      * Returns a stat of the stopped recording's frames. Returns 0 while a recording runs, or if
      * there isn't one.
      */
-    readonly getRecordedFrameStat: typeof raw.wgf_debug_get_recorded_frame_stat;
+    readonly getRecordedFrameStat: (stat: FrameStat) => number;
     /**
      * Copies the stopped recording's frame times, or their costs if `costs` is true, into `out`,
      * oldest first. Writes at most `count`, and returns the number written.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getRecordedFrameTimes: typeof raw.wgf_debug_get_recorded_frame_times;
+    readonly getRecordedFrameTimes: (out: number[] | Float32Array | Float64Array | null, costs: boolean) => number;
 };
+
+// type Document
 /** A handle of kind wgf_document_t: the raw binding's branded type. */
 export type Document = raw.wgf_document_t;
 /**
@@ -3829,7 +3984,7 @@ export declare const Document: {
      * A path created before returns the same document, with one more reference. Returns 0 only
      * when there isn't room for another document (at most 4096).
      */
-    readonly create: typeof raw.wgf_document_create;
+    readonly create: (path: string | null) => Document;
     /**
      * Shows or hides a document, or gets whether it is shown.
      *
@@ -3839,18 +3994,18 @@ export declare const Document: {
      *
      * Returns false for a handle that isn't a document, or one that FAILED.
      */
-    readonly setVisible: typeof raw.wgf_document_set_visible;
+    readonly setVisible: (document: Document | 0, visible: boolean) => boolean;
     /**
      * Shows or hides a document, or gets whether it is shown.
      *
      * See Document.setVisible for the rest.
      */
-    readonly isVisible: typeof raw.wgf_document_is_visible;
+    readonly isVisible: (document: Document | 0) => boolean;
     /**
      * Returns the element of `document` whose id is `id`. The same element returns the same
      * handle. Returns 0 if there isn't an element with that id, or the document isn't READY.
      */
-    readonly find: typeof raw.wgf_document_find;
+    readonly find: (document: Document | 0, id: string | null) => Element;
     /**
      * Sets or gets the element of `document` that has the focus (0 for none).
      *
@@ -3861,13 +4016,13 @@ export declare const Document: {
      * document, or an element that can't accept the focus. An element can't accept it if it is
      * hidden, disabled, or isn't a form control or `tab-index: auto`.
      */
-    readonly setFocus: typeof raw.wgf_document_set_focus;
+    readonly setFocus: (document: Document | 0, element: Element | 0) => boolean;
     /**
      * Sets or gets the element of `document` that has the focus (0 for none).
      *
      * See Document.setFocus for the rest.
      */
-    readonly getFocus: typeof raw.wgf_document_get_focus;
+    readonly getFocus: (document: Document | 0) => Element;
     /**
      * Returns how many events of `document` wait, or pops the oldest off its queue.
      *
@@ -3881,7 +4036,7 @@ export declare const Document: {
      * Events wait while they aren't popped. Past 1024, the oldest are dropped. Returns 0 for a
      * handle that isn't a document, or no array.
      */
-    readonly getEventCount: typeof raw.wgf_document_get_event_count;
+    readonly getEventCount: (document: Document | 0) => number;
     /**
      * Returns how many events of `document` wait, or pops the oldest off its queue.
      *
@@ -3889,10 +4044,12 @@ export declare const Document: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly popEvents: typeof raw.wgf_document_pop_events;
+    readonly popEvents: (document: Document | 0, out: number[] | Int32Array | null) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Draw
 /**
  * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't retain
  * anything.
@@ -3918,14 +4075,14 @@ export declare const Draw: {
      * of 0 or less draws a hairline one logical pixel wide. A polyline's corners are mitred.
      * Where a sharp corner's miter would reach past four thicknesses, the corner is bevelled.
      */
-    readonly rectangle: typeof raw.wgf_draw_rectangle;
+    readonly rectangle: (x: number, y: number, width: number, height: number, color: raw.wgf_color_t) => void;
     /**
      * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't retain
      * anything.
      *
      * See Draw.rectangle for the rest.
      */
-    readonly rectangleLines: typeof raw.wgf_draw_rectangle_lines;
+    readonly rectangleLines: (x: number, y: number, width: number, height: number, thickness: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
      *
@@ -3935,31 +4092,31 @@ export declare const Draw: {
      * - Each corner is drawn with `segments` straight edges (at most 64).
      * - A `segments` of 0 or less uses enough for the corner's size on screen, as a circle does.
      */
-    readonly rectangleRounded: typeof raw.wgf_draw_rectangle_rounded;
+    readonly rectangleRounded: (x: number, y: number, width: number, height: number, radius: number, segments: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
      *
      * See Draw.rectangleRounded for the rest.
      */
-    readonly rectangleRoundedLines: typeof raw.wgf_draw_rectangle_rounded_lines;
+    readonly rectangleRoundedLines: (x: number, y: number, width: number, height: number, radius: number, segments: number, thickness: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
      *
      * See Draw.rectangleRounded for the rest.
      */
-    readonly line: typeof raw.wgf_draw_line;
+    readonly line: (x0: number, y0: number, x1: number, y1: number, thickness: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a circle, filled or outlined, with enough segments for its size on screen.
      */
-    readonly circle: typeof raw.wgf_draw_circle;
+    readonly circle: (center_x: number, center_y: number, radius: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a circle, filled or outlined, with enough segments for its size on screen.
      */
-    readonly circleLines: typeof raw.wgf_draw_circle_lines;
+    readonly circleLines: (center_x: number, center_y: number, radius: number, thickness: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a circle, filled or outlined, with enough segments for its size on screen.
      */
-    readonly triangle: typeof raw.wgf_draw_triangle;
+    readonly triangle: (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, color: raw.wgf_color_t) => void;
     /**
      * Draws lines through `points`, joining the last point to the first when `closed` is true.
      *
@@ -3968,7 +4125,7 @@ export declare const Draw: {
      * Returns false, without drawing anything, for an odd `count`, fewer than 2 points, or a NULL
      * `points`.
      */
-    readonly polyline: typeof raw.wgf_draw_polyline;
+    readonly polyline: (points: readonly number[] | Float32Array | Float64Array | null, closed: boolean, thickness: number, color: raw.wgf_color_t) => boolean;
     /**
      * Draws a spline (wgf_spline.h) through or near `points`, as its `kind` defines it.
      *
@@ -3977,7 +4134,7 @@ export declare const Draw: {
      *
      * Returns false for points that don't make a segment.
      */
-    readonly spline: typeof raw.wgf_draw_spline;
+    readonly spline: (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, steps: number, thickness: number, color: raw.wgf_color_t) => boolean;
     /**
      * Draws the polygon through `points`, filled.
      *
@@ -3988,14 +4145,14 @@ export declare const Draw: {
      * Returns false, without drawing anything, for an odd `count`, fewer than 3 points, or a NULL
      * `points`.
      */
-    readonly polygon: typeof raw.wgf_draw_polygon;
+    readonly polygon: (points: readonly number[] | Float32Array | Float64Array | null, color: raw.wgf_color_t) => boolean;
     /**
      * Draws UTF-8 `text` with its top-left at (x, y). Newlines break lines.
      *
      * - `font` 0 uses the default font.
      * - `size` is in logical pixels. A `size` of 0 or less uses 16.
      */
-    readonly text: typeof raw.wgf_draw_text;
+    readonly text: (font: Font | 0, text: string | null, x: number, y: number, size: number, color: raw.wgf_color_t) => void;
     /**
      * Sets or gets how immediate mode drawing after this call blends with what is under it.
      *
@@ -4005,13 +4162,13 @@ export declare const Draw: {
      *
      * The setter returns false for a `mode` that isn't an alpha mode.
      */
-    readonly setBlendMode: typeof raw.wgf_draw_set_blend_mode;
+    readonly setBlendMode: (mode: AlphaMode) => boolean;
     /**
      * Sets or gets how immediate mode drawing after this call blends with what is under it.
      *
      * See Draw.setBlendMode for the rest.
      */
-    readonly getBlendMode: typeof raw.wgf_draw_get_blend_mode;
+    readonly getBlendMode: () => AlphaMode;
     /**
      * Sets or gets the spacing added between letters and between lines, in logical pixels.
      *
@@ -4020,13 +4177,16 @@ export declare const Draw: {
      *
      * Both start at 0. A number that isn't finite is taken as 0.
      */
-    readonly setTextSpacing: typeof raw.wgf_draw_set_text_spacing;
+    readonly setTextSpacing: (letter: number, line: number) => void;
     /**
      * Sets or gets the spacing added between letters and between lines, in logical pixels.
      *
      * See Draw.setTextSpacing for the rest.
      */
-    readonly getTextSpacing: typeof raw.wgf_draw_get_text_spacing;
+    readonly getTextSpacing: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Draws text as wgf_draw_text does, with (x, y) as the point the text is aligned to.
      *
@@ -4034,7 +4194,7 @@ export declare const Draw: {
      * middle, or bottom to y (wgf_text.h's alignments). A HUD anchored to the visible area's
      * right edge (wgf_presentation_get_visible) then doesn't require a guessed width.
      */
-    readonly textAligned: typeof raw.wgf_draw_text_aligned;
+    readonly textAligned: (font: Font | 0, text: string | null, x: number, y: number, size: number, color: raw.wgf_color_t, horizontal: TextHalign, vertical: TextValign) => void;
     /**
      * Draws a texture into the rectangle (x, y, width, height), multiplied by `tint`.
      *
@@ -4043,7 +4203,7 @@ export declare const Draw: {
      * - The texture isn't drawn while it is PENDING.
      * - The placeholder checker is drawn once the texture has FAILED.
      */
-    readonly texture: typeof raw.wgf_draw_texture;
+    readonly texture: (texture: Texture | 0, x: number, y: number, width: number, height: number, tint: raw.wgf_color_t) => void;
     /**
      * Draws a region of a texture into the rectangle (x, y, width, height), as an icon is cut
      * from an atlas.
@@ -4053,7 +4213,7 @@ export declare const Draw: {
      * - A width or height of 0 or less draws the region at its own size.
      * - The placeholder fills the rectangle once the texture has FAILED.
      */
-    readonly textureRegion: typeof raw.wgf_draw_texture_region;
+    readonly textureRegion: (texture: Texture | 0, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, tint: raw.wgf_color_t) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
@@ -4063,25 +4223,25 @@ export declare const Draw: {
      * - wgf_draw_arc draws a ring `thickness` wide along a circle.
      * - wgf_draw_ellipse and wgf_draw_ellipse_lines draw an ellipse filled and outlined.
      */
-    readonly ring: typeof raw.wgf_draw_ring;
+    readonly ring: (center_x: number, center_y: number, inner_radius: number, outer_radius: number, start: number, end: number, color: raw.wgf_color_t) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
      * See Draw.ring for the rest.
      */
-    readonly arc: typeof raw.wgf_draw_arc;
+    readonly arc: (center_x: number, center_y: number, radius: number, start: number, end: number, thickness: number, color: raw.wgf_color_t) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
      * See Draw.ring for the rest.
      */
-    readonly ellipse: typeof raw.wgf_draw_ellipse;
+    readonly ellipse: (center_x: number, center_y: number, radius_x: number, radius_y: number, color: raw.wgf_color_t) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
      * See Draw.ring for the rest.
      */
-    readonly ellipseLines: typeof raw.wgf_draw_ellipse_lines;
+    readonly ellipseLines: (center_x: number, center_y: number, radius_x: number, radius_y: number, thickness: number, color: raw.wgf_color_t) => void;
     /**
      * Draws gradients.
      *
@@ -4089,20 +4249,20 @@ export declare const Draw: {
      *   two corners alike for a vertical or a horizontal gradient.
      * - A circle blends from its center's color (`inner`) to its edge's (`outer`).
      */
-    readonly rectangleGradient: typeof raw.wgf_draw_rectangle_gradient;
+    readonly rectangleGradient: (x: number, y: number, width: number, height: number, top_left: raw.wgf_color_t, top_right: raw.wgf_color_t, bottom_right: raw.wgf_color_t, bottom_left: raw.wgf_color_t) => void;
     /**
      * Draws gradients.
      *
      * See Draw.rectangleGradient for the rest.
      */
-    readonly circleGradient: typeof raw.wgf_draw_circle_gradient;
+    readonly circleGradient: (center_x: number, center_y: number, radius: number, inner: raw.wgf_color_t, outer: raw.wgf_color_t) => void;
     /**
      * Draws a texture's region, as wgf_draw_texture_region does, turned about a pivot.
      *
      * The region is drawn `width` by `height`, with its pivot at (x, y), turned `radians` about it.
      * The pivot is a share of the region's size: 0.5, 0.5 is its middle.
      */
-    readonly textureRotated: typeof raw.wgf_draw_texture_rotated;
+    readonly textureRotated: (texture: Texture | 0, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, pivot_x: number, pivot_y: number, radians: number, tint: raw.wgf_color_t) => void;
     /**
      * Draws a texture over a polygon.
      *
@@ -4114,7 +4274,7 @@ export declare const Draw: {
      * Returns false for too few points, an odd `count`, or texture coordinates that aren't one
      * pair for each point.
      */
-    readonly texturePolygon: typeof raw.wgf_draw_texture_polygon;
+    readonly texturePolygon: (texture: Texture | 0, points: readonly number[] | Float32Array | Float64Array | null, uvs: readonly number[] | Float32Array | Float64Array | null, tint: raw.wgf_color_t) => boolean;
     /**
      * Draws a texture's region repeated over the rectangle, starting from its top-left.
      *
@@ -4122,7 +4282,7 @@ export declare const Draw: {
      * - The last row and column are cut off where the rectangle ends.
      * - A source width or height of 0 or less uses the whole texture.
      */
-    readonly textureTiled: typeof raw.wgf_draw_texture_tiled;
+    readonly textureTiled: (texture: Texture | 0, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, scale: number, tint: raw.wgf_color_t) => void;
     /**
      * Draws a texture's region as a nine-slice into the rectangle: a panel or a button of any
      * size from one small image.
@@ -4133,7 +4293,7 @@ export declare const Draw: {
      * - The edges stretch along their length, and the middle stretches both ways.
      * - A source width or height of 0 or less uses the whole texture.
      */
-    readonly textureNineSlice: typeof raw.wgf_draw_texture_nine_slice;
+    readonly textureNineSlice: (texture: Texture | 0, source_x: number, source_y: number, source_width: number, source_height: number, left: number, top: number, right: number, bottom: number, x: number, y: number, width: number, height: number, tint: raw.wgf_color_t) => void;
     /**
      * How wgf_draw_texture_fill fills: a texture drawn into the rectangle only up to `amount`
      * (0 to 1).
@@ -4143,7 +4303,7 @@ export declare const Draw: {
      *
      * A width or height of 0 or less uses the texture's size.
      */
-    readonly textureFill: typeof raw.wgf_draw_texture_fill;
+    readonly textureFill: (texture: Texture | 0, x: number, y: number, width: number, height: number, amount: number, fill: DrawFill, tint: raw.wgf_color_t) => void;
     /**
      * Begins or ends immediate mode 3D drawing, as `camera` sees the world.
      *
@@ -4156,13 +4316,13 @@ export declare const Draw: {
      *
      * begin_3d returns false if `camera` isn't a 3D camera, or outside a frame.
      */
-    readonly begin3d: typeof raw.wgf_draw_begin_3d;
+    readonly begin3d: (camera: Actor | 0) => boolean;
     /**
      * Begins or ends immediate mode 3D drawing, as `camera` sees the world.
      *
      * See Draw.begin3d for the rest.
      */
-    readonly end3d: typeof raw.wgf_draw_end_3d;
+    readonly end3d: () => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
@@ -4178,31 +4338,31 @@ export declare const Draw: {
      *
      * A color with alpha below 255 is blended over what is behind it, in the order drawn.
      */
-    readonly line3d: typeof raw.wgf_draw_line_3d;
+    readonly line3d: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: raw.wgf_color_t) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
      * See Draw.line3d for the rest.
      */
-    readonly cube: typeof raw.wgf_draw_cube;
+    readonly cube: (cx: number, cy: number, cz: number, width: number, height: number, length: number, color: raw.wgf_color_t) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
      * See Draw.line3d for the rest.
      */
-    readonly cubeWires: typeof raw.wgf_draw_cube_wires;
+    readonly cubeWires: (cx: number, cy: number, cz: number, width: number, height: number, length: number, color: raw.wgf_color_t) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
      * See Draw.line3d for the rest.
      */
-    readonly sphere: typeof raw.wgf_draw_sphere;
+    readonly sphere: (cx: number, cy: number, cz: number, radius: number, color: raw.wgf_color_t) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
      * See Draw.line3d for the rest.
      */
-    readonly grid: typeof raw.wgf_draw_grid;
+    readonly grid: (slices: number, spacing: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
@@ -4212,43 +4372,43 @@ export declare const Draw: {
      * - wgf_draw_sphere_wires draws a sphere as wires.
      * - wgf_draw_capsule_wires draws an upright capsule as wires, `height` from end to end.
      */
-    readonly triangle3d: typeof raw.wgf_draw_triangle_3d;
+    readonly triangle3d: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
      * See Draw.triangle3d for the rest.
      */
-    readonly cylinder: typeof raw.wgf_draw_cylinder;
+    readonly cylinder: (cx: number, cy: number, cz: number, radius: number, height: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
      * See Draw.triangle3d for the rest.
      */
-    readonly cylinderWires: typeof raw.wgf_draw_cylinder_wires;
+    readonly cylinderWires: (cx: number, cy: number, cz: number, radius: number, height: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
      * See Draw.triangle3d for the rest.
      */
-    readonly sphereWires: typeof raw.wgf_draw_sphere_wires;
+    readonly sphereWires: (cx: number, cy: number, cz: number, radius: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
      * See Draw.triangle3d for the rest.
      */
-    readonly capsuleWires: typeof raw.wgf_draw_capsule_wires;
+    readonly capsuleWires: (cx: number, cy: number, cz: number, radius: number, height: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
      * See Draw.triangle3d for the rest.
      */
-    readonly rectangle3d: typeof raw.wgf_draw_rectangle_3d;
+    readonly rectangle3d: (cx: number, cy: number, cz: number, width: number, height: number, rx: number, ry: number, rz: number, color: raw.wgf_color_t) => void;
     /**
      * Draws debug shapes in the world.
      *
      * See Draw.triangle3d for the rest.
      */
-    readonly circle3d: typeof raw.wgf_draw_circle_3d;
+    readonly circle3d: (cx: number, cy: number, cz: number, radius: number, rx: number, ry: number, rz: number, color: raw.wgf_color_t) => void;
     /**
      * Draws a model as it stands this frame, for debugging: as wires, as points, or as its skeleton.
      *
@@ -4269,19 +4429,19 @@ export declare const Draw: {
      * model, or for a model whose mesh isn't READY (such as a file's root before its tree is
      * created). A model without a skin doesn't have a skeleton, and doesn't draw one.
      */
-    readonly modelWires: typeof raw.wgf_draw_model_wires;
+    readonly modelWires: (model: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Draws a model as it stands this frame, for debugging: as wires, as points, or as its skeleton.
      *
      * See Draw.modelWires for the rest.
      */
-    readonly modelPoints: typeof raw.wgf_draw_model_points;
+    readonly modelPoints: (model: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Draws a model as it stands this frame, for debugging: as wires, as points, or as its skeleton.
      *
      * See Draw.modelWires for the rest.
      */
-    readonly modelSkeleton: typeof raw.wgf_draw_model_skeleton;
+    readonly modelSkeleton: (model: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Draws text in the world: a block centered on (x, y, z), facing the camera.
      *
@@ -4289,8 +4449,10 @@ export declare const Draw: {
      * - `font` 0 uses the default font.
      * - The text is depth tested, and doesn't hide what is drawn behind it after it.
      */
-    readonly text3d: typeof raw.wgf_draw_text_3d;
+    readonly text3d: (font: Font | 0, text: string | null, x: number, y: number, z: number, size: number, color: raw.wgf_color_t) => void;
 };
+
+// type Ease
 export declare const Ease: {
     /**
      * Returns `t` eased by `easing`.
@@ -4299,8 +4461,10 @@ export declare const Ease: {
      * between, BACK and ELASTIC go past that range. An `easing` that isn't one of
      * wgf_easing_t's values is treated as LINEAR.
      */
-    readonly value: typeof raw.wgf_ease_value;
+    readonly value: (easing: Easing, t: number) => number;
 };
+
+// type Element
 /** A handle of kind wgf_element_t: the raw binding's branded type. */
 export type Element = raw.wgf_element_t;
 /**
@@ -4311,12 +4475,12 @@ export declare const Element: {
      * Returns the document an element is in, and its id ("" for none). Returns 0 or "" for a
      * handle that isn't an element.
      */
-    readonly getDocument: typeof raw.wgf_element_get_document;
+    readonly getDocument: (element: Element | 0) => Document;
     /**
      * Returns the document an element is in, and its id ("" for none). Returns 0 or "" for a
      * handle that isn't an element.
      */
-    readonly getId: typeof raw.wgf_element_get_id;
+    readonly getId: (element: Element | 0) => string;
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
@@ -4328,25 +4492,25 @@ export declare const Element: {
      * Returns false for a handle that isn't an element, or no text. Text a getter returns is valid
      * until the next call in this header that returns text.
      */
-    readonly setText: typeof raw.wgf_element_set_text;
+    readonly setText: (element: Element | 0, text: string | null) => boolean;
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
      * See Element.setText for the rest.
      */
-    readonly getText: typeof raw.wgf_element_get_text;
+    readonly getText: (element: Element | 0) => string;
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
      * See Element.setText for the rest.
      */
-    readonly setRml: typeof raw.wgf_element_set_rml;
+    readonly setRml: (element: Element | 0, rml: string | null) => boolean;
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
      * See Element.setText for the rest.
      */
-    readonly getRml: typeof raw.wgf_element_get_rml;
+    readonly getRml: (element: Element | 0) => string;
     /**
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
@@ -4357,38 +4521,38 @@ export declare const Element: {
      *
      * Returns false for a handle that isn't an element, or no name.
      */
-    readonly setAttribute: typeof raw.wgf_element_set_attribute;
+    readonly setAttribute: (element: Element | 0, name: string | null, value_: string | null) => boolean;
     /**
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
      *
      * See Element.setAttribute for the rest.
      */
-    readonly getAttribute: typeof raw.wgf_element_get_attribute;
+    readonly getAttribute: (element: Element | 0, name: string | null) => string;
     /**
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
      *
      * See Element.setAttribute for the rest.
      */
-    readonly hasAttribute: typeof raw.wgf_element_has_attribute;
+    readonly hasAttribute: (element: Element | 0, name: string | null) => boolean;
     /**
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
      *
      * See Element.setAttribute for the rest.
      */
-    readonly removeAttribute: typeof raw.wgf_element_remove_attribute;
+    readonly removeAttribute: (element: Element | 0, name: string | null) => boolean;
     /**
      * Adds a class (`on`) or removes it, as RCSS's selectors observe it. has_class returns whether it
      * is on. Returns false for a handle that isn't an element, or no name.
      */
-    readonly setClass: typeof raw.wgf_element_set_class;
+    readonly setClass: (element: Element | 0, name: string | null, on: boolean) => boolean;
     /**
      * Adds a class (`on`) or removes it, as RCSS's selectors observe it. has_class returns whether it
      * is on. Returns false for a handle that isn't an element, or no name.
      */
-    readonly hasClass: typeof raw.wgf_element_has_class;
+    readonly hasClass: (element: Element | 0, name: string | null) => boolean;
     /**
      * Sets or gets an RCSS property on the element itself, over its style sheets' value
      * (`"color"`, `"#ffcc00"`).
@@ -4400,14 +4564,14 @@ export declare const Element: {
      * The setter returns false for a handle that isn't an element, a name that isn't a property, or
      * a value that isn't one of its values (logged).
      */
-    readonly setProperty: typeof raw.wgf_element_set_property;
+    readonly setProperty: (element: Element | 0, name: string | null, value_: string | null) => boolean;
     /**
      * Sets or gets an RCSS property on the element itself, over its style sheets' value
      * (`"color"`, `"#ffcc00"`).
      *
      * See Element.setProperty for the rest.
      */
-    readonly getProperty: typeof raw.wgf_element_get_property;
+    readonly getProperty: (element: Element | 0, name: string | null) => string;
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
@@ -4421,50 +4585,52 @@ export declare const Element: {
      * Setting either doesn't raise an event. Returns false (and "", or 0) for a handle that isn't a
      * form control or a tabset. set_value accepts a form control only.
      */
-    readonly setValue: typeof raw.wgf_element_set_value;
+    readonly setValue: (element: Element | 0, value_: string | null) => boolean;
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
      * See Element.setValue for the rest.
      */
-    readonly getValue: typeof raw.wgf_element_get_value;
+    readonly getValue: (element: Element | 0) => string;
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
      * See Element.setValue for the rest.
      */
-    readonly setNumber: typeof raw.wgf_element_set_number;
+    readonly setNumber: (element: Element | 0, value_: number) => boolean;
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
      * See Element.setValue for the rest.
      */
-    readonly getNumber: typeof raw.wgf_element_get_number;
+    readonly getNumber: (element: Element | 0) => number;
     /**
      * Sets or gets whether a checkbox or a radio button is checked. Returns false for a handle that
      * isn't one.
      */
-    readonly setChecked: typeof raw.wgf_element_set_checked;
+    readonly setChecked: (element: Element | 0, checked: boolean) => boolean;
     /**
      * Sets or gets whether a checkbox or a radio button is checked. Returns false for a handle that
      * isn't one.
      */
-    readonly isChecked: typeof raw.wgf_element_is_checked;
+    readonly isChecked: (element: Element | 0) => boolean;
     /**
      * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
      * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
      * form control.
      */
-    readonly setDisabled: typeof raw.wgf_element_set_disabled;
+    readonly setDisabled: (element: Element | 0, disabled: boolean) => boolean;
     /**
      * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
      * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
      * form control.
      */
-    readonly isDisabled: typeof raw.wgf_element_is_disabled;
+    readonly isDisabled: (element: Element | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Emitter2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Emitter2d = raw.wgf_actor_t;
 /**
@@ -4509,29 +4675,32 @@ export declare const Emitter2d: {
      *
      * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_emitter2d_create;
+    readonly create: () => Actor;
     /**
      * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
      * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
-    readonly setTexture: typeof raw.wgf_emitter2d_set_texture;
+    readonly setTexture: (emitter: Actor | 0, texture: Texture | 0) => boolean;
     /**
      * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
      * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
-    readonly getTexture: typeof raw.wgf_emitter2d_get_texture;
+    readonly getTexture: (emitter: Actor | 0) => Texture;
     /**
      * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly setSource: typeof raw.wgf_emitter2d_set_source;
+    readonly setSource: (emitter: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly getSource: typeof raw.wgf_emitter2d_get_source;
+    readonly getSource: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
@@ -4544,40 +4713,40 @@ export declare const Emitter2d: {
      * Returns false for less than 1 by 1, more than 4096 frames, a `count` past them, or a negative
      * rate.
      */
-    readonly setFrames: typeof raw.wgf_emitter2d_set_frames;
+    readonly setFrames: (emitter: Actor | 0, columns: number, rows: number, count: number, per_second: number) => boolean;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter2d.setFrames for the rest.
      */
-    readonly getFrameColumns: typeof raw.wgf_emitter2d_get_frame_columns;
+    readonly getFrameColumns: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter2d.setFrames for the rest.
      */
-    readonly getFrameRows: typeof raw.wgf_emitter2d_get_frame_rows;
+    readonly getFrameRows: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter2d.setFrames for the rest.
      */
-    readonly getFrameCount: typeof raw.wgf_emitter2d_get_frame_count;
+    readonly getFrameCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter2d.setFrames for the rest.
      */
-    readonly getFrameRate: typeof raw.wgf_emitter2d_get_frame_rate;
+    readonly getFrameRate: (emitter: Actor | 0) => number;
     /**
      * Makes the actor's next move not count as a move, as for a teleport. Particles don't spawn along
      * the way, and don't inherit any of it.
      */
-    readonly skipTrail: typeof raw.wgf_emitter2d_skip_trail;
+    readonly skipTrail: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
@@ -4600,67 +4769,67 @@ export declare const Emitter2d: {
      * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
      *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
      */
-    readonly setRate: typeof raw.wgf_emitter2d_set_rate;
+    readonly setRate: (emitter: Actor | 0, per_second: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly getRate: typeof raw.wgf_emitter2d_get_rate;
+    readonly getRate: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly burst: typeof raw.wgf_emitter2d_burst;
+    readonly burst: (emitter: Actor | 0, count: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly burstAt: typeof raw.wgf_emitter2d_burst_at;
+    readonly burstAt: (emitter: Actor | 0, count: number, x: number, y: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly setEmitting: typeof raw.wgf_emitter2d_set_emitting;
+    readonly setEmitting: (emitter: Actor | 0, emitting: boolean) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly isEmitting: typeof raw.wgf_emitter2d_is_emitting;
+    readonly isEmitting: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly setMax: typeof raw.wgf_emitter2d_set_max;
+    readonly setMax: (emitter: Actor | 0, count: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly getMax: typeof raw.wgf_emitter2d_get_max;
+    readonly getMax: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly setLife: typeof raw.wgf_emitter2d_set_life;
+    readonly setLife: (emitter: Actor | 0, min_seconds: number, max_seconds: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly getLifeMin: typeof raw.wgf_emitter2d_get_life_min;
+    readonly getLifeMin: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly getLifeMax: typeof raw.wgf_emitter2d_get_life_max;
+    readonly getLifeMax: (emitter: Actor | 0) => number;
     /**
      * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
      * appears.
@@ -4668,7 +4837,7 @@ export declare const Emitter2d: {
      * The particles alive are removed. The particles the rate would have emitted over that time, and
      * that would still be alive now, are created where the actor is. Returns false below 0.
      */
-    readonly prewarm: typeof raw.wgf_emitter2d_prewarm;
+    readonly prewarm: (emitter: Actor | 0, seconds: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
@@ -4684,61 +4853,70 @@ export declare const Emitter2d: {
      * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
      *   (default: none).
      */
-    readonly setSpawnBox: typeof raw.wgf_emitter2d_set_spawn_box;
+    readonly setSpawnBox: (emitter: Actor | 0, half_width: number, half_height: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly getSpawnBox: typeof raw.wgf_emitter2d_get_spawn_box;
+    readonly getSpawnBox: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly setSpawnCircle: typeof raw.wgf_emitter2d_set_spawn_circle;
+    readonly setSpawnCircle: (emitter: Actor | 0, radius: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly getSpawnCircle: typeof raw.wgf_emitter2d_get_spawn_circle;
+    readonly getSpawnCircle: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly setVelocity: typeof raw.wgf_emitter2d_set_velocity;
+    readonly setVelocity: (emitter: Actor | 0, x: number, y: number, spread: number, speed_variance: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly getVelocity: typeof raw.wgf_emitter2d_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly getSpread: typeof raw.wgf_emitter2d_get_spread;
+    readonly getSpread: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly getSpeedVariance: typeof raw.wgf_emitter2d_get_speed_variance;
+    readonly getSpeedVariance: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly setGravity: typeof raw.wgf_emitter2d_set_gravity;
+    readonly setGravity: (emitter: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter2d.setSpawnBox for the rest.
      */
-    readonly getGravity: typeof raw.wgf_emitter2d_get_gravity;
+    readonly getGravity: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
      * (default: off).
@@ -4746,7 +4924,7 @@ export declare const Emitter2d: {
      * - With a box, they are born on its edges, with an edge picked by its length.
      * - A box with a half size of 0 is a line, and its shell is that line's ends.
      */
-    readonly setSpawnShell: typeof raw.wgf_emitter2d_set_spawn_shell;
+    readonly setSpawnShell: (emitter: Actor | 0, on: boolean) => boolean;
     /**
      * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
      * (default: off).
@@ -4754,7 +4932,7 @@ export declare const Emitter2d: {
      * - With a box, they are born on its edges, with an edge picked by its length.
      * - A box with a half size of 0 is a line, and its shell is that line's ends.
      */
-    readonly isSpawnShell: typeof raw.wgf_emitter2d_is_spawn_shell;
+    readonly isSpawnShell: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
@@ -4767,37 +4945,37 @@ export declare const Emitter2d: {
      *   `seconds`, plus its size, trailing behind. Stretched particles don't spin. set_stretch
      *   returns false below 0.
      */
-    readonly setDrag: typeof raw.wgf_emitter2d_set_drag;
+    readonly setDrag: (emitter: Actor | 0, per_second: number) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter2d.setDrag for the rest.
      */
-    readonly getDrag: typeof raw.wgf_emitter2d_get_drag;
+    readonly getDrag: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter2d.setDrag for the rest.
      */
-    readonly setInheritVelocity: typeof raw.wgf_emitter2d_set_inherit_velocity;
+    readonly setInheritVelocity: (emitter: Actor | 0, fraction: number) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter2d.setDrag for the rest.
      */
-    readonly getInheritVelocity: typeof raw.wgf_emitter2d_get_inherit_velocity;
+    readonly getInheritVelocity: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter2d.setDrag for the rest.
      */
-    readonly setStretch: typeof raw.wgf_emitter2d_set_stretch;
+    readonly setStretch: (emitter: Actor | 0, seconds: number) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter2d.setDrag for the rest.
      */
-    readonly getStretch: typeof raw.wgf_emitter2d_get_stretch;
+    readonly getStretch: (emitter: Actor | 0) => number;
     /**
      * Sets or gets whether each particle's top turns along its motion across the screen, like an
      * arrow or a thrown spark (default: off).
@@ -4805,14 +4983,14 @@ export declare const Emitter2d: {
      * Its spin, clockwise on screen, is added to that angle rather than to a random one. A particle
      * standing still keeps its top up the screen. A stretched particle is already aligned.
      */
-    readonly setAlignedToMotion: typeof raw.wgf_emitter2d_set_aligned_to_motion;
+    readonly setAlignedToMotion: (emitter: Actor | 0, on: boolean) => boolean;
     /**
      * Sets or gets whether each particle's top turns along its motion across the screen, like an
      * arrow or a thrown spark (default: off).
      *
      * See Emitter2d.setAlignedToMotion for the rest.
      */
-    readonly isAlignedToMotion: typeof raw.wgf_emitter2d_is_aligned_to_motion;
+    readonly isAlignedToMotion: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
@@ -4823,40 +5001,40 @@ export declare const Emitter2d: {
      * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
      * stray. Returns false if either is below 0.
      */
-    readonly setWander: typeof raw.wgf_emitter2d_set_wander;
+    readonly setWander: (emitter: Actor | 0, distance: number, per_second: number) => boolean;
     /**
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
      *
      * See Emitter2d.setWander for the rest.
      */
-    readonly getWanderDistance: typeof raw.wgf_emitter2d_get_wander_distance;
+    readonly getWanderDistance: (emitter: Actor | 0) => number;
     /**
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
      *
      * See Emitter2d.setWander for the rest.
      */
-    readonly getWanderRate: typeof raw.wgf_emitter2d_get_wander_rate;
+    readonly getWanderRate: (emitter: Actor | 0) => number;
     /**
      * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
      *
      * Its speed is picked between `min` and `max`, in radians a second, positive clockwise on screen.
      * Its whole path turns, its own motion included, so a particle thrown outward spirals.
      */
-    readonly setOrbit: typeof raw.wgf_emitter2d_set_orbit;
+    readonly setOrbit: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
      * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
      *
      * See Emitter2d.setOrbit for the rest.
      */
-    readonly getOrbitMin: typeof raw.wgf_emitter2d_get_orbit_min;
+    readonly getOrbitMin: (emitter: Actor | 0) => number;
     /**
      * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
      *
      * See Emitter2d.setOrbit for the rest.
      */
-    readonly getOrbitMax: typeof raw.wgf_emitter2d_get_orbit_max;
+    readonly getOrbitMax: (emitter: Actor | 0) => number;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
@@ -4864,21 +5042,21 @@ export declare const Emitter2d: {
      * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
      * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
      */
-    readonly setPulse: typeof raw.wgf_emitter2d_set_pulse;
+    readonly setPulse: (emitter: Actor | 0, per_second: number, depth: number) => boolean;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
      * See Emitter2d.setPulse for the rest.
      */
-    readonly getPulseRate: typeof raw.wgf_emitter2d_get_pulse_rate;
+    readonly getPulseRate: (emitter: Actor | 0) => number;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
      * See Emitter2d.setPulse for the rest.
      */
-    readonly getPulseDepth: typeof raw.wgf_emitter2d_get_pulse_depth;
+    readonly getPulseDepth: (emitter: Actor | 0) => number;
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
@@ -4890,14 +5068,14 @@ export declare const Emitter2d: {
      *
      * When off, each particle keeps to its own path as the emitter moves.
      */
-    readonly setLocalSpace: typeof raw.wgf_emitter2d_set_local_space;
+    readonly setLocalSpace: (emitter: Actor | 0, on: boolean) => boolean;
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
      *
      * See Emitter2d.setLocalSpace for the rest.
      */
-    readonly isLocalSpace: typeof raw.wgf_emitter2d_is_local_space;
+    readonly isLocalSpace: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
@@ -4913,79 +5091,79 @@ export declare const Emitter2d: {
      * The calls return false for a negative size, a `t` outside 0..1, or a ninth key. The getters
      * read the keys back by index, in time order (0 past the last).
      */
-    readonly setSize: typeof raw.wgf_emitter2d_set_size;
+    readonly setSize: (emitter: Actor | 0, start: number, end: number, variance: number) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getSizeVariance: typeof raw.wgf_emitter2d_get_size_variance;
+    readonly getSizeVariance: (emitter: Actor | 0) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly addSizeKey: typeof raw.wgf_emitter2d_add_size_key;
+    readonly addSizeKey: (emitter: Actor | 0, t: number, size: number) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly clearSizeKeys: typeof raw.wgf_emitter2d_clear_size_keys;
+    readonly clearSizeKeys: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getSizeKeyCount: typeof raw.wgf_emitter2d_get_size_key_count;
+    readonly getSizeKeyCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getSizeKeyTime: typeof raw.wgf_emitter2d_get_size_key_time;
+    readonly getSizeKeyTime: (emitter: Actor | 0, index: number) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getSizeKeyValue: typeof raw.wgf_emitter2d_get_size_key_value;
+    readonly getSizeKeyValue: (emitter: Actor | 0, index: number) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly setColor: typeof raw.wgf_emitter2d_set_color;
+    readonly setColor: (emitter: Actor | 0, start: raw.wgf_color_t, end: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly addColorKey: typeof raw.wgf_emitter2d_add_color_key;
+    readonly addColorKey: (emitter: Actor | 0, t: number, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly clearColorKeys: typeof raw.wgf_emitter2d_clear_color_keys;
+    readonly clearColorKeys: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getColorKeyCount: typeof raw.wgf_emitter2d_get_color_key_count;
+    readonly getColorKeyCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getColorKeyTime: typeof raw.wgf_emitter2d_get_color_key_time;
+    readonly getColorKeyTime: (emitter: Actor | 0, index: number) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter2d.setSize for the rest.
      */
-    readonly getColorKeyValue: typeof raw.wgf_emitter2d_get_color_key_value;
+    readonly getColorKeyValue: (emitter: Actor | 0, index: number) => raw.wgf_color_t;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
@@ -4998,37 +5176,37 @@ export declare const Emitter2d: {
      * between the two. Its colors are evenly spaced along it; a color added twice occupies more
      * of it.
      */
-    readonly addPaletteColor: typeof raw.wgf_emitter2d_add_palette_color;
+    readonly addPaletteColor: (emitter: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter2d.addPaletteColor for the rest.
      */
-    readonly clearPalette: typeof raw.wgf_emitter2d_clear_palette;
+    readonly clearPalette: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter2d.addPaletteColor for the rest.
      */
-    readonly getPaletteCount: typeof raw.wgf_emitter2d_get_palette_count;
+    readonly getPaletteCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter2d.addPaletteColor for the rest.
      */
-    readonly getPaletteColor: typeof raw.wgf_emitter2d_get_palette_color;
+    readonly getPaletteColor: (emitter: Actor | 0, index: number) => raw.wgf_color_t;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter2d.addPaletteColor for the rest.
      */
-    readonly setPaletteBlend: typeof raw.wgf_emitter2d_set_palette_blend;
+    readonly setPaletteBlend: (emitter: Actor | 0, blend: boolean) => boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter2d.addPaletteColor for the rest.
      */
-    readonly isPaletteBlend: typeof raw.wgf_emitter2d_is_palette_blend;
+    readonly isPaletteBlend: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets the color particles are born with from now on (default: white).
      *
@@ -5036,61 +5214,61 @@ export declare const Emitter2d: {
      * and a particle retains the one it was born with. So a burst of its own color is this set,
      * then the burst: each kill's sparks the color of what was killed, from one emitter.
      */
-    readonly setBirthColor: typeof raw.wgf_emitter2d_set_birth_color;
+    readonly setBirthColor: (emitter: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the color particles are born with from now on (default: white).
      *
      * See Emitter2d.setBirthColor for the rest.
      */
-    readonly getBirthColor: typeof raw.wgf_emitter2d_get_birth_color;
+    readonly getBirthColor: (emitter: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise on screen.
      */
-    readonly setSpin: typeof raw.wgf_emitter2d_set_spin;
+    readonly setSpin: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise on screen.
      */
-    readonly getSpinMin: typeof raw.wgf_emitter2d_get_spin_min;
+    readonly getSpinMin: (emitter: Actor | 0) => number;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise on screen.
      */
-    readonly getSpinMax: typeof raw.wgf_emitter2d_get_spin_max;
+    readonly getSpinMax: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * The setter returns false if `mode` isn't an alpha mode.
      */
-    readonly setAlphaMode: typeof raw.wgf_emitter2d_set_alpha_mode;
+    readonly setAlphaMode: (emitter: Actor | 0, mode: AlphaMode, cutoff: number) => boolean;
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See Emitter2d.setAlphaMode for the rest.
      */
-    readonly getAlphaMode: typeof raw.wgf_emitter2d_get_alpha_mode;
+    readonly getAlphaMode: (emitter: Actor | 0) => AlphaMode;
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See Emitter2d.setAlphaMode for the rest.
      */
-    readonly getAlphaCutoff: typeof raw.wgf_emitter2d_get_alpha_cutoff;
+    readonly getAlphaCutoff: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
      * created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
-    readonly setSeed: typeof raw.wgf_emitter2d_set_seed;
+    readonly setSeed: (emitter: Actor | 0, seed: number) => boolean;
     /**
      * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
      * created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
-    readonly getSeed: typeof raw.wgf_emitter2d_get_seed;
+    readonly getSeed: (emitter: Actor | 0) => number;
     /**
      * Sets or gets whether the emitter ends itself, as a one-shot effect such as an explosion's burst
      * does (default: off).
@@ -5102,14 +5280,14 @@ export declare const Emitter2d: {
      * That happens in the update before a frame. An emitter that hasn't emitted a particle yet waits
      * for its first.
      */
-    readonly setEnding: typeof raw.wgf_emitter2d_set_ending;
+    readonly setEnding: (emitter: Actor | 0, ending: boolean) => boolean;
     /**
      * Sets or gets whether the emitter ends itself, as a one-shot effect such as an explosion's burst
      * does (default: off).
      *
      * See Emitter2d.setEnding for the rest.
      */
-    readonly isEnding: typeof raw.wgf_emitter2d_is_ending;
+    readonly isEnding: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets whether the emitter's particles outlive it, as a ship's exhaust outlives the ship
      * (default: off).
@@ -5119,27 +5297,29 @@ export declare const Emitter2d: {
      * the layer's top, not emitting. It is created in the update before the next frame, and ends (as
      * above) with its last particle.
      */
-    readonly setLingering: typeof raw.wgf_emitter2d_set_lingering;
+    readonly setLingering: (emitter: Actor | 0, lingering: boolean) => boolean;
     /**
      * Sets or gets whether the emitter's particles outlive it, as a ship's exhaust outlives the ship
      * (default: off).
      *
      * See Emitter2d.setLingering for the rest.
      */
-    readonly isLingering: typeof raw.wgf_emitter2d_is_lingering;
+    readonly isLingering: (emitter: Actor | 0) => boolean;
     /**
      * Returns how many particles are alive now. clear removes them all, and the emitter continues
      * emitting as it was.
      */
-    readonly getCount: typeof raw.wgf_emitter2d_get_count;
+    readonly getCount: (emitter: Actor | 0) => number;
     /**
      * Returns how many particles are alive now. clear removes them all, and the emitter continues
      * emitting as it was.
      */
-    readonly clear: typeof raw.wgf_emitter2d_clear;
+    readonly clear: (emitter: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Emitter3d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Emitter3d = raw.wgf_actor_t;
 /**
@@ -5190,29 +5370,32 @@ export declare const Emitter3d: {
      *
      * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_emitter3d_create;
+    readonly create: () => Actor;
     /**
      * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
      * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
-    readonly setTexture: typeof raw.wgf_emitter3d_set_texture;
+    readonly setTexture: (emitter: Actor | 0, texture: Texture | 0) => boolean;
     /**
      * Sets or gets the texture each particle shows (0: a white square). A texture still loading doesn't
      * show anything until it is READY. The setter returns false if `texture` isn't a texture.
      */
-    readonly getTexture: typeof raw.wgf_emitter3d_get_texture;
+    readonly getTexture: (emitter: Actor | 0) => Texture;
     /**
      * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly setSource: typeof raw.wgf_emitter3d_set_source;
+    readonly setSource: (emitter: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly getSource: typeof raw.wgf_emitter3d_get_source;
+    readonly getSource: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
@@ -5225,40 +5408,40 @@ export declare const Emitter3d: {
      * Returns false for less than 1 by 1, more than 4096 frames, a `count` past them, or a negative
      * rate.
      */
-    readonly setFrames: typeof raw.wgf_emitter3d_set_frames;
+    readonly setFrames: (emitter: Actor | 0, columns: number, rows: number, count: number, per_second: number) => boolean;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter3d.setFrames for the rest.
      */
-    readonly getFrameColumns: typeof raw.wgf_emitter3d_get_frame_columns;
+    readonly getFrameColumns: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter3d.setFrames for the rest.
      */
-    readonly getFrameRows: typeof raw.wgf_emitter3d_get_frame_rows;
+    readonly getFrameRows: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter3d.setFrames for the rest.
      */
-    readonly getFrameCount: typeof raw.wgf_emitter3d_get_frame_count;
+    readonly getFrameCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
      * See Emitter3d.setFrames for the rest.
      */
-    readonly getFrameRate: typeof raw.wgf_emitter3d_get_frame_rate;
+    readonly getFrameRate: (emitter: Actor | 0) => number;
     /**
      * Makes the actor's next move not count as a move, as for a teleport. Particles don't spawn along
      * the way, and don't inherit any of it.
      */
-    readonly skipTrail: typeof raw.wgf_emitter3d_skip_trail;
+    readonly skipTrail: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
@@ -5281,67 +5464,67 @@ export declare const Emitter3d: {
      * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
      *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
      */
-    readonly setRate: typeof raw.wgf_emitter3d_set_rate;
+    readonly setRate: (emitter: Actor | 0, per_second: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly getRate: typeof raw.wgf_emitter3d_get_rate;
+    readonly getRate: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly burst: typeof raw.wgf_emitter3d_burst;
+    readonly burst: (emitter: Actor | 0, count: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly burstAt: typeof raw.wgf_emitter3d_burst_at;
+    readonly burstAt: (emitter: Actor | 0, count: number, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly setEmitting: typeof raw.wgf_emitter3d_set_emitting;
+    readonly setEmitting: (emitter: Actor | 0, emitting: boolean) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly isEmitting: typeof raw.wgf_emitter3d_is_emitting;
+    readonly isEmitting: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly setMax: typeof raw.wgf_emitter3d_set_max;
+    readonly setMax: (emitter: Actor | 0, count: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly getMax: typeof raw.wgf_emitter3d_get_max;
+    readonly getMax: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly setLife: typeof raw.wgf_emitter3d_set_life;
+    readonly setLife: (emitter: Actor | 0, min_seconds: number, max_seconds: number) => boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly getLifeMin: typeof raw.wgf_emitter3d_get_life_min;
+    readonly getLifeMin: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly getLifeMax: typeof raw.wgf_emitter3d_get_life_max;
+    readonly getLifeMax: (emitter: Actor | 0) => number;
     /**
      * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
      * appears.
@@ -5349,7 +5532,7 @@ export declare const Emitter3d: {
      * The particles alive are removed. The particles the rate would have emitted over that time, and
      * that would still be alive now, are created where the actor is. Returns false below 0.
      */
-    readonly prewarm: typeof raw.wgf_emitter3d_prewarm;
+    readonly prewarm: (emitter: Actor | 0, seconds: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
@@ -5364,61 +5547,70 @@ export declare const Emitter3d: {
      * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
      *   (default: none).
      */
-    readonly setSpawnBox: typeof raw.wgf_emitter3d_set_spawn_box;
+    readonly setSpawnBox: (emitter: Actor | 0, half_x: number, half_y: number, half_z: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly getSpawnBox: typeof raw.wgf_emitter3d_get_spawn_box;
+    readonly getSpawnBox: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly setSpawnSphere: typeof raw.wgf_emitter3d_set_spawn_sphere;
+    readonly setSpawnSphere: (emitter: Actor | 0, radius: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly getSpawnSphere: typeof raw.wgf_emitter3d_get_spawn_sphere;
+    readonly getSpawnSphere: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly setVelocity: typeof raw.wgf_emitter3d_set_velocity;
+    readonly setVelocity: (emitter: Actor | 0, x: number, y: number, z: number, spread: number, speed_variance: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly getVelocity: typeof raw.wgf_emitter3d_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly getSpread: typeof raw.wgf_emitter3d_get_spread;
+    readonly getSpread: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly getSpeedVariance: typeof raw.wgf_emitter3d_get_speed_variance;
+    readonly getSpeedVariance: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly setGravity: typeof raw.wgf_emitter3d_set_gravity;
+    readonly setGravity: (emitter: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
      * See Emitter3d.setSpawnBox for the rest.
      */
-    readonly getGravity: typeof raw.wgf_emitter3d_get_gravity;
+    readonly getGravity: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
      * (default: off).
@@ -5426,7 +5618,7 @@ export declare const Emitter3d: {
      * - With a box, they are born on its faces, with a face picked by its area.
      * - A box with a half size of 0 is a rectangle, and its shell is that rectangle's outline.
      */
-    readonly setSpawnShell: typeof raw.wgf_emitter3d_set_spawn_shell;
+    readonly setSpawnShell: (emitter: Actor | 0, on: boolean) => boolean;
     /**
      * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
      * (default: off).
@@ -5434,7 +5626,7 @@ export declare const Emitter3d: {
      * - With a box, they are born on its faces, with a face picked by its area.
      * - A box with a half size of 0 is a rectangle, and its shell is that rectangle's outline.
      */
-    readonly isSpawnShell: typeof raw.wgf_emitter3d_is_spawn_shell;
+    readonly isSpawnShell: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
@@ -5447,37 +5639,37 @@ export declare const Emitter3d: {
      *   `seconds`, plus its size, trailing behind. Stretched particles don't spin. set_stretch
      *   returns false below 0.
      */
-    readonly setDrag: typeof raw.wgf_emitter3d_set_drag;
+    readonly setDrag: (emitter: Actor | 0, per_second: number) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter3d.setDrag for the rest.
      */
-    readonly getDrag: typeof raw.wgf_emitter3d_get_drag;
+    readonly getDrag: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter3d.setDrag for the rest.
      */
-    readonly setInheritVelocity: typeof raw.wgf_emitter3d_set_inherit_velocity;
+    readonly setInheritVelocity: (emitter: Actor | 0, fraction: number) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter3d.setDrag for the rest.
      */
-    readonly getInheritVelocity: typeof raw.wgf_emitter3d_get_inherit_velocity;
+    readonly getInheritVelocity: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter3d.setDrag for the rest.
      */
-    readonly setStretch: typeof raw.wgf_emitter3d_set_stretch;
+    readonly setStretch: (emitter: Actor | 0, seconds: number) => boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * See Emitter3d.setDrag for the rest.
      */
-    readonly getStretch: typeof raw.wgf_emitter3d_get_stretch;
+    readonly getStretch: (emitter: Actor | 0) => number;
     /**
      * Sets or gets whether each particle's top turns along its motion across the screen, like an
      * arrow or a thrown spark (default: off).
@@ -5485,14 +5677,14 @@ export declare const Emitter3d: {
      * Its spin, clockwise as the camera sees it, is added to that angle rather than to a random one.
      * A particle standing still keeps its top up the screen. A stretched particle is already aligned.
      */
-    readonly setAlignedToMotion: typeof raw.wgf_emitter3d_set_aligned_to_motion;
+    readonly setAlignedToMotion: (emitter: Actor | 0, on: boolean) => boolean;
     /**
      * Sets or gets whether each particle's top turns along its motion across the screen, like an
      * arrow or a thrown spark (default: off).
      *
      * See Emitter3d.setAlignedToMotion for the rest.
      */
-    readonly isAlignedToMotion: typeof raw.wgf_emitter3d_is_aligned_to_motion;
+    readonly isAlignedToMotion: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
@@ -5503,21 +5695,21 @@ export declare const Emitter3d: {
      * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
      * stray. Returns false if either is below 0.
      */
-    readonly setWander: typeof raw.wgf_emitter3d_set_wander;
+    readonly setWander: (emitter: Actor | 0, distance: number, per_second: number) => boolean;
     /**
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
      *
      * See Emitter3d.setWander for the rest.
      */
-    readonly getWanderDistance: typeof raw.wgf_emitter3d_get_wander_distance;
+    readonly getWanderDistance: (emitter: Actor | 0) => number;
     /**
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
      *
      * See Emitter3d.setWander for the rest.
      */
-    readonly getWanderRate: typeof raw.wgf_emitter3d_get_wander_rate;
+    readonly getWanderRate: (emitter: Actor | 0) => number;
     /**
      * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
      * (default: none).
@@ -5529,21 +5721,21 @@ export declare const Emitter3d: {
      * counterclockwise seen from where that line points. Its whole path turns, its own motion
      * included, so a particle thrown outward spirals.
      */
-    readonly setOrbit: typeof raw.wgf_emitter3d_set_orbit;
+    readonly setOrbit: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
      * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
      * (default: none).
      *
      * See Emitter3d.setOrbit for the rest.
      */
-    readonly getOrbitMin: typeof raw.wgf_emitter3d_get_orbit_min;
+    readonly getOrbitMin: (emitter: Actor | 0) => number;
     /**
      * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
      * (default: none).
      *
      * See Emitter3d.setOrbit for the rest.
      */
-    readonly getOrbitMax: typeof raw.wgf_emitter3d_get_orbit_max;
+    readonly getOrbitMax: (emitter: Actor | 0) => number;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
@@ -5551,21 +5743,21 @@ export declare const Emitter3d: {
      * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
      * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
      */
-    readonly setPulse: typeof raw.wgf_emitter3d_set_pulse;
+    readonly setPulse: (emitter: Actor | 0, per_second: number, depth: number) => boolean;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
      * See Emitter3d.setPulse for the rest.
      */
-    readonly getPulseRate: typeof raw.wgf_emitter3d_get_pulse_rate;
+    readonly getPulseRate: (emitter: Actor | 0) => number;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
      * See Emitter3d.setPulse for the rest.
      */
-    readonly getPulseDepth: typeof raw.wgf_emitter3d_get_pulse_depth;
+    readonly getPulseDepth: (emitter: Actor | 0) => number;
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
@@ -5577,14 +5769,14 @@ export declare const Emitter3d: {
      *
      * When off, each particle keeps to its own path as the emitter moves.
      */
-    readonly setLocalSpace: typeof raw.wgf_emitter3d_set_local_space;
+    readonly setLocalSpace: (emitter: Actor | 0, on: boolean) => boolean;
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
      *
      * See Emitter3d.setLocalSpace for the rest.
      */
-    readonly isLocalSpace: typeof raw.wgf_emitter3d_is_local_space;
+    readonly isLocalSpace: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
@@ -5600,79 +5792,79 @@ export declare const Emitter3d: {
      * The calls return false for a negative size, a `t` outside 0..1, or a ninth key. The getters
      * read the keys back by index, in time order (0 past the last).
      */
-    readonly setSize: typeof raw.wgf_emitter3d_set_size;
+    readonly setSize: (emitter: Actor | 0, start: number, end: number, variance: number) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getSizeVariance: typeof raw.wgf_emitter3d_get_size_variance;
+    readonly getSizeVariance: (emitter: Actor | 0) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly addSizeKey: typeof raw.wgf_emitter3d_add_size_key;
+    readonly addSizeKey: (emitter: Actor | 0, t: number, size: number) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly clearSizeKeys: typeof raw.wgf_emitter3d_clear_size_keys;
+    readonly clearSizeKeys: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getSizeKeyCount: typeof raw.wgf_emitter3d_get_size_key_count;
+    readonly getSizeKeyCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getSizeKeyTime: typeof raw.wgf_emitter3d_get_size_key_time;
+    readonly getSizeKeyTime: (emitter: Actor | 0, index: number) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getSizeKeyValue: typeof raw.wgf_emitter3d_get_size_key_value;
+    readonly getSizeKeyValue: (emitter: Actor | 0, index: number) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly setColor: typeof raw.wgf_emitter3d_set_color;
+    readonly setColor: (emitter: Actor | 0, start: raw.wgf_color_t, end: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly addColorKey: typeof raw.wgf_emitter3d_add_color_key;
+    readonly addColorKey: (emitter: Actor | 0, t: number, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly clearColorKeys: typeof raw.wgf_emitter3d_clear_color_keys;
+    readonly clearColorKeys: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getColorKeyCount: typeof raw.wgf_emitter3d_get_color_key_count;
+    readonly getColorKeyCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getColorKeyTime: typeof raw.wgf_emitter3d_get_color_key_time;
+    readonly getColorKeyTime: (emitter: Actor | 0, index: number) => number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
      * See Emitter3d.setSize for the rest.
      */
-    readonly getColorKeyValue: typeof raw.wgf_emitter3d_get_color_key_value;
+    readonly getColorKeyValue: (emitter: Actor | 0, index: number) => raw.wgf_color_t;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
@@ -5685,37 +5877,37 @@ export declare const Emitter3d: {
      * between the two. Its colors are evenly spaced along it; a color added twice occupies more
      * of it.
      */
-    readonly addPaletteColor: typeof raw.wgf_emitter3d_add_palette_color;
+    readonly addPaletteColor: (emitter: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter3d.addPaletteColor for the rest.
      */
-    readonly clearPalette: typeof raw.wgf_emitter3d_clear_palette;
+    readonly clearPalette: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter3d.addPaletteColor for the rest.
      */
-    readonly getPaletteCount: typeof raw.wgf_emitter3d_get_palette_count;
+    readonly getPaletteCount: (emitter: Actor | 0) => number;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter3d.addPaletteColor for the rest.
      */
-    readonly getPaletteColor: typeof raw.wgf_emitter3d_get_palette_color;
+    readonly getPaletteColor: (emitter: Actor | 0, index: number) => raw.wgf_color_t;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter3d.addPaletteColor for the rest.
      */
-    readonly setPaletteBlend: typeof raw.wgf_emitter3d_set_palette_blend;
+    readonly setPaletteBlend: (emitter: Actor | 0, blend: boolean) => boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * See Emitter3d.addPaletteColor for the rest.
      */
-    readonly isPaletteBlend: typeof raw.wgf_emitter3d_is_palette_blend;
+    readonly isPaletteBlend: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets the color particles are born with from now on (default: white).
      *
@@ -5723,61 +5915,61 @@ export declare const Emitter3d: {
      * and a particle retains the one it was born with. So a burst of its own color is this set,
      * then the burst: each kill's sparks the color of what was killed, from one emitter.
      */
-    readonly setBirthColor: typeof raw.wgf_emitter3d_set_birth_color;
+    readonly setBirthColor: (emitter: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the color particles are born with from now on (default: white).
      *
      * See Emitter3d.setBirthColor for the rest.
      */
-    readonly getBirthColor: typeof raw.wgf_emitter3d_get_birth_color;
+    readonly getBirthColor: (emitter: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise as the camera sees it.
      */
-    readonly setSpin: typeof raw.wgf_emitter3d_set_spin;
+    readonly setSpin: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise as the camera sees it.
      */
-    readonly getSpinMin: typeof raw.wgf_emitter3d_get_spin_min;
+    readonly getSpinMin: (emitter: Actor | 0) => number;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise as the camera sees it.
      */
-    readonly getSpinMax: typeof raw.wgf_emitter3d_get_spin_max;
+    readonly getSpinMax: (emitter: Actor | 0) => number;
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * The setter returns false if `mode` isn't an alpha mode.
      */
-    readonly setAlphaMode: typeof raw.wgf_emitter3d_set_alpha_mode;
+    readonly setAlphaMode: (emitter: Actor | 0, mode: AlphaMode, cutoff: number) => boolean;
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See Emitter3d.setAlphaMode for the rest.
      */
-    readonly getAlphaMode: typeof raw.wgf_emitter3d_get_alpha_mode;
+    readonly getAlphaMode: (emitter: Actor | 0) => AlphaMode;
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See Emitter3d.setAlphaMode for the rest.
      */
-    readonly getAlphaCutoff: typeof raw.wgf_emitter3d_get_alpha_cutoff;
+    readonly getAlphaCutoff: (emitter: Actor | 0) => number;
     /**
      * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
      * created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
-    readonly setSeed: typeof raw.wgf_emitter3d_set_seed;
+    readonly setSeed: (emitter: Actor | 0, seed: number) => boolean;
     /**
      * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
      * created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
-    readonly getSeed: typeof raw.wgf_emitter3d_get_seed;
+    readonly getSeed: (emitter: Actor | 0) => number;
     /**
      * Sets or gets whether the emitter ends itself, as a one-shot effect such as an explosion's burst
      * does (default: off).
@@ -5789,14 +5981,14 @@ export declare const Emitter3d: {
      * That happens in the update before a frame. An emitter that hasn't emitted a particle yet waits
      * for its first.
      */
-    readonly setEnding: typeof raw.wgf_emitter3d_set_ending;
+    readonly setEnding: (emitter: Actor | 0, ending: boolean) => boolean;
     /**
      * Sets or gets whether the emitter ends itself, as a one-shot effect such as an explosion's burst
      * does (default: off).
      *
      * See Emitter3d.setEnding for the rest.
      */
-    readonly isEnding: typeof raw.wgf_emitter3d_is_ending;
+    readonly isEnding: (emitter: Actor | 0) => boolean;
     /**
      * Sets or gets whether the emitter's particles outlive it, as a car's dust outlives the car
      * (default: off).
@@ -5806,27 +5998,29 @@ export declare const Emitter3d: {
      * the layer's top, not emitting. It is created in the update before the next frame, and ends (as
      * above) with its last particle.
      */
-    readonly setLingering: typeof raw.wgf_emitter3d_set_lingering;
+    readonly setLingering: (emitter: Actor | 0, lingering: boolean) => boolean;
     /**
      * Sets or gets whether the emitter's particles outlive it, as a car's dust outlives the car
      * (default: off).
      *
      * See Emitter3d.setLingering for the rest.
      */
-    readonly isLingering: typeof raw.wgf_emitter3d_is_lingering;
+    readonly isLingering: (emitter: Actor | 0) => boolean;
     /**
      * Returns how many particles are alive now. clear removes them all, and the emitter continues
      * emitting as it was.
      */
-    readonly getCount: typeof raw.wgf_emitter3d_get_count;
+    readonly getCount: (emitter: Actor | 0) => number;
     /**
      * Returns how many particles are alive now. clear removes them all, and the emitter continues
      * emitting as it was.
      */
-    readonly clear: typeof raw.wgf_emitter3d_clear;
+    readonly clear: (emitter: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Environment
 /** A handle of kind wgf_environment_t: the raw binding's branded type. */
 export type Environment = raw.wgf_environment_t;
 /**
@@ -5865,10 +6059,12 @@ export declare const Environment: {
      * Returns 0 if environments aren't enabled (logged once), or there isn't room for another
      * environment. A path or file that can't be loaded returns an environment that FAILED.
      */
-    readonly create: typeof raw.wgf_environment_create;
+    readonly create: (path: string | null) => Environment;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Fly
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Fly = raw.wgf_actor_t;
 /**
@@ -5908,13 +6104,13 @@ export declare const Fly: {
      * set_mode returns false if `camera` isn't a 3D camera, if `mode` isn't a mode, or if 64
      * cameras already have a mode or a setting.
      */
-    readonly setMode: typeof raw.wgf_fly_set_mode;
+    readonly setMode: (camera: Actor | 0, mode: FlyMode) => boolean;
     /**
      * Sets or gets the mode the camera is flown in (default: NONE).
      *
      * See Fly.setMode for the rest.
      */
-    readonly getMode: typeof raw.wgf_fly_get_mode;
+    readonly getMode: (camera: Actor | 0) => FlyMode;
     /**
      * Sets or gets how fast the camera moves, in world units a second (default: 5.4).
      *
@@ -5923,13 +6119,13 @@ export declare const Fly: {
      * set_speed returns false for a negative speed. Like every setter here, it also returns false
      * for a camera set_mode would refuse.
      */
-    readonly setSpeed: typeof raw.wgf_fly_set_speed;
+    readonly setSpeed: (camera: Actor | 0, speed: number) => boolean;
     /**
      * Sets or gets how fast the camera moves, in world units a second (default: 5.4).
      *
      * See Fly.setSpeed for the rest.
      */
-    readonly getSpeed: typeof raw.wgf_fly_get_speed;
+    readonly getSpeed: (camera: Actor | 0) => number;
     /**
      * Sets or gets how far the mouse turns the camera, in radians a logical pixel (default:
      * 0.003).
@@ -5938,28 +6134,28 @@ export declare const Fly: {
      *
      * set_sensitivity returns false for a negative value.
      */
-    readonly setSensitivity: typeof raw.wgf_fly_set_sensitivity;
+    readonly setSensitivity: (camera: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets how far the mouse turns the camera, in radians a logical pixel (default:
      * 0.003).
      *
      * See Fly.setSensitivity for the rest.
      */
-    readonly getSensitivity: typeof raw.wgf_fly_get_sensitivity;
+    readonly getSensitivity: (camera: Actor | 0) => number;
     /**
      * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
      * (default: 2).
      *
      * set_turn_speed returns false for a negative value.
      */
-    readonly setTurnSpeed: typeof raw.wgf_fly_set_turn_speed;
+    readonly setTurnSpeed: (camera: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
      * (default: 2).
      *
      * See Fly.setTurnSpeed for the rest.
      */
-    readonly getTurnSpeed: typeof raw.wgf_fly_get_turn_speed;
+    readonly getTurnSpeed: (camera: Actor | 0) => number;
     /**
      * Sets or gets where the camera looks. Setting it turns the camera at once.
      *
@@ -5970,13 +6166,16 @@ export declare const Fly: {
      *
      * set_look returns false for a value that isn't finite.
      */
-    readonly setLook: typeof raw.wgf_fly_set_look;
+    readonly setLook: (camera: Actor | 0, yaw: number, pitch: number) => boolean;
     /**
      * Sets or gets where the camera looks. Setting it turns the camera at once.
      *
      * See Fly.setLook for the rest.
      */
-    readonly getLook: typeof raw.wgf_fly_get_look;
+    readonly getLook: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, into: T): T;
+        (camera: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether the mouse looks only while its right button is held (default: false).
      *
@@ -5984,16 +6183,18 @@ export declare const Fly: {
      *   it is. Use it for a debug camera beside a game's own clicks.
      * - false: the mouse always looks, and the pointer is locked while the camera flies.
      */
-    readonly setLookHeld: typeof raw.wgf_fly_set_look_held;
+    readonly setLookHeld: (camera: Actor | 0, held: boolean) => boolean;
     /**
      * Sets or gets whether the mouse looks only while its right button is held (default: false).
      *
      * See Fly.setLookHeld for the rest.
      */
-    readonly isLookHeld: typeof raw.wgf_fly_is_look_held;
+    readonly isLookHeld: (camera: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Follow
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Follow = raw.wgf_actor_t;
 /**
@@ -6028,13 +6229,13 @@ export declare const Follow: {
      * set_target returns false if `camera` isn't a 2D or 3D camera, if `target` isn't an actor,
      * or if 64 cameras already follow.
      */
-    readonly setTarget: typeof raw.wgf_follow_set_target;
+    readonly setTarget: (camera: Actor | 0, target: Actor | 0) => boolean;
     /**
      * Sets or gets the actor the camera follows.
      *
      * See Follow.setTarget for the rest.
      */
-    readonly getTarget: typeof raw.wgf_follow_get_target;
+    readonly getTarget: (camera: Actor | 0) => Actor;
     /**
      * Sets or gets how quickly the point catches up, as a rate a second (default: 8, about a
      * fifth of a second).
@@ -6043,57 +6244,66 @@ export declare const Follow: {
      *
      * This setter, and every setter below, returns false for a camera that doesn't follow an actor.
      */
-    readonly setSmoothing: typeof raw.wgf_follow_set_smoothing;
+    readonly setSmoothing: (camera: Actor | 0, rate: number) => boolean;
     /**
      * Sets or gets how quickly the point catches up, as a rate a second (default: 8, about a
      * fifth of a second).
      *
      * See Follow.setSmoothing for the rest.
      */
-    readonly getSmoothing: typeof raw.wgf_follow_get_smoothing;
+    readonly getSmoothing: (camera: Actor | 0) => number;
     /**
      * Sets or gets the dead zone around the point, which the target moves in freely: its width
      * and height (default: 0, 0, always catching up). A negative size is refused.
      */
-    readonly setDeadZone: typeof raw.wgf_follow_set_dead_zone;
+    readonly setDeadZone: (camera: Actor | 0, width: number, height: number) => boolean;
     /**
      * Sets or gets the dead zone around the point, which the target moves in freely: its width
      * and height (default: 0, 0, always catching up). A negative size is refused.
      */
-    readonly getDeadZone: typeof raw.wgf_follow_get_dead_zone;
+    readonly getDeadZone: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, into: T): T;
+        (camera: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * 2D: sets or gets the part of the world the view stays inside: left, top, right, bottom.
      *
      * - If the bounds are smaller than the view, the view is centered on them.
      * - A right that isn't above the left allows the view to go anywhere (the default).
      */
-    readonly setBounds: typeof raw.wgf_follow_set_bounds;
+    readonly setBounds: (camera: Actor | 0, left: number, top: number, right: number, bottom: number) => boolean;
     /**
      * 2D: sets or gets the part of the world the view stays inside: left, top, right, bottom.
      *
      * See Follow.setBounds for the rest.
      */
-    readonly getBounds: typeof raw.wgf_follow_get_bounds;
+    readonly getBounds: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, into: T): T;
+        (camera: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
      * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
      */
-    readonly setOffset: typeof raw.wgf_follow_set_offset;
+    readonly setOffset: (camera: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
      * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
      */
-    readonly getOffset: typeof raw.wgf_follow_get_offset;
+    readonly getOffset: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, into: T): T;
+        (camera: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
      * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
      */
-    readonly setMode: typeof raw.wgf_follow_set_mode;
+    readonly setMode: (camera: Actor | 0, mode: FollowMode) => boolean;
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
      * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
      */
-    readonly getMode: typeof raw.wgf_follow_get_mode;
+    readonly getMode: (camera: Actor | 0) => FollowMode;
     /**
      * 3D, ORBIT: sets or gets where the camera sits round the point.
      *
@@ -6103,33 +6313,38 @@ export declare const Follow: {
      *
      * get_orbit returns yaw, pitch, and distance.
      */
-    readonly setOrbit: typeof raw.wgf_follow_set_orbit;
+    readonly setOrbit: (camera: Actor | 0, yaw: number, pitch: number, distance: number) => boolean;
     /**
      * 3D, ORBIT: sets or gets where the camera sits round the point.
      *
      * See Follow.setOrbit for the rest.
      */
-    readonly getOrbit: typeof raw.wgf_follow_get_orbit;
+    readonly getOrbit: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, into: T): T;
+        (camera: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Adds trauma to the camera's shake, clamped to 1. Gets the trauma now.
      *
      * For example, 0.3 for a bump, and 1 for an explosion. Trauma is lost at 1.5 a second.
      */
-    readonly shake: typeof raw.wgf_follow_shake;
+    readonly shake: (camera: Actor | 0, amount: number) => boolean;
     /**
      * Adds trauma to the camera's shake, clamped to 1. Gets the trauma now.
      *
      * See Follow.shake for the rest.
      */
-    readonly getTrauma: typeof raw.wgf_follow_get_trauma;
+    readonly getTrauma: (camera: Actor | 0) => number;
     /**
      * Puts the point on the target at once, and the camera with it, as for a respawn or a new
      * level.
      */
-    readonly snap: typeof raw.wgf_follow_snap;
+    readonly snap: (camera: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Font
 /** A handle of kind wgf_font_t: the raw binding's branded type. */
 export type Font = raw.wgf_font_t;
 /**
@@ -6176,7 +6391,7 @@ export declare const Font: {
      * A bitmap font also FAILED where bitmap fonts aren't enabled (logged), and for a channel-packed
      * .fnt, a page or number out of range, a character given twice, or no glyphs.
      */
-    readonly create: typeof raw.wgf_font_create;
+    readonly create: (path: string | null) => Font;
     /**
      * Returns a bitmap font's own size: the height of its line, in its pixels.
      *
@@ -6187,7 +6402,7 @@ export declare const Font: {
      *
      * Returns 0 for a TrueType font, a font that isn't READY, or a handle that isn't a font.
      */
-    readonly getSize: typeof raw.wgf_font_get_size;
+    readonly getSize: (font: Font | 0) => number;
     /**
      * Sets or gets how a bitmap font's pages are sampled when its text is drawn at a size not
      * its own.
@@ -6200,14 +6415,14 @@ export declare const Font: {
      * The setter returns false for a font that isn't a bitmap font (by its file's extension),
      * font 0, or a filter that isn't one. The getter returns LINEAR for those.
      */
-    readonly setFilter: typeof raw.wgf_font_set_filter;
+    readonly setFilter: (font: Font | 0, filter: TextureFilter) => boolean;
     /**
      * Sets or gets how a bitmap font's pages are sampled when its text is drawn at a size not
      * its own.
      *
      * See Font.setFilter for the rest.
      */
-    readonly getFilter: typeof raw.wgf_font_get_filter;
+    readonly getFilter: (font: Font | 0) => TextureFilter;
     /**
      * Sets or gets the font that font 0 means.
      *
@@ -6216,13 +6431,13 @@ export declare const Font: {
      *
      * The setter returns false for a handle that isn't a font.
      */
-    readonly setDefault: typeof raw.wgf_font_set_default;
+    readonly setDefault: (font: Font | 0) => boolean;
     /**
      * Sets or gets the font that font 0 means.
      *
      * See Font.setDefault for the rest.
      */
-    readonly getDefault: typeof raw.wgf_font_get_default;
+    readonly getDefault: () => Font;
     /**
      * Returns how much room UTF-8 `text` occupies at `size` logical pixels: the widest line, and
      * the lines' height together.
@@ -6237,10 +6452,15 @@ export declare const Font: {
      *
      * Returns 0, 0 for empty text, or before gfx is set up.
      */
-    readonly measure: typeof raw.wgf_font_measure;
+    readonly measure: {
+        <T extends number[] | Float32Array | Float64Array>(font: Font | 0, text: string | null, size: number, into: T): T;
+        (font: Font | 0, text: string | null, size: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Fs
 /**
  * Local file storage that works the same on every platform.
  *
@@ -6305,20 +6525,20 @@ export declare const Fs: {
      *
      * The setter returns false if core isn't running.
      */
-    readonly setRoot: typeof raw.wgf_fs_set_root;
+    readonly setRoot: (root: string | null) => boolean;
     /**
      * Sets or gets the root that paths resolve against.
      *
      * See Fs.setRoot for the rest.
      */
-    readonly getRoot: typeof raw.wgf_fs_get_root;
+    readonly getRoot: () => string;
     /**
      * Requests. Each one returns a task.
      *
      * Returns 0 if core isn't running, if `path` breaks the rules above or is too long, if
      * `data` is NULL with a size, or if memory runs out.
      */
-    readonly read: typeof raw.wgf_fs_read;
+    readonly read: (path: string | null) => FsTask;
     /**
      * Writes `data` to `path`, making the parent directories.
      *
@@ -6326,26 +6546,26 @@ export declare const Fs: {
      * a read of the path then returns the new bytes. On the web, the copy stored between visits is
      * stored in the background after that.
      */
-    readonly write: typeof raw.wgf_fs_write;
+    readonly write: (path: string | null, data: Uint8Array | ArrayBuffer | null) => FsTask;
     /**
      * Writes `data` to `path`, making the parent directories.
      *
      * See Fs.write for the rest.
      */
-    readonly exists: typeof raw.wgf_fs_exists;
+    readonly exists: (path: string | null) => FsTask;
     /**
      * Writes `data` to `path`, making the parent directories.
      *
      * See Fs.write for the rest.
      */
-    readonly remove: typeof raw.wgf_fs_remove;
+    readonly remove: (path: string | null) => FsTask;
     /**
      * Makes a directory and its parents.
      *
      * The task is DONE if the directory exists afterwards, so an existing directory is DONE.
      * Otherwise it is FAILED.
      */
-    readonly mkdir: typeof raw.wgf_fs_mkdir;
+    readonly mkdir: (path: string | null) => FsTask;
     /**
      * Removes a directory and everything in it.
      *
@@ -6354,7 +6574,7 @@ export declare const Fs: {
      *   link instead.
      * - FAILED if a file or directory in it couldn't be removed.
      */
-    readonly rmdir: typeof raw.wgf_fs_rmdir;
+    readonly rmdir: (path: string | null) => FsTask;
     /**
      * Lists what a directory contains.
      *
@@ -6364,8 +6584,10 @@ export declare const Fs: {
      *
      * The task is NOT_FOUND if the directory doesn't exist.
      */
-    readonly list: typeof raw.wgf_fs_list;
+    readonly list: (path: string | null) => FsTask;
 };
+
+// type FsTask
 /** A handle of kind wgf_fs_task_t: the raw binding's branded type. */
 export type FsTask = raw.wgf_fs_task_t;
 /**
@@ -6376,37 +6598,39 @@ export declare const FsTask: {
     /**
      * Reads a task. A getter returns NONE, "", NULL, or 0 for a handle that isn't a task.
      */
-    readonly getStatus: typeof raw.wgf_fs_task_get_status;
+    readonly getStatus: (task: FsTask | 0) => FsTaskStatus;
     /**
      * Reads a task. A getter returns NONE, "", NULL, or 0 for a handle that isn't a task.
      */
-    readonly getPath: typeof raw.wgf_fs_task_get_path;
+    readonly getPath: (task: FsTask | 0) => string;
     /**
      * Returns a DONE read's bytes, or a list's text, and their size.
      *
      * The bytes end in a NUL, so they also read as text. They are valid until the task is
      * destroyed. Any other task returns NULL, 0, and "".
      */
-    readonly getData: typeof raw.wgf_fs_task_get_data;
+    readonly getData: (task: FsTask | 0) => Uint8Array;
     /**
      * Returns a DONE read's bytes, or a list's text, and their size.
      *
      * See FsTask.getData for the rest.
      */
-    readonly getSize: typeof raw.wgf_fs_task_get_size;
+    readonly getSize: (task: FsTask | 0) => number;
     /**
      * Returns a DONE read's bytes, or a list's text, and their size.
      *
      * See FsTask.getData for the rest.
      */
-    readonly getText: typeof raw.wgf_fs_task_get_text;
+    readonly getText: (task: FsTask | 0) => string;
     /**
      * Destroys a task. Returns false for a handle that isn't a task.
      */
-    readonly destroy: typeof raw.wgf_fs_task_destroy;
+    readonly destroy: (task: FsTask | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Gamepad
 /**
  * Gamepads, read inside a tick or a frame.
  *
@@ -6433,38 +6657,38 @@ export declare const Gamepad: {
     /**
      * Returns whether pad `pad` (0 to 3) is connected.
      */
-    readonly isConnected: typeof raw.wgf_gamepad_is_connected;
+    readonly isConnected: (pad: number) => boolean;
     /**
      * Returns the platform's name for the pad, such as "Microsoft X-Box 360 pad".
      *
      * Returns "" if a pad isn't there.
      */
-    readonly getName: typeof raw.wgf_gamepad_get_name;
+    readonly getName: (pad: number) => string;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
      * A pad unplugged while a button is held releases that button. Returns UP for a pad or button
      * that isn't one.
      */
-    readonly getButtonState: typeof raw.wgf_gamepad_get_button_state;
+    readonly getButtonState: (pad: number, button: GamepadButton) => InputState;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
      * See Gamepad.getButtonState for the rest.
      */
-    readonly isDown: typeof raw.wgf_gamepad_is_down;
+    readonly isDown: (pad: number, button: GamepadButton) => boolean;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
      * See Gamepad.getButtonState for the rest.
      */
-    readonly isPressed: typeof raw.wgf_gamepad_is_pressed;
+    readonly isPressed: (pad: number, button: GamepadButton) => boolean;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
      * See Gamepad.getButtonState for the rest.
      */
-    readonly isReleased: typeof raw.wgf_gamepad_is_released;
+    readonly isReleased: (pad: number, button: GamepadButton) => boolean;
     /**
      * Returns the button of `pad` pressed in this frame (in a tick, in that tick).
      *
@@ -6472,35 +6696,38 @@ export declare const Gamepad: {
      * one wasn't, or if `pad` is out of range. A rebinding screen's "press a button" uses it, beside
      * wgf_keyboard_get_last_pressed.
      */
-    readonly getLastPressed: typeof raw.wgf_gamepad_get_last_pressed;
+    readonly getLastPressed: (pad: number) => GamepadButton;
     /**
      * Returns where a stick points, -1 to 1 on each axis, with y down as on the screen.
      *
      * Within the dead zone it is (0, 0). Past it, the length is rescaled to reach 1 at the edge, so
      * a stick moves smoothly out of the dead zone in every direction.
      */
-    readonly getStick: typeof raw.wgf_gamepad_get_stick;
+    readonly getStick: {
+        <T extends number[] | Float32Array | Float64Array>(pad: number, stick: GamepadStick, into: T): T;
+        (pad: number, stick: GamepadStick, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns how far a trigger is pulled, 0 to 1.
      */
-    readonly getTrigger: typeof raw.wgf_gamepad_get_trigger;
+    readonly getTrigger: (pad: number, trigger: GamepadTrigger) => number;
     /**
      * Returns one axis, as get_stick and get_trigger return it. Returns 0 for a pad or axis that
      * isn't one.
      */
-    readonly getAxis: typeof raw.wgf_gamepad_get_axis;
+    readonly getAxis: (pad: number, axis: GamepadAxis) => number;
     /**
      * Sets or gets the dead zone: how far from the middle a stick still counts as the middle.
      *
      * It is the same for every pad, clamped to 0 to 0.9 (default: 0.15).
      */
-    readonly setDeadzone: typeof raw.wgf_gamepad_set_deadzone;
+    readonly setDeadzone: (radius: number) => void;
     /**
      * Sets or gets the dead zone: how far from the middle a stick still counts as the middle.
      *
      * See Gamepad.setDeadzone for the rest.
      */
-    readonly getDeadzone: typeof raw.wgf_gamepad_get_deadzone;
+    readonly getDeadzone: () => number;
     /**
      * Rumbles a pad's two motors for `seconds`, in place of whatever rumble it was doing.
      *
@@ -6518,23 +6745,23 @@ export declare const Gamepad: {
      * Returns false for a pad that isn't connected or can't rumble, or if `seconds` isn't above 0.
      * The first such refusal in a run is warned about.
      */
-    readonly rumble: typeof raw.wgf_gamepad_rumble;
+    readonly rumble: (pad: number, low: number, high: number, seconds: number) => boolean;
     /**
      * Stops a pad's rumble. Returns false if it isn't rumbling.
      */
-    readonly stopRumble: typeof raw.wgf_gamepad_stop_rumble;
+    readonly stopRumble: (pad: number) => boolean;
     /**
      * Returns whether a pad is rumbling.
      *
      * It is rumbling from wgf_gamepad_rumble until its time is up, it is stopped, or the pad is
      * unplugged.
      */
-    readonly isRumbling: typeof raw.wgf_gamepad_is_rumbling;
+    readonly isRumbling: (pad: number) => boolean;
     /**
      * Returns whether a pad is connected and has motors libwgf can reach. Ask before offering a
      * rumble setting.
      */
-    readonly canRumble: typeof raw.wgf_gamepad_can_rumble;
+    readonly canRumble: (pad: number) => boolean;
     /**
      * Adds mappings for pads libwgf doesn't recognize, in the format of SDL's game controller database.
      *
@@ -6557,19 +6784,21 @@ export declare const Gamepad: {
      * use the browser's standard mapping, both already in libwgf's order. There a mapping is retained
      * but doesn't drive a pad.
      */
-    readonly addMappings: typeof raw.wgf_gamepad_add_mappings;
+    readonly addMappings: (text: string | null) => number;
     /**
      * Returns pad `pad`'s GUID as SDL writes it, 32 hex digits, for writing a mapping of its own.
      *
      * Returns "" if there isn't a pad, and where the platform doesn't provide a GUID (Windows, the
      * web).
      */
-    readonly getGuid: typeof raw.wgf_gamepad_get_guid;
+    readonly getGuid: (pad: number) => string;
     /**
      * Returns whether a mapping drives pad `pad`.
      */
-    readonly isMapped: typeof raw.wgf_gamepad_is_mapped;
+    readonly isMapped: (pad: number) => boolean;
 };
+
+// type Generator
 /** A handle of kind wgf_generator_t: the raw binding's branded type. */
 export type Generator = raw.wgf_generator_t;
 /**
@@ -6579,6 +6808,8 @@ export declare const Generator: {
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Handle
 /** A handle of kind wgf_handle_t: the raw binding's branded type. */
 export type Handle = raw.wgf_handle_t;
 /**
@@ -6598,7 +6829,7 @@ export declare const Handle: {
      * The kind is read from the handle alone, so a handle whose object or resource was already
      * destroyed still names its kind. Returns "" for 0, or for a number that isn't any kind's.
      */
-    readonly getKindName: typeof raw.wgf_handle_get_kind_name;
+    readonly getKindName: (handle: raw.wgf_handle_t | 0) => string;
     /**
      * Returns whether `handle` refers to an object or a resource that is still alive.
      *
@@ -6612,8 +6843,10 @@ export declare const Handle: {
      * nothing. In a debug build it also warns, naming the call and the handle. Each call
      * warns only the first time.
      */
-    readonly isAlive: typeof raw.wgf_handle_is_alive;
+    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Identity
 /**
  * The application's identity: its company and product names, which name where its saved files
  * and its downloaded assets are stored natively.
@@ -6645,26 +6878,28 @@ export declare const Identity: {
      * On the web libwgf doesn't store anything by these names, since the browser stores each site's
      * files apart itself.
      */
-    readonly setCompany: typeof raw.wgf_identity_set_company;
+    readonly setCompany: (company: string | null) => boolean;
     /**
      * Sets or gets the application's identity: its company and product names.
      *
      * See Identity.setCompany for the rest.
      */
-    readonly getCompany: typeof raw.wgf_identity_get_company;
+    readonly getCompany: () => string;
     /**
      * Sets or gets the application's identity: its company and product names.
      *
      * See Identity.setCompany for the rest.
      */
-    readonly setProduct: typeof raw.wgf_identity_set_product;
+    readonly setProduct: (name: string | null) => boolean;
     /**
      * Sets or gets the application's identity: its company and product names.
      *
      * See Identity.setCompany for the rest.
      */
-    readonly getProduct: typeof raw.wgf_identity_get_product;
+    readonly getProduct: () => string;
 };
+
+// type Image
 /** A handle of kind wgf_image_t: the raw binding's branded type. */
 export type Image = raw.wgf_image_t;
 /**
@@ -6711,11 +6946,11 @@ export declare const Image: {
      * Returns 0 only if there isn't room for another image. A path or file that can't be loaded
      * returns an image that FAILED (logged once, naming the file).
      */
-    readonly create: typeof raw.wgf_image_create;
+    readonly create: (path: string | null) => Image;
     /**
      * Creates an image with every pixel `color`.
      */
-    readonly createColor: typeof raw.wgf_image_create_color;
+    readonly createColor: (width: number, height: number, color: raw.wgf_color_t) => Image;
     /**
      * Creates a gradient from `start` to `end` along a direction.
      *
@@ -6724,7 +6959,7 @@ export declare const Image: {
      * - The corner furthest back along the direction is exactly `start`.
      * - The corner furthest along it is exactly `end`.
      */
-    readonly createGradientLinear: typeof raw.wgf_image_create_gradient_linear;
+    readonly createGradientLinear: (width: number, height: number, angle: number, start: raw.wgf_color_t, end: raw.wgf_color_t) => Image;
     /**
      * Creates a gradient out from the middle, in circles.
      *
@@ -6733,24 +6968,24 @@ export declare const Image: {
      * - It then blends toward `outer`, reaching it at the radius, and stays `outer` beyond.
      * - So the middle is `inner`, and the corners are `outer`.
      */
-    readonly createGradientRadial: typeof raw.wgf_image_create_gradient_radial;
+    readonly createGradientRadial: (width: number, height: number, density: number, inner: raw.wgf_color_t, outer: raw.wgf_color_t) => Image;
     /**
      * Creates a gradient as wgf_image_create_gradient_radial does, in squares rather than circles.
      *
      * The image is `inner` within `density` of the way from the middle to the edges. It then
      * blends toward `outer`, and every edge pixel is `outer`.
      */
-    readonly createGradientSquare: typeof raw.wgf_image_create_gradient_square;
+    readonly createGradientSquare: (width: number, height: number, density: number, inner: raw.wgf_color_t, outer: raw.wgf_color_t) => Image;
     /**
      * Creates a checkerboard of `check_width` by `check_height` pixel squares, with `a` at the
      * top-left. Also returns 0 for a check's side of 0 or less.
      */
-    readonly createChecked: typeof raw.wgf_image_create_checked;
+    readonly createChecked: (width: number, height: number, check_width: number, check_height: number, a: raw.wgf_color_t, b: raw.wgf_color_t) => Image;
     /**
      * Creates white noise: each pixel is white with the chance `factor` (0 to 1, clamped), and
      * black otherwise.
      */
-    readonly createWhiteNoise: typeof raw.wgf_image_create_white_noise;
+    readonly createWhiteNoise: (width: number, height: number, factor: number, seed: number) => Image;
     /**
      * Creates Perlin noise in six octaves. Each octave has twice the last one's frequency and half
      * its weight.
@@ -6760,7 +6995,7 @@ export declare const Image: {
      *
      * Also returns 0 for a `scale` of 0 or less, over 4096, or not finite.
      */
-    readonly createPerlinNoise: typeof raw.wgf_image_create_perlin_noise;
+    readonly createPerlinNoise: (width: number, height: number, offset_x: number, offset_y: number, scale: number, seed: number) => Image;
     /**
      * Creates cells (Worley noise).
      *
@@ -6769,33 +7004,33 @@ export declare const Image: {
      *
      * Also returns 0 for a `tile_size` of 0 or less.
      */
-    readonly createCellular: typeof raw.wgf_image_create_cellular;
+    readonly createCellular: (width: number, height: number, tile_size: number, seed: number) => Image;
     /**
      * Creates an image from a copy of a texture's pixels read back (wgf_texture_read, DONE).
      *
      * The image is READY at once. Returns 0 for a read that isn't DONE (logged).
      */
-    readonly createFromRead: typeof raw.wgf_image_create_from_read;
+    readonly createFromRead: (read: TextureRead | 0) => Image;
     /**
      * Returns the image's size in pixels, or 0 until it is READY.
      */
-    readonly getWidth: typeof raw.wgf_image_get_width;
+    readonly getWidth: (image: Image | 0) => number;
     /**
      * Returns the image's size in pixels, or 0 until it is READY.
      */
-    readonly getHeight: typeof raw.wgf_image_get_height;
+    readonly getHeight: (image: Image | 0) => number;
     /**
      * Returns the pixel at column `x`, row `y`, counted from the top-left.
      *
      * Returns 0 (transparent black) outside the image, or for an image that isn't READY.
      */
-    readonly getPixel: typeof raw.wgf_image_get_pixel;
+    readonly getPixel: (image: Image | 0, x: number, y: number) => raw.wgf_color_t;
     /**
      * Sets the pixel at column `x`, row `y` to `color`.
      *
      * Returns false outside the image, or for an image that isn't READY.
      */
-    readonly setPixel: typeof raw.wgf_image_set_pixel;
+    readonly setPixel: (image: Image | 0, x: number, y: number, color: raw.wgf_color_t) => boolean;
     /**
      * Returns the image's pixels, and their size in bytes.
      *
@@ -6804,13 +7039,13 @@ export declare const Image: {
      *
      * Returns NULL and 0 for an image that isn't READY.
      */
-    readonly getData: typeof raw.wgf_image_get_data;
+    readonly getData: (image: Image | 0) => Uint8Array;
     /**
      * Returns the image's pixels, and their size in bytes.
      *
      * See Image.getData for the rest.
      */
-    readonly getSize: typeof raw.wgf_image_get_size;
+    readonly getSize: (image: Image | 0) => number;
     /**
      * Saves the image as a PNG file at `path`, with libwgf's own writer.
      *
@@ -6820,10 +7055,12 @@ export declare const Image: {
      * Returns the write's task. Returns 0 for an image that isn't READY, a NULL or refused
      * `path`, or if there isn't memory to encode it.
      */
-    readonly save: typeof raw.wgf_image_save;
+    readonly save: (image: Image | 0, path: string | null) => FsTask;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Input
 /**
  * Input that isn't one device's: the characters typed, the pointer and the keyboard captured,
  * and the clipboard.
@@ -6844,7 +7081,7 @@ export declare const Input: {
      * Returns "" if the player didn't type anything. Reading doesn't use the characters up: they
      * stay until the next tick or frame.
      */
-    readonly getChars: typeof raw.wgf_input_get_chars;
+    readonly getChars: () => string;
     /**
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
@@ -6856,28 +7093,28 @@ export declare const Input: {
      * libwgf's UI (wgf_ui.h) sets both from its own hit testing and focus in every frame it is
      * drawn. It releases them in a frame it isn't drawn.
      */
-    readonly setPointerCaptured: typeof raw.wgf_input_set_pointer_captured;
+    readonly setPointerCaptured: (captured: boolean) => void;
     /**
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
      *
      * See Input.setPointerCaptured for the rest.
      */
-    readonly isPointerCaptured: typeof raw.wgf_input_is_pointer_captured;
+    readonly isPointerCaptured: () => boolean;
     /**
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
      *
      * See Input.setPointerCaptured for the rest.
      */
-    readonly setKeyboardCaptured: typeof raw.wgf_input_set_keyboard_captured;
+    readonly setKeyboardCaptured: (captured: boolean) => void;
     /**
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
      *
      * See Input.setPointerCaptured for the rest.
      */
-    readonly isKeyboardCaptured: typeof raw.wgf_input_is_keyboard_captured;
+    readonly isKeyboardCaptured: () => boolean;
     /**
      * Sets or gets the text on the system's clipboard.
      *
@@ -6888,14 +7125,16 @@ export declare const Input: {
      *
      * wgf_input_set_clipboard returns false for NULL.
      */
-    readonly setClipboard: typeof raw.wgf_input_set_clipboard;
+    readonly setClipboard: (text: string | null) => boolean;
     /**
      * Sets or gets the text on the system's clipboard.
      *
      * See Input.setClipboard for the rest.
      */
-    readonly getClipboard: typeof raw.wgf_input_get_clipboard;
+    readonly getClipboard: () => string;
 };
+
+// type Joint2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Joint2d = raw.wgf_actor_t;
 export declare const Joint2d: {
@@ -6924,7 +7163,7 @@ export declare const Joint2d: {
      *
      * Every call returns false (or 0) for an actor without a joint.
      */
-    readonly setType: typeof raw.wgf_joint2d_set_type;
+    readonly setType: (actor: Actor | 0, type: Joint2dType) => boolean;
     /**
      * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
      * target's body, or to the world, on Box2D.
@@ -6950,61 +7189,70 @@ export declare const Joint2d: {
      *
      * Every call returns false (or 0) for an actor without a joint.
      */
-    readonly getType: typeof raw.wgf_joint2d_get_type;
+    readonly getType: (actor: Actor | 0) => Joint2dType;
     /**
      * Sets or gets the actor the joint holds this one to (default: 0, the world). The setter
      * also returns false for the actor itself, or a handle that isn't an actor.
      */
-    readonly setTarget: typeof raw.wgf_joint2d_set_target;
+    readonly setTarget: (actor: Actor | 0, target: Actor | 0) => boolean;
     /**
      * Sets or gets the actor the joint holds this one to (default: 0, the world). The setter
      * also returns false for the actor itself, or a handle that isn't an actor.
      */
-    readonly getTarget: typeof raw.wgf_joint2d_get_target;
+    readonly getTarget: (actor: Actor | 0) => Actor;
     /**
      * Sets or gets the anchor, in the actor's own space (default: 0, 0).
      */
-    readonly setAnchor: typeof raw.wgf_joint2d_set_anchor;
+    readonly setAnchor: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the anchor, in the actor's own space (default: 0, 0).
      */
-    readonly getAnchor: typeof raw.wgf_joint2d_get_anchor;
+    readonly getAnchor: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets a distance joint's other end, in the target's space, or the world's without one
      * (default: 0, 0). The other types hold the target at the actor's anchor.
      */
-    readonly setTargetAnchor: typeof raw.wgf_joint2d_set_target_anchor;
+    readonly setTargetAnchor: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets a distance joint's other end, in the target's space, or the world's without one
      * (default: 0, 0). The other types hold the target at the actor's anchor.
      */
-    readonly getTargetAnchor: typeof raw.wgf_joint2d_get_target_anchor;
+    readonly getTargetAnchor: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
      * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
      * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
      * the axis used.
      */
-    readonly setAxis: typeof raw.wgf_joint2d_set_axis;
+    readonly setAxis: (actor: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
      * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
      * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
      * the axis used.
      */
-    readonly getAxis: typeof raw.wgf_joint2d_get_axis;
+    readonly getAxis: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
      * joint is created). The setter also returns false for a negative length. get_length returns
      * the length as set.
      */
-    readonly setLength: typeof raw.wgf_joint2d_set_length;
+    readonly setLength: (actor: Actor | 0, length: number) => boolean;
     /**
      * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
      * joint is created). The setter also returns false for a negative length. get_length returns
      * the length as set.
      */
-    readonly getLength: typeof raw.wgf_joint2d_get_length;
+    readonly getLength: (actor: Actor | 0) => number;
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
@@ -7016,25 +7264,28 @@ export declare const Joint2d: {
      * set_limits turns them on. The setter also returns false for a lower above the upper, or a
      * number that isn't finite. get_limits returns (lower, upper).
      */
-    readonly setLimits: typeof raw.wgf_joint2d_set_limits;
+    readonly setLimits: (actor: Actor | 0, lower: number, upper: number) => boolean;
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
      * See Joint2d.setLimits for the rest.
      */
-    readonly getLimits: typeof raw.wgf_joint2d_get_limits;
+    readonly getLimits: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
      * See Joint2d.setLimits for the rest.
      */
-    readonly setLimited: typeof raw.wgf_joint2d_set_limited;
+    readonly setLimited: (actor: Actor | 0, limited: boolean) => boolean;
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
      * See Joint2d.setLimits for the rest.
      */
-    readonly isLimited: typeof raw.wgf_joint2d_is_limited;
+    readonly isLimited: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
      * uses to (default: 0, 0, without a motor).
@@ -7048,14 +7299,17 @@ export declare const Joint2d: {
      * The setter also returns false for a negative most, or a number that isn't finite.
      * get_motor returns (speed, most).
      */
-    readonly setMotor: typeof raw.wgf_joint2d_set_motor;
+    readonly setMotor: (actor: Actor | 0, speed: number, most: number) => boolean;
     /**
      * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
      * uses to (default: 0, 0, without a motor).
      *
      * See Joint2d.setMotor for the rest.
      */
-    readonly getMotor: typeof raw.wgf_joint2d_get_motor;
+    readonly getMotor: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
      * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
@@ -7068,24 +7322,27 @@ export declare const Joint2d: {
      * A stiffness of 0 is without a spring. The setter also returns false for a negative number,
      * or one that isn't finite. get_spring returns (stiffness, damping ratio).
      */
-    readonly setSpring: typeof raw.wgf_joint2d_set_spring;
+    readonly setSpring: (actor: Actor | 0, hertz: number, damping_ratio: number) => boolean;
     /**
      * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
      * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
      *
      * See Joint2d.setSpring for the rest.
      */
-    readonly getSpring: typeof raw.wgf_joint2d_get_spring;
+    readonly getSpring: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether the actor's body and its target's collide with each other (default:
      * false).
      */
-    readonly setCollideConnected: typeof raw.wgf_joint2d_set_collide_connected;
+    readonly setCollideConnected: (actor: Actor | 0, collide: boolean) => boolean;
     /**
      * Sets or gets whether the actor's body and its target's collide with each other (default:
      * false).
      */
-    readonly isCollideConnected: typeof raw.wgf_joint2d_is_collide_connected;
+    readonly isCollideConnected: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
      * 0, which never breaks).
@@ -7095,21 +7352,21 @@ export declare const Joint2d: {
      * as onJointBreak. A broken joint stays broken until one of its settings changes, which creates
      * it again. The setter also returns false for a negative force, or one that isn't finite.
      */
-    readonly setBreakForce: typeof raw.wgf_joint2d_set_break_force;
+    readonly setBreakForce: (actor: Actor | 0, force: number) => boolean;
     /**
      * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
      * 0, which never breaks).
      *
      * See Joint2d.setBreakForce for the rest.
      */
-    readonly getBreakForce: typeof raw.wgf_joint2d_get_break_force;
+    readonly getBreakForce: (actor: Actor | 0) => number;
     /**
      * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
      * 0, which never breaks).
      *
      * See Joint2d.setBreakForce for the rest.
      */
-    readonly isBroken: typeof raw.wgf_joint2d_is_broken;
+    readonly isBroken: (actor: Actor | 0) => boolean;
     /**
      * Returns where the joint is now, as of its last tick, measured from where it was created:
      *
@@ -7119,16 +7376,18 @@ export declare const Joint2d: {
      *
      * Each returns 0 for a joint not yet created, broken, or of another type.
      */
-    readonly getAngle: typeof raw.wgf_joint2d_get_angle;
+    readonly getAngle: (actor: Actor | 0) => number;
     /**
      * Returns where the joint is now, as of its last tick, measured from where it was created:
      *
      * See Joint2d.getAngle for the rest.
      */
-    readonly getTranslation: typeof raw.wgf_joint2d_get_translation;
+    readonly getTranslation: (actor: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Keyboard
 /**
  * The keyboard, read inside a tick or a frame.
  *
@@ -7144,33 +7403,35 @@ export declare const Keyboard: {
      * A key the keyboard doesn't have is UP. A key pressed and released between two reads is
      * PRESSED for one read, so a tap isn't missed.
      */
-    readonly getState: typeof raw.wgf_keyboard_get_state;
+    readonly getState: (key: KeyboardKey) => InputState;
     /**
      * Returns whether `key` is PRESSED or DOWN.
      */
-    readonly isDown: typeof raw.wgf_keyboard_is_down;
+    readonly isDown: (key: KeyboardKey) => boolean;
     /**
      * Returns whether `key` went down since the previous tick or frame. A held key repeating
      * doesn't count.
      */
-    readonly isPressed: typeof raw.wgf_keyboard_is_pressed;
+    readonly isPressed: (key: KeyboardKey) => boolean;
     /**
      * Returns whether `key` went up since the previous tick or frame.
      */
-    readonly isReleased: typeof raw.wgf_keyboard_is_released;
+    readonly isReleased: (key: KeyboardKey) => boolean;
     /**
      * Returns whether `key` was pressed, or repeated by being held (the system's key repeat).
      *
      * Use it for a menu's cursor moving while an arrow is held, or a text field's backspace.
      */
-    readonly isRepeated: typeof raw.wgf_keyboard_is_repeated;
+    readonly isRepeated: (key: KeyboardKey) => boolean;
     /**
      * Returns the last key pressed in this frame (in a tick, in that tick), not counting repeats.
      *
      * Returns WGF_KEY_NONE if one wasn't. A rebinding screen's "press a key" uses it.
      */
-    readonly getLastPressed: typeof raw.wgf_keyboard_get_last_pressed;
+    readonly getLastPressed: () => KeyboardKey;
 };
+
+// type Layer2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Layer2d = raw.wgf_actor_t;
 /**
@@ -7189,11 +7450,11 @@ export declare const Layer2d: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_layer2d_create;
+    readonly create: () => Actor;
     /**
      * Draws the layer into this frame. Outside a frame, it doesn't do anything.
      */
-    readonly draw: typeof raw.wgf_layer2d_draw;
+    readonly draw: (layer: Actor | 0) => void;
     /**
      * Sets or gets the layer's camera (wgf_camera2d.h).
      *
@@ -7206,13 +7467,13 @@ export declare const Layer2d: {
      *
      * set_camera returns false if `camera` isn't a 2D camera.
      */
-    readonly setCamera: typeof raw.wgf_layer2d_set_camera;
+    readonly setCamera: (layer: Actor | 0, camera: Actor | 0) => boolean;
     /**
      * Sets or gets the layer's camera (wgf_camera2d.h).
      *
      * See Layer2d.setCamera for the rest.
      */
-    readonly getCamera: typeof raw.wgf_layer2d_get_camera;
+    readonly getCamera: (layer: Actor | 0) => Actor;
     /**
      * Converts between the layer's units and the screen's logical pixels, through its camera as it
      * is now.
@@ -7225,14 +7486,20 @@ export declare const Layer2d: {
      *
      * Each returns 0, 0 if `layer` isn't a 2D layer.
      */
-    readonly worldToScreen: typeof raw.wgf_layer2d_world_to_screen;
+    readonly worldToScreen: {
+        <T extends number[] | Float32Array | Float64Array>(layer: Actor | 0, x: number, y: number, into: T): T;
+        (layer: Actor | 0, x: number, y: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Converts between the layer's units and the screen's logical pixels, through its camera as it
      * is now.
      *
      * See Layer2d.worldToScreen for the rest.
      */
-    readonly screenToWorld: typeof raw.wgf_layer2d_screen_to_world;
+    readonly screenToWorld: {
+        <T extends number[] | Float32Array | Float64Array>(layer: Actor | 0, x: number, y: number, into: T): T;
+        (layer: Actor | 0, x: number, y: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the topmost actor on this layer at the screen's point (x, y).
      *
@@ -7263,7 +7530,7 @@ export declare const Layer2d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly pick: typeof raw.wgf_layer2d_pick;
+    readonly pick: (layer: Actor | 0, x: number, y: number, hit: number[] | Float32Array | Float64Array | null) => Actor;
     /**
      * Returns the actor on this layer named `name` (wgf_actor_set_name), at any depth.
      *
@@ -7275,10 +7542,12 @@ export declare const Layer2d: {
      * - Two of its actors share the name (warned). Find it by its path from an actor above it
      *   instead (see wgf_actor_find).
      */
-    readonly find: typeof raw.wgf_layer2d_find;
+    readonly find: (layer: Actor | 0, name: string | null) => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Layer3d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Layer3d = raw.wgf_actor_t;
 /**
@@ -7304,7 +7573,7 @@ export declare const Layer3d: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_layer3d_create;
+    readonly create: () => Actor;
     /**
      * Draws the layer into this frame, through its camera.
      *
@@ -7319,7 +7588,7 @@ export declare const Layer3d: {
      *
      * Outside a frame, or without a camera, it doesn't do anything.
      */
-    readonly draw: typeof raw.wgf_layer3d_draw;
+    readonly draw: (layer: Actor | 0) => void;
     /**
      * Draws the layer as wgf_layer3d_draw does, but through `camera` in place of its own.
      *
@@ -7331,7 +7600,7 @@ export declare const Layer3d: {
      *
      * Doesn't do anything if `camera` isn't a 3D camera, or outside a frame.
      */
-    readonly drawWith: typeof raw.wgf_layer3d_draw_with;
+    readonly drawWith: (layer: Actor | 0, camera: Actor | 0) => void;
     /**
      * Sets or gets the camera the layer is seen through (default: 0, none, so the layer isn't drawn).
      *
@@ -7340,13 +7609,13 @@ export declare const Layer3d: {
      *
      * set_camera returns false if `camera` isn't a 3D camera.
      */
-    readonly setCamera: typeof raw.wgf_layer3d_set_camera;
+    readonly setCamera: (layer: Actor | 0, camera: Actor | 0) => boolean;
     /**
      * Sets or gets the camera the layer is seen through (default: 0, none, so the layer isn't drawn).
      *
      * See Layer3d.setCamera for the rest.
      */
-    readonly getCamera: typeof raw.wgf_layer3d_get_camera;
+    readonly getCamera: (layer: Actor | 0) => Actor;
     /**
      * Returns the actor on this layer named `name`, as wgf_layer2d_find does.
      *
@@ -7355,7 +7624,7 @@ export declare const Layer3d: {
      * Returns 0 if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
      * is shared (warned).
      */
-    readonly find: typeof raw.wgf_layer3d_find;
+    readonly find: (layer: Actor | 0, name: string | null) => Actor;
     /**
      * Returns the nearest actor on this layer that a ray meets.
      *
@@ -7397,7 +7666,7 @@ export declare const Layer3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly pick: typeof raw.wgf_layer3d_pick;
+    readonly pick: (layer: Actor | 0, x: number, y: number, hit: number[] | Float32Array | Float64Array | null) => Actor;
     /**
      * Returns the nearest actor on this layer that a ray meets.
      *
@@ -7405,28 +7674,28 @@ export declare const Layer3d: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly pickRay: typeof raw.wgf_layer3d_pick_ray;
+    readonly pickRay: (layer: Actor | 0, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, hit: number[] | Float32Array | Float64Array | null) => Actor;
     /**
      * Sets or gets the ambient light: light that reaches everything evenly, from no direction
      * (default: none, an intensity of 0).
      *
      * It is `color` times `intensity`. The intensity is clamped to 0 or more. Alpha is ignored.
      */
-    readonly setAmbient: typeof raw.wgf_layer3d_set_ambient;
+    readonly setAmbient: (layer: Actor | 0, color: raw.wgf_color_t, intensity: number) => boolean;
     /**
      * Sets or gets the ambient light: light that reaches everything evenly, from no direction
      * (default: none, an intensity of 0).
      *
      * See Layer3d.setAmbient for the rest.
      */
-    readonly getAmbientColor: typeof raw.wgf_layer3d_get_ambient_color;
+    readonly getAmbientColor: (layer: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets the ambient light: light that reaches everything evenly, from no direction
      * (default: none, an intensity of 0).
      *
      * See Layer3d.setAmbient for the rest.
      */
-    readonly getAmbientIntensity: typeof raw.wgf_layer3d_get_ambient_intensity;
+    readonly getAmbientIntensity: (layer: Actor | 0) => number;
     /**
      * Sets or gets the layer's tone mapping, and its exposure in stops (EV) (default: NEUTRAL,
      * 0).
@@ -7435,21 +7704,21 @@ export declare const Layer3d: {
      *
      * set_tonemap returns false if `tonemap` isn't a tone mapping.
      */
-    readonly setTonemap: typeof raw.wgf_layer3d_set_tonemap;
+    readonly setTonemap: (layer: Actor | 0, tonemap: Layer3dTonemap, exposure: number) => boolean;
     /**
      * Sets or gets the layer's tone mapping, and its exposure in stops (EV) (default: NEUTRAL,
      * 0).
      *
      * See Layer3d.setTonemap for the rest.
      */
-    readonly getTonemap: typeof raw.wgf_layer3d_get_tonemap;
+    readonly getTonemap: (layer: Actor | 0) => Layer3dTonemap;
     /**
      * Sets or gets the layer's tone mapping, and its exposure in stops (EV) (default: NEUTRAL,
      * 0).
      *
      * See Layer3d.setTonemap for the rest.
      */
-    readonly getExposure: typeof raw.wgf_layer3d_get_exposure;
+    readonly getExposure: (layer: Actor | 0) => number;
     /**
      * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
      * none).
@@ -7467,28 +7736,28 @@ export declare const Layer3d: {
      *
      * set_environment returns false if `environment` isn't an environment.
      */
-    readonly setEnvironment: typeof raw.wgf_layer3d_set_environment;
+    readonly setEnvironment: (layer: Actor | 0, environment: Environment | 0, intensity: number, rotation: number) => boolean;
     /**
      * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
      * none).
      *
      * See Layer3d.setEnvironment for the rest.
      */
-    readonly getEnvironment: typeof raw.wgf_layer3d_get_environment;
+    readonly getEnvironment: (layer: Actor | 0) => Environment;
     /**
      * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
      * none).
      *
      * See Layer3d.setEnvironment for the rest.
      */
-    readonly getEnvironmentIntensity: typeof raw.wgf_layer3d_get_environment_intensity;
+    readonly getEnvironmentIntensity: (layer: Actor | 0) => number;
     /**
      * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
      * none).
      *
      * See Layer3d.setEnvironment for the rest.
      */
-    readonly getEnvironmentRotation: typeof raw.wgf_layer3d_get_environment_rotation;
+    readonly getEnvironmentRotation: (layer: Actor | 0) => number;
     /**
      * Sets or gets an environment drawn behind everything the layer draws, as a sky (default:
      * none).
@@ -7506,21 +7775,21 @@ export declare const Layer3d: {
      *
      * set_background returns false if `environment` isn't an environment.
      */
-    readonly setBackground: typeof raw.wgf_layer3d_set_background;
+    readonly setBackground: (layer: Actor | 0, environment: Environment | 0, blur: number) => boolean;
     /**
      * Sets or gets an environment drawn behind everything the layer draws, as a sky (default:
      * none).
      *
      * See Layer3d.setBackground for the rest.
      */
-    readonly getBackground: typeof raw.wgf_layer3d_get_background;
+    readonly getBackground: (layer: Actor | 0) => Environment;
     /**
      * Sets or gets an environment drawn behind everything the layer draws, as a sky (default:
      * none).
      *
      * See Layer3d.setBackground for the rest.
      */
-    readonly getBackgroundBlur: typeof raw.wgf_layer3d_get_background_blur;
+    readonly getBackgroundBlur: (layer: Actor | 0) => number;
     /**
      * Sets or gets whether the layer skips models the camera can't see (default: on).
      *
@@ -7531,16 +7800,18 @@ export declare const Layer3d: {
      * Turn it off to draw every model, for example when checking whether a model's bounds are
      * right.
      */
-    readonly setCulling: typeof raw.wgf_layer3d_set_culling;
+    readonly setCulling: (layer: Actor | 0, culling: boolean) => boolean;
     /**
      * Sets or gets whether the layer skips models the camera can't see (default: on).
      *
      * See Layer3d.setCulling for the rest.
      */
-    readonly isCulling: typeof raw.wgf_layer3d_is_culling;
+    readonly isCulling: (layer: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Lifetime
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Lifetime = raw.wgf_actor_t;
 /**
@@ -7552,14 +7823,16 @@ export declare const Lifetime: {
      * Sets the seconds left, from now. Returns false for an actor without a lifetime, or a time
      * below 0 or not finite.
      */
-    readonly setSeconds: typeof raw.wgf_lifetime_set_seconds;
+    readonly setSeconds: (actor: Actor | 0, seconds: number) => boolean;
     /**
      * Returns the seconds left, or 0 for an actor without a lifetime.
      */
-    readonly getSeconds: typeof raw.wgf_lifetime_get_seconds;
+    readonly getSeconds: (actor: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Light
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Light = raw.wgf_actor_t;
 export declare const Light: {
@@ -7568,45 +7841,45 @@ export declare const Light: {
      *
      * Returns 0 if `type` isn't a light type, or if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_light_create;
+    readonly create: (type: LightType) => Actor;
     /**
      * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
      *
      * See Light.create for the rest.
      */
-    readonly getType: typeof raw.wgf_light_get_type;
+    readonly getType: (light: Actor | 0) => LightType;
     /**
      * Sets or gets the light's color (default: white). Alpha is ignored.
      */
-    readonly setColor: typeof raw.wgf_light_set_color;
+    readonly setColor: (light: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the light's color (default: white). Alpha is ignored.
      */
-    readonly getColor: typeof raw.wgf_light_get_color;
+    readonly getColor: (light: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets how strong the light is: its color times this (default: 1).
      *
      * It is clamped to 0 or more.
      */
-    readonly setIntensity: typeof raw.wgf_light_set_intensity;
+    readonly setIntensity: (light: Actor | 0, intensity: number) => boolean;
     /**
      * Sets or gets how strong the light is: its color times this (default: 1).
      *
      * See Light.setIntensity for the rest.
      */
-    readonly getIntensity: typeof raw.wgf_light_get_intensity;
+    readonly getIntensity: (light: Actor | 0) => number;
     /**
      * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
      *
      * The light fades to nothing at its range. A range below 0 is clamped to 0.
      */
-    readonly setRange: typeof raw.wgf_light_set_range;
+    readonly setRange: (light: Actor | 0, range: number) => boolean;
     /**
      * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
      *
      * See Light.setRange for the rest.
      */
-    readonly getRange: typeof raw.wgf_light_get_range;
+    readonly getRange: (light: Actor | 0) => number;
     /**
      * Sets or gets a spot light's cone, in radians from its direction.
      *
@@ -7617,19 +7890,19 @@ export declare const Light: {
      * These are glTF's innerConeAngle and outerConeAngle. `outer` is clamped to 0..pi/2, and
      * `inner` to 0..outer.
      */
-    readonly setSpotCone: typeof raw.wgf_light_set_spot_cone;
+    readonly setSpotCone: (light: Actor | 0, inner: number, outer: number) => boolean;
     /**
      * Sets or gets a spot light's cone, in radians from its direction.
      *
      * See Light.setSpotCone for the rest.
      */
-    readonly getSpotInnerAngle: typeof raw.wgf_light_get_spot_inner_angle;
+    readonly getSpotInnerAngle: (light: Actor | 0) => number;
     /**
      * Sets or gets a spot light's cone, in radians from its direction.
      *
      * See Light.setSpotCone for the rest.
      */
-    readonly getSpotOuterAngle: typeof raw.wgf_light_get_spot_outer_angle;
+    readonly getSpotOuterAngle: (light: Actor | 0) => number;
     /**
      * Sets or gets whether the light casts shadows (default: off).
      *
@@ -7651,13 +7924,13 @@ export declare const Light: {
      * Shadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,
      * turning casting on is refused (returns false, logged once).
      */
-    readonly setShadowCasting: typeof raw.wgf_light_set_shadow_casting;
+    readonly setShadowCasting: (light: Actor | 0, casting: boolean) => boolean;
     /**
      * Sets or gets whether the light casts shadows (default: off).
      *
      * See Light.setShadowCasting for the rest.
      */
-    readonly isShadowCasting: typeof raw.wgf_light_is_shadow_casting;
+    readonly isShadowCasting: (light: Actor | 0) => boolean;
     /**
      * Sets or gets how far the light's shadows reach, in units (default: 50).
      *
@@ -7668,13 +7941,13 @@ export declare const Light: {
      *
      * set_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less.
      */
-    readonly setShadowDistance: typeof raw.wgf_light_set_shadow_distance;
+    readonly setShadowDistance: (light: Actor | 0, distance: number) => boolean;
     /**
      * Sets or gets how far the light's shadows reach, in units (default: 50).
      *
      * See Light.setShadowDistance for the rest.
      */
-    readonly getShadowDistance: typeof raw.wgf_light_get_shadow_distance;
+    readonly getShadowDistance: (light: Actor | 0) => number;
     /**
      * Sets or gets the size of the light's shadow map, in pixels each way (default: 2048).
      *
@@ -7684,25 +7957,25 @@ export declare const Light: {
      *
      * set_shadow_map_size returns false for a size below 1.
      */
-    readonly setShadowMapSize: typeof raw.wgf_light_set_shadow_map_size;
+    readonly setShadowMapSize: (light: Actor | 0, size: number) => boolean;
     /**
      * Sets or gets the size of the light's shadow map, in pixels each way (default: 2048).
      *
      * See Light.setShadowMapSize for the rest.
      */
-    readonly getShadowMapSize: typeof raw.wgf_light_get_shadow_map_size;
+    readonly getShadowMapSize: (light: Actor | 0) => number;
     /**
      * Sets or gets how much of the light a shadow blocks, 0..1 (default: 1, all of it).
      *
      * It is clamped to 0..1.
      */
-    readonly setShadowStrength: typeof raw.wgf_light_set_shadow_strength;
+    readonly setShadowStrength: (light: Actor | 0, strength: number) => boolean;
     /**
      * Sets or gets how much of the light a shadow blocks, 0..1 (default: 1, all of it).
      *
      * See Light.setShadowStrength for the rest.
      */
-    readonly getShadowStrength: typeof raw.wgf_light_get_shadow_strength;
+    readonly getShadowStrength: (light: Actor | 0) => number;
     /**
      * Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
      *
@@ -7713,25 +7986,25 @@ export declare const Light: {
      * set_shadow_filter returns false, and doesn't change anything, for a value not in
      * wgf_light_shadow_filter_t.
      */
-    readonly setShadowFilter: typeof raw.wgf_light_set_shadow_filter;
+    readonly setShadowFilter: (light: Actor | 0, filter: LightShadowFilter) => boolean;
     /**
      * Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
      *
      * See Light.setShadowFilter for the rest.
      */
-    readonly getShadowFilter: typeof raw.wgf_light_get_shadow_filter;
+    readonly getShadowFilter: (light: Actor | 0) => LightShadowFilter;
     /**
      * Sets or gets a color mixed into what a shadow leaves behind (default: black, nothing added).
      *
      * It is scaled by how deep the shadow is. Use it to stylize shadows, as blue or warm ones.
      */
-    readonly setShadowColor: typeof raw.wgf_light_set_shadow_color;
+    readonly setShadowColor: (light: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a color mixed into what a shadow leaves behind (default: black, nothing added).
      *
      * See Light.setShadowColor for the rest.
      */
-    readonly getShadowColor: typeof raw.wgf_light_get_shadow_color;
+    readonly getShadowColor: (light: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
      * texels (default: 1 and 4).
@@ -7744,24 +8017,26 @@ export declare const Light: {
      *
      * set_shadow_bias returns false, and doesn't change anything, if either is negative.
      */
-    readonly setShadowBias: typeof raw.wgf_light_set_shadow_bias;
+    readonly setShadowBias: (light: Actor | 0, constant: number, slope: number) => boolean;
     /**
      * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
      * texels (default: 1 and 4).
      *
      * See Light.setShadowBias for the rest.
      */
-    readonly getShadowBiasConstant: typeof raw.wgf_light_get_shadow_bias_constant;
+    readonly getShadowBiasConstant: (light: Actor | 0) => number;
     /**
      * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
      * texels (default: 1 and 4).
      *
      * See Light.setShadowBias for the rest.
      */
-    readonly getShadowBiasSlope: typeof raw.wgf_light_get_shadow_bias_slope;
+    readonly getShadowBiasSlope: (light: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Log
 /**
  * Logging to stderr, or to the browser console on the web.
  *
@@ -7781,7 +8056,7 @@ export declare const Log: {
      * passes one string. C code formats with the wgf_log_<level> macros, such as wgf_log_debug,
      * from wgf_log.h.
      */
-    readonly setLevel: typeof raw.wgf_log_set_level;
+    readonly setLevel: (level: LogLevel) => void;
     /**
      * Logging to stderr, or to the browser console on the web.
      *
@@ -7791,7 +8066,7 @@ export declare const Log: {
      * passes one string. C code formats with the wgf_log_<level> macros, such as wgf_log_debug,
      * from wgf_log.h.
      */
-    readonly getLevel: typeof raw.wgf_log_get_level;
+    readonly getLevel: () => LogLevel;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
@@ -7806,51 +8081,53 @@ export declare const Log: {
      * A line read is a copy, valid until the next read. Lines below the level aren't retained,
      * just as they aren't shown.
      */
-    readonly setHistory: typeof raw.wgf_log_set_history;
+    readonly setHistory: (count: number) => boolean;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
-    readonly getHistory: typeof raw.wgf_log_get_history;
+    readonly getHistory: () => number;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
-    readonly getHistoryCount: typeof raw.wgf_log_get_history_count;
+    readonly getHistoryCount: () => number;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
-    readonly getHistoryLine: typeof raw.wgf_log_get_history_line;
+    readonly getHistoryLine: (index: number) => string;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
-    readonly getHistoryLevel: typeof raw.wgf_log_get_history_level;
+    readonly getHistoryLevel: (index: number) => LogLevel;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
      * See Log.setHistory for the rest.
      */
-    readonly clearHistory: typeof raw.wgf_log_clear_history;
+    readonly clearHistory: () => void;
     /**
      * Logs one message.
      */
-    readonly message: typeof raw.wgf_log_message;
+    readonly message: (level: LogLevel, text: string | null) => void;
     /**
      * Logs one message with the file and line it came from.
      */
-    readonly messageSource: typeof raw.wgf_log_message_source;
+    readonly messageSource: (level: LogLevel, file: string | null, line: number, text: string | null) => void;
 };
+
+// type Loop
 /**
  * The frame loop's timing, and the game suspended, which is how a game pauses
  * (wgf_loop_set_suspended).
@@ -7866,29 +8143,29 @@ export declare const Loop: {
      * - The first frame counts as one display frame.
      * - It is real time: the time scale doesn't change it.
      */
-    readonly getFrameDeltaTime: typeof raw.wgf_loop_get_frame_delta_time;
+    readonly getFrameDeltaTime: () => number;
     /**
      * Sets or gets the tick rate, in ticks a second (default: 60). 0 or less turns ticks off.
      * A new rate takes effect at the next frame, and time not yet ticked is dropped.
      */
-    readonly setTickRate: typeof raw.wgf_loop_set_tick_rate;
+    readonly setTickRate: (hz: number) => void;
     /**
      * Sets or gets the tick rate, in ticks a second (default: 60). 0 or less turns ticks off.
      * A new rate takes effect at the next frame, and time not yet ticked is dropped.
      */
-    readonly getTickRate: typeof raw.wgf_loop_get_tick_rate;
+    readonly getTickRate: () => number;
     /**
      * Returns the seconds one tick steps the simulation: 1 / the tick rate. Returns 0 with
      * ticks off.
      */
-    readonly getTickDeltaTime: typeof raw.wgf_loop_get_tick_delta_time;
+    readonly getTickDeltaTime: () => number;
     /**
      * Returns how far the loop is into the next tick, from 0 up to 1.
      *
      * Use it to draw ticked state smoothly: lerp(previous tick's value, latest, fraction). It
      * holds still while the time scale is 0. Returns 0 with ticks off.
      */
-    readonly getTickFraction: typeof raw.wgf_loop_get_tick_fraction;
+    readonly getTickFraction: () => number;
     /**
      * Sets or gets how fast ticks run against real time (default: 1). A scale below 0 is
      * clamped to 0.
@@ -7899,14 +8176,14 @@ export declare const Loop: {
      *   frames (animations, particles, voices): to pause a game, suspend it
      *   (wgf_loop_set_suspended).
      */
-    readonly setTimeScale: typeof raw.wgf_loop_set_time_scale;
+    readonly setTimeScale: (scale: number) => void;
     /**
      * Sets or gets how fast ticks run against real time (default: 1). A scale below 0 is
      * clamped to 0.
      *
      * See Loop.setTimeScale for the rest.
      */
-    readonly getTimeScale: typeof raw.wgf_loop_get_time_scale;
+    readonly getTimeScale: () => number;
     /**
      * Sets or gets whether the game is suspended (default: no). This is how a game pauses: the
      * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
@@ -7937,7 +8214,7 @@ export declare const Loop: {
      * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as the stage
      * does a scene under its top one: wgf_stage.h), and wgf_audio_set_paused silences every voice.
      */
-    readonly setSuspended: typeof raw.wgf_loop_set_suspended;
+    readonly setSuspended: (suspended: boolean) => void;
     /**
      * Sets or gets whether the game is suspended (default: no). This is how a game pauses: the
      * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
@@ -7945,14 +8222,14 @@ export declare const Loop: {
      *
      * See Loop.setSuspended for the rest.
      */
-    readonly isSuspended: typeof raw.wgf_loop_is_suspended;
+    readonly isSuspended: () => boolean;
     /**
      * Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
      * phone held against the game's orientation, or by the window unfocused with
      * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the application set.
      * Before the run, what it set.
      */
-    readonly isSuspendedNow: typeof raw.wgf_loop_is_suspended_now;
+    readonly isSuspendedNow: () => boolean;
     /**
      * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
      * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
@@ -7960,7 +8237,7 @@ export declare const Loop: {
      * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
      * registered. An application that sets it runs its tick while suspended, and checks itself.
      */
-    readonly setTickWhileSuspended: typeof raw.wgf_loop_set_tick_while_suspended;
+    readonly setTickWhileSuspended: (tick: boolean) => void;
     /**
      * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
      * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
@@ -7968,32 +8245,32 @@ export declare const Loop: {
      * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
      * registered. An application that sets it runs its tick while suspended, and checks itself.
      */
-    readonly isTickWhileSuspended: typeof raw.wgf_loop_is_tick_while_suspended;
+    readonly isTickWhileSuspended: () => boolean;
     /**
      * Returns the seconds the game has run: real time, times the time scale, while the game isn't
      * suspended (wgf_loop_set_suspended, or by libwgf). It starts at 0 with the run, and stands
      * still while suspended.
      */
-    readonly getTime: typeof raw.wgf_loop_get_time;
+    readonly getTime: () => number;
     /**
      * Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
      * and 0 while the game is suspended. Code in the frame callback that moves the game moves it
      * by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
      * wgf_loop_get_frame_delta_time, which is real time.
      */
-    readonly getDeltaTime: typeof raw.wgf_loop_get_delta_time;
+    readonly getDeltaTime: () => number;
     /**
      * Sets or gets whether libwgf suspends the game, as wgf_loop_set_suspended does, while the
      * window, or the page, isn't focused (default: off). The game stops when the player looks
      * away, and frames still draw. A run that an autopilot flies or records isn't suspended.
      */
-    readonly setSuspendUnfocused: typeof raw.wgf_loop_set_suspend_unfocused;
+    readonly setSuspendUnfocused: (suspend: boolean) => void;
     /**
      * Sets or gets whether libwgf suspends the game, as wgf_loop_set_suspended does, while the
      * window, or the page, isn't focused (default: off). The game stops when the player looks
      * away, and frames still draw. A run that an autopilot flies or records isn't suspended.
      */
-    readonly isSuspendUnfocused: typeof raw.wgf_loop_is_suspend_unfocused;
+    readonly isSuspendUnfocused: () => boolean;
     /**
      * Sets or gets the most frames a second, to save power or heat. 0 or less is the
      * display's rate (default: 0).
@@ -8002,19 +8279,19 @@ export declare const Loop: {
      * early is skipped. A run flown by an autopilot is shown at 60 a second at most, whatever
      * this is.
      */
-    readonly setTargetFps: typeof raw.wgf_loop_set_target_fps;
+    readonly setTargetFps: (fps: number) => void;
     /**
      * Sets or gets the most frames a second, to save power or heat. 0 or less is the
      * display's rate (default: 0).
      *
      * See Loop.setTargetFps for the rest.
      */
-    readonly getTargetFps: typeof raw.wgf_loop_get_target_fps;
+    readonly getTargetFps: () => number;
     /**
      * Returns the frames per second, from a moving average of the frame deltas. It counts the
      * frames that ran, not the display's refreshes. Returns 0 before the first frame.
      */
-    readonly getFps: typeof raw.wgf_loop_get_fps;
+    readonly getFps: () => number;
     /**
      * Returns the last frame's own cost, in seconds: the real time the runtime spent on it.
      *
@@ -8025,8 +8302,10 @@ export declare const Loop: {
      * It is real time under an autopilot too, though the autopilot sets the frames' time. So a
      * flown run's cost is measured as it would be played. Returns 0 before the first frame.
      */
-    readonly getFrameCost: typeof raw.wgf_loop_get_frame_cost;
+    readonly getFrameCost: () => number;
 };
+
+// type Material
 /** A handle of kind wgf_material_t: the raw binding's branded type. */
 export type Material = raw.wgf_material_t;
 /**
@@ -8101,7 +8380,7 @@ export declare const Material: {
      * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there isn't room for another
      * material.
      */
-    readonly create: typeof raw.wgf_material_create;
+    readonly create: (shading: MaterialShading) => Material;
     /**
      * Creates a material drawn by `shader` (wgf_shader_create), which may still be loading.
      * The material retains its own reference to the shader.
@@ -8113,49 +8392,49 @@ export declare const Material: {
      * Returns 0 if `shader` isn't a shader (logged), or if there isn't room for another
      * material.
      */
-    readonly createCustom: typeof raw.wgf_material_create_custom;
+    readonly createCustom: (shader: Shader | 0) => Material;
     /**
      * Returns a custom material's shader, or 0 for a material with built-in shading.
      */
-    readonly getShader: typeof raw.wgf_material_get_shader;
+    readonly getShader: (material: Material | 0) => Shader;
     /**
      * Sets or gets the material's shading. The setter returns false if `shading` isn't PBR or
      * UNLIT, or if the material is a custom one.
      */
-    readonly setShading: typeof raw.wgf_material_set_shading;
+    readonly setShading: (material: Material | 0, shading: MaterialShading) => boolean;
     /**
      * Sets or gets the material's shading. The setter returns false if `shading` isn't PBR or
      * UNLIT, or if the material is a custom one.
      */
-    readonly getShading: typeof raw.wgf_material_get_shading;
+    readonly getShading: (material: Material | 0) => MaterialShading;
     /**
      * Sets how the material uses alpha (default: OPAQUE), and the cutoff for MASK (default: 0.5).
      * MASK draws only where alpha reaches the cutoff. A cutoff below 0 is clamped to 0.
      * Returns false if `mode` isn't an alpha mode.
      */
-    readonly setAlphaMode: typeof raw.wgf_material_set_alpha_mode;
+    readonly setAlphaMode: (material: Material | 0, mode: AlphaMode, cutoff: number) => boolean;
     /**
      * Sets how the material uses alpha (default: OPAQUE), and the cutoff for MASK (default: 0.5).
      * MASK draws only where alpha reaches the cutoff. A cutoff below 0 is clamped to 0.
      * Returns false if `mode` isn't an alpha mode.
      */
-    readonly getAlphaMode: typeof raw.wgf_material_get_alpha_mode;
+    readonly getAlphaMode: (material: Material | 0) => AlphaMode;
     /**
      * Sets how the material uses alpha (default: OPAQUE), and the cutoff for MASK (default: 0.5).
      * MASK draws only where alpha reaches the cutoff. A cutoff below 0 is clamped to 0.
      * Returns false if `mode` isn't an alpha mode.
      */
-    readonly getAlphaCutoff: typeof raw.wgf_material_get_alpha_cutoff;
+    readonly getAlphaCutoff: (material: Material | 0) => number;
     /**
      * Sets whether both sides of a surface are drawn (default: single sided). The back faces
      * of a double-sided surface are lit from their own side.
      */
-    readonly setDoubleSided: typeof raw.wgf_material_set_double_sided;
+    readonly setDoubleSided: (material: Material | 0, double_sided: boolean) => boolean;
     /**
      * Sets whether both sides of a surface are drawn (default: single sided). The back faces
      * of a double-sided surface are lit from their own side.
      */
-    readonly isDoubleSided: typeof raw.wgf_material_is_double_sided;
+    readonly isDoubleSided: (material: Material | 0) => boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
@@ -8163,77 +8442,86 @@ export declare const Material: {
      * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
      *   Its alpha is stored unchanged. Read it back with get_vec3 or get_vec4.
      */
-    readonly setInt: typeof raw.wgf_material_set_int;
+    readonly setInt: (material: Material | 0, name: string | null, value_: number) => boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly getInt: typeof raw.wgf_material_get_int;
+    readonly getInt: (material: Material | 0, name: string | null) => number;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly setFloat: typeof raw.wgf_material_set_float;
+    readonly setFloat: (material: Material | 0, name: string | null, value_: number) => boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly getFloat: typeof raw.wgf_material_get_float;
+    readonly getFloat: (material: Material | 0, name: string | null) => number;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly setVec2: typeof raw.wgf_material_set_vec2;
+    readonly setVec2: (material: Material | 0, name: string | null, x: number, y: number) => boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly getVec2: typeof raw.wgf_material_get_vec2;
+    readonly getVec2: {
+        <T extends number[] | Float32Array | Float64Array>(material: Material | 0, name: string | null, into: T): T;
+        (material: Material | 0, name: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly setVec3: typeof raw.wgf_material_set_vec3;
+    readonly setVec3: (material: Material | 0, name: string | null, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly getVec3: typeof raw.wgf_material_get_vec3;
+    readonly getVec3: {
+        <T extends number[] | Float32Array | Float64Array>(material: Material | 0, name: string | null, into: T): T;
+        (material: Material | 0, name: string | null, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly setVec4: typeof raw.wgf_material_set_vec4;
+    readonly setVec4: (material: Material | 0, name: string | null, x: number, y: number, z: number, w: number) => boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly getVec4: typeof raw.wgf_material_get_vec4;
+    readonly getVec4: {
+        <T extends number[] | Float32Array | Float64Array>(material: Material | 0, name: string | null, into: T): T;
+        (material: Material | 0, name: string | null, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets a parameter by name, from the table above.
      *
      * See Material.setInt for the rest.
      */
-    readonly setColor: typeof raw.wgf_material_set_color;
+    readonly setColor: (material: Material | 0, name: string | null, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a texture parameter by name. The material holds its own reference to the
      * texture, and 0 clears it. Returns false if `texture` isn't a texture.
      */
-    readonly setTexture: typeof raw.wgf_material_set_texture;
+    readonly setTexture: (material: Material | 0, name: string | null, texture: Texture | 0) => boolean;
     /**
      * Sets or gets a texture parameter by name. The material holds its own reference to the
      * texture, and 0 clears it. Returns false if `texture` isn't a texture.
      */
-    readonly getTexture: typeof raw.wgf_material_get_texture;
+    readonly getTexture: (material: Material | 0, name: string | null) => Texture;
     /**
      * Sets or gets a custom material's cubemap (wgf_cubemap.h): its shader's textureCube
      * `name`, sampled as a samplerCube (wgf.glsl). The material retains its own reference to the
@@ -8247,7 +8535,7 @@ export declare const Material: {
      * set_texture refuses a textureCube's name in the same way, and each getter returns 0 for
      * the other kind.
      */
-    readonly setCubemap: typeof raw.wgf_material_set_cubemap;
+    readonly setCubemap: (material: Material | 0, name: string | null, cubemap: Cubemap | 0) => boolean;
     /**
      * Sets or gets a custom material's cubemap (wgf_cubemap.h): its shader's textureCube
      * `name`, sampled as a samplerCube (wgf.glsl). The material retains its own reference to the
@@ -8255,34 +8543,36 @@ export declare const Material: {
      *
      * See Material.setCubemap for the rest.
      */
-    readonly getCubemap: typeof raw.wgf_material_get_cubemap;
+    readonly getCubemap: (material: Material | 0, name: string | null) => Cubemap;
     /**
      * Sets or gets how texture parameter `name` is sampled (default: repeat, linear). A
      * cubemap uses only the filter, and is always clamped at its edges. Returns false for a
      * wrap or filter that isn't one.
      */
-    readonly setTextureSampling: typeof raw.wgf_material_set_texture_sampling;
+    readonly setTextureSampling: (material: Material | 0, name: string | null, wrap_u: TextureWrap, wrap_v: TextureWrap, filter: TextureFilter) => boolean;
     /**
      * Sets or gets how texture parameter `name` is sampled (default: repeat, linear). A
      * cubemap uses only the filter, and is always clamped at its edges. Returns false for a
      * wrap or filter that isn't one.
      */
-    readonly getTextureWrapU: typeof raw.wgf_material_get_texture_wrap_u;
+    readonly getTextureWrapU: (material: Material | 0, name: string | null) => TextureWrap;
     /**
      * Sets or gets how texture parameter `name` is sampled (default: repeat, linear). A
      * cubemap uses only the filter, and is always clamped at its edges. Returns false for a
      * wrap or filter that isn't one.
      */
-    readonly getTextureWrapV: typeof raw.wgf_material_get_texture_wrap_v;
+    readonly getTextureWrapV: (material: Material | 0, name: string | null) => TextureWrap;
     /**
      * Sets or gets how texture parameter `name` is sampled (default: repeat, linear). A
      * cubemap uses only the filter, and is always clamped at its edges. Returns false for a
      * wrap or filter that isn't one.
      */
-    readonly getTextureFilter: typeof raw.wgf_material_get_texture_filter;
+    readonly getTextureFilter: (material: Material | 0, name: string | null) => TextureFilter;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Mesh
 /** A handle of kind wgf_mesh_t: the raw binding's branded type. */
 export type Mesh = raw.wgf_mesh_t;
 /**
@@ -8326,13 +8616,13 @@ export type Mesh = raw.wgf_mesh_t;
  *             radius. rings run around the ring, segments around the tube (3..512)
  */
 export declare const Mesh: {
-    readonly createPlane: typeof raw.wgf_mesh_create_plane;
-    readonly createCube: typeof raw.wgf_mesh_create_cube;
-    readonly createSphere: typeof raw.wgf_mesh_create_sphere;
-    readonly createCylinder: typeof raw.wgf_mesh_create_cylinder;
-    readonly createCone: typeof raw.wgf_mesh_create_cone;
-    readonly createCapsule: typeof raw.wgf_mesh_create_capsule;
-    readonly createTorus: typeof raw.wgf_mesh_create_torus;
+    readonly createPlane: (width: number, length: number, subdivisions: number) => Mesh;
+    readonly createCube: (width: number, height: number, length: number) => Mesh;
+    readonly createSphere: (radius: number, rings: number, segments: number) => Mesh;
+    readonly createCylinder: (radius: number, height: number, segments: number) => Mesh;
+    readonly createCone: (radius: number, height: number, segments: number) => Mesh;
+    readonly createCapsule: (radius: number, height: number, rings: number, segments: number) => Mesh;
+    readonly createTorus: (radius: number, thickness: number, rings: number, segments: number) => Mesh;
     /**
      * Creates a mesh of the application's own triangles, such as a road along a centerline, or a
      * terrain.
@@ -8351,7 +8641,7 @@ export declare const Mesh: {
      *
      * Returns 0 if the counts don't fit, or if an index is past the corners (logged).
      */
-    readonly createTriangles: typeof raw.wgf_mesh_create_triangles;
+    readonly createTriangles: (positions: readonly number[] | Float32Array | Float64Array | null, normals: readonly number[] | Float32Array | Float64Array | null, uvs: readonly number[] | Float32Array | Float64Array | null, indices: readonly number[] | Int32Array | null) => Mesh;
     /**
      * Creates a terrain from a grid of heights, filled from any array a game creates.
      *
@@ -8372,7 +8662,7 @@ export declare const Mesh: {
      * - `height_count` isn't a whole number of rows.
      * - `width` or `length` is 0 or less.
      */
-    readonly createHeightmap: typeof raw.wgf_mesh_create_heightmap;
+    readonly createHeightmap: (heights: readonly number[] | Float32Array | Float64Array | null, columns: number, width: number, height: number, length: number) => Mesh;
     /**
      * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
      * wgf_mesh_create_heightmap).
@@ -8406,28 +8696,28 @@ export declare const Mesh: {
      * The tangents follow. A physics body created from the mesh (wgf_body3d.h) retains the shape it was
      * created with: create it again to collide with the new shape.
      */
-    readonly setPositions: typeof raw.wgf_mesh_set_positions;
+    readonly setPositions: (mesh: Mesh | 0, positions: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
      * wgf_mesh_create_heightmap).
      *
      * See Mesh.setPositions for the rest.
      */
-    readonly setNormals: typeof raw.wgf_mesh_set_normals;
+    readonly setNormals: (mesh: Mesh | 0, normals: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
      * wgf_mesh_create_heightmap).
      *
      * See Mesh.setPositions for the rest.
      */
-    readonly setUvs: typeof raw.wgf_mesh_set_uvs;
+    readonly setUvs: (mesh: Mesh | 0, uvs: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
      * wgf_mesh_create_heightmap).
      *
      * See Mesh.setPositions for the rest.
      */
-    readonly setColors: typeof raw.wgf_mesh_set_colors;
+    readonly setColors: (mesh: Mesh | 0, colors: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Reads the corners of a mesh of one part.
      *
@@ -8441,7 +8731,7 @@ export declare const Mesh: {
      *
      * Each copy returns how many numbers it filled.
      */
-    readonly getVertexCount: typeof raw.wgf_mesh_get_vertex_count;
+    readonly getVertexCount: (mesh: Mesh | 0) => number;
     /**
      * Reads the corners of a mesh of one part.
      *
@@ -8449,7 +8739,7 @@ export declare const Mesh: {
      *
      * Here `positions` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getPositions: typeof raw.wgf_mesh_get_positions;
+    readonly getPositions: (mesh: Mesh | 0, positions: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Reads the corners of a mesh of one part.
      *
@@ -8457,7 +8747,7 @@ export declare const Mesh: {
      *
      * Here `normals` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getNormals: typeof raw.wgf_mesh_get_normals;
+    readonly getNormals: (mesh: Mesh | 0, normals: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Reads the corners of a mesh of one part.
      *
@@ -8465,7 +8755,7 @@ export declare const Mesh: {
      *
      * Here `uvs` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getUvs: typeof raw.wgf_mesh_get_uvs;
+    readonly getUvs: (mesh: Mesh | 0, uvs: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Reads the corners of a mesh of one part.
      *
@@ -8473,7 +8763,7 @@ export declare const Mesh: {
      *
      * Here `colors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getColors: typeof raw.wgf_mesh_get_colors;
+    readonly getColors: (mesh: Mesh | 0, colors: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Creates the mesh in a glTF file: a .gltf with its buffers and images beside it, or a .glb.
      *
@@ -8508,7 +8798,7 @@ export declare const Mesh: {
      * Returns 0 if glTF files aren't enabled (logged once), or `path` is empty, or isn't .gltf or
      * .glb (logged).
      */
-    readonly create: typeof raw.wgf_mesh_create;
+    readonly create: (path: string | null) => Mesh;
     /**
      * Creates one mesh of several, drawn with fewer draws.
      *
@@ -8553,7 +8843,7 @@ export declare const Mesh: {
      * Returns 0 (logged) if there aren't any meshes or there are more than 64, if a handle isn't a
      * mesh, or if `skeleton` isn't a glTF file's mesh.
      */
-    readonly createMerged: typeof raw.wgf_mesh_create_merged;
+    readonly createMerged: (meshes: readonly Mesh[] | Uint32Array | null, skeleton: Mesh | 0) => Mesh;
     /**
      * Returns how many materials the mesh has, and the material at a slot (wgf_material.h).
      *
@@ -8562,28 +8852,36 @@ export declare const Mesh: {
      *
      * get_material returns 0 for a slot the mesh hasn't.
      */
-    readonly getMaterialCount: typeof raw.wgf_mesh_get_material_count;
+    readonly getMaterialCount: (mesh: Mesh | 0) => number;
     /**
      * Returns how many materials the mesh has, and the material at a slot (wgf_material.h).
      *
      * See Mesh.getMaterialCount for the rest.
      */
-    readonly getMaterial: typeof raw.wgf_mesh_get_material;
+    readonly getMaterial: (mesh: Mesh | 0, slot_: number) => Material;
     /**
      * Returns the box around the mesh in its own space: its least and greatest corner.
      *
      * Returns 0, 0, 0 for both while the mesh isn't READY, or if `mesh` isn't a mesh.
      */
-    readonly getBoundsMin: typeof raw.wgf_mesh_get_bounds_min;
+    readonly getBoundsMin: {
+        <T extends number[] | Float32Array | Float64Array>(mesh: Mesh | 0, into: T): T;
+        (mesh: Mesh | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns the box around the mesh in its own space: its least and greatest corner.
      *
      * See Mesh.getBoundsMin for the rest.
      */
-    readonly getBoundsMax: typeof raw.wgf_mesh_get_bounds_max;
+    readonly getBoundsMax: {
+        <T extends number[] | Float32Array | Float64Array>(mesh: Mesh | 0, into: T): T;
+        (mesh: Mesh | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Model
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Model = raw.wgf_actor_t;
 /**
@@ -8603,7 +8901,7 @@ export declare const Model: {
      *
      * Returns 0 if `mesh` isn't a mesh, or if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_model_create;
+    readonly create: (mesh: Mesh | 0) => Actor;
     /**
      * Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
      *
@@ -8632,13 +8930,13 @@ export declare const Model: {
      * - `mesh` is a file's mesh, and the model has children.
      * - The model is a file's root or one of its nodes, whose meshes are the file's.
      */
-    readonly setMesh: typeof raw.wgf_model_set_mesh;
+    readonly setMesh: (model: Actor | 0, mesh: Mesh | 0) => boolean;
     /**
      * Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
      *
      * See Model.setMesh for the rest.
      */
-    readonly getMesh: typeof raw.wgf_model_get_mesh;
+    readonly getMesh: (model: Actor | 0) => Mesh;
     /**
      * Sets or gets a color the model's materials are multiplied by (default: white).
      *
@@ -8647,13 +8945,13 @@ export declare const Model: {
      * A glTF file's root doesn't draw anything itself, and stands for its file. Its tint multiplies its
      * nodes' own, so one call tints the whole file: an enemy in red, or a hit's flash.
      */
-    readonly setTint: typeof raw.wgf_model_set_tint;
+    readonly setTint: (model: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a color the model's materials are multiplied by (default: white).
      *
      * See Model.setTint for the rest.
      */
-    readonly getTint: typeof raw.wgf_model_get_tint;
+    readonly getTint: (model: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets the model's instance value: one number of its own that its shader reads
      * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
@@ -8670,14 +8968,14 @@ export declare const Model: {
      *
      * Returns false for a handle that isn't a model, or a value that isn't finite.
      */
-    readonly setInstanceValue: typeof raw.wgf_model_set_instance_value;
+    readonly setInstanceValue: (model: Actor | 0, value_: number) => boolean;
     /**
      * Sets or gets the model's instance value: one number of its own that its shader reads
      * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
      *
      * See Model.setInstanceValue for the rest.
      */
-    readonly getInstanceValue: typeof raw.wgf_model_get_instance_value;
+    readonly getInstanceValue: (model: Actor | 0) => number;
     /**
      * Sets or gets the material a slot is drawn with, in place of the mesh's.
      *
@@ -8690,13 +8988,13 @@ export declare const Model: {
      * get_material returns the material the slot draws with: the model's own or the mesh's. The
      * handle is borrowed. It returns 0 for neither.
      */
-    readonly setMaterial: typeof raw.wgf_model_set_material;
+    readonly setMaterial: (model: Actor | 0, slot_: number, material: Material | 0) => boolean;
     /**
      * Sets or gets the material a slot is drawn with, in place of the mesh's.
      *
      * See Model.setMaterial for the rest.
      */
-    readonly getMaterial: typeof raw.wgf_model_get_material;
+    readonly getMaterial: (model: Actor | 0, slot_: number) => Material;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
      * them (see wgf_light_set_shadow_casting).
@@ -8711,28 +9009,28 @@ export declare const Model: {
      * own setting still turns one part off alone. A hidden model doesn't cast anything, and its
      * see-through parts never cast.
      */
-    readonly setShadowCasting: typeof raw.wgf_model_set_shadow_casting;
+    readonly setShadowCasting: (model: Actor | 0, casting: boolean) => boolean;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
      * them (see wgf_light_set_shadow_casting).
      *
      * See Model.setShadowCasting for the rest.
      */
-    readonly isShadowCasting: typeof raw.wgf_model_is_shadow_casting;
+    readonly isShadowCasting: (model: Actor | 0) => boolean;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
      * them (see wgf_light_set_shadow_casting).
      *
      * See Model.setShadowCasting for the rest.
      */
-    readonly setShadowReceiving: typeof raw.wgf_model_set_shadow_receiving;
+    readonly setShadowReceiving: (model: Actor | 0, receiving: boolean) => boolean;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
      * them (see wgf_light_set_shadow_casting).
      *
      * See Model.setShadowCasting for the rest.
      */
-    readonly isShadowReceiving: typeof raw.wgf_model_is_shadow_receiving;
+    readonly isShadowReceiving: (model: Actor | 0) => boolean;
     /**
      * Sets or gets what the model casts (default: MESH).
      *
@@ -8746,13 +9044,13 @@ export declare const Model: {
      * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
      * wgf_shadow_shape_t (logged).
      */
-    readonly setShadowShape: typeof raw.wgf_model_set_shadow_shape;
+    readonly setShadowShape: (model: Actor | 0, shape: ShadowShape) => boolean;
     /**
      * Sets or gets what the model casts (default: MESH).
      *
      * See Model.setShadowShape for the rest.
      */
-    readonly getShadowShape: typeof raw.wgf_model_get_shadow_shape;
+    readonly getShadowShape: (model: Actor | 0) => ShadowShape;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
@@ -8811,133 +9109,133 @@ export declare const Model: {
      * A custom material (wgf_material_create_custom) on a skinned part draws it posed too. Its
      * vertex hook runs before the joints pose it.
      */
-    readonly getAnimationCount: typeof raw.wgf_model_get_animation_count;
+    readonly getAnimationCount: (model: Actor | 0) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimationName: typeof raw.wgf_model_get_animation_name;
+    readonly getAnimationName: (model: Actor | 0, animation: number) => string;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly findAnimation: typeof raw.wgf_model_find_animation;
+    readonly findAnimation: (model: Actor | 0, name: string | null) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimationDuration: typeof raw.wgf_model_get_animation_duration;
+    readonly getAnimationDuration: (model: Actor | 0, animation: number) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly playAnimation: typeof raw.wgf_model_play_animation;
+    readonly playAnimation: (model: Actor | 0, animation: number, fade: number) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimation: typeof raw.wgf_model_get_animation;
+    readonly getAnimation: (model: Actor | 0) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimationWeight: typeof raw.wgf_model_get_animation_weight;
+    readonly getAnimationWeight: (model: Actor | 0) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly pauseAnimation: typeof raw.wgf_model_pause_animation;
+    readonly pauseAnimation: (model: Actor | 0) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly resumeAnimation: typeof raw.wgf_model_resume_animation;
+    readonly resumeAnimation: (model: Actor | 0) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly stopAnimation: typeof raw.wgf_model_stop_animation;
+    readonly stopAnimation: (model: Actor | 0) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimationState: typeof raw.wgf_model_get_animation_state;
+    readonly getAnimationState: (model: Actor | 0) => PlayState;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly setAnimationSpeed: typeof raw.wgf_model_set_animation_speed;
+    readonly setAnimationSpeed: (model: Actor | 0, speed: number) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimationSpeed: typeof raw.wgf_model_get_animation_speed;
+    readonly getAnimationSpeed: (model: Actor | 0) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly setAnimationLoop: typeof raw.wgf_model_set_animation_loop;
+    readonly setAnimationLoop: (model: Actor | 0, loop: boolean) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly isAnimationLoop: typeof raw.wgf_model_is_animation_loop;
+    readonly isAnimationLoop: (model: Actor | 0) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly setAnimationTime: typeof raw.wgf_model_set_animation_time;
+    readonly setAnimationTime: (model: Actor | 0, seconds: number) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getAnimationTime: typeof raw.wgf_model_get_animation_time;
+    readonly getAnimationTime: (model: Actor | 0) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly playLayerAnimation: typeof raw.wgf_model_play_layer_animation;
+    readonly playLayerAnimation: (model: Actor | 0, index: number, animation: number, bone: string | null, fade: number, loop: boolean) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly stopLayerAnimation: typeof raw.wgf_model_stop_layer_animation;
+    readonly stopLayerAnimation: (model: Actor | 0, index: number, fade: number) => boolean;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getLayerAnimation: typeof raw.wgf_model_get_layer_animation;
+    readonly getLayerAnimation: (model: Actor | 0, index: number) => number;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getLayerState: typeof raw.wgf_model_get_layer_state;
+    readonly getLayerState: (model: Actor | 0, index: number) => PlayState;
     /**
      * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
      *
      * See Model.getAnimationCount for the rest.
      */
-    readonly getLayerWeight: typeof raw.wgf_model_get_layer_weight;
+    readonly getLayerWeight: (model: Actor | 0, index: number) => number;
     /**
      * Sets `model` playing as `from` plays now.
      *
@@ -8951,7 +9249,7 @@ export declare const Model: {
      * Returns false if `model` isn't a file's root, if `from` doesn't have an animation, or if `model`
      * hasn't `from`'s clips.
      */
-    readonly syncAnimation: typeof raw.wgf_model_sync_animation;
+    readonly syncAnimation: (model: Actor | 0, from: Actor | 0) => boolean;
     /**
      * Returns a socket: the first node named `name` under a file's root, at any depth.
      *
@@ -8960,7 +9258,7 @@ export declare const Model: {
      *
      * Returns 0 if there isn't a node named `name`, or if `model` isn't a file's root.
      */
-    readonly findNode: typeof raw.wgf_model_find_node;
+    readonly findNode: (model: Actor | 0, name: string | null) => Actor;
     /**
      * Sets or gets where the model's animations come from: another glTF file, `clips`.
      *
@@ -8974,13 +9272,13 @@ export declare const Model: {
      *
      * set_animations returns false if `model` isn't a file's root, or if `clips` isn't a mesh.
      */
-    readonly setAnimations: typeof raw.wgf_model_set_animations;
+    readonly setAnimations: (model: Actor | 0, clips: Mesh | 0) => boolean;
     /**
      * Sets or gets where the model's animations come from: another glTF file, `clips`.
      *
      * See Model.setAnimations for the rest.
      */
-    readonly getAnimations: typeof raw.wgf_model_get_animations;
+    readonly getAnimations: (model: Actor | 0) => Mesh;
     /**
      * Returns the box around every model at and under `actor`: its least and greatest corner.
      *
@@ -8989,13 +9287,19 @@ export declare const Model: {
      *
      * Returns 0, 0, 0 for both if there isn't a model there with a READY mesh.
      */
-    readonly getBoundsMin: typeof raw.wgf_model_get_bounds_min;
+    readonly getBoundsMin: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns the box around every model at and under `actor`: its least and greatest corner.
      *
      * See Model.getBoundsMin for the rest.
      */
-    readonly getBoundsMax: typeof raw.wgf_model_get_bounds_max;
+    readonly getBoundsMax: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Tests where a ray meets this model, as it is drawn now.
      *
@@ -9013,10 +9317,12 @@ export declare const Model: {
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly pickRay: typeof raw.wgf_model_pick_ray;
+    readonly pickRay: (model: Actor | 0, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Motion
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Motion = raw.wgf_actor_t;
 /**
@@ -9033,47 +9339,55 @@ export declare const Motion: {
     /**
      * Sets or gets the velocity, in units a second, in the actor's parent's space.
      */
-    readonly setVelocity: typeof raw.wgf_motion_set_velocity;
+    readonly setVelocity: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the velocity, in units a second, in the actor's parent's space.
      */
-    readonly getVelocity: typeof raw.wgf_motion_get_velocity;
+    readonly getVelocity: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the spin, in radians a second about each axis (in 2D, about z alone).
      *
      * Each tick the actor turns by the tick's share, about its parent's axes. A spin about one
      * axis turns it steadily, past any half turn.
      */
-    readonly setSpin: typeof raw.wgf_motion_set_spin;
+    readonly setSpin: (actor: Actor | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the spin, in radians a second about each axis (in 2D, about z alone).
      *
      * See Motion.setSpin for the rest.
      */
-    readonly getSpin: typeof raw.wgf_motion_get_spin;
+    readonly getSpin: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the damping: the part of its velocity the actor loses each second
      * (default: 0). 0 doesn't lose any and 1 loses all of it. It is clamped to 0 to 1.
      */
-    readonly setDamping: typeof raw.wgf_motion_set_damping;
+    readonly setDamping: (actor: Actor | 0, damping: number) => boolean;
     /**
      * Sets or gets the damping: the part of its velocity the actor loses each second
      * (default: 0). 0 doesn't lose any and 1 loses all of it. It is clamped to 0 to 1.
      */
-    readonly getDamping: typeof raw.wgf_motion_get_damping;
+    readonly getDamping: (actor: Actor | 0) => number;
     /**
      * Sets or gets the top speed, in units a second (default: 0, no limit). 0 means no limit.
      * It is clamped to 0 or more.
      */
-    readonly setMaxSpeed: typeof raw.wgf_motion_set_max_speed;
+    readonly setMaxSpeed: (actor: Actor | 0, speed: number) => boolean;
     /**
      * Sets or gets the top speed, in units a second (default: 0, no limit). 0 means no limit.
      * It is clamped to 0 or more.
      */
-    readonly getMaxSpeed: typeof raw.wgf_motion_get_max_speed;
+    readonly getMaxSpeed: (actor: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Mouse
 /**
  * The mouse, read inside a tick or a frame.
  *
@@ -9084,7 +9398,10 @@ export declare const Mouse: {
     /**
      * Returns where the pointer is: where it last moved over the window.
      */
-    readonly getPosition: typeof raw.wgf_mouse_get_position;
+    readonly getPosition: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns whether the pointer is over the window.
      *
@@ -9093,36 +9410,42 @@ export declare const Mouse: {
      *
      * Returns false until the pointer has been seen.
      */
-    readonly isOverWindow: typeof raw.wgf_mouse_is_over_window;
+    readonly isOverWindow: () => boolean;
     /**
      * Returns how far the pointer moved since the previous tick or frame.
      *
      * While the mouse is locked, this is the only way to read its movement.
      */
-    readonly getDelta: typeof raw.wgf_mouse_get_delta;
+    readonly getDelta: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the scrolling since the previous tick or frame.
      *
      * y is vertical (up is positive) and x horizontal. A wheel notch is about 1, and trackpads report
      * fractions.
      */
-    readonly getWheel: typeof raw.wgf_mouse_get_wheel;
+    readonly getWheel: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      */
-    readonly getButtonState: typeof raw.wgf_mouse_get_button_state;
+    readonly getButtonState: (button: MouseButton) => InputState;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      */
-    readonly isDown: typeof raw.wgf_mouse_is_down;
+    readonly isDown: (button: MouseButton) => boolean;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      */
-    readonly isPressed: typeof raw.wgf_mouse_is_pressed;
+    readonly isPressed: (button: MouseButton) => boolean;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      */
-    readonly isReleased: typeof raw.wgf_mouse_is_released;
+    readonly isReleased: (button: MouseButton) => boolean;
     /**
      * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
      * (default: off).
@@ -9130,22 +9453,22 @@ export declare const Mouse: {
      * While locked, the position stays put and the delta continues to arrive. On the web the browser
      * grants the lock only during a click or key press, and the user can end it (Escape).
      */
-    readonly setLocked: typeof raw.wgf_mouse_set_locked;
+    readonly setLocked: (locked: boolean) => void;
     /**
      * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
      * (default: off).
      *
      * See Mouse.setLocked for the rest.
      */
-    readonly isLocked: typeof raw.wgf_mouse_is_locked;
+    readonly isLocked: () => boolean;
     /**
      * Sets or gets whether the pointer shows over the window (default: true).
      */
-    readonly setCursorVisible: typeof raw.wgf_mouse_set_cursor_visible;
+    readonly setCursorVisible: (visible: boolean) => void;
     /**
      * Sets or gets whether the pointer shows over the window (default: true).
      */
-    readonly isCursorVisible: typeof raw.wgf_mouse_is_cursor_visible;
+    readonly isCursorVisible: () => boolean;
     /**
      * The cursor's shape over the window, set and read with wgf_mouse_set_cursor and
      * wgf_mouse_get_cursor.
@@ -9154,7 +9477,7 @@ export declare const Mouse: {
      * text, and the resizing arrows. Setting it doesn't do anything on a phone. wgf_mouse_set_cursor
      * returns false for a value that isn't a cursor.
      */
-    readonly setCursor: typeof raw.wgf_mouse_set_cursor;
+    readonly setCursor: (cursor: MouseCursor) => boolean;
     /**
      * The cursor's shape over the window, set and read with wgf_mouse_set_cursor and
      * wgf_mouse_get_cursor.
@@ -9163,8 +9486,10 @@ export declare const Mouse: {
      * text, and the resizing arrows. Setting it doesn't do anything on a phone. wgf_mouse_set_cursor
      * returns false for a value that isn't a cursor.
      */
-    readonly getCursor: typeof raw.wgf_mouse_get_cursor;
+    readonly getCursor: () => MouseCursor;
 };
+
+// type Physics2d
 /**
  * Physics in 2D: rigid bodies on actors (wgf_body2d.h), on Box2D.
  *
@@ -9196,28 +9521,31 @@ export declare const Physics2d: {
      * It is set before physics starts. The setter returns false once physics has started, where
      * physics isn't enabled, and for a number not above 0, or one that isn't finite.
      */
-    readonly setUnitsPerMeter: typeof raw.wgf_physics2d_set_units_per_meter;
+    readonly setUnitsPerMeter: (units: number) => boolean;
     /**
      * Sets or gets how many of a layer's units are a meter (default: 1). A game in pixels sets
      * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
      *
      * See Physics2d.setUnitsPerMeter for the rest.
      */
-    readonly getUnitsPerMeter: typeof raw.wgf_physics2d_get_units_per_meter;
+    readonly getUnitsPerMeter: () => number;
     /**
      * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
      * meters a second squared down, which is 9.81 times the units a meter). y points down, so
      * positive y pulls down. Setting it starts physics. The setter returns false when physics isn't
      * enabled or couldn't start (each logged), or for a number that isn't finite.
      */
-    readonly setGravity: typeof raw.wgf_physics2d_set_gravity;
+    readonly setGravity: (x: number, y: number) => boolean;
     /**
      * Sets or gets the world's gravity, in units a second squared (default: 0 across and 9.81
      * meters a second squared down, which is 9.81 times the units a meter). y points down, so
      * positive y pulls down. Setting it starts physics. The setter returns false when physics isn't
      * enabled or couldn't start (each logged), or for a number that isn't finite.
      */
-    readonly getGravity: typeof raw.wgf_physics2d_get_gravity;
+    readonly getGravity: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Draws the shape of every body on `layer` outlined in `color`, as a debug view.
      *
@@ -9226,7 +9554,7 @@ export declare const Physics2d: {
      *   drawing the layer, in the same frame.
      * - It doesn't draw anything outside a frame, or before physics starts.
      */
-    readonly drawBodies: typeof raw.wgf_physics2d_draw_bodies;
+    readonly drawBodies: (layer: Actor | 0, color: raw.wgf_color_t) => void;
     /**
      * Casts a ray or a circle through the world, and returns what it hits.
      *
@@ -9251,7 +9579,7 @@ export declare const Physics2d: {
      *
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly castRay: typeof raw.wgf_physics2d_cast_ray;
+    readonly castRay: (x: number, y: number, dx: number, dy: number, distance: number, mask: number, actors: Actor[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Casts a ray or a circle through the world, and returns what it hits.
      *
@@ -9261,7 +9589,7 @@ export declare const Physics2d: {
      *
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly castCircle: typeof raw.wgf_physics2d_cast_circle;
+    readonly castCircle: (x: number, y: number, radius: number, dx: number, dy: number, distance: number, mask: number, actors: Actor[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Finds the bodies overlapping a circle or a box, and returns how many.
      *
@@ -9275,7 +9603,7 @@ export declare const Physics2d: {
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly overlapCircle: typeof raw.wgf_physics2d_overlap_circle;
+    readonly overlapCircle: (x: number, y: number, radius: number, mask: number, actors: Actor[] | Uint32Array | null) => number;
     /**
      * Finds the bodies overlapping a circle or a box, and returns how many.
      *
@@ -9283,8 +9611,10 @@ export declare const Physics2d: {
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly overlapBox: typeof raw.wgf_physics2d_overlap_box;
+    readonly overlapBox: (x: number, y: number, width: number, height: number, mask: number, actors: Actor[] | Uint32Array | null) => number;
 };
+
+// type Physics3d
 /**
  * Physics in 3D: rigid bodies on actors (wgf_body3d.h), and wheeled vehicles (wgf_vehicle.h).
  *
@@ -9309,13 +9639,16 @@ export declare const Physics3d: {
      * up and units in meters). Setting it starts physics. The setter returns false when physics
      * isn't enabled, or couldn't start (each logged).
      */
-    readonly setGravity: typeof raw.wgf_physics3d_set_gravity;
+    readonly setGravity: (x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets the world's gravity, in units a second squared (default: 0, -9.81, 0, with y
      * up and units in meters). Setting it starts physics. The setter returns false when physics
      * isn't enabled, or couldn't start (each logged).
      */
-    readonly getGravity: typeof raw.wgf_physics3d_get_gravity;
+    readonly getGravity: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Draws every body's shape outlined in `color`, and each vehicle's wheels, as a debug view.
      *
@@ -9324,7 +9657,7 @@ export declare const Physics3d: {
      * - It draws into the 3D drawing begun (wgf_draw_begin_3d, wgf_draw.h). It doesn't draw
      *   anything outside one, or before physics starts.
      */
-    readonly drawBodies: typeof raw.wgf_physics3d_draw_bodies;
+    readonly drawBodies: (color: raw.wgf_color_t) => void;
     /**
      * Casts a ray or a sphere through the world, and returns what it hits.
      *
@@ -9347,7 +9680,7 @@ export declare const Physics3d: {
      *
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly castRay: typeof raw.wgf_physics3d_cast_ray;
+    readonly castRay: (x: number, y: number, z: number, dx: number, dy: number, dz: number, distance: number, mask: number, actors: Actor[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Casts a ray or a sphere through the world, and returns what it hits.
      *
@@ -9357,7 +9690,7 @@ export declare const Physics3d: {
      *
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly castSphere: typeof raw.wgf_physics3d_cast_sphere;
+    readonly castSphere: (x: number, y: number, z: number, radius: number, dx: number, dy: number, dz: number, distance: number, mask: number, actors: Actor[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Finds the bodies overlapping a sphere or a box, and returns how many.
      *
@@ -9370,7 +9703,7 @@ export declare const Physics3d: {
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly overlapSphere: typeof raw.wgf_physics3d_overlap_sphere;
+    readonly overlapSphere: (x: number, y: number, z: number, radius: number, mask: number, actors: Actor[] | Uint32Array | null) => number;
     /**
      * Finds the bodies overlapping a sphere or a box, and returns how many.
      *
@@ -9378,8 +9711,10 @@ export declare const Physics3d: {
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly overlapBox: typeof raw.wgf_physics3d_overlap_box;
+    readonly overlapBox: (x: number, y: number, z: number, width: number, height: number, depth: number, mask: number, actors: Actor[] | Uint32Array | null) => number;
 };
+
+// type Pointer
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Pointer = raw.wgf_actor_t;
 /**
@@ -9417,17 +9752,17 @@ export declare const Pointer: {
      *
      * set_interactive returns false if `layer` isn't a 2D or a 3D layer.
      */
-    readonly setInteractive: typeof raw.wgf_pointer_set_interactive;
+    readonly setInteractive: (layer: Actor | 0, interactive: boolean) => boolean;
     /**
      * Sets or gets whether the pointer picks a layer (default: not picked).
      *
      * See Pointer.setInteractive for the rest.
      */
-    readonly isInteractive: typeof raw.wgf_pointer_is_interactive;
+    readonly isInteractive: (layer: Actor | 0) => boolean;
     /**
      * Returns the topmost actor under the pointer, or 0 if there isn't one.
      */
-    readonly getHovered: typeof raw.wgf_pointer_get_hovered;
+    readonly getHovered: () => Actor;
     /**
      * Returns whether `actor` is under the pointer.
      *
@@ -9436,7 +9771,7 @@ export declare const Pointer: {
      * - RELEASED: the pointer left it.
      * - UP: it isn't under the pointer.
      */
-    readonly getHoverState: typeof raw.wgf_pointer_get_hover_state;
+    readonly getHoverState: (actor: Actor | 0) => InputState;
     /**
      * Returns the state of a press that started on `actor`, by the left button or a finger.
      *
@@ -9445,19 +9780,21 @@ export declare const Pointer: {
      * - RELEASED: it was let go, wherever the pointer is then.
      * - UP: otherwise.
      */
-    readonly getPressState: typeof raw.wgf_pointer_get_press_state;
+    readonly getPressState: (actor: Actor | 0) => InputState;
     /**
      * Returns true for a click: a press let go while still over the actor it started on.
      */
-    readonly isClicked: typeof raw.wgf_pointer_is_clicked;
+    readonly isClicked: (actor: Actor | 0) => boolean;
     /**
      * Returns the actor a held press started on: the actor being dragged. Returns 0 if a press isn't
      * held.
      */
-    readonly getHeld: typeof raw.wgf_pointer_get_held;
+    readonly getHeld: () => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Prefab
 /** A handle of kind wgf_prefab_t: the raw binding's branded type. */
 export type Prefab = raw.wgf_prefab_t;
 /**
@@ -9472,7 +9809,7 @@ export declare const Prefab: {
      * references are found. Returns 0 for a prefab that isn't one (or whose scene file is gone), or a
      * `parent` that isn't an actor.
      */
-    readonly spawn: typeof raw.wgf_prefab_spawn;
+    readonly spawn: (prefab: Prefab | 0, parent: Actor | 0) => Actor;
     /**
      * Makes one tree of the prefab, as wgf_prefab_spawn does, with its top actor placed and turned.
      *
@@ -9483,10 +9820,12 @@ export declare const Prefab: {
      * The actor is then snapped, so it is drawn there from its first frame. Whatever it bursts as
      * it is created (an emitter's `burst=`) starts there too.
      */
-    readonly spawnAt: typeof raw.wgf_prefab_spawn_at;
+    readonly spawnAt: (prefab: Prefab | 0, parent: Actor | 0, x: number, y: number, z: number, angle: number) => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Presentation
 /**
  * The presentation: a design size fitted to any window or screen, a phone's too.
  *
@@ -9532,7 +9871,7 @@ export declare const Presentation: {
      *   mode
      *   that isn't one.
      */
-    readonly set: typeof raw.wgf_presentation_set;
+    readonly set: (mode: PresentationMode, width: number, height: number) => boolean;
     /**
      * How a game's design resolution is fitted to the window or the screen.
      *
@@ -9563,30 +9902,30 @@ export declare const Presentation: {
      *   mode
      *   that isn't one.
      */
-    readonly getMode: typeof raw.wgf_presentation_get_mode;
+    readonly getMode: () => PresentationMode;
     /**
      * Sets or gets the color of the bars (default: black).
      *
      * The bars, under FIT and INTEGER, are the framebuffer outside the visible area. They
      * aren't drawn in.
      */
-    readonly setBarColor: typeof raw.wgf_presentation_set_bar_color;
+    readonly setBarColor: (color: raw.wgf_color_t) => void;
     /**
      * Sets or gets the color of the bars (default: black).
      *
      * See Presentation.setBarColor for the rest.
      */
-    readonly getBarColor: typeof raw.wgf_presentation_get_bar_color;
+    readonly getBarColor: () => raw.wgf_color_t;
     /**
      * Returns the design resolution in use (the portrait one while the window is taller than wide,
      * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
      */
-    readonly getWidth: typeof raw.wgf_presentation_get_width;
+    readonly getWidth: () => number;
     /**
      * Returns the design resolution in use (the portrait one while the window is taller than wide,
      * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
      */
-    readonly getHeight: typeof raw.wgf_presentation_get_height;
+    readonly getHeight: () => number;
     /**
      * Returns what is visible now, in logical coordinates, as x, y, width, height.
      *
@@ -9598,7 +9937,10 @@ export declare const Presentation: {
      * itself from the safe area (wgf_presentation_get_safe_visible), so a phone's notch doesn't
      * cover it.
      */
-    readonly getVisible: typeof raw.wgf_presentation_get_visible;
+    readonly getVisible: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Returns the safe area: the visible area less what a phone's notch, rounded corners, and
      * home indicator cover, in logical coordinates, as x, y, width, height.
@@ -9612,7 +9954,10 @@ export declare const Presentation: {
      * - It is the visible area where the screen isn't covered: on a desktop, and in a page
      *   outside fullscreen on most phones.
      */
-    readonly getSafeVisible: typeof raw.wgf_presentation_get_safe_visible;
+    readonly getSafeVisible: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets the orientation the game is made for: LANDSCAPE, PORTRAIT, or ANY, either way
      * (the default).
@@ -9631,21 +9976,21 @@ export declare const Presentation: {
      *
      * Returns false for a value that isn't an orientation.
      */
-    readonly setOrientation: typeof raw.wgf_presentation_set_orientation;
+    readonly setOrientation: (orientation: WindowOrientation) => boolean;
     /**
      * Sets or gets the orientation the game is made for: LANDSCAPE, PORTRAIT, or ANY, either way
      * (the default).
      *
      * See Presentation.setOrientation for the rest.
      */
-    readonly getOrientation: typeof raw.wgf_presentation_get_orientation;
+    readonly getOrientation: () => WindowOrientation;
     /**
      * Returns whether the device is held the way the game is made for
      * (wgf_presentation_set_orientation). False only while a device with touch is held the other
      * way, when libwgf suspends the game and draws the turn screen over it; true without
      * an orientation set, and always on a desktop.
      */
-    readonly isOrientationCorrect: typeof raw.wgf_presentation_is_orientation_correct;
+    readonly isOrientationCorrect: () => boolean;
     /**
      * Sets or gets a second design, for portrait, as its width and height: used while the window is
      * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
@@ -9657,21 +10002,26 @@ export declare const Presentation: {
      *
      * Returns false for a size below 0, or one side 0 and not the other.
      */
-    readonly setPortrait: typeof raw.wgf_presentation_set_portrait;
+    readonly setPortrait: (width: number, height: number) => boolean;
     /**
      * Sets or gets a second design, for portrait, as its width and height: used while the window is
      * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
      *
      * See Presentation.setPortrait for the rest.
      */
-    readonly getPortrait: typeof raw.wgf_presentation_get_portrait;
+    readonly getPortrait: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns how many framebuffer pixels make a logical pixel, across.
      *
      * Under STRETCH each axis has its own scale, and this returns the horizontal one.
      */
-    readonly getScale: typeof raw.wgf_presentation_get_scale;
+    readonly getScale: () => number;
 };
+
+// type Probe
 /**
  * Probes: named numbers or text that an application publishes about itself, such as "score",
  * "lives", or the screen it is on.
@@ -9693,16 +10043,16 @@ export declare const Probe: {
      * Returns false, and doesn't set anything, if `name` breaks the rules above, if `value` isn't
      * finite, if it would be a 257th probe, or if core isn't running.
      */
-    readonly setValue: typeof raw.wgf_probe_set_value;
+    readonly setValue: (name: string | null, value_: number) => boolean;
     /**
      * Returns the number of probe `name`, or 0 for a probe never set. wgf_probe_has_value reports
      * those apart.
      */
-    readonly getValue: typeof raw.wgf_probe_get_value;
+    readonly getValue: (name: string | null) => number;
     /**
      * Returns whether probe `name` has been set since core started, as a number or as text.
      */
-    readonly hasValue: typeof raw.wgf_probe_has_value;
+    readonly hasValue: (name: string | null) => boolean;
     /**
      * Sets or gets probe `name` as text (UTF-8, at most 255 bytes).
      *
@@ -9716,27 +10066,29 @@ export declare const Probe: {
      * get_text returns the probe's text, borrowed until the probe next changes. It returns ""
      * for a probe that is a number or was never set.
      */
-    readonly setText: typeof raw.wgf_probe_set_text;
+    readonly setText: (name: string | null, text: string | null) => boolean;
     /**
      * Sets or gets probe `name` as text (UTF-8, at most 255 bytes).
      *
      * See Probe.setText for the rest.
      */
-    readonly getText: typeof raw.wgf_probe_get_text;
+    readonly getText: (name: string | null) => string;
     /**
      * Returns how many probes there are, and each one's name, in the order they were first set.
      *
      * A name is borrowed, valid until core stops. get_name returns "" for an index out of
      * range.
      */
-    readonly getCount: typeof raw.wgf_probe_get_count;
+    readonly getCount: () => number;
     /**
      * Returns how many probes there are, and each one's name, in the order they were first set.
      *
      * See Probe.getCount for the rest.
      */
-    readonly getName: typeof raw.wgf_probe_get_name;
+    readonly getName: (index: number) => string;
 };
+
+// type Random
 /**
  * Random numbers from one seeded generator for the whole application, so a run can be repeated.
  *
@@ -9753,33 +10105,33 @@ export declare const Random: {
     /**
      * Starts the sequence again from `seed`. A seed's sequence is the same everywhere.
      */
-    readonly setSeed: typeof raw.wgf_random_set_seed;
+    readonly setSeed: (seed: number) => void;
     /**
      * Returns the seed the sequence last started from.
      */
-    readonly getSeed: typeof raw.wgf_random_get_seed;
+    readonly getSeed: () => number;
     /**
      * Returns the next number, from 0 up to but not including 1.
      */
-    readonly getFloat: typeof raw.wgf_random_get_float;
+    readonly getFloat: () => number;
     /**
      * Returns the next number from `min` up to but not including `max`.
      *
      * Returns `min` if they are equal. If `max` is less than `min`, they are swapped.
      */
-    readonly getRange: typeof raw.wgf_random_get_range;
+    readonly getRange: (min: number, max: number) => number;
     /**
      * Returns the next whole number from `min` to `max`, both included, each equally likely.
      * If `max` is less than `min`, they are swapped.
      */
-    readonly getInt: typeof raw.wgf_random_get_int;
+    readonly getInt: (min: number, max: number) => number;
     /**
      * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
      * such as for a deck of cards or a bag of pieces. Returns how many were shuffled.
      *
      * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly shuffle: typeof raw.wgf_random_shuffle;
+    readonly shuffle: (values: number[] | Int32Array | null) => number;
     /**
      * Creates a generator of the game's own, seeded with `seed`, and destroys one.
      *
@@ -9789,48 +10141,50 @@ export declare const Random: {
      *
      * Returns 0 if there are already 4096 generators.
      */
-    readonly create: typeof raw.wgf_random_create;
+    readonly create: (seed: number) => Generator;
     /**
      * Creates a generator of the game's own, seeded with `seed`, and destroys one.
      *
      * See Random.create for the rest.
      */
-    readonly destroy: typeof raw.wgf_random_destroy;
+    readonly destroy: (generator: Generator | 0) => void;
     /**
      * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
      * the getter returns the seed it last started from. They return false (or 0) for a handle
      * that isn't a generator.
      */
-    readonly setGeneratorSeed: typeof raw.wgf_random_set_generator_seed;
+    readonly setGeneratorSeed: (generator: Generator | 0, seed: number) => boolean;
     /**
      * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
      * the getter returns the seed it last started from. They return false (or 0) for a handle
      * that isn't a generator.
      */
-    readonly getGeneratorSeed: typeof raw.wgf_random_get_generator_seed;
+    readonly getGeneratorSeed: (generator: Generator | 0) => number;
     /**
      * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      */
-    readonly nextFloat: typeof raw.wgf_random_next_float;
+    readonly nextFloat: (generator: Generator | 0) => number;
     /**
      * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      */
-    readonly nextRange: typeof raw.wgf_random_next_range;
+    readonly nextRange: (generator: Generator | 0, min: number, max: number) => number;
     /**
      * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      */
-    readonly nextInt: typeof raw.wgf_random_next_int;
+    readonly nextInt: (generator: Generator | 0, min: number, max: number) => number;
     /**
      * Returns a generator's next numbers, as the application's calls above do, and shuffles as
      * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
      *
      * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly nextShuffle: typeof raw.wgf_random_next_shuffle;
+    readonly nextShuffle: (generator: Generator | 0, values: number[] | Int32Array | null) => number;
 };
+
+// type Render
 /**
  * The frame gfx draws into: the window.
  *
@@ -9840,11 +10194,11 @@ export declare const Render: {
     /**
      * Sets or gets the color each frame starts cleared to (default: black).
      */
-    readonly setClearColor: typeof raw.wgf_render_set_clear_color;
+    readonly setClearColor: (color: raw.wgf_color_t) => void;
     /**
      * Sets or gets the color each frame starts cleared to (default: black).
      */
-    readonly getClearColor: typeof raw.wgf_render_get_clear_color;
+    readonly getClearColor: () => raw.wgf_color_t;
     /**
      * Returns the frame's size in pixels, and how many pixels make one logical pixel.
      *
@@ -9855,19 +10209,19 @@ export declare const Render: {
      *   Drawing there is in the target's own pixels, without a presentation (wgf_presentation.h).
      *   A layer's camera sees the target at its aspect ratio.
      */
-    readonly getWidth: typeof raw.wgf_render_get_width;
+    readonly getWidth: () => number;
     /**
      * Returns the frame's size in pixels, and how many pixels make one logical pixel.
      *
      * See Render.getWidth for the rest.
      */
-    readonly getHeight: typeof raw.wgf_render_get_height;
+    readonly getHeight: () => number;
     /**
      * Returns the frame's size in pixels, and how many pixels make one logical pixel.
      *
      * See Render.getWidth for the rest.
      */
-    readonly getDpiScale: typeof raw.wgf_render_get_dpi_scale;
+    readonly getDpiScale: () => number;
     /**
      * Sets or gets the 3D scale: the fraction of the screen's pixels a 3D layer's view is drawn at
      * (default 1), as Godot's scaling_3d_scale and Unity's render scale.
@@ -9887,14 +10241,14 @@ export declare const Render: {
      *
      * Returns false, without changing anything, for a scale below 0.25 or above 2.
      */
-    readonly set3dScale: typeof raw.wgf_render_set_3d_scale;
+    readonly set3dScale: (scale: number) => boolean;
     /**
      * Sets or gets the 3D scale: the fraction of the screen's pixels a 3D layer's view is drawn at
      * (default 1), as Godot's scaling_3d_scale and Unity's render scale.
      *
      * See Render.set3dScale for the rest.
      */
-    readonly get3dScale: typeof raw.wgf_render_get_3d_scale;
+    readonly get3dScale: () => number;
     /**
      * Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
      *
@@ -9906,19 +10260,19 @@ export declare const Render: {
      *
      * Each returns 0 before the first frame.
      */
-    readonly getDrawCalls: typeof raw.wgf_render_get_draw_calls;
+    readonly getDrawCalls: () => number;
     /**
      * Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
      *
      * See Render.getDrawCalls for the rest.
      */
-    readonly getTriangleCount: typeof raw.wgf_render_get_triangle_count;
+    readonly getTriangleCount: () => number;
     /**
      * Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
      *
      * See Render.getDrawCalls for the rest.
      */
-    readonly getGpuBytes: typeof raw.wgf_render_get_gpu_bytes;
+    readonly getGpuBytes: () => number;
     /**
      * Returns whether the GPU context is lost, and whether it was restored this frame.
      *
@@ -9949,13 +10303,13 @@ export declare const Render: {
      * context is back in. A game that draws a target only when its content changes should draw
      * it again in that frame.
      */
-    readonly isContextLost: typeof raw.wgf_render_is_context_lost;
+    readonly isContextLost: () => boolean;
     /**
      * Returns whether the GPU context is lost, and whether it was restored this frame.
      *
      * See Render.isContextLost for the rest.
      */
-    readonly isContextRestored: typeof raw.wgf_render_is_context_restored;
+    readonly isContextRestored: () => boolean;
     /**
      * Begins drawing into a render target (wgf_texture_create_target) instead of the screen,
      * until wgf_render_end_target.
@@ -9973,14 +10327,14 @@ export declare const Render: {
      * Returns false (logged) outside a frame, inside another target, for a texture that isn't
      * a target, or past 256 target passes in a frame.
      */
-    readonly beginTarget: typeof raw.wgf_render_begin_target;
+    readonly beginTarget: (target: Texture | 0) => boolean;
     /**
      * Begins drawing into a render target (wgf_texture_create_target) instead of the screen,
      * until wgf_render_end_target.
      *
      * See Render.beginTarget for the rest.
      */
-    readonly endTarget: typeof raw.wgf_render_end_target;
+    readonly endTarget: () => void;
     /**
      * Reads the screen back as this frame ends, after its last pass and before it is shown.
      *
@@ -9992,20 +10346,20 @@ export declare const Render: {
      *
      * Returns 0 if there isn't room for another read (logged).
      */
-    readonly readScreen: typeof raw.wgf_render_read_screen;
+    readonly readScreen: () => TextureRead;
     /**
      * Sets or gets the color a pass into `target` starts cleared to (default: transparent black).
      *
      * The color is stored with the target until changed. For a texture that isn't a render
      * target, the setter returns false, and the getter returns transparent black.
      */
-    readonly setTargetClearColor: typeof raw.wgf_render_set_target_clear_color;
+    readonly setTargetClearColor: (target: Texture | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the color a pass into `target` starts cleared to (default: transparent black).
      *
      * See Render.setTargetClearColor for the rest.
      */
-    readonly getTargetClearColor: typeof raw.wgf_render_get_target_clear_color;
+    readonly getTargetClearColor: (target: Texture | 0) => raw.wgf_color_t;
     /**
      * Adds, clears, or counts screen effects: post-processing of the finished frame.
      *
@@ -10026,19 +10380,19 @@ export declare const Render: {
      * add returns false (logged) past 8 effects, for anything but a custom material, for a
      * surface shader's material, or before gfx runs (it works from init on).
      */
-    readonly addEffect: typeof raw.wgf_render_add_effect;
+    readonly addEffect: (material: Material | 0) => boolean;
     /**
      * Adds, clears, or counts screen effects: post-processing of the finished frame.
      *
      * See Render.addEffect for the rest.
      */
-    readonly clearEffects: typeof raw.wgf_render_clear_effects;
+    readonly clearEffects: () => void;
     /**
      * Adds, clears, or counts screen effects: post-processing of the finished frame.
      *
      * See Render.addEffect for the rest.
      */
-    readonly getEffectCount: typeof raw.wgf_render_get_effect_count;
+    readonly getEffectCount: () => number;
     /**
      * Clips drawing to a rectangle until the matching pop.
      *
@@ -10056,14 +10410,16 @@ export declare const Render: {
      * dropped at the end, with a warning, as is a pop without a push. Outside a frame, both
      * calls don't do anything (warned).
      */
-    readonly pushClip: typeof raw.wgf_render_push_clip;
+    readonly pushClip: (x: number, y: number, width: number, height: number) => void;
     /**
      * Clips drawing to a rectangle until the matching pop.
      *
      * See Render.pushClip for the rest.
      */
-    readonly popClip: typeof raw.wgf_render_pop_clip;
+    readonly popClip: () => void;
 };
+
+// type Replay
 /**
  * Input that the application records and plays back itself, as it runs: a demo, an attract
  * mode, a ghost, or a bug report's steps.
@@ -10105,29 +10461,29 @@ export declare const Replay: {
      *
      * Returns false while recording, or while a replay plays or is paused.
      */
-    readonly startRecording: typeof raw.wgf_replay_start_recording;
+    readonly startRecording: () => boolean;
     /**
      * Stops recording, writing an `end` at its last frame. Returns false if not recording.
      */
-    readonly stopRecording: typeof raw.wgf_replay_stop_recording;
+    readonly stopRecording: () => boolean;
     /**
      * Returns whether it is recording.
      */
-    readonly isRecording: typeof raw.wgf_replay_is_recording;
+    readonly isRecording: () => boolean;
     /**
      * Returns the recording as an autopilot's text: so far, while recording. Returns "" if there
      * isn't one. Valid until the next start or clear.
      */
-    readonly getRecording: typeof raw.wgf_replay_get_recording;
+    readonly getRecording: () => string;
     /**
      * Returns the number of frames recorded: so far, while recording. Returns 0 if there
      * isn't one.
      */
-    readonly getRecordingFrameCount: typeof raw.wgf_replay_get_recording_frame_count;
+    readonly getRecordingFrameCount: () => number;
     /**
      * Clears the recording, stopping it first if it is recording.
      */
-    readonly clearRecording: typeof raw.wgf_replay_clear_recording;
+    readonly clearRecording: () => void;
     /**
      * Plays `text`, an autopilot such as a recording, as a replay from the next frame.
      *
@@ -10155,34 +10511,34 @@ export declare const Replay: {
      * Returns false while recording. It also returns false for text that isn't an autopilot,
      * logging each bad line, and leaves whatever plays still playing.
      */
-    readonly play: typeof raw.wgf_replay_play;
+    readonly play: (text: string | null) => boolean;
     /**
      * Pauses the replay. Returns false unless it is PLAYING.
      */
-    readonly pause: typeof raw.wgf_replay_pause;
+    readonly pause: () => boolean;
     /**
      * Resumes the replay. Returns false unless it is PAUSED.
      */
-    readonly resume: typeof raw.wgf_replay_resume;
+    readonly resume: () => boolean;
     /**
      * Stops the replay, releasing its input with it. Returns false if it is STOPPED.
      */
-    readonly stop: typeof raw.wgf_replay_stop;
+    readonly stop: () => boolean;
     /**
      * Returns the replay's state: STOPPED when it isn't playing.
      */
-    readonly getState: typeof raw.wgf_replay_get_state;
+    readonly getState: () => PlayState;
     /**
      * Returns how many of the replay's frames have played so far.
      *
      * It is 0 before the first, and the replay's frame count once COMPLETE. Returns 0 when
      * STOPPED.
      */
-    readonly getFrame: typeof raw.wgf_replay_get_frame;
+    readonly getFrame: () => number;
     /**
      * Returns the replay's length in frames, through its end. Returns 0 when STOPPED.
      */
-    readonly getFrameCount: typeof raw.wgf_replay_get_frame_count;
+    readonly getFrameCount: () => number;
     /**
      * Returns whether the real input a replay withholds pressed a key, a mouse button, a
      * finger, or a pad button this frame.
@@ -10190,8 +10546,10 @@ export declare const Replay: {
      * It covers the presses since the previous frame, and reads the same through the whole
      * frame and its ticks. Returns false while a replay isn't playing.
      */
-    readonly hasRealPress: typeof raw.wgf_replay_has_real_press;
+    readonly hasRealPress: () => boolean;
 };
+
+// type Resource
 /**
  * Resources: the shared, reference-counted data that objects use, such as a texture, mesh,
  * material, font, environment, or shader.
@@ -10220,7 +10578,7 @@ export declare const Resource: {
      * Returns a resource's status: PENDING, READY, or FAILED, for a resource of any kind.
      * Returns NONE for a handle that isn't a resource.
      */
-    readonly getStatus: typeof raw.wgf_resource_get_status;
+    readonly getStatus: (resource: raw.wgf_handle_t | 0) => ResourceStatus;
     /**
      * Returns the file a resource was read from, as a path under fs's root.
      *
@@ -10228,7 +10586,7 @@ export declare const Resource: {
      * while the resource is. Returns "" until the resource is READY, for a resource created from
      * numbers, and for a handle that isn't a resource.
      */
-    readonly getPath: typeof raw.wgf_resource_get_path;
+    readonly getPath: (resource: raw.wgf_handle_t | 0) => string;
     /**
      * Releases this handle's reference to a resource.
      *
@@ -10246,7 +10604,7 @@ export declare const Resource: {
      * Returns false for a handle that isn't a resource: 0, an object, or a resource already
      * freed.
      */
-    readonly release: typeof raw.wgf_resource_release;
+    readonly release: (resource: raw.wgf_handle_t | 0) => boolean;
     /**
      * Sets or gets the resource owner: an actor that is given the reference each create returns
      * (default: 0, none).
@@ -10272,14 +10630,14 @@ export declare const Resource: {
      * set_owner returns false for a handle that isn't alive (0 is allowed). get_owner returns 0 once
      * the owner has been destroyed.
      */
-    readonly setOwner: typeof raw.wgf_resource_set_owner;
+    readonly setOwner: (owner: raw.wgf_handle_t | 0) => boolean;
     /**
      * Sets or gets the resource owner: an actor that is given the reference each create returns
      * (default: 0, none).
      *
      * See Resource.setOwner for the rest.
      */
-    readonly getOwner: typeof raw.wgf_resource_get_owner;
+    readonly getOwner: () => raw.wgf_handle_t;
     /**
      * Sets or gets the load budget: the milliseconds each frame may spend on loading, so that
      * loading doesn't stall the frames it runs beside (default: 4).
@@ -10298,15 +10656,17 @@ export declare const Resource: {
      *
      * The setter returns false, and doesn't change anything, for a negative or non-finite value.
      */
-    readonly setLoadBudget: typeof raw.wgf_resource_set_load_budget;
+    readonly setLoadBudget: (milliseconds: number) => boolean;
     /**
      * Sets or gets the load budget: the milliseconds each frame may spend on loading, so that
      * loading doesn't stall the frames it runs beside (default: 4).
      *
      * See Resource.setLoadBudget for the rest.
      */
-    readonly getLoadBudget: typeof raw.wgf_resource_get_load_budget;
+    readonly getLoadBudget: () => number;
 };
+
+// type Scene
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Scene = raw.wgf_actor_t;
 /**
@@ -10339,7 +10699,7 @@ export declare const Scene: {
      * Creates a scene: an actor at the top of its own tree, off the stack and switched off.
      * Returns 0 when there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_scene_create;
+    readonly create: () => Actor;
     /**
      * Creates the scene that the scene file at `path` describes, and starts loading the file.
      *
@@ -10366,13 +10726,13 @@ export declare const Scene: {
      * Returns 0 for a `path` that is NULL or empty, or when there isn't room for another scene file
      * or actor.
      */
-    readonly createFromFile: typeof raw.wgf_scene_create_from_file;
+    readonly createFromFile: (path: string | null) => Actor;
     /**
      * Returns the scene file a scene was made from, to find its prefabs (wgf_scene_file_find_prefab)
      * or read its status (wgf_resource_get_status). The scene holds the reference: don't release it.
      * Returns 0 for a scene built in code, or an actor that isn't a scene.
      */
-    readonly getFile: typeof raw.wgf_scene_get_file;
+    readonly getFile: (scene: Actor | 0) => SceneFile;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
@@ -10382,25 +10742,25 @@ export declare const Scene: {
      *
      * A layer that is destroyed leaves its scene.
      */
-    readonly addLayer: typeof raw.wgf_scene_add_layer;
+    readonly addLayer: (scene: Actor | 0, layer: Actor | 0) => boolean;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
      * See Scene.addLayer for the rest.
      */
-    readonly removeLayer: typeof raw.wgf_scene_remove_layer;
+    readonly removeLayer: (scene: Actor | 0, layer: Actor | 0) => boolean;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
      * See Scene.addLayer for the rest.
      */
-    readonly getLayerCount: typeof raw.wgf_scene_get_layer_count;
+    readonly getLayerCount: (scene: Actor | 0) => number;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
      * See Scene.addLayer for the rest.
      */
-    readonly getLayer: typeof raw.wgf_scene_get_layer;
+    readonly getLayer: (scene: Actor | 0, index: number) => Actor;
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
@@ -10410,52 +10770,54 @@ export declare const Scene: {
      *
      * Returns false for an actor that isn't a scene.
      */
-    readonly setOpaque: typeof raw.wgf_scene_set_opaque;
+    readonly setOpaque: (scene: Actor | 0, opaque: boolean) => boolean;
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
      * See Scene.setOpaque for the rest.
      */
-    readonly isOpaque: typeof raw.wgf_scene_is_opaque;
+    readonly isOpaque: (scene: Actor | 0) => boolean;
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
      * See Scene.setOpaque for the rest.
      */
-    readonly setPausing: typeof raw.wgf_scene_set_pausing;
+    readonly setPausing: (scene: Actor | 0, pausing: boolean) => boolean;
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
      * See Scene.setOpaque for the rest.
      */
-    readonly isPausing: typeof raw.wgf_scene_is_pausing;
+    readonly isPausing: (scene: Actor | 0) => boolean;
     /**
      * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
      * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
      * handle that isn't a task.
      */
-    readonly setAssets: typeof raw.wgf_scene_set_assets;
+    readonly setAssets: (scene: Actor | 0, task: AssetTask | 0) => boolean;
     /**
      * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
      * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
      * handle that isn't a task.
      */
-    readonly getAssets: typeof raw.wgf_scene_get_assets;
+    readonly getAssets: (scene: Actor | 0) => AssetTask;
     /**
      * Sets or gets whether a change to `scene` also waits for every load pending in your game
      * (default: off): the textures and meshes created as it was built. Returns false for an actor
      * that isn't a scene.
      */
-    readonly setWaitLoads: typeof raw.wgf_scene_set_wait_loads;
+    readonly setWaitLoads: (scene: Actor | 0, wait: boolean) => boolean;
     /**
      * Sets or gets whether a change to `scene` also waits for every load pending in your game
      * (default: off): the textures and meshes created as it was built. Returns false for an actor
      * that isn't a scene.
      */
-    readonly isWaitLoads: typeof raw.wgf_scene_is_wait_loads;
+    readonly isWaitLoads: (scene: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type SceneFile
 /** A handle of kind wgf_scene_file_t: the raw binding's branded type. */
 export type SceneFile = raw.wgf_scene_file_t;
 /**
@@ -10529,18 +10891,18 @@ export declare const SceneFile: {
      *
      * Returns true.
      */
-    readonly enableReload: typeof raw.wgf_scene_file_enable_reload;
+    readonly enableReload: () => boolean;
     /**
      * Enables loading scene files again in place, or reports whether it is enabled.
      *
      * See SceneFile.enableReload for the rest.
      */
-    readonly isReloadEnabled: typeof raw.wgf_scene_file_is_reload_enabled;
+    readonly isReloadEnabled: () => boolean;
     /**
      * Creates the scene file at `path`, and starts loading it. The same path again returns the same
      * scene file, with one more reference. Returns 0 only when there isn't room for another scene.
      */
-    readonly create: typeof raw.wgf_scene_file_create;
+    readonly create: (path: string | null) => SceneFile;
     /**
      * Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
      *
@@ -10549,14 +10911,14 @@ export declare const SceneFile: {
      * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
      * makes it).
      */
-    readonly instantiate: typeof raw.wgf_scene_file_instantiate;
+    readonly instantiate: (scene_file: SceneFile | 0, parent: Actor | 0) => number;
     /**
      * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
      *
      * Returns 0 for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
      * prefabs are released with it, and their handles go stale.
      */
-    readonly prefab: typeof raw.wgf_scene_file_find_prefab;
+    readonly prefab: (scene_file: SceneFile | 0, name: string | null) => Prefab;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
@@ -10568,25 +10930,25 @@ export declare const SceneFile: {
      *
      * They return 0 and "" until the scene file is READY.
      */
-    readonly getActorCount: typeof raw.wgf_scene_file_get_actor_count;
+    readonly getActorCount: (scene_file: SceneFile | 0) => number;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
      * See SceneFile.getActorCount for the rest.
      */
-    readonly getPrefabCount: typeof raw.wgf_scene_file_get_prefab_count;
+    readonly getPrefabCount: (scene_file: SceneFile | 0) => number;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
      * See SceneFile.getActorCount for the rest.
      */
-    readonly getPrefabName: typeof raw.wgf_scene_file_get_prefab_name;
+    readonly getPrefabName: (scene_file: SceneFile | 0, index: number) => string;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
      * See SceneFile.getActorCount for the rest.
      */
-    readonly hasPrefab: typeof raw.wgf_scene_file_has_prefab;
+    readonly hasPrefab: (scene_file: SceneFile | 0, name: string | null) => boolean;
     /**
      * Makes actors from a placed Tiled map's object layer (wgf_tilemap_layer.h).
      *
@@ -10608,7 +10970,7 @@ export declare const SceneFile: {
      * Returns the number spawned. Returns 0 for a scene file that isn't READY, or an actor that isn't
      * a placed object layer.
      */
-    readonly spawnObjects: typeof raw.wgf_scene_file_spawn_objects;
+    readonly spawnObjects: (scene_file: SceneFile | 0, layer: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
     /**
@@ -10616,6 +10978,8 @@ export declare const SceneFile: {
      */
     readonly spawnPrefab: (sceneFile: raw.wgf_scene_file_t | 0, name: string | null, parent: raw.wgf_actor_t | 0, x?: number, y?: number, z?: number, angle?: number) => raw.wgf_actor_t;
 };
+
+// type Shader
 /** A handle of kind wgf_shader_t: the raw binding's branded type. */
 export type Shader = raw.wgf_shader_t;
 /**
@@ -10653,10 +11017,12 @@ export declare const Shader: {
      * - a file without a program for this graphics backend;
      * - a file the graphics backend refused.
      */
-    readonly create: typeof raw.wgf_shader_create;
+    readonly create: (path: string | null) => Shader;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Shape2d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Shape2d = raw.wgf_actor_t;
 /**
@@ -10672,12 +11038,12 @@ export declare const Shape2d: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_shape2d_create;
+    readonly create: () => Actor;
     /**
      * Returns the shape's kind, set by the calls below, or NONE for a handle that isn't a 2D
      * shape.
      */
-    readonly getKind: typeof raw.wgf_shape2d_get_kind;
+    readonly getKind: (shape: Actor | 0) => Shape2dKind;
     /**
      * Makes the shape a rectangle `width` by `height`, centered on its actor's position unless
      * its pivot is set. So are a sprite, a rectangle collider (wgf_collider.h), and an arcade
@@ -10685,14 +11051,14 @@ export declare const Shape2d: {
      *
      * Returns false for a handle that isn't a 2D shape, or a size below 0.
      */
-    readonly setRectangle: typeof raw.wgf_shape2d_set_rectangle;
+    readonly setRectangle: (shape: Actor | 0, width: number, height: number) => boolean;
     /**
      * Makes the shape a circle of `radius`, centered on its actor's position unless its pivot is
      * set.
      *
      * Returns false for a handle that isn't a 2D shape, or a `radius` below 0.
      */
-    readonly setCircle: typeof raw.wgf_shape2d_set_circle;
+    readonly setCircle: (shape: Actor | 0, radius: number) => boolean;
     /**
      * Makes the shape a line from (x0, y0) to (x1, y1), in its own units.
      *
@@ -10701,7 +11067,7 @@ export declare const Shape2d: {
      *
      * Returns false for a handle that isn't a 2D shape.
      */
-    readonly setLine: typeof raw.wgf_shape2d_set_line;
+    readonly setLine: (shape: Actor | 0, x0: number, y0: number, x1: number, y1: number) => boolean;
     /**
      * Makes the shape a polygon through `points`, in its own units.
      *
@@ -10713,7 +11079,7 @@ export declare const Shape2d: {
      * Returns false for a handle that isn't a 2D shape, a NULL `points`, an odd `count`, fewer
      * than 3 points, or more than 1024.
      */
-    readonly setPolygon: typeof raw.wgf_shape2d_set_polygon;
+    readonly setPolygon: (shape: Actor | 0, points: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Returns what was set.
      *
@@ -10724,31 +11090,40 @@ export declare const Shape2d: {
      * - get_points copies a polygon's points into `out`, x and y in turn, as many as fit in
      *   `count` floats. It returns how many floats it filled, or 0 for anything but a polygon.
      */
-    readonly getSize: typeof raw.wgf_shape2d_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns what was set.
      *
      * See Shape2d.getSize for the rest.
      */
-    readonly getRadius: typeof raw.wgf_shape2d_get_radius;
+    readonly getRadius: (shape: Actor | 0) => number;
     /**
      * Returns what was set.
      *
      * See Shape2d.getSize for the rest.
      */
-    readonly getLineStart: typeof raw.wgf_shape2d_get_line_start;
+    readonly getLineStart: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns what was set.
      *
      * See Shape2d.getSize for the rest.
      */
-    readonly getLineEnd: typeof raw.wgf_shape2d_get_line_end;
+    readonly getLineEnd: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns what was set.
      *
      * See Shape2d.getSize for the rest.
      */
-    readonly getPointCount: typeof raw.wgf_shape2d_get_point_count;
+    readonly getPointCount: (shape: Actor | 0) => number;
     /**
      * Returns what was set.
      *
@@ -10756,7 +11131,7 @@ export declare const Shape2d: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getPoints: typeof raw.wgf_shape2d_get_points;
+    readonly getPoints: (shape: Actor | 0, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the pivot: the point of a rectangle or circle at its actor's position, which
      * it turns and scales about.
@@ -10769,14 +11144,17 @@ export declare const Shape2d: {
      *
      * The setter returns false for a handle that isn't a 2D shape.
      */
-    readonly setPivot: typeof raw.wgf_shape2d_set_pivot;
+    readonly setPivot: (shape: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the pivot: the point of a rectangle or circle at its actor's position, which
      * it turns and scales about.
      *
      * See Shape2d.setPivot for the rest.
      */
-    readonly getPivot: typeof raw.wgf_shape2d_get_pivot;
+    readonly getPivot: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the outline: the shape is drawn as an outline `thickness` logical pixels wide,
      * centered on its edge.
@@ -10786,14 +11164,14 @@ export declare const Shape2d: {
      *
      * The setter returns false for a handle that isn't a 2D shape.
      */
-    readonly setOutline: typeof raw.wgf_shape2d_set_outline;
+    readonly setOutline: (shape: Actor | 0, thickness: number) => boolean;
     /**
      * Sets or gets the outline: the shape is drawn as an outline `thickness` logical pixels wide,
      * centered on its edge.
      *
      * See Shape2d.setOutline for the rest.
      */
-    readonly getOutline: typeof raw.wgf_shape2d_get_outline;
+    readonly getOutline: (shape: Actor | 0) => number;
     /**
      * Sets or gets the radius a rectangle's corners are rounded to, in its own units (default: 0,
      * square).
@@ -10804,27 +11182,29 @@ export declare const Shape2d: {
      *
      * The setter returns false for a handle that isn't a 2D shape.
      */
-    readonly setCornerRadius: typeof raw.wgf_shape2d_set_corner_radius;
+    readonly setCornerRadius: (shape: Actor | 0, radius: number) => boolean;
     /**
      * Sets or gets the radius a rectangle's corners are rounded to, in its own units (default: 0,
      * square).
      *
      * See Shape2d.setCornerRadius for the rest.
      */
-    readonly getCornerRadius: typeof raw.wgf_shape2d_get_corner_radius;
+    readonly getCornerRadius: (shape: Actor | 0) => number;
     /**
      * Sets or gets the shape's color (default: white). The setter returns false for a handle
      * that isn't a 2D shape.
      */
-    readonly setColor: typeof raw.wgf_shape2d_set_color;
+    readonly setColor: (shape: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the shape's color (default: white). The setter returns false for a handle
      * that isn't a 2D shape.
      */
-    readonly getColor: typeof raw.wgf_shape2d_get_color;
+    readonly getColor: (shape: Actor | 0) => raw.wgf_color_t;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Shape3d
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Shape3d = raw.wgf_actor_t;
 export declare const Shape3d: {
@@ -10832,12 +11212,12 @@ export declare const Shape3d: {
      * Creates a shape with nothing to draw yet, white. Returns 0 if there isn't room for another
      * actor.
      */
-    readonly create: typeof raw.wgf_shape3d_create;
+    readonly create: () => Actor;
     /**
      * Returns the shape's kind, set by the calls below, or NONE for an actor that isn't a 3D
      * shape.
      */
-    readonly getKind: typeof raw.wgf_shape3d_get_kind;
+    readonly getKind: (shape: Actor | 0) => Shape3dKind;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
@@ -10848,29 +11228,29 @@ export declare const Shape3d: {
      *
      * Returns false for a size below 0.
      */
-    readonly setCube: typeof raw.wgf_shape3d_set_cube;
+    readonly setCube: (shape: Actor | 0, width: number, height: number, length: number) => boolean;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
      * See Shape3d.setCube for the rest.
      */
-    readonly setSphere: typeof raw.wgf_shape3d_set_sphere;
+    readonly setSphere: (shape: Actor | 0, radius: number) => boolean;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
      * See Shape3d.setCube for the rest.
      */
-    readonly setRectangle: typeof raw.wgf_shape3d_set_rectangle;
+    readonly setRectangle: (shape: Actor | 0, width: number, height: number) => boolean;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
      * See Shape3d.setCube for the rest.
      */
-    readonly setCircle: typeof raw.wgf_shape3d_set_circle;
+    readonly setCircle: (shape: Actor | 0, radius: number) => boolean;
     /**
      * Makes the shape a line from (x0, y0, z0) to (x1, y1, z1), in its own space.
      */
-    readonly setLine: typeof raw.wgf_shape3d_set_line;
+    readonly setLine: (shape: Actor | 0, x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) => boolean;
     /**
      * Makes the shape a line strip, or gets its points.
      *
@@ -10883,13 +11263,13 @@ export declare const Shape3d: {
      * set_line_strip returns false for a `float_count` that isn't a multiple of 3, or past 65536
      * points.
      */
-    readonly setLineStrip: typeof raw.wgf_shape3d_set_line_strip;
+    readonly setLineStrip: (shape: Actor | 0, points: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Makes the shape a line strip, or gets its points.
      *
      * See Shape3d.setLineStrip for the rest.
      */
-    readonly getPointCount: typeof raw.wgf_shape3d_get_point_count;
+    readonly getPointCount: (shape: Actor | 0) => number;
     /**
      * Makes the shape a line strip, or gets its points.
      *
@@ -10897,7 +11277,7 @@ export declare const Shape3d: {
      *
      * Here `points` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getPoints: typeof raw.wgf_shape3d_get_points;
+    readonly getPoints: (shape: Actor | 0, points: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Returns what was set.
      *
@@ -10906,36 +11286,47 @@ export declare const Shape3d: {
      * - get_radius returns a sphere's or circle's radius, or 0 for another kind.
      * - get_line_start and get_line_end return a line's ends.
      */
-    readonly getSize: typeof raw.wgf_shape3d_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns what was set.
      *
      * See Shape3d.getSize for the rest.
      */
-    readonly getRadius: typeof raw.wgf_shape3d_get_radius;
+    readonly getRadius: (shape: Actor | 0) => number;
     /**
      * Returns what was set.
      *
      * See Shape3d.getSize for the rest.
      */
-    readonly getLineStart: typeof raw.wgf_shape3d_get_line_start;
+    readonly getLineStart: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns what was set.
      *
      * See Shape3d.getSize for the rest.
      */
-    readonly getLineEnd: typeof raw.wgf_shape3d_get_line_end;
+    readonly getLineEnd: {
+        <T extends number[] | Float32Array | Float64Array>(shape: Actor | 0, into: T): T;
+        (shape: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets the shape's color (default: white). Alpha below 255 makes it see-through.
      */
-    readonly setColor: typeof raw.wgf_shape3d_set_color;
+    readonly setColor: (shape: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the shape's color (default: white). Alpha below 255 makes it see-through.
      */
-    readonly getColor: typeof raw.wgf_shape3d_get_color;
+    readonly getColor: (shape: Actor | 0) => raw.wgf_color_t;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Sheet
 /** A handle of kind wgf_sheet_t: the raw binding's branded type. */
 export type Sheet = raw.wgf_sheet_t;
 /**
@@ -10991,48 +11382,51 @@ export declare const Sheet: {
      * Returns 0 for a `texture` that isn't a texture, a frame size not above 0, or a `count`,
      * `margin`, or `spacing` below 0.
      */
-    readonly createGrid: typeof raw.wgf_sheet_create_grid;
+    readonly createGrid: (texture: Texture | 0, frame_width: number, frame_height: number, count: number, margin: number, spacing: number) => Sheet;
     /**
      * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
      * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
      * room for another sheet.
      */
-    readonly create: typeof raw.wgf_sheet_create;
+    readonly create: (path: string | null) => Sheet;
     /**
      * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
      * reference frees it.
      */
-    readonly destroy: typeof raw.wgf_sheet_destroy;
+    readonly destroy: (sheet: Sheet | 0) => void;
     /**
      * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
      * reference frees it.
      */
-    readonly getTexture: typeof raw.wgf_sheet_get_texture;
+    readonly getTexture: (sheet: Sheet | 0) => Texture;
     /**
      * Returns how many frames the sheet has, and one frame's region of the texture (x, y, width,
      * and height in texels). There aren't any while the texture isn't READY. Returns 0 for a handle
      * that isn't a sheet, or an `index` outside it.
      */
-    readonly getFrameCount: typeof raw.wgf_sheet_get_frame_count;
+    readonly getFrameCount: (sheet: Sheet | 0) => number;
     /**
      * Returns how many frames the sheet has, and one frame's region of the texture (x, y, width,
      * and height in texels). There aren't any while the texture isn't READY. Returns 0 for a handle
      * that isn't a sheet, or an `index` outside it.
      */
-    readonly getFrame: typeof raw.wgf_sheet_get_frame;
+    readonly getFrame: {
+        <T extends number[] | Float32Array | Float64Array>(sheet: Sheet | 0, index: number, into: T): T;
+        (sheet: Sheet | 0, index: number, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Returns a frame's name, and the index of the frame named `name`.
      *
      * - get_frame_name returns "" for a grid's frame, or an `index` outside the sheet.
      * - find_frame returns -1 if there isn't a frame with that name.
      */
-    readonly getFrameName: typeof raw.wgf_sheet_get_frame_name;
+    readonly getFrameName: (sheet: Sheet | 0, index: number) => string;
     /**
      * Returns a frame's name, and the index of the frame named `name`.
      *
      * See Sheet.getFrameName for the rest.
      */
-    readonly findFrame: typeof raw.wgf_sheet_find_frame;
+    readonly findFrame: (sheet: Sheet | 0, name: string | null) => number;
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
@@ -11051,25 +11445,25 @@ export declare const Sheet: {
      * The other calls return how many clips the sheet has, one clip's name ("" for none), and the
      * index of the clip named `name` (-1 for none).
      */
-    readonly addClip: typeof raw.wgf_sheet_add_clip;
+    readonly addClip: (sheet: Sheet | 0, name: string | null, frames: readonly number[] | Int32Array | null, seconds: number, direction: SheetDirection) => boolean;
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
      * See Sheet.addClip for the rest.
      */
-    readonly getClipCount: typeof raw.wgf_sheet_get_clip_count;
+    readonly getClipCount: (sheet: Sheet | 0) => number;
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
      * See Sheet.addClip for the rest.
      */
-    readonly getClipName: typeof raw.wgf_sheet_get_clip_name;
+    readonly getClipName: (sheet: Sheet | 0, index: number) => string;
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
      * See Sheet.addClip for the rest.
      */
-    readonly findClip: typeof raw.wgf_sheet_find_clip;
+    readonly findClip: (sheet: Sheet | 0, name: string | null) => number;
     /**
      * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
      *
@@ -11080,16 +11474,18 @@ export declare const Sheet: {
      * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
      * an `event` below 0.
      */
-    readonly setClipEvent: typeof raw.wgf_sheet_set_clip_event;
+    readonly setClipEvent: (sheet: Sheet | 0, clip: string | null, place: number, event: number) => boolean;
     /**
      * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
      *
      * See Sheet.setClipEvent for the rest.
      */
-    readonly getClipEvent: typeof raw.wgf_sheet_get_clip_event;
+    readonly getClipEvent: (sheet: Sheet | 0, clip: string | null, place: number) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Sound
 /** A handle of kind wgf_sound_t: the raw binding's branded type. */
 export type Sound = raw.wgf_sound_t;
 /**
@@ -11127,7 +11523,7 @@ export declare const Sound: {
      *
      * Returns 0 only if there isn't room for another sound.
      */
-    readonly create: typeof raw.wgf_sound_create;
+    readonly create: (path: string | null) => Sound;
     /**
      * Creates the sound at `path`, decoded while it plays rather than all at once.
      *
@@ -11158,7 +11554,7 @@ export declare const Sound: {
      * sound. Streaming is requested, never chosen by a file's size, since a streamed sound plays
      * differently: on one voice at a time, without segments or negative pitch.
      */
-    readonly createStreamed: typeof raw.wgf_sound_create_streamed;
+    readonly createStreamed: (path: string | null) => Sound;
     /**
      * Creates a decoded sound from `count` samples, for a sound created in code, such as a tone, a
      * sweep, or a noise burst.
@@ -11178,7 +11574,7 @@ export declare const Sound: {
      *
      * For samples generated as they play, use a pushed voice (wgf_voice_create_pushed).
      */
-    readonly createFromSamples: typeof raw.wgf_sound_create_from_samples;
+    readonly createFromSamples: (samples: readonly number[] | Float32Array | Float64Array | null, channels: number, sample_rate: number) => Sound;
     /**
      * Adds a named segment of a decoded sound, from `start` to `end` seconds.
      *
@@ -11206,7 +11602,7 @@ export declare const Sound: {
      * its segments 25 ms late everywhere. That is the encoder's and the decoder's delay, which
      * the file doesn't state. So a file of many effects is best as WAV or Ogg.
      */
-    readonly addSegment: typeof raw.wgf_sound_add_segment;
+    readonly addSegment: (sound: Sound | 0, name: string | null, start: number, end: number) => boolean;
     /**
      * Plays `sound` once and forgets it, on a voice the mixer owns and releases when it ends.
      *
@@ -11226,43 +11622,43 @@ export declare const Sound: {
      * - a volume, pitch, or pan that isn't finite
      * - a volume below 0
      */
-    readonly play: typeof raw.wgf_sound_play;
+    readonly play: (sound: Sound | 0, volume: number, pitch: number, pan: number) => boolean;
     /**
      * Sets how many plays of `sound` (wgf_sound_play) sound at once, 1 to 64 (default: 8).
      *
      * A lower count doesn't stop any already playing: each play past it replaces the oldest. Returns
      * false for a handle that isn't a decoded sound, or a count outside 1 to 64.
      */
-    readonly setPolyphony: typeof raw.wgf_sound_set_polyphony;
+    readonly setPolyphony: (sound: Sound | 0, count: number) => boolean;
     /**
      * Returns the sound's polyphony. Returns 0 for a handle that isn't a decoded sound.
      */
-    readonly getPolyphony: typeof raw.wgf_sound_get_polyphony;
+    readonly getPolyphony: (sound: Sound | 0) => number;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) holds the sound's plays
      * (wgf_sound_play) (default: yes). Set it off for a pause menu's clicks, so they sound while
      * the rest is suspended.
      */
-    readonly setSuspendable: typeof raw.wgf_sound_set_suspendable;
+    readonly setSuspendable: (sound: Sound | 0, suspendable: boolean) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) holds the sound's plays
      * (wgf_sound_play) (default: yes). Set it off for a pause menu's clicks, so they sound while
      * the rest is suspended.
      */
-    readonly isSuspendable: typeof raw.wgf_sound_is_suspendable;
+    readonly isSuspendable: (sound: Sound | 0) => boolean;
     /**
      * Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
      *
      * It is the effects bus until set, and again once the bus set is destroyed. Returns false for
      * a handle that isn't a decoded sound, or a bus that isn't one.
      */
-    readonly setBus: typeof raw.wgf_sound_set_bus;
+    readonly setBus: (sound: Sound | 0, bus: Bus | 0) => boolean;
     /**
      * Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
      *
      * See Sound.setBus for the rest.
      */
-    readonly getBus: typeof raw.wgf_sound_get_bus;
+    readonly getBus: (sound: Sound | 0) => Bus;
     /**
      * Returns the sound's length in seconds.
      *
@@ -11277,10 +11673,12 @@ export declare const Sound: {
      * by a few milliseconds between platforms, and between a decoded sound and a streamed one on
      * the web. A 10 ms Ogg reads 10.0 natively, and 8.7 and 12.9 in Chromium.
      */
-    readonly getDuration: typeof raw.wgf_sound_get_duration;
+    readonly getDuration: (sound: Sound | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Spline
 /**
  * A spline: a path through or near a list of points. To draw one, see wgf_draw_spline.
  *
@@ -11301,14 +11699,19 @@ export declare const Spline: {
      * Returns 0 if there are too few points, if `count` is odd, or if `kind` isn't a
      * wgf_spline_kind_t value.
      */
-    readonly getSegmentCount: typeof raw.wgf_spline_get_segment_count;
+    readonly getSegmentCount: (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
      * Returns the point at `t`, which is clamped to 0..1.
      *
      * Returns 0, 0 if the points don't make a segment.
      */
-    readonly getPoint: typeof raw.wgf_spline_get_point;
+    readonly getPoint: {
+        <T extends number[] | Float32Array | Float64Array>(kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, t: number, into: T): T;
+        (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, t: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
 };
+
+// type Sprite
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Sprite = raw.wgf_actor_t;
 /**
@@ -11341,31 +11744,34 @@ export declare const Sprite: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_sprite_create;
+    readonly create: (texture: Texture | 0) => Actor;
     /**
      * Sets or gets the sprite's texture (0 is none). The setter returns false for a handle that
      * isn't a sprite, or a `texture` that isn't a texture.
      */
-    readonly setTexture: typeof raw.wgf_sprite_set_texture;
+    readonly setTexture: (sprite: Actor | 0, texture: Texture | 0) => boolean;
     /**
      * Sets or gets the sprite's texture (0 is none). The setter returns false for a handle that
      * isn't a sprite, or a `texture` that isn't a texture.
      */
-    readonly getTexture: typeof raw.wgf_sprite_get_texture;
+    readonly getTexture: (sprite: Actor | 0) => Texture;
     /**
      * Sets or gets the region of the texture the sprite shows, in texture pixels from the
      * top-left. A width or height of 0 or less shows the whole texture (default). The getter
      * returns x, y, width, and height. The setter returns false for a handle that isn't a
      * sprite.
      */
-    readonly setSource: typeof raw.wgf_sprite_set_source;
+    readonly setSource: (sprite: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the region of the texture the sprite shows, in texture pixels from the
      * top-left. A width or height of 0 or less shows the whole texture (default). The getter
      * returns x, y, width, and height. The setter returns false for a handle that isn't a
      * sprite.
      */
-    readonly getSource: typeof raw.wgf_sprite_get_source;
+    readonly getSource: {
+        <T extends number[] | Float32Array | Float64Array>(sprite: Actor | 0, into: T): T;
+        (sprite: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets the sprite's size, in its own units.
      *
@@ -11376,13 +11782,16 @@ export declare const Sprite: {
      * returns 0, 0 while the texture isn't READY and a size isn't set. The setter returns false
      * for a handle that isn't a sprite.
      */
-    readonly setSize: typeof raw.wgf_sprite_set_size;
+    readonly setSize: (sprite: Actor | 0, width: number, height: number) => boolean;
     /**
      * Sets or gets the sprite's size, in its own units.
      *
      * See Sprite.setSize for the rest.
      */
-    readonly getSize: typeof raw.wgf_sprite_get_size;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(sprite: Actor | 0, into: T): T;
+        (sprite: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the sprite's pivot: the point placed at its actor's position, which the
      * sprite turns and scales about. It is a fraction of the sprite's size.
@@ -11392,14 +11801,17 @@ export declare const Sprite: {
      *
      * The setter returns false for a handle that isn't a sprite.
      */
-    readonly setPivot: typeof raw.wgf_sprite_set_pivot;
+    readonly setPivot: (sprite: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the sprite's pivot: the point placed at its actor's position, which the
      * sprite turns and scales about. It is a fraction of the sprite's size.
      *
      * See Sprite.setPivot for the rest.
      */
-    readonly getPivot: typeof raw.wgf_sprite_get_pivot;
+    readonly getPivot: {
+        <T extends number[] | Float32Array | Float64Array>(sprite: Actor | 0, into: T): T;
+        (sprite: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets the sprite's nine-slice borders, in texels in from the region's edges. A
      * nine-slice draws a panel or a health bar's frame at any size from one small image.
@@ -11417,24 +11829,27 @@ export declare const Sprite: {
      * left, top, right, and bottom. The setter returns false for a handle that isn't a sprite, or
      * for numbers that aren't finite.
      */
-    readonly setNineSlice: typeof raw.wgf_sprite_set_nine_slice;
+    readonly setNineSlice: (sprite: Actor | 0, left: number, top: number, right: number, bottom: number) => boolean;
     /**
      * Sets or gets the sprite's nine-slice borders, in texels in from the region's edges. A
      * nine-slice draws a panel or a health bar's frame at any size from one small image.
      *
      * See Sprite.setNineSlice for the rest.
      */
-    readonly getNineSlice: typeof raw.wgf_sprite_get_nine_slice;
+    readonly getNineSlice: {
+        <T extends number[] | Float32Array | Float64Array>(sprite: Actor | 0, into: T): T;
+        (sprite: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets the color the sprite's texels are multiplied by (default: white, which leaves
      * them unchanged). The setter returns false for a handle that isn't a sprite.
      */
-    readonly setTint: typeof raw.wgf_sprite_set_tint;
+    readonly setTint: (sprite: Actor | 0, tint: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the color the sprite's texels are multiplied by (default: white, which leaves
      * them unchanged). The setter returns false for a handle that isn't a sprite.
      */
-    readonly getTint: typeof raw.wgf_sprite_get_tint;
+    readonly getTint: (sprite: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets how the sprite uses its texels' alpha, one of wgf_material.h's modes (default:
      * BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
@@ -11446,21 +11861,21 @@ export declare const Sprite: {
      * The setter returns false for a handle that isn't a sprite, or a `mode` that isn't an alpha
      * mode.
      */
-    readonly setAlphaMode: typeof raw.wgf_sprite_set_alpha_mode;
+    readonly setAlphaMode: (sprite: Actor | 0, mode: AlphaMode, cutoff: number) => boolean;
     /**
      * Sets or gets how the sprite uses its texels' alpha, one of wgf_material.h's modes (default:
      * BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See Sprite.setAlphaMode for the rest.
      */
-    readonly getAlphaMode: typeof raw.wgf_sprite_get_alpha_mode;
+    readonly getAlphaMode: (sprite: Actor | 0) => AlphaMode;
     /**
      * Sets or gets how the sprite uses its texels' alpha, one of wgf_material.h's modes (default:
      * BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See Sprite.setAlphaMode for the rest.
      */
-    readonly getAlphaCutoff: typeof raw.wgf_sprite_get_alpha_cutoff;
+    readonly getAlphaCutoff: (sprite: Actor | 0) => number;
     /**
      * Sets or gets the material (wgf_material.h) a sprite is drawn with on a 3D layer, as a
      * model's part is. 0 (the default) goes back to the texture times the tint.
@@ -11488,14 +11903,14 @@ export declare const Sprite: {
      * The sprite retains a reference to the material. The setter returns false for a handle that
      * isn't a sprite, or a `material` that isn't a material.
      */
-    readonly setMaterial: typeof raw.wgf_sprite_set_material;
+    readonly setMaterial: (sprite: Actor | 0, material: Material | 0) => boolean;
     /**
      * Sets or gets the material (wgf_material.h) a sprite is drawn with on a 3D layer, as a
      * model's part is. 0 (the default) goes back to the texture times the tint.
      *
      * See Sprite.setMaterial for the rest.
      */
-    readonly getMaterial: typeof raw.wgf_sprite_get_material;
+    readonly getMaterial: (sprite: Actor | 0) => Material;
     /**
      * Sets or gets the alpha below which a pick passes through the sprite's texels, so a round
      * button or a character is hit only where it shows. This applies to picks on a 2D layer
@@ -11509,7 +11924,7 @@ export declare const Sprite: {
      *
      * The setter returns false for a handle that isn't a sprite, or a `threshold` outside 0..1.
      */
-    readonly setPickAlpha: typeof raw.wgf_sprite_set_pick_alpha;
+    readonly setPickAlpha: (sprite: Actor | 0, threshold: number) => boolean;
     /**
      * Sets or gets the alpha below which a pick passes through the sprite's texels, so a round
      * button or a character is hit only where it shows. This applies to picks on a 2D layer
@@ -11517,17 +11932,17 @@ export declare const Sprite: {
      *
      * See Sprite.setPickAlpha for the rest.
      */
-    readonly getPickAlpha: typeof raw.wgf_sprite_get_pick_alpha;
+    readonly getPickAlpha: (sprite: Actor | 0) => number;
     /**
      * Sets or gets how the sprite faces on a 3D layer (default: CAMERA). The setter returns false
      * for a handle that isn't a sprite, or a `facing` that isn't a facing.
      */
-    readonly setFacing: typeof raw.wgf_sprite_set_facing;
+    readonly setFacing: (sprite: Actor | 0, facing: SpriteFacing) => boolean;
     /**
      * Sets or gets how the sprite faces on a 3D layer (default: CAMERA). The setter returns false
      * for a handle that isn't a sprite, or a `facing` that isn't a facing.
      */
-    readonly getFacing: typeof raw.wgf_sprite_get_facing;
+    readonly getFacing: (sprite: Actor | 0) => SpriteFacing;
     /**
      * Sets or gets how far the sprite is drawn nearer the camera on a 3D layer, along its line of
      * sight, in layer units (default: 0, where it is).
@@ -11550,14 +11965,14 @@ export declare const Sprite: {
      * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
      * finite.
      */
-    readonly setDepthOffset: typeof raw.wgf_sprite_set_depth_offset;
+    readonly setDepthOffset: (sprite: Actor | 0, offset: number) => boolean;
     /**
      * Sets or gets how far the sprite is drawn nearer the camera on a 3D layer, along its line of
      * sight, in layer units (default: 0, where it is).
      *
      * See Sprite.setDepthOffset for the rest.
      */
-    readonly getDepthOffset: typeof raw.wgf_sprite_get_depth_offset;
+    readonly getDepthOffset: (sprite: Actor | 0) => number;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
@@ -11576,63 +11991,63 @@ export declare const Sprite: {
      * The calls return false for a handle that isn't a sprite, a `sheet` that isn't a sheet, or
      * a clip the sheet doesn't have.
      */
-    readonly setSheet: typeof raw.wgf_sprite_set_sheet;
+    readonly setSheet: (sprite: Actor | 0, sheet: Sheet | 0) => boolean;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
      * See Sprite.setSheet for the rest.
      */
-    readonly getSheet: typeof raw.wgf_sprite_get_sheet;
+    readonly getSheet: (sprite: Actor | 0) => Sheet;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
      * See Sprite.setSheet for the rest.
      */
-    readonly playClip: typeof raw.wgf_sprite_play_clip;
+    readonly playClip: (sprite: Actor | 0, name: string | null, loop: boolean) => boolean;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
      * See Sprite.setSheet for the rest.
      */
-    readonly pauseClip: typeof raw.wgf_sprite_pause_clip;
+    readonly pauseClip: (sprite: Actor | 0) => boolean;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
      * See Sprite.setSheet for the rest.
      */
-    readonly resumeClip: typeof raw.wgf_sprite_resume_clip;
+    readonly resumeClip: (sprite: Actor | 0) => boolean;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
      * See Sprite.setSheet for the rest.
      */
-    readonly stopClip: typeof raw.wgf_sprite_stop_clip;
+    readonly stopClip: (sprite: Actor | 0) => boolean;
     /**
      * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
      *
      * See Sprite.setSheet for the rest.
      */
-    readonly getClipState: typeof raw.wgf_sprite_get_clip_state;
+    readonly getClipState: (sprite: Actor | 0) => PlayState;
     /**
      * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
      * first, -1 for none).
      */
-    readonly getClip: typeof raw.wgf_sprite_get_clip;
+    readonly getClip: (sprite: Actor | 0) => string;
     /**
      * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
      * first, -1 for none).
      */
-    readonly getClipFrame: typeof raw.wgf_sprite_get_clip_frame;
+    readonly getClipFrame: (sprite: Actor | 0) => number;
     /**
      * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
      * first, -1 for none).
      */
-    readonly setClipSpeed: typeof raw.wgf_sprite_set_clip_speed;
+    readonly setClipSpeed: (sprite: Actor | 0, speed: number) => boolean;
     /**
      * Returns the name of the clip playing ("" for none), and which of its frames shows (0 is its
      * first, -1 for none).
      */
-    readonly getClipSpeed: typeof raw.wgf_sprite_get_clip_speed;
+    readonly getClipSpeed: (sprite: Actor | 0) => number;
     /**
      * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
      *
@@ -11643,7 +12058,7 @@ export declare const Sprite: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly popClipEvents: typeof raw.wgf_sprite_pop_clip_events;
+    readonly popClipEvents: (sprite: Actor | 0, out: number[] | Int32Array | null) => number;
     /**
      * Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
      * or "left".
@@ -11656,17 +12071,19 @@ export declare const Sprite: {
      * "" or NULL means no facing. The setter returns false for a sprite without a sheet, or a
      * `facing` over 15 bytes.
      */
-    readonly setClipFacing: typeof raw.wgf_sprite_set_clip_facing;
+    readonly setClipFacing: (sprite: Actor | 0, facing: string | null) => boolean;
     /**
      * Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
      * or "left".
      *
      * See Sprite.setClipFacing for the rest.
      */
-    readonly getClipFacing: typeof raw.wgf_sprite_get_clip_facing;
+    readonly getClipFacing: (sprite: Actor | 0) => string;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type SpriteBatch
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type SpriteBatch = raw.wgf_actor_t;
 /**
@@ -11695,17 +12112,17 @@ export declare const SpriteBatch: {
      *
      * Returns 0 if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_sprite_batch_create;
+    readonly create: (texture: Texture | 0) => Actor;
     /**
      * Sets or gets the batch's texture (0 is none). The setter returns false for a handle that
      * isn't a batch, or a `texture` that isn't a texture.
      */
-    readonly setTexture: typeof raw.wgf_sprite_batch_set_texture;
+    readonly setTexture: (batch: Actor | 0, texture: Texture | 0) => boolean;
     /**
      * Sets or gets the batch's texture (0 is none). The setter returns false for a handle that
      * isn't a batch, or a `texture` that isn't a texture.
      */
-    readonly getTexture: typeof raw.wgf_sprite_batch_get_texture;
+    readonly getTexture: (batch: Actor | 0) => Texture;
     /**
      * Sets or gets how many quads the batch draws. A larger count makes new quads, set as above.
      * A smaller count drops the quads past it.
@@ -11713,14 +12130,14 @@ export declare const SpriteBatch: {
      * The setter returns false for a handle that isn't a batch, a `count` below 0 or over
      * 16777216, or no memory for it.
      */
-    readonly setCount: typeof raw.wgf_sprite_batch_set_count;
+    readonly setCount: (batch: Actor | 0, count: number) => boolean;
     /**
      * Sets or gets how many quads the batch draws. A larger count makes new quads, set as above.
      * A smaller count drops the quads past it.
      *
      * See SpriteBatch.setCount for the rest.
      */
-    readonly getCount: typeof raw.wgf_sprite_batch_get_count;
+    readonly getCount: (batch: Actor | 0) => number;
     /**
      * Sets or gets the quads' positions, from quad `first` on: where each quad's pivot goes, in
      * the batch's units.
@@ -11732,7 +12149,7 @@ export declare const SpriteBatch: {
      * The getter reads the positions back into `out`, as many as fit in `count` floats. It
      * returns how many floats it filled.
      */
-    readonly setPositions: typeof raw.wgf_sprite_batch_set_positions;
+    readonly setPositions: (batch: Actor | 0, first: number, positions: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' positions, from quad `first` on: where each quad's pivot goes, in
      * the batch's units.
@@ -11741,7 +12158,7 @@ export declare const SpriteBatch: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getPositions: typeof raw.wgf_sprite_batch_get_positions;
+    readonly getPositions: (batch: Actor | 0, first: number, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' sizes, as width and height in turn, in the same way as positions.
      *
@@ -11749,7 +12166,7 @@ export declare const SpriteBatch: {
      * - A negative width or height mirrors the quad across that axis, about its pivot: a tile
      *   flipped.
      */
-    readonly setSizes: typeof raw.wgf_sprite_batch_set_sizes;
+    readonly setSizes: (batch: Actor | 0, first: number, sizes: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' sizes, as width and height in turn, in the same way as positions.
      *
@@ -11757,13 +12174,13 @@ export declare const SpriteBatch: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getSizes: typeof raw.wgf_sprite_batch_get_sizes;
+    readonly getSizes: (batch: Actor | 0, first: number, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' turns about their pivots, in radians. There is one float a quad
      * (`count` floats, for `count` quads). On a 2D layer they turn clockwise, as an actor's turn
      * does.
      */
-    readonly setRotations: typeof raw.wgf_sprite_batch_set_rotations;
+    readonly setRotations: (batch: Actor | 0, first: number, radians: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' turns about their pivots, in radians. There is one float a quad
      * (`count` floats, for `count` quads). On a 2D layer they turn clockwise, as an actor's turn
@@ -11771,7 +12188,7 @@ export declare const SpriteBatch: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getRotations: typeof raw.wgf_sprite_batch_get_rotations;
+    readonly getRotations: (batch: Actor | 0, first: number, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' regions of the texture: x, y, width, and height, in texture pixels
      * from the top-left.
@@ -11781,7 +12198,7 @@ export declare const SpriteBatch: {
      * - Each value is rounded to a whole pixel and clamped to 0..32767.
      * - A width or height of 0 shows the whole texture.
      */
-    readonly setRegions: typeof raw.wgf_sprite_batch_set_regions;
+    readonly setRegions: (batch: Actor | 0, first: number, regions: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' regions of the texture: x, y, width, and height, in texture pixels
      * from the top-left.
@@ -11790,17 +12207,17 @@ export declare const SpriteBatch: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getRegions: typeof raw.wgf_sprite_batch_get_regions;
+    readonly getRegions: (batch: Actor | 0, first: number, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
      */
-    readonly setTints: typeof raw.wgf_sprite_batch_set_tints;
+    readonly setTints: (batch: Actor | 0, first: number, tints: readonly raw.wgf_color_t[] | Uint32Array | null) => number;
     /**
      * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getTints: typeof raw.wgf_sprite_batch_get_tints;
+    readonly getTints: (batch: Actor | 0, first: number, out: raw.wgf_color_t[] | Uint32Array | null) => number;
     /**
      * Sets or gets the pivot of every quad: the point placed at its position, which it turns
      * about. It is a fraction of the quad's size.
@@ -11810,14 +12227,17 @@ export declare const SpriteBatch: {
      *
      * The setter returns false for a handle that isn't a batch.
      */
-    readonly setPivot: typeof raw.wgf_sprite_batch_set_pivot;
+    readonly setPivot: (batch: Actor | 0, x: number, y: number) => boolean;
     /**
      * Sets or gets the pivot of every quad: the point placed at its position, which it turns
      * about. It is a fraction of the quad's size.
      *
      * See SpriteBatch.setPivot for the rest.
      */
-    readonly getPivot: typeof raw.wgf_sprite_batch_get_pivot;
+    readonly getPivot: {
+        <T extends number[] | Float32Array | Float64Array>(batch: Actor | 0, into: T): T;
+        (batch: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets how the batch's quads use their texels' alpha, one of wgf_material.h's modes
      * (default: BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
@@ -11829,24 +12249,26 @@ export declare const SpriteBatch: {
      * The setter returns false for a handle that isn't a batch, or a `mode` that isn't an alpha
      * mode.
      */
-    readonly setAlphaMode: typeof raw.wgf_sprite_batch_set_alpha_mode;
+    readonly setAlphaMode: (batch: Actor | 0, mode: AlphaMode, cutoff: number) => boolean;
     /**
      * Sets or gets how the batch's quads use their texels' alpha, one of wgf_material.h's modes
      * (default: BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See SpriteBatch.setAlphaMode for the rest.
      */
-    readonly getAlphaMode: typeof raw.wgf_sprite_batch_get_alpha_mode;
+    readonly getAlphaMode: (batch: Actor | 0) => AlphaMode;
     /**
      * Sets or gets how the batch's quads use their texels' alpha, one of wgf_material.h's modes
      * (default: BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * See SpriteBatch.setAlphaMode for the rest.
      */
-    readonly getAlphaCutoff: typeof raw.wgf_sprite_batch_get_alpha_cutoff;
+    readonly getAlphaCutoff: (batch: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Stage
 /**
  * The stage: the one stack of scenes (wgf_scene.h) a game is shown as, and the change from one
  * to the next. There isn't a callback, and there is one stage.
@@ -11903,19 +12325,19 @@ export declare const Stage: {
      * owns, until you destroy it. Set the owner yourself for what is created before a scene is
      * pushed, such as a level built ahead.
      */
-    readonly pushScene: typeof raw.wgf_stage_push_scene;
+    readonly pushScene: (scene: Actor | 0) => boolean;
     /**
      * Changes the stack, through the transition.
      *
      * See Stage.pushScene for the rest.
      */
-    readonly popScene: typeof raw.wgf_stage_pop_scene;
+    readonly popScene: () => boolean;
     /**
      * Changes the stack, through the transition.
      *
      * See Stage.pushScene for the rest.
      */
-    readonly replaceScene: typeof raw.wgf_stage_replace_scene;
+    readonly replaceScene: (scene: Actor | 0) => boolean;
     /**
      * Returns the stack's scenes.
      *
@@ -11925,23 +12347,23 @@ export declare const Stage: {
      *
      * Each is as of the last change made. A change still running isn't counted yet.
      */
-    readonly getTopScene: typeof raw.wgf_stage_get_top_scene;
+    readonly getTopScene: () => Actor;
     /**
      * Returns the stack's scenes.
      *
      * See Stage.getTopScene for the rest.
      */
-    readonly getSceneCount: typeof raw.wgf_stage_get_scene_count;
+    readonly getSceneCount: () => number;
     /**
      * Returns the stack's scenes.
      *
      * See Stage.getTopScene for the rest.
      */
-    readonly getScene: typeof raw.wgf_stage_get_scene;
+    readonly getScene: (index: number) => Actor;
     /**
      * Draws what is shown, into this frame: each shown scene's layers, then the cover.
      */
-    readonly draw: typeof raw.wgf_stage_draw;
+    readonly draw: () => void;
     /**
      * Sets or gets the transition the changes run through.
      *
@@ -11951,43 +12373,43 @@ export declare const Stage: {
      *
      * Returns false for a kind that isn't one, or seconds that aren't finite.
      */
-    readonly setTransition: typeof raw.wgf_stage_set_transition;
+    readonly setTransition: (kind: Transition, seconds: number) => boolean;
     /**
      * Sets or gets the transition the changes run through.
      *
      * See Stage.setTransition for the rest.
      */
-    readonly getTransition: typeof raw.wgf_stage_get_transition;
+    readonly getTransition: () => Transition;
     /**
      * Sets or gets the transition the changes run through.
      *
      * See Stage.setTransition for the rest.
      */
-    readonly getTransitionSeconds: typeof raw.wgf_stage_get_transition_seconds;
+    readonly getTransitionSeconds: () => number;
     /**
      * Sets or gets the transition the changes run through.
      *
      * See Stage.setTransition for the rest.
      */
-    readonly setTransitionColor: typeof raw.wgf_stage_set_transition_color;
+    readonly setTransitionColor: (color: raw.wgf_color_t) => void;
     /**
      * Sets or gets the transition the changes run through.
      *
      * See Stage.setTransition for the rest.
      */
-    readonly getTransitionColor: typeof raw.wgf_stage_get_transition_color;
+    readonly getTransitionColor: () => raw.wgf_color_t;
     /**
      * Sets or gets the transition the changes run through.
      *
      * See Stage.setTransition for the rest.
      */
-    readonly setTransitionEase: typeof raw.wgf_stage_set_transition_ease;
+    readonly setTransitionEase: (ease: Easing) => boolean;
     /**
      * Sets or gets the transition the changes run through.
      *
      * See Stage.setTransition for the rest.
      */
-    readonly getTransitionEase: typeof raw.wgf_stage_get_transition_ease;
+    readonly getTransitionEase: () => Easing;
     /**
      * Returns whether a change is running, and how far it has come.
      *
@@ -11997,13 +12419,13 @@ export declare const Stage: {
      *
      * The progress is 0 without a change running.
      */
-    readonly isChanging: typeof raw.wgf_stage_is_changing;
+    readonly isChanging: () => boolean;
     /**
      * Returns whether a change is running, and how far it has come.
      *
      * See Stage.isChanging for the rest.
      */
-    readonly getChangeProgress: typeof raw.wgf_stage_get_change_progress;
+    readonly getChangeProgress: () => number;
     /**
      * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
      * none). get_load_progress returns how far the loads have come, 0 to 1.
@@ -12012,22 +12434,24 @@ export declare const Stage: {
      * - Otherwise it is the share of the loads pending when the wait began that have settled.
      * - It is 1 with nothing waiting.
      */
-    readonly setLoadingScene: typeof raw.wgf_stage_set_loading_scene;
+    readonly setLoadingScene: (scene: Actor | 0) => boolean;
     /**
      * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
      * none). get_load_progress returns how far the loads have come, 0 to 1.
      *
      * See Stage.setLoadingScene for the rest.
      */
-    readonly getLoadingScene: typeof raw.wgf_stage_get_loading_scene;
+    readonly getLoadingScene: () => Actor;
     /**
      * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
      * none). get_load_progress returns how far the loads have come, 0 to 1.
      *
      * See Stage.setLoadingScene for the rest.
      */
-    readonly getLoadProgress: typeof raw.wgf_stage_get_load_progress;
+    readonly getLoadProgress: () => number;
 };
+
+// type Text
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Text = raw.wgf_actor_t;
 /**
@@ -12048,30 +12472,30 @@ export declare const Text: {
      *
      * Returns 0 if `font` isn't a font, or if there isn't room for another actor.
      */
-    readonly create: typeof raw.wgf_text_create;
+    readonly create: (font: Font | 0) => Actor;
     /**
      * Sets or gets the text's font. The setter returns false if `font` isn't a font. 0 is a
      * font: the default font.
      */
-    readonly setFont: typeof raw.wgf_text_set_font;
+    readonly setFont: (text: Actor | 0, font: Font | 0) => boolean;
     /**
      * Sets or gets the text's font. The setter returns false if `font` isn't a font. 0 is a
      * font: the default font.
      */
-    readonly getFont: typeof raw.wgf_text_get_font;
+    readonly getFont: (text: Actor | 0) => Font;
     /**
      * Sets or gets what the text says, in UTF-8. The setter copies the string.
      *
      * The string get_string returns belongs to the actor. It is valid until the next
      * set_string, or until the actor is destroyed.
      */
-    readonly setString: typeof raw.wgf_text_set_string;
+    readonly setString: (text: Actor | 0, string: string | null) => boolean;
     /**
      * Sets or gets what the text says, in UTF-8. The setter copies the string.
      *
      * See Text.setString for the rest.
      */
-    readonly getString: typeof raw.wgf_text_get_string;
+    readonly getString: (text: Actor | 0) => string;
     /**
      * Sets or gets the text's font size: the height of its lines in layer units, before the
      * actor's scale.
@@ -12081,22 +12505,22 @@ export declare const Text: {
      *
      * The setter returns false for a handle that isn't text.
      */
-    readonly setFontSize: typeof raw.wgf_text_set_font_size;
+    readonly setFontSize: (text: Actor | 0, size: number) => boolean;
     /**
      * Sets or gets the text's font size: the height of its lines in layer units, before the
      * actor's scale.
      *
      * See Text.setFontSize for the rest.
      */
-    readonly getFontSize: typeof raw.wgf_text_get_font_size;
+    readonly getFontSize: (text: Actor | 0) => number;
     /**
      * Sets or gets the text's color (default: white).
      */
-    readonly setColor: typeof raw.wgf_text_set_color;
+    readonly setColor: (text: Actor | 0, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets the text's color (default: white).
      */
-    readonly getColor: typeof raw.wgf_text_get_color;
+    readonly getColor: (text: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets the width the text's lines wrap to, in layer units (default: 0).
      *
@@ -12109,32 +12533,32 @@ export declare const Text: {
      *
      * The setter returns false for a `width` below 0.
      */
-    readonly setWrapWidth: typeof raw.wgf_text_set_wrap_width;
+    readonly setWrapWidth: (text: Actor | 0, width: number) => boolean;
     /**
      * Sets or gets the width the text's lines wrap to, in layer units (default: 0).
      *
      * See Text.setWrapWidth for the rest.
      */
-    readonly getWrapWidth: typeof raw.wgf_text_get_wrap_width;
+    readonly getWrapWidth: (text: Actor | 0) => number;
     /**
      * Sets or gets where the block sits relative to the actor's position, on each axis.
      *
      * Lines line up the same way inside the block. The setter returns false for a value that
      * isn't an alignment.
      */
-    readonly setAlign: typeof raw.wgf_text_set_align;
+    readonly setAlign: (text: Actor | 0, horizontal: TextHalign, vertical: TextValign) => boolean;
     /**
      * Sets or gets where the block sits relative to the actor's position, on each axis.
      *
      * See Text.setAlign for the rest.
      */
-    readonly getHalign: typeof raw.wgf_text_get_halign;
+    readonly getHalign: (text: Actor | 0) => TextHalign;
     /**
      * Sets or gets where the block sits relative to the actor's position, on each axis.
      *
      * See Text.setAlign for the rest.
      */
-    readonly getValign: typeof raw.wgf_text_get_valign;
+    readonly getValign: (text: Actor | 0) => TextValign;
     /**
      * Sets or gets the spacing added between the text's letters and between its lines, in
      * logical pixels.
@@ -12142,21 +12566,21 @@ export declare const Text: {
      * Both start at 0. Spacing below 0 tightens the text. The setter returns false for numbers
      * that aren't finite.
      */
-    readonly setSpacing: typeof raw.wgf_text_set_spacing;
+    readonly setSpacing: (text: Actor | 0, letter: number, line: number) => boolean;
     /**
      * Sets or gets the spacing added between the text's letters and between its lines, in
      * logical pixels.
      *
      * See Text.setSpacing for the rest.
      */
-    readonly getLetterSpacing: typeof raw.wgf_text_get_letter_spacing;
+    readonly getLetterSpacing: (text: Actor | 0) => number;
     /**
      * Sets or gets the spacing added between the text's letters and between its lines, in
      * logical pixels.
      *
      * See Text.setSpacing for the rest.
      */
-    readonly getLineSpacing: typeof raw.wgf_text_get_line_spacing;
+    readonly getLineSpacing: (text: Actor | 0) => number;
     /**
      * Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
      * (wgf_sprite.h).
@@ -12170,14 +12594,14 @@ export declare const Text: {
      * Text on a 2D layer is flat on the screen whatever this specifies. The setter returns false if
      * `facing` isn't a facing.
      */
-    readonly setFacing: typeof raw.wgf_text_set_facing;
+    readonly setFacing: (text: Actor | 0, facing: SpriteFacing) => boolean;
     /**
      * Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
      * (wgf_sprite.h).
      *
      * See Text.setFacing for the rest.
      */
-    readonly getFacing: typeof raw.wgf_text_get_facing;
+    readonly getFacing: (text: Actor | 0) => SpriteFacing;
     /**
      * Sets or gets how far nearer the camera the text is drawn on a 3D layer, in layer units.
      *
@@ -12186,16 +12610,18 @@ export declare const Text: {
      *
      * The setter returns false for a handle that isn't text, or an `offset` that isn't finite.
      */
-    readonly setDepthOffset: typeof raw.wgf_text_set_depth_offset;
+    readonly setDepthOffset: (text: Actor | 0, offset: number) => boolean;
     /**
      * Sets or gets how far nearer the camera the text is drawn on a 3D layer, in layer units.
      *
      * See Text.setDepthOffset for the rest.
      */
-    readonly getDepthOffset: typeof raw.wgf_text_get_depth_offset;
+    readonly getDepthOffset: (text: Actor | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type TextBuffer
 /** A handle of kind wgf_text_buffer_t: the raw binding's branded type. */
 export type TextBuffer = raw.wgf_text_buffer_t;
 /**
@@ -12223,14 +12649,14 @@ export declare const TextBuffer: {
      * Returns 0 only if there isn't room for another buffer. A path or file that can't be loaded
      * returns a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails.
      */
-    readonly create: typeof raw.wgf_text_buffer_create;
+    readonly create: (path: string | null) => TextBuffer;
     /**
      * Creates a text buffer holding `text` (NULL is ""), READY at once.
      *
      * Returns 0 if there isn't room for another buffer or enough memory, or `text` is over 16 MiB
      * (logged).
      */
-    readonly createText: typeof raw.wgf_text_buffer_create_text;
+    readonly createText: (text: string | null) => TextBuffer;
     /**
      * Sets or gets the buffer's text.
      *
@@ -12240,34 +12666,36 @@ export declare const TextBuffer: {
      * set_text returns false, without changing anything, for a buffer that isn't READY, or a text that
      * would take it over 16 MiB (logged). NULL is "".
      */
-    readonly setText: typeof raw.wgf_text_buffer_set_text;
+    readonly setText: (buffer: TextBuffer | 0, text: string | null) => boolean;
     /**
      * Sets or gets the buffer's text.
      *
      * See TextBuffer.setText for the rest.
      */
-    readonly getText: typeof raw.wgf_text_buffer_get_text;
+    readonly getText: (buffer: TextBuffer | 0) => string;
     /**
      * Adds `text` to the end of the buffer: a chat's new message, a log's new line.
      *
      * Returns false, without changing anything, as set_text does. Adding "" or NULL doesn't change
      * anything and returns true.
      */
-    readonly append: typeof raw.wgf_text_buffer_append;
+    readonly append: (buffer: TextBuffer | 0, text: string | null) => boolean;
     /**
      * Returns the text's length in bytes, without its ending NUL: 0 for a buffer that isn't
      * READY.
      */
-    readonly getLength: typeof raw.wgf_text_buffer_get_length;
+    readonly getLength: (buffer: TextBuffer | 0) => number;
     /**
      * Returns a number that changes each time the buffer's text does: set, added to, or loaded
      * again. Compare it with the one last seen to know the text changed. 0 for a buffer that
      * isn't READY.
      */
-    readonly getVersion: typeof raw.wgf_text_buffer_get_version;
+    readonly getVersion: (buffer: TextBuffer | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Texture
 /** A handle of kind wgf_texture_t: the raw binding's branded type. */
 export type Texture = raw.wgf_texture_t;
 /**
@@ -12303,7 +12731,7 @@ export declare const Texture: {
      * Returns 0 only if there isn't room for another texture. A path or file that can't be
      * loaded returns a texture that FAILED.
      */
-    readonly create: typeof raw.wgf_texture_create;
+    readonly create: (path: string | null) => Texture;
     /**
      * Creates a render target: a texture to draw into, `width` by `height` pixels.
      *
@@ -12320,7 +12748,7 @@ export declare const Texture: {
      * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (in init or later)
      * (logged).
      */
-    readonly createTarget: typeof raw.wgf_texture_create_target;
+    readonly createTarget: (width: number, height: number) => Texture;
     /**
      * Creates a texture in code, `width` by `height` pixels of RGBA, transparent black until
      * written.
@@ -12330,7 +12758,7 @@ export declare const Texture: {
      *
      * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged).
      */
-    readonly createBlank: typeof raw.wgf_texture_create_blank;
+    readonly createBlank: (width: number, height: number) => Texture;
     /**
      * Writes every pixel of a texture created blank, copied from `data`.
      *
@@ -12346,7 +12774,7 @@ export declare const Texture: {
      * Returns false for a texture not created blank, a `size` that isn't the texture's, a NULL
      * `data`, or a second write in a frame.
      */
-    readonly write: typeof raw.wgf_texture_write;
+    readonly write: (texture: Texture | 0, data: Uint8Array | ArrayBuffer | null) => boolean;
     /**
      * Creates a view: a texture that is part of another, the region `width` by `height` texels
      * at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
@@ -12367,27 +12795,30 @@ export declare const Texture: {
      * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
      * outside the texture (once that is READY, or within a view's region) (logged).
      */
-    readonly createView: typeof raw.wgf_texture_create_view;
+    readonly createView: (texture: Texture | 0, x: number, y: number, width: number, height: number) => Texture;
     /**
      * Returns the texture a view is part of, and its region of it in texels (x, y, width,
      * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
      * handle that isn't a texture: 0, and all 0.
      */
-    readonly getSource: typeof raw.wgf_texture_get_source;
+    readonly getSource: (texture: Texture | 0) => Texture;
     /**
      * Returns the texture a view is part of, and its region of it in texels (x, y, width,
      * height). For a texture that isn't a view: 0, and the whole of it (0, 0, its size). For a
      * handle that isn't a texture: 0, and all 0.
      */
-    readonly getRegion: typeof raw.wgf_texture_get_region;
+    readonly getRegion: {
+        <T extends number[] | Float32Array | Float64Array>(texture: Texture | 0, into: T): T;
+        (texture: Texture | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
      */
-    readonly getWidth: typeof raw.wgf_texture_get_width;
+    readonly getWidth: (texture: Texture | 0) => number;
     /**
      * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
      */
-    readonly getHeight: typeof raw.wgf_texture_get_height;
+    readonly getHeight: (texture: Texture | 0) => number;
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
@@ -12396,25 +12827,25 @@ export declare const Texture: {
      * The setter returns false for a handle that isn't a texture, a wrap or filter that isn't
      * one, or a view given a wrap other than clamp.
      */
-    readonly setSampling: typeof raw.wgf_texture_set_sampling;
+    readonly setSampling: (texture: Texture | 0, wrap_u: TextureWrap, wrap_v: TextureWrap, filter: TextureFilter) => boolean;
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
      * See Texture.setSampling for the rest.
      */
-    readonly getWrapU: typeof raw.wgf_texture_get_wrap_u;
+    readonly getWrapU: (texture: Texture | 0) => TextureWrap;
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
      * See Texture.setSampling for the rest.
      */
-    readonly getWrapV: typeof raw.wgf_texture_get_wrap_v;
+    readonly getWrapV: (texture: Texture | 0) => TextureWrap;
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
      * See Texture.setSampling for the rest.
      */
-    readonly getFilter: typeof raw.wgf_texture_get_filter;
+    readonly getFilter: (texture: Texture | 0) => TextureFilter;
     /**
      * Creates a read of `texture`.
      *
@@ -12424,7 +12855,7 @@ export declare const Texture: {
      * Returns 0 for a handle that isn't a texture, or if there isn't room for another read
      * (logged).
      */
-    readonly read: typeof raw.wgf_texture_read;
+    readonly read: (texture: Texture | 0) => TextureRead;
     /**
      * Creates a texture in code (as wgf_texture_create_blank) holding the image's pixels as they
      * are now.
@@ -12436,17 +12867,19 @@ export declare const Texture: {
      *
      * Returns 0 for an image that isn't READY, or before gfx runs (logged).
      */
-    readonly createFromImage: typeof raw.wgf_texture_create_from_image;
+    readonly createFromImage: (image: Image | 0) => Texture;
     /**
      * Writes a texture created in code whole with the image's pixels, as wgf_texture_write does.
      *
      * Returns false for a texture not created in code, an image that isn't READY or isn't the
      * texture's size, or a second write in a frame.
      */
-    readonly writeImage: typeof raw.wgf_texture_write_image;
+    readonly writeImage: (texture: Texture | 0, image: Image | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type TextureRead
 /** A handle of kind wgf_texture_read_t: the raw binding's branded type. */
 export type TextureRead = raw.wgf_texture_read_t;
 /**
@@ -12472,15 +12905,15 @@ export declare const TextureRead: {
      *
      * Each read getter returns NONE, 0, or NULL for a handle that isn't a read.
      */
-    readonly getStatus: typeof raw.wgf_texture_read_get_status;
+    readonly getStatus: (read: TextureRead | 0) => TextureReadStatus;
     /**
      * Returns the texture's size as it was read, or 0 until DONE.
      */
-    readonly getWidth: typeof raw.wgf_texture_read_get_width;
+    readonly getWidth: (read: TextureRead | 0) => number;
     /**
      * Returns the texture's size as it was read, or 0 until DONE.
      */
-    readonly getHeight: typeof raw.wgf_texture_read_get_height;
+    readonly getHeight: (read: TextureRead | 0) => number;
     /**
      * Returns a DONE read's pixels, and their size in bytes.
      *
@@ -12489,13 +12922,13 @@ export declare const TextureRead: {
      *
      * Returns NULL and 0 for any read that isn't DONE.
      */
-    readonly getData: typeof raw.wgf_texture_read_get_data;
+    readonly getData: (read: TextureRead | 0) => Uint8Array;
     /**
      * Returns a DONE read's pixels, and their size in bytes.
      *
      * See TextureRead.getData for the rest.
      */
-    readonly getSize: typeof raw.wgf_texture_read_get_size;
+    readonly getSize: (read: TextureRead | 0) => number;
     /**
      * Saves a DONE read's pixels as a PNG file at `path`.
      *
@@ -12512,16 +12945,18 @@ export declare const TextureRead: {
      * Returns the write's task. Returns 0 for a read that isn't DONE, a NULL or refused `path`,
      * or if there isn't memory to encode it.
      */
-    readonly save: typeof raw.wgf_texture_read_save;
+    readonly save: (read: TextureRead | 0, path: string | null) => FsTask;
     /**
      * Destroys a read. A read still PENDING is dropped, unread.
      *
      * Returns false for a handle that isn't a read.
      */
-    readonly destroy: typeof raw.wgf_texture_read_destroy;
+    readonly destroy: (read: TextureRead | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Tilemap
 /** A handle of kind wgf_tilemap_t: the raw binding's branded type. */
 export type Tilemap = raw.wgf_tilemap_t;
 /**
@@ -12583,47 +13018,47 @@ export declare const Tilemap: {
      * The same path again returns the same map, with one more reference. Returns 0 only if there
      * isn't room for another map.
      */
-    readonly create: typeof raw.wgf_tilemap_create;
+    readonly create: (path: string | null) => Tilemap;
     /**
      * Returns the map's size in tiles, and a tile's size in pixels.
      */
-    readonly getColumns: typeof raw.wgf_tilemap_get_columns;
+    readonly getColumns: (map: Tilemap | 0) => number;
     /**
      * Returns the map's size in tiles, and a tile's size in pixels.
      */
-    readonly getRows: typeof raw.wgf_tilemap_get_rows;
+    readonly getRows: (map: Tilemap | 0) => number;
     /**
      * Returns the map's size in tiles, and a tile's size in pixels.
      */
-    readonly getTileWidth: typeof raw.wgf_tilemap_get_tile_width;
+    readonly getTileWidth: (map: Tilemap | 0) => number;
     /**
      * Returns the map's size in tiles, and a tile's size in pixels.
      */
-    readonly getTileHeight: typeof raw.wgf_tilemap_get_tile_height;
+    readonly getTileHeight: (map: Tilemap | 0) => number;
     /**
      * Returns the map's background color, as Tiled sets it, or 0 if it doesn't have one.
      */
-    readonly getBackgroundColor: typeof raw.wgf_tilemap_get_background_color;
+    readonly getBackgroundColor: (map: Tilemap | 0) => raw.wgf_color_t;
     /**
      * Returns how the map's cells are laid out, and whether it is infinite. Returns NONE and false
      * for a map that isn't READY.
      */
-    readonly getOrientation: typeof raw.wgf_tilemap_get_orientation;
+    readonly getOrientation: (map: Tilemap | 0) => TilemapOrientation;
     /**
      * Returns how the map's cells are laid out, and whether it is infinite. Returns NONE and false
      * for a map that isn't READY.
      */
-    readonly isInfinite: typeof raw.wgf_tilemap_is_infinite;
+    readonly isInfinite: (map: Tilemap | 0) => boolean;
     /**
      * Returns Tiled's column and row of the map's cell 0, 0. For an infinite map, that is its
      * chunks' top-left. For a finite map, it is 0.
      */
-    readonly getOriginColumn: typeof raw.wgf_tilemap_get_origin_column;
+    readonly getOriginColumn: (map: Tilemap | 0) => number;
     /**
      * Returns Tiled's column and row of the map's cell 0, 0. For an infinite map, that is its
      * chunks' top-left. For a finite map, it is 0.
      */
-    readonly getOriginRow: typeof raw.wgf_tilemap_get_origin_row;
+    readonly getOriginRow: (map: Tilemap | 0) => number;
     /**
      * Returns the size of the box the map's cells cover, in the map's pixels, as Tiled reports a
      * map's size.
@@ -12631,14 +13066,14 @@ export declare const Tilemap: {
      * - For an isometric map, it is the box around its diamond.
      * - For a staggered or hexagonal map, it is figured with the tile size made even.
      */
-    readonly getPixelWidth: typeof raw.wgf_tilemap_get_pixel_width;
+    readonly getPixelWidth: (map: Tilemap | 0) => number;
     /**
      * Returns the size of the box the map's cells cover, in the map's pixels, as Tiled reports a
      * map's size.
      *
      * See Tilemap.getPixelWidth for the rest.
      */
-    readonly getPixelHeight: typeof raw.wgf_tilemap_get_pixel_height;
+    readonly getPixelHeight: (map: Tilemap | 0) => number;
     /**
      * Converts between cells and points, in the map's pixels from its top-left, y down, as Tiled
      * finds them.
@@ -12651,21 +13086,24 @@ export declare const Tilemap: {
      * A layer's offset isn't added here. wgf_tilemap_layer.h's calls add it. Returns 0 for a map
      * that isn't READY.
      */
-    readonly getCellMiddle: typeof raw.wgf_tilemap_get_cell_middle;
+    readonly getCellMiddle: {
+        <T extends number[] | Float32Array | Float64Array>(map: Tilemap | 0, column: number, row: number, into: T): T;
+        (map: Tilemap | 0, column: number, row: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Converts between cells and points, in the map's pixels from its top-left, y down, as Tiled
      * finds them.
      *
      * See Tilemap.getCellMiddle for the rest.
      */
-    readonly getColumnAt: typeof raw.wgf_tilemap_get_column_at;
+    readonly getColumnAt: (map: Tilemap | 0, x: number, y: number) => number;
     /**
      * Converts between cells and points, in the map's pixels from its top-left, y down, as Tiled
      * finds them.
      *
      * See Tilemap.getCellMiddle for the rest.
      */
-    readonly getRowAt: typeof raw.wgf_tilemap_get_row_at;
+    readonly getRowAt: (map: Tilemap | 0, x: number, y: number) => number;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
@@ -12674,55 +13112,55 @@ export declare const Tilemap: {
      *   the end.
      * - find_layer returns the first layer named `name`, or -1 for none.
      */
-    readonly getLayerCount: typeof raw.wgf_tilemap_get_layer_count;
+    readonly getLayerCount: (map: Tilemap | 0) => number;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
      * See Tilemap.getLayerCount for the rest.
      */
-    readonly getLayerName: typeof raw.wgf_tilemap_get_layer_name;
+    readonly getLayerName: (map: Tilemap | 0, layer: number) => string;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
      * See Tilemap.getLayerCount for the rest.
      */
-    readonly getLayerKind: typeof raw.wgf_tilemap_get_layer_kind;
+    readonly getLayerKind: (map: Tilemap | 0, layer: number) => TilemapLayerKind;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
      * See Tilemap.getLayerCount for the rest.
      */
-    readonly findLayer: typeof raw.wgf_tilemap_find_layer;
+    readonly findLayer: (map: Tilemap | 0, name: string | null) => number;
     /**
      * Returns an image layer's image: a texture sampled nearest, whose reference is the map's.
      * Returns 0 for a layer of another kind, or one without an image.
      */
-    readonly getLayerTexture: typeof raw.wgf_tilemap_get_layer_texture;
+    readonly getLayerTexture: (map: Tilemap | 0, layer: number) => Texture;
     /**
      * Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
      * name, first gid, tile count, and image. Past the end, each returns 0, and the name "".
      */
-    readonly getTilesetCount: typeof raw.wgf_tilemap_get_tileset_count;
+    readonly getTilesetCount: (map: Tilemap | 0) => number;
     /**
      * Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
      * name, first gid, tile count, and image. Past the end, each returns 0, and the name "".
      */
-    readonly getTilesetName: typeof raw.wgf_tilemap_get_tileset_name;
+    readonly getTilesetName: (map: Tilemap | 0, tileset: number) => string;
     /**
      * Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
      * name, first gid, tile count, and image. Past the end, each returns 0, and the name "".
      */
-    readonly getTilesetFirstGid: typeof raw.wgf_tilemap_get_tileset_first_gid;
+    readonly getTilesetFirstGid: (map: Tilemap | 0, tileset: number) => number;
     /**
      * Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
      * name, first gid, tile count, and image. Past the end, each returns 0, and the name "".
      */
-    readonly getTilesetTileCount: typeof raw.wgf_tilemap_get_tileset_tile_count;
+    readonly getTilesetTileCount: (map: Tilemap | 0, tileset: number) => number;
     /**
      * Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
      * name, first gid, tile count, and image. Past the end, each returns 0, and the name "".
      */
-    readonly getTilesetTexture: typeof raw.wgf_tilemap_get_tileset_texture;
+    readonly getTilesetTexture: (map: Tilemap | 0, tileset: number) => Texture;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
@@ -12741,66 +13179,72 @@ export declare const Tilemap: {
      *
      * Each returns "", 0, or none for an object or layer that isn't one.
      */
-    readonly getObjectCount: typeof raw.wgf_tilemap_get_object_count;
+    readonly getObjectCount: (map: Tilemap | 0, layer: number) => number;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectId: typeof raw.wgf_tilemap_get_object_id;
+    readonly getObjectId: (map: Tilemap | 0, layer: number, object: number) => number;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectName: typeof raw.wgf_tilemap_get_object_name;
+    readonly getObjectName: (map: Tilemap | 0, layer: number, object: number) => string;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectClass: typeof raw.wgf_tilemap_get_object_class;
+    readonly getObjectClass: (map: Tilemap | 0, layer: number, object: number) => string;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectShape: typeof raw.wgf_tilemap_get_object_shape;
+    readonly getObjectShape: (map: Tilemap | 0, layer: number, object: number) => TilemapShape;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectPosition: typeof raw.wgf_tilemap_get_object_position;
+    readonly getObjectPosition: {
+        <T extends number[] | Float32Array | Float64Array>(map: Tilemap | 0, layer: number, object: number, into: T): T;
+        (map: Tilemap | 0, layer: number, object: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectSize: typeof raw.wgf_tilemap_get_object_size;
+    readonly getObjectSize: {
+        <T extends number[] | Float32Array | Float64Array>(map: Tilemap | 0, layer: number, object: number, into: T): T;
+        (map: Tilemap | 0, layer: number, object: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectRotation: typeof raw.wgf_tilemap_get_object_rotation;
+    readonly getObjectRotation: (map: Tilemap | 0, layer: number, object: number) => number;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly isObjectVisible: typeof raw.wgf_tilemap_is_object_visible;
+    readonly isObjectVisible: (map: Tilemap | 0, layer: number, object: number) => boolean;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
      * See Tilemap.getObjectCount for the rest.
      */
-    readonly getObjectTile: typeof raw.wgf_tilemap_get_object_tile;
+    readonly getObjectTile: (map: Tilemap | 0, layer: number, object: number) => number;
     /**
      * Returns a tile object's flips, as wgf_tilemap_flip_t's X and Y bits, or 0 for another shape.
      * Tiled doesn't flip a tile object across its diagonal.
      */
-    readonly getObjectTileFlips: typeof raw.wgf_tilemap_get_object_tile_flips;
+    readonly getObjectTileFlips: (map: Tilemap | 0, layer: number, object: number) => number;
     /**
      * Returns an object's middle, in the map's pixels. On an isometric map, the object's place is
      * converted to the map's pixels first.
@@ -12814,7 +13258,10 @@ export declare const Tilemap: {
      *
      * Returns 0, 0 for an object that isn't one.
      */
-    readonly getObjectMiddle: typeof raw.wgf_tilemap_get_object_middle;
+    readonly getObjectMiddle: {
+        <T extends number[] | Float32Array | Float64Array>(map: Tilemap | 0, layer: number, object: number, into: T): T;
+        (map: Tilemap | 0, layer: number, object: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns a polygon's or a polyline's points, relative to its place and unturned.
      *
@@ -12824,13 +13271,13 @@ export declare const Tilemap: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getObjectPoints: typeof raw.wgf_tilemap_get_object_points;
+    readonly getObjectPoints: (map: Tilemap | 0, layer: number, object: number, out: number[] | Float32Array | Float64Array | null) => number;
     /**
      * Returns a polygon's or a polyline's points, relative to its place and unturned.
      *
      * See Tilemap.getObjectPoints for the rest.
      */
-    readonly getObjectPointCount: typeof raw.wgf_tilemap_get_object_point_count;
+    readonly getObjectPointCount: (map: Tilemap | 0, layer: number, object: number) => number;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
@@ -12845,65 +13292,65 @@ export declare const Tilemap: {
      *
      * The text belongs to the map, and is valid while the map is.
      */
-    readonly getPropertyCount: typeof raw.wgf_tilemap_get_property_count;
+    readonly getPropertyCount: (map: Tilemap | 0, layer: number, object: number) => number;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
      * See Tilemap.getPropertyCount for the rest.
      */
-    readonly getPropertyName: typeof raw.wgf_tilemap_get_property_name;
+    readonly getPropertyName: (map: Tilemap | 0, layer: number, object: number, index: number) => string;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
      * See Tilemap.getPropertyCount for the rest.
      */
-    readonly getPropertyType: typeof raw.wgf_tilemap_get_property_type;
+    readonly getPropertyType: (map: Tilemap | 0, layer: number, object: number, name: string | null) => TilemapPropertyType;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
      * See Tilemap.getPropertyCount for the rest.
      */
-    readonly getProperty: typeof raw.wgf_tilemap_get_property;
+    readonly getProperty: (map: Tilemap | 0, layer: number, object: number, name: string | null) => string;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
      * See Tilemap.getPropertyCount for the rest.
      */
-    readonly getPropertyNumber: typeof raw.wgf_tilemap_get_property_number;
+    readonly getPropertyNumber: (map: Tilemap | 0, layer: number, object: number, name: string | null) => number;
     /**
      * Returns a tile's class ("" for none), and its custom properties as above. The tile is named
      * by its gid, apart from its flips.
      */
-    readonly getTileClass: typeof raw.wgf_tilemap_get_tile_class;
+    readonly getTileClass: (map: Tilemap | 0, gid: number) => string;
     /**
      * Returns a tile's class ("" for none), and its custom properties as above. The tile is named
      * by its gid, apart from its flips.
      */
-    readonly getTilePropertyCount: typeof raw.wgf_tilemap_get_tile_property_count;
+    readonly getTilePropertyCount: (map: Tilemap | 0, gid: number) => number;
     /**
      * Returns a tile's class ("" for none), and its custom properties as above. The tile is named
      * by its gid, apart from its flips.
      */
-    readonly getTilePropertyName: typeof raw.wgf_tilemap_get_tile_property_name;
+    readonly getTilePropertyName: (map: Tilemap | 0, gid: number, index: number) => string;
     /**
      * Returns a tile's class ("" for none), and its custom properties as above. The tile is named
      * by its gid, apart from its flips.
      */
-    readonly getTilePropertyType: typeof raw.wgf_tilemap_get_tile_property_type;
+    readonly getTilePropertyType: (map: Tilemap | 0, gid: number, name: string | null) => TilemapPropertyType;
     /**
      * Returns a tile's class ("" for none), and its custom properties as above. The tile is named
      * by its gid, apart from its flips.
      */
-    readonly getTileProperty: typeof raw.wgf_tilemap_get_tile_property;
+    readonly getTileProperty: (map: Tilemap | 0, gid: number, name: string | null) => string;
     /**
      * Returns a tile's class ("" for none), and its custom properties as above. The tile is named
      * by its gid, apart from its flips.
      */
-    readonly getTilePropertyNumber: typeof raw.wgf_tilemap_get_tile_property_number;
+    readonly getTilePropertyNumber: (map: Tilemap | 0, gid: number, name: string | null) => number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
@@ -12927,63 +13374,63 @@ export declare const Tilemap: {
      * - An edge set's tiles have terrains at the even places, and a corner set's at the odd.
      * - It returns 0 for a tile the set doesn't contain, or a `place` past 7.
      */
-    readonly getTerrainsetCount: typeof raw.wgf_tilemap_get_terrainset_count;
+    readonly getTerrainsetCount: (map: Tilemap | 0) => number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly getTerrainsetName: typeof raw.wgf_tilemap_get_terrainset_name;
+    readonly getTerrainsetName: (map: Tilemap | 0, set: number) => string;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly getTerrainsetKind: typeof raw.wgf_tilemap_get_terrainset_kind;
+    readonly getTerrainsetKind: (map: Tilemap | 0, set: number) => TilemapTerrainKind;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly getTerrainsetTileset: typeof raw.wgf_tilemap_get_terrainset_tileset;
+    readonly getTerrainsetTileset: (map: Tilemap | 0, set: number) => number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly findTerrainset: typeof raw.wgf_tilemap_find_terrainset;
+    readonly findTerrainset: (map: Tilemap | 0, name: string | null) => number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly getTerrainCount: typeof raw.wgf_tilemap_get_terrain_count;
+    readonly getTerrainCount: (map: Tilemap | 0, set: number) => number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly getTerrainName: typeof raw.wgf_tilemap_get_terrain_name;
+    readonly getTerrainName: (map: Tilemap | 0, set: number, terrain: number) => string;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly findTerrain: typeof raw.wgf_tilemap_find_terrain;
+    readonly findTerrain: (map: Tilemap | 0, set: number, name: string | null) => number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
      * them into a layer, see wgf_tilemap_layer_paint_terrain.
      *
      * See Tilemap.getTerrainsetCount for the rest.
      */
-    readonly getTileTerrain: typeof raw.wgf_tilemap_get_tile_terrain;
+    readonly getTileTerrain: (map: Tilemap | 0, set: number, gid: number, place: number) => number;
     /**
      * Places the map under `parent` (0 for none), and returns its root actor.
      *
@@ -13027,10 +13474,12 @@ export declare const Tilemap: {
      * - A new layer receives a new layer actor.
      * - Tile objects' sprites are created anew.
      */
-    readonly instantiate: typeof raw.wgf_tilemap_instantiate;
+    readonly instantiate: (map: Tilemap | 0, parent: Actor | 0) => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type TilemapLayer
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type TilemapLayer = raw.wgf_actor_t;
 /**
@@ -13056,21 +13505,21 @@ export declare const TilemapLayer: {
     /**
      * Returns the map the layer belongs to, and the layer's index in that map.
      */
-    readonly getMap: typeof raw.wgf_tilemap_layer_get_map;
+    readonly getMap: (layer: Actor | 0) => Tilemap;
     /**
      * Returns the map the layer belongs to, and the layer's index in that map.
      */
-    readonly getIndex: typeof raw.wgf_tilemap_layer_get_index;
+    readonly getIndex: (layer: Actor | 0) => number;
     /**
      * Returns the tile at `column`, `row` (counted from the top-left), and its flips. Returns 0
      * for an empty cell, or a cell outside the layer.
      */
-    readonly getCell: typeof raw.wgf_tilemap_layer_get_cell;
+    readonly getCell: (layer: Actor | 0, column: number, row: number) => number;
     /**
      * Returns the tile at `column`, `row` (counted from the top-left), and its flips. Returns 0
      * for an empty cell, or a cell outside the layer.
      */
-    readonly getCellFlips: typeof raw.wgf_tilemap_layer_get_cell_flips;
+    readonly getCellFlips: (layer: Actor | 0, column: number, row: number) => number;
     /**
      * Sets a cell to tile `gid`, flipped by `flips`. A `gid` of 0 empties the cell.
      *
@@ -13078,7 +13527,7 @@ export declare const TilemapLayer: {
      * others. Returns false for a cell outside the layer, a `gid` that isn't in any of the map's
      * tilesets, or `flips` past the three bits.
      */
-    readonly setCell: typeof raw.wgf_tilemap_layer_set_cell;
+    readonly setCell: (layer: Actor | 0, column: number, row: number, gid: number, flips: number) => boolean;
     /**
      * Gets every cell, row by row from the top-left, as one int each (see above). This is what a
      * game saves of a layer it changed.
@@ -13087,13 +13536,13 @@ export declare const TilemapLayer: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly getCells: typeof raw.wgf_tilemap_layer_get_cells;
+    readonly getCells: (layer: Actor | 0, out: number[] | Int32Array | null) => number;
     /**
      * Sets every cell at once, in the form get_cells returns them. Returns false, and doesn't
      * change anything, for a `count` other than the map's columns times its rows, or a cell set_cell
      * refuses.
      */
-    readonly setCells: typeof raw.wgf_tilemap_layer_set_cells;
+    readonly setCells: (layer: Actor | 0, cells: readonly number[] | Int32Array | null) => boolean;
     /**
      * Returns the column and the row at the point `x`, `y`.
      *
@@ -13102,19 +13551,22 @@ export declare const TilemapLayer: {
      * the layer too: below 0, or at its columns or rows and past. Returns 0 for an actor that
      * isn't a placed layer.
      */
-    readonly getColumnAt: typeof raw.wgf_tilemap_layer_get_column_at;
+    readonly getColumnAt: (layer: Actor | 0, x: number, y: number) => number;
     /**
      * Returns the column and the row at the point `x`, `y`.
      *
      * See TilemapLayer.getColumnAt for the rest.
      */
-    readonly getRowAt: typeof raw.wgf_tilemap_layer_get_row_at;
+    readonly getRowAt: (layer: Actor | 0, x: number, y: number) => number;
     /**
      * Returns the middle of cell `column`, `row`, in the layer's parent's units. It works outside
      * the layer too, and is the reverse of get_column_at and get_row_at. Returns 0, 0 for an
      * actor that isn't a placed layer.
      */
-    readonly getCellMiddle: typeof raw.wgf_tilemap_layer_get_cell_middle;
+    readonly getCellMiddle: {
+        <T extends number[] | Float32Array | Float64Array>(layer: Actor | 0, column: number, row: number, into: T): T;
+        (layer: Actor | 0, column: number, row: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Paints terrain `terrain` of terrain set `set` into cell `column`, `row`, as Tiled's Terrain
      * brush paints it. Sets and terrains are wgf_tilemap.h's. Terrains are numbered from 1, and 0
@@ -13138,7 +13590,7 @@ export declare const TilemapLayer: {
      * whether every cell found its tile or not. Each cell does when the set has a tile for every
      * arrangement.
      */
-    readonly paintTerrain: typeof raw.wgf_tilemap_layer_paint_terrain;
+    readonly paintTerrain: (layer: Actor | 0, column: number, row: number, set: number, terrain: number) => boolean;
     /**
      * Returns the sprite (wgf_sprite.h) that draws tile object `object` of an object layer, under
      * the layer (see wgf_tilemap_instantiate).
@@ -13147,10 +13599,12 @@ export declare const TilemapLayer: {
      * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
      * place.
      */
-    readonly getObjectActor: typeof raw.wgf_tilemap_layer_get_object_actor;
+    readonly getObjectActor: (layer: Actor | 0, object: number) => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Tilt
 /**
  * The device's tilt, for a game steered by tilting a phone or a tablet.
  *
@@ -13177,29 +13631,29 @@ export declare const Tilt: {
      * requested, and the status then reports how it goes. Requesting again while requested doesn't
      * do anything.
      */
-    readonly request: typeof raw.wgf_tilt_request;
+    readonly request: () => boolean;
     /**
      * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
      * stays granted.
      */
-    readonly release: typeof raw.wgf_tilt_release;
+    readonly release: () => void;
     /**
      * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
      * stays granted.
      */
-    readonly getStatus: typeof raw.wgf_tilt_get_status;
+    readonly getStatus: () => TiltStatus;
     /**
      * Returns whether level is being measured. The tilt reads 0 until it is.
      */
-    readonly isCalibrating: typeof raw.wgf_tilt_is_calibrating;
+    readonly isCalibrating: () => boolean;
     /**
      * Returns whether the status is ON and level is measured, so the tilt steers.
      */
-    readonly isReady: typeof raw.wgf_tilt_is_ready;
+    readonly isReady: () => boolean;
     /**
      * Measures level again from how the device is held next, as a game's "Level" button does.
      */
-    readonly calibrate: typeof raw.wgf_tilt_calibrate;
+    readonly calibrate: () => void;
     /**
      * Returns how far the device is tilted from level, -1 to 1. A tilt of the range's degrees
      * reads 1 (see wgf_tilt_set_range).
@@ -13209,23 +13663,25 @@ export declare const Tilt: {
      *
      * Returns 0 while calibrating, or while the status isn't ON.
      */
-    readonly getX: typeof raw.wgf_tilt_get_x;
+    readonly getX: () => number;
     /**
      * Returns how far the device is tilted from level, -1 to 1. A tilt of the range's degrees
      * reads 1 (see wgf_tilt_set_range).
      *
      * See Tilt.getX for the rest.
      */
-    readonly getY: typeof raw.wgf_tilt_get_y;
+    readonly getY: () => number;
     /**
      * Sets or gets the tilt, in degrees, that reads 1. It is at least 1 (default: 30).
      */
-    readonly setRange: typeof raw.wgf_tilt_set_range;
+    readonly setRange: (degrees: number) => void;
     /**
      * Sets or gets the tilt, in degrees, that reads 1. It is at least 1 (default: 30).
      */
-    readonly getRange: typeof raw.wgf_tilt_get_range;
+    readonly getRange: () => number;
 };
+
+// type Time
 /**
  * Time: the seconds since the runtime started, on a clock that never goes back.
  *
@@ -13238,8 +13694,10 @@ export declare const Time: {
      * The clock is monotonic: it never goes back, and changes to the wall clock don't move it.
      * Returns 0 if core isn't running.
      */
-    readonly getSeconds: typeof raw.wgf_time_get_seconds;
+    readonly getSeconds: () => number;
 };
+
+// type Touch
 /**
  * Fingers on a touch screen, read inside a tick or a frame.
  *
@@ -13263,29 +13721,35 @@ export declare const Touch: {
     /**
      * Returns the number of fingers down, plus those lifted since the previous tick or frame.
      */
-    readonly getCount: typeof raw.wgf_touch_get_count;
+    readonly getCount: () => number;
     /**
      * Returns the id of the finger at `index` (0 up to the count), oldest first.
      *
      * Ids are 0 to 7. An id stays the same while its finger is down, and is reused once the finger
      * has lifted. Returns -1 past the count.
      */
-    readonly getId: typeof raw.wgf_touch_get_id;
+    readonly getId: (index: number) => number;
     /**
      * Returns the state of finger `id`: PRESSED (touched down since the previous tick or frame),
      * DOWN, or RELEASED.
      *
      * A tap within one read is PRESSED. Returns UP for an id without a finger.
      */
-    readonly getState: typeof raw.wgf_touch_get_state;
+    readonly getState: (id: number) => InputState;
     /**
      * Returns where the finger is, or where it lifted. Returns (0, 0) for an id without a finger.
      */
-    readonly getPosition: typeof raw.wgf_touch_get_position;
+    readonly getPosition: {
+        <T extends number[] | Float32Array | Float64Array>(id: number, into: T): T;
+        (id: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns how far the finger moved since the previous tick or frame.
      */
-    readonly getDelta: typeof raw.wgf_touch_get_delta;
+    readonly getDelta: {
+        <T extends number[] | Float32Array | Float64Array>(id: number, into: T): T;
+        (id: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether the first finger also drives the mouse, so mouse code works by touch
      * (default: on).
@@ -13294,14 +13758,14 @@ export declare const Touch: {
      * the pointer lets go off the window, at (-1, -1), so what is under it isn't clicked. The mouse
      * then stays up until every finger has lifted.
      */
-    readonly setMouseEmulated: typeof raw.wgf_touch_set_mouse_emulated;
+    readonly setMouseEmulated: (emulated: boolean) => void;
     /**
      * Sets or gets whether the first finger also drives the mouse, so mouse code works by touch
      * (default: on).
      *
      * See Touch.setMouseEmulated for the rest.
      */
-    readonly isMouseEmulated: typeof raw.wgf_touch_is_mouse_emulated;
+    readonly isMouseEmulated: () => boolean;
     /**
      * Sets or gets whether the mouse's left button acts as a finger, so touch controls can be tried
      * with a mouse on a desktop (default: off).
@@ -13313,37 +13777,43 @@ export declare const Touch: {
      *   back.
      * - Turned off while the button is pressed, the finger lifts.
      */
-    readonly setFromMouse: typeof raw.wgf_touch_set_from_mouse;
+    readonly setFromMouse: (from_mouse: boolean) => void;
     /**
      * Sets or gets whether the mouse's left button acts as a finger, so touch controls can be tried
      * with a mouse on a desktop (default: off).
      *
      * See Touch.setFromMouse for the rest.
      */
-    readonly isFromMouse: typeof raw.wgf_touch_is_from_mouse;
+    readonly isFromMouse: () => boolean;
     /**
      * Returns whether two or more fingers are down.
      */
-    readonly isGesture: typeof raw.wgf_touch_is_gesture;
+    readonly isGesture: () => boolean;
     /**
      * Returns the point between the two fingers, in logical pixels. Returns (0, 0) with fewer than
      * two.
      */
-    readonly getGestureCenter: typeof raw.wgf_touch_get_gesture_center;
+    readonly getGestureCenter: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns how far that point moved since the previous tick or frame.
      */
-    readonly getGesturePan: typeof raw.wgf_touch_get_gesture_pan;
+    readonly getGesturePan: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the pinch since the previous tick or frame: how many times farther apart the fingers
      * are. 1 is no pinch, 2 twice as far apart, and 0.5 half as far.
      */
-    readonly getGestureScale: typeof raw.wgf_touch_get_gesture_scale;
+    readonly getGestureScale: () => number;
     /**
      * Returns the twist since the previous tick or frame, in radians, clockwise on the
      * screen.
      */
-    readonly getGestureRotation: typeof raw.wgf_touch_get_gesture_rotation;
+    readonly getGestureRotation: () => number;
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
@@ -13356,32 +13826,40 @@ export declare const Touch: {
      *   returns how far it went, or 0, 0 for none.
      * - A hold: down for 0.5 seconds or more, still. is_holding is true while it lasts.
      */
-    readonly isTapped: typeof raw.wgf_touch_is_tapped;
+    readonly isTapped: () => boolean;
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
      * See Touch.isTapped for the rest.
      */
-    readonly isDoubleTapped: typeof raw.wgf_touch_is_double_tapped;
+    readonly isDoubleTapped: () => boolean;
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
      * See Touch.isTapped for the rest.
      */
-    readonly getTapPosition: typeof raw.wgf_touch_get_tap_position;
+    readonly getTapPosition: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
      * See Touch.isTapped for the rest.
      */
-    readonly getSwipe: typeof raw.wgf_touch_get_swipe;
+    readonly getSwipe: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
      * See Touch.isTapped for the rest.
      */
-    readonly isHolding: typeof raw.wgf_touch_is_holding;
+    readonly isHolding: () => boolean;
 };
+
+// type Trig
 /**
  * Trigonometry with the same bits on every target, so a simulation started from the same
  * numbers runs the same natively and in a browser.
@@ -13408,19 +13886,19 @@ export declare const Trig: {
      * Returns NaN for an infinite or NaN angle, as the C library does. asin and acos also return
      * NaN past -1..1.
      */
-    readonly sin: typeof raw.wgf_trig_sin;
+    readonly sin: (radians: number) => number;
     /**
      * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
      *
      * See Trig.sin for the rest.
      */
-    readonly cos: typeof raw.wgf_trig_cos;
+    readonly cos: (radians: number) => number;
     /**
      * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
      *
      * See Trig.sin for the rest.
      */
-    readonly tan: typeof raw.wgf_trig_tan;
+    readonly tan: (radians: number) => number;
     /**
      * Returns the cosine (x) and the sine (y) of an angle in radians together.
      *
@@ -13429,20 +13907,25 @@ export declare const Trig: {
      *
      * Returns NaN, NaN for an infinite or NaN angle.
      */
-    readonly cosSin: typeof raw.wgf_trig_cos_sin;
+    readonly cosSin: {
+        <T extends number[] | Float32Array | Float64Array>(radians: number, into: T): T;
+        (radians: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the angle of (x, y) from the x axis, in radians (-pi..pi), as atan2f(y, x) does.
      */
-    readonly atan2: typeof raw.wgf_trig_atan2;
+    readonly atan2: (y: number, x: number) => number;
     /**
      * Returns the angle, in radians, whose sine (asin, -pi/2..pi/2) or cosine (acos, 0..pi) is `x`.
      */
-    readonly asin: typeof raw.wgf_trig_asin;
+    readonly asin: (x: number) => number;
     /**
      * Returns the angle, in radians, whose sine (asin, -pi/2..pi/2) or cosine (acos, 0..pi) is `x`.
      */
-    readonly acos: typeof raw.wgf_trig_acos;
+    readonly acos: (x: number) => number;
 };
+
+// type Tween
 /** A handle of kind wgf_tween_t: the raw binding's branded type. */
 export type Tween = raw.wgf_tween_t;
 /**
@@ -13470,33 +13953,33 @@ export declare const Tween: {
      * Each call below creates a tween, running. Each returns 0 for `seconds` not above 0 or not
      * finite, an actor that isn't one, or no room for another tween.
      */
-    readonly create: typeof raw.wgf_tween_create;
+    readonly create: (from: number, to: number, seconds: number, easing: Easing) => Tween;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
      * ease (wgf_ease.h).
      *
      * See Tween.create for the rest.
      */
-    readonly move: typeof raw.wgf_tween_move;
+    readonly move: (actor: Actor | 0, x: number, y: number, z: number, seconds: number, easing: Easing) => Tween;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
      * ease (wgf_ease.h).
      *
      * See Tween.create for the rest.
      */
-    readonly turn: typeof raw.wgf_tween_turn;
+    readonly turn: (actor: Actor | 0, x: number, y: number, z: number, seconds: number, easing: Easing) => Tween;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
      * ease (wgf_ease.h).
      *
      * See Tween.create for the rest.
      */
-    readonly scale: typeof raw.wgf_tween_scale;
+    readonly scale: (actor: Actor | 0, x: number, y: number, z: number, seconds: number, easing: Easing) => Tween;
     /**
      * Lets go of a tween at once, leaving its value, or its actor, where it is. Doesn't do anything,
      * or log anything, for a handle that isn't a tween or a tween that has finished.
      */
-    readonly destroy: typeof raw.wgf_tween_destroy;
+    readonly destroy: (tween: Tween | 0) => void;
     /**
      * Returns a tween's value now.
      *
@@ -13505,74 +13988,76 @@ export declare const Tween: {
      *
      * Returns 0 for a handle that isn't a tween.
      */
-    readonly getValue: typeof raw.wgf_tween_get_value;
+    readonly getValue: (tween: Tween | 0) => number;
     /**
      * Sets or gets the seconds a tween waits before it begins (default: 0). Set it before the
      * tween begins. The setter refuses a negative or non-finite delay, and a tween already
      * begun.
      */
-    readonly setDelay: typeof raw.wgf_tween_set_delay;
+    readonly setDelay: (tween: Tween | 0, seconds: number) => boolean;
     /**
      * Sets or gets the seconds a tween waits before it begins (default: 0). Set it before the
      * tween begins. The setter refuses a negative or non-finite delay, and a tween already
      * begun.
      */
-    readonly getDelay: typeof raw.wgf_tween_get_delay;
+    readonly getDelay: (tween: Tween | 0) => number;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
      * A repeat of -1 runs it for ever. set_repeat refuses a count below -1.
      */
-    readonly setRepeat: typeof raw.wgf_tween_set_repeat;
+    readonly setRepeat: (tween: Tween | 0, count: number) => boolean;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
      * See Tween.setRepeat for the rest.
      */
-    readonly getRepeat: typeof raw.wgf_tween_get_repeat;
+    readonly getRepeat: (tween: Tween | 0) => number;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
      * See Tween.setRepeat for the rest.
      */
-    readonly setYoyo: typeof raw.wgf_tween_set_yoyo;
+    readonly setYoyo: (tween: Tween | 0, yoyo: boolean) => boolean;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
      * See Tween.setRepeat for the rest.
      */
-    readonly isYoyo: typeof raw.wgf_tween_is_yoyo;
+    readonly isYoyo: (tween: Tween | 0) => boolean;
     /**
      * Pauses a tween where it is, or runs it again, or gets whether it is paused. Returns false
      * only for a handle that isn't a tween.
      */
-    readonly setPaused: typeof raw.wgf_tween_set_paused;
+    readonly setPaused: (tween: Tween | 0, paused: boolean) => boolean;
     /**
      * Pauses a tween where it is, or runs it again, or gets whether it is paused. Returns false
      * only for a handle that isn't a tween.
      */
-    readonly isPaused: typeof raw.wgf_tween_is_paused;
+    readonly isPaused: (tween: Tween | 0) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
      * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
      * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
      * handle that isn't a tween.
      */
-    readonly setSuspendable: typeof raw.wgf_tween_set_suspendable;
+    readonly setSuspendable: (tween: Tween | 0, suspendable: boolean) => boolean;
     /**
      * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
      * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
      * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
      * handle that isn't a tween.
      */
-    readonly isSuspendable: typeof raw.wgf_tween_is_suspendable;
+    readonly isSuspendable: (tween: Tween | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Ui
 /**
  * Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, bars,
  * modals (a pause menu, a question), and tiles (a level or an item to choose).
@@ -13642,7 +14127,7 @@ export declare const Ui: {
      * a game drawn into a target at a lower resolution, then onto the screen. A panel in the world
      * with a UI of its own is wgf_ui_begin_target's.
      */
-    readonly begin: typeof raw.wgf_ui_begin;
+    readonly begin: () => boolean;
     /**
      * Lays out, answers, and draws the frame's UI. Boxes left open are closed, and the call then
      * returns false (logged). Also returns false without a UI begun.
@@ -13652,7 +14137,7 @@ export declare const Ui: {
      * it, at one and a half times what it required. So a menu bigger than any before is missing for
      * one frame the first time it shows. Its focus, popups, and scrolling are retained.
      */
-    readonly end: typeof raw.wgf_ui_end;
+    readonly end: () => boolean;
     /**
      * Begins a UI of a render target's own (wgf_texture_create_target), drawn into it, as Godot's
      * SubViewport: a panel in the world, a terminal or a shop sign, shown on a sprite or a model
@@ -13677,7 +14162,7 @@ export declare const Ui: {
      * Returns false (logged) with a UI begun, outside a frame, inside another target, for a
      * texture that isn't a target, or out of memory.
      */
-    readonly beginTarget: typeof raw.wgf_ui_begin_target;
+    readonly beginTarget: (target: Texture | 0) => boolean;
     /**
      * Gives the next wgf_ui_begin_target the pointer, at (x, y) in the target's pixels: where the
      * player's pointer meets the quad that shows the target. Finding that is the game's, as in
@@ -13690,7 +14175,7 @@ export declare const Ui: {
      *
      * Returns false for a place that isn't finite.
      */
-    readonly setPointer: typeof raw.wgf_ui_set_pointer;
+    readonly setPointer: (x: number, y: number) => boolean;
     /**
      * Begins a grid, closed by wgf_ui_end_grid.
      *
@@ -13706,13 +14191,13 @@ export declare const Ui: {
      * - A child sized to grow doesn't grow in a grid: it assumes its smallest size.
      * - Columns past the 8th, and grids past the 16th in a frame, don't line up.
      */
-    readonly beginGrid: typeof raw.wgf_ui_begin_grid;
+    readonly beginGrid: (id: string | null, columns: number) => boolean;
     /**
      * Begins a grid, closed by wgf_ui_end_grid.
      *
      * See Ui.beginGrid for the rest.
      */
-    readonly endGrid: typeof raw.wgf_ui_end_grid;
+    readonly endGrid: () => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
@@ -13725,37 +14210,37 @@ export declare const Ui: {
      *
      * An end call returns false with nothing of its kind open.
      */
-    readonly beginBox: typeof raw.wgf_ui_begin_box;
+    readonly beginBox: (id: string | null, direction: UiDirection) => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
      * See Ui.beginBox for the rest.
      */
-    readonly endBox: typeof raw.wgf_ui_end_box;
+    readonly endBox: () => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
      * See Ui.beginBox for the rest.
      */
-    readonly beginPanel: typeof raw.wgf_ui_begin_panel;
+    readonly beginPanel: (id: string | null) => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
      * See Ui.beginBox for the rest.
      */
-    readonly endPanel: typeof raw.wgf_ui_end_panel;
+    readonly endPanel: () => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
      * See Ui.beginBox for the rest.
      */
-    readonly beginGroup: typeof raw.wgf_ui_begin_group;
+    readonly beginGroup: (id: string | null, title: string | null) => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
      * See Ui.beginBox for the rest.
      */
-    readonly endGroup: typeof raw.wgf_ui_end_group;
+    readonly endGroup: () => boolean;
     /**
      * Begins a scroll area, closed by wgf_ui_end_scroll.
      *
@@ -13786,13 +14271,13 @@ export declare const Ui: {
      *
      * Also returns false for no id, or a size below 0.
      */
-    readonly beginScroll: typeof raw.wgf_ui_begin_scroll;
+    readonly beginScroll: (id: string | null, width: number, height: number) => boolean;
     /**
      * Begins a scroll area, closed by wgf_ui_end_scroll.
      *
      * See Ui.beginScroll for the rest.
      */
-    readonly endScroll: typeof raw.wgf_ui_end_scroll;
+    readonly endScroll: () => boolean;
     /**
      * Sets or gets how far the scroll area or list `id` is scrolled, in logical pixels.
      *
@@ -13803,13 +14288,16 @@ export declare const Ui: {
      * The setter returns false for an id that isn't a scroll area or list laid out in the frame
      * before, or a value that isn't finite. These two work outside a begun UI too.
      */
-    readonly setScroll: typeof raw.wgf_ui_set_scroll;
+    readonly setScroll: (id: string | null, x: number, y: number) => boolean;
     /**
      * Sets or gets how far the scroll area or list `id` is scrolled, in logical pixels.
      *
      * See Ui.setScroll for the rest.
      */
-    readonly getScroll: typeof raw.wgf_ui_get_scroll;
+    readonly getScroll: {
+        <T extends number[] | Float32Array | Float64Array>(id: string | null, into: T): T;
+        (id: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Shows a text buffer's text (wgf_text_buffer.h), wrapped and scrolled: a chat, a log, credits,
      * help. Read-only.
@@ -13830,7 +14318,7 @@ export declare const Ui: {
      * A buffer that isn't READY doesn't show anything. Its lines are laid out from its second frame,
      * when its width is known. Returns false for no id, the text buffer 0, or a size below 0.
      */
-    readonly textView: typeof raw.wgf_ui_text_view;
+    readonly textView: (id: string | null, text: TextBuffer | 0, width: number, height: number, follow: boolean) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
@@ -13848,31 +14336,31 @@ export declare const Ui: {
      * Returns false after its first child, with none open, for a sizing or alignment that isn't
      * one, or a value below 0 (or above 1 for a percent).
      */
-    readonly setWidth: typeof raw.wgf_ui_set_width;
+    readonly setWidth: (sizing: UiSizing, value_: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
      * See Ui.setWidth for the rest.
      */
-    readonly setHeight: typeof raw.wgf_ui_set_height;
+    readonly setHeight: (sizing: UiSizing, value_: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
      * See Ui.setWidth for the rest.
      */
-    readonly setPadding: typeof raw.wgf_ui_set_padding;
+    readonly setPadding: (x: number, y: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
      * See Ui.setWidth for the rest.
      */
-    readonly setGap: typeof raw.wgf_ui_set_gap;
+    readonly setGap: (gap: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
      * See Ui.setWidth for the rest.
      */
-    readonly setAlign: typeof raw.wgf_ui_set_align;
+    readonly setAlign: (x: UiAlign, y: UiAlign) => boolean;
     /**
      * Sets whether the open box stretches its children across it (default: false), as a Unity
      * layout group that controls its children's size: a row's to its height, a column's to its
@@ -13885,7 +14373,7 @@ export declare const Ui: {
      *
      * Returns false after its first child, with none open, or for a grid.
      */
-    readonly setStretch: typeof raw.wgf_ui_set_stretch;
+    readonly setStretch: (stretch: boolean) => boolean;
     /**
      * Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
      * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
@@ -13905,7 +14393,7 @@ export declare const Ui: {
      * Returns false after its first child, with none open, for a scroll area or a modal, an
      * alignment that isn't one, or a place that isn't finite.
      */
-    readonly setPosition: typeof raw.wgf_ui_set_position;
+    readonly setPosition: (x: number, y: number, x_align: UiAlign, y_align: UiAlign) => boolean;
     /**
      * Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
      * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
@@ -13914,21 +14402,21 @@ export declare const Ui: {
      *
      * See Ui.setPosition for the rest.
      */
-    readonly setColor: typeof raw.wgf_ui_set_color;
+    readonly setColor: (color: raw.wgf_color_t) => boolean;
     /**
      * Shows text, in the style's font and text color, at `size` logical pixels. 0 or less uses
      * the style's text size. Each newline starts a line. Also returns false for no text.
      */
-    readonly label: typeof raw.wgf_ui_label;
+    readonly label: (text: string | null, size: number) => boolean;
     /**
      * Adds room along the open box's direction: `size` logical pixels, or 0 for the room left.
      */
-    readonly spacer: typeof raw.wgf_ui_spacer;
+    readonly spacer: (size: number) => boolean;
     /**
      * Draws a line across the open box, in the style's separator color and line width. It runs
      * along a column's width, or down a row's height.
      */
-    readonly separator: typeof raw.wgf_ui_separator;
+    readonly separator: () => boolean;
     /**
      * Shows a texture placed by the layout, `width` by `height` logical pixels.
      *
@@ -13939,13 +14427,13 @@ export declare const Ui: {
      * Here and in every widget that shows a texture (an icon, a tile, an image button, a skin),
      * a view (wgf_texture_create_view) shows one picture of an atlas.
      */
-    readonly image: typeof raw.wgf_ui_image;
+    readonly image: (texture: Texture | 0, width: number, height: number) => boolean;
     /**
      * Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).
      * Draw where wgf_ui_get_bounds reports it was laid out. Use it for what a widget doesn't draw. Also
      * returns false for no id, or a size below 0.
      */
-    readonly custom: typeof raw.wgf_ui_custom;
+    readonly custom: (id: string | null, width: number, height: number) => boolean;
     /**
      * Returns where the box, panel, group, widget, or custom room `id` was laid out, in the
      * screen's logical pixels.
@@ -13953,7 +14441,10 @@ export declare const Ui: {
      * x and y are its top left, and z and w its width and height. After wgf_ui_end it is this
      * frame's layout, and until then the frame before's. Returns all 0 for an id not laid out.
      */
-    readonly getBounds: typeof raw.wgf_ui_get_bounds;
+    readonly getBounds: {
+        <T extends number[] | Float32Array | Float64Array>(id: string | null, into: T): T;
+        (id: string | null, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Shows a button with `text`, and returns true in the frame it is activated. Also returns
      * false for no id.
@@ -13962,14 +14453,14 @@ export declare const Ui: {
      * as the text, and its width preserves its shape. With `text` NULL or "", it shows the icon
      * alone.
      */
-    readonly button: typeof raw.wgf_ui_button;
+    readonly button: (id: string | null, text: string | null) => boolean;
     /**
      * Shows a button with `text`, and returns true in the frame it is activated. Also returns
      * false for no id.
      *
      * See Ui.button for the rest.
      */
-    readonly iconButton: typeof raw.wgf_ui_icon_button;
+    readonly iconButton: (id: string | null, icon: Texture | 0, text: string | null) => boolean;
     /**
      * Shows a button that is its art, and returns true in the frame it is activated.
      *
@@ -13981,7 +14472,7 @@ export declare const Ui: {
      *
      * Also returns false for no id, or a handle that isn't a texture or an image.
      */
-    readonly imageButton: typeof raw.wgf_ui_image_button;
+    readonly imageButton: (id: string | null, normal: Texture | 0, pressed: Texture | 0, mask: Image | 0) => boolean;
     /**
      * Shows a toggle or a checkbox, and returns whether it is on.
      *
@@ -13991,13 +14482,13 @@ export declare const Ui: {
      * Each is turned by an activation. It returns `on` as given, or flipped in the frame it is
      * activated. It returns `on` as given when refused (no id).
      */
-    readonly toggle: typeof raw.wgf_ui_toggle;
+    readonly toggle: (id: string | null, text: string | null, on: boolean) => boolean;
     /**
      * Shows a toggle or a checkbox, and returns whether it is on.
      *
      * See Ui.toggle for the rest.
      */
-    readonly checkbox: typeof raw.wgf_ui_checkbox;
+    readonly checkbox: (id: string | null, text: string | null, on: boolean) => boolean;
     /**
      * Shows a slider for `value` between `min` and `max`, and returns the value.
      *
@@ -14012,7 +14503,7 @@ export declare const Ui: {
      * Returns the value as given (clamped to the range), or as moved. Returns the value as given
      * when refused: no id, `max` not above `min`, or either not finite.
      */
-    readonly slider: typeof raw.wgf_ui_slider;
+    readonly slider: (id: string | null, value_: number, min: number, max: number) => number;
     /**
      * Shows a number for `value` between `min` and `max`, and returns the value.
      *
@@ -14023,7 +14514,7 @@ export declare const Ui: {
      * Returns the value as given (clamped to the range), or as stepped. Returns the value as given
      * when refused: no id, `max` not above `min`, `step` not above 0, or any not finite.
      */
-    readonly number: typeof raw.wgf_ui_number;
+    readonly number: (id: string | null, value_: number, min: number, max: number, step: number) => number;
     /**
      * Shows tabs, a choice, or a combo among `labels`, and returns the one chosen.
      *
@@ -14039,19 +14530,19 @@ export declare const Ui: {
      * Returns `selected` as given (clamped to the labels), or as the user chose this frame. Returns
      * `selected` as given when refused: no id, or no labels.
      */
-    readonly tabs: typeof raw.wgf_ui_tabs;
+    readonly tabs: (id: string | null, labels: string | null, selected: number) => number;
     /**
      * Shows tabs, a choice, or a combo among `labels`, and returns the one chosen.
      *
      * See Ui.tabs for the rest.
      */
-    readonly choice: typeof raw.wgf_ui_choice;
+    readonly choice: (id: string | null, labels: string | null, selected: number) => number;
     /**
      * Shows tabs, a choice, or a combo among `labels`, and returns the one chosen.
      *
      * See Ui.tabs for the rest.
      */
-    readonly combo: typeof raw.wgf_ui_combo;
+    readonly combo: (id: string | null, labels: string | null, selected: number) => number;
     /**
      * Shows a tile, and returns true in the frame it is activated.
      *
@@ -14065,20 +14556,20 @@ export declare const Ui: {
      *
      * Also returns false for no id, or a handle that isn't a texture.
      */
-    readonly tile: typeof raw.wgf_ui_tile;
+    readonly tile: (id: string | null, picture: Texture | 0, text: string | null) => boolean;
     /**
      * Sets or gets whether the widgets given after it, until it is changed, are disabled.
      *
      * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
      * focused. Each UI begins without a disabled widget. Returns false without a UI begun.
      */
-    readonly setDisabled: typeof raw.wgf_ui_set_disabled;
+    readonly setDisabled: (disabled: boolean) => boolean;
     /**
      * Sets or gets whether the widgets given after it, until it is changed, are disabled.
      *
      * See Ui.setDisabled for the rest.
      */
-    readonly isDisabled: typeof raw.wgf_ui_is_disabled;
+    readonly isDisabled: () => boolean;
     /**
      * Returns whether the widget given just before it was activated this frame.
      *
@@ -14089,7 +14580,7 @@ export declare const Ui: {
      * Returns false for any other widget, without a widget before it in the frame, and outside a
      * begun UI.
      */
-    readonly isActivated: typeof raw.wgf_ui_is_activated;
+    readonly isActivated: () => boolean;
     /**
      * Shows a list of `items`, and returns the one chosen.
      *
@@ -14114,7 +14605,7 @@ export declare const Ui: {
      * Returns `selected` as given (clamped to the items), or as the user chose this frame. Returns
      * `selected` as given when refused: no id, or `rows` below 1.
      */
-    readonly list: typeof raw.wgf_ui_list;
+    readonly list: (id: string | null, items: string | null, selected: number, rows: number) => number;
     /**
      * Shows a text field: a line of text typed in, the text of a text buffer (wgf_text_buffer.h).
      * Returns true in the frame Enter is pressed in it.
@@ -14167,14 +14658,14 @@ export declare const Ui: {
      *
      * Also returns false when refused (no id, or the text buffer 0).
      */
-    readonly textField: typeof raw.wgf_ui_text_field;
+    readonly textField: (id: string | null, text: TextBuffer | 0, placeholder: string | null, max_length: number) => boolean;
     /**
      * Shows a text field: a line of text typed in, the text of a text buffer (wgf_text_buffer.h).
      * Returns true in the frame Enter is pressed in it.
      *
      * See Ui.textField for the rest.
      */
-    readonly passwordField: typeof raw.wgf_ui_password_field;
+    readonly passwordField: (id: string | null, text: TextBuffer | 0, placeholder: string | null, max_length: number) => boolean;
     /**
      * Sets or gets whether the text fields given after it, until it is changed, show their text
      * as refused.
@@ -14183,14 +14674,14 @@ export declare const Ui: {
      * drawn in the style's invalid color, and outlined in it. Each UI begins without an invalid
      * field. Returns false without a UI begun.
      */
-    readonly setInvalid: typeof raw.wgf_ui_set_invalid;
+    readonly setInvalid: (invalid: boolean) => boolean;
     /**
      * Sets or gets whether the text fields given after it, until it is changed, show their text
      * as refused.
      *
      * See Ui.setInvalid for the rest.
      */
-    readonly isInvalid: typeof raw.wgf_ui_is_invalid;
+    readonly isInvalid: () => boolean;
     /**
      * The popup layer: widgets drawn over every other widget, not clipped by any, and placed by the
      * layer.
@@ -14212,7 +14703,7 @@ export declare const Ui: {
      * Returns `selected` as given (clamped to the labels), or as chosen this frame. Returns
      * `selected` as given when refused: no id, or no labels.
      */
-    readonly dropdown: typeof raw.wgf_ui_dropdown;
+    readonly dropdown: (id: string | null, labels: string | null, selected: number) => number;
     /**
      * Begins a modal, closed by wgf_ui_end_modal: a panel at the screen's center, such as
      * "Quit? Yes / No".
@@ -14235,21 +14726,21 @@ export declare const Ui: {
      * game) doesn't close it again. Query it after wgf_ui_begin_modal, and stop giving the modal when
      * it is true.
      */
-    readonly beginModal: typeof raw.wgf_ui_begin_modal;
+    readonly beginModal: (id: string | null) => boolean;
     /**
      * Begins a modal, closed by wgf_ui_end_modal: a panel at the screen's center, such as
      * "Quit? Yes / No".
      *
      * See Ui.beginModal for the rest.
      */
-    readonly endModal: typeof raw.wgf_ui_end_modal;
+    readonly endModal: () => boolean;
     /**
      * Begins a modal, closed by wgf_ui_end_modal: a panel at the screen's center, such as
      * "Quit? Yes / No".
      *
      * See Ui.beginModal for the rest.
      */
-    readonly isModalCancelled: typeof raw.wgf_ui_is_modal_cancelled;
+    readonly isModalCancelled: () => boolean;
     /**
      * Shows `text` as a tooltip for the widget given just before it, a disabled one too.
      *
@@ -14261,7 +14752,7 @@ export declare const Ui: {
      *
      * Also returns false for no text, or no widget given before it in the frame.
      */
-    readonly tooltip: typeof raw.wgf_ui_tooltip;
+    readonly tooltip: (text: string | null) => boolean;
     /**
      * Sets or gets the whole UI's alpha (default: 1), kept until it is changed.
      *
@@ -14271,13 +14762,13 @@ export declare const Ui: {
      * The setter returns false for a value outside 0 to 1, or not finite. These two work outside a
      * begun UI too.
      */
-    readonly setAlpha: typeof raw.wgf_ui_set_alpha;
+    readonly setAlpha: (alpha: number) => boolean;
     /**
      * Sets or gets the whole UI's alpha (default: 1), kept until it is changed.
      *
      * See Ui.setAlpha for the rest.
      */
-    readonly getAlpha: typeof raw.wgf_ui_get_alpha;
+    readonly getAlpha: () => number;
     /**
      * Shows a progress bar for `value`, from 0 (empty) to 1 (full), such as how far a loading
      * screen's files have come (wgf_asset_task_get_progress).
@@ -14291,7 +14782,7 @@ export declare const Ui: {
      * - It only shows a value, so the pointer over it isn't the UI's.
      * - A value below 0 shows 0, above 1 shows 1, and NaN shows 0.
      */
-    readonly progress: typeof raw.wgf_ui_progress;
+    readonly progress: (value_: number) => boolean;
     /**
      * Sets or gets the focused widget.
      *
@@ -14303,45 +14794,45 @@ export declare const Ui: {
      * These two work outside a begun UI too. Each frame a UI ends, the focus is published as the
      * text probe "ui.focus" (wgf_probe.h), so an autopilot can expect which widget has it.
      */
-    readonly setFocus: typeof raw.wgf_ui_set_focus;
+    readonly setFocus: (id: string | null) => boolean;
     /**
      * Sets or gets the focused widget.
      *
      * See Ui.setFocus for the rest.
      */
-    readonly getFocus: typeof raw.wgf_ui_get_focus;
+    readonly getFocus: () => string;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
      */
-    readonly setStyleColor: typeof raw.wgf_ui_set_style_color;
+    readonly setStyleColor: (which: UiColor, color: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
      */
-    readonly getStyleColor: typeof raw.wgf_ui_get_style_color;
+    readonly getStyleColor: (which: UiColor) => raw.wgf_color_t;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
      */
-    readonly setStyleValue: typeof raw.wgf_ui_set_style_value;
+    readonly setStyleValue: (which: UiValue, value_: number) => boolean;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
      */
-    readonly getStyleValue: typeof raw.wgf_ui_get_style_value;
+    readonly getStyleValue: (which: UiValue) => number;
     /**
      * Sets or gets the style's font. Returns false for a handle that isn't a font (0 is allowed).
      */
-    readonly setStyleFont: typeof raw.wgf_ui_set_style_font;
+    readonly setStyleFont: (font: Font | 0) => boolean;
     /**
      * Sets or gets the style's font. Returns false for a handle that isn't a font (0 is allowed).
      */
-    readonly getStyleFont: typeof raw.wgf_ui_get_style_font;
+    readonly getStyleFont: () => Font;
     /**
      * Sets or gets the style's font. Returns false for a handle that isn't a font (0 is allowed).
      */
-    readonly resetStyle: typeof raw.wgf_ui_reset_style;
+    readonly resetStyle: () => void;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
@@ -14351,61 +14842,70 @@ export declare const Ui: {
      * - get_skin_borders returns its borders: x left, y top, z right, and w bottom.
      * - get_skin_tint returns its tint, or white for none.
      */
-    readonly setSkin: typeof raw.wgf_ui_set_skin;
+    readonly setSkin: (widget: UiWidget, part: UiPart, state: UiState, texture: Texture | 0, source_x: number, source_y: number, source_width: number, source_height: number) => boolean;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
      * See Ui.setSkin for the rest.
      */
-    readonly getSkin: typeof raw.wgf_ui_get_skin;
+    readonly getSkin: (widget: UiWidget, part: UiPart, state: UiState) => Texture;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
      * See Ui.setSkin for the rest.
      */
-    readonly getSkinSource: typeof raw.wgf_ui_get_skin_source;
+    readonly getSkinSource: {
+        <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, part: UiPart, state: UiState, into: T): T;
+        (widget: UiWidget, part: UiPart, state: UiState, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
      * See Ui.setSkin for the rest.
      */
-    readonly setSkinBorders: typeof raw.wgf_ui_set_skin_borders;
+    readonly setSkinBorders: (widget: UiWidget, part: UiPart, state: UiState, left: number, top: number, right: number, bottom: number) => boolean;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
      * See Ui.setSkin for the rest.
      */
-    readonly getSkinBorders: typeof raw.wgf_ui_get_skin_borders;
+    readonly getSkinBorders: {
+        <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, part: UiPart, state: UiState, into: T): T;
+        (widget: UiWidget, part: UiPart, state: UiState, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    };
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
      * See Ui.setSkin for the rest.
      */
-    readonly setSkinTint: typeof raw.wgf_ui_set_skin_tint;
+    readonly setSkinTint: (widget: UiWidget, part: UiPart, state: UiState, tint: raw.wgf_color_t) => boolean;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
      * See Ui.setSkin for the rest.
      */
-    readonly getSkinTint: typeof raw.wgf_ui_get_skin_tint;
+    readonly getSkinTint: (widget: UiWidget, part: UiPart, state: UiState) => raw.wgf_color_t;
     /**
      * Sets or gets how a skin's patches fill (default: STRETCHED). The setter also returns false
      * for a fill that isn't one.
      */
-    readonly setSkinPatch: typeof raw.wgf_ui_set_skin_patch;
+    readonly setSkinPatch: (widget: UiWidget, part: UiPart, state: UiState, patch: UiPatch) => boolean;
     /**
      * Sets or gets how a skin's patches fill (default: STRETCHED). The setter also returns false
      * for a fill that isn't one.
      */
-    readonly getSkinPatch: typeof raw.wgf_ui_get_skin_patch;
+    readonly getSkinPatch: (widget: UiWidget, part: UiPart, state: UiState) => UiPatch;
     /**
      * Sets or gets a widget's text offset in a state, in logical pixels (default: 0, 0).
      */
-    readonly setTextOffset: typeof raw.wgf_ui_set_text_offset;
+    readonly setTextOffset: (widget: UiWidget, state: UiState, x: number, y: number) => boolean;
     /**
      * Sets or gets a widget's text offset in a state, in logical pixels (default: 0, 0).
      */
-    readonly getTextOffset: typeof raw.wgf_ui_get_text_offset;
+    readonly getTextOffset: {
+        <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, state: UiState, into: T): T;
+        (widget: UiWidget, state: UiState, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets where a widget's text sits in its face, across and up and down (default:
      * CENTER, CENTER). START is left or top, and END right or bottom.
@@ -14420,36 +14920,36 @@ export declare const Ui: {
      *
      * The setter returns false for a widget or an alignment that isn't one.
      */
-    readonly setTextAlign: typeof raw.wgf_ui_set_text_align;
+    readonly setTextAlign: (widget: UiWidget, x: UiAlign, y: UiAlign) => boolean;
     /**
      * Sets or gets where a widget's text sits in its face, across and up and down (default:
      * CENTER, CENTER). START is left or top, and END right or bottom.
      *
      * See Ui.setTextAlign for the rest.
      */
-    readonly getTextAlignX: typeof raw.wgf_ui_get_text_align_x;
+    readonly getTextAlignX: (widget: UiWidget) => UiAlign;
     /**
      * Sets or gets where a widget's text sits in its face, across and up and down (default:
      * CENTER, CENTER). START is left or top, and END right or bottom.
      *
      * See Ui.setTextAlign for the rest.
      */
-    readonly getTextAlignY: typeof raw.wgf_ui_get_text_align_y;
+    readonly getTextAlignY: (widget: UiWidget) => UiAlign;
     /**
      * Sets or gets how a progress bar's or a slider's fill is drawn, and which end it fills from
      * (default: stretched, from the left). Returns false for a widget other than those two.
      */
-    readonly setFill: typeof raw.wgf_ui_set_fill;
+    readonly setFill: (widget: UiWidget, fill: UiFill, from: UiFrom) => boolean;
     /**
      * Sets or gets how a progress bar's or a slider's fill is drawn, and which end it fills from
      * (default: stretched, from the left). Returns false for a widget other than those two.
      */
-    readonly getFill: typeof raw.wgf_ui_get_fill;
+    readonly getFill: (widget: UiWidget) => UiFill;
     /**
      * Sets or gets how a progress bar's or a slider's fill is drawn, and which end it fills from
      * (default: stretched, from the left). Returns false for a widget other than those two.
      */
-    readonly getFillFrom: typeof raw.wgf_ui_get_fill_from;
+    readonly getFillFrom: (widget: UiWidget) => UiFrom;
     /**
      * Sets or gets a part drawn from your game's art, by its color. It is a short form of
      * wgf_ui_set_skin for a part's base.
@@ -14464,14 +14964,14 @@ export declare const Ui: {
      * Returns false for a part that isn't one of these, a handle that isn't a texture, or a border
      * below 0 or not finite.
      */
-    readonly setStyleTexture: typeof raw.wgf_ui_set_style_texture;
+    readonly setStyleTexture: (which: UiColor, texture: Texture | 0, left: number, top: number, right: number, bottom: number) => boolean;
     /**
      * Sets or gets a part drawn from your game's art, by its color. It is a short form of
      * wgf_ui_set_skin for a part's base.
      *
      * See Ui.setStyleTexture for the rest.
      */
-    readonly getStyleTexture: typeof raw.wgf_ui_get_style_texture;
+    readonly getStyleTexture: (which: UiColor) => Texture;
     /**
      * Sets or gets the font that RCSS's `font-family: <family>` means in every document.
      *
@@ -14479,13 +14979,13 @@ export declare const Ui: {
      * font. The UI retains a reference to `font`. Returns false for no family, or a handle that
      * isn't a font.
      */
-    readonly setDocumentFont: typeof raw.wgf_ui_set_document_font;
+    readonly setDocumentFont: (family: string | null, font: Font | 0) => boolean;
     /**
      * Sets or gets the font that RCSS's `font-family: <family>` means in every document.
      *
      * See Ui.setDocumentFont for the rest.
      */
-    readonly getDocumentFont: typeof raw.wgf_ui_get_document_font;
+    readonly getDocumentFont: (family: string | null) => Font;
     /**
      * Sets or gets one of a family's own faces.
      *
@@ -14503,13 +15003,13 @@ export declare const Ui: {
      *
      * Returns false for no family, a weight outside 1 to 1000, or a handle that isn't a font.
      */
-    readonly setDocumentFontFace: typeof raw.wgf_ui_set_document_font_face;
+    readonly setDocumentFontFace: (family: string | null, weight: number, italic: boolean, font: Font | 0) => boolean;
     /**
      * Sets or gets one of a family's own faces.
      *
      * See Ui.setDocumentFontFace for the rest.
      */
-    readonly getDocumentFontFace: typeof raw.wgf_ui_get_document_font_face;
+    readonly getDocumentFontFace: (family: string | null, weight: number, italic: boolean) => Font;
     /**
      * Works, lays out, and draws the shown documents, here in the frame callback.
      *
@@ -14519,8 +15019,10 @@ export declare const Ui: {
      *
      * Returns false outside a frame (logged), or before any document was created.
      */
-    readonly drawDocuments: typeof raw.wgf_ui_draw_documents;
+    readonly drawDocuments: () => boolean;
 };
+
+// type Vehicle
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Vehicle = raw.wgf_actor_t;
 export declare const Vehicle: {
@@ -14529,19 +15031,19 @@ export declare const Vehicle: {
      * first. The setter returns false for an odd count, more than 8, or a wheel that isn't an
      * actor under it.
      */
-    readonly setWheels: typeof raw.wgf_vehicle_set_wheels;
+    readonly setWheels: (actor: Actor | 0, wheels: readonly Actor[] | Uint32Array | null) => boolean;
     /**
      * Sets or gets the vehicle's wheels: 2 to 8 actors under it, in left and right pairs, front
      * first. The setter returns false for an odd count, more than 8, or a wheel that isn't an
      * actor under it.
      */
-    readonly getWheelCount: typeof raw.wgf_vehicle_get_wheel_count;
+    readonly getWheelCount: (actor: Actor | 0) => number;
     /**
      * Sets or gets the vehicle's wheels: 2 to 8 actors under it, in left and right pairs, front
      * first. The setter returns false for an odd count, more than 8, or a wheel that isn't an
      * actor under it.
      */
-    readonly getWheel: typeof raw.wgf_vehicle_get_wheel;
+    readonly getWheel: (actor: Actor | 0, index: number) => Actor;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
@@ -14551,35 +15053,35 @@ export declare const Vehicle: {
      * - set_steering: how far the front pair steers, in radians.
      * - set_grip: the tires' grip. 1 is a road tire's, and more grips harder.
      */
-    readonly setWheelSize: typeof raw.wgf_vehicle_set_wheel_size;
+    readonly setWheelSize: (actor: Actor | 0, radius: number, width: number) => boolean;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
      * See Vehicle.setWheelSize for the rest.
      */
-    readonly setSuspension: typeof raw.wgf_vehicle_set_suspension;
+    readonly setSuspension: (actor: Actor | 0, travel: number, stiffness: number, damping: number) => boolean;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
      * See Vehicle.setWheelSize for the rest.
      */
-    readonly setSteering: typeof raw.wgf_vehicle_set_steering;
+    readonly setSteering: (actor: Actor | 0, radians: number) => boolean;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
      * See Vehicle.setWheelSize for the rest.
      */
-    readonly setGrip: typeof raw.wgf_vehicle_set_grip;
+    readonly setGrip: (actor: Actor | 0, grip: number) => boolean;
     /**
      * Sets or gets each axle's anti-roll bar stiffness, in N/m (default: 0, none). The stiffer it
      * is, the less the vehicle leans in a corner. A change takes effect at once.
      */
-    readonly setAntiRoll: typeof raw.wgf_vehicle_set_anti_roll;
+    readonly setAntiRoll: (actor: Actor | 0, stiffness: number) => boolean;
     /**
      * Sets or gets each axle's anti-roll bar stiffness, in N/m (default: 0, none). The stiffer it
      * is, the less the vehicle leans in a corner. A change takes effect at once.
      */
-    readonly getAntiRoll: typeof raw.wgf_vehicle_get_anti_roll;
+    readonly getAntiRoll: (actor: Actor | 0) => number;
     /**
      * Returns the settings as set.
      *
@@ -14588,25 +15090,31 @@ export declare const Vehicle: {
      * - get_steering: radians.
      * - get_grip: the grip.
      */
-    readonly getWheelSize: typeof raw.wgf_vehicle_get_wheel_size;
+    readonly getWheelSize: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the settings as set.
      *
      * See Vehicle.getWheelSize for the rest.
      */
-    readonly getSuspension: typeof raw.wgf_vehicle_get_suspension;
+    readonly getSuspension: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Returns the settings as set.
      *
      * See Vehicle.getWheelSize for the rest.
      */
-    readonly getSteering: typeof raw.wgf_vehicle_get_steering;
+    readonly getSteering: (actor: Actor | 0) => number;
     /**
      * Returns the settings as set.
      *
      * See Vehicle.getWheelSize for the rest.
      */
-    readonly getGrip: typeof raw.wgf_vehicle_get_grip;
+    readonly getGrip: (actor: Actor | 0) => number;
     /**
      * Sets the engine, the gearbox, and the drive.
      *
@@ -14615,19 +15123,19 @@ export declare const Vehicle: {
      *   example, 3.2 down to 0.9.
      * - set_drive: which axles the engine drives.
      */
-    readonly setEngine: typeof raw.wgf_vehicle_set_engine;
+    readonly setEngine: (actor: Actor | 0, torque: number, max_rpm: number) => boolean;
     /**
      * Sets the engine, the gearbox, and the drive.
      *
      * See Vehicle.setEngine for the rest.
      */
-    readonly setGears: typeof raw.wgf_vehicle_set_gears;
+    readonly setGears: (actor: Actor | 0, ratios: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Sets the engine, the gearbox, and the drive.
      *
      * See Vehicle.setEngine for the rest.
      */
-    readonly setDrive: typeof raw.wgf_vehicle_set_drive;
+    readonly setDrive: (actor: Actor | 0, drive: VehicleDrive) => boolean;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
@@ -14636,25 +15144,28 @@ export declare const Vehicle: {
      * - get_gear_ratio: ratio `index`, or 0 for one the gearbox doesn't have.
      * - get_drive: the drive.
      */
-    readonly getEngine: typeof raw.wgf_vehicle_get_engine;
+    readonly getEngine: {
+        <T extends number[] | Float32Array | Float64Array>(actor: Actor | 0, into: T): T;
+        (actor: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Returns the engine, gearbox, and drive as set.
      *
      * See Vehicle.getEngine for the rest.
      */
-    readonly getGearCount: typeof raw.wgf_vehicle_get_gear_count;
+    readonly getGearCount: (actor: Actor | 0) => number;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
      * See Vehicle.getEngine for the rest.
      */
-    readonly getGearRatio: typeof raw.wgf_vehicle_get_gear_ratio;
+    readonly getGearRatio: (actor: Actor | 0, index: number) => number;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
      * See Vehicle.getEngine for the rest.
      */
-    readonly getDrive: typeof raw.wgf_vehicle_get_drive;
+    readonly getDrive: (actor: Actor | 0) => VehicleDrive;
     /**
      * Sets the driver's intent, which persists until it is set again. Set it each tick from the input
      * (wgf_action.h). Each value is clamped.
@@ -14664,7 +15175,7 @@ export declare const Vehicle: {
      * - `steer`: -1 (full left) to 1 (full right).
      * - `hand_brake`: the hand brake, on the rear wheels.
      */
-    readonly setInput: typeof raw.wgf_vehicle_set_input;
+    readonly setInput: (actor: Actor | 0, throttle: number, brake: number, steer: number, hand_brake: boolean) => boolean;
     /**
      * Returns how the vehicle is going.
      *
@@ -14682,34 +15193,36 @@ export declare const Vehicle: {
      *   smoke shows above about 1.5.
      * - It is 0 for a wheel the vehicle doesn't have, or a wheel in the air.
      */
-    readonly getSpeed: typeof raw.wgf_vehicle_get_speed;
+    readonly getSpeed: (actor: Actor | 0) => number;
     /**
      * Returns how the vehicle is going.
      *
      * See Vehicle.getSpeed for the rest.
      */
-    readonly getRpm: typeof raw.wgf_vehicle_get_rpm;
+    readonly getRpm: (actor: Actor | 0) => number;
     /**
      * Returns how the vehicle is going.
      *
      * See Vehicle.getSpeed for the rest.
      */
-    readonly getGear: typeof raw.wgf_vehicle_get_gear;
+    readonly getGear: (actor: Actor | 0) => number;
     /**
      * Returns how the vehicle is going.
      *
      * See Vehicle.getSpeed for the rest.
      */
-    readonly getWheelSlip: typeof raw.wgf_vehicle_get_wheel_slip;
+    readonly getWheelSlip: (actor: Actor | 0, index: number) => number;
     /**
      * Puts the vehicle at rest where it is. Its velocity, spin, wheels, engine, and gearbox are
      * stopped, and its intent is cleared. To put a car back on the grid, set its transform, then
      * reset it.
      */
-    readonly reset: typeof raw.wgf_vehicle_reset;
+    readonly reset: (actor: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Version
 /**
  * The version: libwgf's own, as text and as numbers.
  */
@@ -14717,27 +15230,29 @@ export declare const Version: {
     /**
      * Returns the libwgf version as "MAJOR.MINOR.PATCH", taken from the repo's VERSION file.
      */
-    readonly get: typeof raw.wgf_version_get;
+    readonly get: () => string;
     /**
      * Returns one part of the libwgf version as a number.
      *
      * A binding checks these numbers at start against the version it was built for. It refuses
      * a library of another major or minor version. A different patch number is compatible.
      */
-    readonly getMajor: typeof raw.wgf_version_get_major;
+    readonly getMajor: () => number;
     /**
      * Returns one part of the libwgf version as a number.
      *
      * See Version.getMajor for the rest.
      */
-    readonly getMinor: typeof raw.wgf_version_get_minor;
+    readonly getMinor: () => number;
     /**
      * Returns one part of the libwgf version as a number.
      *
      * See Version.getMajor for the rest.
      */
-    readonly getPatch: typeof raw.wgf_version_get_patch;
+    readonly getPatch: () => number;
 };
+
+// type Voice
 /** A handle of kind wgf_voice_t: the raw binding's branded type. */
 export type Voice = raw.wgf_voice_t;
 /**
@@ -14799,12 +15314,12 @@ export declare const Voice: {
      *
      * Returns 0 for a handle that isn't a sound, or if there isn't room for another voice.
      */
-    readonly create: typeof raw.wgf_voice_create;
+    readonly create: (sound: Sound | 0) => Voice;
     /**
      * Destroys `voice` at once, letting go of its sound. Doesn't do anything for a handle that isn't
      * a voice.
      */
-    readonly destroy: typeof raw.wgf_voice_destroy;
+    readonly destroy: (voice: Voice | 0) => void;
     /**
      * Sets the sound the voice plays instead (0 for none), preserving its state.
      *
@@ -14818,13 +15333,13 @@ export declare const Voice: {
      * Returns false for a handle that isn't a voice, a `sound` that isn't a sound, or a pushed
      * voice (see wgf_voice_create_pushed).
      */
-    readonly setSound: typeof raw.wgf_voice_set_sound;
+    readonly setSound: (voice: Voice | 0, sound: Sound | 0) => boolean;
     /**
      * Returns the voice's sound. The voice retains the reference, so don't release what this
      * returns: that would release the voice's own. Returns 0 for none, and for a handle that
      * isn't a voice.
      */
-    readonly getSound: typeof raw.wgf_voice_get_sound;
+    readonly getSound: (voice: Voice | 0) => Sound;
     /**
      * Plays the voice from the start (the end, with a negative pitch), from any state: PLAYING.
      *
@@ -14833,25 +15348,25 @@ export declare const Voice: {
      * - a voice whose sound FAILED
      * - a streamed sound that another voice is playing or holding paused (one voice at a time)
      */
-    readonly play: typeof raw.wgf_voice_play;
+    readonly play: (voice: Voice | 0) => boolean;
     /**
      * Pauses a PLAYING voice, holding it where it is: PAUSED. Returns false in any other state.
      */
-    readonly pause: typeof raw.wgf_voice_pause;
+    readonly pause: (voice: Voice | 0) => boolean;
     /**
      * Resumes a PAUSED voice: PLAYING. Returns false in any other state.
      */
-    readonly resume: typeof raw.wgf_voice_resume;
+    readonly resume: (voice: Voice | 0) => boolean;
     /**
      * Stops the voice from any state, rewound to the start: STOPPED. Returns false only for a
      * handle that isn't a voice.
      */
-    readonly stop: typeof raw.wgf_voice_stop;
+    readonly stop: (voice: Voice | 0) => boolean;
     /**
      * Returns the voice's state: STOPPED, PLAYING, PAUSED, or COMPLETE. Returns STOPPED for a
      * handle that isn't a voice.
      */
-    readonly getState: typeof raw.wgf_voice_get_state;
+    readonly getState: (voice: Voice | 0) => PlayState;
     /**
      * Sets or gets whether the voice loops.
      *
@@ -14859,13 +15374,13 @@ export declare const Voice: {
      * pitch, it goes from the start back to the end. Turning looping on while COMPLETE leaves the
      * voice COMPLETE until the next play. Returns false only for a handle that isn't a voice.
      */
-    readonly setLoop: typeof raw.wgf_voice_set_loop;
+    readonly setLoop: (voice: Voice | 0, loop: boolean) => boolean;
     /**
      * Sets or gets whether the voice loops.
      *
      * See Voice.setLoop for the rest.
      */
-    readonly isLoop: typeof raw.wgf_voice_is_loop;
+    readonly isLoop: (voice: Voice | 0) => boolean;
     /**
      * Sets or gets the voice's volume.
      *
@@ -14875,13 +15390,13 @@ export declare const Voice: {
      *
      * Returns false for a negative or non-finite volume.
      */
-    readonly setVolume: typeof raw.wgf_voice_set_volume;
+    readonly setVolume: (voice: Voice | 0, volume: number) => boolean;
     /**
      * Sets or gets the voice's volume.
      *
      * See Voice.setVolume for the rest.
      */
-    readonly getVolume: typeof raw.wgf_voice_get_volume;
+    readonly getVolume: (voice: Voice | 0) => number;
     /**
      * Sets or gets the voice's pitch: its speed and tone together, clamped to [-16, 16].
      *
@@ -14893,13 +15408,13 @@ export declare const Voice: {
      * Returns false for a non-finite pitch. Also returns false for a negative pitch on a streamed
      * sound (its decoders run forwards only) or on a pushed voice.
      */
-    readonly setPitch: typeof raw.wgf_voice_set_pitch;
+    readonly setPitch: (voice: Voice | 0, pitch: number) => boolean;
     /**
      * Sets or gets the voice's pitch: its speed and tone together, clamped to [-16, 16].
      *
      * See Voice.setPitch for the rest.
      */
-    readonly getPitch: typeof raw.wgf_voice_get_pitch;
+    readonly getPitch: (voice: Voice | 0) => number;
     /**
      * Sets or gets the voice's pan, its balance, clamped to [-1, 1] (default: 0).
      *
@@ -14910,13 +15425,13 @@ export declare const Voice: {
      *
      * Returns false for a non-finite pan.
      */
-    readonly setPan: typeof raw.wgf_voice_set_pan;
+    readonly setPan: (voice: Voice | 0, pan: number) => boolean;
     /**
      * Sets or gets the voice's pan, its balance, clamped to [-1, 1] (default: 0).
      *
      * See Voice.setPan for the rest.
      */
-    readonly getPan: typeof raw.wgf_voice_get_pan;
+    readonly getPan: (voice: Voice | 0) => number;
     /**
      * Sets or gets the bus the voice is heard through (wgf_bus.h).
      *
@@ -14924,25 +15439,25 @@ export declare const Voice: {
      * play (wgf_sound_play) is on its sound's bus instead. Returns false for a handle that isn't a
      * voice, or a bus that isn't one.
      */
-    readonly setSuspendable: typeof raw.wgf_voice_set_suspendable;
+    readonly setSuspendable: (voice: Voice | 0, suspendable: boolean) => boolean;
     /**
      * Sets or gets the bus the voice is heard through (wgf_bus.h).
      *
      * See Voice.setSuspendable for the rest.
      */
-    readonly isSuspendable: typeof raw.wgf_voice_is_suspendable;
+    readonly isSuspendable: (voice: Voice | 0) => boolean;
     /**
      * Sets or gets the bus the voice is heard through (wgf_bus.h).
      *
      * See Voice.setSuspendable for the rest.
      */
-    readonly setBus: typeof raw.wgf_voice_set_bus;
+    readonly setBus: (voice: Voice | 0, bus: Bus | 0) => boolean;
     /**
      * Sets or gets the bus the voice is heard through (wgf_bus.h).
      *
      * See Voice.setSuspendable for the rest.
      */
-    readonly getBus: typeof raw.wgf_voice_get_bus;
+    readonly getBus: (voice: Voice | 0) => Bus;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
@@ -14958,37 +15473,43 @@ export declare const Voice: {
      * Returns false only for a handle that isn't a voice. Also, set_place returns false for a
      * non-finite place, and set_range for a near below 0 or a far not above the near.
      */
-    readonly setSpatial: typeof raw.wgf_voice_set_spatial;
+    readonly setSpatial: (voice: Voice | 0, spatial: boolean) => boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
      * See Voice.setSpatial for the rest.
      */
-    readonly isSpatial: typeof raw.wgf_voice_is_spatial;
+    readonly isSpatial: (voice: Voice | 0) => boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
      * See Voice.setSpatial for the rest.
      */
-    readonly setPlace: typeof raw.wgf_voice_set_place;
+    readonly setPlace: (voice: Voice | 0, x: number, y: number, z: number) => boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
      * See Voice.setSpatial for the rest.
      */
-    readonly getPlace: typeof raw.wgf_voice_get_place;
+    readonly getPlace: {
+        <T extends number[] | Float32Array | Float64Array>(voice: Voice | 0, into: T): T;
+        (voice: Voice | 0, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    };
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
      * See Voice.setSpatial for the rest.
      */
-    readonly setRange: typeof raw.wgf_voice_set_range;
+    readonly setRange: (voice: Voice | 0, near_distance: number, far_distance: number) => boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
      * See Voice.setSpatial for the rest.
      */
-    readonly getRange: typeof raw.wgf_voice_get_range;
+    readonly getRange: {
+        <T extends number[] | Float32Array | Float64Array>(voice: Voice | 0, into: T): T;
+        (voice: Voice | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets where the voice is, in seconds from the sound's start, in any state.
      *
@@ -15005,13 +15526,13 @@ export declare const Voice: {
      * Setting returns false for a non-finite position, for any position while the sound isn't
      * READY, and for any on a pushed voice. Getting returns 0 for a handle that isn't a voice.
      */
-    readonly setPosition: typeof raw.wgf_voice_set_position;
+    readonly setPosition: (voice: Voice | 0, seconds: number) => boolean;
     /**
      * Sets or gets where the voice is, in seconds from the sound's start, in any state.
      *
      * See Voice.setPosition for the rest.
      */
-    readonly getPosition: typeof raw.wgf_voice_get_position;
+    readonly getPosition: (voice: Voice | 0) => number;
     /**
      * Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
      * sound. Pass "" for the whole sound again.
@@ -15027,12 +15548,12 @@ export declare const Voice: {
      * Returns false for a name the sound doesn't have a segment of (a streamed sound doesn't
      * have any), NULL, a pushed voice, or a handle that isn't a voice.
      */
-    readonly setSegment: typeof raw.wgf_voice_set_segment;
+    readonly setSegment: (voice: Voice | 0, name: string | null) => boolean;
     /**
      * Returns the name of the voice's segment. Returns "" for none, and for a handle that isn't a
      * voice. The string is valid while the voice plays that segment of that sound.
      */
-    readonly getSegment: typeof raw.wgf_voice_get_segment;
+    readonly getSegment: (voice: Voice | 0) => string;
     /**
      * Creates a pushed voice, STOPPED, with its queue empty, at volume 1, pitch 1, and pan 0.
      *
@@ -15046,7 +15567,7 @@ export declare const Voice: {
      * - a capacity outside 1 to 1048576
      * - no room for another voice
      */
-    readonly createPushed: typeof raw.wgf_voice_create_pushed;
+    readonly createPushed: (sample_rate: number, channels: number, capacity: number) => Voice;
     /**
      * Queues `count` samples from `samples`, as many frames as there is room for.
      *
@@ -15055,33 +15576,35 @@ export declare const Voice: {
      * Returns how many frames it accepted. Returns 0 for a voice that isn't a pushed one, or a count
      * below 0 or not a whole number of frames.
      */
-    readonly push: typeof raw.wgf_voice_push;
+    readonly push: (voice: Voice | 0, samples: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
      * Queues 16-bit samples, as wgf_voice_push does: -32768 to 32767 (clamped), one to an int.
      *
      * Returns how many frames it accepted.
      */
-    readonly pushInt16: typeof raw.wgf_voice_push_int16;
+    readonly pushInt16: (voice: Voice | 0, samples: readonly number[] | Int32Array | null) => number;
     /**
      * Returns the frames the queue has room for now (get_room), and the frames queued and not yet
      * played (get_queued). Each returns 0 for a voice that isn't a pushed one.
      */
-    readonly getRoom: typeof raw.wgf_voice_get_room;
+    readonly getRoom: (voice: Voice | 0) => number;
     /**
      * Returns the frames the queue has room for now (get_room), and the frames queued and not yet
      * played (get_queued). Each returns 0 for a voice that isn't a pushed one.
      */
-    readonly getQueued: typeof raw.wgf_voice_get_queued;
+    readonly getQueued: (voice: Voice | 0) => number;
     /**
      * Returns how many times the queue ran out while the voice played, after having had samples.
      * Each is a gap in the sound.
      *
      * Returns 0 for a voice that isn't a pushed one.
      */
-    readonly getUnderruns: typeof raw.wgf_voice_get_underruns;
+    readonly getUnderruns: (voice: Voice | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+
+// type Window
 /**
  * The application's window: its size, fullscreen, and the insets a phone's notch covers. On the web
  * it is the page's canvas, laid out by the page.
@@ -15096,13 +15619,13 @@ export declare const Window: {
      *
      * Natively it is the window's title bar. On the web it is the page's title. NULL counts as "".
      */
-    readonly setTitle: typeof raw.wgf_window_set_title;
+    readonly setTitle: (title: string | null) => void;
     /**
      * Sets or gets the window's title (default: "libwgf").
      *
      * See Window.setTitle for the rest.
      */
-    readonly getTitle: typeof raw.wgf_window_get_title;
+    readonly getTitle: () => string;
     /**
      * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
      *
@@ -15118,19 +15641,19 @@ export declare const Window: {
      * whatever size the window is. Natively, it also opens the window at that size when this size
      * isn't set.
      */
-    readonly setSize: typeof raw.wgf_window_set_size;
+    readonly setSize: (width: number, height: number) => boolean;
     /**
      * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
      *
      * See Window.setSize for the rest.
      */
-    readonly getWidth: typeof raw.wgf_window_get_width;
+    readonly getWidth: () => number;
     /**
      * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
      *
      * See Window.setSize for the rest.
      */
-    readonly getHeight: typeof raw.wgf_window_get_height;
+    readonly getHeight: () => number;
     /**
      * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
@@ -15156,20 +15679,20 @@ export declare const Window: {
      *
      * The call is named request_ because the platform may refuse it, as every such call is.
      */
-    readonly requestFullscreen: typeof raw.wgf_window_request_fullscreen;
+    readonly requestFullscreen: (fullscreen: boolean) => boolean;
     /**
      * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
      * See Window.requestFullscreen for the rest.
      */
-    readonly isFullscreen: typeof raw.wgf_window_is_fullscreen;
+    readonly isFullscreen: () => boolean;
     /**
      * Returns whether the window can fill the screen at all.
      *
      * It is true on the desktop and Android. On the web it is what the browser reports: false in a frame that
      * doesn't allow it. Ask before offering a fullscreen key.
      */
-    readonly canFullscreen: typeof raw.wgf_window_can_fullscreen;
+    readonly canFullscreen: () => boolean;
     /**
      * Sets or gets where the window is: its top-left in the desktop's coordinates.
      *
@@ -15177,19 +15700,19 @@ export declare const Window: {
      * returns false, and getting returns 0, where applications don't place their windows: the web, and
      * a Wayland desktop, whose compositor places them.
      */
-    readonly setPosition: typeof raw.wgf_window_set_position;
+    readonly setPosition: (x: number, y: number) => boolean;
     /**
      * Sets or gets where the window is: its top-left in the desktop's coordinates.
      *
      * See Window.setPosition for the rest.
      */
-    readonly getX: typeof raw.wgf_window_get_x;
+    readonly getX: () => number;
     /**
      * Sets or gets where the window is: its top-left in the desktop's coordinates.
      *
      * See Window.setPosition for the rest.
      */
-    readonly getY: typeof raw.wgf_window_get_y;
+    readonly getY: () => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
@@ -15201,100 +15724,100 @@ export declare const Window: {
      *
      * These work only once the window is open.
      */
-    readonly getMonitorCount: typeof raw.wgf_window_get_monitor_count;
+    readonly getMonitorCount: () => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly setMonitor: typeof raw.wgf_window_set_monitor;
+    readonly setMonitor: (monitor: number) => boolean;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly getMonitor: typeof raw.wgf_window_get_monitor;
+    readonly getMonitor: () => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly getMonitorWidth: typeof raw.wgf_window_get_monitor_width;
+    readonly getMonitorWidth: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly getMonitorHeight: typeof raw.wgf_window_get_monitor_height;
+    readonly getMonitorHeight: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly getMonitorX: typeof raw.wgf_window_get_monitor_x;
+    readonly getMonitorX: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly getMonitorY: typeof raw.wgf_window_get_monitor_y;
+    readonly getMonitorY: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
      * See Window.getMonitorCount for the rest.
      */
-    readonly getMonitorName: typeof raw.wgf_window_get_monitor_name;
+    readonly getMonitorName: (monitor: number) => string;
     /**
      * Sets or gets whether the window is shown or hidden (default: shown).
      *
      * The application runs either way. Hiding the window at open, then showing it once loaded, avoids
      * showing an empty window.
      */
-    readonly setVisible: typeof raw.wgf_window_set_visible;
+    readonly setVisible: (visible: boolean) => void;
     /**
      * Sets or gets whether the window is shown or hidden (default: shown).
      *
      * See Window.setVisible for the rest.
      */
-    readonly isVisible: typeof raw.wgf_window_is_visible;
+    readonly isVisible: () => boolean;
     /**
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
      * These are for the desktop only. The web ignores them.
      */
-    readonly setResizable: typeof raw.wgf_window_set_resizable;
+    readonly setResizable: (resizable: boolean) => void;
     /**
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
      * See Window.setResizable for the rest.
      */
-    readonly isResizable: typeof raw.wgf_window_is_resizable;
+    readonly isResizable: () => boolean;
     /**
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
      * See Window.setResizable for the rest.
      */
-    readonly setDecorated: typeof raw.wgf_window_set_decorated;
+    readonly setDecorated: (decorated: boolean) => void;
     /**
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
      * See Window.setResizable for the rest.
      */
-    readonly isDecorated: typeof raw.wgf_window_is_decorated;
+    readonly isDecorated: () => boolean;
     /**
      * Returns whether the window has the keyboard. A game that wants to pause on losing it does so
      * itself (wgf_loop_set_time_scale).
      */
-    readonly isFocused: typeof raw.wgf_window_is_focused;
+    readonly isFocused: () => boolean;
     /**
      * Returns whether the window's size (wgf_window_get_width, _height) differs from its size as
      * the last frame ended. It is true for that one frame.
      */
-    readonly isResized: typeof raw.wgf_window_is_resized;
+    readonly isResized: () => boolean;
     /**
      * Sets the window's icon (on the web, the page's) from RGBA pixels, `width` by `height`.
      *
@@ -15303,7 +15826,7 @@ export declare const Window: {
      * Returns false for no pixels, a width or height of 0 or over 1024, or a byte count that
      * doesn't fit them.
      */
-    readonly setIcon: typeof raw.wgf_window_set_icon;
+    readonly setIcon: (rgba: Uint8Array | ArrayBuffer | null, width: number, height: number) => boolean;
     /**
      * Sets or gets the options fixed when the window opens (default: WGF_WINDOW_FLAG_NONE).
      *
@@ -15321,40 +15844,40 @@ export declare const Window: {
      * Returns false, without changing anything, once the window has opened (logged), or for a bit that
      * isn't a flag.
      */
-    readonly setFlags: typeof raw.wgf_window_set_flags;
+    readonly setFlags: (flags: number) => boolean;
     /**
      * Sets or gets the options fixed when the window opens (default: WGF_WINDOW_FLAG_NONE).
      *
      * See Window.setFlags for the rest.
      */
-    readonly getFlags: typeof raw.wgf_window_get_flags;
+    readonly getFlags: () => number;
     /**
      * Returns each open flag's answer: transparent, drawing at full density, in step with the
      * display, and MSAA requested.
      */
-    readonly isTransparent: typeof raw.wgf_window_is_transparent;
+    readonly isTransparent: () => boolean;
     /**
      * Returns each open flag's answer: transparent, drawing at full density, in step with the
      * display, and MSAA requested.
      */
-    readonly isHighDpi: typeof raw.wgf_window_is_high_dpi;
+    readonly isHighDpi: () => boolean;
     /**
      * Returns each open flag's answer: transparent, drawing at full density, in step with the
      * display, and MSAA requested.
      */
-    readonly isVsync: typeof raw.wgf_window_is_vsync;
+    readonly isVsync: () => boolean;
     /**
      * Returns each open flag's answer: transparent, drawing at full density, in step with the
      * display, and MSAA requested.
      */
-    readonly isMsaa: typeof raw.wgf_window_is_msaa;
+    readonly isMsaa: () => boolean;
     /**
      * Returns how many samples a pixel the window draws with: 1 without MSAA.
      *
      * Before the window opens, it is what was requested (4 with WGF_WINDOW_FLAG_MSAA). Once open,
      * it is what the window obtained, which may be fewer.
      */
-    readonly getMsaaSamples: typeof raw.wgf_window_get_msaa_samples;
+    readonly getMsaaSamples: () => number;
     /**
      * Opens `url` in the system's browser, such as a store page or the credits' links.
      *
@@ -15364,7 +15887,7 @@ export declare const Window: {
      *
      * Returns false for NULL, an empty URL, or one the system refused.
      */
-    readonly openUrl: typeof raw.wgf_window_open_url;
+    readonly openUrl: (url: string | null) => boolean;
     /**
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
@@ -15382,28 +15905,28 @@ export declare const Window: {
      * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
      * the immediate UI lays out in it.
      */
-    readonly getSafeInsetTop: typeof raw.wgf_window_get_safe_inset_top;
+    readonly getSafeInsetTop: () => number;
     /**
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
      *
      * See Window.getSafeInsetTop for the rest.
      */
-    readonly getSafeInsetRight: typeof raw.wgf_window_get_safe_inset_right;
+    readonly getSafeInsetRight: () => number;
     /**
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
      *
      * See Window.getSafeInsetTop for the rest.
      */
-    readonly getSafeInsetBottom: typeof raw.wgf_window_get_safe_inset_bottom;
+    readonly getSafeInsetBottom: () => number;
     /**
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
      *
      * See Window.getSafeInsetTop for the rest.
      */
-    readonly getSafeInsetLeft: typeof raw.wgf_window_get_safe_inset_left;
+    readonly getSafeInsetLeft: () => number;
     /**
      * Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the
      * lock released (ANY).
@@ -15425,7 +15948,7 @@ export declare const Window: {
      * is the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,
      * which requests the lock and draws that screen itself.
      */
-    readonly requestOrientation: typeof raw.wgf_window_request_orientation;
+    readonly requestOrientation: (orientation: WindowOrientation) => boolean;
     /**
      * Returns the lock granted: LANDSCAPE or PORTRAIT, or ANY without a lock.
      *
@@ -15433,7 +15956,7 @@ export declare const Window: {
      * ANY. On Android it is the activity's lock, which is set first by an APK's manifest. It changes
      * only at a frame's start.
      */
-    readonly getOrientationLock: typeof raw.wgf_window_get_orientation_lock;
+    readonly getOrientationLock: () => WindowOrientation;
     /**
      * Returns whether an orientation lock can be requested at all.
      *
@@ -15441,18 +15964,18 @@ export declare const Window: {
      * desktop browser's lock is always refused. On Android it is true, and on a desktop false. Ask
      * before offering a lock.
      */
-    readonly canLockOrientation: typeof raw.wgf_window_can_lock_orientation;
+    readonly canLockOrientation: () => boolean;
     /**
      * Returns which way the window is now, by its shape (wgf_window_get_width against _height).
      *
      * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY.
      */
-    readonly getOrientation: typeof raw.wgf_window_get_orientation;
+    readonly getOrientation: () => WindowOrientation;
     /**
      * Returns whether the window turned: whether wgf_window_get_orientation differs from what it
      * was as the last frame ended. It is true for that one frame, as wgf_window_is_resized is.
      */
-    readonly isOrientationChanged: typeof raw.wgf_window_is_orientation_changed;
+    readonly isOrientationChanged: () => boolean;
     /**
      * The device's operating system, and what the device has.
      *
@@ -15461,7 +15984,7 @@ export declare const Window: {
      *   matters.
      * - wgf_window_get_os: its system. On the web, it is the system the browser runs on.
      */
-    readonly hasTouch: typeof raw.wgf_window_has_touch;
+    readonly hasTouch: () => boolean;
     /**
      * The device's operating system, and what the device has.
      *
@@ -15470,7 +15993,7 @@ export declare const Window: {
      *   matters.
      * - wgf_window_get_os: its system. On the web, it is the system the browser runs on.
      */
-    readonly hasFinePointer: typeof raw.wgf_window_has_fine_pointer;
+    readonly hasFinePointer: () => boolean;
     /**
      * The device's operating system, and what the device has.
      *
@@ -15479,12 +16002,14 @@ export declare const Window: {
      *   matters.
      * - wgf_window_get_os: its system. On the web, it is the system the browser runs on.
      */
-    readonly getOs: typeof raw.wgf_window_get_os;
+    readonly getOs: () => WindowOs;
     /**
      * Returns whether the application runs in a web page.
      */
-    readonly isWeb: typeof raw.wgf_window_is_web;
+    readonly isWeb: () => boolean;
 };
+
+// type World
 export declare const World: {
     /**
      * Returns how many events wait, or pops the oldest off the queue.
@@ -15493,7 +16018,7 @@ export declare const World: {
      * as many whole events as fit in `count` ints, oldest first, and returns how many ints it
      * filled; what didn't fit waits for the next call.
      */
-    readonly getEventCount: typeof raw.wgf_world_get_event_count;
+    readonly getEventCount: () => number;
     /**
      * Returns how many events wait, or pops the oldest off the queue.
      *
@@ -15501,12 +16026,12 @@ export declare const World: {
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    readonly popEvents: typeof raw.wgf_world_pop_events;
+    readonly popEvents: (out: number[] | Int32Array | null) => number;
     /**
      * Destroys every actor with a component or a behavior, with every actor under it, oldest
      * first.
      */
-    readonly clear: typeof raw.wgf_world_clear;
+    readonly clear: () => void;
     /**
      * Sets or gets the actor that spatial audio is heard from (wgf_audio.h's listener).
      *
@@ -15514,13 +16039,13 @@ export declare const World: {
      * 0 sets none, and the listener stays as last set. Returns false for a handle that isn't an
      * actor.
      */
-    readonly setListener: typeof raw.wgf_world_set_listener;
+    readonly setListener: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the actor that spatial audio is heard from (wgf_audio.h's listener).
      *
      * See World.setListener for the rest.
      */
-    readonly getListener: typeof raw.wgf_world_get_listener;
+    readonly getListener: () => Actor;
     /**
      * Returns the simulated actors as a scene file's text, in wgf_scene_file.h's format.
      *
@@ -15537,154 +16062,302 @@ export declare const World: {
      * libwgf owns the string, valid until the next dump. Returns "" when there was never an actor
      * with a component or a behavior.
      */
-    readonly dump: typeof raw.wgf_world_dump;
+    readonly dump: () => string;
 };
 export { Behavior } from "./wgf.js";
+
+// type ActorDestroy
 export type ActorDestroy = raw.wgf_actor_destroy_t;
 export declare const ActorDestroy: { readonly DESTROY_CHILDREN: ActorDestroy; readonly KEEP_CHILDREN: ActorDestroy; };
+
+// type ActorKind
 export type ActorKind = raw.wgf_actor_kind_t;
 export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; };
+
+// type AlphaMode
 export type AlphaMode = raw.wgf_alpha_mode_t;
 export declare const AlphaMode: { readonly OPAQUE: AlphaMode; readonly MASK: AlphaMode; readonly BLEND: AlphaMode; readonly ADD: AlphaMode; readonly MULTIPLY: AlphaMode; readonly PREMULTIPLIED: AlphaMode; };
+
+// type AssetCacheMode
 export type AssetCacheMode = raw.wgf_asset_cache_mode_t;
 export declare const AssetCacheMode: { readonly REVALIDATE: AssetCacheMode; readonly TRUST: AssetCacheMode; readonly OFF: AssetCacheMode; };
+
+// type AssetEnsureFlag
 export type AssetEnsureFlag = raw.wgf_asset_ensure_flag_t;
 export declare const AssetEnsureFlag: { readonly NONE: AssetEnsureFlag; readonly FORCE_FETCH: AssetEnsureFlag; };
+
+// type AssetTaskStatus
 export type AssetTaskStatus = raw.wgf_asset_task_status_t;
 export declare const AssetTaskStatus: { readonly NONE: AssetTaskStatus; readonly PENDING: AssetTaskStatus; readonly DONE: AssetTaskStatus; readonly FAILED: AssetTaskStatus; };
+
+// type Body2dShape
 export type Body2dShape = raw.wgf_body2d_shape_t;
 export declare const Body2dShape: { readonly BOX: Body2dShape; readonly CIRCLE: Body2dShape; readonly CAPSULE: Body2dShape; readonly POLYGON: Body2dShape; readonly SEGMENT: Body2dShape; readonly CHAIN: Body2dShape; readonly LOOP: Body2dShape; };
+
+// type Body2dType
 export type Body2dType = raw.wgf_body2d_type_t;
 export declare const Body2dType: { readonly STATIC: Body2dType; readonly DYNAMIC: Body2dType; readonly KINEMATIC: Body2dType; readonly SENSOR: Body2dType; readonly CHARACTER: Body2dType; };
+
+// type Body3dShape
 export type Body3dShape = raw.wgf_body3d_shape_t;
 export declare const Body3dShape: { readonly BOX: Body3dShape; readonly SPHERE: Body3dShape; readonly CAPSULE: Body3dShape; readonly CONVEX: Body3dShape; readonly MESH: Body3dShape; };
+
+// type Body3dType
 export type Body3dType = raw.wgf_body3d_type_t;
 export declare const Body3dType: { readonly STATIC: Body3dType; readonly DYNAMIC: Body3dType; readonly KINEMATIC: Body3dType; readonly SENSOR: Body3dType; readonly CHARACTER: Body3dType; };
+
+// type BoundsMode
 export type BoundsMode = raw.wgf_bounds_mode_t;
 export declare const BoundsMode: { readonly WRAP: BoundsMode; readonly CLAMP: BoundsMode; readonly DESTROY: BoundsMode; readonly BOUNCE: BoundsMode; };
+
+// type ColliderShape
 export type ColliderShape = raw.wgf_collider_shape_t;
 export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly RECTANGLE: ColliderShape; readonly POLYGON: ColliderShape; readonly SEGMENT: ColliderShape; readonly BOX: ColliderShape; };
+
+// type ColorStock
 export type ColorStock = raw.wgf_color_stock_t;
 export declare const ColorStock: { readonly BLANK: ColorStock; readonly WHITE: ColorStock; readonly BLACK: ColorStock; readonly LIGHTGRAY: ColorStock; readonly GRAY: ColorStock; readonly DARKGRAY: ColorStock; readonly YELLOW: ColorStock; readonly GOLD: ColorStock; readonly ORANGE: ColorStock; readonly PINK: ColorStock; readonly RED: ColorStock; readonly MAROON: ColorStock; readonly GREEN: ColorStock; readonly LIME: ColorStock; readonly DARKGREEN: ColorStock; readonly SKYBLUE: ColorStock; readonly BLUE: ColorStock; readonly DARKBLUE: ColorStock; readonly PURPLE: ColorStock; readonly VIOLET: ColorStock; readonly DARKPURPLE: ColorStock; readonly BEIGE: ColorStock; readonly BROWN: ColorStock; readonly DARKBROWN: ColorStock; readonly MAGENTA: ColorStock; readonly RAYWHITE: ColorStock; };
+
+// type Component
 export type Component = raw.wgf_component_t;
 export declare const Component: { readonly NONE: Component; readonly MOTION: Component; readonly BOUNDS: Component; readonly LIFETIME: Component; readonly COLLIDER: Component; readonly VOICE: Component; readonly BODY3D: Component; readonly VEHICLE: Component; readonly ARCADE2D: Component; readonly BODY2D: Component; readonly JOINT2D: Component; readonly ARCADE3D: Component; };
+
+// type CubemapLayout
 export type CubemapLayout = raw.wgf_cubemap_layout_t;
 export declare const CubemapLayout: { readonly AUTO: CubemapLayout; readonly LINE_VERTICAL: CubemapLayout; readonly LINE_HORIZONTAL: CubemapLayout; readonly CROSS_THREE_BY_FOUR: CubemapLayout; readonly CROSS_FOUR_BY_THREE: CubemapLayout; readonly FACES: CubemapLayout; };
+
+// type DocumentEvent
 export type DocumentEvent = raw.wgf_document_event_t;
 export declare const DocumentEvent: { readonly NONE: DocumentEvent; readonly CLICK: DocumentEvent; readonly CHANGE: DocumentEvent; readonly SUBMIT: DocumentEvent; readonly FOCUS: DocumentEvent; readonly BLUR: DocumentEvent; };
+
+// type DrawFill
 export type DrawFill = raw.wgf_draw_fill_t;
 export declare const DrawFill: { readonly LEFT_TO_RIGHT: DrawFill; readonly BOTTOM_TO_TOP: DrawFill; readonly CLOCKWISE: DrawFill; };
+
+// type Easing
 export type Easing = raw.wgf_easing_t;
 export declare const Easing: { readonly LINEAR: Easing; readonly QUAD_IN: Easing; readonly QUAD_OUT: Easing; readonly QUAD_IN_OUT: Easing; readonly CUBIC_IN: Easing; readonly CUBIC_OUT: Easing; readonly CUBIC_IN_OUT: Easing; readonly QUART_IN: Easing; readonly QUART_OUT: Easing; readonly QUART_IN_OUT: Easing; readonly SINE_IN: Easing; readonly SINE_OUT: Easing; readonly SINE_IN_OUT: Easing; readonly EXPO_IN: Easing; readonly EXPO_OUT: Easing; readonly EXPO_IN_OUT: Easing; readonly CIRC_IN: Easing; readonly CIRC_OUT: Easing; readonly CIRC_IN_OUT: Easing; readonly BACK_IN: Easing; readonly BACK_OUT: Easing; readonly BACK_IN_OUT: Easing; readonly ELASTIC_IN: Easing; readonly ELASTIC_OUT: Easing; readonly ELASTIC_IN_OUT: Easing; readonly BOUNCE_IN: Easing; readonly BOUNCE_OUT: Easing; readonly BOUNCE_IN_OUT: Easing; };
+
+// type FlyMode
 export type FlyMode = raw.wgf_fly_mode_t;
 export declare const FlyMode: { readonly NONE: FlyMode; readonly FREE: FlyMode; readonly FIRST_PERSON: FlyMode; };
+
+// type FollowMode
 export type FollowMode = raw.wgf_follow_mode_t;
 export declare const FollowMode: { readonly CHASE: FollowMode; readonly FIXED: FollowMode; readonly ORBIT: FollowMode; };
+
+// type FrameStat
 export type FrameStat = raw.wgf_frame_stat_t;
 export declare const FrameStat: { readonly FRAMES: FrameStat; readonly FPS: FrameStat; readonly TIME_MEAN: FrameStat; readonly TIME_MEDIAN: FrameStat; readonly TIME_P95: FrameStat; readonly TIME_P99: FrameStat; readonly TIME_SLOWEST: FrameStat; readonly COST_MEAN: FrameStat; readonly COST_P95: FrameStat; readonly COST_SLOWEST: FrameStat; };
+
+// type FsTaskStatus
 export type FsTaskStatus = raw.wgf_fs_task_status_t;
 export declare const FsTaskStatus: { readonly NONE: FsTaskStatus; readonly PENDING: FsTaskStatus; readonly DONE: FsTaskStatus; readonly NOT_FOUND: FsTaskStatus; readonly FAILED: FsTaskStatus; };
+
+// type GamepadAxis
 export type GamepadAxis = raw.wgf_gamepad_axis_t;
 export declare const GamepadAxis: { readonly LEFT_X: GamepadAxis; readonly LEFT_Y: GamepadAxis; readonly RIGHT_X: GamepadAxis; readonly RIGHT_Y: GamepadAxis; readonly LEFT_TRIGGER: GamepadAxis; readonly RIGHT_TRIGGER: GamepadAxis; };
+
+// type GamepadButton
 export type GamepadButton = raw.wgf_gamepad_button_t;
 export declare const GamepadButton: { readonly NONE: GamepadButton; readonly SOUTH: GamepadButton; readonly EAST: GamepadButton; readonly WEST: GamepadButton; readonly NORTH: GamepadButton; readonly LEFT_BUMPER: GamepadButton; readonly RIGHT_BUMPER: GamepadButton; readonly LEFT_TRIGGER: GamepadButton; readonly RIGHT_TRIGGER: GamepadButton; readonly BACK: GamepadButton; readonly START: GamepadButton; readonly GUIDE: GamepadButton; readonly LEFT_STICK: GamepadButton; readonly RIGHT_STICK: GamepadButton; readonly DPAD_UP: GamepadButton; readonly DPAD_DOWN: GamepadButton; readonly DPAD_LEFT: GamepadButton; readonly DPAD_RIGHT: GamepadButton; };
+
+// type GamepadStick
 export type GamepadStick = raw.wgf_gamepad_stick_t;
 export declare const GamepadStick: { readonly LEFT: GamepadStick; readonly RIGHT: GamepadStick; };
+
+// type GamepadTrigger
 export type GamepadTrigger = raw.wgf_gamepad_trigger_t;
 export declare const GamepadTrigger: { readonly LEFT: GamepadTrigger; readonly RIGHT: GamepadTrigger; };
+
+// type InputState
 export type InputState = raw.wgf_input_state_t;
 export declare const InputState: { readonly UP: InputState; readonly PRESSED: InputState; readonly DOWN: InputState; readonly RELEASED: InputState; };
+
+// type Joint2dType
 export type Joint2dType = raw.wgf_joint2d_type_t;
 export declare const Joint2dType: { readonly REVOLUTE: Joint2dType; readonly DISTANCE: Joint2dType; readonly PRISMATIC: Joint2dType; readonly WHEEL: Joint2dType; readonly WELD: Joint2dType; };
+
+// type KeyboardKey
 export type KeyboardKey = raw.wgf_keyboard_key_t;
 export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: KeyboardKey; readonly APOSTROPHE: KeyboardKey; readonly COMMA: KeyboardKey; readonly MINUS: KeyboardKey; readonly PERIOD: KeyboardKey; readonly SLASH: KeyboardKey; readonly KEY_0: KeyboardKey; readonly KEY_1: KeyboardKey; readonly KEY_2: KeyboardKey; readonly KEY_3: KeyboardKey; readonly KEY_4: KeyboardKey; readonly KEY_5: KeyboardKey; readonly KEY_6: KeyboardKey; readonly KEY_7: KeyboardKey; readonly KEY_8: KeyboardKey; readonly KEY_9: KeyboardKey; readonly SEMICOLON: KeyboardKey; readonly EQUAL: KeyboardKey; readonly A: KeyboardKey; readonly B: KeyboardKey; readonly C: KeyboardKey; readonly D: KeyboardKey; readonly E: KeyboardKey; readonly F: KeyboardKey; readonly G: KeyboardKey; readonly H: KeyboardKey; readonly I: KeyboardKey; readonly J: KeyboardKey; readonly K: KeyboardKey; readonly L: KeyboardKey; readonly M: KeyboardKey; readonly N: KeyboardKey; readonly O: KeyboardKey; readonly P: KeyboardKey; readonly Q: KeyboardKey; readonly R: KeyboardKey; readonly S: KeyboardKey; readonly T: KeyboardKey; readonly U: KeyboardKey; readonly V: KeyboardKey; readonly W: KeyboardKey; readonly X: KeyboardKey; readonly Y: KeyboardKey; readonly Z: KeyboardKey; readonly LEFT_BRACKET: KeyboardKey; readonly BACKSLASH: KeyboardKey; readonly RIGHT_BRACKET: KeyboardKey; readonly GRAVE_ACCENT: KeyboardKey; readonly WORLD_1: KeyboardKey; readonly WORLD_2: KeyboardKey; readonly ESCAPE: KeyboardKey; readonly ENTER: KeyboardKey; readonly TAB: KeyboardKey; readonly BACKSPACE: KeyboardKey; readonly INSERT: KeyboardKey; readonly DELETE: KeyboardKey; readonly RIGHT: KeyboardKey; readonly LEFT: KeyboardKey; readonly DOWN: KeyboardKey; readonly UP: KeyboardKey; readonly PAGE_UP: KeyboardKey; readonly PAGE_DOWN: KeyboardKey; readonly HOME: KeyboardKey; readonly END: KeyboardKey; readonly CAPS_LOCK: KeyboardKey; readonly SCROLL_LOCK: KeyboardKey; readonly NUM_LOCK: KeyboardKey; readonly PRINT_SCREEN: KeyboardKey; readonly PAUSE: KeyboardKey; readonly F1: KeyboardKey; readonly F2: KeyboardKey; readonly F3: KeyboardKey; readonly F4: KeyboardKey; readonly F5: KeyboardKey; readonly F6: KeyboardKey; readonly F7: KeyboardKey; readonly F8: KeyboardKey; readonly F9: KeyboardKey; readonly F10: KeyboardKey; readonly F11: KeyboardKey; readonly F12: KeyboardKey; readonly F13: KeyboardKey; readonly F14: KeyboardKey; readonly F15: KeyboardKey; readonly F16: KeyboardKey; readonly F17: KeyboardKey; readonly F18: KeyboardKey; readonly F19: KeyboardKey; readonly F20: KeyboardKey; readonly F21: KeyboardKey; readonly F22: KeyboardKey; readonly F23: KeyboardKey; readonly F24: KeyboardKey; readonly F25: KeyboardKey; readonly KP_0: KeyboardKey; readonly KP_1: KeyboardKey; readonly KP_2: KeyboardKey; readonly KP_3: KeyboardKey; readonly KP_4: KeyboardKey; readonly KP_5: KeyboardKey; readonly KP_6: KeyboardKey; readonly KP_7: KeyboardKey; readonly KP_8: KeyboardKey; readonly KP_9: KeyboardKey; readonly KP_DECIMAL: KeyboardKey; readonly KP_DIVIDE: KeyboardKey; readonly KP_MULTIPLY: KeyboardKey; readonly KP_SUBTRACT: KeyboardKey; readonly KP_ADD: KeyboardKey; readonly KP_ENTER: KeyboardKey; readonly KP_EQUAL: KeyboardKey; readonly LEFT_SHIFT: KeyboardKey; readonly LEFT_CONTROL: KeyboardKey; readonly LEFT_ALT: KeyboardKey; readonly LEFT_SUPER: KeyboardKey; readonly RIGHT_SHIFT: KeyboardKey; readonly RIGHT_CONTROL: KeyboardKey; readonly RIGHT_ALT: KeyboardKey; readonly RIGHT_SUPER: KeyboardKey; readonly MENU: KeyboardKey; };
+
+// type Layer3dTonemap
 export type Layer3dTonemap = raw.wgf_layer3d_tonemap_t;
 export declare const Layer3dTonemap: { readonly NONE: Layer3dTonemap; readonly NEUTRAL: Layer3dTonemap; readonly ACES: Layer3dTonemap; };
+
+// type LightShadowFilter
 export type LightShadowFilter = raw.wgf_light_shadow_filter_t;
 export declare const LightShadowFilter: { readonly HARD: LightShadowFilter; readonly SOFT: LightShadowFilter; readonly SOFTER: LightShadowFilter; };
+
+// type LightType
 export type LightType = raw.wgf_light_type_t;
 export declare const LightType: { readonly DIRECTIONAL: LightType; readonly POINT: LightType; readonly SPOT: LightType; };
+
+// type LogLevel
 export type LogLevel = raw.wgf_log_level_t;
 export declare const LogLevel: { readonly TRACE: LogLevel; readonly DEBUG: LogLevel; readonly INFO: LogLevel; readonly WARN: LogLevel; readonly ERROR: LogLevel; readonly FATAL: LogLevel; };
+
+// type MaterialShading
 export type MaterialShading = raw.wgf_material_shading_t;
 export declare const MaterialShading: { readonly PBR: MaterialShading; readonly UNLIT: MaterialShading; readonly CUSTOM: MaterialShading; };
+
+// type MouseButton
 export type MouseButton = raw.wgf_mouse_button_t;
 export declare const MouseButton: { readonly LEFT: MouseButton; readonly RIGHT: MouseButton; readonly MIDDLE: MouseButton; };
+
+// type MouseCursor
 export type MouseCursor = raw.wgf_mouse_cursor_t;
 export declare const MouseCursor: { readonly DEFAULT: MouseCursor; readonly ARROW: MouseCursor; readonly IBEAM: MouseCursor; readonly CROSSHAIR: MouseCursor; readonly HAND: MouseCursor; readonly RESIZE_EW: MouseCursor; readonly RESIZE_NS: MouseCursor; readonly RESIZE_NWSE: MouseCursor; readonly RESIZE_NESW: MouseCursor; readonly RESIZE_ALL: MouseCursor; readonly NOT_ALLOWED: MouseCursor; };
+
+// type PlayState
 export type PlayState = raw.wgf_play_state_t;
 export declare const PlayState: { readonly STOPPED: PlayState; readonly PLAYING: PlayState; readonly PAUSED: PlayState; readonly COMPLETE: PlayState; };
+
+// type PresentationMode
 export type PresentationMode = raw.wgf_presentation_mode_t;
 export declare const PresentationMode: { readonly NONE: PresentationMode; readonly STRETCH: PresentationMode; readonly FIT: PresentationMode; readonly FILL: PresentationMode; readonly EXPAND: PresentationMode; readonly INTEGER: PresentationMode; };
+
+// type ResourceStatus
 export type ResourceStatus = raw.wgf_resource_status_t;
 export declare const ResourceStatus: { readonly NONE: ResourceStatus; readonly PENDING: ResourceStatus; readonly READY: ResourceStatus; readonly FAILED: ResourceStatus; };
+
+// type ShadowShape
 export type ShadowShape = raw.wgf_shadow_shape_t;
 export declare const ShadowShape: { readonly MESH: ShadowShape; readonly BLOB: ShadowShape; };
+
+// type Shape2dKind
 export type Shape2dKind = raw.wgf_shape2d_kind_t;
 export declare const Shape2dKind: { readonly NONE: Shape2dKind; readonly RECTANGLE: Shape2dKind; readonly CIRCLE: Shape2dKind; readonly LINE: Shape2dKind; readonly POLYGON: Shape2dKind; };
+
+// type Shape3dKind
 export type Shape3dKind = raw.wgf_shape3d_kind_t;
 export declare const Shape3dKind: { readonly NONE: Shape3dKind; readonly CUBE: Shape3dKind; readonly SPHERE: Shape3dKind; readonly RECTANGLE: Shape3dKind; readonly CIRCLE: Shape3dKind; readonly LINE: Shape3dKind; readonly LINE_STRIP: Shape3dKind; };
+
+// type SheetDirection
 export type SheetDirection = raw.wgf_sheet_direction_t;
 export declare const SheetDirection: { readonly FORWARD: SheetDirection; readonly BACKWARD: SheetDirection; readonly PING_PONG: SheetDirection; readonly PING_PONG_BACKWARD: SheetDirection; };
+
+// type SplineKind
 export type SplineKind = raw.wgf_spline_kind_t;
 export declare const SplineKind: { readonly LINEAR: SplineKind; readonly BASIS: SplineKind; readonly CATMULL_ROM: SplineKind; readonly BEZIER_QUADRATIC: SplineKind; readonly BEZIER_CUBIC: SplineKind; };
+
+// type SpriteFacing
 export type SpriteFacing = raw.wgf_sprite_facing_t;
 export declare const SpriteFacing: { readonly CAMERA: SpriteFacing; readonly CAMERA_FIXED_Y: SpriteFacing; readonly Y_UP: SpriteFacing; readonly FREE: SpriteFacing; };
+
+// type TextHalign
 export type TextHalign = raw.wgf_text_halign_t;
 export declare const TextHalign: { readonly LEFT: TextHalign; readonly CENTER: TextHalign; readonly RIGHT: TextHalign; };
+
+// type TextValign
 export type TextValign = raw.wgf_text_valign_t;
 export declare const TextValign: { readonly TOP: TextValign; readonly MIDDLE: TextValign; readonly BOTTOM: TextValign; };
+
+// type TextureFilter
 export type TextureFilter = raw.wgf_texture_filter_t;
 export declare const TextureFilter: { readonly LINEAR: TextureFilter; readonly NEAREST: TextureFilter; readonly LINEAR_NO_MIPMAPS: TextureFilter; };
+
+// type TextureReadStatus
 export type TextureReadStatus = raw.wgf_texture_read_status_t;
 export declare const TextureReadStatus: { readonly NONE: TextureReadStatus; readonly PENDING: TextureReadStatus; readonly DONE: TextureReadStatus; readonly FAILED: TextureReadStatus; };
+
+// type TextureWrap
 export type TextureWrap = raw.wgf_texture_wrap_t;
 export declare const TextureWrap: { readonly REPEAT: TextureWrap; readonly CLAMP: TextureWrap; readonly MIRROR: TextureWrap; };
+
+// type TilemapFlip
 export type TilemapFlip = raw.wgf_tilemap_flip_t;
 export declare const TilemapFlip: { readonly NONE: TilemapFlip; readonly X: TilemapFlip; readonly Y: TilemapFlip; readonly DIAGONAL: TilemapFlip; };
+
+// type TilemapLayerKind
 export type TilemapLayerKind = raw.wgf_tilemap_layer_kind_t;
 export declare const TilemapLayerKind: { readonly NONE: TilemapLayerKind; readonly TILES: TilemapLayerKind; readonly OBJECTS: TilemapLayerKind; readonly IMAGE: TilemapLayerKind; };
+
+// type TilemapOrientation
 export type TilemapOrientation = raw.wgf_tilemap_orientation_t;
 export declare const TilemapOrientation: { readonly NONE: TilemapOrientation; readonly ORTHOGONAL: TilemapOrientation; readonly ISOMETRIC: TilemapOrientation; readonly STAGGERED: TilemapOrientation; readonly HEXAGONAL: TilemapOrientation; };
+
+// type TilemapPropertyType
 export type TilemapPropertyType = raw.wgf_tilemap_property_type_t;
 export declare const TilemapPropertyType: { readonly NONE: TilemapPropertyType; readonly STRING: TilemapPropertyType; readonly INT: TilemapPropertyType; readonly FLOAT: TilemapPropertyType; readonly BOOL: TilemapPropertyType; readonly COLOR: TilemapPropertyType; readonly FILE: TilemapPropertyType; readonly OBJECT: TilemapPropertyType; readonly CLASS: TilemapPropertyType; };
+
+// type TilemapShape
 export type TilemapShape = raw.wgf_tilemap_shape_t;
 export declare const TilemapShape: { readonly NONE: TilemapShape; readonly RECTANGLE: TilemapShape; readonly POINT: TilemapShape; readonly ELLIPSE: TilemapShape; readonly POLYGON: TilemapShape; readonly POLYLINE: TilemapShape; readonly TILE: TilemapShape; readonly TEXT: TilemapShape; };
+
+// type TilemapTerrainKind
 export type TilemapTerrainKind = raw.wgf_tilemap_terrain_kind_t;
 export declare const TilemapTerrainKind: { readonly NONE: TilemapTerrainKind; readonly CORNER: TilemapTerrainKind; readonly EDGE: TilemapTerrainKind; readonly MIXED: TilemapTerrainKind; };
+
+// type TiltStatus
 export type TiltStatus = raw.wgf_tilt_status_t;
 export declare const TiltStatus: { readonly OFF: TiltStatus; readonly WAITING_FOR_TAP: TiltStatus; readonly STARTING: TiltStatus; readonly ON: TiltStatus; readonly REFUSED: TiltStatus; readonly UNAVAILABLE: TiltStatus; readonly NEEDS_HTTPS: TiltStatus; };
+
+// type Transition
 export type Transition = raw.wgf_transition_t;
 export declare const Transition: { readonly NONE: Transition; readonly FADE: Transition; readonly SLIDE_LEFT: Transition; readonly SLIDE_RIGHT: Transition; readonly SLIDE_UP: Transition; readonly SLIDE_DOWN: Transition; readonly WIPE: Transition; readonly IRIS: Transition; };
+
+// type UiAlign
 export type UiAlign = raw.wgf_ui_align_t;
 export declare const UiAlign: { readonly START: UiAlign; readonly CENTER: UiAlign; readonly END: UiAlign; };
+
+// type UiColor
 export type UiColor = raw.wgf_ui_color_t;
 export declare const UiColor: { readonly TEXT: UiColor; readonly PANEL: UiColor; readonly BUTTON: UiColor; readonly BUTTON_HOVERED: UiColor; readonly BUTTON_PRESSED: UiColor; readonly BUTTON_TEXT: UiColor; readonly FOCUS: UiColor; readonly BAR: UiColor; readonly BAR_FILL: UiColor; readonly SEPARATOR: UiColor; readonly HANDLE: UiColor; readonly POPUP: UiColor; readonly DIM: UiColor; readonly INVALID: UiColor; readonly SELECTION: UiColor; };
+
+// type UiDirection
 export type UiDirection = raw.wgf_ui_direction_t;
 export declare const UiDirection: { readonly COLUMN: UiDirection; readonly ROW: UiDirection; };
+
+// type UiFill
 export type UiFill = raw.wgf_ui_fill_t;
 export declare const UiFill: { readonly STRETCHED: UiFill; readonly CLIPPED: UiFill; };
+
+// type UiFrom
 export type UiFrom = raw.wgf_ui_from_t;
 export declare const UiFrom: { readonly LEFT: UiFrom; readonly RIGHT: UiFrom; readonly TOP: UiFrom; readonly BOTTOM: UiFrom; };
+
+// type UiPart
 export type UiPart = raw.wgf_ui_part_t;
 export declare const UiPart: { readonly BASE: UiPart; readonly FILL: UiPart; readonly HANDLE: UiPart; readonly EDGE: UiPart; readonly ITEM: UiPart; };
+
+// type UiPatch
 export type UiPatch = raw.wgf_ui_patch_t;
 export declare const UiPatch: { readonly STRETCHED: UiPatch; readonly TILED: UiPatch; readonly TILED_FIT: UiPatch; };
+
+// type UiSizing
 export type UiSizing = raw.wgf_ui_sizing_t;
 export declare const UiSizing: { readonly FIT: UiSizing; readonly GROW: UiSizing; readonly FIXED: UiSizing; readonly PERCENT: UiSizing; };
+
+// type UiState
 export type UiState = raw.wgf_ui_state_t;
 export declare const UiState: { readonly NORMAL: UiState; readonly HOVERED: UiState; readonly PRESSED: UiState; readonly DISABLED: UiState; };
+
+// type UiValue
 export type UiValue = raw.wgf_ui_value_t;
 export declare const UiValue: { readonly TEXT_SIZE: UiValue; readonly PADDING: UiValue; readonly GAP: UiValue; readonly CORNER_RADIUS: UiValue; readonly BUTTON_PADDING: UiValue; readonly BUTTON_WIDTH: UiValue; readonly FOCUS_WIDTH: UiValue; readonly BAR_WIDTH: UiValue; readonly BAR_HEIGHT: UiValue; readonly CHECK_SIZE: UiValue; readonly SLIDER_WIDTH: UiValue; readonly SLIDER_HEIGHT: UiValue; readonly HANDLE_SIZE: UiValue; readonly LINE_WIDTH: UiValue; readonly TILE_SIZE: UiValue; readonly SCROLL_BAR: UiValue; readonly SCROLL_BAR_ALWAYS: UiValue; };
+
+// type UiWidget
 export type UiWidget = raw.wgf_ui_widget_t;
 export declare const UiWidget: { readonly PANEL: UiWidget; readonly BUTTON: UiWidget; readonly TOGGLE: UiWidget; readonly CHECKBOX: UiWidget; readonly SLIDER: UiWidget; readonly PROGRESS: UiWidget; readonly GROUP: UiWidget; readonly TAB: UiWidget; readonly COMBO: UiWidget; readonly NUMBER: UiWidget; readonly TILE: UiWidget; readonly SCROLL: UiWidget; readonly LIST: UiWidget; readonly DROPDOWN: UiWidget; readonly POPUP: UiWidget; readonly TEXT: UiWidget; };
+
+// type VehicleDrive
 export type VehicleDrive = raw.wgf_vehicle_drive_t;
 export declare const VehicleDrive: { readonly FRONT: VehicleDrive; readonly REAR: VehicleDrive; readonly ALL: VehicleDrive; };
+
+// type WindowFlag
 export type WindowFlag = raw.wgf_window_flag_t;
 export declare const WindowFlag: { readonly NONE: WindowFlag; readonly TRANSPARENT: WindowFlag; readonly MSAA: WindowFlag; readonly VSYNC_OFF: WindowFlag; readonly LOW_DPI: WindowFlag; };
+
+// type WindowOrientation
 export type WindowOrientation = raw.wgf_window_orientation_t;
 export declare const WindowOrientation: { readonly ANY: WindowOrientation; readonly LANDSCAPE: WindowOrientation; readonly PORTRAIT: WindowOrientation; };
+
+// type WindowOs
 export type WindowOs = raw.wgf_window_os_t;
 export declare const WindowOs: { readonly OTHER: WindowOs; readonly LINUX: WindowOs; readonly WINDOWS: WindowOs; readonly MACOS: WindowOs; readonly ANDROID: WindowOs; readonly IOS: WindowOs; };
+
+// type WorldEvent
 export type WorldEvent = raw.wgf_world_event_t;
 export declare const WorldEvent: { readonly NONE: WorldEvent; readonly CREATED: WorldEvent; readonly DESTROYED: WorldEvent; readonly TRIGGER_ENTER: WorldEvent; readonly TRIGGER_EXIT: WorldEvent; readonly CONTACT_BEGIN: WorldEvent; readonly CONTACT_END: WorldEvent; readonly SCENE_ENTER: WorldEvent; readonly SCENE_EXIT: WorldEvent; readonly JOINT_BREAK: WorldEvent; };

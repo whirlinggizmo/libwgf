@@ -32,7 +32,8 @@ as a game `wgf new` creates (wgf.json, src/main.js, web/index.html: a JS applica
 - docs/examples/: libwgf's C examples, each example's .c and .h files, as helix's had
   raylib's;
 - docs/llms.txt: an index of the two for agents, a line a type and an example
-  (tools/llms.py's), as PixiJS's llms.txt is its docs'.
+  (tools/llms.py's), as PixiJS's llms.txt is its docs'; a type's line links its own file,
+  docs/api/types/<Type>.d.ts, cut from wgf-typed.d.ts at its `// type` line.
 A directory inside a git repository is refused, as the entrant would read its commits.
 
 --engine c is libwgf's too, in C (games/wardens/trial/c/brief.md): a small project of the
@@ -208,6 +209,7 @@ def make_web(entrant, engine, helix):
 def make(entrant, libwgf, helix):
     """The entrant's directory: a new game, helix's spec and assets, the brief, the docs."""
     import headers
+    import jsbinding
     import llms
     wardens = helix / 'docs' / 'trials' / 'templates' / 'wardens'
     subprocess.run([sys.executable, str(libwgf / 'wgf'), 'new', str(entrant), '--name', NAME], check=True,
@@ -223,6 +225,10 @@ def make(entrant, libwgf, helix):
     api.mkdir(parents=True)
     for name in ('README.md', 'wgf.d.ts', 'wgf-typed.d.ts'):
         shutil.copy(libwgf / 'bindings' / 'js' / name, api / name)
+    # a file a type, cut from wgf-typed.d.ts, for llms.txt's line a type to link
+    (api / 'types').mkdir()
+    for typed, text in jsbinding.typed_sections((api / 'wgf-typed.d.ts').read_text(encoding='utf-8')).items():
+        (api / 'types' / f'{typed}.d.ts').write_text(text, encoding='utf-8')
     shutil.copy(libwgf / 'docs' / 'BINDINGS.md', api / 'BINDINGS.md')
     for example in sorted(p for p in (libwgf / 'examples' / 'c').iterdir() if p.is_dir()):
         sources = sorted(p for p in example.iterdir() if p.suffix in ('.c', '.h'))
@@ -234,7 +240,7 @@ def make(entrant, libwgf, helix):
     if api_read is None:
         sys.exit('run_entrant: no clang (Emscripten brings one) to read the headers for docs/llms.txt')
     (entrant / 'docs' / 'llms.txt').write_text(
-        llms.index(api_read, lambda name: 'api/wgf-typed.d.ts', lambda name: f'examples/{name}/main.c',
+        llms.index(api_read, lambda name: f'api/types/{name}.d.ts', lambda name: f'examples/{name}/main.c',
                    'api/README.md', libwgf), encoding='utf-8')
 
 

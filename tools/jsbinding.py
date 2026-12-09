@@ -300,10 +300,72 @@ def outputs(binding, version, stamp, skipped):
     return {BINDING / 'wgf.js': js, BINDING / 'wgf.d.ts': dts}
 
 
+def signatures(binding, skipped):
+    """{C name: its TypeScript declarations}, as wgf.d.ts declares each call: a list of
+    (generic, parameters, result) a declaration, two for a vector result (the generic one
+    filling the caller's array, and the plain one). `skipped`: the calls the run carries itself."""
+    e = Emitter(binding)
+    e.local, e.groups_written = local_blocks(), set()
+    found = {}
+    for f in binding.functions:
+        if f.name in skipped:
+            continue
+        for line in e.call(f)[1].splitlines():
+            lead = f'export declare function {f.name}'
+            if not line.startswith(lead):
+                continue
+            rest, generic = line[len(lead):], ''
+            if rest.startswith('<'):  # its type parameter, up to the '>' that closes it
+                depth, i = 0, 0
+                while True:
+                    depth += {'<': 1, '>': -1}.get(rest[i], 0)
+                    i += 1
+                    if depth == 0:
+                        break
+                generic, rest = rest[:i], rest[i:]
+            depth, i = 0, 0
+            while True:  # the parameters, up to the ')' that closes them
+                depth += {'(': 1, ')': -1}.get(rest[i], 0)
+                i += 1
+                if depth == 0:
+                    break
+            found.setdefault(f.name, []).append((generic, rest[1:i - 1], rest[i:].strip().lstrip(':').strip().rstrip(';')))
+    return found
+
+
+def typed_spelling(text, names):
+    """A raw declaration's text in the typed layer's names: each libwgf type (wgf_..._t) its typed
+    name where it has one (a handle kind's, an enum's), else the raw binding's (raw.wgf_..._t)."""
+    out, i = [], 0
+    while i < len(text):
+        if text.startswith('wgf_', i) and (i == 0 or not (text[i - 1].isalnum() or text[i - 1] in '_.')):
+            j = i
+            while j < len(text) and (text[j].isalnum() or text[j] == '_'):
+                j += 1
+            word = text[i:j]
+            out.append(names.get(word, 'raw.' + word) if word.endswith('_t') else word)
+            i = j
+        else:
+            out.append(text[i])
+            i += 1
+    return ''.join(out)
+
+
+def typed_member(member, declared, names):
+    """A typed member's declaration, its signature written out in the typed layer's names: an
+    arrow for one declaration, a call signature each for a vector result's two."""
+    spelled = [(g, typed_spelling(p, names), typed_spelling(r, names)) for g, p, r in declared]
+    spelled = [(typed_spelling(g, names), p, r) for g, p, r in spelled]
+    if len(spelled) == 1:
+        g, p, r = spelled[0]
+        return f'    readonly {member}: {g}({p}) => {r};\n'
+    return (f'    readonly {member}: {{\n' + ''.join(f'        {g}({p}): {r};\n' for g, p, r in spelled) + '    };\n')
+
+
 TYPED = 'wgf-typed'
 
 
-def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
+def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, declared=None):
     """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
     one, in the typed layer's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
     Each type is a frozen namespace of the raw binding's own functions -- without a wrapper,
@@ -311,7 +373,16 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     call does; each handle kind is also a type, the raw binding's branded one, so an actor
     can't go where a prefab does; each enum an object of its values, literal numbers. Every
     member starts with a `// wgf: call` line naming the raw calls it reaches, so an application's
-    copy can be trimmed to what it names (trim_typed)."""
+    copy can be trimmed to what it names (trim_typed). In wgf-typed.d.ts each member is
+    declared with its own signature in the typed layer's names (`declared`: signatures()), so a
+    reader doesn't look it up in wgf.d.ts, and each type starts with a `// type <Name>` line,
+    an anchor to find it by."""
+    declared = declared or {}
+    names = {}
+    for typed, kind in handle_types.items():  # a kind's own type first; a type on a kind (Camera on actors) after
+        if typed != 'Handle':
+            names.setdefault(kind, typed)
+    names.update({cname: typed for typed, (cname, _) in enums.items()})
     js = [f'// {MARK}\n// libwgf\'s typed JS layer (bindings/js/README.md): the raw binding\'s calls (wgf.js) in the '
           'typed layer\'s names.\n\nimport * as raw from "./wgf.js";\n'
           '/** The host passed in, as the raw binding accepts it: an application on this layer doesn\'t import anything else. */\n'
@@ -320,6 +391,7 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     for typed in sorted(set(members) | set(extras) | set(handle_types)):
         entries = members.get(typed, [])
         js.append(f'{SECTION}typed {typed}\nexport const {typed} = Object.freeze({{\n')
+        dts.append(f'\n// type {typed}\n')
         if typed in handle_types:
             dts.append(f'/** A handle of kind {handle_types[typed]}: the raw binding\'s branded type. */\n'
                        f'export type {typed} = raw.{handle_types[typed]};\n')
@@ -329,7 +401,8 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
             doc = docs.get(cname, '')
             js.append(f'    {SECTION}call {cname}\n    {member}: raw.{cname},\n')
             dts.append(''.join('    ' + line + '\n' for line in jsdoc(doc).splitlines()) if doc else '')
-            dts.append(f'    readonly {member}: typeof raw.{cname};\n')
+            dts.append(typed_member(member, declared[cname], names) if cname in declared
+                       else f'    readonly {member}: typeof raw.{cname};\n')
         if typed in handle_types and typed != 'Handle':
             js.append(f'    {SECTION}call wgf_handle_is_alive\n    isAlive: raw.wgf_handle_is_alive,\n')
             dts.append(f'    /** Whether the handle refers to something alive (wgf_handle_is_alive). */\n'
@@ -345,10 +418,30 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None):
     for typed, (cname, values) in sorted(enums.items()):
         js.append(f'{SECTION}enum {typed}\nexport const {typed} = Object.freeze({{ '
                   + ', '.join(f'{short}: {v}' for short, v, _ in values) + ' });\n')
-        dts.append(f'export type {typed} = raw.{cname};\n'
+        dts.append(f'\n// type {typed}\nexport type {typed} = raw.{cname};\n'
                    f'export declare const {typed}: {{ ' + ' '.join(f'readonly {short}: {typed};' for short, _, _ in values)
                    + ' };\n')
     return {BINDING / f'{TYPED}.js': ''.join(js), BINDING / f'{TYPED}.d.ts': ''.join(dts)}
+
+
+def typed_sections(typed_dts):
+    """wgf-typed.d.ts cut at its `// type <Name>` lines: {Name: its declarations}, each beginning
+    with the import its raw names require, for a reader to open one type alone (an index's
+    line linking it)."""
+    sections, name, lines = {}, None, []
+    head = 'import * as raw from "../wgf.js";  // a part of wgf-typed.d.ts (beside it, one level up): the type alone\n\n'
+    for line in typed_dts.splitlines(keepends=True):
+        if line.startswith('// type '):
+            if name:
+                sections[name] = head + ''.join(lines).strip() + '\n'
+            name, lines = line[len('// type '):].strip(), []
+        elif name and line.startswith('export { '):  # the module's re-exports, after the last type
+            sections[name], name = head + ''.join(lines).strip() + '\n', None
+        elif name:
+            lines.append(line)
+    if name:
+        sections[name] = head + ''.join(lines).strip() + '\n'
+    return sections
 
 
 def typed_names_in(application, typed):
