@@ -81,8 +81,6 @@ def check_headers():
 
 REPO_URL = 'https://github.com/whirlinggizmo/libwgf/'
 CITED_URL = re.compile(r'https://github\.com/whirlinggizmo/libwgf/(?:blob|tree)/main/([\w./-]+)')
-SECTION_AFTER = re.compile(r'https://github\.com/whirlinggizmo/libwgf/blob/main/([\w./-]+?\.md),?\s+"([^"]+)"')
-SECTION_BEFORE = re.compile(r'"([^"]+)"\s+(?:in|of)\s+https://github\.com/whirlinggizmo/libwgf/blob/main/([\w./-]+?\.md)')
 BARE_PATH = re.compile(r'(?<![\w/.-])((?:docs/)?[A-Z][A-Z_]*\.md|tools/[\w/]+\.py|examples/[\w./-]+)')
 
 
@@ -99,21 +97,17 @@ def texts(value):
 
 
 def check_cited():
+    """A public comment doesn't cite libwgf's repository: it reaches every binding's generated
+    docs, whose reader has the binding and not libwgf's docs, tools, or examples."""
     api = json.loads((ROOT / 'bindings' / 'libwgf-api.json').read_text(encoding='utf-8'))
     problems = set()
-    for text in texts({k: v for k, v in api.items() if k != 'generated'}):  # not the file's own stamp
+    for text in texts({k: v for k, v in api.items() if k not in ('generated', 'index')}):  # not the file's own
         for path in CITED_URL.findall(text):
-            if not (ROOT / path.rstrip('.')).exists():
-                problems.add(f'a public header cites {REPO_URL}.../{path.rstrip(".")}, which doesn\'t exist')
-        flat = ' '.join(text.split())
-        cited = [(f, t) for f, t in SECTION_AFTER.findall(flat)] + [(f, t) for t, f in SECTION_BEFORE.findall(flat)]
-        for path, title in cited:
-            target = ROOT / path
-            if target.is_file() and title.lower() not in target.read_text(encoding='utf-8').lower():
-                problems.add(f'a public header cites "{title}" in {path}, which {path} doesn\'t contain')
+            problems.add(f'a public header cites {REPO_URL}.../{path.rstrip(".")}: a public comment states what '
+                         'it requires itself (CONVENTIONS.md, "Public API")')
         for path in BARE_PATH.findall(CITED_URL.sub('', text)):
-            problems.add(f'a public header cites {path.rstrip(".")} by its path: give its full URL '
-                         f'({REPO_URL}blob/main/...)')
+            problems.add(f'a public header cites {path.rstrip(".")}: a public comment states what it requires '
+                         'itself (CONVENTIONS.md, "Public API")')
     return sorted(problems)
 
 

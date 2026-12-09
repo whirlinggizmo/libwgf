@@ -553,7 +553,6 @@ export const WGF_LOG_LEVEL_FATAL = 5;
 
 /**
  * The state of whatever plays over time: for now, an audio voice and a model's animation.
- * See "Shape of calls" in https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md.
  *
  * Each of these has play, pause, resume, and stop, with the same transitions:
  *
@@ -580,8 +579,7 @@ export const WGF_PLAY_STATE_COMPLETE = 3;
  * material, font, environment, or shader.
  *
  * This header contains what every resource has in common. Each kind's own calls are in its own
- * header (wgf_texture.h, and so on). See
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "Resources and objects".
+ * header (wgf_texture.h, and so on).
  *
  * A resource loads when it is created:
  * - wgf_<kind>_create(path) accepts a path under fs's root, and returns the handle at once,
@@ -1362,8 +1360,7 @@ export const WGF_TILEMAP_PROPERTY_TYPE_CLASS = 8;
  * (wgf_world.h).
  *
  * Any actor of any kind can carry components, a 2D layer's UI actors and cameras included. libwgf
- * has one kind of object, the actor, arranged like Godot's tree and given components like Unity's
- * (https://github.com/whirlinggizmo/libwgf/blob/main/docs/SPEC.md):
+ * has one kind of object, the actor, arranged like Godot's tree and given components like Unity's:
  * - What an actor draws is its kind: a shape, a sprite, a model.
  * - What moves it, bounds it, ages it, and finds what it overlaps are its components.
  * - What your game does with it are its behaviors (wgf_behavior.h), several to an actor.
@@ -1732,11 +1729,9 @@ export const WGF_VEHICLE_DRIVE_ALL = 2;
  *
  * Over a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head
  * shows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or
- * wgf_camera3d_world_to_screen returns), sharp and one size at any distance, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the
+ * wgf_camera3d_world_to_screen returns), sharp and one size at any distance. A panel in the
  * world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a
- * model, answering the pointer the game finds on it, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.
+ * model, answering the pointer the game finds on it.
  *
  * Focus: one widget at a time has it, by its id. A widget that can accept it is a button, a
  * toggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,
@@ -5675,8 +5670,8 @@ export function wgf_asset_get_cache_mode() {
  *
  * With a manifest, a cached copy whose hash still matches is used without a request, and a file
  * that changed is fetched once.
- * https://github.com/whirlinggizmo/libwgf/blob/main/tools/gen_manifest.py writes manifests, and
- * `wgf export` writes them into a game's web export.
+ * A manifest is written as a game is built for release: libwgf's `wgf export` writes them into a
+ * game's web export.
  *
  * - `path` is the root manifest's path, under the host ("manifest.json").
  * - A manifest lists the files beside it. For each directory it lists the hash of that
@@ -6948,8 +6943,8 @@ export function wgf_cubemap_get_layout(cubemap) {
  * Creates a texture from an image file: PNG, JPEG, BMP, TGA, or GIF (its first frame), or a
  * compressed one.
  *
- * "name.ktx" names a texture compressed for GPUs. libwgf's compress_textures.py tool writes these
- * beside name.png (https://github.com/whirlinggizmo/libwgf/blob/main/tools/compress_textures.py).
+ * "name.ktx" names a texture compressed for GPUs, a set of files written beside name.png as a
+ * game's assets are built.
  * - The first of these that this GPU can sample is loaded: name.bc7.ktx (desktops),
  *   name.astc.ktx (phones), then name.etc2.ktx (older phones).
  * - It is loaded as it is, without decoding, in a quarter of the memory.
@@ -8308,9 +8303,8 @@ export function wgf_sprite_get_facing(sprite) {
  *
  * A bar of art with round ends preserves them at any width as a nine-slice
  * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
- * centered back's fill is placed with it, pivoted half the back's width left of its own, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does. A bar sharp and
- * one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
+ * centered back's fill is placed with it, pivoted half the back's width left of its own. A bar
+ * sharp and one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
  *
  * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
  * finite.
@@ -18797,8 +18791,7 @@ export function wgf_scene_create() {
  * Creates the scene that the scene file at `path` describes, and starts loading the file.
  *
  * The file describes a scene when it has a layer (a top actor with a `layer2d` or `layer3d` line)
- * or a `scene` line (see "Scene files" of
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md).
+ * or a `scene` line (the scene file format: wgf_scene_file.h).
  *
  * The scene is returned at once, off the stack, and can be pushed at once. It is built when its
  * file is READY, which is now for a file already loaded, and otherwise on a later frame:
@@ -23363,7 +23356,8 @@ export function wgf_element_is_disabled(element) {
  * - Natively the autopilot is the file named by LIBWGF_AUTOPILOT. On Android it is named by the
  *   intent's "autopilot" extra, and a relative path is read from the APK.
  * - On the web it is the one the page passes to the module.
- * - See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files".
+ * - The file is text, `wgf-autopilot 1`: inputs at frames, and expectations on probes
+ *   (wgf_probe.h).
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as
  * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such

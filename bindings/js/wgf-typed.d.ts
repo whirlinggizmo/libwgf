@@ -206,10 +206,8 @@ export type Actor = raw.wgf_actor_t;
  *   under it.
  * - On a 2D layer, an actor uses x and y, and rotates about z.
  *
- * An actor is an object. Whoever created it owns it, and ends it with wgf_actor_destroy (see
- * "Resources and objects" in
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md). Every call on a handle
- * that isn't an actor doesn't do anything, and returns false or 0.
+ * An actor is an object. Whoever created it owns it, and ends it with wgf_actor_destroy. Every
+ * call on a handle that isn't an actor doesn't do anything, and returns false or 0.
  *
  * Behaviors: your game's own code on an actor, named here and written in your game's
  * language.
@@ -670,8 +668,7 @@ export declare const Actor: {
 };
 /**
  * The runtime: app opens the window, starts and drives the layers below it, and runs the
- * frame loop. An application runs through it. See
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "app".
+ * frame loop. An application runs through it.
  */
 export declare const App: {
     /**
@@ -713,7 +710,8 @@ export declare const App: {
      * - Natively the autopilot is the file named by LIBWGF_AUTOPILOT. On Android it is named by the
      *   intent's "autopilot" extra, and a relative path is read from the APK.
      * - On the web it is the one the page passes to the module.
-     * - See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files".
+     * - The file is text, `wgf-autopilot 1`: inputs at frames, and expectations on probes
+     *   (wgf_probe.h).
      *
      * This call is what links the autopilot's runner. An application that never calls it, such as
      * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such
@@ -1495,8 +1493,8 @@ export declare const Asset: {
      *
      * With a manifest, a cached copy whose hash still matches is used without a request, and a file
      * that changed is fetched once.
-     * https://github.com/whirlinggizmo/libwgf/blob/main/tools/gen_manifest.py writes manifests, and
-     * `wgf export` writes them into a game's web export.
+     * A manifest is written as a game is built for release: libwgf's `wgf export` writes them into a
+     * game's web export.
      *
      * - `path` is the root manifest's path, under the host ("manifest.json").
      * - A manifest lists the files beside it. For each directory it lists the hash of that
@@ -3635,8 +3633,7 @@ export type Document = raw.wgf_document_t;
  * Tabs are RmlUi's `<tabset>`. Its `<tabs>`' `<tab>`s choose among its `<panels>`' `<panel>`s, and
  * the chosen tab and panel are `:selected` (wgf_element_get_number reads which). A tooltip is an
  * element shown by its parent's `:hover` (`.hint:hover .tip { display: block; }`), so it shows
- * while the pointer is over its parent. libwgf's options example has both:
- * https://github.com/whirlinggizmo/libwgf/blob/main/examples/assets/ui/options.rml.
+ * while the pointer is over its parent.
  *
  * These RCSS features are drawn: gradients (linear, radial, conic, repeating), `box-shadow`,
  * `filter` (blur, drop-shadow, opacity, and the color filters), `backdrop-filter` (over what
@@ -9939,8 +9936,7 @@ export declare const Render: {
  * Input that the application records and plays back itself, as it runs: a demo, an attract
  * mode, a ghost, or a bug report's steps.
  *
- * A recording is text, in the form of an autopilot
- * (https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files"). It contains
+ * A recording is text, in the form of an autopilot file (`wgf-autopilot 1`). It contains
  * every input as it reached the application, frame by frame:
  * - keys and typed text
  * - the mouse's position, buttons, and wheel
@@ -10069,8 +10065,7 @@ export declare const Replay: {
  * material, font, environment, or shader.
  *
  * This header contains what every resource has in common. Each kind's own calls are in its own
- * header (wgf_texture.h, and so on). See
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "Resources and objects".
+ * header (wgf_texture.h, and so on).
  *
  * A resource loads when it is created:
  * - wgf_<kind>_create(path) accepts a path under fs's root, and returns the handle at once,
@@ -10217,8 +10212,7 @@ export declare const Scene: {
      * Creates the scene that the scene file at `path` describes, and starts loading the file.
      *
      * The file describes a scene when it has a layer (a top actor with a `layer2d` or `layer3d` line)
-     * or a `scene` line (see "Scene files" of
-     * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md).
+     * or a `scene` line (the scene file format: wgf_scene_file.h).
      *
      * The scene is returned at once, off the stack, and can be pushed at once. It is built when its
      * file is READY, which is now for a file already loaded, and otherwise on a later frame:
@@ -10352,8 +10346,7 @@ export type SceneFile = raw.wgf_scene_file_t;
  * The file is text, a line per fact, so a scene file diffs and merges. wgf_world_dump writes the
  * simulated actors in the same format.
  *
- * The format, `wgf-scene 2`, is described in "Scene files" of
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md:
+ * The format, `wgf-scene 2`:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,
@@ -10388,8 +10381,7 @@ export type SceneFile = raw.wgf_scene_file_t;
  * - a layer, or the `scene` line's block, in a prefab or inside another actor; a second `scene`
  *   block; an actor under the `scene` block; in a file that describes a scene, a top actor that
  *   isn't a layer
- * - a file at version 1 (https://github.com/whirlinggizmo/libwgf/blob/main/tools/update_scene.py
- *   updates one)
+ * - a file at version 1, `wgf-scene 1`, whose blocks were entities
  */
 export declare const SceneFile: {
     /**
@@ -11459,9 +11451,8 @@ export declare const Sprite: {
      *
      * A bar of art with round ends preserves them at any width as a nine-slice
      * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
-     * centered back's fill is placed with it, pivoted half the back's width left of its own, as
-     * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does. A bar sharp and
-     * one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
+     * centered back's fill is placed with it, pivoted half the back's width left of its own. A bar
+     * sharp and one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
      *
      * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
      * finite.
@@ -12204,8 +12195,8 @@ export declare const Texture: {
      * Creates a texture from an image file: PNG, JPEG, BMP, TGA, or GIF (its first frame), or a
      * compressed one.
      *
-     * "name.ktx" names a texture compressed for GPUs. libwgf's compress_textures.py tool writes these
-     * beside name.png (https://github.com/whirlinggizmo/libwgf/blob/main/tools/compress_textures.py).
+     * "name.ktx" names a texture compressed for GPUs, a set of files written beside name.png as a
+     * game's assets are built.
      * - The first of these that this GPU can sample is loaded: name.bc7.ktx (desktops),
      *   name.astc.ktx (phones), then name.etc2.ktx (older phones).
      * - It is loaded as it is, without decoding, in a quarter of the memory.
@@ -12371,8 +12362,7 @@ export type TextureRead = raw.wgf_texture_read_t;
  * Use it for a screenshot of a render target, a tool, a pixel check, or an image
  * (wgf_image_create_from_read).
  *
- * A read is a task, a handle of kind "gfx.texture_read" (see the asynchronous work in
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md).
+ * A read is a task, a handle of kind "gfx.texture_read", polled for its status as every task is.
  * - It is PENDING as it is created.
  * - In the runtime's update at the start of the next frame, it becomes DONE. It then contains
  *   what the texture contained once the frame the read was requested in was drawn.
@@ -13508,11 +13498,9 @@ export declare const Tween: {
  *
  * Over a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head
  * shows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or
- * wgf_camera3d_world_to_screen returns), sharp and one size at any distance, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the
+ * wgf_camera3d_world_to_screen returns), sharp and one size at any distance. A panel in the
  * world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a
- * model, answering the pointer the game finds on it, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.
+ * model, answering the pointer the game finds on it.
  *
  * Focus: one widget at a time has it, by its id. A widget that can accept it is a button, a
  * toggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,

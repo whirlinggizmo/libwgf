@@ -14,8 +14,7 @@ extern "C" {
  * material, font, environment, or shader.
  *
  * This header contains what every resource has in common. Each kind's own calls are in its own
- * header (wgf_texture.h, and so on). See
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "Resources and objects".
+ * header (wgf_texture.h, and so on).
  *
  * A resource loads when it is created:
  * - wgf_<kind>_create(path) accepts a path under fs's root, and returns the handle at once,

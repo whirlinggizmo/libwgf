@@ -12,8 +12,7 @@ extern "C" {
 #include "wgf_api.h"
 
 /* The runtime: app opens the window, starts and drives the layers below it, and runs the
- * frame loop. An application runs through it. See
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "app". */
+ * frame loop. An application runs through it. */
 
 /* A function wgf_app_run calls. `user` is the pointer given to wgf_app_run, passed back
  * unchanged. */
@@ -57,7 +56,8 @@ WGF_API bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_a
  * - Natively the autopilot is the file named by LIBWGF_AUTOPILOT. On Android it is named by the
  *   intent's "autopilot" extra, and a relative path is read from the APK.
  * - On the web it is the one the page passes to the module.
- * - See https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md, "Autopilot files".
+ * - The file is text, `wgf-autopilot 1`: inputs at frames, and expectations on probes
+ *   (wgf_probe.h).
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as
  * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such

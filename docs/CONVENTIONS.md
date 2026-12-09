@@ -193,7 +193,7 @@ How libwgf's prose reads: public header comments first (they are the API referen
 - **Plain words, passive voice (the engineering register), and the parameter's name.** What is done is stated, not who does it: "the lock is read back at the next frame's start", not "libwgf reads the lock back"; "the pads are read from the activity's input events", not "we read the pads". A call's own comment still opens with its verb ("Returns 0 if `path` is empty.", "Sets or gets the dead zone."), its subject the call. Not "you" or "we". A short example where use isn't obvious.
 - **Cross-references in the sentence,** as "see wgf_resource_release", rather than a call's name in brackets every few words.
 - **No lineage in public comments.** Where a design came from (libwgt, wgrender, helix) is HISTORY.md's or ARCHITECTURE.md's.
-- **A repository file cited in a public comment is a full URL** (`https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md`, with the section named): a public comment reaches the SDK and every binding's generated docs, where a path such as `docs/CONVENTIONS.md` points at the wrong file or at none.
+- **A public comment doesn't cite libwgf's repository** (Rob's, 2026-12-08): not a doc, a tool, or an example, by a path or by a URL. A public comment reaches the SDK and every binding's generated docs, whose reader has the binding and not libwgf's docs, so it states what it requires itself, or names the header that does (`wgf_scene_file.h`). `tools/check_docs.py` fails one that cites.
 - **Name the specific thing.** Not "something" or "thing": use the nouns below, or list the types it applies to ("a sprite, model, or emitter").
 
 The nouns, each with one meaning:

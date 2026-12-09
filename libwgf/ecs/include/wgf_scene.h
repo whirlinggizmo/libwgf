@@ -43,8 +43,7 @@ WGF_API wgf_actor_t wgf_scene_create(void);
 /* Creates the scene that the scene file at `path` describes, and starts loading the file.
  *
  * The file describes a scene when it has a layer (a top actor with a `layer2d` or `layer3d` line)
- * or a `scene` line (see "Scene files" of
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/BUILDING.md).
+ * or a `scene` line (the scene file format: wgf_scene_file.h).
  *
  * The scene is returned at once, off the stack, and can be pushed at once. It is built when its
  * file is READY, which is now for a file already loaded, and otherwise on a later frame:

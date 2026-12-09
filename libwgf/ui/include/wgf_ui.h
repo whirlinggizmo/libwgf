@@ -33,11 +33,9 @@ extern "C" {
  *
  * Over a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head
  * shows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or
- * wgf_camera3d_world_to_screen returns), sharp and one size at any distance, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-pinned does. A panel in the
+ * wgf_camera3d_world_to_screen returns), sharp and one size at any distance. A panel in the
  * world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a
- * model, answering the pointer the game finds on it, as
- * https://github.com/whirlinggizmo/libwgf/tree/main/examples/c/ui-in-world does.
+ * model, answering the pointer the game finds on it.
  *
  * Focus: one widget at a time has it, by its id. A widget that can accept it is a button, a
  * toggle, a checkbox, a slider, a number, tabs, a choice, a combo, a tile, a list, a dropdown,

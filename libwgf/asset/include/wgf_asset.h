@@ -338,8 +338,8 @@ WGF_API wgf_asset_cache_mode_t wgf_asset_get_cache_mode(void);
  *
  * With a manifest, a cached copy whose hash still matches is used without a request, and a file
  * that changed is fetched once.
- * https://github.com/whirlinggizmo/libwgf/blob/main/tools/gen_manifest.py writes manifests, and
- * `wgf export` writes them into a game's web export.
+ * A manifest is written as a game is built for release: libwgf's `wgf export` writes them into a
+ * game's web export.
  *
  * - `path` is the root manifest's path, under the host ("manifest.json").
  * - A manifest lists the files beside it. For each directory it lists the hash of that

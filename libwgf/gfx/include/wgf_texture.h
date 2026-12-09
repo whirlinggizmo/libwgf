@@ -44,8 +44,8 @@ typedef enum wgf_texture_filter_t {
 /* Creates a texture from an image file: PNG, JPEG, BMP, TGA, or GIF (its first frame), or a
  * compressed one.
  *
- * "name.ktx" names a texture compressed for GPUs. libwgf's compress_textures.py tool writes these
- * beside name.png (https://github.com/whirlinggizmo/libwgf/blob/main/tools/compress_textures.py).
+ * "name.ktx" names a texture compressed for GPUs, a set of files written beside name.png as a
+ * game's assets are built.
  * - The first of these that this GPU can sample is loaded: name.bc7.ktx (desktops),
  *   name.astc.ktx (phones), then name.etc2.ktx (older phones).
  * - It is loaded as it is, without decoding, in a quarter of the memory.
@@ -145,8 +145,7 @@ WGF_API wgf_texture_filter_t wgf_texture_get_filter(wgf_texture_t texture);
  * Use it for a screenshot of a render target, a tool, a pixel check, or an image
  * (wgf_image_create_from_read).
  *
- * A read is a task, a handle of kind "gfx.texture_read" (see the asynchronous work in
- * https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md).
+ * A read is a task, a handle of kind "gfx.texture_read", polled for its status as every task is.
  * - It is PENDING as it is created.
  * - In the runtime's update at the start of the next frame, it becomes DONE. It then contains
  *   what the texture contained once the frame the read was requested in was drawn.
