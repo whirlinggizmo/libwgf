@@ -778,9 +778,9 @@ static bool parse_animations(prepared_t *prepared, const cgltf_data *g, const in
                at 90). Chosen here, once. */
             if (path == WGF_GFX_PRIV_MESH_PATH_ROTATION && channel->interpolation == WGF_GFX_PRIV_MESH_LERP_LINEAR) {
                 for (k = 1; !channel->slerp && k < channel->key_count; k++) {
-                    const float *a = &channel->values[(size_t)(k - 1) * 4u], *b = &channel->values[(size_t)k * 4u];
+                    const float *p = &channel->values[(size_t)(k - 1) * 4u], *q = &channel->values[(size_t)k * 4u];
                     /* cos(15 degrees): half the angle between them, as a unit quaternion's dot holds it */
-                    channel->slerp = fabsf(a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]) < 0.96592583f;
+                    channel->slerp = fabsf(p[0] * q[0] + p[1] * q[1] + p[2] * q[2] + p[3] * q[3]) < 0.96592583f;
                 }
             }
             if (!cubic && channel->key_count == 1) {
