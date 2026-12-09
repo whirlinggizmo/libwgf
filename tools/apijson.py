@@ -6,10 +6,17 @@ what a binding is generated from, and not how libwgf's own bindings place it:
   format          this file's layout, raised when a field changes meaning or goes
   version         libwgf's (VERSION); headers_digest, the digest its own bindings stamp (of
                   the exported calls and enums); and api_digest, of everything below but the
-                  doc comments and overviews: what such a binding compares, as any change it could
+                  doc comments, overviews, and index's data: what such a binding compares, as any change it could
                   bind changes it, and a doc's changing doesn't
   headers         each public header, from the root, with its overview (its first comment)
-                  and its order: the names of its functions and enums, as the header declares them
+                  and its order: the names of its functions and enums, as the header declares them;
+                  and, for an index for agents (an llms.txt in the binding's own names, as
+                  tools/llms.py writes the JS binding's), its group (what a game does with it, one
+                  of index's) and its purpose (a line, '' where its comments don't state one)
+  index           what such an index has besides: groups, the groups' titles in order; and how,
+                  a handful of tasks an agent names in words the API's names don't, each its
+                  task, how (a sentence, each call by its C name in backticks, for a binding to
+                  replace with its own), calls (those names), and example (a C example's, or '')
   functions       each exported call, and each static inline one (C's sugar over them, such
                   as the matrix helpers, for a binding that compiles C: "static" true, "exported" false), in header order:
                   its result and parameters, each type as the header spells it and as it is
@@ -46,6 +53,8 @@ def _type(spelled, canonical):
 
 def write(api, version, stamp, mark):
     """bindings/libwgf-api.json's text, from the headers' model."""
+    import llms  # here: it reads the headers' model, which this module doesn't otherwise require
+    shared = llms.shared(api)
     declared = [f for f in api.functions.values() if f.exported or f.static] + list(api.enums.values())
     order = {}
     for item in sorted(declared, key=lambda item: (item.header, item.offset)):
@@ -55,7 +64,9 @@ def write(api, version, stamp, mark):
         'format': FORMAT,
         'version': version,
         'headers_digest': stamp,
-        'headers': [{'path': h, 'overview': api.overviews.get(h, ''), 'order': order.get(h, [])} for h in api.headers],
+        'headers': [{'path': h, 'overview': api.overviews.get(h, ''), 'order': order.get(h, []),
+                     **shared['headers'][h]} for h in api.headers],
+        'index': {'groups': shared['groups'], 'how': shared['how']},
         'functions': [{
             'name': f.name,
             'returns': _type(f.returns, f.returns_canonical),
@@ -85,7 +96,7 @@ def write(api, version, stamp, mark):
                     for name, (value, header) in api.defines.items()],
         'macros': [{'name': name, 'header': header} for name, header in api.macros.items()],
     }
-    bound = {key: [{k: v for k, v in item.items() if k not in ('doc', 'overview')} for item in doc[key]]
+    bound = {key: [{k: v for k, v in item.items() if k not in ('doc', 'overview', 'group', 'purpose')} for item in doc[key]]
              for key in ('headers', 'functions', 'enums', 'structs', 'typedefs', 'defines', 'macros')}
     doc['api_digest'] = hashlib.sha256(json.dumps(bound, sort_keys=True).encode()).hexdigest()[:16]
     order = ['generated', 'format', 'version', 'headers_digest', 'api_digest']

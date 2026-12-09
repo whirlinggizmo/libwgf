@@ -87,6 +87,7 @@ class Api:
     headers: list = field(default_factory=list)     # every public header, from the root
     type_docs: dict = field(default_factory=dict)   # typedef name -> the comment above it ('' when none)
     overviews: dict = field(default_factory=dict)   # header -> its overview: a first comment a declaration doesn't own
+    leads: dict = field(default_factory=dict)       # header -> its first comment, whatever follows it
 
 
 def find_clang(emcc=None):
@@ -196,12 +197,11 @@ def _doc(node, sources):
     return textwrap.dedent('\n'.join(lines))
 
 
-def _overview(text):
-    """A header's overview: its comments a declaration doesn't own (a top-level comment a blank
-    line follows: what the header is, and its sections' notes), in order, each as _doc
-    retains its lines, apart by a blank line; '' when it doesn't have one."""
+def _comments(text):
+    """A header's top-level comments, in order: each (its text as _doc retains its lines,
+    whether a blank line follows it, so a declaration doesn't own it)."""
     lines = text.replace('\r\n', '\n').split('\n')
-    parts, i = [], 0
+    found, i = [], 0
     while i < len(lines):
         if not lines[i].startswith('/*'):
             i += 1
@@ -209,23 +209,37 @@ def _overview(text):
         end = i
         while end < len(lines) and '*/' not in lines[end]:
             end += 1
-        if end + 1 >= len(lines) or not lines[end + 1].strip():
-            body = '\n'.join(lines[i:end + 1])
-            body = body[2:body.rindex('*/')].split('\n')
+        body = '\n'.join(lines[i:end + 1])
+        body = body[2:body.rindex('*/')].split('\n') if '*/' in body else []
+        if body:
             body[0] = body[0].lstrip('*')
-            for k in range(1, len(body)):
-                stripped = body[k].lstrip()
-                if stripped.startswith('*'):
-                    body[k] = stripped[1:]
-            body = [line.rstrip() for line in body]
-            while body and not body[-1]:
-                body.pop()
-            while body and not body[0]:
-                body.pop(0)
-            if body:
-                parts.append(textwrap.dedent('\n'.join(body)))
+        for k in range(1, len(body)):
+            stripped = body[k].lstrip()
+            if stripped.startswith('*'):
+                body[k] = stripped[1:]
+        body = [line.rstrip() for line in body]
+        while body and not body[-1]:
+            body.pop()
+        while body and not body[0]:
+            body.pop(0)
+        if body:
+            found.append((textwrap.dedent('\n'.join(body)), end + 1 >= len(lines) or not lines[end + 1].strip()))
         i = end + 1
-    return '\n\n'.join(parts)
+    return found
+
+
+def _overview(text):
+    """A header's overview: its comments a declaration doesn't own (a top-level comment a blank
+    line follows: what the header is, and its sections' notes), in order, each as _doc
+    retains its lines, apart by a blank line; '' when it doesn't have one."""
+    return '\n\n'.join(body for body, free in _comments(text) if free)
+
+
+def _lead(text):
+    """A header's first comment, whatever follows it: what the header is for, where it states
+    so above its first declaration; '' when it doesn't have one."""
+    found = _comments(text)
+    return found[0][0] if found else ''
 
 
 def _split_array(spelling):
@@ -374,9 +388,12 @@ def read(root=ROOT, headers=None, emcc=None):
             elif not name.endswith('_H'):
                 api.defines[name] = (value.strip(), ours[current])
     for path, header in ours.items():
-        overview = _overview(path.read_bytes().decode('utf-8'))
+        text = path.read_bytes().decode('utf-8')
+        overview = _overview(text)
         if overview:
             api.overviews[header] = overview
+        if _lead(text):
+            api.leads[header] = _lead(text)
     _cache[key] = api
     return api
 

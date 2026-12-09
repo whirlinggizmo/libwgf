@@ -11,7 +11,7 @@ extern "C" {
  * functions marked WGF_API are exported. */
 #include "wgf_api.h"
 
-/* The runtime. app opens the window, starts and drives the layers below it, and runs the
+/* The runtime: app opens the window, starts and drives the layers below it, and runs the
  * frame loop. An application runs through it. See
  * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "app". */
 

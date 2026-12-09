@@ -8,6 +8,9 @@
 extern "C" {
 #endif
 
+/* Trigonometry with the same bits on every target, so a simulation started from the same
+ * numbers runs the same natively and in a browser. */
+
 /* Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
  *
  * The results match natively, under Windows, and in a browser. So a simulation started from

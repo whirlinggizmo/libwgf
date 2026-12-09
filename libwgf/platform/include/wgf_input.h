@@ -9,6 +9,12 @@
 extern "C" {
 #endif
 
+/* Input that isn't one device's: the characters typed, the pointer and the keyboard captured,
+ * and the clipboard.
+ *
+ * Each device has a header of its own (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h,
+ * wgf_gamepad.h). What the player means, by any of them, is an action (wgf_action.h). */
+
 /* The state of a key or button, as read inside a tick or a frame. */
 typedef enum wgf_input_state_t {
     WGF_INPUT_STATE_UP = 0,

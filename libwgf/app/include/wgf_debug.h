@@ -11,6 +11,9 @@
 extern "C" {
 #endif
 
+/* For an application under development: a frame-rate overlay, and each frame's stats, read as
+ * they are or recorded over a run. */
+
 /* Shows, hides, or reports the frame-rate overlay, for an application under development.
  *
  * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost

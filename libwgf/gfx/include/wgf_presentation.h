@@ -13,8 +13,10 @@
 extern "C" {
 #endif
 
-/* Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, a
- * phone's too, and keep a HUD in the safe area (wgf_presentation_get_safe_visible).
+/* The presentation: a design size fitted to any window or screen, a phone's too.
+ *
+ * Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, and
+ * keep a HUD in the safe area (wgf_presentation_get_safe_visible).
  *
  * Without a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of
  * them, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is

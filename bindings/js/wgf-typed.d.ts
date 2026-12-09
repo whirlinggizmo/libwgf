@@ -669,7 +669,7 @@ export declare const Actor: {
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
- * The runtime. app opens the window, starts and drives the layers below it, and runs the
+ * The runtime: app opens the window, starts and drives the layers below it, and runs the
  * frame loop. An application runs through it. See
  * https://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, "app".
  */
@@ -3480,6 +3480,10 @@ export declare const Cubemap: {
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+/**
+ * For an application under development: a frame-rate overlay, and each frame's stats, read as
+ * they are or recorded over a run.
+ */
 export declare const Debug: {
     /**
      * Shows, hides, or reports the frame-rate overlay, for an application under development.
@@ -6455,6 +6459,10 @@ export declare const Handle: {
      */
     readonly isAlive: typeof raw.wgf_handle_is_alive;
 };
+/**
+ * The application's identity: its company and product names, which name where its saved files
+ * and its downloaded assets are stored natively.
+ */
 export declare const Identity: {
     /**
      * Sets or gets the application's identity: its company and product names.
@@ -6661,6 +6669,13 @@ export declare const Image: {
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+/**
+ * Input that isn't one device's: the characters typed, the pointer and the keyboard captured,
+ * and the clipboard.
+ *
+ * Each device has a header of its own (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h,
+ * wgf_gamepad.h). What the player means, by any of them, is an action (wgf_action.h).
+ */
 export declare const Input: {
     /**
      * Returns the characters typed since the previous tick or frame, in order, as one UTF-8
@@ -9341,8 +9356,10 @@ export declare const Prefab: {
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 /**
- * Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, a
- * phone's too, and keep a HUD in the safe area (wgf_presentation_get_safe_visible).
+ * The presentation: a design size fitted to any window or screen, a phone's too.
+ *
+ * Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, and
+ * keep a HUD in the safe area (wgf_presentation_get_safe_visible).
  *
  * Without a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of
  * them, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is
@@ -13123,6 +13140,11 @@ export declare const Tilt: {
      */
     readonly getRange: typeof raw.wgf_tilt_get_range;
 };
+/**
+ * Time: the seconds since the runtime started, on a clock that never goes back.
+ *
+ * A game's steps are the tick's and the frame's, whose times are the loop's (wgf_loop.h).
+ */
 export declare const Time: {
     /**
      * Returns the seconds since the runtime started.
@@ -13274,6 +13296,10 @@ export declare const Touch: {
      */
     readonly isHolding: typeof raw.wgf_touch_is_holding;
 };
+/**
+ * Trigonometry with the same bits on every target, so a simulation started from the same
+ * numbers runs the same natively and in a browser.
+ */
 export declare const Trig: {
     /**
      * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
@@ -14594,6 +14620,9 @@ export declare const Vehicle: {
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
+/**
+ * The version: libwgf's own, as text and as numbers.
+ */
 export declare const Version: {
     /**
      * Returns the libwgf version as "MAJOR.MINOR.PATCH", taken from the repo's VERSION file.

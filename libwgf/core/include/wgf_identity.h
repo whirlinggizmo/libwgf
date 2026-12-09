@@ -9,6 +9,9 @@
 extern "C" {
 #endif
 
+/* The application's identity: its company and product names, which name where its saved files
+ * and its downloaded assets are stored natively. */
+
 /* Sets or gets the application's identity: its company and product names.
  *
  * Natively, the identity names the application's own directories:

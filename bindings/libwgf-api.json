@@ -26,7 +26,9 @@
     "wgf_collide2d_sweep_circle_circle",
     "wgf_collide2d_move_rects",
     "wgf_collide2d_move_cells"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "2D collision as plain math, without an actor or collider."
   },
   {
    "path": "libwgf/math/include/wgf_collide3d.h",
@@ -44,7 +46,9 @@
     "wgf_collide3d_sweep_sphere_sphere",
     "wgf_collide3d_move_boxes",
     "wgf_collide3d_move_cells"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "3D collision as plain math, without an actor or body."
   },
   {
    "path": "libwgf/math/include/wgf_ease.h",
@@ -52,7 +56,9 @@
    "order": [
     "wgf_easing_t",
     "wgf_ease_value"
-   ]
+   ],
+   "group": "Move things over time: cameras that follow, tweens, curves",
+   "purpose": "An easing: how a tween (wgf_tween.h) runs from its start to its end."
   },
   {
    "path": "libwgf/math/include/wgf_mat4.h",
@@ -73,7 +79,9 @@
     "wgf_mat4_perspective",
     "wgf_mat4_orthographic",
     "wgf_mat4_look_at"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "A 4 by 4 matrix: 16 floats, column by column (m[column * 4 + row]), without padding."
   },
   {
    "path": "libwgf/math/include/wgf_quat.h",
@@ -93,7 +101,9 @@
     "wgf_quat_look_rotation",
     "wgf_quat_from_to",
     "wgf_quat_nlerp"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "A rotation, as a unit quaternion: 4 floats, x y z w, without padding."
   },
   {
    "path": "libwgf/math/include/wgf_scalar.h",
@@ -107,7 +117,9 @@
     "wgf_scalar_damp",
     "wgf_scalar_move_toward",
     "wgf_scalar_angle_delta"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "Math on single numbers that a game would otherwise write for itself."
   },
   {
    "path": "libwgf/math/include/wgf_spline.h",
@@ -116,11 +128,13 @@
     "wgf_spline_kind_t",
     "wgf_spline_get_segment_count",
     "wgf_spline_get_point"
-   ]
+   ],
+   "group": "Move things over time: cameras that follow, tweens, curves",
+   "purpose": "A spline: a path through or near a list of points."
   },
   {
    "path": "libwgf/math/include/wgf_trig.h",
-   "overview": "",
+   "overview": "Trigonometry with the same bits on every target, so a simulation started from the same\nnumbers runs the same natively and in a browser.",
    "order": [
     "wgf_trig_sin",
     "wgf_trig_cos",
@@ -129,7 +143,9 @@
     "wgf_trig_atan2",
     "wgf_trig_asin",
     "wgf_trig_acos"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "Trigonometry with the same bits on every target, so a simulation started from the same numbers runs the same natively and in a browser."
   },
   {
    "path": "libwgf/math/include/wgf_vec2.h",
@@ -152,7 +168,9 @@
     "wgf_vec2_max",
     "wgf_vec2_clamp",
     "wgf_vec2_clamp_length"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "A vector of 2 floats, in order, without padding."
   },
   {
    "path": "libwgf/math/include/wgf_vec3.h",
@@ -176,7 +194,9 @@
     "wgf_vec3_max",
     "wgf_vec3_clamp",
     "wgf_vec3_clamp_length"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "A vector of 3 floats, in order, without padding."
   },
   {
    "path": "libwgf/math/include/wgf_vec4.h",
@@ -190,17 +210,21 @@
     "wgf_vec4_length",
     "wgf_vec4_normalize",
     "wgf_vec4_lerp"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "A vector of 4 floats, in order, without padding."
   },
   {
    "path": "libwgf/core/include/wgf.h",
-   "overview": "",
+   "overview": "The version: libwgf's own, as text and as numbers.",
    "order": [
     "wgf_version_get",
     "wgf_version_get_major",
     "wgf_version_get_minor",
     "wgf_version_get_patch"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "The version: libwgf's own, as text and as numbers."
   },
   {
    "path": "libwgf/core/include/wgf_fs.h",
@@ -223,7 +247,9 @@
     "wgf_fs_task_get_size",
     "wgf_fs_task_get_text",
     "wgf_fs_task_destroy"
-   ]
+   ],
+   "group": "Loading, files, saves, and downloads",
+   "purpose": "Local file storage that works the same on every platform."
   },
   {
    "path": "libwgf/core/include/wgf_handle.h",
@@ -231,17 +257,21 @@
    "order": [
     "wgf_handle_get_kind_name",
     "wgf_handle_is_alive"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "An opaque number that refers to an object or a resource that libwgf owns, such as a texture, a model, a voice, or a file task."
   },
   {
    "path": "libwgf/core/include/wgf_identity.h",
-   "overview": "",
+   "overview": "The application's identity: its company and product names, which name where its saved files\nand its downloaded assets are stored natively.",
    "order": [
     "wgf_identity_set_company",
     "wgf_identity_get_company",
     "wgf_identity_set_product",
     "wgf_identity_get_product"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "The application's identity: its company and product names, which name where its saved files and its downloaded assets are stored natively."
   },
   {
    "path": "libwgf/core/include/wgf_log.h",
@@ -259,14 +289,18 @@
     "wgf_log_message",
     "wgf_log_message_source",
     "wgf_log_format"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "Logging to stderr, or to the browser console on the web."
   },
   {
    "path": "libwgf/core/include/wgf_play_state.h",
    "overview": "The state of whatever plays over time: for now, an audio voice and a model's animation.\nSee \"Shape of calls\" in https://github.com/whirlinggizmo/libwgf/blob/main/docs/CONVENTIONS.md.\n\nEach of these has play, pause, resume, and stop, with the same transitions:\n\n  play     to PLAYING from the start, from any state. COMPLETE is included: that is\n           how a one-shot plays again\n  pause    from PLAYING only, to PAUSED, held where it was\n  resume   from PAUSED only, back to PLAYING\n  stop     to STOPPED, rewound to the start, from any state\n\nEach returns false where it doesn't apply, and its header names those cases.\n\n- A speed or pitch of 0 holds where it is, still PLAYING. That is not a pause.\n- A negative speed or pitch runs backwards: play starts at the end, and COMPLETE comes\n  at the start.\n- The state changes only in an update, as a resource's status does (wgf_resource.h).",
    "order": [
     "wgf_play_state_t"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "The state of whatever plays over time: for now, an audio voice and a model's animation."
   },
   {
    "path": "libwgf/core/include/wgf_probe.h",
@@ -279,7 +313,9 @@
     "wgf_probe_get_text",
     "wgf_probe_get_count",
     "wgf_probe_get_name"
-   ]
+   ],
+   "group": "Testing and debugging without watching",
+   "purpose": "Probes: named numbers or text that an application publishes about itself, such as \"score\", \"lives\", or the screen it is on."
   },
   {
    "path": "libwgf/core/include/wgf_random.h",
@@ -299,7 +335,9 @@
     "wgf_random_next_range",
     "wgf_random_next_int",
     "wgf_random_next_shuffle"
-   ]
+   ],
+   "group": "Math and random numbers",
+   "purpose": "Random numbers from one seeded generator for the whole application, so a run can be repeated."
   },
   {
    "path": "libwgf/core/include/wgf_resource.h",
@@ -313,14 +351,18 @@
     "wgf_resource_get_owner",
     "wgf_resource_set_load_budget",
     "wgf_resource_get_load_budget"
-   ]
+   ],
+   "group": "Loading, files, saves, and downloads",
+   "purpose": "Resources: the shared, reference-counted data that objects use, such as a texture, mesh, material, font, environment, or shader."
   },
   {
    "path": "libwgf/core/include/wgf_time.h",
-   "overview": "",
+   "overview": "Time: the seconds since the runtime started, on a clock that never goes back.\n\nA game's steps are the tick's and the frame's, whose times are the loop's (wgf_loop.h).",
    "order": [
     "wgf_time_get_seconds"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "Time: the seconds since the runtime started, on a clock that never goes back."
   },
   {
    "path": "libwgf/platform/include/wgf_action.h",
@@ -347,7 +389,9 @@
     "wgf_action_get_name",
     "wgf_action_get_binding_count",
     "wgf_action_get_binding_text"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "Input actions: what the player means, such as \"steer\", \"fire\", or \"pause\"."
   },
   {
    "path": "libwgf/platform/include/wgf_gamepad.h",
@@ -376,11 +420,13 @@
     "wgf_gamepad_add_mappings",
     "wgf_gamepad_get_guid",
     "wgf_gamepad_is_mapped"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "Gamepads, read inside a tick or a frame."
   },
   {
    "path": "libwgf/platform/include/wgf_input.h",
-   "overview": "",
+   "overview": "Input that isn't one device's: the characters typed, the pointer and the keyboard captured,\nand the clipboard.\n\nEach device has a header of its own (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h,\nwgf_gamepad.h). What the player means, by any of them, is an action (wgf_action.h).",
    "order": [
     "wgf_input_state_t",
     "wgf_input_get_chars",
@@ -390,7 +436,9 @@
     "wgf_input_is_keyboard_captured",
     "wgf_input_set_clipboard",
     "wgf_input_get_clipboard"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "Input that isn't one device's: the characters typed, the pointer and the keyboard captured, and the clipboard."
   },
   {
    "path": "libwgf/platform/include/wgf_keyboard.h",
@@ -403,7 +451,9 @@
     "wgf_keyboard_is_released",
     "wgf_keyboard_is_repeated",
     "wgf_keyboard_get_last_pressed"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "The keyboard, read inside a tick or a frame."
   },
   {
    "path": "libwgf/platform/include/wgf_mouse.h",
@@ -425,7 +475,9 @@
     "wgf_mouse_cursor_t",
     "wgf_mouse_set_cursor",
     "wgf_mouse_get_cursor"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "The mouse, read inside a tick or a frame."
   },
   {
    "path": "libwgf/platform/include/wgf_tilt.h",
@@ -442,7 +494,9 @@
     "wgf_tilt_get_y",
     "wgf_tilt_set_range",
     "wgf_tilt_get_range"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "The device's tilt, for a game steered by tilting a phone or a tablet."
   },
   {
    "path": "libwgf/platform/include/wgf_touch.h",
@@ -467,7 +521,9 @@
     "wgf_touch_get_tap_position",
     "wgf_touch_get_swipe",
     "wgf_touch_is_holding"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "Fingers on a touch screen, read inside a tick or a frame."
   },
   {
    "path": "libwgf/platform/include/wgf_window.h",
@@ -525,7 +581,9 @@
     "wgf_window_has_fine_pointer",
     "wgf_window_get_os",
     "wgf_window_is_web"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "The application's window: its size, fullscreen, and the insets a phone's notch covers."
   },
   {
    "path": "libwgf/asset/include/wgf_asset.h",
@@ -569,7 +627,9 @@
     "wgf_asset_clear_redirects",
     "wgf_asset_ping_host",
     "wgf_asset_ping_get_milliseconds"
-   ]
+   ],
+   "group": "Loading, files, saves, and downloads",
+   "purpose": "Assets: where a resource's file comes from."
   },
   {
    "path": "libwgf/asset/include/wgf_text_buffer.h",
@@ -582,7 +642,9 @@
     "wgf_text_buffer_append",
     "wgf_text_buffer_get_length",
     "wgf_text_buffer_get_version"
-   ]
+   ],
+   "group": "Loading, files, saves, and downloads",
+   "purpose": "A text buffer: text in memory, UTF-8, which libwgf stores so it isn't passed in each time."
   },
   {
    "path": "libwgf/gfx/include/wgf_actor.h",
@@ -629,7 +691,9 @@
     "wgf_actor_is_visible",
     "wgf_actor_set_pickable",
     "wgf_actor_is_pickable"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "Actors: everything placed in a scene tree."
   },
   {
    "path": "libwgf/gfx/include/wgf_camera2d.h",
@@ -638,7 +702,9 @@
     "wgf_camera2d_create",
     "wgf_camera2d_set_zoom",
     "wgf_camera2d_get_zoom"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A 2D camera: an actor whose position is the point a 2D layer shows at the frame's center."
   },
   {
    "path": "libwgf/gfx/include/wgf_camera3d.h",
@@ -657,7 +723,9 @@
     "wgf_camera3d_world_to_screen",
     "wgf_camera3d_screen_to_origin",
     "wgf_camera3d_screen_to_direction"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A 3D camera: an actor the world is seen from (see wgf_draw_begin_3d)."
   },
   {
    "path": "libwgf/gfx/include/wgf_color.h",
@@ -679,7 +747,9 @@
     "wgf_color_get_value",
     "wgf_color_brighten",
     "wgf_color_multiply"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A color: 8-bit RGBA packed as 0xRRGGBBAA."
   },
   {
    "path": "libwgf/gfx/include/wgf_cubemap.h",
@@ -690,7 +760,9 @@
     "wgf_cubemap_create_faces",
     "wgf_cubemap_get_size",
     "wgf_cubemap_get_layout"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A cubemap: six square images on the GPU, one for each direction (+X, -X, +Y, -Y, +Z, -Z)."
   },
   {
    "path": "libwgf/gfx/include/wgf_draw.h",
@@ -745,7 +817,9 @@
     "wgf_draw_model_points",
     "wgf_draw_model_skeleton",
     "wgf_draw_text_3d"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't retain anything."
   },
   {
    "path": "libwgf/gfx/include/wgf_emitter2d.h",
@@ -840,7 +914,9 @@
     "wgf_emitter2d_is_lingering",
     "wgf_emitter2d_get_count",
     "wgf_emitter2d_clear"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A 2D particle emitter: an actor that owns many particles, on a 2D layer."
   },
   {
    "path": "libwgf/gfx/include/wgf_emitter3d.h",
@@ -935,14 +1011,18 @@
     "wgf_emitter3d_is_lingering",
     "wgf_emitter3d_get_count",
     "wgf_emitter3d_clear"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A 3D particle emitter: an actor that owns many particles, on a 3D layer."
   },
   {
    "path": "libwgf/gfx/include/wgf_environment.h",
    "overview": "",
    "order": [
     "wgf_environment_create"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "An environment: the light all around a 3D layer, from a panorama image."
   },
   {
    "path": "libwgf/gfx/include/wgf_fly.h",
@@ -961,7 +1041,9 @@
     "wgf_fly_get_look",
     "wgf_fly_set_look_held",
     "wgf_fly_is_look_held"
-   ]
+   ],
+   "group": "Move things over time: cameras that follow, tweens, curves",
+   "purpose": "Cameras flown by input: free-fly and first-person."
   },
   {
    "path": "libwgf/gfx/include/wgf_follow.h",
@@ -985,7 +1067,9 @@
     "wgf_follow_shake",
     "wgf_follow_get_trauma",
     "wgf_follow_snap"
-   ]
+   ],
+   "group": "Move things over time: cameras that follow, tweens, curves",
+   "purpose": "Cameras that follow a target actor: 2D follow, 3D follow, and 3D orbit."
   },
   {
    "path": "libwgf/gfx/include/wgf_font.h",
@@ -1000,7 +1084,9 @@
     "wgf_font_set_default",
     "wgf_font_get_default",
     "wgf_font_measure"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A font: a TrueType or OpenType typeface, or a bitmap font, loaded from a file."
   },
   {
    "path": "libwgf/gfx/include/wgf_image.h",
@@ -1025,7 +1111,9 @@
     "wgf_image_save",
     "wgf_texture_create_from_image",
     "wgf_texture_write_image"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "An image on the CPU: RGBA pixels in memory, never on the GPU."
   },
   {
    "path": "libwgf/gfx/include/wgf_layer2d.h",
@@ -1039,7 +1127,9 @@
     "wgf_layer2d_screen_to_world",
     "wgf_layer2d_pick",
     "wgf_layer2d_find"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "A 2D layer: the root of a 2D tree, in logical pixels from the top-left, with y down."
   },
   {
    "path": "libwgf/gfx/include/wgf_layer3d.h",
@@ -1069,7 +1159,9 @@
     "wgf_layer3d_get_background_blur",
     "wgf_layer3d_set_culling",
     "wgf_layer3d_is_culling"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "A 3D layer: the root of a 3D tree, seen through a 3D camera (wgf_camera3d.h)."
   },
   {
    "path": "libwgf/gfx/include/wgf_light.h",
@@ -1103,7 +1195,9 @@
     "wgf_light_set_shadow_bias",
     "wgf_light_get_shadow_bias_constant",
     "wgf_light_get_shadow_bias_slope"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A light: an actor that lights the layer it is on (wgf_layer3d.h)."
   },
   {
    "path": "libwgf/gfx/include/wgf_material.h",
@@ -1140,7 +1234,9 @@
     "wgf_material_get_texture_wrap_u",
     "wgf_material_get_texture_wrap_v",
     "wgf_material_get_texture_filter"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A material: how a surface is shaded."
   },
   {
    "path": "libwgf/gfx/include/wgf_mesh.h",
@@ -1170,7 +1266,9 @@
     "wgf_mesh_get_material",
     "wgf_mesh_get_bounds_min",
     "wgf_mesh_get_bounds_max"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A mesh: a shape's triangles on the GPU, drawn by the models created from it (wgf_model.h)."
   },
   {
    "path": "libwgf/gfx/include/wgf_model.h",
@@ -1221,7 +1319,9 @@
     "wgf_model_get_bounds_min",
     "wgf_model_get_bounds_max",
     "wgf_model_pick_ray"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A model: an actor that shows a mesh on a layer (wgf_layer3d.h), lit by the layer's lights."
   },
   {
    "path": "libwgf/gfx/include/wgf_pointer.h",
@@ -1234,11 +1334,13 @@
     "wgf_pointer_get_press_state",
     "wgf_pointer_is_clicked",
     "wgf_pointer_get_held"
-   ]
+   ],
+   "group": "Input: keys, mouse, touch, gamepads, actions",
+   "purpose": "The pointer over actors: hover, press, and click on the actors of interactive 2D and 3D layers."
   },
   {
    "path": "libwgf/gfx/include/wgf_presentation.h",
-   "overview": "Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, a\nphone's too, and keep a HUD in the safe area (wgf_presentation_get_safe_visible).\n\nWithout a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of\nthem, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is\nscaled to whatever the screen is. The world draws to the visible area\n(wgf_presentation_get_visible), out to the screen's edges; a HUD, buttons, and text go in the\nsafe area, which leaves out what a phone's notch, rounded corners, and home indicator cover.\nThe immediate UI lays out there by itself. A game made for one orientation constrains the phone\nto it (wgf_presentation_set_orientation).",
+   "overview": "The presentation: a design size fitted to any window or screen, a phone's too.\n\nSet a mode and a design size first (wgf_presentation_set), so the game fits any screen, and\nkeep a HUD in the safe area (wgf_presentation_get_safe_visible).\n\nWithout a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of\nthem, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is\nscaled to whatever the screen is. The world draws to the visible area\n(wgf_presentation_get_visible), out to the screen's edges; a HUD, buttons, and text go in the\nsafe area, which leaves out what a phone's notch, rounded corners, and home indicator cover.\nThe immediate UI lays out there by itself. A game made for one orientation constrains the phone\nto it (wgf_presentation_set_orientation).",
    "order": [
     "wgf_presentation_mode_t",
     "wgf_presentation_set",
@@ -1255,7 +1357,9 @@
     "wgf_presentation_set_portrait",
     "wgf_presentation_get_portrait",
     "wgf_presentation_get_scale"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "The presentation: a design size fitted to any window or screen, a phone's too."
   },
   {
    "path": "libwgf/gfx/include/wgf_render.h",
@@ -1283,14 +1387,18 @@
     "wgf_render_get_effect_count",
     "wgf_render_push_clip",
     "wgf_render_pop_clip"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "The frame gfx draws into: the window."
   },
   {
    "path": "libwgf/gfx/include/wgf_shader.h",
    "overview": "",
    "order": [
     "wgf_shader_create"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A custom shader: a shader of your own that draws a material."
   },
   {
    "path": "libwgf/gfx/include/wgf_shape2d.h",
@@ -1317,7 +1425,9 @@
     "wgf_shape2d_get_corner_radius",
     "wgf_shape2d_set_color",
     "wgf_shape2d_get_color"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A 2D shape: an actor that draws a rectangle, a circle, a line, or a polygon on a 2D layer."
   },
   {
    "path": "libwgf/gfx/include/wgf_shape3d.h",
@@ -1340,7 +1450,9 @@
     "wgf_shape3d_get_line_end",
     "wgf_shape3d_set_color",
     "wgf_shape3d_get_color"
-   ]
+   ],
+   "group": "Draw in 3D: models, materials, lights, shadows",
+   "purpose": "A 3D shape: an actor that draws a simple shape on a 3D layer (wgf_layer3d.h), in one color, unlit."
   },
   {
    "path": "libwgf/gfx/include/wgf_sheet.h",
@@ -1361,7 +1473,9 @@
     "wgf_sheet_find_clip",
     "wgf_sheet_set_clip_event",
     "wgf_sheet_get_clip_event"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "Sprite sheets and 2D animation: a texture cut into frames, and clips a sprite plays by name."
   },
   {
    "path": "libwgf/gfx/include/wgf_sprite.h",
@@ -1406,7 +1520,9 @@
     "wgf_sprite_pop_clip_events",
     "wgf_sprite_set_clip_facing",
     "wgf_sprite_get_clip_facing"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A sprite: an actor that shows a texture, or a region of one, on a 2D layer, or on a 3D layer as a billboard facing the camera."
   },
   {
    "path": "libwgf/gfx/include/wgf_sprite_batch.h",
@@ -1432,7 +1548,9 @@
     "wgf_sprite_batch_set_alpha_mode",
     "wgf_sprite_batch_get_alpha_mode",
     "wgf_sprite_batch_get_alpha_cutoff"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A sprite batch: one actor that draws many quads of one texture on a 2D layer, in one draw."
   },
   {
    "path": "libwgf/gfx/include/wgf_text.h",
@@ -1461,7 +1579,9 @@
     "wgf_text_get_facing",
     "wgf_text_set_depth_offset",
     "wgf_text_get_depth_offset"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A text actor: a string drawn in a font."
   },
   {
    "path": "libwgf/gfx/include/wgf_texture.h",
@@ -1491,7 +1611,9 @@
     "wgf_texture_read_get_size",
     "wgf_texture_read_save",
     "wgf_texture_read_destroy"
-   ]
+   ],
+   "group": "Loading, files, saves, and downloads",
+   "purpose": "A texture: an image on the GPU, loaded from a file."
   },
   {
    "path": "libwgf/gfx/include/wgf_tilemap.h",
@@ -1563,7 +1685,9 @@
     "wgf_tilemap_find_terrain",
     "wgf_tilemap_get_tile_terrain",
     "wgf_tilemap_instantiate"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A Tiled map (mapeditor.org), loaded as a resource (wgf_resource.h)."
   },
   {
    "path": "libwgf/gfx/include/wgf_tilemap_layer.h",
@@ -1581,7 +1705,9 @@
     "wgf_tilemap_layer_get_cell_middle",
     "wgf_tilemap_layer_paint_terrain",
     "wgf_tilemap_layer_get_object_actor"
-   ]
+   ],
+   "group": "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "purpose": "A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_instantiate."
   },
   {
    "path": "libwgf/audio/include/wgf_audio.h",
@@ -1596,7 +1722,9 @@
     "wgf_audio_get_listener_position",
     "wgf_audio_set_listener_facing",
     "wgf_audio_get_listener_facing"
-   ]
+   ],
+   "group": "Sound and music",
+   "purpose": "Audio as a whole: what every voice (wgf_voice.h) is played through."
   },
   {
    "path": "libwgf/audio/include/wgf_bus.h",
@@ -1615,7 +1743,9 @@
     "wgf_bus_get_heard_volume",
     "wgf_bus_fade",
     "wgf_bus_is_fading"
-   ]
+   ],
+   "group": "Sound and music",
+   "purpose": "Buses: what voices (wgf_voice.h) and plays (wgf_sound_play) are heard through."
   },
   {
    "path": "libwgf/audio/include/wgf_sound.h",
@@ -1633,7 +1763,9 @@
     "wgf_sound_set_bus",
     "wgf_sound_get_bus",
     "wgf_sound_get_duration"
-   ]
+   ],
+   "group": "Sound and music",
+   "purpose": "Sounds: audio data, loaded when created."
   },
   {
    "path": "libwgf/audio/include/wgf_voice.h",
@@ -1676,7 +1808,9 @@
     "wgf_voice_get_room",
     "wgf_voice_get_queued",
     "wgf_voice_get_underruns"
-   ]
+   ],
+   "group": "Sound and music",
+   "purpose": "Voices: a voice is one playing of a sound (wgf_sound.h)."
   },
   {
    "path": "libwgf/ecs/include/wgf_arcade2d.h",
@@ -1702,7 +1836,9 @@
     "wgf_arcade2d_clear_grid",
     "wgf_arcade2d_get_grid_cell",
     "wgf_arcade2d_set_grid_cell"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "The arcade body (WGF_COMPONENT_ARCADE2D): an arcade box that moves its actor each tick by its velocity and gravity."
   },
   {
    "path": "libwgf/ecs/include/wgf_arcade3d.h",
@@ -1726,7 +1862,9 @@
     "wgf_arcade3d_clear_grid",
     "wgf_arcade3d_get_grid_cell",
     "wgf_arcade3d_set_grid_cell"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "The 3D arcade body (WGF_COMPONENT_ARCADE3D): an arcade box that moves its actor each tick by its velocity and gravity, the 2D arcade body's (wgf_arcade2d.h) in 3D."
   },
   {
    "path": "libwgf/ecs/include/wgf_behavior.h",
@@ -1747,7 +1885,9 @@
     "wgf_behavior_get_param_key",
     "wgf_actor_find_with_behavior",
     "wgf_actor_count_with_behavior"
-   ]
+   ],
+   "group": "Game logic on actors: behaviors and components",
+   "purpose": "Behaviors: your game's own code on an actor, named here and written in your game's language."
   },
   {
    "path": "libwgf/ecs/include/wgf_bounds.h",
@@ -1762,7 +1902,9 @@
     "wgf_bounds_is_visible",
     "wgf_bounds_set_margin",
     "wgf_bounds_get_margin"
-   ]
+   ],
+   "group": "Game logic on actors: behaviors and components",
+   "purpose": "Bounds (WGF_COMPONENT_BOUNDS): a rectangle that an actor's position is maintained within."
   },
   {
    "path": "libwgf/ecs/include/wgf_collider.h",
@@ -1792,7 +1934,9 @@
     "wgf_collider_get_push_3d",
     "wgf_collider_overlap_sphere",
     "wgf_collider_cast_ray"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "A collider (WGF_COMPONENT_COLLIDER): a shape that overlaps other colliders as a trigger."
   },
   {
    "path": "libwgf/ecs/include/wgf_component.h",
@@ -1805,7 +1949,9 @@
     "wgf_actor_get_voice",
     "wgf_actor_find_with_component",
     "wgf_actor_count_with_component"
-   ]
+   ],
+   "group": "Game logic on actors: behaviors and components",
+   "purpose": "Components: the simulation's data on an actor, run each tick by libwgf's systems (wgf_world.h)."
   },
   {
    "path": "libwgf/ecs/include/wgf_lifetime.h",
@@ -1813,7 +1959,9 @@
    "order": [
     "wgf_lifetime_set_seconds",
     "wgf_lifetime_get_seconds"
-   ]
+   ],
+   "group": "Game logic on actors: behaviors and components",
+   "purpose": "A lifetime (WGF_COMPONENT_LIFETIME): seconds left, counted down each tick."
   },
   {
    "path": "libwgf/ecs/include/wgf_motion.h",
@@ -1827,7 +1975,9 @@
     "wgf_motion_get_damping",
     "wgf_motion_set_max_speed",
     "wgf_motion_get_max_speed"
-   ]
+   ],
+   "group": "Game logic on actors: behaviors and components",
+   "purpose": "Motion (WGF_COMPONENT_MOTION): moves the actor by its velocity and turns it by its spin, each tick."
   },
   {
    "path": "libwgf/ecs/include/wgf_scene.h",
@@ -1848,7 +1998,9 @@
     "wgf_scene_get_assets",
     "wgf_scene_set_wait_loads",
     "wgf_scene_is_wait_loads"
-   ]
+   ],
+   "group": "Scenes, levels, and prefabs: a game's structure, in files",
+   "purpose": "A scene: one part of a game that is shown and run as a whole, such as a title, play, a pause menu, or game over."
   },
   {
    "path": "libwgf/ecs/include/wgf_scene_file.h",
@@ -1870,7 +2022,9 @@
     "wgf_prefab_spawn",
     "wgf_prefab_spawn_at",
     "wgf_scene_file_spawn_objects"
-   ]
+   ],
+   "group": "Scenes, levels, and prefabs: a game's structure, in files",
+   "purpose": "A scene file: a text file of actor trees and prefabs, loaded as a resource."
   },
   {
    "path": "libwgf/ecs/include/wgf_stage.h",
@@ -1896,7 +2050,9 @@
     "wgf_stage_set_loading_scene",
     "wgf_stage_get_loading_scene",
     "wgf_stage_get_load_progress"
-   ]
+   ],
+   "group": "Scenes, levels, and prefabs: a game's structure, in files",
+   "purpose": "The stage: the one stack of scenes (wgf_scene.h) a game is shown as, and the change from one to the next."
   },
   {
    "path": "libwgf/ecs/include/wgf_tween.h",
@@ -1918,7 +2074,9 @@
     "wgf_tween_is_paused",
     "wgf_tween_set_suspendable",
     "wgf_tween_is_suspendable"
-   ]
+   ],
+   "group": "Move things over time: cameras that follow, tweens, curves",
+   "purpose": "Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an ease (wgf_ease.h)."
   },
   {
    "path": "libwgf/ecs/include/wgf_world.h",
@@ -1932,7 +2090,9 @@
     "wgf_world_set_listener",
     "wgf_world_get_listener",
     "wgf_world_dump"
-   ]
+   ],
+   "group": "Actors: the tree everything a game shows is in",
+   "purpose": "The simulation as a whole: libwgf's systems over the actors' components (wgf_component.h), the events they raise, and the simulated actors written out as text."
   },
   {
    "path": "libwgf/physics2d/include/wgf_body2d.h",
@@ -1981,7 +2141,9 @@
     "wgf_body2d_get_step_height",
     "wgf_body2d_set_max_slope",
     "wgf_body2d_get_max_slope"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded)."
   },
   {
    "path": "libwgf/physics2d/include/wgf_joint2d.h",
@@ -2015,7 +2177,9 @@
     "wgf_joint2d_is_broken",
     "wgf_joint2d_get_angle",
     "wgf_joint2d_get_translation"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its target's body, or to the world, on Box2D."
   },
   {
    "path": "libwgf/physics2d/include/wgf_physics2d.h",
@@ -2030,7 +2194,9 @@
     "wgf_physics2d_cast_circle",
     "wgf_physics2d_overlap_circle",
     "wgf_physics2d_overlap_box"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "Physics in 2D: rigid bodies on actors (wgf_body2d.h), on Box2D."
   },
   {
    "path": "libwgf/physics3d/include/wgf_body3d.h",
@@ -2071,7 +2237,9 @@
     "wgf_body3d_get_step_height",
     "wgf_body3d_set_max_slope",
     "wgf_body3d_get_max_slope"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "A body (WGF_COMPONENT_BODY3D, wgf_component.h): an actor in the physics world (wgf_physics3d.h), as a rigid shape."
   },
   {
    "path": "libwgf/physics3d/include/wgf_physics3d.h",
@@ -2088,7 +2256,9 @@
     "wgf_physics3d_cast_sphere",
     "wgf_physics3d_overlap_sphere",
     "wgf_physics3d_overlap_box"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "Physics in 3D: rigid bodies on actors (wgf_body3d.h), and wheeled vehicles (wgf_vehicle.h)."
   },
   {
    "path": "libwgf/physics3d/include/wgf_vehicle.h",
@@ -2121,7 +2291,9 @@
     "wgf_vehicle_get_gear",
     "wgf_vehicle_get_wheel_slip",
     "wgf_vehicle_reset"
-   ]
+   ],
+   "group": "Collisions and physics",
+   "purpose": "A wheeled vehicle (WGF_COMPONENT_VEHICLE, wgf_component.h), on an actor with a dynamic body (wgf_body3d.h)."
   },
   {
    "path": "libwgf/ui/include/wgf_document.h",
@@ -2158,7 +2330,9 @@
     "wgf_element_is_checked",
     "wgf_element_set_disabled",
     "wgf_element_is_disabled"
-   ]
+   ],
+   "group": "UI: menus, HUD, health bars, skinned widgets",
+   "purpose": "Documents: menus written as files, in RML (HTML-like markup) styled with RCSS (CSS-like style sheets), as RmlUi reads them."
   },
   {
    "path": "libwgf/ui/include/wgf_ui.h",
@@ -2266,11 +2440,13 @@
     "wgf_ui_set_document_font_face",
     "wgf_ui_get_document_font_face",
     "wgf_ui_draw_documents"
-   ]
+   ],
+   "group": "UI: menus, HUD, health bars, skinned widgets",
+   "purpose": "Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, and tiles (a level, an item, or a card to choose: wgf_ui_tile)."
   },
   {
    "path": "libwgf/app/include/wgf_app.h",
-   "overview": "The runtime. app opens the window, starts and drives the layers below it, and runs the\nframe loop. An application runs through it. See\nhttps://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, \"app\".",
+   "overview": "The runtime: app opens the window, starts and drives the layers below it, and runs the\nframe loop. An application runs through it. See\nhttps://github.com/whirlinggizmo/libwgf/blob/main/docs/ARCHITECTURE.md, \"app\".",
    "order": [
     "wgf_app_run",
     "wgf_app_enable_autopilot",
@@ -2282,11 +2458,13 @@
     "wgf_app_get_option",
     "wgf_app_get_option_int",
     "wgf_app_get_option_float"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "The runtime: app opens the window, starts and drives the layers below it, and runs the frame loop."
   },
   {
    "path": "libwgf/app/include/wgf_debug.h",
-   "overview": "",
+   "overview": "For an application under development: a frame-rate overlay, and each frame's stats, read as\nthey are or recorded over a run.",
    "order": [
     "wgf_debug_show_fps",
     "wgf_debug_hide_fps",
@@ -2298,7 +2476,9 @@
     "wgf_debug_is_frame_recording",
     "wgf_debug_get_recorded_frame_stat",
     "wgf_debug_get_recorded_frame_times"
-   ]
+   ],
+   "group": "Testing and debugging without watching",
+   "purpose": "For an application under development: a frame-rate overlay, and each frame's stats, read as they are or recorded over a run."
   },
   {
    "path": "libwgf/app/include/wgf_loop.h",
@@ -2324,7 +2504,9 @@
     "wgf_loop_get_target_fps",
     "wgf_loop_get_fps",
     "wgf_loop_get_frame_cost"
-   ]
+   ],
+   "group": "Start, run, and fit the screen",
+   "purpose": "The frame loop's timing."
   },
   {
    "path": "libwgf/app/include/wgf_replay.h",
@@ -2344,9 +2526,112 @@
     "wgf_replay_get_frame",
     "wgf_replay_get_frame_count",
     "wgf_replay_has_real_press"
-   ]
+   ],
+   "group": "Testing and debugging without watching",
+   "purpose": "Input that the application records and plays back itself, as it runs: a demo, an attract mode, a ghost, or a bug report's steps."
   }
  ],
+ "index": {
+  "groups": [
+   "Start, run, and fit the screen",
+   "Actors: the tree everything a game shows is in",
+   "Draw in 2D: sprites, shapes, text, tile maps, particles",
+   "Draw in 3D: models, materials, lights, shadows",
+   "Move things over time: cameras that follow, tweens, curves",
+   "Input: keys, mouse, touch, gamepads, actions",
+   "Sound and music",
+   "Game logic on actors: behaviors and components",
+   "Collisions and physics",
+   "UI: menus, HUD, health bars, skinned widgets",
+   "Scenes, levels, and prefabs: a game's structure, in files",
+   "Loading, files, saves, and downloads",
+   "Testing and debugging without watching",
+   "Math and random numbers"
+  ],
+  "how": [
+   {
+    "task": "A health bar or a name tag over a character",
+    "how": "the UI placed each frame where the actor shows: `wgf_camera3d_world_to_screen`, then `wgf_ui_set_position` and `wgf_ui_progress`",
+    "calls": [
+     "wgf_camera3d_world_to_screen",
+     "wgf_ui_set_position",
+     "wgf_ui_progress"
+    ],
+    "example": "ui-pinned"
+   },
+   {
+    "task": "Buttons, panels, and bars drawn from the game's own art (nine-slice)",
+    "how": "a skin a widget: `wgf_ui_set_skin`, `wgf_ui_set_skin_borders`, `wgf_ui_set_skin_patch`",
+    "calls": [
+     "wgf_ui_set_skin",
+     "wgf_ui_set_skin_borders",
+     "wgf_ui_set_skin_patch"
+    ],
+    "example": "ui-pinned"
+   },
+   {
+    "task": "A part of a loaded model: a wheel, a hand, a turret",
+    "how": "`wgf_model_find_node` returns the glTF node's actor by its name, moved and parented to as any actor; a scene file addresses it by path (`actor car/wheel_fl`)",
+    "calls": [
+     "wgf_model_find_node"
+    ],
+    "example": "gfx-model"
+   },
+   {
+    "task": "Find an actor, or walk the tree",
+    "how": "`wgf_actor_find` by a path from a parent, `wgf_layer2d_find` and `wgf_layer3d_find` by a name anywhere on a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`",
+    "calls": [
+     "wgf_actor_find",
+     "wgf_layer2d_find",
+     "wgf_layer3d_find",
+     "wgf_actor_find_with_behavior",
+     "wgf_actor_get_child_count",
+     "wgf_actor_get_child"
+    ],
+    "example": ""
+   },
+   {
+    "task": "A level, a menu, or a whole scene as a file, not code",
+    "how": "a scene file: `wgf_scene_create_from_file` for a whole scene, `wgf_scene_file_instantiate` for content, `wgf_prefab_spawn` for what is created during play",
+    "calls": [
+     "wgf_scene_create_from_file",
+     "wgf_scene_file_instantiate",
+     "wgf_prefab_spawn"
+    ],
+    "example": "ecs-scene-from-file"
+   },
+   {
+    "task": "A title screen, a pause menu, the next level",
+    "how": "scenes on the stage: `wgf_stage_push_scene`, `wgf_stage_pop_scene`, `wgf_stage_replace_scene`, with a transition (`wgf_stage_set_transition`) and a loading scene (`wgf_stage_set_loading_scene`)",
+    "calls": [
+     "wgf_stage_push_scene",
+     "wgf_stage_pop_scene",
+     "wgf_stage_replace_scene",
+     "wgf_stage_set_transition",
+     "wgf_stage_set_loading_scene"
+    ],
+    "example": "ecs-scenes"
+   },
+   {
+    "task": "One layout for a phone and a desktop",
+    "how": "`wgf_presentation_set`: a design size fitted to any window, and the safe area for a HUD (`wgf_presentation_get_safe_visible`)",
+    "calls": [
+     "wgf_presentation_set",
+     "wgf_presentation_get_safe_visible"
+    ],
+    "example": ""
+   },
+   {
+    "task": "Check the game without watching it",
+    "how": "an autopilot file plays it headless (`wgf autopilot`), expecting on what the game publishes with `wgf_probe_set_value` and `wgf_probe_set_text`",
+    "calls": [
+     "wgf_probe_set_value",
+     "wgf_probe_set_text"
+    ],
+    "example": ""
+   }
+  ]
+ },
  "functions": [
   {
    "name": "wgf_collide2d_rect_rect",

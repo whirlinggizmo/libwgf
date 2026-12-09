@@ -23,7 +23,8 @@ the bindings apply it, or, where that is a member's above it on the page, a link
 llms.txt, at the root, is an index for agents (tools/llms.py's, as PixiJS's): a line a type of
 the typed JS layer, by what a game does with it, and a line an example, each linking its page or
 its source. llms-medium.txt is the guides a game's developer reads, whole; llms-full.txt the
-index, the guides, and every type's calls with their docs, as text.
+index, the guides, and every type's calls with their docs, as text; llms-c.txt the index for C, a
+line a header.
 
 The root's index.html opens the two and searches every one of them by name, in the page,
 without a server (api-index.json); each language's index searches its own. The out directory
@@ -479,10 +480,12 @@ def main():
     index = llms.index(
         api, lambda name: f'js/{name}.html', lambda name: source + f'examples/c/{name}/main.c',
         source + 'bindings/js/README.md', js_example_link=lambda name: source + f'examples/js/{name}/main.js',
-        guide_link='llms-medium.txt', full_link='llms-full.txt')
+        guide_link='llms-medium.txt', full_link='llms-full.txt', c_link='llms-c.txt')
     guides = llms.guides()
     (out / 'llms.txt').write_text(index, encoding='utf-8')
     (out / 'llms-medium.txt').write_text(guides, encoding='utf-8')
+    (out / 'llms-c.txt').write_text(llms.index_c(
+        api, lambda name: f'c/{name[:-2]}.html', lambda name: source + f'examples/c/{name}/main.c'), encoding='utf-8')
     (out / 'llms-full.txt').write_text('\n'.join((index, guides, reference_text(ref))), encoding='utf-8')
     (out / 'api.css').write_text(CSS, encoding='utf-8')
     (out / 'api.js').write_text(JS, encoding='utf-8')

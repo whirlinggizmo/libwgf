@@ -7,6 +7,8 @@
 extern "C" {
 #endif
 
+/* The version: libwgf's own, as text and as numbers. */
+
 /* Marks a public function. The library is built with hidden visibility, so only the
  * functions marked WGF_API are exported. */
 #include "wgf_api.h"
