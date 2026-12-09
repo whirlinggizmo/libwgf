@@ -260,7 +260,7 @@ libwgf and helix-raylib, a page's code gzipped (the page, its JS, its wasm), as 
 | Wardens (the same spec on both) | 268.5 KB | **to measure** |
 | the racer (3D, Jolt) | 565.5 KB | not written |
 
-Physics weighs differently: libwgf links Jolt into its one module (about 264 KB gzip), helix's page fetches `jolt.wasm` (260.8 KB) or `box2d.wasm` (119.1 KB) beside the game.
+Physics weighs differently: libwgf links Jolt into its one module (about 264 KB gzip), helix-raylib's page fetches `jolt.wasm` (260.8 KB) or `box2d.wasm` (119.1 KB) beside the game.
 
 ## Speed
 
@@ -277,7 +277,7 @@ libwgf and helix-raylib on coinspinner (i9-13900HX, RTX 4080 laptop), pages with
 |---|---:|---:|
 | bunnymark, a sprite batch on each, 10k / 50k / 200k | 0.09 / 0.39 / 1.80 | 0.16 / 0.44 / 1.98 |
 | bunnymark, a call a bunny: an actor each (libwgf) or `DrawTexture` each (helix), 10k / 50k / 200k | 0.31 / 1.75 / stops at 65k actors | 0.29 / 1.11 / 4.45 |
-| robots 400, one session | 2.76 | 2.52 (before helix's culling, which is landing: 2.70 with every robot in view) |
+| robots 400, one session | 2.76 | 2.52 (before helix-raylib's culling, which is landing: 2.70 with every robot in view) |
 | natively | about level | about level |
 
 Batch against batch, libwgf's is 9 to 42% faster. A call a bunny, helix-raylib's immediate `DrawTexture` is 1.1 to 1.6 times faster than libwgf's actors: an actor is retained, placed in its tree, culled, and pickable, and costs that each frame.
@@ -352,6 +352,6 @@ Or draw the riders under `rlPushMatrix` with the platform's transform: that move
 
 1. The game rung's wasm, taken apart (HISTORY.md, "Text formatted and read without the C library's printf"): what is left to cut, fonts rasterized by the browser next.
 2. Wardens' page on helix-raylib, beside libwgf's 268.5 KB.
-3. The robots again, in one session, once helix's culling is on its main.
+3. The robots again, in one session, once helix-raylib's culling is on its main.
 4. More worked examples: a menu with pad focus, a Tiled level, a skinned character with a blended run, a save.
 5. libwgf's Wardens entrants with an index of what libwgf has, as helix's had the extras' page (its 2026-11-13 trial), beside its $2.17 a run.
