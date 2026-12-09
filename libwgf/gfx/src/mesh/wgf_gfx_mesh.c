@@ -50,8 +50,10 @@ static void destroy_buffers(primitive_t *primitive)
     if (primitive->index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->index_buffer);
     if (primitive->skin_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->skin_buffer);
     if (primitive->shadow_index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->shadow_index_buffer);
+    if (primitive->ordered_index_buffer.id != SG_INVALID_ID) sg_destroy_buffer(primitive->ordered_index_buffer);
     primitive->position_buffer.id = primitive->attribute_buffer.id = SG_INVALID_ID;
     primitive->index_buffer.id = primitive->skin_buffer.id = primitive->shadow_index_buffer.id = SG_INVALID_ID;
+    primitive->ordered_index_buffer.id = SG_INVALID_ID;
 }
 
 void wgf_gfx_priv_mesh_free_data(mesh_t *mesh_ptr)
@@ -876,9 +878,6 @@ static bool rigid_vertex(const primitive_t *primitive, uint32_t vertex)
     return weights[1] == 0.0f && weights[2] == 0.0f && weights[3] == 0.0f;
 }
 
-/* A skinned primitive's indices for the GPU: its triangles of rigid vertices first, each part in
- * its order, so a layer draws them without the joints' blend (wgf_gfx_model.glsl's
- * vs_skinned_rigid); how many those are into `rigid`. NULL out of memory: drawn as they are. */
 /* `primitive`'s indices, each vertex replaced by the first with its place and, skinned, its
  * joints and weights, compared to the bit: what a depth pass reads of a vertex, so a hard
  * edge's or a texture seam's copies are drawn once there (a robot's 7,218 vertices are 1,944
@@ -936,6 +935,11 @@ static uint32_t *welded(const primitive_t *primitive)
     return out;
 }
 
+/* A skinned primitive's indices for the GPU: its triangles of rigid vertices first, each part in
+ * its order, so a layer draws them without the joints' blend (wgf_gfx_model.glsl's
+ * vs_skinned_rigid); how many those are into `rigid`. NULL out of memory: drawn as they are.
+ * The order changes what a see-through part draws over itself, so one is drawn from its
+ * indices in the file's order instead (wgf_gfx_priv_mesh_use_file_order). */
 static uint32_t *rigid_first(const primitive_t *primitive, int *rigid)
 {
     uint32_t *out = (uint32_t *)malloc(sizeof(uint32_t) * (size_t)primitive->index_count);
@@ -1169,6 +1173,26 @@ bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_me
     primitive->bounds_min = p->bounds_min;
     primitive->bounds_max = p->bounds_max;
     return true;
+}
+
+void wgf_gfx_priv_mesh_use_file_order(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive)
+{
+    mesh_t *mesh_ptr = record_of(mesh);
+    primitive_t *p;
+    if (primitive->rigid_index_count == 0 || primitive->rigid_index_count == primitive->index_count) return;
+    if (mesh_ptr == NULL || index < 0 || index >= mesh_ptr->primitive_count) return;
+    p = &mesh_ptr->primitives[index];
+    if (p->ordered_index_buffer.id == SG_INVALID_ID) {
+        sg_buffer_desc desc;
+        memset(&desc, 0, sizeof(desc));
+        desc.usage.index_buffer = true;
+        desc.data.ptr = p->indices;
+        desc.data.size = sizeof(uint32_t) * (size_t)p->index_count;
+        p->ordered_index_buffer = sg_make_buffer(&desc);
+    }
+    if (sg_query_buffer_state(p->ordered_index_buffer) != SG_RESOURCESTATE_VALID) return; /* drawn as uploaded */
+    primitive->indices = p->ordered_index_buffer;
+    primitive->rigid_index_count = 0;
 }
 
 wgf_mesh_t wgf_gfx_priv_mesh_create_from(primitive_t *primitives, int count, const wgf_material_t *materials,

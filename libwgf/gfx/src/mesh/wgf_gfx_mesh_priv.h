@@ -60,6 +60,11 @@ int wgf_gfx_priv_mesh_get_primitive_count(wgf_mesh_t mesh);
  * (as get_bounds returns them) and how many primitives it has, returned; 0 otherwise. */
 int wgf_gfx_priv_mesh_get_drawable(wgf_mesh_t mesh, wgf_resource_status_t *status, wgf_vec3_t *min, wgf_vec3_t *max);
 bool wgf_gfx_priv_mesh_get_primitive(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive);
+/* `primitive` (as get_primitive returned it) drawn from its indices in the file's order, all of
+ * its triangles blended: for a see-through skinned part, whose rigid triangles drawn first would
+ * change what it draws over itself. The buffer is made the first time one is drawn so; where it
+ * can't be, `primitive` is left as it was. */
+void wgf_gfx_priv_mesh_use_file_order(wgf_mesh_t mesh, int index, wgf_gfx_priv_mesh_primitive_t *primitive);
 
 /* A vertex's attributes, in the vertex's order, then a skinned one's: a shader's locations of
  * them index wgf_gfx_priv_mesh_layout's `locations`. */

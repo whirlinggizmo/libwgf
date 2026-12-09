@@ -92,5 +92,10 @@ int wgf_gfx_priv_layer3d_get_item_lights(int item);
 bool wgf_gfx_priv_layer3d_get_item_world(int item, wgf_mat4_t *world);
 int wgf_gfx_priv_layer3d_get_joint_count(void);
 bool wgf_gfx_priv_layer3d_get_joint(int index, wgf_mat4_t *joint);
+/* The box around a sphere (`center`, `radius`) placed by `m`, exact under any scale or shear: a
+ * skinned part's box is its joints' spheres posed so. A sphere's radius times the matrix's
+ * longest column fell short of it under shear, which culled a part in view. */
+void wgf_gfx_priv_layer3d_sphere_box(const wgf_mat4_t *m, wgf_vec3_t center, float radius, wgf_vec3_t *lo,
+                                     wgf_vec3_t *hi);
 
 #endif

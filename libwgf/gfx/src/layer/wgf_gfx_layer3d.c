@@ -722,11 +722,8 @@ static bool place_skin(wgf_actor_t root, int skin, wgf_mat4_t *root_world, int *
             for (col = 0; col < 4; col++) out[row * 4 + col] = m.m[col * 4 + row];
         }
         if (sk->radii[j] >= 0.0f) {
-            const wgf_vec3_t center = wgf_mat4_transform_point(m, sk->centers[j]);
-            const wgf_vec3_t scale = wgf_mat4_get_scale(m);
-            const float r = sk->radii[j] * fmaxf(scale.x, fmaxf(scale.y, scale.z));
-            const wgf_vec3_t a = wgf_vec3_sub(center, wgf_vec3_make(r, r, r));
-            const wgf_vec3_t b = wgf_vec3_add(center, wgf_vec3_make(r, r, r));
+            wgf_vec3_t a, b;
+            wgf_gfx_priv_layer3d_sphere_box(&m, sk->centers[j], sk->radii[j], &a, &b);
             *lo = any ? wgf_vec3_min(*lo, a) : a;
             *hi = any ? wgf_vec3_max(*hi, b) : b;
             any = true;
@@ -1697,6 +1694,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
         return;
     }
     if (material == NULL || !wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
+    if (item->skinned && item->blended) wgf_gfx_priv_mesh_use_file_order(item->mesh, item->primitive, &primitive);
     if (item->skinned && (!frame.joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
     memset(&kind, 0, sizeof(kind));
     kind.skinned = item->skinned;
@@ -2191,6 +2189,20 @@ bool wgf_gfx_priv_layer3d_get_item_world(int item, wgf_mat4_t *world)
 int wgf_gfx_priv_layer3d_get_joint_count(void)
 {
     return frame.joint_count;
+}
+
+void wgf_gfx_priv_layer3d_sphere_box(const wgf_mat4_t *m, wgf_vec3_t center, float radius, wgf_vec3_t *lo,
+                                     wgf_vec3_t *hi)
+{
+    /* the sphere placed is an ellipsoid; the box around it reaches, along each axis, the radius
+       times the length of the matrix's row for that axis */
+    const float *e = m->m;
+    const wgf_vec3_t at = wgf_mat4_transform_point(*m, center);
+    const wgf_vec3_t reach = wgf_vec3_make(radius * sqrtf(e[0] * e[0] + e[4] * e[4] + e[8] * e[8]),
+                                           radius * sqrtf(e[1] * e[1] + e[5] * e[5] + e[9] * e[9]),
+                                           radius * sqrtf(e[2] * e[2] + e[6] * e[6] + e[10] * e[10]));
+    *lo = wgf_vec3_sub(at, reach);
+    *hi = wgf_vec3_add(at, reach);
 }
 
 bool wgf_gfx_priv_layer3d_get_joint(int index, wgf_mat4_t *joint)

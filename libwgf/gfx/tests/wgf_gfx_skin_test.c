@@ -9,6 +9,7 @@
 #include "wgf_actor.h"
 #include "wgf_asset.h"
 #include "wgf_camera3d.h"
+#include "wgf_color.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_core_resource_priv.h"
@@ -33,7 +34,11 @@
  * and its blended pose; the skinned part drawn placed by the root, its joint matrices among
  * the frame's as the pose specifies; the file loaded again under a clip and a layer playing, its
  * clips in another order; and refusals: a model that isn't a file's root, an animation
- * the file hasn't, numbers that aren't. */
+ * the file hasn't, numbers that aren't. A second file ("stray") of two triangles, a vertex of
+ * one weighting a joint the skin hasn't: that joint dropped and the vertex's weights made to sum
+ * to 1 again; the other triangle rigid, drawn first and apart, but in the file's order, all
+ * blended, when the part is see-through. And the box around a joint's sphere posed by a sheared
+ * matrix. */
 
 static int failures;
 
@@ -90,6 +95,12 @@ static int make_bin(unsigned char *bin)
     static const float step_turns[8] = {0, 0, 0, 1, 0, 0, S2, S2};                        /* 264 */
     static const float spline_times[2] = {0, 1};                                          /* 296 */
     static const float spline_places[18] = {0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 9, 0, 0, 0, 0}; /* 304 */
+    /* "stray": two triangles; its first vertex weights joint 5, which the skin of 2 hasn't */
+    static const float stray_positions[18] = {0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0, 0, 3, 0, 0, 2, 1, 0}; /* 376 */
+    static const unsigned char stray_joints[24] = {1, 5, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0,                /* 448 */
+                                                   1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
+    static const float stray_weights[24] = {0.5f, 0.25f, 0.25f, 0, 1, 0, 0, 0, 1, 0, 0, 0,             /* 472 */
+                                            1,    0,     0,     0, 1, 0, 0, 0, 1, 0, 0, 0};
     memcpy(bin + 0, positions, sizeof(positions));
     memcpy(bin + 36, joints, sizeof(joints));
     memcpy(bin + 48, weights, sizeof(weights));
@@ -100,7 +111,10 @@ static int make_bin(unsigned char *bin)
     memcpy(bin + 264, step_turns, sizeof(step_turns));
     memcpy(bin + 296, spline_times, sizeof(spline_times));
     memcpy(bin + 304, spline_places, sizeof(spline_places));
-    return 376;
+    memcpy(bin + 376, stray_positions, sizeof(stray_positions));
+    memcpy(bin + 448, stray_joints, sizeof(stray_joints));
+    memcpy(bin + 472, stray_weights, sizeof(stray_weights));
+    return 568;
 }
 
 #define ACCESSOR_LIST \
@@ -117,10 +131,14 @@ static int make_bin(unsigned char *bin)
     "{\"bufferView\":0,\"byteOffset\":264,\"componentType\":5126,\"count\":2,\"type\":\"VEC4\"}," \
     "{\"bufferView\":0,\"byteOffset\":296,\"componentType\":5126,\"count\":2,\"type\":\"SCALAR\",\"min\":[0]," \
     "\"max\":[1]}," \
-    "{\"bufferView\":0,\"byteOffset\":304,\"componentType\":5126,\"count\":6,\"type\":\"VEC3\"}]}"
+    "{\"bufferView\":0,\"byteOffset\":304,\"componentType\":5126,\"count\":6,\"type\":\"VEC3\"}," \
+    "{\"bufferView\":0,\"byteOffset\":376,\"componentType\":5126,\"count\":6,\"type\":\"VEC3\",\"min\":[0,0,0]," \
+    "\"max\":[3,1,0]}," \
+    "{\"bufferView\":0,\"byteOffset\":448,\"componentType\":5121,\"count\":6,\"type\":\"VEC4\"}," \
+    "{\"bufferView\":0,\"byteOffset\":472,\"componentType\":5126,\"count\":6,\"type\":\"VEC4\"}]}"
 
 #define ACCESSORS \
-    "\"buffers\":[{\"byteLength\":376}],\"bufferViews\":[{\"buffer\":0,\"byteLength\":376}],"           \
+    "\"buffers\":[{\"byteLength\":568}],\"bufferViews\":[{\"buffer\":0,\"byteLength\":568}],"           \
     "\"accessors\":["                                                                                       \
     ACCESSOR_LIST
 
@@ -190,6 +208,15 @@ static const char clips_json[] =
     ACCESSORS;
 
 /* Update until `mesh` has loaded again (wgf_asset_reload). */
+/* "stray": the skin's two joints, its mesh the two triangles of accessors 10 to 12, no clips. */
+static const char json_stray[] =
+    "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0,2]}],"
+    "\"nodes\":[{\"name\":\"hip\",\"children\":[1]},{\"name\":\"arm\",\"translation\":[0,1,0]},"
+    "{\"name\":\"body\",\"mesh\":0,\"skin\":0}],"
+    "\"skins\":[{\"joints\":[0,1],\"inverseBindMatrices\":3}],"
+    "\"meshes\":[{\"primitives\":[{\"attributes\":{\"POSITION\":10,\"JOINTS_0\":11,\"WEIGHTS_0\":12}}]}],"
+    ACCESSORS;
+
 static void settle_reload(wgf_mesh_t mesh)
 {
     const double start = wgf_time_get_seconds();
@@ -200,7 +227,7 @@ static void settle_reload(wgf_mesh_t mesh)
 static void write_glb(const char *path, const char *text)
 {
     static unsigned char glb[8192];
-    unsigned char bin[512];
+    unsigned char bin[640];
     const int bin_size = make_bin(bin);
     const size_t text_size = strlen(text);
     const unsigned int json_size = (unsigned int)((text_size + 3) & ~3u);
@@ -251,6 +278,7 @@ int main(void)
     wgf_log_set_level(WGF_LOG_LEVEL_ERROR); /* the refusals below warn, on purpose */
     write_glb("models/arm.glb", json);
     write_glb("models/clips.glb", clips_json);
+    write_glb("models/stray.glb", json_stray);
     wgf_platform_priv_set_size(640, 480);
     expect(wgf_gfx_priv_start(), "gfx starts");
     layer = wgf_layer3d_create();
@@ -576,6 +604,68 @@ int main(void)
         expect(wgf_asset_reload("models/arm.glb") == 1, "the first file again");
         settle_reload(mesh);
         expect(wgf_model_get_animation_count(root) == 3, "its three clips");
+    }
+
+    /* a joint the skin hasn't dropped, the weights left made whole; a see-through part in the
+       file's order */
+    {
+        const wgf_mesh_t stray_mesh = wgf_mesh_create("models/stray.glb");
+        const wgf_actor_t stray = wgf_model_create(stray_mesh);
+        const wgf_gfx_priv_mesh_record_t *record, *part;
+        wgf_actor_t node;
+        wgf_gfx_priv_mesh_primitive_t primitive;
+        sg_buffer uploaded;
+        int draws;
+        settle(stray_mesh);
+        record = wgf_gfx_priv_mesh_record(stray_mesh);
+        part = record != NULL && record->part_count == 1 ? wgf_gfx_priv_mesh_record(record->parts[0]) : NULL;
+        expect(part != NULL && part->primitive_count == 1 && part->primitives[0].skin != NULL &&
+                   near(part->primitives[0].skin[1], 0.0f) && near(part->primitives[0].skin[5], 0.0f) &&
+                   near(part->primitives[0].skin[4], 2.0f / 3.0f) && near(part->primitives[0].skin[6], 1.0f / 3.0f),
+               "a joint the skin hasn't dropped, and the weights left made to sum to 1 again");
+        expect(part != NULL && wgf_gfx_priv_mesh_get_primitive(record->parts[0], 0, &primitive) &&
+                   primitive.index_count == 6 && primitive.rigid_index_count == 3,
+               "its rigid triangle uploaded first, apart");
+        uploaded = primitive.indices;
+        wgf_gfx_priv_mesh_use_file_order(record->parts[0], 0, &primitive);
+        expect(primitive.indices.id != uploaded.id && primitive.indices.id != SG_INVALID_ID &&
+                   primitive.rigid_index_count == 0,
+               "see-through: drawn from its indices in the file's order, every triangle blended");
+        {
+            const sg_buffer first = primitive.indices;
+            wgf_gfx_priv_mesh_get_primitive(record->parts[0], 0, &primitive);
+            wgf_gfx_priv_mesh_use_file_order(record->parts[0], 0, &primitive);
+            expect(primitive.indices.id == first.id, "made once");
+        }
+        wgf_actor_set_parent(stray, layer);
+        wgf_actor_set_visible(root, false); /* the stray's draws alone */
+        wgf_actor_set_position(camera, 1, 0, 10);
+        node = wgf_actor_find(stray, "body");
+        wgf_gfx_priv_begin_frame();
+        wgf_layer3d_draw(layer);
+        wgf_gfx_priv_end_frame();
+        draws = wgf_gfx_priv_layer3d_get_draw_calls();
+        expect(draws == 2, "opaque: its rigid triangle and the other, two draws");
+        expect(node != 0 && wgf_model_set_tint(node, wgf_color_make(255, 255, 255, 128)), "made see-through");
+        wgf_gfx_priv_begin_frame();
+        wgf_layer3d_draw(layer);
+        wgf_gfx_priv_end_frame();
+        draws = wgf_gfx_priv_layer3d_get_draw_calls();
+        expect(draws == 1, "see-through: one draw, in the file's order");
+        wgf_actor_destroy(stray, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_set_visible(root, true);
+        wgf_resource_release(stray_mesh);
+    }
+
+    /* a joint's sphere posed by a sheared matrix: its box reaches, along x, the row's length */
+    {
+        wgf_mat4_t sheared = wgf_mat4_identity();
+        wgf_vec3_t lo, hi;
+        sheared.m[4] = 1.0f; /* y feeds x */
+        sheared.m[5] = 0.1f; /* and y squashed: no column is longer than about 1 */
+        wgf_gfx_priv_layer3d_sphere_box(&sheared, wgf_vec3_make(0, 0, 0), 1.0f, &lo, &hi);
+        expect(near(hi.x, sqrtf(2.0f)) && near(lo.x, -sqrtf(2.0f)) && near(hi.y, 0.1f) && near(hi.z, 1.0f),
+               "the sheared sphere's box: x reaches the square root of 2, past its longest column's 1.005");
     }
 
     /* refusals */

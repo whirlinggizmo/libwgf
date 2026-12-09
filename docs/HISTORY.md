@@ -3396,3 +3396,18 @@ Measured, raw wasm, the baseline written again: 36 of 78 pages the same to the b
 Rob's question: what does a key the `wgf` tool doesn't read do in a game's `wgf.json`? It wasn't looked at. So a stale `"features"` was ignored, and so was a misspelt key: `"web_budget"` for `"web_budget_kb"` meant an export without a budget, and a misspelt `"playthrough"` meant the default file was flown, neither reported.
 
 `Game` (`tools/wgf/game.py`) now refuses a key that isn't among its nine (`KEYS`), naming the key and the nine. A file that isn't an object is refused too. `check_cli`'s `new` step writes a misspelt key into the game it created and requires `wgf build` to fail naming it.
+
+## Four flaws in skinning fixed (2026-12-09)
+
+Found by the helix session reading libwgf's skinning while studying the robots page, each checked in the code here before it was fixed (Rob's go).
+
+- **A joint the skin doesn't have.** A vertex's weights were made to sum to 1 as they were read, and a joint past its skin's (past the 256 a skin keeps, or a file's stray index) was then dropped with its weight. The weights left summed to less than 1, and the vertex was drawn pulled toward the origin. They are made to sum to 1 again after the drop; a vertex left without any weighs its first joint whole, as one read without weights does.
+- **Skinned normals.** A skinned vertex's normal was turned by the blended joint matrix itself, which keeps it perpendicular only where each joint is scaled evenly. It is turned by the matrix's cofactor, its inverse transpose times its determinant (`skin_normal`, `wgf_gfx_instance.glsl`; wgf.glsl's skinned stage for a custom shader), its sign kept for a mirroring joint; the fragment shader makes it unit. The example shaders and the games' were packed again.
+- **A joint's box under shear.** A skinned part's box was its joints' spheres, each posed and given a radius times its matrix's longest column. Under shear (a parent scaled unevenly, a child turned) that falls short of the sphere posed, and a part in view could be culled at the screen's edge. The box around the posed sphere, an ellipsoid, is now exact: along each axis the radius times the length of the matrix's row for that axis (`wgf_gfx_priv_layer3d_sphere_box`).
+- **A see-through skinned part's order.** A skinned primitive's rigid triangles are uploaded first so they skip the joints' blend ("A skinned primitive's rigid triangles drawn without the joints' blend"), which changed the order a see-through part's triangles draw over each other. Such a part is drawn whole, blended, from its indices in the file's order, a buffer made the first time one is drawn so (`wgf_gfx_priv_mesh_use_file_order`), for the built-in shading and a custom shader. rigid_first's comment sat above another function; it is moved.
+
+Not measured on the phone (no device over adb): the cofactor is three cross products and a dot product a skinned vertex, in the lit and unlit programs alike.
+
+Tested in `wgf_gfx_skin_test`: a file whose vertex weights a joint its skin of 2 doesn't have (the weights left 2/3 and 1/3); its rigid triangle uploaded first, two draws opaque, one draw see-through, the file-order buffer made once; and the box around a unit sphere posed by a sheared matrix (x reaching the square root of 2, where its longest column is about 1.005). Undoing each fix fails its check.
+
+The other findings, read and not changed here: a channel whose keys are all within 0.0001 of the first kept as one key, whatever the model's units; rotations between keys nlerped, which sparse keys far apart turn unevenly; a frame of more joints than the joint texture holds drawing no skinned part at all; one box for every node showing a skin; and the key hint shared across a clip's channels.

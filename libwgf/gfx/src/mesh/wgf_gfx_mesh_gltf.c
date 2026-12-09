@@ -625,14 +625,27 @@ static bool parse_skins(prepared_t *prepared, const cgltf_data *g, const int *bu
             for (v = 0; prim->skin != NULL && v < prim->vertex_count; v++) {
                 float *w = &prim->skin[(size_t)v * WGF_GFX_PRIV_MESH_SKIN_FLOATS];
                 const float *at = &prim->vertices[(size_t)v * WGF_GFX_PRIV_MESH_VERTEX_FLOATS];
+                float kept = 0.0f;
+                bool dropped = false;
+                for (k = 0; k < 4; k++) { /* a joint past the skin's dropped */
+                    if ((int)w[k] < skin->joint_count) {
+                        kept += w[4 + k];
+                    } else {
+                        dropped = dropped || w[4 + k] > 0.0f;
+                        w[k] = 0.0f;
+                        w[4 + k] = 0.0f;
+                    }
+                }
+                /* the weights left made to sum to 1 again, as they were read: a vertex would
+                   otherwise be drawn pulled toward the origin; none left, its first joint's */
+                if (dropped && kept > 0.0f) {
+                    for (k = 4; k < 8; k++) w[k] /= kept;
+                } else if (dropped) {
+                    w[4] = 1.0f;
+                }
                 for (k = 0; k < 4; k++) {
                     const int j = (int)w[k];
                     float d;
-                    if (j >= skin->joint_count) {
-                        w[k] = 0.0f;
-                        w[4 + k] = 0.0f;
-                        continue;
-                    }
                     if (w[4 + k] <= 0.0f) continue;
                     d = wgf_vec3_length(wgf_vec3_sub(wgf_vec3_make(at[0], at[1], at[2]), skin->centers[j]));
                     if (d > skin->radii[j]) skin->radii[j] = d;

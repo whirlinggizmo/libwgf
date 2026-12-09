@@ -200,8 +200,9 @@ void main() {
 
 /* A skinned part's (glTF's skins): its vertex, after the hook, posed by its joints (four,
  * weighted) from the frame's joint matrices, then placed by its record, its file root's
- * placement (the built-in shading's, libwgf/gfx/src/shaders/wgf_gfx_model.glsl). Joints are
- * rigid and uniformly scaled, so mat3 of the skin preserves normals perpendicular. */
+ * placement (the built-in shading's, libwgf/gfx/src/shaders/wgf_gfx_model.glsl). Its normal is
+ * turned by the skin's cofactor (its inverse transpose times its determinant), so it stays
+ * perpendicular under a joint scaled unevenly too. */
 @block wgf_vs_model_skinned_main
 layout(binding=12) uniform texture2D wgf_joint_tex;
 @image_sample_type wgf_joint_tex unfilterable_float
@@ -235,7 +236,9 @@ void main() {
     vec4 world = model * (skin * vec4(p, 1.0));
     gl_Position = wgf_view_proj * world;
     wgf_world_pos = world.xyz;
-    wgf_normal = normal_mat * (mat3(skin) * n);
+    vec3 sa = skin[0].xyz, sb = skin[1].xyz, sc = skin[2].xyz, sbc = cross(sb, sc);
+    mat3 cofactor = mat3(sbc, cross(sc, sa), cross(sa, sb));
+    wgf_normal = normal_mat * ((dot(sa, sbc) < 0.0 ? -cofactor : cofactor) * n);
     wgf_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * extra.y);
     wgf_uv0 = texcoord0;
     wgf_uv1 = texcoord1;

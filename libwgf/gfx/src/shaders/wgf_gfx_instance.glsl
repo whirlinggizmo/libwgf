@@ -75,4 +75,13 @@ mat4 skin_matrix(int base, vec4 joints, vec4 weights) {
     if (weights.w != 0.0) m += weights.w * joint_at(base + joint_number(joints.w));
     return m;
 }
+/* A skin matrix's matrix for normals: its cofactor, which is its inverse transpose times its
+   determinant, so a normal stays perpendicular under a joint scaled unevenly (squash and stretch)
+   too; its sign kept for a mirroring joint. The normal is made unit later. */
+mat3 skin_normal(mat4 skin) {
+    vec3 a = skin[0].xyz, b = skin[1].xyz, c = skin[2].xyz;
+    vec3 bc = cross(b, c);
+    mat3 cofactor = mat3(bc, cross(c, a), cross(a, b));
+    return dot(a, bc) < 0.0 ? -cofactor : cofactor;
+}
 @end

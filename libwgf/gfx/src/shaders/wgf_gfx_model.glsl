@@ -122,7 +122,7 @@ void main() {
     mat4 skin = skin_matrix(int(instance_extra(record).x), joints, weights);
     vec4 world = model * (skin * vec4(position, 1.0));
     gl_Position = view_proj * world;
-    v_normal = instance_normal(record) * (mat3(skin) * normal);
+    v_normal = instance_normal(record) * (skin_normal(skin) * normal);
     v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_extra(record).y);
     v_uv0 = texcoord0;
     v_uv1 = texcoord1;
@@ -166,7 +166,7 @@ void main() {
     mat4 skin = weights.x * joint_at(int(instance_extra(record).x) + joint_number(joints.x)); /* its one joint */
     vec4 world = model * (skin * vec4(position, 1.0));
     gl_Position = view_proj * world;
-    v_normal = instance_normal(record) * (mat3(skin) * normal);
+    v_normal = instance_normal(record) * (skin_normal(skin) * normal);
     v_tangent = vec4(mat3(model) * (mat3(skin) * tangent.xyz), tangent.w * instance_extra(record).y);
     v_uv0 = texcoord0;
     v_uv1 = texcoord1;

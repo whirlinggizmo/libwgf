@@ -36,6 +36,10 @@ typedef struct wgf_gfx_priv_mesh_record_primitive_t {
        in the uploaded index buffer: how many indices they are (wgf_gfx_priv_mesh_upload). The
        record's own indices keep their order. */
     int rigid_index_count;
+    /* a skinned one's indices in the record's order, for a see-through part, whose triangles are
+       drawn in the file's order: SG_INVALID_ID until one is drawn so, or where the uploaded
+       index buffer is already in that order (wgf_gfx_priv_mesh_use_file_order) */
+    sg_buffer ordered_index_buffer;
     /* the shadow pass's indices: each vertex replaced by the first with its place, joints, and
        weights, which is all a depth pass reads (a hard edge's or a seam's copies drawn once);
        SG_INVALID_ID where that isn't fewer vertices, or not made yet (wgf_gfx_priv_mesh_upload) */

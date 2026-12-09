@@ -170,6 +170,7 @@ void wgf_gfx_priv_layer3d_draw_custom(wgf_gfx_priv_layer3d_frame_t *frame, const
 
     if (shader == NULL || shader->screen || material == NULL) return; /* still loading, failed, or an effect's */
     if (!wgf_gfx_priv_mesh_get_primitive(item->mesh, item->primitive, &primitive)) return;
+    if (item->skinned && item->blended) wgf_gfx_priv_mesh_use_file_order(item->mesh, item->primitive, &primitive);
     if (item->skinned && (!frame->joints_written || primitive.skin.id == SG_INVALID_ID)) return; /* no room */
     program = &shader->programs[item->skinned ? WGF_GFX_PRIV_SHADER_PROGRAM_MODEL_SKINNED
                                               : WGF_GFX_PRIV_SHADER_PROGRAM_MODEL];
