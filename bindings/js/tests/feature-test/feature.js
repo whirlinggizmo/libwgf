@@ -11,7 +11,7 @@ import { counted, missing } from "./reach.js";
 
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
 const {
-    Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetTask, Audio, Behavior,
+    Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetEnsureFlag, AssetTask, Audio, Behavior,
     BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
@@ -367,7 +367,7 @@ function assetsSection() {
     Asset.getManifest();
     expect(Asset.addRedirect("old/", "textures/"), "a redirect");
     Asset.clearRedirects();
-    ensure = Asset.ensure("textures/tiles.png", null, 0);
+    ensure = Asset.ensure("textures/tiles.png", null, AssetEnsureFlag.NONE);
     group = Asset.groupCreate();
     expect(Asset.groupAdd(group, Asset.ensure("sounds/click_004.ogg", null, 0)), "a group");
     ping = Asset.pingHost(assetsHost, 1000);

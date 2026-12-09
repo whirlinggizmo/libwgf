@@ -319,10 +319,10 @@ bool wgf_window_is_focused(void)
     return window.open && wgf_platform_priv_is_focused();
 }
 
-bool wgf_window_set_flags(int flags)
+bool wgf_window_set_flags(unsigned int flags)
 {
-    const int all = WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_MSAA | WGF_WINDOW_FLAG_VSYNC_OFF |
-                    WGF_WINDOW_FLAG_LOW_DPI;
+    const unsigned int all = (unsigned int)(WGF_WINDOW_FLAG_TRANSPARENT | WGF_WINDOW_FLAG_MSAA |
+                                            WGF_WINDOW_FLAG_VSYNC_OFF | WGF_WINDOW_FLAG_LOW_DPI);
     if (window.open) {
         wgf_log_warn("wgf_window_set_flags: the window is open; set them before wgf_app_run");
         return false;
@@ -335,10 +335,11 @@ bool wgf_window_set_flags(int flags)
     return true;
 }
 
-int wgf_window_get_flags(void)
+unsigned int wgf_window_get_flags(void)
 {
-    return (window.transparent ? WGF_WINDOW_FLAG_TRANSPARENT : 0) | (window.msaa ? WGF_WINDOW_FLAG_MSAA : 0) |
-           (window.vsync ? 0 : WGF_WINDOW_FLAG_VSYNC_OFF) | (window.high_dpi ? 0 : WGF_WINDOW_FLAG_LOW_DPI);
+    return (unsigned int)((window.transparent ? WGF_WINDOW_FLAG_TRANSPARENT : 0) |
+                          (window.msaa ? WGF_WINDOW_FLAG_MSAA : 0) | (window.vsync ? 0 : WGF_WINDOW_FLAG_VSYNC_OFF) |
+                          (window.high_dpi ? 0 : WGF_WINDOW_FLAG_LOW_DPI));
 }
 
 bool wgf_window_is_transparent(void)

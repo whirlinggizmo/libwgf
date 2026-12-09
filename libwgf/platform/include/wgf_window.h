@@ -154,8 +154,8 @@ typedef enum wgf_window_flag_t {
  *
  * Returns false, without changing anything, once the window has opened (logged), or for a bit that
  * isn't a flag. */
-WGF_API bool wgf_window_set_flags(int flags);
-WGF_API int wgf_window_get_flags(void);
+WGF_API bool wgf_window_set_flags(unsigned int flags);
+WGF_API unsigned int wgf_window_get_flags(void);
 
 /* Returns each open flag's answer: transparent, drawing at full density, in step with the
  * display, and MSAA requested. */

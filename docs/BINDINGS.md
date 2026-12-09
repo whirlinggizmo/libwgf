@@ -35,6 +35,7 @@ How each piece works is ARCHITECTURE.md's ("The bindings"); why, HISTORY.md's.
 
 On the web the JS binding does the crossing.
 
+- **Flags:** an enum whose values are combined with or is named `*_flag_t` (`wgf_window_flag_t`, `wgf_asset_ensure_flag_t`), each value 0 or one bit, and `libwgf-api.json` states `"flags": true` for it. The calls that accept them accept an unsigned int, so a binding whose enums are typed emits such an enum as values that combine without a cast, in its own idiom. A mask of layers (a collider's, a body's) is an int the game defines, not an enum.
 - **Numbers, bools, enums, handles, colors:** as they are. A color is its 32 bits as an int. In JS a `uint32_t` (a handle, a color) comes back unsigned, so it equals the constant it was created from.
 - **Text in** is copied for the call onto the wasm stack, released as the call returns. Null passes as `NULL`, which some calls distinguish from "".
 - **Text out** is copied as it returns. C's text is valid only until it changes, so a binding never retains the pointer.

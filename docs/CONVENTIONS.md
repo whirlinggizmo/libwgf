@@ -119,6 +119,7 @@ No other pointer, no struct, no function pointer, no `void *`, no variadic call.
 
 - Public headers and examples don't include a backend header (sokol, Clay) or name a backend identifier.
 - Symbols are hidden by default; only `wgf_*` marked `WGF_API` are exported. Every public header compiles on its own.
+- **An enum is a typedef** (`typedef enum wgf_x_t { ... } wgf_x_t`): one without a name reaches no binding. One whose values are combined with or is named `*_flag_t`, each value 0 or one bit, which `libwgf-api.json` states as `"flags"`; a call accepts or returns them as an `unsigned int` (`check_api` checks the three).
 - A binding receives only exported functions and enums. Macros and `static inline` functions only rename or wrap exported functions; constants are enum values. A public function may be `inline` in its header with one `extern inline` in the layer's source.
 - The public API behaves the same on every platform; differences stay inside.
 

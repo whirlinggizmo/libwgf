@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "1f0784f9bbcdc491" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "eb85f7018b0da0b3" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -923,6 +923,12 @@ export const WGF_ASSET_TASK_STATUS_NONE = 0;
 export const WGF_ASSET_TASK_STATUS_PENDING = 1;
 export const WGF_ASSET_TASK_STATUS_DONE = 2;
 export const WGF_ASSET_TASK_STATUS_FAILED = 3;
+
+/**
+ * The flags for wgf_asset_ensure. Add them together with |.
+ */
+export const WGF_ASSET_ENSURE_NONE = 0;
+export const WGF_ASSET_ENSURE_FORCE_FETCH = 1;
 
 /**
  * How a cached file is treated on a later run.
@@ -5052,7 +5058,7 @@ export function wgf_window_set_flags(flags) {
  */
 export function wgf_window_get_flags() {
     const value = host["_wgf_window_get_flags"]();
-    return value;
+    return value >>> 0;
 }
 
 // wgf: call wgf_window_is_transparent

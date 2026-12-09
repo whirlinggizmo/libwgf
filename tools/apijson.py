@@ -23,7 +23,10 @@ what a binding is generated from, and not how libwgf's own bindings place it:
                   through every typedef, whether it is variadic, its header, and its doc comment;
                   "creates" true for a call that returns a new reference to a resource
                   (WGF_API_CREATE: the resource owner's where one is set, wgf_resource.h)
-  enums           each enum: its values in declaration order, its header, its doc
+  enums           each enum: its values in declaration order, its header, its doc; "flags" true
+                  for one whose values are combined with or (its name ends _flag_t, each value 0
+                  or one bit), which a binding emits as values that combine in its own idiom, as
+                  the calls that accept them accept an unsigned int
   structs         each struct: its fields (an array's element type, and its count), its
                   header, its doc
   typedefs        every other typedef: what it names (a handle kind names wgf_handle_t),
@@ -81,6 +84,7 @@ def write(api, version, stamp, mark):
         'enums': [{
             'name': e.name,
             'values': [{'name': name, 'value': value} for name, value in e.values.items()],
+            'flags': e.name.endswith('_flag_t'),
             'header': e.header,
             'doc': e.doc,
         } for e in api.enums.values()],

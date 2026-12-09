@@ -3664,6 +3664,8 @@ export const ActorKind = Object.freeze({ NONE: 0, PLAIN: 1, LAYER2D: 2, SPRITE: 
 export const AlphaMode = Object.freeze({ OPAQUE: 0, MASK: 1, BLEND: 2, ADD: 3, MULTIPLY: 4, PREMULTIPLIED: 5 });
 // wgf: enum AssetCacheMode
 export const AssetCacheMode = Object.freeze({ REVALIDATE: 0, TRUST: 1, OFF: 2 });
+// wgf: enum AssetEnsureFlag
+export const AssetEnsureFlag = Object.freeze({ NONE: 0, FORCE_FETCH: 1 });
 // wgf: enum AssetTaskStatus
 export const AssetTaskStatus = Object.freeze({ NONE: 0, PENDING: 1, DONE: 2, FAILED: 3 });
 // wgf: enum Body2dShape

@@ -69,12 +69,12 @@ typedef enum wgf_asset_task_status_t {
     WGF_ASSET_TASK_STATUS_FAILED = 3
 } wgf_asset_task_status_t;
 
-/* The flags for wgf_asset_ensure, combined with or. */
-enum {
+/* The flags for wgf_asset_ensure. Add them together with |. */
+typedef enum wgf_asset_ensure_flag_t {
     WGF_ASSET_ENSURE_NONE = 0,
     /* downloads again even if cached; doesn't do anything natively without fetching */
-    WGF_ASSET_ENSURE_FORCE_FETCH = 1 << 0
-};
+    WGF_ASSET_ENSURE_FORCE_FETCH = 1
+} wgf_asset_ensure_flag_t;
 
 /* Sets the asset host that relative paths resolve against.
  *

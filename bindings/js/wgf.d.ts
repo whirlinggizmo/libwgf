@@ -634,6 +634,13 @@ export declare const WGF_ASSET_TASK_STATUS_FAILED: 3;
 export type wgf_asset_task_status_t = typeof WGF_ASSET_TASK_STATUS_NONE | typeof WGF_ASSET_TASK_STATUS_PENDING | typeof WGF_ASSET_TASK_STATUS_DONE | typeof WGF_ASSET_TASK_STATUS_FAILED;
 
 /**
+ * The flags for wgf_asset_ensure. Add them together with |.
+ */
+export declare const WGF_ASSET_ENSURE_NONE: 0;
+export declare const WGF_ASSET_ENSURE_FORCE_FETCH: 1;
+export type wgf_asset_ensure_flag_t = typeof WGF_ASSET_ENSURE_NONE | typeof WGF_ASSET_ENSURE_FORCE_FETCH;
+
+/**
  * How a cached file is treated on a later run.
  *
  *   REVALIDATE  the default. A copy still fresh by its Cache-Control (max-age not

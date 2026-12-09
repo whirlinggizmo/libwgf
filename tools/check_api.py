@@ -352,6 +352,39 @@ def check_macros(api, errors):
             errors.append(f'{header}: {name}: a public macro is wgf_ or WGF_')
 
 
+def check_enums(api, functions, errors):
+    """An enum is named by a typedef, or its values reach no binding (libwgf-api.json doesn't
+    carry them). One whose values are combined is named *_flag_t, which libwgf-api.json states
+    as "flags" for a binding to emit as values that combine: each value is 0 or one bit. A call
+    accepts or returns them as an unsigned int, a parameter named flags or a call named
+    *_get_flags: a combination isn't one of the enum's values, so the enum isn't the type."""
+    for header, first in sorted(api.loose_enums):
+        errors.append(f'{header}: the enum of {first}: an enum is a typedef (typedef enum wgf_x_t {{ ... }} wgf_x_t), '
+                      'or its values reach no binding')
+    for name, enum in sorted(api.enums.items()):
+        if not name.endswith('_flag_t'):
+            continue
+        for value_name, value in enum.values.items():
+            if value < 0 or value & (value - 1):
+                errors.append(f'{enum.header}: {value_name}: a *_flag_t enum\'s value is 0 or one bit, as they are '
+                              'combined')
+    for name, fn in sorted(functions.items()):
+        for param in fn.params:
+            if param.name == 'flags' and param.canonical != 'unsigned int':
+                errors.append(f'{name}: parameter flags: flags are accepted as an unsigned int')
+            elif _names_flag_enum(param.type):
+                errors.append(f'{name}: parameter {param.name}: flags are accepted as an unsigned int named flags, '
+                              'not as the enum')
+        if _names_flag_enum(fn.returns):
+            errors.append(f'{name}: flags are returned as an unsigned int, not as the enum')
+        elif name.endswith('_get_flags') and fn.returns_canonical != 'unsigned int':
+            errors.append(f'{name}: flags are returned as an unsigned int')
+
+
+def _names_flag_enum(spelling):
+    return spelling.replace('const ', '').replace('enum ', '').strip().endswith('_flag_t')
+
+
 # Every typedef the headers declare (name -> what it names), and <stdint.h>'s 32-bit ones,
 # so an array's element is known through them: check_tree sets the headers'.
 TYPEDEFS = {}
@@ -387,6 +420,7 @@ def check_tree(root, exempt=None, paired=None, callbacks=None, any_handle=None, 
     check_functions(functions, errors, exempt, paired)
     check_lists(functions, errors, exempt, paired, callbacks, any_handle, made_from)
     check_macros(api, errors)
+    check_enums(api, functions, errors)
     return errors, functions
 
 
@@ -447,6 +481,16 @@ WGF_API bool wgf_good_is_open(void);
 WGF_API void wgf_bad_priv_leak(void);
 WGF_API void wgf_bad_set_loud(float loud);
 WGF_API float wgf_bad_get_loud(void);
+enum { WGF_BAD_LOOSE_A = 1, WGF_BAD_LOOSE_B = 2 };
+typedef enum wgf_bad_mix_flag_t { WGF_BAD_MIX_FLAG_NONE = 0, WGF_BAD_MIX_FLAG_ONE = 1, WGF_BAD_MIX_FLAG_BOTH = 3 }
+    wgf_bad_mix_flag_t;
+typedef enum wgf_good_flag_t { WGF_GOOD_FLAG_NONE = 0, WGF_GOOD_FLAG_A = 1, WGF_GOOD_FLAG_B = 4 } wgf_good_flag_t;
+WGF_API bool wgf_good_set_flags(unsigned int flags);
+WGF_API unsigned int wgf_good_get_flags(void);
+WGF_API bool wgf_bad_signed_set_flags(int flags);
+WGF_API int wgf_bad_signed_get_flags(void);
+WGF_API void wgf_bad_typed_open(wgf_good_flag_t how);
+WGF_API wgf_good_flag_t wgf_bad_typed_current(void);
 #define BAD_UNPREFIXED 1
 #define bad_unprefixed_macro(x) (x)
 #define WGF_GOOD_CONSTANT 2
@@ -463,7 +507,13 @@ EXPECTED = ['bad_unprefixed: a public function is named', 'wgf_bad_not_exported:
             'wgf_bad_bytes: returns bytes', 'wgf_bad_lonely_get_data: returns bytes with no',
             'wgf_bad_set_speed: no wgf_bad_get_speed', 'wgf_bad_is_ready: a predicate',
             'wgf_bad_vec_pointer: parameter v', 'wgf_bad_create: made from a file', 'wgf_core_bad_layer_name: a public function is named',
-            'wgf_bad_priv_leak: a private name', 'BAD_UNPREFIXED: a public macro', 'bad_unprefixed_macro: a public macro',
+            'wgf_bad_priv_leak: a private name', 'the enum of WGF_BAD_LOOSE_A: an enum is a typedef',
+            'WGF_BAD_MIX_FLAG_BOTH: a *_flag_t enum\'s value is 0 or one bit', 
+            'wgf_bad_signed_set_flags: parameter flags: flags are accepted as an unsigned int',
+            'wgf_bad_signed_get_flags: flags are returned as an unsigned int',
+            'wgf_bad_typed_open: parameter how: flags are accepted as an unsigned int named flags',
+            'wgf_bad_typed_current: flags are returned as an unsigned int, not as the enum',
+            'BAD_UNPREFIXED: a public macro', 'bad_unprefixed_macro: a public macro',
             'wgf_bad_set_loud: listed in GETTERS_EXEMPT, but it has a getter',
             'wgf_bad_gone_set_x: listed in GETTERS_EXEMPT, but no public header',
             'wgf_bad_gone_set_y: listed in GETTERS_PAIRED, but no public header',

@@ -88,6 +88,7 @@ class Api:
     type_docs: dict = field(default_factory=dict)   # typedef name -> the comment above it ('' when none)
     overviews: dict = field(default_factory=dict)   # header -> its overview: a first comment a declaration doesn't own
     leads: dict = field(default_factory=dict)       # header -> its first comment, whatever follows it
+    loose_enums: list = field(default_factory=list)  # (header, its first value's name): an enum a typedef doesn't name
 
 
 def find_clang(emcc=None):
@@ -317,7 +318,7 @@ def read(root=ROOT, headers=None, emcc=None):
     # every typedef the parse declared, the system's included, to what it is through all of them
     aliases = {n['name']: n['type'].get('desugaredQualType', n['type']['qualType'])
                for n in ast.get('inner') or () if n.get('kind') == 'TypedefDecl' and 'name' in n}
-    tags, pending = {}, []
+    tags, pending, tag_headers, named = {}, [], {}, set()
     for node in ast.get('inner') or ():
         header = header_of(node)
         if header is None:
@@ -325,6 +326,7 @@ def read(root=ROOT, headers=None, emcc=None):
         kind = node.get('kind')
         if kind in ('RecordDecl', 'EnumDecl'):
             tags[node['id']] = node
+            tag_headers[node['id']] = header
         elif kind == 'FunctionDecl' and not node.get('isImplicit'):
             params = [Param(p.get('name', ''), p['type']['qualType'],
                             p['type'].get('desugaredQualType', p['type']['qualType']))
@@ -360,6 +362,7 @@ def read(root=ROOT, headers=None, emcc=None):
                 fields.append(Field(f['name'], base, count))
             api.structs[name] = Struct(name, fields, header, _doc(node, sources) or _doc(owned, sources))
         elif owned is not None and owned['kind'] == 'EnumDecl':
+            named.add(owned['id'])
             values, last = {}, -1
             for c in owned.get('inner') or ():
                 if c.get('kind') != 'EnumConstantDecl':
@@ -371,6 +374,12 @@ def read(root=ROOT, headers=None, emcc=None):
         else:
             api.typedefs[name] = (node['type']['qualType'], header)
             api.type_docs[name] = _doc(node, sources)
+
+    # An enum a typedef doesn't name isn't in the model: its values reach no binding.
+    for ident, node in tags.items():
+        if node['kind'] == 'EnumDecl' and ident not in named:
+            first = next((c['name'] for c in node.get('inner') or () if c.get('kind') == 'EnumConstantDecl'), '?')
+            api.loose_enums.append((tag_headers[ident], first))
 
     # The #defines: the preprocessor's own listing, with the line markers that specify which
     # file each came from.

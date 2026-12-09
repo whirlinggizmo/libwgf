@@ -15455,6 +15455,8 @@ export type AlphaMode = raw.wgf_alpha_mode_t;
 export declare const AlphaMode: { readonly OPAQUE: AlphaMode; readonly MASK: AlphaMode; readonly BLEND: AlphaMode; readonly ADD: AlphaMode; readonly MULTIPLY: AlphaMode; readonly PREMULTIPLIED: AlphaMode; };
 export type AssetCacheMode = raw.wgf_asset_cache_mode_t;
 export declare const AssetCacheMode: { readonly REVALIDATE: AssetCacheMode; readonly TRUST: AssetCacheMode; readonly OFF: AssetCacheMode; };
+export type AssetEnsureFlag = raw.wgf_asset_ensure_flag_t;
+export declare const AssetEnsureFlag: { readonly NONE: AssetEnsureFlag; readonly FORCE_FETCH: AssetEnsureFlag; };
 export type AssetTaskStatus = raw.wgf_asset_task_status_t;
 export declare const AssetTaskStatus: { readonly NONE: AssetTaskStatus; readonly PENDING: AssetTaskStatus; readonly DONE: AssetTaskStatus; readonly FAILED: AssetTaskStatus; };
 export type Body2dShape = raw.wgf_body2d_shape_t;
