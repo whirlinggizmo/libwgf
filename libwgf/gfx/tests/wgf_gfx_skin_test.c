@@ -641,6 +641,7 @@ int main(void)
         wgf_gfx_priv_mesh_primitive_t primitive;
         sg_buffer uploaded;
         int draws;
+        memset(&primitive, 0, sizeof(primitive)); /* read below though get_primitive may not fill it */
         settle(stray_mesh);
         record = wgf_gfx_priv_mesh_record(stray_mesh);
         part = record != NULL && record->part_count == 1 ? wgf_gfx_priv_mesh_record(record->parts[0]) : NULL;
