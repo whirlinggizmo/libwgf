@@ -17,6 +17,7 @@ wgf_layer(ecs
         src/wgf_ecs_scene_file_arcade3d.c
         src/wgf_ecs_scene_file_objects.c
         src/wgf_ecs_scene_file_reload.c
+        src/wgf_ecs_scene_file_shadows.c
         src/wgf_ecs_scene.c
         src/wgf_ecs_scene_from_file.c
         src/wgf_ecs_tilemap.c
@@ -57,7 +58,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              wgf_ecs_scene_file_arcade2d.c wgf_ecs_scene_file_arcade3d.c)
         endif()
         # and one that doesn't create a scene file doesn't link the scene file's reader, which the
-        # ecs's stop reaches through the hook the first scene file sets
+        # ecs's stop reaches through the hook the first scene file sets, nor, with a 3D layer,
+        # the shadows, which wgf_scene_file_enable_shadows alone links for a scene file
         wgf_test(ecs wgf_ecs_unlinked_scene_file_test)
         target_link_options(wgf_ecs_unlinked_scene_file_test PRIVATE
                             "-Wl,--Map=$<TARGET_FILE_DIR:wgf_ecs_unlinked_scene_file_test>/wgf_ecs_unlinked_scene_file_test.map")
@@ -67,7 +69,8 @@ if(WGF_TESTS AND WGF_HEADLESS)
                              "$<TARGET_FILE_DIR:wgf_ecs_unlinked_scene_file_test>/wgf_ecs_unlinked_scene_file_test.map"
                              --absent wgf_ecs_scene_file.c wgf_ecs_scene_file_objects.c
                              wgf_ecs_scene_file_reload.c wgf_ecs_scene_from_file.c list_scene_files
-                             wgf_ecs_priv_scene_file_parse)
+                             wgf_ecs_priv_scene_file_parse wgf_ecs_scene_file_shadows.c
+                             wgf_gfx_priv_shadow_install wgf_light_set_shadow_casting)
         endif()
     endif()
 endif()

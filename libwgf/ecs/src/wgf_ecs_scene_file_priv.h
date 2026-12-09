@@ -141,6 +141,10 @@ void wgf_ecs_priv_scene_file_set_reload(const wgf_ecs_priv_scene_file_reload_t *
 typedef void (*wgf_ecs_priv_scene_file_arcade_t)(wgf_actor_t actor, wgf_component_t component, const char *key,
                                             const double *n);
 void wgf_ecs_priv_scene_file_set_arcade(bool three, wgf_ecs_priv_scene_file_arcade_t set);
+/* The shadows' side (wgf_ecs_scene_file_shadows.c), passed to the scene file by wgf_scene_file_enable_shadows:
+ * a light's `shadows` key applied. Until then the key is skipped, and the shadows aren't linked. */
+typedef void (*wgf_ecs_priv_scene_file_shadows_t)(wgf_actor_t light, bool casting);
+void wgf_ecs_priv_scene_file_set_shadows(wgf_ecs_priv_scene_file_shadows_t set);
 /* `scene`'s file loaded again: its prefabs' handles and what waits for a glTF file following
  * their blocks by their paths. */
 void wgf_ecs_priv_scene_file_follow(wgf_scene_file_t scene_file, const wgf_ecs_priv_scene_file_data_t *was,

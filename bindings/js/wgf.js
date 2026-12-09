@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "eb85f7018b0da0b3" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "d3060a3a18b8eb06" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -18631,6 +18631,39 @@ export function wgf_scene_file_enable_arcade3d() {
  */
 export function wgf_scene_file_is_arcade3d_enabled() {
     const value = host["_wgf_scene_file_is_arcade3d_enabled"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_file_enable_shadows
+/**
+ * Enables a scene file's shadows, or reports whether they are enabled: a light's `shadows=true`
+ * (wgf_light_set_shadow_casting).
+ *
+ * - Call it before the scene files' actors are created.
+ * - Without it, a light's `shadows` key is skipped, with one error logged for `shadows=true`: the
+ *   light is created and lights, and doesn't cast shadows. Its other shadow keys
+ *   (`shadow_distance`, `shadow_strength`, and the rest) are applied either way.
+ * - An application that creates a 3D layer without calling it, or wgf_light_set_shadow_casting,
+ *   doesn't carry the shadows (their maps, their pass, their shaders), where the linker drops
+ *   what isn't called (the web).
+ * - It stays enabled until the application exits.
+ *
+ * Returns true.
+ */
+export function wgf_scene_file_enable_shadows() {
+    const value = host["_wgf_scene_file_enable_shadows"]();
+    return value !== 0;
+}
+
+// wgf: call wgf_scene_file_is_shadows_enabled
+/**
+ * Enables a scene file's shadows, or reports whether they are enabled: a light's `shadows=true`
+ * (wgf_light_set_shadow_casting).
+ *
+ * See wgf_scene_file_enable_shadows for the rest.
+ */
+export function wgf_scene_file_is_shadows_enabled() {
+    const value = host["_wgf_scene_file_is_shadows_enabled"]();
     return value !== 0;
 }
 

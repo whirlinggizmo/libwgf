@@ -12961,6 +12961,31 @@ export declare function wgf_scene_file_enable_arcade3d(): boolean;
 export declare function wgf_scene_file_is_arcade3d_enabled(): boolean;
 
 /**
+ * Enables a scene file's shadows, or reports whether they are enabled: a light's `shadows=true`
+ * (wgf_light_set_shadow_casting).
+ *
+ * - Call it before the scene files' actors are created.
+ * - Without it, a light's `shadows` key is skipped, with one error logged for `shadows=true`: the
+ *   light is created and lights, and doesn't cast shadows. Its other shadow keys
+ *   (`shadow_distance`, `shadow_strength`, and the rest) are applied either way.
+ * - An application that creates a 3D layer without calling it, or wgf_light_set_shadow_casting,
+ *   doesn't carry the shadows (their maps, their pass, their shaders), where the linker drops
+ *   what isn't called (the web).
+ * - It stays enabled until the application exits.
+ *
+ * Returns true.
+ */
+export declare function wgf_scene_file_enable_shadows(): boolean;
+
+/**
+ * Enables a scene file's shadows, or reports whether they are enabled: a light's `shadows=true`
+ * (wgf_light_set_shadow_casting).
+ *
+ * See wgf_scene_file_enable_shadows for the rest.
+ */
+export declare function wgf_scene_file_is_shadows_enabled(): boolean;
+
+/**
  * Creates the scene file at `path`, and starts loading it. The same path again returns the same
  * scene file, with one more reference. Returns 0 only when there isn't room for another scene.
  */

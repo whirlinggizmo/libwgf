@@ -2457,6 +2457,10 @@ export const SceneFile = Object.freeze({
     enableArcade3d: raw.wgf_scene_file_enable_arcade3d,
     // wgf: call wgf_scene_file_is_arcade3d_enabled
     isArcade3dEnabled: raw.wgf_scene_file_is_arcade3d_enabled,
+    // wgf: call wgf_scene_file_enable_shadows
+    enableShadows: raw.wgf_scene_file_enable_shadows,
+    // wgf: call wgf_scene_file_is_shadows_enabled
+    isShadowsEnabled: raw.wgf_scene_file_is_shadows_enabled,
     // wgf: call wgf_scene_file_create
     create: raw.wgf_scene_file_create,
     // wgf: call wgf_scene_file_instantiate

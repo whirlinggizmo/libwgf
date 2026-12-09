@@ -50,7 +50,7 @@ A scene file is text in `assets/`: blocks of actors, each with its kind, compone
 
    A file that FAILED logged each bad line with its number.
 4. **Spawn its prefabs** during play: `Prefab.spawnAt(crate, layer, x, y, 0, angle)`.
-5. **Register the behaviors it names** before it is instantiated (`Behavior.register`), and call `SceneFile.enableArcade2d()` first if it has an `arcade2d` line.
+5. **Register the behaviors it names** before it is instantiated (`Behavior.register`), and call `SceneFile.enableArcade2d()` first if it has an `arcade2d` line, `SceneFile.enableArcade3d()` for an `arcade3d` line or a collider's `box`, and `SceneFile.enableShadows()` for a light's `shadows=true`.
 6. **A model's parts**: under an actor with `model path="car.glb"`, a block at `car/wheel_fl` is the file's node of that name, its lines applied to it.
 7. **See what is there**: `wgf dump` writes the running game's actors in this same format.
 

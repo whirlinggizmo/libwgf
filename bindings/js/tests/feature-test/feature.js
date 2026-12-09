@@ -350,6 +350,7 @@ function assetsSection() {
     expect(SceneFile.enableReload() && SceneFile.isReloadEnabled(), "scene reload enabled");
     expect(SceneFile.enableArcade2d() && SceneFile.isArcade2dEnabled(), "a scene file's arcade2d lines enabled");
     expect(SceneFile.enableArcade3d() && SceneFile.isArcade3dEnabled(), "a scene file's arcade3d lines and boxes enabled");
+    expect(SceneFile.enableShadows() && SceneFile.isShadowsEnabled(), "a scene file's shadows enabled");
     expect(Asset.reload("nothing/made/from.png") === 0, "a reload of a path that wasn't loaded: none");
     expect(!Asset.canReload("nothing/made/from.png"), "a path that wasn't loaded can't load again");
     Asset.setCacheDir("feature-cache");

@@ -171,6 +171,21 @@ int main(void)
     write_file("from_file/pause.scene", pause_text);
     write_file("from_file/content.scene", content_text);
 
+    { /* before wgf_scene_file_enable_shadows: a light's shadows=true skipped, the light made with its other keys */
+        const wgf_scene_file_t early = wgf_scene_file_create("from_file/content.scene");
+        const wgf_actor_t early_layer = wgf_layer3d_create();
+        wait_for(early);
+        expect(!wgf_scene_file_is_shadows_enabled() && wgf_scene_file_instantiate(early, early_layer) == 4,
+               "made without the shadows");
+        expect(wgf_light_get_type(wgf_layer3d_find(early_layer, "sun")) == WGF_LIGHT_TYPE_DIRECTIONAL &&
+                   near(wgf_light_get_intensity(wgf_layer3d_find(early_layer, "sun")), 3) &&
+                   !wgf_light_is_shadow_casting(wgf_layer3d_find(early_layer, "sun")),
+               "shadows not enabled: the light lights, and doesn't cast");
+        wgf_actor_destroy(early_layer, WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_resource_release(early);
+    }
+    expect(wgf_scene_file_enable_shadows() && wgf_scene_file_is_shadows_enabled(), "a scene file's shadows enabled");
+
     base = wgf_scene_create();
     expect(wgf_stage_push_scene(base), "a scene built in code, on the stage");
     expect(wgf_scene_get_file(base) == 0 && wgf_scene_get_file(0) == 0, "not from a file: no file");

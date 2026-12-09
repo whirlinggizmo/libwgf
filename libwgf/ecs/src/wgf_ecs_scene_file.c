@@ -1079,6 +1079,24 @@ static bool arcade_enabled(bool three, const char *what)
     return false;
 }
 
+/* Set by wgf_scene_file_enable_shadows (wgf_ecs_scene_file_shadows.c): a light's `shadows` key, applied
+ * by wgf_light_set_shadow_casting, which links the shadows. NULL: the key is skipped, and an
+ * application with a 3D layer doesn't link shadows through its scene files. */
+static wgf_ecs_priv_scene_file_shadows_t scene_shadows;
+
+/* A light's `shadows` key applied: without the hook, `shadows=true` an error, once. */
+static void apply_shadows(wgf_actor_t light, bool casting)
+{
+    static bool logged;
+    if (scene_shadows != NULL) {
+        scene_shadows(light, casting);
+    } else if (casting && !logged) {
+        wgf_log_error("wgf_scene_file: a light's shadows=true requires wgf_scene_file_enable_shadows, called before "
+                      "the scene file's actors are created: skipped, as every light's is");
+        logged = true;
+    }
+}
+
 /* Set by wgf_scene_create_from_file (wgf_ecs_scene_from_file.c): the scenes' side, which creates a
  * file's layers and applies a 2D layer's and the scene's own settings. NULL: a file that
  * describes a scene isn't instantiated, and an application that loads scene files doesn't link
@@ -1246,6 +1264,10 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case KIND + WGF_ACTOR_KIND_LAYER3D: { /* through the 3D side's hooks: one wasn't made without them */
             const wgf_gfx_priv_scene3d_t *hooks = wgf_gfx_priv_get_scene3d();
             if (hooks == NULL || (int)wgf_actor_get_kind(actor) != what_of(kind) - KIND) break;
+            if (what_of(kind) == KIND + WGF_ACTOR_KIND_LIGHT && strcmp(key, "shadows") == 0) {
+                apply_shadows(actor, v->truth);
+                break;
+            }
             hooks->apply(actor, key, v->n, v->colors[0], v->truth, v->text,
                          type == V_REF ? reference(actor, v->text) : 0);
             break;
@@ -2016,6 +2038,16 @@ bool wgf_scene_file_is_arcade2d_enabled(void)
 bool wgf_scene_file_is_arcade3d_enabled(void)
 {
     return scene_arcade[1] != NULL;
+}
+
+void wgf_ecs_priv_scene_file_set_shadows(wgf_ecs_priv_scene_file_shadows_t set)
+{
+    scene_shadows = set;
+}
+
+bool wgf_scene_file_is_shadows_enabled(void)
+{
+    return scene_shadows != NULL;
 }
 
 int wgf_scene_file_instantiate(wgf_scene_file_t scene_file, wgf_actor_t parent)

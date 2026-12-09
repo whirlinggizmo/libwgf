@@ -5,14 +5,18 @@
 #include "wgf_app.h"
 #include "wgf_component.h"
 #include "wgf_layer2d.h"
+#include "wgf_layer3d.h"
+#include "wgf_light.h"
 #include "wgf_motion.h"
 #include "wgf_window.h"
 #include "wgf_world.h"
 
-/* Actors with a component, moved by the ecs, and the world dumped, without a scene file: on the
- * web its link map (tools/check_link_map.py, wgf_ecs_unlinked_scene_file_check) doesn't contain
- * the scene file's reader, its reload, its objects from a Tiled map, or scenes made from files,
- * which the ecs reaches only through the stop the first scene file sets. */
+/* Actors with a component, moved by the ecs, a 3D layer with a light that doesn't cast, and the
+ * world dumped, without a scene file: on the web its link map (tools/check_link_map.py,
+ * wgf_ecs_unlinked_scene_file_check) doesn't contain the scene file's reader, its reload, its
+ * objects from a Tiled map, or scenes made from files, which the ecs reaches only through the stop
+ * the first scene file sets; or the shadows, which a 3D layer's scene file lines don't name
+ * (wgf_scene_file_enable_shadows alone does, and wgf_light_set_shadow_casting). */
 
 static int ticks;
 
@@ -23,6 +27,7 @@ static void init(void *user)
     wgf_actor_set_parent(ship, layer);
     wgf_actor_add_component(ship, WGF_COMPONENT_MOTION);
     wgf_motion_set_velocity(ship, 600, 0, 0);
+    wgf_actor_set_parent(wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL), wgf_layer3d_create());
 }
 
 static void tick(void *user)

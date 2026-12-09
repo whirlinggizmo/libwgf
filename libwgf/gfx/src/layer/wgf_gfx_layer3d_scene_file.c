@@ -24,14 +24,13 @@ static wgf_actor_t create_light(int type)
     return wgf_light_create((wgf_light_type_t)type);
 }
 
-static void apply_light(wgf_actor_t light, const char *key, const double *n, wgf_color_t color, bool truth)
+static void apply_light(wgf_actor_t light, const char *key, const double *n, wgf_color_t color)
 {
     const float a = (float)n[0], b = (float)n[1];
     if (strcmp(key, "color") == 0) wgf_light_set_color(light, color);
     else if (strcmp(key, "intensity") == 0) wgf_light_set_intensity(light, a);
     else if (strcmp(key, "range") == 0) wgf_light_set_range(light, a);
     else if (strcmp(key, "cone") == 0) wgf_light_set_spot_cone(light, a, b);
-    else if (strcmp(key, "shadows") == 0) wgf_light_set_shadow_casting(light, truth);
     else if (strcmp(key, "shadow_distance") == 0) wgf_light_set_shadow_distance(light, a);
     else if (strcmp(key, "shadow_map_size") == 0) wgf_light_set_shadow_map_size(light, (int)n[0]);
     else if (strcmp(key, "shadow_strength") == 0) wgf_light_set_shadow_strength(light, a);
@@ -40,7 +39,8 @@ static void apply_light(wgf_actor_t light, const char *key, const double *n, wgf
     }
     else if (strcmp(key, "shadow_color") == 0) wgf_light_set_shadow_color(light, color);
     else if (strcmp(key, "shadow_bias") == 0) wgf_light_set_shadow_bias(light, a, b);
-    /* type: what it was created as */
+    /* type: what it was created as. shadows: the scene file's own (wgf_scene_file_enable_shadows), as the
+       call that casts links the shadows, which a 3D layer by itself doesn't */
 }
 
 /* The environment at `path` (0 for ""), the caller's reference; 0, logged once, where the
@@ -101,7 +101,7 @@ static void apply_layer(wgf_actor_t layer, const char *key, const double *n, wgf
 static void apply(wgf_actor_t actor, const char *key, const double *n, wgf_color_t color, bool truth,
                   const char *text, wgf_actor_t ref)
 {
-    if (wgf_actor_get_kind(actor) == WGF_ACTOR_KIND_LIGHT) apply_light(actor, key, n, color, truth);
+    if (wgf_actor_get_kind(actor) == WGF_ACTOR_KIND_LIGHT) apply_light(actor, key, n, color);
     else if (wgf_actor_get_kind(actor) == WGF_ACTOR_KIND_LAYER3D) apply_layer(actor, key, n, color, truth, text, ref);
 }
 
