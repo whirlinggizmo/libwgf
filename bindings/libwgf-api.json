@@ -335,7 +335,7 @@
   },
   {
    "path": "libwgf/core/include/wgf_rng.h",
-   "overview": "Random numbers from seeded generators, so a run can be repeated.\n\nA generator is a sequence of numbers that starts from a seed. The same seed yields the\nsame numbers in the same order on every platform. Each generator is PCG32, O'Neill's\npermuted congruential generator.\n\nThe global generator (WGF_RNG_GLOBAL) is the application's sequence. It is made when\nthe library starts and seeded from the clock, unless an autopilot run sets the seed with\nits `seed` line. So an autopilot run is the same run everywhere. Simulation that must\nreplay draws from it. Effects that only look random, such as a particle's spin, may\ndraw from it too.\n\nA game makes its own generator for a part of the game that should draw its own numbers,\nsuch as a world's layout. Then the global sequence stays the game's.\n\nA draw is `next_`: it moves the sequence on. A `get_` call only reads.",
+   "overview": "Random numbers from seeded generators, so a run can be repeated.\n\nA generator is a sequence of numbers that starts from a seed. The same seed yields the\nsame numbers in the same order on every platform. Each generator is PCG32, O'Neill's\npermuted congruential generator.\n\nThe global generator (WGF_RNG_GLOBAL) is the application's sequence. It is made on first\nuse, before the library starts or after, and seeded from the clock, unless an autopilot run sets the seed with\nits `seed` line. So an autopilot run is the same run everywhere. Simulation that must\nreplay draws from it. Effects that only look random, such as a particle's spin, may\ndraw from it too.\n\nA game makes its own generator for a part of the game that should draw its own numbers,\nsuch as a world's layout. Then the global sequence stays the game's.\n\nA draw is `next_`: it moves the sequence on. A `get_` call only reads.",
    "order": [
     "wgf_rng_create",
     "wgf_rng_destroy",
@@ -7878,7 +7878,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/core/include/wgf_rng.h",
-   "doc": "Returns the global generator, the application's sequence. Returns 0 before the library\nstarts."
+   "doc": "Returns the global generator, the application's sequence."
   },
   {
    "name": "wgf_rng_set_seed",

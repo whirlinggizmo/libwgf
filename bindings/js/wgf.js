@@ -3372,8 +3372,7 @@ export function wgf_rng_destroy(rng) {
 
 // wgf: call wgf_rng_get_global
 /**
- * Returns the global generator, the application's sequence. Returns 0 before the library
- * starts.
+ * Returns the global generator, the application's sequence.
  */
 export function wgf_rng_get_global() {
     const value = host["_wgf_rng_get_global"]();

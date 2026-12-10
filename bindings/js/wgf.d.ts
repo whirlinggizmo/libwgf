@@ -2573,8 +2573,7 @@ export declare function wgf_rng_create(seed: number): wgf_rng_t;
 export declare function wgf_rng_destroy(rng: wgf_rng_t | 0): boolean;
 
 /**
- * Returns the global generator, the application's sequence. Returns 0 before the library
- * starts.
+ * Returns the global generator, the application's sequence.
  */
 export declare function wgf_rng_get_global(): wgf_rng_t;
 
