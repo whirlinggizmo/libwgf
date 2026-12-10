@@ -588,7 +588,7 @@ def props(xs, zs, hs, corners, gates, segments):
 
 
 def sprite_line(cell, size, facing_key, tint=None):
-    return (f'  sprite texture="signs/signs.png" source={",".join(str(v) for v in cell)} '
+    return (f'  sprite texture="signs/signs.png" source_rect={",".join(str(v) for v in cell)} '
             f'size={num(size[0])},{num(size[1])} alpha=mask cutoff=0.5 facing={facing_key}' +
             (f' tint={tint}' if tint else ''))
 
@@ -884,7 +884,8 @@ def track_scene(xs, zs, hs, gates):
              '# A checkpoint: a sensor box across the track, barrier to barrier, its middle 2 m up,',
              "# meeting the car's layer.",
              'prefab checkpoint',
-             f'  body3d type=sensor shape=box size={num(2 * BARRIER_OFFSET - 1)},4,1 offset=0,2,0 layer=2 mask=1',
+             f'  body3d type=sensor shape=box size={num(2 * BARRIER_OFFSET - 1)},4,1 offset=0,2,0 '
+             'collision_layer=2 collision_mask=1',
              '  behavior name=Checkpoint', 'end']
     for i, s in enumerate(gates):
         lines += [f'actor checkpoint_{i}', '  from checkpoint',

@@ -191,7 +191,7 @@ static void replayed_frame(void *user)
     if (wgf_replay_has_real_press() && run->real_press_frame < 0) run->real_press_frame = run->frames;
     if (state == WGF_PLAY_STATE_COMPLETE && run->complete_frame < 0) {
         run->complete_frame = run->frames;
-        run->frame_at_complete = wgf_replay_get_frame();
+        run->frame_at_complete = wgf_replay_get_frames_played();
         run->count_at_complete = wgf_replay_get_frame_count();
     }
     if (run->frames == 5) expect(!wgf_replay_start_recording(), "recording refused while a replay plays");
@@ -205,7 +205,7 @@ static void replayed_init(void *user)
 {
     (void)user;
     expect(wgf_replay_play(recording) && wgf_replay_get_state() == WGF_PLAY_STATE_PLAYING &&
-               wgf_replay_get_frame() == 0 && wgf_replay_get_frame_count() == recorded_frames,
+               wgf_replay_get_frames_played() == 0 && wgf_replay_get_frame_count() == recorded_frames,
            "the recording plays from the next frame, its length the frames recorded");
 }
 
@@ -222,7 +222,7 @@ static void paused_frame(void *user)
     if (run->frames == 3) expect(wgf_replay_pause() && !wgf_replay_pause(), "paused once");
     if (run->frames > 3 && run->frames < 8 && wgf_replay_get_state() == WGF_PLAY_STATE_PAUSED) {
         run->down_while_paused += wgf_keyboard_is_down(WGF_KEY_SPACE);
-        run->frame_while_paused = wgf_replay_get_frame();
+        run->frame_while_paused = wgf_replay_get_frames_played();
     }
     if (run->frames == 7) expect(wgf_replay_resume() && !wgf_replay_resume(), "resumed once");
     if (wgf_replay_get_state() == WGF_PLAY_STATE_COMPLETE && run->complete_frame < 0) {
@@ -270,7 +270,7 @@ int main(void)
                !wgf_replay_play("wgf-autopilot 1\nat 1 key down nokey\n") &&
                wgf_replay_get_state() == WGF_PLAY_STATE_STOPPED,
            "malformed text refused, nothing playing");
-    expect(!wgf_replay_pause() && !wgf_replay_resume() && !wgf_replay_stop() && wgf_replay_get_frame() == 0 &&
+    expect(!wgf_replay_pause() && !wgf_replay_resume() && !wgf_replay_stop() && wgf_replay_get_frames_played() == 0 &&
                !wgf_replay_has_real_press() && wgf_replay_get_recording()[0] == '\0' &&
                wgf_replay_get_recording_frame_count() == 0 && !wgf_replay_stop_recording(),
            "nothing to pause, resume, stop, or read before anything plays or records");

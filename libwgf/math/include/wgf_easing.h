@@ -51,7 +51,7 @@ typedef enum wgf_easing_t {
  * `t` runs from 0 to 1, and is clamped to that range. The result is 0 at 0 and 1 at 1. In
  * between, BACK and ELASTIC go past that range. An `easing` that isn't one of
  * wgf_easing_t's values is treated as LINEAR. */
-WGF_API float wgf_ease_value(wgf_easing_t easing, float t);
+WGF_API float wgf_easing_apply(wgf_easing_t easing, float t);
 
 #ifdef __cplusplus
 }

@@ -110,7 +110,7 @@ int main(void)
     expect(wgf_texture_read_get_status(read) == WGF_TEXTURE_READ_STATUS_FAILED, "FAILED next: no GPU to read");
     expect(wgf_texture_read_get_status(unready) == WGF_TEXTURE_READ_STATUS_FAILED && wgf_texture_read_destroy(unready),
            "and one of a texture not READY by then FAILED");
-    expect(wgf_texture_read_get_data(read) == NULL && wgf_texture_read_get_size(read) == 0 &&
+    expect(wgf_texture_read_get_data(read) == NULL && wgf_texture_read_get_data_size(read) == 0 &&
                wgf_texture_read_get_width(read) == 0 && wgf_texture_read_get_height(read) == 0,
            "no pixels, and no size");
     expect(!wgf_handle_is_alive(target), "its target released once read");

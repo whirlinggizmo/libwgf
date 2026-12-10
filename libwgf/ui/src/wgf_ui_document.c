@@ -103,7 +103,7 @@ typedef struct held_t {
  * loads again in place, where reload is enabled: the last of each (element, kind, name), in
  * the order made. */
 enum { KEPT_TEXT, KEPT_RML, KEPT_VALUE, KEPT_ATTRIBUTE, KEPT_PROPERTY, KEPT_CLASS, KEPT_NUMBER, KEPT_CHECKED,
-       KEPT_DISABLED };
+       KEPT_ENABLED };
 typedef struct kept_t {
     wgf_document_t document;
     char *id;
@@ -610,7 +610,7 @@ static void replay(wgf_document_t document, int number)
         case KEPT_CLASS: wgf_ui_priv_rml_set_class(slot, k->name, k->on); break;
         case KEPT_NUMBER: wgf_ui_priv_rml_set_number(slot, k->number); break;
         case KEPT_CHECKED: wgf_ui_priv_rml_set_checked(slot, k->on); break;
-        default: wgf_ui_priv_rml_set_disabled(slot, k->on); break;
+        default: wgf_ui_priv_rml_set_enabled(slot, k->on); break;
         }
     }
 }
@@ -956,18 +956,18 @@ bool wgf_element_is_checked(wgf_element_t element)
     return slot != 0 && wgf_ui_priv_rml_is_checked(slot);
 }
 
-bool wgf_element_set_disabled(wgf_element_t element, bool disabled)
+bool wgf_element_set_enabled(wgf_element_t element, bool enabled)
 {
     const int slot = slot_of(element);
-    if (slot == 0 || !wgf_ui_priv_rml_set_disabled(slot, disabled)) return false;
-    keep(element, slot, KEPT_DISABLED, NULL, NULL, disabled, 0.0f);
+    if (slot == 0 || !wgf_ui_priv_rml_set_enabled(slot, enabled)) return false;
+    keep(element, slot, KEPT_ENABLED, NULL, NULL, enabled, 0.0f);
     return true;
 }
 
-bool wgf_element_is_disabled(wgf_element_t element)
+bool wgf_element_is_enabled(wgf_element_t element)
 {
     const int slot = slot_of(element);
-    return slot != 0 && wgf_ui_priv_rml_is_disabled(slot);
+    return slot != 0 && wgf_ui_priv_rml_is_enabled(slot);
 }
 
 /* ---- fonts -------------------------------------------------------------------------- */

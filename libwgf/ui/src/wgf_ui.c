@@ -1367,16 +1367,16 @@ wgf_vec4_t wgf_ui_get_bounds(const char *id)
     return wgf_vec4_make(x, y, width, height);
 }
 
-bool wgf_ui_set_disabled(bool disabled)
+bool wgf_ui_set_enabled(bool enabled)
 {
     if (!ui.begun) return false;
-    ui.disabled = disabled;
+    ui.disabled = !enabled;
     return true;
 }
 
-bool wgf_ui_is_disabled(void)
+bool wgf_ui_is_enabled(void)
 {
-    return ui.begun && ui.disabled;
+    return ui.begun && !ui.disabled;
 }
 
 bool wgf_ui_is_activated(void)

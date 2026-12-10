@@ -197,10 +197,10 @@ static void update(float dt)
     /* the pointer locked while a camera looks by it, requested again by a click once the
        platform let it go */
     if (want && (!fy.lock_asked || (!wgf_mouse_is_locked() && wgf_mouse_is_pressed(WGF_MOUSE_BUTTON_LEFT)))) {
-        wgf_mouse_set_locked(true);
+        wgf_mouse_request_lock(true);
         fy.lock_asked = true;
     } else if (!want && fy.lock_asked) {
-        wgf_mouse_set_locked(false);
+        wgf_mouse_request_lock(false);
         fy.lock_asked = false;
     }
     locked = wgf_mouse_is_locked();
@@ -311,7 +311,7 @@ float wgf_fly_get_sensitivity(wgf_actor_t camera)
     return f != NULL ? f->sensitivity : is_camera_at(camera, NULL) ? 0.003f : 0.0f;
 }
 
-bool wgf_fly_set_turn_speed(wgf_actor_t camera, float radians)
+bool wgf_fly_set_rotation_speed(wgf_actor_t camera, float radians)
 {
     fly_t *f = !(radians >= 0.0f) || !isfinite(radians) ? NULL : fly_made(camera);
     if (f == NULL) return false;
@@ -319,7 +319,7 @@ bool wgf_fly_set_turn_speed(wgf_actor_t camera, float radians)
     return true;
 }
 
-float wgf_fly_get_turn_speed(wgf_actor_t camera)
+float wgf_fly_get_rotation_speed(wgf_actor_t camera)
 {
     const fly_t *f = fly_of(camera);
     return f != NULL ? f->turn_speed : is_camera_at(camera, NULL) ? 2.0f : 0.0f;

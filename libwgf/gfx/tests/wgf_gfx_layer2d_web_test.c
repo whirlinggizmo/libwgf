@@ -77,7 +77,7 @@ static void expect_pixel(int x, int y, wgf_color_t color, const char *what)
 static wgf_handle_t texel_sprite(wgf_handle_t parent, int column, int row, float size, float x, float y)
 {
     const wgf_handle_t sprite = wgf_sprite_create(image);
-    wgf_sprite_set_source(sprite, (float)column, (float)row, 1, 1);
+    wgf_sprite_set_source_rect(sprite, (float)column, (float)row, 1, 1);
     wgf_sprite_set_size(sprite, size, size);
     wgf_sprite_set_pivot(sprite, 0, 0);
     wgf_actor_set_position(sprite, x, y, 0);

@@ -20,19 +20,19 @@ end
 actor floor
   transform position=400,430,0
   shape2d rectangle=800,40 color=#3C6E47
-  collider rectangle=800,40 layer=1 mask=0
+  collider rectangle=800,40 collision_layer=1 collision_mask=0
 end
 
 actor ledge_left
   transform position=200,300,0
   shape2d rectangle=220,16 corner=4 color=#7A5A40
-  collider rectangle=220,16 layer=1 mask=0
+  collider rectangle=220,16 collision_layer=1 collision_mask=0
 end
 
 actor ledge_right
   transform position=610,240,0
   shape2d rectangle=180,16 corner=4 color=#7A5A40
-  collider rectangle=180,16 layer=1 mask=0
+  collider rectangle=180,16 collision_layer=1 collision_mask=0
 end
 
 # The dropper: its Patrol behavior, the program's code, turns it at left and right.

@@ -1,4 +1,4 @@
-/* A placed Tiled map (wgf_tilemap_instantiate, wgf_tilemap_layer.h): helix-legacy's
+/* A placed Tiled map (wgf_tilemap_spawn, wgf_tilemap_layer.h): helix-legacy's
  * TiledInstance2D and TiledTileLayer2D. A plain root actor and a layer actor under it for each
  * of the map's layers (WGF_ACTOR_KIND_TILEMAP_LAYER), its record its own copy of a tile
  * layer's cells. A tile layer's cells are quads of sprite batches under it:
@@ -549,7 +549,7 @@ static void draw_objects(layer_t *l, const wgf_gfx_priv_tilemap_data_t *d,
         if (sprite == 0) break;
         l->objects[order[i].object] = sprite;
         region_of(t, tile, region);
-        wgf_sprite_set_source(sprite, region[0], region[1], region[2], region[3]);
+        wgf_sprite_set_source_rect(sprite, region[0], region[1], region[2], region[3]);
         wgf_sprite_set_size(sprite, o->width > 0.0f ? o->width : (float)t->tile_width,
                             o->height > 0.0f ? o->height : (float)t->tile_height);
         wgf_sprite_set_tint(sprite, (wgf_color_t)tint_of(l));
@@ -774,7 +774,7 @@ static void reloaded(wgf_tilemap_t map)
     }
 }
 
-wgf_actor_t wgf_tilemap_instantiate(wgf_tilemap_t map, wgf_actor_t parent)
+wgf_actor_t wgf_tilemap_spawn(wgf_tilemap_t map, wgf_actor_t parent)
 {
     const wgf_gfx_priv_tilemap_data_t *d = wgf_gfx_priv_tilemap_data(map);
     wgf_actor_t root;
@@ -813,7 +813,7 @@ wgf_tilemap_t wgf_tilemap_layer_get_map(wgf_actor_t layer)
     return l != NULL ? l->map : 0;
 }
 
-int wgf_tilemap_layer_get_index(wgf_actor_t layer)
+int wgf_tilemap_layer_get_layer_index(wgf_actor_t layer)
 {
     const layer_t *l = layer_of(layer);
     return l != NULL ? l->index : -1;

@@ -78,7 +78,7 @@ int main(void)
     expect(wgf_actor_add_component(ship, WGF_COMPONENT_LIFETIME) && wgf_lifetime_get_seconds(ship) == 1,
            "a second's life");
     expect(wgf_actor_add_component(ship, WGF_COMPONENT_COLLIDER) && wgf_collider_get_radius(ship) == 1 &&
-               wgf_collider_get_layer(ship) == 1 && wgf_collider_get_mask(ship) == -1,
+               wgf_collider_get_collision_layer(ship) == 1 && wgf_collider_get_collision_mask(ship) == -1,
            "a collider of radius 1, layer 1, meeting everything");
     expect(wgf_actor_add_component(ship, WGF_COMPONENT_ARCADE2D) &&
                wgf_actor_has_component(ship, WGF_COMPONENT_ARCADE2D) &&
@@ -164,7 +164,8 @@ int main(void)
                events[10] == 3,
            "CREATED for each: the actor, the id");
     expect(wgf_actor_find_behavior(ship, "Shield") == shield && wgf_actor_find_behavior(ship, "Nobody") == 0 &&
-               strcmp(wgf_behavior_get_name(ship, second), "Shield") == 0 && wgf_actor_get_behavior(ship, 2) == second,
+               strcmp(wgf_actor_get_behavior_name(ship, second), "Shield") == 0 &&
+                   wgf_actor_get_behavior(ship, 2) == second,
            "found by name, named, in order");
     expect(wgf_behavior_set_param(ship, shield, "hits", "3") && wgf_behavior_set_param(ship, second, "hits", "5") &&
                wgf_behavior_get_param_number(ship, shield, "hits") == 3 &&

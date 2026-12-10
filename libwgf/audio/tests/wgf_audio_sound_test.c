@@ -152,7 +152,8 @@ static void test_reload(void)
     wgf_voice_play(held);
     wgf_audio_priv_mix(out, 512, 44100);
     wgf_voice_pause(held);
-    expect(wgf_voice_get_position(one) > 0.0f && wgf_voice_get_position(two) > 0.0f, "both playing on");
+    expect(wgf_voice_get_playback_position(one) > 0.0f &&
+           wgf_voice_get_playback_position(two) > 0.0f, "both playing on");
 
     write_wav("sounds/ramp.wav", 4000);
     expect(wgf_asset_can_reload("sounds/ramp.wav") && wgf_asset_reload("sounds/ramp.wav") == 2,
@@ -163,13 +164,14 @@ static void test_reload(void)
                fabsf(wgf_sound_get_duration(decoded) - 4000.0f / 44100.0f) < 1e-6f &&
                fabsf(wgf_sound_get_duration(streamed) - 4000.0f / 44100.0f) < 1e-6f,
            "in place: the same handles, the new file's length");
-    expect(wgf_voice_get_state(one) == WGF_PLAY_STATE_PLAYING && wgf_voice_get_position(one) == 0.0f &&
-               wgf_voice_get_state(two) == WGF_PLAY_STATE_PLAYING && wgf_voice_get_position(two) == 0.0f,
+    expect(wgf_voice_get_state(one) == WGF_PLAY_STATE_PLAYING && wgf_voice_get_playback_position(one) == 0.0f &&
+               wgf_voice_get_state(two) == WGF_PLAY_STATE_PLAYING && wgf_voice_get_playback_position(two) == 0.0f,
            "a voice playing it: at its start again, still playing");
-    expect(wgf_voice_get_state(held) == WGF_PLAY_STATE_PAUSED && wgf_voice_get_position(held) == 0.0f,
+    expect(wgf_voice_get_state(held) == WGF_PLAY_STATE_PAUSED && wgf_voice_get_playback_position(held) == 0.0f,
            "a paused one: held at the start");
     wgf_audio_priv_mix(out, 512, 44100);
-    expect(wgf_voice_get_position(one) > 0.0f && wgf_voice_get_position(two) > 0.0f, "and they play the new one");
+    expect(wgf_voice_get_playback_position(one) > 0.0f &&
+           wgf_voice_get_playback_position(two) > 0.0f, "and they play the new one");
     expect(wgf_voice_set_segment(one, "late"), "its segment retained");
 
     write_wav("sounds/ramp.wav", 1000); /* shorter than the segment's start */

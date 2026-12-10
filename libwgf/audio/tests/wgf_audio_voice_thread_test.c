@@ -92,7 +92,7 @@ int main(void)
         case 4: wgf_voice_resume(voices[slot]); break;
         case 5: wgf_voice_stop(voices[slot]); break;
         case 6: wgf_voice_set_sound(voices[slot], sounds[(seed >> 4) % 2]); break;
-        case 7: wgf_voice_set_position(voices[slot], (float)((seed >> 3) % 100) * 0.05f); break;
+        case 7: wgf_voice_set_playback_position(voices[slot], (float)((seed >> 3) % 100) * 0.05f); break;
         case 8: wgf_voice_set_pitch(voices[slot], (float)((seed >> 5) % 5) * 0.5f); break;
         case 9: wgf_voice_push(voices[slot], samples, (int)((seed >> 6) % 256) * 2); break;
         case 10:

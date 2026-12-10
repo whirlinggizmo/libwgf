@@ -117,7 +117,7 @@ function behaviorIsLive(behavior) {
 
 function behaviorMake(actor, id) {
     if (!wgf_handle_is_alive(actor)) return; // gone again before this poll: its DESTROYED follows
-    const name = wgf_behavior_get_name(actor, id);
+    const name = wgf_actor_get_behavior_name(actor, id);
     if (name === "") return;
     const type = behaviorTypes.get(name);
     if (!type) {

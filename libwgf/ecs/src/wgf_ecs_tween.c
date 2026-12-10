@@ -55,7 +55,7 @@ static void write_actor(kind_t kind, wgf_actor_t actor, const float v[3])
 /* Where it is at its elapsed time, written; false once its runs are done. */
 static bool apply(tween_t *t)
 {
-    const float share = wgf_ease_value(t->ease, t->elapsed / t->seconds);
+    const float share = wgf_easing_apply(t->ease, t->elapsed / t->seconds);
     const float progress = t->backward ? 1.0f - share : share;
     int i;
     t->value = t->kind == KIND_VALUE ? t->from[0] + (t->to[0] - t->from[0]) * progress : progress;
@@ -162,7 +162,7 @@ wgf_tween_t wgf_tween_move(wgf_actor_t actor, float x, float y, float z, float s
     return make(KIND_MOVE, actor, x, y, z, 0.0f, seconds, easing);
 }
 
-wgf_tween_t wgf_tween_turn(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing)
+wgf_tween_t wgf_tween_rotate(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing)
 {
     return make(KIND_TURN, actor, x, y, z, 0.0f, seconds, easing);
 }

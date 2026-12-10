@@ -267,7 +267,7 @@ const unsigned char *wgf_texture_read_get_data(wgf_texture_read_t read)
     return read_ptr != NULL ? read_ptr->data : NULL;
 }
 
-int wgf_texture_read_get_size(wgf_texture_read_t read)
+int wgf_texture_read_get_data_size(wgf_texture_read_t read)
 {
     const read_t *read_ptr = read_of(read);
     return read_ptr != NULL && read_ptr->data != NULL ? read_ptr->width * read_ptr->height * 4 : 0;

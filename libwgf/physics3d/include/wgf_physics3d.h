@@ -46,7 +46,7 @@ WGF_API void wgf_physics3d_draw_bodies(wgf_color_t color);
 /* Casts a ray or a sphere through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_layer), and
+ * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_collision_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y`, `z` and goes along `dx`, `dy`, `dz` for `distance`. The

@@ -575,19 +575,19 @@ wgf_asset_task_t wgf_asset_fetch_next(void)
     return 0;
 }
 
-const char *wgf_asset_fetch_get_url(wgf_asset_task_t request)
+const char *wgf_asset_task_get_url(wgf_asset_task_t request)
 {
     (void)request;
     return "";
 }
 
-const char *wgf_asset_fetch_get_dest(wgf_asset_task_t request)
+const char *wgf_asset_task_get_dest(wgf_asset_task_t request)
 {
     (void)request;
     return "";
 }
 
-bool wgf_asset_fetch_is_ping(wgf_asset_task_t request)
+bool wgf_asset_task_is_ping(wgf_asset_task_t request)
 {
     (void)request;
     return false;

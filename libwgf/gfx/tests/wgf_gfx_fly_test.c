@@ -102,7 +102,7 @@ int main(void)
 
     /* the settings, before it flies, and their getters */
     expect(wgf_fly_get_mode(eye) == WGF_FLY_MODE_NONE && near(wgf_fly_get_speed(eye), 5.4f, 1e-6f) &&
-               near(wgf_fly_get_sensitivity(eye), 0.003f, 1e-7f) && near(wgf_fly_get_turn_speed(eye), 2, 1e-6f) &&
+               near(wgf_fly_get_sensitivity(eye), 0.003f, 1e-7f) && near(wgf_fly_get_rotation_speed(eye), 2, 1e-6f) &&
                !wgf_fly_is_look_held(eye),
            "the defaults: not flown, raylib's speed and sensitivity");
     look = wgf_fly_get_look(eye);
@@ -186,7 +186,7 @@ int main(void)
     pad.axes[WGF_PLATFORM_PRIV_GAMEPAD_LEFT_Y] = 0.0f;
     pad.axes[WGF_PLATFORM_PRIV_GAMEPAD_RIGHT_X] = 1.0f;
     wgf_platform_priv_gamepad_set_test_pad(2, &pad);
-    expect(wgf_fly_set_turn_speed(eye, 1.5f) && near(wgf_fly_get_turn_speed(eye), 1.5f, 1e-6f), "a turn speed");
+    expect(wgf_fly_set_rotation_speed(eye, 1.5f) && near(wgf_fly_get_rotation_speed(eye), 1.5f, 1e-6f), "a turn speed");
     frames(30);
     expect(near(wgf_fly_get_look(eye).x, -0.75f, 1e-4f), "its right stick: turned right at the turn speed");
     wgf_platform_priv_gamepad_set_test_pad(2, NULL);
@@ -233,7 +233,7 @@ int main(void)
     expect(wgf_fly_set_mode(eye, WGF_FLY_MODE_NONE) && wgf_fly_get_mode(eye) == WGF_FLY_MODE_NONE, "stopped");
     hold(SAPP_KEYCODE_W, 30);
     expect(wgf_vec3_length(wgf_vec3_sub(wgf_actor_get_position(eye), at)) < 1e-5f && !wgf_mouse_is_locked() &&
-               near(wgf_fly_get_turn_speed(eye), 1.5f, 1e-6f),
+               near(wgf_fly_get_rotation_speed(eye), 1.5f, 1e-6f),
            "staying put, the pointer free, its settings retained");
     expect(wgf_fly_set_speed(eye, 2) && near(wgf_fly_get_speed(eye), 2, 1e-6f), "a speed");
     wgf_actor_look_at(eye, at.x + 1, at.y, at.z, 0, 1, 0); /* the application turns it: facing +x */
@@ -270,7 +270,7 @@ int main(void)
     expect(!wgf_fly_set_mode(eye, (wgf_fly_mode_t)3) && !wgf_fly_set_mode(eye, (wgf_fly_mode_t)-1),
            "a mode that isn't one");
     expect(!wgf_fly_set_speed(eye, -1) && !wgf_fly_set_speed(eye, NAN) && !wgf_fly_set_sensitivity(eye, -0.1f) &&
-               !wgf_fly_set_turn_speed(eye, INFINITY) && !wgf_fly_set_look(eye, NAN, 0) &&
+               !wgf_fly_set_rotation_speed(eye, INFINITY) && !wgf_fly_set_look(eye, NAN, 0) &&
                !wgf_fly_set_look(eye, 0, INFINITY) && near(wgf_fly_get_speed(eye), 2, 1e-6f),
            "a negative or not finite setting, the one before retained");
     expect(wgf_fly_get_speed(flat) == 0.0f && wgf_fly_get_mode(plain) == WGF_FLY_MODE_NONE &&

@@ -95,8 +95,8 @@ function init() {
     Resource.release(slab); // the model retains its own reference
     Body3d.setType(floor, Body3dType.STATIC);
     Body3d.setShape(floor, Body3dShape.BOX, 20, 1, 20);
-    Body3d.setLayer(floor, FLOOR);
-    Body3d.setMask(floor, PILE);
+    Body3d.setCollisionLayer(floor, FLOOR);
+    Body3d.setCollisionMask(floor, PILE);
 
     // The pile: two layers of three by three, boxes and spheres in turn.
     const cube = Mesh.createCube(0.9, 0.9, 0.9), ball = Mesh.createSphere(0.45, 16, 24);
@@ -107,7 +107,7 @@ function init() {
         const tint = isBox ? Color.make(210, 140, 60, 255) : Color.make(70, 120, 220, 255);
         const actor = body(isBox ? cube : ball, tint, x, y, z);
         Body3d.setType(actor, Body3dType.DYNAMIC);
-        Body3d.setLayer(actor, PILE);
+        Body3d.setCollisionLayer(actor, PILE);
         if (isBox) { // heavy, and grippy
             Body3d.setShape(actor, Body3dShape.BOX, 0.9, 0.9, 0.9);
             Body3d.setMass(actor, 20);
@@ -131,8 +131,8 @@ function init() {
     Actor.addComponent(sensor, Component.BODY3D);
     Body3d.setType(sensor, Body3dType.SENSOR);
     Body3d.setShape(sensor, Body3dShape.BOX, 5, 0.8, 5);
-    Body3d.setLayer(sensor, SENSE);
-    Body3d.setMask(sensor, PILE);
+    Body3d.setCollisionLayer(sensor, SENSE);
+    Body3d.setCollisionMask(sensor, PILE);
     Actor.addBehavior(sensor, "Sensor");
     reset();
 }

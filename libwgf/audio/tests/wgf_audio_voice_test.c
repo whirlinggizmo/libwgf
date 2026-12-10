@@ -123,10 +123,10 @@ static void check_held(void)
     advance(0.1);
     wgf_core_priv_set_suspended(true);
     wgf_core_priv_part_update(0.0f);
-    at = wgf_voice_get_position(music);
+    at = wgf_voice_get_playback_position(music);
     expect(wgf_voice_get_state(music) == WGF_PLAY_STATE_PLAYING && !sounding(), "held: silent, still PLAYING");
     advance(0.2);
-    expect(fabs(wgf_voice_get_position(music) - at) < 1e-6, "held where it is");
+    expect(fabs(wgf_voice_get_playback_position(music) - at) < 1e-6, "held where it is");
     expect(wgf_voice_set_suspendable(menu, false) && !wgf_voice_is_suspendable(menu) &&
                wgf_voice_is_suspendable(music) && !wgf_voice_set_suspendable(0, false),
            "not suspendable: its own flag (suspendable by default); no voice refused");
@@ -145,7 +145,7 @@ static void check_held(void)
     wgf_core_priv_set_suspended(false);
     wgf_core_priv_part_update(0.0f);
     advance(0.05);
-    expect(wgf_voice_get_position(music) > at + 0.04 && wgf_voice_get_position(later) > 0.04,
+    expect(wgf_voice_get_playback_position(music) > at + 0.04 && wgf_voice_get_playback_position(later) > 0.04,
            "let go: the held voice and the one that waited play on");
     expect(wgf_voice_get_state(stopped) == WGF_PLAY_STATE_PAUSED, "the one paused while held stays paused");
     wgf_voice_destroy(music);

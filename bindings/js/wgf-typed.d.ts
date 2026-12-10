@@ -380,16 +380,19 @@ export declare const Actor: {
      */
     readonly setTransform: (actor: Actor | 0, position_x: number, position_y: number, position_z: number, rotation_x: number, rotation_y: number, rotation_z: number, scale_x: number, scale_y: number, scale_z: number) => boolean;
     /**
-     * Ends the smoothing of a simulated actor, so it is drawn where it is now.
+     * Puts the actor where it should be now, without smoothing, as for a respawn or a new level.
      *
-     * An actor with a simulated component (motion, bounds, lifetime, or a collider: see
-     * wgf_component.h) moves at the tick rate. Its transform is the simulation's. Each frame it is
-     * drawn between its last two ticks' transforms, at the frame's tick fraction, so it moves
-     * smoothly at any frame rate. A change made in a tick is smoothed into the frames after it.
-     * Snap ends that smoothing: an actor placed somewhere new isn't seen sweeping there.
+     * - A simulated actor is drawn where it is now. An actor with a simulated component (motion,
+     *   bounds, lifetime, or a collider: see wgf_component.h) moves at the tick rate. Its transform
+     *   is the simulation's. Each frame it is drawn between its last two ticks' transforms, at the
+     *   frame's tick fraction, so it moves smoothly at any frame rate. A change made in a tick is
+     *   smoothed into the frames after it. Snap ends that smoothing: an actor placed somewhere new
+     *   isn't seen sweeping there.
+     * - A camera that follows a target (wgf_follow.h) is put on its target at once, its follow's
+     *   point with it.
      *
      * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
-     * isn't simulated.
+     * is neither simulated nor a following camera.
      */
     readonly snap: (actor: Actor | 0) => boolean;
     /**
@@ -456,7 +459,7 @@ export declare const Actor: {
      * - NULL or "" means no name (default: no name).
      * - get_name returns "" for no name. The string is borrowed, and valid until the name changes
      *   or the actor is gone.
-     * - Its layer finds the actor by name (wgf_layer2d_find, wgf_layer3d_find) when it is the only
+     * - Its layer finds the actor by name (wgf_layer2d_find_actor, wgf_layer3d_find_actor) when it is the only
      *   actor so named there.
      * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
      *   siblings.
@@ -506,6 +509,9 @@ export declare const Actor: {
      *             model, or a 3D shape. For any other kind this flag doesn't change anything.
      *
      * Defaults: enabled, visible, not paused, pickable.
+     *
+     * An actor with a collider has a fifth flag beside pickable, collidable: whether its collider
+     * meets others (see wgf_actor_set_collidable, wgf_collider.h).
      */
     readonly setEnabled: (actor: Actor | 0, enabled: boolean) => boolean;
     /**
@@ -675,6 +681,10 @@ export declare const Actor: {
      */
     readonly findBehavior: (actor: Actor | 0, name: string | null) => number;
     /**
+     * Returns the behavior's name. The actor owns the string, valid while the behavior is.
+     */
+    readonly getBehaviorName: (actor: Actor | 0, behavior: number) => string;
+    /**
      * Finds the actors with a behavior named `name`, oldest first.
      *
      * An actor's age is when its first component or behavior was added. find_with_behavior fills
@@ -691,6 +701,23 @@ export declare const Actor: {
      * See Actor.findWithBehavior for the rest.
      */
     readonly countWithBehavior: (name: string | null) => number;
+    /**
+     * Sets or gets whether the actor's collider takes part in meetings (default: true).
+     *
+     * A collider that isn't collidable doesn't meet anything, from either side. A pair it was in
+     * ends, raising TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when
+     * it is collidable again it meets as they specify. Use it for a ship that can't be hit while it
+     * blinks.
+     *
+     * Returns false if the actor doesn't have a collider.
+     */
+    readonly setCollidable: (actor: Actor | 0, collidable: boolean) => boolean;
+    /**
+     * Sets or gets whether the actor's collider takes part in meetings (default: true).
+     *
+     * See Actor.setCollidable for the rest.
+     */
+    readonly isCollidable: (actor: Actor | 0) => boolean;
     /**
      * Returns how many actors have a component or a behavior: the simulated ones. An actor without
      * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene file
@@ -1456,8 +1483,8 @@ export declare const Arcade3d: {
  *
  *     wgf_asset_task_t request;
  *     while ((request = wgf_asset_fetch_next()) != 0) {
- *         start_download(wgf_asset_fetch_get_url(request),
- *                        wgf_asset_fetch_get_dest(request), request);
+ *         start_download(wgf_asset_task_get_url(request),
+ *                        wgf_asset_task_get_dest(request), request);
  *     }
  *
  * Then answer each one with wgf_asset_fetch_done, from any thread. Start the download and
@@ -1473,9 +1500,9 @@ export declare const Arcade3d: {
  * - The destination is where the download is written until it is whole. libwgf moves it
  *   into place when notified it succeeded, and deletes it when not. So a failed or broken-off
  *   download never leaves half a file to be read, and never costs the copy that was there.
- * - Success with nothing written is a failure, except for a ping (wgf_asset_fetch_is_ping).
+ * - Success with nothing written is a failure, except for a ping (wgf_asset_task_is_ping).
  *   A ping queries only whether the host answered, and doesn't have a destination (see
- *   wgf_asset_ping_host).
+ *   wgf_asset_ping).
  */
 export declare const Asset: {
     /**
@@ -1566,28 +1593,6 @@ export declare const Asset: {
      * (wgf_asset_set_fetch_by_application).
      */
     readonly fetchNext: () => AssetTask;
-    /**
-     * Returns the URL a request downloads, and the destination to write it to.
-     *
-     * Each string is borrowed, valid until the next call. Returns "" for a handle that isn't a
-     * request waiting on its answer, and for a ping's destination.
-     */
-    readonly fetchGetUrl: (request: AssetTask | 0) => string;
-    /**
-     * Returns the URL a request downloads, and the destination to write it to.
-     *
-     * See Asset.fetchGetUrl for the rest.
-     */
-    readonly fetchGetDest: (request: AssetTask | 0) => string;
-    /**
-     * Returns whether a request is a ping.
-     *
-     * For a ping, query the URL, as a HEAD request does, and don't write anything. Answer
-     * wgf_asset_fetch_done with whether the host replied at all, with any status counting.
-     *
-     * Returns false for a handle that isn't a request waiting on its answer.
-     */
-    readonly fetchIsPing: (request: AssetTask | 0) => boolean;
     /**
      * Answers a request with whether its download succeeded, or for a ping, whether the host
      * answered. Call it from any thread.
@@ -1773,13 +1778,13 @@ export declare const Asset: {
      * - An empty group is DONE at the next update.
      * - Members retain their own statuses and paths.
      */
-    readonly groupCreate: () => AssetTask;
+    readonly createGroup: () => AssetTask;
     /**
      * Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
      * Returns false for a handle that isn't a file task, for a task already in a group, or for
      * a group that has finished.
      */
-    readonly groupAdd: (group: AssetTask | 0, task: AssetTask | 0) => boolean;
+    readonly addToGroup: (group: AssetTask | 0, task: AssetTask | 0) => boolean;
     /**
      * Adds a redirect, or clears them all. A redirect loads files from somewhere else, for
      * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
@@ -1827,16 +1832,11 @@ export declare const Asset: {
      *   doesn't require CORS headers.
      * - Natively, a local host is DONE if its directory exists. A URL host is queried with
      *   a HEAD request, or through your application's downloader as a ping request
-     *   (wgf_asset_fetch_is_ping). Without fetching, the task is FAILED.
+     *   (wgf_asset_task_is_ping). Without fetching, the task is FAILED.
      *
      * Returns 0 if there isn't room for another task.
      */
-    readonly pingHost: (host_: string | null, timeout_ms: number) => AssetTask;
-    /**
-     * Returns a DONE ping's round trip, in milliseconds. Returns 0 for a ping that isn't DONE,
-     * and for a handle that isn't a ping.
-     */
-    readonly pingGetMilliseconds: (ping: AssetTask | 0) => number;
+    readonly ping: (host_: string | null, timeout_ms: number) => AssetTask;
 };
 
 // type AssetTask
@@ -1848,6 +1848,28 @@ export type AssetTask = raw.wgf_asset_task_t;
  * application answers.
  */
 export declare const AssetTask: {
+    /**
+     * Returns the URL a request downloads, and the destination to write it to.
+     *
+     * Each string is borrowed, valid until the next call. Returns "" for a handle that isn't a
+     * request waiting on its answer, and for a ping's destination.
+     */
+    readonly getUrl: (request: AssetTask | 0) => string;
+    /**
+     * Returns the URL a request downloads, and the destination to write it to.
+     *
+     * See AssetTask.getUrl for the rest.
+     */
+    readonly getDest: (request: AssetTask | 0) => string;
+    /**
+     * Returns whether a request is a ping.
+     *
+     * For a ping, query the URL, as a HEAD request does, and don't write anything. Answer
+     * wgf_asset_fetch_done with whether the host replied at all, with any status counting.
+     *
+     * Returns false for a handle that isn't a request waiting on its answer.
+     */
+    readonly isPing: (request: AssetTask | 0) => boolean;
     /**
      * Returns a task's status, for a file, a group, or a ping. Returns NONE for a handle that
      * isn't a task. The status changes only in an update, so a frame reading it observes each
@@ -1879,6 +1901,11 @@ export declare const AssetTask: {
      * handle that isn't a task.
      */
     readonly destroy: (task: AssetTask | 0) => boolean;
+    /**
+     * Returns a DONE ping's round trip, in milliseconds. Returns 0 for a ping that isn't DONE,
+     * and for a handle that isn't a ping.
+     */
+    readonly getMilliseconds: (ping: AssetTask | 0) => number;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -1976,10 +2003,6 @@ export declare const Audio: {
 export type BehaviorComponent = raw.wgf_actor_t;
 export declare const BehaviorComponent: {
     /**
-     * Returns the behavior's name. The actor owns the string, valid while the behavior is.
-     */
-    readonly getName: (actor: Actor | 0, behavior: number) => string;
-    /**
      * Sets or gets a parameter, as text.
      *
      * - set_param sets `key` to `value`, adding the parameter the first time. A NULL `value`
@@ -1993,7 +2016,7 @@ export declare const BehaviorComponent: {
      * A value starting with '@' refers to another actor. The actor is found once, when the value
      * is set, and again when all of a scene file's actors are created. It is then stored, so
      * get_param_actor returns it without a search.
-     * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find).
+     * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find_actor).
      * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
      * - "@./flame" is a path from this actor, and "@../gun" a path from its parent.
      *
@@ -2295,25 +2318,25 @@ export declare const Body2d: {
      *   mask. That goes for a moving body and a static one too.
      * - Two static bodies never meet.
      */
-    readonly setLayer: (actor: Actor | 0, layer: number) => boolean;
+    readonly setCollisionLayer: (actor: Actor | 0, layer: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body2d.setLayer for the rest.
+     * See Body2d.setCollisionLayer for the rest.
      */
-    readonly getLayer: (actor: Actor | 0) => number;
+    readonly getCollisionLayer: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body2d.setLayer for the rest.
+     * See Body2d.setCollisionLayer for the rest.
      */
-    readonly setMask: (actor: Actor | 0, mask: number) => boolean;
+    readonly setCollisionMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body2d.setLayer for the rest.
+     * See Body2d.setCollisionLayer for the rest.
      */
-    readonly getMask: (actor: Actor | 0) => number;
+    readonly getCollisionMask: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
@@ -2423,6 +2446,10 @@ export declare const Body2d: {
      * returns false for a slope outside 0 to a right angle.
      */
     readonly getMaxSlope: (actor: Actor | 0) => number;
+    /** WGF_BODY2D_POLYGON_MAX. */
+    readonly POLYGON_MAX: 8;
+    /** WGF_BODY2D_POINTS_MAX. */
+    readonly POINTS_MAX: 1024;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -2639,25 +2666,25 @@ export declare const Body3d: {
      *   mask. That goes for a moving body and a static one too.
      * - Two static bodies never meet.
      */
-    readonly setLayer: (actor: Actor | 0, layer: number) => boolean;
+    readonly setCollisionLayer: (actor: Actor | 0, layer: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body3d.setLayer for the rest.
+     * See Body3d.setCollisionLayer for the rest.
      */
-    readonly getLayer: (actor: Actor | 0) => number;
+    readonly getCollisionLayer: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body3d.setLayer for the rest.
+     * See Body3d.setCollisionLayer for the rest.
      */
-    readonly setMask: (actor: Actor | 0, mask: number) => boolean;
+    readonly setCollisionMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body3d.setLayer for the rest.
+     * See Body3d.setCollisionLayer for the rest.
      */
-    readonly getMask: (actor: Actor | 0) => number;
+    readonly getCollisionMask: (actor: Actor | 0) => number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
@@ -2797,16 +2824,16 @@ export declare const Bounds: {
      *
      * The visible area (wgf_presentation.h) is read each tick. An actor that wraps at the screen's
      * edge then wraps at the window's edge, whatever its size. A scene file sets this with
-     * `bounds visible=true`. get_rect returns the rectangle as it is now. Setting a rectangle
+     * `bounds visible_area=true`. get_rect returns the rectangle as it is now. Setting a rectangle
      * turns this off.
      */
-    readonly setVisible: (actor: Actor | 0, visible: boolean) => boolean;
+    readonly setVisibleArea: (actor: Actor | 0, visible: boolean) => boolean;
     /**
      * Sets or gets whether the rectangle is the presentation's visible area (default: off).
      *
-     * See Bounds.setVisible for the rest.
+     * See Bounds.setVisibleArea for the rest.
      */
-    readonly isVisible: (actor: Actor | 0) => boolean;
+    readonly isVisibleArea: (actor: Actor | 0) => boolean;
     /**
      * Sets or gets the margin: how far past the rectangle's edge the actor may go first
      * (default: 0). With a margin, a rock wraps only once it is wholly off the screen. It is
@@ -3006,7 +3033,8 @@ export declare const Camera3d: {
     /**
      * Sets or gets how near and how far in front of the camera it sees, in units.
      *
-     * set_clip returns false unless 0 < `near_z` < `far_z`.
+     * get_clip returns the near distance as x and the far distance as y. set_clip returns false
+     * unless 0 < `near_z` < `far_z`.
      */
     readonly setClip: (camera: Actor | 0, near_z: number, far_z: number) => boolean;
     /**
@@ -3014,13 +3042,10 @@ export declare const Camera3d: {
      *
      * See Camera3d.setClip for the rest.
      */
-    readonly getNear: (camera: Actor | 0) => number;
-    /**
-     * Sets or gets how near and how far in front of the camera it sees, in units.
-     *
-     * See Camera3d.setClip for the rest.
-     */
-    readonly getFar: (camera: Actor | 0) => number;
+    readonly getClip: {
+        <T extends number[] | Float32Array | Float64Array>(camera: Actor | 0, into: T): T;
+        (camera: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether the camera is orthographic (true) or perspective (false) (default:
      * perspective).
@@ -3433,7 +3458,7 @@ export type Collider = raw.wgf_actor_t;
  * - no offset
  * - layer 1
  * - a mask of every layer (-1)
- * - enabled
+ * - collidable
  *
  * Every call returns false (or 0) for an actor without a collider.
  */
@@ -3526,44 +3551,30 @@ export declare const Collider: {
      *
      * A pair meets when either side's mask has the other's layer. Clearing one collider's mask
      * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
-     * not meet anything, switch it off (see wgf_collider_set_enabled).
+     * not meet anything, make it not collidable (see wgf_actor_set_collidable).
      */
-    readonly setLayer: (actor: Actor | 0, layer: number) => boolean;
+    readonly setCollisionLayer: (actor: Actor | 0, layer: number) => boolean;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
-     * See Collider.setLayer for the rest.
+     * See Collider.setCollisionLayer for the rest.
      */
-    readonly getLayer: (actor: Actor | 0) => number;
+    readonly getCollisionLayer: (actor: Actor | 0) => number;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
-     * See Collider.setLayer for the rest.
+     * See Collider.setCollisionLayer for the rest.
      */
-    readonly setMask: (actor: Actor | 0, mask: number) => boolean;
+    readonly setCollisionMask: (actor: Actor | 0, mask: number) => boolean;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
-     * See Collider.setLayer for the rest.
+     * See Collider.setCollisionLayer for the rest.
      */
-    readonly getMask: (actor: Actor | 0) => number;
-    /**
-     * Switches the collider on or off, or gets whether it is on (default: on).
-     *
-     * A collider switched off doesn't meet anything, from either side. A pair it was in ends, raising
-     * TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when it is switched
-     * on again it meets as they specify. Use it for a ship that can't be hit while it blinks.
-     */
-    readonly setEnabled: (actor: Actor | 0, enabled: boolean) => boolean;
-    /**
-     * Switches the collider on or off, or gets whether it is on (default: on).
-     *
-     * See Collider.setEnabled for the rest.
-     */
-    readonly isEnabled: (actor: Actor | 0) => boolean;
+    readonly getCollisionMask: (actor: Actor | 0) => number;
     /**
      * Fills `out` with the actors whose colliders this one overlaps as of the last tick, as many
      * as fit in `count`. Returns how many it filled.
@@ -3631,6 +3642,8 @@ export declare const Collider: {
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly castRay: (parent: Actor | 0, x: number, y: number, z: number, dx: number, dy: number, dz: number, distance: number, mask: number, actors: Actor[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null) => number;
+    /** WGF_COLLIDER_POLYGON_MAX. */
+    readonly POLYGON_MAX: 16;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -3722,6 +3735,58 @@ export declare const Color: {
      * See Color.brighten for the rest.
      */
     readonly multiply: (color: raw.wgf_color_t, by: raw.wgf_color_t) => raw.wgf_color_t;
+    /** WGF_COLOR_BEIGE: wgf_color_get(WGF_COLOR_STOCK_BEIGE), called each time it is read. */
+    readonly BEIGE: raw.wgf_color_t;
+    /** WGF_COLOR_BLACK: wgf_color_get(WGF_COLOR_STOCK_BLACK), called each time it is read. */
+    readonly BLACK: raw.wgf_color_t;
+    /** WGF_COLOR_BLANK: wgf_color_get(WGF_COLOR_STOCK_BLANK), called each time it is read. */
+    readonly BLANK: raw.wgf_color_t;
+    /** WGF_COLOR_BLUE: wgf_color_get(WGF_COLOR_STOCK_BLUE), called each time it is read. */
+    readonly BLUE: raw.wgf_color_t;
+    /** WGF_COLOR_BROWN: wgf_color_get(WGF_COLOR_STOCK_BROWN), called each time it is read. */
+    readonly BROWN: raw.wgf_color_t;
+    /** WGF_COLOR_DARKBLUE: wgf_color_get(WGF_COLOR_STOCK_DARKBLUE), called each time it is read. */
+    readonly DARKBLUE: raw.wgf_color_t;
+    /** WGF_COLOR_DARKBROWN: wgf_color_get(WGF_COLOR_STOCK_DARKBROWN), called each time it is read. */
+    readonly DARKBROWN: raw.wgf_color_t;
+    /** WGF_COLOR_DARKGRAY: wgf_color_get(WGF_COLOR_STOCK_DARKGRAY), called each time it is read. */
+    readonly DARKGRAY: raw.wgf_color_t;
+    /** WGF_COLOR_DARKGREEN: wgf_color_get(WGF_COLOR_STOCK_DARKGREEN), called each time it is read. */
+    readonly DARKGREEN: raw.wgf_color_t;
+    /** WGF_COLOR_DARKPURPLE: wgf_color_get(WGF_COLOR_STOCK_DARKPURPLE), called each time it is read. */
+    readonly DARKPURPLE: raw.wgf_color_t;
+    /** WGF_COLOR_GOLD: wgf_color_get(WGF_COLOR_STOCK_GOLD), called each time it is read. */
+    readonly GOLD: raw.wgf_color_t;
+    /** WGF_COLOR_GRAY: wgf_color_get(WGF_COLOR_STOCK_GRAY), called each time it is read. */
+    readonly GRAY: raw.wgf_color_t;
+    /** WGF_COLOR_GREEN: wgf_color_get(WGF_COLOR_STOCK_GREEN), called each time it is read. */
+    readonly GREEN: raw.wgf_color_t;
+    /** WGF_COLOR_LIGHTGRAY: wgf_color_get(WGF_COLOR_STOCK_LIGHTGRAY), called each time it is read. */
+    readonly LIGHTGRAY: raw.wgf_color_t;
+    /** WGF_COLOR_LIME: wgf_color_get(WGF_COLOR_STOCK_LIME), called each time it is read. */
+    readonly LIME: raw.wgf_color_t;
+    /** WGF_COLOR_MAGENTA: wgf_color_get(WGF_COLOR_STOCK_MAGENTA), called each time it is read. */
+    readonly MAGENTA: raw.wgf_color_t;
+    /** WGF_COLOR_MAROON: wgf_color_get(WGF_COLOR_STOCK_MAROON), called each time it is read. */
+    readonly MAROON: raw.wgf_color_t;
+    /** WGF_COLOR_ORANGE: wgf_color_get(WGF_COLOR_STOCK_ORANGE), called each time it is read. */
+    readonly ORANGE: raw.wgf_color_t;
+    /** WGF_COLOR_PINK: wgf_color_get(WGF_COLOR_STOCK_PINK), called each time it is read. */
+    readonly PINK: raw.wgf_color_t;
+    /** WGF_COLOR_PURPLE: wgf_color_get(WGF_COLOR_STOCK_PURPLE), called each time it is read. */
+    readonly PURPLE: raw.wgf_color_t;
+    /** WGF_COLOR_RAYWHITE: wgf_color_get(WGF_COLOR_STOCK_RAYWHITE), called each time it is read. */
+    readonly RAYWHITE: raw.wgf_color_t;
+    /** WGF_COLOR_RED: wgf_color_get(WGF_COLOR_STOCK_RED), called each time it is read. */
+    readonly RED: raw.wgf_color_t;
+    /** WGF_COLOR_SKYBLUE: wgf_color_get(WGF_COLOR_STOCK_SKYBLUE), called each time it is read. */
+    readonly SKYBLUE: raw.wgf_color_t;
+    /** WGF_COLOR_VIOLET: wgf_color_get(WGF_COLOR_STOCK_VIOLET), called each time it is read. */
+    readonly VIOLET: raw.wgf_color_t;
+    /** WGF_COLOR_WHITE: wgf_color_get(WGF_COLOR_STOCK_WHITE), called each time it is read. */
+    readonly WHITE: raw.wgf_color_t;
+    /** WGF_COLOR_YELLOW: wgf_color_get(WGF_COLOR_STOCK_YELLOW), called each time it is read. */
+    readonly YELLOW: raw.wgf_color_t;
 };
 
 // type Cubemap
@@ -3807,32 +3872,62 @@ export declare const Cubemap: {
  */
 export declare const Debug: {
     /**
-     * Shows, hides, or reports the frame-rate overlay, for an application under development.
+     * Sets or gets whether the frame-rate overlay is shown, for an application under development
+     * (default: false).
      *
      * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
-     * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
-     *
-     * - (x, y) is its position, in logical pixels.
-     * - `font` is the font to draw it in. 0 is the built-in font.
-     * - `size` is its size. A size of 0 or less doesn't draw anything, so it isn't shown.
-     * - `color` is its color.
-     *
-     * It is off by default. Showing it again moves or restyles it. An application that never shows
-     * it doesn't link any of it.
+     * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew,
+     * as wgf_debug_set_fps_style specifies. An application that never shows it doesn't link its
+     * drawing.
      */
-    readonly showFps: (font: Font | 0, x: number, y: number, size: number, color: raw.wgf_color_t) => void;
+    readonly setFpsVisible: (visible: boolean) => void;
     /**
-     * Shows, hides, or reports the frame-rate overlay, for an application under development.
+     * Sets or gets whether the frame-rate overlay is shown, for an application under development
+     * (default: false).
      *
-     * See Debug.showFps for the rest.
+     * See Debug.setFpsVisible for the rest.
      */
-    readonly hideFps: () => void;
+    readonly isFpsVisible: () => boolean;
     /**
-     * Shows, hides, or reports the frame-rate overlay, for an application under development.
+     * Sets how the frame-rate overlay is drawn, shown or not.
      *
-     * See Debug.showFps for the rest.
+     * - `font` is the font to draw it in (default: 0, the built-in font).
+     * - (x, y) is its position, in logical pixels (default: 12, 10).
+     * - `size` is its size (default: 16).
+     * - `color` is its color (default: lime, #00FF00).
+     *
+     * Returns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.
+     *
+     * The getters return each value as it is now.
      */
-    readonly isFpsShown: () => boolean;
+    readonly setFpsStyle: (font: Font | 0, x: number, y: number, size: number, color: raw.wgf_color_t) => boolean;
+    /**
+     * Sets how the frame-rate overlay is drawn, shown or not.
+     *
+     * See Debug.setFpsStyle for the rest.
+     */
+    readonly getFpsFont: () => Font;
+    /**
+     * Sets how the frame-rate overlay is drawn, shown or not.
+     *
+     * See Debug.setFpsStyle for the rest.
+     */
+    readonly getFpsPosition: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
+    /**
+     * Sets how the frame-rate overlay is drawn, shown or not.
+     *
+     * See Debug.setFpsStyle for the rest.
+     */
+    readonly getFpsSize: () => number;
+    /**
+     * Sets how the frame-rate overlay is drawn, shown or not.
+     *
+     * See Debug.setFpsStyle for the rest.
+     */
+    readonly getFpsColor: () => raw.wgf_color_t;
     /**
      * Returns a stat of the frames in the last half second.
      *
@@ -4456,8 +4551,9 @@ export declare const Draw: {
     readonly text3d: (font: Font | 0, text: string | null, x: number, y: number, z: number, size: number, color: raw.wgf_color_t) => void;
 };
 
-// type Ease
-export declare const Ease: {
+// type Easing
+export type Easing = raw.wgf_easing_t;
+export declare const Easing: {
     /**
      * Returns `t` eased by `easing`.
      *
@@ -4465,7 +4561,35 @@ export declare const Ease: {
      * between, BACK and ELASTIC go past that range. An `easing` that isn't one of
      * wgf_easing_t's values is treated as LINEAR.
      */
-    readonly value: (easing: Easing, t: number) => number;
+    readonly apply: (easing: Easing, t: number) => number;
+    readonly LINEAR: Easing;
+    readonly QUAD_IN: Easing;
+    readonly QUAD_OUT: Easing;
+    readonly QUAD_IN_OUT: Easing;
+    readonly CUBIC_IN: Easing;
+    readonly CUBIC_OUT: Easing;
+    readonly CUBIC_IN_OUT: Easing;
+    readonly QUART_IN: Easing;
+    readonly QUART_OUT: Easing;
+    readonly QUART_IN_OUT: Easing;
+    readonly SINE_IN: Easing;
+    readonly SINE_OUT: Easing;
+    readonly SINE_IN_OUT: Easing;
+    readonly EXPO_IN: Easing;
+    readonly EXPO_OUT: Easing;
+    readonly EXPO_IN_OUT: Easing;
+    readonly CIRC_IN: Easing;
+    readonly CIRC_OUT: Easing;
+    readonly CIRC_IN_OUT: Easing;
+    readonly BACK_IN: Easing;
+    readonly BACK_OUT: Easing;
+    readonly BACK_IN_OUT: Easing;
+    readonly ELASTIC_IN: Easing;
+    readonly ELASTIC_OUT: Easing;
+    readonly ELASTIC_IN_OUT: Easing;
+    readonly BOUNCE_IN: Easing;
+    readonly BOUNCE_OUT: Easing;
+    readonly BOUNCE_IN_OUT: Easing;
 };
 
 // type Element
@@ -4619,17 +4743,17 @@ export declare const Element: {
      */
     readonly isChecked: (element: Element | 0) => boolean;
     /**
-     * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
-     * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
-     * form control.
+     * Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+     * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+     * handle that isn't a form control.
      */
-    readonly setDisabled: (element: Element | 0, disabled: boolean) => boolean;
+    readonly setEnabled: (element: Element | 0, enabled: boolean) => boolean;
     /**
-     * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
-     * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
-     * form control.
+     * Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+     * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+     * handle that isn't a form control.
      */
-    readonly isDisabled: (element: Element | 0) => boolean;
+    readonly isEnabled: (element: Element | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -4664,8 +4788,8 @@ export type Emitter2d = raw.wgf_actor_t;
  * A hidden emitter still spawns, but doesn't draw anything. Its particles are drawn in tree order,
  * unsorted.
  *
- * An emitter's random numbers are its own, seeded from wgf_random as it is created. So an autopilot
- * run's particles are the same every time.
+ * An emitter's random numbers are its own, seeded from the global generator (WGF_RNG_GLOBAL) as it
+ * is created. So an autopilot run's particles are the same every time.
  *
  * An emitter retains a reference to its texture. Emitters are actors (wgf_actor.h): place, parent,
  * and destroy them with the actor calls.
@@ -4695,13 +4819,13 @@ export declare const Emitter2d: {
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly setSource: (emitter: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
+    readonly setSourceRect: (emitter: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly getSource: {
+    readonly getSourceRect: {
         <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
         (emitter: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
     };
@@ -4771,7 +4895,8 @@ export declare const Emitter2d: {
      * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
      *   since fewer particles than requested is a different effect.
      * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
-     *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
+     *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+     *   returns the min as x and the max as y.
      */
     readonly setRate: (emitter: Actor | 0, per_second: number) => boolean;
     /**
@@ -4827,13 +4952,10 @@ export declare const Emitter2d: {
      *
      * See Emitter2d.setRate for the rest.
      */
-    readonly getLifeMin: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
-     *
-     * See Emitter2d.setRate for the rest.
-     */
-    readonly getLifeMax: (emitter: Actor | 0) => number;
+    readonly getLife: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
      * appears.
@@ -5003,7 +5125,8 @@ export declare const Emitter2d: {
      * - `per_second` is about how many times a second its course turns (default: 1).
      *
      * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
-     * stray. Returns false if either is below 0.
+     * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+     * below 0.
      */
     readonly setWander: (emitter: Actor | 0, distance: number, per_second: number) => boolean;
     /**
@@ -5012,19 +5135,16 @@ export declare const Emitter2d: {
      *
      * See Emitter2d.setWander for the rest.
      */
-    readonly getWanderDistance: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
-     * fireflies or dust motes.
-     *
-     * See Emitter2d.setWander for the rest.
-     */
-    readonly getWanderRate: (emitter: Actor | 0) => number;
+    readonly getWander: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
      *
      * Its speed is picked between `min` and `max`, in radians a second, positive clockwise on screen.
-     * Its whole path turns, its own motion included, so a particle thrown outward spirals.
+     * Its whole path turns, its own motion included, so a particle thrown outward spirals. The getter
+     * returns the min as x and the max as y.
      */
     readonly setOrbit: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
@@ -5032,19 +5152,17 @@ export declare const Emitter2d: {
      *
      * See Emitter2d.setOrbit for the rest.
      */
-    readonly getOrbitMin: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
-     *
-     * See Emitter2d.setOrbit for the rest.
-     */
-    readonly getOrbitMax: (emitter: Actor | 0) => number;
+    readonly getOrbit: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
      * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
-     * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
+     * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+     * Returns false for a rate below 0.
      */
     readonly setPulse: (emitter: Actor | 0, per_second: number, depth: number) => boolean;
     /**
@@ -5053,14 +5171,10 @@ export declare const Emitter2d: {
      *
      * See Emitter2d.setPulse for the rest.
      */
-    readonly getPulseRate: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
-     * own, for twinkling.
-     *
-     * See Emitter2d.setPulse for the rest.
-     */
-    readonly getPulseDepth: (emitter: Actor | 0) => number;
+    readonly getPulse: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
@@ -5227,19 +5341,17 @@ export declare const Emitter2d: {
     readonly getBirthColor: (emitter: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
-     * none). Positive is clockwise on screen.
+     * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
      */
     readonly setSpin: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
-     * none). Positive is clockwise on screen.
+     * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
      */
-    readonly getSpinMin: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
-     * none). Positive is clockwise on screen.
-     */
-    readonly getSpinMax: (emitter: Actor | 0) => number;
+    readonly getSpin: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
@@ -5262,14 +5374,14 @@ export declare const Emitter2d: {
      */
     readonly getAlphaCutoff: (emitter: Actor | 0) => number;
     /**
-     * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
-     * created). The same seed and settings yield the same particles. The getter returns the seed as
+     * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+     * it is created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
     readonly setSeed: (emitter: Actor | 0, seed: number) => boolean;
     /**
-     * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
-     * created). The same seed and settings yield the same particles. The getter returns the seed as
+     * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+     * it is created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
     readonly getSeed: (emitter: Actor | 0) => number;
@@ -5359,8 +5471,8 @@ export type Emitter3d = raw.wgf_actor_t;
  *
  * An emitter's own particles are unsorted. They don't cast a shadow, and aren't culled.
  *
- * An emitter's random numbers are its own, seeded from wgf_random as it is created. So an autopilot
- * run's particles are the same every time.
+ * An emitter's random numbers are its own, seeded from the global generator (WGF_RNG_GLOBAL) as it
+ * is created. So an autopilot run's particles are the same every time.
  *
  * An emitter retains a reference to its texture. Emitters are actors (wgf_actor.h): place, parent,
  * and destroy them with the actor calls.
@@ -5390,13 +5502,13 @@ export declare const Emitter3d: {
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly setSource: (emitter: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
+    readonly setSourceRect: (emitter: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
      * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
      * texture.
      */
-    readonly getSource: {
+    readonly getSourceRect: {
         <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
         (emitter: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
     };
@@ -5466,7 +5578,8 @@ export declare const Emitter3d: {
      * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
      *   since fewer particles than requested is a different effect.
      * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
-     *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
+     *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+     *   returns the min as x and the max as y.
      */
     readonly setRate: (emitter: Actor | 0, per_second: number) => boolean;
     /**
@@ -5522,13 +5635,10 @@ export declare const Emitter3d: {
      *
      * See Emitter3d.setRate for the rest.
      */
-    readonly getLifeMin: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
-     *
-     * See Emitter3d.setRate for the rest.
-     */
-    readonly getLifeMax: (emitter: Actor | 0) => number;
+    readonly getLife: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
      * appears.
@@ -5697,7 +5807,8 @@ export declare const Emitter3d: {
      * - `per_second` is about how many times a second its course turns (default: 1).
      *
      * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
-     * stray. Returns false if either is below 0.
+     * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+     * below 0.
      */
     readonly setWander: (emitter: Actor | 0, distance: number, per_second: number) => boolean;
     /**
@@ -5706,14 +5817,10 @@ export declare const Emitter3d: {
      *
      * See Emitter3d.setWander for the rest.
      */
-    readonly getWanderDistance: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
-     * fireflies or dust motes.
-     *
-     * See Emitter3d.setWander for the rest.
-     */
-    readonly getWanderRate: (emitter: Actor | 0) => number;
+    readonly getWander: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
      * (default: none).
@@ -5723,7 +5830,8 @@ export declare const Emitter3d: {
      *
      * Each particle's speed is picked between `min` and `max`, in radians a second, positive
      * counterclockwise seen from where that line points. Its whole path turns, its own motion
-     * included, so a particle thrown outward spirals.
+     * included, so a particle thrown outward spirals. The getter returns the min as x and the max
+     * as y.
      */
     readonly setOrbit: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
@@ -5732,20 +5840,17 @@ export declare const Emitter3d: {
      *
      * See Emitter3d.setOrbit for the rest.
      */
-    readonly getOrbitMin: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
-     * (default: none).
-     *
-     * See Emitter3d.setOrbit for the rest.
-     */
-    readonly getOrbitMax: (emitter: Actor | 0) => number;
+    readonly getOrbit: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
      * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
-     * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
+     * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+     * Returns false for a rate below 0.
      */
     readonly setPulse: (emitter: Actor | 0, per_second: number, depth: number) => boolean;
     /**
@@ -5754,14 +5859,10 @@ export declare const Emitter3d: {
      *
      * See Emitter3d.setPulse for the rest.
      */
-    readonly getPulseRate: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
-     * own, for twinkling.
-     *
-     * See Emitter3d.setPulse for the rest.
-     */
-    readonly getPulseDepth: (emitter: Actor | 0) => number;
+    readonly getPulse: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
@@ -5928,19 +6029,19 @@ export declare const Emitter3d: {
     readonly getBirthColor: (emitter: Actor | 0) => raw.wgf_color_t;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
-     * none). Positive is clockwise as the camera sees it.
+     * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
+     * as y.
      */
     readonly setSpin: (emitter: Actor | 0, min: number, max: number) => boolean;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
-     * none). Positive is clockwise as the camera sees it.
+     * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
+     * as y.
      */
-    readonly getSpinMin: (emitter: Actor | 0) => number;
-    /**
-     * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
-     * none). Positive is clockwise as the camera sees it.
-     */
-    readonly getSpinMax: (emitter: Actor | 0) => number;
+    readonly getSpin: {
+        <T extends number[] | Float32Array | Float64Array>(emitter: Actor | 0, into: T): T;
+        (emitter: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
@@ -5963,14 +6064,14 @@ export declare const Emitter3d: {
      */
     readonly getAlphaCutoff: (emitter: Actor | 0) => number;
     /**
-     * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
-     * created). The same seed and settings yield the same particles. The getter returns the seed as
+     * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+     * it is created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
     readonly setSeed: (emitter: Actor | 0, seed: number) => boolean;
     /**
-     * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
-     * created). The same seed and settings yield the same particles. The getter returns the seed as
+     * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+     * it is created). The same seed and settings yield the same particles. The getter returns the seed as
      * last set.
      */
     readonly getSeed: (emitter: Actor | 0) => number;
@@ -6080,7 +6181,7 @@ export type Fly = raw.wgf_actor_t;
  *
  *   the mouse            looks: yaw and pitch, with the pitch clamped just short of straight
  *                        up or down. The pointer is locked while it looks
- *                        (wgf_mouse_set_locked). A click locks it again once the platform
+ *                        (wgf_mouse_request_lock). A click locks it again once the platform
  *                        has released it (Escape in a browser)
  *   the right stick      looks, at the turn speed
  *   W A S D, the arrows  move forward, left, back, and right. So does the left stick
@@ -6150,16 +6251,16 @@ export declare const Fly: {
      * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
      * (default: 2).
      *
-     * set_turn_speed returns false for a negative value.
+     * set_rotation_speed returns false for a negative value.
      */
-    readonly setTurnSpeed: (camera: Actor | 0, radians: number) => boolean;
+    readonly setRotationSpeed: (camera: Actor | 0, radians: number) => boolean;
     /**
      * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
      * (default: 2).
      *
-     * See Fly.setTurnSpeed for the rest.
+     * See Fly.setRotationSpeed for the rest.
      */
-    readonly getTurnSpeed: (camera: Actor | 0) => number;
+    readonly getRotationSpeed: (camera: Actor | 0) => number;
     /**
      * Sets or gets where the camera looks. Setting it turns the camera at once.
      *
@@ -6339,11 +6440,6 @@ export declare const Follow: {
      * See Follow.shake for the rest.
      */
     readonly getTrauma: (camera: Actor | 0) => number;
-    /**
-     * Puts the point on the target at once, and the camera with it, as for a respawn or a new
-     * level.
-     */
-    readonly snap: (camera: Actor | 0) => boolean;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -6619,7 +6715,7 @@ export declare const FsTask: {
      *
      * See FsTask.getData for the rest.
      */
-    readonly getSize: (task: FsTask | 0) => number;
+    readonly getDataSize: (task: FsTask | 0) => number;
     /**
      * Returns a DONE read's bytes, or a list's text, and their size.
      *
@@ -6800,17 +6896,6 @@ export declare const Gamepad: {
      * Returns whether a mapping drives pad `pad`.
      */
     readonly isMapped: (pad: number) => boolean;
-};
-
-// type Generator
-/** A handle of kind wgf_generator_t: the raw binding's branded type. */
-export type Generator = raw.wgf_generator_t;
-/**
- * A generator of your own: a handle of kind "core.generator".
- */
-export declare const Generator: {
-    /** Whether the handle refers to something alive (wgf_handle_is_alive). */
-    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
 
 // type Handle
@@ -7049,7 +7134,7 @@ export declare const Image: {
      *
      * See Image.getData for the rest.
      */
-    readonly getSize: (image: Image | 0) => number;
+    readonly getDataSize: (image: Image | 0) => number;
     /**
      * Saves the image as a PNG file at `path`, with libwgf's own writer.
      *
@@ -7546,7 +7631,7 @@ export declare const Layer2d: {
      * - Two of its actors share the name (warned). Find it by its path from an actor above it
      *   instead (see wgf_actor_find).
      */
-    readonly find: (layer: Actor | 0, name: string | null) => Actor;
+    readonly findActor: (layer: Actor | 0, name: string | null) => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -7621,14 +7706,14 @@ export declare const Layer3d: {
      */
     readonly getCamera: (layer: Actor | 0) => Actor;
     /**
-     * Returns the actor on this layer named `name`, as wgf_layer2d_find does.
+     * Returns the actor on this layer named `name`, as wgf_layer2d_find_actor does.
      *
      * It looks the name up in an index, never by walking the tree.
      *
      * Returns 0 if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
      * is shared (warned).
      */
-    readonly find: (layer: Actor | 0, name: string | null) => Actor;
+    readonly findActor: (layer: Actor | 0, name: string | null) => Actor;
     /**
      * Returns the nearest actor on this layer that a ray meets.
      *
@@ -7892,7 +7977,7 @@ export declare const Light: {
      * - Between them, it fades smoothly.
      *
      * These are glTF's innerConeAngle and outerConeAngle. `outer` is clamped to 0..pi/2, and
-     * `inner` to 0..outer.
+     * `inner` to 0..outer. The getter returns `inner` as x and `outer` as y.
      */
     readonly setSpotCone: (light: Actor | 0, inner: number, outer: number) => boolean;
     /**
@@ -7900,13 +7985,10 @@ export declare const Light: {
      *
      * See Light.setSpotCone for the rest.
      */
-    readonly getSpotInnerAngle: (light: Actor | 0) => number;
-    /**
-     * Sets or gets a spot light's cone, in radians from its direction.
-     *
-     * See Light.setSpotCone for the rest.
-     */
-    readonly getSpotOuterAngle: (light: Actor | 0) => number;
+    readonly getSpotCone: {
+        <T extends number[] | Float32Array | Float64Array>(light: Actor | 0, into: T): T;
+        (light: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets whether the light casts shadows (default: off).
      *
@@ -8019,7 +8101,8 @@ export declare const Light: {
      * Too little bias and lit surfaces stripe ("shadow acne"). Too much, and a shadow creeps away
      * from its caster.
      *
-     * set_shadow_bias returns false, and doesn't change anything, if either is negative.
+     * get_shadow_bias returns `constant` as x and `slope` as y. set_shadow_bias returns false, and
+     * doesn't change anything, if either is negative.
      */
     readonly setShadowBias: (light: Actor | 0, constant: number, slope: number) => boolean;
     /**
@@ -8028,14 +8111,10 @@ export declare const Light: {
      *
      * See Light.setShadowBias for the rest.
      */
-    readonly getShadowBiasConstant: (light: Actor | 0) => number;
-    /**
-     * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
-     * texels (default: 1 and 4).
-     *
-     * See Light.setShadowBias for the rest.
-     */
-    readonly getShadowBiasSlope: (light: Actor | 0) => number;
+    readonly getShadowBias: {
+        <T extends number[] | Float32Array | Float64Array>(light: Actor | 0, into: T): T;
+        (light: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -8129,6 +8208,8 @@ export declare const Log: {
      * Logs one message with the file and line it came from.
      */
     readonly messageSource: (level: LogLevel, file: string | null, line: number, text: string | null) => void;
+    /** WGF_LOG_FORMAT_MAX. */
+    readonly FORMAT_MAX: 2048;
 };
 
 // type Loop
@@ -8449,7 +8530,9 @@ export declare const Material: {
      *
      * - set_int refuses a texture coordinate set other than 0 or 1.
      * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
-     *   Its alpha is stored unchanged. Read it back with get_vec3 or get_vec4.
+     *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
+     * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A
+     *   vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4.
      */
     readonly setInt: (material: Material | 0, name: string | null, value_: number) => boolean;
     /**
@@ -8521,6 +8604,12 @@ export declare const Material: {
      * See Material.setInt for the rest.
      */
     readonly setColor: (material: Material | 0, name: string | null, color: raw.wgf_color_t) => boolean;
+    /**
+     * Sets or gets a parameter by name, from the table above.
+     *
+     * See Material.setInt for the rest.
+     */
+    readonly getColor: (material: Material | 0, name: string | null) => raw.wgf_color_t;
     /**
      * Sets or gets a texture parameter by name. The material holds its own reference to the
      * texture, and 0 clears it. Returns false if `texture` isn't a texture.
@@ -9331,6 +9420,8 @@ export declare const Model: {
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly pickRay: (model: Actor | 0, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
+    /** WGF_MODEL_LAYERS. */
+    readonly LAYERS: 4;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -9460,18 +9551,23 @@ export declare const Mouse: {
      */
     readonly isReleased: (button: MouseButton) => boolean;
     /**
-     * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
-     * (default: off).
+     * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+     * Gets whether it is locked now (default: not locked).
      *
-     * While locked, the position stays put and the delta continues to arrive. On the web the browser
-     * grants the lock only during a click or key press, and the user can end it (Escape).
+     * While locked, the position stays put and the delta continues to arrive.
+     * - On the web the browser may refuse the lock: it grants it only during a click or key press.
+     * - The player can end the lock at any time (Escape on the web).
+     * - wgf_mouse_is_locked reports whether the pointer is locked, not whether it was requested.
+     *   Requested before the window opens, the lock is asked for as it opens.
+     *
+     * The call is named request_ because the platform may refuse it, as every such call is.
      */
-    readonly setLocked: (locked: boolean) => void;
+    readonly requestLock: (locked: boolean) => void;
     /**
-     * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
-     * (default: off).
+     * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+     * Gets whether it is locked now (default: not locked).
      *
-     * See Mouse.setLocked for the rest.
+     * See Mouse.requestLock for the rest.
      */
     readonly isLocked: () => boolean;
     /**
@@ -9572,7 +9668,7 @@ export declare const Physics2d: {
      * Casts a ray or a circle through the world, and returns what it hits.
      *
      * The queries in this header see the bodies as they are now (as of their last tick), in their
-     * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+     * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_collision_layer), and
      * never a sensor. Each starts physics.
      *
      * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may
@@ -9675,7 +9771,7 @@ export declare const Physics3d: {
      * Casts a ray or a sphere through the world, and returns what it hits.
      *
      * The queries in this header see the bodies as they are now (as of their last tick), in their
-     * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_layer), and
+     * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_collision_layer), and
      * never a sensor. Each starts physics.
      *
      * - The ray starts at `x`, `y`, `z` and goes along `dx`, `dy`, `dz` for `distance`. The
@@ -10101,102 +10197,6 @@ export declare const Probe: {
     readonly getName: (index: number) => string;
 };
 
-// type Random
-/**
- * Random numbers from one seeded generator for the whole application, so a run can be repeated.
- *
- * The same seed yields the same numbers in the same order on every platform. The generator
- * is PCG32, O'Neill's permuted congruential generator.
- *
- * Core seeds it from the clock when it starts, unless an autopilot run sets the seed with
- * its `seed` line. So an autopilot run is the same run everywhere.
- *
- * Simulation that must replay draws from here. Effects that only look random, such as a
- * particle's spin, may draw from here too.
- */
-export declare const Random: {
-    /**
-     * Starts the sequence again from `seed`. A seed's sequence is the same everywhere.
-     */
-    readonly setSeed: (seed: number) => void;
-    /**
-     * Returns the seed the sequence last started from.
-     */
-    readonly getSeed: () => number;
-    /**
-     * Returns the next number, from 0 up to but not including 1.
-     */
-    readonly getFloat: () => number;
-    /**
-     * Returns the next number from `min` up to but not including `max`.
-     *
-     * Returns `min` if they are equal. If `max` is less than `min`, they are swapped.
-     */
-    readonly getRange: (min: number, max: number) => number;
-    /**
-     * Returns the next whole number from `min` to `max`, both included, each equally likely.
-     * If `max` is less than `min`, they are swapped.
-     */
-    readonly getInt: (min: number, max: number) => number;
-    /**
-     * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
-     * such as for a deck of cards or a bag of pieces. Returns how many were shuffled.
-     *
-     * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
-     */
-    readonly shuffle: (values: number[] | Int32Array | null) => number;
-    /**
-     * Creates a generator of the game's own, seeded with `seed`, and destroys one.
-     *
-     * Use one where a part of the game should draw its own numbers, such as a world's layout.
-     * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
-     * takes the same steps as the application's, so a seed yields the same numbers everywhere.
-     *
-     * Returns 0 if there are already 4096 generators.
-     */
-    readonly create: (seed: number) => Generator;
-    /**
-     * Creates a generator of the game's own, seeded with `seed`, and destroys one.
-     *
-     * See Random.create for the rest.
-     */
-    readonly destroy: (generator: Generator | 0) => void;
-    /**
-     * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
-     * the getter returns the seed it last started from. They return false (or 0) for a handle
-     * that isn't a generator.
-     */
-    readonly setGeneratorSeed: (generator: Generator | 0, seed: number) => boolean;
-    /**
-     * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
-     * the getter returns the seed it last started from. They return false (or 0) for a handle
-     * that isn't a generator.
-     */
-    readonly getGeneratorSeed: (generator: Generator | 0) => number;
-    /**
-     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
-     * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
-     */
-    readonly nextFloat: (generator: Generator | 0) => number;
-    /**
-     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
-     * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
-     */
-    readonly nextRange: (generator: Generator | 0, min: number, max: number) => number;
-    /**
-     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
-     * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
-     */
-    readonly nextInt: (generator: Generator | 0, min: number, max: number) => number;
-    /**
-     * Returns a generator's next numbers, as the application's calls above do, and shuffles as
-     * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
-     *
-     * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
-     */
-    readonly nextShuffle: (generator: Generator | 0, values: number[] | Int32Array | null) => number;
-};
-
 // type Render
 /**
  * The frame gfx draws into: the window.
@@ -10455,8 +10455,8 @@ export declare const Render: {
  * wgf_input.h, wgf_action.h).
  *
  * A replay doesn't reproduce anything else:
- * - The application's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
- *   way as recording starts and as the replay plays.
+ * - The application's randomness is its own. The global generator is seeded (wgf_rng_set_seed)
+ *   the same way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
  *   frames last as long. wgf_loop_set_target_fps steadies them, and an autopilot run's
  *   frames last exactly a sixtieth of a second.
@@ -10547,7 +10547,7 @@ export declare const Replay: {
      * It is 0 before the first, and the replay's frame count once COMPLETE. Returns 0 when
      * STOPPED.
      */
-    readonly getFrame: () => number;
+    readonly getFramesPlayed: () => number;
     /**
      * Returns the replay's length in frames, through its end. Returns 0 when STOPPED.
      */
@@ -10679,6 +10679,96 @@ export declare const Resource: {
     readonly getLoadBudget: () => number;
 };
 
+// type Rng
+/** A handle of kind wgf_rng_t: the raw binding's branded type. */
+export type Rng = raw.wgf_rng_t;
+/**
+ * A generator: a handle of kind "core.rng".
+ *
+ * Random numbers from seeded generators, so a run can be repeated.
+ *
+ * A generator is a sequence of numbers that starts from a seed. The same seed yields the
+ * same numbers in the same order on every platform. Each generator is PCG32, O'Neill's
+ * permuted congruential generator.
+ *
+ * The global generator (WGF_RNG_GLOBAL) is the application's sequence. It is made when
+ * the library starts and seeded from the clock, unless an autopilot run sets the seed with
+ * its `seed` line. So an autopilot run is the same run everywhere. Simulation that must
+ * replay draws from it. Effects that only look random, such as a particle's spin, may
+ * draw from it too.
+ *
+ * A game makes its own generator for a part of the game that should draw its own numbers,
+ * such as a world's layout. Then the global sequence stays the game's.
+ *
+ * A draw is `next_`: it moves the sequence on. A `get_` call only reads.
+ */
+export declare const Rng: {
+    /**
+     * Creates a generator seeded with `seed`.
+     *
+     * Returns 0 if there are already 4096 generators of the game's own.
+     */
+    readonly create: (seed: number) => Rng;
+    /**
+     * Destroys a generator. Returns false for the global generator, which isn't destroyed,
+     * and for a handle that isn't a generator.
+     */
+    readonly destroy: (rng: Rng | 0) => boolean;
+    /**
+     * Returns the global generator, the application's sequence. Returns 0 before the library
+     * starts.
+     */
+    readonly getGlobal: () => Rng;
+    /**
+     * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
+     * getter returns the seed it last started from. A seed's sequence is the same everywhere.
+     *
+     * Returns false (or 0) for a handle that isn't a generator.
+     */
+    readonly setSeed: (rng: Rng | 0, seed: number) => boolean;
+    /**
+     * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
+     * getter returns the seed it last started from. A seed's sequence is the same everywhere.
+     *
+     * See Rng.setSeed for the rest.
+     */
+    readonly getSeed: (rng: Rng | 0) => number;
+    /**
+     * Returns the next number, from 0 up to but not including 1.
+     *
+     * Returns 0 for a handle that isn't a generator.
+     */
+    readonly nextFloat: (rng: Rng | 0) => number;
+    /**
+     * Returns the next number from `min` up to but not including `max`.
+     *
+     * Returns `min` if they are equal. If `max` is less than `min`, they are swapped. Returns 0
+     * for a handle that isn't a generator.
+     */
+    readonly nextRange: (rng: Rng | 0, min: number, max: number) => number;
+    /**
+     * Returns the next whole number from `min` to `max`, both included, each equally likely.
+     *
+     * If `max` is less than `min`, they are swapped. Returns 0 for a handle that isn't a
+     * generator.
+     */
+    readonly nextInt: (rng: Rng | 0, min: number, max: number) => number;
+    /**
+     * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
+     * such as for a deck of cards or a bag of pieces.
+     *
+     * Returns how many were shuffled. Returns 0 if `values` is NULL, and for a handle that
+     * isn't a generator.
+     *
+     * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
+     */
+    readonly shuffle: (rng: Rng | 0, values: number[] | Int32Array | null) => number;
+    /** WGF_RNG_GLOBAL: wgf_rng_get_global(), called each time it is read. */
+    readonly GLOBAL: Rng;
+    /** Whether the handle refers to something alive (wgf_handle_is_alive). */
+    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
+};
+
 // type Scene
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type Scene = raw.wgf_actor_t;
@@ -10693,7 +10783,7 @@ export type Scene = raw.wgf_actor_t;
  *
  * A scene is built in code, by these calls, or made from a scene file that describes it
  * (wgf_scene_create_from_file): its layers, their cameras and lights, their actors, and its own
- * settings. A scene file without layers is content for a scene built in code, instantiated under
+ * settings. A scene file without layers is content for a scene built in code, spawned under
  * its layers (wgf_scene_file.h).
  *
  * Where a scene is on the stage's stack decides whether it runs and is drawn (wgf_stage.h):
@@ -10840,14 +10930,14 @@ export type SceneFile = raw.wgf_scene_file_t;
  * resource (wgf_resource.h): on create it is PENDING, then READY, or FAILED with each bad line
  * logged.
  *
- * - Instantiating a scene file creates its trees.
+ * - Spawning a scene file creates its trees.
  * - A prefab is a tree stored in the file to create at run time, as often as you want, such as a
  *   rock or a bullet.
  *
  * A scene file can also describe a whole scene (wgf_scene.h): its layers (a top actor with a
  * `layer2d` or `layer3d` line), their cameras and lights, and the scene's own settings (a top
  * actor with a `scene` line). wgf_scene_create_from_file makes that scene. Such a file isn't
- * instantiated, because a layer is never placed under a parent; its prefabs are spawned as any
+ * spawned, because a layer is never placed under a parent; its prefabs are spawned as any
  * file's are (wgf_scene_get_file).
  *
  * The file is text, a line per fact, so a scene file diffs and merges. wgf_world_dump writes the
@@ -10875,7 +10965,7 @@ export type SceneFile = raw.wgf_scene_file_t;
  * - An actor whose block's kind changed (a shape changed to a sprite) is created again, a new
  *   handle.
  * - A block new to the file is created under each actor of its parent's block, and a new top
- *   block under each parent the scene file was instantiated under.
+ *   block under each parent the scene file was spawned under.
  * - A prefab's handle follows its prefab by its name. One the file no longer has is released,
  *   and spawning it returns 0. The prefab's spawned copies change as the scene file's actors do.
  * - A file that doesn't load preserves the scene file as it was, with its bad lines logged.
@@ -10924,14 +11014,14 @@ export declare const SceneFile: {
      * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
      * makes it).
      */
-    readonly instantiate: (scene_file: SceneFile | 0, parent: Actor | 0) => number;
+    readonly spawn: (scene_file: SceneFile | 0, parent: Actor | 0) => number;
     /**
      * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
      *
      * Returns 0 for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
      * prefabs are released with it, and their handles go stale.
      */
-    readonly prefab: (scene_file: SceneFile | 0, name: string | null) => Prefab;
+    readonly findPrefab: (scene_file: SceneFile | 0, name: string | null) => Prefab;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
@@ -10987,7 +11077,7 @@ export declare const SceneFile: {
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
     /**
-     * The prefab `name` found (sceneFile.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and snapped when a place is given (Prefab.spawnAt), else at the prefab's own transform (Prefab.spawn). It looks the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.
+     * The prefab `name` found (SceneFile.findPrefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and snapped when a place is given (Prefab.spawnAt), else at the prefab's own transform (Prefab.spawn). It looks the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.
      */
     readonly spawnPrefab: (sceneFile: raw.wgf_scene_file_t | 0, name: string | null, parent: raw.wgf_actor_t | 0, x?: number, y?: number, z?: number, angle?: number) => raw.wgf_actor_t;
 };
@@ -11056,7 +11146,7 @@ export declare const Shape2d: {
      * Returns the shape's kind, set by the calls below, or NONE for a handle that isn't a 2D
      * shape.
      */
-    readonly getKind: (shape: Actor | 0) => Shape2dKind;
+    readonly getShape: (shape: Actor | 0) => Shape2dKind;
     /**
      * Makes the shape a rectangle `width` by `height`, centered on its actor's position unless
      * its pivot is set. So are a sprite, a rectangle collider (wgf_collider.h), and an arcade
@@ -11230,7 +11320,7 @@ export declare const Shape3d: {
      * Returns the shape's kind, set by the calls below, or NONE for an actor that isn't a 3D
      * shape.
      */
-    readonly getKind: (shape: Actor | 0) => Shape3dKind;
+    readonly getShape: (shape: Actor | 0) => Shape3dKind;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
@@ -11351,7 +11441,8 @@ export type Sheet = raw.wgf_sheet_t;
  * A clip is a run of the sheet's frames, each shown for a while, in a direction. A sprite
  * (wgf_sprite.h) playing a clip has its region set to the frame showing as the frames go by.
  *
- * A sheet is a resource (wgf_resource.h). It is created in one of two ways:
+ * A sheet is a resource (wgf_resource.h), released with wgf_resource_release. It is created in
+ * one of two ways:
  * - a grid cut from a texture, READY at once;
  * - an atlas from a texture packer, read from its file.
  *
@@ -11403,13 +11494,9 @@ export declare const Sheet: {
      */
     readonly create: (path: string | null) => Sheet;
     /**
-     * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
-     * reference frees it.
-     */
-    readonly destroy: (sheet: Sheet | 0) => void;
-    /**
-     * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
-     * reference frees it.
+     * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
+     * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
+     * room for another sheet.
      */
     readonly getTexture: (sheet: Sheet | 0) => Texture;
     /**
@@ -11774,14 +11861,14 @@ export declare const Sprite: {
      * returns x, y, width, and height. The setter returns false for a handle that isn't a
      * sprite.
      */
-    readonly setSource: (sprite: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
+    readonly setSourceRect: (sprite: Actor | 0, x: number, y: number, width: number, height: number) => boolean;
     /**
      * Sets or gets the region of the texture the sprite shows, in texture pixels from the
      * top-left. A width or height of 0 or less shows the whole texture (default). The getter
      * returns x, y, width, and height. The setter returns false for a handle that isn't a
      * sprite.
      */
-    readonly getSource: {
+    readonly getSourceRect: {
         <T extends number[] | Float32Array | Float64Array>(sprite: Actor | 0, into: T): T;
         (sprite: Actor | 0, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
     };
@@ -12576,8 +12663,8 @@ export declare const Text: {
      * Sets or gets the spacing added between the text's letters and between its lines, in
      * logical pixels.
      *
-     * Both start at 0. Spacing below 0 tightens the text. The setter returns false for numbers
-     * that aren't finite.
+     * Both start at 0. Spacing below 0 tightens the text. The getter returns the letters' spacing as
+     * x and the lines' as y. The setter returns false for numbers that aren't finite.
      */
     readonly setSpacing: (text: Actor | 0, letter: number, line: number) => boolean;
     /**
@@ -12586,14 +12673,10 @@ export declare const Text: {
      *
      * See Text.setSpacing for the rest.
      */
-    readonly getLetterSpacing: (text: Actor | 0) => number;
-    /**
-     * Sets or gets the spacing added between the text's letters and between its lines, in
-     * logical pixels.
-     *
-     * See Text.setSpacing for the rest.
-     */
-    readonly getLineSpacing: (text: Actor | 0) => number;
+    readonly getSpacing: {
+        <T extends number[] | Float32Array | Float64Array>(text: Actor | 0, into: T): T;
+        (text: Actor | 0, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
      * (wgf_sprite.h).
@@ -12941,7 +13024,7 @@ export declare const TextureRead: {
      *
      * See TextureRead.getData for the rest.
      */
-    readonly getSize: (read: TextureRead | 0) => number;
+    readonly getDataSize: (read: TextureRead | 0) => number;
     /**
      * Saves a DONE read's pixels as a PNG file at `path`.
      *
@@ -13013,7 +13096,7 @@ export type Tilemap = raw.wgf_tilemap_t;
  *
  * A map can be loaded again in place (wgf_asset_reload), from its file, or from a tileset file
  * or image it names. It retains its handle, and stays READY all the while. Once the new file is
- * in, each placed copy of the map is built again (wgf_tilemap_instantiate).
+ * in, each placed copy of the map is built again (wgf_tilemap_spawn).
  *
  * The map's data can be read once the map is READY. Before that, and for a handle that isn't a map,
  * the calls return 0, "", or none.
@@ -13487,7 +13570,7 @@ export declare const Tilemap: {
      * - A new layer receives a new layer actor.
      * - Tile objects' sprites are created anew.
      */
-    readonly instantiate: (map: Tilemap | 0, parent: Actor | 0) => Actor;
+    readonly spawn: (map: Tilemap | 0, parent: Actor | 0) => Actor;
     /** Whether the handle refers to something alive (wgf_handle_is_alive). */
     readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;
 };
@@ -13496,7 +13579,7 @@ export declare const Tilemap: {
 /** A handle of kind wgf_actor_t: the raw binding's branded type. */
 export type TilemapLayer = raw.wgf_actor_t;
 /**
- * A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_instantiate.
+ * A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_spawn.
  *
  * A layer is an actor named for its layer, in the map's pixels from the map's top-left, y
  * down. Place, show, and parent it with the actor calls. Once placed, a tile layer's cells
@@ -13522,7 +13605,7 @@ export declare const TilemapLayer: {
     /**
      * Returns the map the layer belongs to, and the layer's index in that map.
      */
-    readonly getIndex: (layer: Actor | 0) => number;
+    readonly getLayerIndex: (layer: Actor | 0) => number;
     /**
      * Returns the tile at `column`, `row` (counted from the top-left), and its flips. Returns 0
      * for an empty cell, or a cell outside the layer.
@@ -13606,7 +13689,7 @@ export declare const TilemapLayer: {
     readonly paintTerrain: (layer: Actor | 0, column: number, row: number, set: number, terrain: number) => boolean;
     /**
      * Returns the sprite (wgf_sprite.h) that draws tile object `object` of an object layer, under
-     * the layer (see wgf_tilemap_instantiate).
+     * the layer (see wgf_tilemap_spawn).
      *
      * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
      * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
@@ -13623,8 +13706,7 @@ export declare const TilemapLayer: {
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
  * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
- * is UNAVAILABLE. Ask for it with wgf_tilt_request,
- * then read it each frame:
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request(true), then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;
  *
@@ -13638,21 +13720,26 @@ export declare const TilemapLayer: {
  */
 export declare const Tilt: {
     /**
-     * Asks for the tilt.
+     * Asks for the tilt's readings, or stops them.
      *
-     * Returns false if it can't be obtained at once (UNAVAILABLE, NEEDS_HTTPS). Returns true once
-     * requested, and the status then reports how it goes. Requesting again while requested doesn't
-     * do anything.
+     * A page's browser may ask the player first, and a desktop doesn't have a sensor. The status
+     * reports what became of the request (wgf_tilt_get_status).
+     *
+     * - `on` true asks for the readings. Asking again while asked doesn't do anything.
+     * - `on` false stops them: the status is OFF, and the tilt reads 0 from then. A permission
+     *   granted stays granted.
+     *
+     * Returns false if the readings were asked for and can't be obtained at once (UNAVAILABLE,
+     * NEEDS_HTTPS). Returns true otherwise: the request was made, and the status then reports how
+     * it goes.
+     *
+     * The call is named request_ because the platform may refuse it, as every such call is.
      */
-    readonly request: () => boolean;
+    readonly request: (on: boolean) => boolean;
     /**
-     * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
-     * stays granted.
-     */
-    readonly release: () => void;
-    /**
-     * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
-     * stays granted.
+     * Asks for the tilt's readings, or stops them.
+     *
+     * See Tilt.request for the rest.
      */
     readonly getStatus: () => TiltStatus;
     /**
@@ -13947,7 +14034,7 @@ export type Tween = raw.wgf_tween_t;
 export declare const Tween: {
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_ease.h).
+     * ease (wgf_easing.h).
      *
      * Tweens step on the tick clock (wgf_loop.h), so an autopilot's run is the same each time.
      *
@@ -13969,21 +14056,21 @@ export declare const Tween: {
     readonly create: (from: number, to: number, seconds: number, easing: Easing) => Tween;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_ease.h).
+     * ease (wgf_easing.h).
      *
      * See Tween.create for the rest.
      */
     readonly move: (actor: Actor | 0, x: number, y: number, z: number, seconds: number, easing: Easing) => Tween;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_ease.h).
+     * ease (wgf_easing.h).
      *
      * See Tween.create for the rest.
      */
-    readonly turn: (actor: Actor | 0, x: number, y: number, z: number, seconds: number, easing: Easing) => Tween;
+    readonly rotate: (actor: Actor | 0, x: number, y: number, z: number, seconds: number, easing: Easing) => Tween;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_ease.h).
+     * ease (wgf_easing.h).
      *
      * See Tween.create for the rest.
      */
@@ -14109,8 +14196,8 @@ export declare const Tween: {
  * - The pointer activates the widget it is pressed and released over, and assigns it the focus.
  * - A focus moved by keys or pads is drawn. One assigned by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
- *   never focused.
+ * - A widget that isn't enabled (wgf_ui_set_enabled) is drawn disabled, doesn't answer anything,
+ *   and is never focused.
  *
  * The UI reports when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
@@ -14571,18 +14658,20 @@ export declare const Ui: {
      */
     readonly tile: (id: string | null, picture: Texture | 0, text: string | null) => boolean;
     /**
-     * Sets or gets whether the widgets given after it, until it is changed, are disabled.
+     * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+     * true).
      *
-     * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
-     * focused. Each UI begins without a disabled widget. Returns false without a UI begun.
+     * A widget that isn't enabled is drawn in its disabled state, doesn't answer anything, and is
+     * never focused. Each UI begins enabled. Returns false without a UI begun.
      */
-    readonly setDisabled: (disabled: boolean) => boolean;
+    readonly setEnabled: (enabled: boolean) => boolean;
     /**
-     * Sets or gets whether the widgets given after it, until it is changed, are disabled.
+     * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+     * true).
      *
-     * See Ui.setDisabled for the rest.
+     * See Ui.setEnabled for the rest.
      */
-    readonly isDisabled: () => boolean;
+    readonly isEnabled: () => boolean;
     /**
      * Returns whether the widget given just before it was activated this frame.
      *
@@ -14867,7 +14956,7 @@ export declare const Ui: {
      *
      * See Ui.setSkin for the rest.
      */
-    readonly getSkinSource: {
+    readonly getSkinSourceRect: {
         <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, part: UiPart, state: UiState, into: T): T;
         (widget: UiWidget, part: UiPart, state: UiState, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
     };
@@ -15539,13 +15628,13 @@ export declare const Voice: {
      * Setting returns false for a non-finite position, for any position while the sound isn't
      * READY, and for any on a pushed voice. Getting returns 0 for a handle that isn't a voice.
      */
-    readonly setPosition: (voice: Voice | 0, seconds: number) => boolean;
+    readonly setPlaybackPosition: (voice: Voice | 0, seconds: number) => boolean;
     /**
      * Sets or gets where the voice is, in seconds from the sound's start, in any state.
      *
-     * See Voice.setPosition for the rest.
+     * See Voice.setPlaybackPosition for the rest.
      */
-    readonly getPosition: (voice: Voice | 0) => number;
+    readonly getPlaybackPosition: (voice: Voice | 0) => number;
     /**
      * Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
      * sound. Pass "" for the whole sound again.
@@ -15642,12 +15731,14 @@ export declare const Window: {
     /**
      * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
      *
+     * The getter returns the width as x and the height as y.
+     *
      * Returns false for a width or height under 1.
      *
      * On the web the window is the page's canvas, and the page sizes it:
      *
      * - Setting the size doesn't change anything there, and returns true.
-     * - The getters return the canvas's size on the page, before the run and during it.
+     * - The getter returns the canvas's size on the page, before the run and during it.
      * - A page that wants a fixed size specifies one for the canvas in its CSS.
      *
      * A game written for one size sets a presentation (wgf_presentation.h). That fits the game to
@@ -15660,13 +15751,10 @@ export declare const Window: {
      *
      * See Window.setSize for the rest.
      */
-    readonly getWidth: () => number;
-    /**
-     * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
-     *
-     * See Window.setSize for the rest.
-     */
-    readonly getHeight: () => number;
+    readonly getSize: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
@@ -15710,8 +15798,8 @@ export declare const Window: {
      * Sets or gets where the window is: its top-left in the desktop's coordinates.
      *
      * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
-     * returns false, and getting returns 0, where applications don't place their windows: the web, and
-     * a Wayland desktop, whose compositor places them.
+     * returns false, and getting returns 0, 0, where applications don't place their windows: the web,
+     * and a Wayland desktop, whose compositor places them.
      */
     readonly setPosition: (x: number, y: number) => boolean;
     /**
@@ -15719,13 +15807,10 @@ export declare const Window: {
      *
      * See Window.setPosition for the rest.
      */
-    readonly getX: () => number;
-    /**
-     * Sets or gets where the window is: its top-left in the desktop's coordinates.
-     *
-     * See Window.setPosition for the rest.
-     */
-    readonly getY: () => number;
+    readonly getPosition: {
+        <T extends number[] | Float32Array | Float64Array>(into: T): T;
+        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    };
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
@@ -15827,7 +15912,7 @@ export declare const Window: {
      */
     readonly isFocused: () => boolean;
     /**
-     * Returns whether the window's size (wgf_window_get_width, _height) differs from its size as
+     * Returns whether the window's size (wgf_window_get_size) differs from its size as
      * the last frame ended. It is true for that one frame.
      */
     readonly isResized: () => boolean;
@@ -15979,7 +16064,7 @@ export declare const Window: {
      */
     readonly canLockOrientation: () => boolean;
     /**
-     * Returns which way the window is now, by its shape (wgf_window_get_width against _height).
+     * Returns which way the window is now, by its shape (wgf_window_get_size).
      *
      * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY.
      */
@@ -16065,7 +16150,7 @@ export declare const World: {
      * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
      *   or a behavior, and its parent doesn't have any.
      * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
-     *   actors under it, as they are now. Loading the text as a scene file and instantiating it creates
+     *   actors under it, as they are now. Loading the text as a scene file and spawning it creates
      *   the same actors again.
      * - An actor under a glTF file's model is written with the file's root, as its `model path=`
      *   block.
@@ -16146,10 +16231,6 @@ export declare const DocumentEvent: { readonly NONE: DocumentEvent; readonly CLI
 // type DrawFill
 export type DrawFill = raw.wgf_draw_fill_t;
 export declare const DrawFill: { readonly LEFT_TO_RIGHT: DrawFill; readonly BOTTOM_TO_TOP: DrawFill; readonly CLOCKWISE: DrawFill; };
-
-// type Easing
-export type Easing = raw.wgf_easing_t;
-export declare const Easing: { readonly LINEAR: Easing; readonly QUAD_IN: Easing; readonly QUAD_OUT: Easing; readonly QUAD_IN_OUT: Easing; readonly CUBIC_IN: Easing; readonly CUBIC_OUT: Easing; readonly CUBIC_IN_OUT: Easing; readonly QUART_IN: Easing; readonly QUART_OUT: Easing; readonly QUART_IN_OUT: Easing; readonly SINE_IN: Easing; readonly SINE_OUT: Easing; readonly SINE_IN_OUT: Easing; readonly EXPO_IN: Easing; readonly EXPO_OUT: Easing; readonly EXPO_IN_OUT: Easing; readonly CIRC_IN: Easing; readonly CIRC_OUT: Easing; readonly CIRC_IN_OUT: Easing; readonly BACK_IN: Easing; readonly BACK_OUT: Easing; readonly BACK_IN_OUT: Easing; readonly ELASTIC_IN: Easing; readonly ELASTIC_OUT: Easing; readonly ELASTIC_IN_OUT: Easing; readonly BOUNCE_IN: Easing; readonly BOUNCE_OUT: Easing; readonly BOUNCE_IN_OUT: Easing; };
 
 // type FlyMode
 export type FlyMode = raw.wgf_fly_mode_t;

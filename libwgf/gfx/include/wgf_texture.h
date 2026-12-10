@@ -187,7 +187,7 @@ WGF_API int wgf_texture_read_get_height(wgf_texture_read_t read);
  *
  * Returns NULL and 0 for any read that isn't DONE. */
 WGF_API const unsigned char *wgf_texture_read_get_data(wgf_texture_read_t read);
-WGF_API int wgf_texture_read_get_size(wgf_texture_read_t read);
+WGF_API int wgf_texture_read_get_data_size(wgf_texture_read_t read);
 /* Saves a DONE read's pixels as a PNG file at `path`.
  *
  * With wgf_render_read_screen, this takes a screenshot.

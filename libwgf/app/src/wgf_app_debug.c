@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h>
 
 #include "wgf_app_priv.h"
@@ -11,10 +12,11 @@
  * the rate. */
 
 static struct {
-    wgf_font_t font; /* shown while size is above 0 */
+    bool visible;
+    wgf_font_t font;
     float x, y, size;
     wgf_color_t color;
-} fps;
+} fps = {false, 0, 12.0f, 10.0f, 16.0f, 0x00FF00FFu}; /* lime */
 
 static void draw_fps(void)
 {
@@ -28,23 +30,44 @@ static void draw_fps(void)
     wgf_draw_text(fps.font, text, fps.x, fps.y, fps.size, fps.color);
 }
 
-void wgf_debug_show_fps(wgf_font_t font, float x, float y, float size, wgf_color_t color)
+void wgf_debug_set_fps_visible(bool visible)
 {
+    fps.visible = visible;
+    wgf_app_priv_set_overlay(visible ? draw_fps : NULL);
+}
+
+bool wgf_debug_is_fps_visible(void)
+{
+    return fps.visible;
+}
+
+bool wgf_debug_set_fps_style(wgf_font_t font, float x, float y, float size, wgf_color_t color)
+{
+    if (!isfinite(x) || !isfinite(y) || !isfinite(size) || !(size > 0.0f)) return false;
     fps.font = font;
     fps.x = x;
     fps.y = y;
     fps.size = size;
     fps.color = color;
-    wgf_app_priv_set_overlay(draw_fps);
+    return true;
 }
 
-void wgf_debug_hide_fps(void)
+wgf_font_t wgf_debug_get_fps_font(void)
 {
-    fps.size = 0.0f;
-    wgf_app_priv_set_overlay(NULL);
+    return fps.font;
 }
 
-bool wgf_debug_is_fps_shown(void)
+wgf_vec2_t wgf_debug_get_fps_position(void)
 {
-    return fps.size > 0.0f;
+    return wgf_vec2_make(fps.x, fps.y);
+}
+
+float wgf_debug_get_fps_size(void)
+{
+    return fps.size;
+}
+
+wgf_color_t wgf_debug_get_fps_color(void)
+{
+    return fps.color;
 }

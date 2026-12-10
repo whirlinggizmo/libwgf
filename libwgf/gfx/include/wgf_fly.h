@@ -19,7 +19,7 @@ extern "C" {
  *
  *   the mouse            looks: yaw and pitch, with the pitch clamped just short of straight
  *                        up or down. The pointer is locked while it looks
- *                        (wgf_mouse_set_locked). A click locks it again once the platform
+ *                        (wgf_mouse_request_lock). A click locks it again once the platform
  *                        has released it (Escape in a browser)
  *   the right stick      looks, at the turn speed
  *   W A S D, the arrows  move forward, left, back, and right. So does the left stick
@@ -74,9 +74,9 @@ WGF_API float wgf_fly_get_sensitivity(wgf_actor_t camera);
 /* Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
  * (default: 2).
  *
- * set_turn_speed returns false for a negative value. */
-WGF_API bool wgf_fly_set_turn_speed(wgf_actor_t camera, float radians);
-WGF_API float wgf_fly_get_turn_speed(wgf_actor_t camera);
+ * set_rotation_speed returns false for a negative value. */
+WGF_API bool wgf_fly_set_rotation_speed(wgf_actor_t camera, float radians);
+WGF_API float wgf_fly_get_rotation_speed(wgf_actor_t camera);
 
 /* Sets or gets where the camera looks. Setting it turns the camera at once.
  *

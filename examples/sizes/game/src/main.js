@@ -14,7 +14,7 @@
 import createWgfHost from "./wgf-host.js";
 import { Actor, App, Asset, Camera2d, Camera3d, Collide2d, Collide3d, Color, ColorStock, Debug, Draw, Font, Fs,
     FsTask, FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, Keyboard, KeyboardKey, Light, LightType, Loop,
-    Material, Mesh, Model, Mouse, MouseButton, Presentation, PresentationMode, Random, Render, Resource, Shader,
+    Material, Mesh, Model, Mouse, MouseButton, Presentation, PresentationMode, Rng, Render, Resource, Shader,
     Sheet, SheetDirection, Sound, Sprite, Layer2d, Layer3d, Text, Texture, Touch, Voice, Window,
     attach } from "./wgf-typed.js";
 
@@ -70,7 +70,7 @@ function init() {
     Actor.setParent(camera2d, overlay);
     Layer2d.setCamera(overlay, camera2d);
     tile = Sprite.create(Texture.create("textures/hex_tiles.png"));
-    Sprite.setSource(tile, 0, 0, 32, 32);
+    Sprite.setSourceRect(tile, 0, 0, 32, 32);
     Sprite.setPivot(tile, 0, 0);
     Actor.setPosition(tile, -400, 193, 0);
     Actor.setParent(tile, overlay);
@@ -134,8 +134,8 @@ function frame() {
     Actor.setPosition(hero, px, 0, pz);
     if (Collide3d.sphereSphere(px, 0.5, pz, 0.5, coinX, 0.5, coinZ, 0.5, hit)) {
         score++;
-        coinX = Random.getInt(-5, 5);
-        coinZ = Random.getInt(-5, 5);
+        coinX = Rng.nextInt(Rng.getGlobal(), -5, 5);
+        coinZ = Rng.nextInt(Rng.getGlobal(), -5, 5);
         Sound.play(coin, 1, 1, 0);
         if (score > best) {
             best = score;
@@ -184,6 +184,7 @@ function frame() {
 Window.setTitle("libwgf game rung");
 Window.setSize(800, 450);
 Presentation.set(PresentationMode.FIT, 800, 450); // helix's window: in a page, fitted with bars
-Debug.showFps(0, 700, 20, 16, Color.get(ColorStock.LIME));
+Debug.setFpsStyle(0, 700, 20, 16, Color.get(ColorStock.LIME));
+Debug.setFpsVisible(true);
 App.enableGltf();
 App.run(init, null, frame, null);

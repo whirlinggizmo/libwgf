@@ -65,7 +65,8 @@ static void on_init(void *user)
     wgf_loop_set_tick_rate(50);
     wgf_loop_set_target_fps(30);
     run->samples = sg_query_desc().environment.defaults.sample_count;
-    run->placed = wgf_window_set_position(30, 40) && wgf_window_get_x() == 30 && wgf_window_get_y() == 40;
+    run->placed = wgf_window_set_position(30, 40) && wgf_window_get_position().x == 30 &&
+                  wgf_window_get_position().y == 40;
     run->monitors_ok = wgf_window_get_monitor_count() == 1 && wgf_window_get_monitor() == 0 &&
                        wgf_window_get_monitor_width(0) == 320 && wgf_window_get_monitor_height(0) == 200 &&
                        strcmp(wgf_window_get_monitor_name(0), "headless") == 0 &&
@@ -88,7 +89,7 @@ static void on_frame(void *user)
     run->frames++;
     run->frames_in_frame &= wgf_gfx_priv_is_in_frame();
     /* drawn over the rest */
-    if (run->frames == 5 && !run->no_readout) wgf_debug_show_fps(0, 8, 8, 16, wgf_color_make(0, 255, 0, 255));
+    if (run->frames == 5 && !run->no_readout) wgf_debug_set_fps_visible(true);
     if (run->frames < 48) run->frame_sizes_ok &= wgf_render_get_width() == 320 && wgf_render_get_height() == 200;
     if (run->frames == 47) run->resized_ok = !wgf_window_is_resized();
     if (run->frames == 48) { /* the window made larger: resized this frame */
@@ -196,10 +197,11 @@ int main(void)
 
     /* before the window opens: its settings, and the loop's defaults */
     expect(!wgf_app_is_running(), "not running before wgf_app_run");
-    expect(wgf_window_get_width() == 1024 && wgf_window_get_height() == 768, "1024 by 768 by default");
+    expect(wgf_window_get_size().x == 1024 && wgf_window_get_size().y == 768, "1024 by 768 by default");
     expect(strcmp(wgf_window_get_title(), "libwgf") == 0, "titled libwgf by default");
-    expect(wgf_window_set_size(320, 200) && wgf_window_get_width() == 320, "a size of our own");
-    expect(!wgf_window_set_size(0, 200) && wgf_window_get_width() == 320, "a size under 1 is refused");
+    expect(wgf_window_set_size(320, 200) && wgf_window_get_size().x == 320 && wgf_window_get_size().y == 200,
+           "a size of our own");
+    expect(!wgf_window_set_size(0, 200) && wgf_window_get_size().x == 320, "a size under 1 is refused");
     wgf_window_set_title("loop test");
     expect(strcmp(wgf_window_get_title(), "loop test") == 0, "the title reads back");
     wgf_window_set_title(NULL);
@@ -226,13 +228,23 @@ int main(void)
     expect(!wgf_window_is_msaa() && wgf_window_get_msaa_samples() == 1, "no MSAA by default: 1 sample");
     expect(wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA) && wgf_window_is_msaa() && wgf_window_get_msaa_samples() == 4,
            "MSAA requested: 4 samples");
-    expect(!wgf_window_set_position(1, 2) && wgf_window_get_x() == 0, "no position before the window opens");
+    expect(!wgf_window_set_position(1, 2) && wgf_window_get_position().x == 0, "no position before the window opens");
 
-    expect(!wgf_debug_is_fps_shown(), "the readout off by default");
+    expect(!wgf_debug_is_fps_visible(), "the readout off by default");
+    expect(wgf_debug_get_fps_font() == 0 && wgf_debug_get_fps_position().x == 12 &&
+               wgf_debug_get_fps_position().y == 10 && wgf_debug_get_fps_size() == 16 &&
+               wgf_debug_get_fps_color() == wgf_color_make(0, 255, 0, 255),
+           "the readout's style by default: the built-in font, at 12, 10, 16 high, lime");
+    expect(wgf_debug_set_fps_style(0, 8, 8, 14, wgf_color_make(255, 255, 0, 255)) &&
+               wgf_debug_get_fps_position().x == 8 && wgf_debug_get_fps_size() == 14 &&
+               wgf_debug_get_fps_color() == wgf_color_make(255, 255, 0, 255),
+           "the readout's style set");
+    expect(!wgf_debug_set_fps_style(0, 8, 8, 0, 0) && wgf_debug_get_fps_size() == 14 && !wgf_debug_is_fps_visible(),
+           "a size of 0 refused; the style doesn't show it");
     expect(wgf_app_run(on_init, on_tick, on_frame, on_shutdown, &run), "runs");
-    expect(wgf_debug_is_fps_shown(), "the readout shown, and a run with it drawn every frame clean");
-    wgf_debug_hide_fps();
-    expect(!wgf_debug_is_fps_shown(), "and hidden");
+    expect(wgf_debug_is_fps_visible(), "the readout shown, and a run with it drawn every frame clean");
+    wgf_debug_set_fps_visible(false);
+    expect(!wgf_debug_is_fps_visible(), "and hidden");
 
     expect(run.inits == 1 && run.shutdowns == 1, "init and shutdown once each");
     expect(run.frames == 50, "frames until it quit");

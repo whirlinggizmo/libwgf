@@ -18,14 +18,14 @@ extern "C" {
  * resource (wgf_resource.h): on create it is PENDING, then READY, or FAILED with each bad line
  * logged.
  *
- * - Instantiating a scene file creates its trees.
+ * - Spawning a scene file creates its trees.
  * - A prefab is a tree stored in the file to create at run time, as often as you want, such as a
  *   rock or a bullet.
  *
  * A scene file can also describe a whole scene (wgf_scene.h): its layers (a top actor with a
  * `layer2d` or `layer3d` line), their cameras and lights, and the scene's own settings (a top
  * actor with a `scene` line). wgf_scene_create_from_file makes that scene. Such a file isn't
- * instantiated, because a layer is never placed under a parent; its prefabs are spawned as any
+ * spawned, because a layer is never placed under a parent; its prefabs are spawned as any
  * file's are (wgf_scene_get_file).
  *
  * The file is text, a line per fact, so a scene file diffs and merges. wgf_world_dump writes the
@@ -53,7 +53,7 @@ extern "C" {
  * - An actor whose block's kind changed (a shape changed to a sprite) is created again, a new
  *   handle.
  * - A block new to the file is created under each actor of its parent's block, and a new top
- *   block under each parent the scene file was instantiated under.
+ *   block under each parent the scene file was spawned under.
  * - A prefab's handle follows its prefab by its name. One the file no longer has is released,
  *   and spawning it returns 0. The prefab's spawned copies change as the scene file's actors do.
  * - A file that doesn't load preserves the scene file as it was, with its bad lines logged.
@@ -97,7 +97,7 @@ WGF_API_CREATE wgf_scene_file_t wgf_scene_file_create(const char *path);
  * number of top actors created. Returns 0 for a scene file that isn't READY, a `parent` that isn't
  * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
  * makes it). */
-WGF_API int wgf_scene_file_instantiate(wgf_scene_file_t scene_file, wgf_actor_t parent);
+WGF_API int wgf_scene_file_spawn(wgf_scene_file_t scene_file, wgf_actor_t parent);
 
 /* Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
  *

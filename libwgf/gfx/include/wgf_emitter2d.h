@@ -41,8 +41,8 @@ extern "C" {
  * A hidden emitter still spawns, but doesn't draw anything. Its particles are drawn in tree order,
  * unsorted.
  *
- * An emitter's random numbers are its own, seeded from wgf_random as it is created. So an autopilot
- * run's particles are the same every time.
+ * An emitter's random numbers are its own, seeded from the global generator (WGF_RNG_GLOBAL) as it
+ * is created. So an autopilot run's particles are the same every time.
  *
  * An emitter retains a reference to its texture. Emitters are actors (wgf_actor.h): place, parent,
  * and destroy them with the actor calls. */
@@ -63,8 +63,8 @@ WGF_API wgf_texture_t wgf_emitter2d_get_texture(wgf_actor_t emitter);
 /* Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture. */
-WGF_API bool wgf_emitter2d_set_source(wgf_actor_t emitter, float x, float y, float width, float height);
-WGF_API wgf_vec4_t wgf_emitter2d_get_source(wgf_actor_t emitter);
+WGF_API bool wgf_emitter2d_set_source_rect(wgf_actor_t emitter, float x, float y, float width, float height);
+WGF_API wgf_vec4_t wgf_emitter2d_get_source_rect(wgf_actor_t emitter);
 
 /* Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
  * top to bottom (default: one frame).
@@ -105,7 +105,8 @@ WGF_API bool wgf_emitter2d_skip_trail(wgf_actor_t emitter);
  * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
  *   since fewer particles than requested is a different effect.
  * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
- *   (default: 1). It returns false for a min of 0 or less, or a max below the min. */
+ *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+ *   returns the min as x and the max as y. */
 WGF_API bool wgf_emitter2d_set_rate(wgf_actor_t emitter, float per_second);
 WGF_API float wgf_emitter2d_get_rate(wgf_actor_t emitter);
 WGF_API bool wgf_emitter2d_burst(wgf_actor_t emitter, int count);
@@ -115,8 +116,7 @@ WGF_API bool wgf_emitter2d_is_emitting(wgf_actor_t emitter);
 WGF_API bool wgf_emitter2d_set_max(wgf_actor_t emitter, int count);
 WGF_API int wgf_emitter2d_get_max(wgf_actor_t emitter);
 WGF_API bool wgf_emitter2d_set_life(wgf_actor_t emitter, float min_seconds, float max_seconds);
-WGF_API float wgf_emitter2d_get_life_min(wgf_actor_t emitter);
-WGF_API float wgf_emitter2d_get_life_max(wgf_actor_t emitter);
+WGF_API wgf_vec2_t wgf_emitter2d_get_life(wgf_actor_t emitter);
 
 /* Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
  * appears.
@@ -189,27 +189,27 @@ WGF_API bool wgf_emitter2d_is_aligned_to_motion(wgf_actor_t emitter);
  * - `per_second` is about how many times a second its course turns (default: 1).
  *
  * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
- * stray. Returns false if either is below 0. */
+ * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+ * below 0. */
 WGF_API bool wgf_emitter2d_set_wander(wgf_actor_t emitter, float distance, float per_second);
-WGF_API float wgf_emitter2d_get_wander_distance(wgf_actor_t emitter);
-WGF_API float wgf_emitter2d_get_wander_rate(wgf_actor_t emitter);
+WGF_API wgf_vec2_t wgf_emitter2d_get_wander(wgf_actor_t emitter);
 
 /* Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
  *
  * Its speed is picked between `min` and `max`, in radians a second, positive clockwise on screen.
- * Its whole path turns, its own motion included, so a particle thrown outward spirals. */
+ * Its whole path turns, its own motion included, so a particle thrown outward spirals. The getter
+ * returns the min as x and the max as y. */
 WGF_API bool wgf_emitter2d_set_orbit(wgf_actor_t emitter, float min, float max);
-WGF_API float wgf_emitter2d_get_orbit_min(wgf_actor_t emitter);
-WGF_API float wgf_emitter2d_get_orbit_max(wgf_actor_t emitter);
+WGF_API wgf_vec2_t wgf_emitter2d_get_orbit(wgf_actor_t emitter);
 
 /* Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
  * own, for twinkling.
  *
  * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
- * (none), and a depth of 1 (to clear). Returns false for a rate below 0. */
+ * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+ * Returns false for a rate below 0. */
 WGF_API bool wgf_emitter2d_set_pulse(wgf_actor_t emitter, float per_second, float depth);
-WGF_API float wgf_emitter2d_get_pulse_rate(wgf_actor_t emitter);
-WGF_API float wgf_emitter2d_get_pulse_depth(wgf_actor_t emitter);
+WGF_API wgf_vec2_t wgf_emitter2d_get_pulse(wgf_actor_t emitter);
 
 /* Sets or gets whether particles move with the emitter, like an aura around a moving character
  * (default: off).
@@ -276,10 +276,9 @@ WGF_API bool wgf_emitter2d_set_birth_color(wgf_actor_t emitter, wgf_color_t colo
 WGF_API wgf_color_t wgf_emitter2d_get_birth_color(wgf_actor_t emitter);
 
 /* Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen. */
+ * none). Positive is clockwise on screen. The getter returns the min as x and the max as y. */
 WGF_API bool wgf_emitter2d_set_spin(wgf_actor_t emitter, float min, float max);
-WGF_API float wgf_emitter2d_get_spin_min(wgf_actor_t emitter);
-WGF_API float wgf_emitter2d_get_spin_max(wgf_actor_t emitter);
+WGF_API wgf_vec2_t wgf_emitter2d_get_spin(wgf_actor_t emitter);
 
 /* Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
  * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
@@ -289,8 +288,8 @@ WGF_API bool wgf_emitter2d_set_alpha_mode(wgf_actor_t emitter, wgf_alpha_mode_t 
 WGF_API wgf_alpha_mode_t wgf_emitter2d_get_alpha_mode(wgf_actor_t emitter);
 WGF_API float wgf_emitter2d_get_alpha_cutoff(wgf_actor_t emitter);
 
-/* Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+/* Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set. */
 WGF_API bool wgf_emitter2d_set_seed(wgf_actor_t emitter, int seed);
 WGF_API int wgf_emitter2d_get_seed(wgf_actor_t emitter);

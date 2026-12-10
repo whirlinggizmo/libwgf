@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "04fc267a9090a2ac" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "072aab9c69d3324f" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -371,7 +371,7 @@ function behaviorIsLive(behavior) {
 
 function behaviorMake(actor, id) {
     if (!wgf_handle_is_alive(actor)) return; // gone again before this poll: its DESTROYED follows
-    const name = wgf_behavior_get_name(actor, id);
+    const name = wgf_actor_get_behavior_name(actor, id);
     if (name === "") return;
     const type = behaviorTypes.get(name);
     if (!type) {
@@ -819,8 +819,7 @@ export const WGF_MOUSE_CURSOR_NOT_ALLOWED = 10;
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
  * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
- * is UNAVAILABLE. Ask for it with wgf_tilt_request,
- * then read it each frame:
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request(true), then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;
  *
@@ -1126,7 +1125,7 @@ export const WGF_DRAW_FILL_CLOCKWISE = 2;
  *
  *   the mouse            looks: yaw and pitch, with the pitch clamped just short of straight
  *                        up or down. The pointer is locked while it looks
- *                        (wgf_mouse_set_locked). A click locks it again once the platform
+ *                        (wgf_mouse_request_lock). A click locks it again once the platform
  *                        has released it (Escape in a browser)
  *   the right stick      looks, at the turn speed
  *   W A S D, the arrows  move forward, left, back, and right. So does the left stick
@@ -1450,7 +1449,7 @@ export const WGF_BOUNDS_MODE_BOUNCE = 3;
  * - no offset
  * - layer 1
  * - a mask of every layer (-1)
- * - enabled
+ * - collidable
  *
  * Every call returns false (or 0) for an actor without a collider.
  */
@@ -1758,8 +1757,8 @@ export const WGF_VEHICLE_DRIVE_ALL = 2;
  * - The pointer activates the widget it is pressed and released over, and assigns it the focus.
  * - A focus moved by keys or pads is drawn. One assigned by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
- *   never focused.
+ * - A widget that isn't enabled (wgf_ui_set_enabled) is drawn disabled, doesn't answer anything,
+ *   and is never focused.
  *
  * The UI reports when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
@@ -1960,6 +1959,12 @@ export const WGF_FRAME_STAT_TIME_SLOWEST = 6;
 export const WGF_FRAME_STAT_COST_MEAN = 7;
 export const WGF_FRAME_STAT_COST_P95 = 8;
 export const WGF_FRAME_STAT_COST_SLOWEST = 9;
+
+export const WGF_LOG_FORMAT_MAX = 2048;
+export const WGF_MODEL_LAYERS = 4;
+export const WGF_COLLIDER_POLYGON_MAX = 16;
+export const WGF_BODY2D_POLYGON_MAX = 8;
+export const WGF_BODY2D_POINTS_MAX = 1024;
 
 // wgf: call wgf_collide2d_rect_rect
 /**
@@ -2416,7 +2421,7 @@ export function wgf_collide3d_move_cells(x0, y0, z0, x1, y1, z1, dx, dy, dz, siz
     return value !== 0;
 }
 
-// wgf: call wgf_ease_value
+// wgf: call wgf_easing_apply
 /**
  * Returns `t` eased by `easing`.
  *
@@ -2424,8 +2429,8 @@ export function wgf_collide3d_move_cells(x0, y0, z0, x1, y1, z1, dx, dy, dz, siz
  * between, BACK and ELASTIC go past that range. An `easing` that isn't one of
  * wgf_easing_t's values is treated as LINEAR.
  */
-export function wgf_ease_value(easing, t) {
-    const value = host["_wgf_ease_value"](easing, t);
+export function wgf_easing_apply(easing, t) {
+    const value = host["_wgf_easing_apply"](easing, t);
     return value;
 }
 
@@ -2894,17 +2899,17 @@ export function wgf_fs_task_get_path(task) {
  */
 export function wgf_fs_task_get_data(task) {
     const value = host["_wgf_fs_task_get_data"](task);
-    return bytesOut(value, host["_wgf_fs_task_get_size"](task));
+    return bytesOut(value, host["_wgf_fs_task_get_data_size"](task));
 }
 
-// wgf: call wgf_fs_task_get_size
+// wgf: call wgf_fs_task_get_data_size
 /**
  * Returns a DONE read's bytes, or a list's text, and their size.
  *
  * See wgf_fs_task_get_data for the rest.
  */
-export function wgf_fs_task_get_size(task) {
-    const value = host["_wgf_fs_task_get_size"](task);
+export function wgf_fs_task_get_data_size(task) {
+    const value = host["_wgf_fs_task_get_data_size"](task);
     return value;
 }
 
@@ -3219,158 +3224,6 @@ export function wgf_probe_get_name(index) {
     return str(value);
 }
 
-// wgf: call wgf_random_set_seed
-/**
- * Starts the sequence again from `seed`. A seed's sequence is the same everywhere.
- */
-export function wgf_random_set_seed(seed) {
-    host["_wgf_random_set_seed"](seed);
-}
-
-// wgf: call wgf_random_get_seed
-/**
- * Returns the seed the sequence last started from.
- */
-export function wgf_random_get_seed() {
-    const value = host["_wgf_random_get_seed"]();
-    return value;
-}
-
-// wgf: call wgf_random_get_float
-/**
- * Returns the next number, from 0 up to but not including 1.
- */
-export function wgf_random_get_float() {
-    const value = host["_wgf_random_get_float"]();
-    return value;
-}
-
-// wgf: call wgf_random_get_range
-/**
- * Returns the next number from `min` up to but not including `max`.
- *
- * Returns `min` if they are equal. If `max` is less than `min`, they are swapped.
- */
-export function wgf_random_get_range(min, max) {
-    const value = host["_wgf_random_get_range"](min, max);
-    return value;
-}
-
-// wgf: call wgf_random_get_int
-/**
- * Returns the next whole number from `min` to `max`, both included, each equally likely.
- * If `max` is less than `min`, they are swapped.
- */
-export function wgf_random_get_int(min, max) {
-    const value = host["_wgf_random_get_int"](min, max);
-    return value;
-}
-
-// wgf: call wgf_random_shuffle
-/**
- * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
- * such as for a deck of cards or a bag of pieces. Returns how many were shuffled.
- *
- * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
- */
-export function wgf_random_shuffle(values) {
-    const valuesPointer = arrayOut(values, 0);
-    const value = host["_wgf_random_shuffle"](valuesPointer, lengthOf(values));
-    arrayBack(valuesPointer, values, "HEAP32");
-    return value;
-}
-
-// wgf: call wgf_random_create
-/**
- * Creates a generator of the game's own, seeded with `seed`, and destroys one.
- *
- * Use one where a part of the game should draw its own numbers, such as a world's layout.
- * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
- * takes the same steps as the application's, so a seed yields the same numbers everywhere.
- *
- * Returns 0 if there are already 4096 generators.
- */
-export function wgf_random_create(seed) {
-    const value = host["_wgf_random_create"](seed);
-    return value >>> 0;
-}
-
-// wgf: call wgf_random_destroy
-/**
- * Creates a generator of the game's own, seeded with `seed`, and destroys one.
- *
- * See wgf_random_create for the rest.
- */
-export function wgf_random_destroy(generator) {
-    host["_wgf_random_destroy"](generator);
-}
-
-// wgf: call wgf_random_set_generator_seed
-/**
- * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
- * the getter returns the seed it last started from. They return false (or 0) for a handle
- * that isn't a generator.
- */
-export function wgf_random_set_generator_seed(generator, seed) {
-    const value = host["_wgf_random_set_generator_seed"](generator, seed);
-    return value !== 0;
-}
-
-// wgf: call wgf_random_get_generator_seed
-/**
- * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
- * the getter returns the seed it last started from. They return false (or 0) for a handle
- * that isn't a generator.
- */
-export function wgf_random_get_generator_seed(generator) {
-    const value = host["_wgf_random_get_generator_seed"](generator);
-    return value;
-}
-
-// wgf: call wgf_random_next_float
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- */
-export function wgf_random_next_float(generator) {
-    const value = host["_wgf_random_next_float"](generator);
-    return value;
-}
-
-// wgf: call wgf_random_next_range
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- */
-export function wgf_random_next_range(generator, min, max) {
-    const value = host["_wgf_random_next_range"](generator, min, max);
-    return value;
-}
-
-// wgf: call wgf_random_next_int
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- */
-export function wgf_random_next_int(generator, min, max) {
-    const value = host["_wgf_random_next_int"](generator, min, max);
-    return value;
-}
-
-// wgf: call wgf_random_next_shuffle
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- *
- * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
- */
-export function wgf_random_next_shuffle(generator, values) {
-    const valuesPointer = arrayOut(values, 0);
-    const value = host["_wgf_random_next_shuffle"](generator, valuesPointer, lengthOf(values));
-    arrayBack(valuesPointer, values, "HEAP32");
-    return value;
-}
-
 // wgf: call wgf_resource_get_status
 /**
  * Returns a resource's status: PENDING, READY, or FAILED, for a resource of any kind.
@@ -3493,6 +3346,113 @@ export function wgf_resource_set_load_budget(milliseconds) {
  */
 export function wgf_resource_get_load_budget() {
     const value = host["_wgf_resource_get_load_budget"]();
+    return value;
+}
+
+// wgf: call wgf_rng_create
+/**
+ * Creates a generator seeded with `seed`.
+ *
+ * Returns 0 if there are already 4096 generators of the game's own.
+ */
+export function wgf_rng_create(seed) {
+    const value = host["_wgf_rng_create"](seed);
+    return value >>> 0;
+}
+
+// wgf: call wgf_rng_destroy
+/**
+ * Destroys a generator. Returns false for the global generator, which isn't destroyed,
+ * and for a handle that isn't a generator.
+ */
+export function wgf_rng_destroy(rng) {
+    const value = host["_wgf_rng_destroy"](rng);
+    return value !== 0;
+}
+
+// wgf: call wgf_rng_get_global
+/**
+ * Returns the global generator, the application's sequence. Returns 0 before the library
+ * starts.
+ */
+export function wgf_rng_get_global() {
+    const value = host["_wgf_rng_get_global"]();
+    return value >>> 0;
+}
+
+// wgf: call wgf_rng_set_seed
+/**
+ * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
+ * getter returns the seed it last started from. A seed's sequence is the same everywhere.
+ *
+ * Returns false (or 0) for a handle that isn't a generator.
+ */
+export function wgf_rng_set_seed(rng, seed) {
+    const value = host["_wgf_rng_set_seed"](rng, seed);
+    return value !== 0;
+}
+
+// wgf: call wgf_rng_get_seed
+/**
+ * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
+ * getter returns the seed it last started from. A seed's sequence is the same everywhere.
+ *
+ * See wgf_rng_set_seed for the rest.
+ */
+export function wgf_rng_get_seed(rng) {
+    const value = host["_wgf_rng_get_seed"](rng);
+    return value;
+}
+
+// wgf: call wgf_rng_next_float
+/**
+ * Returns the next number, from 0 up to but not including 1.
+ *
+ * Returns 0 for a handle that isn't a generator.
+ */
+export function wgf_rng_next_float(rng) {
+    const value = host["_wgf_rng_next_float"](rng);
+    return value;
+}
+
+// wgf: call wgf_rng_next_range
+/**
+ * Returns the next number from `min` up to but not including `max`.
+ *
+ * Returns `min` if they are equal. If `max` is less than `min`, they are swapped. Returns 0
+ * for a handle that isn't a generator.
+ */
+export function wgf_rng_next_range(rng, min, max) {
+    const value = host["_wgf_rng_next_range"](rng, min, max);
+    return value;
+}
+
+// wgf: call wgf_rng_next_int
+/**
+ * Returns the next whole number from `min` to `max`, both included, each equally likely.
+ *
+ * If `max` is less than `min`, they are swapped. Returns 0 for a handle that isn't a
+ * generator.
+ */
+export function wgf_rng_next_int(rng, min, max) {
+    const value = host["_wgf_rng_next_int"](rng, min, max);
+    return value;
+}
+
+// wgf: call wgf_rng_shuffle
+/**
+ * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
+ * such as for a deck of cards or a bag of pieces.
+ *
+ * Returns how many were shuffled. Returns 0 if `values` is NULL, and for a handle that
+ * isn't a generator.
+ *
+ * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export function wgf_rng_shuffle(rng, values) {
+    const valuesPointer = arrayOut(values, 0);
+    const value = host["_wgf_rng_shuffle"](rng, valuesPointer, lengthOf(values));
+    arrayBack(valuesPointer, values, "HEAP32");
     return value;
 }
 
@@ -4287,24 +4247,29 @@ export function wgf_mouse_is_released(button) {
     return value !== 0;
 }
 
-// wgf: call wgf_mouse_set_locked
+// wgf: call wgf_mouse_request_lock
 /**
- * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
- * (default: off).
+ * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+ * Gets whether it is locked now (default: not locked).
  *
- * While locked, the position stays put and the delta continues to arrive. On the web the browser
- * grants the lock only during a click or key press, and the user can end it (Escape).
+ * While locked, the position stays put and the delta continues to arrive.
+ * - On the web the browser may refuse the lock: it grants it only during a click or key press.
+ * - The player can end the lock at any time (Escape on the web).
+ * - wgf_mouse_is_locked reports whether the pointer is locked, not whether it was requested.
+ *   Requested before the window opens, the lock is asked for as it opens.
+ *
+ * The call is named request_ because the platform may refuse it, as every such call is.
  */
-export function wgf_mouse_set_locked(locked) {
-    host["_wgf_mouse_set_locked"]((locked ? 1 : 0));
+export function wgf_mouse_request_lock(locked) {
+    host["_wgf_mouse_request_lock"]((locked ? 1 : 0));
 }
 
 // wgf: call wgf_mouse_is_locked
 /**
- * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
- * (default: off).
+ * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+ * Gets whether it is locked now (default: not locked).
  *
- * See wgf_mouse_set_locked for the rest.
+ * See wgf_mouse_request_lock for the rest.
  */
 export function wgf_mouse_is_locked() {
     const value = host["_wgf_mouse_is_locked"]();
@@ -4358,30 +4323,31 @@ export function wgf_mouse_get_cursor() {
 
 // wgf: call wgf_tilt_request
 /**
- * Asks for the tilt.
+ * Asks for the tilt's readings, or stops them.
  *
- * Returns false if it can't be obtained at once (UNAVAILABLE, NEEDS_HTTPS). Returns true once
- * requested, and the status then reports how it goes. Requesting again while requested doesn't
- * do anything.
+ * A page's browser may ask the player first, and a desktop doesn't have a sensor. The status
+ * reports what became of the request (wgf_tilt_get_status).
+ *
+ * - `on` true asks for the readings. Asking again while asked doesn't do anything.
+ * - `on` false stops them: the status is OFF, and the tilt reads 0 from then. A permission
+ *   granted stays granted.
+ *
+ * Returns false if the readings were asked for and can't be obtained at once (UNAVAILABLE,
+ * NEEDS_HTTPS). Returns true otherwise: the request was made, and the status then reports how
+ * it goes.
+ *
+ * The call is named request_ because the platform may refuse it, as every such call is.
  */
-export function wgf_tilt_request() {
-    const value = host["_wgf_tilt_request"]();
+export function wgf_tilt_request(on) {
+    const value = host["_wgf_tilt_request"]((on ? 1 : 0));
     return value !== 0;
-}
-
-// wgf: call wgf_tilt_release
-/**
- * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
- * stays granted.
- */
-export function wgf_tilt_release() {
-    host["_wgf_tilt_release"]();
 }
 
 // wgf: call wgf_tilt_get_status
 /**
- * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
- * stays granted.
+ * Asks for the tilt's readings, or stops them.
+ *
+ * See wgf_tilt_request for the rest.
  */
 export function wgf_tilt_get_status() {
     const value = host["_wgf_tilt_get_status"]();
@@ -4705,12 +4671,14 @@ export function wgf_window_get_title() {
 /**
  * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
  *
+ * The getter returns the width as x and the height as y.
+ *
  * Returns false for a width or height under 1.
  *
  * On the web the window is the page's canvas, and the page sizes it:
  *
  * - Setting the size doesn't change anything there, and returns true.
- * - The getters return the canvas's size on the page, before the run and during it.
+ * - The getter returns the canvas's size on the page, before the run and during it.
  * - A page that wants a fixed size specifies one for the canvas in its CSS.
  *
  * A game written for one size sets a presentation (wgf_presentation.h). That fits the game to
@@ -4722,26 +4690,16 @@ export function wgf_window_set_size(width, height) {
     return value !== 0;
 }
 
-// wgf: call wgf_window_get_width
+// wgf: call wgf_window_get_size
 /**
  * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
  *
  * See wgf_window_set_size for the rest.
  */
-export function wgf_window_get_width() {
-    const value = host["_wgf_window_get_width"]();
-    return value;
-}
-
-// wgf: call wgf_window_get_height
-/**
- * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
- *
- * See wgf_window_set_size for the rest.
- */
-export function wgf_window_get_height() {
-    const value = host["_wgf_window_get_height"]();
-    return value;
+export function wgf_window_get_size(into) {
+    const ret = result(8);
+    host["_wgf_window_get_size"](ret);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_window_request_fullscreen
@@ -4803,34 +4761,24 @@ export function wgf_window_can_fullscreen() {
  * Sets or gets where the window is: its top-left in the desktop's coordinates.
  *
  * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
- * returns false, and getting returns 0, where applications don't place their windows: the web, and
- * a Wayland desktop, whose compositor places them.
+ * returns false, and getting returns 0, 0, where applications don't place their windows: the web,
+ * and a Wayland desktop, whose compositor places them.
  */
 export function wgf_window_set_position(x, y) {
     const value = host["_wgf_window_set_position"](x, y);
     return value !== 0;
 }
 
-// wgf: call wgf_window_get_x
+// wgf: call wgf_window_get_position
 /**
  * Sets or gets where the window is: its top-left in the desktop's coordinates.
  *
  * See wgf_window_set_position for the rest.
  */
-export function wgf_window_get_x() {
-    const value = host["_wgf_window_get_x"]();
-    return value;
-}
-
-// wgf: call wgf_window_get_y
-/**
- * Sets or gets where the window is: its top-left in the desktop's coordinates.
- *
- * See wgf_window_set_position for the rest.
- */
-export function wgf_window_get_y() {
-    const value = host["_wgf_window_get_y"]();
-    return value;
+export function wgf_window_get_position(into) {
+    const ret = result(8);
+    host["_wgf_window_get_position"](ret);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_window_get_monitor_count
@@ -5007,7 +4955,7 @@ export function wgf_window_is_focused() {
 
 // wgf: call wgf_window_is_resized
 /**
- * Returns whether the window's size (wgf_window_get_width, _height) differs from its size as
+ * Returns whether the window's size (wgf_window_get_size) differs from its size as
  * the last frame ended. It is true for that one frame.
  */
 export function wgf_window_is_resized() {
@@ -5247,7 +5195,7 @@ export function wgf_window_can_lock_orientation() {
 
 // wgf: call wgf_window_get_orientation
 /**
- * Returns which way the window is now, by its shape (wgf_window_get_width against _height).
+ * Returns which way the window is now, by its shape (wgf_window_get_size).
  *
  * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY.
  */
@@ -5454,30 +5402,30 @@ export function wgf_asset_fetch_next() {
     return value >>> 0;
 }
 
-// wgf: call wgf_asset_fetch_get_url
+// wgf: call wgf_asset_task_get_url
 /**
  * Returns the URL a request downloads, and the destination to write it to.
  *
  * Each string is borrowed, valid until the next call. Returns "" for a handle that isn't a
  * request waiting on its answer, and for a ping's destination.
  */
-export function wgf_asset_fetch_get_url(request) {
-    const value = host["_wgf_asset_fetch_get_url"](request);
+export function wgf_asset_task_get_url(request) {
+    const value = host["_wgf_asset_task_get_url"](request);
     return str(value);
 }
 
-// wgf: call wgf_asset_fetch_get_dest
+// wgf: call wgf_asset_task_get_dest
 /**
  * Returns the URL a request downloads, and the destination to write it to.
  *
- * See wgf_asset_fetch_get_url for the rest.
+ * See wgf_asset_task_get_url for the rest.
  */
-export function wgf_asset_fetch_get_dest(request) {
-    const value = host["_wgf_asset_fetch_get_dest"](request);
+export function wgf_asset_task_get_dest(request) {
+    const value = host["_wgf_asset_task_get_dest"](request);
     return str(value);
 }
 
-// wgf: call wgf_asset_fetch_is_ping
+// wgf: call wgf_asset_task_is_ping
 /**
  * Returns whether a request is a ping.
  *
@@ -5486,8 +5434,8 @@ export function wgf_asset_fetch_get_dest(request) {
  *
  * Returns false for a handle that isn't a request waiting on its answer.
  */
-export function wgf_asset_fetch_is_ping(request) {
-    const value = host["_wgf_asset_fetch_is_ping"](request);
+export function wgf_asset_task_is_ping(request) {
+    const value = host["_wgf_asset_task_is_ping"](request);
     return value !== 0;
 }
 
@@ -5798,7 +5746,7 @@ export function wgf_asset_task_destroy(task) {
     return value !== 0;
 }
 
-// wgf: call wgf_asset_group_create
+// wgf: call wgf_asset_create_group
 /**
  * Creates a group: one task for many files, such as a level's files fetched ahead.
  *
@@ -5807,19 +5755,19 @@ export function wgf_asset_task_destroy(task) {
  * - An empty group is DONE at the next update.
  * - Members retain their own statuses and paths.
  */
-export function wgf_asset_group_create() {
-    const value = host["_wgf_asset_group_create"]();
+export function wgf_asset_create_group() {
+    const value = host["_wgf_asset_create_group"]();
     return value >>> 0;
 }
 
-// wgf: call wgf_asset_group_add
+// wgf: call wgf_asset_add_to_group
 /**
  * Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
  * Returns false for a handle that isn't a file task, for a task already in a group, or for
  * a group that has finished.
  */
-export function wgf_asset_group_add(group, task) {
-    const value = host["_wgf_asset_group_add"](group, task);
+export function wgf_asset_add_to_group(group, task) {
+    const value = host["_wgf_asset_add_to_group"](group, task);
     return value !== 0;
 }
 
@@ -5871,7 +5819,7 @@ export function wgf_asset_clear_redirects() {
     host["_wgf_asset_clear_redirects"]();
 }
 
-// wgf: call wgf_asset_ping_host
+// wgf: call wgf_asset_ping
 /**
  * Pings an asset host. Returns a task that, in a later update, is DONE if the host answered
  * within `timeout_ms` milliseconds, or FAILED if it didn't.
@@ -5882,24 +5830,24 @@ export function wgf_asset_clear_redirects() {
  *   doesn't require CORS headers.
  * - Natively, a local host is DONE if its directory exists. A URL host is queried with
  *   a HEAD request, or through your application's downloader as a ping request
- *   (wgf_asset_fetch_is_ping). Without fetching, the task is FAILED.
+ *   (wgf_asset_task_is_ping). Without fetching, the task is FAILED.
  *
  * Returns 0 if there isn't room for another task.
  */
-export function wgf_asset_ping_host(host_, timeout_ms) {
+export function wgf_asset_ping(host_, timeout_ms) {
     const mark = host["stackSave"]();
-    const value = host["_wgf_asset_ping_host"](cstr(host_), timeout_ms);
+    const value = host["_wgf_asset_ping"](cstr(host_), timeout_ms);
     host["stackRestore"](mark);
     return value >>> 0;
 }
 
-// wgf: call wgf_asset_ping_get_milliseconds
+// wgf: call wgf_asset_task_get_milliseconds
 /**
  * Returns a DONE ping's round trip, in milliseconds. Returns 0 for a ping that isn't DONE,
  * and for a handle that isn't a ping.
  */
-export function wgf_asset_ping_get_milliseconds(ping) {
-    const value = host["_wgf_asset_ping_get_milliseconds"](ping);
+export function wgf_asset_task_get_milliseconds(ping) {
+    const value = host["_wgf_asset_task_get_milliseconds"](ping);
     return value;
 }
 
@@ -6208,16 +6156,19 @@ export function wgf_actor_set_transform(actor, position_x, position_y, position_
 
 // wgf: call wgf_actor_snap
 /**
- * Ends the smoothing of a simulated actor, so it is drawn where it is now.
+ * Puts the actor where it should be now, without smoothing, as for a respawn or a new level.
  *
- * An actor with a simulated component (motion, bounds, lifetime, or a collider: see
- * wgf_component.h) moves at the tick rate. Its transform is the simulation's. Each frame it is
- * drawn between its last two ticks' transforms, at the frame's tick fraction, so it moves
- * smoothly at any frame rate. A change made in a tick is smoothed into the frames after it.
- * Snap ends that smoothing: an actor placed somewhere new isn't seen sweeping there.
+ * - A simulated actor is drawn where it is now. An actor with a simulated component (motion,
+ *   bounds, lifetime, or a collider: see wgf_component.h) moves at the tick rate. Its transform
+ *   is the simulation's. Each frame it is drawn between its last two ticks' transforms, at the
+ *   frame's tick fraction, so it moves smoothly at any frame rate. A change made in a tick is
+ *   smoothed into the frames after it. Snap ends that smoothing: an actor placed somewhere new
+ *   isn't seen sweeping there.
+ * - A camera that follows a target (wgf_follow.h) is put on its target at once, its follow's
+ *   point with it.
  *
  * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
- * isn't simulated.
+ * is neither simulated nor a following camera.
  */
 export function wgf_actor_snap(actor) {
     const value = host["_wgf_actor_snap"](actor);
@@ -6306,7 +6257,7 @@ export function wgf_actor_look_at(actor, x, y, z, up_x, up_y, up_z) {
  * - NULL or "" means no name (default: no name).
  * - get_name returns "" for no name. The string is borrowed, and valid until the name changes
  *   or the actor is gone.
- * - Its layer finds the actor by name (wgf_layer2d_find, wgf_layer3d_find) when it is the only
+ * - Its layer finds the actor by name (wgf_layer2d_find_actor, wgf_layer3d_find_actor) when it is the only
  *   actor so named there.
  * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
  *   siblings.
@@ -6375,6 +6326,9 @@ export function wgf_actor_find(actor, path) {
  *             model, or a 3D shape. For any other kind this flag doesn't change anything.
  *
  * Defaults: enabled, visible, not paused, pickable.
+ *
+ * An actor with a collider has a fifth flag beside pickable, collidable: whether its collider
+ * meets others (see wgf_actor_set_collidable, wgf_collider.h).
  */
 export function wgf_actor_set_enabled(actor, enabled) {
     const value = host["_wgf_actor_set_enabled"](actor, (enabled ? 1 : 0));
@@ -6590,33 +6544,24 @@ export function wgf_camera3d_get_fov(camera) {
 /**
  * Sets or gets how near and how far in front of the camera it sees, in units.
  *
- * set_clip returns false unless 0 < `near_z` < `far_z`.
+ * get_clip returns the near distance as x and the far distance as y. set_clip returns false
+ * unless 0 < `near_z` < `far_z`.
  */
 export function wgf_camera3d_set_clip(camera, near_z, far_z) {
     const value = host["_wgf_camera3d_set_clip"](camera, near_z, far_z);
     return value !== 0;
 }
 
-// wgf: call wgf_camera3d_get_near
+// wgf: call wgf_camera3d_get_clip
 /**
  * Sets or gets how near and how far in front of the camera it sees, in units.
  *
  * See wgf_camera3d_set_clip for the rest.
  */
-export function wgf_camera3d_get_near(camera) {
-    const value = host["_wgf_camera3d_get_near"](camera);
-    return value;
-}
-
-// wgf: call wgf_camera3d_get_far
-/**
- * Sets or gets how near and how far in front of the camera it sees, in units.
- *
- * See wgf_camera3d_set_clip for the rest.
- */
-export function wgf_camera3d_get_far(camera) {
-    const value = host["_wgf_camera3d_get_far"](camera);
-    return value;
+export function wgf_camera3d_get_clip(camera, into) {
+    const ret = result(8);
+    host["_wgf_camera3d_get_clip"](ret, camera);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_camera3d_set_orthographic
@@ -7202,17 +7147,17 @@ export function wgf_texture_read_get_height(read) {
  */
 export function wgf_texture_read_get_data(read) {
     const value = host["_wgf_texture_read_get_data"](read);
-    return bytesOut(value, host["_wgf_texture_read_get_size"](read));
+    return bytesOut(value, host["_wgf_texture_read_get_data_size"](read));
 }
 
-// wgf: call wgf_texture_read_get_size
+// wgf: call wgf_texture_read_get_data_size
 /**
  * Returns a DONE read's pixels, and their size in bytes.
  *
  * See wgf_texture_read_get_data for the rest.
  */
-export function wgf_texture_read_get_size(read) {
-    const value = host["_wgf_texture_read_get_size"](read);
+export function wgf_texture_read_get_data_size(read) {
+    const value = host["_wgf_texture_read_get_data_size"](read);
     return value;
 }
 
@@ -7518,7 +7463,9 @@ export function wgf_material_is_double_sided(material) {
  *
  * - set_int refuses a texture coordinate set other than 0 or 1.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
- *   Its alpha is stored unchanged. Read it back with get_vec3 or get_vec4.
+ *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
+ * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A
+ *   vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4.
  */
 export function wgf_material_set_int(material, name, value_) {
     const mark = host["stackSave"]();
@@ -7658,6 +7605,19 @@ export function wgf_material_set_color(material, name, color) {
     const value = host["_wgf_material_set_color"](material, cstr(name), color);
     host["stackRestore"](mark);
     return value !== 0;
+}
+
+// wgf: call wgf_material_get_color
+/**
+ * Sets or gets a parameter by name, from the table above.
+ *
+ * See wgf_material_set_int for the rest.
+ */
+export function wgf_material_get_color(material, name) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_material_get_color"](material, cstr(name));
+    host["stackRestore"](mark);
+    return value >>> 0;
 }
 
 // wgf: call wgf_material_set_texture
@@ -7804,19 +7764,11 @@ export function wgf_sheet_create(path) {
     return value >>> 0;
 }
 
-// wgf: call wgf_sheet_destroy
-/**
- * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
- * reference frees it.
- */
-export function wgf_sheet_destroy(sheet) {
-    host["_wgf_sheet_destroy"](sheet);
-}
-
 // wgf: call wgf_sheet_get_texture
 /**
- * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
- * reference frees it.
+ * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
+ * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
+ * room for another sheet.
  */
 export function wgf_sheet_get_texture(sheet) {
     const value = host["_wgf_sheet_get_texture"](sheet);
@@ -7995,28 +7947,28 @@ export function wgf_sprite_get_texture(sprite) {
     return value >>> 0;
 }
 
-// wgf: call wgf_sprite_set_source
+// wgf: call wgf_sprite_set_source_rect
 /**
  * Sets or gets the region of the texture the sprite shows, in texture pixels from the
  * top-left. A width or height of 0 or less shows the whole texture (default). The getter
  * returns x, y, width, and height. The setter returns false for a handle that isn't a
  * sprite.
  */
-export function wgf_sprite_set_source(sprite, x, y, width, height) {
-    const value = host["_wgf_sprite_set_source"](sprite, x, y, width, height);
+export function wgf_sprite_set_source_rect(sprite, x, y, width, height) {
+    const value = host["_wgf_sprite_set_source_rect"](sprite, x, y, width, height);
     return value !== 0;
 }
 
-// wgf: call wgf_sprite_get_source
+// wgf: call wgf_sprite_get_source_rect
 /**
  * Sets or gets the region of the texture the sprite shows, in texture pixels from the
  * top-left. A width or height of 0 or less shows the whole texture (default). The getter
  * returns x, y, width, and height. The setter returns false for a handle that isn't a
  * sprite.
  */
-export function wgf_sprite_get_source(sprite, into) {
+export function wgf_sprite_get_source_rect(sprite, into) {
     const ret = result(16);
-    host["_wgf_sprite_get_source"](ret, sprite);
+    host["_wgf_sprite_get_source_rect"](ret, sprite);
     return vector(ret, 4, into);
 }
 
@@ -8661,36 +8613,25 @@ export function wgf_text_get_valign(text) {
  * Sets or gets the spacing added between the text's letters and between its lines, in
  * logical pixels.
  *
- * Both start at 0. Spacing below 0 tightens the text. The setter returns false for numbers
- * that aren't finite.
+ * Both start at 0. Spacing below 0 tightens the text. The getter returns the letters' spacing as
+ * x and the lines' as y. The setter returns false for numbers that aren't finite.
  */
 export function wgf_text_set_spacing(text, letter, line) {
     const value = host["_wgf_text_set_spacing"](text, letter, line);
     return value !== 0;
 }
 
-// wgf: call wgf_text_get_letter_spacing
+// wgf: call wgf_text_get_spacing
 /**
  * Sets or gets the spacing added between the text's letters and between its lines, in
  * logical pixels.
  *
  * See wgf_text_set_spacing for the rest.
  */
-export function wgf_text_get_letter_spacing(text) {
-    const value = host["_wgf_text_get_letter_spacing"](text);
-    return value;
-}
-
-// wgf: call wgf_text_get_line_spacing
-/**
- * Sets or gets the spacing added between the text's letters and between its lines, in
- * logical pixels.
- *
- * See wgf_text_set_spacing for the rest.
- */
-export function wgf_text_get_line_spacing(text) {
-    const value = host["_wgf_text_get_line_spacing"](text);
-    return value;
+export function wgf_text_get_spacing(text, into) {
+    const ret = result(8);
+    host["_wgf_text_get_spacing"](ret, text);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_text_set_facing
@@ -9382,26 +9323,26 @@ export function wgf_emitter2d_get_texture(emitter) {
     return value >>> 0;
 }
 
-// wgf: call wgf_emitter2d_set_source
+// wgf: call wgf_emitter2d_set_source_rect
 /**
  * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export function wgf_emitter2d_set_source(emitter, x, y, width, height) {
-    const value = host["_wgf_emitter2d_set_source"](emitter, x, y, width, height);
+export function wgf_emitter2d_set_source_rect(emitter, x, y, width, height) {
+    const value = host["_wgf_emitter2d_set_source_rect"](emitter, x, y, width, height);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_source
+// wgf: call wgf_emitter2d_get_source_rect
 /**
  * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export function wgf_emitter2d_get_source(emitter, into) {
+export function wgf_emitter2d_get_source_rect(emitter, into) {
     const ret = result(16);
-    host["_wgf_emitter2d_get_source"](ret, emitter);
+    host["_wgf_emitter2d_get_source_rect"](ret, emitter);
     return vector(ret, 4, into);
 }
 
@@ -9502,7 +9443,8 @@ export function wgf_emitter2d_skip_trail(emitter) {
  * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
  *   since fewer particles than requested is a different effect.
  * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
- *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
+ *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+ *   returns the min as x and the max as y.
  */
 export function wgf_emitter2d_set_rate(emitter, per_second) {
     const value = host["_wgf_emitter2d_set_rate"](emitter, per_second);
@@ -9597,26 +9539,16 @@ export function wgf_emitter2d_set_life(emitter, min_seconds, max_seconds) {
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_life_min
+// wgf: call wgf_emitter2d_get_life
 /**
  * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
  *
  * See wgf_emitter2d_set_rate for the rest.
  */
-export function wgf_emitter2d_get_life_min(emitter) {
-    const value = host["_wgf_emitter2d_get_life_min"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter2d_get_life_max
-/**
- * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
- *
- * See wgf_emitter2d_set_rate for the rest.
- */
-export function wgf_emitter2d_get_life_max(emitter) {
-    const value = host["_wgf_emitter2d_get_life_max"](emitter);
-    return value;
+export function wgf_emitter2d_get_life(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_life"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter2d_prewarm
@@ -9888,35 +9820,25 @@ export function wgf_emitter2d_is_aligned_to_motion(emitter) {
  * - `per_second` is about how many times a second its course turns (default: 1).
  *
  * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
- * stray. Returns false if either is below 0.
+ * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+ * below 0.
  */
 export function wgf_emitter2d_set_wander(emitter, distance, per_second) {
     const value = host["_wgf_emitter2d_set_wander"](emitter, distance, per_second);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_wander_distance
+// wgf: call wgf_emitter2d_get_wander
 /**
  * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
  * fireflies or dust motes.
  *
  * See wgf_emitter2d_set_wander for the rest.
  */
-export function wgf_emitter2d_get_wander_distance(emitter) {
-    const value = host["_wgf_emitter2d_get_wander_distance"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter2d_get_wander_rate
-/**
- * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
- * fireflies or dust motes.
- *
- * See wgf_emitter2d_set_wander for the rest.
- */
-export function wgf_emitter2d_get_wander_rate(emitter) {
-    const value = host["_wgf_emitter2d_get_wander_rate"](emitter);
-    return value;
+export function wgf_emitter2d_get_wander(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_wander"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter2d_set_orbit
@@ -9924,33 +9846,24 @@ export function wgf_emitter2d_get_wander_rate(emitter) {
  * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
  *
  * Its speed is picked between `min` and `max`, in radians a second, positive clockwise on screen.
- * Its whole path turns, its own motion included, so a particle thrown outward spirals.
+ * Its whole path turns, its own motion included, so a particle thrown outward spirals. The getter
+ * returns the min as x and the max as y.
  */
 export function wgf_emitter2d_set_orbit(emitter, min, max) {
     const value = host["_wgf_emitter2d_set_orbit"](emitter, min, max);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_orbit_min
+// wgf: call wgf_emitter2d_get_orbit
 /**
  * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
  *
  * See wgf_emitter2d_set_orbit for the rest.
  */
-export function wgf_emitter2d_get_orbit_min(emitter) {
-    const value = host["_wgf_emitter2d_get_orbit_min"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter2d_get_orbit_max
-/**
- * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
- *
- * See wgf_emitter2d_set_orbit for the rest.
- */
-export function wgf_emitter2d_get_orbit_max(emitter) {
-    const value = host["_wgf_emitter2d_get_orbit_max"](emitter);
-    return value;
+export function wgf_emitter2d_get_orbit(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_orbit"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter2d_set_pulse
@@ -9959,35 +9872,25 @@ export function wgf_emitter2d_get_orbit_max(emitter) {
  * own, for twinkling.
  *
  * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
- * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
+ * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+ * Returns false for a rate below 0.
  */
 export function wgf_emitter2d_set_pulse(emitter, per_second, depth) {
     const value = host["_wgf_emitter2d_set_pulse"](emitter, per_second, depth);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_pulse_rate
+// wgf: call wgf_emitter2d_get_pulse
 /**
  * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
  * own, for twinkling.
  *
  * See wgf_emitter2d_set_pulse for the rest.
  */
-export function wgf_emitter2d_get_pulse_rate(emitter) {
-    const value = host["_wgf_emitter2d_get_pulse_rate"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter2d_get_pulse_depth
-/**
- * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
- * own, for twinkling.
- *
- * See wgf_emitter2d_set_pulse for the rest.
- */
-export function wgf_emitter2d_get_pulse_depth(emitter) {
-    const value = host["_wgf_emitter2d_get_pulse_depth"](emitter);
-    return value;
+export function wgf_emitter2d_get_pulse(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_pulse"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter2d_set_local_space
@@ -10272,31 +10175,22 @@ export function wgf_emitter2d_get_birth_color(emitter) {
 // wgf: call wgf_emitter2d_set_spin
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen.
+ * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
  */
 export function wgf_emitter2d_set_spin(emitter, min, max) {
     const value = host["_wgf_emitter2d_set_spin"](emitter, min, max);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter2d_get_spin_min
+// wgf: call wgf_emitter2d_get_spin
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen.
+ * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
  */
-export function wgf_emitter2d_get_spin_min(emitter) {
-    const value = host["_wgf_emitter2d_get_spin_min"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter2d_get_spin_max
-/**
- * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen.
- */
-export function wgf_emitter2d_get_spin_max(emitter) {
-    const value = host["_wgf_emitter2d_get_spin_max"](emitter);
-    return value;
+export function wgf_emitter2d_get_spin(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter2d_get_spin"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter2d_set_alpha_mode
@@ -10337,8 +10231,8 @@ export function wgf_emitter2d_get_alpha_cutoff(emitter) {
 
 // wgf: call wgf_emitter2d_set_seed
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export function wgf_emitter2d_set_seed(emitter, seed) {
@@ -10348,8 +10242,8 @@ export function wgf_emitter2d_set_seed(emitter, seed) {
 
 // wgf: call wgf_emitter2d_get_seed
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export function wgf_emitter2d_get_seed(emitter) {
@@ -10467,26 +10361,26 @@ export function wgf_emitter3d_get_texture(emitter) {
     return value >>> 0;
 }
 
-// wgf: call wgf_emitter3d_set_source
+// wgf: call wgf_emitter3d_set_source_rect
 /**
  * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export function wgf_emitter3d_set_source(emitter, x, y, width, height) {
-    const value = host["_wgf_emitter3d_set_source"](emitter, x, y, width, height);
+export function wgf_emitter3d_set_source_rect(emitter, x, y, width, height) {
+    const value = host["_wgf_emitter3d_set_source_rect"](emitter, x, y, width, height);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_source
+// wgf: call wgf_emitter3d_get_source_rect
 /**
  * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export function wgf_emitter3d_get_source(emitter, into) {
+export function wgf_emitter3d_get_source_rect(emitter, into) {
     const ret = result(16);
-    host["_wgf_emitter3d_get_source"](ret, emitter);
+    host["_wgf_emitter3d_get_source_rect"](ret, emitter);
     return vector(ret, 4, into);
 }
 
@@ -10587,7 +10481,8 @@ export function wgf_emitter3d_skip_trail(emitter) {
  * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
  *   since fewer particles than requested is a different effect.
  * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
- *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
+ *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+ *   returns the min as x and the max as y.
  */
 export function wgf_emitter3d_set_rate(emitter, per_second) {
     const value = host["_wgf_emitter3d_set_rate"](emitter, per_second);
@@ -10682,26 +10577,16 @@ export function wgf_emitter3d_set_life(emitter, min_seconds, max_seconds) {
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_life_min
+// wgf: call wgf_emitter3d_get_life
 /**
  * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
  *
  * See wgf_emitter3d_set_rate for the rest.
  */
-export function wgf_emitter3d_get_life_min(emitter) {
-    const value = host["_wgf_emitter3d_get_life_min"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter3d_get_life_max
-/**
- * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
- *
- * See wgf_emitter3d_set_rate for the rest.
- */
-export function wgf_emitter3d_get_life_max(emitter) {
-    const value = host["_wgf_emitter3d_get_life_max"](emitter);
-    return value;
+export function wgf_emitter3d_get_life(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter3d_get_life"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter3d_prewarm
@@ -10972,35 +10857,25 @@ export function wgf_emitter3d_is_aligned_to_motion(emitter) {
  * - `per_second` is about how many times a second its course turns (default: 1).
  *
  * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
- * stray. Returns false if either is below 0.
+ * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+ * below 0.
  */
 export function wgf_emitter3d_set_wander(emitter, distance, per_second) {
     const value = host["_wgf_emitter3d_set_wander"](emitter, distance, per_second);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_wander_distance
+// wgf: call wgf_emitter3d_get_wander
 /**
  * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
  * fireflies or dust motes.
  *
  * See wgf_emitter3d_set_wander for the rest.
  */
-export function wgf_emitter3d_get_wander_distance(emitter) {
-    const value = host["_wgf_emitter3d_get_wander_distance"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter3d_get_wander_rate
-/**
- * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
- * fireflies or dust motes.
- *
- * See wgf_emitter3d_set_wander for the rest.
- */
-export function wgf_emitter3d_get_wander_rate(emitter) {
-    const value = host["_wgf_emitter3d_get_wander_rate"](emitter);
-    return value;
+export function wgf_emitter3d_get_wander(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter3d_get_wander"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter3d_set_orbit
@@ -11013,35 +10888,25 @@ export function wgf_emitter3d_get_wander_rate(emitter) {
  *
  * Each particle's speed is picked between `min` and `max`, in radians a second, positive
  * counterclockwise seen from where that line points. Its whole path turns, its own motion
- * included, so a particle thrown outward spirals.
+ * included, so a particle thrown outward spirals. The getter returns the min as x and the max
+ * as y.
  */
 export function wgf_emitter3d_set_orbit(emitter, min, max) {
     const value = host["_wgf_emitter3d_set_orbit"](emitter, min, max);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_orbit_min
+// wgf: call wgf_emitter3d_get_orbit
 /**
  * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
  * (default: none).
  *
  * See wgf_emitter3d_set_orbit for the rest.
  */
-export function wgf_emitter3d_get_orbit_min(emitter) {
-    const value = host["_wgf_emitter3d_get_orbit_min"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter3d_get_orbit_max
-/**
- * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
- * (default: none).
- *
- * See wgf_emitter3d_set_orbit for the rest.
- */
-export function wgf_emitter3d_get_orbit_max(emitter) {
-    const value = host["_wgf_emitter3d_get_orbit_max"](emitter);
-    return value;
+export function wgf_emitter3d_get_orbit(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter3d_get_orbit"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter3d_set_pulse
@@ -11050,35 +10915,25 @@ export function wgf_emitter3d_get_orbit_max(emitter) {
  * own, for twinkling.
  *
  * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
- * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
+ * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+ * Returns false for a rate below 0.
  */
 export function wgf_emitter3d_set_pulse(emitter, per_second, depth) {
     const value = host["_wgf_emitter3d_set_pulse"](emitter, per_second, depth);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_pulse_rate
+// wgf: call wgf_emitter3d_get_pulse
 /**
  * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
  * own, for twinkling.
  *
  * See wgf_emitter3d_set_pulse for the rest.
  */
-export function wgf_emitter3d_get_pulse_rate(emitter) {
-    const value = host["_wgf_emitter3d_get_pulse_rate"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter3d_get_pulse_depth
-/**
- * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
- * own, for twinkling.
- *
- * See wgf_emitter3d_set_pulse for the rest.
- */
-export function wgf_emitter3d_get_pulse_depth(emitter) {
-    const value = host["_wgf_emitter3d_get_pulse_depth"](emitter);
-    return value;
+export function wgf_emitter3d_get_pulse(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter3d_get_pulse"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter3d_set_local_space
@@ -11363,31 +11218,24 @@ export function wgf_emitter3d_get_birth_color(emitter) {
 // wgf: call wgf_emitter3d_set_spin
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise as the camera sees it.
+ * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
+ * as y.
  */
 export function wgf_emitter3d_set_spin(emitter, min, max) {
     const value = host["_wgf_emitter3d_set_spin"](emitter, min, max);
     return value !== 0;
 }
 
-// wgf: call wgf_emitter3d_get_spin_min
+// wgf: call wgf_emitter3d_get_spin
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise as the camera sees it.
+ * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
+ * as y.
  */
-export function wgf_emitter3d_get_spin_min(emitter) {
-    const value = host["_wgf_emitter3d_get_spin_min"](emitter);
-    return value;
-}
-
-// wgf: call wgf_emitter3d_get_spin_max
-/**
- * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise as the camera sees it.
- */
-export function wgf_emitter3d_get_spin_max(emitter) {
-    const value = host["_wgf_emitter3d_get_spin_max"](emitter);
-    return value;
+export function wgf_emitter3d_get_spin(emitter, into) {
+    const ret = result(8);
+    host["_wgf_emitter3d_get_spin"](ret, emitter);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_emitter3d_set_alpha_mode
@@ -11428,8 +11276,8 @@ export function wgf_emitter3d_get_alpha_cutoff(emitter) {
 
 // wgf: call wgf_emitter3d_set_seed
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export function wgf_emitter3d_set_seed(emitter, seed) {
@@ -11439,8 +11287,8 @@ export function wgf_emitter3d_set_seed(emitter, seed) {
 
 // wgf: call wgf_emitter3d_get_seed
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export function wgf_emitter3d_get_seed(emitter) {
@@ -11617,27 +11465,27 @@ export function wgf_fly_get_sensitivity(camera) {
     return value;
 }
 
-// wgf: call wgf_fly_set_turn_speed
+// wgf: call wgf_fly_set_rotation_speed
 /**
  * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
  * (default: 2).
  *
- * set_turn_speed returns false for a negative value.
+ * set_rotation_speed returns false for a negative value.
  */
-export function wgf_fly_set_turn_speed(camera, radians) {
-    const value = host["_wgf_fly_set_turn_speed"](camera, radians);
+export function wgf_fly_set_rotation_speed(camera, radians) {
+    const value = host["_wgf_fly_set_rotation_speed"](camera, radians);
     return value !== 0;
 }
 
-// wgf: call wgf_fly_get_turn_speed
+// wgf: call wgf_fly_get_rotation_speed
 /**
  * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
  * (default: 2).
  *
- * See wgf_fly_set_turn_speed for the rest.
+ * See wgf_fly_set_rotation_speed for the rest.
  */
-export function wgf_fly_get_turn_speed(camera) {
-    const value = host["_wgf_fly_get_turn_speed"](camera);
+export function wgf_fly_get_rotation_speed(camera) {
+    const value = host["_wgf_fly_get_rotation_speed"](camera);
     return value;
 }
 
@@ -11879,16 +11727,6 @@ export function wgf_follow_get_trauma(camera) {
     return value;
 }
 
-// wgf: call wgf_follow_snap
-/**
- * Puts the point on the target at once, and the camera with it, as for a respawn or a new
- * level.
- */
-export function wgf_follow_snap(camera) {
-    const value = host["_wgf_follow_snap"](camera);
-    return value !== 0;
-}
-
 // wgf: call wgf_image_create
 /**
  * Creates an image from a file: PNG, JPEG, BMP, TGA, or GIF (its first frame).
@@ -12067,17 +11905,17 @@ export function wgf_image_set_pixel(image, x, y, color) {
  */
 export function wgf_image_get_data(image) {
     const value = host["_wgf_image_get_data"](image);
-    return bytesOut(value, host["_wgf_image_get_size"](image));
+    return bytesOut(value, host["_wgf_image_get_data_size"](image));
 }
 
-// wgf: call wgf_image_get_size
+// wgf: call wgf_image_get_data_size
 /**
  * Returns the image's pixels, and their size in bytes.
  *
  * See wgf_image_get_data for the rest.
  */
-export function wgf_image_get_size(image) {
-    const value = host["_wgf_image_get_size"](image);
+export function wgf_image_get_data_size(image) {
+    const value = host["_wgf_image_get_data_size"](image);
     return value;
 }
 
@@ -12245,7 +12083,7 @@ export function wgf_layer2d_pick(layer, x, y, hit) {
     return value >>> 0;
 }
 
-// wgf: call wgf_layer2d_find
+// wgf: call wgf_layer2d_find_actor
 /**
  * Returns the actor on this layer named `name` (wgf_actor_set_name), at any depth.
  *
@@ -12257,9 +12095,9 @@ export function wgf_layer2d_pick(layer, x, y, hit) {
  * - Two of its actors share the name (warned). Find it by its path from an actor above it
  *   instead (see wgf_actor_find).
  */
-export function wgf_layer2d_find(layer, name) {
+export function wgf_layer2d_find_actor(layer, name) {
     const mark = host["stackSave"]();
-    const value = host["_wgf_layer2d_find"](layer, cstr(name));
+    const value = host["_wgf_layer2d_find_actor"](layer, cstr(name));
     host["stackRestore"](mark);
     return value >>> 0;
 }
@@ -12336,18 +12174,18 @@ export function wgf_layer3d_get_camera(layer) {
     return value >>> 0;
 }
 
-// wgf: call wgf_layer3d_find
+// wgf: call wgf_layer3d_find_actor
 /**
- * Returns the actor on this layer named `name`, as wgf_layer2d_find does.
+ * Returns the actor on this layer named `name`, as wgf_layer2d_find_actor does.
  *
  * It looks the name up in an index, never by walking the tree.
  *
  * Returns 0 if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
  * is shared (warned).
  */
-export function wgf_layer3d_find(layer, name) {
+export function wgf_layer3d_find_actor(layer, name) {
     const mark = host["stackSave"]();
-    const value = host["_wgf_layer3d_find"](layer, cstr(name));
+    const value = host["_wgf_layer3d_find_actor"](layer, cstr(name));
     host["stackRestore"](mark);
     return value >>> 0;
 }
@@ -12716,33 +12554,23 @@ export function wgf_light_get_range(light) {
  * - Between them, it fades smoothly.
  *
  * These are glTF's innerConeAngle and outerConeAngle. `outer` is clamped to 0..pi/2, and
- * `inner` to 0..outer.
+ * `inner` to 0..outer. The getter returns `inner` as x and `outer` as y.
  */
 export function wgf_light_set_spot_cone(light, inner, outer) {
     const value = host["_wgf_light_set_spot_cone"](light, inner, outer);
     return value !== 0;
 }
 
-// wgf: call wgf_light_get_spot_inner_angle
+// wgf: call wgf_light_get_spot_cone
 /**
  * Sets or gets a spot light's cone, in radians from its direction.
  *
  * See wgf_light_set_spot_cone for the rest.
  */
-export function wgf_light_get_spot_inner_angle(light) {
-    const value = host["_wgf_light_get_spot_inner_angle"](light);
-    return value;
-}
-
-// wgf: call wgf_light_get_spot_outer_angle
-/**
- * Sets or gets a spot light's cone, in radians from its direction.
- *
- * See wgf_light_set_spot_cone for the rest.
- */
-export function wgf_light_get_spot_outer_angle(light) {
-    const value = host["_wgf_light_get_spot_outer_angle"](light);
-    return value;
+export function wgf_light_get_spot_cone(light, into) {
+    const ret = result(8);
+    host["_wgf_light_get_spot_cone"](ret, light);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_light_set_shadow_casting
@@ -12918,35 +12746,25 @@ export function wgf_light_get_shadow_color(light) {
  * Too little bias and lit surfaces stripe ("shadow acne"). Too much, and a shadow creeps away
  * from its caster.
  *
- * set_shadow_bias returns false, and doesn't change anything, if either is negative.
+ * get_shadow_bias returns `constant` as x and `slope` as y. set_shadow_bias returns false, and
+ * doesn't change anything, if either is negative.
  */
 export function wgf_light_set_shadow_bias(light, constant, slope) {
     const value = host["_wgf_light_set_shadow_bias"](light, constant, slope);
     return value !== 0;
 }
 
-// wgf: call wgf_light_get_shadow_bias_constant
+// wgf: call wgf_light_get_shadow_bias
 /**
  * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
  * texels (default: 1 and 4).
  *
  * See wgf_light_set_shadow_bias for the rest.
  */
-export function wgf_light_get_shadow_bias_constant(light) {
-    const value = host["_wgf_light_get_shadow_bias_constant"](light);
-    return value;
-}
-
-// wgf: call wgf_light_get_shadow_bias_slope
-/**
- * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
- * texels (default: 1 and 4).
- *
- * See wgf_light_set_shadow_bias for the rest.
- */
-export function wgf_light_get_shadow_bias_slope(light) {
-    const value = host["_wgf_light_get_shadow_bias_slope"](light);
-    return value;
+export function wgf_light_get_shadow_bias(light, into) {
+    const ret = result(8);
+    host["_wgf_light_get_shadow_bias"](ret, light);
+    return vector(ret, 2, into);
 }
 
 // wgf: call wgf_mesh_create_plane
@@ -14661,13 +14479,13 @@ export function wgf_shape2d_create() {
     return value >>> 0;
 }
 
-// wgf: call wgf_shape2d_get_kind
+// wgf: call wgf_shape2d_get_shape
 /**
  * Returns the shape's kind, set by the calls below, or NONE for a handle that isn't a 2D
  * shape.
  */
-export function wgf_shape2d_get_kind(shape) {
-    const value = host["_wgf_shape2d_get_kind"](shape);
+export function wgf_shape2d_get_shape(shape) {
+    const value = host["_wgf_shape2d_get_shape"](shape);
     return value;
 }
 
@@ -14922,13 +14740,13 @@ export function wgf_shape3d_create() {
     return value >>> 0;
 }
 
-// wgf: call wgf_shape3d_get_kind
+// wgf: call wgf_shape3d_get_shape
 /**
  * Returns the shape's kind, set by the calls below, or NONE for an actor that isn't a 3D
  * shape.
  */
-export function wgf_shape3d_get_kind(shape) {
-    const value = host["_wgf_shape3d_get_kind"](shape);
+export function wgf_shape3d_get_shape(shape) {
+    const value = host["_wgf_shape3d_get_shape"](shape);
     return value;
 }
 
@@ -16102,7 +15920,7 @@ export function wgf_tilemap_get_tile_terrain(map, set, gid, place) {
     return value;
 }
 
-// wgf: call wgf_tilemap_instantiate
+// wgf: call wgf_tilemap_spawn
 /**
  * Places the map under `parent` (0 for none), and returns its root actor.
  *
@@ -16146,8 +15964,8 @@ export function wgf_tilemap_get_tile_terrain(map, set, gid, place) {
  * - A new layer receives a new layer actor.
  * - Tile objects' sprites are created anew.
  */
-export function wgf_tilemap_instantiate(map, parent) {
-    const value = host["_wgf_tilemap_instantiate"](map, parent);
+export function wgf_tilemap_spawn(map, parent) {
+    const value = host["_wgf_tilemap_spawn"](map, parent);
     return value >>> 0;
 }
 
@@ -16160,12 +15978,12 @@ export function wgf_tilemap_layer_get_map(layer) {
     return value >>> 0;
 }
 
-// wgf: call wgf_tilemap_layer_get_index
+// wgf: call wgf_tilemap_layer_get_layer_index
 /**
  * Returns the map the layer belongs to, and the layer's index in that map.
  */
-export function wgf_tilemap_layer_get_index(layer) {
-    const value = host["_wgf_tilemap_layer_get_index"](layer);
+export function wgf_tilemap_layer_get_layer_index(layer) {
+    const value = host["_wgf_tilemap_layer_get_layer_index"](layer);
     return value;
 }
 
@@ -16299,7 +16117,7 @@ export function wgf_tilemap_layer_paint_terrain(layer, column, row, set, terrain
 // wgf: call wgf_tilemap_layer_get_object_actor
 /**
  * Returns the sprite (wgf_sprite.h) that draws tile object `object` of an object layer, under
- * the layer (see wgf_tilemap_instantiate).
+ * the layer (see wgf_tilemap_spawn).
  *
  * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
  * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
@@ -17136,7 +16954,7 @@ export function wgf_voice_get_range(voice, into) {
     return vector(ret, 2, into);
 }
 
-// wgf: call wgf_voice_set_position
+// wgf: call wgf_voice_set_playback_position
 /**
  * Sets or gets where the voice is, in seconds from the sound's start, in any state.
  *
@@ -17153,19 +16971,19 @@ export function wgf_voice_get_range(voice, into) {
  * Setting returns false for a non-finite position, for any position while the sound isn't
  * READY, and for any on a pushed voice. Getting returns 0 for a handle that isn't a voice.
  */
-export function wgf_voice_set_position(voice, seconds) {
-    const value = host["_wgf_voice_set_position"](voice, seconds);
+export function wgf_voice_set_playback_position(voice, seconds) {
+    const value = host["_wgf_voice_set_playback_position"](voice, seconds);
     return value !== 0;
 }
 
-// wgf: call wgf_voice_get_position
+// wgf: call wgf_voice_get_playback_position
 /**
  * Sets or gets where the voice is, in seconds from the sound's start, in any state.
  *
- * See wgf_voice_set_position for the rest.
+ * See wgf_voice_set_playback_position for the rest.
  */
-export function wgf_voice_get_position(voice) {
-    const value = host["_wgf_voice_get_position"](voice);
+export function wgf_voice_get_playback_position(voice) {
+    const value = host["_wgf_voice_get_playback_position"](voice);
     return value;
 }
 
@@ -17900,12 +17718,12 @@ export function wgf_actor_find_behavior(actor, name) {
     return value;
 }
 
-// wgf: call wgf_behavior_get_name
+// wgf: call wgf_actor_get_behavior_name
 /**
  * Returns the behavior's name. The actor owns the string, valid while the behavior is.
  */
-export function wgf_behavior_get_name(actor, behavior) {
-    const value = host["_wgf_behavior_get_name"](actor, behavior);
+export function wgf_actor_get_behavior_name(actor, behavior) {
+    const value = host["_wgf_actor_get_behavior_name"](actor, behavior);
     return str(value);
 }
 
@@ -17924,7 +17742,7 @@ export function wgf_behavior_get_name(actor, behavior) {
  * A value starting with '@' refers to another actor. The actor is found once, when the value
  * is set, and again when all of a scene file's actors are created. It is then stored, so
  * get_param_actor returns it without a search.
- * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find).
+ * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find_actor).
  * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
  * - "@./flame" is a path from this actor, and "@../gun" a path from its parent.
  *
@@ -18084,28 +17902,28 @@ export function wgf_bounds_get_mode(actor) {
     return value;
 }
 
-// wgf: call wgf_bounds_set_visible
+// wgf: call wgf_bounds_set_visible_area
 /**
  * Sets or gets whether the rectangle is the presentation's visible area (default: off).
  *
  * The visible area (wgf_presentation.h) is read each tick. An actor that wraps at the screen's
  * edge then wraps at the window's edge, whatever its size. A scene file sets this with
- * `bounds visible=true`. get_rect returns the rectangle as it is now. Setting a rectangle
+ * `bounds visible_area=true`. get_rect returns the rectangle as it is now. Setting a rectangle
  * turns this off.
  */
-export function wgf_bounds_set_visible(actor, visible) {
-    const value = host["_wgf_bounds_set_visible"](actor, (visible ? 1 : 0));
+export function wgf_bounds_set_visible_area(actor, visible) {
+    const value = host["_wgf_bounds_set_visible_area"](actor, (visible ? 1 : 0));
     return value !== 0;
 }
 
-// wgf: call wgf_bounds_is_visible
+// wgf: call wgf_bounds_is_visible_area
 /**
  * Sets or gets whether the rectangle is the presentation's visible area (default: off).
  *
- * See wgf_bounds_set_visible for the rest.
+ * See wgf_bounds_set_visible_area for the rest.
  */
-export function wgf_bounds_is_visible(actor) {
-    const value = host["_wgf_bounds_is_visible"](actor);
+export function wgf_bounds_is_visible_area(actor) {
+    const value = host["_wgf_bounds_is_visible_area"](actor);
     return value !== 0;
 }
 
@@ -18270,77 +18088,80 @@ export function wgf_collider_get_offset(actor, into) {
     return vector(ret, 2, into);
 }
 
-// wgf: call wgf_collider_set_layer
+// wgf: call wgf_collider_set_collision_layer
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
  * A pair meets when either side's mask has the other's layer. Clearing one collider's mask
  * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
- * not meet anything, switch it off (see wgf_collider_set_enabled).
+ * not meet anything, make it not collidable (see wgf_actor_set_collidable).
  */
-export function wgf_collider_set_layer(actor, layer) {
-    const value = host["_wgf_collider_set_layer"](actor, layer);
+export function wgf_collider_set_collision_layer(actor, layer) {
+    const value = host["_wgf_collider_set_collision_layer"](actor, layer);
     return value !== 0;
 }
 
-// wgf: call wgf_collider_get_layer
+// wgf: call wgf_collider_get_collision_layer
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
- * See wgf_collider_set_layer for the rest.
+ * See wgf_collider_set_collision_layer for the rest.
  */
-export function wgf_collider_get_layer(actor) {
-    const value = host["_wgf_collider_get_layer"](actor);
+export function wgf_collider_get_collision_layer(actor) {
+    const value = host["_wgf_collider_get_collision_layer"](actor);
     return value;
 }
 
-// wgf: call wgf_collider_set_mask
+// wgf: call wgf_collider_set_collision_mask
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
- * See wgf_collider_set_layer for the rest.
+ * See wgf_collider_set_collision_layer for the rest.
  */
-export function wgf_collider_set_mask(actor, mask) {
-    const value = host["_wgf_collider_set_mask"](actor, mask);
+export function wgf_collider_set_collision_mask(actor, mask) {
+    const value = host["_wgf_collider_set_collision_mask"](actor, mask);
     return value !== 0;
 }
 
-// wgf: call wgf_collider_get_mask
+// wgf: call wgf_collider_get_collision_mask
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
- * See wgf_collider_set_layer for the rest.
+ * See wgf_collider_set_collision_layer for the rest.
  */
-export function wgf_collider_get_mask(actor) {
-    const value = host["_wgf_collider_get_mask"](actor);
+export function wgf_collider_get_collision_mask(actor) {
+    const value = host["_wgf_collider_get_collision_mask"](actor);
     return value;
 }
 
-// wgf: call wgf_collider_set_enabled
+// wgf: call wgf_actor_set_collidable
 /**
- * Switches the collider on or off, or gets whether it is on (default: on).
+ * Sets or gets whether the actor's collider takes part in meetings (default: true).
  *
- * A collider switched off doesn't meet anything, from either side. A pair it was in ends, raising
- * TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when it is switched
- * on again it meets as they specify. Use it for a ship that can't be hit while it blinks.
+ * A collider that isn't collidable doesn't meet anything, from either side. A pair it was in
+ * ends, raising TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when
+ * it is collidable again it meets as they specify. Use it for a ship that can't be hit while it
+ * blinks.
+ *
+ * Returns false if the actor doesn't have a collider.
  */
-export function wgf_collider_set_enabled(actor, enabled) {
-    const value = host["_wgf_collider_set_enabled"](actor, (enabled ? 1 : 0));
+export function wgf_actor_set_collidable(actor, collidable) {
+    const value = host["_wgf_actor_set_collidable"](actor, (collidable ? 1 : 0));
     return value !== 0;
 }
 
-// wgf: call wgf_collider_is_enabled
+// wgf: call wgf_actor_is_collidable
 /**
- * Switches the collider on or off, or gets whether it is on (default: on).
+ * Sets or gets whether the actor's collider takes part in meetings (default: true).
  *
- * See wgf_collider_set_enabled for the rest.
+ * See wgf_actor_set_collidable for the rest.
  */
-export function wgf_collider_is_enabled(actor) {
-    const value = host["_wgf_collider_is_enabled"](actor);
+export function wgf_actor_is_collidable(actor) {
+    const value = host["_wgf_actor_is_collidable"](actor);
     return value !== 0;
 }
 
@@ -18584,7 +18405,7 @@ export function wgf_scene_file_create(path) {
     return value >>> 0;
 }
 
-// wgf: call wgf_scene_file_instantiate
+// wgf: call wgf_scene_file_spawn
 /**
  * Makes the scene file's top actors' trees, in file order, under `parent` (0 for none).
  *
@@ -18593,8 +18414,8 @@ export function wgf_scene_file_create(path) {
  * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
  * makes it).
  */
-export function wgf_scene_file_instantiate(scene_file, parent) {
-    const value = host["_wgf_scene_file_instantiate"](scene_file, parent);
+export function wgf_scene_file_spawn(scene_file, parent) {
+    const value = host["_wgf_scene_file_spawn"](scene_file, parent);
     return value;
 }
 
@@ -19150,7 +18971,7 @@ export function wgf_stage_get_load_progress() {
 // wgf: call wgf_tween_create
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * Tweens step on the tick clock (wgf_loop.h), so an autopilot's run is the same each time.
  *
@@ -19177,7 +18998,7 @@ export function wgf_tween_create(from, to, seconds, easing) {
 // wgf: call wgf_tween_move
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * See wgf_tween_create for the rest.
  */
@@ -19186,22 +19007,22 @@ export function wgf_tween_move(actor, x, y, z, seconds, easing) {
     return value >>> 0;
 }
 
-// wgf: call wgf_tween_turn
+// wgf: call wgf_tween_rotate
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * See wgf_tween_create for the rest.
  */
-export function wgf_tween_turn(actor, x, y, z, seconds, easing) {
-    const value = host["_wgf_tween_turn"](actor, x, y, z, seconds, easing);
+export function wgf_tween_rotate(actor, x, y, z, seconds, easing) {
+    const value = host["_wgf_tween_rotate"](actor, x, y, z, seconds, easing);
     return value >>> 0;
 }
 
 // wgf: call wgf_tween_scale
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * See wgf_tween_create for the rest.
  */
@@ -19426,7 +19247,7 @@ export function wgf_world_get_listener() {
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
  *   or a behavior, and its parent doesn't have any.
  * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
- *   actors under it, as they are now. Loading the text as a scene file and instantiating it creates
+ *   actors under it, as they are now. Loading the text as a scene file and spawning it creates
  *   the same actors again.
  * - An actor under a glTF file's model is written with the file's root, as its `model path=`
  *   block.
@@ -19785,7 +19606,7 @@ export function wgf_body2d_is_bullet(actor) {
     return value !== 0;
 }
 
-// wgf: call wgf_body2d_set_layer
+// wgf: call wgf_body2d_set_collision_layer
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
@@ -19799,41 +19620,41 @@ export function wgf_body2d_is_bullet(actor) {
  *   mask. That goes for a moving body and a static one too.
  * - Two static bodies never meet.
  */
-export function wgf_body2d_set_layer(actor, layer) {
-    const value = host["_wgf_body2d_set_layer"](actor, layer);
+export function wgf_body2d_set_collision_layer(actor, layer) {
+    const value = host["_wgf_body2d_set_collision_layer"](actor, layer);
     return value !== 0;
 }
 
-// wgf: call wgf_body2d_get_layer
+// wgf: call wgf_body2d_get_collision_layer
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body2d_set_layer for the rest.
+ * See wgf_body2d_set_collision_layer for the rest.
  */
-export function wgf_body2d_get_layer(actor) {
-    const value = host["_wgf_body2d_get_layer"](actor);
+export function wgf_body2d_get_collision_layer(actor) {
+    const value = host["_wgf_body2d_get_collision_layer"](actor);
     return value;
 }
 
-// wgf: call wgf_body2d_set_mask
+// wgf: call wgf_body2d_set_collision_mask
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body2d_set_layer for the rest.
+ * See wgf_body2d_set_collision_layer for the rest.
  */
-export function wgf_body2d_set_mask(actor, mask) {
-    const value = host["_wgf_body2d_set_mask"](actor, mask);
+export function wgf_body2d_set_collision_mask(actor, mask) {
+    const value = host["_wgf_body2d_set_collision_mask"](actor, mask);
     return value !== 0;
 }
 
-// wgf: call wgf_body2d_get_mask
+// wgf: call wgf_body2d_get_collision_mask
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body2d_set_layer for the rest.
+ * See wgf_body2d_set_collision_layer for the rest.
  */
-export function wgf_body2d_get_mask(actor) {
-    const value = host["_wgf_body2d_get_mask"](actor);
+export function wgf_body2d_get_collision_mask(actor) {
+    const value = host["_wgf_body2d_get_collision_mask"](actor);
     return value;
 }
 
@@ -20438,7 +20259,7 @@ export function wgf_physics2d_draw_bodies(layer, color) {
  * Casts a ray or a circle through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+ * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_collision_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may
@@ -20778,7 +20599,7 @@ export function wgf_body3d_get_damping(actor, into) {
     return vector(ret, 2, into);
 }
 
-// wgf: call wgf_body3d_set_layer
+// wgf: call wgf_body3d_set_collision_layer
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
@@ -20792,41 +20613,41 @@ export function wgf_body3d_get_damping(actor, into) {
  *   mask. That goes for a moving body and a static one too.
  * - Two static bodies never meet.
  */
-export function wgf_body3d_set_layer(actor, layer) {
-    const value = host["_wgf_body3d_set_layer"](actor, layer);
+export function wgf_body3d_set_collision_layer(actor, layer) {
+    const value = host["_wgf_body3d_set_collision_layer"](actor, layer);
     return value !== 0;
 }
 
-// wgf: call wgf_body3d_get_layer
+// wgf: call wgf_body3d_get_collision_layer
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body3d_set_layer for the rest.
+ * See wgf_body3d_set_collision_layer for the rest.
  */
-export function wgf_body3d_get_layer(actor) {
-    const value = host["_wgf_body3d_get_layer"](actor);
+export function wgf_body3d_get_collision_layer(actor) {
+    const value = host["_wgf_body3d_get_collision_layer"](actor);
     return value;
 }
 
-// wgf: call wgf_body3d_set_mask
+// wgf: call wgf_body3d_set_collision_mask
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body3d_set_layer for the rest.
+ * See wgf_body3d_set_collision_layer for the rest.
  */
-export function wgf_body3d_set_mask(actor, mask) {
-    const value = host["_wgf_body3d_set_mask"](actor, mask);
+export function wgf_body3d_set_collision_mask(actor, mask) {
+    const value = host["_wgf_body3d_set_collision_mask"](actor, mask);
     return value !== 0;
 }
 
-// wgf: call wgf_body3d_get_mask
+// wgf: call wgf_body3d_get_collision_mask
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body3d_set_layer for the rest.
+ * See wgf_body3d_set_collision_layer for the rest.
  */
-export function wgf_body3d_get_mask(actor) {
-    const value = host["_wgf_body3d_get_mask"](actor);
+export function wgf_body3d_get_collision_mask(actor) {
+    const value = host["_wgf_body3d_get_collision_mask"](actor);
     return value;
 }
 
@@ -21028,7 +20849,7 @@ export function wgf_physics3d_draw_bodies(color) {
  * Casts a ray or a sphere through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_layer), and
+ * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_collision_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y`, `z` and goes along `dx`, `dy`, `dz` for `distance`. The
@@ -22115,26 +21936,28 @@ export function wgf_ui_tile(id, picture, text) {
     return value !== 0;
 }
 
-// wgf: call wgf_ui_set_disabled
+// wgf: call wgf_ui_set_enabled
 /**
- * Sets or gets whether the widgets given after it, until it is changed, are disabled.
+ * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+ * true).
  *
- * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
- * focused. Each UI begins without a disabled widget. Returns false without a UI begun.
+ * A widget that isn't enabled is drawn in its disabled state, doesn't answer anything, and is
+ * never focused. Each UI begins enabled. Returns false without a UI begun.
  */
-export function wgf_ui_set_disabled(disabled) {
-    const value = host["_wgf_ui_set_disabled"]((disabled ? 1 : 0));
+export function wgf_ui_set_enabled(enabled) {
+    const value = host["_wgf_ui_set_enabled"]((enabled ? 1 : 0));
     return value !== 0;
 }
 
-// wgf: call wgf_ui_is_disabled
+// wgf: call wgf_ui_is_enabled
 /**
- * Sets or gets whether the widgets given after it, until it is changed, are disabled.
+ * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+ * true).
  *
- * See wgf_ui_set_disabled for the rest.
+ * See wgf_ui_set_enabled for the rest.
  */
-export function wgf_ui_is_disabled() {
-    const value = host["_wgf_ui_is_disabled"]();
+export function wgf_ui_is_enabled() {
+    const value = host["_wgf_ui_is_enabled"]();
     return value !== 0;
 }
 
@@ -22555,15 +22378,15 @@ export function wgf_ui_get_skin(widget, part, state) {
     return value >>> 0;
 }
 
-// wgf: call wgf_ui_get_skin_source
+// wgf: call wgf_ui_get_skin_source_rect
 /**
  * Sets or gets a skin: its texture, region, borders, and tint.
  *
  * See wgf_ui_set_skin for the rest.
  */
-export function wgf_ui_get_skin_source(widget, part, state, into) {
+export function wgf_ui_get_skin_source_rect(widget, part, state, into) {
     const ret = result(16);
-    host["_wgf_ui_get_skin_source"](ret, widget, part, state);
+    host["_wgf_ui_get_skin_source_rect"](ret, widget, part, state);
     return vector(ret, 4, into);
 }
 
@@ -23217,25 +23040,25 @@ export function wgf_element_is_checked(element) {
     return value !== 0;
 }
 
-// wgf: call wgf_element_set_disabled
+// wgf: call wgf_element_set_enabled
 /**
- * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
- * form control.
+ * Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+ * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+ * handle that isn't a form control.
  */
-export function wgf_element_set_disabled(element, disabled) {
-    const value = host["_wgf_element_set_disabled"](element, (disabled ? 1 : 0));
+export function wgf_element_set_enabled(element, enabled) {
+    const value = host["_wgf_element_set_enabled"](element, (enabled ? 1 : 0));
     return value !== 0;
 }
 
-// wgf: call wgf_element_is_disabled
+// wgf: call wgf_element_is_enabled
 /**
- * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
- * form control.
+ * Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+ * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+ * handle that isn't a form control.
  */
-export function wgf_element_is_disabled(element) {
-    const value = host["_wgf_element_is_disabled"](element);
+export function wgf_element_is_enabled(element) {
+    const value = host["_wgf_element_is_enabled"](element);
     return value !== 0;
 }
 
@@ -23642,44 +23465,93 @@ export function wgf_app_get_option_float(name, otherwise) {
     return value;
 }
 
-// wgf: call wgf_debug_show_fps
+// wgf: call wgf_debug_set_fps_visible
 /**
- * Shows, hides, or reports the frame-rate overlay, for an application under development.
+ * Sets or gets whether the frame-rate overlay is shown, for an application under development
+ * (default: false).
  *
  * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
- * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
- *
- * - (x, y) is its position, in logical pixels.
- * - `font` is the font to draw it in. 0 is the built-in font.
- * - `size` is its size. A size of 0 or less doesn't draw anything, so it isn't shown.
- * - `color` is its color.
- *
- * It is off by default. Showing it again moves or restyles it. An application that never shows
- * it doesn't link any of it.
+ * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew,
+ * as wgf_debug_set_fps_style specifies. An application that never shows it doesn't link its
+ * drawing.
  */
-export function wgf_debug_show_fps(font, x, y, size, color) {
-    host["_wgf_debug_show_fps"](font, x, y, size, color);
+export function wgf_debug_set_fps_visible(visible) {
+    host["_wgf_debug_set_fps_visible"]((visible ? 1 : 0));
 }
 
-// wgf: call wgf_debug_hide_fps
+// wgf: call wgf_debug_is_fps_visible
 /**
- * Shows, hides, or reports the frame-rate overlay, for an application under development.
+ * Sets or gets whether the frame-rate overlay is shown, for an application under development
+ * (default: false).
  *
- * See wgf_debug_show_fps for the rest.
+ * See wgf_debug_set_fps_visible for the rest.
  */
-export function wgf_debug_hide_fps() {
-    host["_wgf_debug_hide_fps"]();
-}
-
-// wgf: call wgf_debug_is_fps_shown
-/**
- * Shows, hides, or reports the frame-rate overlay, for an application under development.
- *
- * See wgf_debug_show_fps for the rest.
- */
-export function wgf_debug_is_fps_shown() {
-    const value = host["_wgf_debug_is_fps_shown"]();
+export function wgf_debug_is_fps_visible() {
+    const value = host["_wgf_debug_is_fps_visible"]();
     return value !== 0;
+}
+
+// wgf: call wgf_debug_set_fps_style
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * - `font` is the font to draw it in (default: 0, the built-in font).
+ * - (x, y) is its position, in logical pixels (default: 12, 10).
+ * - `size` is its size (default: 16).
+ * - `color` is its color (default: lime, #00FF00).
+ *
+ * Returns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.
+ *
+ * The getters return each value as it is now.
+ */
+export function wgf_debug_set_fps_style(font, x, y, size, color) {
+    const value = host["_wgf_debug_set_fps_style"](font, x, y, size, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_debug_get_fps_font
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export function wgf_debug_get_fps_font() {
+    const value = host["_wgf_debug_get_fps_font"]();
+    return value >>> 0;
+}
+
+// wgf: call wgf_debug_get_fps_position
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export function wgf_debug_get_fps_position(into) {
+    const ret = result(8);
+    host["_wgf_debug_get_fps_position"](ret);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_debug_get_fps_size
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export function wgf_debug_get_fps_size() {
+    const value = host["_wgf_debug_get_fps_size"]();
+    return value;
+}
+
+// wgf: call wgf_debug_get_fps_color
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export function wgf_debug_get_fps_color() {
+    const value = host["_wgf_debug_get_fps_color"]();
+    return value >>> 0;
 }
 
 // wgf: call wgf_debug_get_frame_stat
@@ -24152,15 +24024,15 @@ export function wgf_replay_get_state() {
     return value;
 }
 
-// wgf: call wgf_replay_get_frame
+// wgf: call wgf_replay_get_frames_played
 /**
  * Returns how many of the replay's frames have played so far.
  *
  * It is 0 before the first, and the replay's frame count once COMPLETE. Returns 0 when
  * STOPPED.
  */
-export function wgf_replay_get_frame() {
-    const value = host["_wgf_replay_get_frame"]();
+export function wgf_replay_get_frames_played() {
+    const value = host["_wgf_replay_get_frames_played"]();
     return value;
 }
 

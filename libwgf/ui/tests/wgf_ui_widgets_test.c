@@ -95,9 +95,10 @@ static void form(void)
     volume = wgf_ui_slider("volume", volume, 0.0f, 10.0f);
     if (wgf_ui_image_button("star", star, 0, star_mask)) stars++;
     if (with_disabled) {
-        expect(wgf_ui_set_disabled(true) && wgf_ui_is_disabled(), "disabled from here");
+        expect(wgf_ui_is_enabled() && wgf_ui_set_enabled(false) && !wgf_ui_is_enabled(),
+               "enabled by default; disabled from here");
         expect(!wgf_ui_button("save", "Save"), "a disabled button: never activated");
-        expect(wgf_ui_set_disabled(false) && !wgf_ui_is_disabled(), "and enabled again");
+        expect(wgf_ui_set_enabled(true) && wgf_ui_is_enabled(), "and enabled again");
     }
     wgf_ui_end_panel();
     expect(wgf_ui_end(), "ended");
@@ -188,7 +189,7 @@ static int logged(const char *text)
 
 static void one_disabled_button(void)
 {
-    wgf_ui_set_disabled(true);
+    wgf_ui_set_enabled(false);
     wgf_ui_button("b", "B");
 }
 
@@ -213,7 +214,7 @@ static void on_frame(void *user)
     (void)user;
     switch (frame_number++) {
     case 0:
-        expect(!wgf_ui_set_disabled(true) && !wgf_ui_is_disabled(), "disabled outside a UI: refused");
+        expect(!wgf_ui_set_enabled(false) && !wgf_ui_is_enabled(), "enabled set outside a UI: refused");
         wgf_log_set_level(WGF_LOG_LEVEL_FATAL); /* each logs, on purpose */
         expect(wgf_ui_toggle("t", "T", true) && !wgf_ui_checkbox("c", "C", false) &&
                    wgf_ui_slider("s", 3.0f, 0.0f, 10.0f) == 3.0f,
@@ -353,7 +354,7 @@ static void on_frame(void *user)
                "a button's skin set");
         {
             const wgf_vec4_t source =
-                wgf_ui_get_skin_source(WGF_UI_WIDGET_BUTTON, WGF_UI_PART_BASE, WGF_UI_STATE_NORMAL);
+                wgf_ui_get_skin_source_rect(WGF_UI_WIDGET_BUTTON, WGF_UI_PART_BASE, WGF_UI_STATE_NORMAL);
             const wgf_vec4_t borders =
                 wgf_ui_get_skin_borders(WGF_UI_WIDGET_BUTTON, WGF_UI_PART_BASE, WGF_UI_STATE_NORMAL);
             const wgf_vec2_t offset = wgf_ui_get_text_offset(WGF_UI_WIDGET_BUTTON, WGF_UI_STATE_PRESSED);

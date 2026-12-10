@@ -153,10 +153,10 @@ WGF_API bool wgf_body2d_is_bullet(wgf_actor_t actor);
  * - To make two bodies pass through each other, leave each one's layer out of the other's
  *   mask. That goes for a moving body and a static one too.
  * - Two static bodies never meet. */
-WGF_API bool wgf_body2d_set_layer(wgf_actor_t actor, int layer);
-WGF_API int wgf_body2d_get_layer(wgf_actor_t actor);
-WGF_API bool wgf_body2d_set_mask(wgf_actor_t actor, int mask);
-WGF_API int wgf_body2d_get_mask(wgf_actor_t actor);
+WGF_API bool wgf_body2d_set_collision_layer(wgf_actor_t actor, int layer);
+WGF_API int wgf_body2d_get_collision_layer(wgf_actor_t actor);
+WGF_API bool wgf_body2d_set_collision_mask(wgf_actor_t actor, int mask);
+WGF_API int wgf_body2d_get_collision_mask(wgf_actor_t actor);
 
 /* Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
  *

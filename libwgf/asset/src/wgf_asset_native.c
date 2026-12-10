@@ -403,7 +403,7 @@ void wgf_asset_priv_platform_update(void)
             const wgf_asset_priv_task_t *task_ptr = wgf_asset_priv_task_at(slot);
             const wgf_handle_t request = wgf_asset_priv_task_handle(slot);
             const int timeout_ms = task_ptr->is_ping ? task_ptr->ping_timeout_ms : (int)(native.timeout * 1000.0f);
-            native.start(request, wgf_asset_fetch_get_url(request), wgf_asset_fetch_get_dest(request),
+            native.start(request, wgf_asset_task_get_url(request), wgf_asset_task_get_dest(request),
                          task_ptr->is_ping, timeout_ms);
         }
     }
@@ -532,7 +532,7 @@ void wgf_asset_priv_platform_ping(wgf_asset_priv_task_t *task_ptr, const char *h
         task_ptr->ping_ms = -1.0f; /* not a directory on this machine */
     } else if (strstr(host, "://") != NULL && strncmp(host, "file:", 5) != 0) {
         if (!native.fetching) {
-            wgf_log_warn("wgf_asset_ping_host: %s: natively a URL host is pinged only with fetching on "
+            wgf_log_warn("wgf_asset_ping: %s: natively a URL host is pinged only with fetching on "
                          "(wgf_asset_set_fetching)",
                          host);
             task_ptr->ping_ms = -1.0f;
@@ -646,7 +646,7 @@ wgf_asset_task_t wgf_asset_fetch_next(void)
     return next != 0 ? wgf_asset_priv_task_handle(next) : 0;
 }
 
-const char *wgf_asset_fetch_get_url(wgf_asset_task_t request)
+const char *wgf_asset_task_get_url(wgf_asset_task_t request)
 {
     static char url[WGF_ASSET_PRIV_URL_MAX];
     const wgf_asset_priv_task_t *task_ptr = request_of(request);
@@ -662,7 +662,7 @@ const char *wgf_asset_fetch_get_url(wgf_asset_task_t request)
     return url;
 }
 
-const char *wgf_asset_fetch_get_dest(wgf_asset_task_t request)
+const char *wgf_asset_task_get_dest(wgf_asset_task_t request)
 {
     static char dest[1024];
     char partial[600];
@@ -675,7 +675,7 @@ const char *wgf_asset_fetch_get_dest(wgf_asset_task_t request)
     return dest;
 }
 
-bool wgf_asset_fetch_is_ping(wgf_asset_task_t request)
+bool wgf_asset_task_is_ping(wgf_asset_task_t request)
 {
     const wgf_asset_priv_task_t *task_ptr = request_of(request);
     return task_ptr != NULL && task_ptr->is_ping;

@@ -92,7 +92,7 @@ static bool target_body(wgf_actor_t actor, joint_t *j, b2BodyId *id)
         wgf_actor_t root = actor, found;
         int depth;
         for (depth = 0; depth < 64 && wgf_actor_get_parent(root) != 0; depth++) root = wgf_actor_get_parent(root);
-        found = wgf_layer2d_find(root, j->target_name);
+        found = wgf_layer2d_find_actor(root, j->target_name);
         if (found == 0) return false;
         j->target = found;
         j->target_name[0] = '\0';

@@ -88,7 +88,7 @@ typedef struct wgf_gfx_priv_emitter_t {
 } wgf_gfx_priv_emitter_t;
 
 /* A new emitter actor, 2D or 3D; 0 when there isn't room. Its default seed is drawn from
- * wgf_random, so an autopilot run's particles are its seed's. */
+ * the global generator, so an autopilot run's particles are its seed's. */
 wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d);
 /* The emitter a 2D (two_d) or 3D emitter actor contains; NULL for any other handle. */
 wgf_gfx_priv_emitter_t *wgf_gfx_priv_emitter_of_at(wgf_actor_t actor, bool two_d, const char *caller);

@@ -31,8 +31,8 @@ extern "C" {
  * wgf_input.h, wgf_action.h).
  *
  * A replay doesn't reproduce anything else:
- * - The application's randomness is its own. Seed wgf_random (wgf_random_set_seed) the same
- *   way as recording starts and as the replay plays.
+ * - The application's randomness is its own. The global generator is seeded (wgf_rng_set_seed)
+ *   the same way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
  *   frames last as long. wgf_loop_set_target_fps steadies them, and an autopilot run's
  *   frames last exactly a sixtieth of a second.
@@ -99,7 +99,7 @@ WGF_API wgf_play_state_t wgf_replay_get_state(void);
  *
  * It is 0 before the first, and the replay's frame count once COMPLETE. Returns 0 when
  * STOPPED. */
-WGF_API int wgf_replay_get_frame(void);
+WGF_API int wgf_replay_get_frames_played(void);
 /* Returns the replay's length in frames, through its end. Returns 0 when STOPPED. */
 WGF_API int wgf_replay_get_frame_count(void);
 /* Returns whether the real input a replay withholds pressed a key, a mouse button, a

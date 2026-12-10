@@ -196,11 +196,11 @@ int main(void)
     expect(wgf_light_create((wgf_light_type_t)3) == 0, "a light type that isn't one: none");
     expect(wgf_light_get_type(light) == WGF_LIGHT_TYPE_DIRECTIONAL && wgf_light_get_color(light) == WGF_COLOR_WHITE &&
                near(wgf_light_get_intensity(light), 1.0f) && wgf_light_get_range(light) == 0.0f &&
-               near(wgf_light_get_spot_outer_angle(light), 3.14159265f / 4.0f),
+               near(wgf_light_get_spot_cone(light).y, 3.14159265f / 4.0f),
            "a light's defaults");
     expect(wgf_light_set_intensity(light, -1.0f) && wgf_light_get_intensity(light) == 0.0f &&
-               wgf_light_set_spot_cone(light, 2.0f, 9.0f) && near(wgf_light_get_spot_outer_angle(light), 1.5707963f) &&
-               near(wgf_light_get_spot_inner_angle(light), 1.5707963f),
+               wgf_light_set_spot_cone(light, 2.0f, 9.0f) && near(wgf_light_get_spot_cone(light).y, 1.5707963f) &&
+               near(wgf_light_get_spot_cone(light).x, 1.5707963f),
            "intensity and cone clamped");
     wgf_light_set_intensity(light, 3.0f);
     wgf_actor_set_parent(light, layer);

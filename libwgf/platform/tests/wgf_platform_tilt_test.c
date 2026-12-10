@@ -35,9 +35,8 @@ int main(void)
 {
     expect(wgf_tilt_get_status() == WGF_TILT_STATUS_OFF && !wgf_tilt_is_ready() && wgf_tilt_get_range() == 30.0f,
            "OFF to start, a range of 30");
-    expect(!wgf_tilt_request() && wgf_tilt_get_status() == WGF_TILT_STATUS_UNAVAILABLE, "natively: UNAVAILABLE");
-    wgf_tilt_release();
-    expect(wgf_tilt_get_status() == WGF_TILT_STATUS_OFF, "released: OFF");
+    expect(!wgf_tilt_request(true) && wgf_tilt_get_status() == WGF_TILT_STATUS_UNAVAILABLE, "natively: UNAVAILABLE");
+    expect(wgf_tilt_request(false) && wgf_tilt_get_status() == WGF_TILT_STATUS_OFF, "stopped: OFF");
 
     wgf_platform_priv_tilt_feed(WGF_TILT_STATUS_STARTING, false, NULL, 0.0);
     expect(wgf_tilt_get_status() == WGF_TILT_STATUS_STARTING && !wgf_tilt_is_ready(), "STARTING");

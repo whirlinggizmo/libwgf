@@ -145,15 +145,15 @@ static void init(void *user)
     wgf_sprite_set_size(g.logo, 240, 240);
     wgf_actor_set_pickable(g.logo, false); /* the pointer drags the coin, not the logo */
     wgf_actor_set_parent(g.logo, g.layer);
-    g.logo_x = (float)wgf_window_get_width() * 0.5f;
-    g.logo_y = (float)wgf_window_get_height() * 0.45f;
+    g.logo_x = wgf_window_get_size().x * 0.5f;
+    g.logo_y = wgf_window_get_size().y * 0.45f;
     g.logo_scale = 1.0f;
 
     wgf_texture_set_sampling(tiles, WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_WRAP_CLAMP, WGF_TEXTURE_FILTER_NEAREST);
     g.coin = wgf_sprite_create(tiles);
-    wgf_sprite_set_source(g.coin, 42, 22, 16, 16); /* the coin, in the tile sheet (wgrender tools/gen_tiles.py) */
+    wgf_sprite_set_source_rect(g.coin, 42, 22, 16, 16); /* the coin, in the tile sheet (wgrender tools/gen_tiles.py) */
     wgf_sprite_set_size(g.coin, COIN, COIN);
-    wgf_actor_set_position(g.coin, (float)wgf_window_get_width() * 0.5f, (float)wgf_window_get_height() * 0.8f, 0);
+    wgf_actor_set_position(g.coin, wgf_window_get_size().x * 0.5f, wgf_window_get_size().y * 0.8f, 0);
     wgf_actor_set_parent(g.coin, g.layer);
 
     /* the sprites retain their textures */

@@ -12,12 +12,12 @@
 //   leaves a spark (Spark), a ring that grows and fades until its lifetime ends it.
 // - Escape quits, where quitting means anything (not in a browser).
 //
-// The scene draws from libwgf's seeded random numbers (Random), so every run is the same.
+// The scene draws from libwgf's seeded random numbers (Rng.getGlobal()), so every run is the same.
 // Its probes, for smoke.autopilot: behaviors.hits, behaviors.balls, and behaviors.actors.
 import createWgfHost from "./wgf-host.js";
 import {
     Actor, App, Behavior, Bounds, Collider, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Lifetime, Motion,
-    Presentation, PresentationMode, Probe, Random, Render, Shape2d, Layer2d, TextHalign, TextValign, Window, attach,
+    Presentation, PresentationMode, Probe, Rng, Render, Shape2d, Layer2d, TextHalign, TextValign, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -59,7 +59,8 @@ class Spawner extends Behavior {
         while (this.clock >= SPAWN_EVERY) {
             this.clock -= SPAWN_EVERY;
             const p = Actor.getPosition(this.actor, this.at); // fills `at`, so an object isn't created each tick
-            spawnBall(p.x, p.y, Random.getRange(0, Math.PI * 2), Random.getRange(140, 220));
+            const rng = Rng.getGlobal();
+            spawnBall(p.x, p.y, Rng.nextRange(rng, 0, Math.PI * 2), Rng.nextRange(rng, 140, 220));
         }
     }
 }
@@ -77,8 +78,8 @@ function spawnBall(x, y, angle, speed) {
     Lifetime.setSeconds(ball, BALL_LIFE);
     Actor.addComponent(ball, Component.COLLIDER);
     Collider.setRadius(ball, BALL_RADIUS);
-    Collider.setLayer(ball, BALL_LAYER);
-    Collider.setMask(ball, BUMPER_LAYER);
+    Collider.setCollisionLayer(ball, BALL_LAYER);
+    Collider.setCollisionMask(ball, BUMPER_LAYER);
     Actor.addBehavior(ball, "Ball");
     return ball;
 }
@@ -171,14 +172,14 @@ function bumper(x, y, spin, stock) {
     Motion.setSpin(bar, 0, 0, spin);
     Actor.addComponent(bar, Component.COLLIDER);
     Collider.setRectangle(bar, 150, 22); // it turns with its actor
-    Collider.setLayer(bar, BUMPER_LAYER);
-    Collider.setMask(bar, BALL_LAYER);
+    Collider.setCollisionLayer(bar, BUMPER_LAYER);
+    Collider.setCollisionMask(bar, BALL_LAYER);
     Actor.addBehavior(bar, "Bumper");
 }
 
 function init() {
     Render.setClearColor(Color.make(14, 16, 26, 255));
-    Random.setSeed(7);
+    Rng.setSeed(Rng.getGlobal(), 7);
     world = Layer2d.create();
 
     // Each behavior of this name is created as this class, before the next tick or frame.

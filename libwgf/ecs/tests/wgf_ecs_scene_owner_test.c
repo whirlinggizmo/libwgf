@@ -102,7 +102,7 @@ int main(void)
         while (wgf_resource_get_status(file) == WGF_RESOURCE_STATUS_PENDING && wgf_time_get_seconds() - start < 30.0)
             frame();
     }
-    expect(wgf_scene_file_instantiate(file, other_layer) == 1, "a scene file instantiated under the owner");
+    expect(wgf_scene_file_spawn(file, other_layer) == 1, "a scene file spawned under the owner");
 
     expect(wgf_resource_set_owner(0) && wgf_resource_get_owner() == 0, "no owner again");
     wgf_actor_destroy(level, WGF_ACTOR_DESTROY_CHILDREN);
@@ -111,7 +111,7 @@ int main(void)
     expect(alive(shared), "one another scene's sprite uses: still there");
     expect(!alive(twice_b), "the path's other reference released with the level");
     expect(!alive(file), "its scene file released with it");
-    expect(alive(wgf_sprite_get_texture(wgf_layer2d_find(other_layer, "crate"))),
+    expect(alive(wgf_sprite_get_texture(wgf_layer2d_find_actor(other_layer, "crate"))),
            "the scene file's sprite's texture: the sprite's, still there");
     expect(alive(cube) && alive(cube_material), "a mesh a model uses, and the mesh's own material: still there");
     wgf_actor_destroy(user, WGF_ACTOR_DESTROY_CHILDREN);

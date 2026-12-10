@@ -76,7 +76,7 @@ static void coin(wgf_actor_t shape, float x, float y)
     wgf_actor_set_position(shape, x, y, 0);
     wgf_shape2d_set_color(shape, WGF_COLOR_GOLD);
     wgf_actor_set_parent(shape, world);
-    wgf_collider_set_layer(shape, 2);
+    wgf_collider_set_collision_layer(shape, 2);
     coins_left++;
 }
 
@@ -142,8 +142,8 @@ static void init(void *user)
     wgf_arcade2d_set_solid_mask(hero, 1); /* the platform; the coins on layer 2 are triggers */
     wgf_actor_add_component(hero, WGF_COMPONENT_COLLIDER);
     wgf_collider_set_rectangle(hero, 20, 28);
-    wgf_collider_set_layer(hero, 4);
-    wgf_collider_set_mask(hero, 2);
+    wgf_collider_set_collision_layer(hero, 4);
+    wgf_collider_set_collision_mask(hero, 2);
 
     label = wgf_text_create(0);
     wgf_text_set_font_size(label, 18);

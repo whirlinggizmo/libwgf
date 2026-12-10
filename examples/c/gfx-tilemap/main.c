@@ -86,7 +86,7 @@ static double coin_value(wgf_actor_t coin)
 static void place(void)
 {
     int i;
-    g.root = wgf_tilemap_instantiate(g.map, g.layer);
+    g.root = wgf_tilemap_spawn(g.map, g.layer);
     g.ground = wgf_actor_find(g.root, "ground");
     g.trail = wgf_actor_find(g.root, "trail");
     g.clouds = wgf_actor_find(g.root, "clouds");
@@ -165,7 +165,8 @@ static void wear_trail(void)
 /* The camera on the hero (the map's middle before), kept over the map. */
 static void place_camera(void)
 {
-    const float height = (float)wgf_window_get_height(), width = (float)wgf_window_get_width();
+    const wgf_vec2_t size = wgf_window_get_size();
+    const float height = size.y, width = size.x;
     const float map_w = (float)(wgf_tilemap_get_columns(g.map) * wgf_tilemap_get_tile_width(g.map));
     const float map_h = (float)(wgf_tilemap_get_rows(g.map) * wgf_tilemap_get_tile_height(g.map));
     const float seen_h = g.zoom, seen_w = height > 0.0f ? g.zoom * width / height : g.zoom;
@@ -178,7 +179,7 @@ static void place_camera(void)
 
 static void frame(void *user)
 {
-    const float width = (float)wgf_window_get_width();
+    const float width = wgf_window_get_size().x;
     int events[4 * 64];
     char line[160];
     (void)user;

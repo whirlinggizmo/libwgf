@@ -99,7 +99,7 @@ static wgf_handle_t take(char *dest, size_t dest_size)
     for (int i = 0; i < 100; i++) {
         const wgf_handle_t request = wgf_asset_fetch_next();
         if (request != 0) {
-            snprintf(dest, dest_size, "%s", wgf_asset_fetch_get_dest(request));
+            snprintf(dest, dest_size, "%s", wgf_asset_task_get_dest(request));
             return request;
         }
         tick();
@@ -176,14 +176,14 @@ static void test_ogg(const unsigned char *ogg, size_t size)
     voice = wgf_voice_create(sound);
     wgf_voice_play(voice);
     advance(30.0); /* far past what 200 KB contains, less the margin */
-    held = wgf_voice_get_position(voice);
+    held = wgf_voice_get_playback_position(voice);
     advance(1.0);
     expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "ogg: caught up with the file: PLAYING");
-    expect(held > 1.0f && held < 20.0f && wgf_voice_get_position(voice) == held,
+    expect(held > 1.0f && held < 20.0f && wgf_voice_get_playback_position(voice) == held,
            "ogg: caught up with the file: waiting where it runs out");
 
     wgf_voice_pause(voice);
-    before = wgf_voice_get_position(voice);
+    before = wgf_voice_get_playback_position(voice);
     append(dest, ogg, 200 * 1024, size);
     wgf_asset_fetch_done(request, true);
     for (int i = 0; i < 5; i++) tick();
@@ -191,9 +191,9 @@ static void test_ogg(const unsigned char *ogg, size_t size)
                wgf_sound_get_duration(sound) > 39.0f,
            "ogg: whole: its length, as the whole file's");
     wgf_voice_resume(voice);
-    expect(wgf_voice_get_position(voice) == before, "ogg: paused across whole: where it was");
+    expect(wgf_voice_get_playback_position(voice) == before, "ogg: paused across whole: where it was");
     advance(1.0);
-    expect(fabsf(wgf_voice_get_position(voice) - (before + 1.0f)) < 0.02f, "ogg: resumed: on from there");
+    expect(fabsf(wgf_voice_get_playback_position(voice) - (before + 1.0f)) < 0.02f, "ogg: resumed: on from there");
     advance(45.0);
     expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_COMPLETE, "ogg: played to its end: COMPLETE");
 
@@ -219,7 +219,7 @@ static void test_short_wav(void)
     voice = wgf_voice_create(sound);
     wgf_voice_play(voice); /* waits for its sound */
     advance(0.5);
-    expect(wgf_voice_get_position(voice) == 0.0f, "short wav: nothing played before it is whole");
+    expect(wgf_voice_get_playback_position(voice) == 0.0f, "short wav: nothing played before it is whole");
     append(dest, wav, size / 2, size);
     wgf_asset_fetch_done(request, true);
     tick();
@@ -263,7 +263,7 @@ static void test_known_lengths(const unsigned char *mp3)
     voice = wgf_voice_create(sound);
     wgf_voice_play(voice);
     advance(1.0);
-    expect(wgf_voice_get_position(voice) > 0.9f, "mp3: playing while it arrives");
+    expect(wgf_voice_get_playback_position(voice) > 0.9f, "mp3: playing while it arrives");
     wgf_asset_fetch_done(request, false); /* the connection lost */
     advance(0.1);
     expect(wgf_resource_get_status(sound) == WGF_RESOURCE_STATUS_FAILED, "mp3: its download failed: FAILED");
@@ -283,12 +283,12 @@ static void test_redirect(const unsigned char *ogg, size_t size)
     wgf_asset_add_redirect("modded/", "mods/loud/modded/");
     sound = wgf_sound_create_streamed("modded/long.ogg");
     request = take(dest, sizeof(dest));
-    expect(request != 0 && strstr(wgf_asset_fetch_get_url(request), "mods/loud/modded/long.ogg") != NULL,
+    expect(request != 0 && strstr(wgf_asset_task_get_url(request), "mods/loud/modded/long.ogg") != NULL,
            "redirect: the mod's file requested first");
     tick();
     wgf_asset_fetch_done(request, false); /* a 404: nothing written */
     request = take(dest, sizeof(dest));
-    expect(request != 0 && strstr(wgf_asset_fetch_get_url(request), "game/modded/long.ogg") != NULL,
+    expect(request != 0 && strstr(wgf_asset_task_get_url(request), "game/modded/long.ogg") != NULL,
            "redirect: the mod hasn't it: the file's own requested");
     append(dest, ogg, 0, 200 * 1024);
     tick();
@@ -314,7 +314,7 @@ static void test_manifest(void)
     wgf_asset_set_manifest("manifest.json");
     sound = wgf_sound_create_streamed("listed.wav");
     request = take(dest, sizeof(dest)); /* the manifest first */
-    expect(strstr(wgf_asset_fetch_get_url(request), "manifest.json") != NULL, "manifest: requested first");
+    expect(strstr(wgf_asset_task_get_url(request), "manifest.json") != NULL, "manifest: requested first");
     append(dest, (const unsigned char *)manifest, 0, sizeof(manifest) - 1);
     wgf_asset_fetch_done(request, true);
     request = take(dest, sizeof(dest));

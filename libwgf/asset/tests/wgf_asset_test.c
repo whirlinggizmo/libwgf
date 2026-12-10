@@ -477,38 +477,38 @@ static void test_ensure(void)
     wgf_asset_task_destroy(done);
 
     /* groups */
-    group = wgf_asset_group_create();
+    group = wgf_asset_create_group();
     member = wgf_asset_ensure("textures/rock.png", NULL, WGF_ASSET_ENSURE_NONE);
-    CHECK(wgf_asset_group_add(group, member) && !wgf_asset_group_add(group, member) &&
-          !wgf_asset_group_add(group, group));
-    CHECK(wgf_asset_group_add(group, wgf_asset_ensure("elsewhere/rock.png", NULL, WGF_ASSET_ENSURE_NONE)));
+    CHECK(wgf_asset_add_to_group(group, member) && !wgf_asset_add_to_group(group, member) &&
+          !wgf_asset_add_to_group(group, group));
+    CHECK(wgf_asset_add_to_group(group, wgf_asset_ensure("elsewhere/rock.png", NULL, WGF_ASSET_ENSURE_NONE)));
     CHECK(wgf_asset_task_get_status(group) == WGF_ASSET_TASK_STATUS_PENDING &&
           wgf_asset_task_get_progress(group) == 0.0f && strcmp(wgf_asset_task_get_path(group), "") == 0);
     updates(2);
     CHECK(wgf_asset_task_get_status(group) == WGF_ASSET_TASK_STATUS_DONE &&
           wgf_asset_task_get_status(member) == WGF_ASSET_TASK_STATUS_DONE);
-    CHECK(!wgf_asset_group_add(group, wgf_asset_ensure("x/y.png", NULL, 0))); /* finished */
+    CHECK(!wgf_asset_add_to_group(group, wgf_asset_ensure("x/y.png", NULL, 0))); /* finished */
     wgf_asset_task_destroy(group);
     CHECK(wgf_asset_task_get_status(member) == WGF_ASSET_TASK_STATUS_NONE); /* went with it */
-    group = wgf_asset_group_create();
-    CHECK(wgf_asset_group_add(group, wgf_asset_ensure("textures/none.png", NULL, 0)) &&
-          wgf_asset_group_add(group, wgf_asset_ensure("textures/rock.png", NULL, 0)));
+    group = wgf_asset_create_group();
+    CHECK(wgf_asset_add_to_group(group, wgf_asset_ensure("textures/none.png", NULL, 0)) &&
+          wgf_asset_add_to_group(group, wgf_asset_ensure("textures/rock.png", NULL, 0)));
     updates(2);
     CHECK(wgf_asset_task_get_status(group) == WGF_ASSET_TASK_STATUS_FAILED);
     wgf_asset_task_destroy(group);
-    group = wgf_asset_group_create();
+    group = wgf_asset_create_group();
     updates(1);
     CHECK(wgf_asset_task_get_status(group) == WGF_ASSET_TASK_STATUS_DONE); /* empty */
     wgf_asset_task_destroy(group);
 
     /* pings: a local host is there or it isn't */
-    ping = wgf_asset_ping_host(NULL, 0);
+    ping = wgf_asset_ping(NULL, 0);
     CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_PENDING);
     updates(1);
     CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_DONE &&
-          wgf_asset_ping_get_milliseconds(ping) == 0.0f);
+          wgf_asset_task_get_milliseconds(ping) == 0.0f);
     wgf_asset_task_destroy(ping);
-    ping = wgf_asset_ping_host("no/such/dir", 0);
+    ping = wgf_asset_ping("no/such/dir", 0);
     updates(1);
     CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_FAILED);
     wgf_asset_task_destroy(ping);

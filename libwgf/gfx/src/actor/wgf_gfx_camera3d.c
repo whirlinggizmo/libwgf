@@ -52,16 +52,11 @@ bool wgf_camera3d_set_clip(wgf_actor_t camera, float near_z, float far_z)
     return true;
 }
 
-float wgf_camera3d_get_near(wgf_actor_t camera)
+wgf_vec2_t wgf_camera3d_get_clip(wgf_actor_t camera)
 {
     const wgf_gfx_priv_actor_t *camera_ptr = camera_of(camera);
-    return camera_ptr != NULL ? camera_ptr->as.camera3d.near_z : 0.0f;
-}
-
-float wgf_camera3d_get_far(wgf_actor_t camera)
-{
-    const wgf_gfx_priv_actor_t *camera_ptr = camera_of(camera);
-    return camera_ptr != NULL ? camera_ptr->as.camera3d.far_z : 0.0f;
+    if (camera_ptr == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(camera_ptr->as.camera3d.near_z, camera_ptr->as.camera3d.far_z);
 }
 
 bool wgf_camera3d_set_orthographic(wgf_actor_t camera, bool orthographic)

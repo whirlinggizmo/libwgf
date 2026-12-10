@@ -662,7 +662,7 @@ typedef struct line_key_t {
 static const line_key_t body_keys[] = {
     {"type", 0},     {"shape", 0},  {"size", 2},          {"radius", 1},         {"height", 1},
     {"points", -1},  {"offset", 2}, {"mass", 1},          {"friction", 1},       {"bounce", 1},
-    {"damping", 2},  {"layer", 1},  {"mask", 1},          {"gravity_scale", 1},  {"fixed_rotation", -2},
+    {"damping", 2},  {"collision_layer", 1},  {"collision_mask", 1},  {"gravity_scale", 1},  {"fixed_rotation", -2},
     {"bullet", -2},  {"velocity", 2}, {"spin", 1},           {"rolling_resistance", 1}, {"step_height", 1},
     {"max_slope", 1}};
 
@@ -735,8 +735,8 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
     else if (strcmp(key, "friction") == 0) wgf_body2d_set_friction(actor, n[0]);
     else if (strcmp(key, "bounce") == 0) wgf_body2d_set_bounce(actor, n[0]);
     else if (strcmp(key, "damping") == 0) wgf_body2d_set_damping(actor, n[0], n[1]);
-    else if (strcmp(key, "layer") == 0) wgf_body2d_set_layer(actor, (int)n[0]);
-    else if (strcmp(key, "mask") == 0) wgf_body2d_set_mask(actor, (int)n[0]);
+    else if (strcmp(key, "collision_layer") == 0) wgf_body2d_set_collision_layer(actor, (int)n[0]);
+    else if (strcmp(key, "collision_mask") == 0) wgf_body2d_set_collision_mask(actor, (int)n[0]);
     else if (strcmp(key, "gravity_scale") == 0) wgf_body2d_set_gravity_scale(actor, n[0]);
     else if (strcmp(key, "velocity") == 0) wgf_body2d_set_velocity(actor, n[0], n[1]);
     else if (strcmp(key, "spin") == 0) wgf_body2d_set_spin(actor, n[0]);
@@ -773,8 +773,8 @@ static void body_describe(wgf_actor_t actor, char *out, size_t size)
         for (i = 0; i < b->point_count; i++) put(out, size, i > 0 ? ",%.9g" : "%.9g", points_of(b)[i]);
     }
     if (b->offset[0] != 0.0f || b->offset[1] != 0.0f) put(out, size, " offset=%.9g,%.9g", b->offset[0], b->offset[1]);
-    put(out, size, " mass=%.9g friction=%.9g bounce=%.9g damping=%.9g,%.9g layer=%d mask=%d", b->mass, b->friction,
-        b->bounce, b->damping[0], b->damping[1], b->layer, b->mask);
+    put(out, size, " mass=%.9g friction=%.9g bounce=%.9g damping=%.9g,%.9g collision_layer=%d collision_mask=%d",
+        b->mass, b->friction, b->bounce, b->damping[0], b->damping[1], b->layer, b->mask);
     if (b->rolling != 0.0f) put(out, size, " rolling_resistance=%.9g", b->rolling);
     if (b->gravity_scale != 1.0f) put(out, size, " gravity_scale=%.9g", b->gravity_scale);
     if (b->fixed_rotation) put(out, size, " fixed_rotation=true");
@@ -1548,7 +1548,7 @@ bool wgf_body2d_is_bullet(wgf_actor_t actor)
     return b != NULL && b->bullet;
 }
 
-bool wgf_body2d_set_layer(wgf_actor_t actor, int layer)
+bool wgf_body2d_set_collision_layer(wgf_actor_t actor, int layer)
 {
     body_t *b;
     if (layer < 1 || layer > 0x7FFF) return false;
@@ -1557,12 +1557,12 @@ bool wgf_body2d_set_layer(wgf_actor_t actor, int layer)
     return true;
 }
 
-int wgf_body2d_get_layer(wgf_actor_t actor)
+int wgf_body2d_get_collision_layer(wgf_actor_t actor)
 {
     return layer_of(actor);
 }
 
-bool wgf_body2d_set_mask(wgf_actor_t actor, int mask)
+bool wgf_body2d_set_collision_mask(wgf_actor_t actor, int mask)
 {
     body_t *b;
     if (mask < 0 || mask > 0x7FFF) return false;
@@ -1571,7 +1571,7 @@ bool wgf_body2d_set_mask(wgf_actor_t actor, int mask)
     return true;
 }
 
-int wgf_body2d_get_mask(wgf_actor_t actor)
+int wgf_body2d_get_collision_mask(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     return b != NULL ? b->mask : 0;

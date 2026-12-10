@@ -49,21 +49,21 @@ int main(void)
     expect(wgf_gfx_priv_start(), "setup");
     camera = wgf_camera3d_create();
     expect(wgf_actor_get_kind(camera) == WGF_ACTOR_KIND_CAMERA3D, "a 3D camera is an actor of its type");
-    expect(near(wgf_camera3d_get_fov(camera), 3.14159265f / 3.0f) && near(wgf_camera3d_get_near(camera), 0.1f) &&
-               near(wgf_camera3d_get_far(camera), 1000.0f) && !wgf_camera3d_is_orthographic(camera) &&
+    expect(near(wgf_camera3d_get_fov(camera), 3.14159265f / 3.0f) && near(wgf_camera3d_get_clip(camera).x, 0.1f) &&
+               near(wgf_camera3d_get_clip(camera).y, 1000.0f) && !wgf_camera3d_is_orthographic(camera) &&
                near(wgf_camera3d_get_ortho_height(camera), 10.0f),
            "its defaults");
     expect(wgf_camera3d_set_fov(camera, 10.0f) && near(wgf_camera3d_get_fov(camera), 3.13f) &&
                wgf_camera3d_set_fov(camera, 0.0f) && near(wgf_camera3d_get_fov(camera), 0.01f),
            "the field of view, clamped");
     expect(!wgf_camera3d_set_clip(camera, 0.0f, 10.0f) && !wgf_camera3d_set_clip(camera, 5.0f, 5.0f) &&
-               wgf_camera3d_set_clip(camera, 0.5f, 50.0f) && near(wgf_camera3d_get_far(camera), 50.0f),
+               wgf_camera3d_set_clip(camera, 0.5f, 50.0f) && near(wgf_camera3d_get_clip(camera).y, 50.0f),
            "the clip planes: 0 < near < far, or refused");
     expect(!wgf_camera3d_set_ortho_height(camera, 0.0f) && wgf_camera3d_set_ortho_height(camera, 4.0f) &&
                wgf_camera3d_set_orthographic(camera, true) && wgf_camera3d_is_orthographic(camera),
            "orthographic, and its height");
     plain = wgf_actor_create();
-    expect(!wgf_camera3d_set_fov(plain, 1.0f) && wgf_camera3d_get_far(plain) == 0.0f,
+    expect(!wgf_camera3d_set_fov(plain, 1.0f) && wgf_camera3d_get_clip(plain).y == 0.0f,
            "an actor that isn't a 3D camera: refused, and 0");
 
     /* aimed with look_at, the camera sees its target in the middle */

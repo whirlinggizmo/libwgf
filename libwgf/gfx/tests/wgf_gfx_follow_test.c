@@ -127,7 +127,7 @@ int main(void)
     wgf_follow_set_offset(eye, 0, 3, 6);
     wgf_follow_set_smoothing(eye, 1);
     wgf_actor_set_position(car, 50, 0, 0);
-    expect(wgf_follow_snap(eye) && near(wgf_actor_get_position(eye).x, 50, 1e-3f), "snapped to it at once");
+    expect(wgf_actor_snap(eye) && near(wgf_actor_get_position(eye).x, 50, 1e-3f), "the camera snapped: on it at once");
 
     wgf_actor_destroy(car, WGF_ACTOR_DESTROY_CHILDREN);
     frames(10);

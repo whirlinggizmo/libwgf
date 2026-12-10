@@ -52,13 +52,13 @@ int main(void)
     wgf_platform_priv_set_size(320, 240);
     shape = wgf_shape3d_create();
     expect(wgf_actor_get_kind(shape) == WGF_ACTOR_KIND_SHAPE3D &&
-               wgf_shape3d_get_kind(shape) == WGF_SHAPE3D_KIND_NONE &&
+               wgf_shape3d_get_shape(shape) == WGF_SHAPE3D_KIND_NONE &&
                wgf_shape3d_get_color(shape) == WGF_COLOR_WHITE,
            "a shape: nothing yet, white");
-    expect(wgf_shape3d_set_cube(shape, 1, 2, 3) && wgf_shape3d_get_kind(shape) == WGF_SHAPE3D_KIND_CUBE &&
+    expect(wgf_shape3d_set_cube(shape, 1, 2, 3) && wgf_shape3d_get_shape(shape) == WGF_SHAPE3D_KIND_CUBE &&
                near(wgf_shape3d_get_size(shape).z, 3) && wgf_shape3d_get_radius(shape) == 0.0f,
            "a cube");
-    expect(!wgf_shape3d_set_sphere(shape, -1) && wgf_shape3d_get_kind(shape) == WGF_SHAPE3D_KIND_CUBE,
+    expect(!wgf_shape3d_set_sphere(shape, -1) && wgf_shape3d_get_shape(shape) == WGF_SHAPE3D_KIND_CUBE,
            "a size below 0: refused, the shape retained");
     expect(wgf_shape3d_set_sphere(shape, 2) && near(wgf_shape3d_get_radius(shape), 2) &&
                near(wgf_shape3d_get_size(shape).x, 0),
@@ -66,11 +66,11 @@ int main(void)
     expect(wgf_shape3d_set_rectangle(shape, 4, 5) && near(wgf_shape3d_get_size(shape).y, 5) &&
                wgf_shape3d_get_size(shape).z == 0.0f,
            "a rectangle");
-    expect(wgf_shape3d_set_circle(shape, 1.5f) && wgf_shape3d_get_kind(shape) == WGF_SHAPE3D_KIND_CIRCLE, "a circle");
+    expect(wgf_shape3d_set_circle(shape, 1.5f) && wgf_shape3d_get_shape(shape) == WGF_SHAPE3D_KIND_CIRCLE, "a circle");
     expect(wgf_shape3d_set_line(shape, -1, -2, -3, 4, 5, 6), "a line, its ends any numbers");
     v = wgf_shape3d_get_line_start(shape);
     expect(near(v.x, -1) && near(v.z, -3) && near(wgf_shape3d_get_line_end(shape).y, 5), "its ends read back");
-    expect(!wgf_shape3d_set_line_strip(shape, strip, 8) && wgf_shape3d_get_kind(shape) == WGF_SHAPE3D_KIND_LINE,
+    expect(!wgf_shape3d_set_line_strip(shape, strip, 8) && wgf_shape3d_get_shape(shape) == WGF_SHAPE3D_KIND_LINE,
            "a strip of floats not in threes: refused");
     expect(wgf_shape3d_set_line_strip(shape, strip, 9) && wgf_shape3d_get_point_count(shape) == 3, "a strip of three");
     expect(wgf_shape3d_get_points(shape, back, 9) == 9 && near(back[6], 1) && near(back[7], 1),
@@ -78,7 +78,7 @@ int main(void)
     expect(wgf_shape3d_get_points(shape, back, 4) == 4, "as many as the array holds");
     expect(wgf_shape3d_set_color(shape, WGF_COLOR_RED) && wgf_shape3d_get_color(shape) == WGF_COLOR_RED, "its color");
     plain = wgf_actor_create();
-    expect(!wgf_shape3d_set_cube(plain, 1, 1, 1) && wgf_shape3d_get_kind(plain) == WGF_SHAPE3D_KIND_NONE,
+    expect(!wgf_shape3d_set_cube(plain, 1, 1, 1) && wgf_shape3d_get_shape(plain) == WGF_SHAPE3D_KIND_NONE,
            "an actor that isn't a 3D shape: refused");
 
     /* on a layer */

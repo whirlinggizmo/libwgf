@@ -55,7 +55,7 @@ static void test_state(void)
 
     /* the settings accept sensible values and refuse silly ones */
     CHECK(wgf_light_get_shadow_distance(sun) == 50.0f && wgf_light_get_shadow_map_size(sun) == 2048 &&
-          wgf_light_get_shadow_bias_constant(sun) == 1.0f && wgf_light_get_shadow_bias_slope(sun) == 4.0f &&
+          wgf_light_get_shadow_bias(sun).x == 1.0f && wgf_light_get_shadow_bias(sun).y == 4.0f &&
           wgf_light_get_shadow_strength(sun) == 1.0f && wgf_light_get_shadow_color(sun) == 0x000000FFu);
     CHECK(wgf_light_set_shadow_distance(sun, 25.0f));
     CHECK(!wgf_light_set_shadow_distance(sun, 0.0f) && !wgf_light_set_shadow_distance(sun, -5.0f) &&
@@ -64,8 +64,8 @@ static void test_state(void)
     CHECK(wgf_light_set_shadow_map_size(sun, 9000) && wgf_light_get_shadow_map_size(sun) == 4096);
     CHECK(wgf_light_set_shadow_map_size(sun, 1500) && wgf_light_get_shadow_map_size(sun) == 1024);
     CHECK(!wgf_light_set_shadow_map_size(sun, 0) && !wgf_light_set_shadow_map_size(sun, -256));
-    CHECK(wgf_light_set_shadow_bias(sun, 2.0f, 6.0f) && wgf_light_get_shadow_bias_constant(sun) == 2.0f &&
-          wgf_light_get_shadow_bias_slope(sun) == 6.0f);
+    CHECK(wgf_light_set_shadow_bias(sun, 2.0f, 6.0f) && wgf_light_get_shadow_bias(sun).x == 2.0f &&
+          wgf_light_get_shadow_bias(sun).y == 6.0f);
     CHECK(!wgf_light_set_shadow_bias(sun, -2.0f, 6.0f) && !wgf_light_set_shadow_bias(sun, 2.0f, -6.0f));
     CHECK(wgf_light_set_shadow_strength(sun, -0.1f) && wgf_light_get_shadow_strength(sun) == 0.0f);
     CHECK(wgf_light_set_shadow_strength(sun, 1.5f) && wgf_light_get_shadow_strength(sun) == 1.0f);

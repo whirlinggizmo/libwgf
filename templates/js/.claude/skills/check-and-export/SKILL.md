@@ -26,7 +26,7 @@ An autopilot file plays the game: inputs at frames, and expectations on probes, 
 
    Frames count from 0. `key tap` is down at that frame and up at the next. The other commands (text, mouse, touch, gamepad, a wait on a probe, a screenshot) are in the guides (<https://whirlinggizmo.github.io/libwgf/api/llms-medium.txt>, "Autopilot files").
 3. **Run it**: `wgf autopilot autopilot/<name>.autopilot` (headless, under node), or with `--web` in a browser. It prints PASS or FAIL, the first reason on the FAIL line.
-4. **The run is the same every time**: rules in `tick`, random numbers from `Random` (the file's `seed`), nothing from the wall clock.
+4. **The run is the same every time**: rules in `tick`, random numbers from `Rng.getGlobal()` (the file's `seed`), nothing from the wall clock.
 
 ## Look at it
 

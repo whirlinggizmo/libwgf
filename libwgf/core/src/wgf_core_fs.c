@@ -706,7 +706,7 @@ const unsigned char *wgf_fs_task_get_data(wgf_fs_task_t task)
     return task_ptr->data;
 }
 
-int wgf_fs_task_get_size(wgf_fs_task_t task)
+int wgf_fs_task_get_data_size(wgf_fs_task_t task)
 {
     return wgf_fs_task_get_data(task) != NULL ? task_of(task)->size : 0;
 }

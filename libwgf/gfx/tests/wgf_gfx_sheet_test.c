@@ -136,7 +136,7 @@ int main(void)
                strcmp(wgf_sprite_get_clip(sprite), "walk") == 0 && wgf_sprite_get_clip_frame(sprite) == 0,
            "playing from its first frame");
     frames(3, 0.05f);
-    expect(wgf_sprite_get_clip_frame(sprite) == 1 && wgf_sprite_get_source(sprite).x == 1.0f,
+    expect(wgf_sprite_get_clip_frame(sprite) == 1 && wgf_sprite_get_source_rect(sprite).x == 1.0f,
            "a tenth of a second on: the second frame, its region");
     frames(6, 0.05f);
     expect(wgf_sprite_get_clip_frame(sprite) == 0 && wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_PLAYING,
@@ -175,11 +175,11 @@ int main(void)
                !wgf_sprite_set_sheet(sprite, 12345),
            "a clip it hasn't, a sprite or a sheet that isn't one: refused");
     wgf_sprite_play_clip(sprite, "walk", true);
-    wgf_sheet_destroy(sheet);
+    wgf_resource_release(sheet);
     frames(1, 0.05f);
     expect(!wgf_handle_is_alive(sheet) && wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_STOPPED &&
                wgf_sprite_get_sheet(sprite) == 0,
-           "its sheet destroyed: stopped");
+           "its sheet released: stopped");
 
     wgf_actor_destroy(sprite, WGF_ACTOR_DESTROY_CHILDREN);
     { /* atlases: read from their files */
@@ -214,11 +214,11 @@ int main(void)
                "a clip of its numbered run");
         sprite = wgf_sprite_create(0);
         wgf_sprite_set_sheet(sprite, hash);
-        expect(wgf_sprite_play_clip(sprite, "run", true) && wgf_sprite_get_source(sprite).x == 0.0f &&
+        expect(wgf_sprite_play_clip(sprite, "run", true) && wgf_sprite_get_source_rect(sprite).x == 0.0f &&
                    wgf_sprite_get_size(sprite).x == 2.0f,
                "run_01 first, by its number; trimmed, the sprite the whole picture's size");
         frames(3, 0.05f);
-        expect(wgf_sprite_get_source(sprite).x == 1.0f && wgf_sprite_get_size(sprite).x == 1.0f,
+        expect(wgf_sprite_get_source_rect(sprite).x == 1.0f && wgf_sprite_get_size(sprite).x == 1.0f,
                "run_02 after 0.1 s (no duration: 0.1), not trimmed");
         wgf_sprite_set_sheet(sprite, array);
         expect(wgf_sheet_get_clip_count(array) == 4 && strcmp(wgf_sheet_get_clip_name(array, 1), "walk") == 0 &&
@@ -227,12 +227,12 @@ int main(void)
         expect(wgf_sheet_set_clip_event(array, "walk", 1, 7) && wgf_sheet_get_clip_event(array, "walk", 1) == 7 &&
                    !wgf_sheet_set_clip_event(array, "walk", 5, 7) && !wgf_sheet_set_clip_event(array, "nope", 0, 7),
                "an event on a clip's second frame; outside it, or a clip it hasn't: refused");
-        expect(wgf_sprite_play_clip(sprite, "walk", true) && wgf_sprite_get_source(sprite).x == 1.0f,
+        expect(wgf_sprite_play_clip(sprite, "walk", true) && wgf_sprite_get_source_rect(sprite).x == 1.0f,
                "walk: frame a 1");
         frames(2, 0.1f);
-        expect(wgf_sprite_get_source(sprite).x == 1.0f, "a 1 shows for its 0.3 s");
+        expect(wgf_sprite_get_source_rect(sprite).x == 1.0f, "a 1 shows for its 0.3 s");
         frames(1, 0.1f);
-        expect(wgf_sprite_get_source(sprite).y == 1.0f && wgf_sprite_pop_clip_events(sprite, events, 4) == 1 &&
+        expect(wgf_sprite_get_source_rect(sprite).y == 1.0f && wgf_sprite_pop_clip_events(sprite, events, 4) == 1 &&
                    events[0] == 7 && wgf_sprite_pop_clip_events(sprite, events, 4) == 0,
                "a 2 after it: its event raised, taken once");
         expect(wgf_sprite_set_clip_facing(sprite, "left") && strcmp(wgf_sprite_get_clip(sprite), "walk_left") == 0 &&
@@ -240,7 +240,7 @@ int main(void)
                "facing left: walk_left, on from the same place");
         expect(wgf_sprite_set_clip_facing(sprite, "up") && strcmp(wgf_sprite_get_clip(sprite), "walk") == 0,
                "facing up, with no walk_up: walk");
-        expect(wgf_sprite_play_clip(sprite, "back", false) && wgf_sprite_get_source(sprite).y == 1.0f,
+        expect(wgf_sprite_play_clip(sprite, "back", false) && wgf_sprite_get_source_rect(sprite).y == 1.0f,
                "a reverse tag: from its last");
         { /* loaded again in place */
             const int third[1] = {2};
@@ -254,8 +254,9 @@ int main(void)
                        wgf_sheet_get_texture(hash) == texture,
                    "in place: the same handle, the new file's frames, its image retained");
             expect(wgf_sprite_get_clip_state(sprite) == WGF_PLAY_STATE_PLAYING &&
-                       strcmp(wgf_sprite_get_clip(sprite), "run") == 0 && wgf_sprite_get_source(sprite).x == 1.0f &&
-                       wgf_sprite_get_source(sprite).y == 1.0f,
+                       strcmp(wgf_sprite_get_clip(sprite), "run") == 0 &&
+                           wgf_sprite_get_source_rect(sprite).x == 1.0f &&
+                       wgf_sprite_get_source_rect(sprite).y == 1.0f,
                    "a sprite playing goes on in the clip of that name, at the frame's new region");
             expect(wgf_sheet_find_clip(hash, "wait") >= 0 && wgf_sheet_get_clip_event(hash, "run", 1) == 9,
                    "the added clip and the event retained");

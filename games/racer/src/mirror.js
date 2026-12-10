@@ -101,7 +101,7 @@ function check() {
     let seen = -1;
     if (status === TextureReadStatus.DONE) {
         // its size requested by name: the web export's host retains only the calls a game makes
-        const n = Math.trunc(TextureRead.getSize(read) / 4);
+        const n = Math.trunc(TextureRead.getDataSize(read) / 4);
         const data = TextureRead.getData(read);
         let unlike = 0;
         for (let i = 0; i < n; i++) {

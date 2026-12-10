@@ -22,7 +22,8 @@ typedef wgf_handle_t wgf_sheet_t;
  * A clip is a run of the sheet's frames, each shown for a while, in a direction. A sprite
  * (wgf_sprite.h) playing a clip has its region set to the frame showing as the frames go by.
  *
- * A sheet is a resource (wgf_resource.h). It is created in one of two ways:
+ * A sheet is a resource (wgf_resource.h), released with wgf_resource_release. It is created in
+ * one of two ways:
  * - a grid cut from a texture, READY at once;
  * - an atlas from a texture packer, read from its file.
  *
@@ -69,9 +70,6 @@ WGF_API_CREATE wgf_sheet_t wgf_sheet_create_grid(wgf_texture_t texture, int fram
  * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
  * room for another sheet. */
 WGF_API_CREATE wgf_sheet_t wgf_sheet_create(const char *path);
-/* Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
- * reference frees it. */
-WGF_API void wgf_sheet_destroy(wgf_sheet_t sheet);
 WGF_API wgf_texture_t wgf_sheet_get_texture(wgf_sheet_t sheet);
 /* Returns how many frames the sheet has, and one frame's region of the texture (x, y, width,
  * and height in texels). There aren't any while the texture isn't READY. Returns 0 for a handle

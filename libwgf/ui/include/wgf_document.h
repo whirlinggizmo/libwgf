@@ -238,11 +238,11 @@ WGF_API float wgf_element_get_number(wgf_element_t element);
 WGF_API bool wgf_element_set_checked(wgf_element_t element, bool checked);
 WGF_API bool wgf_element_is_checked(wgf_element_t element);
 
-/* Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
- * form control. */
-WGF_API bool wgf_element_set_disabled(wgf_element_t element, bool disabled);
-WGF_API bool wgf_element_is_disabled(wgf_element_t element);
+/* Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+ * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+ * handle that isn't a form control. */
+WGF_API bool wgf_element_set_enabled(wgf_element_t element, bool enabled);
+WGF_API bool wgf_element_is_enabled(wgf_element_t element);
 
 #ifdef __cplusplus
 }

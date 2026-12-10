@@ -154,7 +154,9 @@ WGF_API bool wgf_material_is_double_sided(wgf_material_t material);
  *
  * - set_int refuses a texture coordinate set other than 0 or 1.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
- *   Its alpha is stored unchanged. Read it back with get_vec3 or get_vec4. */
+ *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
+ * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A
+ *   vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4. */
 WGF_API bool wgf_material_set_int(wgf_material_t material, const char *name, int value);
 WGF_API int wgf_material_get_int(wgf_material_t material, const char *name);
 WGF_API bool wgf_material_set_float(wgf_material_t material, const char *name, float value);
@@ -166,6 +168,7 @@ WGF_API wgf_vec3_t wgf_material_get_vec3(wgf_material_t material, const char *na
 WGF_API bool wgf_material_set_vec4(wgf_material_t material, const char *name, float x, float y, float z, float w);
 WGF_API wgf_vec4_t wgf_material_get_vec4(wgf_material_t material, const char *name);
 WGF_API bool wgf_material_set_color(wgf_material_t material, const char *name, wgf_color_t color);
+WGF_API wgf_color_t wgf_material_get_color(wgf_material_t material, const char *name);
 
 /* Sets or gets a texture parameter by name. The material holds its own reference to the
  * texture, and 0 clears it. Returns false if `texture` isn't a texture. */

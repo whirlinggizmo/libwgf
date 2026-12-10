@@ -106,7 +106,7 @@ typedef struct kind_t {
 
 /* the keys a 2D and a 3D emitter share; each adds its own shapes, velocity, and gravity */
 #define EMITTER_KEYS                                                                                                   \
-    {"texture", V_TEXT}, {"source", V_NUM4}, {"frames", V_NUM4}, {"rate", V_NUM}, {"emitting", V_BOOL},                \
+    {"texture", V_TEXT}, {"source_rect", V_NUM4}, {"frames", V_NUM4}, {"rate", V_NUM}, {"emitting", V_BOOL},           \
         {"max", V_INT}, {"life", V_NUM2}, {"burst", V_INT}, {"prewarm", V_NUM}, {"drag", V_NUM}, {"inherit", V_NUM},   \
         {"stretch", V_NUM}, {"size", V_NUM23}, {"color", V_COLOR2}, {"palette", V_COLORS}, {"spin", V_NUM2},           \
         {"size_keys", V_SIZE_KEYS}, {"color_keys", V_COLOR_KEYS}, {"alpha", V_ALPHA}, {"cutoff", V_NUM},               \
@@ -125,7 +125,7 @@ static const kind_t kinds[] = {
     {"bounds",
      ROLE_COMPONENT,
      WGF_COMPONENT_BOUNDS,
-     {{"rect", V_NUM4}, {"mode", V_MODE}, {"margin", V_NUM}, {"visible", V_BOOL}},
+     {{"rect", V_NUM4}, {"mode", V_MODE}, {"margin", V_NUM}, {"visible_area", V_BOOL}},
      false},
     {"lifetime", ROLE_COMPONENT, WGF_COMPONENT_LIFETIME, {{"seconds", V_NUM}}, false},
     {"collider",
@@ -137,9 +137,9 @@ static const kind_t kinds[] = {
       {"polygon", V_POINTS},
       {"segment", V_NUM4},
       {"offset", V_NUM2},
-      {"layer", V_INT},
-      {"mask", V_INT},
-      {"enabled", V_BOOL}},
+      {"collision_layer", V_INT},
+      {"collision_mask", V_INT},
+      {"collidable", V_BOOL}},
      false},
     {"arcade2d",
      ROLE_COMPONENT,
@@ -176,7 +176,7 @@ static const kind_t kinds[] = {
     {"sprite",
      ROLE_KIND,
      WGF_ACTOR_KIND_SPRITE,
-     {{"texture", V_TEXT}, {"source", V_NUM4}, {"size", V_NUM2}, {"pivot", V_NUM2}, {"tint", V_COLOR},
+     {{"texture", V_TEXT}, {"source_rect", V_NUM4}, {"size", V_NUM2}, {"pivot", V_NUM2}, {"tint", V_COLOR},
       {"alpha", V_ALPHA}, {"cutoff", V_NUM}, {"facing", V_FACING}, {"pick_alpha", V_NUM}, {"visible", V_BOOL},
       {"pickable", V_BOOL}},
      false},
@@ -709,15 +709,17 @@ static bool add_layer_names(parser_t *parser, char **words)
     return true;
 }
 
-/* A layer=, mask=, or solid_mask= written with the file's layer names (`rock|bullet`) into
- * `out` as its number; false for a name the file doesn't have. A value written as a number is
- * left alone (out empty). */
+/* A collision_layer=, collision_mask=, or solid_mask= written with the file's layer names
+ * (`rock|bullet`) into `out` as its number; false for a name the file doesn't have. A value
+ * written as a number is left alone (out empty). */
 static bool layer_bits(const parser_t *parser, const char *key, const char *value, char *out, size_t out_size)
 {
     const char *at = value;
     int bits = 0, j;
     out[0] = '\0';
-    if (strcmp(key, "layer") != 0 && strcmp(key, "mask") != 0 && strcmp(key, "solid_mask") != 0) return true;
+    if (strcmp(key, "collision_layer") != 0 && strcmp(key, "collision_mask") != 0 && strcmp(key, "solid_mask") != 0) {
+        return true;
+    }
     if (value[0] == '\0' || value[0] == '-' || (value[0] >= '0' && value[0] <= '9')) return true;
     while (*at != '\0') {
         const char *bar = strchr(at, '|');
@@ -1079,7 +1081,7 @@ static bool arcade_enabled(bool three, const char *what)
 
 /* Set by wgf_scene_create_from_file (wgf_ecs_scene_from_file.c): the scenes' side, which creates a
  * file's layers and applies a 2D layer's and the scene's own settings. NULL: a file that
- * describes a scene isn't instantiated, and an application that loads scene files doesn't link
+ * describes a scene isn't spawned, and an application that loads scene files doesn't link
  * scenes or layers through them. */
 static const wgf_ecs_priv_scene_file_scene_t *scene_side;
 
@@ -1118,7 +1120,7 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
         case WGF_COMPONENT_BOUNDS:
             if (strcmp(key, "rect") == 0) wgf_bounds_set_rect(e, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
             else if (strcmp(key, "mode") == 0) wgf_bounds_set_mode(e, (wgf_bounds_mode_t)(int)v->n[0]);
-            else if (strcmp(key, "visible") == 0) wgf_bounds_set_visible(e, v->truth);
+            else if (strcmp(key, "visible_area") == 0) wgf_bounds_set_visible_area(e, v->truth);
             else wgf_bounds_set_margin(e, f(v, 0));
             break;
         case WGF_COMPONENT_LIFETIME: wgf_lifetime_set_seconds(e, f(v, 0)); break;
@@ -1139,9 +1141,9 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
                 }
             } else if (strcmp(key, "segment") == 0) wgf_collider_set_segment(e, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
             else if (strcmp(key, "offset") == 0) wgf_collider_set_offset(e, f(v, 0), f(v, 1));
-            else if (strcmp(key, "layer") == 0) wgf_collider_set_layer(e, (int)v->n[0]);
-            else if (strcmp(key, "enabled") == 0) wgf_collider_set_enabled(e, v->truth);
-            else wgf_collider_set_mask(e, (int)v->n[0]);
+            else if (strcmp(key, "collision_layer") == 0) wgf_collider_set_collision_layer(e, (int)v->n[0]);
+            else if (strcmp(key, "collidable") == 0) wgf_actor_set_collidable(e, v->truth);
+            else wgf_collider_set_collision_mask(e, (int)v->n[0]);
             break;
         case WGF_COMPONENT_ARCADE2D:
         case WGF_COMPONENT_ARCADE3D:
@@ -1182,7 +1184,8 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
                 const wgf_texture_t texture = wgf_gfx_priv_texture_create(v->text);
                 wgf_sprite_set_texture(actor, texture);
                 wgf_core_priv_resource_release(texture); /* the sprite retains its own */
-            } else if (strcmp(key, "source") == 0) wgf_sprite_set_source(actor, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
+            } else if (strcmp(key, "source_rect") == 0)
+                wgf_sprite_set_source_rect(actor, f(v, 0), f(v, 1), f(v, 2), f(v, 3));
             else if (strcmp(key, "size") == 0) wgf_sprite_set_size(actor, f(v, 0), f(v, 1));
             else if (strcmp(key, "pivot") == 0) wgf_sprite_set_pivot(actor, f(v, 0), f(v, 1));
             else if (strcmp(key, "alpha") == 0) {
@@ -1799,7 +1802,7 @@ static void remember(int thing, wgf_actor_t actor, bool node)
     if (scene_reload != NULL && making != 0 && actor != 0) scene_reload->remember(making, thing, actor, node);
 }
 
-/* The parent an instantiate of the scene file being created places its top actors under, retained alike. */
+/* The parent a spawn of the scene file being created places its top actors under, retained alike. */
 static void remember_parent(wgf_actor_t parent)
 {
     if (scene_reload != NULL && making != 0) scene_reload->remember_parent(making, parent);
@@ -2004,21 +2007,21 @@ bool wgf_scene_file_is_reload_enabled(void)
 }
 
 
-int wgf_scene_file_instantiate(wgf_scene_file_t scene_file, wgf_actor_t parent)
+int wgf_scene_file_spawn(wgf_scene_file_t scene_file, wgf_actor_t parent)
 {
     const wgf_ecs_priv_scene_file_data_t *data = ready(scene_file);
     wgf_actor_t *made_actors;
     int i, top = 0;
     if (data == NULL || (parent != 0 && wgf_actor_get_kind(parent) == WGF_ACTOR_KIND_NONE)) return 0;
     if (WGF_ECS_PRIV_SCENE_FILE_WHOLE(data)) {
-        wgf_log_error("wgf_scene_file_instantiate: %s describes a scene (it has a layer or a scene line), which "
+        wgf_log_error("wgf_scene_file_spawn: %s describes a scene (it has a layer or a scene line), which "
                       "wgf_scene_create_from_file makes: its layers aren't placed under a parent",
                       wgf_resource_get_path(scene_file));
         return 0;
     }
     made_actors = (wgf_actor_t *)malloc(sizeof(wgf_actor_t) * (size_t)(data->count > 0 ? data->count : 1));
     if (made_actors == NULL) {
-        wgf_log_error("wgf_scene_file: out of memory instantiating");
+        wgf_log_error("wgf_scene_file: out of memory spawning");
         return 0;
     }
     making = scene_file;

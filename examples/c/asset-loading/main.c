@@ -129,9 +129,9 @@ static void start_fetch(void)
 {
     start_clock(false);
     g.fetch_first = true;
-    g.fetch_group = wgf_asset_group_create();
+    g.fetch_group = wgf_asset_create_group();
     for (int i = 0; i < MISSING; i++) {
-        wgf_asset_group_add(g.fetch_group, wgf_asset_ensure(PATHS[i], NULL, WGF_ASSET_ENSURE_NONE));
+        wgf_asset_add_to_group(g.fetch_group, wgf_asset_ensure(PATHS[i], NULL, WGF_ASSET_ENSURE_NONE));
     }
 }
 

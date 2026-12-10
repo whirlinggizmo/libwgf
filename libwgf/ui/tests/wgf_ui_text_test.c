@@ -133,9 +133,9 @@ static void form(void)
     expect(wgf_ui_set_invalid(true) && wgf_ui_is_invalid(), "invalid");
     wgf_ui_password_field("pass", pass_text, NULL, 0);
     expect(wgf_ui_set_invalid(false) && !wgf_ui_is_invalid(), "valid again");
-    wgf_ui_set_disabled(disabled);
+    wgf_ui_set_enabled(!disabled);
     wgf_ui_text_field("off", off_text, NULL, 0);
-    wgf_ui_set_disabled(false);
+    wgf_ui_set_enabled(true);
     wgf_ui_button("after", "After");
     wgf_ui_end_panel();
     expect(wgf_ui_end(), "ended");

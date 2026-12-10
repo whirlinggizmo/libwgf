@@ -29,7 +29,7 @@ static void set_params(wgf_tilemap_t map, int layer, int object, wgf_actor_t act
                 wgf_log_warn("wgf_scene_file_spawn_objects: object %d's property %s isn't a parameter its behavior %s "
                              "can accept (a key of 1 to 63 bytes, text under 256, 32 at most)",
                              wgf_tilemap_get_object_id(map, layer, object), name,
-                             wgf_behavior_get_name(actor, id));
+                             wgf_actor_get_behavior_name(actor, id));
             }
         }
     }
@@ -38,7 +38,7 @@ static void set_params(wgf_tilemap_t map, int layer, int object, wgf_actor_t act
 int wgf_scene_file_spawn_objects(wgf_scene_file_t scene_file, wgf_actor_t layer)
 {
     const wgf_tilemap_t map = wgf_tilemap_layer_get_map(layer);
-    const int index = wgf_tilemap_layer_get_index(layer);
+    const int index = wgf_tilemap_layer_get_layer_index(layer);
     int object, spawned = 0;
     if (map == 0 || wgf_tilemap_get_layer_kind(map, index) != WGF_TILEMAP_LAYER_KIND_OBJECTS ||
         wgf_resource_get_status(scene_file) != WGF_RESOURCE_STATUS_READY) {

@@ -28,7 +28,7 @@
 /* Scenes made from files, headless: a file with the scene's own block, a 3D layer with its
  * camera and a light, and a 2D layer with its camera made a scene by one call and pushed, the
  * change waiting for the file; every key of the new kinds read back; the dump's lines; cameras
- * and lights in a file without layers, instantiated under a layer made in code; the file saved
+ * and lights in a file without layers, spawned under a layer made in code; the file saved
  * and loaded again in place (a setting, a layer new, a layer gone, their order, a camera new);
  * the scene destroyed, its layers and its file with it; and the refusals. */
 
@@ -177,11 +177,11 @@ int main(void)
         const wgf_scene_file_t early = wgf_scene_file_create("from_file/content.scene");
         const wgf_actor_t early_layer = wgf_layer3d_create();
         wait_for(early);
-        expect(wgf_scene_file_instantiate(early, early_layer) == 4,
+        expect(wgf_scene_file_spawn(early, early_layer) == 4,
                "made without the shadows");
-        expect(wgf_light_get_type(wgf_layer3d_find(early_layer, "sun")) == WGF_LIGHT_TYPE_DIRECTIONAL &&
-                   near(wgf_light_get_intensity(wgf_layer3d_find(early_layer, "sun")), 3) &&
-                   !wgf_light_is_shadow_casting(wgf_layer3d_find(early_layer, "sun")),
+        expect(wgf_light_get_type(wgf_layer3d_find_actor(early_layer, "sun")) == WGF_LIGHT_TYPE_DIRECTIONAL &&
+                   near(wgf_light_get_intensity(wgf_layer3d_find_actor(early_layer, "sun")), 3) &&
+                   !wgf_light_is_shadow_casting(wgf_layer3d_find_actor(early_layer, "sun")),
                "shadows not enabled: the light lights, and doesn't cast");
         wgf_actor_destroy(early_layer, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_resource_release(early);
@@ -219,13 +219,13 @@ int main(void)
     expect(wgf_actor_is_enabled(world) && wgf_actor_is_enabled(base) && !wgf_actor_is_paused(base),
            "on top, not pausing: the one under it runs on");
 
-    eye = wgf_layer3d_find(world, "eye");
-    lamp = wgf_layer3d_find(world, "lamp");
-    cam = wgf_layer2d_find(hud, "cam");
+    eye = wgf_layer3d_find_actor(world, "eye");
+    lamp = wgf_layer3d_find_actor(world, "lamp");
+    cam = wgf_layer2d_find_actor(hud, "cam");
     expect(eye != 0 && wgf_actor_get_kind(eye) == WGF_ACTOR_KIND_CAMERA3D && wgf_layer3d_get_camera(world) == eye,
            "the 3D layer's camera, a block under it");
-    expect(near(wgf_camera3d_get_fov(eye), 1) && near(wgf_camera3d_get_near(eye), 0.5f) &&
-               near(wgf_camera3d_get_far(eye), 200) && wgf_camera3d_is_orthographic(eye) &&
+    expect(near(wgf_camera3d_get_fov(eye), 1) && near(wgf_camera3d_get_clip(eye).x, 0.5f) &&
+               near(wgf_camera3d_get_clip(eye).y, 200) && wgf_camera3d_is_orthographic(eye) &&
                near(wgf_camera3d_get_ortho_height(eye), 4) && near(wgf_actor_get_position(eye).z, 5),
            "a 3D camera's keys");
     expect(wgf_layer3d_get_ambient_color(world) == 0x102030FFu &&
@@ -246,14 +246,14 @@ int main(void)
     }
     expect(wgf_actor_get_kind(lamp) == WGF_ACTOR_KIND_LIGHT && wgf_light_get_type(lamp) == WGF_LIGHT_TYPE_SPOT &&
                wgf_light_get_color(lamp) == 0xFF8000FFu && near(wgf_light_get_intensity(lamp), 2) &&
-               near(wgf_light_get_range(lamp), 10) && near(wgf_light_get_spot_inner_angle(lamp), 0.25f) &&
-               near(wgf_light_get_spot_outer_angle(lamp), 0.5f),
+               near(wgf_light_get_range(lamp), 10) && near(wgf_light_get_spot_cone(lamp).x, 0.25f) &&
+               near(wgf_light_get_spot_cone(lamp).y, 0.5f),
            "a light's keys");
     expect(wgf_light_is_shadow_casting(lamp) && near(wgf_light_get_shadow_distance(lamp), 20) &&
                wgf_light_get_shadow_map_size(lamp) == 1024 && near(wgf_light_get_shadow_strength(lamp), 0.5f) &&
                wgf_light_get_shadow_filter(lamp) == WGF_LIGHT_SHADOW_FILTER_HARD &&
-               wgf_light_get_shadow_color(lamp) == 0x000080FFu && near(wgf_light_get_shadow_bias_constant(lamp), 2) &&
-               near(wgf_light_get_shadow_bias_slope(lamp), 3),
+               wgf_light_get_shadow_color(lamp) == 0x000080FFu && near(wgf_light_get_shadow_bias(lamp).x, 2) &&
+               near(wgf_light_get_shadow_bias(lamp).y, 3),
            "its shadow's keys");
     expect(cam != 0 && wgf_layer2d_get_camera(hud) == cam && near(wgf_camera2d_get_zoom(cam), 2),
            "the 2D layer's camera, and its zoom");
@@ -277,16 +277,16 @@ int main(void)
     content = wgf_scene_file_create("from_file/content.scene");
     wait_for(content);
     layer = wgf_layer3d_create();
-    expect(wgf_scene_file_instantiate(content, layer) == 4, "a file without layers instantiated, as before");
-    expect(wgf_light_get_type(wgf_layer3d_find(layer, "sun")) == WGF_LIGHT_TYPE_DIRECTIONAL &&
-               wgf_light_is_shadow_casting(wgf_layer3d_find(layer, "sun")) &&
-               wgf_light_get_type(wgf_layer3d_find(layer, "bulb")) == WGF_LIGHT_TYPE_POINT &&
-               !wgf_actor_is_visible(wgf_layer3d_find(layer, "bulb")) &&
-               wgf_actor_get_kind(wgf_layer3d_find(layer, "plain")) == WGF_ACTOR_KIND_LIGHT &&
-               wgf_light_get_type(wgf_layer3d_find(layer, "plain")) == WGF_LIGHT_TYPE_DIRECTIONAL,
+    expect(wgf_scene_file_spawn(content, layer) == 4, "a file without layers spawned, as before");
+    expect(wgf_light_get_type(wgf_layer3d_find_actor(layer, "sun")) == WGF_LIGHT_TYPE_DIRECTIONAL &&
+               wgf_light_is_shadow_casting(wgf_layer3d_find_actor(layer, "sun")) &&
+               wgf_light_get_type(wgf_layer3d_find_actor(layer, "bulb")) == WGF_LIGHT_TYPE_POINT &&
+               !wgf_actor_is_visible(wgf_layer3d_find_actor(layer, "bulb")) &&
+               wgf_actor_get_kind(wgf_layer3d_find_actor(layer, "plain")) == WGF_ACTOR_KIND_LIGHT &&
+               wgf_light_get_type(wgf_layer3d_find_actor(layer, "plain")) == WGF_LIGHT_TYPE_DIRECTIONAL,
            "lights of each type, one hidden; directional without a type");
-    expect(near(wgf_camera3d_get_fov(wgf_layer3d_find(layer, "view")), 0.8f), "a camera there");
-    expect(wgf_scene_file_instantiate(file, layer) == 0, "a file that describes a scene: not instantiated");
+    expect(near(wgf_camera3d_get_fov(wgf_layer3d_find_actor(layer, "view")), 0.8f), "a camera there");
+    expect(wgf_scene_file_spawn(file, layer) == 0, "a file that describes a scene: not spawned");
     {
         const wgf_actor_t empty = wgf_scene_create_from_file("from_file/content.scene");
         expect(empty != 0 && wgf_scene_get_layer_count(empty) == 0, "a file without layers: a scene without any");
@@ -310,10 +310,11 @@ int main(void)
     expect(!wgf_handle_is_alive(eye) && wgf_layer3d_get_camera(world) == 0 &&
                near(wgf_layer3d_get_ambient_intensity(world), 0.75f),
            "a camera gone, the layer left without one; a layer's setting changed");
-    expect(!wgf_handle_is_alive(lamp) && wgf_light_get_type(wgf_layer3d_find(world, "lamp")) == WGF_LIGHT_TYPE_POINT &&
-               near(wgf_light_get_intensity(wgf_layer3d_find(world, "lamp")), 3),
+    expect(!wgf_handle_is_alive(lamp) &&
+           wgf_light_get_type(wgf_layer3d_find_actor(world, "lamp")) == WGF_LIGHT_TYPE_POINT &&
+               near(wgf_light_get_intensity(wgf_layer3d_find_actor(world, "lamp")), 3),
            "a light of another type made again");
-    expect(!wgf_handle_is_alive(cam) && wgf_layer2d_get_camera(hud) == wgf_layer2d_find(hud, "wide") &&
+    expect(!wgf_handle_is_alive(cam) && wgf_layer2d_get_camera(hud) == wgf_layer2d_find_actor(hud, "wide") &&
                near(wgf_camera2d_get_zoom(wgf_layer2d_get_camera(hud)), 0.5f),
            "a camera new to the file, its layer's");
 

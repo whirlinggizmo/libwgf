@@ -239,11 +239,11 @@ int main(void)
     wgf_asset_task_destroy(task);
 
     /* a ping: the host answers; a port nothing listens on doesn't */
-    task = wgf_asset_ping_host(NULL, 2000);
-    CHECK(finish(task) == WGF_ASSET_TASK_STATUS_DONE && wgf_asset_ping_get_milliseconds(task) >= 0.0f);
+    task = wgf_asset_ping(NULL, 2000);
+    CHECK(finish(task) == WGF_ASSET_TASK_STATUS_DONE && wgf_asset_task_get_milliseconds(task) >= 0.0f);
     wgf_asset_task_destroy(task);
     stop_server(&server);
-    task = wgf_asset_ping_host(host, 2000);
+    task = wgf_asset_ping(host, 2000);
     CHECK(finish(task) == WGF_ASSET_TASK_STATUS_FAILED);
     wgf_asset_task_destroy(task);
 

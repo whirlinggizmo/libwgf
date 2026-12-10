@@ -8,7 +8,7 @@
 #include "wgf_core_load_priv.h"
 #include "wgf_log.h"
 #include "wgf_probe.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 
 /* Recording an autopilot, natively (wgf_app_autopilot_priv.h; BUILDING.md, "Autopilot
  * files"), in an application built to record alone: the window's events written as an
@@ -68,7 +68,7 @@ static bool record_start(void)
     }
     fprintf(rec.file, "wgf-autopilot 1\n# recorded by hand: every input as it reached the application, frame by frame\n"
                       "seed %d\n",
-            wgf_random_get_seed());
+            wgf_rng_get_seed(WGF_RNG_GLOBAL));
     wgf_log_info("wgf_autopilot: recording to %s", path);
     return true;
 }

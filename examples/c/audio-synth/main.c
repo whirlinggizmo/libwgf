@@ -137,7 +137,8 @@ int main(void)
 {
     wgf_window_set_title("libwgf synth");
     wgf_window_set_size(560, 430);
-    wgf_debug_show_fps(0, 400, 12, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_style(0, 400, 12, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true);
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

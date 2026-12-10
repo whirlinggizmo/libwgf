@@ -4,7 +4,7 @@
  * finishes; loaded again in place, what the application added retained and its players going on).
  * What each sprite plays is a record in a table of its own (the sprite's record
  * doesn't retain anything of it but a trim, wgf_gfx_priv_sprite_set_trim), stepped once a frame by a
- * part installed by the first sheet, which sets the sprite's region (wgf_sprite_set_source) as
+ * part installed by the first sheet, which sets the sprite's region (wgf_sprite_set_source_rect) as
  * its frames go by. */
 #include "wgf_sheet.h"
 
@@ -167,7 +167,7 @@ static void show(player_t *p, bool entered)
     }
     if (frame < 0 || frame >= s->frame_count) return;
     f = &s->frames[frame];
-    wgf_sprite_set_source(p->sprite, f->x, f->y, f->w, f->h);
+    wgf_sprite_set_source_rect(p->sprite, f->x, f->y, f->w, f->h);
     wgf_gfx_priv_sprite_set_trim(p->sprite, f->ox, f->oy, f->sw, f->sh);
 }
 
@@ -607,11 +607,6 @@ wgf_sheet_t wgf_gfx_priv_sheet_create_grid(wgf_texture_t texture, int frame_widt
     s->count = count, s->margin = margin, s->spacing = spacing;
     cut(s); /* now, if its texture is READY; else when first asked after */
     return sheet;
-}
-
-void wgf_sheet_destroy(wgf_sheet_t sheet)
-{
-    if (sheet_of(sheet) != NULL) wgf_core_priv_resource_release(sheet);
 }
 
 wgf_texture_t wgf_sheet_get_texture(wgf_sheet_t sheet)

@@ -29,7 +29,7 @@ wgf_texture_t wgf_emitter2d_get_texture(wgf_actor_t emitter)
     return e != NULL ? e->texture : 0;
 }
 
-bool wgf_emitter2d_set_source(wgf_actor_t emitter, float x, float y, float width, float height)
+bool wgf_emitter2d_set_source_rect(wgf_actor_t emitter, float x, float y, float width, float height)
 {
     wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
     if (e == NULL) return false;
@@ -41,7 +41,7 @@ bool wgf_emitter2d_set_source(wgf_actor_t emitter, float x, float y, float width
     return true;
 }
 
-wgf_vec4_t wgf_emitter2d_get_source(wgf_actor_t emitter)
+wgf_vec4_t wgf_emitter2d_get_source_rect(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
     if (e == NULL) return wgf_vec4_make(0, 0, 0, 0);
@@ -142,16 +142,11 @@ bool wgf_emitter2d_set_life(wgf_actor_t emitter, float min_seconds, float max_se
     return e != NULL && wgf_gfx_priv_emitter_set_life(e, min_seconds, max_seconds);
 }
 
-float wgf_emitter2d_get_life_min(wgf_actor_t emitter)
+wgf_vec2_t wgf_emitter2d_get_life(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->life_min : 0.0f;
-}
-
-float wgf_emitter2d_get_life_max(wgf_actor_t emitter)
-{
-    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->life_max : 0.0f;
+    if (e == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(e->life_min, e->life_max);
 }
 
 bool wgf_emitter2d_prewarm(wgf_actor_t emitter, float seconds)
@@ -310,16 +305,11 @@ bool wgf_emitter2d_set_wander(wgf_actor_t emitter, float distance, float per_sec
     return true;
 }
 
-float wgf_emitter2d_get_wander_distance(wgf_actor_t emitter)
+wgf_vec2_t wgf_emitter2d_get_wander(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->wander : 0.0f;
-}
-
-float wgf_emitter2d_get_wander_rate(wgf_actor_t emitter)
-{
-    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->wander_rate : 0.0f;
+    if (e == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(e->wander, e->wander_rate);
 }
 
 bool wgf_emitter2d_set_orbit(wgf_actor_t emitter, float min, float max)
@@ -331,16 +321,11 @@ bool wgf_emitter2d_set_orbit(wgf_actor_t emitter, float min, float max)
     return true;
 }
 
-float wgf_emitter2d_get_orbit_min(wgf_actor_t emitter)
+wgf_vec2_t wgf_emitter2d_get_orbit(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->orbit_min : 0.0f;
-}
-
-float wgf_emitter2d_get_orbit_max(wgf_actor_t emitter)
-{
-    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->orbit_max : 0.0f;
+    if (e == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(e->orbit_min, e->orbit_max);
 }
 
 bool wgf_emitter2d_set_pulse(wgf_actor_t emitter, float per_second, float depth)
@@ -352,16 +337,11 @@ bool wgf_emitter2d_set_pulse(wgf_actor_t emitter, float per_second, float depth)
     return true;
 }
 
-float wgf_emitter2d_get_pulse_rate(wgf_actor_t emitter)
+wgf_vec2_t wgf_emitter2d_get_pulse(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->pulse_rate : 0.0f;
-}
-
-float wgf_emitter2d_get_pulse_depth(wgf_actor_t emitter)
-{
-    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->pulse_depth : 0.0f;
+    if (e == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(e->pulse_rate, e->pulse_depth);
 }
 
 bool wgf_emitter2d_set_local_space(wgf_actor_t emitter, bool on)
@@ -525,16 +505,11 @@ bool wgf_emitter2d_set_spin(wgf_actor_t emitter, float min, float max)
     return true;
 }
 
-float wgf_emitter2d_get_spin_min(wgf_actor_t emitter)
+wgf_vec2_t wgf_emitter2d_get_spin(wgf_actor_t emitter)
 {
     const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->spin_min : 0.0f;
-}
-
-float wgf_emitter2d_get_spin_max(wgf_actor_t emitter)
-{
-    const wgf_gfx_priv_emitter_t *e = EMITTER(emitter);
-    return e != NULL ? e->spin_max : 0.0f;
+    if (e == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(e->spin_min, e->spin_max);
 }
 
 bool wgf_emitter2d_set_alpha_mode(wgf_actor_t emitter, wgf_alpha_mode_t mode, float cutoff)

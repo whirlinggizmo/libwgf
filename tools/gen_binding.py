@@ -11,7 +11,9 @@ libwgf (tools/apijson.py); and hosts/web/exports.json, the full host's exports. 
 per C call: every exported call is exactly one member of the typed layer, or listed in
 SKIPPED (tools/mapping.py, the model the generator writes from) with its reason
 (docs/BINDINGS.md). Every generated file states so at its top; --check doesn't write anything, and
-fails when one is stale or missing. A call it can't map stops it, named. Standard library
+fails when one is stale or missing. A call it can't map stops it, named; so does a #define
+of a shape libwgf-api.json doesn't state (apijson.constants), and a view's member that would
+hide its kind's (mapping.Binding.hidden_members). Standard library
 only.
 """
 import argparse
@@ -36,7 +38,7 @@ HOST_EXTRA = jsbinding.LIBRARY
 # Members written here rather than generated, a typed type's sugar over its calls, in the
 # typed JS layer (jsbinding's, from JS_EXTRAS).
 SPAWN_PREFAB_DOC = (
-    'The prefab `name` found (sceneFile.prefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
+    'The prefab `name` found (SceneFile.findPrefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
     'snapped when a place is given (Prefab.spawnAt), else at the prefab\'s own transform (Prefab.spawn). It looks '
     'the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.')
 JS_EXTRAS = {
@@ -80,11 +82,26 @@ def outputs(api):
     binding = Binding(api)
     version = (ROOT / 'VERSION').read_text().strip()
     stamp = digest(api)
+    constants = apijson.constants(api)
+    layout = typed_layout(binding, with_skipped=True)
+    # A view is a subclass of its kind's type in the JS method layer: a member of it that hides
+    # one of the kind's, from another C call, is refused here, before a binding is written.
+    hidden = binding.hidden_members(layout[0])
+    if hidden:
+        raise MapError('a view\'s member would hide its kind\'s, from another C call; rename one in C:\n'
+                       + '\n'.join(f'  {view}.{member} ({cname}) hides {binding.typed_name(other)} ({other})'
+                                   for view, member, cname, other in hidden))
+    placed = {}
+    for constant in constants:
+        typed, member = binding.place_constant(constant)
+        if any(member == m for m, _ in layout[0].get(typed, [])):
+            raise MapError(f'{constant["name"]}: {typed}.{member} is a call\'s member already')
+        placed.setdefault(typed, []).append((member, constant))
     files = {apijson.OUT: apijson.write(api, version, stamp, MARK)}
-    files.update(jsbinding.outputs(binding, version, stamp, SKIPPED))
-    files.update(jsbinding.typed_outputs(*typed_layout(binding, with_skipped=True), JS_EXTRAS,
+    files.update(jsbinding.outputs(binding, version, stamp, SKIPPED, constants))
+    files.update(jsbinding.typed_outputs(*layout, JS_EXTRAS,
                                          binding.member_docs(binding.typed_name), binding.class_docs(),
-                                         jsbinding.signatures(binding, SKIPPED)))
+                                         jsbinding.signatures(binding, SKIPPED), placed))
     exports = sorted('_' + f.name for f in binding.functions) + HOST_EXTRA
     files[EXPORTS] = json.dumps({'generated': MARK, 'version': version, 'headers': stamp, 'exports': exports},
                                 indent=1) + '\n'
@@ -101,7 +118,7 @@ def main():
         return 1
     try:
         files = outputs(api)
-    except MapError as e:
+    except (MapError, apijson.ConstantError) as e:
         print(f'gen_binding: {e}', file=sys.stderr)
         return 1
     stale = []

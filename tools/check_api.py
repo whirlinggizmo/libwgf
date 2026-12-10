@@ -14,7 +14,7 @@ parse (tools/headers.py), and checks each exported function -- the ones a bindin
               handle is its kind's type (a typedef of wgf_handle_t), but in the
               calls ANY_HANDLE lists; a const unsigned char * is a
               byte span: a parameter followed by `int size`, or returned by a
-              _get_data with a _get_size beside it; a pointer to a 32-bit number,
+              _get_data with a _get_data_size beside it; a pointer to a 32-bit number,
               float, int, or unsigned int, or a typedef of one (a handle, a color),
               is a caller-owned array: a parameter followed by `int count`
               (or `int <name>_count`, for a call accepting two). No other pointer, struct, function
@@ -69,8 +69,6 @@ GETTERS_EXEMPT = {
     'wgf_ui_set_pointer': 'a frame\'s input for the next target\'s UI, spent as it begins: what it pointed at is read '
                           'back from its widgets',
     'wgf_ui_set_color': UI_OPEN_BOX,
-    'wgf_material_set_color': 'a vec3 or vec4 parameter from an sRGB color, stored linear: read back as one '
-                              '(wgf_material_get_vec3, get_vec4)',
 }
 
 # The only functions that may accept callbacks, with the callback type and why: each
@@ -81,59 +79,45 @@ CALLBACKS_ALLOWED = {
 
 # Setters that accept several values, and the one getter per value each pairs with.
 GETTERS_PAIRED = {
-    'wgf_window_set_size': ('wgf_window_get_width', 'wgf_window_get_height'),
-    'wgf_window_set_position': ('wgf_window_get_x', 'wgf_window_get_y'),
     'wgf_actor_set_transform': ('wgf_actor_get_position', 'wgf_actor_get_rotation', 'wgf_actor_get_scale'),
     'wgf_texture_set_sampling': ('wgf_texture_get_wrap_u', 'wgf_texture_get_wrap_v', 'wgf_texture_get_filter'),
     'wgf_text_set_align': ('wgf_text_get_halign', 'wgf_text_get_valign'),
     'wgf_ui_set_text_align': ('wgf_ui_get_text_align_x', 'wgf_ui_get_text_align_y'),
     'wgf_vehicle_set_wheels': ('wgf_vehicle_get_wheel_count', 'wgf_vehicle_get_wheel'),
     'wgf_vehicle_set_gears': ('wgf_vehicle_get_gear_count', 'wgf_vehicle_get_gear_ratio'),
-    'wgf_shape2d_set_rectangle': ('wgf_shape2d_get_kind', 'wgf_shape2d_get_size'),
-    'wgf_shape2d_set_circle': ('wgf_shape2d_get_kind', 'wgf_shape2d_get_radius'),
-    'wgf_shape2d_set_line': ('wgf_shape2d_get_kind', 'wgf_shape2d_get_line_start', 'wgf_shape2d_get_line_end'),
-    'wgf_shape2d_set_polygon': ('wgf_shape2d_get_kind', 'wgf_shape2d_get_point_count', 'wgf_shape2d_get_points'),
+    'wgf_shape2d_set_rectangle': ('wgf_shape2d_get_shape', 'wgf_shape2d_get_size'),
+    'wgf_shape2d_set_circle': ('wgf_shape2d_get_shape', 'wgf_shape2d_get_radius'),
+    'wgf_shape2d_set_line': ('wgf_shape2d_get_shape', 'wgf_shape2d_get_line_start', 'wgf_shape2d_get_line_end'),
+    'wgf_shape2d_set_polygon': ('wgf_shape2d_get_shape', 'wgf_shape2d_get_point_count', 'wgf_shape2d_get_points'),
     'wgf_collider_set_rectangle': ('wgf_collider_get_shape', 'wgf_collider_get_size'),
     'wgf_arcade2d_set_grid': ('wgf_arcade2d_get_grid_cell',),
-    'wgf_text_set_spacing': ('wgf_text_get_letter_spacing', 'wgf_text_get_line_spacing'),
     'wgf_arcade2d_set_grid_from_layer': ('wgf_arcade2d_get_grid_cell',),
     'wgf_arcade3d_set_grid': ('wgf_arcade3d_get_grid_cell',),
     'wgf_arcade3d_set_grid_from_heights': ('wgf_arcade3d_get_grid_cell',),
     'wgf_tilemap_layer_set_cell': ('wgf_tilemap_layer_get_cell', 'wgf_tilemap_layer_get_cell_flips'),
     'wgf_collider_set_polygon': ('wgf_collider_get_shape', 'wgf_collider_get_points'),
     'wgf_collider_set_segment': ('wgf_collider_get_shape', 'wgf_collider_get_points'),
-    'wgf_light_set_shadow_bias': ('wgf_light_get_shadow_bias_constant', 'wgf_light_get_shadow_bias_slope'),
-    'wgf_emitter2d_set_life': ('wgf_emitter2d_get_life_min', 'wgf_emitter2d_get_life_max'),
     'wgf_emitter2d_set_frames': ('wgf_emitter2d_get_frame_columns', 'wgf_emitter2d_get_frame_rows', 'wgf_emitter2d_get_frame_count',
                           'wgf_emitter2d_get_frame_rate'),
     'wgf_emitter2d_set_size': ('wgf_emitter2d_get_size_key_value', 'wgf_emitter2d_get_size_variance'),
     'wgf_emitter2d_set_color': ('wgf_emitter2d_get_color_key_value',),
-    'wgf_emitter2d_set_spin': ('wgf_emitter2d_get_spin_min', 'wgf_emitter2d_get_spin_max'),
-    'wgf_emitter2d_set_wander': ('wgf_emitter2d_get_wander_distance', 'wgf_emitter2d_get_wander_rate'),
-    'wgf_emitter2d_set_orbit': ('wgf_emitter2d_get_orbit_min', 'wgf_emitter2d_get_orbit_max'),
-    'wgf_emitter2d_set_pulse': ('wgf_emitter2d_get_pulse_rate', 'wgf_emitter2d_get_pulse_depth'),
-    'wgf_emitter3d_set_life': ('wgf_emitter3d_get_life_min', 'wgf_emitter3d_get_life_max'),
     'wgf_emitter3d_set_frames': ('wgf_emitter3d_get_frame_columns', 'wgf_emitter3d_get_frame_rows', 'wgf_emitter3d_get_frame_count',
                           'wgf_emitter3d_get_frame_rate'),
     'wgf_emitter3d_set_size': ('wgf_emitter3d_get_size_key_value', 'wgf_emitter3d_get_size_variance'),
     'wgf_emitter3d_set_color': ('wgf_emitter3d_get_color_key_value',),
-    'wgf_emitter3d_set_spin': ('wgf_emitter3d_get_spin_min', 'wgf_emitter3d_get_spin_max'),
-    'wgf_emitter3d_set_wander': ('wgf_emitter3d_get_wander_distance', 'wgf_emitter3d_get_wander_rate'),
-    'wgf_emitter3d_set_orbit': ('wgf_emitter3d_get_orbit_min', 'wgf_emitter3d_get_orbit_max'),
-    'wgf_emitter3d_set_pulse': ('wgf_emitter3d_get_pulse_rate', 'wgf_emitter3d_get_pulse_depth'),
-    'wgf_camera3d_set_clip': ('wgf_camera3d_get_near', 'wgf_camera3d_get_far'),
-    'wgf_shape3d_set_cube': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_size'),
-    'wgf_shape3d_set_sphere': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_radius'),
-    'wgf_shape3d_set_rectangle': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_size'),
-    'wgf_shape3d_set_circle': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_radius'),
-    'wgf_shape3d_set_line': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_line_start', 'wgf_shape3d_get_line_end'),
-    'wgf_shape3d_set_line_strip': ('wgf_shape3d_get_kind', 'wgf_shape3d_get_point_count', 'wgf_shape3d_get_points'),
+    'wgf_shape3d_set_cube': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_size'),
+    'wgf_shape3d_set_sphere': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_radius'),
+    'wgf_shape3d_set_rectangle': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_size'),
+    'wgf_shape3d_set_circle': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_radius'),
+    'wgf_shape3d_set_line': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_line_start', 'wgf_shape3d_get_line_end'),
+    'wgf_shape3d_set_line_strip': ('wgf_shape3d_get_shape', 'wgf_shape3d_get_point_count', 'wgf_shape3d_get_points'),
     'wgf_material_set_alpha_mode': ('wgf_material_get_alpha_mode', 'wgf_material_get_alpha_cutoff'),
     'wgf_layer3d_set_ambient': ('wgf_layer3d_get_ambient_color', 'wgf_layer3d_get_ambient_intensity'),
     'wgf_layer3d_set_tonemap': ('wgf_layer3d_get_tonemap', 'wgf_layer3d_get_exposure'),
-    'wgf_light_set_spot_cone': ('wgf_light_get_spot_inner_angle', 'wgf_light_get_spot_outer_angle'),
     'wgf_material_set_texture_sampling': ('wgf_material_get_texture_wrap_u', 'wgf_material_get_texture_wrap_v',
                                           'wgf_material_get_texture_filter'),
+    'wgf_debug_set_fps_style': ('wgf_debug_get_fps_font', 'wgf_debug_get_fps_position', 'wgf_debug_get_fps_size',
+                                'wgf_debug_get_fps_color'),
 }
 
 # Calls that accept or return a handle of any kind, as bare wgf_handle_t, and why; every
@@ -168,7 +152,7 @@ MADE_FROM = {
     'wgf_sprite_batch_create': 'a sprite batch is made from its texture',
     'wgf_sheet_create_grid': 'a sprite sheet is made from its texture',
     'wgf_tween_move': 'a tween is made from the actor it moves',
-    'wgf_tween_turn': 'a tween is made from the actor it turns',
+    'wgf_tween_rotate': 'a tween is made from the actor it turns',
     'wgf_tween_scale': 'a tween is made from the actor it scales',
     'wgf_text_create': 'a text is made from its font',
     'wgf_model_create': 'a model is made from its mesh',
@@ -258,7 +242,7 @@ def check_function(fn, errors, callbacks, handles, any_handle):
         if kind is None or kind == 'array':
             errors.append(f'{where}: returns {fn.returns}, which the hard rule doesn\'t allow')
         elif kind == 'span' and not name.endswith('_get_data'):
-            errors.append(f'{where}: returns bytes, which only a _get_data with a _get_size may')
+            errors.append(f'{where}: returns bytes, which only a _get_data with a _get_data_size may')
     for i, param in enumerate(fn.params):
         kind = classify(param.type, param.canonical, handles)
         pname = param.name or f'#{i + 1}'
@@ -328,8 +312,8 @@ def check_functions(functions, errors, exempt, paired):
                 name[:-len('_create')] + '_get_path' not in functions and 'wgf_resource_get_path' not in functions:
             errors.append(f'{name}: made from a file, without a {name[:-len("_create")]}_get_path '
                           '(or wgf_resource_get_path) beside it')
-        if name.endswith('_get_data') and name[:-len('_get_data')] + '_get_size' not in functions:
-            errors.append(f'{name}: returns bytes with no {name[:-len("_get_data")]}_get_size beside it')
+        if name.endswith('_get_data') and name + '_size' not in functions:
+            errors.append(f'{name}: returns bytes with no {name}_size beside it')
 
 
 def check_lists(functions, errors, exempt, paired, callbacks, any_handle, made_from):

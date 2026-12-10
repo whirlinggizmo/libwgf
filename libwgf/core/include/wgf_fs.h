@@ -133,7 +133,7 @@ WGF_API const char *wgf_fs_task_get_path(wgf_fs_task_t task);
  * The bytes end in a NUL, so they also read as text. They are valid until the task is
  * destroyed. Any other task returns NULL, 0, and "". */
 WGF_API const unsigned char *wgf_fs_task_get_data(wgf_fs_task_t task);
-WGF_API int wgf_fs_task_get_size(wgf_fs_task_t task);
+WGF_API int wgf_fs_task_get_data_size(wgf_fs_task_t task);
 WGF_API const char *wgf_fs_task_get_text(wgf_fs_task_t task);
 /* Destroys a task. Returns false for a handle that isn't a task. */
 WGF_API bool wgf_fs_task_destroy(wgf_fs_task_t task);

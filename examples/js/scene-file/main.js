@@ -1,11 +1,11 @@
-// A level described as data: a scene file, loaded, instantiated, and added to at run time.
+// A level described as data: a scene file, loaded, spawned, and added to at run time.
 //
 // The level is assets/level.scene: a floor, two ledges, two clouds, and a dropper, each an actor
 // with its components set in the file. The file also contains two prefabs, a cloud and a crate.
 // Change the level by editing the file: this code only does these things.
 //
 // - It loads the scene file, a resource, and waits for it to be READY.
-// - It instantiates the scene file under a 2D layer.
+// - It spawns the scene file under a 2D layer.
 // - It finds the dropper by name on the layer, and the dropper's label by its path.
 // - It spawns the crate prefab under the dropper, on a key press and every second.
 // - It registers Patrol, the behavior the file names on the dropper.
@@ -73,10 +73,10 @@ function init() {
 // The scene file is READY: its actors created, and what the application requires from it found once.
 function start() {
     loaded = true;
-    SceneFile.instantiate(sceneFile, layer);
-    dropper = Layer2d.find(layer, "dropper"); // by name, anywhere on the layer
+    SceneFile.spawn(sceneFile, layer);
+    dropper = Layer2d.findActor(layer, "dropper"); // by name, anywhere on the layer
     label = Actor.find(dropper, "label"); // by path, from the dropper
-    crate = SceneFile.prefab(sceneFile, "crate");
+    crate = SceneFile.findPrefab(sceneFile, "crate");
 }
 
 function frame() {

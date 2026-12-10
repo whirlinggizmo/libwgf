@@ -214,10 +214,10 @@ static void settings(void)
         loading = true;
     }
     wgf_ui_tooltip("Fills the bar in four seconds");
-    wgf_ui_set_disabled(true);
+    wgf_ui_set_enabled(false);
     wgf_ui_icon_button("save", tex[ICON_SAVE], "Save");
     wgf_ui_tooltip("Nothing to save yet");
-    wgf_ui_set_disabled(false);
+    wgf_ui_set_enabled(true);
     wgf_ui_end_box();
     wgf_ui_set_style_value(WGF_UI_VALUE_BUTTON_WIDTH, theme == SKINNED ? 340 : 200);
     if (wgf_ui_icon_button("reset", tex[ICON_RESET], "Reset")) asking = true;

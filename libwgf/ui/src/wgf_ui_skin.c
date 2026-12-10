@@ -179,7 +179,7 @@ wgf_texture_t wgf_ui_get_skin(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui
     return valid(widget, part, state) ? skins[widget][part][state].texture : 0;
 }
 
-wgf_vec4_t wgf_ui_get_skin_source(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state)
+wgf_vec4_t wgf_ui_get_skin_source_rect(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state)
 {
     const float *s = valid(widget, part, state) ? skins[widget][part][state].source : NULL;
     return s != NULL ? wgf_vec4_make(s[0], s[1], s[2], s[3]) : wgf_vec4_make(0.0f, 0.0f, 0.0f, 0.0f);

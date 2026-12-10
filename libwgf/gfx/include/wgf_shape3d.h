@@ -42,7 +42,7 @@ WGF_API wgf_actor_t wgf_shape3d_create(void);
 
 /* Returns the shape's kind, set by the calls below, or NONE for an actor that isn't a 3D
  * shape. */
-WGF_API wgf_shape3d_kind_t wgf_shape3d_get_kind(wgf_actor_t shape);
+WGF_API wgf_shape3d_kind_t wgf_shape3d_get_shape(wgf_actor_t shape);
 
 /* Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
  *

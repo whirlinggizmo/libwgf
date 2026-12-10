@@ -77,13 +77,13 @@ WGF_API void wgf_layer3d_draw_with(wgf_actor_t layer, wgf_actor_t camera);
 WGF_API bool wgf_layer3d_set_camera(wgf_actor_t layer, wgf_actor_t camera);
 WGF_API wgf_actor_t wgf_layer3d_get_camera(wgf_actor_t layer);
 
-/* Returns the actor on this layer named `name`, as wgf_layer2d_find does.
+/* Returns the actor on this layer named `name`, as wgf_layer2d_find_actor does.
  *
  * It looks the name up in an index, never by walking the tree.
  *
  * Returns 0 if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
  * is shared (warned). */
-WGF_API wgf_actor_t wgf_layer3d_find(wgf_actor_t layer, const char *name);
+WGF_API wgf_actor_t wgf_layer3d_find_actor(wgf_actor_t layer, const char *name);
 
 /* Returns the nearest actor on this layer that a ray meets.
  *

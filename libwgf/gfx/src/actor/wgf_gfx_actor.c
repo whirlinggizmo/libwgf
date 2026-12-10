@@ -35,6 +35,14 @@ void wgf_gfx_priv_actor_set_file_hooks(void (*sync)(wgf_gfx_priv_actor_t *node_p
     file_touched = touched;
 }
 
+/* The follow part's (wgf_gfx_priv_actor_set_snap_hook). */
+static void (*snap_hook)(wgf_actor_t camera);
+
+void wgf_gfx_priv_actor_set_snap_hook(void (*snap)(wgf_actor_t camera))
+{
+    snap_hook = snap;
+}
+
 void wgf_gfx_priv_actor_set_file_quiet(bool quiet)
 {
     file_quiet += quiet ? 1 : -1;
@@ -761,6 +769,11 @@ bool wgf_actor_snap(wgf_actor_t actor)
 {
     wgf_gfx_priv_actor_t *actor_ptr = wgf_gfx_priv_actor_of(actor);
     if (actor_ptr == NULL) return false;
+    if (snap_hook != NULL &&
+        (actor_ptr->type == WGF_ACTOR_KIND_CAMERA2D || actor_ptr->type == WGF_ACTOR_KIND_CAMERA3D)) {
+        snap_hook(actor); /* a follow's camera put where it should be now */
+        actor_ptr = wgf_gfx_priv_actor_of(actor);
+    }
     if (actor_ptr->previous != NULL) {
         wgf_gfx_priv_actor_set_simulated(actor_ptr, true);
         wgf_gfx_priv_actor_transform_changed(actor);

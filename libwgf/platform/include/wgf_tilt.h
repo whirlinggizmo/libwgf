@@ -13,8 +13,7 @@ extern "C" {
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
  * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
- * is UNAVAILABLE. Ask for it with wgf_tilt_request,
- * then read it each frame:
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request(true), then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;
  *
@@ -27,7 +26,7 @@ extern "C" {
  *   doesn't link any of the tilt's code. */
 
 typedef enum wgf_tilt_status_t {
-    WGF_TILT_STATUS_OFF = 0,             /* not requested, or released */
+    WGF_TILT_STATUS_OFF = 0,             /* not requested, or stopped */
     WGF_TILT_STATUS_WAITING_FOR_TAP = 1, /* the browser's permission will be requested at the next tap */
     WGF_TILT_STATUS_STARTING = 2,        /* requested, without a reading yet */
     WGF_TILT_STATUS_ON = 3,
@@ -38,15 +37,21 @@ typedef enum wgf_tilt_status_t {
     WGF_TILT_STATUS_NEEDS_HTTPS = 6  /* the page isn't secure, so the browser doesn't read an orientation */
 } wgf_tilt_status_t;
 
-/* Asks for the tilt.
+/* Asks for the tilt's readings, or stops them.
  *
- * Returns false if it can't be obtained at once (UNAVAILABLE, NEEDS_HTTPS). Returns true once
- * requested, and the status then reports how it goes. Requesting again while requested doesn't
- * do anything. */
-WGF_API bool wgf_tilt_request(void);
-/* Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
- * stays granted. */
-WGF_API void wgf_tilt_release(void);
+ * A page's browser may ask the player first, and a desktop doesn't have a sensor. The status
+ * reports what became of the request (wgf_tilt_get_status).
+ *
+ * - `on` true asks for the readings. Asking again while asked doesn't do anything.
+ * - `on` false stops them: the status is OFF, and the tilt reads 0 from then. A permission
+ *   granted stays granted.
+ *
+ * Returns false if the readings were asked for and can't be obtained at once (UNAVAILABLE,
+ * NEEDS_HTTPS). Returns true otherwise: the request was made, and the status then reports how
+ * it goes.
+ *
+ * The call is named request_ because the platform may refuse it, as every such call is. */
+WGF_API bool wgf_tilt_request(bool on);
 WGF_API wgf_tilt_status_t wgf_tilt_get_status(void);
 /* Returns whether level is being measured. The tilt reads 0 until it is. */
 WGF_API bool wgf_tilt_is_calibrating(void);

@@ -124,7 +124,7 @@ wgf_actor_t wgf_shape2d_create(void)
     return shape;
 }
 
-wgf_shape2d_kind_t wgf_shape2d_get_kind(wgf_actor_t shape)
+wgf_shape2d_kind_t wgf_shape2d_get_shape(wgf_actor_t shape)
 {
     const wgf_gfx_priv_shape2d_t *shape_ptr = shape_of(shape);
     return shape_ptr != NULL ? (wgf_shape2d_kind_t)shape_ptr->kind : WGF_SHAPE2D_KIND_NONE;

@@ -80,7 +80,7 @@ static void refusals(void)
     expect(wgf_voice_push(voice, three, -2) == 0 && wgf_voice_push(voice, NULL, 2) == 0,
            "a count below 0, or NULL, refused");
     expect(wgf_voice_push(voice, three, 0) == 0, "nothing pushed: 0 taken");
-    expect(!wgf_voice_set_sound(voice, 0) && !wgf_voice_set_position(voice, 0.0f) &&
+    expect(!wgf_voice_set_sound(voice, 0) && !wgf_voice_set_playback_position(voice, 0.0f) &&
                !wgf_voice_set_segment(voice, "") && !wgf_voice_set_pitch(voice, -1.0f) &&
                near(wgf_voice_get_pitch(voice), 1.0f, 0.0f),
            "no sound, position, segment, or negative pitch for a pushed voice");
@@ -108,7 +108,8 @@ static void room_and_fill(void)
     expect(wgf_voice_get_queued(voice) == 744 && near(out[0], 0.1f, 1e-6f) && near(out[1], 0.2f, 1e-6f) &&
                near(out[255 * 2 + 1], 0.2f, 1e-6f),
            "PLAYING at the mixer's rate: a frame taken a frame, as pushed, left and right");
-    expect(near(wgf_voice_get_position(voice), 256.0f / 44100.0f, 1e-5f), "its position: the seconds it has played");
+    expect(near(wgf_voice_get_playback_position(voice), 256.0f / 44100.0f, 1e-5f),
+           "its position: the seconds it has played");
     expect(push_constant(voice, 2, 256, 0.1f, 0.2f) == 256 && wgf_voice_get_room(voice) == 0,
            "taken from: room again, and the ring wraps");
     pull(1000, 44100);
@@ -254,7 +255,7 @@ static void heard_and_paused(void)
     expect(silent(0, 16), "spatial, past its far distance: silent");
     wgf_voice_set_spatial(voice, false);
     expect(wgf_voice_stop(voice) && wgf_voice_get_queued(voice) == 0 && (pull(16, 44100), silent(0, 16)) &&
-               near(wgf_voice_get_position(voice), 0.0f, 0.0f),
+               near(wgf_voice_get_playback_position(voice), 0.0f, 0.0f),
            "stopped: emptied, silent, at 0");
     push_constant(voice, 1, 32, 0.8f, 0.0f);
     expect(wgf_voice_play(voice) && (pull(16, 44100), near(out[0], 0.2f, 1e-6f)), "pushed while STOPPED, then played");

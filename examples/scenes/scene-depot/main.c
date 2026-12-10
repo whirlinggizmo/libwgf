@@ -17,7 +17,7 @@
 #include "wgf_material.h"
 #include "wgf_mesh.h"
 #include "wgf_model.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
@@ -80,15 +80,16 @@ static void stack(wgf_mesh_t crate, wgf_mesh_t barrel, wgf_material_t wood, wgf_
 {
     const float x = ((float)row - (float)(ROWS - 1) * 0.5f) * ROW_GAP;
     const float z = ((float)column - (float)(STACKS - 1) * 0.5f) * STACK_GAP;
-    const bool barrels = wgf_random_get_float() < 0.25f;
-    const int height = wgf_random_get_int(1, barrels ? 2 : HEIGHT_MAX);
+    const bool barrels = wgf_rng_next_float(WGF_RNG_GLOBAL) < 0.25f;
+    const int height = wgf_rng_next_int(WGF_RNG_GLOBAL, 1, barrels ? 2 : HEIGHT_MAX);
     char name[16];
     float top = 0;
     int i;
     for (i = 0; i < height; i++) {
         if (barrels) { /* four barrels a layer, standing */
             int k;
-            const wgf_color_t tint = wgf_color_make((unsigned char)wgf_random_get_int(140, 255), 90, 70, 255);
+            const unsigned char red = (unsigned char)wgf_rng_next_int(WGF_RNG_GLOBAL, 140, 255);
+            const wgf_color_t tint = wgf_color_make(red, 90, 70, 255);
             for (k = 0; k < 4; k++) {
                 place(barrel, steel, x + (k % 2 ? 0.45f : -0.45f), top + 0.6f, z + (k / 2 ? 0.45f : -0.45f), 0, tint);
             }
@@ -96,9 +97,9 @@ static void stack(wgf_mesh_t crate, wgf_mesh_t barrel, wgf_material_t wood, wgf_
         } else {
             int k;
             for (k = 0; k < 4; k++) {
-                const unsigned char shade = (unsigned char)wgf_random_get_int(170, 255);
+                const unsigned char shade = (unsigned char)wgf_rng_next_int(WGF_RNG_GLOBAL, 170, 255);
                 place(crate, wood, x + (k % 2 ? 0.61f : -0.61f), top + CRATE * 0.5f, z + (k / 2 ? 0.61f : -0.61f),
-                      wgf_random_get_range(-0.08f, 0.08f),
+                      wgf_rng_next_range(WGF_RNG_GLOBAL, -0.08f, 0.08f),
                       wgf_color_make(shade, (unsigned char)(shade - 20), (unsigned char)(shade - 60), 255));
             }
             top += CRATE;
@@ -126,7 +127,7 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(150, 180, 215, 255));
-    wgf_random_set_seed(11);
+    wgf_rng_set_seed(WGF_RNG_GLOBAL, 11);
 
     g.layer = wgf_layer3d_create();
     g.camera = wgf_camera3d_create();
@@ -206,7 +207,7 @@ int main(void)
     wgf_window_set_title("libwgf depot");
     wgf_window_set_size(960, 540);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
-    wgf_debug_show_fps(0, 12, 10, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true);
     wgf_app_enable_autopilot(); /* its frames.autopilot flies it (tools/bench/measure_frames.py) */
     wgf_app_enable_shadows();
     wgf_app_run(init, NULL, frame, NULL, NULL);

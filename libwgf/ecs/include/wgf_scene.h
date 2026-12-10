@@ -22,7 +22,7 @@ extern "C" {
  *
  * A scene is built in code, by these calls, or made from a scene file that describes it
  * (wgf_scene_create_from_file): its layers, their cameras and lights, their actors, and its own
- * settings. A scene file without layers is content for a scene built in code, instantiated under
+ * settings. A scene file without layers is content for a scene built in code, spawned under
  * its layers (wgf_scene_file.h).
  *
  * Where a scene is on the stage's stack decides whether it runs and is drawn (wgf_stage.h):

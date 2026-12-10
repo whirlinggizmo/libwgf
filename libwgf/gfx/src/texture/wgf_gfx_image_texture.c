@@ -24,7 +24,7 @@ wgf_image_t wgf_gfx_priv_image_create_from_read(wgf_texture_read_t read)
     }
     image = wgf_gfx_priv_image_add(wgf_texture_read_get_width(read), wgf_texture_read_get_height(read), &pixels,
                                    "wgf_image_create_from_read");
-    if (image != 0) memcpy(pixels, data, (size_t)wgf_texture_read_get_size(read));
+    if (image != 0) memcpy(pixels, data, (size_t)wgf_texture_read_get_data_size(read));
     return image;
 }
 
@@ -37,7 +37,7 @@ wgf_texture_t wgf_gfx_priv_texture_create_from_image(wgf_image_t image)
         return 0;
     }
     texture = wgf_gfx_priv_texture_create_blank(wgf_image_get_width(image), wgf_image_get_height(image));
-    if (texture != 0 && !wgf_texture_write(texture, data, wgf_image_get_size(image))) {
+    if (texture != 0 && !wgf_texture_write(texture, data, wgf_image_get_data_size(image))) {
         wgf_log_error("wgf_texture_create_from_image: the texture didn't accept its pixels");
         wgf_core_priv_resource_release(texture);
         return 0;
@@ -52,7 +52,7 @@ bool wgf_texture_write_image(wgf_texture_t texture, wgf_image_t image)
         wgf_image_get_height(image) != wgf_texture_get_height(texture)) {
         return false;
     }
-    return wgf_texture_write(texture, data, wgf_image_get_size(image));
+    return wgf_texture_write(texture, data, wgf_image_get_data_size(image));
 }
 
 /* ---- the application's creates: each its private function's result, its reference the

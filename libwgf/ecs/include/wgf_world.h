@@ -94,7 +94,7 @@ WGF_API wgf_actor_t wgf_world_get_listener(void);
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
  *   or a behavior, and its parent doesn't have any.
  * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
- *   actors under it, as they are now. Loading the text as a scene file and instantiating it creates
+ *   actors under it, as they are now. Loading the text as a scene file and spawning it creates
  *   the same actors again.
  * - An actor under a glTF file's model is written with the file's root, as its `model path=`
  *   block.

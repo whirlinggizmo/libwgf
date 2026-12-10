@@ -78,7 +78,7 @@ int main(void)
     for (i = 0; i < 3; i++) {
         sprites[i] = wgf_sprite_create(sheet);
         wgf_sprite_set_size(sprites[i], 0.5f, 0.5f);
-        wgf_sprite_set_source(sprites[i], 16.0f * (float)i, 0, 16, 16); /* a region each */
+        wgf_sprite_set_source_rect(sprites[i], 16.0f * (float)i, 0, 16, 16); /* a region each */
         wgf_sprite_set_alpha_mode(sprites[i], WGF_ALPHA_MODE_OPAQUE, 0.5f);
         wgf_actor_set_position(sprites[i], (float)i - 1.0f, 0, 0);
         wgf_actor_set_parent(sprites[i], layer);

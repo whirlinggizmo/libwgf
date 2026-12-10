@@ -299,7 +299,7 @@ wgf_actor_t wgf_layer3d_get_camera(wgf_actor_t layer)
     return actor_ptr->as.layer3d.camera;
 }
 
-wgf_actor_t wgf_layer3d_find(wgf_actor_t layer, const char *name)
+wgf_actor_t wgf_layer3d_find_actor(wgf_actor_t layer, const char *name)
 {
     if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER3D) return 0;
     return wgf_gfx_priv_actor_find_on_layer(layer, name);

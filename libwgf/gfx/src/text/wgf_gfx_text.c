@@ -198,16 +198,11 @@ bool wgf_text_set_spacing(wgf_actor_t text, float letter, float line)
     return true;
 }
 
-float wgf_text_get_letter_spacing(wgf_actor_t text)
+wgf_vec2_t wgf_text_get_spacing(wgf_actor_t text)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
-    return actor_ptr != NULL ? actor_ptr->as.text.letter_spacing : 0.0f;
-}
-
-float wgf_text_get_line_spacing(wgf_actor_t text)
-{
-    const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
-    return actor_ptr != NULL ? actor_ptr->as.text.line_spacing : 0.0f;
+    if (actor_ptr == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(actor_ptr->as.text.letter_spacing, actor_ptr->as.text.line_spacing);
 }
 
 bool wgf_text_set_facing(wgf_actor_t text, wgf_sprite_facing_t facing)

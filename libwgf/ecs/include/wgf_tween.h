@@ -5,7 +5,7 @@
 
 #include "wgf_actor.h"
 #include "wgf_api.h"
-#include "wgf_ease.h"
+#include "wgf_easing.h"
 #include "wgf_handle.h"
 
 #ifdef __cplusplus
@@ -16,7 +16,7 @@ extern "C" {
 typedef wgf_handle_t wgf_tween_t;
 
 /* Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * Tweens step on the tick clock (wgf_loop.h), so an autopilot's run is the same each time.
  *
@@ -36,7 +36,7 @@ typedef wgf_handle_t wgf_tween_t;
  * finite, an actor that isn't one, or no room for another tween. */
 WGF_API wgf_tween_t wgf_tween_create(float from, float to, float seconds, wgf_easing_t easing);
 WGF_API wgf_tween_t wgf_tween_move(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing);
-WGF_API wgf_tween_t wgf_tween_turn(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing);
+WGF_API wgf_tween_t wgf_tween_rotate(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing);
 WGF_API wgf_tween_t wgf_tween_scale(wgf_actor_t actor, float x, float y, float z, float seconds, wgf_easing_t easing);
 
 /* Lets go of a tween at once, leaving its value, or its actor, where it is. Doesn't do anything,

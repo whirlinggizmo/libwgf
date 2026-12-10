@@ -41,7 +41,12 @@ export function counted(layer) {
             continue;
         }
         const wrapped = {};
-        for (const [method, call] of Object.entries(group)) {
+        for (const [method, property] of Object.entries(Object.getOwnPropertyDescriptors(group))) {
+            if (property.get) {  // a constant that is a call (Rng.GLOBAL): read when the application reads it
+                Object.defineProperty(wrapped, method, { get: property.get, enumerable: true });
+                continue;
+            }
+            const call = property.value;
             const name = typeof call === "function" ? names.get(call) : undefined;
             wrapped[method] = name === undefined ? call : function (...args) {
                 counts.set(name, (counts.get(name) ?? 0) + 1);

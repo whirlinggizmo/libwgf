@@ -250,9 +250,16 @@ int main(void)
                fabsf(wgf_material_get_vec4(own, "base_color").y - 0.2158f) < 1e-3f &&
                near(wgf_material_get_vec4(own, "base_color").w, 0.2f),
            "a color: sRGB to linear, its alpha as it is");
+    expect(wgf_material_get_color(own, "base_color") == wgf_color_make(255, 128, 0, 51),
+           "a color read back as it was set");
     expect(wgf_material_set_vec3(own, "emissive", 2.0f, 0.5f, 0.0f) &&
                near(wgf_material_get_vec3(own, "emissive").x, 2.0f),
            "emissive past 1");
+    expect(wgf_color_get_red(wgf_material_get_color(own, "emissive")) == 255 &&
+               wgf_color_get_blue(wgf_material_get_color(own, "emissive")) == 0 &&
+               wgf_color_get_alpha(wgf_material_get_color(own, "emissive")) == 255 &&
+               wgf_material_get_color(own, "metallic") == 0 && wgf_material_get_color(own, "nope") == 0,
+           "a vec3 read as a color: clamped, opaque; a float or no parameter: 0");
     expect(!wgf_material_set_float(own, "emissive", 1.0f) && !wgf_material_set_float(own, "shininess", 1.0f) &&
                wgf_material_get_float(own, "shininess") == 0.0f,
            "the wrong kind, or no such name: refused (logged), and 0");

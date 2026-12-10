@@ -15,7 +15,7 @@
 #include "wgf_loop.h"
 #include "wgf_mouse.h"
 #include "wgf_probe.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_touch.h"
 
 /* Autopilot runs, headless, through wgf_app_run as an application runs: an autopilot's inputs
@@ -57,8 +57,8 @@ typedef struct run_t {
 static void on_init(void *user)
 {
     run_t *run = user;
-    run->seed = wgf_random_get_seed();
-    run->first_random = wgf_random_get_float();
+    run->seed = wgf_rng_get_seed(WGF_RNG_GLOBAL);
+    run->first_random = wgf_rng_next_float(WGF_RNG_GLOBAL);
     run->deltas_exact = 1;
 }
 

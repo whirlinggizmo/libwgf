@@ -64,7 +64,7 @@ static void frame(void *user)
     {
         const char *title = "measured and centered";
         const wgf_vec2_t measured = wgf_font_measure(fnt, title, size * 2);
-        const float width = (float)wgf_window_get_width();
+        const float width = wgf_window_get_size().x;
         wgf_draw_rectangle((width - measured.x) * 0.5f - 4, 176, measured.x + 8, measured.y + 8,
                            wgf_color_make(60, 60, 90, 255));
         wgf_draw_text(fnt, title, (width - measured.x) * 0.5f, 180, size * 2, WGF_COLOR_WHITE);

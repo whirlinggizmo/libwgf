@@ -87,7 +87,7 @@ static void settle_reload(wgf_image_t image)
 static uint32_t hash_of(wgf_image_t image)
 {
     const unsigned char *data = wgf_image_get_data(image);
-    const int size = wgf_image_get_size(image);
+    const int size = wgf_image_get_data_size(image);
     uint32_t h = 2166136261u;
     int i;
     for (i = 0; i < size; i++) h = (h ^ data[i]) * 16777619u;
@@ -141,7 +141,7 @@ static void generated(void)
     image = wgf_image_create_color(3, 2, red);
     expect(image != 0 && wgf_resource_get_status(image) == WGF_RESOURCE_STATUS_READY, "a color: READY at once");
     expect(strcmp(wgf_handle_get_kind_name(image), "gfx.image") == 0, "a handle of kind gfx.image");
-    expect(wgf_image_get_width(image) == 3 && wgf_image_get_height(image) == 2 && wgf_image_get_size(image) == 24,
+    expect(wgf_image_get_width(image) == 3 && wgf_image_get_height(image) == 2 && wgf_image_get_data_size(image) == 24,
            "its size, 4 bytes a pixel");
     expect(row_is(image, 0, red) && row_is(image, 1, red), "every pixel the color");
     expect(memcmp(wgf_image_get_data(image), "\xFF\x00\x00\xFF", 4) == 0, "its bytes RGBA");
@@ -292,7 +292,7 @@ static void pixels(void)
     expect(wgf_image_get_pixel(image, 4, 0) == 0 && wgf_image_get_pixel(image, 0, -1) == 0 &&
                wgf_image_get_pixel(0, 0, 0) == 0,
            "read outside it: 0");
-    expect(wgf_image_get_width(0) == 0 && wgf_image_get_size(12345) == 0 && wgf_image_get_data(0) == NULL,
+    expect(wgf_image_get_width(0) == 0 && wgf_image_get_data_size(12345) == 0 && wgf_image_get_data(0) == NULL,
            "getters of what isn't an image: 0");
     wgf_resource_release(image);
 }
@@ -346,7 +346,7 @@ static void files(void)
     if (wait_task(task) == WGF_FS_TASK_STATUS_DONE) {
         int w = 0, h = 0, comp = 0;
         unsigned char *decoded =
-            stbi_load_from_memory(wgf_fs_task_get_data(task), wgf_fs_task_get_size(task), &w, &h, &comp, 4);
+            stbi_load_from_memory(wgf_fs_task_get_data(task), wgf_fs_task_get_data_size(task), &w, &h, &comp, 4);
         expect(decoded != NULL && w == 5 && h == 3 && memcmp(decoded, wgf_image_get_data(made), 5 * 3 * 4) == 0,
                "stb_image reads the same pixels back");
         stbi_image_free(decoded);
@@ -356,7 +356,7 @@ static void files(void)
     wgf_fs_task_destroy(task);
     saved = wgf_image_create("image-test/made.png");
     settle(&saved, 1);
-    expect(wgf_image_get_size(saved) == 5 * 3 * 4 &&
+    expect(wgf_image_get_data_size(saved) == 5 * 3 * 4 &&
                memcmp(wgf_image_get_data(saved), wgf_image_get_data(made), 60) == 0,
            "and an image loaded from it the same");
 

@@ -44,10 +44,10 @@ WGF_API wgf_bounds_mode_t wgf_bounds_get_mode(wgf_actor_t actor);
  *
  * The visible area (wgf_presentation.h) is read each tick. An actor that wraps at the screen's
  * edge then wraps at the window's edge, whatever its size. A scene file sets this with
- * `bounds visible=true`. get_rect returns the rectangle as it is now. Setting a rectangle
+ * `bounds visible_area=true`. get_rect returns the rectangle as it is now. Setting a rectangle
  * turns this off. */
-WGF_API bool wgf_bounds_set_visible(wgf_actor_t actor, bool visible);
-WGF_API bool wgf_bounds_is_visible(wgf_actor_t actor);
+WGF_API bool wgf_bounds_set_visible_area(wgf_actor_t actor, bool visible);
+WGF_API bool wgf_bounds_is_visible_area(wgf_actor_t actor);
 
 /* Sets or gets the margin: how far past the rectangle's edge the actor may go first
  * (default: 0). With a margin, a rock wraps only once it is wholly off the screen. It is

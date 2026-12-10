@@ -53,8 +53,8 @@ extern "C" {
  * - The pointer activates the widget it is pressed and released over, and assigns it the focus.
  * - A focus moved by keys or pads is drawn. One assigned by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
- *   never focused.
+ * - A widget that isn't enabled (wgf_ui_set_enabled) is drawn disabled, doesn't answer anything,
+ *   and is never focused.
  *
  * The UI reports when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
@@ -409,12 +409,13 @@ WGF_API int wgf_ui_combo(const char *id, const char *labels, int selected);
  * Also returns false for no id, or a handle that isn't a texture. */
 WGF_API bool wgf_ui_tile(const char *id, wgf_texture_t picture, const char *text);
 
-/* Sets or gets whether the widgets given after it, until it is changed, are disabled.
+/* Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+ * true).
  *
- * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
- * focused. Each UI begins without a disabled widget. Returns false without a UI begun. */
-WGF_API bool wgf_ui_set_disabled(bool disabled);
-WGF_API bool wgf_ui_is_disabled(void);
+ * A widget that isn't enabled is drawn in its disabled state, doesn't answer anything, and is
+ * never focused. Each UI begins enabled. Returns false without a UI begun. */
+WGF_API bool wgf_ui_set_enabled(bool enabled);
+WGF_API bool wgf_ui_is_enabled(void);
 
 /* Returns whether the widget given just before it was activated this frame.
  *
@@ -772,7 +773,7 @@ typedef enum wgf_ui_patch_t {
 WGF_API bool wgf_ui_set_skin(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state, wgf_texture_t texture,
                              float source_x, float source_y, float source_width, float source_height);
 WGF_API wgf_texture_t wgf_ui_get_skin(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state);
-WGF_API wgf_vec4_t wgf_ui_get_skin_source(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state);
+WGF_API wgf_vec4_t wgf_ui_get_skin_source_rect(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state);
 WGF_API bool wgf_ui_set_skin_borders(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state, float left,
                                      float top, float right, float bottom);
 WGF_API wgf_vec4_t wgf_ui_get_skin_borders(wgf_ui_widget_t widget, wgf_ui_part_t part, wgf_ui_state_t state);

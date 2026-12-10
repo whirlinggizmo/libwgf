@@ -31,7 +31,7 @@
  * where quitting means anything.
  *
  * wgrender's fetch example, done for the size table. Its differences:
- *   - Whether a host answers is queried with wgf_asset_ping_host (natively a HEAD of the
+ *   - Whether a host answers is queried with wgf_asset_ping (natively a HEAD of the
  *     host, any answer counting), not with a curl call in init: the query is libwgf's.
  *   - The downloads are libwgf's, where wgrender's example ran curl for each.
  *   - The web is distinguished from the desktop by wgf_asset_set_fetching refusing there, not by
@@ -44,7 +44,7 @@
  *   - The buttons are libwgf's UI, in a row where wgrender's widgets were; Fetch asset
  *     is ignored while a fetch is under way rather than drawn disabled, which libwgf's
  *     UI doesn't have a call for.
- *   - The FPS counter is libwgf's overlay (wgf_debug_show_fps), as wgrender-c's is
+ *   - The FPS counter is libwgf's overlay (wgf_debug_set_fps_visible), as wgrender-c's is
  *     wgr_debug_enable_fps, with the frame's cost in milliseconds beside the rate.
  *   - Text is ASCII ("--" for the em dash): the built-in font is not known to have it. */
 
@@ -104,7 +104,7 @@ static void init(void *user)
     if (wanted != NULL && wanted[0] == '\0') wanted = NULL;
     if (wanted != NULL && wgf_asset_set_fetching(true)) { /* natively, requested: libwgf downloads */
         snprintf(host, sizeof host, "%s", wanted[0] == '-' ? DEFAULT_HOST : wanted);
-        ping = wgf_asset_ping_host(host, 2000);
+        ping = wgf_asset_ping(host, 2000);
         source = ASKING;
         snprintf(state, sizeof state, "querying %s...", host);
     } else if (wanted != NULL || !wgf_asset_set_fetching(true)) { /* the web: the browser fetches, beside the page */
@@ -198,7 +198,7 @@ int main(void)
 {
     wgf_window_set_title("libwgf fetch");
     wgf_window_set_size(1024, 640);
-    wgf_debug_show_fps(0, 12, 10, 16, WGF_COLOR_LIME); /* wgrender-c's enable_fps */
+    wgf_debug_set_fps_visible(true); /* wgrender-c's enable_fps */
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

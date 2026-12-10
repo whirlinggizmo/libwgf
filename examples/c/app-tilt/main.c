@@ -48,7 +48,7 @@ static void init(void *user)
 {
     (void)user;
     wgf_render_set_clear_color(wgf_color_make(16, 20, 28, 255));
-    wgf_tilt_request();
+    wgf_tilt_request(true);
 }
 
 static void frame(void *user)

@@ -213,7 +213,7 @@ actor
   transform position=15,0,76 rotation=0,-1.570796,0 scale=10,10,10
 end
 actor board_0_50
-  sprite texture="signs/signs.png" source=0,64,128,64 size=1.6,0.8 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=1.6,0.8 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,46 rotation=0,3.141593,0
 end
 actor board_0_50/text
@@ -221,7 +221,7 @@ actor board_0_50/text
   transform position=0,0,0.03 rotation=0,0,0
 end
 actor sponsor_0
-  sprite texture="signs/signs.png" source=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,8 rotation=0,1.570796,0
 end
 actor sponsor_0/text
@@ -229,7 +229,7 @@ actor sponsor_0/text
   transform position=0,0,0.03 rotation=0,0,0
 end
 actor sponsor_1
-  sprite texture="signs/signs.png" source=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,24 rotation=0,1.570796,0
 end
 actor sponsor_1/text
@@ -237,7 +237,7 @@ actor sponsor_1/text
   transform position=0,0,0.03 rotation=0,0,0
 end
 actor sponsor_2
-  sprite texture="signs/signs.png" source=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,40 rotation=0,1.570796,0
 end
 actor sponsor_2/text
@@ -245,7 +245,7 @@ actor sponsor_2/text
   transform position=0,0,0.03 rotation=0,0,0
 end
 actor sponsor_3
-  sprite texture="signs/signs.png" source=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,56 rotation=0,1.570796,0
 end
 actor sponsor_3/text
@@ -253,7 +253,7 @@ actor sponsor_3/text
   transform position=0,0,0.03 rotation=0,0,0
 end
 actor sponsor_4
-  sprite texture="signs/signs.png" source=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,72 rotation=0,1.570796,0
 end
 actor sponsor_4/text
@@ -261,7 +261,7 @@ actor sponsor_4/text
   transform position=0,0,0.03 rotation=0,0,0
 end
 actor sponsor_5
-  sprite texture="signs/signs.png" source=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=7,1.2 alpha=mask cutoff=0.5 facing=free
   transform position=-12.6,1.3,88 rotation=0,1.570796,0
 end
 actor sponsor_5/text
@@ -273,7 +273,7 @@ actor gantry_name
   transform position=0,7.3,30.3 rotation=0,3.141593,0
 end
 actor gantry_board
-  sprite texture="signs/signs.png" source=0,64,128,64 size=6,1.5 alpha=mask cutoff=0.5 facing=free tint=#202020
+  sprite texture="signs/signs.png" source_rect=0,64,128,64 size=6,1.5 alpha=mask cutoff=0.5 facing=free tint=#202020
   transform position=0,5.7,30.3 rotation=0,3.141593,0
 end
 actor gantry_board/lap

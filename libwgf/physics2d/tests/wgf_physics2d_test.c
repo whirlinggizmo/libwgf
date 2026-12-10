@@ -113,7 +113,7 @@ static const char *ramp =
     "wgf-scene 2\n"
     "actor ramp\n"
     "  transform position=40,0,0\n"
-    "  body2d type=static shape=chain points=-4,0,0,1,4,1 friction=0.3 layer=2 mask=3\n"
+    "  body2d type=static shape=chain points=-4,0,0,1,4,1 friction=0.3 collision_layer=2 collision_mask=3\n"
     "end\n"
     "actor hinge\n"
     "  transform position=60,-20,0\n"
@@ -175,11 +175,11 @@ int main(void)
     expect(wgf_body2d_get_type(ball) == WGF_BODY2D_TYPE_DYNAMIC &&
                wgf_body2d_get_shape(ball) == WGF_BODY2D_SHAPE_CIRCLE &&
                wgf_body2d_get_size(ball).x == 0.5f && wgf_body2d_get_friction(ball) == 0.6f &&
-               wgf_body2d_get_mask(ball) == 0x7FFF && wgf_body2d_get_layer(ball) == 1 &&
+               wgf_body2d_get_collision_mask(ball) == 0x7FFF && wgf_body2d_get_collision_layer(ball) == 1 &&
                wgf_body2d_get_gravity_scale(ball) == 1.0f && !wgf_body2d_is_fixed_rotation(ball) &&
                !wgf_body2d_is_bullet(ball) && wgf_body2d_get_rolling_resistance(ball) == 0.0f,
            "its settings, its defaults");
-    expect(!wgf_body2d_set_layer(ball, 0) && !wgf_body2d_set_mask(ball, 0x8000) &&
+    expect(!wgf_body2d_set_collision_layer(ball, 0) && !wgf_body2d_set_collision_mask(ball, 0x8000) &&
                !wgf_body2d_set_type(ball, (wgf_body2d_type_t)9) && !wgf_body2d_set_mass(ball, -1.0f) &&
                !wgf_body2d_set_shape(ball, (wgf_body2d_shape_t)7, 1, 1),
            "a layer, a mask, a type, a mass, a shape that isn't one: refused");
@@ -212,11 +212,11 @@ int main(void)
 
     /* a sensor, telling both */
     gate = body(layer, -6, -2, WGF_BODY2D_TYPE_SENSOR, WGF_BODY2D_SHAPE_BOX, 2, 1);
-    wgf_body2d_set_layer(gate, 8);
+    wgf_body2d_set_collision_layer(gate, 8);
     wgf_world_pop_events(NULL, 0);
     step(1);
     wgf_actor_set_position(ball, -6, -4, 0);
-    wgf_body2d_set_layer(ball, 2);
+    wgf_body2d_set_collision_layer(ball, 2);
     expect(wait_for(WGF_WORLD_EVENT_TRIGGER_ENTER, gate, ball, 90) && told(WGF_WORLD_EVENT_TRIGGER_ENTER, ball, gate),
            "a ball falling into a sensor: both notified");
     for (i = 0; i < event_count; i++) {
@@ -231,8 +231,8 @@ int main(void)
         int pass;
         for (pass = 0; pass < 3; pass++) { /* the gate's mask alone, the ball's alone, neither */
             bool entered;
-            wgf_body2d_set_mask(gate, pass == 0 ? 2 : 1);
-            wgf_body2d_set_mask(ball, pass == 1 ? 8 : 1);
+            wgf_body2d_set_collision_mask(gate, pass == 0 ? 2 : 1);
+            wgf_body2d_set_collision_mask(ball, pass == 1 ? 8 : 1);
             wgf_actor_set_position(ball, -6, -4, 0);
             wgf_body2d_set_velocity(ball, 0, 0);
             wgf_world_pop_events(NULL, 0);
@@ -242,7 +242,7 @@ int main(void)
                                                       : "neither mask has the other's layer: they don't meet");
             wait_for(WGF_WORLD_EVENT_TRIGGER_EXIT, gate, ball, 120);
         }
-        wgf_body2d_set_mask(ball, 0x7FFF);
+        wgf_body2d_set_collision_mask(ball, 0x7FFF);
     }
 
     /* contacts: a ball landing on the floor, reported to both, and lifted off */
@@ -347,14 +347,14 @@ int main(void)
                wgf_time_get_seconds() - began < 30.0) {
             wgf_core_priv_update();
         }
-        expect(wgf_scene_file_instantiate(scene_file, layer) == 4,
+        expect(wgf_scene_file_spawn(scene_file, layer) == 4,
                "a scene file's ramp, flap and its hinge, and crate");
-        ramp_actor = wgf_layer2d_find(layer, "ramp");
-        scene_crate = wgf_layer2d_find(layer, "crate");
+        ramp_actor = wgf_layer2d_find_actor(layer, "ramp");
+        scene_crate = wgf_layer2d_find_actor(layer, "crate");
         expect(wgf_body2d_get_type(ramp_actor) == WGF_BODY2D_TYPE_STATIC &&
                    wgf_body2d_get_shape(ramp_actor) == WGF_BODY2D_SHAPE_CHAIN &&
                    wgf_body2d_get_points(ramp_actor, points, 8) == 6 && points[3] == 1.0f &&
-                   wgf_body2d_get_layer(ramp_actor) == 2 && wgf_body2d_get_mask(ramp_actor) == 3 &&
+                   wgf_body2d_get_collision_layer(ramp_actor) == 2 && wgf_body2d_get_collision_mask(ramp_actor) == 3 &&
                    fabsf(wgf_body2d_get_friction(ramp_actor) - 0.3f) < 1e-6f,
                "a chain from a scene file line");
         expect(wgf_body2d_get_shape(scene_crate) == WGF_BODY2D_SHAPE_POLYGON &&
@@ -365,21 +365,22 @@ int main(void)
                    wgf_body2d_is_bullet(scene_crate),
                "a polygon from a scene file line, every key");
         step(2);
-        expect(wgf_joint2d_get_target(wgf_layer2d_find(layer, "flap")) == wgf_layer2d_find(layer, "hinge") &&
-                   wgf_joint2d_get_limits(wgf_layer2d_find(layer, "flap")).y == 0.5f,
+        expect(wgf_joint2d_get_target(wgf_layer2d_find_actor(layer, "flap")) == wgf_layer2d_find_actor(layer,
+               "hinge") &&
+                   wgf_joint2d_get_limits(wgf_layer2d_find_actor(layer, "flap")).y == 0.5f,
                "a joint from a scene file line, its target found by name");
         dump = wgf_world_dump();
         if (getenv("WGF_TEST_SHOW")) printf("%s", dump);
         expect(strstr(dump, "body2d type=static shape=chain points=-4,0,0,1,4,1 mass=0 friction=0.300000012") != NULL &&
-                   strstr(dump, "layer=2 mask=3") != NULL &&
+                   strstr(dump, "collision_layer=2 collision_mask=3") != NULL &&
                    strstr(dump, "rolling_resistance=0.5 gravity_scale=2 fixed_rotation=true bullet=true") != NULL &&
                    strstr(dump, "joint2d type=revolute target=hinge anchor=-1,0 limits=-0.5,0.5 limited=true "
                                 "spring=2,0.5 break_force=1000") != NULL,
                "the dump writes them back");
         wgf_actor_destroy(ramp_actor, WGF_ACTOR_DESTROY_CHILDREN);
         wgf_actor_destroy(scene_crate, WGF_ACTOR_DESTROY_CHILDREN);
-        wgf_actor_destroy(wgf_layer2d_find(layer, "flap"), WGF_ACTOR_DESTROY_CHILDREN);
-        wgf_actor_destroy(wgf_layer2d_find(layer, "hinge"), WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(wgf_layer2d_find_actor(layer, "flap"), WGF_ACTOR_DESTROY_CHILDREN);
+        wgf_actor_destroy(wgf_layer2d_find_actor(layer, "hinge"), WGF_ACTOR_DESTROY_CHILDREN);
     }
 
     /* a body destroyed while it touches: the contact ended to the other */
@@ -720,9 +721,10 @@ int main(void)
         /* through a sensor, which reports it, and a wall of a layer it doesn't meet */
         goal = body(level, 492, -1, WGF_BODY2D_TYPE_SENSOR, WGF_BODY2D_SHAPE_BOX, 2, 2);
         ghost = body(level, 496, -1, WGF_BODY2D_TYPE_STATIC, WGF_BODY2D_SHAPE_BOX, 1, 2);
-        wgf_body2d_set_layer(ghost, 4);
-        wgf_body2d_set_mask(ghost, 4);
-        expect(wgf_body2d_set_mask(hero, 0x7FFF & ~4) && wgf_body2d_set_layer(hero, 2), "its layer and mask");
+        wgf_body2d_set_collision_layer(ghost, 4);
+        wgf_body2d_set_collision_mask(ghost, 4);
+        expect(wgf_body2d_set_collision_mask(hero, 0x7FFF & ~4) &&
+               wgf_body2d_set_collision_layer(hero, 2), "its layer and mask");
         wgf_actor_set_position(hero, 488, -0.9f, 0);
         wgf_body2d_set_velocity(hero, 4, 0);
         wgf_world_pop_events(NULL, 0);

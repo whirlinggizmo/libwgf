@@ -50,12 +50,12 @@ int main(void)
     shape = wgf_shape2d_create();
     wgf_actor_set_parent(shape, layer);
 
-    expect(wgf_actor_get_kind(shape) == WGF_ACTOR_KIND_SHAPE2D && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_NONE,
+    expect(wgf_actor_get_kind(shape) == WGF_ACTOR_KIND_SHAPE2D && wgf_shape2d_get_shape(shape) == WGF_SHAPE2D_KIND_NONE,
            "a shape of no kind yet");
     expect(wgf_shape2d_get_color(shape) == 0xFFFFFFFFu && wgf_shape2d_get_outline(shape) == 0.0f, "white, filled");
     expect(drawn(layer) == 0, "which doesn't draw anything");
 
-    expect(wgf_shape2d_set_rectangle(shape, 40, 20) && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_RECTANGLE &&
+    expect(wgf_shape2d_set_rectangle(shape, 40, 20) && wgf_shape2d_get_shape(shape) == WGF_SHAPE2D_KIND_RECTANGLE &&
                wgf_shape2d_get_size(shape).x == 40 && wgf_shape2d_get_size(shape).y == 20,
            "a rectangle");
     expect(wgf_shape2d_get_pivot(shape).x == 0.5f && wgf_shape2d_get_pivot(shape).y == 0.5f,
@@ -73,7 +73,7 @@ int main(void)
                drawn(layer) == 6 && !wgf_shape2d_set_corner_radius(layer, 3),
            "a corner radius below 0 is clamped to square; a layer refused");
 
-    expect(wgf_shape2d_set_circle(shape, 10) && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_CIRCLE &&
+    expect(wgf_shape2d_set_circle(shape, 10) && wgf_shape2d_get_shape(shape) == WGF_SHAPE2D_KIND_CIRCLE &&
                wgf_shape2d_get_radius(shape) == 10 && wgf_shape2d_get_size(shape).x == 0,
            "a circle, and the rectangle's size gone");
     expect(wgf_shape2d_get_pivot(shape).x == 0.5f, "its own origin: its center");
@@ -87,12 +87,12 @@ int main(void)
     }
     expect(!wgf_shape2d_set_circle(shape, -1), "a negative radius is refused");
 
-    expect(wgf_shape2d_set_line(shape, 1, 2, 30, 40) && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_LINE &&
+    expect(wgf_shape2d_set_line(shape, 1, 2, 30, 40) && wgf_shape2d_get_shape(shape) == WGF_SHAPE2D_KIND_LINE &&
                wgf_shape2d_get_line_start(shape).y == 2 && wgf_shape2d_get_line_end(shape).x == 30,
            "a line");
     expect(drawn(layer) == 6, "a line: two triangles");
 
-    expect(wgf_shape2d_set_polygon(shape, rock, 10) && wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_POLYGON &&
+    expect(wgf_shape2d_set_polygon(shape, rock, 10) && wgf_shape2d_get_shape(shape) == WGF_SHAPE2D_KIND_POLYGON &&
                wgf_shape2d_get_point_count(shape) == 5,
            "a polygon of five points");
     expect(wgf_shape2d_get_points(shape, out, 10) == 10 && out[0] == 0 && out[1] == -20 && out[9] == -6,
@@ -116,13 +116,13 @@ int main(void)
 
     {
         const wgf_actor_t plain = wgf_actor_create();
-        expect(!wgf_shape2d_set_circle(plain, 1) && wgf_shape2d_get_kind(plain) == WGF_SHAPE2D_KIND_NONE &&
+        expect(!wgf_shape2d_set_circle(plain, 1) && wgf_shape2d_get_shape(plain) == WGF_SHAPE2D_KIND_NONE &&
                    !wgf_shape2d_set_color(12345, 0) && wgf_shape2d_get_radius(12345) == 0,
                "every call refuses an actor that isn't a shape");
         wgf_actor_destroy(plain, WGF_ACTOR_DESTROY_CHILDREN);
     }
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_shape2d_get_kind(shape) == WGF_SHAPE2D_KIND_NONE, "gone with its layer");
+    expect(wgf_shape2d_get_shape(shape) == WGF_SHAPE2D_KIND_NONE, "gone with its layer");
     wgf_gfx_priv_stop();
     wgf_core_priv_shutdown();
     return failures == 0 ? 0 : 1;

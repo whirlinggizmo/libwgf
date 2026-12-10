@@ -80,8 +80,8 @@ bool wgf_ui_priv_rml_set_number(int slot, float value);
 bool wgf_ui_priv_rml_is_checkable(int slot);
 bool wgf_ui_priv_rml_is_checked(int slot);
 bool wgf_ui_priv_rml_set_checked(int slot, bool checked);
-bool wgf_ui_priv_rml_is_disabled(int slot);
-bool wgf_ui_priv_rml_set_disabled(int slot, bool disabled);
+bool wgf_ui_priv_rml_is_enabled(int slot);
+bool wgf_ui_priv_rml_set_enabled(int slot, bool enabled);
 /* Its border box, in the context's pixels, for tests. */
 bool wgf_ui_priv_rml_element_box(int slot, float *x, float *y, float *width, float *height);
 

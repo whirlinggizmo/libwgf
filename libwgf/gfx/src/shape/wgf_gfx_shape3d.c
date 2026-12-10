@@ -45,7 +45,7 @@ wgf_actor_t wgf_shape3d_create(void)
     return shape;
 }
 
-wgf_shape3d_kind_t wgf_shape3d_get_kind(wgf_actor_t shape)
+wgf_shape3d_kind_t wgf_shape3d_get_shape(wgf_actor_t shape)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = shape_of(shape);
     return actor_ptr != NULL ? (wgf_shape3d_kind_t)actor_ptr->as.shape3d.kind : WGF_SHAPE3D_KIND_NONE;

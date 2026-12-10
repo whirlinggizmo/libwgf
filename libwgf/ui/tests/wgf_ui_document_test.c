@@ -401,9 +401,10 @@ static void ready(void)
     expect(!wgf_element_is_checked(sound) && wgf_element_set_checked(sound, true) && wgf_element_is_checked(sound) &&
                wgf_element_set_checked(sound, false),
            "a checkbox checked");
-    expect(wgf_element_set_disabled(quit, true) == false && wgf_element_set_disabled(name, true) &&
-               wgf_element_is_disabled(name) && wgf_element_set_disabled(name, false) && !wgf_element_is_disabled(name),
-           "a form control disabled; a button isn't one");
+    expect(wgf_element_set_enabled(quit, false) == false && !wgf_element_is_enabled(quit) &&
+               wgf_element_is_enabled(name) && wgf_element_set_enabled(name, false) && !wgf_element_is_enabled(name) &&
+               wgf_element_set_enabled(name, true) && wgf_element_is_enabled(name),
+           "a form control enabled by default, disabled, and enabled again; a button isn't one");
     expect(!wgf_element_set_value(play, "x") && strcmp(wgf_element_get_value(play), "") == 0 &&
                !wgf_element_set_checked(volume, true) && !wgf_element_is_checked(play) &&
                wgf_element_get_number(play) == 0 && !wgf_element_set_number(volume, NAN),

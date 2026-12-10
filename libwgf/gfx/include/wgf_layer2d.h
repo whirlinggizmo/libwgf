@@ -91,7 +91,7 @@ WGF_API wgf_actor_t wgf_layer2d_pick(wgf_actor_t layer, float x, float y, float 
  * - `layer` isn't a 2D layer.
  * - Two of its actors share the name (warned). Find it by its path from an actor above it
  *   instead (see wgf_actor_find). */
-WGF_API wgf_actor_t wgf_layer2d_find(wgf_actor_t layer, const char *name);
+WGF_API wgf_actor_t wgf_layer2d_find_actor(wgf_actor_t layer, const char *name);
 
 #ifdef __cplusplus
 }

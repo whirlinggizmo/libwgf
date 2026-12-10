@@ -91,10 +91,6 @@ WGF_API wgf_vec3_t wgf_follow_get_orbit(wgf_actor_t camera);
 WGF_API bool wgf_follow_shake(wgf_actor_t camera, float amount);
 WGF_API float wgf_follow_get_trauma(wgf_actor_t camera);
 
-/* Puts the point on the target at once, and the camera with it, as for a respawn or a new
- * level. */
-WGF_API bool wgf_follow_snap(wgf_actor_t camera);
-
 #ifdef __cplusplus
 }
 #endif

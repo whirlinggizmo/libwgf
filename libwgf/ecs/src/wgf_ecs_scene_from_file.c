@@ -17,7 +17,7 @@
 /* Scenes made from files (wgf_scene.h, wgf_scene_create_from_file): each scene with its file,
  * built once the file is READY (at once, or on a later frame, a change to it waiting), and the
  * file released as the scene is destroyed. A file of its own: it passes the scene file its side,
- * which creates layers, and the scenes its own, so an application that instantiates scene files
+ * which creates layers, and the scenes its own, so an application that spawns scene files
  * without it doesn't link scenes or layers through them. */
 
 typedef struct made_t {

@@ -170,8 +170,8 @@ WGF_API wgf_vec2_t wgf_voice_get_range(wgf_voice_t voice);
  *
  * Setting returns false for a non-finite position, for any position while the sound isn't
  * READY, and for any on a pushed voice. Getting returns 0 for a handle that isn't a voice. */
-WGF_API bool wgf_voice_set_position(wgf_voice_t voice, float seconds);
-WGF_API float wgf_voice_get_position(wgf_voice_t voice);
+WGF_API bool wgf_voice_set_playback_position(wgf_voice_t voice, float seconds);
+WGF_API float wgf_voice_get_playback_position(wgf_voice_t voice);
 
 /* Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
  * sound. Pass "" for the whole sound again.

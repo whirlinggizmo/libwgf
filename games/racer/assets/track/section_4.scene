@@ -341,19 +341,19 @@ actor
   transform position=207,0,-8.9381 rotation=0,-1.570796,0 scale=6,6,6
 end
 actor chevron_4_0
-  sprite texture="signs/signs.png" source=0,0,128,64 size=3,1.5 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,0,128,64 size=3,1.5 alpha=mask cutoff=0.5 facing=free
   transform position=200.9745,1.4,-35.1901 rotation=0,-0.270049,0
 end
 actor chevron_4_1
-  sprite texture="signs/signs.png" source=0,0,128,64 size=3,1.5 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,0,128,64 size=3,1.5 alpha=mask cutoff=0.5 facing=free
   transform position=189.6355,1.4,-52.7468 rotation=0,0.129951,0
 end
 actor chevron_4_2
-  sprite texture="signs/signs.png" source=0,0,128,64 size=3,1.5 alpha=mask cutoff=0.5 facing=free
+  sprite texture="signs/signs.png" source_rect=0,0,128,64 size=3,1.5 alpha=mask cutoff=0.5 facing=free
   transform position=174.7533,1.4,-63.4241 rotation=0,0.479951,0
 end
 actor turn_4
-  sprite texture="signs/signs.png" source=128,64,64,64 size=2.2,2.2 alpha=mask cutoff=0.5 facing=camera-y
+  sprite texture="signs/signs.png" source_rect=128,64,64,64 size=2.2,2.2 alpha=mask cutoff=0.5 facing=camera-y
   transform position=170.6031,3.5,-34.1638 rotation=0,0,0
 end
 actor turn_4/text

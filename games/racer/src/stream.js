@@ -44,10 +44,10 @@ export const Stream = {
     /** Request the start's files: the loading screen's bar is their progress. */
     begin(on) {
         layer = on;
-        Stream.loading = Asset.groupCreate();
-        for (const path of START_FILES) Asset.groupAdd(Stream.loading, Asset.ensure(path, null, 0));
+        Stream.loading = Asset.createGroup();
+        for (const path of START_FILES) Asset.addToGroup(Stream.loading, Asset.ensure(path, null, 0));
         for (let n = 0; n < FIRST; n++) {
-            for (const path of TrackData.sectionFiles[n]) Asset.groupAdd(Stream.loading, Asset.ensure(path, null, 0));
+            for (const path of TrackData.sectionFiles[n]) Asset.addToGroup(Stream.loading, Asset.ensure(path, null, 0));
             status[n] = FETCHING;
         }
         publish();
@@ -111,7 +111,7 @@ export const Stream = {
                     busy = true;
                     const s = Resource.getStatus(sceneFiles[n]);
                     if (s === ResourceStatus.READY) {
-                        SceneFile.instantiate(sceneFiles[n], layer);
+                        SceneFile.spawn(sceneFiles[n], layer);
                         status[n] = PLACED;
                     } else if (s === ResourceStatus.FAILED) {
                         status[n] = READY; // nothing to wait for: the collision is whole without it
@@ -131,8 +131,8 @@ export const Stream = {
         if (Stream.started && !busy) {
             const next = nearestWanted(sample);
             if (next >= 0) {
-                const group = Asset.groupCreate();
-                for (const path of TrackData.sectionFiles[next]) Asset.groupAdd(group, Asset.ensure(path, null, 0));
+                const group = Asset.createGroup();
+                for (const path of TrackData.sectionFiles[next]) Asset.addToGroup(group, Asset.ensure(path, null, 0));
                 files[next] = group;
                 status[next] = FETCHING;
             }

@@ -419,10 +419,21 @@ static int word_of(const char *text, const char *const *words, int count)
 /* What a scene file's line specified, as the keys it can have (the words' keys first). */
 typedef wgf_physics3d_priv_line_key_t line_key_t; /* wgf_physics3d_priv.h's, the vehicles' lines' too */
 
-static const line_key_t body_keys[] = {{"type", 0},     {"shape", 0},    {"size", 3},    {"radius", 1}, {"height", 1},
-                                       {"mass", 1},     {"friction", 1}, {"bounce", 1},  {"damping", 2}, {"layer", 1},
-                                       {"mask", 1},     {"velocity", 3}, {"spin", 3},
-                                       {"offset", 3},   {"mass_offset", 3}};
+static const line_key_t body_keys[] = {{"type", 0},
+                                       {"shape", 0},
+                                       {"size", 3},
+                                       {"radius", 1},
+                                       {"height", 1},
+                                       {"mass", 1},
+                                       {"friction", 1},
+                                       {"bounce", 1},
+                                       {"damping", 2},
+                                       {"collision_layer", 1},
+                                       {"collision_mask", 1},
+                                       {"velocity", 3},
+                                       {"spin", 3},
+                                       {"offset", 3},
+                                       {"mass_offset", 3}};
 /* `value`'s numbers as `key` accepts them, into n: how many; -1, warned, for a key the line
  * hasn't or a value it can't accept. */
 static int read_value(const char *line, const line_key_t *keys, int key_count, const char *key, const char *value,
@@ -480,8 +491,8 @@ static void body_set(wgf_actor_t actor, const char *key, const char *text)
     else if (strcmp(key, "friction") == 0) wgf_body3d_set_friction(actor, x);
     else if (strcmp(key, "bounce") == 0) wgf_body3d_set_bounce(actor, x);
     else if (strcmp(key, "damping") == 0 && count == 2) wgf_body3d_set_damping(actor, x, (float)n[1]);
-    else if (strcmp(key, "layer") == 0) wgf_body3d_set_layer(actor, (int)x);
-    else if (strcmp(key, "mask") == 0) wgf_body3d_set_mask(actor, (int)x);
+    else if (strcmp(key, "collision_layer") == 0) wgf_body3d_set_collision_layer(actor, (int)x);
+    else if (strcmp(key, "collision_mask") == 0) wgf_body3d_set_collision_mask(actor, (int)x);
     else if (strcmp(key, "velocity") == 0 && count == 3) wgf_body3d_set_velocity(actor, x, (float)n[1], (float)n[2]);
     else if (strcmp(key, "spin") == 0 && count == 3) wgf_body3d_set_spin(actor, x, (float)n[1], (float)n[2]);
     else if (strcmp(key, "offset") == 0) wgf_body3d_set_offset(actor, x, (float)n[1], (float)n[2]);
@@ -507,8 +518,8 @@ static void body_describe(wgf_actor_t actor, char *out, size_t size)
     if (b->shape == WGF_BODY3D_SHAPE_SPHERE || b->shape == WGF_BODY3D_SHAPE_CAPSULE)
         put(out, size, " radius=%.9g", b->size[0]);
     if (b->shape == WGF_BODY3D_SHAPE_CAPSULE) put(out, size, " height=%.9g", b->size[1]);
-    put(out, size, " mass=%.9g friction=%.9g bounce=%.9g damping=%.9g,%.9g layer=%d mask=%d", b->mass, b->friction,
-        b->bounce, b->damping[0], b->damping[1], b->layer, b->mask);
+    put(out, size, " mass=%.9g friction=%.9g bounce=%.9g damping=%.9g,%.9g collision_layer=%d collision_mask=%d",
+        b->mass, b->friction, b->bounce, b->damping[0], b->damping[1], b->layer, b->mask);
     if (b->offset[0] != 0.0f || b->offset[1] != 0.0f || b->offset[2] != 0.0f) {
         put(out, size, " offset=%.9g,%.9g,%.9g", b->offset[0], b->offset[1], b->offset[2]);
     }
@@ -889,7 +900,7 @@ wgf_vec2_t wgf_body3d_get_damping(wgf_actor_t actor)
     return b != NULL ? wgf_vec2_make(b->damping[0], b->damping[1]) : wgf_vec2_make(0.0f, 0.0f);
 }
 
-bool wgf_body3d_set_layer(wgf_actor_t actor, int layer)
+bool wgf_body3d_set_collision_layer(wgf_actor_t actor, int layer)
 {
     body_t *b;
     if (layer < 1 || layer > 0x7FFF) return false;
@@ -898,13 +909,13 @@ bool wgf_body3d_set_layer(wgf_actor_t actor, int layer)
     return true;
 }
 
-int wgf_body3d_get_layer(wgf_actor_t actor)
+int wgf_body3d_get_collision_layer(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     return b != NULL ? b->layer : 0;
 }
 
-bool wgf_body3d_set_mask(wgf_actor_t actor, int mask)
+bool wgf_body3d_set_collision_mask(wgf_actor_t actor, int mask)
 {
     body_t *b;
     if (mask < 0 || mask > 0x7FFF) return false;
@@ -913,7 +924,7 @@ bool wgf_body3d_set_mask(wgf_actor_t actor, int mask)
     return true;
 }
 
-int wgf_body3d_get_mask(wgf_actor_t actor)
+int wgf_body3d_get_collision_mask(wgf_actor_t actor)
 {
     const body_t *b = body_of(actor);
     return b != NULL ? b->mask : 0;

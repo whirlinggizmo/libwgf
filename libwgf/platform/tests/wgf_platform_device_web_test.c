@@ -128,7 +128,7 @@ static void on_frame(void *user)
                        wgf_window_get_safe_inset_bottom() == 5 && wgf_window_get_safe_inset_left() == 16,
                    "the page's insets, rounded out, over a canvas filling the page");
 
-            expect(wgf_window_get_orientation() == (wgf_window_get_height() > wgf_window_get_width()
+            expect(wgf_window_get_orientation() == (wgf_window_get_size().y > wgf_window_get_size().x
                                                         ? WGF_WINDOW_ORIENTATION_PORTRAIT
                                                         : WGF_WINDOW_ORIENTATION_LANDSCAPE),
                    "the orientation is the window's shape");
@@ -183,7 +183,7 @@ static void on_frame(void *user)
                 js("Module.canvas.style.top = '10px'");
                 expect(wgf_window_get_safe_inset_top() == 14, "less what lies above the canvas");
                 js("Module.insets['padding-top'] = '5000px'");
-                expect(wgf_window_get_safe_inset_top() == wgf_window_get_height(), "held to the window's height");
+                expect(wgf_window_get_safe_inset_top() == wgf_window_get_size().y, "held to the window's height");
                 done();
             }
             break;

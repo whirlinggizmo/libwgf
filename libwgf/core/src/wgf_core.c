@@ -8,7 +8,7 @@
 #include "wgf_core_load_priv.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_probe_priv.h"
-#include "wgf_core_random_priv.h"
+#include "wgf_core_rng_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_core_time_priv.h"
 
@@ -38,7 +38,7 @@ void wgf_core_priv_init(void)
 {
     if (running) return;
     wgf_core_priv_time_init();
-    wgf_core_priv_random_init();
+    wgf_core_priv_rng_init();
     wgf_core_priv_probe_init();
     wgf_core_priv_fs_init(NULL);
     wgf_core_priv_json_init(); /* before the load workers, who parse */
@@ -60,7 +60,7 @@ void wgf_core_priv_shutdown(void)
     wgf_core_priv_log_deinit();
     wgf_core_priv_fs_deinit();
     wgf_core_priv_probe_deinit();
-    wgf_core_priv_random_shutdown();
+    wgf_core_priv_rng_shutdown();
     wgf_core_priv_time_deinit();
     running = false;
 }

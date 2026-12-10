@@ -243,9 +243,9 @@ int main(void)
     test_read(m);
     {
         const wgf_actor_t layer = wgf_layer2d_create();
-        const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
+        const wgf_actor_t root = wgf_tilemap_spawn(m, layer);
         const wgf_actor_t ground = wgf_actor_find(root, "ground"), roads = wgf_actor_find(root, "roads");
-        const wgf_actor_t other = wgf_actor_find(wgf_tilemap_instantiate(s, layer), "ground");
+        const wgf_actor_t other = wgf_actor_find(wgf_tilemap_spawn(s, layer), "ground");
         test_corners(ground);
         test_edges(roads);
         expect(!wgf_tilemap_layer_paint_terrain(ground, 5, 0, 0, 2) &&

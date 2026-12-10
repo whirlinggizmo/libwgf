@@ -325,7 +325,7 @@ wgf_texture_t wgf_sprite_get_texture(wgf_actor_t sprite)
     return sprite_ptr != NULL ? sprite_ptr->texture : 0;
 }
 
-bool wgf_sprite_set_source(wgf_actor_t sprite, float x, float y, float width, float height)
+bool wgf_sprite_set_source_rect(wgf_actor_t sprite, float x, float y, float width, float height)
 {
     wgf_gfx_priv_sprite_t *sprite_ptr = sprite_of(sprite);
     if (sprite_ptr == NULL) return false;
@@ -337,7 +337,7 @@ bool wgf_sprite_set_source(wgf_actor_t sprite, float x, float y, float width, fl
     return true;
 }
 
-wgf_vec4_t wgf_sprite_get_source(wgf_actor_t sprite)
+wgf_vec4_t wgf_sprite_get_source_rect(wgf_actor_t sprite)
 {
     const wgf_gfx_priv_sprite_t *sprite_ptr = sprite_of(sprite);
     if (sprite_ptr == NULL) return wgf_vec4_make(0.0f, 0.0f, 0.0f, 0.0f);

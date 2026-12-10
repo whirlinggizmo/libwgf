@@ -168,10 +168,10 @@ int main(void)
     wgf_platform_priv_headless_set_safe_insets(0, 0, 0, 0);
     wgf_platform_priv_headless_set_dpi_scale(1.0f);
     p = over(640, 480);
-    expect(wgf_window_get_width() == 320 && wgf_window_get_height() == 180,
+    expect(wgf_window_get_size().x == 320 && wgf_window_get_size().y == 180,
            "a window whose size the application didn't set any of opens at the last design's size");
     expect(wgf_window_set_size(1000, 700), "a size of the application's own");
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 800, 600);
-    expect(wgf_window_get_width() == 1000 && wgf_window_get_height() == 700, "which a design doesn't change");
+    expect(wgf_window_get_size().x == 1000 && wgf_window_get_size().y == 700, "which a design doesn't change");
     return failures == 0 ? 0 : 1;
 }

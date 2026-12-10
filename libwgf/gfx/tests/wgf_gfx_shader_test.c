@@ -207,6 +207,10 @@ static void test_material(void)
     CHECK(wgf_material_set_color(material, "color", WGF_COLOR_WHITE));
     v = wgf_material_get_vec4(material, "color"); /* a color is read back as the vec4 it set */
     CHECK(v.x == 1.0f && v.y == 1.0f && v.z == 1.0f && v.w == 1.0f);
+    CHECK(wgf_material_set_color(material, "color", wgf_color_make(10, 200, 99, 128)) &&
+          wgf_material_get_color(material, "color") == wgf_color_make(10, 200, 99, 128)); /* read back as set */
+    CHECK(wgf_material_get_color(material, "speed") == 0);
+    CHECK(wgf_material_set_color(material, "color", WGF_COLOR_WHITE));
     CHECK(!wgf_material_set_color(material, "speed", WGF_COLOR_WHITE)); /* a color goes in a vec3 or vec4 */
     CHECK(!wgf_material_set_texture(material, "no_tex", 0)); /* refused now */
     target = wgf_texture_create_target(8, 8);

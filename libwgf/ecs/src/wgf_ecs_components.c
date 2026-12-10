@@ -124,7 +124,7 @@ wgf_vec4_t wgf_bounds_get_rect(wgf_actor_t actor)
     return b != NULL ? wgf_vec4_make(b->rect[0], b->rect[1], b->rect[2], b->rect[3]) : wgf_vec4_make(0, 0, 0, 0);
 }
 
-bool wgf_bounds_set_visible(wgf_actor_t actor, bool visible)
+bool wgf_bounds_set_visible_area(wgf_actor_t actor, bool visible)
 {
     wgf_ecs_priv_bounds_t *b = bounds_of(actor);
     if (b == NULL) return false;
@@ -132,7 +132,7 @@ bool wgf_bounds_set_visible(wgf_actor_t actor, bool visible)
     return true;
 }
 
-bool wgf_bounds_is_visible(wgf_actor_t actor)
+bool wgf_bounds_is_visible_area(wgf_actor_t actor)
 {
     const wgf_ecs_priv_bounds_t *b = bounds_of(actor);
     return b != NULL && b->visible;
@@ -306,7 +306,7 @@ wgf_vec2_t wgf_collider_get_offset(wgf_actor_t actor)
     return c != NULL ? wgf_vec2_make(c->offset_x, c->offset_y) : wgf_vec2_make(0.0f, 0.0f);
 }
 
-bool wgf_collider_set_layer(wgf_actor_t actor, int layer)
+bool wgf_collider_set_collision_layer(wgf_actor_t actor, int layer)
 {
     wgf_ecs_priv_collider_t *c = collider_of(actor);
     if (c == NULL) return false;
@@ -314,13 +314,13 @@ bool wgf_collider_set_layer(wgf_actor_t actor, int layer)
     return true;
 }
 
-int wgf_collider_get_layer(wgf_actor_t actor)
+int wgf_collider_get_collision_layer(wgf_actor_t actor)
 {
     const wgf_ecs_priv_collider_t *c = collider_of(actor);
     return c != NULL ? c->layer : 0;
 }
 
-bool wgf_collider_set_mask(wgf_actor_t actor, int mask)
+bool wgf_collider_set_collision_mask(wgf_actor_t actor, int mask)
 {
     wgf_ecs_priv_collider_t *c = collider_of(actor);
     if (c == NULL) return false;
@@ -328,21 +328,21 @@ bool wgf_collider_set_mask(wgf_actor_t actor, int mask)
     return true;
 }
 
-int wgf_collider_get_mask(wgf_actor_t actor)
+int wgf_collider_get_collision_mask(wgf_actor_t actor)
 {
     const wgf_ecs_priv_collider_t *c = collider_of(actor);
     return c != NULL ? c->mask : 0;
 }
 
-bool wgf_collider_set_enabled(wgf_actor_t actor, bool enabled)
+bool wgf_actor_set_collidable(wgf_actor_t actor, bool collidable)
 {
     wgf_ecs_priv_collider_t *c = collider_of(actor);
     if (c == NULL) return false;
-    c->enabled = enabled;
+    c->enabled = collidable;
     return true;
 }
 
-bool wgf_collider_is_enabled(wgf_actor_t actor)
+bool wgf_actor_is_collidable(wgf_actor_t actor)
 {
     const wgf_ecs_priv_collider_t *c = collider_of(actor);
     return c != NULL && c->enabled;

@@ -6,7 +6,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "wgf_ease.h"
+#include "wgf_easing.h"
 #include "wgf_mat4.h"
 #include "wgf_trig.h"
 #include "wgf_quat.h"
@@ -251,20 +251,20 @@ int main(void)
         for (e = 0; e <= (int)WGF_EASING_BOUNCE_IN_OUT; e++) {
             for (i = 0; i <= 1000; i++) {
                 const float t = (float)i / 1000.0f;
-                const float v = wgf_ease_value((wgf_easing_t)e, t);
+                const float v = wgf_easing_apply((wgf_easing_t)e, t);
                 uint32_t u;
                 memcpy(&u, &v, sizeof(u));
                 hash = (hash ^ u) * 16777619u;
             }
-            expect(wgf_ease_value((wgf_easing_t)e, 0.0f) == 0.0f && wgf_ease_value((wgf_easing_t)e, 1.0f) == 1.0f,
+            expect(wgf_easing_apply((wgf_easing_t)e, 0.0f) == 0.0f && wgf_easing_apply((wgf_easing_t)e, 1.0f) == 1.0f,
                    "a curve's ends exact");
         }
         for (i = 0; i <= 1000; i++) {
             const float t = (float)i / 1000.0f;
             worst = fmaxf(worst,
-                          fabsf(wgf_ease_value(WGF_EASING_SINE_IN_OUT, t) - (1 - cosf(3.14159265358979f * t)) / 2));
+                          fabsf(wgf_easing_apply(WGF_EASING_SINE_IN_OUT, t) - (1 - cosf(3.14159265358979f * t)) / 2));
             if (i > 0 && i < 1000)
-                worst = fmaxf(worst, fabsf(wgf_ease_value(WGF_EASING_EXPO_OUT, t) - (1 - powf(2, -10 * t))));
+                worst = fmaxf(worst, fabsf(wgf_easing_apply(WGF_EASING_EXPO_OUT, t) - (1 - powf(2, -10 * t))));
         }
         if (getenv("WGF_TEST_SHOW")) printf("easing hash %08x, worst %g\n", (unsigned)hash, (double)worst);
 #ifndef WGF_PRIV_STANDARD_TRIG

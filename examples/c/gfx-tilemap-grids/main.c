@@ -85,7 +85,7 @@ static void place(void)
         const float oy = (float)(wgf_tilemap_get_origin_row(g.maps[i]) * wgf_tilemap_get_tile_height(g.maps[i]));
         g.left[i] = (i % 2 == 0) ? column_w - widths[i] : column_w + GAP;
         g.top[i] = (i < 2) ? row_h - heights[i] : row_h + GAP;
-        g.roots[i] = wgf_tilemap_instantiate(g.maps[i], g.layer);
+        g.roots[i] = wgf_tilemap_spawn(g.maps[i], g.layer);
         wgf_actor_set_position(g.roots[i], g.left[i] - ox, g.top[i] - oy, 0.0f);
         g.grounds[i] = wgf_actor_find(g.roots[i], "ground");
         g.rings[i] = wgf_shape2d_create();
@@ -121,7 +121,8 @@ static void mark(int *columns, int *rows)
 
 static void frame(void *user)
 {
-    const float width = (float)wgf_window_get_width(), height = (float)wgf_window_get_height();
+    const wgf_vec2_t size = wgf_window_get_size();
+    const float width = size.x, height = size.y;
     int columns[MAPS] = {0, 0, 0, 0}, rows[MAPS] = {0, 0, 0, 0};
     char line[160];
     int i;

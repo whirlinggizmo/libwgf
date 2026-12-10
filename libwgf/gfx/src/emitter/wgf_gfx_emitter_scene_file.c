@@ -43,7 +43,7 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, int count
         const wgf_texture_t texture = text[0] != '\0' ? wgf_gfx_priv_texture_create(text) : 0;
         wgf_gfx_priv_emitter_set_texture(e, texture);
         if (texture != 0) wgf_core_priv_resource_release(texture); /* the emitter retains its own */
-    } else if (strcmp(key, "source") == 0) {
+    } else if (strcmp(key, "source_rect") == 0) {
         const bool whole = !(n[2] > 0.0) || !(n[3] > 0.0);
         for (i = 0; i < 4; i++) e->source[i] = whole ? 0.0f : (float)n[i];
     } else if (strcmp(key, "frames") == 0) {
@@ -173,7 +173,9 @@ static const char *line(wgf_actor_t actor)
     if (e == NULL) return out.text;
     put(e->two_d ? "emitter2d" : "emitter3d");
     if (e->texture != 0) put(" texture=\"%s\"", wgf_resource_get_path(e->texture));
-    if (e->source[2] > 0.0f) put(" source=%.9g,%.9g,%.9g,%.9g", e->source[0], e->source[1], e->source[2], e->source[3]);
+    if (e->source[2] > 0.0f) {
+        put(" source_rect=%.9g,%.9g,%.9g,%.9g", e->source[0], e->source[1], e->source[2], e->source[3]);
+    }
     put(" frames=%d,%d,%d,%.9g rate=%.9g emitting=%s max=%d life=%.9g,%.9g", e->columns, e->rows, e->frames,
         e->frames_per_second, e->rate, e->emitting ? "true" : "false", e->max, e->life_min, e->life_max);
     if (e->two_d) {

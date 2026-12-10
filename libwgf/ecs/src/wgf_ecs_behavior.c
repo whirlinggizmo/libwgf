@@ -115,7 +115,7 @@ int wgf_actor_find_behavior(wgf_actor_t actor, const char *name)
     return 0;
 }
 
-const char *wgf_behavior_get_name(wgf_actor_t actor, int behavior)
+const char *wgf_actor_get_behavior_name(wgf_actor_t actor, int behavior)
 {
     const wgf_ecs_priv_behavior_t *b = behavior_of(actor, behavior);
     return b != NULL ? b->name : "";

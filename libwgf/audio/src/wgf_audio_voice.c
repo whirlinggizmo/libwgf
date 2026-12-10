@@ -557,7 +557,7 @@ float wgf_voice_get_pan(wgf_handle_t voice)
     GET(voice, float, voice_ptr->pan, 0.0f);
 }
 
-bool wgf_voice_set_position(wgf_handle_t voice, float seconds)
+bool wgf_voice_set_playback_position(wgf_handle_t voice, float seconds)
 {
     wgf_audio_priv_voice_t *voice_ptr;
     bool set = false;
@@ -583,7 +583,7 @@ bool wgf_voice_set_position(wgf_handle_t voice, float seconds)
     return set;
 }
 
-float wgf_voice_get_position(wgf_handle_t voice)
+float wgf_voice_get_playback_position(wgf_handle_t voice)
 {
     GET(voice, float,
         (float)relative(voice_ptr, voice_ptr->fresh ? start_of(voice_ptr)

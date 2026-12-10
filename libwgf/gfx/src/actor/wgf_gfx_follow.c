@@ -175,9 +175,17 @@ static void update(float dt)
     }
 }
 
+/* wgf_actor_snap's, on a camera: its follow put where it should be now, without smoothing. */
+static void snap_follow(wgf_actor_t camera)
+{
+    follow_t *f = follow_of(camera);
+    if (f != NULL && f->target != 0) step(f, 0.0f, true);
+}
+
 static void stop(void)
 {
     memset(&fl, 0, sizeof(fl));
+    wgf_gfx_priv_actor_set_snap_hook(NULL);
 }
 
 static wgf_core_priv_part_t part = {.name = "follow",
@@ -205,6 +213,7 @@ bool wgf_follow_set_target(wgf_actor_t camera, wgf_actor_t target)
         f->orbit[1] = 0.4f, f->orbit[2] = 6.0f;
         if (!fl.installed) {
             wgf_core_priv_part_install(&part);
+            wgf_gfx_priv_actor_set_snap_hook(snap_follow);
             fl.installed = true;
         }
     }
@@ -328,10 +337,3 @@ float wgf_follow_get_trauma(wgf_actor_t camera)
     return f != NULL ? f->trauma : 0.0f;
 }
 
-bool wgf_follow_snap(wgf_actor_t camera)
-{
-    follow_t *f = following(camera);
-    if (f == NULL || f->target == 0) return false;
-    step(f, 0.0f, true);
-    return true;
-}

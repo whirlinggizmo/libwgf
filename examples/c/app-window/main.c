@@ -35,8 +35,9 @@ static void report(const char *what, bool ok)
 
 static void frame(void *user)
 {
-    const int width = wgf_window_get_width(), height = wgf_window_get_height();
-    const int x = wgf_window_get_x(), y = wgf_window_get_y();
+    const wgf_vec2_t size = wgf_window_get_size(), position = wgf_window_get_position();
+    const int width = (int)size.x, height = (int)size.y;
+    const int x = (int)position.x, y = (int)position.y;
     char line[160];
     float row = 12;
     int m;

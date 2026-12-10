@@ -108,7 +108,7 @@ static void init(void *user)
         wgf_actor_set_parent(coin, g.layer);
         wgf_actor_add_component(coin, WGF_COMPONENT_COLLIDER);
         wgf_collider_set_radius(coin, 0.25f);
-        wgf_collider_set_layer(coin, COIN_LAYER);
+        wgf_collider_set_collision_layer(coin, COIN_LAYER);
         g.coins_left++;
     }
     wgf_resource_release(ball);

@@ -19,7 +19,7 @@
 #include "wgf_model.h"
 #include "wgf_physics3d.h"
 #include "wgf_probe.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_layer3d.h"
@@ -139,10 +139,11 @@ static void drop(void)
     }
     if (free < 0) return;
     {
-        const bool ball = wgf_random_get_float() < 0.5f;
+        const wgf_rng_t rng = WGF_RNG_GLOBAL;
+        const bool ball = wgf_rng_next_float(rng) < 0.5f;
         const wgf_actor_t d = wgf_model_create(ball ? g.ball : g.crate);
         wgf_model_set_material(d, -1, ball ? g.ball_material : g.crate_material);
-        wgf_actor_set_position(d, wgf_random_get_range(-3.0f, 14.0f), 18.0f, wgf_random_get_range(-20.0f, 16.0f));
+        wgf_actor_set_position(d, wgf_rng_next_range(rng, -3.0f, 14.0f), 18.0f, wgf_rng_next_range(rng, -20.0f, 16.0f));
         wgf_actor_set_parent(d, g.layer);
         wgf_actor_add_component(d, WGF_COMPONENT_BODY3D);
         if (ball) {
@@ -151,7 +152,8 @@ static void drop(void)
         } else {
             wgf_body3d_set_shape(d, WGF_BODY3D_SHAPE_BOX, 0.8f, 0.8f, 0.8f);
         }
-        wgf_body3d_set_spin(d, wgf_random_get_range(-2, 2), wgf_random_get_range(-2, 2), wgf_random_get_range(-2, 2));
+        wgf_body3d_set_spin(d, wgf_rng_next_range(rng, -2, 2), wgf_rng_next_range(rng, -2, 2),
+                            wgf_rng_next_range(rng, -2, 2));
         g.drops[free] = d;
     }
 }
@@ -170,7 +172,7 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files: one level above every application */
     wgf_render_set_clear_color(wgf_color_make(120, 160, 205, 255)); /* a sky */
-    wgf_random_set_seed(7);
+    wgf_rng_set_seed(WGF_RNG_GLOBAL, 7);
     make_layout();
     wgf_physics3d_set_gravity(0, -9.81f, 0);
 
@@ -259,7 +261,7 @@ int main(void)
     wgf_window_set_title("libwgf stream");
     wgf_window_set_size(960, 540);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
-    wgf_debug_show_fps(0, 12, 10, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true);
     wgf_app_enable_autopilot(); /* its frames.autopilot flies it (tools/bench/measure_frames.py) */
     wgf_app_enable_gltf();
     wgf_app_enable_physics3d();

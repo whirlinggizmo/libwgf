@@ -257,8 +257,8 @@ int main(void)
     wgf_text_set_font_size(text, 24);
     expect(wgf_text_set_color(text, WGF_COLOR_RED) && wgf_text_get_color(text) == WGF_COLOR_RED, "a color");
     expect(wgf_text_set_wrap_width(text, 100) && wgf_text_get_wrap_width(text) == 100, "a wrap width");
-    expect(wgf_text_get_letter_spacing(text) == 0 && wgf_text_set_spacing(text, 1.5f, -2) &&
-               wgf_text_get_letter_spacing(text) == 1.5f && wgf_text_get_line_spacing(text) == -2 &&
+    expect(wgf_text_get_spacing(text).x == 0 && wgf_text_set_spacing(text, 1.5f, -2) &&
+               wgf_text_get_spacing(text).x == 1.5f && wgf_text_get_spacing(text).y == -2 &&
                !wgf_text_set_spacing(text, INFINITY, 0) && !wgf_text_set_spacing(12345, 0, 0),
            "a text actor's own spacing; numbers that aren't, or not a text: refused");
     expect(!wgf_text_set_wrap_width(text, -1), "a negative wrap width is refused");

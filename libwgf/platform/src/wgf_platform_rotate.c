@@ -7,6 +7,7 @@
 
 void wgf_platform_priv_rotate(void)
 {
+    const wgf_vec2_t size = wgf_window_get_size();
     wgf_platform_priv_set_rotated();
-    wgf_platform_priv_set_turned_size(wgf_window_get_height(), wgf_window_get_width());
+    wgf_platform_priv_set_turned_size((int)size.y, (int)size.x);
 }

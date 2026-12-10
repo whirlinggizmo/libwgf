@@ -158,8 +158,8 @@ WGF_API bool wgf_asset_is_fetching(void);
  *
  *     wgf_asset_task_t request;
  *     while ((request = wgf_asset_fetch_next()) != 0) {
- *         start_download(wgf_asset_fetch_get_url(request),
- *                        wgf_asset_fetch_get_dest(request), request);
+ *         start_download(wgf_asset_task_get_url(request),
+ *                        wgf_asset_task_get_dest(request), request);
  *     }
  *
  * Then answer each one with wgf_asset_fetch_done, from any thread. Start the download and
@@ -175,9 +175,9 @@ WGF_API bool wgf_asset_is_fetching(void);
  * - The destination is where the download is written until it is whole. libwgf moves it
  *   into place when notified it succeeded, and deletes it when not. So a failed or broken-off
  *   download never leaves half a file to be read, and never costs the copy that was there.
- * - Success with nothing written is a failure, except for a ping (wgf_asset_fetch_is_ping).
+ * - Success with nothing written is a failure, except for a ping (wgf_asset_task_is_ping).
  *   A ping queries only whether the host answered, and doesn't have a destination (see
- *   wgf_asset_ping_host). */
+ *   wgf_asset_ping). */
 
 /* Sets or gets whether your application downloads the requests (default: off, so libwgf
  * does).
@@ -195,15 +195,15 @@ WGF_API wgf_asset_task_t wgf_asset_fetch_next(void);
  *
  * Each string is borrowed, valid until the next call. Returns "" for a handle that isn't a
  * request waiting on its answer, and for a ping's destination. */
-WGF_API const char *wgf_asset_fetch_get_url(wgf_asset_task_t request);
-WGF_API const char *wgf_asset_fetch_get_dest(wgf_asset_task_t request);
+WGF_API const char *wgf_asset_task_get_url(wgf_asset_task_t request);
+WGF_API const char *wgf_asset_task_get_dest(wgf_asset_task_t request);
 /* Returns whether a request is a ping.
  *
  * For a ping, query the URL, as a HEAD request does, and don't write anything. Answer
  * wgf_asset_fetch_done with whether the host replied at all, with any status counting.
  *
  * Returns false for a handle that isn't a request waiting on its answer. */
-WGF_API bool wgf_asset_fetch_is_ping(wgf_asset_task_t request);
+WGF_API bool wgf_asset_task_is_ping(wgf_asset_task_t request);
 /* Answers a request with whether its download succeeded, or for a ping, whether the host
  * answered. Call it from any thread.
  *
@@ -415,11 +415,11 @@ WGF_API bool wgf_asset_task_destroy(wgf_asset_task_t task);
  * - It is FAILED once every member has finished and any of them failed.
  * - An empty group is DONE at the next update.
  * - Members retain their own statuses and paths. */
-WGF_API wgf_asset_task_t wgf_asset_group_create(void);
+WGF_API wgf_asset_task_t wgf_asset_create_group(void);
 /* Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
  * Returns false for a handle that isn't a file task, for a task already in a group, or for
  * a group that has finished. */
-WGF_API bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task);
+WGF_API bool wgf_asset_add_to_group(wgf_asset_task_t group, wgf_asset_task_t task);
 
 /* Adds a redirect, or clears them all. A redirect loads files from somewhere else, for
  * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
@@ -459,13 +459,13 @@ WGF_API void wgf_asset_clear_redirects(void);
  *   doesn't require CORS headers.
  * - Natively, a local host is DONE if its directory exists. A URL host is queried with
  *   a HEAD request, or through your application's downloader as a ping request
- *   (wgf_asset_fetch_is_ping). Without fetching, the task is FAILED.
+ *   (wgf_asset_task_is_ping). Without fetching, the task is FAILED.
  *
  * Returns 0 if there isn't room for another task. */
-WGF_API wgf_asset_task_t wgf_asset_ping_host(const char *host, int timeout_ms);
+WGF_API wgf_asset_task_t wgf_asset_ping(const char *host, int timeout_ms);
 /* Returns a DONE ping's round trip, in milliseconds. Returns 0 for a ping that isn't DONE,
  * and for a handle that isn't a ping. */
-WGF_API float wgf_asset_ping_get_milliseconds(wgf_asset_task_t ping);
+WGF_API float wgf_asset_task_get_milliseconds(wgf_asset_task_t ping);
 
 #ifdef __cplusplus
 }

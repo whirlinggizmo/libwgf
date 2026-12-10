@@ -84,7 +84,7 @@ int wgf_ecs_priv_scene_file_made_as(const wgf_ecs_priv_scene_file_data_t *data, 
 void wgf_ecs_priv_scene_file_apply(wgf_actor_t actor, int kind, const wgf_ecs_priv_scene_file_setting_t *setting,
                               int behavior);
 void wgf_ecs_priv_scene_file_apply_sound(wgf_actor_t actor, const wgf_ecs_priv_scene_file_line_t *line);
-/* Block `thing`'s actor created under `parent` with its children, as instantiate creates it. A
+/* Block `thing`'s actor created under `parent` with its children, as spawn creates it. A
  * layer's block is created a root and added to `parent`, its scene; the scene's own block is
  * applied to `parent`, the scene, which is returned. */
 wgf_actor_t wgf_ecs_priv_scene_file_make(const wgf_ecs_priv_scene_file_data_t *data, int thing, wgf_actor_t parent,
@@ -102,7 +102,7 @@ void wgf_ecs_priv_scene_file_order(wgf_actor_t scene, const wgf_actor_t *layers,
  * describe a scene (logged). */
 bool wgf_ecs_priv_scene_file_build(wgf_scene_file_t scene_file, wgf_actor_t scene);
 /* The scenes' side (wgf_ecs_scene_from_file.c), passed to the scene file by
- * wgf_scene_create_from_file, so an application that instantiates scene files without it doesn't
+ * wgf_scene_create_from_file, so an application that spawns scene files without it doesn't
  * link scenes or layers through them: a layer created, 2D or 3D (`three`); a 2D layer's or the
  * scene's own setting applied (`ref` the actor a reference refers to); a layer added to a scene
  * (false when it isn't one, or is full); the scene a layer belongs to; and a scene's layers
@@ -123,7 +123,7 @@ wgf_scene_file_t wgf_ecs_priv_scene_file_set_making(wgf_scene_file_t scene_file)
  * wgf_scene_file_enable_reload: until then scene files don't load again, it doesn't retain anything, and
  * it isn't linked. `again`: a scene's file loaded again, what it made changed to the
  * new file. `remember`: an actor made from block `thing` of `scene` (a glTF file's node:
- * `node`). `remember_parent`: a parent an instantiate of `scene` placed its top actors under.
+ * `node`). `remember_parent`: a parent a spawn of `scene` placed its top actors under.
  * `forget`: a scene file let go of. `shutdown`: the records freed. */
 typedef struct wgf_ecs_priv_scene_file_reload_t {
     void (*again)(wgf_scene_file_t scene_file, const wgf_ecs_priv_scene_file_data_t *was,

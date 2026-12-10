@@ -563,9 +563,9 @@ static float covered(void)
 {
     const float half = sc.seconds * 0.5f;
     const float u = half > 0.0f ? fminf(sc.t / half, 1.0f) : 1.0f;
-    if (sc.phase == PHASE_COVERING) return wgf_ease_value(sc.ease, u);
+    if (sc.phase == PHASE_COVERING) return wgf_easing_apply(sc.ease, u);
     if (sc.phase == PHASE_WAITING) return instant() ? 0.0f : 1.0f;
-    if (sc.phase == PHASE_UNCOVERING) return 1.0f - wgf_ease_value(sc.ease, u);
+    if (sc.phase == PHASE_UNCOVERING) return 1.0f - wgf_easing_apply(sc.ease, u);
     return 0.0f;
 }
 

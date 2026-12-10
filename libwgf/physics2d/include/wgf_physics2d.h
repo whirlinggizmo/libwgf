@@ -60,7 +60,7 @@ WGF_API void wgf_physics2d_draw_bodies(wgf_actor_t layer, wgf_color_t color);
 /* Casts a ray or a circle through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+ * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_collision_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may

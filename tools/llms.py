@@ -72,7 +72,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
       'emitter2d', 'color', 'image']),
     ('Draw in 3D: models, materials, lights, shadows',
      ['model', 'mesh', 'material', 'shader', 'light', 'environment', 'cubemap', 'camera3d', 'shape3d', 'emitter3d']),
-    ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'ease', 'spline']),
+    ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'easing', 'spline']),
     ('Input: keys, mouse, touch, gamepads, actions', ['input', 'action', 'keyboard', 'mouse', 'gamepad', 'touch', 'tilt',
                                                       'pointer']),
     ('Sound and music', ['audio', 'sound', 'voice', 'bus']),
@@ -83,7 +83,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
     ('Scenes, levels, and prefabs: a game\'s structure, in files', ['stage', 'scene', 'scene_file']),
     ('Loading, files, saves, and downloads', ['resource', 'asset', 'texture', 'fs', 'text_buffer']),
     ('Testing and debugging without watching', ['probe', 'replay', 'debug']),
-    ('Math and random numbers', ['vec2', 'vec3', 'vec4', 'mat4', 'quat', 'scalar', 'trig', 'random'])]
+    ('Math and random numbers', ['vec2', 'vec3', 'vec4', 'mat4', 'quat', 'scalar', 'trig', 'rng'])]
 
 # A handful of tasks an agent names in words libwgf's types don't: (the task, what does it, a C
 # example or None). Only where the words differ; a type's own line states the rest. Each call is
@@ -100,10 +100,10 @@ HOW = [
      '`wgf_model_find_node` returns the glTF node\'s actor by its name, moved and parented to as any actor; a '
      'scene file addresses it by path (`actor car/wheel_fl`)', 'gfx-model'),
     ('Find an actor, or walk the tree',
-     '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find` and `wgf_layer3d_find` by a name anywhere on '
+     '`wgf_actor_find` by a path from a parent, `wgf_layer2d_find_actor` and `wgf_layer3d_find_actor` by a name anywhere on '
      'a layer, `wgf_actor_find_with_behavior`, and `wgf_actor_get_child_count` with `wgf_actor_get_child`', None),
     ('A level, a menu, or a whole scene as a file, not code',
-     'a scene file: `wgf_scene_create_from_file` for a whole scene, `wgf_scene_file_instantiate` for content, '
+     'a scene file: `wgf_scene_create_from_file` for a whole scene, `wgf_scene_file_spawn` for content, '
      '`wgf_prefab_spawn` for what is created during play', 'ecs-scene-from-file'),
     ('A pause menu',
      'the game suspended and a modal over it: `wgf_loop_set_suspended`, then `wgf_ui_begin_modal`, its buttons, and '

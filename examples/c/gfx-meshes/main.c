@@ -32,7 +32,7 @@
  *     aimed with wgf_actor_look_at, where wgrender's is passed a direction;
  *   - the camera is placed and aimed each frame with the actor calls, where wgrender's
  *     camera3d_set_view accepts the eye, target, and up at once;
- *   - the readout is libwgf's overlay (wgf_debug_show_fps), as wgrender's is its
+ *   - the readout is libwgf's overlay (wgf_debug_set_fps_visible), as wgrender's is its
  *     wgr_debug_enable_fps, at the same place. */
 
 #define NORMAL_MAP_PATH "textures/tiles_normal.png"
@@ -135,7 +135,7 @@ int main(void)
     wgf_window_set_size(1000, 600);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
     wgf_window_set_resizable(true);
-    wgf_debug_show_fps(0, 12, 10, 16.0f, wgf_color_make(0, 255, 0, 255)); /* wgrender's enable_fps */
+    wgf_debug_set_fps_visible(true); /* wgrender's enable_fps */
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

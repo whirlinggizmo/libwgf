@@ -17,7 +17,7 @@
 import createWgfHost from "./wgf-host.js";
 import { Action, Actor, App, Asset, Bus, Camera3d, Color, ColorStock, Draw, GamepadAxis, GamepadButton, Identity,
     KeyboardKey, Light, LightType, Loop, Material, MaterialShading, Mesh, Model, Presentation, PresentationMode, Probe,
-    Random, Render, Resource, Sound, Layer3d, Layer3dTonemap, TextHalign, TextValign, Touch, Trig, Voice, Window,
+    Rng, Render, Resource, Sound, Layer3d, Layer3dTonemap, TextHalign, TextValign, Touch, Trig, Voice, Window,
     WindowFlag, attach } from "./wgf-typed.js";
 import { Assets } from "./assets.js";
 import { Game } from "./game.js";
@@ -71,7 +71,7 @@ function init() {
     maxFrames = App.getOptionInt("frames", 0);
     autoplay = App.hasOption("play");
     const enemies = Math.trunc(Math.max(0, Math.min(200, App.getOptionInt("enemies", 0))));
-    const seed = App.hasOption("seed") ? App.getOptionInt("seed", 1) : Random.getInt(1, 1000000);
+    const seed = App.hasOption("seed") ? App.getOptionInt("seed", 1) : Rng.nextInt(Rng.getGlobal(), 1, 1000000);
     Save.load();
     Assets.load();
     Render.setClearColor(Color.make(22, 20, 26, 255));

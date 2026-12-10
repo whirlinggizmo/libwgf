@@ -33,7 +33,7 @@
  * table: the same window, files, keys, and text. Where it differs, and why:
  *   - "libwgt" reads "libwgf" in the window's title, the heading, and above: the
  *     library's name.
- *   - The readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
+ *   - The readout is libwgf's overlay (wgf_debug_set_fps_visible), as libwgt's is its
  *     wgt_loop_draw_fps: the same place, font, size, and color, with the frame's
  *     cost in milliseconds beside the rate. */
 
@@ -95,7 +95,8 @@ int main(void)
 {
     wgf_window_set_title("libwgf audio");
     wgf_window_set_size(720, 240);
-    wgf_debug_show_fps(0, 24, 12, 16.0f, wgf_color_make(0, 255, 0, 255)); /* libwgt's draw_fps */
+    wgf_debug_set_fps_style(0, 24, 12, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true); /* libwgt's draw_fps */
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

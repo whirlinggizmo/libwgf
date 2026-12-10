@@ -58,8 +58,8 @@ static void expect(int ok, const char *what)
 static bool read_is_image(wgf_texture_read_t r)
 {
     return wgf_texture_read_get_status(r) == WGF_TEXTURE_READ_STATUS_DONE &&
-           wgf_texture_read_get_size(r) == wgf_image_get_size(image) &&
-           memcmp(wgf_texture_read_get_data(r), wgf_image_get_data(image), (size_t)wgf_image_get_size(image)) == 0;
+           wgf_texture_read_get_data_size(r) == wgf_image_get_data_size(image) &&
+           memcmp(wgf_texture_read_get_data(r), wgf_image_get_data(image), (size_t)wgf_image_get_data_size(image)) == 0;
 }
 
 /* The texture loaded from the image's file, once it is written, then read once READY. */
@@ -118,7 +118,7 @@ static void on_frame(void *user)
     } else if (frames == 3) {
         expect(wgf_texture_read_get_status(read) == WGF_TEXTURE_READ_STATUS_DONE, "DONE in the next frame");
         expect(wgf_texture_read_get_width(read) == WIDTH && wgf_texture_read_get_height(read) == HEIGHT &&
-                   wgf_texture_read_get_size(read) == WIDTH * HEIGHT * 4,
+                   wgf_texture_read_get_data_size(read) == WIDTH * HEIGHT * 4,
                "its size, and 4 bytes a pixel");
         if (wgf_texture_read_get_data(read) != NULL) {
             expect_pixel(read, 2, 2, WGF_COLOR_YELLOW, "the square at the top-left, in the first rows");
@@ -144,9 +144,9 @@ static void on_frame(void *user)
         {
             const wgf_image_t copy = wgf_image_create_from_read(image_read);
             expect(copy != 0 && wgf_image_get_width(copy) == 16 &&
-                       wgf_image_get_size(copy) == wgf_image_get_size(image) &&
+                       wgf_image_get_data_size(copy) == wgf_image_get_data_size(image) &&
                        memcmp(wgf_image_get_data(copy), wgf_image_get_data(image),
-                              (size_t)wgf_image_get_size(image)) == 0,
+                              (size_t)wgf_image_get_data_size(image)) == 0,
                    "and an image created from the read is them again");
             wgf_resource_release(copy);
         }

@@ -34,7 +34,7 @@
 #include "wgf_time.h"
 
 /* Scene files, headless: a file of actor trees loaded as a resource, READY with its top actors
- * and prefabs; instantiated, each actor of its kind as the file specifies, with its components,
+ * and prefabs; spawned, each actor of its kind as the file specifies, with its components,
  * its behaviors (several, each's CREATED raised), and the actors inside it; a prefab
  * spawned, and one starting `from` another, its tree with it; each refusal FAILED; the
  * same path the same scene file; and the dump loaded again creating the same actors. */
@@ -144,7 +144,7 @@ static void test_reload(void)
     wgf_scene_file_t level = load("scenes/level.scene", level_before);
     wgf_prefab_t bullet, dust;
     wgf_actor_t ship, flame, rock, sign, shot;
-    expect(wgf_scene_file_instantiate(level, world) == 3, "the level made");
+    expect(wgf_scene_file_spawn(level, world) == 3, "the level made");
     ship = wgf_actor_find(world, "ship");
     flame = wgf_actor_find(world, "ship/flame");
     rock = wgf_actor_find(world, "rock");
@@ -208,7 +208,7 @@ static bool refused(const char *name, const char *text)
     snprintf(path, sizeof(path), "scenes/bad_%s.scene", name);
     scene_file = load(path, text);
     failed = wgf_resource_get_status(scene_file) == WGF_RESOURCE_STATUS_FAILED &&
-            wgf_scene_file_instantiate(scene_file, 0) == 0;
+            wgf_scene_file_spawn(scene_file, 0) == 0;
     wgf_resource_release(scene_file);
     return failed;
 }
@@ -222,7 +222,7 @@ static const char *field_scene =
     "  shape2d polygon=0,0,10,0,10,10 outline=2 color=#80FF00\n"
     "  motion velocity=0,-20,0 spin=0,0,1\n"
     "  bounds rect=0,0,800,600 mode=wrap margin=30\n"
-    "  collider radius=24 layer=rock mask=ship|bullet\n"
+    "  collider radius=24 collision_layer=rock collision_mask=ship|bullet\n"
     "  behavior name=Rock size=3 label=\"big \\\"one\\\"\"\n"
     "  behavior name=Spinner mask=visor\n"
     "end\n"
@@ -253,7 +253,7 @@ static const char *field_scene =
 /* Colliders of every shape, a scene file of their own. */
 static const char *shapes_scene = "wgf-scene 2\n"
                                   "actor crate\n"
-                                  "  collider rectangle=16,8 offset=0,-4 layer=4\n"
+                                  "  collider rectangle=16,8 offset=0,-4 collision_layer=4\n"
                                   "end\n"
                                   "actor ramp\n"
                                   "  collider polygon=0,0,32,0,32,-16\n"
@@ -299,10 +299,10 @@ int main(void)
     expect(wgf_asset_can_reload("scenes/field.scene"), "a scene file loads again in place");
     wgf_resource_release(field);
 
-    /* instantiated */
+    /* spawned */
     wgf_world_pop_events(NULL, 0);
-    expect(wgf_scene_file_instantiate(field, 12345) == 0, "a parent that isn't an actor is refused");
-    expect(wgf_scene_file_instantiate(field, layer) == 2 && wgf_actor_get_count() == 2, "both made");
+    expect(wgf_scene_file_spawn(field, 12345) == 0, "a parent that isn't an actor is refused");
+    expect(wgf_scene_file_spawn(field, layer) == 2 && wgf_actor_get_count() == 2, "both made");
     ship = wgf_actor_find(layer, "ship");
     expect(ship != 0 && wgf_actor_get_parent(ship) == layer && wgf_actor_get_kind(ship) == WGF_ACTOR_KIND_SHAPE2D,
            "the ship, a shape, under the layer");
@@ -323,8 +323,8 @@ int main(void)
         rock = rocks[0];
     }
     expect(near(wgf_motion_get_velocity(rock).y, -20) && wgf_bounds_get_margin(rock) == 30 &&
-               wgf_collider_get_radius(rock) == 24 && wgf_collider_get_layer(rock) == 2 &&
-               wgf_collider_get_mask(rock) == 5 && wgf_lifetime_get_seconds(rock) == 4,
+               wgf_collider_get_radius(rock) == 24 && wgf_collider_get_collision_layer(rock) == 2 &&
+               wgf_collider_get_collision_mask(rock) == 5 && wgf_lifetime_get_seconds(rock) == 4,
            "the rock: from its prefab, and its own lines");
     expect(wgf_actor_get_behavior_count(rock) == 2 &&
                wgf_behavior_get_param_number(rock, wgf_actor_find_behavior(rock, "Rock"), "size") == 3 &&
@@ -346,7 +346,7 @@ int main(void)
 
     /* spawned */
     small = wgf_prefab_spawn(wgf_scene_file_find_prefab(field, "small_rock"), layer);
-    expect(small != 0 && wgf_collider_get_radius(small) == 8 && wgf_collider_get_layer(small) == 2 &&
+    expect(small != 0 && wgf_collider_get_radius(small) == 8 && wgf_collider_get_collision_layer(small) == 2 &&
                wgf_behavior_get_param_number(small, wgf_actor_find_behavior(small, "Spinner"), "size") == 1 &&
                wgf_behavior_get_param_number(small, wgf_actor_find_behavior(small, "Rock"), "size") == 3 &&
                wgf_actor_find(small, "dust") != 0,
@@ -379,7 +379,7 @@ int main(void)
         wgf_world_clear();
         again = load("scenes/dumped.scene", dumped);
         expect(wgf_resource_get_status(again) == WGF_RESOURCE_STATUS_READY, "it loads");
-        expect(wgf_scene_file_instantiate(again, layer) == 3, "the three made again");
+        expect(wgf_scene_file_spawn(again, layer) == 3, "the three made again");
         expect(strcmp(wgf_world_dump(), dumped) == 0, "dumped again: the same text");
         ship = wgf_actor_find(layer, "ship");
         expect(near(wgf_actor_get_position(ship).x, 400) && wgf_actor_count_with_behavior("Rock") == 2 &&
@@ -409,22 +409,23 @@ int main(void)
                                                                  "  arcade3d size=1,2,0.5\n"
                                                                  "end\n"
                                                                  "actor early_block\n"
-                                                                 "  collider box=4,2,6 layer=4\n"
+                                                                 "  collider box=4,2,6 collision_layer=4\n"
                                                                  "end\n");
-            const wgf_actor_t block = (wgf_scene_file_instantiate(early, layer), wgf_actor_find(layer, "early_block"));
+            const wgf_actor_t block = (wgf_scene_file_spawn(early, layer), wgf_actor_find(layer, "early_block"));
             expect(block != 0, "made without the arcade");
             expect(!wgf_actor_has_component(wgf_actor_find(layer, "early_hero"), WGF_COMPONENT_ARCADE2D) &&
                        !wgf_actor_has_component(wgf_actor_find(layer, "early_walker"), WGF_COMPONENT_ARCADE3D),
                    "an arcade line not enabled: no body");
             expect(wgf_actor_has_component(block, WGF_COMPONENT_COLLIDER) &&
-                       wgf_collider_get_shape(block) != WGF_COLLIDER_SHAPE_BOX && wgf_collider_get_layer(block) == 4,
+                       wgf_collider_get_shape(block) != WGF_COLLIDER_SHAPE_BOX &&
+                           wgf_collider_get_collision_layer(block) == 4,
                    "a box not enabled: the collider without it, its other keys as written");
             wgf_resource_release(early);
             wgf_world_clear();
         }
         wgf_ecs_priv_enable_arcade2d();
         wgf_ecs_priv_enable_arcade3d(); /* boxes too */
-        expect(wgf_scene_file_instantiate(shapes, layer) == 6, "four shaped colliders and two bodies");
+        expect(wgf_scene_file_spawn(shapes, layer) == 6, "four shaped colliders and two bodies");
         {
             const wgf_actor_t hero = wgf_actor_find(layer, "hero");
             expect(near(wgf_arcade2d_get_size(hero).y, 20) && near(wgf_arcade2d_get_gravity(hero), 900) &&
@@ -443,7 +444,7 @@ int main(void)
             float points[8];
             expect(wgf_collider_get_shape(crate) == WGF_COLLIDER_SHAPE_RECTANGLE &&
                        near(wgf_collider_get_size(crate).y, 8) &&
-                       near(wgf_collider_get_offset(crate).y, -4) && wgf_collider_get_layer(crate) == 4,
+                       near(wgf_collider_get_offset(crate).y, -4) && wgf_collider_get_collision_layer(crate) == 4,
                    "a rectangle collider, offset");
             expect(wgf_collider_get_shape(ramp) == WGF_COLLIDER_SHAPE_POLYGON &&
                        wgf_collider_get_points(ramp, points, 8) == 6 &&
@@ -455,7 +456,7 @@ int main(void)
                    "a segment collider");
         }
         snprintf(dumped, sizeof(dumped), "%s", wgf_world_dump());
-        expect(strstr(dumped, "collider rectangle=16,8 offset=0,-4 layer=4") != NULL &&
+        expect(strstr(dumped, "collider rectangle=16,8 offset=0,-4 collision_layer=4") != NULL &&
                    strstr(dumped, "collider polygon=0,0,32,0,32,-16") != NULL &&
                    strstr(dumped, "collider segment=0,0,0,64") != NULL &&
                    strstr(dumped, "collider box=4,2,6") != NULL &&
@@ -463,7 +464,7 @@ int main(void)
                "dumped as written");
         wgf_world_clear();
         again = load("scenes/shapes_dumped.scene", dumped);
-        expect(wgf_scene_file_instantiate(again, layer) == 6 && strcmp(wgf_world_dump(), dumped) == 0,
+        expect(wgf_scene_file_spawn(again, layer) == 6 && strcmp(wgf_world_dump(), dumped) == 0,
                "loaded again: dumped the same");
         wgf_resource_release(again);
         wgf_resource_release(shapes);
@@ -491,9 +492,9 @@ int main(void)
                                            "end\n"
                                            "actor start_gate\n"
                                            "end\n");
-        expect(wgf_scene_file_instantiate(track, layer) == 2, "two top actors");
-        car = wgf_layer2d_find(layer, "car");
-        gate = wgf_layer2d_find(layer, "start_gate");
+        expect(wgf_scene_file_spawn(track, layer) == 2, "two top actors");
+        car = wgf_layer2d_find_actor(layer, "car");
+        gate = wgf_layer2d_find_actor(layer, "start_gate");
         wheel = wgf_actor_find(car, "wheel_rl");
         smoke = wgf_actor_find(car, "wheel_rl/smoke");
         b = wgf_actor_find_behavior(car, "Car");
@@ -560,7 +561,7 @@ int main(void)
                                              "  sprite size=8,8 pick_alpha=0.5\n"
                                              "  motion\n"
                                              "end\n");
-        expect(wgf_scene_file_instantiate(garage, layer) == 4, "the models made, and the 2D");
+        expect(wgf_scene_file_spawn(garage, layer) == 4, "the models made, and the 2D");
         {
             const wgf_actor_t panel = wgf_actor_find(layer, "panel"), coin = wgf_actor_find(layer, "coin");
             expect(!wgf_actor_is_pickable(panel) && near(wgf_shape2d_get_corner_radius(panel), 6) &&
@@ -608,7 +609,7 @@ int main(void)
                                                          "  motion\n"
                                                          "end\n");
             wgf_actor_t smoke;
-            expect(wgf_scene_file_instantiate(fire, layer) == 1, "an emitter made");
+            expect(wgf_scene_file_spawn(fire, layer) == 1, "an emitter made");
             smoke = wgf_actor_find(layer, "smoke");
             expect(wgf_actor_get_kind(smoke) == WGF_ACTOR_KIND_EMITTER3D && wgf_emitter3d_get_rate(smoke) == 10 &&
                        wgf_emitter3d_get_max(smoke) == 32 && near(wgf_emitter3d_get_spread(smoke), 0.5f) &&
@@ -623,10 +624,10 @@ int main(void)
                        wgf_emitter3d_get_color_key_value(smoke, 1) == 0xE0E0E080u,
                    "its curves' keys, in place of size= and color='s two");
             expect(wgf_emitter3d_is_spawn_shell(smoke) && wgf_emitter3d_is_aligned_to_motion(smoke) &&
-                       wgf_emitter3d_get_wander_distance(smoke) == 0.5f &&
-                       wgf_emitter3d_get_wander_rate(smoke) == 2.0f &&
-                       wgf_emitter3d_get_orbit_min(smoke) == 1.0f && wgf_emitter3d_get_orbit_max(smoke) == 3.0f &&
-                       wgf_emitter3d_get_pulse_rate(smoke) == 4.0f && wgf_emitter3d_get_pulse_depth(smoke) == 1.0f &&
+                       wgf_emitter3d_get_wander(smoke).x == 0.5f &&
+                       wgf_emitter3d_get_wander(smoke).y == 2.0f &&
+                       wgf_emitter3d_get_orbit(smoke).x == 1.0f && wgf_emitter3d_get_orbit(smoke).y == 3.0f &&
+                       wgf_emitter3d_get_pulse(smoke).x == 4.0f && wgf_emitter3d_get_pulse(smoke).y == 1.0f &&
                        wgf_emitter3d_is_local_space(smoke),
                    "its shell, alignment, wander, orbit, pulse (its depth held to 1), and local space");
             expect(strstr(wgf_world_dump(), "spawn_shell=true drag=0 inherit=0 stretch=0 aligned=true wander=0.5,2 "
@@ -653,7 +654,7 @@ int main(void)
                                                            "  motion\n"
                                                            "end\n");
             wgf_actor_t board, banner;
-            expect(wgf_scene_file_instantiate(signs, layer) == 2, "a sprite and a text made");
+            expect(wgf_scene_file_spawn(signs, layer) == 2, "a sprite and a text made");
             board = wgf_actor_find(layer, "board");
             banner = wgf_actor_find(layer, "banner");
             expect(wgf_sprite_get_alpha_mode(board) == WGF_ALPHA_MODE_MASK &&
@@ -699,7 +700,7 @@ int main(void)
                                                  "  model path=models/tri.gltf\n"
                                                  "  motion\n"
                                                  "end\n");
-        expect(wgf_scene_file_instantiate(showroom, layer) == 1, "a model of a file made");
+        expect(wgf_scene_file_spawn(showroom, layer) == 1, "a model of a file made");
         car = wgf_actor_find(layer, "car");
         file = wgf_model_get_mesh(car);
         start = wgf_time_get_seconds();
@@ -761,7 +762,7 @@ int main(void)
                    "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":3,\"type\":\"VEC3\","
                    "\"min\":[0,0,0],\"max\":[1,1,0]}]}");
         circuit = load("scenes/circuit.scene", track_scene);
-        expect(wgf_scene_file_instantiate(circuit, layer) == 1, "a file's model made, its blocks waiting");
+        expect(wgf_scene_file_spawn(circuit, layer) == 1, "a file's model made, its blocks waiting");
         track = wgf_actor_find(layer, "track");
         kit = wgf_prefab_spawn(wgf_scene_file_find_prefab(circuit, "kit"), layer);
         file = wgf_model_get_mesh(track);
@@ -814,7 +815,7 @@ int main(void)
         wgf_world_clear();
         again = load("scenes/circuit_again.scene", dump);
         free(dump);
-        expect(wgf_scene_file_instantiate(again, layer) == 1, "the dump loaded again");
+        expect(wgf_scene_file_spawn(again, layer) == 1, "the dump loaded again");
         track = wgf_actor_find(layer, "track");
         file = wgf_model_get_mesh(track);
         start = wgf_time_get_seconds();
@@ -844,7 +845,7 @@ int main(void)
                                              "actor wreck/road\n"
                                              "  motion\n"
                                              "end\n");
-        expect(wgf_scene_file_instantiate(broken, layer) == 1, "a model of a missing file made");
+        expect(wgf_scene_file_spawn(broken, layer) == 1, "a model of a missing file made");
         track = wgf_actor_find(layer, "wreck");
         file = wgf_model_get_mesh(track);
         start = wgf_time_get_seconds();
@@ -894,12 +895,13 @@ int main(void)
         if (list != NULL) list((const unsigned char *)"wgf-scene 2\nactor\n  wings\nend\n", 30, collect, NULL);
         expect(listed[0] == '\0', "a file that doesn't parse doesn't name any, quietly");
     }
-    expect(refused("no_layer", "wgf-scene 2\ncollider_layers rock=2\nactor\n  collider layer=rok\nend\n") &&
-               refused("late_layer", "wgf-scene 2\nactor\n  collider layer=rock\nend\ncollider_layers rock=2\n") &&
+    expect(refused("no_layer", "wgf-scene 2\ncollider_layers rock=2\nactor\n  collider collision_layer=rok\nend\n") &&
+               refused("late_layer",
+                       "wgf-scene 2\nactor\n  collider collision_layer=rock\nend\ncollider_layers rock=2\n") &&
                refused("twice", "wgf-scene 2\ncollider_layers rock=2 rock=4\n") &&
                refused("digits", "wgf-scene 2\ncollider_layers 2rock=2\n") &&
                refused("inside", "wgf-scene 2\nactor\n  collider_layers rock=2\nend\n") &&
-               refused("bar", "wgf-scene 2\ncollider_layers rock=2\nactor\n  collider mask=rock|\nend\n"),
+               refused("bar", "wgf-scene 2\ncollider_layers rock=2\nactor\n  collider collision_mask=rock|\nend\n"),
            "a collider layer the file doesn't name, or names below its use, twice, by a number, or inside a block");
     expect(refused("gap", "wgf-scene 2\nactor a\nend\nactor a/b/c\nend\n"),
            "nor a part with a block missing in between, away from a glTF file's model");

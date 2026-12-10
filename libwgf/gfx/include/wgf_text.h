@@ -8,6 +8,7 @@
 #include "wgf_font.h"
 #include "wgf_actor.h"
 #include "wgf_sprite.h" /* wgf_sprite_facing_t */
+#include "wgf_vec2.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -92,11 +93,10 @@ WGF_API wgf_text_valign_t wgf_text_get_valign(wgf_actor_t text);
 /* Sets or gets the spacing added between the text's letters and between its lines, in
  * logical pixels.
  *
- * Both start at 0. Spacing below 0 tightens the text. The setter returns false for numbers
- * that aren't finite. */
+ * Both start at 0. Spacing below 0 tightens the text. The getter returns the letters' spacing as
+ * x and the lines' as y. The setter returns false for numbers that aren't finite. */
 WGF_API bool wgf_text_set_spacing(wgf_actor_t text, float letter, float line);
-WGF_API float wgf_text_get_letter_spacing(wgf_actor_t text);
-WGF_API float wgf_text_get_line_spacing(wgf_actor_t text);
+WGF_API wgf_vec2_t wgf_text_get_spacing(wgf_actor_t text);
 
 /* Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
  * (wgf_sprite.h).

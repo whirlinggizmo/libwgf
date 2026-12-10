@@ -41,7 +41,7 @@
  *     where wgrender's is passed a direction;
  *   - the grid is immediate mode in 3D, as wgrender's is;
  *   - the status line is three draws, no snprintf, so the application doesn't link formatting;
- *   - the readout is libwgf's overlay (wgf_debug_show_fps), at wgrender's place. */
+ *   - the readout is libwgf's overlay (wgf_debug_set_fps_visible), at wgrender's place. */
 
 enum { MODEL_COUNT = 5 };
 
@@ -79,7 +79,7 @@ static void init(void *user)
         wgf_material_set_float(lit, "roughness", 0.9f);
         for (i = 0; i < 4; i++) {
             const wgf_actor_t billboard = wgf_sprite_create(sheet);
-            wgf_sprite_set_source(billboard, cells[i % 2][0], cells[i % 2][1], cells[i % 2][2], cells[i % 2][3]);
+            wgf_sprite_set_source_rect(billboard, cells[i % 2][0], cells[i % 2][1], cells[i % 2][2], cells[i % 2][3]);
             wgf_sprite_set_size(billboard, 1.0f, 2.0f);
             wgf_sprite_set_pivot(billboard, 0.5f, 1.0f); /* standing on its place */
             wgf_sprite_set_facing(billboard, WGF_SPRITE_FACING_CAMERA_FIXED_Y);
@@ -157,7 +157,8 @@ int main(void)
     wgf_window_set_size(1000, 600);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
     wgf_window_set_resizable(true);
-    wgf_debug_show_fps(0, 12, 64, 16.0f, wgf_color_make(0, 255, 0, 255)); /* wgrender's text_draw_fps */
+    wgf_debug_set_fps_style(0, 12, 64, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true); /* wgrender's text_draw_fps */
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

@@ -28,7 +28,7 @@ wgf_layer(core
         src/wgf_core_load.c
         src/wgf_core_part.c
         src/wgf_core_probe.c
-        src/wgf_core_random.c
+        src/wgf_core_rng.c
         src/wgf_core_resource.c
         src/wgf_core_log.c
         src/wgf_core_time.c
@@ -55,7 +55,7 @@ if(WGF_TESTS)
     wgf_test(core wgf_core_identity_test)
     wgf_test(core wgf_core_part_test)
     wgf_test(core wgf_core_probe_test)
-    wgf_test(core wgf_core_random_test)
+    wgf_test(core wgf_core_rng_test)
     wgf_test(core wgf_core_format_test)
     wgf_test(core wgf_core_lifecycle_test)
     wgf_test(core wgf_core_fs_test)

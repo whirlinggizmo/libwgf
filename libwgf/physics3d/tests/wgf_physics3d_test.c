@@ -89,7 +89,8 @@ static const char *garage =
     "wgf-scene 2\n"
     "actor car\n"
     "  transform position=0,1,0\n"
-    "  body3d type=dynamic shape=box size=1.8,0.6,4 mass=1200 friction=0.9 damping=0.1,0.2 layer=2 mask=3\n"
+    "  body3d type=dynamic shape=box size=1.8,0.6,4 mass=1200 friction=0.9 damping=0.1,0.2 collision_layer=2 "
+    "collision_mask=3\n"
     "  vehicle wheels=wheel_fl,wheel_fr,wheel_rl,wheel_rr radius=0.34 width=0.22 suspension=0.3 stiffness=1.6 "
     "damping=0.5 steering=0.5 grip=1.2 engine_torque=420 max_rpm=7000 gears=3.2,2.1,1.5 drive=rear\n"
     "end\n"
@@ -133,9 +134,9 @@ int main(void)
            "a dynamic ball");
     expect(wgf_body3d_get_type(ball) == WGF_BODY3D_TYPE_DYNAMIC &&
                wgf_body3d_get_shape(ball) == WGF_BODY3D_SHAPE_SPHERE && wgf_body3d_get_size(ball).x == 0.5f &&
-               wgf_body3d_get_friction(ball) == 0.5f && wgf_body3d_get_mask(ball) == 0x7FFF,
+               wgf_body3d_get_friction(ball) == 0.5f && wgf_body3d_get_collision_mask(ball) == 0x7FFF,
            "its settings, its defaults");
-    expect(!wgf_body3d_set_layer(ball, 0) && !wgf_body3d_set_mask(ball, 0x8000) &&
+    expect(!wgf_body3d_set_collision_layer(ball, 0) && !wgf_body3d_set_collision_mask(ball, 0x8000) &&
                !wgf_body3d_set_type(ball, (wgf_body3d_type_t)9),
            "a layer, a mask, a type that isn't one: refused");
     expect(!wgf_body3d_is_sleeping(ball), "not yet created: not asleep");
@@ -169,12 +170,12 @@ int main(void)
     wgf_actor_add_component(gate, WGF_COMPONENT_BODY3D);
     wgf_body3d_set_type(gate, WGF_BODY3D_TYPE_SENSOR);
     wgf_body3d_set_shape(gate, WGF_BODY3D_SHAPE_BOX, 2, 1, 2);
-    wgf_body3d_set_layer(gate, 8);
+    wgf_body3d_set_collision_layer(gate, 8);
     wgf_world_pop_events(NULL, 0);
     step(1);
     take();
     wgf_actor_set_position(ball, -6, 4, 0);
-    wgf_body3d_set_layer(ball, 2);
+    wgf_body3d_set_collision_layer(ball, 2);
     for (i = 0; i < 90; i++) {
         step(1);
         take();
@@ -197,8 +198,8 @@ int main(void)
     {
         int pass;
         for (pass = 0; pass < 3; pass++) { /* the gate's mask alone, the ball's alone, neither */
-            wgf_body3d_set_mask(gate, pass == 0 ? 2 : 1);
-            wgf_body3d_set_mask(ball, pass == 1 ? 8 : 1);
+            wgf_body3d_set_collision_mask(gate, pass == 0 ? 2 : 1);
+            wgf_body3d_set_collision_mask(ball, pass == 1 ? 8 : 1);
             wgf_actor_set_position(ball, -6, 4, 0);
             wgf_body3d_set_velocity(ball, 0, 0, 0);
             wgf_world_pop_events(NULL, 0);
@@ -214,8 +215,8 @@ int main(void)
             for (i = 0; i < 120; i++) step(1); /* through, and settled on the floor */
             take();
         }
-        wgf_body3d_set_mask(gate, 0x7FFF);
-        wgf_body3d_set_mask(ball, 0x7FFF);
+        wgf_body3d_set_collision_mask(gate, 0x7FFF);
+        wgf_body3d_set_collision_mask(ball, 0x7FFF);
     }
 
     /* a shape off its actor, a center of mass off its shape, a setting taken at once */
@@ -350,10 +351,10 @@ int main(void)
                wgf_time_get_seconds() - start < 30.0) {
             wgf_core_priv_update();
         }
-        expect(wgf_scene_file_instantiate(scene_file, layer) == 1, "a scene file's car");
-        made = wgf_layer3d_find(layer, "car");
+        expect(wgf_scene_file_spawn(scene_file, layer) == 1, "a scene file's car");
+        made = wgf_layer3d_find_actor(layer, "car");
         expect(wgf_actor_has_component(made, WGF_COMPONENT_BODY3D) && wgf_body3d_get_mass(made) == 1200.0f &&
-                   wgf_body3d_get_layer(made) == 2 && wgf_body3d_get_damping(made).y == 0.2f,
+                   wgf_body3d_get_collision_layer(made) == 2 && wgf_body3d_get_damping(made).y == 0.2f,
                "its body as the line specifies");
         step(2);
         expect(wgf_vehicle_get_wheel_count(made) == 4 &&
@@ -519,7 +520,7 @@ int main(void)
         wgf_actor_add_component(pillar, WGF_COMPONENT_BODY3D);
         wgf_body3d_set_type(pillar, WGF_BODY3D_TYPE_STATIC);
         wgf_body3d_set_shape(pillar, WGF_BODY3D_SHAPE_BOX, 1, 2, 1);
-        wgf_body3d_set_layer(pillar, 4);
+        wgf_body3d_set_collision_layer(pillar, 4);
         wgf_actor_add_component(wall, WGF_COMPONENT_BODY3D);
         wgf_body3d_set_type(wall, WGF_BODY3D_TYPE_STATIC);
         wgf_body3d_set_shape(wall, WGF_BODY3D_SHAPE_BOX, 1, 2, 4);

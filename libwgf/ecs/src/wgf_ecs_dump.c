@@ -114,7 +114,7 @@ static void dump_shape(out_t *out, wgf_actor_t actor)
 {
     const wgf_vec2_t pivot = wgf_shape2d_get_pivot(actor);
     put(out, "    shape2d");
-    switch (wgf_shape2d_get_kind(actor)) {
+    switch (wgf_shape2d_get_shape(actor)) {
         case WGF_SHAPE2D_KIND_RECTANGLE: {
             const wgf_vec2_t size = wgf_shape2d_get_size(actor);
             put(out, " rectangle=%.9g,%.9g", size.x, size.y);
@@ -149,11 +149,11 @@ static const char *const facings[] = {"camera", "camera-y", "up", "free"};
 
 static void dump_sprite(out_t *out, wgf_actor_t actor)
 {
-    const wgf_vec4_t source = wgf_sprite_get_source(actor);
+    const wgf_vec4_t source = wgf_sprite_get_source_rect(actor);
     const wgf_vec2_t pivot = wgf_sprite_get_pivot(actor);
     put(out, "    sprite");
     if (wgf_sprite_get_texture(actor) != 0) put_text(out, "texture", path_of(wgf_sprite_get_texture(actor)));
-    put(out, " source=%.9g,%.9g,%.9g,%.9g", source.x, source.y, source.z, source.w);
+    put(out, " source_rect=%.9g,%.9g,%.9g,%.9g", source.x, source.y, source.z, source.w);
     {
         const wgf_vec2_t size = wgf_sprite_get_size(actor);
         put(out, " size=%.9g,%.9g", size.x, size.y);
@@ -288,11 +288,13 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
             }
             break;
         case WGF_ACTOR_KIND_CAMERA2D: put(out, "%s    camera2d zoom=%.9g\n", pad, wgf_camera2d_get_zoom(e)); break;
-        case WGF_ACTOR_KIND_CAMERA3D:
+        case WGF_ACTOR_KIND_CAMERA3D: {
+            const wgf_vec2_t clip = wgf_camera3d_get_clip(e);
             put(out, "%s    camera3d fov=%.9g clip=%.9g,%.9g orthographic=%s ortho_height=%.9g\n", pad,
-                wgf_camera3d_get_fov(e), wgf_camera3d_get_near(e), wgf_camera3d_get_far(e),
-                wgf_camera3d_is_orthographic(e) ? "true" : "false", wgf_camera3d_get_ortho_height(e));
+                wgf_camera3d_get_fov(e), clip.x, clip.y, wgf_camera3d_is_orthographic(e) ? "true" : "false",
+                wgf_camera3d_get_ortho_height(e));
             break;
+        }
         case WGF_ACTOR_KIND_LIGHT:
             if (wgf_gfx_priv_get_scene3d() != NULL) { /* as the 3D side writes its line */
                 put(out, "%s    %s%s\n", pad, wgf_gfx_priv_get_scene3d()->line(e),
@@ -311,8 +313,8 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
     if (wgf_actor_has_component(e, WGF_COMPONENT_BOUNDS)) {
         static const char *const modes[] = {"wrap", "clamp", "destroy", "bounce"};
         const wgf_vec4_t rect = wgf_bounds_get_rect(e);
-        if (wgf_bounds_is_visible(e)) {
-            put(out, "%s    bounds visible=true mode=%s margin=%.9g\n", pad, modes[wgf_bounds_get_mode(e)],
+        if (wgf_bounds_is_visible_area(e)) {
+            put(out, "%s    bounds visible_area=true mode=%s margin=%.9g\n", pad, modes[wgf_bounds_get_mode(e)],
                 wgf_bounds_get_margin(e));
         } else {
             put(out, "%s    bounds rect=%.9g,%.9g,%.9g,%.9g mode=%s margin=%.9g\n", pad, rect.x, rect.y, rect.z,
@@ -348,8 +350,8 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
         default: put(out, " radius=%.9g", wgf_collider_get_radius(e)); break;
         }
         if (offset.x != 0.0f || offset.y != 0.0f) put(out, " offset=%.9g,%.9g", offset.x, offset.y);
-        put(out, " layer=%d mask=%d%s\n", wgf_collider_get_layer(e), wgf_collider_get_mask(e),
-            wgf_collider_is_enabled(e) ? "" : " enabled=false");
+        put(out, " collision_layer=%d collision_mask=%d%s\n", wgf_collider_get_collision_layer(e),
+            wgf_collider_get_collision_mask(e), wgf_actor_is_collidable(e) ? "" : " collidable=false");
     }
     { /* the arcade bodies' fields, not their calls, which would link their systems */
         const wgf_ecs_priv_arcade2d_t *body2d =
@@ -385,7 +387,7 @@ static void dump_lines(out_t *out, wgf_actor_t e, const char *pad)
     for (b = 0; b < wgf_actor_get_behavior_count(e); b++) {
         const int id = wgf_actor_get_behavior(e, b);
         put(out, "%s    behavior", pad);
-        put_text(out, "name", wgf_behavior_get_name(e, id));
+        put_text(out, "name", wgf_actor_get_behavior_name(e, id));
         for (i = 0; i < wgf_behavior_get_param_count(e, id); i++) {
             const char *key = wgf_behavior_get_param_key(e, id, i);
             put_text(out, key, wgf_behavior_get_param(e, id, key));

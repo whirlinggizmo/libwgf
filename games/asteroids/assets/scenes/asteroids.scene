@@ -1,11 +1,11 @@
 wgf-scene 2
-# Asteroids' world: the prefabs the game spawns (it instantiates nothing). Layers: the
+# Asteroids' world: the prefabs the game spawns (no tree of the file is spawned). Layers: the
 # ship 1, rocks 2, bullets 4; a rock meets the ship and bullets (mask 5), never a rock.
 
 prefab ship
   motion damping=0.35 max_speed=420
-  bounds visible=true mode=wrap margin=16
-  collider radius=12 layer=1 mask=2
+  bounds visible_area=true mode=wrap margin=16
+  collider radius=12 collision_layer=1 collision_mask=2
   behavior name=Ship
   shape2d polygon=18,0,-12,-11,-6,0,-12,11 outline=2 color=#7FD4FF
 end
@@ -16,8 +16,8 @@ end
 
 prefab rock_large
   motion
-  bounds visible=true mode=wrap margin=48
-  collider radius=40 layer=2 mask=5
+  bounds visible_area=true mode=wrap margin=48
+  collider radius=40 collision_layer=2 collision_mask=5
   behavior name=Rock
   shape2d outline=2 color=#C8CCD6
 end
@@ -36,9 +36,9 @@ end
 
 prefab bullet
   motion
-  bounds visible=true mode=wrap
+  bounds visible_area=true mode=wrap
   lifetime seconds=1.0
-  collider radius=3 layer=4 mask=2
+  collider radius=3 collision_layer=4 collision_mask=2
   behavior name=Bullet
   shape2d circle=2 color=#FFFFFF
 end

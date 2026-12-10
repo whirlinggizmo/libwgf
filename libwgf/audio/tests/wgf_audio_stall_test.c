@@ -55,8 +55,8 @@ static void on_frame(void *user)
         started = wgf_time_get_seconds();
         stage++;
     } else if (stage == 1) {
-        if (wgf_voice_get_position(voice) > 0.2f) {
-            position_before = wgf_voice_get_position(voice);
+        if (wgf_voice_get_playback_position(voice) > 0.2f) {
+            position_before = wgf_voice_get_playback_position(voice);
             time_before = wgf_time_get_seconds();
             while (wgf_time_get_seconds() < time_before + 0.3) {
             } /* the slow frame */
@@ -72,7 +72,7 @@ static void on_frame(void *user)
 #endif
         }
     } else if (stage == 2) {
-        const double moved = wgf_voice_get_position(voice) - position_before;
+        const double moved = wgf_voice_get_playback_position(voice) - position_before;
         const double passed = wgf_time_get_seconds() - time_before;
         printf("wgf_audio_stall_test: through a 300 ms frame the voice moved %.3f s in %.3f s\n", moved, passed);
         if (moved < passed - 0.1) {

@@ -545,7 +545,7 @@ bool wgf_asset_task_destroy(wgf_asset_task_t task)
     return true;
 }
 
-wgf_asset_task_t wgf_asset_group_create(void)
+wgf_asset_task_t wgf_asset_create_group(void)
 {
     uint16_t slot;
     wgf_asset_priv_install();
@@ -557,12 +557,12 @@ wgf_asset_task_t wgf_asset_group_create(void)
     return wgf_core_priv_handle_pool_handle_from_index(&pool, slot);
 }
 
-bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task)
+bool wgf_asset_add_to_group(wgf_asset_task_t group, wgf_asset_task_t task)
 {
     wgf_asset_priv_task_t *group_ptr = kept_task(group), *task_ptr = kept_task(task);
     if (group_ptr == NULL || task_ptr == NULL || !group_ptr->is_group || task_ptr->is_group || task_ptr->is_ping ||
         task_ptr->group != 0 || is_finished(group_ptr)) {
-        wgf_log_warn("wgf_asset_group_add: requires a group still pending and a file task that isn't in a group");
+        wgf_log_warn("wgf_asset_add_to_group: requires a group still pending and a file task that isn't in a group");
         return false;
     }
     task_ptr->group = slot_of(group);
@@ -575,7 +575,7 @@ bool wgf_asset_group_add(wgf_asset_task_t group, wgf_asset_task_t task)
     return true;
 }
 
-wgf_asset_task_t wgf_asset_ping_host(const char *host, int timeout_ms)
+wgf_asset_task_t wgf_asset_ping(const char *host, int timeout_ms)
 {
     uint16_t slot;
     wgf_asset_priv_install();
@@ -590,7 +590,7 @@ wgf_asset_task_t wgf_asset_ping_host(const char *host, int timeout_ms)
     return wgf_core_priv_handle_pool_handle_from_index(&pool, slot);
 }
 
-float wgf_asset_ping_get_milliseconds(wgf_asset_task_t ping)
+float wgf_asset_task_get_milliseconds(wgf_asset_task_t ping)
 {
     const wgf_asset_priv_task_t *task_ptr = kept_task(ping);
     return task_ptr != NULL && task_ptr->is_ping && task_ptr->state == WGF_ASSET_PRIV_DONE ? task_ptr->ping_ms

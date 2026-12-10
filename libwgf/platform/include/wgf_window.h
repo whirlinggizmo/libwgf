@@ -4,6 +4,7 @@
 #include <stdbool.h>
 
 #include "wgf_api.h"
+#include "wgf_vec2.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -24,20 +25,21 @@ WGF_API const char *wgf_window_get_title(void);
 
 /* Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
  *
+ * The getter returns the width as x and the height as y.
+ *
  * Returns false for a width or height under 1.
  *
  * On the web the window is the page's canvas, and the page sizes it:
  *
  * - Setting the size doesn't change anything there, and returns true.
- * - The getters return the canvas's size on the page, before the run and during it.
+ * - The getter returns the canvas's size on the page, before the run and during it.
  * - A page that wants a fixed size specifies one for the canvas in its CSS.
  *
  * A game written for one size sets a presentation (wgf_presentation.h). That fits the game to
  * whatever size the window is. Natively, it also opens the window at that size when this size
  * isn't set. */
 WGF_API bool wgf_window_set_size(int width, int height);
-WGF_API int wgf_window_get_width(void);
-WGF_API int wgf_window_get_height(void);
+WGF_API wgf_vec2_t wgf_window_get_size(void);
 
 /* Asks for the window to fill the screen, or to stop (default: off; on Android, on).
  *
@@ -74,11 +76,10 @@ WGF_API bool wgf_window_can_fullscreen(void);
 /* Sets or gets where the window is: its top-left in the desktop's coordinates.
  *
  * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
- * returns false, and getting returns 0, where applications don't place their windows: the web, and
- * a Wayland desktop, whose compositor places them. */
+ * returns false, and getting returns 0, 0, where applications don't place their windows: the web,
+ * and a Wayland desktop, whose compositor places them. */
 WGF_API bool wgf_window_set_position(int x, int y);
-WGF_API int wgf_window_get_x(void);
-WGF_API int wgf_window_get_y(void);
+WGF_API wgf_vec2_t wgf_window_get_position(void);
 
 /* Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
  *
@@ -118,7 +119,7 @@ WGF_API bool wgf_window_is_decorated(void);
  * itself (wgf_loop_set_time_scale). */
 WGF_API bool wgf_window_is_focused(void);
 
-/* Returns whether the window's size (wgf_window_get_width, _height) differs from its size as
+/* Returns whether the window's size (wgf_window_get_size) differs from its size as
  * the last frame ended. It is true for that one frame. */
 WGF_API bool wgf_window_is_resized(void);
 
@@ -238,7 +239,7 @@ WGF_API wgf_window_orientation_t wgf_window_get_orientation_lock(void);
  * desktop browser's lock is always refused. On Android it is true, and on a desktop false. Ask
  * before offering a lock. */
 WGF_API bool wgf_window_can_lock_orientation(void);
-/* Returns which way the window is now, by its shape (wgf_window_get_width against _height).
+/* Returns which way the window is now, by its shape (wgf_window_get_size).
  *
  * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY. */
 WGF_API wgf_window_orientation_t wgf_window_get_orientation(void);

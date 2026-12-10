@@ -87,7 +87,7 @@ static void init(void *user)
         const wgf_texture_t skin = wgf_texture_create("ui/skin.png");
         const wgf_actor_t panel = wgf_sprite_create(skin);
         wgf_resource_release(skin); /* the sprite retains its own */
-        wgf_sprite_set_source(panel, 0, 48, 64, 64);
+        wgf_sprite_set_source_rect(panel, 0, 48, 64, 64);
         wgf_sprite_set_nine_slice(panel, 18, 18, 18, 18);
         wgf_sprite_set_size(panel, 250, 44);
         wgf_sprite_set_pivot(panel, 0, 0);

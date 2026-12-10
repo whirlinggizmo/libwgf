@@ -18,10 +18,6 @@ VECTORS = {'wgf_vec2_t': ('Vec2', 2), 'wgf_vec3_t': ('Vec3', 3), 'wgf_vec4_t': (
 # class for a game's behaviors (bindings/js/src/behavior.js, SPEC's name); wgf_behavior_*'s
 # calls, on an entity's behavior component, are BehaviorComponent's.
 TYPE_NAMES = {'behavior': 'BehaviorComponent'}
-# A call whose member's name isn't the one its C name implies, with why.
-MEMBER_NAMES = {
-    'wgf_scene_file_find_prefab': 'prefab',  # sceneFile.prefab("bullet"), then bullet.spawnAt(...): read as what it returns
-}
 
 
 def spelled(ctype):
@@ -130,9 +126,9 @@ class Binding:
         if r == 'const char *':
             return 'string', None
         if r == 'const unsigned char *':
-            if not f.name.endswith('_get_data') or f.name[:-len('data')] + 'size' not in self.api.functions:
-                raise MapError(f'{f.name}: a byte span out requires a _get_data beside a _get_size')
-            return 'bytes', f.name[:-len('data')] + 'size'
+            if not f.name.endswith('_get_data') or f.name + '_size' not in self.api.functions:
+                raise MapError(f'{f.name}: a byte span out requires a _get_data beside a _get_data_size')
+            return 'bytes', f.name + '_size'
         if r in VECTORS:
             return 'vector', VECTORS[r]
         s = self.scalar(r)
@@ -162,14 +158,43 @@ class Binding:
                 section = self.section_of(f)
                 if section.startswith(f'{stem}_') and f.name.startswith(f'wgf_{section}_'):
                     break  # a section named longer than the kind (wgf_tilemap_layer_*): its own type
-                member = MEMBER_NAMES.get(f.name, camel(f.name[len(f'wgf_{stem}_'):]))
+                member = camel(f.name[len(f'wgf_{stem}_'):])
                 # a kind's create is never a method: wgf_bus_create(parent) is Bus.create(parent)
                 return typed, member, first == ctype and member != 'create'
         section = self.section_of(f)
         prefix = f'wgf_{section}_'
         if not f.name.startswith(prefix):
             raise MapError(f'{f.name}: not named for its header\'s section ({section}) or a handle kind')
-        return TYPE_NAMES.get(section, pascal(section)), MEMBER_NAMES.get(f.name, camel(f.name[len(prefix):])), False
+        return TYPE_NAMES.get(section, pascal(section)), camel(f.name[len(prefix):]), False
+
+    def place_constant(self, constant):
+        """(type, member) for a constant (apijson.constants'): its header's section's type,
+        the name less WGF_<SECTION>_ (WGF_COLOR_RED is Color.RED, WGF_RNG_GLOBAL Rng.GLOBAL)."""
+        stem = Path(constant['header']).stem
+        section = 'version' if stem == 'wgf' else stem[len('wgf_'):]
+        prefix = f'WGF_{section.upper()}_'
+        if not constant['name'].startswith(prefix) or constant['name'] == prefix:
+            raise MapError(f'{constant["name"]}: not named for its header\'s section ({prefix})')
+        return TYPE_NAMES.get(section, pascal(section)), constant['name'][len(prefix):]
+
+    def hidden_members(self, members):
+        """The members a view would hide: a view (a type over a kind, over()) is a subclass of
+        its kind's type in the JS method layer, so its method, a call accepting the kind first,
+        named as one of the kind's methods from another C call would hide that one. Each as
+        (view, member, its C call, the kind's C call). `members`: gen_binding's typed_layout."""
+        kinds = {typed: ctype for ctype, typed in self.kinds.items()}
+        calls = self.api.functions
+
+        def method(cname, ctype):
+            return bool(calls[cname].params) and calls[cname].params[0].type == ctype
+
+        found = []
+        for view, kind in sorted(self.over().items()):
+            own = {m: c for m, c in members.get(kind, []) if method(c, kinds[kind])}
+            for member, cname in members.get(view, []):
+                if method(cname, kinds[kind]) and own.get(member, cname) != cname:
+                    found.append((view, member, cname, own[member]))
+        return found
 
     def over(self):
         """The sections that are over a handle kind: type -> the kind's type. A

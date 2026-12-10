@@ -1,6 +1,6 @@
 ---
 name: write-scene-file
-description: Describe a level, a menu, or a set of prefabs as a libwgf scene file (text, `wgf-scene 2`) in place of code, then load it, instantiate it, and spawn its prefabs. Use when a game's content should be data: a level's layout, an enemy's kind, a HUD.
+description: Describe a level, a menu, or a set of prefabs as a libwgf scene file (text, `wgf-scene 2`) in place of code, then load it, spawn it, and spawn its prefabs. Use when a game's content should be data: a level's layout, an enemy's kind, a HUD.
 ---
 
 # A scene file
@@ -14,7 +14,7 @@ A scene file is text in `assets/`: blocks of actors, each with its kind, compone
    collider_layers player=1 enemy=2 shot=4
    prefab crate
      shape2d rectangle=24,24 color=#C08040
-     collider rectangle=24,24 layer=enemy mask=shot
+     collider rectangle=24,24 collision_layer=enemy collision_mask=shot
    end
    actor floor
      shape2d rectangle=800,16 color=#404858
@@ -34,23 +34,23 @@ A scene file is text in `assets/`: blocks of actors, each with its kind, compone
    - A block is `actor <path>` or `prefab <path>` until `end`. A path names its parent by `/`: `guard/label` is under `guard`, and its parent's block comes first.
    - One kind line at most (`sprite`, `shape2d`, `text`, `model`, `emitter2d`, a camera, a light); none is a plain actor, a group.
    - `from <prefab>`, first in a block, starts it as that prefab.
-   - A `collider_layers` line names the file's layers; `layer=` and `mask=` then accept the names.
+   - A `collider_layers` line names the file's layers; `collision_layer=` and `collision_mask=` then accept the names.
 2. **Load it** in `init`: `sceneFile = SceneFile.create("level.scene")`. It is PENDING at first.
-3. **Instantiate it once it is READY**, under a layer:
+3. **Spawn it once it is READY**, under a layer:
 
    ```js
    if (!loaded && Resource.getStatus(sceneFile) === ResourceStatus.READY) {
        loaded = true;
-       SceneFile.instantiate(sceneFile, layer);
-       guard = Layer2d.find(layer, "guard");      // by name, anywhere on the layer
+       SceneFile.spawn(sceneFile, layer);
+       guard = Layer2d.findActor(layer, "guard");      // by name, anywhere on the layer
        label = Actor.find(guard, "label");         // by path, from an actor
-       crate = SceneFile.prefab(sceneFile, "crate"); // found once, kept
+       crate = SceneFile.findPrefab(sceneFile, "crate"); // found once, kept
    }
    ```
 
    A file that FAILED logged each bad line with its number.
 4. **Spawn its prefabs** during play: `Prefab.spawnAt(crate, layer, x, y, 0, angle)`.
-5. **Register the behaviors it names** before it is instantiated (`Behavior.register`), and enable each optional part it asks for before `App.run`: `App.enableArcade2d()` for an `arcade2d` line, `App.enableArcade3d()` for an `arcade3d` line or a collider's `box`, `App.enableEmitters()` for an `emitter2d` or `emitter3d`, `App.enableGltf()` for a `model path=`, `App.enableEnvironments()` for a layer3d's `environment=` or `background=`, `App.enableShadows()` for a light's `shadows=true`, `App.enablePhysics2d()` for a `body2d` or `joint2d`, `App.enablePhysics3d()` for a `body3d`, and with it `App.enableVehicles()` for a `vehicle` and `App.enableCharacters()` for a body of `type=character`. A line whose part isn't enabled is skipped, with one error in the log naming the call.
+5. **Register the behaviors it names** before it is spawned (`Behavior.register`), and enable each optional part it asks for before `App.run`: `App.enableArcade2d()` for an `arcade2d` line, `App.enableArcade3d()` for an `arcade3d` line or a collider's `box`, `App.enableEmitters()` for an `emitter2d` or `emitter3d`, `App.enableGltf()` for a `model path=`, `App.enableEnvironments()` for a layer3d's `environment=` or `background=`, `App.enableShadows()` for a light's `shadows=true`, `App.enablePhysics2d()` for a `body2d` or `joint2d`, `App.enablePhysics3d()` for a `body3d`, and with it `App.enableVehicles()` for a `vehicle` and `App.enableCharacters()` for a body of `type=character`. A line whose part isn't enabled is skipped, with one error in the log naming the call.
 6. **A model's parts**: under an actor with `model path="car.glb"`, a block at `car/wheel_fl` is the file's node of that name, its lines applied to it.
 7. **See what is there**: `wgf dump` writes the running game's actors in this same format.
 

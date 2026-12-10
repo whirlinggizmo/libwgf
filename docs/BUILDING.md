@@ -168,7 +168,7 @@ An autopilot flies an application without anyone at it: inputs at frames, and ex
 
 ```
 wgf-autopilot 1                 the first line: the format and its version
-seed <int>                      wgf_random's seed, set before the application's init
+seed <int>                      the global generator's seed, set before the application's init
 at <frame> <command>            a command at a frame, frames counted from 0
 ```
 
@@ -228,9 +228,9 @@ at 120 end
 
 `wait` accepts text as `expect` does. `core.loading`, the loads in flight, is a number every application's autopilot reads as a probe, so `at 0 wait core.loading == 0` waits for the files the application's init requested. While an autopilot runs, `window.orientation` is `"landscape"` or `"portrait"`, and `window.orientation_correct` is 0 while a game made for one orientation is held the other way (and suspended), so `at 30 rotate` then `at 32 expect window.orientation_correct == 0` checks a game's turn. Inputs at a frame are delivered before its ticks; expectations are checked after it: `at 10 key down space` is received by frame 10's ticks, so `at 10 expect shots == 1` holds if they fire on the press, and `at 9 expect shots == 1` doesn't. While an autopilot runs, time is the autopilot's: every frame lasts a sixtieth of a second, whatever the display does, so ticks, and the random numbers a seed yields, produce the same run everywhere. A headless run doesn't wait for a display; with a window it is shown at 60 frames a second at most, whatever the display's rate. The run's result is logged, "wgf_autopilot: PASS (0 of <n> expectations failed, <frames> frames)", or FAIL with how many failed, with an error for each expectation that failed, naming the probe and its value; an autopilot that can't be read, or an application that quits before its end, is an error too. Errors are what the tools judge a run by. Natively a run that fails also ends the process with exit status 1, so a script or CI reads the result from the status; on the web there isn't an exit code; `wgf autopilot` prints each one under its FAIL. In a browser a run may take two minutes, and its last frame's at 3 frames a second (a headless browser drawing 3D in software on a CI runner's few cores can be that slow), and each `wait`'s 30 seconds, before it is ended as one that never ended; `--timeout` sets another.
 
-**Recording one** (natively): a build made to record (`wgf_app_record_native.c`, which isn't installed by a public call yet: ROADMAP.md, "Recording autopilots"; the only build with the recorder in it: an application that writes keystrokes to a file is what antivirus takes for a keylogger, so it isn't included in any other build, or in an export), run in a window with `LIBWGF_AUTOPILOT_RECORD` naming the file, played by hand, every input written as it reaches the application -- keys, typing, the pointer where it ended up each frame, its buttons and scroll, each finger (where it landed, ended up each frame, and lifted), and each pad's buttons and axes (to a hundredth) at each frame's start -- with the seed first, an `end` at the last frame, and the probes' last values as comments to write its expectations from. The run maintains the autopilot's time while it records (a sixtieth of a second a frame, paced to 60 a second), so flown back it provides the application the same inputs at the same ticks, and the same run, as long as the application draws its randomness from `wgf_random` (the seed is the autopilot's). Then add its `expect` lines, and fly it with `wgf autopilot`. A page isn't recorded this way: a page records its own input with `wgf_replay.h` (below). The pads connected are recorded too, a worn stick's drift included, and flown back in place of the real ones: give a stick's binding a threshold above its drift. When the application's init has loads in flight as the recording starts, the recording waits for them (`at 0 wait core.loading == 0`), counts its frames from the frame they ended, and writes what was received during them at 0, so a replay holds it through its own load and every later input lands at the same point after the load, however long that takes; a game whose play starts on its own when its load ends still starts at a different frame than an input would, so start play on an input (a key, a button) where you can.
+**Recording one** (natively): a build made to record (`wgf_app_record_native.c`, which isn't installed by a public call yet: ROADMAP.md, "Recording autopilots"; the only build with the recorder in it: an application that writes keystrokes to a file is what antivirus takes for a keylogger, so it isn't included in any other build, or in an export), run in a window with `LIBWGF_AUTOPILOT_RECORD` naming the file, played by hand, every input written as it reaches the application -- keys, typing, the pointer where it ended up each frame, its buttons and scroll, each finger (where it landed, ended up each frame, and lifted), and each pad's buttons and axes (to a hundredth) at each frame's start -- with the seed first, an `end` at the last frame, and the probes' last values as comments to write its expectations from. The run maintains the autopilot's time while it records (a sixtieth of a second a frame, paced to 60 a second), so flown back it provides the application the same inputs at the same ticks, and the same run, as long as the application draws its randomness from the global generator, `WGF_RNG_GLOBAL` (the seed is the autopilot's). Then add its `expect` lines, and fly it with `wgf autopilot`. A page isn't recorded this way: a page records its own input with `wgf_replay.h` (below). The pads connected are recorded too, a worn stick's drift included, and flown back in place of the real ones: give a stick's binding a threshold above its drift. When the application's init has loads in flight as the recording starts, the recording waits for them (`at 0 wait core.loading == 0`), counts its frames from the frame they ended, and writes what was received during them at 0, so a replay holds it through its own load and every later input lands at the same point after the load, however long that takes; a game whose play starts on its own when its load ends still starts at a different frame than an input would, so start play on an input (a key, a button) where you can.
 
-**Recorded by the application itself** (`wgf_replay.h`): an application records its own input as it runs, into text in this format, on every platform, the web included, and plays any autopilot back as a replay (its inputs; the rest of its lines are an autopilot run's). Its recordings start with `wgf-autopilot 1` and the pointer where it was, count frames from the frame after recording started, and end with an `end` at their last frame; they don't have a `seed` (the application seeds `wgf_random` itself), so one flown as an autopilot provides the application the same input from its start.
+**Recorded by the application itself** (`wgf_replay.h`): an application records its own input as it runs, into text in this format, on every platform, the web included, and plays any autopilot back as a replay (its inputs; the rest of its lines are an autopilot run's). Its recordings start with `wgf-autopilot 1` and the pointer where it was, count frames from the frame after recording started, and end with an `end` at their last frame; they don't have a `seed` (the application seeds the global generator itself), so one flown as an autopilot provides the application the same input from its start.
 
 ### Scene files
 
@@ -240,7 +240,7 @@ A scene file is a text file of actors -- their kinds, components, and behaviors 
 wgf-scene 2                     the first line: the format and its version
 collider_layers <name>=bits ... the file's names for collider layers, outside any block
 prefab <path>                   a prefab's actor, until its end: created by wgf_prefab_spawn
-actor [<path>]                  an actor created by wgf_scene_file_instantiate, until its end
+actor [<path>]                  an actor created by wgf_scene_file_spawn, until its end
   from <prefab>                 (first) starting as that prefab's tree, the lines after it
                                 changing its top actor
   <kind> key=value ...          what the actor is: one kind line at most, none a plain actor
@@ -250,20 +250,20 @@ actor [<path>]                  an actor created by wgf_scene_file_instantiate, 
 end
 ```
 
-A path is the actor's name, or its parent's path, `/`, and its name: `prefab ship` and then `prefab ship/flame` is the ship with an actor named `flame` under it. A parent comes before its children in the file, and the two are both prefabs or both actors; an `actor` without a name doesn't have children. An actor's name is the one `wgf_actor_find` and `wgf_layer2d_find` look for. Settings not specified retain their defaults; a kind or component line given twice changes the first.
+A path is the actor's name, or its parent's path, `/`, and its name: `prefab ship` and then `prefab ship/flame` is the ship with an actor named `flame` under it. A parent comes before its children in the file, and the two are both prefabs or both actors; an `actor` without a name doesn't have children. An actor's name is the one `wgf_actor_find` and `wgf_layer2d_find_actor` look for. Settings not specified retain their defaults; a kind or component line given twice changes the first.
 
 A value is a number, a list of numbers (`1,2,3`), a color (`#RRGGBB` or `#RRGGBBAA`), a word (`true`, `wrap`), or text in double quotes (`"a \"b\" \\ c"`, with `\"` and `\\` escapes). A behavior's parameter starting with `@` refers to another actor: `@start_gate` is the one actor so named on the layer, `@car/wheel_rl` a path from it, `@./flame` a path from the actor itself, `@../gun` from its parent. It is found once, when the scene file's actors are all created (or the prefab is spawned), and retained: the behavior reads it with `wgf_behavior_get_param_actor`; one that doesn't find it is warned. The kinds and their keys:
 
 ```
 shape2d    rectangle=w,h | circle=r | line=x0,y0,x1,y1 | polygon=x,y,x,y,...
            outline=t  corner=r (a rectangle's corners' radius)  color=#..  pivot=x,y (default 0.5,0.5: centered)
-sprite     texture="path"  source=x,y,w,h  size=w,h  pivot=x,y  tint=#..
+sprite     texture="path"  source_rect=x,y,w,h  size=w,h  pivot=x,y  tint=#..
            alpha=opaque|mask|blend|add  cutoff=c  facing=camera|camera-y|up|free
            pick_alpha=a (picked only where its texels' alpha reaches a, wgf_sprite.h)
            (on a layer3d: wgf_sprite.h)
 text       string="..."  font="path"  size=s  color=#..  wrap=w
            align=left|center|right,top|middle|bottom  facing=camera|camera-y|up|free
-emitter2d  texture="path"  source=x,y,w,h  frames=columns,rows,count,per_second  rate=r
+emitter2d  texture="path"  source_rect=x,y,w,h  frames=columns,rows,count,per_second  rate=r
            emitting=true|false  max=n  life=min,max  spawn_box=hw,hh | spawn_circle=r
            spawn_shell=true|false  velocity=x,y[,spread[,variance]]  gravity=x,y  drag=d
            inherit=f  stretch=s  aligned=true|false  wander=distance,per_second
@@ -318,10 +318,10 @@ and the transform and the components:
 ```
 transform  position=x,y,z  rotation=x,y,z (radians)  scale=x,y,z
 motion     velocity=x,y,z  spin=x,y,z  damping=d  max_speed=s
-bounds     rect=x,y,w,h  mode=wrap|clamp|destroy|bounce  margin=m  visible=true|false
+bounds     rect=x,y,w,h  mode=wrap|clamp|destroy|bounce  margin=m  visible_area=true|false
 lifetime   seconds=s
 collider   radius=r | rectangle=w,h | box=w,h,d | polygon=x,y,x,y,... (3 to 16 points) | segment=x0,y0,x1,y1
-           offset=x,y  layer=bits  mask=bits  enabled=true|false
+           offset=x,y  collision_layer=bits  collision_mask=bits  collidable=true|false
 arcade2d     size=w,h  velocity=x,y  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
 arcade3d     size=w,h,d  velocity=x,y,z  gravity=g  max_fall=s (0: no limit)  solid_mask=bits
            (arcade2d: after wgf_app_enable_arcade2d; arcade3d and a collider's box: after _arcade3d)
@@ -331,7 +331,7 @@ body3d     type=static|dynamic|kinematic|sensor|character  shape=box|sphere|caps
            size=x,y,z (a box's, m)  radius=r  height=h (a capsule's, end to end)
            offset=x,y,z (its shape's center from the actor)  mass=kg (0: its shape's)
            mass_offset=x,y,z (its center of mass from its shape's)  friction=f  bounce=b
-           damping=linear,angular  layer=bits  mask=bits (15 each)  velocity=x,y,z  spin=x,y,z
+           damping=linear,angular  collision_layer=bits  collision_mask=bits (15 each)  velocity=x,y,z  spin=x,y,z
 vehicle    wheels=<child>,<child>,... (its children, left and right pairs, front first)
            radius=m  width=m  suspension=m (travel)  stiffness=Hz  damping=d (1 just enough)
            steering=radians  grip=g (1 a road tire's)  anti_roll=N/m  engine_torque=Nm
@@ -341,7 +341,7 @@ body2d     type=static|dynamic|kinematic|sensor|character  shape=box|circle|caps
            points=x,y,x,y,... (a polygon's 3 to 8, a segment's 2, a chain's or loop's)
            offset=x,y  mass=kg (0: its shape's)  friction=f  bounce=b  rolling_resistance=r
            damping=linear,angular  step_height=h  max_slope=radians (a character's)
-           gravity_scale=s  fixed_rotation=true|false  bullet=true|false  layer=bits  mask=bits
+           gravity_scale=s  fixed_rotation=true|false  bullet=true|false  collision_layer=bits  collision_mask=bits
            velocity=x,y  spin=radians/s (all in the layer's units: wgf_physics2d_set_units_per_meter)
 joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the layer; none: the world)
            anchor=x,y (on the actor)  target_anchor=x,y (a distance joint's other end)  axis=x,y
@@ -349,7 +349,7 @@ joint2d    type=revolute|distance|prismatic|wheel|weld  target=<name> (on the la
            collide_connected=true|false  break_force=f
 ```
 
-**Collider layers by name.** A `collider_layers` line, outside any block and above its uses, names layers for the file: `collider_layers ship=1 rock=2 bullet=4`. A `layer=`, `mask=`, or `solid_mask=` below it, of a collider, an arcade body, or a physics body, is then written with the names, several joined by `|`: `collider radius=24 layer=rock mask=ship|bullet`. A value written as a number is a number as before. A name the file doesn't have, a name written twice, and more than 32 names fail the file. The names are the file's alone: they are replaced by their numbers as the file is read, a dump writes numbers, and the game's code uses the same numbers.
+**Collider layers by name.** A `collider_layers` line, outside any block and above its uses, names layers for the file: `collider_layers ship=1 rock=2 bullet=4`. A `collision_layer=`, `collision_mask=`, or `solid_mask=` below it, of a collider, an arcade body, or a physics body, is then written with the names, several joined by `|`: `collider radius=24 collision_layer=rock collision_mask=ship|bullet`. A value written as a number is a number as before. A name the file doesn't have, a name written twice, and more than 32 names fail the file. The names are the file's alone: they are replaced by their numbers as the file is read, a dump writes numbers, and the game's code uses the same numbers.
 
 **A whole scene** is a file too (`wgf_scene_create_from_file`, `wgf_scene.h`). A file with a layer (a top actor with a `layer2d` or `layer3d` line) or a `scene` line describes one scene: its layers are its top actors, in the order they draw, and every other actor is a block under one of them (`actor world`, then `actor world/player`). A layer's `camera=` is a reference to an actor on that layer, found once everything under the layer is created. The scene's own settings are a `scene` line in a top actor of its own, which is the scene: its name is the scene's, its behaviors and components are added to the scene, and it doesn't have actors under it.
 
@@ -374,7 +374,7 @@ actor menu/title
 end
 ```
 
-In such a file a top actor that isn't a layer is refused, as are a layer in a prefab or inside another actor, and a second `scene` block; and the file isn't instantiated (`wgf_scene_file_instantiate` returns 0, logged), a layer never being placed under a parent. Its prefabs are spawned as any file's. A file without layers is content, instantiated under a layer made in code, and can hold cameras and lights too. A scene's file loaded again in place changes the scene as it changes actors: its settings, a layer new to the file created and added in the file's order, one gone destroyed, a light of another type made again, and each layer's camera found again.
+In such a file a top actor that isn't a layer is refused, as are a layer in a prefab or inside another actor, and a second `scene` block; and the file isn't spawned (`wgf_scene_file_spawn` returns 0, logged), a layer never being placed under a parent. Its prefabs are spawned as any file's. A file without layers is content, spawned under a layer made in code, and can hold cameras and lights too. A scene's file loaded again in place changes the scene as it changes actors: its settings, a layer new to the file created and added in the file's order, one gone destroyed, a light of another type made again, and each layer's camera found again.
 
 **A glTF file's nodes** are blocks too. Under an actor with `model path=`, a block whose path names one of the file's nodes (`actor track/road`, the file's node `road`) is that node: an actor isn't created for it, its lines are applied to the node the file created, and the blocks under it likewise; a block that doesn't name a node of the file is a new actor there. The file's nodes in between don't require blocks of their own: `actor track/gates/gate_0/checkpoint` is written without blocks for `track/gates` and `track/gates/gate_0`, which the file creates; a part in between that isn't a node of the file isn't created, nor what is written under it, warned. Away from a glTF file's model a block's parent is still a block written above it. The node's kind is the file's, so its block's kind line, if any, is the file's kind's and only changes it (`model tint=`, `roughness=0.2`, `cast_shadows=false`). They are created once the file has loaded, the scene file deferred until then, and the references in that tree are found then; a failed file doesn't create any of them, warned. A dump writes a file's actors the same way: its root as its `model path=` block, and a node only where it, or something under it, has more than the file provides it. So a track's surfaces each receive their own body in the scene file:
 
@@ -407,7 +407,7 @@ end
 
 prefab rock
   shape2d circle=40 outline=2
-  collider radius=40 layer=2 mask=5
+  collider radius=40 collision_layer=2 collision_mask=5
   behavior name=Rock size=3
 end
 prefab rock_small

@@ -24,7 +24,7 @@ typedef wgf_ecs_priv_scene_file_thing_t thing_t;
 
 /* What scene files created, retained to change in place when a scene's file loads again: each actor with
  * its block (an index into its scene file's data, moved along as the file loads again), and each
- * parent an instantiate placed a scene file's top actors under. */
+ * parent a spawn placed a scene file's top actors under. */
 typedef struct made_t {
     wgf_scene_file_t scene_file; /* 0: let go of */
     int thing;
@@ -312,7 +312,7 @@ static void again(wgf_scene_file_t scene_file, const wgf_ecs_priv_scene_file_dat
         made.at[i].thing = now_thing;
     }
     /* each block new to the file, made under each actor of its parent's block (one new too is
-       created with its parent), or, at the top, under each parent an instantiate placed the scene file */
+       created with its parent), or, at the top, under each parent a spawn placed the scene file */
     count = made.count;
     place_count = placed.count;
     for (j = 0; j < now->count; j++) {

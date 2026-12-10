@@ -110,8 +110,8 @@ declare const kind: unique symbol;
 export type wgf_handle_t = number & { readonly [kind]: string };
 /** A handle of kind wgf_fs_task_t; 0 is none. */
 export type wgf_fs_task_t = number & { readonly [kind]: "wgf_fs_task_t" };
-/** A handle of kind wgf_generator_t; 0 is none. */
-export type wgf_generator_t = number & { readonly [kind]: "wgf_generator_t" };
+/** A handle of kind wgf_rng_t; 0 is none. */
+export type wgf_rng_t = number & { readonly [kind]: "wgf_rng_t" };
 /** A handle of kind wgf_asset_task_t; 0 is none. */
 export type wgf_asset_task_t = number & { readonly [kind]: "wgf_asset_task_t" };
 /** A handle of kind wgf_text_buffer_t; 0 is none. */
@@ -523,8 +523,7 @@ export type wgf_mouse_cursor_t = typeof WGF_MOUSE_CURSOR_DEFAULT | typeof WGF_MO
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
  * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
- * is UNAVAILABLE. Ask for it with wgf_tilt_request,
- * then read it each frame:
+ * is UNAVAILABLE. Ask for it with wgf_tilt_request(true), then read it each frame:
  *
  *   x += speed * wgf_tilt_get_x() * dt;
  *
@@ -851,7 +850,7 @@ export type wgf_draw_fill_t = typeof WGF_DRAW_FILL_LEFT_TO_RIGHT | typeof WGF_DR
  *
  *   the mouse            looks: yaw and pitch, with the pitch clamped just short of straight
  *                        up or down. The pointer is locked while it looks
- *                        (wgf_mouse_set_locked). A click locks it again once the platform
+ *                        (wgf_mouse_request_lock). A click locks it again once the platform
  *                        has released it (Escape in a browser)
  *   the right stick      looks, at the turn speed
  *   W A S D, the arrows  move forward, left, back, and right. So does the left stick
@@ -1192,7 +1191,7 @@ export type wgf_bounds_mode_t = typeof WGF_BOUNDS_MODE_WRAP | typeof WGF_BOUNDS_
  * - no offset
  * - layer 1
  * - a mask of every layer (-1)
- * - enabled
+ * - collidable
  *
  * Every call returns false (or 0) for an actor without a collider.
  */
@@ -1509,8 +1508,8 @@ export type wgf_vehicle_drive_t = typeof WGF_VEHICLE_DRIVE_FRONT | typeof WGF_VE
  * - The pointer activates the widget it is pressed and released over, and assigns it the focus.
  * - A focus moved by keys or pads is drawn. One assigned by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A disabled widget (wgf_ui_set_disabled) is drawn disabled, doesn't answer anything, and is
- *   never focused.
+ * - A widget that isn't enabled (wgf_ui_set_enabled) is drawn disabled, doesn't answer anything,
+ *   and is never focused.
  *
  * The UI reports when it has the pointer and the keyboard:
  * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
@@ -1724,6 +1723,12 @@ export declare const WGF_FRAME_STAT_COST_MEAN: 7;
 export declare const WGF_FRAME_STAT_COST_P95: 8;
 export declare const WGF_FRAME_STAT_COST_SLOWEST: 9;
 export type wgf_frame_stat_t = typeof WGF_FRAME_STAT_FRAMES | typeof WGF_FRAME_STAT_FPS | typeof WGF_FRAME_STAT_TIME_MEAN | typeof WGF_FRAME_STAT_TIME_MEDIAN | typeof WGF_FRAME_STAT_TIME_P95 | typeof WGF_FRAME_STAT_TIME_P99 | typeof WGF_FRAME_STAT_TIME_SLOWEST | typeof WGF_FRAME_STAT_COST_MEAN | typeof WGF_FRAME_STAT_COST_P95 | typeof WGF_FRAME_STAT_COST_SLOWEST;
+
+export declare const WGF_LOG_FORMAT_MAX: 2048;
+export declare const WGF_MODEL_LAYERS: 4;
+export declare const WGF_COLLIDER_POLYGON_MAX: 16;
+export declare const WGF_BODY2D_POLYGON_MAX: 8;
+export declare const WGF_BODY2D_POINTS_MAX: 1024;
 
 /**
  * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
@@ -2016,7 +2021,7 @@ export declare function wgf_collide3d_move_cells(x0: number, y0: number, z0: num
  * between, BACK and ELASTIC go past that range. An `easing` that isn't one of
  * wgf_easing_t's values is treated as LINEAR.
  */
-export declare function wgf_ease_value(easing: wgf_easing_t, t: number): number;
+export declare function wgf_easing_apply(easing: wgf_easing_t, t: number): number;
 
 /**
  * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
@@ -2250,7 +2255,7 @@ export declare function wgf_fs_task_get_data(task: wgf_fs_task_t | 0): Uint8Arra
  *
  * See wgf_fs_task_get_data for the rest.
  */
-export declare function wgf_fs_task_get_size(task: wgf_fs_task_t | 0): number;
+export declare function wgf_fs_task_get_data_size(task: wgf_fs_task_t | 0): number;
 
 /**
  * Returns a DONE read's bytes, or a list's text, and their size.
@@ -2458,100 +2463,6 @@ export declare function wgf_probe_get_count(): number;
 export declare function wgf_probe_get_name(index: number): string;
 
 /**
- * Starts the sequence again from `seed`. A seed's sequence is the same everywhere.
- */
-export declare function wgf_random_set_seed(seed: number): void;
-
-/**
- * Returns the seed the sequence last started from.
- */
-export declare function wgf_random_get_seed(): number;
-
-/**
- * Returns the next number, from 0 up to but not including 1.
- */
-export declare function wgf_random_get_float(): number;
-
-/**
- * Returns the next number from `min` up to but not including `max`.
- *
- * Returns `min` if they are equal. If `max` is less than `min`, they are swapped.
- */
-export declare function wgf_random_get_range(min: number, max: number): number;
-
-/**
- * Returns the next whole number from `min` to `max`, both included, each equally likely.
- * If `max` is less than `min`, they are swapped.
- */
-export declare function wgf_random_get_int(min: number, max: number): number;
-
-/**
- * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
- * such as for a deck of cards or a bag of pieces. Returns how many were shuffled.
- *
- * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
- */
-export declare function wgf_random_shuffle(values: number[] | Int32Array | null): number;
-
-/**
- * Creates a generator of the game's own, seeded with `seed`, and destroys one.
- *
- * Use one where a part of the game should draw its own numbers, such as a world's layout.
- * Then the application's sequence, which an autopilot seeds, stays the game's. A generator
- * takes the same steps as the application's, so a seed yields the same numbers everywhere.
- *
- * Returns 0 if there are already 4096 generators.
- */
-export declare function wgf_random_create(seed: number): wgf_generator_t;
-
-/**
- * Creates a generator of the game's own, seeded with `seed`, and destroys one.
- *
- * See wgf_random_create for the rest.
- */
-export declare function wgf_random_destroy(generator: wgf_generator_t | 0): void;
-
-/**
- * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
- * the getter returns the seed it last started from. They return false (or 0) for a handle
- * that isn't a generator.
- */
-export declare function wgf_random_set_generator_seed(generator: wgf_generator_t | 0, seed: number): boolean;
-
-/**
- * Sets or gets a generator's seed. The setter starts its sequence again from `seed`, and
- * the getter returns the seed it last started from. They return false (or 0) for a handle
- * that isn't a generator.
- */
-export declare function wgf_random_get_generator_seed(generator: wgf_generator_t | 0): number;
-
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- */
-export declare function wgf_random_next_float(generator: wgf_generator_t | 0): number;
-
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- */
-export declare function wgf_random_next_range(generator: wgf_generator_t | 0, min: number, max: number): number;
-
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- */
-export declare function wgf_random_next_int(generator: wgf_generator_t | 0, min: number, max: number): number;
-
-/**
- * Returns a generator's next numbers, as the application's calls above do, and shuffles as
- * wgf_random_shuffle does. Each returns 0 for a handle that isn't a generator.
- *
- * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
- */
-export declare function wgf_random_next_shuffle(generator: wgf_generator_t | 0, values: number[] | Int32Array | null): number;
-
-/**
  * Returns a resource's status: PENDING, READY, or FAILED, for a resource of any kind.
  * Returns NONE for a handle that isn't a resource.
  */
@@ -2647,6 +2558,75 @@ export declare function wgf_resource_set_load_budget(milliseconds: number): bool
  * See wgf_resource_set_load_budget for the rest.
  */
 export declare function wgf_resource_get_load_budget(): number;
+
+/**
+ * Creates a generator seeded with `seed`.
+ *
+ * Returns 0 if there are already 4096 generators of the game's own.
+ */
+export declare function wgf_rng_create(seed: number): wgf_rng_t;
+
+/**
+ * Destroys a generator. Returns false for the global generator, which isn't destroyed,
+ * and for a handle that isn't a generator.
+ */
+export declare function wgf_rng_destroy(rng: wgf_rng_t | 0): boolean;
+
+/**
+ * Returns the global generator, the application's sequence. Returns 0 before the library
+ * starts.
+ */
+export declare function wgf_rng_get_global(): wgf_rng_t;
+
+/**
+ * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
+ * getter returns the seed it last started from. A seed's sequence is the same everywhere.
+ *
+ * Returns false (or 0) for a handle that isn't a generator.
+ */
+export declare function wgf_rng_set_seed(rng: wgf_rng_t | 0, seed: number): boolean;
+
+/**
+ * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
+ * getter returns the seed it last started from. A seed's sequence is the same everywhere.
+ *
+ * See wgf_rng_set_seed for the rest.
+ */
+export declare function wgf_rng_get_seed(rng: wgf_rng_t | 0): number;
+
+/**
+ * Returns the next number, from 0 up to but not including 1.
+ *
+ * Returns 0 for a handle that isn't a generator.
+ */
+export declare function wgf_rng_next_float(rng: wgf_rng_t | 0): number;
+
+/**
+ * Returns the next number from `min` up to but not including `max`.
+ *
+ * Returns `min` if they are equal. If `max` is less than `min`, they are swapped. Returns 0
+ * for a handle that isn't a generator.
+ */
+export declare function wgf_rng_next_range(rng: wgf_rng_t | 0, min: number, max: number): number;
+
+/**
+ * Returns the next whole number from `min` to `max`, both included, each equally likely.
+ *
+ * If `max` is less than `min`, they are swapped. Returns 0 for a handle that isn't a
+ * generator.
+ */
+export declare function wgf_rng_next_int(rng: wgf_rng_t | 0, min: number, max: number): number;
+
+/**
+ * Shuffles the `count` numbers in `values` into a random order, each order equally likely,
+ * such as for a deck of cards or a bag of pieces.
+ *
+ * Returns how many were shuffled. Returns 0 if `values` is NULL, and for a handle that
+ * isn't a generator.
+ *
+ * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
+ */
+export declare function wgf_rng_shuffle(rng: wgf_rng_t | 0, values: number[] | Int32Array | null): number;
 
 /**
  * Returns the seconds since the runtime started.
@@ -3153,19 +3133,24 @@ export declare function wgf_mouse_is_pressed(button: wgf_mouse_button_t): boolea
 export declare function wgf_mouse_is_released(button: wgf_mouse_button_t): boolean;
 
 /**
- * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
- * (default: off).
+ * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+ * Gets whether it is locked now (default: not locked).
  *
- * While locked, the position stays put and the delta continues to arrive. On the web the browser
- * grants the lock only during a click or key press, and the user can end it (Escape).
+ * While locked, the position stays put and the delta continues to arrive.
+ * - On the web the browser may refuse the lock: it grants it only during a click or key press.
+ * - The player can end the lock at any time (Escape on the web).
+ * - wgf_mouse_is_locked reports whether the pointer is locked, not whether it was requested.
+ *   Requested before the window opens, the lock is asked for as it opens.
+ *
+ * The call is named request_ because the platform may refuse it, as every such call is.
  */
-export declare function wgf_mouse_set_locked(locked: boolean): void;
+export declare function wgf_mouse_request_lock(locked: boolean): void;
 
 /**
- * Sets or gets whether the pointer is locked to the window and hidden, for mouse look
- * (default: off).
+ * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+ * Gets whether it is locked now (default: not locked).
  *
- * See wgf_mouse_set_locked for the rest.
+ * See wgf_mouse_request_lock for the rest.
  */
 export declare function wgf_mouse_is_locked(): boolean;
 
@@ -3200,23 +3185,27 @@ export declare function wgf_mouse_set_cursor(cursor: wgf_mouse_cursor_t): boolea
 export declare function wgf_mouse_get_cursor(): wgf_mouse_cursor_t;
 
 /**
- * Asks for the tilt.
+ * Asks for the tilt's readings, or stops them.
  *
- * Returns false if it can't be obtained at once (UNAVAILABLE, NEEDS_HTTPS). Returns true once
- * requested, and the status then reports how it goes. Requesting again while requested doesn't
- * do anything.
+ * A page's browser may ask the player first, and a desktop doesn't have a sensor. The status
+ * reports what became of the request (wgf_tilt_get_status).
+ *
+ * - `on` true asks for the readings. Asking again while asked doesn't do anything.
+ * - `on` false stops them: the status is OFF, and the tilt reads 0 from then. A permission
+ *   granted stays granted.
+ *
+ * Returns false if the readings were asked for and can't be obtained at once (UNAVAILABLE,
+ * NEEDS_HTTPS). Returns true otherwise: the request was made, and the status then reports how
+ * it goes.
+ *
+ * The call is named request_ because the platform may refuse it, as every such call is.
  */
-export declare function wgf_tilt_request(): boolean;
+export declare function wgf_tilt_request(on: boolean): boolean;
 
 /**
- * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
- * stays granted.
- */
-export declare function wgf_tilt_release(): void;
-
-/**
- * Stops the readings: the status is OFF, and the tilt reads 0 from then. A permission granted
- * stays granted.
+ * Asks for the tilt's readings, or stops them.
+ *
+ * See wgf_tilt_request for the rest.
  */
 export declare function wgf_tilt_get_status(): wgf_tilt_status_t;
 
@@ -3427,12 +3416,14 @@ export declare function wgf_window_get_title(): string;
 /**
  * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
  *
+ * The getter returns the width as x and the height as y.
+ *
  * Returns false for a width or height under 1.
  *
  * On the web the window is the page's canvas, and the page sizes it:
  *
  * - Setting the size doesn't change anything there, and returns true.
- * - The getters return the canvas's size on the page, before the run and during it.
+ * - The getter returns the canvas's size on the page, before the run and during it.
  * - A page that wants a fixed size specifies one for the canvas in its CSS.
  *
  * A game written for one size sets a presentation (wgf_presentation.h). That fits the game to
@@ -3446,14 +3437,8 @@ export declare function wgf_window_set_size(width: number, height: number): bool
  *
  * See wgf_window_set_size for the rest.
  */
-export declare function wgf_window_get_width(): number;
-
-/**
- * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
- *
- * See wgf_window_set_size for the rest.
- */
-export declare function wgf_window_get_height(): number;
+export declare function wgf_window_get_size<T extends number[] | Float32Array | Float64Array>(into: T): T;
+export declare function wgf_window_get_size(into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
@@ -3501,8 +3486,8 @@ export declare function wgf_window_can_fullscreen(): boolean;
  * Sets or gets where the window is: its top-left in the desktop's coordinates.
  *
  * 0, 0 is the top-left of the main monitor. These work only once the window is open. Setting
- * returns false, and getting returns 0, where applications don't place their windows: the web, and
- * a Wayland desktop, whose compositor places them.
+ * returns false, and getting returns 0, 0, where applications don't place their windows: the web,
+ * and a Wayland desktop, whose compositor places them.
  */
 export declare function wgf_window_set_position(x: number, y: number): boolean;
 
@@ -3511,14 +3496,8 @@ export declare function wgf_window_set_position(x: number, y: number): boolean;
  *
  * See wgf_window_set_position for the rest.
  */
-export declare function wgf_window_get_x(): number;
-
-/**
- * Sets or gets where the window is: its top-left in the desktop's coordinates.
- *
- * See wgf_window_set_position for the rest.
- */
-export declare function wgf_window_get_y(): number;
+export declare function wgf_window_get_position<T extends number[] | Float32Array | Float64Array>(into: T): T;
+export declare function wgf_window_get_position(into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
@@ -3636,7 +3615,7 @@ export declare function wgf_window_is_decorated(): boolean;
 export declare function wgf_window_is_focused(): boolean;
 
 /**
- * Returns whether the window's size (wgf_window_get_width, _height) differs from its size as
+ * Returns whether the window's size (wgf_window_get_size) differs from its size as
  * the last frame ended. It is true for that one frame.
  */
 export declare function wgf_window_is_resized(): boolean;
@@ -3805,7 +3784,7 @@ export declare function wgf_window_get_orientation_lock(): wgf_window_orientatio
 export declare function wgf_window_can_lock_orientation(): boolean;
 
 /**
- * Returns which way the window is now, by its shape (wgf_window_get_width against _height).
+ * Returns which way the window is now, by its shape (wgf_window_get_size).
  *
  * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY.
  */
@@ -3955,14 +3934,14 @@ export declare function wgf_asset_fetch_next(): wgf_asset_task_t;
  * Each string is borrowed, valid until the next call. Returns "" for a handle that isn't a
  * request waiting on its answer, and for a ping's destination.
  */
-export declare function wgf_asset_fetch_get_url(request: wgf_asset_task_t | 0): string;
+export declare function wgf_asset_task_get_url(request: wgf_asset_task_t | 0): string;
 
 /**
  * Returns the URL a request downloads, and the destination to write it to.
  *
- * See wgf_asset_fetch_get_url for the rest.
+ * See wgf_asset_task_get_url for the rest.
  */
-export declare function wgf_asset_fetch_get_dest(request: wgf_asset_task_t | 0): string;
+export declare function wgf_asset_task_get_dest(request: wgf_asset_task_t | 0): string;
 
 /**
  * Returns whether a request is a ping.
@@ -3972,7 +3951,7 @@ export declare function wgf_asset_fetch_get_dest(request: wgf_asset_task_t | 0):
  *
  * Returns false for a handle that isn't a request waiting on its answer.
  */
-export declare function wgf_asset_fetch_is_ping(request: wgf_asset_task_t | 0): boolean;
+export declare function wgf_asset_task_is_ping(request: wgf_asset_task_t | 0): boolean;
 
 /**
  * Answers a request with whether its download succeeded, or for a ping, whether the host
@@ -4208,14 +4187,14 @@ export declare function wgf_asset_task_destroy(task: wgf_asset_task_t | 0): bool
  * - An empty group is DONE at the next update.
  * - Members retain their own statuses and paths.
  */
-export declare function wgf_asset_group_create(): wgf_asset_task_t;
+export declare function wgf_asset_create_group(): wgf_asset_task_t;
 
 /**
  * Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
  * Returns false for a handle that isn't a file task, for a task already in a group, or for
  * a group that has finished.
  */
-export declare function wgf_asset_group_add(group: wgf_asset_task_t | 0, task: wgf_asset_task_t | 0): boolean;
+export declare function wgf_asset_add_to_group(group: wgf_asset_task_t | 0, task: wgf_asset_task_t | 0): boolean;
 
 /**
  * Adds a redirect, or clears them all. A redirect loads files from somewhere else, for
@@ -4266,17 +4245,17 @@ export declare function wgf_asset_clear_redirects(): void;
  *   doesn't require CORS headers.
  * - Natively, a local host is DONE if its directory exists. A URL host is queried with
  *   a HEAD request, or through your application's downloader as a ping request
- *   (wgf_asset_fetch_is_ping). Without fetching, the task is FAILED.
+ *   (wgf_asset_task_is_ping). Without fetching, the task is FAILED.
  *
  * Returns 0 if there isn't room for another task.
  */
-export declare function wgf_asset_ping_host(host_: string | null, timeout_ms: number): wgf_asset_task_t;
+export declare function wgf_asset_ping(host_: string | null, timeout_ms: number): wgf_asset_task_t;
 
 /**
  * Returns a DONE ping's round trip, in milliseconds. Returns 0 for a ping that isn't DONE,
  * and for a handle that isn't a ping.
  */
-export declare function wgf_asset_ping_get_milliseconds(ping: wgf_asset_task_t | 0): number;
+export declare function wgf_asset_task_get_milliseconds(ping: wgf_asset_task_t | 0): number;
 
 /**
  * Creates a text buffer from a file, read as UTF-8 (a byte order mark at its start is
@@ -4475,16 +4454,19 @@ export declare function wgf_actor_get_scale(actor: wgf_actor_t | 0, into?: wgf_v
 export declare function wgf_actor_set_transform(actor: wgf_actor_t | 0, position_x: number, position_y: number, position_z: number, rotation_x: number, rotation_y: number, rotation_z: number, scale_x: number, scale_y: number, scale_z: number): boolean;
 
 /**
- * Ends the smoothing of a simulated actor, so it is drawn where it is now.
+ * Puts the actor where it should be now, without smoothing, as for a respawn or a new level.
  *
- * An actor with a simulated component (motion, bounds, lifetime, or a collider: see
- * wgf_component.h) moves at the tick rate. Its transform is the simulation's. Each frame it is
- * drawn between its last two ticks' transforms, at the frame's tick fraction, so it moves
- * smoothly at any frame rate. A change made in a tick is smoothed into the frames after it.
- * Snap ends that smoothing: an actor placed somewhere new isn't seen sweeping there.
+ * - A simulated actor is drawn where it is now. An actor with a simulated component (motion,
+ *   bounds, lifetime, or a collider: see wgf_component.h) moves at the tick rate. Its transform
+ *   is the simulation's. Each frame it is drawn between its last two ticks' transforms, at the
+ *   frame's tick fraction, so it moves smoothly at any frame rate. A change made in a tick is
+ *   smoothed into the frames after it. Snap ends that smoothing: an actor placed somewhere new
+ *   isn't seen sweeping there.
+ * - A camera that follows a target (wgf_follow.h) is put on its target at once, its follow's
+ *   point with it.
  *
  * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
- * isn't simulated.
+ * is neither simulated nor a following camera.
  */
 export declare function wgf_actor_snap(actor: wgf_actor_t | 0): boolean;
 
@@ -4549,7 +4531,7 @@ export declare function wgf_actor_look_at(actor: wgf_actor_t | 0, x: number, y: 
  * - NULL or "" means no name (default: no name).
  * - get_name returns "" for no name. The string is borrowed, and valid until the name changes
  *   or the actor is gone.
- * - Its layer finds the actor by name (wgf_layer2d_find, wgf_layer3d_find) when it is the only
+ * - Its layer finds the actor by name (wgf_layer2d_find_actor, wgf_layer3d_find_actor) when it is the only
  *   actor so named there.
  * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
  *   siblings.
@@ -4602,6 +4584,9 @@ export declare function wgf_actor_find(actor: wgf_actor_t | 0, path: string | nu
  *             model, or a 3D shape. For any other kind this flag doesn't change anything.
  *
  * Defaults: enabled, visible, not paused, pickable.
+ *
+ * An actor with a collider has a fifth flag beside pickable, collidable: whether its collider
+ * meets others (see wgf_actor_set_collidable, wgf_collider.h).
  */
 export declare function wgf_actor_set_enabled(actor: wgf_actor_t | 0, enabled: boolean): boolean;
 
@@ -4745,7 +4730,8 @@ export declare function wgf_camera3d_get_fov(camera: wgf_actor_t | 0): number;
 /**
  * Sets or gets how near and how far in front of the camera it sees, in units.
  *
- * set_clip returns false unless 0 < `near_z` < `far_z`.
+ * get_clip returns the near distance as x and the far distance as y. set_clip returns false
+ * unless 0 < `near_z` < `far_z`.
  */
 export declare function wgf_camera3d_set_clip(camera: wgf_actor_t | 0, near_z: number, far_z: number): boolean;
 
@@ -4754,14 +4740,8 @@ export declare function wgf_camera3d_set_clip(camera: wgf_actor_t | 0, near_z: n
  *
  * See wgf_camera3d_set_clip for the rest.
  */
-export declare function wgf_camera3d_get_near(camera: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets how near and how far in front of the camera it sees, in units.
- *
- * See wgf_camera3d_set_clip for the rest.
- */
-export declare function wgf_camera3d_get_far(camera: wgf_actor_t | 0): number;
+export declare function wgf_camera3d_get_clip<T extends number[] | Float32Array | Float64Array>(camera: wgf_actor_t | 0, into: T): T;
+export declare function wgf_camera3d_get_clip(camera: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets whether the camera is orthographic (true) or perspective (false) (default:
@@ -5153,7 +5133,7 @@ export declare function wgf_texture_read_get_data(read: wgf_texture_read_t | 0):
  *
  * See wgf_texture_read_get_data for the rest.
  */
-export declare function wgf_texture_read_get_size(read: wgf_texture_read_t | 0): number;
+export declare function wgf_texture_read_get_data_size(read: wgf_texture_read_t | 0): number;
 
 /**
  * Saves a DONE read's pixels as a PNG file at `path`.
@@ -5368,7 +5348,9 @@ export declare function wgf_material_is_double_sided(material: wgf_material_t | 
  *
  * - set_int refuses a texture coordinate set other than 0 or 1.
  * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
- *   Its alpha is stored unchanged. Read it back with get_vec3 or get_vec4.
+ *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
+ * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A
+ *   vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4.
  */
 export declare function wgf_material_set_int(material: wgf_material_t | 0, name: string | null, value_: number): boolean;
 
@@ -5444,6 +5426,13 @@ export declare function wgf_material_get_vec4(material: wgf_material_t | 0, name
  * See wgf_material_set_int for the rest.
  */
 export declare function wgf_material_set_color(material: wgf_material_t | 0, name: string | null, color: wgf_color_t): boolean;
+
+/**
+ * Sets or gets a parameter by name, from the table above.
+ *
+ * See wgf_material_set_int for the rest.
+ */
+export declare function wgf_material_get_color(material: wgf_material_t | 0, name: string | null): wgf_color_t;
 
 /**
  * Sets or gets a texture parameter by name. The material holds its own reference to the
@@ -5532,14 +5521,9 @@ export declare function wgf_sheet_create_grid(texture: wgf_texture_t | 0, frame_
 export declare function wgf_sheet_create(path: string | null): wgf_sheet_t;
 
 /**
- * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
- * reference frees it.
- */
-export declare function wgf_sheet_destroy(sheet: wgf_sheet_t | 0): void;
-
-/**
- * Releases one reference to the sheet (as wgf_resource_release does). Releasing a grid's only
- * reference frees it.
+ * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
+ * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
+ * room for another sheet.
  */
 export declare function wgf_sheet_get_texture(sheet: wgf_sheet_t | 0): wgf_texture_t;
 
@@ -5658,7 +5642,7 @@ export declare function wgf_sprite_get_texture(sprite: wgf_actor_t | 0): wgf_tex
  * returns x, y, width, and height. The setter returns false for a handle that isn't a
  * sprite.
  */
-export declare function wgf_sprite_set_source(sprite: wgf_actor_t | 0, x: number, y: number, width: number, height: number): boolean;
+export declare function wgf_sprite_set_source_rect(sprite: wgf_actor_t | 0, x: number, y: number, width: number, height: number): boolean;
 
 /**
  * Sets or gets the region of the texture the sprite shows, in texture pixels from the
@@ -5666,8 +5650,8 @@ export declare function wgf_sprite_set_source(sprite: wgf_actor_t | 0, x: number
  * returns x, y, width, and height. The setter returns false for a handle that isn't a
  * sprite.
  */
-export declare function wgf_sprite_get_source<T extends number[] | Float32Array | Float64Array>(sprite: wgf_actor_t | 0, into: T): T;
-export declare function wgf_sprite_get_source(sprite: wgf_actor_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
+export declare function wgf_sprite_get_source_rect<T extends number[] | Float32Array | Float64Array>(sprite: wgf_actor_t | 0, into: T): T;
+export declare function wgf_sprite_get_source_rect(sprite: wgf_actor_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
 
 /**
  * Sets or gets the sprite's size, in its own units.
@@ -6113,8 +6097,8 @@ export declare function wgf_text_get_valign(text: wgf_actor_t | 0): wgf_text_val
  * Sets or gets the spacing added between the text's letters and between its lines, in
  * logical pixels.
  *
- * Both start at 0. Spacing below 0 tightens the text. The setter returns false for numbers
- * that aren't finite.
+ * Both start at 0. Spacing below 0 tightens the text. The getter returns the letters' spacing as
+ * x and the lines' as y. The setter returns false for numbers that aren't finite.
  */
 export declare function wgf_text_set_spacing(text: wgf_actor_t | 0, letter: number, line: number): boolean;
 
@@ -6124,15 +6108,8 @@ export declare function wgf_text_set_spacing(text: wgf_actor_t | 0, letter: numb
  *
  * See wgf_text_set_spacing for the rest.
  */
-export declare function wgf_text_get_letter_spacing(text: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets the spacing added between the text's letters and between its lines, in
- * logical pixels.
- *
- * See wgf_text_set_spacing for the rest.
- */
-export declare function wgf_text_get_line_spacing(text: wgf_actor_t | 0): number;
+export declare function wgf_text_get_spacing<T extends number[] | Float32Array | Float64Array>(text: wgf_actor_t | 0, into: T): T;
+export declare function wgf_text_get_spacing(text: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
@@ -6634,15 +6611,15 @@ export declare function wgf_emitter2d_get_texture(emitter: wgf_actor_t | 0): wgf
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export declare function wgf_emitter2d_set_source(emitter: wgf_actor_t | 0, x: number, y: number, width: number, height: number): boolean;
+export declare function wgf_emitter2d_set_source_rect(emitter: wgf_actor_t | 0, x: number, y: number, width: number, height: number): boolean;
 
 /**
  * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export declare function wgf_emitter2d_get_source<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
-export declare function wgf_emitter2d_get_source(emitter: wgf_actor_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
+export declare function wgf_emitter2d_get_source_rect<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter2d_get_source_rect(emitter: wgf_actor_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
 
 /**
  * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
@@ -6716,7 +6693,8 @@ export declare function wgf_emitter2d_skip_trail(emitter: wgf_actor_t | 0): bool
  * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
  *   since fewer particles than requested is a different effect.
  * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
- *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
+ *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+ *   returns the min as x and the max as y.
  */
 export declare function wgf_emitter2d_set_rate(emitter: wgf_actor_t | 0, per_second: number): boolean;
 
@@ -6781,14 +6759,8 @@ export declare function wgf_emitter2d_set_life(emitter: wgf_actor_t | 0, min_sec
  *
  * See wgf_emitter2d_set_rate for the rest.
  */
-export declare function wgf_emitter2d_get_life_min(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
- *
- * See wgf_emitter2d_set_rate for the rest.
- */
-export declare function wgf_emitter2d_get_life_max(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter2d_get_life<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter2d_get_life(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
@@ -6974,7 +6946,8 @@ export declare function wgf_emitter2d_is_aligned_to_motion(emitter: wgf_actor_t 
  * - `per_second` is about how many times a second its course turns (default: 1).
  *
  * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
- * stray. Returns false if either is below 0.
+ * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+ * below 0.
  */
 export declare function wgf_emitter2d_set_wander(emitter: wgf_actor_t | 0, distance: number, per_second: number): boolean;
 
@@ -6984,21 +6957,15 @@ export declare function wgf_emitter2d_set_wander(emitter: wgf_actor_t | 0, dista
  *
  * See wgf_emitter2d_set_wander for the rest.
  */
-export declare function wgf_emitter2d_get_wander_distance(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
- * fireflies or dust motes.
- *
- * See wgf_emitter2d_set_wander for the rest.
- */
-export declare function wgf_emitter2d_get_wander_rate(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter2d_get_wander<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter2d_get_wander(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
  *
  * Its speed is picked between `min` and `max`, in radians a second, positive clockwise on screen.
- * Its whole path turns, its own motion included, so a particle thrown outward spirals.
+ * Its whole path turns, its own motion included, so a particle thrown outward spirals. The getter
+ * returns the min as x and the max as y.
  */
 export declare function wgf_emitter2d_set_orbit(emitter: wgf_actor_t | 0, min: number, max: number): boolean;
 
@@ -7007,21 +6974,16 @@ export declare function wgf_emitter2d_set_orbit(emitter: wgf_actor_t | 0, min: n
  *
  * See wgf_emitter2d_set_orbit for the rest.
  */
-export declare function wgf_emitter2d_get_orbit_min(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
- *
- * See wgf_emitter2d_set_orbit for the rest.
- */
-export declare function wgf_emitter2d_get_orbit_max(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter2d_get_orbit<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter2d_get_orbit(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
  * own, for twinkling.
  *
  * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
- * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
+ * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+ * Returns false for a rate below 0.
  */
 export declare function wgf_emitter2d_set_pulse(emitter: wgf_actor_t | 0, per_second: number, depth: number): boolean;
 
@@ -7031,15 +6993,8 @@ export declare function wgf_emitter2d_set_pulse(emitter: wgf_actor_t | 0, per_se
  *
  * See wgf_emitter2d_set_pulse for the rest.
  */
-export declare function wgf_emitter2d_get_pulse_rate(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
- * own, for twinkling.
- *
- * See wgf_emitter2d_set_pulse for the rest.
- */
-export declare function wgf_emitter2d_get_pulse_depth(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter2d_get_pulse<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter2d_get_pulse(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets whether particles move with the emitter, like an aura around a moving character
@@ -7230,21 +7185,16 @@ export declare function wgf_emitter2d_get_birth_color(emitter: wgf_actor_t | 0):
 
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen.
+ * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
  */
 export declare function wgf_emitter2d_set_spin(emitter: wgf_actor_t | 0, min: number, max: number): boolean;
 
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen.
+ * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
  */
-export declare function wgf_emitter2d_get_spin_min(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise on screen.
- */
-export declare function wgf_emitter2d_get_spin_max(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter2d_get_spin<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter2d_get_spin(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
@@ -7271,15 +7221,15 @@ export declare function wgf_emitter2d_get_alpha_mode(emitter: wgf_actor_t | 0): 
 export declare function wgf_emitter2d_get_alpha_cutoff(emitter: wgf_actor_t | 0): number;
 
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export declare function wgf_emitter2d_set_seed(emitter: wgf_actor_t | 0, seed: number): boolean;
 
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export declare function wgf_emitter2d_get_seed(emitter: wgf_actor_t | 0): number;
@@ -7363,15 +7313,15 @@ export declare function wgf_emitter3d_get_texture(emitter: wgf_actor_t | 0): wgf
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export declare function wgf_emitter3d_set_source(emitter: wgf_actor_t | 0, x: number, y: number, width: number, height: number): boolean;
+export declare function wgf_emitter3d_set_source_rect(emitter: wgf_actor_t | 0, x: number, y: number, width: number, height: number): boolean;
 
 /**
  * Sets or gets the region of the texture each particle shows, such as an atlas cell, in texture
  * pixels (default: the whole texture). A width or height of 0 or less goes back to the whole
  * texture.
  */
-export declare function wgf_emitter3d_get_source<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
-export declare function wgf_emitter3d_get_source(emitter: wgf_actor_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
+export declare function wgf_emitter3d_get_source_rect<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter3d_get_source_rect(emitter: wgf_actor_t | 0, into?: wgf_vec4_t | null): wgf_vec4_t;
 
 /**
  * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
@@ -7445,7 +7395,8 @@ export declare function wgf_emitter3d_skip_trail(emitter: wgf_actor_t | 0): bool
  * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
  *   since fewer particles than requested is a different effect.
  * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
- *   (default: 1). It returns false for a min of 0 or less, or a max below the min.
+ *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+ *   returns the min as x and the max as y.
  */
 export declare function wgf_emitter3d_set_rate(emitter: wgf_actor_t | 0, per_second: number): boolean;
 
@@ -7510,14 +7461,8 @@ export declare function wgf_emitter3d_set_life(emitter: wgf_actor_t | 0, min_sec
  *
  * See wgf_emitter3d_set_rate for the rest.
  */
-export declare function wgf_emitter3d_get_life_min(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
- *
- * See wgf_emitter3d_set_rate for the rest.
- */
-export declare function wgf_emitter3d_get_life_max(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter3d_get_life<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter3d_get_life(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
@@ -7702,7 +7647,8 @@ export declare function wgf_emitter3d_is_aligned_to_motion(emitter: wgf_actor_t 
  * - `per_second` is about how many times a second its course turns (default: 1).
  *
  * The course starts on the particle's path. Its motion, for alignment and stretch, includes the
- * stray. Returns false if either is below 0.
+ * stray. The getter returns `distance` as x and `per_second` as y. Returns false if either is
+ * below 0.
  */
 export declare function wgf_emitter3d_set_wander(emitter: wgf_actor_t | 0, distance: number, per_second: number): boolean;
 
@@ -7712,15 +7658,8 @@ export declare function wgf_emitter3d_set_wander(emitter: wgf_actor_t | 0, dista
  *
  * See wgf_emitter3d_set_wander for the rest.
  */
-export declare function wgf_emitter3d_get_wander_distance(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
- * fireflies or dust motes.
- *
- * See wgf_emitter3d_set_wander for the rest.
- */
-export declare function wgf_emitter3d_get_wander_rate(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter3d_get_wander<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter3d_get_wander(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
@@ -7731,7 +7670,8 @@ export declare function wgf_emitter3d_get_wander_rate(emitter: wgf_actor_t | 0):
  *
  * Each particle's speed is picked between `min` and `max`, in radians a second, positive
  * counterclockwise seen from where that line points. Its whole path turns, its own motion
- * included, so a particle thrown outward spirals.
+ * included, so a particle thrown outward spirals. The getter returns the min as x and the max
+ * as y.
  */
 export declare function wgf_emitter3d_set_orbit(emitter: wgf_actor_t | 0, min: number, max: number): boolean;
 
@@ -7741,22 +7681,16 @@ export declare function wgf_emitter3d_set_orbit(emitter: wgf_actor_t | 0, min: n
  *
  * See wgf_emitter3d_set_orbit for the rest.
  */
-export declare function wgf_emitter3d_get_orbit_min(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
- * (default: none).
- *
- * See wgf_emitter3d_set_orbit for the rest.
- */
-export declare function wgf_emitter3d_get_orbit_max(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter3d_get_orbit<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter3d_get_orbit(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
  * own, for twinkling.
  *
  * At each beat's low, the alpha falls by `depth` of itself (0..1, clamped). Defaults: a rate of 0
- * (none), and a depth of 1 (to clear). Returns false for a rate below 0.
+ * (none), and a depth of 1 (to clear). The getter returns the rate as x and the depth as y.
+ * Returns false for a rate below 0.
  */
 export declare function wgf_emitter3d_set_pulse(emitter: wgf_actor_t | 0, per_second: number, depth: number): boolean;
 
@@ -7766,15 +7700,8 @@ export declare function wgf_emitter3d_set_pulse(emitter: wgf_actor_t | 0, per_se
  *
  * See wgf_emitter3d_set_pulse for the rest.
  */
-export declare function wgf_emitter3d_get_pulse_rate(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
- * own, for twinkling.
- *
- * See wgf_emitter3d_set_pulse for the rest.
- */
-export declare function wgf_emitter3d_get_pulse_depth(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter3d_get_pulse<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter3d_get_pulse(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets whether particles move with the emitter, like an aura around a moving character
@@ -7965,21 +7892,18 @@ export declare function wgf_emitter3d_get_birth_color(emitter: wgf_actor_t | 0):
 
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise as the camera sees it.
+ * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
+ * as y.
  */
 export declare function wgf_emitter3d_set_spin(emitter: wgf_actor_t | 0, min: number, max: number): boolean;
 
 /**
  * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise as the camera sees it.
+ * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
+ * as y.
  */
-export declare function wgf_emitter3d_get_spin_min(emitter: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
- * none). Positive is clockwise as the camera sees it.
- */
-export declare function wgf_emitter3d_get_spin_max(emitter: wgf_actor_t | 0): number;
+export declare function wgf_emitter3d_get_spin<T extends number[] | Float32Array | Float64Array>(emitter: wgf_actor_t | 0, into: T): T;
+export declare function wgf_emitter3d_get_spin(emitter: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
@@ -8006,15 +7930,15 @@ export declare function wgf_emitter3d_get_alpha_mode(emitter: wgf_actor_t | 0): 
 export declare function wgf_emitter3d_get_alpha_cutoff(emitter: wgf_actor_t | 0): number;
 
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export declare function wgf_emitter3d_set_seed(emitter: wgf_actor_t | 0, seed: number): boolean;
 
 /**
- * Sets or gets where the emitter's random numbers start (default: drawn from wgf_random as it is
- * created). The same seed and settings yield the same particles. The getter returns the seed as
+ * Sets or gets where the emitter's random numbers start (default: drawn from the global generator as
+ * it is created). The same seed and settings yield the same particles. The getter returns the seed as
  * last set.
  */
 export declare function wgf_emitter3d_get_seed(emitter: wgf_actor_t | 0): number;
@@ -8138,17 +8062,17 @@ export declare function wgf_fly_get_sensitivity(camera: wgf_actor_t | 0): number
  * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
  * (default: 2).
  *
- * set_turn_speed returns false for a negative value.
+ * set_rotation_speed returns false for a negative value.
  */
-export declare function wgf_fly_set_turn_speed(camera: wgf_actor_t | 0, radians: number): boolean;
+export declare function wgf_fly_set_rotation_speed(camera: wgf_actor_t | 0, radians: number): boolean;
 
 /**
  * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
  * (default: 2).
  *
- * See wgf_fly_set_turn_speed for the rest.
+ * See wgf_fly_set_rotation_speed for the rest.
  */
-export declare function wgf_fly_get_turn_speed(camera: wgf_actor_t | 0): number;
+export declare function wgf_fly_get_rotation_speed(camera: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets where the camera looks. Setting it turns the camera at once.
@@ -8309,12 +8233,6 @@ export declare function wgf_follow_shake(camera: wgf_actor_t | 0, amount: number
 export declare function wgf_follow_get_trauma(camera: wgf_actor_t | 0): number;
 
 /**
- * Puts the point on the target at once, and the camera with it, as for a respawn or a new
- * level.
- */
-export declare function wgf_follow_snap(camera: wgf_actor_t | 0): boolean;
-
-/**
  * Creates an image from a file: PNG, JPEG, BMP, TGA, or GIF (its first frame).
  *
  * The file is decoded on a worker. wgf_asset_reload loads it again in place: the image
@@ -8438,7 +8356,7 @@ export declare function wgf_image_get_data(image: wgf_image_t | 0): Uint8Array;
  *
  * See wgf_image_get_data for the rest.
  */
-export declare function wgf_image_get_size(image: wgf_image_t | 0): number;
+export declare function wgf_image_get_data_size(image: wgf_image_t | 0): number;
 
 /**
  * Saves the image as a PNG file at `path`, with libwgf's own writer.
@@ -8572,7 +8490,7 @@ export declare function wgf_layer2d_pick(layer: wgf_actor_t | 0, x: number, y: n
  * - Two of its actors share the name (warned). Find it by its path from an actor above it
  *   instead (see wgf_actor_find).
  */
-export declare function wgf_layer2d_find(layer: wgf_actor_t | 0, name: string | null): wgf_actor_t;
+export declare function wgf_layer2d_find_actor(layer: wgf_actor_t | 0, name: string | null): wgf_actor_t;
 
 /**
  * Creates a 3D layer, without a camera or ambient light, and with NEUTRAL tone mapping
@@ -8629,14 +8547,14 @@ export declare function wgf_layer3d_set_camera(layer: wgf_actor_t | 0, camera: w
 export declare function wgf_layer3d_get_camera(layer: wgf_actor_t | 0): wgf_actor_t;
 
 /**
- * Returns the actor on this layer named `name`, as wgf_layer2d_find does.
+ * Returns the actor on this layer named `name`, as wgf_layer2d_find_actor does.
  *
  * It looks the name up in an index, never by walking the tree.
  *
  * Returns 0 if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
  * is shared (warned).
  */
-export declare function wgf_layer3d_find(layer: wgf_actor_t | 0, name: string | null): wgf_actor_t;
+export declare function wgf_layer3d_find_actor(layer: wgf_actor_t | 0, name: string | null): wgf_actor_t;
 
 /**
  * Returns the nearest actor on this layer that a ray meets.
@@ -8897,7 +8815,7 @@ export declare function wgf_light_get_range(light: wgf_actor_t | 0): number;
  * - Between them, it fades smoothly.
  *
  * These are glTF's innerConeAngle and outerConeAngle. `outer` is clamped to 0..pi/2, and
- * `inner` to 0..outer.
+ * `inner` to 0..outer. The getter returns `inner` as x and `outer` as y.
  */
 export declare function wgf_light_set_spot_cone(light: wgf_actor_t | 0, inner: number, outer: number): boolean;
 
@@ -8906,14 +8824,8 @@ export declare function wgf_light_set_spot_cone(light: wgf_actor_t | 0, inner: n
  *
  * See wgf_light_set_spot_cone for the rest.
  */
-export declare function wgf_light_get_spot_inner_angle(light: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets a spot light's cone, in radians from its direction.
- *
- * See wgf_light_set_spot_cone for the rest.
- */
-export declare function wgf_light_get_spot_outer_angle(light: wgf_actor_t | 0): number;
+export declare function wgf_light_get_spot_cone<T extends number[] | Float32Array | Float64Array>(light: wgf_actor_t | 0, into: T): T;
+export declare function wgf_light_get_spot_cone(light: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 /**
  * Sets or gets whether the light casts shadows (default: off).
@@ -9039,7 +8951,8 @@ export declare function wgf_light_get_shadow_color(light: wgf_actor_t | 0): wgf_
  * Too little bias and lit surfaces stripe ("shadow acne"). Too much, and a shadow creeps away
  * from its caster.
  *
- * set_shadow_bias returns false, and doesn't change anything, if either is negative.
+ * get_shadow_bias returns `constant` as x and `slope` as y. set_shadow_bias returns false, and
+ * doesn't change anything, if either is negative.
  */
 export declare function wgf_light_set_shadow_bias(light: wgf_actor_t | 0, constant: number, slope: number): boolean;
 
@@ -9049,15 +8962,8 @@ export declare function wgf_light_set_shadow_bias(light: wgf_actor_t | 0, consta
  *
  * See wgf_light_set_shadow_bias for the rest.
  */
-export declare function wgf_light_get_shadow_bias_constant(light: wgf_actor_t | 0): number;
-
-/**
- * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
- * texels (default: 1 and 4).
- *
- * See wgf_light_set_shadow_bias for the rest.
- */
-export declare function wgf_light_get_shadow_bias_slope(light: wgf_actor_t | 0): number;
+export declare function wgf_light_get_shadow_bias<T extends number[] | Float32Array | Float64Array>(light: wgf_actor_t | 0, into: T): T;
+export declare function wgf_light_get_shadow_bias(light: wgf_actor_t | 0, into?: wgf_vec2_t | null): wgf_vec2_t;
 
 export declare function wgf_mesh_create_plane(width: number, length: number, subdivisions: number): wgf_mesh_t;
 
@@ -10305,7 +10211,7 @@ export declare function wgf_shape2d_create(): wgf_actor_t;
  * Returns the shape's kind, set by the calls below, or NONE for a handle that isn't a 2D
  * shape.
  */
-export declare function wgf_shape2d_get_kind(shape: wgf_actor_t | 0): wgf_shape2d_kind_t;
+export declare function wgf_shape2d_get_shape(shape: wgf_actor_t | 0): wgf_shape2d_kind_t;
 
 /**
  * Makes the shape a rectangle `width` by `height`, centered on its actor's position unless
@@ -10483,7 +10389,7 @@ export declare function wgf_shape3d_create(): wgf_actor_t;
  * Returns the shape's kind, set by the calls below, or NONE for an actor that isn't a 3D
  * shape.
  */
-export declare function wgf_shape3d_get_kind(shape: wgf_actor_t | 0): wgf_shape3d_kind_t;
+export declare function wgf_shape3d_get_shape(shape: wgf_actor_t | 0): wgf_shape3d_kind_t;
 
 /**
  * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
@@ -11286,7 +11192,7 @@ export declare function wgf_tilemap_get_tile_terrain(map: wgf_tilemap_t | 0, set
  * - A new layer receives a new layer actor.
  * - Tile objects' sprites are created anew.
  */
-export declare function wgf_tilemap_instantiate(map: wgf_tilemap_t | 0, parent: wgf_actor_t | 0): wgf_actor_t;
+export declare function wgf_tilemap_spawn(map: wgf_tilemap_t | 0, parent: wgf_actor_t | 0): wgf_actor_t;
 
 /**
  * Returns the map the layer belongs to, and the layer's index in that map.
@@ -11296,7 +11202,7 @@ export declare function wgf_tilemap_layer_get_map(layer: wgf_actor_t | 0): wgf_t
 /**
  * Returns the map the layer belongs to, and the layer's index in that map.
  */
-export declare function wgf_tilemap_layer_get_index(layer: wgf_actor_t | 0): number;
+export declare function wgf_tilemap_layer_get_layer_index(layer: wgf_actor_t | 0): number;
 
 /**
  * Returns the tile at `column`, `row` (counted from the top-left), and its flips. Returns 0
@@ -11388,7 +11294,7 @@ export declare function wgf_tilemap_layer_paint_terrain(layer: wgf_actor_t | 0, 
 
 /**
  * Returns the sprite (wgf_sprite.h) that draws tile object `object` of an object layer, under
- * the layer (see wgf_tilemap_instantiate).
+ * the layer (see wgf_tilemap_spawn).
  *
  * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
  * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
@@ -11990,14 +11896,14 @@ export declare function wgf_voice_get_range(voice: wgf_voice_t | 0, into?: wgf_v
  * Setting returns false for a non-finite position, for any position while the sound isn't
  * READY, and for any on a pushed voice. Getting returns 0 for a handle that isn't a voice.
  */
-export declare function wgf_voice_set_position(voice: wgf_voice_t | 0, seconds: number): boolean;
+export declare function wgf_voice_set_playback_position(voice: wgf_voice_t | 0, seconds: number): boolean;
 
 /**
  * Sets or gets where the voice is, in seconds from the sound's start, in any state.
  *
- * See wgf_voice_set_position for the rest.
+ * See wgf_voice_set_playback_position for the rest.
  */
-export declare function wgf_voice_get_position(voice: wgf_voice_t | 0): number;
+export declare function wgf_voice_get_playback_position(voice: wgf_voice_t | 0): number;
 
 /**
  * Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
@@ -12492,7 +12398,7 @@ export declare function wgf_actor_find_behavior(actor: wgf_actor_t | 0, name: st
 /**
  * Returns the behavior's name. The actor owns the string, valid while the behavior is.
  */
-export declare function wgf_behavior_get_name(actor: wgf_actor_t | 0, behavior: number): string;
+export declare function wgf_actor_get_behavior_name(actor: wgf_actor_t | 0, behavior: number): string;
 
 /**
  * Sets or gets a parameter, as text.
@@ -12508,7 +12414,7 @@ export declare function wgf_behavior_get_name(actor: wgf_actor_t | 0, behavior: 
  * A value starting with '@' refers to another actor. The actor is found once, when the value
  * is set, and again when all of a scene file's actors are created. It is then stored, so
  * get_param_actor returns it without a search.
- * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find).
+ * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find_actor).
  * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
  * - "@./flame" is a path from this actor, and "@../gun" a path from its parent.
  *
@@ -12606,17 +12512,17 @@ export declare function wgf_bounds_get_mode(actor: wgf_actor_t | 0): wgf_bounds_
  *
  * The visible area (wgf_presentation.h) is read each tick. An actor that wraps at the screen's
  * edge then wraps at the window's edge, whatever its size. A scene file sets this with
- * `bounds visible=true`. get_rect returns the rectangle as it is now. Setting a rectangle
+ * `bounds visible_area=true`. get_rect returns the rectangle as it is now. Setting a rectangle
  * turns this off.
  */
-export declare function wgf_bounds_set_visible(actor: wgf_actor_t | 0, visible: boolean): boolean;
+export declare function wgf_bounds_set_visible_area(actor: wgf_actor_t | 0, visible: boolean): boolean;
 
 /**
  * Sets or gets whether the rectangle is the presentation's visible area (default: off).
  *
- * See wgf_bounds_set_visible for the rest.
+ * See wgf_bounds_set_visible_area for the rest.
  */
-export declare function wgf_bounds_is_visible(actor: wgf_actor_t | 0): boolean;
+export declare function wgf_bounds_is_visible_area(actor: wgf_actor_t | 0): boolean;
 
 /**
  * Sets or gets the margin: how far past the rectangle's edge the actor may go first
@@ -12726,49 +12632,52 @@ export declare function wgf_collider_get_offset(actor: wgf_actor_t | 0, into?: w
  *
  * A pair meets when either side's mask has the other's layer. Clearing one collider's mask
  * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
- * not meet anything, switch it off (see wgf_collider_set_enabled).
+ * not meet anything, make it not collidable (see wgf_actor_set_collidable).
  */
-export declare function wgf_collider_set_layer(actor: wgf_actor_t | 0, layer: number): boolean;
+export declare function wgf_collider_set_collision_layer(actor: wgf_actor_t | 0, layer: number): boolean;
 
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
- * See wgf_collider_set_layer for the rest.
+ * See wgf_collider_set_collision_layer for the rest.
  */
-export declare function wgf_collider_get_layer(actor: wgf_actor_t | 0): number;
+export declare function wgf_collider_get_collision_layer(actor: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
- * See wgf_collider_set_layer for the rest.
+ * See wgf_collider_set_collision_layer for the rest.
  */
-export declare function wgf_collider_set_mask(actor: wgf_actor_t | 0, mask: number): boolean;
+export declare function wgf_collider_set_collision_mask(actor: wgf_actor_t | 0, mask: number): boolean;
 
 /**
  * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
  * what it meets (defaults: layer 1, mask -1).
  *
- * See wgf_collider_set_layer for the rest.
+ * See wgf_collider_set_collision_layer for the rest.
  */
-export declare function wgf_collider_get_mask(actor: wgf_actor_t | 0): number;
+export declare function wgf_collider_get_collision_mask(actor: wgf_actor_t | 0): number;
 
 /**
- * Switches the collider on or off, or gets whether it is on (default: on).
+ * Sets or gets whether the actor's collider takes part in meetings (default: true).
  *
- * A collider switched off doesn't meet anything, from either side. A pair it was in ends, raising
- * TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when it is switched
- * on again it meets as they specify. Use it for a ship that can't be hit while it blinks.
+ * A collider that isn't collidable doesn't meet anything, from either side. A pair it was in
+ * ends, raising TRIGGER_EXIT at the next tick. Its radius, layer, and mask are retained, so when
+ * it is collidable again it meets as they specify. Use it for a ship that can't be hit while it
+ * blinks.
+ *
+ * Returns false if the actor doesn't have a collider.
  */
-export declare function wgf_collider_set_enabled(actor: wgf_actor_t | 0, enabled: boolean): boolean;
+export declare function wgf_actor_set_collidable(actor: wgf_actor_t | 0, collidable: boolean): boolean;
 
 /**
- * Switches the collider on or off, or gets whether it is on (default: on).
+ * Sets or gets whether the actor's collider takes part in meetings (default: true).
  *
- * See wgf_collider_set_enabled for the rest.
+ * See wgf_actor_set_collidable for the rest.
  */
-export declare function wgf_collider_is_enabled(actor: wgf_actor_t | 0): boolean;
+export declare function wgf_actor_is_collidable(actor: wgf_actor_t | 0): boolean;
 
 /**
  * Fills `out` with the actors whose colliders this one overlaps as of the last tick, as many
@@ -12936,7 +12845,7 @@ export declare function wgf_scene_file_create(path: string | null): wgf_scene_fi
  * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
  * makes it).
  */
-export declare function wgf_scene_file_instantiate(scene_file: wgf_scene_file_t | 0, parent: wgf_actor_t | 0): number;
+export declare function wgf_scene_file_spawn(scene_file: wgf_scene_file_t | 0, parent: wgf_actor_t | 0): number;
 
 /**
  * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
@@ -13317,7 +13226,7 @@ export declare function wgf_stage_get_load_progress(): number;
 
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * Tweens step on the tick clock (wgf_loop.h), so an autopilot's run is the same each time.
  *
@@ -13340,7 +13249,7 @@ export declare function wgf_tween_create(from: number, to: number, seconds: numb
 
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * See wgf_tween_create for the rest.
  */
@@ -13348,15 +13257,15 @@ export declare function wgf_tween_move(actor: wgf_actor_t | 0, x: number, y: num
 
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * See wgf_tween_create for the rest.
  */
-export declare function wgf_tween_turn(actor: wgf_actor_t | 0, x: number, y: number, z: number, seconds: number, easing: wgf_easing_t): wgf_tween_t;
+export declare function wgf_tween_rotate(actor: wgf_actor_t | 0, x: number, y: number, z: number, seconds: number, easing: wgf_easing_t): wgf_tween_t;
 
 /**
  * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
- * ease (wgf_ease.h).
+ * ease (wgf_easing.h).
  *
  * See wgf_tween_create for the rest.
  */
@@ -13505,7 +13414,7 @@ export declare function wgf_world_get_listener(): wgf_actor_t;
  * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
  *   or a behavior, and its parent doesn't have any.
  * - Each block contains the actor's kind, its transform, its components, its behaviors, and the
- *   actors under it, as they are now. Loading the text as a scene file and instantiating it creates
+ *   actors under it, as they are now. Loading the text as a scene file and spawning it creates
  *   the same actors again.
  * - An actor under a glTF file's model is written with the file's root, as its `model path=`
  *   block.
@@ -13771,28 +13680,28 @@ export declare function wgf_body2d_is_bullet(actor: wgf_actor_t | 0): boolean;
  *   mask. That goes for a moving body and a static one too.
  * - Two static bodies never meet.
  */
-export declare function wgf_body2d_set_layer(actor: wgf_actor_t | 0, layer: number): boolean;
+export declare function wgf_body2d_set_collision_layer(actor: wgf_actor_t | 0, layer: number): boolean;
 
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body2d_set_layer for the rest.
+ * See wgf_body2d_set_collision_layer for the rest.
  */
-export declare function wgf_body2d_get_layer(actor: wgf_actor_t | 0): number;
+export declare function wgf_body2d_get_collision_layer(actor: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body2d_set_layer for the rest.
+ * See wgf_body2d_set_collision_layer for the rest.
  */
-export declare function wgf_body2d_set_mask(actor: wgf_actor_t | 0, mask: number): boolean;
+export declare function wgf_body2d_set_collision_mask(actor: wgf_actor_t | 0, mask: number): boolean;
 
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body2d_set_layer for the rest.
+ * See wgf_body2d_set_collision_layer for the rest.
  */
-export declare function wgf_body2d_get_mask(actor: wgf_actor_t | 0): number;
+export declare function wgf_body2d_get_collision_mask(actor: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
@@ -14219,7 +14128,7 @@ export declare function wgf_physics2d_draw_bodies(layer: wgf_actor_t | 0, color:
  * Casts a ray or a circle through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_layer), and
+ * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_collision_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may
@@ -14477,28 +14386,28 @@ export declare function wgf_body3d_get_damping(actor: wgf_actor_t | 0, into?: wg
  *   mask. That goes for a moving body and a static one too.
  * - Two static bodies never meet.
  */
-export declare function wgf_body3d_set_layer(actor: wgf_actor_t | 0, layer: number): boolean;
+export declare function wgf_body3d_set_collision_layer(actor: wgf_actor_t | 0, layer: number): boolean;
 
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body3d_set_layer for the rest.
+ * See wgf_body3d_set_collision_layer for the rest.
  */
-export declare function wgf_body3d_get_layer(actor: wgf_actor_t | 0): number;
+export declare function wgf_body3d_get_collision_layer(actor: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body3d_set_layer for the rest.
+ * See wgf_body3d_set_collision_layer for the rest.
  */
-export declare function wgf_body3d_set_mask(actor: wgf_actor_t | 0, mask: number): boolean;
+export declare function wgf_body3d_set_collision_mask(actor: wgf_actor_t | 0, mask: number): boolean;
 
 /**
  * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
  *
- * See wgf_body3d_set_layer for the rest.
+ * See wgf_body3d_set_collision_layer for the rest.
  */
-export declare function wgf_body3d_get_mask(actor: wgf_actor_t | 0): number;
+export declare function wgf_body3d_get_collision_mask(actor: wgf_actor_t | 0): number;
 
 /**
  * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
@@ -14638,7 +14547,7 @@ export declare function wgf_physics3d_draw_bodies(color: wgf_color_t): void;
  * Casts a ray or a sphere through the world, and returns what it hits.
  *
  * The queries in this header see the bodies as they are now (as of their last tick), in their
- * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_layer), and
+ * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_collision_layer), and
  * never a sensor. Each starts physics.
  *
  * - The ray starts at `x`, `y`, `z` and goes along `dx`, `dy`, `dz` for `distance`. The
@@ -15381,19 +15290,21 @@ export declare function wgf_ui_combo(id: string | null, labels: string | null, s
 export declare function wgf_ui_tile(id: string | null, picture: wgf_texture_t | 0, text: string | null): boolean;
 
 /**
- * Sets or gets whether the widgets given after it, until it is changed, are disabled.
+ * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+ * true).
  *
- * A disabled widget is drawn in its disabled state, doesn't answer anything, and is never
- * focused. Each UI begins without a disabled widget. Returns false without a UI begun.
+ * A widget that isn't enabled is drawn in its disabled state, doesn't answer anything, and is
+ * never focused. Each UI begins enabled. Returns false without a UI begun.
  */
-export declare function wgf_ui_set_disabled(disabled: boolean): boolean;
+export declare function wgf_ui_set_enabled(enabled: boolean): boolean;
 
 /**
- * Sets or gets whether the widgets given after it, until it is changed, are disabled.
+ * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
+ * true).
  *
- * See wgf_ui_set_disabled for the rest.
+ * See wgf_ui_set_enabled for the rest.
  */
-export declare function wgf_ui_is_disabled(): boolean;
+export declare function wgf_ui_is_enabled(): boolean;
 
 /**
  * Returns whether the widget given just before it was activated this frame.
@@ -15704,8 +15615,8 @@ export declare function wgf_ui_get_skin(widget: wgf_ui_widget_t, part: wgf_ui_pa
  *
  * See wgf_ui_set_skin for the rest.
  */
-export declare function wgf_ui_get_skin_source<T extends number[] | Float32Array | Float64Array>(widget: wgf_ui_widget_t, part: wgf_ui_part_t, state: wgf_ui_state_t, into: T): T;
-export declare function wgf_ui_get_skin_source(widget: wgf_ui_widget_t, part: wgf_ui_part_t, state: wgf_ui_state_t, into?: wgf_vec4_t | null): wgf_vec4_t;
+export declare function wgf_ui_get_skin_source_rect<T extends number[] | Float32Array | Float64Array>(widget: wgf_ui_widget_t, part: wgf_ui_part_t, state: wgf_ui_state_t, into: T): T;
+export declare function wgf_ui_get_skin_source_rect(widget: wgf_ui_widget_t, part: wgf_ui_part_t, state: wgf_ui_state_t, into?: wgf_vec4_t | null): wgf_vec4_t;
 
 /**
  * Sets or gets a skin: its texture, region, borders, and tint.
@@ -16126,18 +16037,18 @@ export declare function wgf_element_set_checked(element: wgf_element_t | 0, chec
 export declare function wgf_element_is_checked(element: wgf_element_t | 0): boolean;
 
 /**
- * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
- * form control.
+ * Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+ * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+ * handle that isn't a form control.
  */
-export declare function wgf_element_set_disabled(element: wgf_element_t | 0, disabled: boolean): boolean;
+export declare function wgf_element_set_enabled(element: wgf_element_t | 0, enabled: boolean): boolean;
 
 /**
- * Sets or gets whether a form control is disabled. A disabled control is drawn as RCSS's
- * `:disabled` specifies, and doesn't accept input or focus. Returns false for a handle that isn't a
- * form control.
+ * Sets or gets whether a form control is enabled (default: true). A control that isn't enabled is
+ * drawn as RCSS's `:disabled` specifies, and doesn't accept input or focus. Returns false for a
+ * handle that isn't a form control.
  */
-export declare function wgf_element_is_disabled(element: wgf_element_t | 0): boolean;
+export declare function wgf_element_is_enabled(element: wgf_element_t | 0): boolean;
 
 /**
  * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
@@ -16412,34 +16323,66 @@ export declare function wgf_app_get_option_int(name: string | null, otherwise: n
 export declare function wgf_app_get_option_float(name: string | null, otherwise: number): number;
 
 /**
- * Shows, hides, or reports the frame-rate overlay, for an application under development.
+ * Sets or gets whether the frame-rate overlay is shown, for an application under development
+ * (default: false).
  *
  * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
- * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
- *
- * - (x, y) is its position, in logical pixels.
- * - `font` is the font to draw it in. 0 is the built-in font.
- * - `size` is its size. A size of 0 or less doesn't draw anything, so it isn't shown.
- * - `color` is its color.
- *
- * It is off by default. Showing it again moves or restyles it. An application that never shows
- * it doesn't link any of it.
+ * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew,
+ * as wgf_debug_set_fps_style specifies. An application that never shows it doesn't link its
+ * drawing.
  */
-export declare function wgf_debug_show_fps(font: wgf_font_t | 0, x: number, y: number, size: number, color: wgf_color_t): void;
+export declare function wgf_debug_set_fps_visible(visible: boolean): void;
 
 /**
- * Shows, hides, or reports the frame-rate overlay, for an application under development.
+ * Sets or gets whether the frame-rate overlay is shown, for an application under development
+ * (default: false).
  *
- * See wgf_debug_show_fps for the rest.
+ * See wgf_debug_set_fps_visible for the rest.
  */
-export declare function wgf_debug_hide_fps(): void;
+export declare function wgf_debug_is_fps_visible(): boolean;
 
 /**
- * Shows, hides, or reports the frame-rate overlay, for an application under development.
+ * Sets how the frame-rate overlay is drawn, shown or not.
  *
- * See wgf_debug_show_fps for the rest.
+ * - `font` is the font to draw it in (default: 0, the built-in font).
+ * - (x, y) is its position, in logical pixels (default: 12, 10).
+ * - `size` is its size (default: 16).
+ * - `color` is its color (default: lime, #00FF00).
+ *
+ * Returns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.
+ *
+ * The getters return each value as it is now.
  */
-export declare function wgf_debug_is_fps_shown(): boolean;
+export declare function wgf_debug_set_fps_style(font: wgf_font_t | 0, x: number, y: number, size: number, color: wgf_color_t): boolean;
+
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export declare function wgf_debug_get_fps_font(): wgf_font_t;
+
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export declare function wgf_debug_get_fps_position<T extends number[] | Float32Array | Float64Array>(into: T): T;
+export declare function wgf_debug_get_fps_position(into?: wgf_vec2_t | null): wgf_vec2_t;
+
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export declare function wgf_debug_get_fps_size(): number;
+
+/**
+ * Sets how the frame-rate overlay is drawn, shown or not.
+ *
+ * See wgf_debug_set_fps_style for the rest.
+ */
+export declare function wgf_debug_get_fps_color(): wgf_color_t;
 
 /**
  * Returns a stat of the frames in the last half second.
@@ -16773,7 +16716,7 @@ export declare function wgf_replay_get_state(): wgf_play_state_t;
  * It is 0 before the first, and the replay's frame count once COMPLETE. Returns 0 when
  * STOPPED.
  */
-export declare function wgf_replay_get_frame(): number;
+export declare function wgf_replay_get_frames_played(): number;
 
 /**
  * Returns the replay's length in frames, through its end. Returns 0 when STOPPED.

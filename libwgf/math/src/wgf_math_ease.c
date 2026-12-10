@@ -1,8 +1,8 @@
-/* Easing (wgf_ease.h): helix-legacy's Ease, Penner's set, carried whole. A tween moves what
+/* Easing (wgf_easing.h): helix-legacy's Ease, Penner's set, carried whole. A tween moves what
  * the simulation reads, so the curves produce the same bits on every target: their sines are
  * wgf_trig's, and their powers of 2 worked here the same way, never the C library's (whose
  * last bit differs between targets), as helix's Interpolate uses its Trig. */
-#include "wgf_ease.h"
+#include "wgf_easing.h"
 
 #include <math.h>
 
@@ -72,7 +72,7 @@ static float bounce_out(float t)
     return n * t * t + 0.984375f;
 }
 
-float wgf_ease_value(wgf_easing_t easing, float t)
+float wgf_easing_apply(wgf_easing_t easing, float t)
 {
     float u, s;
     t = t < 0.0f ? 0.0f : t > 1.0f ? 1.0f : t;

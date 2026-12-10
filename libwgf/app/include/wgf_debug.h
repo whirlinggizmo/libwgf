@@ -6,6 +6,7 @@
 #include "wgf_api.h"
 #include "wgf_color.h"
 #include "wgf_font.h"
+#include "wgf_vec2.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -14,21 +15,31 @@ extern "C" {
 /* For an application under development: a frame-rate overlay, and each frame's stats, read as
  * they are or recorded over a run. */
 
-/* Shows, hides, or reports the frame-rate overlay, for an application under development.
+/* Sets or gets whether the frame-rate overlay is shown, for an application under development
+ * (default: false).
  *
  * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
- * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew.
+ * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew,
+ * as wgf_debug_set_fps_style specifies. An application that never shows it doesn't link its
+ * drawing. */
+WGF_API void wgf_debug_set_fps_visible(bool visible);
+WGF_API bool wgf_debug_is_fps_visible(void);
+
+/* Sets how the frame-rate overlay is drawn, shown or not.
  *
- * - (x, y) is its position, in logical pixels.
- * - `font` is the font to draw it in. 0 is the built-in font.
- * - `size` is its size. A size of 0 or less doesn't draw anything, so it isn't shown.
- * - `color` is its color.
+ * - `font` is the font to draw it in (default: 0, the built-in font).
+ * - (x, y) is its position, in logical pixels (default: 12, 10).
+ * - `size` is its size (default: 16).
+ * - `color` is its color (default: lime, #00FF00).
  *
- * It is off by default. Showing it again moves or restyles it. An application that never shows
- * it doesn't link any of it. */
-WGF_API void wgf_debug_show_fps(wgf_font_t font, float x, float y, float size, wgf_color_t color);
-WGF_API void wgf_debug_hide_fps(void);
-WGF_API bool wgf_debug_is_fps_shown(void);
+ * Returns false, and doesn't change anything, if `size` isn't above 0 or a number isn't finite.
+ *
+ * The getters return each value as it is now. */
+WGF_API bool wgf_debug_set_fps_style(wgf_font_t font, float x, float y, float size, wgf_color_t color);
+WGF_API wgf_font_t wgf_debug_get_fps_font(void);
+WGF_API wgf_vec2_t wgf_debug_get_fps_position(void);
+WGF_API float wgf_debug_get_fps_size(void);
+WGF_API wgf_color_t wgf_debug_get_fps_color(void);
 
 /* The frame stats you can read.
  *

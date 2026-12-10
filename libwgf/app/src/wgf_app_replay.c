@@ -206,7 +206,7 @@ wgf_play_state_t wgf_replay_get_state(void)
     return replay.state;
 }
 
-int wgf_replay_get_frame(void)
+int wgf_replay_get_frames_played(void)
 {
     return (int)replay.played;
 }

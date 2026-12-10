@@ -151,10 +151,16 @@ export const Actor = Object.freeze({
     getBehavior: raw.wgf_actor_get_behavior,
     // wgf: call wgf_actor_find_behavior
     findBehavior: raw.wgf_actor_find_behavior,
+    // wgf: call wgf_actor_get_behavior_name
+    getBehaviorName: raw.wgf_actor_get_behavior_name,
     // wgf: call wgf_actor_find_with_behavior
     findWithBehavior: raw.wgf_actor_find_with_behavior,
     // wgf: call wgf_actor_count_with_behavior
     countWithBehavior: raw.wgf_actor_count_with_behavior,
+    // wgf: call wgf_actor_set_collidable
+    setCollidable: raw.wgf_actor_set_collidable,
+    // wgf: call wgf_actor_is_collidable
+    isCollidable: raw.wgf_actor_is_collidable,
     // wgf: call wgf_actor_get_count
     getCount: raw.wgf_actor_get_count,
     // wgf: call wgf_handle_is_alive
@@ -333,12 +339,6 @@ export const Asset = Object.freeze({
     isFetchByApplication: raw.wgf_asset_is_fetch_by_application,
     // wgf: call wgf_asset_fetch_next
     fetchNext: raw.wgf_asset_fetch_next,
-    // wgf: call wgf_asset_fetch_get_url
-    fetchGetUrl: raw.wgf_asset_fetch_get_url,
-    // wgf: call wgf_asset_fetch_get_dest
-    fetchGetDest: raw.wgf_asset_fetch_get_dest,
-    // wgf: call wgf_asset_fetch_is_ping
-    fetchIsPing: raw.wgf_asset_fetch_is_ping,
     // wgf: call wgf_asset_fetch_done
     fetchDone: raw.wgf_asset_fetch_done,
     // wgf: call wgf_asset_set_fetch_timeout
@@ -367,21 +367,25 @@ export const Asset = Object.freeze({
     getManifest: raw.wgf_asset_get_manifest,
     // wgf: call wgf_asset_ensure
     ensure: raw.wgf_asset_ensure,
-    // wgf: call wgf_asset_group_create
-    groupCreate: raw.wgf_asset_group_create,
-    // wgf: call wgf_asset_group_add
-    groupAdd: raw.wgf_asset_group_add,
+    // wgf: call wgf_asset_create_group
+    createGroup: raw.wgf_asset_create_group,
+    // wgf: call wgf_asset_add_to_group
+    addToGroup: raw.wgf_asset_add_to_group,
     // wgf: call wgf_asset_add_redirect
     addRedirect: raw.wgf_asset_add_redirect,
     // wgf: call wgf_asset_clear_redirects
     clearRedirects: raw.wgf_asset_clear_redirects,
-    // wgf: call wgf_asset_ping_host
-    pingHost: raw.wgf_asset_ping_host,
-    // wgf: call wgf_asset_ping_get_milliseconds
-    pingGetMilliseconds: raw.wgf_asset_ping_get_milliseconds,
+    // wgf: call wgf_asset_ping
+    ping: raw.wgf_asset_ping,
 });
 // wgf: typed AssetTask
 export const AssetTask = Object.freeze({
+    // wgf: call wgf_asset_task_get_url
+    getUrl: raw.wgf_asset_task_get_url,
+    // wgf: call wgf_asset_task_get_dest
+    getDest: raw.wgf_asset_task_get_dest,
+    // wgf: call wgf_asset_task_is_ping
+    isPing: raw.wgf_asset_task_is_ping,
     // wgf: call wgf_asset_task_get_status
     getStatus: raw.wgf_asset_task_get_status,
     // wgf: call wgf_asset_task_get_path
@@ -390,6 +394,8 @@ export const AssetTask = Object.freeze({
     getProgress: raw.wgf_asset_task_get_progress,
     // wgf: call wgf_asset_task_destroy
     destroy: raw.wgf_asset_task_destroy,
+    // wgf: call wgf_asset_task_get_milliseconds
+    getMilliseconds: raw.wgf_asset_task_get_milliseconds,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -416,8 +422,6 @@ export const Audio = Object.freeze({
 });
 // wgf: typed BehaviorComponent
 export const BehaviorComponent = Object.freeze({
-    // wgf: call wgf_behavior_get_name
-    getName: raw.wgf_behavior_get_name,
     // wgf: call wgf_behavior_set_param
     setParam: raw.wgf_behavior_set_param,
     // wgf: call wgf_behavior_get_param
@@ -487,14 +491,14 @@ export const Body2d = Object.freeze({
     setBullet: raw.wgf_body2d_set_bullet,
     // wgf: call wgf_body2d_is_bullet
     isBullet: raw.wgf_body2d_is_bullet,
-    // wgf: call wgf_body2d_set_layer
-    setLayer: raw.wgf_body2d_set_layer,
-    // wgf: call wgf_body2d_get_layer
-    getLayer: raw.wgf_body2d_get_layer,
-    // wgf: call wgf_body2d_set_mask
-    setMask: raw.wgf_body2d_set_mask,
-    // wgf: call wgf_body2d_get_mask
-    getMask: raw.wgf_body2d_get_mask,
+    // wgf: call wgf_body2d_set_collision_layer
+    setCollisionLayer: raw.wgf_body2d_set_collision_layer,
+    // wgf: call wgf_body2d_get_collision_layer
+    getCollisionLayer: raw.wgf_body2d_get_collision_layer,
+    // wgf: call wgf_body2d_set_collision_mask
+    setCollisionMask: raw.wgf_body2d_set_collision_mask,
+    // wgf: call wgf_body2d_get_collision_mask
+    getCollisionMask: raw.wgf_body2d_get_collision_mask,
     // wgf: call wgf_body2d_set_velocity
     setVelocity: raw.wgf_body2d_set_velocity,
     // wgf: call wgf_body2d_get_velocity
@@ -519,6 +523,10 @@ export const Body2d = Object.freeze({
     setMaxSlope: raw.wgf_body2d_set_max_slope,
     // wgf: call wgf_body2d_get_max_slope
     getMaxSlope: raw.wgf_body2d_get_max_slope,
+    // wgf: const
+    POLYGON_MAX: 8,
+    // wgf: const
+    POINTS_MAX: 1024,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -558,14 +566,14 @@ export const Body3d = Object.freeze({
     setDamping: raw.wgf_body3d_set_damping,
     // wgf: call wgf_body3d_get_damping
     getDamping: raw.wgf_body3d_get_damping,
-    // wgf: call wgf_body3d_set_layer
-    setLayer: raw.wgf_body3d_set_layer,
-    // wgf: call wgf_body3d_get_layer
-    getLayer: raw.wgf_body3d_get_layer,
-    // wgf: call wgf_body3d_set_mask
-    setMask: raw.wgf_body3d_set_mask,
-    // wgf: call wgf_body3d_get_mask
-    getMask: raw.wgf_body3d_get_mask,
+    // wgf: call wgf_body3d_set_collision_layer
+    setCollisionLayer: raw.wgf_body3d_set_collision_layer,
+    // wgf: call wgf_body3d_get_collision_layer
+    getCollisionLayer: raw.wgf_body3d_get_collision_layer,
+    // wgf: call wgf_body3d_set_collision_mask
+    setCollisionMask: raw.wgf_body3d_set_collision_mask,
+    // wgf: call wgf_body3d_get_collision_mask
+    getCollisionMask: raw.wgf_body3d_get_collision_mask,
     // wgf: call wgf_body3d_set_velocity
     setVelocity: raw.wgf_body3d_set_velocity,
     // wgf: call wgf_body3d_get_velocity
@@ -603,10 +611,10 @@ export const Bounds = Object.freeze({
     setMode: raw.wgf_bounds_set_mode,
     // wgf: call wgf_bounds_get_mode
     getMode: raw.wgf_bounds_get_mode,
-    // wgf: call wgf_bounds_set_visible
-    setVisible: raw.wgf_bounds_set_visible,
-    // wgf: call wgf_bounds_is_visible
-    isVisible: raw.wgf_bounds_is_visible,
+    // wgf: call wgf_bounds_set_visible_area
+    setVisibleArea: raw.wgf_bounds_set_visible_area,
+    // wgf: call wgf_bounds_is_visible_area
+    isVisibleArea: raw.wgf_bounds_is_visible_area,
     // wgf: call wgf_bounds_set_margin
     setMargin: raw.wgf_bounds_set_margin,
     // wgf: call wgf_bounds_get_margin
@@ -666,10 +674,8 @@ export const Camera3d = Object.freeze({
     getFov: raw.wgf_camera3d_get_fov,
     // wgf: call wgf_camera3d_set_clip
     setClip: raw.wgf_camera3d_set_clip,
-    // wgf: call wgf_camera3d_get_near
-    getNear: raw.wgf_camera3d_get_near,
-    // wgf: call wgf_camera3d_get_far
-    getFar: raw.wgf_camera3d_get_far,
+    // wgf: call wgf_camera3d_get_clip
+    getClip: raw.wgf_camera3d_get_clip,
     // wgf: call wgf_camera3d_set_orthographic
     setOrthographic: raw.wgf_camera3d_set_orthographic,
     // wgf: call wgf_camera3d_is_orthographic
@@ -777,18 +783,14 @@ export const Collider = Object.freeze({
     setOffset: raw.wgf_collider_set_offset,
     // wgf: call wgf_collider_get_offset
     getOffset: raw.wgf_collider_get_offset,
-    // wgf: call wgf_collider_set_layer
-    setLayer: raw.wgf_collider_set_layer,
-    // wgf: call wgf_collider_get_layer
-    getLayer: raw.wgf_collider_get_layer,
-    // wgf: call wgf_collider_set_mask
-    setMask: raw.wgf_collider_set_mask,
-    // wgf: call wgf_collider_get_mask
-    getMask: raw.wgf_collider_get_mask,
-    // wgf: call wgf_collider_set_enabled
-    setEnabled: raw.wgf_collider_set_enabled,
-    // wgf: call wgf_collider_is_enabled
-    isEnabled: raw.wgf_collider_is_enabled,
+    // wgf: call wgf_collider_set_collision_layer
+    setCollisionLayer: raw.wgf_collider_set_collision_layer,
+    // wgf: call wgf_collider_get_collision_layer
+    getCollisionLayer: raw.wgf_collider_get_collision_layer,
+    // wgf: call wgf_collider_set_collision_mask
+    setCollisionMask: raw.wgf_collider_set_collision_mask,
+    // wgf: call wgf_collider_get_collision_mask
+    getCollisionMask: raw.wgf_collider_get_collision_mask,
     // wgf: call wgf_collider_get_overlaps
     getOverlaps: raw.wgf_collider_get_overlaps,
     // wgf: call wgf_collider_get_push
@@ -799,6 +801,8 @@ export const Collider = Object.freeze({
     overlapSphere: raw.wgf_collider_overlap_sphere,
     // wgf: call wgf_collider_cast_ray
     castRay: raw.wgf_collider_cast_ray,
+    // wgf: const
+    POLYGON_MAX: 16,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -834,6 +838,58 @@ export const Color = Object.freeze({
     brighten: raw.wgf_color_brighten,
     // wgf: call wgf_color_multiply
     multiply: raw.wgf_color_multiply,
+    // wgf: const wgf_color_get
+    get BEIGE() { return raw.wgf_color_get(21); },
+    // wgf: const wgf_color_get
+    get BLACK() { return raw.wgf_color_get(2); },
+    // wgf: const wgf_color_get
+    get BLANK() { return raw.wgf_color_get(0); },
+    // wgf: const wgf_color_get
+    get BLUE() { return raw.wgf_color_get(16); },
+    // wgf: const wgf_color_get
+    get BROWN() { return raw.wgf_color_get(22); },
+    // wgf: const wgf_color_get
+    get DARKBLUE() { return raw.wgf_color_get(17); },
+    // wgf: const wgf_color_get
+    get DARKBROWN() { return raw.wgf_color_get(23); },
+    // wgf: const wgf_color_get
+    get DARKGRAY() { return raw.wgf_color_get(5); },
+    // wgf: const wgf_color_get
+    get DARKGREEN() { return raw.wgf_color_get(14); },
+    // wgf: const wgf_color_get
+    get DARKPURPLE() { return raw.wgf_color_get(20); },
+    // wgf: const wgf_color_get
+    get GOLD() { return raw.wgf_color_get(7); },
+    // wgf: const wgf_color_get
+    get GRAY() { return raw.wgf_color_get(4); },
+    // wgf: const wgf_color_get
+    get GREEN() { return raw.wgf_color_get(12); },
+    // wgf: const wgf_color_get
+    get LIGHTGRAY() { return raw.wgf_color_get(3); },
+    // wgf: const wgf_color_get
+    get LIME() { return raw.wgf_color_get(13); },
+    // wgf: const wgf_color_get
+    get MAGENTA() { return raw.wgf_color_get(24); },
+    // wgf: const wgf_color_get
+    get MAROON() { return raw.wgf_color_get(11); },
+    // wgf: const wgf_color_get
+    get ORANGE() { return raw.wgf_color_get(8); },
+    // wgf: const wgf_color_get
+    get PINK() { return raw.wgf_color_get(9); },
+    // wgf: const wgf_color_get
+    get PURPLE() { return raw.wgf_color_get(18); },
+    // wgf: const wgf_color_get
+    get RAYWHITE() { return raw.wgf_color_get(25); },
+    // wgf: const wgf_color_get
+    get RED() { return raw.wgf_color_get(10); },
+    // wgf: const wgf_color_get
+    get SKYBLUE() { return raw.wgf_color_get(15); },
+    // wgf: const wgf_color_get
+    get VIOLET() { return raw.wgf_color_get(19); },
+    // wgf: const wgf_color_get
+    get WHITE() { return raw.wgf_color_get(1); },
+    // wgf: const wgf_color_get
+    get YELLOW() { return raw.wgf_color_get(6); },
 });
 // wgf: typed Cubemap
 export const Cubemap = Object.freeze({
@@ -850,12 +906,20 @@ export const Cubemap = Object.freeze({
 });
 // wgf: typed Debug
 export const Debug = Object.freeze({
-    // wgf: call wgf_debug_show_fps
-    showFps: raw.wgf_debug_show_fps,
-    // wgf: call wgf_debug_hide_fps
-    hideFps: raw.wgf_debug_hide_fps,
-    // wgf: call wgf_debug_is_fps_shown
-    isFpsShown: raw.wgf_debug_is_fps_shown,
+    // wgf: call wgf_debug_set_fps_visible
+    setFpsVisible: raw.wgf_debug_set_fps_visible,
+    // wgf: call wgf_debug_is_fps_visible
+    isFpsVisible: raw.wgf_debug_is_fps_visible,
+    // wgf: call wgf_debug_set_fps_style
+    setFpsStyle: raw.wgf_debug_set_fps_style,
+    // wgf: call wgf_debug_get_fps_font
+    getFpsFont: raw.wgf_debug_get_fps_font,
+    // wgf: call wgf_debug_get_fps_position
+    getFpsPosition: raw.wgf_debug_get_fps_position,
+    // wgf: call wgf_debug_get_fps_size
+    getFpsSize: raw.wgf_debug_get_fps_size,
+    // wgf: call wgf_debug_get_fps_color
+    getFpsColor: raw.wgf_debug_get_fps_color,
     // wgf: call wgf_debug_get_frame_stat
     getFrameStat: raw.wgf_debug_get_frame_stat,
     // wgf: call wgf_debug_start_frame_recording
@@ -989,10 +1053,66 @@ export const Draw = Object.freeze({
     // wgf: call wgf_draw_text_3d
     text3d: raw.wgf_draw_text_3d,
 });
-// wgf: typed Ease
-export const Ease = Object.freeze({
-    // wgf: call wgf_ease_value
-    value: raw.wgf_ease_value,
+// wgf: typed Easing
+export const Easing = Object.freeze({
+    // wgf: call wgf_easing_apply
+    apply: raw.wgf_easing_apply,
+    // wgf: const
+    LINEAR: 0,
+    // wgf: const
+    QUAD_IN: 1,
+    // wgf: const
+    QUAD_OUT: 2,
+    // wgf: const
+    QUAD_IN_OUT: 3,
+    // wgf: const
+    CUBIC_IN: 4,
+    // wgf: const
+    CUBIC_OUT: 5,
+    // wgf: const
+    CUBIC_IN_OUT: 6,
+    // wgf: const
+    QUART_IN: 7,
+    // wgf: const
+    QUART_OUT: 8,
+    // wgf: const
+    QUART_IN_OUT: 9,
+    // wgf: const
+    SINE_IN: 10,
+    // wgf: const
+    SINE_OUT: 11,
+    // wgf: const
+    SINE_IN_OUT: 12,
+    // wgf: const
+    EXPO_IN: 13,
+    // wgf: const
+    EXPO_OUT: 14,
+    // wgf: const
+    EXPO_IN_OUT: 15,
+    // wgf: const
+    CIRC_IN: 16,
+    // wgf: const
+    CIRC_OUT: 17,
+    // wgf: const
+    CIRC_IN_OUT: 18,
+    // wgf: const
+    BACK_IN: 19,
+    // wgf: const
+    BACK_OUT: 20,
+    // wgf: const
+    BACK_IN_OUT: 21,
+    // wgf: const
+    ELASTIC_IN: 22,
+    // wgf: const
+    ELASTIC_OUT: 23,
+    // wgf: const
+    ELASTIC_IN_OUT: 24,
+    // wgf: const
+    BOUNCE_IN: 25,
+    // wgf: const
+    BOUNCE_OUT: 26,
+    // wgf: const
+    BOUNCE_IN_OUT: 27,
 });
 // wgf: typed Element
 export const Element = Object.freeze({
@@ -1036,10 +1156,10 @@ export const Element = Object.freeze({
     setChecked: raw.wgf_element_set_checked,
     // wgf: call wgf_element_is_checked
     isChecked: raw.wgf_element_is_checked,
-    // wgf: call wgf_element_set_disabled
-    setDisabled: raw.wgf_element_set_disabled,
-    // wgf: call wgf_element_is_disabled
-    isDisabled: raw.wgf_element_is_disabled,
+    // wgf: call wgf_element_set_enabled
+    setEnabled: raw.wgf_element_set_enabled,
+    // wgf: call wgf_element_is_enabled
+    isEnabled: raw.wgf_element_is_enabled,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -1051,10 +1171,10 @@ export const Emitter2d = Object.freeze({
     setTexture: raw.wgf_emitter2d_set_texture,
     // wgf: call wgf_emitter2d_get_texture
     getTexture: raw.wgf_emitter2d_get_texture,
-    // wgf: call wgf_emitter2d_set_source
-    setSource: raw.wgf_emitter2d_set_source,
-    // wgf: call wgf_emitter2d_get_source
-    getSource: raw.wgf_emitter2d_get_source,
+    // wgf: call wgf_emitter2d_set_source_rect
+    setSourceRect: raw.wgf_emitter2d_set_source_rect,
+    // wgf: call wgf_emitter2d_get_source_rect
+    getSourceRect: raw.wgf_emitter2d_get_source_rect,
     // wgf: call wgf_emitter2d_set_frames
     setFrames: raw.wgf_emitter2d_set_frames,
     // wgf: call wgf_emitter2d_get_frame_columns
@@ -1085,10 +1205,8 @@ export const Emitter2d = Object.freeze({
     getMax: raw.wgf_emitter2d_get_max,
     // wgf: call wgf_emitter2d_set_life
     setLife: raw.wgf_emitter2d_set_life,
-    // wgf: call wgf_emitter2d_get_life_min
-    getLifeMin: raw.wgf_emitter2d_get_life_min,
-    // wgf: call wgf_emitter2d_get_life_max
-    getLifeMax: raw.wgf_emitter2d_get_life_max,
+    // wgf: call wgf_emitter2d_get_life
+    getLife: raw.wgf_emitter2d_get_life,
     // wgf: call wgf_emitter2d_prewarm
     prewarm: raw.wgf_emitter2d_prewarm,
     // wgf: call wgf_emitter2d_set_spawn_box
@@ -1133,22 +1251,16 @@ export const Emitter2d = Object.freeze({
     isAlignedToMotion: raw.wgf_emitter2d_is_aligned_to_motion,
     // wgf: call wgf_emitter2d_set_wander
     setWander: raw.wgf_emitter2d_set_wander,
-    // wgf: call wgf_emitter2d_get_wander_distance
-    getWanderDistance: raw.wgf_emitter2d_get_wander_distance,
-    // wgf: call wgf_emitter2d_get_wander_rate
-    getWanderRate: raw.wgf_emitter2d_get_wander_rate,
+    // wgf: call wgf_emitter2d_get_wander
+    getWander: raw.wgf_emitter2d_get_wander,
     // wgf: call wgf_emitter2d_set_orbit
     setOrbit: raw.wgf_emitter2d_set_orbit,
-    // wgf: call wgf_emitter2d_get_orbit_min
-    getOrbitMin: raw.wgf_emitter2d_get_orbit_min,
-    // wgf: call wgf_emitter2d_get_orbit_max
-    getOrbitMax: raw.wgf_emitter2d_get_orbit_max,
+    // wgf: call wgf_emitter2d_get_orbit
+    getOrbit: raw.wgf_emitter2d_get_orbit,
     // wgf: call wgf_emitter2d_set_pulse
     setPulse: raw.wgf_emitter2d_set_pulse,
-    // wgf: call wgf_emitter2d_get_pulse_rate
-    getPulseRate: raw.wgf_emitter2d_get_pulse_rate,
-    // wgf: call wgf_emitter2d_get_pulse_depth
-    getPulseDepth: raw.wgf_emitter2d_get_pulse_depth,
+    // wgf: call wgf_emitter2d_get_pulse
+    getPulse: raw.wgf_emitter2d_get_pulse,
     // wgf: call wgf_emitter2d_set_local_space
     setLocalSpace: raw.wgf_emitter2d_set_local_space,
     // wgf: call wgf_emitter2d_is_local_space
@@ -1197,10 +1309,8 @@ export const Emitter2d = Object.freeze({
     getBirthColor: raw.wgf_emitter2d_get_birth_color,
     // wgf: call wgf_emitter2d_set_spin
     setSpin: raw.wgf_emitter2d_set_spin,
-    // wgf: call wgf_emitter2d_get_spin_min
-    getSpinMin: raw.wgf_emitter2d_get_spin_min,
-    // wgf: call wgf_emitter2d_get_spin_max
-    getSpinMax: raw.wgf_emitter2d_get_spin_max,
+    // wgf: call wgf_emitter2d_get_spin
+    getSpin: raw.wgf_emitter2d_get_spin,
     // wgf: call wgf_emitter2d_set_alpha_mode
     setAlphaMode: raw.wgf_emitter2d_set_alpha_mode,
     // wgf: call wgf_emitter2d_get_alpha_mode
@@ -1234,10 +1344,10 @@ export const Emitter3d = Object.freeze({
     setTexture: raw.wgf_emitter3d_set_texture,
     // wgf: call wgf_emitter3d_get_texture
     getTexture: raw.wgf_emitter3d_get_texture,
-    // wgf: call wgf_emitter3d_set_source
-    setSource: raw.wgf_emitter3d_set_source,
-    // wgf: call wgf_emitter3d_get_source
-    getSource: raw.wgf_emitter3d_get_source,
+    // wgf: call wgf_emitter3d_set_source_rect
+    setSourceRect: raw.wgf_emitter3d_set_source_rect,
+    // wgf: call wgf_emitter3d_get_source_rect
+    getSourceRect: raw.wgf_emitter3d_get_source_rect,
     // wgf: call wgf_emitter3d_set_frames
     setFrames: raw.wgf_emitter3d_set_frames,
     // wgf: call wgf_emitter3d_get_frame_columns
@@ -1268,10 +1378,8 @@ export const Emitter3d = Object.freeze({
     getMax: raw.wgf_emitter3d_get_max,
     // wgf: call wgf_emitter3d_set_life
     setLife: raw.wgf_emitter3d_set_life,
-    // wgf: call wgf_emitter3d_get_life_min
-    getLifeMin: raw.wgf_emitter3d_get_life_min,
-    // wgf: call wgf_emitter3d_get_life_max
-    getLifeMax: raw.wgf_emitter3d_get_life_max,
+    // wgf: call wgf_emitter3d_get_life
+    getLife: raw.wgf_emitter3d_get_life,
     // wgf: call wgf_emitter3d_prewarm
     prewarm: raw.wgf_emitter3d_prewarm,
     // wgf: call wgf_emitter3d_set_spawn_box
@@ -1316,22 +1424,16 @@ export const Emitter3d = Object.freeze({
     isAlignedToMotion: raw.wgf_emitter3d_is_aligned_to_motion,
     // wgf: call wgf_emitter3d_set_wander
     setWander: raw.wgf_emitter3d_set_wander,
-    // wgf: call wgf_emitter3d_get_wander_distance
-    getWanderDistance: raw.wgf_emitter3d_get_wander_distance,
-    // wgf: call wgf_emitter3d_get_wander_rate
-    getWanderRate: raw.wgf_emitter3d_get_wander_rate,
+    // wgf: call wgf_emitter3d_get_wander
+    getWander: raw.wgf_emitter3d_get_wander,
     // wgf: call wgf_emitter3d_set_orbit
     setOrbit: raw.wgf_emitter3d_set_orbit,
-    // wgf: call wgf_emitter3d_get_orbit_min
-    getOrbitMin: raw.wgf_emitter3d_get_orbit_min,
-    // wgf: call wgf_emitter3d_get_orbit_max
-    getOrbitMax: raw.wgf_emitter3d_get_orbit_max,
+    // wgf: call wgf_emitter3d_get_orbit
+    getOrbit: raw.wgf_emitter3d_get_orbit,
     // wgf: call wgf_emitter3d_set_pulse
     setPulse: raw.wgf_emitter3d_set_pulse,
-    // wgf: call wgf_emitter3d_get_pulse_rate
-    getPulseRate: raw.wgf_emitter3d_get_pulse_rate,
-    // wgf: call wgf_emitter3d_get_pulse_depth
-    getPulseDepth: raw.wgf_emitter3d_get_pulse_depth,
+    // wgf: call wgf_emitter3d_get_pulse
+    getPulse: raw.wgf_emitter3d_get_pulse,
     // wgf: call wgf_emitter3d_set_local_space
     setLocalSpace: raw.wgf_emitter3d_set_local_space,
     // wgf: call wgf_emitter3d_is_local_space
@@ -1380,10 +1482,8 @@ export const Emitter3d = Object.freeze({
     getBirthColor: raw.wgf_emitter3d_get_birth_color,
     // wgf: call wgf_emitter3d_set_spin
     setSpin: raw.wgf_emitter3d_set_spin,
-    // wgf: call wgf_emitter3d_get_spin_min
-    getSpinMin: raw.wgf_emitter3d_get_spin_min,
-    // wgf: call wgf_emitter3d_get_spin_max
-    getSpinMax: raw.wgf_emitter3d_get_spin_max,
+    // wgf: call wgf_emitter3d_get_spin
+    getSpin: raw.wgf_emitter3d_get_spin,
     // wgf: call wgf_emitter3d_set_alpha_mode
     setAlphaMode: raw.wgf_emitter3d_set_alpha_mode,
     // wgf: call wgf_emitter3d_get_alpha_mode
@@ -1430,10 +1530,10 @@ export const Fly = Object.freeze({
     setSensitivity: raw.wgf_fly_set_sensitivity,
     // wgf: call wgf_fly_get_sensitivity
     getSensitivity: raw.wgf_fly_get_sensitivity,
-    // wgf: call wgf_fly_set_turn_speed
-    setTurnSpeed: raw.wgf_fly_set_turn_speed,
-    // wgf: call wgf_fly_get_turn_speed
-    getTurnSpeed: raw.wgf_fly_get_turn_speed,
+    // wgf: call wgf_fly_set_rotation_speed
+    setRotationSpeed: raw.wgf_fly_set_rotation_speed,
+    // wgf: call wgf_fly_get_rotation_speed
+    getRotationSpeed: raw.wgf_fly_get_rotation_speed,
     // wgf: call wgf_fly_set_look
     setLook: raw.wgf_fly_set_look,
     // wgf: call wgf_fly_get_look
@@ -1479,8 +1579,6 @@ export const Follow = Object.freeze({
     shake: raw.wgf_follow_shake,
     // wgf: call wgf_follow_get_trauma
     getTrauma: raw.wgf_follow_get_trauma,
-    // wgf: call wgf_follow_snap
-    snap: raw.wgf_follow_snap,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -1532,8 +1630,8 @@ export const FsTask = Object.freeze({
     getPath: raw.wgf_fs_task_get_path,
     // wgf: call wgf_fs_task_get_data
     getData: raw.wgf_fs_task_get_data,
-    // wgf: call wgf_fs_task_get_size
-    getSize: raw.wgf_fs_task_get_size,
+    // wgf: call wgf_fs_task_get_data_size
+    getDataSize: raw.wgf_fs_task_get_data_size,
     // wgf: call wgf_fs_task_get_text
     getText: raw.wgf_fs_task_get_text,
     // wgf: call wgf_fs_task_destroy
@@ -1581,11 +1679,6 @@ export const Gamepad = Object.freeze({
     getGuid: raw.wgf_gamepad_get_guid,
     // wgf: call wgf_gamepad_is_mapped
     isMapped: raw.wgf_gamepad_is_mapped,
-});
-// wgf: typed Generator
-export const Generator = Object.freeze({
-    // wgf: call wgf_handle_is_alive
-    isAlive: raw.wgf_handle_is_alive,
 });
 // wgf: typed Handle
 export const Handle = Object.freeze({
@@ -1637,8 +1730,8 @@ export const Image = Object.freeze({
     setPixel: raw.wgf_image_set_pixel,
     // wgf: call wgf_image_get_data
     getData: raw.wgf_image_get_data,
-    // wgf: call wgf_image_get_size
-    getSize: raw.wgf_image_get_size,
+    // wgf: call wgf_image_get_data_size
+    getDataSize: raw.wgf_image_get_data_size,
     // wgf: call wgf_image_save
     save: raw.wgf_image_save,
     // wgf: call wgf_handle_is_alive
@@ -1751,8 +1844,8 @@ export const Layer2d = Object.freeze({
     screenToWorld: raw.wgf_layer2d_screen_to_world,
     // wgf: call wgf_layer2d_pick
     pick: raw.wgf_layer2d_pick,
-    // wgf: call wgf_layer2d_find
-    find: raw.wgf_layer2d_find,
+    // wgf: call wgf_layer2d_find_actor
+    findActor: raw.wgf_layer2d_find_actor,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -1768,8 +1861,8 @@ export const Layer3d = Object.freeze({
     setCamera: raw.wgf_layer3d_set_camera,
     // wgf: call wgf_layer3d_get_camera
     getCamera: raw.wgf_layer3d_get_camera,
-    // wgf: call wgf_layer3d_find
-    find: raw.wgf_layer3d_find,
+    // wgf: call wgf_layer3d_find_actor
+    findActor: raw.wgf_layer3d_find_actor,
     // wgf: call wgf_layer3d_pick
     pick: raw.wgf_layer3d_pick,
     // wgf: call wgf_layer3d_pick_ray
@@ -1836,10 +1929,8 @@ export const Light = Object.freeze({
     getRange: raw.wgf_light_get_range,
     // wgf: call wgf_light_set_spot_cone
     setSpotCone: raw.wgf_light_set_spot_cone,
-    // wgf: call wgf_light_get_spot_inner_angle
-    getSpotInnerAngle: raw.wgf_light_get_spot_inner_angle,
-    // wgf: call wgf_light_get_spot_outer_angle
-    getSpotOuterAngle: raw.wgf_light_get_spot_outer_angle,
+    // wgf: call wgf_light_get_spot_cone
+    getSpotCone: raw.wgf_light_get_spot_cone,
     // wgf: call wgf_light_set_shadow_casting
     setShadowCasting: raw.wgf_light_set_shadow_casting,
     // wgf: call wgf_light_is_shadow_casting
@@ -1866,10 +1957,8 @@ export const Light = Object.freeze({
     getShadowColor: raw.wgf_light_get_shadow_color,
     // wgf: call wgf_light_set_shadow_bias
     setShadowBias: raw.wgf_light_set_shadow_bias,
-    // wgf: call wgf_light_get_shadow_bias_constant
-    getShadowBiasConstant: raw.wgf_light_get_shadow_bias_constant,
-    // wgf: call wgf_light_get_shadow_bias_slope
-    getShadowBiasSlope: raw.wgf_light_get_shadow_bias_slope,
+    // wgf: call wgf_light_get_shadow_bias
+    getShadowBias: raw.wgf_light_get_shadow_bias,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -1895,6 +1984,8 @@ export const Log = Object.freeze({
     message: raw.wgf_log_message,
     // wgf: call wgf_log_message_source
     messageSource: raw.wgf_log_message_source,
+    // wgf: const
+    FORMAT_MAX: 2048,
 });
 // wgf: typed Loop
 export const Loop = Object.freeze({
@@ -1983,6 +2074,8 @@ export const Material = Object.freeze({
     getVec4: raw.wgf_material_get_vec4,
     // wgf: call wgf_material_set_color
     setColor: raw.wgf_material_set_color,
+    // wgf: call wgf_material_get_color
+    getColor: raw.wgf_material_get_color,
     // wgf: call wgf_material_set_texture
     setTexture: raw.wgf_material_set_texture,
     // wgf: call wgf_material_get_texture
@@ -2145,6 +2238,8 @@ export const Model = Object.freeze({
     getBoundsMax: raw.wgf_model_get_bounds_max,
     // wgf: call wgf_model_pick_ray
     pickRay: raw.wgf_model_pick_ray,
+    // wgf: const
+    LAYERS: 4,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -2187,8 +2282,8 @@ export const Mouse = Object.freeze({
     isPressed: raw.wgf_mouse_is_pressed,
     // wgf: call wgf_mouse_is_released
     isReleased: raw.wgf_mouse_is_released,
-    // wgf: call wgf_mouse_set_locked
-    setLocked: raw.wgf_mouse_set_locked,
+    // wgf: call wgf_mouse_request_lock
+    requestLock: raw.wgf_mouse_request_lock,
     // wgf: call wgf_mouse_is_locked
     isLocked: raw.wgf_mouse_is_locked,
     // wgf: call wgf_mouse_set_cursor_visible
@@ -2314,37 +2409,6 @@ export const Probe = Object.freeze({
     // wgf: call wgf_probe_get_name
     getName: raw.wgf_probe_get_name,
 });
-// wgf: typed Random
-export const Random = Object.freeze({
-    // wgf: call wgf_random_set_seed
-    setSeed: raw.wgf_random_set_seed,
-    // wgf: call wgf_random_get_seed
-    getSeed: raw.wgf_random_get_seed,
-    // wgf: call wgf_random_get_float
-    getFloat: raw.wgf_random_get_float,
-    // wgf: call wgf_random_get_range
-    getRange: raw.wgf_random_get_range,
-    // wgf: call wgf_random_get_int
-    getInt: raw.wgf_random_get_int,
-    // wgf: call wgf_random_shuffle
-    shuffle: raw.wgf_random_shuffle,
-    // wgf: call wgf_random_create
-    create: raw.wgf_random_create,
-    // wgf: call wgf_random_destroy
-    destroy: raw.wgf_random_destroy,
-    // wgf: call wgf_random_set_generator_seed
-    setGeneratorSeed: raw.wgf_random_set_generator_seed,
-    // wgf: call wgf_random_get_generator_seed
-    getGeneratorSeed: raw.wgf_random_get_generator_seed,
-    // wgf: call wgf_random_next_float
-    nextFloat: raw.wgf_random_next_float,
-    // wgf: call wgf_random_next_range
-    nextRange: raw.wgf_random_next_range,
-    // wgf: call wgf_random_next_int
-    nextInt: raw.wgf_random_next_int,
-    // wgf: call wgf_random_next_shuffle
-    nextShuffle: raw.wgf_random_next_shuffle,
-});
 // wgf: typed Render
 export const Render = Object.freeze({
     // wgf: call wgf_render_set_clear_color
@@ -2416,8 +2480,8 @@ export const Replay = Object.freeze({
     stop: raw.wgf_replay_stop,
     // wgf: call wgf_replay_get_state
     getState: raw.wgf_replay_get_state,
-    // wgf: call wgf_replay_get_frame
-    getFrame: raw.wgf_replay_get_frame,
+    // wgf: call wgf_replay_get_frames_played
+    getFramesPlayed: raw.wgf_replay_get_frames_played,
     // wgf: call wgf_replay_get_frame_count
     getFrameCount: raw.wgf_replay_get_frame_count,
     // wgf: call wgf_replay_has_real_press
@@ -2439,6 +2503,31 @@ export const Resource = Object.freeze({
     setLoadBudget: raw.wgf_resource_set_load_budget,
     // wgf: call wgf_resource_get_load_budget
     getLoadBudget: raw.wgf_resource_get_load_budget,
+});
+// wgf: typed Rng
+export const Rng = Object.freeze({
+    // wgf: call wgf_rng_create
+    create: raw.wgf_rng_create,
+    // wgf: call wgf_rng_destroy
+    destroy: raw.wgf_rng_destroy,
+    // wgf: call wgf_rng_get_global
+    getGlobal: raw.wgf_rng_get_global,
+    // wgf: call wgf_rng_set_seed
+    setSeed: raw.wgf_rng_set_seed,
+    // wgf: call wgf_rng_get_seed
+    getSeed: raw.wgf_rng_get_seed,
+    // wgf: call wgf_rng_next_float
+    nextFloat: raw.wgf_rng_next_float,
+    // wgf: call wgf_rng_next_range
+    nextRange: raw.wgf_rng_next_range,
+    // wgf: call wgf_rng_next_int
+    nextInt: raw.wgf_rng_next_int,
+    // wgf: call wgf_rng_shuffle
+    shuffle: raw.wgf_rng_shuffle,
+    // wgf: const wgf_rng_get_global
+    get GLOBAL() { return raw.wgf_rng_get_global(); },
+    // wgf: call wgf_handle_is_alive
+    isAlive: raw.wgf_handle_is_alive,
 });
 // wgf: typed Scene
 export const Scene = Object.freeze({
@@ -2483,10 +2572,10 @@ export const SceneFile = Object.freeze({
     isReloadEnabled: raw.wgf_scene_file_is_reload_enabled,
     // wgf: call wgf_scene_file_create
     create: raw.wgf_scene_file_create,
-    // wgf: call wgf_scene_file_instantiate
-    instantiate: raw.wgf_scene_file_instantiate,
+    // wgf: call wgf_scene_file_spawn
+    spawn: raw.wgf_scene_file_spawn,
     // wgf: call wgf_scene_file_find_prefab
-    prefab: raw.wgf_scene_file_find_prefab,
+    findPrefab: raw.wgf_scene_file_find_prefab,
     // wgf: call wgf_scene_file_get_actor_count
     getActorCount: raw.wgf_scene_file_get_actor_count,
     // wgf: call wgf_scene_file_get_prefab_count
@@ -2517,8 +2606,8 @@ export const Shader = Object.freeze({
 export const Shape2d = Object.freeze({
     // wgf: call wgf_shape2d_create
     create: raw.wgf_shape2d_create,
-    // wgf: call wgf_shape2d_get_kind
-    getKind: raw.wgf_shape2d_get_kind,
+    // wgf: call wgf_shape2d_get_shape
+    getShape: raw.wgf_shape2d_get_shape,
     // wgf: call wgf_shape2d_set_rectangle
     setRectangle: raw.wgf_shape2d_set_rectangle,
     // wgf: call wgf_shape2d_set_circle
@@ -2562,8 +2651,8 @@ export const Shape2d = Object.freeze({
 export const Shape3d = Object.freeze({
     // wgf: call wgf_shape3d_create
     create: raw.wgf_shape3d_create,
-    // wgf: call wgf_shape3d_get_kind
-    getKind: raw.wgf_shape3d_get_kind,
+    // wgf: call wgf_shape3d_get_shape
+    getShape: raw.wgf_shape3d_get_shape,
     // wgf: call wgf_shape3d_set_cube
     setCube: raw.wgf_shape3d_set_cube,
     // wgf: call wgf_shape3d_set_sphere
@@ -2601,8 +2690,6 @@ export const Sheet = Object.freeze({
     createGrid: raw.wgf_sheet_create_grid,
     // wgf: call wgf_sheet_create
     create: raw.wgf_sheet_create,
-    // wgf: call wgf_sheet_destroy
-    destroy: raw.wgf_sheet_destroy,
     // wgf: call wgf_sheet_get_texture
     getTexture: raw.wgf_sheet_get_texture,
     // wgf: call wgf_sheet_get_frame_count
@@ -2672,10 +2759,10 @@ export const Sprite = Object.freeze({
     setTexture: raw.wgf_sprite_set_texture,
     // wgf: call wgf_sprite_get_texture
     getTexture: raw.wgf_sprite_get_texture,
-    // wgf: call wgf_sprite_set_source
-    setSource: raw.wgf_sprite_set_source,
-    // wgf: call wgf_sprite_get_source
-    getSource: raw.wgf_sprite_get_source,
+    // wgf: call wgf_sprite_set_source_rect
+    setSourceRect: raw.wgf_sprite_set_source_rect,
+    // wgf: call wgf_sprite_get_source_rect
+    getSourceRect: raw.wgf_sprite_get_source_rect,
     // wgf: call wgf_sprite_set_size
     setSize: raw.wgf_sprite_set_size,
     // wgf: call wgf_sprite_get_size
@@ -2863,10 +2950,8 @@ export const Text = Object.freeze({
     getValign: raw.wgf_text_get_valign,
     // wgf: call wgf_text_set_spacing
     setSpacing: raw.wgf_text_set_spacing,
-    // wgf: call wgf_text_get_letter_spacing
-    getLetterSpacing: raw.wgf_text_get_letter_spacing,
-    // wgf: call wgf_text_get_line_spacing
-    getLineSpacing: raw.wgf_text_get_line_spacing,
+    // wgf: call wgf_text_get_spacing
+    getSpacing: raw.wgf_text_get_spacing,
     // wgf: call wgf_text_set_facing
     setFacing: raw.wgf_text_set_facing,
     // wgf: call wgf_text_get_facing
@@ -2944,8 +3029,8 @@ export const TextureRead = Object.freeze({
     getHeight: raw.wgf_texture_read_get_height,
     // wgf: call wgf_texture_read_get_data
     getData: raw.wgf_texture_read_get_data,
-    // wgf: call wgf_texture_read_get_size
-    getSize: raw.wgf_texture_read_get_size,
+    // wgf: call wgf_texture_read_get_data_size
+    getDataSize: raw.wgf_texture_read_get_data_size,
     // wgf: call wgf_texture_read_save
     save: raw.wgf_texture_read_save,
     // wgf: call wgf_texture_read_destroy
@@ -3073,8 +3158,8 @@ export const Tilemap = Object.freeze({
     findTerrain: raw.wgf_tilemap_find_terrain,
     // wgf: call wgf_tilemap_get_tile_terrain
     getTileTerrain: raw.wgf_tilemap_get_tile_terrain,
-    // wgf: call wgf_tilemap_instantiate
-    instantiate: raw.wgf_tilemap_instantiate,
+    // wgf: call wgf_tilemap_spawn
+    spawn: raw.wgf_tilemap_spawn,
     // wgf: call wgf_handle_is_alive
     isAlive: raw.wgf_handle_is_alive,
 });
@@ -3082,8 +3167,8 @@ export const Tilemap = Object.freeze({
 export const TilemapLayer = Object.freeze({
     // wgf: call wgf_tilemap_layer_get_map
     getMap: raw.wgf_tilemap_layer_get_map,
-    // wgf: call wgf_tilemap_layer_get_index
-    getIndex: raw.wgf_tilemap_layer_get_index,
+    // wgf: call wgf_tilemap_layer_get_layer_index
+    getLayerIndex: raw.wgf_tilemap_layer_get_layer_index,
     // wgf: call wgf_tilemap_layer_get_cell
     getCell: raw.wgf_tilemap_layer_get_cell,
     // wgf: call wgf_tilemap_layer_get_cell_flips
@@ -3111,8 +3196,6 @@ export const TilemapLayer = Object.freeze({
 export const Tilt = Object.freeze({
     // wgf: call wgf_tilt_request
     request: raw.wgf_tilt_request,
-    // wgf: call wgf_tilt_release
-    release: raw.wgf_tilt_release,
     // wgf: call wgf_tilt_get_status
     getStatus: raw.wgf_tilt_get_status,
     // wgf: call wgf_tilt_is_calibrating
@@ -3199,8 +3282,8 @@ export const Tween = Object.freeze({
     create: raw.wgf_tween_create,
     // wgf: call wgf_tween_move
     move: raw.wgf_tween_move,
-    // wgf: call wgf_tween_turn
-    turn: raw.wgf_tween_turn,
+    // wgf: call wgf_tween_rotate
+    rotate: raw.wgf_tween_rotate,
     // wgf: call wgf_tween_scale
     scale: raw.wgf_tween_scale,
     // wgf: call wgf_tween_destroy
@@ -3316,10 +3399,10 @@ export const Ui = Object.freeze({
     combo: raw.wgf_ui_combo,
     // wgf: call wgf_ui_tile
     tile: raw.wgf_ui_tile,
-    // wgf: call wgf_ui_set_disabled
-    setDisabled: raw.wgf_ui_set_disabled,
-    // wgf: call wgf_ui_is_disabled
-    isDisabled: raw.wgf_ui_is_disabled,
+    // wgf: call wgf_ui_set_enabled
+    setEnabled: raw.wgf_ui_set_enabled,
+    // wgf: call wgf_ui_is_enabled
+    isEnabled: raw.wgf_ui_is_enabled,
     // wgf: call wgf_ui_is_activated
     isActivated: raw.wgf_ui_is_activated,
     // wgf: call wgf_ui_list
@@ -3370,8 +3453,8 @@ export const Ui = Object.freeze({
     setSkin: raw.wgf_ui_set_skin,
     // wgf: call wgf_ui_get_skin
     getSkin: raw.wgf_ui_get_skin,
-    // wgf: call wgf_ui_get_skin_source
-    getSkinSource: raw.wgf_ui_get_skin_source,
+    // wgf: call wgf_ui_get_skin_source_rect
+    getSkinSourceRect: raw.wgf_ui_get_skin_source_rect,
     // wgf: call wgf_ui_set_skin_borders
     setSkinBorders: raw.wgf_ui_set_skin_borders,
     // wgf: call wgf_ui_get_skin_borders
@@ -3539,10 +3622,10 @@ export const Voice = Object.freeze({
     setRange: raw.wgf_voice_set_range,
     // wgf: call wgf_voice_get_range
     getRange: raw.wgf_voice_get_range,
-    // wgf: call wgf_voice_set_position
-    setPosition: raw.wgf_voice_set_position,
-    // wgf: call wgf_voice_get_position
-    getPosition: raw.wgf_voice_get_position,
+    // wgf: call wgf_voice_set_playback_position
+    setPlaybackPosition: raw.wgf_voice_set_playback_position,
+    // wgf: call wgf_voice_get_playback_position
+    getPlaybackPosition: raw.wgf_voice_get_playback_position,
     // wgf: call wgf_voice_set_segment
     setSegment: raw.wgf_voice_set_segment,
     // wgf: call wgf_voice_get_segment
@@ -3570,10 +3653,8 @@ export const Window = Object.freeze({
     getTitle: raw.wgf_window_get_title,
     // wgf: call wgf_window_set_size
     setSize: raw.wgf_window_set_size,
-    // wgf: call wgf_window_get_width
-    getWidth: raw.wgf_window_get_width,
-    // wgf: call wgf_window_get_height
-    getHeight: raw.wgf_window_get_height,
+    // wgf: call wgf_window_get_size
+    getSize: raw.wgf_window_get_size,
     // wgf: call wgf_window_request_fullscreen
     requestFullscreen: raw.wgf_window_request_fullscreen,
     // wgf: call wgf_window_is_fullscreen
@@ -3582,10 +3663,8 @@ export const Window = Object.freeze({
     canFullscreen: raw.wgf_window_can_fullscreen,
     // wgf: call wgf_window_set_position
     setPosition: raw.wgf_window_set_position,
-    // wgf: call wgf_window_get_x
-    getX: raw.wgf_window_get_x,
-    // wgf: call wgf_window_get_y
-    getY: raw.wgf_window_get_y,
+    // wgf: call wgf_window_get_position
+    getPosition: raw.wgf_window_get_position,
     // wgf: call wgf_window_get_monitor_count
     getMonitorCount: raw.wgf_window_get_monitor_count,
     // wgf: call wgf_window_set_monitor
@@ -3714,8 +3793,6 @@ export const CubemapLayout = Object.freeze({ AUTO: 0, LINE_VERTICAL: 1, LINE_HOR
 export const DocumentEvent = Object.freeze({ NONE: 0, CLICK: 1, CHANGE: 2, SUBMIT: 3, FOCUS: 4, BLUR: 5 });
 // wgf: enum DrawFill
 export const DrawFill = Object.freeze({ LEFT_TO_RIGHT: 0, BOTTOM_TO_TOP: 1, CLOCKWISE: 2 });
-// wgf: enum Easing
-export const Easing = Object.freeze({ LINEAR: 0, QUAD_IN: 1, QUAD_OUT: 2, QUAD_IN_OUT: 3, CUBIC_IN: 4, CUBIC_OUT: 5, CUBIC_IN_OUT: 6, QUART_IN: 7, QUART_OUT: 8, QUART_IN_OUT: 9, SINE_IN: 10, SINE_OUT: 11, SINE_IN_OUT: 12, EXPO_IN: 13, EXPO_OUT: 14, EXPO_IN_OUT: 15, CIRC_IN: 16, CIRC_OUT: 17, CIRC_IN_OUT: 18, BACK_IN: 19, BACK_OUT: 20, BACK_IN_OUT: 21, ELASTIC_IN: 22, ELASTIC_OUT: 23, ELASTIC_IN_OUT: 24, BOUNCE_IN: 25, BOUNCE_OUT: 26, BOUNCE_IN_OUT: 27 });
 // wgf: enum FlyMode
 export const FlyMode = Object.freeze({ NONE: 0, FREE: 1, FIRST_PERSON: 2 });
 // wgf: enum FollowMode

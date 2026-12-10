@@ -98,8 +98,15 @@ void wgf_platform_priv_tilt_end_frame(void)
     wgf_platform_priv_tilt_feed(status, fresh, newest, wgf_time_get_seconds());
 }
 
-bool wgf_tilt_request(void)
+bool wgf_tilt_request(bool on)
 {
+    if (!on) {
+        if (tilt.requested) wgf_platform_priv_tilt_stop();
+        tilt.requested = false;
+        tilt.level = tilt.steady = false;
+        wgf_platform_priv_tilt_feed(WGF_TILT_STATUS_OFF, false, NULL, 0.0);
+        return true;
+    }
     if (!tilt.requested) {
         tilt.requested = true;
         tilt.level = tilt.steady = false;
@@ -107,14 +114,6 @@ bool wgf_tilt_request(void)
         wgf_platform_priv_tilt_feed(wgf_platform_priv_tilt_start(), false, NULL, 0.0);
     }
     return tilt.status != WGF_TILT_STATUS_UNAVAILABLE && tilt.status != WGF_TILT_STATUS_NEEDS_HTTPS;
-}
-
-void wgf_tilt_release(void)
-{
-    if (tilt.requested) wgf_platform_priv_tilt_stop();
-    tilt.requested = false;
-    tilt.level = tilt.steady = false;
-    wgf_platform_priv_tilt_feed(WGF_TILT_STATUS_OFF, false, NULL, 0.0);
 }
 
 wgf_tilt_status_t wgf_tilt_get_status(void)

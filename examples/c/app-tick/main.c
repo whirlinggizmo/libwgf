@@ -19,7 +19,7 @@
  *
  * libwgt's app-tick (wgrender's tick) done 1:1 for the size table. The differences:
  *   - the title and the heading say libwgf where libwgt's say libwgt;
- *   - The readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
+ *   - The readout is libwgf's overlay (wgf_debug_set_fps_visible), as libwgt's is its
  *     wgt_loop_draw_fps: the same place, font, size, and color, with the frame's
  *     cost in milliseconds beside the rate. */
 
@@ -85,7 +85,8 @@ int main(void)
     wgf_window_set_title("libwgf tick");
     wgf_window_set_size(WIDTH, HEIGHT);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
-    wgf_debug_show_fps(0, 20, HEIGHT - 30, 16.0f, wgf_color_make(0, 255, 0, 255)); /* libwgt's draw_fps */
+    wgf_debug_set_fps_style(0, 20, HEIGHT - 30, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true); /* libwgt's draw_fps */
     wgf_app_run(init, tick, frame, NULL, NULL);
     return 0;
 }

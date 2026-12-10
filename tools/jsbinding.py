@@ -63,7 +63,7 @@ LOCAL = {
 # parameter method's only for an application that names the method (behavior_calls).
 BEHAVIOR = 'Behavior'
 BEHAVIOR_CALLS = ['wgf_world_pop_events', 'wgf_handle_is_alive', 'wgf_actor_is_paused_in_tree',
-                  'wgf_loop_set_tick_while_suspended', 'wgf_loop_is_suspended_now', 'wgf_behavior_get_name',
+                  'wgf_loop_set_tick_while_suspended', 'wgf_loop_is_suspended_now', 'wgf_actor_get_behavior_name',
                   'wgf_loop_get_tick_delta_time', 'wgf_loop_get_frame_delta_time']
 BEHAVIOR_METHODS = {'getParam': 'wgf_behavior_get_param', 'getParamNumber': 'wgf_behavior_get_param_number',
                     'getParamActor': 'wgf_behavior_get_param_actor', 'hasParam': 'wgf_behavior_has_param'}
@@ -270,8 +270,10 @@ class Emitter:
         return js, dts
 
 
-def outputs(binding, version, stamp, skipped):
-    """{path: text} for wgf.js and wgf.d.ts. `skipped`: the calls the run carries itself."""
+def outputs(binding, version, stamp, skipped, constants=()):
+    """{path: text} for wgf.js and wgf.d.ts. `skipped`: the calls the run carries itself.
+    `constants`: apijson.constants', of which a number is a constant under its C name, beside
+    the enums; a constant that is a call is the call itself here (the typed layer's getter)."""
     major, minor, patch = version.split('.')
     e = Emitter(binding)
     e.local, e.groups_written = local_blocks(), set()
@@ -281,6 +283,10 @@ def outputs(binding, version, stamp, skipped):
     head = (f'// {MARK}\n// libwgf\'s JS binding (bindings/js/README.md): every exported call under its C name.\n\n'
             + built + '\n' + ''.join((BINDING / 'src' / name).read_text(encoding='utf-8') + '\n' for name in SOURCES))
     enum_js, enum_dts = e.enums()
+    numbers = [c for c in constants if 'value' in c]
+    if numbers:
+        enum_js.append(''.join(f'export const {c["name"]} = {c["value"]!r};\n' for c in numbers))
+        enum_dts.append(''.join(f'export declare const {c["name"]}: {c["value"]!r};\n' for c in numbers))
     calls = [e.call(f) for f in binding.functions if f.name not in skipped]
     js = head + f'{SECTION}constants\n' + '\n'.join(enum_js) + '\n' + '\n'.join(c[0] for c in calls)
     kinds = ''.join(f'/** A handle of kind {k}; 0 is none. */\n'
@@ -365,7 +371,29 @@ def typed_member(member, declared, names):
 TYPED = 'wgf-typed'
 
 
-def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, declared=None):
+def typed_constant(member, constant, values, names):
+    """A constant's member of a typed type, (its JS, its declaration): a number as its literal
+    (Log.FORMAT_MAX); a call as a getter evaluating the call each time it is read (Color.RED,
+    Rng.GLOBAL), each enum value among its arguments as its number, so the getter doesn't
+    depend on the raw binding's enum constants (which a trimmed copy may leave out)."""
+    if 'value' in constant:
+        return (f'    {SECTION}const\n    {member}: {constant["value"]!r},\n',
+                f'    /** {constant["name"]}. */\n    readonly {member}: {constant["value"]!r};\n')
+    args = ', '.join(repr(values[a]) if isinstance(a, str) else repr(a) for a in constant['args'])
+    shown = ', '.join(str(a) for a in constant['args'])
+    return (f'    {SECTION}const {constant["call"]}\n    get {member}() {{ return raw.{constant["call"]}({args}); }},\n',
+            f'    /** {constant["name"]}: {constant["call"]}({shown}), called each time it is read. */\n'
+            f'    readonly {member}: {typed_spelling(constant["type"], names)};\n')
+
+
+def member_name(line):
+    """A typed member's name, from its line in wgf-typed.js (`setPosition: raw...`,
+    `spawnPrefab(...) {`, `get RED() {`)."""
+    name = line.strip().split(':', 1)[0].split('(', 1)[0].strip()
+    return name[len('get '):] if name.startswith('get ') else name
+
+
+def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, declared=None, constants=None):
     """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
     one, in the typed layer's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
     Each type is a frozen namespace of the raw binding's own functions -- without a wrapper,
@@ -376,8 +404,11 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, d
     copy can be trimmed to what it names (trim_typed). In wgf-typed.d.ts each member is
     declared with its own signature in the typed layer's names (`declared`: signatures()), so a
     reader doesn't look it up in wgf.d.ts, and each type starts with a `// type <Name>` line,
-    an anchor to find it by."""
-    declared = declared or {}
+    an anchor to find it by. `constants`: {type: [(member, constant)]}, apijson.constants'
+    placed (typed_constant), each after its type's calls under a `// wgf: const` line naming
+    the call it reaches, if any."""
+    declared, constants = declared or {}, constants or {}
+    values = {cvalue: v for _, (_, vals) in enums.items() for _, v, cvalue in vals}
     names = {}
     for typed, kind in handle_types.items():  # a kind's own type first; a type on a kind (Camera on actors) after
         if typed != 'Handle':
@@ -388,10 +419,16 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, d
           '/** The host passed in, as the raw binding accepts it: an application on this layer doesn\'t import anything else. */\n'
           'export { attach, isAttached } from "./wgf.js";\n']
     dts = [f'// {MARK}\n\nimport * as raw from "./wgf.js";\nexport {{ attach, isAttached }} from "./wgf.js";\n']
-    for typed in sorted(set(members) | set(extras) | set(handle_types)):
+    types = set(members) | set(extras) | set(handle_types) | set(constants)
+    # an enum named as a type (wgf_easing_t, beside wgf_easing.h's calls) is that type's values:
+    # one object, Easing.OUT_QUAD beside Easing.apply
+    merged = {typed: enums[typed] for typed in types if typed in enums}
+    for typed in sorted(types):
         entries = members.get(typed, [])
         js.append(f'{SECTION}typed {typed}\nexport const {typed} = Object.freeze({{\n')
         dts.append(f'\n// type {typed}\n')
+        if typed in merged:
+            dts.append(f'export type {typed} = raw.{merged[typed][0]};\n')
         if typed in handle_types:
             dts.append(f'/** A handle of kind {handle_types[typed]}: the raw binding\'s branded type. */\n'
                        f'export type {typed} = raw.{handle_types[typed]};\n')
@@ -403,6 +440,13 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, d
             dts.append(''.join('    ' + line + '\n' for line in jsdoc(doc).splitlines()) if doc else '')
             dts.append(typed_member(member, declared[cname], names) if cname in declared
                        else f'    readonly {member}: typeof raw.{cname};\n')
+        for member, constant in constants.get(typed, []):
+            member_js, member_dts = typed_constant(member, constant, values, names)
+            js.append(member_js)
+            dts.append(member_dts)
+        for short, v, _ in merged.get(typed, (None, []))[1]:
+            js.append(f'    {SECTION}const\n    {short}: {v},\n')
+            dts.append(f'    readonly {short}: {typed};\n')
         if typed in handle_types and typed != 'Handle':
             js.append(f'    {SECTION}call wgf_handle_is_alive\n    isAlive: raw.wgf_handle_is_alive,\n')
             dts.append(f'    /** Whether the handle refers to something alive (wgf_handle_is_alive). */\n'
@@ -416,6 +460,8 @@ def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, d
     js.append(f'{SECTION}class {BEHAVIOR}\nexport {{ {BEHAVIOR} }} from "./wgf.js";\n')
     dts.append(f'export {{ {BEHAVIOR} }} from "./wgf.js";\n')
     for typed, (cname, values) in sorted(enums.items()):
+        if typed in merged:
+            continue
         js.append(f'{SECTION}enum {typed}\nexport const {typed} = Object.freeze({{ '
                   + ', '.join(f'{short}: {v}' for short, v, _ in values) + ' });\n')
         dts.append(f'\n// type {typed}\nexport type {typed} = raw.{cname};\n'
@@ -463,10 +509,10 @@ def typed_names_in(application, typed):
             body = stripped.split('({', 1)[1].rsplit('})', 1)[0]
             layout[current] = {pair.split(':')[0].strip(): [] for pair in body.split(',') if ':' in pair}
             pending = None
-        elif stripped.startswith(SECTION + 'call '):
-            pending = stripped[len(SECTION + 'call '):].split()
+        elif stripped.startswith(SECTION + 'call ') or stripped.startswith(SECTION + 'const'):
+            pending = stripped[len(SECTION):].split()[1:]
         elif pending is not None and current is not None:
-            layout[current][stripped.split(':', 1)[0].split('(', 1)[0].strip()] = pending
+            layout[current][member_name(stripped)] = pending
             pending = None
     used, calls = set(), set()
     words, word, last = [], [], ''
@@ -544,8 +590,8 @@ def trim_typed(typed, used):
         if not keep_type:
             i += 1
             continue
-        if stripped.startswith(SECTION + 'call '):
-            member = lines[i + 1].strip().split(':', 1)[0].split('(', 1)[0].strip()
+        if stripped.startswith(SECTION + 'call ') or stripped.startswith(SECTION + 'const'):
+            member = member_name(lines[i + 1])
             j = i + 1
             depth = 0
             while True:  # the member's lines, to its closing comma at depth 0
@@ -608,7 +654,7 @@ def trim(text, names, constants=False, behaviors=False):
 def host_calls(text, names):
     """`names` (the host's calls, with their leading _) and every host call the binding's
     calls among them make besides their own (a byte span's _get_data reads its length with
-    its _get_size), read from wgf.js's `text`: what a host trimmed to `names` must export,
+    its _get_data_size), read from wgf.js's `text`: what a host trimmed to `names` must export,
     since the application calls the binding and the binding calls the host."""
     wanted = {n.lstrip('_') for n in names}
     calls, current = set(names), None

@@ -118,16 +118,19 @@ WGF_API bool wgf_actor_set_transform(wgf_actor_t actor, float position_x, float 
                                           float position_z, float rotation_x, float rotation_y, float rotation_z,
                                           float scale_x, float scale_y, float scale_z);
 
-/* Ends the smoothing of a simulated actor, so it is drawn where it is now.
+/* Puts the actor where it should be now, without smoothing, as for a respawn or a new level.
  *
- * An actor with a simulated component (motion, bounds, lifetime, or a collider: see
- * wgf_component.h) moves at the tick rate. Its transform is the simulation's. Each frame it is
- * drawn between its last two ticks' transforms, at the frame's tick fraction, so it moves
- * smoothly at any frame rate. A change made in a tick is smoothed into the frames after it.
- * Snap ends that smoothing: an actor placed somewhere new isn't seen sweeping there.
+ * - A simulated actor is drawn where it is now. An actor with a simulated component (motion,
+ *   bounds, lifetime, or a collider: see wgf_component.h) moves at the tick rate. Its transform
+ *   is the simulation's. Each frame it is drawn between its last two ticks' transforms, at the
+ *   frame's tick fraction, so it moves smoothly at any frame rate. A change made in a tick is
+ *   smoothed into the frames after it. Snap ends that smoothing: an actor placed somewhere new
+ *   isn't seen sweeping there.
+ * - A camera that follows a target (wgf_follow.h) is put on its target at once, its follow's
+ *   point with it.
  *
  * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
- * isn't simulated. */
+ * is neither simulated nor a following camera. */
 WGF_API bool wgf_actor_snap(wgf_actor_t actor);
 
 /* Returns where the actor is in its tree's root's space. On a 2D layer, that is layer units.
@@ -168,7 +171,7 @@ WGF_API bool wgf_actor_look_at(wgf_actor_t actor, float x, float y, float z, flo
  * - NULL or "" means no name (default: no name).
  * - get_name returns "" for no name. The string is borrowed, and valid until the name changes
  *   or the actor is gone.
- * - Its layer finds the actor by name (wgf_layer2d_find, wgf_layer3d_find) when it is the only
+ * - Its layer finds the actor by name (wgf_layer2d_find_actor, wgf_layer3d_find_actor) when it is the only
  *   actor so named there.
  * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
  *   siblings. */
@@ -210,7 +213,10 @@ WGF_API wgf_actor_t wgf_actor_find(wgf_actor_t actor, const char *path);
  *             actors with a surface to hit are ever picked: a sprite, a 2D shape, a text, a
  *             model, or a 3D shape. For any other kind this flag doesn't change anything.
  *
- * Defaults: enabled, visible, not paused, pickable. */
+ * Defaults: enabled, visible, not paused, pickable.
+ *
+ * An actor with a collider has a fifth flag beside pickable, collidable: whether its collider
+ * meets others (see wgf_actor_set_collidable, wgf_collider.h). */
 WGF_API bool wgf_actor_set_enabled(wgf_actor_t actor, bool enabled);
 WGF_API bool wgf_actor_is_enabled(wgf_actor_t actor);
 WGF_API bool wgf_actor_set_paused(wgf_actor_t actor, bool paused);

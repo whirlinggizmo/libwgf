@@ -41,7 +41,7 @@ static void tick(void)
     wgf_handle_t request;
     wgf_core_priv_update();
     while (fetcher != NULL && (request = wgf_asset_fetch_next()) != 0) {
-        fetcher(request, wgf_asset_fetch_get_url(request), wgf_asset_fetch_get_dest(request), fetcher_user);
+        fetcher(request, wgf_asset_task_get_url(request), wgf_asset_task_get_dest(request), fetcher_user);
     }
 }
 
@@ -104,7 +104,7 @@ static void directory_fetcher(wgf_handle_t request, const char *url, const char 
     bool ok = false;
     fetch_calls++;
     snprintf(fetched_url, sizeof(fetched_url), "%s", url);
-    if (wgf_asset_fetch_is_ping(request)) {
+    if (wgf_asset_task_is_ping(request)) {
         CHECK(dest[0] == '\0'); /* a ping doesn't want a file */
         wgf_asset_fetch_done(request, true);
         return;
@@ -428,14 +428,14 @@ static void test_ping(void)
     fetcher = directory_fetcher;
     fetcher_user = TEST_DIR "/served";
     fetch_calls = 0;
-    ping = wgf_asset_ping_host(NULL, 0);
+    ping = wgf_asset_ping(NULL, 0);
     for (int i = 0; i < 4 && wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_PENDING; i++) tick();
     CHECK(fetch_calls == 1 && strcmp(fetched_url, "https://assets.example.com/game/") == 0);
     CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_DONE &&
-          wgf_asset_ping_get_milliseconds(ping) >= 0.0f);
+          wgf_asset_task_get_milliseconds(ping) >= 0.0f);
     wgf_asset_task_destroy(ping);
     CHECK(wgf_asset_set_fetching(false));
-    ping = wgf_asset_ping_host(NULL, 0);
+    ping = wgf_asset_ping(NULL, 0);
     tick();
     CHECK(wgf_asset_task_get_status(ping) == WGF_ASSET_TASK_STATUS_FAILED); /* nobody to query */
     wgf_asset_task_destroy(ping);

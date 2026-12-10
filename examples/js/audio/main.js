@@ -136,7 +136,7 @@ const stateNames = {
 // A voice's line: its name, its state, and its position along its sound.
 function drawVoice(name, voice, y, color) {
     const length = Sound.getDuration(Voice.getSound(voice));
-    const at = Voice.getPosition(voice);
+    const at = Voice.getPlaybackPosition(voice);
     Draw.text(0, `${name}: ${stateNames[Voice.getState(voice)] ?? "stopped"}`, 40, y, 18, color);
     Draw.rectangle(240, y + 4, 300, 10, Color.make(50, 54, 66, 255));
     if (length > 0) Draw.rectangle(240, y + 4, 300 * at / length, 10, color);

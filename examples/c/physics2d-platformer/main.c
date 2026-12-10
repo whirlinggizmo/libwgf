@@ -82,8 +82,8 @@ static void coin(float x, float y)
     wgf_actor_add_component(actor, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_shape(actor, WGF_BODY2D_SHAPE_CIRCLE, 8, 0);
     wgf_body2d_set_type(actor, WGF_BODY2D_TYPE_SENSOR);
-    wgf_body2d_set_layer(actor, COIN);
-    wgf_body2d_set_mask(actor, HERO);
+    wgf_body2d_set_collision_layer(actor, COIN);
+    wgf_body2d_set_collision_mask(actor, HERO);
     coins_left++;
 }
 
@@ -164,7 +164,7 @@ static void init(void *user)
     wgf_actor_add_component(hero, WGF_COMPONENT_BODY2D);
     wgf_body2d_set_shape(hero, WGF_BODY2D_SHAPE_CAPSULE, 10, 40);
     wgf_body2d_set_type(hero, WGF_BODY2D_TYPE_CHARACTER);
-    wgf_body2d_set_layer(hero, HERO);
+    wgf_body2d_set_collision_layer(hero, HERO);
     checked_x = -240;
 
     label = wgf_text_create(0);

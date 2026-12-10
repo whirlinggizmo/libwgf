@@ -108,7 +108,7 @@ int main(void)
     expect(wgf_actor_get_kind(sprite) == WGF_ACTOR_KIND_SPRITE && wgf_sprite_get_texture(sprite) == texture,
            "a sprite");
     expect(wgf_sprite_get_pivot(sprite).x == 0.5f && wgf_sprite_get_pivot(sprite).y == 0.5f &&
-               wgf_sprite_get_tint(sprite) == WGF_COLOR_WHITE && wgf_sprite_get_source(sprite).z == 0.0f,
+               wgf_sprite_get_tint(sprite) == WGF_COLOR_WHITE && wgf_sprite_get_source_rect(sprite).z == 0.0f,
            "defaults: centered, white, the whole texture");
     expect(wgf_sprite_get_size(sprite).x == 0.0f, "no size while its texture is PENDING and one isn't set");
     expect(drawn(layer) == 0, "and nothing drawn");
@@ -163,8 +163,8 @@ int main(void)
         for (k = 0; k < 9; k++) wgf_resource_release(textures[k]);
     }
 
-    expect(wgf_sprite_set_source(sprite, 1, 0, 1, 2) && wgf_sprite_get_source(sprite).x == 1.0f &&
-               wgf_sprite_get_source(sprite).w == 2.0f && wgf_sprite_get_size(sprite).x == 1.0f,
+    expect(wgf_sprite_set_source_rect(sprite, 1, 0, 1, 2) && wgf_sprite_get_source_rect(sprite).x == 1.0f &&
+               wgf_sprite_get_source_rect(sprite).w == 2.0f && wgf_sprite_get_size(sprite).x == 1.0f,
            "a region: its size");
     expect(wgf_sprite_set_size(sprite, 32, 16) && wgf_sprite_get_size(sprite).x == 32.0f, "a size set");
     expect(wgf_sprite_set_size(sprite, 0, 16) && wgf_sprite_get_size(sprite).x == 1.0f, "unset again: the region's");

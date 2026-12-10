@@ -15,14 +15,14 @@
 #include "wgf_loop.h"
 #include "wgf_motion.h"
 #include "wgf_actor.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_scene_file.h"
 #include "wgf_shape2d.h"
 #include "wgf_window.h"
 
-/* A scene file (examples/assets/scenes/field.scene) loaded and instantiated: rocks that
+/* A scene file (examples/assets/scenes/field.scene) loaded and spawned: rocks that
  * drift and wrap, and a ship held inside the screen, every one moved by the ecs's
  * systems at the tick rate and drawn between ticks. Sparks, a prefab in the same file,
  * are spawned from the ship and die of age or at the edge; a spark that meets a rock
@@ -40,7 +40,7 @@ static void init(void *user)
     (void)user;
     wgf_asset_set_host("../assets"); /* the examples' files, one level above every application */
     wgf_render_set_clear_color(wgf_color_make(12, 14, 22, 255));
-    wgf_random_set_seed(7);
+    wgf_rng_set_seed(WGF_RNG_GLOBAL, 7);
     world = wgf_layer2d_create();
     scene_file = wgf_scene_file_create("scenes/field.scene");
 }
@@ -67,8 +67,8 @@ static void frame(void *user)
     if (wgf_app_can_quit() && wgf_keyboard_is_pressed(WGF_KEY_ESCAPE)) wgf_app_quit();
     if (status == WGF_RESOURCE_STATUS_READY && !made) {
         made = true;
-        wgf_scene_file_instantiate(scene_file, world);
-        ship = wgf_layer2d_find(world, "ship"); /* found once, its handle retained */
+        wgf_scene_file_spawn(scene_file, world);
+        ship = wgf_layer2d_find_actor(world, "ship"); /* found once, its handle retained */
         spark_prefab = wgf_scene_file_find_prefab(scene_file, "spark"); /* and the prefab it sparks */
     } else if (status == WGF_RESOURCE_STATUS_FAILED && !made) {
         made = true;
@@ -78,7 +78,8 @@ static void frame(void *user)
         spawn_clock += dt;
         while (ship != 0 && spawn_clock > 0.05f) {
             const wgf_vec3_t at = wgf_actor_get_position(ship);
-            const float angle = wgf_random_get_range(0.0f, 6.2831853f), speed = wgf_random_get_range(80, 220);
+            const float angle = wgf_rng_next_range(WGF_RNG_GLOBAL, 0.0f, 6.2831853f);
+            const float speed = wgf_rng_next_range(WGF_RNG_GLOBAL, 80, 220);
             /* drawn here at once */
             const wgf_actor_t spark = wgf_prefab_spawn_at(spark_prefab, world, at.x, at.y, 0, 0);
             spawn_clock -= 0.05f;

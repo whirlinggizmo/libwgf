@@ -74,7 +74,8 @@ static void draw_pad(int pad, float x, float y)
 
 static void frame(void *user)
 {
-    const int width = wgf_window_get_width(), height = wgf_window_get_height();
+    const wgf_vec2_t size = wgf_window_get_size();
+    const int width = (int)size.x, height = (int)size.y;
     const int top = wgf_window_get_safe_inset_top(), right = wgf_window_get_safe_inset_right();
     const int bottom = wgf_window_get_safe_inset_bottom(), left = wgf_window_get_safe_inset_left();
     const float x = (float)left + 16.0f;

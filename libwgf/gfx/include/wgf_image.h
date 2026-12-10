@@ -132,7 +132,7 @@ WGF_API bool wgf_image_set_pixel(wgf_image_t image, int x, int y, wgf_color_t co
  *
  * Returns NULL and 0 for an image that isn't READY. */
 WGF_API const unsigned char *wgf_image_get_data(wgf_image_t image);
-WGF_API int wgf_image_get_size(wgf_image_t image);
+WGF_API int wgf_image_get_data_size(wgf_image_t image);
 
 /* Saves the image as a PNG file at `path`, with libwgf's own writer.
  *

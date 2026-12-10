@@ -162,7 +162,7 @@ static void make_confetti(wgf_texture_t texture)
     g.confetti = wgf_emitter2d_create();
     wgf_emitter2d_set_texture(g.confetti, texture);
     wgf_actor_set_parent(g.confetti, g.flat);
-    wgf_emitter2d_set_source(g.confetti, 24.0f, 24.0f, 16.0f, 16.0f); /* the dot's solid middle: squares */
+    wgf_emitter2d_set_source_rect(g.confetti, 24.0f, 24.0f, 16.0f, 16.0f); /* the dot's solid middle: squares */
     wgf_emitter2d_set_max(g.confetti, 4096);
     wgf_emitter2d_set_life(g.confetti, 1.2f, 2.2f);
     wgf_emitter2d_set_velocity(g.confetti, 0.0f, -420.0f, 1.3f, 0.7f);
@@ -292,9 +292,9 @@ static void init(void *user)
     rabbit = wgf_texture_create(RABBIT_PATH);
     make_rabbits(rabbit);
     wgf_resource_release(rabbit);
-    wgf_actor_set_position(g.rabbits, 90.0f, (float)wgf_window_get_height() - 60.0f, 0.0f);
+    wgf_actor_set_position(g.rabbits, 90.0f, wgf_window_get_size().y - 60.0f, 0.0f);
 
-    burst_confetti((float)wgf_window_get_width() * 0.5f, (float)wgf_window_get_height() * 0.4f); /* one to start */
+    burst_confetti(wgf_window_get_size().x * 0.5f, wgf_window_get_size().y * 0.4f); /* one to start */
 }
 
 static void set_paused(bool paused)
@@ -350,8 +350,11 @@ static void frame(void *user)
         wgf_emitter2d_set_aligned_to_motion(g.rabbits, g.aligned);
     }
     /* the comet circles the lower right; its aura goes with it or stays behind */
-    wgf_actor_set_position(g.aura, (float)wgf_window_get_width() - 170.0f + 110.0f * cosf(g.time * 1.4f),
-                          (float)wgf_window_get_height() - 170.0f + 80.0f * sinf(g.time * 1.4f), 0.0f);
+    {
+        const wgf_vec2_t size = wgf_window_get_size();
+        wgf_actor_set_position(g.aura, size.x - 170.0f + 110.0f * cosf(g.time * 1.4f),
+                               size.y - 170.0f + 80.0f * sinf(g.time * 1.4f), 0.0f);
+    }
     if (g.orbit) g.orbit_angle += dt * ORBIT_SPEED;
     wgf_actor_set_position(g.camera, ORBIT_RADIUS * sinf(g.orbit_angle), 6.0f, ORBIT_RADIUS * cosf(g.orbit_angle));
     wgf_actor_look_at(g.camera, 0.0f, 3.0f, 0.0f, 0, 1, 0);
@@ -381,7 +384,7 @@ int main(void)
     wgf_window_set_title("libwgf particles");
     wgf_window_set_size(1000, 700);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
-    wgf_debug_show_fps(0, 12, 10, 16.0f, wgf_color_make(0, 255, 0, 255)); /* libwgt's wgt_loop_draw_fps */
+    wgf_debug_set_fps_visible(true); /* libwgt's wgt_loop_draw_fps */
     wgf_app_enable_emitters();
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;

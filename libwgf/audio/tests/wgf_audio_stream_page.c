@@ -55,7 +55,7 @@ static void frame(void *user)
     next_log = now + 0.25;
     wgf_log_info("stream page: status %d duration %.2f state %d position %.2f", (int)wgf_resource_get_status(sound),
                  (double)wgf_sound_get_duration(sound), (int)wgf_voice_get_state(voice),
-                 (double)wgf_voice_get_position(voice));
+                 (double)wgf_voice_get_playback_position(voice));
 }
 
 int main(void)

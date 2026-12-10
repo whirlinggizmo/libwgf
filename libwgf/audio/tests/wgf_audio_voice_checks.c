@@ -80,26 +80,26 @@ static double step(int index)
         expect(wgf_voice_play(voice) && wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "play: PLAYING");
         return 0.3;
     case 1:
-        near(wgf_voice_get_position(voice), 0.3f, "playing advances");
+        near(wgf_voice_get_playback_position(voice), 0.3f, "playing advances");
         expect(!wgf_voice_resume(voice), "resume refused while PLAYING");
         expect(wgf_voice_pause(voice) && wgf_voice_get_state(voice) == WGF_PLAY_STATE_PAUSED, "pause: PAUSED");
-        held = wgf_voice_get_position(voice);
+        held = wgf_voice_get_playback_position(voice);
         return 0.2;
     case 2:
-        expect(fabsf(wgf_voice_get_position(voice) - held) < 0.001f, "paused: held where it was");
+        expect(fabsf(wgf_voice_get_playback_position(voice) - held) < 0.001f, "paused: held where it was");
         expect(!wgf_voice_pause(voice), "pause refused while PAUSED");
         expect(wgf_voice_resume(voice) && wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "resume: PLAYING");
         return 0.2;
     case 3:
-        near(wgf_voice_get_position(voice), held + 0.2f, "resumed from where it was");
+        near(wgf_voice_get_playback_position(voice), held + 0.2f, "resumed from where it was");
         expect(wgf_voice_stop(voice) && wgf_voice_get_state(voice) == WGF_PLAY_STATE_STOPPED &&
-                   wgf_voice_get_position(voice) == 0.0f,
+                   wgf_voice_get_playback_position(voice) == 0.0f,
                "stop: STOPPED, rewound");
         expect(wgf_voice_play(voice), "play again");
         return 1.25;
     case 4:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_COMPLETE, "ran out: COMPLETE");
-        near(wgf_voice_get_position(voice), 1.0f, "COMPLETE holds its end");
+        near(wgf_voice_get_playback_position(voice), 1.0f, "COMPLETE holds its end");
         expect(!wgf_voice_pause(voice) && !wgf_voice_resume(voice), "pause and resume refused while COMPLETE");
         expect(wgf_voice_set_loop(voice, true) && wgf_voice_get_state(voice) == WGF_PLAY_STATE_COMPLETE,
                "loop turned on while COMPLETE: still COMPLETE");
@@ -107,40 +107,40 @@ static double step(int index)
         return 1.3;
     case 5:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "looping never COMPLETE");
-        near(wgf_voice_get_position(voice), 0.3f, "a loop goes on from the start");
+        near(wgf_voice_get_playback_position(voice), 0.3f, "a loop goes on from the start");
         wgf_voice_set_loop(voice, false);
         wgf_voice_stop(voice);
         expect(wgf_voice_set_pitch(voice, -1.0f) && wgf_voice_get_pitch(voice) == -1.0f, "a negative pitch");
         expect(wgf_voice_play(voice), "play backwards");
-        near(wgf_voice_get_position(voice), 1.0f, "backwards starts at the end");
+        near(wgf_voice_get_playback_position(voice), 1.0f, "backwards starts at the end");
         return 0.3;
     case 6:
-        near(wgf_voice_get_position(voice), 0.7f, "backwards goes back");
+        near(wgf_voice_get_playback_position(voice), 0.7f, "backwards goes back");
         return 0.9;
     case 7:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_COMPLETE, "backwards runs out: COMPLETE");
-        near(wgf_voice_get_position(voice), 0.0f, "COMPLETE at the start");
+        near(wgf_voice_get_playback_position(voice), 0.0f, "COMPLETE at the start");
         wgf_voice_set_pitch(voice, 2.0f);
         wgf_voice_play(voice);
         return 0.25;
     case 8:
-        near(wgf_voice_get_position(voice), 0.5f, "pitch 2: twice the speed");
+        near(wgf_voice_get_playback_position(voice), 0.5f, "pitch 2: twice the speed");
         expect(wgf_voice_set_pitch(voice, 0.0f), "pitch 0");
-        held = wgf_voice_get_position(voice);
+        held = wgf_voice_get_playback_position(voice);
         return 0.2;
     case 9:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "pitch 0: still PLAYING, not paused");
-        near(wgf_voice_get_position(voice), held, "pitch 0 holds where it is");
+        near(wgf_voice_get_playback_position(voice), held, "pitch 0 holds where it is");
         wgf_voice_set_pitch(voice, 1.0f);
         wgf_voice_set_loop(voice, true);
-        expect(wgf_voice_set_position(voice, 2.25f), "a position past the end, looping");
-        near(wgf_voice_get_position(voice), 0.25f, "looping: it wraps");
+        expect(wgf_voice_set_playback_position(voice, 2.25f), "a position past the end, looping");
+        near(wgf_voice_get_playback_position(voice), 0.25f, "looping: it wraps");
         wgf_voice_set_loop(voice, false);
-        expect(wgf_voice_set_position(voice, 5.0f), "a position past the end, not looping");
-        near(wgf_voice_get_position(voice), 1.0f, "not looping: clamped to the end");
-        expect(wgf_voice_set_position(voice, -1.0f), "before the start");
-        near(wgf_voice_get_position(voice), 0.0f, "clamped to the start");
-        expect(!wgf_voice_set_position(voice, NAN) && !wgf_voice_set_volume(voice, -1.0f) &&
+        expect(wgf_voice_set_playback_position(voice, 5.0f), "a position past the end, not looping");
+        near(wgf_voice_get_playback_position(voice), 1.0f, "not looping: clamped to the end");
+        expect(wgf_voice_set_playback_position(voice, -1.0f), "before the start");
+        near(wgf_voice_get_playback_position(voice), 0.0f, "clamped to the start");
+        expect(!wgf_voice_set_playback_position(voice, NAN) && !wgf_voice_set_volume(voice, -1.0f) &&
                    !wgf_voice_set_volume(voice, INFINITY) && !wgf_voice_set_pitch(voice, NAN) &&
                    !wgf_voice_set_pan(voice, NAN),
                "non-finite, and a negative volume: refused");
@@ -154,14 +154,14 @@ static double step(int index)
         return 1.3;
     case 10:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "a reverse loop goes on");
-        near(wgf_voice_get_position(voice), 0.7f, "a reverse loop wraps from the start to the end");
+        near(wgf_voice_get_playback_position(voice), 0.7f, "a reverse loop wraps from the start to the end");
         wgf_audio_set_paused(true);
         expect(wgf_audio_is_paused(), "audio paused");
-        held = wgf_voice_get_position(voice);
+        held = wgf_voice_get_playback_position(voice);
         return 0.3;
     case 11:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "audio's pause leaves the voice's state");
-        near(wgf_voice_get_position(voice), held, "audio's pause holds every voice");
+        near(wgf_voice_get_playback_position(voice), held, "audio's pause holds every voice");
         wgf_audio_set_paused(false);
         expect(!wgf_audio_set_volume(-1.0f) && wgf_audio_set_volume(0.5f) && wgf_audio_get_volume() == 0.5f,
                "audio's volume: a negative one refused");
@@ -177,15 +177,15 @@ static double step(int index)
         }
         return 0.3;
     case 12:
-        near(wgf_voice_get_position(other), 0.3f, "the streamed sound plays");
+        near(wgf_voice_get_playback_position(other), 0.3f, "the streamed sound plays");
         /* choosing what to play retains the state (CONVENTIONS.md) */
         expect(wgf_voice_set_sound(other, sound) && wgf_voice_get_state(other) == WGF_PLAY_STATE_PLAYING &&
                    wgf_voice_get_sound(other) == sound,
                "another sound while PLAYING: still PLAYING");
-        near(wgf_voice_get_position(other), 0.0f, "the new sound from its start");
+        near(wgf_voice_get_playback_position(other), 0.0f, "the new sound from its start");
         wgf_voice_pause(other);
         expect(wgf_voice_set_sound(other, streamed) && wgf_voice_get_state(other) == WGF_PLAY_STATE_PAUSED &&
-                   wgf_voice_get_position(other) == 0.0f,
+                   wgf_voice_get_playback_position(other) == 0.0f,
                "another sound while PAUSED: PAUSED at its start");
         expect(wgf_voice_set_sound(other, 0) && wgf_voice_get_state(other) == WGF_PLAY_STATE_STOPPED,
                "no sound: STOPPED");
@@ -211,30 +211,31 @@ static double step(int index)
         expect(!wgf_voice_set_segment(voice, "nope") && !wgf_voice_set_segment(voice, NULL),
                "an unknown segment refused");
         expect(wgf_voice_set_segment(voice, "mid") && strcmp(wgf_voice_get_segment(voice), "mid") == 0 &&
-                   wgf_voice_get_state(voice) == WGF_PLAY_STATE_STOPPED && wgf_voice_get_position(voice) == 0.0f,
+                   wgf_voice_get_state(voice) == WGF_PLAY_STATE_STOPPED &&
+                       wgf_voice_get_playback_position(voice) == 0.0f,
                "a segment selected while STOPPED: STOPPED at its start");
         wgf_voice_play(voice);
         return 0.3;
     case 14:
-        near(wgf_voice_get_position(voice), 0.3f, "a segment's position is from its start");
+        near(wgf_voice_get_playback_position(voice), 0.3f, "a segment's position is from its start");
         return 0.3;
     case 15:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_COMPLETE, "a segment runs out: COMPLETE");
-        near(wgf_voice_get_position(voice), 0.5f, "COMPLETE at the segment's end");
+        near(wgf_voice_get_playback_position(voice), 0.5f, "COMPLETE at the segment's end");
         wgf_voice_set_loop(voice, true);
         wgf_voice_play(voice);
         return 0.7;
     case 16:
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING, "a looping segment goes on");
-        near(wgf_voice_get_position(voice), 0.2f, "it loops within the segment");
+        near(wgf_voice_get_playback_position(voice), 0.2f, "it loops within the segment");
         wgf_voice_set_loop(voice, false);
         wgf_voice_stop(voice);
         wgf_voice_set_pitch(voice, -1.0f);
         wgf_voice_play(voice);
-        near(wgf_voice_get_position(voice), 0.5f, "backwards, a segment starts at its end");
+        near(wgf_voice_get_playback_position(voice), 0.5f, "backwards, a segment starts at its end");
         return 0.3;
     case 17:
-        near(wgf_voice_get_position(voice), 0.2f, "backwards within the segment");
+        near(wgf_voice_get_playback_position(voice), 0.2f, "backwards within the segment");
         wgf_voice_set_pitch(voice, 1.0f);
         expect(wgf_voice_set_segment(voice, "tail") && wgf_voice_get_state(voice) == WGF_PLAY_STATE_PLAYING,
                "another segment while PLAYING: still PLAYING, from its start");
@@ -247,7 +248,7 @@ static double step(int index)
         expect(wgf_voice_get_state(voice) == WGF_PLAY_STATE_COMPLETE &&
                    wgf_voice_get_state(other) == WGF_PLAY_STATE_COMPLETE,
                "a segment ending past the sound ends with it: both COMPLETE");
-        near(wgf_voice_get_position(voice), 0.1f, "its end clamped to the sound's");
+        near(wgf_voice_get_playback_position(voice), 0.1f, "its end clamped to the sound's");
         expect(wgf_voice_set_segment(voice, "") && strcmp(wgf_voice_get_segment(voice), "") == 0 &&
                    wgf_voice_get_state(voice) == WGF_PLAY_STATE_STOPPED,
                "\"\" once COMPLETE: the whole sound again, STOPPED at its start");

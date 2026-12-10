@@ -51,7 +51,7 @@ class Ship extends Behavior {
     flame = 0;
 
     onCreate() {
-        wgf.wgf_collider_set_enabled(this.actor, false); // safe while it blinks
+        wgf.wgf_actor_set_collidable(this.actor, false); // safe while it blinks
         this.flame = wgf.wgf_actor_find(this.actor, "emitter2d"); // its part, found once
     }
 
@@ -66,7 +66,7 @@ class Ship extends Behavior {
             this.safe -= dt;
             const shape = e /* the ship is its shape */;
             wgf.wgf_actor_set_visible(shape, this.safe <= 0 || Math.trunc(this.safe * 8) % 2 === 0);
-            if (this.safe <= 0) wgf.wgf_collider_set_enabled(e, true); // rocks again
+            if (this.safe <= 0) wgf.wgf_actor_set_collidable(e, true); // rocks again
         }
         const stick = wgf.wgf_gamepad_get_stick(0, wgf.WGF_GAMEPAD_STICK_LEFT, this.stick).x;
         let turn = 0;
@@ -127,10 +127,10 @@ const SHIP_LAYER = 1, BULLET_LAYER = 4; // the scene file's layers: the ship 1, 
 
 function spawnRock(size, x, y, direction) {
     const rock = wgf.wgf_prefab_spawn_at(rockPrefabs[size], world, x, y, 0, 0);
-    const angle = direction !== undefined ? direction : wgf.wgf_random_get_range(0, Math.PI * 2);
-    const speed = SPEEDS[size] * wgf.wgf_random_get_range(0.7, 1.3);
+    const angle = direction !== undefined ? direction : wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0, Math.PI * 2);
+    const speed = SPEEDS[size] * wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0.7, 1.3);
     wgf.wgf_motion_set_velocity(rock, Math.cos(angle) * speed, Math.sin(angle) * speed, 0);
-    wgf.wgf_motion_set_spin(rock, 0, 0, wgf.wgf_random_get_range(-1.5, 1.5));
+    wgf.wgf_motion_set_spin(rock, 0, 0, wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), -1.5, 1.5));
     wgf.wgf_behavior_set_param(rock, wgf.wgf_actor_find_behavior(rock, "Rock"), "size", String(size));
     return rock;
 }
@@ -141,10 +141,10 @@ class Rock extends Behavior {
     onCreate() {
         this.size = Math.trunc(wgf.wgf_behavior_get_param_number(this.actor, this.id, "size"));
         const radius = RADII[this.size], points = [];
-        const corners = 9 + wgf.wgf_random_get_int(0, 3);
+        const corners = 9 + wgf.wgf_rng_next_int(wgf.wgf_rng_get_global(), 0, 3);
         for (let i = 0; i < corners; i++) {
             const a = i / corners * Math.PI * 2;
-            const r = radius * wgf.wgf_random_get_range(0.72, 1.08);
+            const r = radius * wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0.72, 1.08);
             points.push(Math.cos(a) * r, Math.sin(a) * r);
         }
         wgf.wgf_shape2d_set_polygon(this.actor /* a rock is a shape */, points);
@@ -167,9 +167,10 @@ class Rock extends Behavior {
         sounds.play([sounds.bangLarge, sounds.bangMedium, sounds.bangSmall][this.size]);
         wgf.wgf_actor_destroy(this.actor, wgf.WGF_ACTOR_DESTROY_CHILDREN);
         if (this.size !== SMALL) {
-            const heading = wgf.wgf_random_get_range(0, Math.PI * 2);
+            const heading = wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0, Math.PI * 2);
             spawnRock(this.size + 1, at.x, at.y, heading);
-            spawnRock(this.size + 1, at.x, at.y, heading + Math.PI * wgf.wgf_random_get_range(0.6, 1.4));
+            const turn = Math.PI * wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0.6, 1.4);
+            spawnRock(this.size + 1, at.x, at.y, heading + turn);
         }
     }
 }
@@ -224,9 +225,9 @@ function nextWave() {
     wave++;
     for (let i = 0; i < 3 + wave; i++) {
         // at an edge, away from the ship in the middle
-        const side = wgf.wgf_random_get_int(0, 3);
-        const x = side === 0 ? 0 : side === 1 ? WIDTH : wgf.wgf_random_get_range(0, WIDTH);
-        const y = side === 2 ? 0 : side === 3 ? HEIGHT : wgf.wgf_random_get_range(0, HEIGHT);
+        const side = wgf.wgf_rng_next_int(wgf.wgf_rng_get_global(), 0, 3);
+        const x = side === 0 ? 0 : side === 1 ? WIDTH : wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0, WIDTH);
+        const y = side === 2 ? 0 : side === 3 ? HEIGHT : wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0, HEIGHT);
         spawnRock(LARGE, x, y);
     }
 }
@@ -235,7 +236,8 @@ function nextWave() {
 function titleField() {
     wgf.wgf_world_clear();
     for (let i = 0; i < 6; i++) {
-        spawnRock(LARGE, wgf.wgf_random_get_range(0, WIDTH), wgf.wgf_random_get_range(0, HEIGHT));
+        const x = wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0, WIDTH);
+        spawnRock(LARGE, x, wgf.wgf_rng_next_range(wgf.wgf_rng_get_global(), 0, HEIGHT));
     }
 }
 

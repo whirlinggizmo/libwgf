@@ -2,7 +2,7 @@
 // shots, gems, experience and levels. Run at the fixed tick (Main.tick), so a seed plays the
 // same enemies at any frame rate. Every actor of the play is under `world`, which Main
 // pauses under a menu: the animations, the sparks and the rest hold still with it.
-import { Actor, ActorDestroy, Color, ColorStock, Model, PlayState, Random, Trig } from "./wgf-typed.js";
+import { Actor, ActorDestroy, Color, ColorStock, Model, PlayState, Rng, Trig } from "./wgf-typed.js";
 import { Assets } from "./assets.js";
 import { Card } from "./card.js";
 import { Character } from "./character.js";
@@ -247,10 +247,10 @@ export class Game {
         this.xp = 0;
         this.levelUps = 0;
         this.maxAlive = this.fixedAlive > 0 ? this.fixedAlive : 5;
-        if (this.spawner !== 0) Random.destroy(this.spawner);
-        if (this.cards !== 0) Random.destroy(this.cards);
-        this.spawner = Random.create(this.seed);
-        this.cards = Random.create(this.seed * 7 + 3);
+        if (this.spawner !== 0) Rng.destroy(this.spawner);
+        if (this.cards !== 0) Rng.destroy(this.cards);
+        this.spawner = Rng.create(this.seed);
+        this.cards = Rng.create(this.seed * 7 + 3);
         if (this.armed) {
             this.holdWeapon();
             this.warden.stopLayer(0, 0);
@@ -468,8 +468,8 @@ export class Game {
             // at the arena's edge, out of view where it can be
             let px = 0, pz = 0, seen = true;
             for (let k = 0; k < 8; k++) {
-                const side = Random.nextInt(this.spawner, 0, 3);
-                const along = Random.nextRange(this.spawner, -HALF + 1, HALF - 1);
+                const side = Rng.nextInt(this.spawner, 0, 3);
+                const along = Rng.nextRange(this.spawner, -HALF + 1, HALF - 1);
                 const edge = HALF - 1;
                 px = side === 0 ? -edge : side === 1 ? edge : along;
                 pz = side === 2 ? -edge : side === 3 ? edge : along;
@@ -484,7 +484,7 @@ export class Game {
     makeEnemy(px, pz) {
         // the other outfits' parts: one outfit but the warden's Adventurer, all four of its parts (an outfit's legs and feet are
         // made for each other; mixed across outfits, they leave gaps at the shin)
-        const outfit = Random.nextInt(this.spawner, 1, Assets.OUTFITS.length - 1);
+        const outfit = Rng.nextInt(this.spawner, 1, Assets.OUTFITS.length - 1);
         const outfits = [outfit, outfit, outfit, outfit];
         const c = new Character(this.world, outfits, Game.ENEMY_RED);
         const e = new Enemy(c, px, pz, 20 + 5 * Math.trunc(this.time / 60));
@@ -629,20 +629,20 @@ export class Game {
         else pool.push(Card.BULLETS);
         pool.push(this.gearCard());
         const out = [];
-        while (out.length < 3 && pool.length > 0) out.push(pool.splice(Random.nextInt(this.cards, 0, pool.length - 1), 1)[0]);
+        while (out.length < 3 && pool.length > 0) out.push(pool.splice(Rng.nextInt(this.cards, 0, pool.length - 1), 1)[0]);
         return out;
     }
 
     /** A random part from an outfit she isn't wearing. */
     gearCard() {
-        const slot = Random.nextInt(this.cards, 0, 3);
+        const slot = Rng.nextInt(this.cards, 0, 3);
         const choices = [];
         for (let o = 0; o < Assets.OUTFITS.length; o++)
             if (this.warden.outfits.indexOf(o) < 0) choices.push(o);
         if (choices.length === 0)
             for (let o = 0; o < Assets.OUTFITS.length; o++)
                 if (o !== this.warden.outfits[slot]) choices.push(o);
-        return Card.gear(slot, choices[Random.nextInt(this.cards, 0, choices.length - 1)]);
+        return Card.gear(slot, choices[Rng.nextInt(this.cards, 0, choices.length - 1)]);
     }
 
     apply(card) {

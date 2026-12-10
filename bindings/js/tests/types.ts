@@ -2,7 +2,7 @@
 // check_js_binding.py): what an application should be able to write compiles, and each line
 // marked as an expected error is a mistake the types must catch. Checked, never run.
 import * as wgf from '../wgf.js';
-import { Actor, Behavior, Prefab, SceneFile, Texture, Sprite, World, Presentation, KeyboardKey, Keyboard }
+import { Actor, Behavior, Color, Log, Prefab, SceneFile, Texture, Sprite, World, Presentation, KeyboardKey, Keyboard }
     from '../wgf-typed.js';
 
 export function frame(): void {
@@ -63,7 +63,7 @@ export function typed(): void {
     const moved: boolean = Actor.setPosition(sprite, 1, 2, 3);
     const alive: boolean = Actor.isAlive(sprite);
     const sceneFile: SceneFile = SceneFile.create('scenes/field.scene');
-    const rock: Prefab = SceneFile.prefab(sceneFile, 'rock');
+    const rock: Prefab = SceneFile.findPrefab(sceneFile, 'rock');
     const spawned: Actor = Prefab.spawnAt(rock, sprite, 1, 2, 0, 0.5);
     const once: Actor = SceneFile.spawnPrefab(sceneFile, 'rock', sprite);
     const placed: Actor = SceneFile.spawnPrefab(sceneFile, 'rock', sprite, 1, 2, 0, 0.5);
@@ -71,6 +71,13 @@ export function typed(): void {
     const events: number = World.popEvents(new Int32Array(64));
     Presentation.setBarColor(0xff000000);
     const pressed: boolean = Keyboard.isPressed(KeyboardKey.SPACE);
+    // a header's constants: a number its literal, a call's constant its result's type
+    const red: wgf.wgf_color_t = Color.RED;
+    const longest: 2048 = Log.FORMAT_MAX;
+    const sameLongest: 2048 = wgf.WGF_LOG_FORMAT_MAX;
+    // @ts-expect-error a constant is read-only
+    Color.RED = 0;
+    void red; void longest; void sameLongest;
     // @ts-expect-error an actor is not a prefab
     Prefab.spawn(sprite, sprite);
     // @ts-expect-error a prefab is not an actor

@@ -12,7 +12,7 @@
 #include "wgf_core_part_priv.h"
 #include "wgf_core_resource_priv.h"
 #include "wgf_log.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 
 /* the shader's sources and reflection for the build's backend; a headless build's dummy
    backend accepts the GL one, which it only checks the layout of */
@@ -33,7 +33,7 @@
  *
  * libwgf's own: an emitter's velocity is turned by its actor's world rotation (milestone
  * 1's 2D emitter's, a ship's exhaust leaving its back); its default seed is drawn from
- * wgf_random, so an autopilot run's particles are its seed's; with no texture it draws
+ * the global generator, so an autopilot run's particles are its seed's; with no texture it draws
  * white squares; and an emitter can end its actor once it doesn't have anything left to show, and
  * allow its particles to finish when it is destroyed (FRICTION.md: Asteroids' explosions). The
  * part is installed by the first emitter, so an application with none doesn't link any of it. */
@@ -570,7 +570,7 @@ wgf_actor_t wgf_gfx_priv_emitter_create(bool two_d)
     e->wander_rate = 1.0f;
     e->pulse_depth = 1.0f;
     e->turn = wgf_mat4_identity();
-    wgf_gfx_priv_emitter_set_seed(e, (uint32_t)(wgf_random_get_float() * 4294967040.0f) | 1u);
+    wgf_gfx_priv_emitter_set_seed(e, (uint32_t)(wgf_rng_next_float(WGF_RNG_GLOBAL) * 4294967040.0f) | 1u);
     wgf_gfx_priv_actor_of(actor)->as.emitter = e;
     return actor;
 }

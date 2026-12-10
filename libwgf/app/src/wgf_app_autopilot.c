@@ -18,7 +18,7 @@
 #include "wgf_platform_input_priv.h"
 #include "wgf_platform_priv.h"
 #include "wgf_probe.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_time.h"
 #include "wgf_window.h"
 #include "wgf_core_format_priv.h"
@@ -853,7 +853,7 @@ bool wgf_app_priv_autopilot_start_text(const char *text)
         return false;
     }
     autopilot.script.real = true;
-    if (autopilot.script.seeded) wgf_random_set_seed(autopilot.script.seed);
+    if (autopilot.script.seeded) wgf_rng_set_seed(WGF_RNG_GLOBAL, autopilot.script.seed);
     autopilot.running = true;
     wgf_log_info("wgf_autopilot: %d commands%s", autopilot.script.count,
                  autopilot.script.end_frame >= 0 ? "" : ", no end");

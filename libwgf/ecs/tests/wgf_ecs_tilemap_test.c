@@ -105,7 +105,7 @@ int main(void)
     expect(wgf_resource_get_status(map) == WGF_RESOURCE_STATUS_READY &&
                wgf_resource_get_status(scene_file) == WGF_RESOURCE_STATUS_READY,
            "the map and the scene file READY");
-    root = wgf_tilemap_instantiate(map, layer);
+    root = wgf_tilemap_spawn(map, layer);
     walls = wgf_actor_find(root, "walls");
     things = wgf_actor_find(root, "things");
 

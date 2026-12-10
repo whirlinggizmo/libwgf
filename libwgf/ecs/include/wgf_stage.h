@@ -6,7 +6,7 @@
 #include "wgf_api.h"
 #include "wgf_color.h"
 #include "wgf_component.h"
-#include "wgf_ease.h"
+#include "wgf_easing.h"
 
 #ifdef __cplusplus
 extern "C" {

@@ -47,7 +47,7 @@ static void on_frame(void *user)
         queued = wgf_voice_get_queued(voice);
         printf("wgf_audio_pushed_web_test: half a second played, %d frames of 22050 left\n", queued);
         expect(queued < 22050 - 2205 && queued > 22050 - 22050 * 8 / 10, "about half a second's taken");
-        expect(wgf_voice_get_position(voice) > 0.1f, "its position on");
+        expect(wgf_voice_get_playback_position(voice) > 0.1f, "its position on");
         expect(wgf_voice_pause(voice), "paused");
         queued = wgf_voice_get_queued(voice);
         due = wgf_time_get_seconds() + 0.3;

@@ -14,7 +14,7 @@
 #include "wgf_emitter3d.h"
 #include "wgf_log.h"
 #include "wgf_loop.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_render.h"
 #include "wgf_resource.h"
 #include "wgf_sprite.h"
@@ -105,17 +105,18 @@ static void mark(const char *text)
 
 static void throw_particle(particle_t *p)
 {
-    p->x = SCREEN_W * 0.5f + (wgf_random_get_float() - 0.5f) * 80.0f;
+    p->x = SCREEN_W * 0.5f + (wgf_rng_next_float(WGF_RNG_GLOBAL) - 0.5f) * 80.0f;
     p->y = SCREEN_H - 40.0f;
-    p->vx = (wgf_random_get_float() - 0.5f) * 240.0f;
-    p->vy = -300.0f - wgf_random_get_float() * 200.0f;
-    p->age = (int)(wgf_random_get_float() * PARTICLE_LIFE);
+    p->vx = (wgf_rng_next_float(WGF_RNG_GLOBAL) - 0.5f) * 240.0f;
+    p->vy = -300.0f - wgf_rng_next_float(WGF_RNG_GLOBAL) * 200.0f;
+    p->age = (int)(wgf_rng_next_float(WGF_RNG_GLOBAL) * PARTICLE_LIFE);
 }
 
 /* A field sprite, scattered on the ground: a coin, a tree, or a decal (libwgt's). */
 static void add_field_sprite(int i)
 {
-    const float r = b.radius * sqrtf(wgf_random_get_float()), angle = wgf_random_get_float() * 6.2831853f;
+    const float r = b.radius * sqrtf(wgf_rng_next_float(WGF_RNG_GLOBAL));
+    const float angle = wgf_rng_next_float(WGF_RNG_GLOBAL) * 6.2831853f;
     const float x = cosf(angle) * r, z = sinf(angle) * r;
     const bool mixed = b.which != CASE_FIELD;
     const wgf_actor_t sprite = wgf_sprite_create(mixed ? b.textures[i % 4] : b.textures[2]);
@@ -123,20 +124,20 @@ static void add_field_sprite(int i)
     switch (i % 3) {
         case 0: /* a coin: faces the camera */
             wgf_sprite_set_facing(sprite, WGF_SPRITE_FACING_CAMERA);
-            if (!mixed) wgf_sprite_set_source(sprite, 32, 16, 16, 16);
+            if (!mixed) wgf_sprite_set_source_rect(sprite, 32, 16, 16, 16);
             wgf_actor_set_position(sprite, x, 0.6f, z);
             wgf_sprite_set_size(sprite, 0.6f, 0.6f);
             break;
         case 1: /* a tree: upright, turns about Y, stands on its bottom edge */
             wgf_sprite_set_facing(sprite, WGF_SPRITE_FACING_CAMERA_FIXED_Y);
-            if (!mixed) wgf_sprite_set_source(sprite, 0, 16, 16, 32);
+            if (!mixed) wgf_sprite_set_source_rect(sprite, 0, 16, 16, 32);
             wgf_sprite_set_size(sprite, 1, 2);
             wgf_sprite_set_pivot(sprite, 0.5f, 1);
             wgf_actor_set_position(sprite, x, 0, z);
             break;
         default: /* a decal flat on the ground */
             wgf_sprite_set_facing(sprite, WGF_SPRITE_FACING_Y_UP);
-            if (!mixed) wgf_sprite_set_source(sprite, 0, 0, 16, 16);
+            if (!mixed) wgf_sprite_set_source_rect(sprite, 0, 0, 16, 16);
             wgf_sprite_set_size(sprite, 1, 1);
             wgf_actor_set_position(sprite, x, 0.01f, z);
             break;
@@ -156,7 +157,7 @@ static void setup(void)
     b.count = count;
     b.radius = sqrtf((float)count) * 0.6f;
     if (which == CASE_FIELD || which == CASE_FIELD_4 || which == CASE_FIELD_MASK) {
-        wgf_random_set_seed(12345);
+        wgf_rng_set_seed(WGF_RNG_GLOBAL, 12345);
         for (i = 0; i < count; i++) add_field_sprite(i);
     } else if (which == CASE_EMITTER_3D) {
         b.emitter = wgf_emitter3d_create();

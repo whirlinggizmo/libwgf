@@ -20,7 +20,7 @@
  *   - the title and the big text say libwgf where libwgt's say libwgt;
  *   - outlines and the line accept a thickness here, 1 logical pixel: libwgt's are GL
  *     lines of one pixel;
- *   - The readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
+ *   - The readout is libwgf's overlay (wgf_debug_set_fps_visible), as libwgt's is its
  *     wgt_loop_draw_fps: the same place, font, size, and color, with the frame's
  *     cost in milliseconds beside the rate.
  *   - circles get enough segments for their size, where libwgt's have 36. */
@@ -69,7 +69,8 @@ int main(void)
     wgf_window_set_title("libwgf hello");
     wgf_window_set_size(800, 600);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
-    wgf_debug_show_fps(0, 40, 12, 16.0f, wgf_color_make(0, 255, 0, 255)); /* libwgt's draw_fps */
+    wgf_debug_set_fps_style(0, 40, 12, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true); /* libwgt's draw_fps */
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

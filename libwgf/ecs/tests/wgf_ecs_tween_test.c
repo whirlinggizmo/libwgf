@@ -5,7 +5,7 @@
 #include "wgf_actor.h"
 #include "wgf_core_part_priv.h"
 #include "wgf_core_priv.h"
-#include "wgf_ease.h"
+#include "wgf_easing.h"
 #include "wgf_handle.h"
 #include "wgf_log.h"
 #include "wgf_layer2d.h"
@@ -50,12 +50,12 @@ int main(void)
     expect(wgf_gfx_priv_start(), "setup");
 
     for (e = WGF_EASING_LINEAR; e <= WGF_EASING_BOUNCE_IN_OUT; e++) {
-        ends = ends && near(wgf_ease_value((wgf_easing_t)e, 0), 0) && near(wgf_ease_value((wgf_easing_t)e, 1), 1);
+        ends = ends && near(wgf_easing_apply((wgf_easing_t)e, 0), 0) && near(wgf_easing_apply((wgf_easing_t)e, 1), 1);
     }
     expect(ends, "every ease 0 at 0 and 1 at 1");
-    expect(near(wgf_ease_value(WGF_EASING_QUAD_IN, 0.5f), 0.25f) &&
-               near(wgf_ease_value(WGF_EASING_QUAD_OUT, 0.5f), 0.75f) &&
-               wgf_ease_value(WGF_EASING_BACK_IN, 0.2f) < 0.0f && near(wgf_ease_value(WGF_EASING_LINEAR, 2), 1),
+    expect(near(wgf_easing_apply(WGF_EASING_QUAD_IN, 0.5f), 0.25f) &&
+               near(wgf_easing_apply(WGF_EASING_QUAD_OUT, 0.5f), 0.75f) &&
+               wgf_easing_apply(WGF_EASING_BACK_IN, 0.2f) < 0.0f && near(wgf_easing_apply(WGF_EASING_LINEAR, 2), 1),
            "their shapes: quad in slow, out fast, back going past; t clamped");
 
     t = wgf_tween_create(10, 20, 1, WGF_EASING_LINEAR);
@@ -128,7 +128,7 @@ int main(void)
     t = wgf_tween_scale(box, 3, 3, 1, 1, WGF_EASING_LINEAR);
     ticks(10);
     expect(near(wgf_actor_get_scale(box).x, 3), "scaled");
-    t = wgf_tween_turn(box, 0, 0, 1.5f, 1, WGF_EASING_LINEAR);
+    t = wgf_tween_rotate(box, 0, 0, 1.5f, 1, WGF_EASING_LINEAR);
     ticks(10);
     expect(near(wgf_actor_get_rotation(box).z, 1.5f), "turned");
     t = wgf_tween_move(box, 0, 0, 0, 1, WGF_EASING_LINEAR);

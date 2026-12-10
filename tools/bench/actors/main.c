@@ -106,7 +106,7 @@ static void destroy(wgf_actor_t actor)
 
 static wgf_actor_t find_name(const char *name)
 {
-    return wgf_layer2d_find(bench.layer, name);
+    return wgf_layer2d_find_actor(bench.layer, name);
 }
 
 static wgf_actor_t find_path(wgf_actor_t from, const char *path)

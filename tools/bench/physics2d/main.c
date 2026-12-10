@@ -170,8 +170,8 @@ static void movers(kind_t kind, int count)
             wgf_actor_add_component(actor, WGF_COMPONENT_BODY2D);
             wgf_body2d_set_shape(actor, WGF_BODY2D_SHAPE_CAPSULE, 10, 28);
             wgf_body2d_set_type(actor, WGF_BODY2D_TYPE_CHARACTER);
-            wgf_body2d_set_layer(actor, 2);
-            wgf_body2d_set_mask(actor, 1); /* the level, not each other */
+            wgf_body2d_set_collision_layer(actor, 2);
+            wgf_body2d_set_collision_mask(actor, 1); /* the level, not each other */
         }
         m->actor = actor;
         m->facing = rand() % 2 ? 1.0f : -1.0f;

@@ -10,7 +10,19 @@ How each piece works is ARCHITECTURE.md's ("The bindings"); why, HISTORY.md's.
 
 ## What a binding receives
 
-- Only exported functions (`WGF_API`) and enums. A macro or a `static inline` function in a header only renames or wraps exported ones, so a binding doesn't require any of them; libwgf's math is header-only, and a binding has its own.
+- Only exported functions (`WGF_API`), enums, and constants. A macro or a `static inline` function in a header only renames or wraps exported ones, so a binding doesn't require any of them; libwgf's math is header-only, and a binding has its own.
+- **A constant** is a header's `#define` of a number, or of a public call with numbers and enum values for its arguments (`WGF_COLOR_RED`, `wgf_color_get(WGF_COLOR_STOCK_RED)`). `libwgf-api.json` states each by its meaning, so a binding doesn't parse C. Its `constants` lists each, in the headers' order:
+
+  ```json
+  {"name": "WGF_LOG_FORMAT_MAX", "type": "int", "value": 2048, "header": "libwgf/core/include/wgf_log.h"}
+  {"name": "WGF_COLOR_RED", "type": "wgf_color_t", "call": "wgf_color_get", "args": ["WGF_COLOR_STOCK_RED"],
+   "header": "libwgf/gfx/include/wgf_color.h"}
+  ```
+
+  - `name` is the C name, and `header` the header that defines it.
+  - A number has `value`, a JSON number, and `type`: `int`, `unsigned int`, `float`, or `double`, as C reads the literal.
+  - A call has `call`, an exported function's name, and `args`, its arguments in order. Each argument is a JSON number, or a string naming a value of the enum its parameter accepts (in `enums`). `type` is the call's result, as the header spells it (`wgf_color_t`, a handle kind's `wgf_<kind>_t`). A binding binds it as the call made each time it is read, not as a value computed once, since the call may require the host.
+  - A `#define` that isn't a constant isn't listed: the log macros' machinery (`WGF_LOG_VFORMAT`, `WGF_LOG_FILE`), which a binding that compiles C reaches through the macros (`NOT_CONSTANTS` in `tools/apijson.py`, each with its reason). `tools/gen_binding.py` refuses a `#define` of any other shape, naming it, so a new shape is decided, not dropped.
 - Every parameter and result is one of the hard rule's kinds (CONVENTIONS.md, "Public API"): a handle, a number, a bool, an enum, text, a math value returned, a byte span, or a caller-owned array with its count. Each maps as one rule below, so a new call doesn't require hand work.
 
 ## One name per C call
@@ -25,11 +37,12 @@ How each piece works is ARCHITECTURE.md's ("The bindings"); why, HISTORY.md's.
 
 - **In JS**, every call is a function of the one module, and every enum value a constant of it (`WGF_KEY_UP`). In TypeScript a handle kind is a branded number of its own (`wgf_texture_t`, so a texture is not an actor, and a plain number isn't either; 0, none, is any kind), an enum the union of its values, and a returned vector `wgf_vec2_t`, `wgf_vec3_t`, or `wgf_vec4_t`.
 - **The typed layer** (`wgf-typed.js`) arranges the same functions by type and member (`Actor.setPosition(actor, ...)`, `World.popEvents`), each type a frozen namespace of the raw functions themselves, without wrapper objects, its enums objects of their values (bindings/js/README.md):
-  - **A handle kind** (`wgf_<kind>_t`) is a type of its own (`Actor`, `Texture`), a branded number: 0 is none, and `Handle.isAlive` (`wgf_handle_is_alive`) is what code that expects a handle may be dead queries first. A member's name is its C name's, but where `MEMBER_NAMES` in the generator's model states why (`SceneFile.prefab(sceneFile, "bullet")`, `wgf_scene_file_find_prefab`); a type's sugar over its calls is written in the generator (`SceneFile.spawnPrefab(sceneFile, name, parent, x?, y?, z?, angle?)`). A call named for a kind is that kind's (`Actor.setPosition`, `Texture.create`).
-  - **A section over a kind** -- every call of it accepts that kind first, or creates one -- is a type whose members accept that kind: a `Shape2d` member accepts an `Actor`, and `Shape2d.create()` creates one. Components are the same: `Motion.setVelocity(ship, ...)`.
+  - **A handle kind** (`wgf_<kind>_t`) is a type of its own (`Actor`, `Texture`), a branded number: 0 is none, and `Handle.isAlive` (`wgf_handle_is_alive`) is what code that expects a handle may be dead queries first. A member's name is always its C name's (`SceneFile.findPrefab(sceneFile, "bullet")`, `wgf_scene_file_find_prefab`); a type's sugar over its calls is written in the generator (`SceneFile.spawnPrefab(sceneFile, name, parent, x?, y?, z?, angle?)`). A call named for a kind is that kind's (`Actor.setPosition`, `Texture.create`).
+  - **A section over a kind** -- every call of it accepts that kind first, or creates one -- is a type whose members accept that kind: a `Shape2d` member accepts an `Actor`, and `Shape2d.create()` creates one. Components are the same: `Motion.setVelocity(ship, ...)`. Such a type is a view of its kind, a subclass of the kind's type in a binding of methods, so a member of it that accepts the kind first never has the name of one of the kind's from another C call, which it would hide (`Follow.snap` beside `Actor.snap`). `tools/gen_binding.py` refuses one, naming both calls (`Binding.hidden_members`, `tools/mapping.py`), and the C call is renamed.
   - **Any other call** is a member of its header's section (`Draw.text`, `Ui.button`), and a call accepting any handle (`wgf_handle_t`) stays one (`Resource.release`).
   - **A section named like a runtime type** receives another name, listed with its reason in the generator's model (`TYPE_NAMES`, `tools/mapping.py`): `wgf_behavior_*`, an actor's behaviors' calls, is `BehaviorComponent`, since `Behavior` is the runtime's base class for a game's behaviors (SPEC's name), which reaches its own parameters through it (`getParamNumber("size")`).
   - **An enum** is an object of its values, less their shared prefix (`ActorKind.LAYER2D`; a value that would start with a digit retains the prefix's last word: `KEY_0`).
+  - **A constant** is a member of its header's type, less `WGF_<SECTION>_`: a number its value (`Log.FORMAT_MAX`), a call a getter that makes it each time it is read (`Color.RED`). In `wgf.js` a number is a constant under its C name (`WGF_LOG_FORMAT_MAX`), and a call's constant is the call itself.
 
 ## How values cross
 
@@ -40,7 +53,7 @@ On the web the JS binding does the crossing.
 - **Text in** is copied for the call onto the wasm stack, released as the call returns. Null passes as `NULL`, which some calls distinguish from "".
 - **Text out** is copied as it returns. C's text is valid only until it changes, so a binding never retains the pointer.
 - **A returned math value** comes back as the binding's own vector type. Its getter accepts one to fill (`getPosition(into)`: an object, filled by `x`, `y`, `z`, or an array or typed array, filled by index), so a loop calling it doesn't allocate any. It comes through one result slot, `_malloc`'d once and read out at once.
-- **A byte span in** is copied for the call (a `Uint8Array` or `ArrayBuffer`); **out** (`_get_data` beside `_get_size`) is copied out whole as the call returns (a `Uint8Array`).
+- **A byte span in** is copied for the call (a `Uint8Array` or `ArrayBuffer`); **out** (`_get_data` beside `_get_data_size`) is copied out whole as the call returns (a `Uint8Array`).
 - **A caller-owned array** is an array or a typed array, its length the count. It is copied into a slot of its own (a call's first array slot 0, its second slot 1), each `_malloc`'d once and grown when too small, and an array C fills is copied back before the call returns. Handles and colors (`wgf_color_t`) cross unsigned, as JS stores them (a `Uint32Array`); ints signed. A null array passes as NULL with a count of 0, which only a call whose header allows it accepts.
 
 ## The web host

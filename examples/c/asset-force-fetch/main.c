@@ -30,7 +30,7 @@
  *   - The music is a streamed sound played by a looping voice: libwgf's sound is the
  *     data and its voice the playing (wgrender's audio and sound), and libwgf streams
  *     only when requested, where wgrender streamed a file over 1 MB by itself, as this is.
- *   - The FPS counter is libwgf's overlay (wgf_debug_show_fps), as wgrender-c's is
+ *   - The FPS counter is libwgf's overlay (wgf_debug_set_fps_visible), as wgrender-c's is
  *     wgr_debug_enable_fps, with the frame's cost in milliseconds beside the rate.
  *   - The quit key's hint is shown where wgf_app_can_quit, not by a platform #if. */
 
@@ -100,7 +100,8 @@ int main(void)
     wgf_log_set_level(WGF_LOG_LEVEL_INFO);
     wgf_window_set_title("libwgf audio + force_fetch");
     wgf_window_set_size(720, 240);
-    wgf_debug_show_fps(0, 24, 12, 16, WGF_COLOR_LIME); /* wgrender-c's enable_fps */
+    wgf_debug_set_fps_style(0, 24, 12, 16, WGF_COLOR_LIME);
+    wgf_debug_set_fps_visible(true); /* wgrender-c's enable_fps */
     wgf_app_run(init, NULL, frame, NULL, NULL);
     return 0;
 }

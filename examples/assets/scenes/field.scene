@@ -5,7 +5,7 @@ wgf-scene 2
 prefab rock
   motion spin=0,0,0.4
   bounds rect=0,0,800,450 mode=wrap margin=40
-  collider radius=36 layer=1 mask=2
+  collider radius=36 collision_layer=1 collision_mask=2
   behavior name=Rock
   shape2d polygon=0,-40,28,-30,40,-4,30,26,6,40,-24,30,-40,6,-30,-24 outline=2 color=#C8CCD6
 end
@@ -14,7 +14,7 @@ prefab spark
   motion damping=0.6
   bounds rect=0,0,800,450 mode=destroy
   lifetime seconds=1.5
-  collider radius=3 layer=2 mask=1
+  collider radius=3 collision_layer=2 collision_mask=1
   behavior name=Spark
   shape2d circle=3 color=#FFD040
 end

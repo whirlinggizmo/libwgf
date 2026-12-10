@@ -50,12 +50,17 @@ WGF_API bool wgf_mouse_is_down(wgf_mouse_button_t button);
 WGF_API bool wgf_mouse_is_pressed(wgf_mouse_button_t button);
 WGF_API bool wgf_mouse_is_released(wgf_mouse_button_t button);
 
-/* Sets or gets whether the pointer is locked to the window and hidden, for mouse look
- * (default: off).
+/* Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
+ * Gets whether it is locked now (default: not locked).
  *
- * While locked, the position stays put and the delta continues to arrive. On the web the browser
- * grants the lock only during a click or key press, and the user can end it (Escape). */
-WGF_API void wgf_mouse_set_locked(bool locked);
+ * While locked, the position stays put and the delta continues to arrive.
+ * - On the web the browser may refuse the lock: it grants it only during a click or key press.
+ * - The player can end the lock at any time (Escape on the web).
+ * - wgf_mouse_is_locked reports whether the pointer is locked, not whether it was requested.
+ *   Requested before the window opens, the lock is asked for as it opens.
+ *
+ * The call is named request_ because the platform may refuse it, as every such call is. */
+WGF_API void wgf_mouse_request_lock(bool locked);
 WGF_API bool wgf_mouse_is_locked(void);
 
 /* Sets or gets whether the pointer shows over the window (default: true). */

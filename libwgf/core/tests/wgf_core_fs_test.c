@@ -51,7 +51,7 @@ int main(void)
     wgf_fs_task_destroy(t);
     expect(wgf_fs_write("x", NULL, 3) == 0, "NULL data with a size is refused");
     expect(wgf_fs_task_get_status(0) == WGF_FS_TASK_STATUS_NONE, "0 is not a task");
-    expect(strcmp(wgf_fs_task_get_path(12345), "") == 0 && wgf_fs_task_get_size(12345) == 0 &&
+    expect(strcmp(wgf_fs_task_get_path(12345), "") == 0 && wgf_fs_task_get_data_size(12345) == 0 &&
                wgf_fs_task_get_data(12345) == NULL,
            "getters on a handle that isn't a task");
     expect(!wgf_fs_task_destroy(12345), "destroying a handle that isn't a task");
@@ -75,7 +75,8 @@ int main(void)
     wgf_fs_task_destroy(w);
     t = wgf_fs_read("saves/slot1.json");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "read done");
-    expect(wgf_fs_task_get_size(t) == 12 && strcmp(wgf_fs_task_get_text(t), "{\"level\": 3}") == 0, "text read back");
+    expect(wgf_fs_task_get_data_size(t) == 12 &&
+           strcmp(wgf_fs_task_get_text(t), "{\"level\": 3}") == 0, "text read back");
     expect(wgf_fs_task_get_data(t)[12] == 0, "data is NUL-terminated");
     wgf_fs_task_destroy(t);
 
@@ -85,7 +86,7 @@ int main(void)
     wgf_fs_task_destroy(w);
     t = wgf_fs_read("saves/blob.bin");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE, "binary read done");
-    expect(wgf_fs_task_get_size(t) == 4 && memcmp(wgf_fs_task_get_data(t), binary, 4) == 0, "bytes read back");
+    expect(wgf_fs_task_get_data_size(t) == 4 && memcmp(wgf_fs_task_get_data(t), binary, 4) == 0, "bytes read back");
     wgf_fs_task_destroy(t);
 
     /* an empty file */
@@ -93,7 +94,7 @@ int main(void)
     expect(settle(w) == WGF_FS_TASK_STATUS_DONE, "empty write done");
     wgf_fs_task_destroy(w);
     t = wgf_fs_read("saves/empty");
-    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && wgf_fs_task_get_size(t) == 0 &&
+    expect(settle(t) == WGF_FS_TASK_STATUS_DONE && wgf_fs_task_get_data_size(t) == 0 &&
                strcmp(wgf_fs_task_get_text(t), "") == 0,
            "empty read back");
     wgf_fs_task_destroy(t);
@@ -131,7 +132,7 @@ int main(void)
         wgf_handle_t b = wgf_fs_read("saves/nope");
         wgf_handle_t c = wgf_fs_write_text("saves/c.txt", "c");
         wgf_core_priv_update();
-        expect(wgf_fs_task_get_status(a) == WGF_FS_TASK_STATUS_DONE && wgf_fs_task_get_size(a) == 4, "a: read");
+        expect(wgf_fs_task_get_status(a) == WGF_FS_TASK_STATUS_DONE && wgf_fs_task_get_data_size(a) == 4, "a: read");
         expect(wgf_fs_task_get_status(b) == WGF_FS_TASK_STATUS_NOT_FOUND, "b: not found");
         expect(wgf_fs_task_get_status(c) == WGF_FS_TASK_STATUS_DONE, "c: written");
         wgf_fs_task_destroy(a);
@@ -158,7 +159,7 @@ int main(void)
     wgf_fs_task_destroy(t);
     t = wgf_fs_list("dirs/empty");
     expect(settle(t) == WGF_FS_TASK_STATUS_DONE && strcmp(wgf_fs_task_get_text(t), "") == 0 &&
-               wgf_fs_task_get_size(t) == 0,
+               wgf_fs_task_get_data_size(t) == 0,
            "an empty one: \"\"");
     wgf_fs_task_destroy(t);
     t = wgf_fs_list("dirs/nothing");

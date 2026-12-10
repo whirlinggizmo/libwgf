@@ -132,7 +132,7 @@ static void frame(void *user)
 
     /* sprite sheet: one quadrant of the 256x256 texture per animation frame */
     g.frame = (int)(g.time * 2.0f) % 4;
-    wgf_sprite_set_source(g.sprites[0], (float)(g.frame % 2) * 128, (float)(g.frame / 2) * 128, 128, 128);
+    wgf_sprite_set_source_rect(g.sprites[0], (float)(g.frame % 2) * 128, (float)(g.frame / 2) * 128, 128, 128);
     wgf_actor_set_rotation(g.sprites[1], 0, 0, g.time);
     wgf_actor_set_rotation(g.sprites[2], 0, 0, sinf(g.time * 1.5f) * 0.8f);
     wgf_sprite_set_tint(g.sprites[TINT_SPRITE], g.palette[(int)(g.time * 6.0f) % PALETTE_SIZE]);
@@ -147,7 +147,7 @@ static void frame(void *user)
 
     wgf_layer3d_draw(g.scene_file);
     wgf_layer2d_draw(g.layer);
-    wgf_draw_texture(g.logo, (float)wgf_window_get_width() - 74, 10, 64, 64, WGF_COLOR_WHITE); /* one-off, no actor */
+    wgf_draw_texture(g.logo, wgf_window_get_size().x - 74, 10, 64, 64, WGF_COLOR_WHITE); /* one-off, no actor */
 
     wgf_draw_text(0, "libwgf sprite2d: source rect, pivot, rotation, flip, picking", 12, 12, 16, WGF_COLOR_RAYWHITE);
     snprintf(line, sizeof(line), "mouse (%d, %d)  hover: %s  sheet frame %d", (int)mouse.x, (int)mouse.y, hover_name,

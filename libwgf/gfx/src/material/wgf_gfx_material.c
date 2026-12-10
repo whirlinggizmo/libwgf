@@ -159,6 +159,13 @@ float wgf_gfx_priv_srgb_to_linear(float c)
     return c <= 0.04045f ? c / 12.92f : powf((c + 0.055f) / 1.055f, 2.4f);
 }
 
+/* An 8-bit sRGB channel from linear light (0..1): wgf_gfx_priv_srgb_to_linear's inverse. */
+static unsigned char linear_to_srgb(float c)
+{
+    const float s = c <= 0.0031308f ? c * 12.92f : 1.055f * powf(c, 1.0f / 2.4f) - 0.055f;
+    return (unsigned char)(!(s > 0.0f) ? 0 : (s >= 1.0f ? 255 : (int)(s * 255.0f + 0.5f)));
+}
+
 void wgf_gfx_priv_material_uv_matrix(const wgf_gfx_priv_material_texture_t *texture, float m[6])
 {
     const float c = draw_cos(texture->rotation), s = draw_sin(texture->rotation);
@@ -414,6 +421,18 @@ bool wgf_material_set_color(wgf_material_t material, const char *name, wgf_color
         values[3] = (float)wgf_color_get_alpha(color) / 255.0f; /* alpha is linear */
     }
     return true;
+}
+
+wgf_color_t wgf_material_get_color(wgf_material_t material, const char *name)
+{
+    const float *values = lookup_values(material, name, PARAM_VEC4, false);
+    float alpha = 1.0f;
+    if (values != NULL) alpha = values[3];
+    else values = lookup_values(material, name, PARAM_VEC3, false);
+    if (values == NULL) return 0;
+    alpha = alpha <= 0.0f ? 0.0f : (alpha >= 1.0f ? 1.0f : alpha);
+    return wgf_color_make(linear_to_srgb(values[0]), linear_to_srgb(values[1]), linear_to_srgb(values[2]),
+                          (unsigned char)(int)(alpha * 255.0f + 0.5f));
 }
 
 bool wgf_material_set_texture(wgf_material_t material, const char *name, wgf_texture_t texture)

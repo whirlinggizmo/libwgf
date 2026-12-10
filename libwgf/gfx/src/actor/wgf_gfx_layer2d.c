@@ -176,7 +176,7 @@ void wgf_layer2d_draw(wgf_actor_t layer)
     wgf_gfx_priv_texture_hold_bindings(false);
 }
 
-wgf_actor_t wgf_layer2d_find(wgf_actor_t layer, const char *name)
+wgf_actor_t wgf_layer2d_find_actor(wgf_actor_t layer, const char *name)
 {
     if (wgf_actor_get_kind(layer) != WGF_ACTOR_KIND_LAYER2D) return 0;
     return wgf_gfx_priv_actor_find_on_layer(layer, name);

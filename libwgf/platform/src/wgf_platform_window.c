@@ -99,24 +99,42 @@ bool wgf_platform_priv_window_is_open(void)
     return window.open;
 }
 
+/* The window's size in logical pixels, both sides read at once. */
+static void window_size(int *width, int *height)
+{
+    float scale;
+    if (!window.open) {
+        if (!wgf_platform_priv_get_unopened_size(width, height)) {
+            *width = window.width;
+            *height = window.height;
+        }
+        return;
+    }
+    scale = wgf_platform_priv_get_dpi_scale();
+    *width = (int)((float)wgf_platform_priv_get_framebuffer_width() / scale + 0.5f);
+    *height = (int)((float)wgf_platform_priv_get_framebuffer_height() / scale + 0.5f);
+}
+
 /* The size the last frame ended at, for is_resized; -1 before the first. */
 static int seen_width = -1, seen_height = -1;
 
 void wgf_platform_priv_window_end_frame(void)
 {
-    seen_width = wgf_window_get_width();
-    seen_height = wgf_window_get_height();
+    window_size(&seen_width, &seen_height);
 }
 
 bool wgf_window_is_resized(void)
 {
-    return seen_width >= 0 && (wgf_window_get_width() != seen_width || wgf_window_get_height() != seen_height);
+    int width = 0, height = 0;
+    window_size(&width, &height);
+    return seen_width >= 0 && (width != seen_width || height != seen_height);
 }
 
 bool wgf_window_is_orientation_changed(void)
 {
-    const bool was_portrait = seen_height > seen_width, portrait = wgf_window_get_height() > wgf_window_get_width();
-    return seen_width >= 0 && was_portrait != portrait;
+    int width = 0, height = 0;
+    window_size(&width, &height);
+    return seen_width >= 0 && (seen_height > seen_width) != (height > width);
 }
 
 /* ---- the orientation a presentation holds, and an autopilot's turns ---------------------- */
@@ -176,19 +194,11 @@ bool wgf_window_set_size(int width, int height)
     return wgf_platform_priv_set_size(width, height);
 }
 
-int wgf_window_get_width(void)
+wgf_vec2_t wgf_window_get_size(void)
 {
     int width = 0, height = 0;
-    if (!window.open) return wgf_platform_priv_get_unopened_size(&width, &height) ? width : window.width;
-    return (int)((float)wgf_platform_priv_get_framebuffer_width() / wgf_platform_priv_get_dpi_scale() + 0.5f);
-}
-
-int wgf_window_get_height(void)
-{
-    int width = 0, height = 0;
-    if (!window.open) return wgf_platform_priv_get_unopened_size(&width, &height) ? height : window.height;
-    return (int)((float)wgf_platform_priv_get_framebuffer_height() / wgf_platform_priv_get_dpi_scale() +
-                 0.5f);
+    window_size(&width, &height);
+    return wgf_vec2_make((float)width, (float)height);
 }
 
 bool wgf_window_request_fullscreen(bool fullscreen)
@@ -217,18 +227,11 @@ bool wgf_window_set_position(int x, int y)
     return window.open && wgf_platform_priv_set_position(x, y);
 }
 
-int wgf_window_get_x(void)
+wgf_vec2_t wgf_window_get_position(void)
 {
     int x = 0, y = 0;
     if (window.open) wgf_platform_priv_get_position(&x, &y);
-    return x;
-}
-
-int wgf_window_get_y(void)
-{
-    int x = 0, y = 0;
-    if (window.open) wgf_platform_priv_get_position(&x, &y);
-    return y;
+    return wgf_vec2_make((float)x, (float)y);
 }
 
 int wgf_window_get_monitor_count(void)
@@ -368,7 +371,7 @@ bool wgf_window_is_msaa(void)
     return window.msaa;
 }
 
-void wgf_mouse_set_locked(bool locked)
+void wgf_mouse_request_lock(bool locked)
 {
     window.mouse_locked = locked;
     if (window.open) wgf_platform_priv_lock_mouse(locked);
@@ -407,8 +410,8 @@ wgf_window_os_t wgf_window_get_os(void)
  * once for all four (on the web a read is a call into the page). */
 static void safe_insets(int insets[4])
 {
-    const int width = wgf_window_get_width(), height = wgf_window_get_height();
-    int i;
+    int width = 0, height = 0, i;
+    window_size(&width, &height);
     insets[0] = insets[1] = insets[2] = insets[3] = 0;
     wgf_platform_priv_get_safe_insets(insets);
     for (i = 0; i < 4; i++) {
@@ -490,8 +493,9 @@ bool wgf_window_can_lock_orientation(void)
 
 wgf_window_orientation_t wgf_window_get_orientation(void)
 {
-    return wgf_window_get_height() > wgf_window_get_width() ? WGF_WINDOW_ORIENTATION_PORTRAIT
-                                                            : WGF_WINDOW_ORIENTATION_LANDSCAPE;
+    int width = 0, height = 0;
+    window_size(&width, &height);
+    return height > width ? WGF_WINDOW_ORIENTATION_PORTRAIT : WGF_WINDOW_ORIENTATION_LANDSCAPE;
 }
 
 bool wgf_window_is_web(void)

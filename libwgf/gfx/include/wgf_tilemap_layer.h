@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-/* A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_instantiate.
+/* A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_spawn.
  *
  * A layer is an actor named for its layer, in the map's pixels from the map's top-left, y
  * down. Place, show, and parent it with the actor calls. Once placed, a tile layer's cells
@@ -31,7 +31,7 @@ extern "C" {
 
 /* Returns the map the layer belongs to, and the layer's index in that map. */
 WGF_API wgf_tilemap_t wgf_tilemap_layer_get_map(wgf_actor_t layer);
-WGF_API int wgf_tilemap_layer_get_index(wgf_actor_t layer);
+WGF_API int wgf_tilemap_layer_get_layer_index(wgf_actor_t layer);
 
 /* Returns the tile at `column`, `row` (counted from the top-left), and its flips. Returns 0
  * for an empty cell, or a cell outside the layer. */
@@ -91,7 +91,7 @@ WGF_API wgf_vec2_t wgf_tilemap_layer_get_cell_middle(wgf_actor_t layer, int colu
 WGF_API bool wgf_tilemap_layer_paint_terrain(wgf_actor_t layer, int column, int row, int set, int terrain);
 
 /* Returns the sprite (wgf_sprite.h) that draws tile object `object` of an object layer, under
- * the layer (see wgf_tilemap_instantiate).
+ * the layer (see wgf_tilemap_spawn).
  *
  * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
  * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its

@@ -54,8 +54,8 @@ WGF_API wgf_texture_t wgf_sprite_get_texture(wgf_actor_t sprite);
  * top-left. A width or height of 0 or less shows the whole texture (default). The getter
  * returns x, y, width, and height. The setter returns false for a handle that isn't a
  * sprite. */
-WGF_API bool wgf_sprite_set_source(wgf_actor_t sprite, float x, float y, float width, float height);
-WGF_API wgf_vec4_t wgf_sprite_get_source(wgf_actor_t sprite);
+WGF_API bool wgf_sprite_set_source_rect(wgf_actor_t sprite, float x, float y, float width, float height);
+WGF_API wgf_vec4_t wgf_sprite_get_source_rect(wgf_actor_t sprite);
 
 /* Sets or gets the sprite's size, in its own units.
  *

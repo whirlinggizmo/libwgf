@@ -279,7 +279,7 @@ const unsigned char *wgf_image_get_data(wgf_image_t image)
     return image_ptr != NULL ? image_ptr->pixels : NULL;
 }
 
-int wgf_image_get_size(wgf_image_t image)
+int wgf_image_get_data_size(wgf_image_t image)
 {
     const image_t *image_ptr = ready_of(image);
     return image_ptr != NULL ? image_ptr->width * image_ptr->height * 4 : 0;

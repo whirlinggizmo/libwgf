@@ -76,7 +76,7 @@ export class Title extends SceneBehavior {
         const square = this.rect(CX, 290, 50, 50, Color.get(ColorStock.GOLD));
         Shape2d.setPivot(square, 0.5, 0.5);
         // A quarter turn, again and again: the square looks the same at each end.
-        Tween.setRepeat(Tween.turn(square, 0, 0, Math.PI / 2, 0.9, Easing.CUBIC_IN_OUT), -1);
+        Tween.setRepeat(Tween.rotate(square, 0, 0, Math.PI / 2, 0.9, Easing.CUBIC_IN_OUT), -1);
 
         this.label(`Enter or click: play${App.canQuit() ? "    Esc: quit" : ""}`, CX, 410, 18,
             Color.get(ColorStock.LIGHTGRAY));

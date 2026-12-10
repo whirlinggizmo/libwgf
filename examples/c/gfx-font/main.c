@@ -24,7 +24,7 @@
  * the same window, fonts, text, and keys. Where it differs, and why:
  *   - "libwgt" reads "libwgf" in the window's title and the drawn title: the library's
  *     name, the same length.
- *   - The readout is libwgf's overlay (wgf_debug_show_fps), as libwgt's is its
+ *   - The readout is libwgf's overlay (wgf_debug_set_fps_visible), as libwgt's is its
  *     wgt_loop_draw_fps: the same place, font, size, and color, with the frame's
  *     cost in milliseconds beside the rate. */
 
@@ -41,7 +41,7 @@ static bool ready(wgf_font_t font)
 
 static void frame(void *user)
 {
-    const float width = (float)wgf_window_get_width();
+    const float width = wgf_window_get_size().x;
     const char *title = "libwgf + fontstash";
     (void)user;
 
@@ -94,7 +94,8 @@ int main(void)
     wgf_window_set_title("libwgf font");
     wgf_window_set_size(900, 500);
     wgf_window_set_flags(WGF_WINDOW_FLAG_MSAA);
-    wgf_debug_show_fps(0, 12, 12, 16.0f, wgf_color_make(0, 255, 0, 255)); /* libwgt's draw_fps */
+    wgf_debug_set_fps_style(0, 12, 12, 16.0f, wgf_color_make(0, 255, 0, 255));
+    wgf_debug_set_fps_visible(true); /* libwgt's draw_fps */
     wgf_app_run(init, NULL, frame, on_shutdown, NULL);
     return 0;
 }

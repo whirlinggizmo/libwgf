@@ -185,16 +185,11 @@ bool wgf_light_set_shadow_bias(wgf_actor_t light, float constant, float slope)
     return true;
 }
 
-float wgf_light_get_shadow_bias_constant(wgf_actor_t light)
+wgf_vec2_t wgf_light_get_shadow_bias(wgf_actor_t light)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
-    return actor_ptr != NULL ? actor_ptr->as.light.shadow_bias_constant : 0.0f;
-}
-
-float wgf_light_get_shadow_bias_slope(wgf_actor_t light)
-{
-    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
-    return actor_ptr != NULL ? actor_ptr->as.light.shadow_bias_slope : 0.0f;
+    if (actor_ptr == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(actor_ptr->as.light.shadow_bias_constant, actor_ptr->as.light.shadow_bias_slope);
 }
 
 bool wgf_model_set_shadow_casting(wgf_actor_t model, bool casting)

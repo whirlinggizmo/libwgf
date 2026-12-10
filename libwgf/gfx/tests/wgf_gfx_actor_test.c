@@ -298,16 +298,16 @@ static void test_sprites_and_references(void)
     for (int i = 0; i < 100000 && wgf_resource_get_status(texture) == WGF_RESOURCE_STATUS_PENDING; i++) {
         wgf_core_priv_update();
     }
-    expect(wgf_sprite_get_source(sprite).z == 0 && wgf_sprite_get_size(sprite).x == 2 &&
+    expect(wgf_sprite_get_source_rect(sprite).z == 0 && wgf_sprite_get_size(sprite).x == 2 &&
                wgf_sprite_get_size(sprite).y == 2,
            "defaults: the whole texture, at its size, read back as drawn");
-    expect(wgf_sprite_set_source(sprite, 1, 0, 1, 1) && wgf_sprite_get_size(sprite).x == 1,
+    expect(wgf_sprite_set_source_rect(sprite, 1, 0, 1, 1) && wgf_sprite_get_size(sprite).x == 1,
            "unset: the source region's size");
-    wgf_sprite_set_source(sprite, 0, 0, 0, 0);
+    wgf_sprite_set_source_rect(sprite, 0, 0, 0, 0);
     expect(near(wgf_sprite_get_pivot(sprite).x, 0.5f) && wgf_sprite_get_tint(sprite) == WGF_COLOR_WHITE,
            "defaults: centered, white");
-    expect(wgf_sprite_set_source(sprite, 1, 0, 1, 1) && wgf_sprite_get_source(sprite).x == 1 &&
-               wgf_sprite_get_source(sprite).w == 1,
+    expect(wgf_sprite_set_source_rect(sprite, 1, 0, 1, 1) && wgf_sprite_get_source_rect(sprite).x == 1 &&
+               wgf_sprite_get_source_rect(sprite).w == 1,
            "a source region");
     expect(wgf_sprite_set_size(sprite, 32, 16) && wgf_sprite_get_size(sprite).y == 16, "a size");
     expect(wgf_sprite_set_pivot(sprite, 0, 1) && wgf_sprite_get_pivot(sprite).y == 1, "a pivot");
@@ -480,22 +480,23 @@ static void test_finding(void)
     expect(wgf_actor_find(car, "smoke") == 0 && wgf_actor_find(car, "wheel_rl//smoke") == 0 &&
                wgf_actor_find(car, "") == 0 && wgf_actor_find(car, NULL) == 0 && wgf_actor_find(car, "wheel_rl/") == 0,
            "a path looks only among children; empty steps are none");
-    expect(wgf_layer2d_find(layer, "smoke") == smoke && wgf_layer2d_find(other, "smoke") == elsewhere &&
-               wgf_layer2d_find(layer, "car") == car,
+    expect(wgf_layer2d_find_actor(layer, "smoke") == smoke && wgf_layer2d_find_actor(other, "smoke") == elsewhere &&
+               wgf_layer2d_find_actor(layer, "car") == car,
            "a name on a layer, at any depth, that layer's only (an actor in no tree isn't on one)");
-    expect(wgf_layer2d_find(layer, "nobody") == 0 && wgf_layer2d_find(car, "smoke") == 0 &&
-               wgf_layer3d_find(layer, "smoke") == 0,
+    expect(wgf_layer2d_find_actor(layer, "nobody") == 0 && wgf_layer2d_find_actor(car, "smoke") == 0 &&
+               wgf_layer3d_find_actor(layer, "smoke") == 0,
            "none, and not from an actor that isn't a layer of that kind");
     wgf_actor_set_parent(twin, layer);
     wgf_actor_set_name(twin, "smoke");
-    expect(wgf_layer2d_find(layer, "smoke") == 0, "a name shared on a layer doesn't find one");
+    expect(wgf_layer2d_find_actor(layer, "smoke") == 0, "a name shared on a layer doesn't find one");
     wgf_actor_set_name(twin, "twin");
-    expect(wgf_layer2d_find(layer, "smoke") == smoke && wgf_layer2d_find(layer, "twin") == twin, "renamed, found anew");
+    expect(wgf_layer2d_find_actor(layer, "smoke") == smoke &&
+           wgf_layer2d_find_actor(layer, "twin") == twin, "renamed, found anew");
     wgf_actor_set_parent(wheel, other);
-    expect(wgf_layer2d_find(layer, "smoke") == 0 && wgf_layer2d_find(other, "smoke") == 0,
+    expect(wgf_layer2d_find_actor(layer, "smoke") == 0 && wgf_layer2d_find_actor(other, "smoke") == 0,
            "moved to another layer, it is found there (where now two share the name)");
     wgf_actor_destroy(elsewhere, WGF_ACTOR_DESTROY_CHILDREN);
-    expect(wgf_layer2d_find(other, "smoke") == smoke, "a destroyed actor leaves the index");
+    expect(wgf_layer2d_find_actor(other, "smoke") == smoke, "a destroyed actor leaves the index");
     for (i = 0; i < 2000; i++) {
         char name[32];
         const wgf_actor_t a = wgf_actor_create();
@@ -503,7 +504,7 @@ static void test_finding(void)
         wgf_actor_set_parent(a, layer);
         wgf_actor_set_name(a, name);
     }
-    expect(wgf_layer2d_find(layer, "rock 1234") == wgf_actor_get_child(layer, 1236) &&
+    expect(wgf_layer2d_find_actor(layer, "rock 1234") == wgf_actor_get_child(layer, 1236) &&
                wgf_actor_find(layer, "rock 1999") == wgf_actor_get_child(layer, 2001),
            "among many");
     wgf_actor_destroy(layer, WGF_ACTOR_DESTROY_CHILDREN);

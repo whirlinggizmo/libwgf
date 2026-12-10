@@ -101,16 +101,11 @@ bool wgf_light_set_spot_cone(wgf_actor_t light, float inner, float outer)
     return true;
 }
 
-float wgf_light_get_spot_inner_angle(wgf_actor_t light)
+wgf_vec2_t wgf_light_get_spot_cone(wgf_actor_t light)
 {
     const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
-    return actor_ptr != NULL ? actor_ptr->as.light.inner_angle : 0.0f;
-}
-
-float wgf_light_get_spot_outer_angle(wgf_actor_t light)
-{
-    const wgf_gfx_priv_actor_t *actor_ptr = light_of(light);
-    return actor_ptr != NULL ? actor_ptr->as.light.outer_angle : 0.0f;
+    if (actor_ptr == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(actor_ptr->as.light.inner_angle, actor_ptr->as.light.outer_angle);
 }
 
 /* -------------------------------------------------------------- shading ---- */

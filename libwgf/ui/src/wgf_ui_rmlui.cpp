@@ -1132,17 +1132,17 @@ bool wgf_ui_priv_rml_set_checked(int slot, bool checked)
     return true;
 }
 
-bool wgf_ui_priv_rml_is_disabled(int slot)
+bool wgf_ui_priv_rml_is_enabled(int slot)
 {
     Rml::ElementFormControl *control = rmlui_dynamic_cast<Rml::ElementFormControl *>(element_at(slot));
-    return control != nullptr && control->IsDisabled();
+    return control != nullptr && !control->IsDisabled();
 }
 
-bool wgf_ui_priv_rml_set_disabled(int slot, bool disabled)
+bool wgf_ui_priv_rml_set_enabled(int slot, bool enabled)
 {
     Rml::ElementFormControl *control = rmlui_dynamic_cast<Rml::ElementFormControl *>(element_at(slot));
     if (control == nullptr) return false;
-    control->SetDisabled(disabled);
+    control->SetDisabled(!enabled);
     return true;
 }
 

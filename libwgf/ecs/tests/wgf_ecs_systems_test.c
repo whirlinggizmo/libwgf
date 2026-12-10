@@ -177,7 +177,7 @@ int main(void)
     wgf_bounds_set_mode(e, WGF_BOUNDS_MODE_WRAP);
     wgf_platform_priv_headless_set_framebuffer(200, 100);
     wgf_presentation_set(WGF_PRESENTATION_MODE_FIT, 100, 100);
-    expect(!wgf_bounds_is_visible(e) && wgf_bounds_set_visible(e, true) && wgf_bounds_is_visible(e),
+    expect(!wgf_bounds_is_visible_area(e) && wgf_bounds_set_visible_area(e, true) && wgf_bounds_is_visible_area(e),
            "bounds following the visible area");
     expect(near(wgf_bounds_get_rect(e).z, 100) && near(wgf_bounds_get_rect(e).w, 100),
            "its rectangle, read back as it is now");
@@ -188,7 +188,8 @@ int main(void)
     wgf_actor_set_position(e, 130, 50, 0);
     step(0.0f);
     expect(near(wgf_actor_get_position(e).x, 130), "expanded past the design: no wrap until the window's edge");
-    expect(wgf_bounds_set_rect(e, 0, 0, 100, 100) && !wgf_bounds_is_visible(e), "a rectangle of its own turns it off");
+    expect(wgf_bounds_set_rect(e, 0, 0, 100, 100) &&
+           !wgf_bounds_is_visible_area(e), "a rectangle of its own turns it off");
     wgf_presentation_set(WGF_PRESENTATION_MODE_NONE, 0, 0);
 
     wgf_bounds_set_mode(e, WGF_BOUNDS_MODE_DESTROY);
@@ -235,8 +236,8 @@ int main(void)
                      (wgf_actor_t)out[2] == a)) &&
                    out[4] == WGF_WORLD_EVENT_TRIGGER_ENTER && (wgf_actor_t)out[5] == (wgf_actor_t)out[2],
                "overlapping: entered, reported to each");
-        expect(out[3] == wgf_collider_get_layer((wgf_actor_t)out[2]) &&
-                   out[7] == wgf_collider_get_layer((wgf_actor_t)out[6]),
+        expect(out[3] == wgf_collider_get_collision_layer((wgf_actor_t)out[2]) &&
+                   out[7] == wgf_collider_get_collision_layer((wgf_actor_t)out[6]),
                "each informed of the other's layer");
     }
     wgf_actor_set_position(b, 9, 0, 20); /* the same x and y, far in z: spheres, not circles */
@@ -255,30 +256,31 @@ int main(void)
     step(0.0f);
     expect(count_events(WGF_WORLD_EVENT_TRIGGER_EXIT, a, b) == 1, "b scaled smaller, out of reach: exited");
     wgf_actor_set_scale(b, 1, 1, 1);
-    wgf_collider_set_layer(b, 2);
-    wgf_collider_set_mask(b, 2);
-    wgf_collider_set_mask(a, 1);
+    wgf_collider_set_collision_layer(b, 2);
+    wgf_collider_set_collision_mask(b, 2);
+    wgf_collider_set_collision_mask(a, 1);
     step(0.0f);
     expect(wgf_world_get_event_count() == 0, "layers that don't meet: nothing");
-    wgf_collider_set_mask(a, 2);
+    wgf_collider_set_collision_mask(a, 2);
     step(0.0f);
     expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, b, a) == 1, "a's mask meeting b's layer: entered");
-    wgf_collider_set_mask(a, 0);
-    wgf_collider_set_mask(b, 1);
+    wgf_collider_set_collision_mask(a, 0);
+    wgf_collider_set_collision_mask(b, 1);
     step(0.0f);
     expect(wgf_world_get_event_count() == 0, "a's mask cleared, b's meeting a's layer: still met (either side)");
-    expect(wgf_collider_is_enabled(a) && wgf_collider_set_enabled(a, false) && !wgf_collider_is_enabled(a),
+    expect(wgf_actor_is_collidable(a) && wgf_actor_set_collidable(a, false) && !wgf_actor_is_collidable(a),
            "a collider switched off");
     step(0.0f);
     expect(count_events(WGF_WORLD_EVENT_TRIGGER_EXIT, a, b) == 1, "switched off: its pair ended");
     step(0.0f);
     expect(wgf_world_get_event_count() == 0, "switched off: doesn't meet anything, from either side");
-    expect(wgf_collider_get_radius(a) == 5 && wgf_collider_get_layer(a) == 1 && wgf_collider_get_mask(a) == 0,
+    expect(wgf_collider_get_radius(a) == 5 && wgf_collider_get_collision_layer(a) == 1 &&
+           wgf_collider_get_collision_mask(a) == 0,
            "switched off: its settings retained");
-    wgf_collider_set_enabled(a, true);
+    wgf_actor_set_collidable(a, true);
     step(0.0f);
     expect(count_events(WGF_WORLD_EVENT_TRIGGER_ENTER, a, b) == 1, "switched on again: met as its settings specify");
-    expect(!wgf_collider_set_enabled(c + 999, false) && !wgf_collider_is_enabled(c + 999), "not a collider: false");
+    expect(!wgf_actor_set_collidable(c + 999, false) && !wgf_actor_is_collidable(c + 999), "not a collider: false");
     wgf_actor_set_position(c, 0, 0, 0);
     step(0.0f);
     expect(wgf_world_get_event_count() == 0, "under another parent: not compared");
@@ -830,7 +832,7 @@ int main(void)
                "within 11: the circle, the rectangle, the segment, the box; not the triangle");
         expect(wgf_collider_overlap_sphere(room, 0, 0, 0, 9.2f, -1, found, 8) == 3,
                "within 9.2: the circle (as a sphere), the rectangle, the box; not the segment");
-        wgf_collider_set_layer(ball, 2);
+        wgf_collider_set_collision_layer(ball, 2);
         expect(wgf_collider_overlap_sphere(room, 0, 0, 0, 9.2f, 1, found, 8) == 2 &&
                    wgf_collider_overlap_sphere(room, 0, 0, 0, 9.2f, 2, found, 8) == 1 && found[0] == ball,
                "by layer: the circle on layer 2 found by its mask alone");

@@ -253,7 +253,7 @@ function load() {
     const sceneFile = Main.sceneFile;
     failed = Resource.getStatus(sceneFile) === ResourceStatus.FAILED || Resource.getStatus(track) === ResourceStatus.FAILED;
     if (!placed && Resource.getStatus(sceneFile) === ResourceStatus.READY && Resource.getStatus(track) === ResourceStatus.READY) {
-        SceneFile.instantiate(track, layer);
+        SceneFile.spawn(track, layer);
         placed = true;
     }
     Stream.update(GRID);

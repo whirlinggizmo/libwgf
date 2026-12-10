@@ -124,20 +124,21 @@ static void apply(wgf_actor_t actor, const char *key, const double *n, wgf_color
 static const char *line(wgf_actor_t light)
 {
     static char text[512];
+    wgf_vec2_t cone, bias;
     if (wgf_actor_get_kind(light) != WGF_ACTOR_KIND_LIGHT) return "";
+    cone = wgf_light_get_spot_cone(light);
+    bias = wgf_light_get_shadow_bias(light);
     wgf_core_priv_format(text, sizeof(text),
                          "light type=%s color=#%08X intensity=%.9g range=%.9g cone=%.9g,%.9g shadows=%s "
                          "shadow_distance=%.9g shadow_map_size=%d shadow_strength=%.9g shadow_filter=%s "
                          "shadow_color=#%08X shadow_bias=%.9g,%.9g",
                          types[wgf_light_get_type(light)], (unsigned)wgf_light_get_color(light),
                          (double)wgf_light_get_intensity(light), (double)wgf_light_get_range(light),
-                         (double)wgf_light_get_spot_inner_angle(light), (double)wgf_light_get_spot_outer_angle(light),
+                         (double)cone.x, (double)cone.y,
                          wgf_light_is_shadow_casting(light) ? "true" : "false",
                          (double)wgf_light_get_shadow_distance(light), wgf_light_get_shadow_map_size(light),
                          (double)wgf_light_get_shadow_strength(light), filters[wgf_light_get_shadow_filter(light)],
-                         (unsigned)wgf_light_get_shadow_color(light),
-                         (double)wgf_light_get_shadow_bias_constant(light),
-                         (double)wgf_light_get_shadow_bias_slope(light));
+                         (unsigned)wgf_light_get_shadow_color(light), (double)bias.x, (double)bias.y);
     return text;
 }
 

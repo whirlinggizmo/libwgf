@@ -22,7 +22,7 @@ end
 # A checkpoint: a sensor box across the track, barrier to barrier, its middle 2 m up,
 # meeting the car's layer.
 prefab checkpoint
-  body3d type=sensor shape=box size=23,4,1 offset=0,2,0 layer=2 mask=1
+  body3d type=sensor shape=box size=23,4,1 offset=0,2,0 collision_layer=2 collision_mask=1
   behavior name=Checkpoint
 end
 actor checkpoint_0

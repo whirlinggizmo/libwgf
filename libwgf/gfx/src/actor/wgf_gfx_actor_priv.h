@@ -270,6 +270,9 @@ wgf_gfx_priv_actor_t *wgf_gfx_priv_actor_raw(wgf_actor_t actor);
 void wgf_gfx_priv_actor_set_file_hooks(void (*sync)(wgf_gfx_priv_actor_t *node_ptr),
                                        void (*touched)(wgf_gfx_priv_actor_t *node_ptr));
 void wgf_gfx_priv_actor_set_file_quiet(bool quiet);
+/* The follow part's, set as it installs (NULL before): wgf_actor_snap calls it on a camera, which
+ * the follow puts where it should be now, without smoothing, if the camera follows a target. */
+void wgf_gfx_priv_actor_set_snap_hook(void (*snap)(wgf_actor_t camera));
 /* The actor's record, NULL for a handle that isn't a live actor (a dead one warned of in a
  * debug build, naming the call it reached: wgf_core_priv_handle_stale). A release build,
  * which doesn't warn of anything, resolves without the caller: a find resolves one an actor it

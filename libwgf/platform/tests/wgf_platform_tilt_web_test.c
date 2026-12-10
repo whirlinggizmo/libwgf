@@ -53,7 +53,7 @@ static void on_frame(void *user)
     }
     switch (phase) {
         case 0:
-            expect(wgf_tilt_request(), "requested");
+            expect(wgf_tilt_request(true), "requested");
             expect(wgf_tilt_get_status() == WGF_TILT_STATUS_WAITING_FOR_TAP ||
                        wgf_tilt_get_status() == WGF_TILT_STATUS_STARTING,
                    "WAITING_FOR_TAP where the browser requests, else STARTING");
@@ -87,10 +87,10 @@ static void on_frame(void *user)
             expect(wgf_tilt_get_x() > 0.49f && wgf_tilt_get_x() < 0.51f && wgf_tilt_get_y() > 0.19f &&
                        wgf_tilt_get_y() < 0.21f,
                    "a tilt from level: across 15 of 30, forward 6 of 30");
-            wgf_tilt_release();
+            expect(wgf_tilt_request(false), "stopped");
             orient(30.0, 30.0);
             expect(wgf_tilt_get_status() == WGF_TILT_STATUS_OFF && wgf_tilt_get_x() == 0.0f,
-                   "released: OFF, reading 0");
+                   "stopped: OFF, reading 0");
             done();
             break;
     }

@@ -12,7 +12,7 @@
 #include "wgf_emitter3d.h"
 #include "wgf_log.h"
 #include "wgf_platform_priv.h"
-#include "wgf_random.h"
+#include "wgf_rng.h"
 #include "wgf_layer2d.h"
 #include "wgf_layer3d.h"
 #include "wgf_gfx_enable_priv.h"
@@ -22,7 +22,7 @@
  * cone and fan, the clock's rebase, curves and palettes, prewarming, the spawn sphere and
  * circle, flipbooks, and moving -- the trail along a move, velocity inherited, a skipped
  * trail -- with the position its actor's; and libwgf's own: velocity turned with the actor,
- * the default seed drawn from wgf_random, ending, lingering, and an emitter drawn on a 3D
+ * the default seed drawn from the global generator, ending, lingering, and an emitter drawn on a 3D
  * layer and a 2D one. helix-raylib's: wander, orbit, pulse, shells, local space, and
  * alignment to motion, their particles worked out as vs_particle does
  * (wgf_gfx_priv_emitter_particle_now). The frame update is the parts'
@@ -54,7 +54,7 @@ static void test_spawning(void)
 
     /* a steady rate: 100 a second for half a second, each living 1 s */
     expect(wgf_emitter3d_set_rate(e, 100) && wgf_emitter3d_get_rate(e) == 100, "a rate");
-    expect(wgf_emitter3d_set_life(e, 1, 1) && wgf_emitter3d_get_life_max(e) == 1, "a life");
+    expect(wgf_emitter3d_set_life(e, 1, 1) && wgf_emitter3d_get_life(e).y == 1, "a life");
     for (int i = 0; i < 10; i++) update(0.05f);
     expect(wgf_emitter3d_get_count(e) == 50, "50 in half a second");
     for (int i = 0; i < 20; i++) update(0.05f); /* 1.5 s in: the first 0.5 s have died */
@@ -418,7 +418,7 @@ static void test_start(void)
     wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
 }
 
-/* libwgf's own: velocity turned with the actor; the default seed wgf_random's. */
+/* libwgf's own: velocity turned with the actor; the default seed the global generator's. */
 static void test_turned(void)
 {
     float born[4], motion[4], shape[4];
@@ -432,14 +432,14 @@ static void test_turned(void)
            "turned as its actor is");
     wgf_actor_destroy(ship, WGF_ACTOR_DESTROY_CHILDREN);
 
-    wgf_random_set_seed(7);
+    wgf_rng_set_seed(WGF_RNG_GLOBAL, 7);
     again = wgf_emitter2d_create();
     {
         const int seed = wgf_emitter2d_get_seed(again);
         wgf_actor_destroy(again, WGF_ACTOR_DESTROY_CHILDREN);
-        wgf_random_set_seed(7);
+        wgf_rng_set_seed(WGF_RNG_GLOBAL, 7);
         again = wgf_emitter2d_create();
-        expect(wgf_emitter2d_get_seed(again) == seed, "the same wgf_random seed: the same emitter seed");
+        expect(wgf_emitter2d_get_seed(again) == seed, "the same global seed: the same emitter seed");
     }
     wgf_actor_destroy(again, WGF_ACTOR_DESTROY_CHILDREN);
 }
@@ -540,29 +540,29 @@ static float wrapped(float angle) /* to -PI..PI */
 static void test_behavior_settings(void)
 {
     const wgf_actor_t flat = wgf_emitter2d_create(), deep = wgf_emitter3d_create();
-    expect(wgf_emitter2d_get_wander_distance(flat) == 0 && wgf_emitter2d_get_wander_rate(flat) == 1 &&
-               wgf_emitter2d_get_orbit_min(flat) == 0 && wgf_emitter2d_get_orbit_max(flat) == 0 &&
-               wgf_emitter2d_get_pulse_rate(flat) == 0 && wgf_emitter2d_get_pulse_depth(flat) == 1 &&
+    expect(wgf_emitter2d_get_wander(flat).x == 0 && wgf_emitter2d_get_wander(flat).y == 1 &&
+               wgf_emitter2d_get_orbit(flat).x == 0 && wgf_emitter2d_get_orbit(flat).y == 0 &&
+               wgf_emitter2d_get_pulse(flat).x == 0 && wgf_emitter2d_get_pulse(flat).y == 1 &&
                !wgf_emitter2d_is_spawn_shell(flat) && !wgf_emitter2d_is_local_space(flat) &&
                !wgf_emitter2d_is_aligned_to_motion(flat),
            "2D defaults: no wander (1 a second), orbit, pulse (depth 1), shell, local space, or alignment");
-    expect(wgf_emitter3d_get_wander_rate(deep) == 1 && wgf_emitter3d_get_pulse_depth(deep) == 1 &&
+    expect(wgf_emitter3d_get_wander(deep).y == 1 && wgf_emitter3d_get_pulse(deep).y == 1 &&
                !wgf_emitter3d_is_spawn_shell(deep) && !wgf_emitter3d_is_local_space(deep) &&
                !wgf_emitter3d_is_aligned_to_motion(deep),
            "3D defaults");
-    expect(wgf_emitter2d_set_wander(flat, 12, 0.5f) && wgf_emitter2d_get_wander_distance(flat) == 12 &&
-               wgf_emitter2d_get_wander_rate(flat) == 0.5f,
+    expect(wgf_emitter2d_set_wander(flat, 12, 0.5f) && wgf_emitter2d_get_wander(flat).x == 12 &&
+               wgf_emitter2d_get_wander(flat).y == 0.5f,
            "2D wander");
-    expect(wgf_emitter3d_set_wander(deep, 0.25f, 3) && wgf_emitter3d_get_wander_distance(deep) == 0.25f &&
-               wgf_emitter3d_get_wander_rate(deep) == 3,
+    expect(wgf_emitter3d_set_wander(deep, 0.25f, 3) && wgf_emitter3d_get_wander(deep).x == 0.25f &&
+               wgf_emitter3d_get_wander(deep).y == 3,
            "3D wander");
-    expect(wgf_emitter2d_set_orbit(flat, -1, 2) && wgf_emitter2d_get_orbit_min(flat) == -1 &&
-               wgf_emitter2d_get_orbit_max(flat) == 2 && wgf_emitter3d_set_orbit(deep, 0.5f, 0.5f) &&
-               wgf_emitter3d_get_orbit_min(deep) == 0.5f && wgf_emitter3d_get_orbit_max(deep) == 0.5f,
+    expect(wgf_emitter2d_set_orbit(flat, -1, 2) && wgf_emitter2d_get_orbit(flat).x == -1 &&
+               wgf_emitter2d_get_orbit(flat).y == 2 && wgf_emitter3d_set_orbit(deep, 0.5f, 0.5f) &&
+               wgf_emitter3d_get_orbit(deep).x == 0.5f && wgf_emitter3d_get_orbit(deep).y == 0.5f,
            "orbits");
-    expect(wgf_emitter2d_set_pulse(flat, 3, 2) && wgf_emitter2d_get_pulse_rate(flat) == 3 &&
-               wgf_emitter2d_get_pulse_depth(flat) == 1 && wgf_emitter3d_set_pulse(deep, 1, -1) &&
-               wgf_emitter3d_get_pulse_depth(deep) == 0,
+    expect(wgf_emitter2d_set_pulse(flat, 3, 2) && wgf_emitter2d_get_pulse(flat).x == 3 &&
+               wgf_emitter2d_get_pulse(flat).y == 1 && wgf_emitter3d_set_pulse(deep, 1, -1) &&
+               wgf_emitter3d_get_pulse(deep).y == 0,
            "pulses, the depth held to 0..1");
     expect(wgf_emitter2d_set_spawn_shell(flat, true) && wgf_emitter2d_is_spawn_shell(flat) &&
                wgf_emitter2d_set_local_space(flat, true) && wgf_emitter2d_is_local_space(flat) &&
@@ -575,14 +575,14 @@ static void test_behavior_settings(void)
                !wgf_emitter3d_set_wander(deep, NAN, 1) && !wgf_emitter2d_set_pulse(flat, -1, 0.5f) &&
                !wgf_emitter3d_set_pulse(deep, NAN, 0.5f),
            "refused: a negative wander, course, or pulse rate");
-    expect(wgf_emitter2d_get_wander_distance(flat) == 12 && wgf_emitter2d_get_pulse_rate(flat) == 3,
+    expect(wgf_emitter2d_get_wander(flat).x == 12 && wgf_emitter2d_get_pulse(flat).x == 3,
            "a refusal doesn't change anything");
     expect(!wgf_emitter2d_set_orbit(deep, 1, 1) && !wgf_emitter3d_set_local_space(flat, true) &&
-               !wgf_emitter3d_is_spawn_shell(flat) && wgf_emitter3d_get_pulse_rate(flat) == 0,
+               !wgf_emitter3d_is_spawn_shell(flat) && wgf_emitter3d_get_pulse(flat).x == 0,
            "a 2D call on a 3D emitter, and the other way, refused");
     wgf_actor_destroy(flat, WGF_ACTOR_DESTROY_CHILDREN);
     expect(!wgf_emitter2d_set_wander(flat, 1, 1) && !wgf_emitter2d_is_aligned_to_motion(flat) &&
-               wgf_emitter2d_get_orbit_max(flat) == 0,
+               wgf_emitter2d_get_orbit(flat).y == 0,
            "gone: refused");
     wgf_actor_destroy(deep, WGF_ACTOR_DESTROY_CHILDREN);
 }

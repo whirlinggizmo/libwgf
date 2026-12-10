@@ -154,7 +154,7 @@ static void settle_reload(wgf_tilemap_t tilemap)
 static void test_reload(wgf_tilemap_t m)
 {
     const wgf_actor_t layer = wgf_layer2d_create();
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
+    const wgf_actor_t root = wgf_tilemap_spawn(m, layer);
     const wgf_actor_t ground = wgf_actor_find(root, "ground"), walls = wgf_actor_find(root, "walls");
     const wgf_actor_t things = wgf_actor_find(root, "things");
     const wgf_actor_t mine = wgf_actor_create(); /* the game's, under a layer */
@@ -178,7 +178,7 @@ static void test_reload(wgf_tilemap_t m)
            "placed again: the root and the layers the file still has, retained, the game's actor under one, "
            "a layer gone, a new one in its place");
     expect(wgf_tilemap_layer_get_cell(ground, 0, 0) == 3 && wgf_tilemap_layer_get_cell(ground, 1, 1) == 0 &&
-               wgf_tilemap_layer_get_index(fresh) == 1 && wgf_tilemap_layer_get_index(things) == 2 &&
+               wgf_tilemap_layer_get_layer_index(fresh) == 1 && wgf_tilemap_layer_get_layer_index(things) == 2 &&
                wgf_tilemap_layer_get_cell(fresh, 2, 1) == 4 && wgf_actor_get_child_count(things) == 1 &&
                wgf_actor_get_child_count(ground) == 1 && wgf_actor_get_position(ground).x == 0.0f,
            "a retained layer shows the new file's cells and place (a cell set at run time gone), "
@@ -287,7 +287,7 @@ static void quad(wgf_actor_t batch, int index, float out[10], wgf_color_t *tint)
 static void test_placed(wgf_tilemap_t m)
 {
     const wgf_actor_t layer = wgf_layer2d_create();
-    const wgf_actor_t root = wgf_tilemap_instantiate(m, layer);
+    const wgf_actor_t root = wgf_tilemap_spawn(m, layer);
     wgf_actor_t ground, walls, things, tiles, small;
     float q[10];
     wgf_color_t tint = 0;
@@ -300,8 +300,9 @@ static void test_placed(wgf_tilemap_t m)
     walls = wgf_actor_find(root, "walls");
     things = wgf_actor_find(root, "things");
     expect(ground != 0 && wgf_actor_get_kind(ground) == WGF_ACTOR_KIND_TILEMAP_LAYER &&
-               wgf_tilemap_layer_get_map(ground) == m && wgf_tilemap_layer_get_index(walls) == 1 &&
-               wgf_actor_get_kind(things) == WGF_ACTOR_KIND_TILEMAP_LAYER && wgf_tilemap_layer_get_index(things) == 3,
+               wgf_tilemap_layer_get_map(ground) == m && wgf_tilemap_layer_get_layer_index(walls) == 1 &&
+               wgf_actor_get_kind(things) == WGF_ACTOR_KIND_TILEMAP_LAYER &&
+                   wgf_tilemap_layer_get_layer_index(things) == 3,
            "its layers, by name, each its map's and its index");
     expect(wgf_actor_get_position(ground).x == 10.0f && wgf_actor_get_position(things).y == 2.0f &&
                !wgf_actor_is_visible(wgf_actor_find(root, "deco")) && wgf_actor_is_visible(walls),
@@ -395,7 +396,7 @@ static void test_placed(wgf_tilemap_t m)
                    wgf_tilemap_layer_get_object_actor(things, 9) == 0 &&
                    wgf_tilemap_layer_get_object_actor(ground, 0) == 0,
                "a tile object: a sprite of its tileset under the layer; none for other shapes");
-        expect(wgf_sprite_get_source(tile).x == 1.0f && wgf_sprite_get_source(tile).y == 0.0f &&
+        expect(wgf_sprite_get_source_rect(tile).x == 1.0f && wgf_sprite_get_source_rect(tile).y == 0.0f &&
                    wgf_sprite_get_size(tile).x == 1.0f && wgf_actor_get_position(tile).x == 1.5f &&
                    wgf_actor_get_position(tile).y == 1.5f && wgf_actor_get_scale(tile).x == -1.0f &&
                    !wgf_actor_is_visible(tile) && wgf_tilemap_get_object_tile_flips(m, 3, 3) == WGF_TILEMAP_FLIP_X &&
@@ -444,7 +445,7 @@ int main(void)
 
     m = wgf_tilemap_create("tilemap_test/maps/map.tmj");
     expect(m != 0 && wgf_resource_get_status(m) == WGF_RESOURCE_STATUS_PENDING && wgf_tilemap_get_columns(m) == 0 &&
-               wgf_tilemap_instantiate(m, 0) == 0,
+               wgf_tilemap_spawn(m, 0) == 0,
            "a map, PENDING at once: nothing read, nothing placed");
     wait_for(m);
     expect(wgf_resource_get_status(m) == WGF_RESOURCE_STATUS_READY, "READY");
@@ -452,7 +453,7 @@ int main(void)
     test_placed(m);
 
     {
-        const wgf_actor_t root = wgf_tilemap_instantiate(m, 0);
+        const wgf_actor_t root = wgf_tilemap_spawn(m, 0);
         const wgf_actor_t ground = wgf_actor_get_child(root, 0);
         wgf_resource_release(m);
         expect(wgf_handle_is_alive(m) && wgf_tilemap_layer_get_map(ground) == m && wgf_tilemap_get_columns(m) == 3,
