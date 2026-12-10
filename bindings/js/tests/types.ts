@@ -89,6 +89,11 @@ export function typed(): void {
     const events: number = World.popEvents(new Int32Array(64));
     Presentation.setBarColor(0xff000000);
     const pressed: boolean = Keyboard.isPressed(KeyboardKey.SPACE);
+    // an enum's type is the union of its values, declared in the typed layer, the raw one's the same
+    const space: KeyboardKey = KeyboardKey.SPACE;
+    const rawSpace: wgf.wgf_keyboard_key_t = space;
+    // @ts-expect-error a number that isn't one of its values
+    const notKey: KeyboardKey = 100000;
     const roll: number = Rng.GLOBAL.nextInt(0, 3);
     const where: Vec3 = sprite.getPosition();
     const into: Float32Array = sprite.getPosition(new Float32Array(3));

@@ -12062,7 +12062,7 @@ export declare const Draw: {
 };
 
 // type Easing
-export type Easing = raw.wgf_easing_t;
+export type Easing = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25 | 26 | 27;
 export declare const Easing: {
     /**
      * Returns `t` eased by `easing`.
@@ -15953,293 +15953,293 @@ export declare class Behavior {
 }
 
 // type ActorDestroy
-export type ActorDestroy = raw.wgf_actor_destroy_t;
+export type ActorDestroy = 0 | 1;
 export declare const ActorDestroy: { readonly DESTROY_CHILDREN: ActorDestroy; readonly KEEP_CHILDREN: ActorDestroy; };
 
 // type ActorKind
-export type ActorKind = raw.wgf_actor_kind_t;
+export type ActorKind = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 export declare const ActorKind: { readonly NONE: ActorKind; readonly PLAIN: ActorKind; readonly LAYER2D: ActorKind; readonly SPRITE: ActorKind; readonly CAMERA2D: ActorKind; readonly TEXT: ActorKind; readonly SHAPE2D: ActorKind; readonly EMITTER2D: ActorKind; readonly CAMERA3D: ActorKind; readonly LAYER3D: ActorKind; readonly LIGHT: ActorKind; readonly MODEL: ActorKind; readonly SHAPE3D: ActorKind; readonly EMITTER3D: ActorKind; readonly SPRITE_BATCH: ActorKind; readonly TILEMAP_LAYER: ActorKind; };
 
 // type AlphaMode
-export type AlphaMode = raw.wgf_alpha_mode_t;
+export type AlphaMode = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const AlphaMode: { readonly OPAQUE: AlphaMode; readonly MASK: AlphaMode; readonly BLEND: AlphaMode; readonly ADD: AlphaMode; readonly MULTIPLY: AlphaMode; readonly PREMULTIPLIED: AlphaMode; };
 
 // type AssetCacheMode
-export type AssetCacheMode = raw.wgf_asset_cache_mode_t;
+export type AssetCacheMode = 0 | 1 | 2;
 export declare const AssetCacheMode: { readonly REVALIDATE: AssetCacheMode; readonly TRUST: AssetCacheMode; readonly OFF: AssetCacheMode; };
 
 // type AssetEnsureFlag
-export type AssetEnsureFlag = raw.wgf_asset_ensure_flag_t;
+export type AssetEnsureFlag = 0 | 1;
 export declare const AssetEnsureFlag: { readonly NONE: AssetEnsureFlag; readonly FORCE_FETCH: AssetEnsureFlag; };
 
 // type AssetTaskStatus
-export type AssetTaskStatus = raw.wgf_asset_task_status_t;
+export type AssetTaskStatus = 0 | 1 | 2 | 3;
 export declare const AssetTaskStatus: { readonly NONE: AssetTaskStatus; readonly PENDING: AssetTaskStatus; readonly DONE: AssetTaskStatus; readonly FAILED: AssetTaskStatus; };
 
 // type Body2dShape
-export type Body2dShape = raw.wgf_body2d_shape_t;
+export type Body2dShape = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export declare const Body2dShape: { readonly BOX: Body2dShape; readonly CIRCLE: Body2dShape; readonly CAPSULE: Body2dShape; readonly POLYGON: Body2dShape; readonly SEGMENT: Body2dShape; readonly CHAIN: Body2dShape; readonly LOOP: Body2dShape; };
 
 // type Body2dType
-export type Body2dType = raw.wgf_body2d_type_t;
+export type Body2dType = 0 | 1 | 2 | 3 | 4;
 export declare const Body2dType: { readonly STATIC: Body2dType; readonly DYNAMIC: Body2dType; readonly KINEMATIC: Body2dType; readonly SENSOR: Body2dType; readonly CHARACTER: Body2dType; };
 
 // type Body3dShape
-export type Body3dShape = raw.wgf_body3d_shape_t;
+export type Body3dShape = 0 | 1 | 2 | 3 | 4;
 export declare const Body3dShape: { readonly BOX: Body3dShape; readonly SPHERE: Body3dShape; readonly CAPSULE: Body3dShape; readonly CONVEX: Body3dShape; readonly MESH: Body3dShape; };
 
 // type Body3dType
-export type Body3dType = raw.wgf_body3d_type_t;
+export type Body3dType = 0 | 1 | 2 | 3 | 4;
 export declare const Body3dType: { readonly STATIC: Body3dType; readonly DYNAMIC: Body3dType; readonly KINEMATIC: Body3dType; readonly SENSOR: Body3dType; readonly CHARACTER: Body3dType; };
 
 // type BoundsMode
-export type BoundsMode = raw.wgf_bounds_mode_t;
+export type BoundsMode = 0 | 1 | 2 | 3;
 export declare const BoundsMode: { readonly WRAP: BoundsMode; readonly CLAMP: BoundsMode; readonly DESTROY: BoundsMode; readonly BOUNCE: BoundsMode; };
 
 // type ColliderShape
-export type ColliderShape = raw.wgf_collider_shape_t;
+export type ColliderShape = 0 | 1 | 2 | 3 | 4;
 export declare const ColliderShape: { readonly CIRCLE: ColliderShape; readonly RECTANGLE: ColliderShape; readonly POLYGON: ColliderShape; readonly SEGMENT: ColliderShape; readonly BOX: ColliderShape; };
 
 // type ColorStock
-export type ColorStock = raw.wgf_color_stock_t;
+export type ColorStock = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | 25;
 export declare const ColorStock: { readonly BLANK: ColorStock; readonly WHITE: ColorStock; readonly BLACK: ColorStock; readonly LIGHTGRAY: ColorStock; readonly GRAY: ColorStock; readonly DARKGRAY: ColorStock; readonly YELLOW: ColorStock; readonly GOLD: ColorStock; readonly ORANGE: ColorStock; readonly PINK: ColorStock; readonly RED: ColorStock; readonly MAROON: ColorStock; readonly GREEN: ColorStock; readonly LIME: ColorStock; readonly DARKGREEN: ColorStock; readonly SKYBLUE: ColorStock; readonly BLUE: ColorStock; readonly DARKBLUE: ColorStock; readonly PURPLE: ColorStock; readonly VIOLET: ColorStock; readonly DARKPURPLE: ColorStock; readonly BEIGE: ColorStock; readonly BROWN: ColorStock; readonly DARKBROWN: ColorStock; readonly MAGENTA: ColorStock; readonly RAYWHITE: ColorStock; };
 
 // type Component
-export type Component = raw.wgf_component_t;
+export type Component = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
 export declare const Component: { readonly NONE: Component; readonly MOTION: Component; readonly BOUNDS: Component; readonly LIFETIME: Component; readonly COLLIDER: Component; readonly VOICE: Component; readonly BODY3D: Component; readonly VEHICLE: Component; readonly ARCADE2D: Component; readonly BODY2D: Component; readonly JOINT2D: Component; readonly ARCADE3D: Component; };
 
 // type CubemapLayout
-export type CubemapLayout = raw.wgf_cubemap_layout_t;
+export type CubemapLayout = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const CubemapLayout: { readonly AUTO: CubemapLayout; readonly LINE_VERTICAL: CubemapLayout; readonly LINE_HORIZONTAL: CubemapLayout; readonly CROSS_THREE_BY_FOUR: CubemapLayout; readonly CROSS_FOUR_BY_THREE: CubemapLayout; readonly FACES: CubemapLayout; };
 
 // type DocumentEvent
-export type DocumentEvent = raw.wgf_document_event_t;
+export type DocumentEvent = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const DocumentEvent: { readonly NONE: DocumentEvent; readonly CLICK: DocumentEvent; readonly CHANGE: DocumentEvent; readonly SUBMIT: DocumentEvent; readonly FOCUS: DocumentEvent; readonly BLUR: DocumentEvent; };
 
 // type DrawFill
-export type DrawFill = raw.wgf_draw_fill_t;
+export type DrawFill = 0 | 1 | 2;
 export declare const DrawFill: { readonly LEFT_TO_RIGHT: DrawFill; readonly BOTTOM_TO_TOP: DrawFill; readonly CLOCKWISE: DrawFill; };
 
 // type FlyMode
-export type FlyMode = raw.wgf_fly_mode_t;
+export type FlyMode = 0 | 1 | 2;
 export declare const FlyMode: { readonly NONE: FlyMode; readonly FREE: FlyMode; readonly FIRST_PERSON: FlyMode; };
 
 // type FollowMode
-export type FollowMode = raw.wgf_follow_mode_t;
+export type FollowMode = 0 | 1 | 2;
 export declare const FollowMode: { readonly CHASE: FollowMode; readonly FIXED: FollowMode; readonly ORBIT: FollowMode; };
 
 // type FrameStat
-export type FrameStat = raw.wgf_frame_stat_t;
+export type FrameStat = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export declare const FrameStat: { readonly FRAMES: FrameStat; readonly FPS: FrameStat; readonly TIME_MEAN: FrameStat; readonly TIME_MEDIAN: FrameStat; readonly TIME_P95: FrameStat; readonly TIME_P99: FrameStat; readonly TIME_SLOWEST: FrameStat; readonly COST_MEAN: FrameStat; readonly COST_P95: FrameStat; readonly COST_SLOWEST: FrameStat; };
 
 // type FsTaskStatus
-export type FsTaskStatus = raw.wgf_fs_task_status_t;
+export type FsTaskStatus = 0 | 1 | 2 | 3 | 4;
 export declare const FsTaskStatus: { readonly NONE: FsTaskStatus; readonly PENDING: FsTaskStatus; readonly DONE: FsTaskStatus; readonly NOT_FOUND: FsTaskStatus; readonly FAILED: FsTaskStatus; };
 
 // type GamepadAxis
-export type GamepadAxis = raw.wgf_gamepad_axis_t;
+export type GamepadAxis = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const GamepadAxis: { readonly LEFT_X: GamepadAxis; readonly LEFT_Y: GamepadAxis; readonly RIGHT_X: GamepadAxis; readonly RIGHT_Y: GamepadAxis; readonly LEFT_TRIGGER: GamepadAxis; readonly RIGHT_TRIGGER: GamepadAxis; };
 
 // type GamepadButton
-export type GamepadButton = raw.wgf_gamepad_button_t;
+export type GamepadButton = -1 | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
 export declare const GamepadButton: { readonly NONE: GamepadButton; readonly SOUTH: GamepadButton; readonly EAST: GamepadButton; readonly WEST: GamepadButton; readonly NORTH: GamepadButton; readonly LEFT_BUMPER: GamepadButton; readonly RIGHT_BUMPER: GamepadButton; readonly LEFT_TRIGGER: GamepadButton; readonly RIGHT_TRIGGER: GamepadButton; readonly BACK: GamepadButton; readonly START: GamepadButton; readonly GUIDE: GamepadButton; readonly LEFT_STICK: GamepadButton; readonly RIGHT_STICK: GamepadButton; readonly DPAD_UP: GamepadButton; readonly DPAD_DOWN: GamepadButton; readonly DPAD_LEFT: GamepadButton; readonly DPAD_RIGHT: GamepadButton; };
 
 // type GamepadStick
-export type GamepadStick = raw.wgf_gamepad_stick_t;
+export type GamepadStick = 0 | 1;
 export declare const GamepadStick: { readonly LEFT: GamepadStick; readonly RIGHT: GamepadStick; };
 
 // type GamepadTrigger
-export type GamepadTrigger = raw.wgf_gamepad_trigger_t;
+export type GamepadTrigger = 0 | 1;
 export declare const GamepadTrigger: { readonly LEFT: GamepadTrigger; readonly RIGHT: GamepadTrigger; };
 
 // type InputState
-export type InputState = raw.wgf_input_state_t;
+export type InputState = 0 | 1 | 2 | 3;
 export declare const InputState: { readonly UP: InputState; readonly PRESSED: InputState; readonly DOWN: InputState; readonly RELEASED: InputState; };
 
 // type Joint2dType
-export type Joint2dType = raw.wgf_joint2d_type_t;
+export type Joint2dType = 0 | 1 | 2 | 3 | 4;
 export declare const Joint2dType: { readonly REVOLUTE: Joint2dType; readonly DISTANCE: Joint2dType; readonly PRISMATIC: Joint2dType; readonly WHEEL: Joint2dType; readonly WELD: Joint2dType; };
 
 // type KeyboardKey
-export type KeyboardKey = raw.wgf_keyboard_key_t;
+export type KeyboardKey = 0 | 32 | 39 | 44 | 45 | 46 | 47 | 48 | 49 | 50 | 51 | 52 | 53 | 54 | 55 | 56 | 57 | 59 | 61 | 65 | 66 | 67 | 68 | 69 | 70 | 71 | 72 | 73 | 74 | 75 | 76 | 77 | 78 | 79 | 80 | 81 | 82 | 83 | 84 | 85 | 86 | 87 | 88 | 89 | 90 | 91 | 92 | 93 | 96 | 161 | 162 | 256 | 257 | 258 | 259 | 260 | 261 | 262 | 263 | 264 | 265 | 266 | 267 | 268 | 269 | 280 | 281 | 282 | 283 | 284 | 290 | 291 | 292 | 293 | 294 | 295 | 296 | 297 | 298 | 299 | 300 | 301 | 302 | 303 | 304 | 305 | 306 | 307 | 308 | 309 | 310 | 311 | 312 | 313 | 314 | 320 | 321 | 322 | 323 | 324 | 325 | 326 | 327 | 328 | 329 | 330 | 331 | 332 | 333 | 334 | 335 | 336 | 340 | 341 | 342 | 343 | 344 | 345 | 346 | 347 | 348;
 export declare const KeyboardKey: { readonly NONE: KeyboardKey; readonly SPACE: KeyboardKey; readonly APOSTROPHE: KeyboardKey; readonly COMMA: KeyboardKey; readonly MINUS: KeyboardKey; readonly PERIOD: KeyboardKey; readonly SLASH: KeyboardKey; readonly KEY_0: KeyboardKey; readonly KEY_1: KeyboardKey; readonly KEY_2: KeyboardKey; readonly KEY_3: KeyboardKey; readonly KEY_4: KeyboardKey; readonly KEY_5: KeyboardKey; readonly KEY_6: KeyboardKey; readonly KEY_7: KeyboardKey; readonly KEY_8: KeyboardKey; readonly KEY_9: KeyboardKey; readonly SEMICOLON: KeyboardKey; readonly EQUAL: KeyboardKey; readonly A: KeyboardKey; readonly B: KeyboardKey; readonly C: KeyboardKey; readonly D: KeyboardKey; readonly E: KeyboardKey; readonly F: KeyboardKey; readonly G: KeyboardKey; readonly H: KeyboardKey; readonly I: KeyboardKey; readonly J: KeyboardKey; readonly K: KeyboardKey; readonly L: KeyboardKey; readonly M: KeyboardKey; readonly N: KeyboardKey; readonly O: KeyboardKey; readonly P: KeyboardKey; readonly Q: KeyboardKey; readonly R: KeyboardKey; readonly S: KeyboardKey; readonly T: KeyboardKey; readonly U: KeyboardKey; readonly V: KeyboardKey; readonly W: KeyboardKey; readonly X: KeyboardKey; readonly Y: KeyboardKey; readonly Z: KeyboardKey; readonly LEFT_BRACKET: KeyboardKey; readonly BACKSLASH: KeyboardKey; readonly RIGHT_BRACKET: KeyboardKey; readonly GRAVE_ACCENT: KeyboardKey; readonly WORLD_1: KeyboardKey; readonly WORLD_2: KeyboardKey; readonly ESCAPE: KeyboardKey; readonly ENTER: KeyboardKey; readonly TAB: KeyboardKey; readonly BACKSPACE: KeyboardKey; readonly INSERT: KeyboardKey; readonly DELETE: KeyboardKey; readonly RIGHT: KeyboardKey; readonly LEFT: KeyboardKey; readonly DOWN: KeyboardKey; readonly UP: KeyboardKey; readonly PAGE_UP: KeyboardKey; readonly PAGE_DOWN: KeyboardKey; readonly HOME: KeyboardKey; readonly END: KeyboardKey; readonly CAPS_LOCK: KeyboardKey; readonly SCROLL_LOCK: KeyboardKey; readonly NUM_LOCK: KeyboardKey; readonly PRINT_SCREEN: KeyboardKey; readonly PAUSE: KeyboardKey; readonly F1: KeyboardKey; readonly F2: KeyboardKey; readonly F3: KeyboardKey; readonly F4: KeyboardKey; readonly F5: KeyboardKey; readonly F6: KeyboardKey; readonly F7: KeyboardKey; readonly F8: KeyboardKey; readonly F9: KeyboardKey; readonly F10: KeyboardKey; readonly F11: KeyboardKey; readonly F12: KeyboardKey; readonly F13: KeyboardKey; readonly F14: KeyboardKey; readonly F15: KeyboardKey; readonly F16: KeyboardKey; readonly F17: KeyboardKey; readonly F18: KeyboardKey; readonly F19: KeyboardKey; readonly F20: KeyboardKey; readonly F21: KeyboardKey; readonly F22: KeyboardKey; readonly F23: KeyboardKey; readonly F24: KeyboardKey; readonly F25: KeyboardKey; readonly KP_0: KeyboardKey; readonly KP_1: KeyboardKey; readonly KP_2: KeyboardKey; readonly KP_3: KeyboardKey; readonly KP_4: KeyboardKey; readonly KP_5: KeyboardKey; readonly KP_6: KeyboardKey; readonly KP_7: KeyboardKey; readonly KP_8: KeyboardKey; readonly KP_9: KeyboardKey; readonly KP_DECIMAL: KeyboardKey; readonly KP_DIVIDE: KeyboardKey; readonly KP_MULTIPLY: KeyboardKey; readonly KP_SUBTRACT: KeyboardKey; readonly KP_ADD: KeyboardKey; readonly KP_ENTER: KeyboardKey; readonly KP_EQUAL: KeyboardKey; readonly LEFT_SHIFT: KeyboardKey; readonly LEFT_CONTROL: KeyboardKey; readonly LEFT_ALT: KeyboardKey; readonly LEFT_SUPER: KeyboardKey; readonly RIGHT_SHIFT: KeyboardKey; readonly RIGHT_CONTROL: KeyboardKey; readonly RIGHT_ALT: KeyboardKey; readonly RIGHT_SUPER: KeyboardKey; readonly MENU: KeyboardKey; };
 
 // type Layer3dTonemap
-export type Layer3dTonemap = raw.wgf_layer3d_tonemap_t;
+export type Layer3dTonemap = 0 | 1 | 2;
 export declare const Layer3dTonemap: { readonly NONE: Layer3dTonemap; readonly NEUTRAL: Layer3dTonemap; readonly ACES: Layer3dTonemap; };
 
 // type LightShadowFilter
-export type LightShadowFilter = raw.wgf_light_shadow_filter_t;
+export type LightShadowFilter = 0 | 1 | 2;
 export declare const LightShadowFilter: { readonly HARD: LightShadowFilter; readonly SOFT: LightShadowFilter; readonly SOFTER: LightShadowFilter; };
 
 // type LightType
-export type LightType = raw.wgf_light_type_t;
+export type LightType = 0 | 1 | 2;
 export declare const LightType: { readonly DIRECTIONAL: LightType; readonly POINT: LightType; readonly SPOT: LightType; };
 
 // type LogLevel
-export type LogLevel = raw.wgf_log_level_t;
+export type LogLevel = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const LogLevel: { readonly TRACE: LogLevel; readonly DEBUG: LogLevel; readonly INFO: LogLevel; readonly WARN: LogLevel; readonly ERROR: LogLevel; readonly FATAL: LogLevel; };
 
 // type MaterialShading
-export type MaterialShading = raw.wgf_material_shading_t;
+export type MaterialShading = 0 | 1 | 2;
 export declare const MaterialShading: { readonly PBR: MaterialShading; readonly UNLIT: MaterialShading; readonly CUSTOM: MaterialShading; };
 
 // type MouseButton
-export type MouseButton = raw.wgf_mouse_button_t;
+export type MouseButton = 0 | 1 | 2;
 export declare const MouseButton: { readonly LEFT: MouseButton; readonly RIGHT: MouseButton; readonly MIDDLE: MouseButton; };
 
 // type MouseCursor
-export type MouseCursor = raw.wgf_mouse_cursor_t;
+export type MouseCursor = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 export declare const MouseCursor: { readonly DEFAULT: MouseCursor; readonly ARROW: MouseCursor; readonly IBEAM: MouseCursor; readonly CROSSHAIR: MouseCursor; readonly HAND: MouseCursor; readonly RESIZE_EW: MouseCursor; readonly RESIZE_NS: MouseCursor; readonly RESIZE_NWSE: MouseCursor; readonly RESIZE_NESW: MouseCursor; readonly RESIZE_ALL: MouseCursor; readonly NOT_ALLOWED: MouseCursor; };
 
 // type PlayState
-export type PlayState = raw.wgf_play_state_t;
+export type PlayState = 0 | 1 | 2 | 3;
 export declare const PlayState: { readonly STOPPED: PlayState; readonly PLAYING: PlayState; readonly PAUSED: PlayState; readonly COMPLETE: PlayState; };
 
 // type PresentationMode
-export type PresentationMode = raw.wgf_presentation_mode_t;
+export type PresentationMode = 0 | 1 | 2 | 3 | 4 | 5;
 export declare const PresentationMode: { readonly NONE: PresentationMode; readonly STRETCH: PresentationMode; readonly FIT: PresentationMode; readonly FILL: PresentationMode; readonly EXPAND: PresentationMode; readonly INTEGER: PresentationMode; };
 
 // type ResourceStatus
-export type ResourceStatus = raw.wgf_resource_status_t;
+export type ResourceStatus = 0 | 1 | 2 | 3;
 export declare const ResourceStatus: { readonly NONE: ResourceStatus; readonly PENDING: ResourceStatus; readonly READY: ResourceStatus; readonly FAILED: ResourceStatus; };
 
 // type ShadowShape
-export type ShadowShape = raw.wgf_shadow_shape_t;
+export type ShadowShape = 0 | 1;
 export declare const ShadowShape: { readonly MESH: ShadowShape; readonly BLOB: ShadowShape; };
 
 // type Shape2dKind
-export type Shape2dKind = raw.wgf_shape2d_kind_t;
+export type Shape2dKind = 0 | 1 | 2 | 3 | 4;
 export declare const Shape2dKind: { readonly NONE: Shape2dKind; readonly RECTANGLE: Shape2dKind; readonly CIRCLE: Shape2dKind; readonly LINE: Shape2dKind; readonly POLYGON: Shape2dKind; };
 
 // type Shape3dKind
-export type Shape3dKind = raw.wgf_shape3d_kind_t;
+export type Shape3dKind = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export declare const Shape3dKind: { readonly NONE: Shape3dKind; readonly CUBE: Shape3dKind; readonly SPHERE: Shape3dKind; readonly RECTANGLE: Shape3dKind; readonly CIRCLE: Shape3dKind; readonly LINE: Shape3dKind; readonly LINE_STRIP: Shape3dKind; };
 
 // type SheetDirection
-export type SheetDirection = raw.wgf_sheet_direction_t;
+export type SheetDirection = 0 | 1 | 2 | 3;
 export declare const SheetDirection: { readonly FORWARD: SheetDirection; readonly BACKWARD: SheetDirection; readonly PING_PONG: SheetDirection; readonly PING_PONG_BACKWARD: SheetDirection; };
 
 // type SplineKind
-export type SplineKind = raw.wgf_spline_kind_t;
+export type SplineKind = 0 | 1 | 2 | 3 | 4;
 export declare const SplineKind: { readonly LINEAR: SplineKind; readonly BASIS: SplineKind; readonly CATMULL_ROM: SplineKind; readonly BEZIER_QUADRATIC: SplineKind; readonly BEZIER_CUBIC: SplineKind; };
 
 // type SpriteFacing
-export type SpriteFacing = raw.wgf_sprite_facing_t;
+export type SpriteFacing = 0 | 1 | 2 | 3;
 export declare const SpriteFacing: { readonly CAMERA: SpriteFacing; readonly CAMERA_FIXED_Y: SpriteFacing; readonly Y_UP: SpriteFacing; readonly FREE: SpriteFacing; };
 
 // type TextHalign
-export type TextHalign = raw.wgf_text_halign_t;
+export type TextHalign = 0 | 1 | 2;
 export declare const TextHalign: { readonly LEFT: TextHalign; readonly CENTER: TextHalign; readonly RIGHT: TextHalign; };
 
 // type TextValign
-export type TextValign = raw.wgf_text_valign_t;
+export type TextValign = 0 | 1 | 2;
 export declare const TextValign: { readonly TOP: TextValign; readonly MIDDLE: TextValign; readonly BOTTOM: TextValign; };
 
 // type TextureFilter
-export type TextureFilter = raw.wgf_texture_filter_t;
+export type TextureFilter = 0 | 1 | 2;
 export declare const TextureFilter: { readonly LINEAR: TextureFilter; readonly NEAREST: TextureFilter; readonly LINEAR_NO_MIPMAPS: TextureFilter; };
 
 // type TextureReadStatus
-export type TextureReadStatus = raw.wgf_texture_read_status_t;
+export type TextureReadStatus = 0 | 1 | 2 | 3;
 export declare const TextureReadStatus: { readonly NONE: TextureReadStatus; readonly PENDING: TextureReadStatus; readonly DONE: TextureReadStatus; readonly FAILED: TextureReadStatus; };
 
 // type TextureWrap
-export type TextureWrap = raw.wgf_texture_wrap_t;
+export type TextureWrap = 0 | 1 | 2;
 export declare const TextureWrap: { readonly REPEAT: TextureWrap; readonly CLAMP: TextureWrap; readonly MIRROR: TextureWrap; };
 
 // type TilemapFlip
-export type TilemapFlip = raw.wgf_tilemap_flip_t;
+export type TilemapFlip = 0 | 1 | 2 | 4;
 export declare const TilemapFlip: { readonly NONE: TilemapFlip; readonly X: TilemapFlip; readonly Y: TilemapFlip; readonly DIAGONAL: TilemapFlip; };
 
 // type TilemapLayerKind
-export type TilemapLayerKind = raw.wgf_tilemap_layer_kind_t;
+export type TilemapLayerKind = 0 | 1 | 2 | 3;
 export declare const TilemapLayerKind: { readonly NONE: TilemapLayerKind; readonly TILES: TilemapLayerKind; readonly OBJECTS: TilemapLayerKind; readonly IMAGE: TilemapLayerKind; };
 
 // type TilemapOrientation
-export type TilemapOrientation = raw.wgf_tilemap_orientation_t;
+export type TilemapOrientation = 0 | 1 | 2 | 3 | 4;
 export declare const TilemapOrientation: { readonly NONE: TilemapOrientation; readonly ORTHOGONAL: TilemapOrientation; readonly ISOMETRIC: TilemapOrientation; readonly STAGGERED: TilemapOrientation; readonly HEXAGONAL: TilemapOrientation; };
 
 // type TilemapPropertyType
-export type TilemapPropertyType = raw.wgf_tilemap_property_type_t;
+export type TilemapPropertyType = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export declare const TilemapPropertyType: { readonly NONE: TilemapPropertyType; readonly STRING: TilemapPropertyType; readonly INT: TilemapPropertyType; readonly FLOAT: TilemapPropertyType; readonly BOOL: TilemapPropertyType; readonly COLOR: TilemapPropertyType; readonly FILE: TilemapPropertyType; readonly OBJECT: TilemapPropertyType; readonly CLASS: TilemapPropertyType; };
 
 // type TilemapShape
-export type TilemapShape = raw.wgf_tilemap_shape_t;
+export type TilemapShape = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export declare const TilemapShape: { readonly NONE: TilemapShape; readonly RECTANGLE: TilemapShape; readonly POINT: TilemapShape; readonly ELLIPSE: TilemapShape; readonly POLYGON: TilemapShape; readonly POLYLINE: TilemapShape; readonly TILE: TilemapShape; readonly TEXT: TilemapShape; };
 
 // type TilemapTerrainKind
-export type TilemapTerrainKind = raw.wgf_tilemap_terrain_kind_t;
+export type TilemapTerrainKind = 0 | 1 | 2 | 3;
 export declare const TilemapTerrainKind: { readonly NONE: TilemapTerrainKind; readonly CORNER: TilemapTerrainKind; readonly EDGE: TilemapTerrainKind; readonly MIXED: TilemapTerrainKind; };
 
 // type TiltStatus
-export type TiltStatus = raw.wgf_tilt_status_t;
+export type TiltStatus = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export declare const TiltStatus: { readonly OFF: TiltStatus; readonly WAITING_FOR_TAP: TiltStatus; readonly STARTING: TiltStatus; readonly ON: TiltStatus; readonly REFUSED: TiltStatus; readonly UNAVAILABLE: TiltStatus; readonly NEEDS_HTTPS: TiltStatus; };
 
 // type Transition
-export type Transition = raw.wgf_transition_t;
+export type Transition = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 export declare const Transition: { readonly NONE: Transition; readonly FADE: Transition; readonly SLIDE_LEFT: Transition; readonly SLIDE_RIGHT: Transition; readonly SLIDE_UP: Transition; readonly SLIDE_DOWN: Transition; readonly WIPE: Transition; readonly IRIS: Transition; };
 
 // type UiAlign
-export type UiAlign = raw.wgf_ui_align_t;
+export type UiAlign = 0 | 1 | 2;
 export declare const UiAlign: { readonly START: UiAlign; readonly CENTER: UiAlign; readonly END: UiAlign; };
 
 // type UiColor
-export type UiColor = raw.wgf_ui_color_t;
+export type UiColor = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14;
 export declare const UiColor: { readonly TEXT: UiColor; readonly PANEL: UiColor; readonly BUTTON: UiColor; readonly BUTTON_HOVERED: UiColor; readonly BUTTON_PRESSED: UiColor; readonly BUTTON_TEXT: UiColor; readonly FOCUS: UiColor; readonly BAR: UiColor; readonly BAR_FILL: UiColor; readonly SEPARATOR: UiColor; readonly HANDLE: UiColor; readonly POPUP: UiColor; readonly DIM: UiColor; readonly INVALID: UiColor; readonly SELECTION: UiColor; };
 
 // type UiDirection
-export type UiDirection = raw.wgf_ui_direction_t;
+export type UiDirection = 0 | 1;
 export declare const UiDirection: { readonly COLUMN: UiDirection; readonly ROW: UiDirection; };
 
 // type UiFill
-export type UiFill = raw.wgf_ui_fill_t;
+export type UiFill = 0 | 1;
 export declare const UiFill: { readonly STRETCHED: UiFill; readonly CLIPPED: UiFill; };
 
 // type UiFrom
-export type UiFrom = raw.wgf_ui_from_t;
+export type UiFrom = 0 | 1 | 2 | 3;
 export declare const UiFrom: { readonly LEFT: UiFrom; readonly RIGHT: UiFrom; readonly TOP: UiFrom; readonly BOTTOM: UiFrom; };
 
 // type UiPart
-export type UiPart = raw.wgf_ui_part_t;
+export type UiPart = 0 | 1 | 2 | 3 | 4;
 export declare const UiPart: { readonly BASE: UiPart; readonly FILL: UiPart; readonly HANDLE: UiPart; readonly EDGE: UiPart; readonly ITEM: UiPart; };
 
 // type UiPatch
-export type UiPatch = raw.wgf_ui_patch_t;
+export type UiPatch = 0 | 1 | 2;
 export declare const UiPatch: { readonly STRETCHED: UiPatch; readonly TILED: UiPatch; readonly TILED_FIT: UiPatch; };
 
 // type UiSizing
-export type UiSizing = raw.wgf_ui_sizing_t;
+export type UiSizing = 0 | 1 | 2 | 3;
 export declare const UiSizing: { readonly FIT: UiSizing; readonly GROW: UiSizing; readonly FIXED: UiSizing; readonly PERCENT: UiSizing; };
 
 // type UiState
-export type UiState = raw.wgf_ui_state_t;
+export type UiState = 0 | 1 | 2 | 3;
 export declare const UiState: { readonly NORMAL: UiState; readonly HOVERED: UiState; readonly PRESSED: UiState; readonly DISABLED: UiState; };
 
 // type UiValue
-export type UiValue = raw.wgf_ui_value_t;
+export type UiValue = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16;
 export declare const UiValue: { readonly TEXT_SIZE: UiValue; readonly PADDING: UiValue; readonly GAP: UiValue; readonly CORNER_RADIUS: UiValue; readonly BUTTON_PADDING: UiValue; readonly BUTTON_WIDTH: UiValue; readonly FOCUS_WIDTH: UiValue; readonly BAR_WIDTH: UiValue; readonly BAR_HEIGHT: UiValue; readonly CHECK_SIZE: UiValue; readonly SLIDER_WIDTH: UiValue; readonly SLIDER_HEIGHT: UiValue; readonly HANDLE_SIZE: UiValue; readonly LINE_WIDTH: UiValue; readonly TILE_SIZE: UiValue; readonly SCROLL_BAR: UiValue; readonly SCROLL_BAR_ALWAYS: UiValue; };
 
 // type UiWidget
-export type UiWidget = raw.wgf_ui_widget_t;
+export type UiWidget = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
 export declare const UiWidget: { readonly PANEL: UiWidget; readonly BUTTON: UiWidget; readonly TOGGLE: UiWidget; readonly CHECKBOX: UiWidget; readonly SLIDER: UiWidget; readonly PROGRESS: UiWidget; readonly GROUP: UiWidget; readonly TAB: UiWidget; readonly COMBO: UiWidget; readonly NUMBER: UiWidget; readonly TILE: UiWidget; readonly SCROLL: UiWidget; readonly LIST: UiWidget; readonly DROPDOWN: UiWidget; readonly POPUP: UiWidget; readonly TEXT: UiWidget; };
 
 // type VehicleDrive
-export type VehicleDrive = raw.wgf_vehicle_drive_t;
+export type VehicleDrive = 0 | 1 | 2;
 export declare const VehicleDrive: { readonly FRONT: VehicleDrive; readonly REAR: VehicleDrive; readonly ALL: VehicleDrive; };
 
 // type WindowFlag
-export type WindowFlag = raw.wgf_window_flag_t;
+export type WindowFlag = 0 | 1 | 2 | 4 | 8;
 export declare const WindowFlag: { readonly NONE: WindowFlag; readonly TRANSPARENT: WindowFlag; readonly MSAA: WindowFlag; readonly VSYNC_OFF: WindowFlag; readonly LOW_DPI: WindowFlag; };
 
 // type WindowOrientation
-export type WindowOrientation = raw.wgf_window_orientation_t;
+export type WindowOrientation = 0 | 1 | 2;
 export declare const WindowOrientation: { readonly ANY: WindowOrientation; readonly LANDSCAPE: WindowOrientation; readonly PORTRAIT: WindowOrientation; };
 
 // type WindowOs
-export type WindowOs = raw.wgf_window_os_t;
+export type WindowOs = 0 | 1 | 2 | 3 | 5 | 6;
 export declare const WindowOs: { readonly OTHER: WindowOs; readonly LINUX: WindowOs; readonly WINDOWS: WindowOs; readonly MACOS: WindowOs; readonly ANDROID: WindowOs; readonly IOS: WindowOs; };
 
 // type WorldEvent
-export type WorldEvent = raw.wgf_world_event_t;
+export type WorldEvent = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 export declare const WorldEvent: { readonly NONE: WorldEvent; readonly CREATED: WorldEvent; readonly DESTROYED: WorldEvent; readonly TRIGGER_ENTER: WorldEvent; readonly TRIGGER_EXIT: WorldEvent; readonly CONTACT_BEGIN: WorldEvent; readonly CONTACT_END: WorldEvent; readonly SCENE_ENTER: WorldEvent; readonly SCENE_EXIT: WorldEvent; readonly JOINT_BREAK: WorldEvent; };

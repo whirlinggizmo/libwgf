@@ -82,8 +82,7 @@ class DocText:
         for f in b.api.functions.values():
             if f.exported or f.name in SKIPPED:
                 self.words[f.name] = b.typed_name(f.name)
-        for cname, (typ, _) in ((c, (t, None)) for c, t in b.kinds.items()):
-            self.words[cname] = typ
+        self.words.update(b.kinds)
         self.words.update({c: t for t, (c, _) in typed.enums.items()})
         self.words.update(MATH_TYPES)
         for typ, (_, values) in typed.enums.items():
@@ -354,7 +353,7 @@ class Typed:
         js, dts = [], [f'\n// type {typed}\n']
         merged = self.enums.get(typed)
         if merged and not cls:
-            dts.append(f'export type {typed} = raw.{merged[0]};\n')
+            dts.append(f'export type {typed} = {self.union(typed)};\n')
         dts.append(jsdoc(self.text.named(self.class_docs.get(typed, ''))))
         what = (''.join(' ' + c.lower() if c.isupper() and i else c.lower() for i, c in enumerate(typed))
                 if typed != 'Handle' else 'handle\'s')  # AssetTask an asset task
@@ -443,6 +442,10 @@ class Typed:
             js += [f'actorKinds[{value}] = {typed};' for value, view in self.actor_kinds.items() if view == typed]
         return '\n'.join(js) + '\n', ''.join(dts)
 
+    def union(self, typed):
+        """An enum's type: the union of its values' numbers, as the raw one's is, declared here."""
+        return ' | '.join(dict.fromkeys(str(v) for _, v, _ in self.enums[typed][1]))
+
     def ctype(self, typed):
         return next(c for c, t in self.kinds.items() if t == typed)
 
@@ -470,7 +473,7 @@ class Typed:
                 continue
             js.append(f'{SECTION}enum {typed}\nexport const {typed} = Object.freeze({{ '
                       + ', '.join(f'{short}: {v}' for short, v, _ in values) + ' });\n')
-            dts.append(f'\n// type {typed}\nexport type {typed} = raw.{cname};\n'
+            dts.append(f'\n// type {typed}\nexport type {typed} = {self.union(typed)};\n'
                        f'export declare const {typed}: {{ ' + ' '.join(f'readonly {short}: {typed};' for short, _, _ in values)
                        + ' };\n')
         return {BINDING / f'{TYPED}.js': ''.join(js), BINDING / f'{TYPED}.d.ts': ''.join(dts)}
