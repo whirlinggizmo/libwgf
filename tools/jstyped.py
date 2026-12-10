@@ -369,7 +369,7 @@ class Typed:
                    'return Type ? Type.from(handle) : wrap(handle, Handle); }']
             dts += ['export declare class Handle {\n', '    protected constructor(handle: number);\n',
                     '    /** The handle: the number the raw binding (wgf.js) accepts, and a bulk call\'s array holds. */\n',
-                    '    readonly handle: raw.wgf_handle_t;\n',
+                    '    readonly handle: AnyHandle;\n',
                     '    /** The handle\'s number as text, so an object in a string (a key) is its handle\'s. */\n',
                     '    toString(): string;\n',
                     '    /** Returns the object of `handle`, of any kind, made as its kind\'s class (wgf_handle_get_kind_name); '
@@ -386,7 +386,7 @@ class Typed:
             made = (' made as its kind\'s class (a sprite a Sprite, by wgf_actor_get_kind),' if typed == 'Actor' else '')
             dts += [f'export declare class {typed} extends Handle {{\n',
                     f'    /** The {what}\'s handle: the number the raw binding (wgf.js) accepts, and a bulk call\'s array holds. */\n',
-                    f'    readonly handle: raw.{self.ctype(typed)};\n',
+                    f'    readonly handle: {typed}Handle;\n',
                     f'    /** Returns the object of {article} {what} `handle`,{made} or null for 0. The same handle is always the same object. */\n',
                     f'    static from(handle: number): {typed} | null;\n']
         elif role == 'view':
@@ -397,7 +397,7 @@ class Typed:
                    '    constructor(actor) { this.actor = actor; this.handle = actor.handle; }']
             dts += [f'export declare class {typed} {{\n', '    private constructor();\n',
                     '    /** The actor this is of. */\n    readonly actor: Actor;\n',
-                    '    /** The actor\'s handle. */\n    readonly handle: raw.wgf_actor_t;\n']
+                    '    /** The actor\'s handle. */\n    readonly handle: ActorHandle;\n']
         else:
             js += [f'{SECTION}namespace {typed}', f'export const {typed} = Object.freeze({{']
             dts.append(f'export declare const {typed}: {{\n')
@@ -442,6 +442,18 @@ class Typed:
             js += [f'actorKinds[{value}] = {typed};' for value, view in self.actor_kinds.items() if view == typed]
         return '\n'.join(js) + '\n', ''.join(dts)
 
+    def handle_types(self):
+        """Each kind's handle's type, declared once at the file's head: the raw binding's branded
+        number under the layer's name (TextureHandle), so a type's own page doesn't name the raw one."""
+        out = ['/** A handle\'s number: of one kind (TextureHandle), what wgf.js\'s calls accept for that kind; '
+               'AnyHandle of any. */\n', 'export type AnyHandle = raw.wgf_handle_t;\n']
+        out += [f'export type {typed}Handle = raw.{self.ctype(typed)};\n'
+                for typed in sorted(self.kind_types - {'Handle'})]
+        clash = sorted(f'{t}Handle' for t in self.kind_types if f'{t}Handle' in set(self.order()) | set(self.enums))
+        if clash or 'AnyHandle' in set(self.order()) | set(self.enums):
+            raise MapError(f'a handle\'s type has a type\'s name: {", ".join(clash) or "AnyHandle"}')
+        return ''.join(out)
+
     def union(self, typed):
         """An enum's type: the union of its values' numbers, as the raw one's is, declared here."""
         return ' | '.join(dict.fromkeys(str(v) for _, v, _ in self.enums[typed][1]))
@@ -459,7 +471,8 @@ class Typed:
                '/** Returns how many handles\' objects the layer holds: for a test of its sweep. */\n'
                'export declare function getHeldObjectCount(): number;\n'
                '/** What an actor kind\'s class extends: Actor, without its statics (a kind\'s create is its own). */\n'
-               'declare const ActorKindBase: abstract new (handle: never) => Actor;\n' + MATH_DECLARED]
+               'declare const ActorKindBase: abstract new (handle: never) => Actor;\n' + MATH_DECLARED
+               + self.handle_types()]
         for typed in self.order():
             section_js, section_dts = self.section(typed)
             js.append(section_js)

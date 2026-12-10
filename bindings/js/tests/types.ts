@@ -2,7 +2,7 @@
 // check_js_binding.py): what an application should be able to write compiles, and each line
 // marked as an expected error is a mistake the types must catch. Checked, never run.
 import * as wgf from '../wgf.js';
-import { Actor, ActorDestroy, App, Vec3, Behavior, Color, Draw, Handle, Log, Prefab, Resource, Rng, SceneFile, Texture, Sprite, World, Presentation,
+import { Actor, ActorDestroy, ActorHandle, App, Vec3, Behavior, Color, Draw, Handle, Log, Prefab, Resource, Rng, SceneFile, Texture, Sprite, World, Presentation,
     KeyboardKey, Keyboard, getHeldObjectCount } from '../wgf-typed.js';
 
 export function frame(): void {
@@ -70,6 +70,8 @@ export function typed(): void {
     const tinted: boolean = sprite.setTint(Color.RED);
     const alive: boolean = sprite.isAlive();
     const number: wgf.wgf_actor_t = sprite.handle;
+    const named: ActorHandle = sprite.handle;  // the layer's name for the same type
+    void named;
     const again: Actor | null = Actor.from(number);
     const anyKind: Handle | null = Handle.from(number);
     const asSprite: Sprite | null = again instanceof Sprite ? again : null;

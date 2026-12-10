@@ -14,6 +14,32 @@ export interface Vec3 { x: number; y: number; z: number; }
 export interface Vec4 { x: number; y: number; z: number; w: number; }
 /** A color: 8-bit RGBA packed in a number, 0xRRGGBBAA (0xFF0000FF opaque red, 0 transparent black). */
 export type Color = number;
+/** A handle's number: of one kind (TextureHandle), what wgf.js's calls accept for that kind; AnyHandle of any. */
+export type AnyHandle = raw.wgf_handle_t;
+export type ActorHandle = raw.wgf_actor_t;
+export type AssetTaskHandle = raw.wgf_asset_task_t;
+export type BusHandle = raw.wgf_bus_t;
+export type CubemapHandle = raw.wgf_cubemap_t;
+export type DocumentHandle = raw.wgf_document_t;
+export type ElementHandle = raw.wgf_element_t;
+export type EnvironmentHandle = raw.wgf_environment_t;
+export type FontHandle = raw.wgf_font_t;
+export type FsTaskHandle = raw.wgf_fs_task_t;
+export type ImageHandle = raw.wgf_image_t;
+export type MaterialHandle = raw.wgf_material_t;
+export type MeshHandle = raw.wgf_mesh_t;
+export type PrefabHandle = raw.wgf_prefab_t;
+export type RngHandle = raw.wgf_rng_t;
+export type SceneFileHandle = raw.wgf_scene_file_t;
+export type ShaderHandle = raw.wgf_shader_t;
+export type SheetHandle = raw.wgf_sheet_t;
+export type SoundHandle = raw.wgf_sound_t;
+export type TextBufferHandle = raw.wgf_text_buffer_t;
+export type TextureHandle = raw.wgf_texture_t;
+export type TextureReadHandle = raw.wgf_texture_read_t;
+export type TilemapHandle = raw.wgf_tilemap_t;
+export type TweenHandle = raw.wgf_tween_t;
+export type VoiceHandle = raw.wgf_voice_t;
 
 // type Handle
 /**
@@ -29,7 +55,7 @@ export type Color = number;
 export declare class Handle {
     protected constructor(handle: number);
     /** The handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_handle_t;
+    readonly handle: AnyHandle;
     /** The handle's number as text, so an object in a string (a key) is its handle's. */
     toString(): string;
     /** Returns the object of `handle`, of any kind, made as its kind's class (wgf_handle_get_kind_name); null for 0. The same handle is always the same object. */
@@ -107,7 +133,7 @@ export declare class Handle {
  */
 export declare class Actor extends Handle {
     /** The actor's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /** Returns the object of an actor `handle`, made as its kind's class (a sprite a Sprite, by wgf_actor_get_kind), or null for 0. The same handle is always the same object. */
     static from(handle: number): Actor | null;
     /**
@@ -652,7 +678,7 @@ export declare class Arcade2d {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the box's width and height (default: 1 by 1). The setter also returns false
      * for a size below 0, or one that isn't finite.
@@ -851,7 +877,7 @@ export declare class Arcade3d {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the box's width, height, and depth, along x, y, and z (default: 1 by 1 by 1).
      * The setter also returns false for a size below 0, or one that isn't finite.
@@ -998,7 +1024,7 @@ export declare class Arcade3d {
  */
 export declare class AssetTask extends Handle {
     /** The asset task's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_asset_task_t;
+    readonly handle: AssetTaskHandle;
     /** Returns the object of an asset task `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): AssetTask | null;
     /**
@@ -1067,7 +1093,7 @@ export declare class BehaviorComponent {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets a parameter, as text.
      *
@@ -1149,7 +1175,7 @@ export declare class Body2d {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * A body (Component.BODY2D, Actor): an actor in the 2D physics world
      * (Physics2d), as a rigid shape, or a character (see Body2d.isGrounded).
@@ -1508,7 +1534,7 @@ export declare class Body3d {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * A body (Component.BODY3D, Actor): an actor in the physics world
      * (Physics3d), as a rigid shape.
@@ -1790,7 +1816,7 @@ export declare class Bounds {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the rectangle. getRect returns it as x, y, width, height. The setter also
      * returns false for a width or height below 0.
@@ -1861,7 +1887,7 @@ export declare class Bounds {
  */
 export declare class Bus extends Handle {
     /** The bus's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_bus_t;
+    readonly handle: BusHandle;
     /** Returns the object of a bus `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Bus | null;
     /**
@@ -1998,7 +2024,7 @@ export declare class Collider {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets the shape to a circle of `radius`, or gets a circle's radius. The setter also returns
      * false for a radius below 0. getRadius returns 0 for another shape.
@@ -2206,7 +2232,7 @@ export declare class Collider {
  */
 export declare class Cubemap extends Handle {
     /** The cubemap's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_cubemap_t;
+    readonly handle: CubemapHandle;
     /** Returns the object of a cubemap `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Cubemap | null;
     /**
@@ -2347,7 +2373,7 @@ export declare class Cubemap extends Handle {
  */
 export declare class Document extends Handle {
     /** The document's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_document_t;
+    readonly handle: DocumentHandle;
     /** Returns the object of a document `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Document | null;
     /**
@@ -2426,7 +2452,7 @@ export declare class Document extends Handle {
  */
 export declare class Element extends Handle {
     /** The element's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_element_t;
+    readonly handle: ElementHandle;
     /** Returns the object of an element `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Element | null;
     /**
@@ -2618,7 +2644,7 @@ export declare class Element extends Handle {
  */
 export declare class Environment extends Handle {
     /** The environment's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_environment_t;
+    readonly handle: EnvironmentHandle;
     /** Returns the object of an environment `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Environment | null;
     /**
@@ -2665,7 +2691,7 @@ export declare class Fly {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the mode the camera is flown in (default: NONE).
      *
@@ -2790,7 +2816,7 @@ export declare class Follow {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the actor the camera follows.
      *
@@ -2914,7 +2940,7 @@ export declare class Follow {
  */
 export declare class Font extends Handle {
     /** The font's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_font_t;
+    readonly handle: FontHandle;
     /** Returns the object of a font `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Font | null;
     /**
@@ -3020,7 +3046,7 @@ export declare class Font extends Handle {
  */
 export declare class FsTask extends Handle {
     /** The fs task's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_fs_task_t;
+    readonly handle: FsTaskHandle;
     /** Returns the object of a fs task `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): FsTask | null;
     /**
@@ -3092,7 +3118,7 @@ export declare class FsTask extends Handle {
  */
 export declare class Image extends Handle {
     /** The image's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_image_t;
+    readonly handle: ImageHandle;
     /** Returns the object of an image `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Image | null;
     /**
@@ -3223,7 +3249,7 @@ export declare class Joint2d {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * A joint (Component.JOINT2D, Actor): an actor's body (Body2d) held to its
      * target's body, or to the world, on Box2D.
@@ -3450,7 +3476,7 @@ export declare class Lifetime {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets the seconds left, from now. Returns false for an actor without a lifetime, or a time
      * below 0 or not finite.
@@ -3535,7 +3561,7 @@ export declare class Lifetime {
  */
 export declare class Material extends Handle {
     /** The material's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_material_t;
+    readonly handle: MaterialHandle;
     /** Returns the object of a material `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Material | null;
     /**
@@ -3779,7 +3805,7 @@ export declare class Material extends Handle {
  */
 export declare class Mesh extends Handle {
     /** The mesh's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_mesh_t;
+    readonly handle: MeshHandle;
     /** Returns the object of a mesh `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Mesh | null;
     static createPlane(width: number, length: number, subdivisions: number): Mesh | null;
@@ -4061,7 +4087,7 @@ export declare class Motion {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the velocity, in units a second, in the actor's parent's space.
      */
@@ -4140,7 +4166,7 @@ export declare class Pointer {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets whether the pointer picks a layer (default: not picked).
      *
@@ -4195,7 +4221,7 @@ export declare class Pointer {
  */
 export declare class Prefab extends Handle {
     /** The prefab's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_prefab_t;
+    readonly handle: PrefabHandle;
     /** Returns the object of a prefab `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Prefab | null;
     /**
@@ -4242,7 +4268,7 @@ export declare class Prefab extends Handle {
  */
 export declare class Rng extends Handle {
     /** The rng's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_rng_t;
+    readonly handle: RngHandle;
     /** Returns the object of a rng `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Rng | null;
     /**
@@ -4339,7 +4365,7 @@ export declare class Scene {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Creates a scene: an actor at the top of its own tree, off the stack and switched off.
      * Returns null when there isn't room for another actor.
@@ -4522,7 +4548,7 @@ export declare class Scene {
  */
 export declare class SceneFile extends Handle {
     /** The scene file's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_scene_file_t;
+    readonly handle: SceneFileHandle;
     /** Returns the object of a scene file `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): SceneFile | null;
     /**
@@ -4652,7 +4678,7 @@ export declare class SceneFile extends Handle {
  */
 export declare class Shader extends Handle {
     /** The shader's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_shader_t;
+    readonly handle: ShaderHandle;
     /** Returns the object of a shader `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Shader | null;
     /**
@@ -4710,7 +4736,7 @@ export declare class Shader extends Handle {
  */
 export declare class Sheet extends Handle {
     /** The sheet's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_sheet_t;
+    readonly handle: SheetHandle;
     /** Returns the object of a sheet `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Sheet | null;
     /**
@@ -4850,7 +4876,7 @@ export declare class Sheet extends Handle {
  */
 export declare class Sound extends Handle {
     /** The sound's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_sound_t;
+    readonly handle: SoundHandle;
     /** Returns the object of a sound `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Sound | null;
     /**
@@ -5034,7 +5060,7 @@ export declare class Sound extends Handle {
  */
 export declare class TextBuffer extends Handle {
     /** The text buffer's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_text_buffer_t;
+    readonly handle: TextBufferHandle;
     /** Returns the object of a text buffer `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): TextBuffer | null;
     /**
@@ -5104,7 +5130,7 @@ export declare class TextBuffer extends Handle {
  */
 export declare class Texture extends Handle {
     /** The texture's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_texture_t;
+    readonly handle: TextureHandle;
     /** Returns the object of a texture `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Texture | null;
     /**
@@ -5290,7 +5316,7 @@ export declare class Texture extends Handle {
  */
 export declare class TextureRead extends Handle {
     /** The texture read's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_texture_read_t;
+    readonly handle: TextureReadHandle;
     /** Returns the object of a texture read `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): TextureRead | null;
     /**
@@ -5401,7 +5427,7 @@ export declare class TextureRead extends Handle {
  */
 export declare class Tilemap extends Handle {
     /** The tilemap's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_tilemap_t;
+    readonly handle: TilemapHandle;
     /** Returns the object of a tilemap `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Tilemap | null;
     /**
@@ -5870,7 +5896,7 @@ export declare class Tilemap extends Handle {
  */
 export declare class Tween extends Handle {
     /** The tween's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_tween_t;
+    readonly handle: TweenHandle;
     /** Returns the object of a tween `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Tween | null;
     /**
@@ -6002,7 +6028,7 @@ export declare class Vehicle {
     /** The actor this is of. */
     readonly actor: Actor;
     /** The actor's handle. */
-    readonly handle: raw.wgf_actor_t;
+    readonly handle: ActorHandle;
     /**
      * Sets or gets the vehicle's wheels: 2 to 8 actors under it, in left and right pairs, front
      * first. The setter returns false for an odd count, more than 8, or a wheel that isn't an
@@ -6244,7 +6270,7 @@ export declare class Vehicle {
  */
 export declare class Voice extends Handle {
     /** The voice's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
-    readonly handle: raw.wgf_voice_t;
+    readonly handle: VoiceHandle;
     /** Returns the object of a voice `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): Voice | null;
     /**
