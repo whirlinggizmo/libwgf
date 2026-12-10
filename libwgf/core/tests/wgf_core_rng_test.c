@@ -31,8 +31,14 @@ int main(void)
     double sum = 0.0;
     float a[4], b[4];
 
-    wgf_core_priv_init();
-    expect(WGF_RNG_GLOBAL != 0 && wgf_handle_is_alive(WGF_RNG_GLOBAL), "the global generator, made as core starts");
+    {
+        /* before the library starts: made on first use, kept as it starts */
+        const wgf_rng_t early = wgf_rng_create(7), global = WGF_RNG_GLOBAL;
+        expect(early != 0 && global != 0 && wgf_rng_next_int(early, 1, 6) >= 1, "a generator before the start");
+        wgf_core_priv_init();
+        expect(WGF_RNG_GLOBAL == global && wgf_rng_destroy(early), "the same ones after it");
+    }
+    expect(WGF_RNG_GLOBAL != 0 && wgf_handle_is_alive(WGF_RNG_GLOBAL), "the global generator");
     expect(!wgf_rng_destroy(WGF_RNG_GLOBAL) && wgf_handle_is_alive(WGF_RNG_GLOBAL), "the global one isn't destroyed");
     expect(!wgf_rng_set_seed(0, 1) && wgf_rng_next_float(0) == 0.0f && !wgf_rng_destroy(0), "0 refused");
     wgf_rng_set_seed(WGF_RNG_GLOBAL, 42);

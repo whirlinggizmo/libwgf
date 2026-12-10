@@ -97,10 +97,12 @@ static int shuffle_of(pcg_t *g, int *values, int count)
     return count;
 }
 
+static bool ready(void);
+
 static pcg_t *rng_of_at(wgf_rng_t rng, const char *caller)
 {
     uint16_t index;
-    if (!gp.ready || !wgf_core_priv_handle_pool_resolve_at(&gp.pool, rng, &index, caller)) return NULL;
+    if (!ready() || !wgf_core_priv_handle_pool_resolve_at(&gp.pool, rng, &index, caller)) return NULL;
     return &gp.generators[index];
 }
 #define rng_of(rng) rng_of_at((rng), WGF_CORE_PRIV_CALLER)
@@ -109,7 +111,7 @@ static wgf_rng_t create_of(int seed)
 {
     wgf_rng_t rng;
     pcg_t *g;
-    if (!gp.ready) return 0;
+    if (!ready()) return 0;
     rng = wgf_core_priv_handle_pool_alloc(&gp.pool);
     g = rng_of(rng);
     if (g == NULL) return 0;
@@ -117,14 +119,24 @@ static wgf_rng_t create_of(int seed)
     return rng;
 }
 
-void wgf_core_priv_rng_init(void)
+/* The pool and the global generator, made on first use: a generator is created, and the global
+   one drawn from, before the library starts as after (a binding's module, a test's main). */
+static bool ready(void)
 {
-    /* the clock's fraction of a second, so two runs differ; an autopilot sets its own */
-    const double now = wgf_time_get_seconds();
-    if (gp.ready) return;
+    double now;
+    if (gp.ready) return true;
     gp.ready = wgf_core_priv_handle_pool_init(&gp.pool, WGF_CORE_PRIV_HANDLE_KIND_RNG, (void **)&gp.generators,
                                               sizeof(pcg_t), 16, RNG_MAX + 2);
+    if (!gp.ready) return false;
+    /* the clock's fraction of a second, so two runs differ; an autopilot sets its own */
+    now = wgf_time_get_seconds();
     gp.global = create_of((int)(uint32_t)((now - (double)(int64_t)now) * 4294967296.0) ^ (int)0x5eed5eed);
+    return true;
+}
+
+void wgf_core_priv_rng_init(void)
+{
+    (void)ready();
 }
 
 void wgf_core_priv_rng_shutdown(void)
@@ -146,7 +158,7 @@ bool wgf_rng_destroy(wgf_rng_t rng)
 
 wgf_rng_t wgf_rng_get_global(void)
 {
-    return gp.global;
+    return ready() ? gp.global : 0;
 }
 
 bool wgf_rng_set_seed(wgf_rng_t rng, int seed)
