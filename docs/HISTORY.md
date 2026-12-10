@@ -3472,3 +3472,7 @@ scriptc's request, as libwgf-haxe's abstracts read; Rob's decisions. The typed l
 ## A closed AudioContext's refusal caught (2026-12-10)
 
 Rob saw Wardens and Asteroids end with an uncaught `InvalidStateError: AudioContext is closed` on a phone (Chrome 158, Android 10), their autopilots passed. Audio's stop closes the page's AudioContext, and a `resume()` or `suspend()` still pending then (an unlocking tap's, the master's pause) is refused; nothing waited on it, so the refusal was the page's error. Each is caught now (`wgf_audio_voice_web.c`). The three games' playthroughs, flown in the phone's Chrome over adb, pass without it.
+
+## The games flown on a phone (2026-12-10)
+
+The AudioContext's refusal was found only on a phone: CI's browser didn't throw it. `tools/check_phone.py` flies every game's playthrough in a phone's Chrome over adb: the web export with the autopilot's runner kept, served here, its port reversed to the phone (`adb reverse`), and the page opened through Chrome's DevTools socket (`adb forward` to `chrome_devtools_remote`), given its playthrough before it loads. It fails on the autopilot's FAIL or on an exception the page doesn't catch, even after a PASS. It is verify's `phone` step, with `--web`; without one device ready over adb it is reported as skipped, not failed, since a phone isn't always connected (Rob's decision). Audio isn't heard in it: the page doesn't receive a tap, which Chrome requires before it plays.

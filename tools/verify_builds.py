@@ -50,6 +50,8 @@ and the web's checks:
                   again from the cache, and offline (tools/check_racer_stream.py)
   sizes           with --web: every example's (C, JS) and game export's web size against the
                   baseline, docs/benchmarks.json (tools/measure_sizes.py --check)
+  phone           with --web: every game's playthrough flown in a phone's Chrome over adb
+                  (tools/check_phone.py); reported skipped without one device ready
 With --windows HOST, also, on that Windows machine over ssh, the working tree as it is
 (tools/run_remote_windows.py, nothing left there):
   windows-msvc    windows-x64-msvc-debug-headless and -debug, then every example
@@ -150,7 +152,7 @@ MINGW = ['windows-x64-mingw-debug-headless', 'windows-x64-mingw-debug']
 ANDROID = ['android-arm64-debug-headless', 'android-arm64-debug', 'android-arm64-release']
 WEB = [web(headless=True), web(), web(debug=False)]
 # The checks after the presets: name -> (command, requires the web, what else it requires:
-# None, or (a tool on PATH, or a platform prefix such as 'linux', and why it's required)).
+# None, or (a tool on PATH, a platform prefix such as 'linux', or 'adb device', and why it's required)).
 CHECKS = {
     'smoke': (['tools/run_smoke.py'], False, None),
     'smoke-mingw': (['tools/run_smoke.py', '--variant', 'windows-x64-mingw-debug-headless'], False,
@@ -170,6 +172,7 @@ CHECKS = {
     'sizes': (['tools/measure_sizes.py', '--check'], True, None),
     'frames': (['tools/bench/measure_frames.py', '--display', 'headless'], True, None),
     'stream': (['tools/check_racer_stream.py'], True, ('Xvfb', 'no Xvfb, the virtual X display it measures on')),
+    'phone': (['tools/check_phone.py'], True, ('adb device', 'no phone: not one device ready over adb')),
 }
 # The quick tier (--quick), by step, run in the full tier's order. wasm32-debug-headless and wasm32-debug are built by the web checks
 # that run on them (check_features, check_js_binding), as they require them.
@@ -210,6 +213,9 @@ def available(need):
     if need is None:
         return True
     what = need[0]
+    if what == 'adb device':
+        adb = android.find_adb()
+        return adb is not None and android.device_ready(adb)
     return sys.platform.startswith(what) if what in ('linux', 'win32', 'darwin') else shutil.which(what) is not None
 
 
