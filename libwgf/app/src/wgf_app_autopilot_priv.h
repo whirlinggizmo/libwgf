@@ -21,9 +21,13 @@ typedef struct wgf_app_priv_autopilot_t {
     bool (*start)(void);
     void (*begin_frame)(long frame);
     void (*end_frame)(long frame);
-    void (*stop)(long frames);
+    bool (*stop)(long frames);
 } wgf_app_priv_autopilot_t;
 void wgf_app_priv_set_autopilot(const wgf_app_priv_autopilot_t *autopilot);
+/* Natively a run whose autopilot failed ends the process with status 1 when wgf_app_run
+ * returns, so a script or CI reads the result from the status. A test that flies autopilots
+ * that fail, several in one process, passes false. */
+void wgf_app_priv_set_exit_on_autopilot_failure(bool exit_on_failure);
 
 /* Load the autopilot the environment names, if any, at the runtime's init; an autopilot that
  * can't be read is logged and ends the application. True when an autopilot is running. */
@@ -35,8 +39,9 @@ bool wgf_app_priv_autopilot_is_running(void);
 /* Frame `frame`'s inputs, before its ticks; its expectations and end, after it. */
 void wgf_app_priv_autopilot_begin_frame(long frame);
 void wgf_app_priv_autopilot_end_frame(long frame);
-/* The application is quitting: an autopilot not yet at its end fails. */
-void wgf_app_priv_autopilot_stop(long frames);
+/* The application is quitting: an autopilot not yet at its end fails. Returns whether the
+ * autopilot provided failed: unread, refused, or FAIL at its end. */
+bool wgf_app_priv_autopilot_stop(long frames);
 /* For tests: the expectations failed so far, and whether the autopilot has ended
  * (reached `end`) and passed. */
 int wgf_app_priv_autopilot_get_failures(void);

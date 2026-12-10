@@ -16148,10 +16148,14 @@ export declare function wgf_element_is_disabled(element: wgf_element_t | 0): boo
  * - On the web it is the one the page passes to the module.
  * - The file is text, `wgf-autopilot 1`: inputs at frames, and expectations on probes
  *   (wgf_probe.h).
+ * - Natively a run whose autopilot fails ends the process with exit status 1 once the run has
+ *   ended: an expectation not met, an autopilot that can't be read, or an application that quits
+ *   before its end. A script or CI reads the result from the status. On the web the result is
+ *   the log's alone.
  *
  * This call is what links the autopilot's runner. An application that never calls it, such as
  * a game's web export by default, doesn't carry any of it. Given an autopilot all the same, such
- * an application logs that it doesn't have a runner and quits.
+ * an application logs that it doesn't have a runner and quits, natively with exit status 1.
  *
  * Returns false once the application is running.
  */

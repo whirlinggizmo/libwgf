@@ -92,6 +92,7 @@ static struct {
     bool running;
     bool ended;
     bool passed;
+    bool failed; /* provided and not passed: unread, refused, or FAIL at its end */
     wgf_app_priv_script_t script;
     int failures, expectations;
     long shift;     /* the application's frames waited (wait): the autopilot's frame is the application's less this */
@@ -836,6 +837,7 @@ static void finish(long frames)
 {
     autopilot.ended = true;
     autopilot.passed = autopilot.failures == 0;
+    autopilot.failed = !autopilot.passed;
     wgf_log_format(autopilot.passed ? WGF_LOG_LEVEL_INFO : WGF_LOG_LEVEL_ERROR, WGF_LOG_FILE, __LINE__,
                    "wgf_autopilot: %s (%d of %d expectations failed, %ld frames)", autopilot.passed ? "PASS" : "FAIL",
                    autopilot.failures, autopilot.expectations, frames);
@@ -846,6 +848,7 @@ bool wgf_app_priv_autopilot_start_text(const char *text)
     clear();
     if (text == NULL || !parse(&autopilot.script, text, "wgf_autopilot")) {
         wgf_log_error("wgf_autopilot: can't run the autopilot; quitting");
+        autopilot.failed = true;
         wgf_platform_priv_request_quit();
         return false;
     }
@@ -877,6 +880,7 @@ bool wgf_app_priv_autopilot_start(void)
         free(text);
     } else if (named) {
         wgf_log_error("wgf_autopilot: can't run the autopilot; quitting");
+        autopilot.failed = true;
         wgf_platform_priv_request_quit();
     }
     return started;
@@ -983,7 +987,7 @@ void wgf_app_priv_autopilot_end_frame(long program_frame)
     }
 }
 
-void wgf_app_priv_autopilot_stop(long frames)
+bool wgf_app_priv_autopilot_stop(long frames)
 {
     if (autopilot.running && autopilot.script.end_frame >= 0) {
         wgf_log_error("wgf_autopilot: FAIL: the application quit at frame %ld, before the end at %ld",
@@ -994,6 +998,7 @@ void wgf_app_priv_autopilot_stop(long frames)
         finish(frames); /* no end: the application decided when */
     }
     autopilot.running = false;
+    return autopilot.failed;
 }
 
 int wgf_app_priv_autopilot_get_failures(void)

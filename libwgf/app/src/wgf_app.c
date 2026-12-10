@@ -57,6 +57,8 @@ static struct {
     const wgf_app_priv_recorder_t *recorder; /* set by an application built to record; NULL in every other */
     const wgf_app_priv_replay_t *replay;     /* set by an application's first replay call; NULL before */
     const wgf_app_priv_autopilot_t *autopilot; /* set by wgf_app_enable_autopilot; NULL: none linked */
+    bool autopilot_failed; /* this run's autopilot was provided and failed, or refused */
+    bool keep_process;     /* a test's: a failed autopilot doesn't end the process */
     long frames;           /* frames run since init */
 } app = {.tick_rate = DEFAULT_TICK_RATE, .time_scale = 1.0f};
 
@@ -70,6 +72,7 @@ static void refuse_autopilot(void)
         /* in the autopilot's own words, so whatever waits on its result (a check) has one at once */
         wgf_log_error("wgf_autopilot: FAIL (an autopilot was provided, but this build doesn't have an autopilot "
                       "runner: wgf_app_enable_autopilot; a game's export, wgf export --keep-autopilot); quitting");
+        app.autopilot_failed = true;
         wgf_platform_priv_request_quit();
     }
     free(text);
@@ -78,6 +81,11 @@ static void refuse_autopilot(void)
 void wgf_app_priv_set_autopilot(const wgf_app_priv_autopilot_t *autopilot)
 {
     app.autopilot = autopilot;
+}
+
+void wgf_app_priv_set_exit_on_autopilot_failure(bool exit_on_failure)
+{
+    app.keep_process = !exit_on_failure;
 }
 
 bool wgf_app_is_autopilot_enabled(void)
@@ -283,7 +291,7 @@ static void on_shutdown(void)
         app.started = false;
     }
     wgf_core_priv_set_suspended(false); /* a run's hold ends with it */
-    if (app.autopilot != NULL) app.autopilot->stop(app.frames);
+    if (app.autopilot != NULL && app.autopilot->stop(app.frames)) app.autopilot_failed = true;
     if (app.recording) app.recorder->stop(app.frames);
     app.recording = false;
     if (app.replay != NULL) app.replay->stop();
@@ -301,6 +309,7 @@ bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callb
     wgf_platform_priv_desc_t desc = {0};
     if (app.running) return false;
     app.running = true;
+    app.autopilot_failed = false;
     app.init = init;
     app.tick = tick;
     app.frame = frame;
@@ -312,6 +321,11 @@ bool wgf_app_run(wgf_app_callback_t init, wgf_app_callback_t tick, wgf_app_callb
     desc.shutdown = on_shutdown;
     wgf_platform_priv_window_describe(&desc);
     wgf_platform_priv_run(&desc);
+#if !defined(__EMSCRIPTEN__) && !defined(__ANDROID__)
+    /* natively the run has ended here, and its status states the autopilot's result; on the web
+       the run returns at once, and its result is the log's */
+    if (app.autopilot_failed && !app.keep_process) exit(1);
+#endif
     return true;
 }
 

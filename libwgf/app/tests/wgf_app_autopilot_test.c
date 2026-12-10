@@ -151,6 +151,7 @@ int main(void)
     run_t run;
     float seeded_first;
     expect(wgf_app_enable_autopilot() && wgf_app_is_autopilot_enabled(), "the runner enabled");
+    wgf_app_priv_set_exit_on_autopilot_failure(false); /* several fail on purpose, in this process */
 
 #if defined(_WIN32)
     _putenv_s("LIBWGF_AUTOPILOT", autopilot_path);
@@ -160,6 +161,7 @@ int main(void)
 
     run_autopilot(passing, &run);
     expect(wgf_app_priv_autopilot_has_passed() && wgf_app_priv_autopilot_get_failures() == 0, "the autopilot passes");
+    expect(!wgf_app_priv_autopilot_stop(30), "a passing autopilot isn't a failed run");
     expect(run.frames == 30, "it ended after its end's frame");
     expect(run.ticks == 30, "a tick a frame");
     expect(run.deltas_exact, "every frame lasted a sixtieth of a second");
@@ -179,6 +181,7 @@ int main(void)
     expect(!wgf_app_priv_autopilot_has_passed() && wgf_app_priv_autopilot_get_failures() == 2,
            "a wrong value and a probe never set fail, the right one doesn't");
     expect(run.frames == 6, "a failing autopilot still runs to its end");
+    expect(wgf_app_priv_autopilot_stop(6), "a failing autopilot is a failed run (natively, status 1)");
 
     /* a wait: the autopilot's clock held at its frame until the probe holds, the
        application's frames going on, every later line its distance from the wait */
@@ -271,6 +274,7 @@ int main(void)
         for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
             if (wgf_app_priv_autopilot_start_text(bad[i])) printf("FAIL: accepted bad autopilot %u\n", (unsigned)i);
             expect(!wgf_app_priv_autopilot_is_running(), "a bad autopilot doesn't run");
+            expect(wgf_app_priv_autopilot_stop(0), "a bad autopilot is a failed run");
         }
         expect(wgf_app_priv_autopilot_start_text("wgf-autopilot 1 # the header\n\n  # nothing else\n"),
                "comments, blank lines, and no commands are an autopilot");
