@@ -27,7 +27,7 @@ EM_JS(void, wgf_audio_js_start, (void), {
     audio.unlock = function() {
         if (!Module.wgf_audio) return;
         Module.wgf_audio.unlocked = true;
-        if (!Module.wgf_audio.paused) Module.wgf_audio.context.resume();
+        if (!Module.wgf_audio.paused) Module.wgf_audio.context.resume().catch(function() {});
     };
     ["pointerdown", "keydown", "touchstart"].forEach(function(name) {
         window.addEventListener(name, audio.unlock, {capture: true});
@@ -39,8 +39,10 @@ EM_JS(void, wgf_audio_js_master, (double volume, int paused), {
     if (!audio || !audio.master) return;
     audio.master.gain.value = volume;
     audio.paused = !!paused;
-    if (paused) audio.context.suspend();
-    else audio.context.resume(); /* before the first input the browser keeps it suspended */
+    /* a resume or suspend still pending as audio stops, which closes the context, is refused
+       (InvalidStateError): nothing waits on it, so its refusal isn't the page's error */
+    if (paused) audio.context.suspend().catch(function() {});
+    else audio.context.resume().catch(function() {}); /* before the first input the browser keeps it suspended */
 })
 
 /* A voice's record carried into its nodes: a new generation (played, paused, stopped,
