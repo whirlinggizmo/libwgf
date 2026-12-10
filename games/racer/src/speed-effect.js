@@ -15,11 +15,11 @@ const RADIUS = 0.45; // where it starts, a fraction of the half-diagonal
 const BLUR = 0.12; // how far toward the middle an edge pixel reaches, of its distance
 const DARK = 0.45; // the corners' darkening at full strength
 
-let material = 0;
+let material = null;
 
 function set(s) {
     SpeedEffect.strength = s;
-    if (material !== 0) Material.setFloat(material, "strength", s);
+    if (material !== null) material.setFloat("strength", s);
     Probe.setValue("racer.effect", s);
 }
 
@@ -30,10 +30,10 @@ export const SpeedEffect = {
         const shader = Shader.create("shaders/speed.wgfshader");
         material = Material.createCustom(shader);
         Resource.release(shader); // the material retains its own
-        Material.setFloat(material, "radius", RADIUS);
-        Material.setFloat(material, "blur", BLUR);
-        Material.setFloat(material, "dark", DARK);
-        Material.setVec4(material, "warm", 1.0, 0.93, 0.82, 1.0);
+        material.setFloat("radius", RADIUS);
+        material.setFloat("blur", BLUR);
+        material.setFloat("dark", DARK);
+        material.setVec4("warm", 1.0, 0.93, 0.82, 1.0);
         Render.addEffect(material); // skipped until its shader is READY
         set(0);
     },
@@ -45,10 +45,10 @@ export const SpeedEffect = {
 
     /** The rectangles left as they are, in the design's pixels, inside the visible area `v`. */
     keep(v, i, r) {
-        if (material !== 0) Material.setVec4(material, `keep${i}`, (r.x - v.x) / v.z, (r.y - v.y) / v.w, r.z / v.z, r.w / v.w);
+        if (material !== null) material.setVec4(`keep${i}`, (r.x - v.x) / v.z, (r.y - v.y) / v.w, r.z / v.z, r.w / v.w);
     },
 
     clearKeep(i) {
-        if (material !== 0) Material.setVec4(material, `keep${i}`, 0, 0, 0, 0);
+        if (material !== null) material.setVec4(`keep${i}`, 0, 0, 0, 0);
     },
 };

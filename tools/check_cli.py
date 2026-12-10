@@ -381,37 +381,37 @@ def served_assets(packs):
         # has the parameter only the changed one has
         asset('packed', 'shaders/look2.glsl', 'look2',
               'look2 = Material.createCustom(Shader.create("shaders/look2.wgfshader"));',
-              '(Material.setFloat(look2, "speed", 1.0) ? 1 : 0)', (sources / 'toon.glsl').read_bytes(),
+              '(look2.setFloat("speed", 1.0) ? 1 : 0)', (sources / 'toon.glsl').read_bytes(),
               (sources / 'dissolve.glsl').read_bytes(), lambda v: v == 0, lambda v, first: v == 1,
               dir='.', packed=('shaders/look2.wgfshader', (shaders / 'toon.wgfshader').read_bytes())),
     ] if packs else []
 
     return source + [
-        asset('rock', 'rock.png', 'rock', 'rock = Texture.create("rock.png");', 'Texture.getWidth(rock)',
+        asset('rock', 'rock.png', 'rock', 'rock = Texture.create("rock.png");', 'rock.getWidth()',
               png(2), png(4), lambda v: v == 2, lambda v, first: v == 4),
         asset('body', 'car.gltf', 'car', 'App.enableGltf();\n    car = Model.create(Mesh.create("car.gltf"));',
-              'Math.trunc(Actor.getPosition(Model.findNode(car, "body")).x)', car_gltf(1).encode(),
+              'Math.trunc(car.findNode("body")?.getPosition().x ?? 0)', car_gltf(1).encode(),
               car_gltf(3).encode(), lambda v: v == 1, lambda v, first: v == 3),
         # a sound's length in milliseconds
         asset('beep', 'beep.wav', 'beep', 'beep = Sound.create("beep.wav");',
-              'Math.trunc(Sound.getDuration(beep) * 1000)', wav(100), wav(300),
+              'Math.trunc(beep.getDuration() * 1000)', wav(100), wav(300),
               lambda v: 50 < v < 200, lambda v, first: v > 200),
         # a line's width in a TrueType font: another typeface's is another width
         asset('words', 'face.ttf', 'face', 'face = Font.create("face.ttf");',
-              'Math.trunc(Font.measure(face, "Hello, world", 40).x)', font_file('mono'), font_file('komika'),
+              'Math.trunc(face.measure("Hello, world", 40).x)', font_file('mono'), font_file('komika'),
               lambda v: v > 0, lambda v, first: v > 0 and v != first),
-        asset('pic', 'pic.png', 'pic', 'pic = Image.create("pic.png");', 'Image.getWidth(pic)',
+        asset('pic', 'pic.png', 'pic', 'pic = Image.create("pic.png");', 'pic.getWidth()',
               png(2), png(6), lambda v: v == 2, lambda v, first: v == 6),
         # a bitmap font's line height; its page is tiny.png
         asset('line', 'tiny.fnt', 'tiny', 'App.enableBitmapFonts();\n    tiny = Font.create("tiny.fnt");',
-              'Math.trunc(Font.getSize(tiny))', fnt(10), fnt(12), lambda v: v == 10, lambda v, first: v == 12),
+              'Math.trunc(tiny.getSize())', fnt(10), fnt(12), lambda v: v == 10, lambda v, first: v == 12),
         # a cubemap of one image, a row of six faces: a face's size
         asset('sky', 'sky.png', 'sky', 'sky = Cubemap.create("sky.png", CubemapLayout.AUTO);',
-              'Cubemap.getSize(sky)', png(12, 2), png(24, 4), lambda v: v == 2, lambda v, first: v == 4),
+              'sky.getSize()', png(12, 2), png(24, 4), lambda v: v == 2, lambda v, first: v == 4),
         # a custom shader: whether it has the parameter only the changed one has
         asset('speed', 'shaders/look.wgfshader', 'look',
               'look = Material.createCustom(Shader.create("shaders/look.wgfshader"));',
-              '(Material.setFloat(look, "speed", 1.0) ? 1 : 0)', (shaders / 'toon.wgfshader').read_bytes(),
+              '(look.setFloat("speed", 1.0) ? 1 : 0)', (shaders / 'toon.wgfshader').read_bytes(),
               (shaders / 'dissolve.wgfshader').read_bytes(), lambda v: v == 0, lambda v, first: v == 1),
     ]
 
@@ -447,7 +447,7 @@ def step_serve(game):
     write_assets(game, assets, 'first')
     (game / 'assets' / 'tiny.png').write_bytes(png(8))  # the bitmap font's page
     main = game / 'src' / 'main.js'
-    declared = ''.join(f'let {a["name"]} = 0;\n' for a in assets)
+    declared = ''.join(f'let {a["name"]} = null;\n' for a in assets)
     made = ''.join(f'    {a["make"]}\n' for a in assets)
     said = ', '.join(f'{a["word"]} ${{{a["say"]}}}' for a in assets)
     imports = ''.join(f'{name}, ' for name in SERVE_IMPORTS)

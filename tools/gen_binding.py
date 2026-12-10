@@ -5,16 +5,17 @@ headers.
     tools/gen_binding.py [--check]
 
 Reads every public header through clang (tools/headers.py) and writes bindings/js/wgf.js
-and wgf.d.ts, the JS binding, and wgf-typed.js and wgf-typed.d.ts, its typed layer
-(tools/jsbinding.py); bindings/libwgf-api.json, the API as JSON for a binding made outside
+and wgf.d.ts, the JS binding (tools/jsbinding.py), and wgf-typed.js and wgf-typed.d.ts, its
+typed layer (tools/jstyped.py); bindings/libwgf-api.json, the API as JSON for a binding made outside
 libwgf (tools/apijson.py); and hosts/web/exports.json, the full host's exports. One name
 per C call: every exported call is exactly one member of the typed layer, or listed in
 SKIPPED (tools/mapping.py, the model the generator writes from) with its reason
 (docs/BINDINGS.md). Every generated file states so at its top; --check doesn't write anything, and
 fails when one is stale or missing. A call it can't map stops it, named; so does a #define
-of a shape libwgf-api.json doesn't state (apijson.constants), and a view's member that would
-hide its kind's (mapping.Binding.hidden_members). Standard library
-only.
+of a shape libwgf-api.json doesn't state (apijson.constants), a view's member that would
+hide its kind's (mapping.Binding.hidden_members), and a name on a typed object that would be
+two things (mapping.Binding.clashes: a facet's getter named as an actor's method). Standard
+library only.
 """
 import argparse
 import hashlib
@@ -26,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (
 import apijson  # noqa: E402
 import headers  # noqa: E402
 import jsbinding  # noqa: E402
+import jstyped  # noqa: E402
 from mapping import SKIPPED, Binding, MapError, enum_members, spelled  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,21 +37,21 @@ MARK = jsbinding.MARK
 # The JS binding's calls into the host besides the API's: retained by every host.
 HOST_EXTRA = jsbinding.LIBRARY
 
-# Members written here rather than generated, a typed type's sugar over its calls, in the
-# typed JS layer (jsbinding's, from JS_EXTRAS).
+# Members written here rather than generated, a type's sugar over its calls, in the typed JS
+# layer (tools/jstyped.py's): {type: [(member, doc, the calls it makes, its JS line, its declared
+# signature, whether a method)]}.
 SPAWN_PREFAB_DOC = (
-    'The prefab `name` found (SceneFile.findPrefab) and spawned under `parent`: placed at (x, y, z), turned `angle`, and '
+    'Spawns the prefab `name` (findPrefab) under `parent`: placed at (x, y, z), turned `angle`, and '
     'snapped when a place is given (Prefab.spawnAt), else at the prefab\'s own transform (Prefab.spawn). It looks '
-    'the prefab up on every call: a hot path finds it once and stores the handle. 0 as those calls return it.')
+    'the prefab up on every call: a hot path finds it once and keeps it. Returns null as those calls return 0.')
 JS_EXTRAS = {
-    'SceneFile': ('spawnPrefab', SPAWN_PREFAB_DOC, ('wgf_scene_file_find_prefab', 'wgf_prefab_spawn', 'wgf_prefab_spawn_at'),
-              'spawnPrefab(sceneFile, name, parent, x, y, z, angle) {\n'
-              '        const prefab = raw.wgf_scene_file_find_prefab(sceneFile, name);\n'
-              '        return x === undefined ? raw.wgf_prefab_spawn(prefab, parent)\n'
-              '            : raw.wgf_prefab_spawn_at(prefab, parent, x, y ?? 0, z ?? 0, angle ?? 0);\n'
-              '    }',
-              '(sceneFile: raw.wgf_scene_file_t | 0, name: string | null, parent: raw.wgf_actor_t | 0, x?: number, y?: number, '
-              'z?: number, angle?: number) => raw.wgf_actor_t'),
+    'SceneFile': [('spawnPrefab', SPAWN_PREFAB_DOC,
+                   ('wgf_scene_file_find_prefab', 'wgf_prefab_spawn', 'wgf_prefab_spawn_at', 'wgf_actor_get_kind'),
+                   'spawnPrefab(name, parent, x, y, z, angle) { const prefab = raw.wgf_scene_file_find_prefab(this.handle, '
+                   'name); return wrapActor(x === undefined ? raw.wgf_prefab_spawn(prefab, unwrap(parent)) '
+                   ': raw.wgf_prefab_spawn_at(prefab, unwrap(parent), x, y ?? 0, z ?? 0, angle ?? 0)); }',
+                   '(name: string | null, parent: Actor | null, x?: number, y?: number, z?: number, angle?: number): '
+                   'Actor | null', True)],
 }
 
 
@@ -97,11 +99,16 @@ def outputs(api):
         if any(member == m for m, _ in layout[0].get(typed, [])):
             raise MapError(f'{constant["name"]}: {typed}.{member} is a call\'s member already')
         placed.setdefault(typed, []).append((member, constant))
+    # An object of the typed layer has a facet's getter beside its kind's methods, and its handle
+    # beside them: a name that would be two of them is refused here.
+    clashes = binding.clashes(layout[0], placed)
+    if clashes:
+        raise MapError('a name on an object of the typed layer would be two things; rename one in C:\n'
+                       + '\n'.join(f'  {clash}' for clash in clashes))
     files = {apijson.OUT: apijson.write(api, version, stamp, MARK)}
     files.update(jsbinding.outputs(binding, version, stamp, SKIPPED, constants))
-    files.update(jsbinding.typed_outputs(*layout, JS_EXTRAS,
-                                         binding.member_docs(binding.typed_name), binding.class_docs(),
-                                         jsbinding.signatures(binding, SKIPPED), placed))
+    files.update(jstyped.typed_outputs(binding, layout[0], JS_EXTRAS, binding.member_docs(binding.typed_name),
+                                       binding.class_docs(), placed))
     exports = sorted('_' + f.name for f in binding.functions) + HOST_EXTRA
     files[EXPORTS] = json.dumps({'generated': MARK, 'version': version, 'headers': stamp, 'exports': exports},
                                 indent=1) + '\n'

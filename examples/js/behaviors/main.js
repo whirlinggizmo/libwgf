@@ -16,8 +16,7 @@
 // Its probes, for smoke.autopilot: behaviors.hits, behaviors.balls, and behaviors.actors.
 import createWgfHost from "./wgf-host.js";
 import {
-    Actor, App, Behavior, Bounds, Collider, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Lifetime, Motion,
-    Presentation, PresentationMode, Probe, Rng, Render, Shape2d, Layer2d, TextHalign, TextValign, Window, attach,
+    Actor, App, Behavior, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Presentation, PresentationMode, Probe, Rng, Render, Shape2d, Layer2d, TextHalign, TextValign, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -35,15 +34,15 @@ const WIDTH = 800, HEIGHT = 600;
 const BUMPER_LAYER = 1, BALL_LAYER = 2;
 const SPAWN_EVERY = 0.4, BALL_RADIUS = 9, BALL_LIFE = 6, SPARK_LIFE = 0.5;
 
-let world = 0;
+let world = null;
 let hits = 0;
 
 /** A shape on the world at (x, y), in `color`: what every actor here is. */
 function shape(x, y, color) {
     const actor = Shape2d.create();
-    Actor.setParent(actor, world);
-    Actor.setPosition(actor, x, y, 0);
-    Shape2d.setColor(actor, color);
+    actor.setParent(world);
+    actor.setPosition(x, y, 0);
+    actor.setColor(color);
     return actor;
 }
 
@@ -58,9 +57,9 @@ class Spawner extends Behavior {
         this.clock += dt;
         while (this.clock >= SPAWN_EVERY) {
             this.clock -= SPAWN_EVERY;
-            const p = Actor.getPosition(this.actor, this.at); // fills `at`, so an object isn't created each tick
+            const p = this.actor.getPosition(this.at); // fills `at`, so an object isn't created each tick
             const rng = Rng.getGlobal();
-            spawnBall(p.x, p.y, Rng.nextRange(rng, 0, Math.PI * 2), Rng.nextRange(rng, 140, 220));
+            spawnBall(p.x, p.y, rng.nextRange(0, Math.PI * 2), rng.nextRange(140, 220));
         }
     }
 }
@@ -68,19 +67,19 @@ class Spawner extends Behavior {
 /** A ball at (x, y), heading `angle` radians at `speed` pixels a second. Its components fly, wrap, and end it. */
 function spawnBall(x, y, angle, speed) {
     const ball = shape(x, y, Color.get(ColorStock.RAYWHITE));
-    Shape2d.setCircle(ball, BALL_RADIUS);
-    Actor.addComponent(ball, Component.MOTION);
-    Motion.setVelocity(ball, Math.cos(angle) * speed, Math.sin(angle) * speed, 0);
-    Actor.addComponent(ball, Component.BOUNDS); // wraps, by default
-    Bounds.setRect(ball, 0, 0, WIDTH, HEIGHT);
-    Bounds.setMargin(ball, BALL_RADIUS); // wholly off the screen first
-    Actor.addComponent(ball, Component.LIFETIME);
-    Lifetime.setSeconds(ball, BALL_LIFE);
-    Actor.addComponent(ball, Component.COLLIDER);
-    Collider.setRadius(ball, BALL_RADIUS);
-    Collider.setCollisionLayer(ball, BALL_LAYER);
-    Collider.setCollisionMask(ball, BUMPER_LAYER);
-    Actor.addBehavior(ball, "Ball");
+    ball.setCircle(BALL_RADIUS);
+    ball.addComponent(Component.MOTION);
+    ball.motion.setVelocity(Math.cos(angle) * speed, Math.sin(angle) * speed, 0);
+    ball.addComponent(Component.BOUNDS); // wraps, by default
+    ball.bounds.setRect(0, 0, WIDTH, HEIGHT);
+    ball.bounds.setMargin(BALL_RADIUS); // wholly off the screen first
+    ball.addComponent(Component.LIFETIME);
+    ball.lifetime.setSeconds(BALL_LIFE);
+    ball.addComponent(Component.COLLIDER);
+    ball.collider.setRadius(BALL_RADIUS);
+    ball.collider.setCollisionLayer(BALL_LAYER);
+    ball.collider.setCollisionMask(BUMPER_LAYER);
+    ball.addBehavior("Ball");
     return ball;
 }
 
@@ -93,17 +92,17 @@ class Ball extends Behavior {
     onTriggerEnter(other, layer) {
         if (layer !== BUMPER_LAYER) return;
         // The push parts the two along the way they meet: reflect the velocity across it.
-        const p = Collider.getPush(this.actor, other, this.push);
+        const p = this.actor.collider.getPush(other, this.push);
         const length = Math.hypot(p.x, p.y);
         if (length > 0) {
             const nx = p.x / length, ny = p.y / length;
-            const v = Motion.getVelocity(this.actor, this.velocity);
+            const v = this.actor.motion.getVelocity(this.velocity);
             const along = v.x * nx + v.y * ny;
-            if (along < 0) Motion.setVelocity(this.actor, v.x - 2 * along * nx, v.y - 2 * along * ny, 0);
-            const at = Actor.getPosition(this.actor, this.position);
-            Actor.setPosition(this.actor, at.x + p.x, at.y + p.y, 0);
+            if (along < 0) this.actor.motion.setVelocity(v.x - 2 * along * nx, v.y - 2 * along * ny, 0);
+            const at = this.actor.getPosition(this.position);
+            this.actor.setPosition(at.x + p.x, at.y + p.y, 0);
         }
-        Shape2d.setColor(this.actor, Behavior.of(other, "Bumper").color);
+        this.actor.setColor(Behavior.of(other, "Bumper").color);
     }
 }
 
@@ -114,14 +113,14 @@ class Bumper extends Behavior {
     at = { x: 0, y: 0, z: 0 };
 
     onCreate() {
-        this.color = Shape2d.getColor(this.actor);
+        this.color = this.actor.getColor();
     }
 
     onTriggerEnter(other, layer) {
         if (layer !== BALL_LAYER) return;
         hits++;
         this.flash = 1;
-        const p = Actor.getPosition(other, this.at);
+        const p = other.getPosition(this.at);
         spawnSpark(p.x, p.y, this.color);
     }
 
@@ -129,18 +128,18 @@ class Bumper extends Behavior {
     onFrame(dt) {
         if (this.flash <= 0) return;
         this.flash = Math.max(0, this.flash - dt * 3);
-        Shape2d.setColor(this.actor, Color.lerp(this.color, Color.get(ColorStock.WHITE), this.flash));
+        this.actor.setColor(Color.lerp(this.color, Color.get(ColorStock.WHITE), this.flash));
     }
 }
 
 /** A spark at (x, y), in `color`: a ring its lifetime ends. */
 function spawnSpark(x, y, color) {
     const spark = shape(x, y, color);
-    Shape2d.setCircle(spark, 10);
-    Shape2d.setOutline(spark, 3);
-    Actor.addComponent(spark, Component.LIFETIME);
-    Lifetime.setSeconds(spark, SPARK_LIFE);
-    Actor.addBehavior(spark, "Spark");
+    spark.setCircle(10);
+    spark.setOutline(3);
+    spark.addComponent(Component.LIFETIME);
+    spark.lifetime.setSeconds(SPARK_LIFE);
+    spark.addBehavior("Spark");
     return spark;
 }
 
@@ -149,15 +148,15 @@ class Spark extends Behavior {
     color = 0;
 
     onCreate() {
-        this.color = Shape2d.getColor(this.actor);
+        this.color = this.actor.getColor();
     }
 
     // Its scale is its transform, which a simulated actor sets at the tick rate.
     onTick(dt) {
-        const left = Lifetime.getSeconds(this.actor) / SPARK_LIFE; // 1 down to 0
+        const left = this.actor.lifetime.getSeconds() / SPARK_LIFE; // 1 down to 0
         const grow = 1 + (1 - left) * 2.5;
-        Actor.setScale(this.actor, grow, grow, 1);
-        Shape2d.setColor(this.actor, Color.withAlpha(this.color, Math.trunc(255 * left)));
+        this.actor.setScale(grow, grow, 1);
+        this.actor.setColor(Color.withAlpha(this.color, Math.trunc(255 * left)));
     }
 }
 
@@ -166,20 +165,20 @@ class Spark extends Behavior {
 /** A bar that spins in place, `spin` radians a second, and meets balls. */
 function bumper(x, y, spin, stock) {
     const bar = shape(x, y, Color.get(stock));
-    Shape2d.setRectangle(bar, 150, 22);
-    Shape2d.setCornerRadius(bar, 8);
-    Actor.addComponent(bar, Component.MOTION);
-    Motion.setSpin(bar, 0, 0, spin);
-    Actor.addComponent(bar, Component.COLLIDER);
-    Collider.setRectangle(bar, 150, 22); // it turns with its actor
-    Collider.setCollisionLayer(bar, BUMPER_LAYER);
-    Collider.setCollisionMask(bar, BALL_LAYER);
-    Actor.addBehavior(bar, "Bumper");
+    bar.setRectangle(150, 22);
+    bar.setCornerRadius(8);
+    bar.addComponent(Component.MOTION);
+    bar.motion.setSpin(0, 0, spin);
+    bar.addComponent(Component.COLLIDER);
+    bar.collider.setRectangle(150, 22); // it turns with its actor
+    bar.collider.setCollisionLayer(BUMPER_LAYER);
+    bar.collider.setCollisionMask(BALL_LAYER);
+    bar.addBehavior("Bumper");
 }
 
 function init() {
     Render.setClearColor(Color.make(14, 16, 26, 255));
-    Rng.setSeed(Rng.getGlobal(), 7);
+    Rng.getGlobal().setSeed(7);
     world = Layer2d.create();
 
     // Each behavior of this name is created as this class, before the next tick or frame.
@@ -194,11 +193,11 @@ function init() {
     bumper(580, 430, 0.8, ColorStock.PINK);
 
     const spawner = shape(WIDTH / 2, HEIGHT / 2, Color.get(ColorStock.GOLD));
-    Shape2d.setRectangle(spawner, 36, 36);
-    Shape2d.setOutline(spawner, 3);
-    Actor.addComponent(spawner, Component.MOTION);
-    Motion.setSpin(spawner, 0, 0, 2);
-    Actor.addBehavior(spawner, "Spawner");
+    spawner.setRectangle(36, 36);
+    spawner.setOutline(3);
+    spawner.addComponent(Component.MOTION);
+    spawner.motion.setSpin(0, 0, 2);
+    spawner.addBehavior("Spawner");
 }
 
 function tick() {
@@ -209,10 +208,10 @@ function tick() {
 
 function frame() {
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
-    Layer2d.draw(world);
-    Draw.text(0, `hits: ${hits}`, 16, 14, 28, Color.get(ColorStock.RAYWHITE));
-    Draw.text(0, `balls: ${Actor.countWithBehavior("Ball")}`, 16, 48, 18, Color.get(ColorStock.LIGHTGRAY));
-    Draw.textAligned(0, "behaviors (JS)", WIDTH - 16, 16, 18, Color.get(ColorStock.GRAY), TextHalign.RIGHT,
+    world.draw();
+    Draw.text(null, `hits: ${hits}`, 16, 14, 28, Color.get(ColorStock.RAYWHITE));
+    Draw.text(null, `balls: ${Actor.countWithBehavior("Ball")}`, 16, 48, 18, Color.get(ColorStock.LIGHTGRAY));
+    Draw.textAligned(null, "behaviors (JS)", WIDTH - 16, 16, 18, Color.get(ColorStock.GRAY), TextHalign.RIGHT,
                      TextValign.TOP);
 }
 

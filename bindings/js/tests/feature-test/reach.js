@@ -29,14 +29,15 @@ export function counting(host) {
 
 // The calls the binding works in JS itself (tools/jsbinding.py's LOCAL: color and trig) never
 // cross into the host, so counting() can't observe them. counted() counts them where an application
-// makes them: each typed group's call, under the C name of the raw call it is.
+// makes them: each typed namespace's function that is the raw call itself, under its C name. Every
+// LOCAL call is a namespace's (Color, Trig); a class's methods cross, and are counted there.
 const names = new Map(calls().map((name) => [raw[name], name]));
 
-/** The typed layer `layer` (wgf-typed.js's exports), each of its calls counted by its C name. */
+/** The typed layer `layer` (wgf-typed.js's exports), each of its namespaces' raw calls counted by its C name. */
 export function counted(layer) {
     const out = {};
     for (const [key, group] of Object.entries(layer)) {
-        if (group === null || typeof group !== "object") {
+        if (group === null || typeof group !== "object") {  // a class, a function: as it is
             out[key] = group;
             continue;
         }

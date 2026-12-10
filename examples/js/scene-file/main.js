@@ -16,8 +16,8 @@
 //
 import createWgfHost from "./wgf-host.js";
 import {
-    Actor, App, Asset, Behavior, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Motion, Prefab, Presentation,
-    PresentationMode, Probe, Render, Resource, ResourceStatus, SceneFile, Layer2d, Text, Window, attach,
+    Actor, App, Asset, Behavior, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Presentation,
+    PresentationMode, Probe, Render, Resource, ResourceStatus, SceneFile, Layer2d, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
 
@@ -32,12 +32,12 @@ attach(host);
 
 const DROP_EVERY = 1.0; // seconds between the crates that drop on their own
 
-let layer = 0;
-let sceneFile = 0;
+let layer = null;
+let sceneFile = null;
 let loaded = false;
-let crate = 0; // found once the scene file is READY, and retained
-let dropper = 0;
-let label = 0;
+let crate = null; // found once the scene file is READY, and retained
+let dropper = null;
+let label = null;
 let spawned = 0;
 let clock = 0;
 const at = { x: 0, y: 0, z: 0 };
@@ -54,9 +54,9 @@ class Patrol extends Behavior {
     }
 
     onTick(dt) {
-        const at = Actor.getPosition(this.actor, this.at), velocity = Motion.getVelocity(this.actor, this.velocity);
+        const at = this.actor.getPosition(this.at), velocity = this.actor.motion.getVelocity(this.velocity);
         if ((at.x > this.right && velocity.x > 0) || (at.x < this.left && velocity.x < 0)) {
-            Motion.setVelocity(this.actor, -velocity.x, velocity.y, 0);
+            this.actor.motion.setVelocity(-velocity.x, velocity.y, 0);
         }
     }
 }
@@ -73,10 +73,10 @@ function init() {
 // The scene file is READY: its actors created, and what the application requires from it found once.
 function start() {
     loaded = true;
-    SceneFile.spawn(sceneFile, layer);
-    dropper = Layer2d.findActor(layer, "dropper"); // by name, anywhere on the layer
-    label = Actor.find(dropper, "label"); // by path, from the dropper
-    crate = SceneFile.findPrefab(sceneFile, "crate");
+    sceneFile.spawn(layer);
+    dropper = layer.findActor("dropper"); // by name, anywhere on the layer
+    label = dropper.find("label"); // by path, from the dropper
+    crate = sceneFile.findPrefab("crate");
 }
 
 function frame() {
@@ -86,34 +86,34 @@ function frame() {
         clock += Loop.getFrameDeltaTime();
         if (Keyboard.isPressed(KeyboardKey.SPACE) || clock >= DROP_EVERY) drop();
     }
-    Layer2d.draw(layer);
+    layer.draw();
     hud();
     publish();
 }
 
 function drop() {
     clock = 0;
-    Actor.getPosition(dropper, at);
-    Prefab.spawnAt(crate, layer, at.x, at.y + 24, 0, 0);
+    dropper.getPosition(at);
+    crate.spawnAt(layer, at.x, at.y + 24, 0, 0);
     spawned++;
-    Text.setString(label, `dropped ${spawned}`);
+    label.setString(`dropped ${spawned}`);
 }
 
 function hud() {
     const ink = Color.make(30, 34, 44, 255);
-    Draw.text(0, "level.scene: a level as data", 16, 12, 20, ink);
+    Draw.text(null, "level.scene: a level as data", 16, 12, 20, ink);
     if (Resource.getStatus(sceneFile) === ResourceStatus.FAILED) {
-        Draw.text(0, "level.scene failed to load (see the log)", 16, 40, 16, Color.get(ColorStock.MAROON));
+        Draw.text(null, "level.scene failed to load (see the log)", 16, 40, 16, Color.get(ColorStock.MAROON));
         return;
     }
     if (!loaded) {
-        Draw.text(0, "loading...", 16, 40, 16, ink);
+        Draw.text(null, "loading...", 16, 40, 16, ink);
         return;
     }
-    const prefabs = SceneFile.getPrefabCount(sceneFile);
-    Draw.text(0, `the file: ${SceneFile.getActorCount(sceneFile)} actors, ${prefabs} prefabs`, 16, 40, 16, ink);
-    Draw.text(0, `simulated actors now: ${Actor.getCount()}`, 16, 60, 16, ink);
-    Draw.text(0, "space: drop a crate (one drops each second)", 16, 80, 16, ink);
+    const prefabs = sceneFile.getPrefabCount();
+    Draw.text(null, `the file: ${sceneFile.getActorCount()} actors, ${prefabs} prefabs`, 16, 40, 16, ink);
+    Draw.text(null, `simulated actors now: ${Actor.getCount()}`, 16, 60, 16, ink);
+    Draw.text(null, "space: drop a crate (one drops each second)", 16, 80, 16, ink);
 }
 
 // Probes, for smoke.autopilot.

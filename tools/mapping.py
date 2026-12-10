@@ -19,6 +19,30 @@ VECTORS = {'wgf_vec2_t': ('Vec2', 2), 'wgf_vec3_t': ('Vec3', 3), 'wgf_vec4_t': (
 # calls, on an entity's behavior component, are BehaviorComponent's.
 TYPE_NAMES = {'behavior': 'BehaviorComponent'}
 
+# A facet's getter on an actor, where its type's name in camel case doesn't read as what the
+# actor has, and why. An actor's behavior component holds its behaviors and their parameters.
+FACET_NAMES = {'BehaviorComponent': 'behaviors'}
+
+# Each handle kind's name, as wgf_handle_get_kind_name returns it, and the typed layer's class:
+# Handle.from makes a handle of any kind the object of its kind's class by it. A kind's name is
+# core's (wgf_core_handle.c), not a header's; a class without an entry is refused by the
+# generator, and an entry is checked by the feature test (bindings/js/tests/feature-test/).
+HANDLE_KIND_NAMES = {
+    'FsTask': ['core.fs_task'], 'Rng': ['core.rng'], 'AssetTask': ['asset.task'],
+    'TextBuffer': ['asset.text_buffer'], 'Actor': ['gfx.actor'], 'Cubemap': ['gfx.cubemap'],
+    'Texture': ['gfx.texture'], 'TextureRead': ['gfx.texture_read'], 'Font': ['gfx.font'],
+    'Shader': ['gfx.shader'], 'Material': ['gfx.material'], 'Sheet': ['gfx.sheet'],
+    'Environment': ['gfx.environment'], 'Image': ['gfx.image'], 'Mesh': ['gfx.mesh'],
+    'Tilemap': ['gfx.tilemap'], 'Bus': ['audio.bus'], 'Sound': ['audio.sound', 'audio.sound_streamed'],
+    'Voice': ['audio.voice'], 'SceneFile': ['ecs.scene'], 'Prefab': ['ecs.prefab'], 'Tween': ['ecs.tween'],
+    'Document': ['ui.document'], 'Element': ['ui.element'],
+}
+
+# Names an object of the typed layer has besides its calls' members, so a member never takes one:
+# a handle's number, a facet's actor, and what a JS class has of its own.
+OBJECT_NAMES = {'handle', 'actor', 'constructor'}
+STATIC_NAMES = {'from', 'prototype', 'name', 'length', 'caller', 'arguments'}
+
 
 def spelled(ctype):
     """A type as one spelling on every machine: clang spells C's boolean `_Bool` or, newer
@@ -196,10 +220,75 @@ class Binding:
                     found.append((view, member, cname, own[member]))
         return found
 
+    def actor_kinds(self):
+        """The actors' kinds a view is a class of: {wgf_actor_kind_t's value: the view's type}, every
+        kind but NONE and PLAIN (WGF_ACTOR_KIND_SPRITE_BATCH is SpriteBatch). Each is a subclass of
+        Actor in the typed layer, an actor of the kind made one of it."""
+        over, found = self.over(), {}
+        for name, value in self.api.enums['wgf_actor_kind_t'].values.items():
+            stem = name[len('WGF_ACTOR_KIND_'):].lower()
+            if stem in ('none', 'plain'):
+                continue
+            typed = pascal(stem)
+            if over.get(typed) != 'Actor':
+                raise MapError(f'{name}: no view of an actor named {typed} (an actor kind\'s calls, wgf_{stem}_*)')
+            found[value] = typed
+        return found
+
+    def facets(self):
+        """The views of an actor that aren't a kind of actor, its components: {type: its getter's
+        name on Actor} (Collider: collider; FACET_NAMES)."""
+        kinds = set(self.actor_kinds().values())
+        return {typed: FACET_NAMES.get(typed, camel(typed)) for typed, kind in sorted(self.over().items())
+                if kind == 'Actor' and typed not in kinds}
+
+    def instance(self, typed, f, member):
+        """Whether a call is a method of its type's objects in the typed layer: it accepts the
+        type's kind first (a view's, the kind it is over), and isn't its create."""
+        kinds = {t: c for c, t in self.kinds.items()}
+        ctype = kinds.get(typed) or kinds.get(self.over().get(typed))
+        return ctype is not None and member != 'create' and bool(f.params) and f.params[0].type == ctype
+
+    def clashes(self, members, constants=None):
+        """The names on an object of the typed layer that would be two things: a facet's getter
+        named as a member of an actor (Actor's, a kind's, or Handle's), a method named as what
+        an object has of its own (OBJECT_NAMES), a static as what a JS class has (STATIC_NAMES).
+        Each as a sentence. `members`: gen_binding's typed_layout; `constants`: {type: [(member,
+        constant)]}."""
+        calls, found = self.api.functions, []
+        facets = self.facets()
+        on_actor = {'Handle', 'Actor'} | set(self.actor_kinds().values())
+        methods = {}
+        for typed in on_actor:
+            for member, cname in members.get(typed, []):
+                if self.instance(typed, calls[cname], member):
+                    methods.setdefault(member, f'{typed}.{member} ({cname})')
+        for typed, getter in facets.items():
+            if getter in methods:
+                found.append(f'the facet {typed}\'s getter, actor.{getter}, is the method {methods[getter]}')
+            if getter in OBJECT_NAMES:
+                found.append(f'the facet {typed}\'s getter, actor.{getter}, is an object\'s own name')
+        for typed, entries in members.items():
+            for member, cname in entries:
+                if cname in SKIPPED:
+                    continue
+                if self.instance(typed, calls[cname], member) and member in OBJECT_NAMES:
+                    found.append(f'{typed}.{member} ({cname}) is named as an object\'s own {member}')
+                elif not self.instance(typed, calls[cname], member) and member in STATIC_NAMES \
+                        and typed in set(self.kinds.values()) | set(self.over()):
+                    found.append(f'{typed}.{member} ({cname}) is named as a class\'s own {member}')
+        for typed, entries in (constants or {}).items():
+            for member, constant in entries:
+                if member in STATIC_NAMES:
+                    found.append(f'{constant["name"]}: {typed}.{member} is named as a class\'s own {member}')
+        return found
+
     def over(self):
         """The sections that are over a handle kind: type -> the kind's type. A
         section is over a kind when every call of it accepts that kind first or creates one (a
         shape's create), and isn't the kind's own; any handle (wgf_handle_t) doesn't have one."""
+        if getattr(self, '_over', None) is not None:
+            return dict(self._over)
         calls = {}
         for f in self.functions:
             if f.name in SKIPPED:
@@ -214,7 +303,8 @@ class Binding:
                     if all((f.params and f.params[0].type == kind) or f.returns == kind for f in fs)]
             if len(fits) == 1:  # a sprite's create accepts a texture first, and creates a node
                 found[typed] = self.kinds[fits[0]]
-        return found
+        self._over = found
+        return dict(found)
 
     def class_docs(self):
         """Each type's own doc: a handle kind's typedef's comment, then the overview of the

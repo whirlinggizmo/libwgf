@@ -6,8 +6,8 @@ the release host.
 
 Builds tools/bench/calls/main.js beside the full release host, loads it, and reads its
 lines: for each shape, the median of its runs of 200,000 calls, in ns per call, through
-the JS binding (bindings/js/wgf.js). The typed layer (wgf-typed.js) costs nothing more:
-its members are the binding's functions.
+the JS binding (bindings/js/wgf.js). The typed layer (wgf-typed.js) adds a method's frame,
+and a map lookup for a returned handle (bindings/js/README.md, "What a call costs").
   set        wgf_actor_set_position: a handle and three floats in, a bool out
   get        wgf_actor_get_position: a vec3 out, into a retained vector
   transform  wgf_actor_set_transform: nine floats

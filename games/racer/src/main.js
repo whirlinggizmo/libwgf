@@ -24,9 +24,9 @@
 // order since the start), racer.lap_time, racer.last, racer.best, racer.speed, racer.steer,
 // racer.grass, racer.recoveries; and Stream's.
 import createWgfHost from "./wgf-host.js";
-import { Action, Actor, App, Asset, Behavior, Color, ColorStock, Draw, Environment, Fs, FsTask, FsTaskStatus,
+import { Action, Actor, App, Asset, Behavior, Color, ColorStock, Draw, Environment, Fs, FsTaskStatus,
     GamepadAxis, GamepadButton, Keyboard, KeyboardKey, Light, LightType, Loop, Physics3d, Presentation,
-    PresentationMode, Probe, Render, Resource, ResourceStatus, SceneFile, Layer3d, Layer3dTonemap, Text, TextHalign,
+    PresentationMode, Probe, Render, Resource, ResourceStatus, SceneFile, Layer3d, Layer3dTonemap, TextHalign,
     TextValign, Ui, UiAlign, Window, attach } from "./wgf-typed.js";
 import { Car } from "./car.js";
 import { ChaseCamera } from "./chase-camera.js";
@@ -64,8 +64,8 @@ const EFFECT = true;
 
 /** What the other modules read and call: the layer, the car's scene file, the car, the state. */
 export const Main = {
-    layer: 0,
-    sceneFile: 0,
+    layer: null,
+    sceneFile: null,
     car: null,
     state: State.LOADING,
     carReady,
@@ -76,12 +76,12 @@ let camera = null;
 let countdown = COUNTDOWN;
 let showBodies = false;
 let placed = false;
-let sky = 0;
-let track = 0;
+let sky = null;
+let track = null;
 let recoveries = 0;
-let storage = 0;
+let storage = null;
 let failed = false; // a scene file didn't load: reported on the loading screen, which stays
-let gantry = 0; // the start gantry's lap board (section 0's), once it is placed
+let gantry = null; // the start gantry's lap board (section 0's), once it is placed
 let gantrySays = "";
 
 // 12 m back from the line's sensor, so the line is crossed after the start
@@ -97,19 +97,19 @@ function init() {
 
     Physics3d.setGravity(0, -9.81, 0);
     const layer = Main.layer = Layer3d.create();
-    Layer3d.setTonemap(layer, Layer3dTonemap.NEUTRAL, EXPOSURE);
+    layer.setTonemap(Layer3dTonemap.NEUTRAL, EXPOSURE);
     // the sun: aimed along the sky's own sun (25 degrees up, 40 from -z toward +x, the
     // panorama unturned), so the light, the shadows, and the bright disc in the sky agree
     const sun = Light.create(LightType.DIRECTIONAL);
-    Light.setIntensity(sun, SUN);
-    Light.setColor(sun, Color.make(255, 240, 220, 255));
-    Actor.setParent(sun, layer); // a light is an actor on the layer
-    Actor.lookAt(sun, -SUN_X, -SUN_Y, -SUN_Z, 0, 1, 0); // shining down its -z, from the origin, away from the sky's sun
+    sun.setIntensity(SUN);
+    sun.setColor(Color.make(255, 240, 220, 255));
+    sun.setParent(layer); // a light is an actor on the layer
+    sun.lookAt(-SUN_X, -SUN_Y, -SUN_Z, 0, 1, 0); // shining down its -z, from the origin, away from the sky's sun
     // the sun casts: one map fitted around what the chase camera sees, SHADOW_DISTANCE out
-    Light.setShadowCasting(sun, true);
-    Light.setShadowDistance(sun, SHADOW_DISTANCE);
-    Light.setShadowMapSize(sun, 2048);
-    Light.setShadowStrength(sun, 0.85);
+    sun.setShadowCasting(true);
+    sun.setShadowDistance(SHADOW_DISTANCE);
+    sun.setShadowMapSize(2048);
+    sun.setShadowStrength(0.85);
 
     camera = new ChaseCamera(layer);
     if (EFFECT) SpeedEffect.create();
@@ -151,7 +151,7 @@ function carReady(c) {
 }
 
 function spawn() {
-    SceneFile.spawnPrefab(Main.sceneFile, "car", Main.layer);
+    Main.sceneFile.spawnPrefab("car", Main.layer);
 }
 
 /** The car on the grid, behind the line, waiting for the start (or counting down to it). */
@@ -214,12 +214,12 @@ function tick() {
 
 /** The start gantry's board: the lap the car is on, the last one called, then the finish. */
 function gantryBoard() {
-    if (gantry === 0 && (gantry = Actor.find(Main.layer, "gantry_board/lap")) === 0) return;
+    if (gantry === null && (gantry = Main.layer.find("gantry_board/lap")) === null) return;
     const lap = Math.trunc(Math.min(Laps.lap, Laps.LAPS));
     const says = Main.state === State.RESULTS ? "FINISH"
         : (lap === Laps.LAPS && Laps.LAPS > 1 ? "FINAL LAP" : `LAP ${lap} / ${Laps.LAPS}`);
     if (says !== gantrySays) {
-        Text.setString(gantry, says);
+        gantry.setString(says);
         gantrySays = says;
         Probe.setText("racer.gantry", says);
     }
@@ -233,27 +233,27 @@ function gantryBoard() {
  */
 function load() {
     const layer = Main.layer;
-    if (storage !== 0) {
-        if (FsTask.getStatus(storage) === FsTaskStatus.PENDING) return;
-        FsTask.destroy(storage);
-        storage = 0;
+    if (storage !== null) {
+        if (storage.getStatus() === FsTaskStatus.PENDING) return;
+        storage.destroy();
+        storage = null;
         Asset.setManifest("manifest.json"); // a second visit reads everything from the cache
         Stream.begin(layer); // the start's files, behind the loading screen
     }
     if (!Stream.filesLocal()) return;
-    if (sky === 0) {
+    if (sky === null) {
         // the sky: one panorama lighting the layer (soft light all around, and what glossy
         // surfaces reflect) and drawn behind it; it takes the place of a flat ambient light
         sky = Environment.create("sky/sky.hdr");
-        Layer3d.setEnvironment(layer, sky, SKY_LIGHT, 0);
-        Layer3d.setBackground(layer, sky, 0);
+        layer.setEnvironment(sky, SKY_LIGHT, 0);
+        layer.setBackground(sky, 0);
         Main.sceneFile = SceneFile.create("scenes/racer.scene");
         track = SceneFile.create("scenes/track.scene");
     }
     const sceneFile = Main.sceneFile;
     failed = Resource.getStatus(sceneFile) === ResourceStatus.FAILED || Resource.getStatus(track) === ResourceStatus.FAILED;
     if (!placed && Resource.getStatus(sceneFile) === ResourceStatus.READY && Resource.getStatus(track) === ResourceStatus.READY) {
-        SceneFile.spawn(track, layer);
+        track.spawn(layer);
         placed = true;
     }
     Stream.update(GRID);
@@ -268,7 +268,7 @@ function frame() {
     if (car !== null) camera.update(car, Loop.getFrameDeltaTime());
     // into its target, drawn before the screen
     Mirror.draw(Main.layer, MIRROR && (Main.state === State.COUNTDOWN || Main.state === State.RACING));
-    Layer3d.draw(Main.layer);
+    Main.layer.draw();
     SpeedEffect.update(car === null ? 0 : car.drive.speed, Main.state === State.RACING);
     if (Action.isPressed("bodies")) showBodies = !showBodies;
     if (showBodies && Draw.begin3d(camera.camera)) {
@@ -305,25 +305,25 @@ function hud() {
     // the speed's panel: the effect leaves both panels as they are, so each is a shaded box
     Draw.rectangle(right - 138, bottom - 88, 150, 100, shade);
     SpeedEffect.keep(v, 1, setPanel(right - 138, bottom - 88, 150, 100));
-    Draw.text(0, `LAP ${Math.trunc(Math.min(Laps.lap, Laps.LAPS))}/${Laps.LAPS}`, left, top, 32, white);
-    Draw.text(0, `time  ${Laps.format(Laps.current)}`, left, top + 42, 20, white);
-    Draw.text(0, `best  ${Laps.best > 0 ? Laps.format(Laps.best) : "-:--.--"}`, left, top + 66, 20, Color.get(ColorStock.GOLD));
+    Draw.text(null, `LAP ${Math.trunc(Math.min(Laps.lap, Laps.LAPS))}/${Laps.LAPS}`, left, top, 32, white);
+    Draw.text(null, `time  ${Laps.format(Laps.current)}`, left, top + 42, 20, white);
+    Draw.text(null, `best  ${Laps.best > 0 ? Laps.format(Laps.best) : "-:--.--"}`, left, top + 66, 20, Color.get(ColorStock.GOLD));
     const kmh = Math.round(Math.abs(drive.speed) * 3.6);
-    Draw.textAligned(0, `${kmh}`, right, bottom - 22, 56, white, TextHalign.RIGHT, TextValign.BOTTOM);
-    Draw.textAligned(0, "km/h", right, bottom, 18, white, TextHalign.RIGHT, TextValign.BOTTOM);
+    Draw.textAligned(null, `${kmh}`, right, bottom - 22, 56, white, TextHalign.RIGHT, TextValign.BOTTOM);
+    Draw.textAligned(null, "km/h", right, bottom, 18, white, TextHalign.RIGHT, TextValign.BOTTOM);
     const checkpoint = Laps.passed === 0 ? 0 : (Laps.next === 0 ? Track.CHECKPOINTS : Laps.next);
-    Draw.text(0, `checkpoint ${checkpoint}/${Track.CHECKPOINTS}`, left, top + 92, 16, Color.get(ColorStock.LIGHTGRAY));
+    Draw.text(null, `checkpoint ${checkpoint}/${Track.CHECKPOINTS}`, left, top + 92, 16, Color.get(ColorStock.LIGHTGRAY));
     Mirror.show(v);
     if (Mirror.shown) SpeedEffect.keep(v, 2, Mirror.rect);
     else SpeedEffect.clearKeep(2);
     if (Main.state === State.READY)
-        Draw.textAligned(0, `press ${Action.getBindingText("throttle", 0)} to start`, v.x + v.z / 2, v.y + v.w * 0.35, 40,
+        Draw.textAligned(null, `press ${Action.getBindingText("throttle", 0)} to start`, v.x + v.z / 2, v.y + v.w * 0.35, 40,
             white, TextHalign.CENTER, TextValign.MIDDLE);
     if (Main.state === State.COUNTDOWN)
-        Draw.textAligned(0, `${Math.ceil(countdown)}`, v.x + v.z / 2, v.y + v.w * 0.35, 120, white, TextHalign.CENTER,
+        Draw.textAligned(null, `${Math.ceil(countdown)}`, v.x + v.z / 2, v.y + v.w * 0.35, 120, white, TextHalign.CENTER,
             TextValign.MIDDLE);
     else if (Main.state === State.RACING && Laps.passed <= 1 && Laps.current < 1.5)
-        Draw.textAligned(0, "GO", v.x + v.z / 2, v.y + v.w * 0.35, 120, Color.get(ColorStock.LIME), TextHalign.CENTER,
+        Draw.textAligned(null, "GO", v.x + v.z / 2, v.y + v.w * 0.35, 120, Color.get(ColorStock.LIME), TextHalign.CENTER,
             TextValign.MIDDLE);
     if (Main.state === State.RESULTS) results();
 }

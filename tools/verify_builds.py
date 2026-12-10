@@ -29,10 +29,10 @@ With --web, also (requires Emscripten; the browser tests require a Chromium-base
                   headless one under node alone, as the JS applications' headless runs are)
 and the web's checks:
   web             every example in a browser (tools/check_web.py)
-  features        the feature test, every public call reached, under node and in a browser
-                  (tools/check_features.py)
+  features        the feature test, every public call reached, under node and in a browser,
+                  and under node on the binding trimmed (tools/check_features.py)
   js-binding      the JS binding generated, its types under TypeScript (reported skipped without
-                  tsc), every JS example in a browser (check_js_binding.py)
+                  tsc), its typed layer trimmed, every JS example in a browser (check_js_binding.py)
   cli             the wgf tool, each command on a game it creates (tools/check_cli.py); its
                   steps requiring what this machine hasn't are skipped, and reported so
   games           every game: its generated files, its playthrough headless under node, its

@@ -32,8 +32,8 @@ A scene is one part of a game shown and run as a whole. The stage is the one sta
 
 ## A scene in code
 
-1. `const play = Scene.create();`, then its layers in the order they draw: `Scene.addLayer(play, world); Scene.addLayer(play, hud);`.
-2. Its rules are a behavior on the scene itself (`Actor.addBehavior(play, "Play")`), which hears `onSceneEnter(from)` and `onSceneExit(to)`.
+1. `const play = Scene.create();`, then its layers in the order they draw: `play.scene.addLayer(world); play.scene.addLayer(hud);`.
+2. Its rules are a behavior on the scene itself (`play.addBehavior("Play")`), which hears `onSceneEnter(from)` and `onSceneExit(to)`.
 
 ## Changing between them
 

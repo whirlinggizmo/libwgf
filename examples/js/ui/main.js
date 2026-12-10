@@ -40,8 +40,8 @@ const defaults = { volume: 50, sound: true, difficulty: 1, lives: 3 };
 let settings = { ...defaults };
 let clicks = 0;
 let confirming = false; // the "Reset?" modal is open
-let name = 0; // the name field's text buffer
-let log = 0; // what happened, shown in a text view under the buttons
+let name = null; // the name field's text buffer
+let log = null; // what happened, shown in a text view under the buttons
 
 function init() {
     Render.setClearColor(Color.make(24, 28, 38, 255));
@@ -51,7 +51,7 @@ function init() {
 
 function reset() {
     settings = { ...defaults };
-    TextBuffer.setText(name, "Ada");
+    name.setText("Ada");
 }
 
 // The panel: a title, a grid of the settings, then the buttons.
@@ -83,7 +83,7 @@ function settingsPanel() {
     if (Ui.button("apply", "Apply")) {
         clicks++;
         const { volume, difficulty, lives } = settings;
-        TextBuffer.append(log, `\nApplied: volume ${Math.round(volume)}, ${difficultyNames[difficulty]}, ${lives} lives.`);
+        log.append(`\nApplied: volume ${Math.round(volume)}, ${difficultyNames[difficulty]}, ${lives} lives.`);
     }
     if (Ui.button("reset", "Reset...")) confirming = true;
     Ui.endBox();
@@ -95,7 +95,7 @@ function settingsPanel() {
     // Under the panel: the values as the code stores them now.
     const { volume, sound, difficulty, lives } = settings;
     Ui.label(`volume ${Math.round(volume)}   sound ${sound ? "on" : "off"}   `
-        + `${difficultyNames[difficulty]}   lives ${lives}   name "${TextBuffer.getText(name)}"   `
+        + `${difficultyNames[difficulty]}   lives ${lives}   name "${name.getText()}"   `
         + `applied ${clicks}   focus: ${Ui.getFocus() || "none"}`, 14);
 }
 
@@ -108,7 +108,7 @@ function resetModal() {
     Ui.setGap(12);
     if (Ui.button("yes", "Yes")) {
         reset();
-        TextBuffer.append(log, "\nReset.");
+        log.append("\nReset.");
         confirming = false;
     }
     if (Ui.button("no", "No")) confirming = false;

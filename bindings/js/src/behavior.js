@@ -7,6 +7,10 @@
 // ticks and frames (wgf_world_pop_events) and creates, notifies, and ends the objects from them.
 // It starts doing so at the first Behavior.register or Behavior.tag, so an application with no
 // behaviors can still consume the events itself.
+//
+// A behavior sees an actor as the typed layer's object when the typed layer (wgf-typed.js) is
+// loaded, which passes its wrapper here (wrapBehaviorActors), and as its handle otherwise. The run
+// keys its behaviors by the handle either way.
 
 const behaviorTypes = new Map(); // name -> the class registered for it
 const behaviorTags = new Set();
@@ -14,16 +18,27 @@ const behaviorUnknown = new Set();
 const behaviorLive = new Map(); // actor -> its objects, in the order added
 let behaviorOrder = [];
 const behaviorEvents = new Int32Array(4 * 64);
+let behaviorActor = (handle) => handle; // an actor's handle as a behavior sees it
+
+/** The typed layer's: makes `wrap` what a behavior sees an actor's handle as (its object; null for 0). */
+export function wrapBehaviorActors(wrap) {
+    behaviorActor = wrap;
+}
+
+// An actor's handle, from its object, a number, or null.
+function behaviorHandle(actor) {
+    return typeof actor === "object" ? (actor === null ? 0 : actor.handle) : actor >>> 0;
+}
 
 /**
  * A behavior: the application's code on an actor. Extend it, and register the class by name:
  *
  *     class Rock extends Behavior {
- *         onTick(dt) { Motion.setVelocity(this.actor, ...); }
+ *         onTick(dt) { this.actor.motion.setVelocity(...); }
  *     }
  *     Behavior.register("Rock", Rock);
  *
- * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
+ * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's actor.addBehavior) or a
  * scene file's `behavior name=...` line. The run creates one object for each, before the next tick or
  * frame, and calls what the class overrides:
  *
@@ -36,8 +51,10 @@ const behaviorEvents = new Int32Array(4 * 64);
  * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
- * `actor` is the behavior's actor, `id` its id among that actor's behaviors, and `name` the
- * name it was created for. A behavior of a name never registered is logged once and doesn't receive an object.
+ * `actor` is the behavior's actor (the typed layer's object; its handle on wgf.js alone), `id` its id
+ * among that actor's behaviors, and `name` the name it was created for. An actor an event names is
+ * one the same way, and 0 is null on the typed layer. A behavior of a name never registered is logged once
+ * and doesn't receive an object.
  * A class with its own constructor passes its arguments on: `constructor(...args) { super(...args); }`.
  */
 export class Behavior {
@@ -61,23 +78,25 @@ export class Behavior {
     onContactBegin(other, layer) {}
     /** The actor's body stopped touching `other`'s. */
     onContactEnd(other, layer) {}
-    /** The actor, a scene, came to the top of the stack. `from` is the scene it covers or replaced, or 0. */
+    /** The actor, a scene, came to the top of the stack. `from` is the scene it covers or replaced, or 0 (null). */
     onSceneEnter(from) {}
-    /** The actor, a scene, left the top of the stack. `to` is the scene now there, or 0. */
+    /** The actor, a scene, left the top of the stack. `to` is the scene now there, or 0 (null). */
     onSceneExit(to) {}
-    /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 for the world. */
+    /** The actor's 2D joint broke, pulled past its break force. `target` is what it held to, or 0 (null): the world. */
     onJointBreak(target) {}
     /** The behavior was removed or its actor is gone. `actor` may be dead from here. */
     onDestroy() {}
 
     /** Returns this behavior's parameter `key` as text, or "" if it doesn't have one. */
-    getParam(key) { return wgf_behavior_get_param(this.actor, this.id, key); }
+    getParam(key) { return wgf_behavior_get_param(behaviorHandle(this.actor), this.id, key); }
     /** Returns this behavior's parameter `key` as a number, or 0 if it doesn't have one or it isn't a number. */
-    getParamNumber(key) { return wgf_behavior_get_param_number(this.actor, this.id, key); }
-    /** Returns the actor this behavior's parameter `key` names ("@name"), or 0 if it doesn't name one. */
-    getParamActor(key) { return wgf_behavior_get_param_actor(this.actor, this.id, key); }
+    getParamNumber(key) { return wgf_behavior_get_param_number(behaviorHandle(this.actor), this.id, key); }
+    /** Returns the actor this behavior's parameter `key` names ("@name"), or 0 (null) if it doesn't name one. */
+    getParamActor(key) {
+        return behaviorActor(wgf_behavior_get_param_actor(behaviorHandle(this.actor), this.id, key));
+    }
     /** Returns whether this behavior has the parameter `key`. */
-    hasParam(key) { return wgf_behavior_has_param(this.actor, this.id, key); }
+    hasParam(key) { return wgf_behavior_has_param(behaviorHandle(this.actor), this.id, key); }
 
     /** Creates a `type` for each behavior named `name`. A second call for a name replaces the first. */
     static register(name, type) {
@@ -93,7 +112,7 @@ export class Behavior {
 
     /** Returns the first behavior on `actor` named `name` (any name if omitted), or null. */
     static of(actor, name) {
-        const list = behaviorLive.get(actor >>> 0);
+        const list = behaviorLive.get(behaviorHandle(actor));
         if (!list) return null;
         for (const behavior of list) if (name === undefined || name === null || behavior.name === name) return behavior;
         return null;
@@ -101,7 +120,7 @@ export class Behavior {
 
     /** Returns every behavior on `actor`, in the order added. */
     static all(actor) {
-        return (behaviorLive.get(actor >>> 0) || []).slice();
+        return (behaviorLive.get(behaviorHandle(actor)) || []).slice();
     }
 
     /** Returns how many behaviors are live. */
@@ -111,7 +130,7 @@ export class Behavior {
 }
 
 function behaviorIsLive(behavior) {
-    const list = behaviorLive.get(behavior.actor);
+    const list = behaviorLive.get(behaviorHandle(behavior.actor));
     return list !== undefined && list.includes(behavior);
 }
 
@@ -127,7 +146,7 @@ function behaviorMake(actor, id) {
         }
         return;
     }
-    const behavior = new type(actor, id, name);
+    const behavior = new type(behaviorActor(actor), id, name);
     let list = behaviorLive.get(actor);
     if (!list) behaviorLive.set(actor, list = []);
     list.push(behavior);
@@ -148,13 +167,15 @@ function behaviorEnd(actor, id) {
 }
 
 // Notifies an actor's behaviors of one event. One destroyed by a behavior notified earlier is dropped.
+// `other` reaches each as the behavior sees an actor.
 function behaviorTell(actor, other, otherMustLive, tell) {
     const list = behaviorLive.get(actor);
     if (!list) return;
+    const seen = behaviorActor(other);
     for (const behavior of list.slice()) {
         if (!behaviorIsLive(behavior) || !wgf_handle_is_alive(actor)) break;
         if (otherMustLive && !wgf_handle_is_alive(other)) break;
-        tell(behavior);
+        tell(behavior, seen);
     }
 }
 
@@ -170,13 +191,13 @@ function behaviorPoll() {
             const other = second >>> 0;
             if (kind === 1) behaviorMake(actor, second);
             else if (kind === 2) behaviorEnd(actor, second);
-            else if (kind === 3) behaviorTell(actor, other, true, (b) => b.onTriggerEnter(other, layer));
-            else if (kind === 4) behaviorTell(actor, other, true, (b) => b.onTriggerExit(other, layer));
-            else if (kind === 5) behaviorTell(actor, other, true, (b) => b.onContactBegin(other, layer));
-            else if (kind === 6) behaviorTell(actor, other, true, (b) => b.onContactEnd(other, layer));
-            else if (kind === 7) behaviorTell(actor, other, false, (b) => b.onSceneEnter(other));
-            else if (kind === 8) behaviorTell(actor, other, false, (b) => b.onSceneExit(other));
-            else if (kind === 9) behaviorTell(actor, other, false, (b) => b.onJointBreak(other));
+            else if (kind === 3) behaviorTell(actor, other, true, (b, o) => b.onTriggerEnter(o, layer));
+            else if (kind === 4) behaviorTell(actor, other, true, (b, o) => b.onTriggerExit(o, layer));
+            else if (kind === 5) behaviorTell(actor, other, true, (b, o) => b.onContactBegin(o, layer));
+            else if (kind === 6) behaviorTell(actor, other, true, (b, o) => b.onContactEnd(o, layer));
+            else if (kind === 7) behaviorTell(actor, other, false, (b, o) => b.onSceneEnter(o));
+            else if (kind === 8) behaviorTell(actor, other, false, (b, o) => b.onSceneExit(o));
+            else if (kind === 9) behaviorTell(actor, other, false, (b, o) => b.onJointBreak(o));
         }
     }
 }
@@ -199,14 +220,18 @@ const behaviorRun = {
         behaviorPoll();
         const dt = wgf_loop_get_tick_delta_time();
         for (const behavior of behaviorOrder.slice()) {
-            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onTick(dt);
+            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behaviorHandle(behavior.actor))) {
+                behavior.onTick(dt);
+            }
         }
     },
     frame() {
         behaviorPoll();
         const dt = wgf_loop_get_frame_delta_time();
         for (const behavior of behaviorOrder.slice()) {
-            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behavior.actor)) behavior.onFrame(dt);
+            if (behaviorIsLive(behavior) && !wgf_actor_is_paused_in_tree(behaviorHandle(behavior.actor))) {
+                behavior.onFrame(dt);
+            }
         }
     },
     end() {

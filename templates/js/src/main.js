@@ -3,8 +3,8 @@
 // It calls libwgf through the JS binding's typed layer (wgf-typed.js), which the build places
 // beside it with libwgf's web host (wgf-host.js and .wasm).
 import createWgfHost from "./wgf-host.js";
-import { Actor, App, Asset, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Log, LogLevel, Motion,
-    Presentation, PresentationMode, Probe, Render, Shape2d, Layer2d, Window, attach } from "./wgf-typed.js";
+import { App, Asset, Color, ColorStock, Component, Draw, Keyboard, KeyboardKey, Log, LogLevel, Presentation,
+    PresentationMode, Probe, Render, Shape2d, Layer2d, Window, attach } from "./wgf-typed.js";
 
 const host = await createWgfHost({
     canvas: document.getElementById("canvas"),
@@ -17,8 +17,8 @@ attach(host);
 
 let frames = 0;
 let flips = 0;
-let world = 0;
-let ship = 0;
+let world = null;
+let ship = null;
 
 function init() {
     Asset.setHost("assets"); // the application's files, beside it everywhere
@@ -26,27 +26,27 @@ function init() {
     world = Layer2d.create();
     // an actor: a shape, which the ecs moves (its motion's spin); the application only sets its intent
     ship = Shape2d.create();
-    Shape2d.setPolygon(ship, [18, 0, -12, -10, -6, 0, -12, 10]);
-    Shape2d.setOutline(ship, 2);
-    Shape2d.setColor(ship, Color.get(ColorStock.SKYBLUE));
-    Actor.setParent(ship, world);
-    Actor.setName(ship, "ship");
-    Actor.setPosition(ship, 400, 300, 0);
-    Actor.addComponent(ship, Component.MOTION);
-    Motion.setSpin(ship, 0, 0, 1.2);
+    ship.setPolygon([18, 0, -12, -10, -6, 0, -12, 10]);
+    ship.setOutline(2);
+    ship.setColor(Color.get(ColorStock.SKYBLUE));
+    ship.setParent(world);
+    ship.setName("ship");
+    ship.setPosition(400, 300, 0);
+    ship.addComponent(Component.MOTION);
+    ship.motion.setSpin(0, 0, 1.2);
 }
 
 function frame() {
     frames++;
     if (Keyboard.isPressed(KeyboardKey.SPACE)) { // Space turns the ship's spin around
         flips++;
-        Motion.setSpin(ship, 0, 0, -Motion.getSpin(ship).z);
+        ship.motion.setSpin(0, 0, -ship.motion.getSpin().z);
     }
     Probe.setValue("frames", frames); // probes: what an autopilot expects on
     Probe.setValue("flips", flips);
     if (frames % 60 === 0) Log.message(LogLevel.INFO, `hello, frame ${frames}`);
-    Layer2d.draw(world);
-    Draw.text(0, "@NAME@", 12, 12, 20, Color.get(ColorStock.WHITE));
+    world.draw();
+    Draw.text(null, "@NAME@", 12, 12, 20, Color.get(ColorStock.WHITE));
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
 }
 

@@ -223,6 +223,25 @@ def shared(api):
                 for task, how, example in HOW]}
 
 
+def receiver(binding, typed):
+    """How a type's object is written before one of its methods: an actor's facet through its
+    actor's getter (actor.collider), any other object as its class's name in camel case
+    (texture, sceneFile)."""
+    facets = binding.facets()
+    if typed in facets:
+        return f'actor.{facets[typed]}'
+    return typed[:1].lower() + typed[1:]
+
+
+def typed_call(binding, f):
+    """(type, member, method?, its name as written) for an exported call in the typed layer: a
+    method on its object (texture.getWidth, actor.collider.setRadius), a static or a namespace's
+    function on its type (Texture.create, Draw.text)."""
+    typed, member, _ = binding.place(f)
+    method = binding.instance(typed, f, member)
+    return typed, member, method, f'{receiver(binding, typed) if method else typed}.{member}'
+
+
 def js_example_doc(path):
     """A JS example's own comment: the // lines its main.js starts with."""
     lines = []
@@ -248,14 +267,14 @@ def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=
         if f.name in mapping.SKIPPED:
             continue
         try:
-            typed, member, _ = binding.place(f)
+            typed, member, _, written = typed_call(binding, f)
         except mapping.MapError:
             continue
         if typed not in members:
             groups.setdefault(place[stem_of(f.header)], []).append(typed)
             header_of[typed] = f.header
-        members.setdefault(typed, []).append(member)
-        placed[f.name] = (typed, member)
+        members.setdefault(typed, []).append(written)
+        placed[f.name] = (typed, written)
     for typed, cname in enum_types.items():
         if typed not in members:
             groups.setdefault(place[stem_of(api.enums[cname].header)], []).append(typed)
@@ -263,10 +282,12 @@ def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=
     shared(api)  # each call a worked line names exists
     lines = ['# libwgf', '',
              '> libwgf is a C framework for games, natively and on the web. This is its JS binding\'s typed layer, '
-             '`wgf-typed.js` (`import { Actor, Window, attach } from "./wgf-typed.js";`), with TypeScript\'s declarations '
-             'beside it: each kind of handle is an object of its calls, the handle first (`Actor.setPosition(actor, x, y, '
-             'z)`), each header\'s other calls an object of its own (`Window.setTitle`, `Keyboard.isDown`), and each enum '
-             'an object of its values (`KeyboardKey.SPACE`). An application creates the web host (`createWgfHost` from '
+             '`wgf-typed.js` (`import { Sprite, Texture, Window, attach } from "./wgf-typed.js";`), with TypeScript\'s '
+             'declarations beside it: each handle is an object, its calls its methods (`sprite.setPosition(x, y, z)`), a '
+             'create a static (`Texture.create(path)`, `Sprite.create(texture)`), an actor\'s kind a subclass of `Actor`, '
+             'and a component a facet on every actor (`actor.collider.setRadius(8)`); each header\'s other calls are an '
+             'object of its own (`Window.setTitle`, `Keyboard.isDown`), and each enum an object of its values '
+             '(`KeyboardKey.SPACE`). A handle that isn\'t there is null. An application creates the web host (`createWgfHost` from '
              '`./wgf-host.js`), attaches the binding to it (`attach(host)`), and starts with '
              '`App.run(init, tick, frame, shutdown)`.', '',
              'This is the index: what libwgf has, by what a game does with it. Look here before writing something a '
@@ -274,7 +295,7 @@ def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=
              'its doc comment), and states what it is for. A type has more than its line states: for what isn\'t '
              'named here, search the full file for the word (pausing is the loop\'s, a point on the screen a '
              'layer\'s). The names are the C calls\' own (`wgf_sprite_set_texture` is '
-             '`Sprite.setTexture`).', '']
+             '`sprite.setTexture`, `wgf_texture_create` is `Texture.create`).', '']
     if guide_link:
         lines.append(f'- [The guides]({guide_link}): starting a game, the `wgf` tool, behaviors, scene files, autopilot '
                      'files, and a release, in one file.')
@@ -289,8 +310,8 @@ def index(api, type_link, example_link, readme_link, root=ROOT, js_example_link=
     for task, how, example in HOW:
         types = []
         for call in how_calls(how):  # each call by its name in the typed layer, its type linked once
-            typed, member = placed[call]
-            how = how.replace(f'`{call}`', f'`{typed}.{member}`')
+            typed, written = placed[call]
+            how = how.replace(f'`{call}`', f'`{written}`')
             if typed not in types:
                 types.append(typed)
         links = ', '.join(f'[{t}]({type_link(t)})' for t in types)

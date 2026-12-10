@@ -11,6 +11,9 @@ API, every component in a scene file among it, its host wrapped so every call in
               storage
   browser     on the full web host in its page (index.html), in a headless Chromium-based
               browser, the examples' assets served beside it
+  trimmed     under node as `node`, its typed layer and raw binding trimmed to what its
+              modules name, as a release export trims them: a member or a call the trimming
+              lost fails it
 A step that can't run here prints `check_features: SKIPPING <step> (<why>)`, and the last
 line repeats every skip. Exits 0 when every step that ran passed. Standard library only.
 """
@@ -22,6 +25,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import browser  # noqa: E402
+import jsbinding  # noqa: E402
 import server  # noqa: E402
 import variants  # noqa: E402
 import webhost  # noqa: E402
@@ -29,7 +33,7 @@ import webhost  # noqa: E402
 ROOT = Path(__file__).resolve().parents[1]
 JS_TEST = ROOT / 'bindings' / 'js' / 'tests' / 'feature-test'
 ASSETS = ROOT / 'examples' / 'assets'
-STEPS = ('node', 'browser')
+STEPS = ('node', 'browser', 'trimmed')
 VERDICT = 'feature test: '
 
 
@@ -70,23 +74,39 @@ def js_site(out, variant):
     return out
 
 
+def trim_site(site):
+    """The binding beside the test in `site` trimmed to what its modules name, as a release export
+    is (tools/webhost.py's build_js_example): wgf-typed.js to the members, wgf.js to the calls."""
+    text = ''.join(path.read_text(encoding='utf-8') for path in sorted(JS_TEST.glob('*.js')))
+    calls, constants = jsbinding.names_in(text)
+    used, typed_calls = jsbinding.typed_names_in(text, (site / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8'))
+    behaviors = jsbinding.behavior_calls(text)
+    whole = (site / 'wgf.js').read_text(encoding='utf-8')
+    (site / 'wgf.js').write_text(jsbinding.trim(whole, calls | typed_calls | behaviors, constants, bool(behaviors)),
+                                 encoding='utf-8')
+    typed = (site / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8')
+    (site / f'{jsbinding.TYPED}.js').write_text(jsbinding.trim_typed(typed, used), encoding='utf-8')
+
+
 def step(name, browser_option):
-    """The JS feature test, under node or in a browser."""
+    """The JS feature test, under node (whole or trimmed) or in a browser."""
     try:
         webhost.emcc()
     except RuntimeError as e:
         return str(e)
-    if name == 'node':
+    if name in ('node', 'trimmed'):
         node = shutil.which('node')
         if node is None:
             return 'no node on PATH'
         variant = variants.web(headless=True)
-        site = js_site(work_dir('node'), variant)
+        site = js_site(work_dir(name), variant)
+        if name == 'trimmed':
+            trim_site(site)
         done = subprocess.run([node, str(site / 'node.js'), str(site / 'wgf-host.js'), str(ASSETS)], cwd=site,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace',
                               timeout=300)
         result, _ = verdict(done.stdout, VERDICT)
-        return report(f'node ({variant})', done.returncode == 0 and result == 'PASS', done.stdout)
+        return report(f'{name} ({variant})', done.returncode == 0 and result == 'PASS', done.stdout)
     try:
         browser_path = browser.find_browser(browser_option)
     except RuntimeError as e:

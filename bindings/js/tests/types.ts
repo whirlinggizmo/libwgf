@@ -2,8 +2,8 @@
 // check_js_binding.py): what an application should be able to write compiles, and each line
 // marked as an expected error is a mistake the types must catch. Checked, never run.
 import * as wgf from '../wgf.js';
-import { Actor, Behavior, Color, Log, Prefab, SceneFile, Texture, Sprite, World, Presentation, KeyboardKey, Keyboard }
-    from '../wgf-typed.js';
+import { Actor, ActorDestroy, Behavior, Color, Draw, Handle, Log, Prefab, Resource, Rng, SceneFile, Texture, Sprite, World, Presentation,
+    KeyboardKey, Keyboard, getHeldObjectCount } from '../wgf-typed.js';
 
 export function frame(): void {
     // handles are typed by kind: a texture is not an actor, and 0 is none of any kind
@@ -55,51 +55,85 @@ export function frame(): void {
 const running: boolean = wgf.wgf_app_run(null, null, frame, null);
 void running;
 
-// the typed layer: the raw calls under the typed API's names, the handle first, its
-// handle types the raw binding's branded ones
+// the typed layer: an object for each handle, its calls its methods, a create a static
 export function typed(): void {
-    const texture: Texture = Texture.create('sprites/logo.png');
-    const sprite: Actor = Sprite.create(texture);
-    const moved: boolean = Actor.setPosition(sprite, 1, 2, 3);
-    const alive: boolean = Actor.isAlive(sprite);
-    const sceneFile: SceneFile = SceneFile.create('scenes/field.scene');
-    const rock: Prefab = SceneFile.findPrefab(sceneFile, 'rock');
-    const spawned: Actor = Prefab.spawnAt(rock, sprite, 1, 2, 0, 0.5);
-    const once: Actor = SceneFile.spawnPrefab(sceneFile, 'rock', sprite);
-    const placed: Actor = SceneFile.spawnPrefab(sceneFile, 'rock', sprite, 1, 2, 0, 0.5);
-    const found: number = Actor.findWithBehavior('Rock', [spawned, once, placed]);
+    const texture: Texture | null = Texture.create('sprites/logo.png');
+    const width: number = texture ? texture.getWidth() : 0;
+    const sprite = Sprite.create(texture);
+    if (!sprite) return;
+    const moved: boolean = sprite.setPosition(1, 2, 3);
+    const tinted: boolean = sprite.setTint(Color.RED);
+    const alive: boolean = sprite.isAlive();
+    const number: wgf.wgf_actor_t = sprite.handle;
+    const again: Actor | null = Actor.from(number);
+    const anyKind: Handle | null = Handle.from(number);
+    const asSprite: Sprite | null = again instanceof Sprite ? again : null;
+    // a component is a facet: an object of its calls, reached from the actor
+    const circled: boolean = sprite.collider.setRadius(8);
+    const owner: Actor = sprite.collider.actor;
+    sprite.motion.setVelocity(1, 0, 0);
+    const sceneFile = SceneFile.create('scenes/field.scene');
+    if (!sceneFile) return;
+    const rock: Prefab | null = sceneFile.findPrefab('rock');
+    const spawned: Actor | null = rock ? rock.spawnAt(sprite, 1, 2, 0, 0.5) : null;
+    const once: Actor | null = sceneFile.spawnPrefab('rock', sprite);
+    const placed: Actor | null = sceneFile.spawnPrefab('rock', null, 1, 2, 0, 0.5);
+    const found: number[] = [0, 0, 0];
+    const filled: number = Actor.findWithBehavior('Rock', found);
+    const first: Actor | null = Actor.from(found[0]);
     const events: number = World.popEvents(new Int32Array(64));
     Presentation.setBarColor(0xff000000);
     const pressed: boolean = Keyboard.isPressed(KeyboardKey.SPACE);
+    const roll: number = Rng.GLOBAL.nextInt(0, 3);
+    const where: wgf.wgf_vec3_t = sprite.getPosition();
+    const into: Float32Array = sprite.getPosition(new Float32Array(3));
+    Draw.texture(texture, 0, 0, 16, 16, Color.WHITE);
+    Resource.release(texture);
     // a header's constants: a number its literal, a call's constant its result's type
     const red: wgf.wgf_color_t = Color.RED;
     const longest: 2048 = Log.FORMAT_MAX;
     const sameLongest: 2048 = wgf.WGF_LOG_FORMAT_MAX;
+    const held: number = getHeldObjectCount();
     // @ts-expect-error a constant is read-only
     Color.RED = 0;
-    void red; void longest; void sameLongest;
+    // @ts-expect-error a handle's number is read-only
+    sprite.handle = number;
     // @ts-expect-error an actor is not a prefab
-    Prefab.spawn(sprite, sprite);
-    // @ts-expect-error a prefab is not an actor
-    Actor.setPosition(rock, 1, 2, 3);
-    void moved; void alive; void found; void events; void pressed;
+    if (rock) rock.spawn(rock);
+    // @ts-expect-error a texture is not an actor
+    sprite.setParent(texture);
+    // @ts-expect-error a handle's number is not its object
+    sprite.setParent(number);
+    // @ts-expect-error a sprite's method isn't a plain actor's
+    if (spawned) spawned.setTexture(texture);
+    // @ts-expect-error a facet is not an actor
+    sprite.setParent(sprite.collider);
+    // @ts-expect-error the static form is gone
+    Actor.setPosition(sprite, 1, 2, 3);
+    // @ts-expect-error a facet's methods aren't the actor's own
+    sprite.setRadius(8);
+    void [width, moved, tinted, alive, asSprite, circled, owner, once, placed, filled, first, events, pressed, roll,
+          where, into, red, longest, sameLongest, held, anyKind];
 }
 
 // a behavior: a class the run creates for each behavior of its name, and notifies of its actor's events
 class Rock extends Behavior {
     hits = 0;
-    onTick(dt: number): void { this.hits += dt; }
-    onTriggerEnter(other: Actor, layer: number): void { this.hits += layer; }
+    onTick(dt: number): void { this.hits += dt; this.actor.setPosition(0, 0, 0); }
+    onTriggerEnter(other: Actor, layer: number): void { this.hits += layer; other.destroy(ActorDestroy.DESTROY_CHILDREN); }
+    onSceneEnter(from: Actor | null): void { if (from) from.isAlive(); }
 }
 export function behaviors(actor: Actor): void {
     Behavior.register('Rock', Rock);
     Behavior.tag('Bullet');
     const rock: Rock | null = Behavior.of<Rock>(actor, 'Rock');
     const size: number = rock ? rock.getParamNumber('size') : 0;
+    const target: Actor | null = rock ? rock.getParamActor('target') : null;
     const on: Actor | undefined = rock?.actor;
     const live: number = Behavior.count() + Behavior.all(actor).length;
     // @ts-expect-error a class that isn't a behavior
     Behavior.register('Date', Date);
     // @ts-expect-error a behavior's actor is read only
     if (rock) rock.actor = actor;
+    void [size, target, on, live];
 }

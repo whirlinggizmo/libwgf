@@ -16,7 +16,7 @@
 // On the typed layer (wgf-typed.js).
 import createWgfHost from "./wgf-host.js";
 import {
-    Actor, App, Behavior, Body3d, Body3dShape, Body3dType, Camera3d, Color, ColorStock, Component, Draw, Keyboard,
+    Actor, App, Behavior, Body3dShape, Body3dType, Camera3d, Color, ColorStock, Component, Draw, Keyboard,
     KeyboardKey, Light, LightType, Loop, Mesh, Model, Mouse, Physics3d, Presentation, PresentationMode, Probe,
     Render, Resource, Layer3d, Window, attach,
     WindowFlag,
@@ -34,7 +34,7 @@ attach(host);
 // Each body's layer. The pile meets everything; the floor and the sensor meet only the pile.
 const PILE = 1, FLOOR = 2, SENSE = 4;
 
-let layer = 0, camera = 0, sensor = 0, yellow = 0;
+let layer = null, camera = null, sensor = null, yellow = 0;
 const pieces = []; // { actor, tint, x, y, z, turn }: each body of the pile, and where it starts
 let hovered = null;
 let kicks = 0, nextKick = 0;
@@ -46,10 +46,10 @@ const hit = new Uint32Array(1);
 // A model of `mesh` on the layer at (x, y, z), tinted, with a body (a dynamic box until set).
 function body(mesh, tint, x, y, z) {
     const model = Model.create(mesh);
-    Model.setTint(model, tint);
-    Actor.setPosition(model, x, y, z);
-    Actor.setParent(model, layer);
-    Actor.addComponent(model, Component.BODY3D);
+    model.setTint(tint);
+    model.setPosition(x, y, z);
+    model.setParent(layer);
+    model.addComponent(Component.BODY3D);
     return model;
 }
 
@@ -80,23 +80,23 @@ function init() {
 
     layer = Layer3d.create();
     camera = Camera3d.create();
-    Actor.setPosition(camera, 0, 7, 12);
-    Actor.lookAt(camera, 0, 1.5, 0, 0, 1, 0);
-    Layer3d.setCamera(layer, camera);
-    Layer3d.setAmbient(layer, Color.make(150, 170, 200, 255), 0.35);
+    camera.setPosition(0, 7, 12);
+    camera.lookAt(0, 1.5, 0, 0, 1, 0);
+    layer.setCamera(camera);
+    layer.setAmbient(Color.make(150, 170, 200, 255), 0.35);
     const sun = Light.create(LightType.DIRECTIONAL);
-    Actor.lookAt(sun, -0.4, -1.0, -0.3, 0, 1, 0);
-    Light.setIntensity(sun, 1.2);
-    Actor.setParent(sun, layer);
+    sun.lookAt(-0.4, -1.0, -0.3, 0, 1, 0);
+    sun.setIntensity(1.2);
+    sun.setParent(layer);
 
     // The floor: a static box, its top at y = 0.
     const slab = Mesh.createCube(20, 1, 20);
     const floor = body(slab, Color.make(90, 120, 80, 255), 0, -0.5, 0);
     Resource.release(slab); // the model retains its own reference
-    Body3d.setType(floor, Body3dType.STATIC);
-    Body3d.setShape(floor, Body3dShape.BOX, 20, 1, 20);
-    Body3d.setCollisionLayer(floor, FLOOR);
-    Body3d.setCollisionMask(floor, PILE);
+    floor.body3d.setType(Body3dType.STATIC);
+    floor.body3d.setShape(Body3dShape.BOX, 20, 1, 20);
+    floor.body3d.setCollisionLayer(FLOOR);
+    floor.body3d.setCollisionMask(PILE);
 
     // The pile: two layers of three by three, boxes and spheres in turn.
     const cube = Mesh.createCube(0.9, 0.9, 0.9), ball = Mesh.createSphere(0.45, 16, 24);
@@ -106,18 +106,18 @@ function init() {
         const isBox = i % 2 === 0;
         const tint = isBox ? Color.make(210, 140, 60, 255) : Color.make(70, 120, 220, 255);
         const actor = body(isBox ? cube : ball, tint, x, y, z);
-        Body3d.setType(actor, Body3dType.DYNAMIC);
-        Body3d.setCollisionLayer(actor, PILE);
+        actor.body3d.setType(Body3dType.DYNAMIC);
+        actor.body3d.setCollisionLayer(PILE);
         if (isBox) { // heavy, and grippy
-            Body3d.setShape(actor, Body3dShape.BOX, 0.9, 0.9, 0.9);
-            Body3d.setMass(actor, 20);
-            Body3d.setFriction(actor, 0.8);
+            actor.body3d.setShape(Body3dShape.BOX, 0.9, 0.9, 0.9);
+            actor.body3d.setMass(20);
+            actor.body3d.setFriction(0.8);
         } else { // light, and bouncy, with damping so it stops rolling
-            Body3d.setShape(actor, Body3dShape.SPHERE, 0.45, 0, 0);
-            Body3d.setMass(actor, 4);
-            Body3d.setFriction(actor, 0.3);
-            Body3d.setBounce(actor, 0.6);
-            Body3d.setDamping(actor, 0.9, 0.95);
+            actor.body3d.setShape(Body3dShape.SPHERE, 0.45, 0, 0);
+            actor.body3d.setMass(4);
+            actor.body3d.setFriction(0.3);
+            actor.body3d.setBounce(0.6);
+            actor.body3d.setDamping(0.9, 0.95);
         }
         pieces.push({ actor, tint, x, y, z, turn: i * 0.4 });
     }
@@ -126,23 +126,23 @@ function init() {
 
     // The sensor: a body with no model, which the pile falls through on its way down.
     sensor = Actor.create();
-    Actor.setPosition(sensor, 0, 2.6, 0);
-    Actor.setParent(sensor, layer);
-    Actor.addComponent(sensor, Component.BODY3D);
-    Body3d.setType(sensor, Body3dType.SENSOR);
-    Body3d.setShape(sensor, Body3dShape.BOX, 5, 0.8, 5);
-    Body3d.setCollisionLayer(sensor, SENSE);
-    Body3d.setCollisionMask(sensor, PILE);
-    Actor.addBehavior(sensor, "Sensor");
+    sensor.setPosition(0, 2.6, 0);
+    sensor.setParent(layer);
+    sensor.addComponent(Component.BODY3D);
+    sensor.body3d.setType(Body3dType.SENSOR);
+    sensor.body3d.setShape(Body3dShape.BOX, 5, 0.8, 5);
+    sensor.body3d.setCollisionLayer(SENSE);
+    sensor.body3d.setCollisionMask(PILE);
+    sensor.addBehavior("Sensor");
     reset();
 }
 
 // Puts every piece back where it started, at rest, and starts the count again.
 function reset() {
     for (const piece of pieces) {
-        Actor.setTransform(piece.actor, piece.x, piece.y, piece.z, 0.2, piece.turn, 0.1, 1, 1, 1);
-        Body3d.setVelocity(piece.actor, 0, 0, 0);
-        Body3d.setSpin(piece.actor, 0, 0, 0);
+        piece.actor.setTransform(piece.x, piece.y, piece.z, 0.2, piece.turn, 0.1, 1, 1, 1);
+        piece.actor.body3d.setVelocity(0, 0, 0);
+        piece.actor.body3d.setSpin(0, 0, 0);
     }
     if (counter()) counter().count = 0;
     kicks = 0;
@@ -154,27 +154,27 @@ function tick() {
 
     // The ray under the pointer: from the camera, into the scene. Its mask detects only the pile.
     Mouse.getPosition(mouse);
-    Camera3d.screenToOrigin(camera, mouse.x, mouse.y, origin);
-    Camera3d.screenToDirection(camera, mouse.x, mouse.y, direction);
+    camera.screenToOrigin(mouse.x, mouse.y, origin);
+    camera.screenToDirection(mouse.x, mouse.y, direction);
     const n = Physics3d.castRay(origin.x, origin.y, origin.z, direction.x, direction.y, direction.z, 100, PILE, hit,
         null);
-    const now = n > 0 ? pieces.find((piece) => piece.actor === hit[0]) ?? null : null;
+    const now = n > 0 ? pieces.find((piece) => piece.actor.handle === hit[0]) ?? null : null;
     if (now !== hovered) {
-        if (hovered) Model.setTint(hovered.actor, hovered.tint);
-        if (now) Model.setTint(now.actor, yellow);
+        if (hovered) hovered.actor.setTint(hovered.tint);
+        if (now) now.actor.setTint(yellow);
         hovered = now;
     }
 
     // Space: an impulse up, and a little sideways, sized to the body's mass for a 7 m/s kick.
     if (Keyboard.isPressed(KeyboardKey.SPACE)) {
         const target = hovered ?? pieces[nextKick++ % pieces.length];
-        const mass = Body3d.getMass(target.actor);
-        Body3d.addImpulse(target.actor, mass * 1.5, mass * 7, 0);
+        const mass = target.actor.body3d.getMass();
+        target.actor.body3d.addImpulse(mass * 1.5, mass * 7, 0);
         kicks++;
     }
 
     // Settled: the world has put every piece to sleep.
-    const settled = pieces.every((piece) => Body3d.isSleeping(piece.actor));
+    const settled = pieces.every((piece) => piece.actor.body3d.isSleeping());
     Probe.setValue("physics.bodies", pieces.length);
     Probe.setValue("physics.sensed", counter() ? counter().count : 0);
     Probe.setValue("physics.settled", settled ? 1 : 0);
@@ -184,7 +184,7 @@ function tick() {
 
 function frame() {
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
-    Layer3d.draw(layer);
+    layer.draw();
 
     // The sensor doesn't have a model: its outline is drawn, bright for a moment after each entry.
     if (Draw.begin3d(camera)) {
@@ -194,10 +194,10 @@ function frame() {
     }
 
     const dark = Color.get(ColorStock.DARKGRAY);
-    Draw.text(0, "libwgf physics: point at a body, Space kicks it, R resets", 12, 12, 20, dark);
-    Draw.text(0, `through the sensor: ${counter() ? counter().count : 0}`, 12, 40, 20, dark);
-    Draw.text(0, `kicks: ${kicks}`, 12, 64, 20, dark);
-    Draw.text(0, `${Math.round(Loop.getFps())} FPS`, 12, 576, 16, Color.make(0, 120, 0, 255));
+    Draw.text(null, "libwgf physics: point at a body, Space kicks it, R resets", 12, 12, 20, dark);
+    Draw.text(null, `through the sensor: ${counter() ? counter().count : 0}`, 12, 40, 20, dark);
+    Draw.text(null, `kicks: ${kicks}`, 12, 64, 20, dark);
+    Draw.text(null, `${Math.round(Loop.getFps())} FPS`, 12, 576, 16, Color.make(0, 120, 0, 255));
 }
 
 Window.setTitle("libwgf physics (JS)");

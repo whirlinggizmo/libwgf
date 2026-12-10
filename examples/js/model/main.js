@@ -14,7 +14,7 @@
 // - Escape: quit, where quitting means anything (not in a browser).
 import createWgfHost from "./wgf-host.js";
 import {
-    Actor, App, Asset, Camera3d, Color, ColorStock, Debug, Draw, Keyboard, KeyboardKey, Light, LightType, Loop,
+    App, Asset, Camera3d, Color, ColorStock, Debug, Draw, Keyboard, KeyboardKey, Light, LightType, Loop,
     Material, MaterialShading, Mesh, Model, Probe, Render, Resource, ResourceStatus, Layer3d, Window, attach,
 } from "./wgf-typed.js";
 import { Presentation, PresentationMode, WindowFlag } from "./wgf-typed.js";
@@ -36,7 +36,7 @@ const statusNames = {
     [ResourceStatus.PENDING]: "pending", [ResourceStatus.READY]: "ready", [ResourceStatus.FAILED]: "failed",
 };
 
-const g = { layer: 0, camera: 0, robot: 0, started: false, paused: false, clip: -1, since: 0, angle: 0 };
+const g = { layer: null, camera: null, robot: null, started: false, paused: false, clip: -1, since: 0, angle: 0 };
 
 function init() {
     Asset.setHost("assets");
@@ -44,44 +44,44 @@ function init() {
 
     g.camera = Camera3d.create();
     g.layer = Layer3d.create();
-    Layer3d.setCamera(g.layer, g.camera);
-    Layer3d.setAmbient(g.layer, Color.get(ColorStock.WHITE), 0.35);
+    g.layer.setCamera(g.camera);
+    g.layer.setAmbient(Color.get(ColorStock.WHITE), 0.35);
 
     const sun = Light.create(LightType.DIRECTIONAL);
-    Actor.lookAt(sun, -0.4, -1.0, -0.6, 0, 1, 0); // from the origin, shining that way
-    Light.setIntensity(sun, 2.5);
-    Light.setShadowCasting(sun, true);
-    Light.setShadowDistance(sun, 20);
-    Actor.setParent(sun, g.layer);
+    sun.lookAt(-0.4, -1.0, -0.6, 0, 1, 0); // from the origin, shining that way
+    sun.setIntensity(2.5);
+    sun.setShadowCasting(true);
+    sun.setShadowDistance(20);
+    sun.setParent(g.layer);
 
     // The ground: a generated mesh, with a material of its own.
     const plane = Mesh.createPlane(40, 40, 0);
     const ground = Model.create(plane);
     Resource.release(plane); // the model retains its own reference
     const material = Material.create(MaterialShading.PBR);
-    Material.setVec4(material, "base_color", 0.18, 0.2, 0.24, 1.0);
-    Material.setFloat(material, "roughness", 0.9);
-    Model.setMaterial(ground, -1, material); // -1: every slot
+    material.setVec4("base_color", 0.18, 0.2, 0.24, 1.0);
+    material.setFloat("roughness", 0.9);
+    ground.setMaterial(-1, material); // -1: every slot
     Resource.release(material);
-    Actor.setParent(ground, g.layer);
+    ground.setParent(g.layer);
 
     // The robot: its file starts loading now, and the model draws once it is READY.
     const mesh = Mesh.create(PATH);
     g.robot = Model.create(mesh);
     Resource.release(mesh);
-    Actor.setParent(g.robot, g.layer);
+    g.robot.setParent(g.layer);
 }
 
 // Once the file is READY: its clips are there, found by name.
 function start() {
-    g.clip = Math.max(Model.findAnimation(g.robot, "Robot_Idle"), 0);
-    Model.playAnimation(g.robot, g.clip, 0); // cut straight to it
+    g.clip = Math.max(g.robot.findAnimation("Robot_Idle"), 0);
+    g.robot.playAnimation(g.clip, 0); // cut straight to it
     g.started = true;
 }
 
 function nextClip() {
-    g.clip = (g.clip + 1) % Model.getAnimationCount(g.robot);
-    Model.playAnimation(g.robot, g.clip, FADE); // plays from any state, so a paused robot plays again
+    g.clip = (g.clip + 1) % g.robot.getAnimationCount();
+    g.robot.playAnimation(g.clip, FADE); // plays from any state, so a paused robot plays again
     g.paused = false;
     g.since = 0;
 }
@@ -90,44 +90,44 @@ function frame() {
     const dt = Loop.getFrameDeltaTime();
     if (App.canQuit() && Keyboard.isPressed(KeyboardKey.ESCAPE)) App.quit();
 
-    const status = Resource.getStatus(Model.getMesh(g.robot));
+    const status = Resource.getStatus(g.robot.getMesh());
     if (!g.started && status === ResourceStatus.READY) start();
     if (g.started) {
         if (Keyboard.isPressed(KeyboardKey.SPACE)) {
             g.paused = !g.paused;
-            if (g.paused) Model.pauseAnimation(g.robot);
-            else Model.resumeAnimation(g.robot);
+            if (g.paused) g.robot.pauseAnimation();
+            else g.robot.resumeAnimation();
         }
         if (!g.paused) g.since += dt;
         if (Keyboard.isPressed(KeyboardKey.N) || g.since >= STEP) nextClip();
     }
 
     g.angle += dt * 0.15;
-    Actor.setPosition(g.camera, 9 * Math.sin(g.angle), 4, 9 * Math.cos(g.angle));
-    Actor.lookAt(g.camera, 0, 1.8, 0, 0, 1, 0);
+    g.camera.setPosition(9 * Math.sin(g.angle), 4, 9 * Math.cos(g.angle));
+    g.camera.lookAt(0, 1.8, 0, 0, 1, 0);
 
-    Layer3d.draw(g.layer);
+    g.layer.draw();
 
     const white = Color.get(ColorStock.RAYWHITE);
     const gray = Color.get(ColorStock.LIGHTGRAY);
     if (g.started) {
-        const name = Model.getAnimationName(g.robot, g.clip);
-        const time = Model.getAnimationTime(g.robot).toFixed(1);
-        const duration = Model.getAnimationDuration(g.robot, g.clip).toFixed(1);
-        Draw.text(0, `${name}   ${time} / ${duration} s`, 12, 36, 20, white);
-        const fading = Model.getAnimationWeight(g.robot) < 1 ? ", crossfading" : "";
+        const name = g.robot.getAnimationName(g.clip);
+        const time = g.robot.getAnimationTime().toFixed(1);
+        const duration = g.robot.getAnimationDuration(g.clip).toFixed(1);
+        Draw.text(null, `${name}   ${time} / ${duration} s`, 12, 36, 20, white);
+        const fading = g.robot.getAnimationWeight() < 1 ? ", crossfading" : "";
         const state = g.paused ? ", paused" : "";
-        const count = Model.getAnimationCount(g.robot);
-        Draw.text(0, `clip ${g.clip + 1} of ${count}${fading}${state}`, 12, 62, 16, gray);
+        const count = g.robot.getAnimationCount();
+        Draw.text(null, `clip ${g.clip + 1} of ${count}${fading}${state}`, 12, 62, 16, gray);
     } else {
-        Draw.text(0, `loading ${PATH}: ${statusNames[status] ?? "none"}`, 12, 36, 20, white);
+        Draw.text(null, `loading ${PATH}: ${statusNames[status] ?? "none"}`, 12, 36, 20, white);
     }
-    Draw.text(0, App.canQuit() ? "N: next clip   SPACE: pause   ESC: quit" : "N: next clip   SPACE: pause",
+    Draw.text(null, App.canQuit() ? "N: next clip   SPACE: pause   ESC: quit" : "N: next clip   SPACE: pause",
         12, 86, 16, gray);
 
     // Probes publish numbers an autopilot run can check (smoke.autopilot).
     Probe.setValue("model.loaded", g.started ? 1 : 0);
-    Probe.setValue("model.clips", Model.getAnimationCount(g.robot));
+    Probe.setValue("model.clips", g.robot.getAnimationCount());
     Probe.setValue("model.clip", g.clip);
     Probe.setValue("model.paused", g.paused ? 1 : 0);
 }

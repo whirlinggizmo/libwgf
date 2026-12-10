@@ -3,7 +3,7 @@
 // its drawn pieces in sections (assets/track/section_<n>.scene, Stream's to load), and its
 // centerline (TrackData), what the game drives by: the grid, the grass, recovery, and the
 // driver's telemetry.
-import { Actor, Trig } from "./wgf-typed.js";
+import { Trig } from "./wgf-typed.js";
 import { TrackData } from "./track-data.js";
 
 export const Track = {
@@ -70,6 +70,6 @@ export const Track = {
      * scene file hides the road and walls: visible=false).
      */
     collisionPlaced(layer) {
-        return Actor.find(layer, "track/road") !== 0 && Actor.find(layer, "track/walls") !== 0;
+        return layer.find("track/road") !== null && layer.find("track/walls") !== null;
     },
 };

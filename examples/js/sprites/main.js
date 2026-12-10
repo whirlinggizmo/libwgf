@@ -19,7 +19,7 @@
 // On the typed layer (wgf-typed.js).
 import createWgfHost from "./wgf-host.js";
 import {
-    Action, Actor, App, Asset, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Presentation,
+    Action, App, Asset, Color, ColorStock, Draw, Keyboard, KeyboardKey, Loop, Presentation,
     PresentationMode, Probe, Render, Resource, ResourceStatus, Sprite, Layer2d, Texture, Window, attach,
     WindowFlag,
 } from "./wgf-typed.js";
@@ -37,8 +37,8 @@ const host = await createWgfHost({
 });
 attach(host);
 
-let layer = 0, black = 0, white = 0;
-let spinner = 0, pulse = 0, rainbow = 0;
+let layer = null, black = null, white = null;
+let spinner = null, pulse = null, rainbow = null;
 let player = null;
 let help = [];
 let time = 0;
@@ -46,9 +46,9 @@ let time = 0;
 // A sprite of `texture`, `size` pixels square, centered on (x, y) on the layer.
 function addSprite(texture, x, y, size) {
     const sprite = Sprite.create(texture); // it retains its own reference to the texture
-    Sprite.setSize(sprite, size, size);
-    Actor.setPosition(sprite, x, y, 0);
-    Actor.setParent(sprite, layer);
+    sprite.setSize(size, size);
+    sprite.setPosition(x, y, 0);
+    sprite.setParent(layer);
     return sprite;
 }
 
@@ -81,17 +81,17 @@ function frame() {
     const dt = Loop.getFrameDeltaTime();
     time += dt;
 
-    Actor.setRotation(spinner, 0, 0, time); // radians, about its center (the default pivot)
+    spinner.setRotation(0, 0, time); // radians, about its center (the default pivot)
     const scale = 1 + 0.2 * Math.sin(time * 3);
-    Actor.setScale(pulse, scale, scale, 1);
-    Sprite.setTint(rainbow, Color.makeHsv(time * 90, 0.8, 1, 255)); // round the color wheel every 4 s
+    pulse.setScale(scale, scale, 1);
+    rainbow.setTint(Color.makeHsv(time * 90, 0.8, 1, 255)); // round the color wheel every 4 s
     updatePlayer(player, dt);
 
-    Layer2d.draw(layer);
+    layer.draw();
     const gray = Color.get(ColorStock.DARKGRAY);
-    Draw.text(0, "Move the orange logo. Fire sends it behind the others, or back in front.", 20, 16, 16, gray);
-    help.forEach((line, i) => Draw.text(0, line, 20, 40 + i * 20, 16, Color.get(ColorStock.GRAY)));
-    Draw.text(0, player.front ? "player: in front" : "player: behind", 20, 104, 16, gray);
+    Draw.text(null, "Move the orange logo. Fire sends it behind the others, or back in front.", 20, 16, 16, gray);
+    help.forEach((line, i) => Draw.text(null, line, 20, 40 + i * 20, 16, Color.get(ColorStock.GRAY)));
+    Draw.text(null, player.front ? "player: in front" : "player: behind", 20, 104, 16, gray);
 
     const loaded = Resource.getStatus(black) === ResourceStatus.READY
         && Resource.getStatus(white) === ResourceStatus.READY;

@@ -19,29 +19,29 @@ export const Assets = {
     /** parts[outfit][slot]: each a glTF file of one part on the shared skeleton. */
     parts: [],
     /** Animations.glb: the 24 clips every part plays, no meshes. */
-    clips: 0,
-    sword: 0,
-    gun: 0,
+    clips: null,
+    sword: null,
+    gun: null,
 
-    wall: 0,
-    pillar: 0,
+    wall: null,
+    pillar: null,
     props: [],
 
-    panel: 0,
-    button: 0,
-    icons: 0,
-    font: 0,
+    panel: null,
+    button: null,
+    icons: null,
+    font: null,
 
-    ringShader: 0,
-    warningShader: 0,
-    flashShader: 0,
+    ringShader: null,
+    warningShader: null,
+    flashShader: null,
 
-    slash: 0,
-    shot: 0,
-    hit: 0,
-    gem: 0,
-    level: 0,
-    music: 0,
+    slash: null,
+    shot: null,
+    hit: null,
+    gem: null,
+    level: null,
+    music: null,
 
     load() {
         for (let o = 0; o < Assets.OUTFITS.length; o++) {
@@ -69,9 +69,9 @@ export const Assets = {
         Assets.gem = keep(Sound.create("sound/gem.wav"));
         Assets.level = keep(Sound.create("sound/level.wav"));
         Assets.music = keep(Sound.createStreamed("sound/music.ogg"));
-        Sound.setPolyphony(Assets.gem, 16);
-        Sound.setPolyphony(Assets.slash, 4);
-        Sound.setPolyphony(Assets.shot, 8);
+        Assets.gem.setPolyphony(16);
+        Assets.slash.setPolyphony(4);
+        Assets.shot.setPolyphony(8);
     },
 
     /** How much has loaded, 0 to 1: a file that failed counts as done (libwgf has logged it, and draws a placeholder). */

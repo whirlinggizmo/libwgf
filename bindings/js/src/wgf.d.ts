@@ -30,11 +30,11 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  * A behavior: the application's code on an actor. Extend it, and register the class by name:
  *
  *     class Rock extends Behavior {
- *         onTick(dt: number) { Motion.setVelocity(this.actor, ...); }
+ *         onTick(dt: number) { this.actor.motion.setVelocity(...); }
  *     }
  *     Behavior.register("Rock", Rock);
  *
- * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's Actor.addBehavior) or a
+ * An actor receives a behavior from wgf_actor_add_behavior (the typed layer's actor.addBehavior) or a
  * scene file's `behavior name=...` line. The run creates one object for each, before the next tick or
  * frame, and calls what the class overrides:
  *
@@ -46,8 +46,9 @@ export declare function wgf_app_run(init: (() => void) | null, tick: (() => void
  * - `onJointBreak` when its actor's 2D joint breaks.
  * - `onDestroy` when the behavior is removed, its actor is destroyed, or the run ends.
  *
- * The run consumes the ecs's events itself (wgf_world_pop_events) from the first `register` or
- * `tag` on. An application with behaviors doesn't consume them too. A class with its own constructor
+ * `actor`, and an actor an event names, is the typed layer's object when wgf-typed.js is loaded, and
+ * its handle otherwise (0 is null on the typed layer). The run consumes the ecs's events itself
+ * (wgf_world_pop_events) from the first `register` or `tag` on. An application with behaviors doesn't consume them too. A class with its own constructor
  * passes its arguments on: `constructor(...args: [wgf_actor_t, number, string]) { super(...args); }`.
  */
 export declare class Behavior {
@@ -99,3 +100,6 @@ export declare class Behavior {
     /** Returns how many behaviors are live. */
     static count(): number;
 }
+
+/** The typed layer's: makes `wrap` what a behavior sees an actor's handle as (its object; null for 0). */
+export declare function wrapBehaviorActors(wrap: (handle: wgf_actor_t) => unknown): void;

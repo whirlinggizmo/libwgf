@@ -5,7 +5,7 @@ import { Fs, FsTask, FsTaskStatus } from "./wgf-typed.js";
 
 const PATH = "user:wardens.save";
 
-let reading = 0;
+let reading = null;
 const writing = [];
 
 function parse(text) {
@@ -37,19 +37,19 @@ export const Save = {
 
     /** Once a frame: a read that has finished is taken in, writes that have finished are released. */
     update() {
-        if (reading !== 0) {
-            const status = FsTask.getStatus(reading);
+        if (reading !== null) {
+            const status = reading.getStatus();
             if (status !== FsTaskStatus.PENDING) {
-                if (status === FsTaskStatus.DONE) parse(FsTask.getText(reading));
-                FsTask.destroy(reading);
-                reading = 0;
+                if (status === FsTaskStatus.DONE) parse(reading.getText());
+                reading.destroy();
+                reading = null;
                 Save.loaded = true;
             }
         }
         let i = writing.length;
         while (i-- > 0) {
-            if (FsTask.getStatus(writing[i]) !== FsTaskStatus.PENDING) {
-                FsTask.destroy(writing[i]);
+            if (writing[i].getStatus() !== FsTaskStatus.PENDING) {
+                writing[i].destroy();
                 writing.splice(i, 1);
             }
         }
@@ -58,6 +58,6 @@ export const Save = {
     write() {
         const text = `best=${Save.best}\nvolume=${Save.volume}\n`;
         const task = Fs.write(PATH, new TextEncoder().encode(text));
-        if (task !== 0) writing.push(task);
+        if (task !== null) writing.push(task);
     },
 };

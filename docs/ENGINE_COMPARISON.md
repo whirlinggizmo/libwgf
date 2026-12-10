@@ -318,17 +318,17 @@ The same small task on each: libwgf's in JS, on its typed layer; helix-raylib's 
 ```js
 // landing: under the platform, where it was (today worked out by hand,
 // for a platform that doesn't turn or scale; a call for it is on the ROADMAP)
-const at = Actor.getWorldPosition(player), base = Actor.getWorldPosition(platform);
-Actor.setParent(player, platform);
-Actor.setPosition(player, at.x - base.x, at.y - base.y, at.z - base.z);
+const at = player.getWorldPosition(), base = platform.getWorldPosition();
+player.setParent(platform);
+player.setPosition(at.x - base.x, at.y - base.y, at.z - base.z);
 
 // each frame: move only the platform
-Actor.setPosition(platform, x, y, 0);
+platform.setPosition(x, y, 0);
 
 // leaving: back on the layer, where it is
-const now = Actor.getWorldPosition(player);
-Actor.setParent(player, layer);
-Actor.setPosition(player, now.x, now.y, now.z);
+const now = player.getWorldPosition();
+player.setParent(layer);
+player.setPosition(now.x, now.y, now.z);
 ```
 
 **helix-raylib:** no tree, so the game carries its riders itself, each frame.

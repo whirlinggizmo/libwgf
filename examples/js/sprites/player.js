@@ -2,7 +2,7 @@
 //
 // Its actions are bound once, each to keys and to a pad, and read each frame as one. A remap
 // screen would bind them again (Action.clear, then a bind call), and this code would not change.
-import { Action, Actor, Color, GamepadAxis, GamepadButton, KeyboardKey, Sprite } from "./wgf-typed.js";
+import { Action, Color, GamepadAxis, GamepadButton, KeyboardKey } from "./wgf-typed.js";
 
 const SPEED = 260; // pixels a second
 const MARGIN = 48; // how close to the edge it may go, in pixels
@@ -28,8 +28,8 @@ export function bindActions() {
 // The player as a plain object: its sprite, where it is, whether it is drawn on top, and the
 // area it stays in (width by height, in pixels).
 export function makePlayer(sprite, x, y, width, height) {
-    Sprite.setTint(sprite, Color.make(255, 140, 40, 255)); // a tint multiplies the white texture
-    Actor.setPosition(sprite, x, y, 0);
+    sprite.setTint(Color.make(255, 140, 40, 255)); // a tint multiplies the white texture
+    sprite.setPosition(x, y, 0);
     return { sprite, x, y, width, height, front: true };
 }
 
@@ -37,13 +37,13 @@ export function updatePlayer(player, dt) {
     const dx = Action.getAxis("move_x"), dy = Action.getAxis("move_y");
     player.x = clamp(player.x + dx * SPEED * dt, MARGIN, player.width - MARGIN);
     player.y = clamp(player.y + dy * SPEED * dt, MARGIN, player.height - MARGIN);
-    Actor.setPosition(player.sprite, player.x, player.y, 0);
-    Actor.setRotation(player.sprite, 0, 0, dx * 0.35); // leans into the move, in radians
+    player.sprite.setPosition(player.x, player.y, 0);
+    player.sprite.setRotation(0, 0, dx * 0.35); // leans into the move, in radians
     // Pressed is true for the one frame the action went down.
     if (Action.isPressed("fire")) {
         player.front = !player.front;
         // The last of its parent's children is drawn over the rest.
-        if (player.front) Actor.moveToFront(player.sprite);
-        else Actor.moveToBack(player.sprite);
+        if (player.front) player.sprite.moveToFront();
+        else player.sprite.moveToBack();
     }
 }

@@ -52,7 +52,7 @@ export class Enemy {
     }
 
     place() {
-        Actor.setTransform(this.character.root, this.x, this.y, this.z, 0, this.heading, 0, 1, 1, 1);
+        this.character.root.setTransform(this.x, this.y, this.z, 0, this.heading, 0, 1, 1, 1);
     }
 }
 
@@ -68,7 +68,7 @@ class Shot {
     }
 
     place() {
-        Actor.setPosition(this.model, this.x, 1.1, this.z);
+        this.model.setPosition(this.x, 1.1, this.z);
     }
 }
 
@@ -108,8 +108,8 @@ export class Game {
     static hitClip = -1;
     static death = -1;
 
-    swordNode = 0;
-    gunNode = 0;
+    swordNode = null;
+    gunNode = null;
     armed = false;
 
     // the warden
@@ -142,8 +142,8 @@ export class Game {
     xp = 0;
     levelUps = 0; // owed: a card choice each
     maxAlive = 5;
-    spawner = 0;
-    cards = 0;
+    spawner = null;
+    cards = null;
 
     enemies = [];
     shots = [];
@@ -157,7 +157,7 @@ export class Game {
         this.fixedAlive = fixedAlive; // --enemies=N: N from the start, held there
         this.seed = seed;
         this.world = Actor.create();
-        Actor.setParent(this.world, layer);
+        this.world.setParent(layer);
         const adventurer = Assets.ADVENTURER;
         this.warden = new Character(this.world, [adventurer, adventurer, adventurer, adventurer], Color.get(ColorStock.WHITE));
         this.warden.onBodySwap = (old, now) => this.socket(now);
@@ -172,10 +172,10 @@ export class Game {
     /** Once a frame, before the play's tick: trees created, clips found, weapons held. */
     update() {
         this.warden.update();
-        if (!this.armed && this.warden.isReady() && Actor.getChildCount(this.swordRoot) > 0
-            && Actor.getChildCount(this.gunRoot) > 0) {
-            this.swordNode = Model.findNode(this.swordRoot, "Sword");
-            this.gunNode = Model.findNode(this.gunRoot, "Pistol");
+        if (!this.armed && this.warden.isReady() && this.swordRoot.getChildCount() > 0
+            && this.gunRoot.getChildCount() > 0) {
+            this.swordNode = this.swordRoot.findNode("Sword");
+            this.gunNode = this.gunRoot.findNode("Pistol");
             this.socket(this.warden.parts[Character.BODY]);
             Game.findClips(this.warden.parts[Character.BODY]);
             this.armed = true;
@@ -190,37 +190,37 @@ export class Game {
     }
 
     socket(body) {
-        const hand = Model.findNode(body, "Middle1.R");
-        if (hand === 0) return;
-        if (this.swordNode !== 0) Actor.setParent(this.swordNode, hand);
-        if (this.gunNode !== 0) Actor.setParent(this.gunNode, hand);
+        const hand = body.findNode("Middle1.R");
+        if (hand === null) return;
+        if (this.swordNode !== null) this.swordNode.setParent(hand);
+        if (this.gunNode !== null) this.gunNode.setParent(hand);
     }
 
     static findClips(part) {
-        const find = (name) => Model.findAnimation(part, `CharacterArmature|${name}`);
+        const find = (name) => part.findAnimation(`CharacterArmature|${name}`);
         Game.idle = find("Idle");
         Game.run = find("Run");
         Game.slash = find("Sword_Slash");
         Game.shoot = find("Gun_Shoot");
         Game.hitClip = find("HitRecieve");
         Game.death = find("Death");
-        deathTime = Model.getAnimationDuration(part, Game.death);
+        deathTime = part.getAnimationDuration(Game.death);
     }
 
     holdWeapon() {
-        if (this.swordNode !== 0) Actor.setVisible(this.swordNode, this.holding === SWORD);
-        if (this.gunNode !== 0) Actor.setVisible(this.gunNode, this.holding === GUN);
+        if (this.swordNode !== null) this.swordNode.setVisible(this.holding === SWORD);
+        if (this.gunNode !== null) this.gunNode.setVisible(this.holding === GUN);
     }
 
     /** A new run: the arena cleared, the warden back in the middle in her Adventurer gear with the sword. */
     reset() {
         for (const e of this.enemies) e.character.destroy();
         this.enemies.length = 0;
-        for (const s of this.shots) Actor.destroy(s.model, ActorDestroy.DESTROY_CHILDREN);
+        for (const s of this.shots) s.model.destroy(ActorDestroy.DESTROY_CHILDREN);
         this.shots.length = 0;
-        for (const g of this.gems) Actor.destroy(g.model, ActorDestroy.DESTROY_CHILDREN);
+        for (const g of this.gems) g.model.destroy(ActorDestroy.DESTROY_CHILDREN);
         this.gems.length = 0;
-        for (const w of this.warnings) Actor.destroy(w.model, ActorDestroy.DESTROY_CHILDREN);
+        for (const w of this.warnings) w.model.destroy(ActorDestroy.DESTROY_CHILDREN);
         this.warnings.length = 0;
         Fx.clearBursts();
         this.alive = 0;
@@ -247,8 +247,8 @@ export class Game {
         this.xp = 0;
         this.levelUps = 0;
         this.maxAlive = this.fixedAlive > 0 ? this.fixedAlive : 5;
-        if (this.spawner !== 0) Rng.destroy(this.spawner);
-        if (this.cards !== 0) Rng.destroy(this.cards);
+        if (this.spawner !== null) this.spawner.destroy();
+        if (this.cards !== null) this.cards.destroy();
         this.spawner = Rng.create(this.seed);
         this.cards = Rng.create(this.seed * 7 + 3);
         if (this.armed) {
@@ -274,7 +274,7 @@ export class Game {
     }
 
     placeWarden() {
-        Actor.setTransform(this.warden.root, this.x, 0, this.z, 0, this.heading, 0, 1, 1, 1);
+        this.warden.root.setTransform(this.x, 0, this.z, 0, this.heading, 0, 1, 1, 1);
     }
 
     // ---- the tick ---------------------------------------------------------------------------
@@ -393,9 +393,9 @@ export class Game {
         const dx = target.x - this.x, dz = target.z - this.z;
         const d = Math.sqrt(dx * dx + dz * dz);
         const m = Model.create(Fx.shotMesh);
-        Model.setMaterial(m, -1, Fx.shotMaterial);
-        Model.setShadowCasting(m, false);
-        Actor.setParent(m, this.world);
+        m.setMaterial(-1, Fx.shotMaterial);
+        m.setShadowCasting(false);
+        m.setParent(this.world);
         const s = new Shot(m, this.x + dx / d * 0.6, this.z + dz / d * 0.6, dx / d, dz / d);
         s.place();
         this.shots.push(s);
@@ -421,7 +421,7 @@ export class Game {
                 }
             }
             if (spent) {
-                Actor.destroy(s.model, ActorDestroy.DESTROY_CHILDREN);
+                s.model.destroy(ActorDestroy.DESTROY_CHILDREN);
                 this.shots.splice(i, 1);
             } else {
                 s.place();
@@ -456,7 +456,7 @@ export class Game {
             w.t += dt;
             Fx.setWarningFill(w.model, Math.min(1, w.t / WARNING_TIME));
             if (w.t >= WARNING_TIME) {
-                Actor.destroy(w.model, ActorDestroy.DESTROY_CHILDREN);
+                w.model.destroy(ActorDestroy.DESTROY_CHILDREN);
                 this.warnings.splice(i, 1);
                 this.makeEnemy(w.x, w.z);
             }
@@ -468,8 +468,8 @@ export class Game {
             // at the arena's edge, out of view where it can be
             let px = 0, pz = 0, seen = true;
             for (let k = 0; k < 8; k++) {
-                const side = Rng.nextInt(this.spawner, 0, 3);
-                const along = Rng.nextRange(this.spawner, -HALF + 1, HALF - 1);
+                const side = this.spawner.nextInt(0, 3);
+                const along = this.spawner.nextRange(-HALF + 1, HALF - 1);
                 const edge = HALF - 1;
                 px = side === 0 ? -edge : side === 1 ? edge : along;
                 pz = side === 2 ? -edge : side === 3 ? edge : along;
@@ -484,7 +484,7 @@ export class Game {
     makeEnemy(px, pz) {
         // the other outfits' parts: one outfit but the warden's Adventurer, all four of its parts (an outfit's legs and feet are
         // made for each other; mixed across outfits, they leave gaps at the shin)
-        const outfit = Rng.nextInt(this.spawner, 1, Assets.OUTFITS.length - 1);
+        const outfit = this.spawner.nextInt(1, Assets.OUTFITS.length - 1);
         const outfits = [outfit, outfit, outfit, outfit];
         const c = new Character(this.world, outfits, Game.ENEMY_RED);
         const e = new Enemy(c, px, pz, 20 + 5 * Math.trunc(this.time / 60));
@@ -575,8 +575,8 @@ export class Game {
 
     dropGem(px, pz) {
         const m = Model.create(Fx.gemMesh);
-        Model.setMaterial(m, -1, Fx.gemMaterial);
-        Actor.setParent(m, this.world);
+        m.setMaterial(-1, Fx.gemMaterial);
+        m.setParent(this.world);
         this.gems.push(new Gem(m, px, pz));
     }
 
@@ -595,14 +595,14 @@ export class Game {
                     g.z += dz / d * step;
                 }
                 if (d < 0.45) {
-                    Actor.destroy(g.model, ActorDestroy.DESTROY_CHILDREN);
+                    g.model.destroy(ActorDestroy.DESTROY_CHILDREN);
                     this.gems.splice(i, 1);
                     Main.play(Assets.gem);
                     this.gainXp();
                     continue;
                 }
             }
-            Actor.setTransform(g.model, g.x, 0.55 + 0.1 * Trig.sin(g.spin * 1.3), g.z, 0, g.spin, 0, 1, 1.7, 1);
+            g.model.setTransform(g.x, 0.55 + 0.1 * Trig.sin(g.spin * 1.3), g.z, 0, g.spin, 0, 1, 1.7, 1);
         }
     }
 
@@ -629,20 +629,20 @@ export class Game {
         else pool.push(Card.BULLETS);
         pool.push(this.gearCard());
         const out = [];
-        while (out.length < 3 && pool.length > 0) out.push(pool.splice(Rng.nextInt(this.cards, 0, pool.length - 1), 1)[0]);
+        while (out.length < 3 && pool.length > 0) out.push(pool.splice(this.cards.nextInt(0, pool.length - 1), 1)[0]);
         return out;
     }
 
     /** A random part from an outfit she isn't wearing. */
     gearCard() {
-        const slot = Rng.nextInt(this.cards, 0, 3);
+        const slot = this.cards.nextInt(0, 3);
         const choices = [];
         for (let o = 0; o < Assets.OUTFITS.length; o++)
             if (this.warden.outfits.indexOf(o) < 0) choices.push(o);
         if (choices.length === 0)
             for (let o = 0; o < Assets.OUTFITS.length; o++)
                 if (o !== this.warden.outfits[slot]) choices.push(o);
-        return Card.gear(slot, choices[Rng.nextInt(this.cards, 0, choices.length - 1)]);
+        return Card.gear(slot, choices[this.cards.nextInt(0, choices.length - 1)]);
     }
 
     apply(card) {

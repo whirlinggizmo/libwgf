@@ -171,7 +171,7 @@ export const Menu = {
         let lineY = y;
         for (const word of words) {
             const tryLine = line === "" ? word : `${line} ${word}`;
-            Font.measure(Assets.font, tryLine, size, measure);
+            Assets.font.measure(tryLine, size, measure);
             if (measure.x > w && line !== "") {
                 Draw.textAligned(Assets.font, line, x + w / 2, lineY, size, color, TextHalign.CENTER, TextValign.TOP);
                 lineY += size * 1.35;

@@ -306,39 +306,6 @@ def outputs(binding, version, stamp, skipped, constants=()):
     return {BINDING / 'wgf.js': js, BINDING / 'wgf.d.ts': dts}
 
 
-def signatures(binding, skipped):
-    """{C name: its TypeScript declarations}, as wgf.d.ts declares each call: a list of
-    (generic, parameters, result) a declaration, two for a vector result (the generic one
-    filling the caller's array, and the plain one). `skipped`: the calls the run carries itself."""
-    e = Emitter(binding)
-    e.local, e.groups_written = local_blocks(), set()
-    found = {}
-    for f in binding.functions:
-        if f.name in skipped:
-            continue
-        for line in e.call(f)[1].splitlines():
-            lead = f'export declare function {f.name}'
-            if not line.startswith(lead):
-                continue
-            rest, generic = line[len(lead):], ''
-            if rest.startswith('<'):  # its type parameter, up to the '>' that closes it
-                depth, i = 0, 0
-                while True:
-                    depth += {'<': 1, '>': -1}.get(rest[i], 0)
-                    i += 1
-                    if depth == 0:
-                        break
-                generic, rest = rest[:i], rest[i:]
-            depth, i = 0, 0
-            while True:  # the parameters, up to the ')' that closes them
-                depth += {'(': 1, ')': -1}.get(rest[i], 0)
-                i += 1
-                if depth == 0:
-                    break
-            found.setdefault(f.name, []).append((generic, rest[1:i - 1], rest[i:].strip().lstrip(':').strip().rstrip(';')))
-    return found
-
-
 def typed_spelling(text, names):
     """A raw declaration's text in the typed layer's names: each libwgf type (wgf_..._t) its typed
     name where it has one (a handle kind's, an enum's), else the raw binding's (raw.wgf_..._t)."""
@@ -357,117 +324,7 @@ def typed_spelling(text, names):
     return ''.join(out)
 
 
-def typed_member(member, declared, names):
-    """A typed member's declaration, its signature written out in the typed layer's names: an
-    arrow for one declaration, a call signature each for a vector result's two."""
-    spelled = [(g, typed_spelling(p, names), typed_spelling(r, names)) for g, p, r in declared]
-    spelled = [(typed_spelling(g, names), p, r) for g, p, r in spelled]
-    if len(spelled) == 1:
-        g, p, r = spelled[0]
-        return f'    readonly {member}: {g}({p}) => {r};\n'
-    return (f'    readonly {member}: {{\n' + ''.join(f'        {g}({p}): {r};\n' for g, p, r in spelled) + '    };\n')
-
-
 TYPED = 'wgf-typed'
-
-
-def typed_constant(member, constant, values, names):
-    """A constant's member of a typed type, (its JS, its declaration): a number as its literal
-    (Log.FORMAT_MAX); a call as a getter evaluating the call each time it is read (Color.RED,
-    Rng.GLOBAL), each enum value among its arguments as its number, so the getter doesn't
-    depend on the raw binding's enum constants (which a trimmed copy may leave out)."""
-    if 'value' in constant:
-        return (f'    {SECTION}const\n    {member}: {constant["value"]!r},\n',
-                f'    /** {constant["name"]}. */\n    readonly {member}: {constant["value"]!r};\n')
-    args = ', '.join(repr(values[a]) if isinstance(a, str) else repr(a) for a in constant['args'])
-    shown = ', '.join(str(a) for a in constant['args'])
-    return (f'    {SECTION}const {constant["call"]}\n    get {member}() {{ return raw.{constant["call"]}({args}); }},\n',
-            f'    /** {constant["name"]}: {constant["call"]}({shown}), called each time it is read. */\n'
-            f'    readonly {member}: {typed_spelling(constant["type"], names)};\n')
-
-
-def member_name(line):
-    """A typed member's name, from its line in wgf-typed.js (`setPosition: raw...`,
-    `spawnPrefab(...) {`, `get RED() {`)."""
-    name = line.strip().split(':', 1)[0].split('(', 1)[0].strip()
-    return name[len('get '):] if name.startswith('get ') else name
-
-
-def typed_outputs(members, handle_types, enums, extras, docs, class_docs=None, declared=None, constants=None):
-    """{path: text} for wgf-typed.js and wgf-typed.d.ts: the typed layer, beside the raw
-    one, in the typed layer's names (Actor.setPosition, Prefab.spawnAt, World.popEvents).
-    Each type is a frozen namespace of the raw binding's own functions -- without a wrapper,
-    so it doesn't allocate anything or cost a call -- accepting the handle first where the raw
-    call does; each handle kind is also a type, the raw binding's branded one, so an actor
-    can't go where a prefab does; each enum an object of its values, literal numbers. Every
-    member starts with a `// wgf: call` line naming the raw calls it reaches, so an application's
-    copy can be trimmed to what it names (trim_typed). In wgf-typed.d.ts each member is
-    declared with its own signature in the typed layer's names (`declared`: signatures()), so a
-    reader doesn't look it up in wgf.d.ts, and each type starts with a `// type <Name>` line,
-    an anchor to find it by. `constants`: {type: [(member, constant)]}, apijson.constants'
-    placed (typed_constant), each after its type's calls under a `// wgf: const` line naming
-    the call it reaches, if any."""
-    declared, constants = declared or {}, constants or {}
-    values = {cvalue: v for _, (_, vals) in enums.items() for _, v, cvalue in vals}
-    names = {}
-    for typed, kind in handle_types.items():  # a kind's own type first; a type on a kind (Camera on actors) after
-        if typed != 'Handle':
-            names.setdefault(kind, typed)
-    names.update({cname: typed for typed, (cname, _) in enums.items()})
-    js = [f'// {MARK}\n// libwgf\'s typed JS layer (bindings/js/README.md): the raw binding\'s calls (wgf.js) in the '
-          'typed layer\'s names.\n\nimport * as raw from "./wgf.js";\n'
-          '/** The host passed in, as the raw binding accepts it: an application on this layer doesn\'t import anything else. */\n'
-          'export { attach, isAttached } from "./wgf.js";\n']
-    dts = [f'// {MARK}\n\nimport * as raw from "./wgf.js";\nexport {{ attach, isAttached }} from "./wgf.js";\n']
-    types = set(members) | set(extras) | set(handle_types) | set(constants)
-    # an enum named as a type (wgf_easing_t, beside wgf_easing.h's calls) is that type's values:
-    # one object, Easing.OUT_QUAD beside Easing.apply
-    merged = {typed: enums[typed] for typed in types if typed in enums}
-    for typed in sorted(types):
-        entries = members.get(typed, [])
-        js.append(f'{SECTION}typed {typed}\nexport const {typed} = Object.freeze({{\n')
-        dts.append(f'\n// type {typed}\n')
-        if typed in merged:
-            dts.append(f'export type {typed} = raw.{merged[typed][0]};\n')
-        if typed in handle_types:
-            dts.append(f'/** A handle of kind {handle_types[typed]}: the raw binding\'s branded type. */\n'
-                       f'export type {typed} = raw.{handle_types[typed]};\n')
-        dts.append(jsdoc((class_docs or {}).get(typed, '')))
-        dts.append(f'export declare const {typed}: {{\n')
-        for member, cname in entries:
-            doc = docs.get(cname, '')
-            js.append(f'    {SECTION}call {cname}\n    {member}: raw.{cname},\n')
-            dts.append(''.join('    ' + line + '\n' for line in jsdoc(doc).splitlines()) if doc else '')
-            dts.append(typed_member(member, declared[cname], names) if cname in declared
-                       else f'    readonly {member}: typeof raw.{cname};\n')
-        for member, constant in constants.get(typed, []):
-            member_js, member_dts = typed_constant(member, constant, values, names)
-            js.append(member_js)
-            dts.append(member_dts)
-        for short, v, _ in merged.get(typed, (None, []))[1]:
-            js.append(f'    {SECTION}const\n    {short}: {v},\n')
-            dts.append(f'    readonly {short}: {typed};\n')
-        if typed in handle_types and typed != 'Handle':
-            js.append(f'    {SECTION}call wgf_handle_is_alive\n    isAlive: raw.wgf_handle_is_alive,\n')
-            dts.append(f'    /** Whether the handle refers to something alive (wgf_handle_is_alive). */\n'
-                       f'    readonly isAlive: (handle: raw.wgf_handle_t | 0) => boolean;\n')
-        if typed in extras:
-            member, doc, calls, body, signature = extras[typed]
-            js.append(f'    {SECTION}call {" ".join(calls)}\n    {body},\n')
-            dts.append(''.join('    ' + line + '\n' for line in jsdoc(doc).splitlines()) + f'    readonly {member}: {signature};\n')
-        js.append('});\n')
-        dts.append('};\n')
-    js.append(f'{SECTION}class {BEHAVIOR}\nexport {{ {BEHAVIOR} }} from "./wgf.js";\n')
-    dts.append(f'export {{ {BEHAVIOR} }} from "./wgf.js";\n')
-    for typed, (cname, values) in sorted(enums.items()):
-        if typed in merged:
-            continue
-        js.append(f'{SECTION}enum {typed}\nexport const {typed} = Object.freeze({{ '
-                  + ', '.join(f'{short}: {v}' for short, v, _ in values) + ' });\n')
-        dts.append(f'\n// type {typed}\nexport type {typed} = raw.{cname};\n'
-                   f'export declare const {typed}: {{ ' + ' '.join(f'readonly {short}: {typed};' for short, _, _ in values)
-                   + ' };\n')
-    return {BINDING / f'{TYPED}.js': ''.join(js), BINDING / f'{TYPED}.d.ts': ''.join(dts)}
 
 
 def typed_sections(typed_dts):
@@ -490,51 +347,6 @@ def typed_sections(typed_dts):
     return sections
 
 
-def typed_names_in(application, typed):
-    """The typed layer's members an application names (`Actor.setPosition`), read from its text
-    as a type, a dot, and a member, and the raw calls they reach: (members as
-    (type, member), calls). `typed` is wgf-typed.js's text."""
-    layout, current = {}, None
-    pending = None
-    for line in typed.splitlines():
-        stripped = line.strip()
-        if stripped.startswith(SECTION + 'class '):
-            current, pending = None, None
-        elif stripped.startswith(SECTION + 'typed ') or stripped.startswith(SECTION + 'enum '):
-            current = stripped.split()[-1]
-            layout.setdefault(current, {})
-            if stripped.startswith(SECTION + 'enum '):
-                pending = 'enum'
-        elif pending == 'enum' and current is not None:  # its one line: each value a member, not reaching a call
-            body = stripped.split('({', 1)[1].rsplit('})', 1)[0]
-            layout[current] = {pair.split(':')[0].strip(): [] for pair in body.split(',') if ':' in pair}
-            pending = None
-        elif stripped.startswith(SECTION + 'call ') or stripped.startswith(SECTION + 'const'):
-            pending = stripped[len(SECTION):].split()[1:]
-        elif pending is not None and current is not None:
-            layout[current][member_name(stripped)] = pending
-            pending = None
-    used, calls = set(), set()
-    words, word, last = [], [], ''
-    for ch in application + ' ':
-        if ch.isalnum() or ch == '_':
-            word.append(ch)
-            continue
-        if word:
-            words.append((''.join(word), ch))
-            word = []
-        elif ch == '.':
-            words.append(('', '.'))
-    for (a, sep), (b, _) in zip(words, words[1:]):
-        if sep == '.' and a in layout and b in layout[a]:
-            used.add((a, b))
-            calls.update(layout[a][b])
-    if behavior_calls(application):  # the class, which isn't a namespace of calls: retained whole
-        used.add((BEHAVIOR, ''))
-        calls.update(behavior_calls(application))
-    return used, calls
-
-
 def behavior_calls(application):
     """The calls the Behavior class makes for a JS application: empty unless the application names
     Behavior, as a word of its own; then its run's, and those of each parameter method the
@@ -551,71 +363,183 @@ def behavior_calls(application):
     return set(BEHAVIOR_CALLS) | {call for method, call in BEHAVIOR_METHODS.items() if method in words}
 
 
-def trim_typed(typed, used):
-    """wgf-typed.js with only the members `used` names ((type, member), as typed_names_in
-    returns them): the types not containing any of them left out, and each enum cut to the values
-    named."""
-    keep_types = {a for a, _ in used}
-    out, keep_type, in_head = [], False, True
+def typed_parts(typed):
+    """wgf-typed.js read by its `// wgf: ` lines (tools/jstyped.py writes them): (its head, its
+    sections). A section is a dict: `what` (class, namespace, enum, behavior), `name`, `base` (the
+    class it extends), `calls` and `uses` (what it requires whenever it is retained), and `lines`,
+    each a line of its own or a member: {name, static, what (call, const, value, facet, sugar,
+    from), calls, uses, line}."""
+    head, sections, current = [], [], None
     lines = typed.splitlines()
     i = 0
     while i < len(lines):
         line, stripped = lines[i], lines[i].strip()
-        if in_head and not stripped.startswith(SECTION):  # the import and the re-export, before the first type
-            if stripped and not stripped.startswith('//') and not stripped.startswith('/*'):
-                out.append(line)
+        if line.startswith(SECTION) and not line.startswith(SECTION + 'head'):
+            words = line[len(SECTION):].split()
+            current = {'what': words[0], 'name': BEHAVIOR if words[0] == 'behavior' else words[1],
+                       'base': None, 'calls': [], 'uses': [], 'lines': []}
+            marker_words(words[1:], current)
+            sections.append(current)
+        elif stripped.startswith(SECTION + 'member ') and current is not None:
+            member = {'static': False, 'calls': [], 'uses': [], 'line': lines[i + 1]}
+            words = stripped[len(SECTION + 'member '):].split()
+            if words[0] == 'static':
+                member['static'], words = True, words[1:]
+            member['name'], member['what'] = words[0], words[1]
+            marker_words(words[2:], member)
+            current['lines'].append(member)
             i += 1
-            continue
-        in_head = False
-        if stripped.startswith(SECTION + 'enum '):
-            name = stripped.split()[-1]
-            if name in keep_types:  # its values the application names, alone
-                body = lines[i + 1].split('({', 1)[1].rsplit('})', 1)[0]
-                kept = [pair.strip() for pair in body.split(',') if (name, pair.split(':')[0].strip()) in used]
-                out.append(f'export const {name} = Object.freeze({{ {", ".join(kept)} }});')
-            keep_type = False
-            i += 2
-            continue
-        if stripped.startswith(SECTION + 'class '):  # its one line: the class, re-exported
-            if stripped.split()[-1] in keep_types:
-                out.append(lines[i + 1])
-            keep_type = False
-            i += 2
-            continue
-        if stripped.startswith(SECTION + 'typed '):
-            name = stripped.split()[-1]
-            keep_type = name in keep_types
-            i += 1
-            continue
-        if not keep_type:
-            i += 1
-            continue
-        if stripped.startswith(SECTION + 'call ') or stripped.startswith(SECTION + 'const'):
-            member = member_name(lines[i + 1])
-            j = i + 1
-            depth = 0
-            while True:  # the member's lines, to its closing comma at depth 0
-                depth += lines[j].count('{') - lines[j].count('}')
-                if depth <= 0 and lines[j].rstrip().endswith(','):
-                    break
-                j += 1
-            if (current_type(lines, i), member) in used:
-                out.extend(lines[i + 1:j + 1])
-            i = j + 1
-            continue
-        if not stripped.startswith('//'):
-            out.append(line)
+        elif current is None:
+            head.append(line)
+        else:
+            current['lines'].append(line)
         i += 1
+    return head, sections
+
+
+def marker_words(words, into):
+    """A `// wgf: ` line's `extends X`, `calls ...`, and `uses ...`, into `into`."""
+    key = None
+    for word in words:
+        if word in ('extends', 'calls', 'uses'):
+            key = word
+        elif key == 'extends':
+            into['base'] = word
+        elif key is not None:
+            into[key].append(word)
+
+
+def application_words(application):
+    """An application's identifiers, and each pair of them it writes with a dot between
+    (`Texture.create`, `ship?.collider`)."""
+    words, pairs, word, last, dot = set(), set(), [], None, False
+    for ch in application + ' ':
+        if ch.isalnum() or ch in '_$':
+            word.append(ch)
+            continue
+        if word:
+            name = ''.join(word)
+            words.add(name)
+            if dot and last is not None:
+                pairs.add((last, name))
+            last, word, dot = name, [], ch == '.'
+        elif ch == '.':
+            dot = True
+        elif not ch.isspace() and ch != '?':
+            last, dot = None, False
+    return words, pairs
+
+
+def enum_values(section):
+    """An enum section's values: [(name, 'name: value')]."""
+    body = section['lines'][0].split('({', 1)[1].rsplit('})', 1)[0]
+    return [(pair.split(':')[0].strip(), pair.strip()) for pair in body.split(',') if ':' in pair]
+
+
+def typed_names_in(application, typed):
+    """What of the typed layer an application uses, read from its text, and the raw calls that
+    reaches: (what is retained, as trim_typed accepts it; the calls). `typed` is wgf-typed.js's
+    text. Retained, with what each requires (its `uses`, a class's base):
+      - a static, a namespace's member, or an enum's value written after its type (`Texture.create`,
+        `Draw.text`, `KeyboardKey.SPACE`), or after a subclass of the type (`Sprite.findWithComponent`);
+      - each class the application can hold an object of: one it names (`Texture`, `x instanceof
+        Sprite`), one a retained member returns, a retained class's base, every kind of actor
+        once Actor is held (an actor's object is its kind's class), every kind once Handle.from
+        is retained, and a facet once its getter is;
+      - a method or a facet's getter of a class held, whose name the application writes
+        anywhere (`.setPosition(`);
+      - the behaviors (Behavior.register) when it names Behavior.
+    An application that reaches a member another way (`object[name]`) is out of reach of this, as
+    it is of a minifier."""
+    words, pairs = application_words(application)
+    _, sections = typed_parts(typed)
+    classes = {s['name']: s for s in sections if s['what'] == 'class'}
+    below = {}  # a class -> it and every class below it
+    for s in classes.values():
+        at = s
+        while at is not None:
+            below.setdefault(at['name'], {at['name']}).add(s['name'])
+            at = classes.get(at['base'])
+    statics = {s['name']: {m['name'] for m in s['lines'] if isinstance(m, dict) and (s['what'] != 'class' or m['static'])}
+               for s in sections if s['what'] in ('class', 'namespace')}
+
+    def owner(typed, member):
+        """The section whose static `typed.member` is: its own, else the nearest class above it."""
+        while typed is not None and member not in statics.get(typed, ()):
+            typed = classes[typed]['base'] if typed in classes else None
+        return typed
+
+    keep = set()
+    for a, b in pairs:
+        found = owner(a, b)
+        if found is not None:
+            keep.add(('member', found, b))
+    for s in sections:
+        if s['what'] == 'enum':
+            keep.update(('member', s['name'], name) for name, _ in enum_values(s) if (s['name'], name) in pairs)
+        elif s['what'] == 'behavior':
+            if BEHAVIOR in words:
+                keep.add(('section', BEHAVIOR))
+        elif s['what'] == 'class' and s['name'] in words:
+            keep.add(('section', s['name']))
+    while True:  # what each retained piece requires, to a fixed point
+        more = set()
+        for s in sections:
+            if s['what'] == 'enum':
+                continue
+            key = s['name']
+            members = [m for m in s['lines'] if isinstance(m, dict) and ('member', key, m['name']) in keep]
+            if members:
+                more.add(('section', key))
+            if ('section', key) not in keep:
+                continue
+            if s['what'] == 'class':  # a class held: its methods the application names
+                more.update(('member', key, m['name']) for m in s['lines']
+                            if isinstance(m, dict) and not m['static'] and m['name'] in words)
+            uses = list(s['uses']) + [u for m in members for u in m['uses']] + ([s['base']] if s['base'] else [])
+            for use in uses:
+                more.add(('member', *use.split('.', 1)) if '.' in use else ('section', use))
+            if key == 'Actor':  # an actor's object is its kind's class
+                more.update(('section', c['name']) for c in classes.values() if c['base'] == 'Actor')
+            if key == 'Handle' and ('member', 'Handle', 'from') in keep:  # a handle of any kind
+                more.update(('section', name) for name in below.get('Handle', ()))
+        if more <= keep:
+            break
+        keep |= more
+    calls = set()
+    if keep:
+        calls.add('wgf_handle_is_alive')  # the head's sweep, and a destroy's forget
+    for s in sections:
+        if ('section', s['name']) in keep:
+            calls.update(s['calls'])
+        for m in s['lines']:
+            if isinstance(m, dict) and ('member', s['name'], m['name']) in keep:
+                calls.update(m['calls'])
+    if BEHAVIOR in words:
+        calls.update(behavior_calls(application))
+    return keep, calls
+
+
+def trim_typed(typed, used):
+    """wgf-typed.js with only what `used` retains (typed_names_in's): its head whole, each section
+    retained with its retained members, and each enum cut to the values named."""
+    head, sections = typed_parts(typed)
+    out = [line for line in head if line.strip() and not line.strip().startswith('//')]
+    for s in sections:
+        if s['what'] == 'enum':
+            kept = [text for name, text in enum_values(s) if ('member', s['name'], name) in used]
+            if kept:
+                out.append(f'export const {s["name"]} = Object.freeze({{ {", ".join(kept)} }});')
+            continue
+        if ('section', s['name']) not in used:
+            continue
+        for line in s['lines']:
+            if isinstance(line, dict):
+                if ('member', s['name'], line['name']) in used:
+                    out.append(line['line'])
+            elif line.strip() and not line.strip().startswith('//'):
+                out.append(line)
     return '\n'.join(out) + '\n'
-
-
-def current_type(lines, at):
-    """The typed section a line is in."""
-    for line in reversed(lines[:at]):
-        stripped = line.strip()
-        if stripped.startswith(SECTION + 'typed ') or stripped.startswith(SECTION + 'enum '):
-            return stripped.split()[-1]
-    return None
 
 
 def trim(text, names, constants=False, behaviors=False):

@@ -7,7 +7,7 @@
 // count=N, or incrementCount=N with startCount=M. It prints main.c's JSON line, with
 // "lang":"js", then logs "bunnymark-js: done" (measure_frames.py's bench:bunnymark-js).
 import createWgfHost from "./wgf-host.js";
-import { Actor, App, Asset, Log, LogLevel, Render, Resource, ResourceStatus, Sprite, Layer2d, Texture, Window,
+import { App, Asset, Log, LogLevel, Render, Resource, ResourceStatus, Sprite, Layer2d, Texture, Window,
     WindowFlag, attach } from "./wgf-typed.js";
 
 const host = await createWgfHost({
@@ -19,7 +19,7 @@ attach(host);
 const SCREEN_W = 800, SCREEN_H = 450, BUNNY = 32, WARMUP = 120, TIMED = 600, MAX_SPRITES = 65536;
 
 let seed = 0x92D68CA2; // 2463534242
-let layer = 0, texture = 0;
+let layer = null, texture = null;
 const bunnies = [], sprites = [];
 let limit = false, asked = 1000, increment = 0, frameIndex = -1, last = 0, windowStart = 0, maxCount = 0;
 const deltas = [];
@@ -42,7 +42,7 @@ function spawn(n) {
             return;
         }
         const sprite = Sprite.create(texture);
-        if (sprite === 0) {
+        if (sprite === null) {
             limit = true;
             return;
         }
@@ -52,10 +52,10 @@ function spawn(n) {
         const vy = rnd(-250, 250) / 60.0;
         const red = rnd(50, 240), green = rnd(80, 240), blue = rnd(100, 240);
         bunnies.push({ x, y, vx, vy });
-        Sprite.setSize(sprite, BUNNY, BUNNY);
-        Sprite.setPivot(sprite, 0, 0); // raylib's DrawTexture places the top-left
-        Sprite.setTint(sprite, ((red << 24) | (green << 16) | (blue << 8) | 0xFF) >>> 0);
-        Actor.setParent(sprite, layer);
+        sprite.setSize(BUNNY, BUNNY);
+        sprite.setPivot(0, 0); // raylib's DrawTexture places the top-left
+        sprite.setTint(((red << 24) | (green << 16) | (blue << 8) | 0xFF) >>> 0);
+        sprite.setParent(layer);
         sprites.push(sprite);
     }
 }
@@ -87,9 +87,9 @@ function frame() {
         b.y += b.vy;
         if (b.x + BUNNY / 2 > SCREEN_W || b.x + BUNNY / 2 < 0) b.vx *= -1;
         if (b.y + BUNNY / 2 > SCREEN_H || b.y + BUNNY / 2 - 40 < 0) b.vy *= -1;
-        Actor.setPosition(sprites[i], Math.trunc(b.x), Math.trunc(b.y), 0);
+        sprites[i].setPosition(Math.trunc(b.x), Math.trunc(b.y), 0);
     }
-    Layer2d.draw(layer);
+    layer.draw();
 
     if (increment === 0) {
         if (deltas.length === WARMUP + TIMED) {

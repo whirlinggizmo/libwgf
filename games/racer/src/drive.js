@@ -3,7 +3,7 @@
 // gears, springs, tires); this only sets its input each tick and reads back what it does.
 // The driver aids an arcade racer has are here too: steering that narrows with speed, and
 // grass that drags.
-import { Actor, Trig, Vehicle } from "./wgf-typed.js";
+import { Trig } from "./wgf-typed.js";
 import { Track } from "./track.js";
 
 const LOCK_SPEED = 19.0; // m/s: full lock below, less above
@@ -26,7 +26,7 @@ export class Drive {
 
     /** Along the car's +z, m/s. */
     get speed() {
-        return Vehicle.getSpeed(this.car);
+        return this.car.vehicle.getSpeed();
     }
 
     /** The centerline's sample nearest the car. */
@@ -36,9 +36,9 @@ export class Drive {
 
     /** Put the car at (x, z), turned to `heading`, at rest on its wheels. */
     place(x, z, heading) {
-        Actor.setTransform(this.car, x, 0.6, z, 0, heading, 0, 1, 1, 1);
-        Vehicle.reset(this.car);
-        Actor.snap(this.car);
+        this.car.setTransform(x, 0.6, z, 0, heading, 0, 1, 1, 1);
+        this.car.vehicle.reset();
+        this.car.snap();
         this.heading = heading;
         this.trackHint = Track.nearestAnywhere(x, z);
         this.across = 0;
@@ -47,7 +47,7 @@ export class Drive {
 
     /** Held: brakes and the hand brake on, no throttle (the grid, before the start). */
     hold() {
-        Vehicle.setInput(this.car, 0, 1, 0, true);
+        this.car.vehicle.setInput(0, 1, 0, true);
         this.observe();
     }
 
@@ -68,20 +68,20 @@ export class Drive {
         // from a key is a hard corner, not a spin
         const lock = Math.min(1, LOCK_SPEED * LOCK_SPEED / Math.max(s * s, 1));
         steer *= lock;
-        if (brake > 0 && s < 0.5 && throttle === 0) Vehicle.setInput(this.car, -brake, 0, steer, handbrake);
-        else Vehicle.setInput(this.car, throttle, s < 0.5 ? 0 : brake, steer, handbrake);
+        if (brake > 0 && s < 0.5 && throttle === 0) this.car.vehicle.setInput(-brake, 0, steer, handbrake);
+        else this.car.vehicle.setInput(throttle, s < 0.5 ? 0 : brake, steer, handbrake);
         this.observe();
     }
 
     /** Where it is on the track, and which way it points: the simulation's, this tick. */
     observe() {
-        const at = Actor.getWorldPosition(this.car, this.position);
+        const at = this.car.getWorldPosition(this.position);
         this.trackHint = Track.nearest(at.x, at.z, this.trackHint);
         this.across = Track.offset(at.x, at.z, this.trackHint);
         this.onGrass = Math.abs(this.across) > Track.WIDTH / 2 + 1;
         this.height = at.y;
-        this.upright = Actor.getWorldDirection(this.car, 0, 1, 0, this.up).y;
-        const d = Actor.getWorldDirection(this.car, 0, 0, 1, this.ahead);
+        this.upright = this.car.getWorldDirection(0, 1, 0, this.up).y;
+        const d = this.car.getWorldDirection(0, 0, 1, this.ahead);
         this.heading = Trig.atan2(d.x, d.z);
     }
 }

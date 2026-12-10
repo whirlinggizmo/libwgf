@@ -10,8 +10,8 @@
 // Its probes: racer.stream_ready and racer.stream_pending (sections), racer.stream_late
 // (sections the car drove into before they were ready: 0 is the goal), and
 // racer.stream_pending_at_start (what was still to come when the race first started).
-import { Asset, AssetTask, AssetTaskStatus, Log, LogLevel, Mesh, Probe, Resource, ResourceStatus, SceneFile,
-    Texture } from "./wgf-typed.js";
+import { Asset, AssetTaskStatus, Log, LogLevel, Mesh, Probe, Resource, ResourceStatus, SceneFile, Texture }
+    from "./wgf-typed.js";
 import { Track } from "./track.js";
 import { TrackData } from "./track-data.js";
 
@@ -29,14 +29,14 @@ const READY = 4;
 
 const count = TrackData.SECTIONS;
 const status = new Array(count).fill(WAITING);
-const files = new Array(count).fill(0);
-const sceneFiles = new Array(count).fill(0);
+const files = new Array(count).fill(null);
+const sceneFiles = new Array(count).fill(null);
 const reached = new Array(count).fill(false);
 const held = new Map(); // each section's kit pieces and textures, by path
-let layer = 0;
+let layer = null;
 
 export const Stream = {
-    loading: 0, // the start's files, as one group
+    loading: null, // the start's files, as one group
     started: false, // the race begun: the rest may come
     ready: 0,
     late: 0,
@@ -55,7 +55,7 @@ export const Stream = {
 
     /** The start's files local: the sections among them loaded (main.js loads the rest). */
     filesLocal() {
-        if (Stream.loading === 0 || AssetTask.getStatus(Stream.loading) === AssetTaskStatus.PENDING) return false;
+        if (Stream.loading === null || Stream.loading.getStatus() === AssetTaskStatus.PENDING) return false;
         for (let n = 0; n < FIRST; n++)
             if (status[n] === FETCHING) load(n);
         return true;
@@ -63,9 +63,9 @@ export const Stream = {
 
     /** How far the start has come, 0 to 1: its files, then the sections' pieces loading. */
     progress() {
-        if (Stream.loading === 0) return 0;
-        const fraction = AssetTask.getProgress(Stream.loading);
-        if (AssetTask.getStatus(Stream.loading) === AssetTaskStatus.PENDING) return 0.7 * fraction;
+        if (Stream.loading === null) return 0;
+        const fraction = Stream.loading.getProgress();
+        if (Stream.loading.getStatus() === AssetTaskStatus.PENDING) return 0.7 * fraction;
         let done = 0, all = 0;
         for (const resource of held.values()) {
             all++;
@@ -99,11 +99,11 @@ export const Stream = {
             switch (status[n]) {
                 case FETCHING:
                     busy = true;
-                    if (n >= FIRST && AssetTask.getStatus(files[n]) !== AssetTaskStatus.PENDING) {
-                        if (AssetTask.getStatus(files[n]) === AssetTaskStatus.FAILED)
+                    if (n >= FIRST && files[n].getStatus() !== AssetTaskStatus.PENDING) {
+                        if (files[n].getStatus() === AssetTaskStatus.FAILED)
                             Log.message(LogLevel.WARN, `racer: section ${n}'s files failed; its scene file tried anyway`);
-                        AssetTask.destroy(files[n]);
-                        files[n] = 0;
+                        files[n].destroy();
+                        files[n] = null;
                         load(n);
                     }
                     break;
@@ -111,7 +111,7 @@ export const Stream = {
                     busy = true;
                     const s = Resource.getStatus(sceneFiles[n]);
                     if (s === ResourceStatus.READY) {
-                        SceneFile.spawn(sceneFiles[n], layer);
+                        sceneFiles[n].spawn(layer);
                         status[n] = PLACED;
                     } else if (s === ResourceStatus.FAILED) {
                         status[n] = READY; // nothing to wait for: the collision is whole without it

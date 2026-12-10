@@ -8,10 +8,15 @@ The steps, in order:
   generated   tools/gen_binding.py --check: wgf.js, wgf-typed.js, and their .d.ts current
   types       the declarations compile under TypeScript: bindings/js/tests/types.ts
               compiles with --strict, and each mistake it marks @ts-expect-error is
-              caught; and each typed member's signature, written out in wgf-typed.d.ts,
-              is assignable to its raw call's and the raw call's to it (tests/
-              typed-equal.ts, written for the check and removed). Needs tsc: TSC naming one, one on PATH, or TypeScript TYPESCRIPT
+              caught; and each typed member of a call is declared as its raw call is, a
+              handle its object or null for the raw call's number (tests/typed-equal.ts,
+              written for the check and removed). Needs tsc: TSC naming one, one on PATH, or TypeScript TYPESCRIPT
               in npm's cache
+  trim        the typed layer and the raw binding trimmed as a release export trims them,
+              for an application (bindings/js/tests/trim/main.js) and the feature test:
+              every raw call a retained member reaches is retained, and under node each
+              member the application reaches is there and each it doesn't is left out
+              (tests/trim/check.mjs)
   local       the calls the binding works itself (jsbinding's LOCAL, bindings/js/src/
               local.js) compared with the host's C, to the bit: bindings/js/tests/local.mjs
               under node on the full headless host (wasm32-debug-headless)
@@ -36,6 +41,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import urllib.parse
 from pathlib import Path
@@ -50,7 +56,7 @@ import variants  # noqa: E402
 import webhost  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-STEPS = ('generated', 'types', 'local', 'examples', 'input')
+STEPS = ('generated', 'types', 'trim', 'local', 'examples', 'input')
 
 
 TYPESCRIPT = '7.0.2'  # the one CI installs (.github/workflows/ci.yml)
@@ -177,22 +183,101 @@ def check_input(found):
 
 
 def typed_equal(typed_js):
-    """A TypeScript file requiring each typed member (wgf-typed.js's `member: raw.<call>,`
-    lines, under their `export const <Type>`) and its raw call to be assignable each to the
-    other: the signature wgf-typed.d.ts writes out is the raw one, in the typed names."""
-    lines = ['import * as raw from "../wgf.js";', 'import * as typed from "../wgf-typed.js";']
-    current, n = None, 0
-    for line in typed_js.splitlines():
-        if line.startswith('export const ') and 'Object.freeze({' in line:
-            current = line.split()[2]
-        elif current and line.startswith('    ') and ': raw.wgf_' in line and line.rstrip().endswith(','):
-            member, call = line.strip().rstrip(',').split(': raw.')
-            n += 1
-            lines.append(f'const a{n}: typeof raw.{call} = typed.{current}.{member}; '
-                         f'const b{n}: typeof typed.{current}.{member} = raw.{call}; void a{n}; void b{n};')
-        elif line.startswith('});'):
-            current = None
+    """A TypeScript file requiring each typed member of a C call (wgf-typed.js's `// wgf: member`
+    lines of a call) to be declared as its raw call is, in the typed names: its parameters the raw
+    call's (less the first for a method, its object's), and its result the raw call's, where a
+    handle is its object or null in the typed layer and its number in the raw one, and an array of
+    handles holds numbers."""
+    lines = ['import * as raw from "../wgf.js";', 'import * as typed from "../wgf-typed.js";',
+             'type HandleOf<H> = H extends typed.Handle ? H["handle"] : H;',
+             '// a handle parameter: its object or null, as the raw call\'s number or 0',
+             'type In<T> = [Extract<T, typed.Handle>] extends [never] ? T : HandleOf<Exclude<T, null>> | 0;',
+             '// a returned handle: its object or null, as the raw call\'s number',
+             'type Out<T> = [Extract<T, typed.Handle>] extends [never] ? T : HandleOf<Exclude<T, null>>;',
+             'type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;',
+             'type MapIn<P> = { [K in keyof P]: In<P[K]> };  // over a type parameter: a tuple stays one',
+             'type Ins<T extends (...args: any) => any> = MapIn<Parameters<T>>;',
+             'type Tail<T extends unknown[]> = T extends [unknown?, ...infer R] ? R : never;',
+             '// an array of handles: numbers in the typed layer, as a bulk call fills them',
+             'type Num<T> = T extends readonly (infer H)[] ? (H extends raw.wgf_handle_t ? '
+             '(T extends unknown[] ? number[] : readonly number[]) : T) : T;',
+             'type MapNum<P> = { [K in keyof P]: Num<P[K]> };']
+    _, sections = jsbinding.typed_parts(typed_js)
+    n = 0
+    for section in sections:
+        if section['what'] not in ('class', 'namespace'):
+            continue
+        for member in section['lines']:
+            if not isinstance(member, dict) or member['what'] != 'call':
+                continue
+            cname, n = member['calls'][0], n + 1
+            method = section['what'] == 'class' and not member['static']
+            path = f'typed.{section["name"]}{".prototype" if method else ""}.{member["name"]}'
+            want = f'MapNum<{"Tail<" if method else ""}Parameters<typeof raw.{cname}>{">" if method else ""}>'
+            lines.append(f'const p{n}: Same<Ins<typeof {path}>, {want}> = true; '
+                         f'const r{n}: Same<Out<ReturnType<typeof {path}>>, ReturnType<typeof raw.{cname}>> = true; '
+                         f'void p{n}; void r{n};')
     return '\n'.join(lines) + '\n'
+
+
+TRIM_TEST = jsbinding.BINDING / 'tests' / 'trim'
+FEATURE_TEST = jsbinding.BINDING / 'tests' / 'feature-test' / 'feature.js'
+
+
+def trimmed_for(text):
+    """wgf-typed.js and wgf.js trimmed for an application's `text`, as a release export trims them
+    (tools/webhost.py's build_js_example): (the typed layer, the raw binding)."""
+    whole = (jsbinding.BINDING / 'wgf.js').read_text(encoding='utf-8')
+    typed = (jsbinding.BINDING / f'{jsbinding.TYPED}.js').read_text(encoding='utf-8')
+    calls, constants = jsbinding.names_in(text)
+    used, typed_calls = jsbinding.typed_names_in(text, typed)
+    behaviors = jsbinding.behavior_calls(text)
+    return (jsbinding.trim_typed(typed, used),
+            jsbinding.trim(whole, calls | typed_calls | behaviors, constants, bool(behaviors)))
+
+
+def raw_calls_named(text):
+    """The raw calls a typed layer's text reaches (`raw.wgf_...`)."""
+    found = set()
+    for piece in text.split('raw.wgf_')[1:]:
+        name = 'wgf_'
+        for ch in piece:
+            if not (ch.isalnum() or ch == '_'):
+                break
+            name += ch
+        found.add(name)
+    return found
+
+
+def check_trim():
+    """The trim step: True or False, a part it skipped reported."""
+    problems = []
+    for application in (TRIM_TEST / 'main.js', FEATURE_TEST):
+        typed, whole = trimmed_for(application.read_text(encoding='utf-8'))
+        defined = {line.split('(', 1)[0][len('export function '):] for line in whole.splitlines()
+                   if line.startswith('export function wgf_')}
+        lost = sorted(raw_calls_named(typed) - defined)
+        if lost:
+            problems.append(f'{application.name}: its trimmed typed layer reaches calls its trimmed binding '
+                            f'left out: {", ".join(lost)}')
+    skipped = None
+    if shutil.which('node') is None:
+        skipped = 'its run under node (no node on PATH)'
+    else:
+        with tempfile.TemporaryDirectory() as out:
+            typed, whole = trimmed_for((TRIM_TEST / 'main.js').read_text(encoding='utf-8'))
+            (Path(out) / f'{jsbinding.TYPED}.js').write_text(typed, encoding='utf-8')
+            (Path(out) / 'wgf.js').write_text(whole, encoding='utf-8')
+            done = subprocess.run(['node', str(TRIM_TEST / 'check.mjs'), out], capture_output=True, text=True)
+            problems += [line for line in (done.stdout + done.stderr).splitlines() if line.strip()]
+            if done.returncode != 0 and not problems:
+                problems.append('check.mjs failed')
+    if skipped:
+        print(f'check_js_binding: SKIPPING trim\'s {skipped}')
+    for problem in problems:
+        print(f'check_js_binding: trim: {problem}')
+    print(f'check_js_binding: trim: {"FAIL" if problems else "PASS"}')
+    return not problems
 
 
 def step(name, browser_option, wanted=()):
@@ -214,6 +299,8 @@ def step(name, browser_option, wanted=()):
             equal.unlink()
         print(f'check_js_binding: types: {"PASS" if done.returncode == 0 else "FAIL"}')
         return done.returncode == 0
+    if name == 'trim':
+        return check_trim()
     try:
         webhost.emcc()
     except RuntimeError as e:

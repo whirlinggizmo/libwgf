@@ -8,17 +8,19 @@ call it wraps and each C call to its names in JS.
 The headers are read as every tool reads them (tools/headers.py: clang's parse, never their
 text); each exported call is placed as the bindings place it (tools/mapping.py's Binding, which
 tools/gen_binding.py writes them by), and its TypeScript signature as the JS binding
-declares it (tools/jsbinding.py's Emitter). Every doc is the headers' (a call's own comment, its group's as
+declares it (tools/jstyped.py's Typed). Every doc is the headers' (a call's own comment, its group's as
 the bindings apply it, or, where that is a member's above it on the page, a link to it).
 
   c/<header>.html    a page a public header, grouped by layer: its overview, its documented
                      types (a handle kind's typedef), enums, structs, and calls in header order, each its C signature and its names in
                      JS, or that it is C's alone (a static inline, or one the binding skips)
-  js/<Type>.html     a page a type of the typed JS layer (wgf-typed.js): a handle kind's
-                     calls, a section of calls on a kind, a header's other calls, or an
-                     enum, each a frozen object, each
-                     member's TypeScript signature (the handle first, as the raw call accepts it)
-                     and its raw name (wgf.js), for plain JS and TypeScript alike
+  js/<Type>.html     a page a type of the typed JS layer (wgf-typed.js): a handle kind's class
+                     (its methods on its object, texture.getWidth(), and its statics,
+                     Texture.create(path)), an actor's kind (a subclass of Actor), a component
+                     (a facet, actor.collider, listed on Actor's page too), a header's other
+                     calls (a namespace, Draw.text), or an enum; each member's TypeScript
+                     signature as wgf-typed.d.ts declares it, and its raw name (wgf.js), for
+                     plain JS and TypeScript alike
 
 llms.txt, at the root, is an index for agents (tools/llms.py's, as PixiJS's): a line a type of
 the typed JS layer, by what a game does with it, and a line an example, each linking its page or
@@ -42,7 +44,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))  # an embedded Python (Windows) doesn't add it
 import headers  # noqa: E402
-import jsbinding  # noqa: E402
+import jstyped  # noqa: E402
 import llms  # noqa: E402
 import mapping  # noqa: E402
 from llms import layer_of, layer_order  # noqa: E402
@@ -173,17 +175,10 @@ def c_signature(f):
     return f'{ret}{f.name}({params});'
 
 
-def ts_signature(emitter, f):
-    """The call's TypeScript parameters and result, as wgf.d.ts declares it (a vector result's
-    plain overload, not its generic one)."""
-    declaration = emitter.call(f)[1].strip().splitlines()[-1]
-    start = declaration.index(f'{f.name}(') + len(f.name) + 1
-    depth, i = 1, start
-    while depth:
-        depth += {'(': 1, ')': -1}.get(declaration[i], 0)
-        i += 1
-    params = declaration[start:i - 1]
-    ret = declaration[i:].strip().lstrip(':').strip().rstrip(';')
+def ts_signature(typed_layer, f, method, returns_as=None):
+    """The member's TypeScript parameters and result, as wgf-typed.d.ts declares it: a method
+    without its object's handle (a vector result's plain overload, not its generic one)."""
+    _, params, ret = typed_layer.signatures(f, method, returns_as)[-1]
     return params, ret
 
 
@@ -237,25 +232,22 @@ class Reference:
         self.api = api
         self.binding = mapping.Binding(api)
         self.docs = self.binding.docs()
-        self.emitter = jsbinding.Emitter(self.binding)
-        self.emitter.local, self.emitter.groups_written = jsbinding.local_blocks(), set()  # as jsbinding.outputs sets it
+        self.typed = jstyped.Typed(self.binding, {}, {}, {}, None, None)  # its signatures, as wgf-typed.d.ts's
         self.over = self.binding.over()
+        self.facets = self.binding.facets()
+        self.views = set(self.binding.actor_kinds().values())
         self.index = []
-        # each exported call's place: C name -> (type, member, instance); a section over a
-        # kind's calls on one are that one's methods
+        # each exported call's place: C name -> (type, member, method?, its name as written:
+        # texture.getWidth, Texture.create, actor.collider.setRadius)
         self.placed, self.members = {}, {}
         for f in self.binding.functions:
             if f.name in mapping.SKIPPED:
                 continue
             try:
-                typed, member, instance = self.binding.place(f)
+                self.placed[f.name] = llms.typed_call(self.binding, f)
             except mapping.MapError:
                 continue
-            kind = self.over.get(typed)
-            if kind is not None and f.params and self.binding.kinds.get(f.params[0].type) == kind:
-                instance = True
-            self.placed[f.name] = (typed, member, instance)
-            self.members.setdefault(typed, []).append(f)
+            self.members.setdefault(self.placed[f.name][0], []).append(f)
         self.enum_types = {typed: cname for cname, typed in self.binding.enums.items()}
         self.class_docs = self.binding.class_docs()
 
@@ -271,18 +263,28 @@ class Reference:
             layers.setdefault(self.type_layer(typed), []).append(typed)
         return [(layer, [(f'{h}.html', h) for h in sorted(layers[layer])]) for layer in layer_order() if layer in layers]
 
-    def kind_of(self, typed):
-        """What a type is, stated in a line."""
+    def kind_of(self, typed, markdown=False):
+        """What a type is, stated in a line: HTML, or Markdown for the full file."""
+        def code(text):
+            return f'`{text}`' if markdown else f'<code>{html.escape(text)}</code>'
+
+        def link(page, text):
+            return code(text) if markdown else f'<a href="{page}.html">{code(text)}</a>'
+
         if typed in self.enum_types:
-            return f'an enum, an object of the values of <code>{html.escape(self.enum_types[typed])}</code>'
+            return f'an enum, an object of the values of {code(self.enum_types[typed])}'
         for ctype, kind in self.binding.kinds.items():
             if kind == typed:
-                return f'a handle kind, <code>{html.escape(ctype)}</code>, its calls accepting it first; 0 is none'
+                return (f'a class, an object for each {code(ctype)}, its calls its methods; '
+                        f'{code(typed + ".from(handle)")} returns a handle\'s object; null is none')
+        if typed in self.views:
+            return f'an actor\'s kind, a class extending {link("Actor", "Actor")}: an actor of the kind is an object of it'
+        if typed in self.facets:
+            return (f'a component, a facet of an {link("Actor", "Actor")}: {code("actor." + self.facets[typed])}, '
+                    f'made once for each actor and kept')
         if typed in self.over:
-            kind = self.over[typed]
-            return (f'calls on a <a href="{kind}.html"><code>{html.escape(kind)}</code></a>, '
-                    f'accepting it first')
-        return 'a header\'s calls'
+            return f'calls on a {link(self.over[typed], self.over[typed])}, its methods'
+        return 'a namespace, a frozen object of functions'
 
     def write_c(self, out):
         by_header = {}
@@ -343,9 +345,9 @@ class Reference:
                     docs = Docs(self.docs)
                     for f in d['f']:
                         if f.name in self.placed:
-                            typed, member, _ = self.placed[f.name]
+                            typed, member, _, written = self.placed[f.name]
                             names = (f'<p class="names">JS and TypeScript: <a href="../js/{typed}.html#{member}">'
-                                     f'<code>{typed}.{member}</code></a>, raw <code>wgf.{html.escape(f.name)}</code></p>')
+                                     f'<code>{written}</code></a>, raw <code>wgf.{html.escape(f.name)}</code></p>')
                         elif f.exported:
                             names = '<p class="names">not in the binding as a member (its runtime reaches it by hand)</p>'
                         else:
@@ -390,25 +392,28 @@ class Reference:
                 else:
                     body.append(doc_html(self.class_docs.get(typed, '')))
                     body.append('<h2 class="section">Members</h2>')
+                    if typed == 'Actor':
+                        body.append(self.facets_html())
                     docs = Docs(self.docs)
                     for f in self.members.get(typed, []):
-                        _, member, _ = self.placed[f.name]
-                        params, ret = ts_signature(self.emitter, f)
-                        declared = f'{typed}.{member}({params}): {ret}'
+                        member, declared, written = self.declared(typed, f)
                         raw = f'; raw <code>wgf.{html.escape(f.name)}</code>'
                         wraps = (f'<p class="names">wraps <a href="../c/{c_page(f.header)}#{f.name}">'
                                  f'<code>{html.escape(f.name)}</code></a>{raw}</p>')
                         body.append(f'<div class="item" id="{html.escape(member)}"><h3>{html.escape(member)}</h3>'
                                     f'<pre>{html.escape(declared)}</pre>{wraps}{docs.html(f, member)}</div>')
-                        self.index.append({'lang': lang, 'name': f'{typed}.{member}', 'page': f'{lang}/{pg}#{member}',
+                        self.index.append({'lang': lang, 'name': written, 'page': f'{lang}/{pg}#{member}',
                                            'where': typed, 'also': f.name})
                 (out / pg).write_text(page(f'{typed}: libwgf {label} API', nav_html(lang, groups, pg), ''.join(body)),
                                       encoding='utf-8')
         intro = ('<h1>JS and TypeScript</h1><p class="sub">The typed JS layer (<code>wgf-typed.js</code>), by layer: '
-                 'each type a frozen object of the raw binding\'s own functions, the handle first as the C call '
-                 'accepts it, each enum an object of its values. Plain JS runs it as it is; TypeScript checks it '
-                 'through <code>wgf-typed.d.ts</code>, whose signatures these are. The raw layer (<code>wgf.js</code>) is the '
-                 'same calls under their C names.</p>')
+                 'an object for each handle, its calls its methods (<code>texture.getWidth()</code>), a create a static '
+                 '(<code>Texture.create(path)</code>), an actor\'s kind a subclass of <code>Actor</code> '
+                 '(<code>Sprite</code>), a component a facet on every actor (<code>actor.collider</code>), every other '
+                 'header\'s calls a frozen namespace of functions (<code>Draw.text(...)</code>), and each enum an object '
+                 'of its values. A handle that isn\'t there is null. Plain JS runs it as it is; TypeScript checks it '
+                 'through <code>wgf-typed.d.ts</code>, whose signatures these are. The raw layer (<code>wgf.js</code>) is '
+                 'the same calls under their C names.</p>')
         listing = []
         for layer, entries in groups:
             listing.append(f'<h2 class="section">{html.escape(layer)}</h2><p>'
@@ -417,6 +422,23 @@ class Reference:
                                              intro + search_box(lang, f'Search the {label} API') + ''.join(listing)),
                                         encoding='utf-8')
         return sum(len(e) for _, e in groups)
+
+    def declared(self, typed, f):
+        """(member, its declaration as written, its name as written) for a call's member: a method
+        on its object (`texture.getWidth(): number`), a static or a namespace's function on its type
+        (`Texture.create(path: string | null): Texture | null`). A view's create returns its class."""
+        _, member, method, written = self.placed[f.name]
+        returns_as = typed if typed in self.views and not method and member.startswith('create') else None
+        params, ret = ts_signature(self.typed, f, method, returns_as)
+        return member, f'{written}({params}): {ret}', written
+
+    def facets_html(self):
+        """Actor's facets, a getter each, each linking its page."""
+        rows = ''.join(f'<tr><td><code>actor.{getter}</code></td><td><a href="{facet}.html"><code>{facet}</code></a>'
+                       f'</td></tr>' for facet, getter in sorted(self.facets.items(), key=lambda kv: kv[1]))
+        return ('<h2 class="section">Facets</h2><p>A component\'s calls, on an object every actor has a getter for, '
+                'made the first time it is read and kept: <code>actor.collider.setRadius(8)</code>.</p>'
+                f'<table>{rows}</table>')
 
 
 def reference_text(ref):
@@ -431,18 +453,23 @@ def reference_text(ref):
             out += ([doc, ''] if doc else []) + [f'An enum (`{cname}`): ' + ', '.join(
                 f'`{typed}.{short}` = {v}' for short, v, _ in mapping.enum_members(ref.binding, cname)) + '.', '']
             continue
+        line = ref.kind_of(typed, markdown=True)
+        out += [line[:1].upper() + line[1:] + '.', '']
         if ref.class_docs.get(typed):
             out += [ref.class_docs[typed].strip(), '']
+        if typed == 'Actor':
+            out += ['Facets, a component\'s calls on an object made once for each actor and kept: ' + ', '.join(
+                f'`actor.{getter}` ({facet})' for facet, getter in sorted(ref.facets.items(), key=lambda kv: kv[1]))
+                + '.', '']
         said = {}
         for f in ref.members.get(typed, []):
-            _, member, _ = ref.placed[f.name]
-            params, ret = ts_signature(ref.emitter, f)
+            member, declared, written = ref.declared(typed, f)
             doc = (f.doc or ref.docs.get(f.name, '')).strip()
-            out += [f'### {typed}.{member}', '', '```ts', f'{typed}.{member}({params}): {ret}', '```', '']
+            out += [f'### {written}', '', '```ts', declared, '```', '']
             if doc and doc in said:
-                out += [f'See `{typed}.{said[doc]}`, above.', '']
+                out += [f'See `{said[doc]}`, above.', '']
             elif doc:
-                said[doc] = member
+                said[doc] = written
                 out += [doc, '']
     return '\n'.join(out)
 

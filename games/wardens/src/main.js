@@ -47,7 +47,7 @@ let touched = false;
 let frames = 0;
 let maxFrames = 0;
 let autoplay = false;
-let music = 0;
+let music = null;
 let focusX = 0;
 let focusZ = 0;
 let newBest = false;
@@ -59,8 +59,8 @@ const knobAt = { x: 0, y: 0 };
 
 /** What the other modules read and call: the layer, the camera, a sound played, a point in view. */
 export const Main = {
-    layer: 0,
-    camera: 0,
+    layer: null,
+    camera: null,
     play,
     inView,
 };
@@ -71,33 +71,33 @@ function init() {
     maxFrames = App.getOptionInt("frames", 0);
     autoplay = App.hasOption("play");
     const enemies = Math.trunc(Math.max(0, Math.min(200, App.getOptionInt("enemies", 0))));
-    const seed = App.hasOption("seed") ? App.getOptionInt("seed", 1) : Rng.nextInt(Rng.getGlobal(), 1, 1000000);
+    const seed = App.hasOption("seed") ? App.getOptionInt("seed", 1) : Rng.GLOBAL.nextInt(1, 1000000);
     Save.load();
     Assets.load();
     Render.setClearColor(Color.make(22, 20, 26, 255));
 
     const layer = Main.layer = Layer3d.create();
     const camera = Main.camera = Camera3d.create();
-    Camera3d.setFov(camera, 0.87); // 50 degrees
-    Camera3d.setClip(camera, 0.3, 120);
-    Layer3d.setCamera(layer, camera);
-    Layer3d.setTonemap(layer, Layer3dTonemap.NEUTRAL, 0);
+    camera.setFov(0.87); // 50 degrees
+    camera.setClip(0.3, 120);
+    layer.setCamera(camera);
+    layer.setTonemap(Layer3dTonemap.NEUTRAL, 0);
     // one sun, and a soft fill from above
     const sun = Light.create(LightType.DIRECTIONAL);
-    Light.setColor(sun, Color.make(255, 238, 214, 255));
-    Light.setIntensity(sun, 2.6);
-    Actor.lookAt(sun, -0.45, -1.0, -0.35, 0, 1, 0);
-    Light.setShadowCasting(sun, true);
-    Light.setShadowDistance(sun, 32);
-    Light.setShadowMapSize(sun, 2048);
-    Light.setShadowStrength(sun, 0.7);
-    Actor.setParent(sun, layer);
+    sun.setColor(Color.make(255, 238, 214, 255));
+    sun.setIntensity(2.6);
+    sun.lookAt(-0.45, -1.0, -0.35, 0, 1, 0);
+    sun.setShadowCasting(true);
+    sun.setShadowDistance(32);
+    sun.setShadowMapSize(2048);
+    sun.setShadowStrength(0.7);
+    sun.setParent(layer);
     const fill = Light.create(LightType.DIRECTIONAL);
-    Light.setColor(fill, Color.make(170, 190, 255, 255));
-    Light.setIntensity(fill, 0.7);
-    Actor.lookAt(fill, 0.05, -1.0, 0.02, 0, 0, -1);
-    Actor.setParent(fill, layer);
-    Layer3d.setAmbient(layer, Color.make(150, 160, 190, 255), 0.35);
+    fill.setColor(Color.make(170, 190, 255, 255));
+    fill.setIntensity(0.7);
+    fill.lookAt(0.05, -1.0, 0.02, 0, 0, -1);
+    fill.setParent(layer);
+    layer.setAmbient(Color.make(150, 160, 190, 255), 0.35);
 
     buildArena();
     game = new Game(layer, enemies, seed);
@@ -113,25 +113,25 @@ function buildArena() {
     const ground = Model.create(groundMesh);
     Resource.release(groundMesh);
     const stone = Material.create(MaterialShading.PBR);
-    Material.setVec4(stone, "base_color", 0.16, 0.15, 0.16, 1);
-    Material.setFloat(stone, "metallic", 0);
-    Material.setFloat(stone, "roughness", 0.92);
-    Model.setMaterial(ground, -1, stone);
+    stone.setVec4("base_color", 0.16, 0.15, 0.16, 1);
+    stone.setFloat("metallic", 0);
+    stone.setFloat("roughness", 0.92);
+    ground.setMaterial(-1, stone);
     Resource.release(stone);
-    Model.setShadowCasting(ground, false);
-    Actor.setParent(ground, layer);
+    ground.setShadowCasting(false);
+    ground.setParent(layer);
     const inner = Mesh.createPlane(Game.HALF * 2, Game.HALF * 2, 0);
     const floor = Model.create(inner);
     Resource.release(inner);
     const slab = Material.create(MaterialShading.PBR);
-    Material.setVec4(slab, "base_color", 0.30, 0.28, 0.25, 1);
-    Material.setFloat(slab, "metallic", 0);
-    Material.setFloat(slab, "roughness", 0.85);
-    Model.setMaterial(floor, -1, slab);
+    slab.setVec4("base_color", 0.30, 0.28, 0.25, 1);
+    slab.setFloat("metallic", 0);
+    slab.setFloat("roughness", 0.85);
+    floor.setMaterial(-1, slab);
     Resource.release(slab);
-    Model.setShadowCasting(floor, false);
-    Actor.setPosition(floor, 0, 0.005, 0);
-    Actor.setParent(floor, layer);
+    floor.setShadowCasting(false);
+    floor.setPosition(0, 0.005, 0);
+    floor.setParent(layer);
 
     // the kit's wall is 4 long (x), 1 thick, 4 high: scaled to 1.2 m high and half thick, ten a side, just outside the edge
     const wallY = 0.3, wallT = 0.5;
@@ -142,25 +142,25 @@ function buildArena() {
             const w = Model.create(Assets.wall);
             switch (side) {
                 case 0:
-                    Actor.setTransform(w, along, 0, -out, 0, 0, 0, 1, wallY, wallT);
+                    w.setTransform(along, 0, -out, 0, 0, 0, 1, wallY, wallT);
                     break;
                 case 1:
-                    Actor.setTransform(w, along, 0, out, 0, Math.PI, 0, 1, wallY, wallT);
+                    w.setTransform(along, 0, out, 0, Math.PI, 0, 1, wallY, wallT);
                     break;
                 case 2:
-                    Actor.setTransform(w, -out, 0, along, 0, Math.PI / 2, 0, 1, wallY, wallT);
+                    w.setTransform(-out, 0, along, 0, Math.PI / 2, 0, 1, wallY, wallT);
                     break;
                 default:
-                    Actor.setTransform(w, out, 0, along, 0, -Math.PI / 2, 0, 1, wallY, wallT);
+                    w.setTransform(out, 0, along, 0, -Math.PI / 2, 0, 1, wallY, wallT);
             }
-            Actor.setParent(w, layer);
+            w.setParent(layer);
         }
     }
     const corner = Game.HALF + 0.4;
     for (const c of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
         const p = Model.create(Assets.pillar);
-        Actor.setTransform(p, c[0] * corner, 0, c[1] * corner, 0, 0, 0, 0.6, 0.45, 0.6);
-        Actor.setParent(p, layer);
+        p.setTransform(c[0] * corner, 0, c[1] * corner, 0, 0, 0, 0.6, 0.45, 0.6);
+        p.setParent(layer);
     }
     // props stand about outside the walls: they don't change anything
     const spots = [
@@ -169,8 +169,8 @@ function buildArena() {
     ];
     for (const s of spots) {
         const m = Model.create(Assets.props[Math.trunc(s[2])]);
-        Actor.setTransform(m, s[0], 0, s[1], 0, s[0] * 0.7 + s[1], 0, 0.6, 0.6, 0.6);
-        Actor.setParent(m, layer);
+        m.setTransform(s[0], 0, s[1], 0, s[0] * 0.7 + s[1], 0, 0.6, 0.6, 0.6);
+        m.setParent(layer);
     }
 }
 
@@ -228,13 +228,13 @@ function touchButtons() {
 
 /** A sound effect, through the effects bus. */
 function play(sound) {
-    Sound.play(sound, 1, 1, 0);
+    sound.play(1, 1, 0);
 }
 
 /** Whether a point of the ground (about a body's height up) shows on the screen now. */
 function inView(x, z) {
     Presentation.getVisible(visible);
-    Camera3d.worldToScreen(Main.camera, x, 0.9, z, screen);
+    Main.camera.worldToScreen(x, 0.9, z, screen);
     const margin = 60;
     return screen.z >= 0 && screen.z <= 1 && screen.x > visible.x - margin && screen.x < visible.x + visible.z + margin
         && screen.y > visible.y - margin && screen.y < visible.y + visible.w + margin;
@@ -246,36 +246,36 @@ function startPlay() {
     game.reset();
     newBest = false;
     state = State.PLAY;
-    Actor.setPaused(game.world, false);
+    game.world.setPaused(false);
     focusX = focusZ = 0;
     if (Window.canFullscreen()) Window.requestFullscreen(true);
-    if (music === 0) {
+    if (music === null) {
         music = Voice.create(Assets.music);
-        Voice.setBus(music, Bus.getMusic());
-        Voice.setLoop(music, true);
+        music.setBus(Bus.getMusic());
+        music.setLoop(true);
     }
-    Voice.stop(music);
-    Voice.play(music);
-    Bus.fade(Bus.getMusic(), 1, 0);
+    music.stop();
+    music.play();
+    Bus.getMusic().fade(1, 0);
 }
 
 function toTitle() {
     game.reset();
     state = State.TITLE;
-    Actor.setPaused(game.world, false);
-    if (music !== 0) Voice.stop(music);
+    game.world.setPaused(false);
+    if (music !== null) music.stop();
 }
 
 function pause() {
     state = State.PAUSED;
-    Actor.setPaused(game.world, true);
-    Bus.fade(Bus.getMusic(), 0.5, 0.25); // ducked to half while paused
+    game.world.setPaused(true);
+    Bus.getMusic().fade(0.5, 0.25); // ducked to half while paused
 }
 
 function resume() {
     state = State.PLAY;
-    Actor.setPaused(game.world, false);
-    Bus.fade(Bus.getMusic(), 1, 0.25);
+    game.world.setPaused(false);
+    Bus.getMusic().fade(1, 0.25);
     Save.write(); // the volume, as it was left
 }
 
@@ -286,7 +286,7 @@ function gameOver() {
         newBest = true;
         Save.write();
     }
-    Bus.fade(Bus.getMusic(), 0.5, 1);
+    Bus.getMusic().fade(0.5, 1);
 }
 
 // ---- the loop ---------------------------------------------------------------------------
@@ -297,7 +297,7 @@ function tick() {
     switch (state) {
         case State.LOADING:
             if (Assets.progress() >= 1 && game.isReady() && Save.loaded) {
-                Bus.setVolume(Bus.getMaster(), Save.volume);
+                Bus.getMaster().setVolume(Save.volume);
                 Probe.setValue("wardens.ready", 1);
                 if (autoplay) startPlay();
                 else state = State.TITLE;
@@ -314,7 +314,7 @@ function tick() {
             if (game.levelUps > 0 && !game.dead) {
                 cards = game.drawCards();
                 state = State.LEVEL_UP;
-                Actor.setPaused(game.world, true); // play stops
+                game.world.setPaused(true); // play stops
             } else if (game.dead && game.deadFor > 2.5) {
                 gameOver();
             }
@@ -347,7 +347,7 @@ function frame() {
     if (Touch.getCount() > 0) touched = true;
     bindTouch();
     placeCamera(dt);
-    Layer3d.draw(Main.layer);
+    Main.layer.draw();
     if (state !== State.LOADING) drawWorldExtras();
     Presentation.getVisible(visible);
     switch (state) {
@@ -383,16 +383,16 @@ function placeCamera(dt) {
     const camera = Main.camera;
     if (state === State.TITLE || state === State.LOADING) {
         // close on the warden, standing in the middle
-        Actor.setPosition(camera, 0, 2.1, 5.2);
-        Actor.lookAt(camera, 0, 1.05, 0, 0, 1, 0);
+        camera.setPosition(0, 2.1, 5.2);
+        camera.lookAt(0, 1.05, 0, 0, 1, 0);
         return;
     }
     // following her smoothly, looking down at 55 degrees from 14 m
     const k = 1 - Math.exp(-5 * dt);
     focusX += (game.x - focusX) * k;
     focusZ += (game.z - focusZ) * k;
-    Actor.setPosition(camera, focusX, CAMERA_DISTANCE * Trig.sin(CAMERA_PITCH), focusZ + CAMERA_DISTANCE * Trig.cos(CAMERA_PITCH));
-    Actor.lookAt(camera, focusX, 0, focusZ, 0, 1, 0);
+    camera.setPosition(focusX, CAMERA_DISTANCE * Trig.sin(CAMERA_PITCH), focusZ + CAMERA_DISTANCE * Trig.cos(CAMERA_PITCH));
+    camera.lookAt(focusX, 0, focusZ, 0, 1, 0);
 }
 
 /** The grid on the ground, and her health bar above her head, facing the camera. */
@@ -425,7 +425,7 @@ function drawWorldExtras() {
 function loadingScreen() {
     const cx = visible.x + visible.z / 2, cy = visible.y + visible.w / 2;
     const white = Color.get(ColorStock.WHITE);
-    Draw.textAligned(0, "Wardens", cx, cy - 40, 48, white, TextHalign.CENTER, TextValign.MIDDLE);
+    Draw.textAligned(null, "Wardens", cx, cy - 40, 48, white, TextHalign.CENTER, TextValign.MIDDLE);
     Draw.rectangle(cx - 200, cy + 10, 400, 14, Color.make(50, 44, 40, 255));
     Draw.rectangle(cx - 200, cy + 10, 400 * Assets.progress(), 14, Color.make(230, 180, 90, 255));
 }
@@ -466,7 +466,7 @@ function pauseScreen() {
     }
     const before = Save.volume;
     Save.volume = Menu.slider("Volume", Save.volume, x + 40, y + 330, w - 80, 70);
-    if (Save.volume !== before) Bus.setVolume(Bus.getMaster(), Save.volume);
+    if (Save.volume !== before) Bus.getMaster().setVolume(Save.volume);
 }
 
 function levelUpScreen() {
@@ -485,7 +485,7 @@ function levelUpScreen() {
                 cards = game.drawCards();
             } else {
                 state = State.PLAY;
-                Actor.setPaused(game.world, false);
+                game.world.setPaused(false);
             }
             return;
         }

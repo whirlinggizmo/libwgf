@@ -1,8 +1,7 @@
 // The player's car: the input, as named actions (bound once, in main.js's bindControls), turned
 // into the drive's intent at the tick rate. How that moves the car is Drive's (the
 // vehicle's) alone.
-import { Action, Actor, Behavior, Color, ColorStock, Emitter3d, Material, MaterialShading, Model, Probe, Resource,
-    Trig, Vehicle } from "./wgf-typed.js";
+import { Action, Behavior, Color, ColorStock, Material, MaterialShading, Probe, Resource, Trig } from "./wgf-typed.js";
 import { Drive } from "./drive.js";
 import { Track } from "./track.js";
 import { Main, State } from "./main.js";
@@ -38,7 +37,7 @@ export class Car extends Behavior {
     onCreate() {
         this.drive = new Drive(this.actor);
         this.paint();
-        for (const name of ["smoke_rl", "smoke_rr"]) this.smoke.push(Actor.find(this.actor, name));
+        for (const name of ["smoke_rl", "smoke_rr"]) this.smoke.push(this.actor.find(name));
         Main.carReady(this);
     }
 
@@ -65,13 +64,13 @@ export class Car extends Behavior {
     smokeRates() {
         let total = 0;
         for (let i = 0; i < this.smoke.length; i++) {
-            const slip = Vehicle.getWheelSlip(this.actor, 2 + i);
+            const slip = this.actor.vehicle.getWheelSlip(2 + i);
             const rate = slip > SMOKE_FROM ? Math.min(SMOKE_MAX, SMOKE_RATE * (slip - SMOKE_FROM)) : 0;
-            Emitter3d.setRate(this.smoke[i], rate);
+            this.smoke[i].setRate(rate);
             total += rate;
         }
         Probe.setValue("racer.smoke_rate", total);
-        Probe.setValue("racer.smoke", Emitter3d.getCount(this.smoke[0]) + Emitter3d.getCount(this.smoke[1]));
+        Probe.setValue("racer.smoke", this.smoke[0].getCount() + this.smoke[1].getCount());
     }
 
     /** Whether the car has been upside down, off the track, or stuck long enough to be put back. */
@@ -85,8 +84,8 @@ export class Car extends Behavior {
     }
 
     onFrame(dt) {
-        Actor.getDrawnPosition(this.actor, this.drawn);
-        const d = Actor.getDrawnDirection(this.actor, 0, 0, 1, this.ahead);
+        this.actor.getDrawnPosition(this.drawn);
+        const d = this.actor.getDrawnDirection(0, 0, 1, this.ahead);
         this.drawnHeading = Trig.atan2(d.x, d.z);
     }
 
@@ -102,13 +101,13 @@ export class Car extends Behavior {
     }
 
     gloss(part, color, roughness) {
-        const model = Actor.find(this.actor, part);
+        const model = this.actor.find(part);
         const m = Material.create(MaterialShading.PBR);
-        Material.setColor(m, "base_color", color);
-        Material.setFloat(m, "metallic", 0);
-        Material.setFloat(m, "roughness", roughness);
-        Model.setMaterial(model, -1, m);
-        Model.setTint(model, Color.get(ColorStock.WHITE));
+        m.setColor("base_color", color);
+        m.setFloat("metallic", 0);
+        m.setFloat("roughness", roughness);
+        model.setMaterial(-1, m);
+        model.setTint(Color.get(ColorStock.WHITE));
         Resource.release(m); // the model retains its own
     }
 
@@ -116,12 +115,12 @@ export class Car extends Behavior {
     reset(x, z, heading) {
         this.drive.place(x, z, heading);
         for (const e of this.smoke) {
-            Emitter3d.setRate(e, 0);
-            Emitter3d.skipTrail(e); // a jump, not a slide: nothing spawned along the way
+            e.setRate(0);
+            e.skipTrail(); // a jump, not a slide: nothing spawned along the way
         }
         this.steer = 0;
         this.upsideDown = this.offTrack = this.stuck = 0;
-        Actor.getPosition(this.actor, this.drawn);
+        this.actor.getPosition(this.drawn);
         this.drawnHeading = heading;
     }
 }

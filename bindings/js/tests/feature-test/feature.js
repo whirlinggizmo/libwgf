@@ -7,6 +7,7 @@
 // that isn't there) is made and its answer left alone. The host is counted (reach.js), and
 // the run fails naming any call it never made (tools/check_features.py).
 import * as layer from "./wgf-typed.js";
+import * as raw from "./wgf.js";
 import { counted, missing } from "./reach.js";
 
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
@@ -25,19 +26,22 @@ const {
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
     UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Window, WindowFlag, WindowOrientation, World, attach,
+    getHeldObjectCount,
 } = counted(layer);
 
-// The scene file's rocks: counted as created, and as they meet a collider.
+// The scene file's rocks: counted as created, and as they meet a collider, each seeing its actor and
+// the other as the typed layer's objects.
 let rocksMade = 0;
 let rockHits = 0;
 
 class Rock extends Behavior {
     onCreate() {
-        rocksMade++;
+        if (this.actor instanceof Actor && Behavior.of(this.actor, "Rock") === this
+            && Behavior.of(this.actor.handle, "Rock") === this) rocksMade++;
     }
 
     onTriggerEnter(other, layer) {
-        rockHits++;
+        if (other instanceof Actor && other !== this.actor) rockHits++;
     }
 }
 
@@ -47,11 +51,11 @@ let titleExited = 0;
 
 class Title extends Behavior {
     onSceneEnter(from) {
-        titleEntered++;
+        if (from === null || from instanceof Actor) titleEntered++;
     }
 
     onSceneExit(to) {
-        titleExited++;
+        if (to === null || to instanceof Actor) titleExited++;
     }
 }
 
@@ -59,36 +63,36 @@ let failures = 0;
 let frames = 0;
 let assetsHost = "../assets";
 let behaviorsRunning = false; // whether a behavior was registered
-let world = 0;
-let hud = 0;
-let camera = 0;
-let tiles = 0;
-let car = 0; // a section type starts as none, as a handle does
-let robot = 0; // a skinned, animated glTF file's root
-let gems = 0; // an atlas, TexturePacker's hash
-let uiIcon = 0; // a view of tiles: one of its cells, the UI's picture
-let uiTarget = 0; // a render target with a UI of its own
-let island = 0; // a Tiled map, gfx-tilemap's
-let font = 0;
-let pixelFont = 0; // a bitmap font, a BMFont's .fnt and its page
-let picture = 0; // an image on the CPU, loaded from a file
-let checks = 0; // an image made in code
-let checksTexture = 0; // a texture made from it
-let tilesRead = 0; // a texture loaded from a file, read back
-let menu = 0;
+let world = null;
+let hud = null;
+let camera = null;
+let tiles = null;
+let car = null; // a section type starts as none, as a handle does
+let robot = null; // a skinned, animated glTF file's root
+let gems = null; // an atlas, TexturePacker's hash
+let uiIcon = null; // a view of tiles: one of its cells, the UI's picture
+let uiTarget = null; // a render target with a UI of its own
+let island = null; // a Tiled map, gfx-tilemap's
+let font = null;
+let pixelFont = null; // a bitmap font, a BMFont's .fnt and its page
+let picture = null; // an image on the CPU, loaded from a file
+let checks = null; // an image made in code
+let checksTexture = null; // a texture made from it
+let tilesRead = null; // a texture loaded from a file, read back
+let menu = null;
 let menuDone = false;
-let click = 0;
-let music = 0;
-let voice = 0;
-let sceneFile = 0;
-let pauseScene = 0;
+let click = null;
+let music = null;
+let voice = null;
+let sceneFile = null;
+let pauseScene = null;
 let spawned = false;
 let tasks = [];
-let ensure = 0;
-let group = 0;
-let ping = 0;
-let fieldText = 0; // the UI's text fields' buffers, made at the first frame
-let secretText = 0;
+let ensure = null;
+let group = null;
+let ping = null;
+let fieldText = null; // the UI's text fields' buffers, made at the first frame
+let secretText = null;
 let reported = false;
 
 function expect(ok, what) {
@@ -128,7 +132,7 @@ export function run(host, assets) {
 
 function init() {
     // the optional parts, each off until its enable: refused before it (an emitter here), enabled after
-    expect(!App.isEmittersEnabled() && Emitter2d.create() === 0, "an emitter before emitters are enabled: refused");
+    expect(!App.isEmittersEnabled() && Emitter2d.create() === null, "an emitter before emitters are enabled: refused");
     expect(!App.isArcade2dEnabled() && App.enableArcade2d() && App.isArcade2dEnabled(), "arcade2d enabled");
     expect(!App.isArcade3dEnabled() && App.enableArcade3d() && App.isArcade3dEnabled(), "arcade3d enabled");
     expect(!App.isBitmapFontsEnabled() && App.enableBitmapFonts() && App.isBitmapFontsEnabled(), "bitmapFonts enabled");
@@ -140,6 +144,7 @@ function init() {
     expect(!App.isPhysics3dEnabled() && App.enablePhysics3d() && App.isPhysics3dEnabled(), "physics3d enabled");
     expect(!App.isShadowsEnabled() && App.enableShadows() && App.isShadowsEnabled(), "shadows enabled");
     expect(!App.isVehiclesEnabled() && App.enableVehicles() && App.isVehiclesEnabled(), "vehicles enabled");
+    typedLayer();
     core();
     collide2d();
     tweens();
@@ -151,6 +156,66 @@ function init() {
     ecs();
     physics();
     physics2d();
+}
+
+/** The typed layer itself: one object a handle, of its kind's class; a facet kept; a number made
+ * its object; and the objects of dead handles dropped. First, so each kind's handle below is new. */
+function typedLayer() {
+    const ship = Actor.create(), parent = Layer2d.create();
+    expect(ship.setParent(parent) && ship.getParent() === parent && parent.getChild(0) === ship
+        && Actor.from(ship.handle) === ship && Handle.from(ship.handle) === ship, "one object a handle");
+    expect(parent instanceof Layer2d && parent instanceof Actor && parent instanceof Handle && !(ship instanceof Layer2d)
+        && parent.getKindName() === "gfx.actor", "an actor's object of its kind's class");
+    expect(ship.addComponent(Component.COLLIDER) && ship.collider === ship.collider && ship.collider.actor === ship
+        && ship.collider.handle === ship.handle && ship.collider.setRadius(4) && near(ship.collider.getRadius(), 4),
+        "a facet, made once and kept");
+    expect(Actor.from(0) === null && Texture.from(0) === null && Handle.from(0) === null && parent.getChild(5) === null,
+        "none is null");
+    expect(`${ship}` === String(ship.handle) && `${ship}` !== `${parent}`, "an object in a string is its handle's number");
+    // a handle the raw binding made, never seen by the typed layer: Handle.from makes it its kind's class
+    // (mapping.HANDLE_KIND_NAMES), and so does an actor's kind
+    const texture = raw.wgf_texture_create_blank(1, 1);
+    const sound = raw.wgf_sound_create_from_samples([0, 0], 1, 44100);
+    const made = [
+        [texture, Texture], [raw.wgf_rng_create(1), Rng], [raw.wgf_mesh_create_cube(1, 1, 1), Mesh],
+        [raw.wgf_material_create(raw.WGF_MATERIAL_SHADING_UNLIT), Material], [raw.wgf_text_buffer_create_text("a"), TextBuffer],
+        [raw.wgf_image_create_color(1, 1, Color.RED), Image], [raw.wgf_tween_create(0, 1, 1, Easing.LINEAR), Tween],
+        [raw.wgf_bus_create(raw.wgf_bus_get_master()), Bus], [sound, Sound],
+        [raw.wgf_sound_create_streamed("music/a_hero_is_born.mp3"), Sound], [raw.wgf_voice_create(sound), Voice],
+        [raw.wgf_scene_file_create("scenes/field.scene"), SceneFile], [raw.wgf_fs_exists("feature"), FsTask],
+        [raw.wgf_asset_create_group(), AssetTask], [raw.wgf_texture_read(texture), TextureRead],
+        [raw.wgf_font_create("fonts/JetBrainsMono/JetBrainsMono-Regular.ttf"), Font],
+        [raw.wgf_tilemap_create("maps/island.tmj"), Tilemap], [raw.wgf_cubemap_create("textures/skybox.png", 0), Cubemap],
+        [raw.wgf_environment_create("textures/tiles.png"), Environment], [raw.wgf_sheet_create_grid(texture, 1, 1, 0, 0, 0), Sheet],
+        [raw.wgf_sprite_create(texture), Sprite], [raw.wgf_camera3d_create(), Camera3d], [raw.wgf_actor_create(), Actor],
+    ];
+    expect(made.every(([handle, Type]) => handle !== 0 && Handle.from(handle) instanceof Type
+        && Handle.from(handle) === Type.from(handle) && Handle.from(handle).handle === handle),
+        "a handle of every kind its kind's class: " + made.filter(([handle, Type]) => !(Handle.from(handle) instanceof Type))
+            .map(([handle]) => raw.wgf_handle_get_kind_name(handle)).join(", "));
+    for (const [handle] of made) {
+        const object = Handle.from(handle);
+        if (object instanceof Actor) object.destroy(ActorDestroy.DESTROY_CHILDREN);
+        else if (typeof object.destroy === "function") object.destroy();
+        else Resource.release(object);
+    }
+    // the objects of dead handles: dropped as they are destroyed through the layer, else by a sweep
+    const start = getHeldObjectCount();
+    const crowd = Actor.create();
+    for (let i = 0; i < 2000; i++) Actor.create().setParent(crowd);
+    const held = getHeldObjectCount();
+    crowd.destroy(ActorDestroy.DESTROY_CHILDREN); // its children's objects wait for a sweep
+    const more = [];
+    let last = getHeldObjectCount(), swept = false;
+    for (let i = 0; i < 20000 && !swept; i++) {
+        more.push(Actor.create());
+        const now = getHeldObjectCount();
+        swept = now < last;
+        last = now;
+    }
+    for (const actor of more) actor.destroy(ActorDestroy.DESTROY_CHILDREN);
+    expect(held > 2000 && swept && last < 100 && getHeldObjectCount() <= start, "dead handles' objects dropped");
+    parent.destroy(ActorDestroy.DESTROY_CHILDREN);
 }
 
 function collide2d() {
@@ -197,28 +262,28 @@ function collide2d() {
 function tweens() {
     expect(near(Easing.apply(Easing.QUAD_IN, 0.5), 0.25) && near(Easing.apply(Easing.BOUNCE_OUT, 1), 1), "easing");
     const number = Tween.create(0, 10, 1, Easing.LINEAR);
-    expect(Tween.setDelay(number, 0.1) && near(Tween.getDelay(number), 0.1) && Tween.setRepeat(number, 1)
-        && Tween.getRepeat(number) === 1 && Tween.setYoyo(number, true) && Tween.isYoyo(number)
-        && Tween.setPaused(number, true) && Tween.isPaused(number) && Tween.setPaused(number, false),
+    expect(number.setDelay(0.1) && near(number.getDelay(), 0.1) && number.setRepeat(1)
+        && number.getRepeat() === 1 && number.setYoyo(true) && number.isYoyo()
+        && number.setPaused(true) && number.isPaused() && number.setPaused(false),
         "a number's tween, its delay, repeat, yoyo, and pause");
-    expect(Tween.setSuspendable(number, false) && !Tween.isSuspendable(number) && Tween.setSuspendable(number, true),
+    expect(number.setSuspendable(false) && !number.isSuspendable() && number.setSuspendable(true),
         "a number's tween not suspendable, through the game's suspension");
-    Tween.getValue(number);
-    Tween.destroy(number);
+    number.getValue();
+    number.destroy();
     const mover = Actor.create();
     const moving = Tween.move(mover, 1, 2, 3, 0.5, Easing.SINE_OUT);
     const turning = Tween.rotate(mover, 0, 1, 0, 0.5, Easing.BACK_OUT);
     const growing = Tween.scale(mover, 2, 2, 2, 0.5, Easing.ELASTIC_OUT);
-    expect(Tween.isAlive(moving) && Tween.isAlive(turning) && Tween.isAlive(growing), "an actor moved, turned, and scaled");
+    expect(moving.isAlive() && turning.isAlive() && growing.isAlive(), "an actor moved, turned, and scaled");
     const drawn = Texture.createBlank(2, 2);
     const pixels = new Uint8Array(16).fill(255);
-    expect(Texture.getWidth(drawn) === 2 && Texture.write(drawn, pixels) && !Texture.write(drawn, pixels),
+    expect(drawn.getWidth() === 2 && drawn.write(pixels) && !drawn.write(pixels),
         "a texture made in code, written once a frame");
     const box = Mesh.createCube(2, 4, 6), boxed = Model.create(box);
-    expect(near(Mesh.getBoundsMax(box).z, 3) && near(Mesh.getBoundsMin(box).y, -2) && near(Model.getBoundsMax(boxed).y, 2)
-        && near(Model.getBoundsMin(boxed).x, -1), "a mesh's and a model's bounds");
-    Actor.destroy(boxed, ActorDestroy.DESTROY_CHILDREN);
-    Actor.destroy(mover, ActorDestroy.DESTROY_CHILDREN);
+    expect(near(box.getBoundsMax().z, 3) && near(box.getBoundsMin().y, -2) && near(boxed.getBoundsMax().y, 2)
+        && near(boxed.getBoundsMin().x, -1), "a mesh's and a model's bounds");
+    boxed.destroy(ActorDestroy.DESTROY_CHILDREN);
+    mover.destroy(ActorDestroy.DESTROY_CHILDREN);
 }
 
 function core() {
@@ -237,18 +302,18 @@ function core() {
     expect(Identity.setCompany("Whirling Gizmo") && Identity.getCompany() === "Whirling Gizmo", "the company");
     expect(Identity.setProduct("feature-test") && Identity.getProduct() === "feature-test", "the product");
     const global = Rng.getGlobal();
-    expect(global !== 0 && !Rng.destroy(global), "the global generator, not destroyed");
-    Rng.setSeed(global, 7);
-    expect(Rng.getSeed(global) === 7, "the seed");
-    const f = Rng.nextFloat(global), r = Rng.nextRange(global, 2, 3), i = Rng.nextInt(global, 1, 6);
+    expect(global !== null && !global.destroy(), "the global generator, not destroyed");
+    global.setSeed(7);
+    expect(global.getSeed() === 7, "the seed");
+    const f = global.nextFloat(), r = global.nextRange(2, 3), i = global.nextInt(1, 6);
     expect(f >= 0 && f < 1 && r >= 2 && r <= 3 && i >= 1 && i <= 6, "random numbers in range");
     const deck = [1, 2, 3, 4];
-    expect(Rng.shuffle(global, deck) === 4, "a shuffle");
+    expect(global.shuffle(deck) === 4, "a shuffle");
     const own = Rng.create(5);
-    expect(Rng.getSeed(own) === 5 && Rng.setSeed(own, 6) && Rng.nextFloat(own) < 1
-        && Rng.nextRange(own, 2, 3) >= 2 && Rng.nextInt(own, 1, 6) >= 1 && Rng.shuffle(own, deck) === 4,
+    expect(own.getSeed() === 5 && own.setSeed(6) && own.nextFloat() < 1
+        && own.nextRange(2, 3) >= 2 && own.nextInt(1, 6) >= 1 && own.shuffle(deck) === 4,
         "a game's own generator");
-    expect(Rng.destroy(own), "a generator destroyed");
+    expect(own.destroy(), "a generator destroyed");
     const hued = Color.makeHsv(120, 1, 1, 255);
     expect(near(Color.getHue(hued), 120) && near(Color.getSaturation(hued), 1) && near(Color.getValue(hued), 1)
         && Color.brighten(hued, 0.5) !== hued && Color.multiply(hued, Color.get(ColorStock.WHITE)) === hued, "color math");
@@ -383,23 +448,25 @@ function assetsSection() {
     group = Asset.createGroup();
     expect(Asset.addToGroup(group, Asset.ensure("sounds/click_004.ogg", null, 0)), "a group");
     ping = Asset.ping(assetsHost, 1000);
-    const request = Asset.fetchNext(); // an application that didn't request it doesn't fetch anything natively
-    AssetTask.getUrl(request);
-    AssetTask.getDest(request);
-    AssetTask.isPing(request);
+    // an application that didn't request it doesn't fetch anything natively: a task of its own is read then
+    const request = Asset.fetchNext();
+    const fetched = request ?? ensure;
+    fetched.getUrl();
+    fetched.getDest();
+    fetched.isPing();
     Asset.fetchDone(request, false);
     Asset.evict("nothing/here.png");
     Asset.clearCache();
     // a text buffer: made in code, and loaded from a file (read as text, whatever it contains)
     const chat = TextBuffer.createText("hello");
-    const version = TextBuffer.getVersion(chat);
-    expect(TextBuffer.append(chat, ", world") && TextBuffer.getText(chat) === "hello, world" && TextBuffer.getLength(chat) === 12
-        && TextBuffer.getVersion(chat) !== version, "a text buffer, added to");
-    expect(TextBuffer.setText(chat, "") && TextBuffer.getText(chat) === "" && TextBuffer.getText(0) === "",
+    const version = chat.getVersion();
+    expect(chat.append(", world") && chat.getText() === "hello, world" && chat.getLength() === 12
+        && chat.getVersion() !== version, "a text buffer, added to");
+    expect(chat.setText("") && chat.getText() === "" && TextBuffer.from(0) === null,
         "a text buffer, emptied; none reads \"\"");
     Resource.release(chat);
     const file = TextBuffer.create("scenes/field.scene");
-    TextBuffer.getText(file);
+    file.getText();
     Resource.release(file);
 }
 
@@ -410,53 +477,53 @@ function audio() {
     Audio.isBlocked(); // a browser's, until its page's first input
     click = Sound.create("sounds/click_004.ogg");
     music = Sound.createStreamed("music/a_hero_is_born.mp3");
-    expect(Sound.addSegment(click, "start", 0, 0.05), "a segment");
+    expect(click.addSegment("start", 0, 0.05), "a segment");
     voice = Voice.create(click);
-    expect(Voice.setSound(voice, click) && Voice.getSound(voice) === click, "a voice's sound");
-    expect(Voice.setLoop(voice, false) && !Voice.isLoop(voice), "not looping");
-    expect(Voice.setVolume(voice, 0.8) && near(Voice.getVolume(voice), 0.8), "a voice's volume");
-    expect(Voice.setPitch(voice, 1.25) && near(Voice.getPitch(voice), 1.25), "its pitch");
-    expect(Voice.setPan(voice, -0.5) && near(Voice.getPan(voice), -0.5), "its pan");
-    expect(Voice.setSegment(voice, "start") && Voice.getSegment(voice) === "start", "its segment");
-    Voice.setPlaybackPosition(voice, 0);
-    Voice.getPlaybackPosition(voice);
-    expect(Voice.play(voice), "played");
-    Voice.getState(voice);
-    Voice.pause(voice);
-    Voice.resume(voice);
-    expect(Sound.setPolyphony(click, 3) && Sound.getPolyphony(click) === 3, "a sound's polyphony");
-    expect(Sound.play(click, 0.5, 1, 0) && !Sound.play(music, 1, 1, 0), "a sound played once; a streamed one refused");
+    expect(voice.setSound(click) && voice.getSound() === click, "a voice's sound");
+    expect(voice.setLoop(false) && !voice.isLoop(), "not looping");
+    expect(voice.setVolume(0.8) && near(voice.getVolume(), 0.8), "a voice's volume");
+    expect(voice.setPitch(1.25) && near(voice.getPitch(), 1.25), "its pitch");
+    expect(voice.setPan(-0.5) && near(voice.getPan(), -0.5), "its pan");
+    expect(voice.setSegment("start") && voice.getSegment() === "start", "its segment");
+    voice.setPlaybackPosition(0);
+    voice.getPlaybackPosition();
+    expect(voice.play(), "played");
+    voice.getState();
+    voice.pause();
+    voice.resume();
+    expect(click.setPolyphony(3) && click.getPolyphony() === 3, "a sound's polyphony");
+    expect(click.play(0.5, 1, 0) && !music.play(1, 1, 0), "a sound played once; a streamed one refused");
     const tone = Sound.createFromSamples(Array.from({ length: 4410 }, (_, i) => 0.25 * Math.sin(i * 0.0627)), 1, 44100);
-    expect(Resource.getStatus(tone) === ResourceStatus.READY && near(Sound.getDuration(tone), 0.1) && Sound.play(tone, 0.2, 1, 0),
+    expect(Resource.getStatus(tone) === ResourceStatus.READY && near(tone.getDuration(), 0.1) && tone.play(0.2, 1, 0),
         "a sound made from samples, READY at once and played");
     Resource.release(tone);
     const master = Bus.getMaster(), effects = Bus.getEffects();
-    expect(Bus.getParent(Bus.getMusic()) === master && Bus.getParent(effects) === master, "the buses that always exist");
+    expect(Bus.getMusic().getParent() === master && effects.getParent() === master, "the buses that always exist");
     const ui = Bus.create(effects);
-    expect(Bus.setVolume(ui, 0.5) && near(Bus.getVolume(ui), 0.5) && near(Bus.getHeardVolume(ui), 0.5), "a bus's volume, heard");
-    expect(Bus.setMuted(ui, true) && Bus.isMuted(ui) && Bus.getHeardVolume(ui) === 0 && Bus.setMuted(ui, false), "muted");
-    expect(Bus.fade(ui, 0, 0.5) && Bus.isFading(ui), "a fade");
-    expect(Voice.setBus(voice, ui) && Voice.getBus(voice) === ui && Sound.setBus(click, ui) && Sound.getBus(click) === ui,
+    expect(ui.setVolume(0.5) && near(ui.getVolume(), 0.5) && near(ui.getHeardVolume(), 0.5), "a bus's volume, heard");
+    expect(ui.setMuted(true) && ui.isMuted() && ui.getHeardVolume() === 0 && ui.setMuted(false), "muted");
+    expect(ui.fade(0, 0.5) && ui.isFading(), "a fade");
+    expect(voice.setBus(ui) && voice.getBus() === ui && click.setBus(ui) && click.getBus() === ui,
         "a voice's and a sound's bus");
-    expect(Voice.setSuspendable(voice, false) && !Voice.isSuspendable(voice) && Voice.setSuspendable(voice, true)
-        && Sound.setSuspendable(click, false) && !Sound.isSuspendable(click) && Sound.setSuspendable(click, true),
+    expect(voice.setSuspendable(false) && !voice.isSuspendable() && voice.setSuspendable(true)
+        && click.setSuspendable(false) && !click.isSuspendable() && click.setSuspendable(true),
         "a voice and a sound not suspendable, through the game's suspension");
-    Bus.destroy(ui);
-    expect(Voice.getBus(voice) === effects && Sound.getBus(click) === effects, "its bus gone: back to its parent");
-    expect(Voice.setSpatial(voice, true) && Voice.isSpatial(voice) && Voice.setPlace(voice, 1, 2, 3) && near(Voice.getPlace(voice).z, 3)
-        && Voice.setRange(voice, 2, 30) && near(Voice.getRange(voice).y, 30) && Voice.setSpatial(voice, false), "a spatial voice");
+    ui.destroy();
+    expect(voice.getBus() === effects && click.getBus() === effects, "its bus gone: back to its parent");
+    expect(voice.setSpatial(true) && voice.isSpatial() && voice.setPlace(1, 2, 3) && near(voice.getPlace().z, 3)
+        && voice.setRange(2, 30) && near(voice.getRange().y, 30) && voice.setSpatial(false), "a spatial voice");
     expect(Audio.setListenerPosition(0, 1, 0) && near(Audio.getListenerPosition().y, 1) && Audio.setListenerFacing(0, 0, -1)
         && near(Audio.getListenerFacing().z, -1), "the listener");
     // a pushed voice: STOPPED, its queue isn't consumed, so its fill is the same everywhere
     const pushed = Voice.createPushed(22050, 2, 100);
-    expect(pushed !== 0 && Voice.push(pushed, [0.5, -0.5, 0.25, -0.25]) === 2 && Voice.pushInt16(pushed, [16384, -16384]) === 1
-        && Voice.getQueued(pushed) === 3 && Voice.getRoom(pushed) === 97 && Voice.getUnderruns(pushed) === 0, "a pushed voice's queue");
-    expect(Voice.push(pushed, [0.5]) === 0 && Voice.createPushed(22050, 3, 100) === 0, "part of a frame, and three channels, refused");
-    expect(Voice.play(pushed) && Voice.stop(pushed) && Voice.getQueued(pushed) === 0, "played, and stopped: its queue emptied");
-    Voice.destroy(pushed);
+    expect(pushed !== null && pushed.push([0.5, -0.5, 0.25, -0.25]) === 2 && pushed.pushInt16([16384, -16384]) === 1
+        && pushed.getQueued() === 3 && pushed.getRoom() === 97 && pushed.getUnderruns() === 0, "a pushed voice's queue");
+    expect(pushed.push([0.5]) === 0 && Voice.createPushed(22050, 3, 100) === null, "part of a frame, and three channels, refused");
+    expect(pushed.play() && pushed.stop() && pushed.getQueued() === 0, "played, and stopped: its queue emptied");
+    pushed.destroy();
 }
 
-let camera3d = 0;
+let camera3d = null;
 let camera3dMade = false;
 
 let layer3d = 0;
@@ -464,140 +531,140 @@ let layer3d = 0;
 /** A layer, its lights, and its models. */
 function makeLayer() {
     layer3d = Layer3d.create();
-    expect(Layer3d.setCamera(layer3d, camera3d) && Layer3d.getCamera(layer3d) === camera3d, "a layer's camera");
-    expect(Layer3d.setAmbient(layer3d, Color.get(ColorStock.WHITE), 0.2) && Layer3d.getAmbientColor(layer3d) === Color.get(ColorStock.WHITE)
-        && Math.abs(Layer3d.getAmbientIntensity(layer3d) - 0.2) < 1e-6, "its ambient light");
-    expect(Layer3d.setTonemap(layer3d, Layer3dTonemap.ACES, 0.5) && Layer3d.getTonemap(layer3d) === Layer3dTonemap.ACES
-        && Layer3d.getExposure(layer3d) === 0.5 && Layer3d.setTonemap(layer3d, Layer3dTonemap.NEUTRAL, 0), "its tone mapping");
-    expect(Layer3d.setCulling(layer3d, false) && !Layer3d.isCulling(layer3d) && Layer3d.setCulling(layer3d, true), "its culling");
+    expect(layer3d.setCamera(camera3d) && layer3d.getCamera() === camera3d, "a layer's camera");
+    expect(layer3d.setAmbient(Color.get(ColorStock.WHITE), 0.2) && layer3d.getAmbientColor() === Color.get(ColorStock.WHITE)
+        && Math.abs(layer3d.getAmbientIntensity() - 0.2) < 1e-6, "its ambient light");
+    expect(layer3d.setTonemap(Layer3dTonemap.ACES, 0.5) && layer3d.getTonemap() === Layer3dTonemap.ACES
+        && layer3d.getExposure() === 0.5 && layer3d.setTonemap(Layer3dTonemap.NEUTRAL, 0), "its tone mapping");
+    expect(layer3d.setCulling(false) && !layer3d.isCulling() && layer3d.setCulling(true), "its culling");
     const sky = Environment.create("textures/tiles.png"); // any image is a panorama
-    expect(sky !== 0 && Layer3d.setEnvironment(layer3d, sky, 0.5, 1) && Layer3d.getEnvironment(layer3d) === sky
-        && Layer3d.getEnvironmentIntensity(layer3d) === 0.5 && Layer3d.getEnvironmentRotation(layer3d) === 1, "its environment");
-    expect(Layer3d.setBackground(layer3d, sky, 0.25) && Layer3d.getBackground(layer3d) === sky
-        && Layer3d.getBackgroundBlur(layer3d) === 0.25, "its background");
+    expect(sky !== null && layer3d.setEnvironment(sky, 0.5, 1) && layer3d.getEnvironment() === sky
+        && layer3d.getEnvironmentIntensity() === 0.5 && layer3d.getEnvironmentRotation() === 1, "its environment");
+    expect(layer3d.setBackground(sky, 0.25) && layer3d.getBackground() === sky
+        && layer3d.getBackgroundBlur() === 0.25, "its background");
     Resource.release(sky); // the layer retains its own
     const smoke = Emitter3d.create();
-    Actor.setParent(smoke, layer3d);
-    expect(Emitter3d.setTexture(smoke, tiles) && Emitter3d.getTexture(smoke) === tiles && Emitter3d.setTexture(smoke, 0),
+    smoke.setParent(layer3d);
+    expect(smoke.setTexture(tiles) && smoke.getTexture() === tiles && smoke.setTexture(0),
         "an emitter3d's texture, and none");
-    expect(Emitter3d.setSourceRect(smoke, 0, 0, 16, 16) && near(Emitter3d.getSourceRect(smoke).z, 16), "its source");
-    expect(Emitter3d.setFrames(smoke, 2, 2, 3, 12) && Emitter3d.getFrameColumns(smoke) === 2 && Emitter3d.getFrameRows(smoke) === 2
-        && Emitter3d.getFrameCount(smoke) === 3 && near(Emitter3d.getFrameRate(smoke), 12), "its flipbook");
-    expect(Emitter3d.skipTrail(smoke), "its trail skipped");
-    expect(Emitter3d.setRate(smoke, 30) && near(Emitter3d.getRate(smoke), 30), "its rate");
-    expect(Emitter3d.setEmitting(smoke, true) && Emitter3d.isEmitting(smoke), "emitting");
-    expect(Emitter3d.setMax(smoke, 64) && Emitter3d.getMax(smoke) === 64, "its max");
-    expect(Emitter3d.setLife(smoke, 0.2, 0.5) && near(Emitter3d.getLife(smoke).x, 0.2) && near(Emitter3d.getLife(smoke).y, 0.5),
+    expect(smoke.setSourceRect(0, 0, 16, 16) && near(smoke.getSourceRect().z, 16), "its source");
+    expect(smoke.setFrames(2, 2, 3, 12) && smoke.getFrameColumns() === 2 && smoke.getFrameRows() === 2
+        && smoke.getFrameCount() === 3 && near(smoke.getFrameRate(), 12), "its flipbook");
+    expect(smoke.skipTrail(), "its trail skipped");
+    expect(smoke.setRate(30) && near(smoke.getRate(), 30), "its rate");
+    expect(smoke.setEmitting(true) && smoke.isEmitting(), "emitting");
+    expect(smoke.setMax(64) && smoke.getMax() === 64, "its max");
+    expect(smoke.setLife(0.2, 0.5) && near(smoke.getLife().x, 0.2) && near(smoke.getLife().y, 0.5),
         "its life");
-    expect(Emitter3d.setSpawnBox(smoke, 1, 2, 3) && near(Emitter3d.getSpawnBox(smoke).z, 3), "its spawn box");
-    expect(Emitter3d.setSpawnSphere(smoke, 4) && near(Emitter3d.getSpawnSphere(smoke), 4), "its spawn sphere");
-    expect(Emitter3d.setVelocity(smoke, 0, 5, 0, 0.5, 0.25) && near(Emitter3d.getVelocity(smoke).y, 5)
-        && near(Emitter3d.getSpread(smoke), 0.5) && near(Emitter3d.getSpeedVariance(smoke), 0.25), "its velocity");
-    expect(Emitter3d.setGravity(smoke, 0, -9.8, 0) && near(Emitter3d.getGravity(smoke).y, -9.8), "its gravity");
-    expect(Emitter3d.setDrag(smoke, 0.5) && near(Emitter3d.getDrag(smoke), 0.5), "its drag");
-    expect(Emitter3d.setInheritVelocity(smoke, 0.5) && near(Emitter3d.getInheritVelocity(smoke), 0.5), "its inherited velocity");
-    expect(Emitter3d.setStretch(smoke, 0.1) && near(Emitter3d.getStretch(smoke), 0.1), "its stretch");
-    expect(Emitter3d.setSpawnShell(smoke, true) && Emitter3d.isSpawnShell(smoke) && Emitter3d.setSpawnShell(smoke, false),
+    expect(smoke.setSpawnBox(1, 2, 3) && near(smoke.getSpawnBox().z, 3), "its spawn box");
+    expect(smoke.setSpawnSphere(4) && near(smoke.getSpawnSphere(), 4), "its spawn sphere");
+    expect(smoke.setVelocity(0, 5, 0, 0.5, 0.25) && near(smoke.getVelocity().y, 5)
+        && near(smoke.getSpread(), 0.5) && near(smoke.getSpeedVariance(), 0.25), "its velocity");
+    expect(smoke.setGravity(0, -9.8, 0) && near(smoke.getGravity().y, -9.8), "its gravity");
+    expect(smoke.setDrag(0.5) && near(smoke.getDrag(), 0.5), "its drag");
+    expect(smoke.setInheritVelocity(0.5) && near(smoke.getInheritVelocity(), 0.5), "its inherited velocity");
+    expect(smoke.setStretch(0.1) && near(smoke.getStretch(), 0.1), "its stretch");
+    expect(smoke.setSpawnShell(true) && smoke.isSpawnShell() && smoke.setSpawnShell(false),
         "its spawn shell");
-    expect(Emitter3d.setAlignedToMotion(smoke, true) && Emitter3d.isAlignedToMotion(smoke), "aligned to its motion");
-    expect(Emitter3d.setWander(smoke, 0.5, 2) && near(Emitter3d.getWander(smoke).x, 0.5) && near(Emitter3d.getWander(smoke).y, 2)
-        && !Emitter3d.setWander(smoke, -1, 1), "its wander");
-    expect(Emitter3d.setOrbit(smoke, 1, 3) && near(Emitter3d.getOrbit(smoke).x, 1) && near(Emitter3d.getOrbit(smoke).y, 3),
+    expect(smoke.setAlignedToMotion(true) && smoke.isAlignedToMotion(), "aligned to its motion");
+    expect(smoke.setWander(0.5, 2) && near(smoke.getWander().x, 0.5) && near(smoke.getWander().y, 2)
+        && !smoke.setWander(-1, 1), "its wander");
+    expect(smoke.setOrbit(1, 3) && near(smoke.getOrbit().x, 1) && near(smoke.getOrbit().y, 3),
         "its orbit");
-    expect(Emitter3d.setPulse(smoke, 2, 1.5) && near(Emitter3d.getPulse(smoke).x, 2) && near(Emitter3d.getPulse(smoke).y, 1),
+    expect(smoke.setPulse(2, 1.5) && near(smoke.getPulse().x, 2) && near(smoke.getPulse().y, 1),
         "its pulse, its depth held to 1");
-    expect(Emitter3d.setLocalSpace(smoke, true) && Emitter3d.isLocalSpace(smoke) && Emitter3d.setLocalSpace(smoke, false),
+    expect(smoke.setLocalSpace(true) && smoke.isLocalSpace() && smoke.setLocalSpace(false),
         "local space");
-    expect(Emitter3d.setSize(smoke, 4, 1, 0.5) && near(Emitter3d.getSizeKeyValue(smoke, 0), 4)
-        && near(Emitter3d.getSizeVariance(smoke), 0.5), "its sizes");
-    expect(Emitter3d.clearSizeKeys(smoke) && Emitter3d.addSizeKey(smoke, 0.5, 2) && Emitter3d.getSizeKeyCount(smoke) === 1
-        && near(Emitter3d.getSizeKeyTime(smoke, 0), 0.5), "a size key");
-    expect(Emitter3d.setColor(smoke, Color.get(ColorStock.WHITE), 0) && Emitter3d.getColorKeyValue(smoke, 0) === Color.get(ColorStock.WHITE),
+    expect(smoke.setSize(4, 1, 0.5) && near(smoke.getSizeKeyValue(0), 4)
+        && near(smoke.getSizeVariance(), 0.5), "its sizes");
+    expect(smoke.clearSizeKeys() && smoke.addSizeKey(0.5, 2) && smoke.getSizeKeyCount() === 1
+        && near(smoke.getSizeKeyTime(0), 0.5), "a size key");
+    expect(smoke.setColor(Color.get(ColorStock.WHITE), 0) && smoke.getColorKeyValue(0) === Color.get(ColorStock.WHITE),
         "its colors");
-    expect(Emitter3d.clearColorKeys(smoke) && Emitter3d.addColorKey(smoke, 0.5, Color.get(ColorStock.WHITE))
-        && Emitter3d.getColorKeyCount(smoke) === 1 && near(Emitter3d.getColorKeyTime(smoke, 0), 0.5), "a color key");
-    expect(Emitter3d.addPaletteColor(smoke, Color.get(ColorStock.WHITE)) && Emitter3d.getPaletteCount(smoke) === 1
-        && Emitter3d.getPaletteColor(smoke, 0) === Color.get(ColorStock.WHITE) && Emitter3d.clearPalette(smoke), "its palette");
-    expect(Emitter3d.setPaletteBlend(smoke, true) && Emitter3d.isPaletteBlend(smoke) && Emitter3d.setPaletteBlend(smoke, false),
+    expect(smoke.clearColorKeys() && smoke.addColorKey(0.5, Color.get(ColorStock.WHITE))
+        && smoke.getColorKeyCount() === 1 && near(smoke.getColorKeyTime(0), 0.5), "a color key");
+    expect(smoke.addPaletteColor(Color.get(ColorStock.WHITE)) && smoke.getPaletteCount() === 1
+        && smoke.getPaletteColor(0) === Color.get(ColorStock.WHITE) && smoke.clearPalette(), "its palette");
+    expect(smoke.setPaletteBlend(true) && smoke.isPaletteBlend() && smoke.setPaletteBlend(false),
         "its palette blended");
-    expect(Emitter3d.setBirthColor(smoke, Color.make(255, 0, 0, 255)) && Emitter3d.getBirthColor(smoke) === Color.make(255, 0, 0, 255)
-        && Emitter3d.setBirthColor(smoke, Color.get(ColorStock.WHITE)), "its birth color");
-    expect(Emitter3d.setSpin(smoke, 1, 2) && near(Emitter3d.getSpin(smoke).x, 1) && near(Emitter3d.getSpin(smoke).y, 2), "its spin");
-    expect(Emitter3d.setAlphaMode(smoke, AlphaMode.BLEND, 0.25) && Emitter3d.getAlphaMode(smoke) === AlphaMode.BLEND
-        && near(Emitter3d.getAlphaCutoff(smoke), 0.25), "its alpha");
-    expect(Emitter3d.setSeed(smoke, 42) && Emitter3d.getSeed(smoke) === 42, "its seed");
-    expect(Emitter3d.setEnding(smoke, false) && !Emitter3d.isEnding(smoke) && Emitter3d.setLingering(smoke, true)
-        && Emitter3d.isLingering(smoke), "ending, lingering");
-    expect(Emitter3d.prewarm(smoke, 0.5) && Emitter3d.burst(smoke, 8) && Emitter3d.getCount(smoke) >= 8, "prewarmed, and a burst");
-    expect(Emitter3d.clear(smoke) && Emitter3d.getCount(smoke) === 0, "its particles cleared");
-    expect(Emitter3d.burstAt(smoke, 4, 3, 0, -2) && Emitter3d.getCount(smoke) === 4 && !Emitter3d.burstAt(smoke, -1, 0, 0, 0),
+    expect(smoke.setBirthColor(Color.make(255, 0, 0, 255)) && smoke.getBirthColor() === Color.make(255, 0, 0, 255)
+        && smoke.setBirthColor(Color.get(ColorStock.WHITE)), "its birth color");
+    expect(smoke.setSpin(1, 2) && near(smoke.getSpin().x, 1) && near(smoke.getSpin().y, 2), "its spin");
+    expect(smoke.setAlphaMode(AlphaMode.BLEND, 0.25) && smoke.getAlphaMode() === AlphaMode.BLEND
+        && near(smoke.getAlphaCutoff(), 0.25), "its alpha");
+    expect(smoke.setSeed(42) && smoke.getSeed() === 42, "its seed");
+    expect(smoke.setEnding(false) && !smoke.isEnding() && smoke.setLingering(true)
+        && smoke.isLingering(), "ending, lingering");
+    expect(smoke.prewarm(0.5) && smoke.burst(8) && smoke.getCount() >= 8, "prewarmed, and a burst");
+    expect(smoke.clear() && smoke.getCount() === 0, "its particles cleared");
+    expect(smoke.burstAt(4, 3, 0, -2) && smoke.getCount() === 4 && !smoke.burstAt(-1, 0, 0, 0),
         "a burst at a place");
-    Emitter3d.clear(smoke);
-    Emitter3d.burst(smoke, 8);
+    smoke.clear();
+    smoke.burst(8);
     const sign = Sprite.create(tiles); // a 3D layer's sprite: the instanced batch
-    Actor.setParent(sign, layer3d);
-    Actor.setPosition(sign, 0, 2, 0);
-    expect(Sprite.setFacing(sign, SpriteFacing.CAMERA_FIXED_Y) && Sprite.setSize(sign, 1, 1), "a sprite on the 3D layer");
+    sign.setParent(layer3d);
+    sign.setPosition(0, 2, 0);
+    expect(sign.setFacing(SpriteFacing.CAMERA_FIXED_Y) && sign.setSize(1, 1), "a sprite on the 3D layer");
     const banner = Text.create(0); // a 3D layer's text: a block facing as specified
-    Actor.setParent(banner, layer3d);
-    Actor.setPosition(banner, 0, 3, 0);
-    expect(Text.setString(banner, "START") && Text.getFontSize(banner) === 1, "text on the 3D layer, a unit a line");
-    expect(Text.setFacing(banner, SpriteFacing.CAMERA_FIXED_Y) && Text.getFacing(banner) === SpriteFacing.CAMERA_FIXED_Y,
+    banner.setParent(layer3d);
+    banner.setPosition(0, 3, 0);
+    expect(banner.setString("START") && banner.getFontSize() === 1, "text on the 3D layer, a unit a line");
+    expect(banner.setFacing(SpriteFacing.CAMERA_FIXED_Y) && banner.getFacing() === SpriteFacing.CAMERA_FIXED_Y,
         "its facing");
-    expect(Sprite.setDepthOffset(sign, 0.01) && near(Sprite.getDepthOffset(sign), 0.01) && Text.setDepthOffset(banner, 0.02)
-        && near(Text.getDepthOffset(banner), 0.02), "drawn nearer the camera: depth offsets");
+    expect(sign.setDepthOffset(0.01) && near(sign.getDepthOffset(), 0.01) && banner.setDepthOffset(0.02)
+        && near(banner.getDepthOffset(), 0.02), "drawn nearer the camera: depth offsets");
     const sun = Light.create(LightType.SPOT);
-    expect(Light.getType(sun) === LightType.SPOT && Light.setColor(sun, Color.get(ColorStock.GOLD))
-        && Light.getColor(sun) === Color.get(ColorStock.GOLD), "a light's color");
-    expect(Light.setIntensity(sun, 3) && Light.getIntensity(sun) === 3 && Light.setRange(sun, 20) && Light.getRange(sun) === 20,
+    expect(sun.getType() === LightType.SPOT && sun.setColor(Color.get(ColorStock.GOLD))
+        && sun.getColor() === Color.get(ColorStock.GOLD), "a light's color");
+    expect(sun.setIntensity(3) && sun.getIntensity() === 3 && sun.setRange(20) && sun.getRange() === 20,
         "its strength");
-    expect(Light.setSpotCone(sun, 0.25, 0.5) && Light.getSpotCone(sun).x === 0.25 && Light.getSpotCone(sun).y === 0.5,
+    expect(sun.setSpotCone(0.25, 0.5) && sun.getSpotCone().x === 0.25 && sun.getSpotCone().y === 0.5,
         "its cone");
-    Actor.setParent(sun, layer3d);
-    expect(Actor.setName(sun, "sun") && Layer3d.findActor(layer3d, "sun") === sun, "found on its layer");
-    Actor.setPosition(sun, 0, 5, 0);
+    sun.setParent(layer3d);
+    expect(sun.setName("sun") && layer3d.findActor("sun") === sun, "found on its layer");
+    sun.setPosition(0, 5, 0);
     const cube = Mesh.createCube(1, 1, 1);
     const model = Model.create(cube);
-    expect(Model.setInstanceValue(model, 0.5) && Model.getInstanceValue(model) === 0.5 && Model.setInstanceValue(model, 0),
+    expect(model.setInstanceValue(0.5) && model.getInstanceValue() === 0.5 && model.setInstanceValue(0),
         "a model's instance value");
-    expect(Model.getMesh(model) === cube && Model.setMesh(model, cube) && Model.setTint(model, Color.get(ColorStock.WHITE))
-        && Model.getTint(model) === Color.get(ColorStock.WHITE), "a model");
+    expect(model.getMesh() === cube && model.setMesh(cube) && model.setTint(Color.get(ColorStock.WHITE))
+        && model.getTint() === Color.get(ColorStock.WHITE), "a model");
     const own = Material.create(MaterialShading.UNLIT);
-    expect(Model.setMaterial(model, 0, own) && Model.getMaterial(model, 0) === own && Resource.release(own), "its own material");
-    Actor.setParent(model, layer3d);
-    expect(Light.setShadowCasting(sun, true) && Light.isShadowCasting(sun) && Light.setShadowDistance(sun, 30)
-        && Light.getShadowDistance(sun) === 30 && Light.setShadowMapSize(sun, 1000) && Light.getShadowMapSize(sun) === 512,
+    expect(model.setMaterial(0, own) && model.getMaterial(0) === own && Resource.release(own), "its own material");
+    model.setParent(layer3d);
+    expect(sun.setShadowCasting(true) && sun.isShadowCasting() && sun.setShadowDistance(30)
+        && sun.getShadowDistance() === 30 && sun.setShadowMapSize(1000) && sun.getShadowMapSize() === 512,
         "a light's shadows: on, their reach, their map (a power of two)");
-    expect(Light.setShadowStrength(sun, 0.5) && Light.getShadowStrength(sun) === 0.5
-        && Light.setShadowColor(sun, Color.get(ColorStock.DARKBLUE)) && Light.getShadowColor(sun) === Color.get(ColorStock.DARKBLUE),
+    expect(sun.setShadowStrength(0.5) && sun.getShadowStrength() === 0.5
+        && sun.setShadowColor(Color.get(ColorStock.DARKBLUE)) && sun.getShadowColor() === Color.get(ColorStock.DARKBLUE),
         "how dark, and a tint");
-    expect(Light.getShadowFilter(sun) === LightShadowFilter.SOFT && Light.setShadowFilter(sun, LightShadowFilter.HARD)
-        && Light.getShadowFilter(sun) === LightShadowFilter.HARD && !Light.setShadowFilter(sun, 3), "its edges' filter");
-    expect(Light.setShadowBias(sun, 2, 3) && Light.getShadowBias(sun).x === 2 && Light.getShadowBias(sun).y === 3
-        && !Light.setShadowBias(sun, -1, 0), "its bias, a negative refused");
-    expect(Model.isShadowCasting(model) && Model.setShadowCasting(model, false) && !Model.isShadowCasting(model)
-        && Model.isShadowReceiving(model) && Model.setShadowReceiving(model, false) && !Model.isShadowReceiving(model)
-        && Model.setShadowCasting(model, true) && Model.setShadowReceiving(model, true), "a model's shadows, cast and received");
-    expect(Model.getShadowShape(model) === ShadowShape.MESH && Model.setShadowShape(model, ShadowShape.BLOB)
-        && Model.getShadowShape(model) === ShadowShape.BLOB && !Model.setShadowShape(model, 2)
-        && Model.setShadowShape(model, ShadowShape.MESH), "a model's shadow: its meshes, or a blob");
+    expect(sun.getShadowFilter() === LightShadowFilter.SOFT && sun.setShadowFilter(LightShadowFilter.HARD)
+        && sun.getShadowFilter() === LightShadowFilter.HARD && !sun.setShadowFilter(3), "its edges' filter");
+    expect(sun.setShadowBias(2, 3) && sun.getShadowBias().x === 2 && sun.getShadowBias().y === 3
+        && !sun.setShadowBias(-1, 0), "its bias, a negative refused");
+    expect(model.isShadowCasting() && model.setShadowCasting(false) && !model.isShadowCasting()
+        && model.isShadowReceiving() && model.setShadowReceiving(false) && !model.isShadowReceiving()
+        && model.setShadowCasting(true) && model.setShadowReceiving(true), "a model's shadows, cast and received");
+    expect(model.getShadowShape() === ShadowShape.MESH && model.setShadowShape(ShadowShape.BLOB)
+        && model.getShadowShape() === ShadowShape.BLOB && !model.setShadowShape(2)
+        && model.setShadowShape(ShadowShape.MESH), "a model's shadow: its meshes, or a blob");
     Resource.release(cube);
     const moving = Model.create(0);
-    Actor.setParent(moving, layer3d);
-    expect(Actor.addComponent(moving, Component.MOTION) && Motion.setVelocity(moving, 0, 0, 1), "a model with motion");
+    moving.setParent(layer3d);
+    expect(moving.addComponent(Component.MOTION) && moving.motion.setVelocity(0, 0, 1), "a model with motion");
     const shape = Shape3d.create();
-    expect(Shape3d.getShape(shape) === Shape3dKind.NONE && Shape3d.setCube(shape, 1, 2, 3) && Shape3d.getShape(shape) === Shape3dKind.CUBE
-        && Shape3d.getSize(shape).z === 3, "a 3D shape: a cube");
-    expect(Shape3d.setSphere(shape, 2) && Shape3d.getRadius(shape) === 2 && Shape3d.setRectangle(shape, 1, 2)
-        && Shape3d.getSize(shape).y === 2 && Shape3d.setCircle(shape, 1), "a sphere, a rectangle, a circle");
-    expect(Shape3d.setLine(shape, 0, 0, 0, 1, 2, 3) && Shape3d.getLineStart(shape).x === 0 && Shape3d.getLineEnd(shape).z === 3,
+    expect(shape.getShape() === Shape3dKind.NONE && shape.setCube(1, 2, 3) && shape.getShape() === Shape3dKind.CUBE
+        && shape.getSize().z === 3, "a 3D shape: a cube");
+    expect(shape.setSphere(2) && shape.getRadius() === 2 && shape.setRectangle(1, 2)
+        && shape.getSize().y === 2 && shape.setCircle(1), "a sphere, a rectangle, a circle");
+    expect(shape.setLine(0, 0, 0, 1, 2, 3) && shape.getLineStart().x === 0 && shape.getLineEnd().z === 3,
         "a line");
     const points = [0, 0, 0, 1, 0, 0, 1, 1, 0];
     const back = zeros(9);
-    expect(Shape3d.setLineStrip(shape, points) && Shape3d.getPointCount(shape) === 3 && Shape3d.getPoints(shape, back) === 9
+    expect(shape.setLineStrip(points) && shape.getPointCount() === 3 && shape.getPoints(back) === 9
         && back[7] === 1, "a line strip, from an array and back into one");
-    expect(Shape3d.setColor(shape, Color.get(ColorStock.LIME)) && Shape3d.getColor(shape) === Color.get(ColorStock.LIME), "its color");
-    Actor.setParent(shape, layer3d);
+    expect(shape.setColor(Color.get(ColorStock.LIME)) && shape.getColor() === Color.get(ColorStock.LIME), "its color");
+    shape.setParent(layer3d);
 }
 
 /** Generated meshes and materials. */
@@ -609,83 +676,83 @@ function meshes() {
     const turn = Trig.cosSin(0.5);
     expect(turn.x === Trig.cos(0.5) && turn.y === Trig.sin(0.5), "a cosine and sine together: the two calls' bits");
     const cube = Mesh.createCube(1, 2, 3);
-    expect(cube !== 0 && Mesh.createCube(1, 2, 3) === cube && Resource.release(cube), "a cube, shared");
+    expect(cube !== null && Mesh.createCube(1, 2, 3) === cube && Resource.release(cube), "a cube, shared");
     for (const mesh of [Mesh.createPlane(2, 2, 1), Mesh.createSphere(1, 8, 16), Mesh.createCylinder(1, 2, 12),
         Mesh.createCone(1, 2, 12), Mesh.createCapsule(0.5, 2, 8, 12), Mesh.createTorus(1, 0.25, 12, 8)])
-        expect(mesh !== 0 && Mesh.getMaterialCount(mesh) === 1 && Resource.release(mesh), "a generated shape");
+        expect(mesh !== null && mesh.getMaterialCount() === 1 && Resource.release(mesh), "a generated shape");
     const strip = Mesh.createTriangles([0, 0, 0, 0, 0, 1, 1, 0, 0], [], [], [0, 1, 2]);
-    expect(strip !== 0 && Mesh.getMaterialCount(strip) === 1 && Resource.release(strip),
+    expect(strip !== null && strip.getMaterialCount() === 1 && Resource.release(strip),
         "the application's own triangles");
     const land = Mesh.createHeightmap([0, 1, 0, 0, 1, 0], 3, 2, 2, 4);
     const corners = zeros(24);
-    expect(Mesh.getVertexCount(land) === 6 && Mesh.getPositions(land, corners) === 18 && near(corners[4], 2)
-        && Mesh.getNormals(land, corners) === 18 && Mesh.getUvs(land, corners) === 12 && near(corners[10], 1),
+    expect(land.getVertexCount() === 6 && land.getPositions(corners) === 18 && near(corners[4], 2)
+        && land.getNormals(corners) === 18 && land.getUvs(corners) === 12 && near(corners[10], 1),
         "a heightmap: its corners, normals, and texture coordinates");
     const flat = zeros(18);
-    Mesh.getPositions(land, flat);
+    land.getPositions(flat);
     for (let i = 0; i < 6; i++)
         flat[i * 3 + 1] = 0.5;
-    expect(Mesh.setPositions(land, flat) && near(Mesh.getBoundsMax(land).y, 0.5) && Mesh.setNormals(land, []) && Mesh.setUvs(land, [])
-        && Mesh.getNormals(land, corners) === 18 && near(corners[1], 1), "changed in place: flattened, its normals recomputed");
-    expect(Mesh.setColors(land, Array.from({ length: 24 }, (_, i) => (i % 4 === 1 ? 0.5 : 1.0))) && Mesh.getColors(land, corners) === 24
-        && Math.abs(corners[1] - 0.5) < 1e-3 && !Mesh.setColors(land, [1.0, 0, 0, 1]),
+    expect(land.setPositions(flat) && near(land.getBoundsMax().y, 0.5) && land.setNormals([]) && land.setUvs([])
+        && land.getNormals(corners) === 18 && near(corners[1], 1), "changed in place: flattened, its normals recomputed");
+    expect(land.setColors(Array.from({ length: 24 }, (_, i) => (i % 4 === 1 ? 0.5 : 1.0))) && land.getColors(corners) === 24
+        && Math.abs(corners[1] - 0.5) < 1e-3 && !land.setColors([1.0, 0, 0, 1]),
         "its corners colored; a count that isn't its corners': refused");
     expect(Resource.release(land), "a heightmap released");
     const pieces = [Mesh.createCube(1, 1, 1), Mesh.createSphere(1, 8, 16)];
-    const merged = Mesh.createMerged(pieces, 0);
-    expect(merged !== 0 && Resource.getStatus(merged) === ResourceStatus.PENDING,
+    const merged = Mesh.createMerged(pieces.map((piece) => piece.handle), 0);  // an array holds handles
+    expect(merged !== null && Resource.getStatus(merged) === ResourceStatus.PENDING,
         "meshes merged: PENDING until created in the parts' update");
     for (const piece of pieces)
         Resource.release(piece);
     Resource.release(merged);
     const file = Mesh.create("models/toy_car.glb");
     car = Model.create(file);
-    expect(file !== 0 && car !== 0 && Resource.release(file), "a glTF file's mesh, a model of it");
+    expect(file !== null && car !== null && Resource.release(file), "a glTF file's mesh, a model of it");
     const robotFile = Mesh.create("models/robot.glb");
     robot = Model.create(robotFile);
     Resource.release(robotFile);
-    expect(Model.getAnimationCount(robot) === 0 && Model.findAnimation(robot, "Robot_Dance") === -1 && Model.getAnimation(robot) === -1
-        && Model.getAnimationState(robot) === PlayState.STOPPED, "no animations while a skinned file loads");
-    expect(Model.playAnimation(robot, 0, 0) && Model.getAnimationState(robot) === PlayState.PLAYING,
+    expect(robot.getAnimationCount() === 0 && robot.findAnimation("Robot_Dance") === -1 && robot.getAnimation() === -1
+        && robot.getAnimationState() === PlayState.STOPPED, "no animations while a skinned file loads");
+    expect(robot.playAnimation(0, 0) && robot.getAnimationState() === PlayState.PLAYING,
         "an animation played while it loads");
-    const material = Mesh.getMaterial(cube, 0);
-    expect(Material.getShading(material) === MaterialShading.PBR && Material.getFloat(material, "metallic") === 0, "the mesh's material");
+    const material = cube.getMaterial(0);
+    expect(material.getShading() === MaterialShading.PBR && material.getFloat("metallic") === 0, "the mesh's material");
     const own = Material.create(MaterialShading.UNLIT);
-    expect(Material.setShading(own, MaterialShading.PBR) && Material.getShading(own) === MaterialShading.PBR, "a material's shading");
-    expect(Material.setAlphaMode(own, AlphaMode.MASK, 0.25) && Material.getAlphaMode(own) === AlphaMode.MASK
-        && Material.getAlphaCutoff(own) === 0.25, "its alpha mode");
-    expect(Material.setDoubleSided(own, true) && Material.isDoubleSided(own), "double sided");
-    expect(Material.setInt(own, "base_color_texture_texcoord", 1) && Material.getInt(own, "base_color_texture_texcoord") === 1, "an int");
-    expect(Material.setFloat(own, "roughness", 0.5) && Material.getFloat(own, "roughness") === 0.5, "a float");
-    expect(Material.setVec2(own, "normal_texture_scale", 2, 3) && Material.getVec2(own, "normal_texture_scale").y === 3, "a vec2");
-    expect(Material.setVec3(own, "emissive", 1, 2, 3) && Material.getVec3(own, "emissive").z === 3, "a vec3");
-    expect(Material.setVec4(own, "base_color", 1, 0, 0, 1) && Material.getVec4(own, "base_color").x === 1, "a vec4");
-    expect(Material.setColor(own, "base_color", Color.get(ColorStock.WHITE)) && Material.getVec4(own, "base_color").w === 1
-        && Material.getColor(own, "base_color") === Color.get(ColorStock.WHITE), "a color, read back");
-    expect(Material.setTexture(own, "base_color_texture", tiles) && Material.getTexture(own, "base_color_texture") === tiles, "a texture");
-    expect(Material.setTextureSampling(own, "base_color_texture", TextureWrap.CLAMP, TextureWrap.MIRROR, TextureFilter.NEAREST)
-        && Material.getTextureWrapU(own, "base_color_texture") === TextureWrap.CLAMP
-        && Material.getTextureWrapV(own, "base_color_texture") === TextureWrap.MIRROR
-        && Material.getTextureFilter(own, "base_color_texture") === TextureFilter.NEAREST, "its sampling");
+    expect(own.setShading(MaterialShading.PBR) && own.getShading() === MaterialShading.PBR, "a material's shading");
+    expect(own.setAlphaMode(AlphaMode.MASK, 0.25) && own.getAlphaMode() === AlphaMode.MASK
+        && own.getAlphaCutoff() === 0.25, "its alpha mode");
+    expect(own.setDoubleSided(true) && own.isDoubleSided(), "double sided");
+    expect(own.setInt("base_color_texture_texcoord", 1) && own.getInt("base_color_texture_texcoord") === 1, "an int");
+    expect(own.setFloat("roughness", 0.5) && own.getFloat("roughness") === 0.5, "a float");
+    expect(own.setVec2("normal_texture_scale", 2, 3) && own.getVec2("normal_texture_scale").y === 3, "a vec2");
+    expect(own.setVec3("emissive", 1, 2, 3) && own.getVec3("emissive").z === 3, "a vec3");
+    expect(own.setVec4("base_color", 1, 0, 0, 1) && own.getVec4("base_color").x === 1, "a vec4");
+    expect(own.setColor("base_color", Color.get(ColorStock.WHITE)) && own.getVec4("base_color").w === 1
+        && own.getColor("base_color") === Color.get(ColorStock.WHITE), "a color, read back");
+    expect(own.setTexture("base_color_texture", tiles) && own.getTexture("base_color_texture") === tiles, "a texture");
+    expect(own.setTextureSampling("base_color_texture", TextureWrap.CLAMP, TextureWrap.MIRROR, TextureFilter.NEAREST)
+        && own.getTextureWrapU("base_color_texture") === TextureWrap.CLAMP
+        && own.getTextureWrapV("base_color_texture") === TextureWrap.MIRROR
+        && own.getTextureFilter("base_color_texture") === TextureFilter.NEAREST, "its sampling");
     expect(Resource.release(own), "a material released");
     // a custom shader's material (wgf_shader.h): its values stored by the shader's names while it loads
     const shader = Shader.create("shaders/toon.wgfshader");
     const toon = Material.createCustom(shader);
-    expect(shader !== 0 && Material.getShader(toon) === shader && Material.getShading(toon) === MaterialShading.CUSTOM
+    expect(shader !== null && toon.getShader() === shader && toon.getShading() === MaterialShading.CUSTOM
         && Resource.release(shader), "a custom material, retaining its shader");
-    expect(Material.setFloat(toon, "bands", 3) && Material.getFloat(toon, "bands") === 3, "a custom material's value");
+    expect(toon.setFloat("bands", 3) && toon.getFloat("bands") === 3, "a custom material's value");
     expect(Resource.release(toon), "a custom material released");
     // a cubemap (wgf_cubemap.h): six faces from one image in a layout or six files, sampled by a custom shader
     const skybox = Cubemap.create("textures/skybox.png", CubemapLayout.AUTO);
     const faces = Cubemap.createFaces("textures/particle.png", "textures/particle.png", "textures/particle.png",
         "textures/particle.png", "textures/particle.png", "textures/particle.png");
-    expect(skybox !== 0 && Cubemap.getSize(skybox) === 0 && Cubemap.getLayout(faces) === CubemapLayout.FACES,
+    expect(skybox !== null && skybox.getSize() === 0 && faces.getLayout() === CubemapLayout.FACES,
         "cubemaps, loading");
     const skyShader = Shader.create("shaders/skybox.wgfshader");
     const skyMaterial = Material.createCustom(skyShader);
     Resource.release(skyShader);
-    expect(Material.setCubemap(skyMaterial, "sky", skybox) && Material.getCubemap(skyMaterial, "sky") === skybox
-        && !Material.setCubemap(skyMaterial, "sky", tiles), "a custom material's cubemap, and a texture refused");
+    expect(skyMaterial.setCubemap("sky", skybox) && skyMaterial.getCubemap("sky") === skybox
+        && !skyMaterial.setCubemap("sky", tiles), "a custom material's cubemap, and a texture refused");
     expect(Resource.release(skyMaterial) && Resource.release(skybox) && Resource.release(faces), "cubemaps released");
     // a screen effect (wgf_render_add_effect): a custom material over the finished frame
     const vignette = Shader.create("shaders/vignette.wgfshader");
@@ -703,20 +770,20 @@ function threeD() {
     if (!camera3dMade) {
         camera3dMade = true;
         camera3d = Camera3d.create();
-        expect(Camera3d.setFov(camera3d, 0.8) && Math.abs(Camera3d.getFov(camera3d) - 0.8) < 1e-4, "a 3D camera's field of view");
-        expect(!Camera3d.setClip(camera3d, 2, 1) && Camera3d.setClip(camera3d, 0.5, 200) && Camera3d.getClip(camera3d).x === 0.5
-            && Camera3d.getClip(camera3d).y === 200, "its clip planes");
-        expect(Camera3d.setOrthoHeight(camera3d, 6) && Camera3d.getOrthoHeight(camera3d) === 6 && Camera3d.setOrthographic(camera3d, true)
-            && Camera3d.isOrthographic(camera3d) && Camera3d.setOrthographic(camera3d, false), "orthographic");
-        Actor.setPosition(camera3d, 6, 4, 6);
-        const onScreen = Camera3d.worldToScreen(camera3d, 0, 0, 0);
-        Camera3d.screenToOrigin(camera3d, onScreen.x, onScreen.y);
-        Camera3d.screenToDirection(camera3d, onScreen.x, onScreen.y);
-        expect(Actor.lookAt(camera3d, 0, 0, 0, 0, 1, 0) && !Actor.lookAt(camera3d, 6, 4, 6, 0, 1, 0), "aimed with lookAt");
+        expect(camera3d.setFov(0.8) && Math.abs(camera3d.getFov() - 0.8) < 1e-4, "a 3D camera's field of view");
+        expect(!camera3d.setClip(2, 1) && camera3d.setClip(0.5, 200) && camera3d.getClip().x === 0.5
+            && camera3d.getClip().y === 200, "its clip planes");
+        expect(camera3d.setOrthoHeight(6) && camera3d.getOrthoHeight() === 6 && camera3d.setOrthographic(true)
+            && camera3d.isOrthographic() && camera3d.setOrthographic(false), "orthographic");
+        camera3d.setPosition(6, 4, 6);
+        const onScreen = camera3d.worldToScreen(0, 0, 0);
+        camera3d.screenToOrigin(onScreen.x, onScreen.y);
+        camera3d.screenToDirection(onScreen.x, onScreen.y);
+        expect(camera3d.lookAt(0, 0, 0, 0, 1, 0) && !camera3d.lookAt(6, 4, 6, 0, 1, 0), "aimed with lookAt");
     }
     if (frames === 2) meshes();
     if (frames === 2) makeLayer();
-    if (frames >= 2) Layer3d.draw(layer3d);
+    if (frames >= 2) layer3d.draw();
     if (frames === 2) renderTarget();
     expect(Draw.begin3d(camera3d), "3D immediate mode");
     Draw.grid(4, 1, Color.get(ColorStock.GRAY));
@@ -724,7 +791,7 @@ function threeD() {
     Draw.cube(0, 0.5, 0, 1, 1, 1, Color.get(ColorStock.SKYBLUE));
     Draw.cubeWires(0, 0.5, 0, 1, 1, 1, Color.get(ColorStock.DARKBLUE));
     { // a skinned model as it stands, once its file is READY; refused before
-        const ready = Resource.getStatus(Model.getMesh(robot)) === ResourceStatus.READY;
+        const ready = robot !== null && Resource.getStatus(robot.getMesh()) === ResourceStatus.READY;
         const drawn = Draw.modelWires(robot, Color.get(ColorStock.LIME))
             && Draw.modelPoints(robot, Color.get(ColorStock.YELLOW))
             && Draw.modelSkeleton(robot, Color.get(ColorStock.MAGENTA));
@@ -775,230 +842,230 @@ function gfx() {
         "colors from floats, and between two");
     tiles = Texture.create("textures/tiles.png");
     font = Font.create("fonts/JetBrainsMono/JetBrainsMono-Regular.ttf");
-    expect(Font.getDefault() === 0 && Font.setDefault(font) && Font.getDefault() === font, "the default font");
-    expect(Font.measure(font, "feature", 16).x > 0, "text measured");
+    expect(Font.getDefault() === null && font.setDefault() && Font.getDefault() === font, "the default font");
+    expect(font.measure("feature", 16).x > 0, "text measured");
     pixelFont = Font.create("fonts/gizmo5/gizmo5.fnt");
-    expect(Font.getFilter(pixelFont) === TextureFilter.NEAREST && Font.setFilter(pixelFont, TextureFilter.LINEAR)
-        && Font.getFilter(pixelFont) === TextureFilter.LINEAR && Font.setFilter(pixelFont, TextureFilter.NEAREST)
-        && !Font.setFilter(font, TextureFilter.LINEAR), "a bitmap font's filter; a TrueType font doesn't have one");
-    expect(Font.getSize(font) === 0, "a TrueType font doesn't have a size of its own");
+    expect(pixelFont.getFilter() === TextureFilter.NEAREST && pixelFont.setFilter(TextureFilter.LINEAR)
+        && pixelFont.getFilter() === TextureFilter.LINEAR && pixelFont.setFilter(TextureFilter.NEAREST)
+        && !font.setFilter(TextureFilter.LINEAR), "a bitmap font's filter; a TrueType font doesn't have one");
+    expect(font.getSize() === 0, "a TrueType font doesn't have a size of its own");
     expect(Ui.setDocumentFont("Mono", font) && Ui.getDocumentFont("mono") === font, "a document's font family");
     expect(Ui.setDocumentFontFace("Mono", 700, false, font) && Ui.getDocumentFontFace("mono", 700, false) === font
-        && Ui.setDocumentFontFace("Mono", 700, false, 0) && Ui.getDocumentFontFace("mono", 700, false) === 0,
+        && Ui.setDocumentFontFace("Mono", 700, false, 0) && Ui.getDocumentFontFace("mono", 700, false) === null,
         "a family's bold face, set and unset");
     menu = Document.create("ui/options.rml");
-    expect(Document.setVisible(menu, true) && Document.isVisible(menu), "a document, shown once loaded");
+    expect(menu.setVisible(true) && menu.isVisible(), "a document, shown once loaded");
 
     world = Layer2d.create();
     hud = Layer2d.create();
     camera = Camera2d.create();
-    expect(Camera2d.setZoom(camera, 1.5) && near(Camera2d.getZoom(camera), 1.5), "a camera's zoom");
-    expect(Layer2d.setCamera(world, camera) && Layer2d.getCamera(world) === camera, "a 2D layer's camera");
+    expect(camera.setZoom(1.5) && near(camera.getZoom(), 1.5), "a camera's zoom");
+    expect(world.setCamera(camera) && world.getCamera() === camera, "a 2D layer's camera");
     {
-        const shown = Layer2d.worldToScreen(world, 10, 20), under = Layer2d.screenToWorld(world, shown.x, shown.y);
+        const shown = world.worldToScreen(10, 20), under = world.screenToWorld(shown.x, shown.y);
         expect(near(under.x, 10) && near(under.y, 20), "a 2D layer's point on the screen and back");
     }
     const follower = Camera2d.create(), followed = Actor.create();
-    expect(Follow.setTarget(follower, followed) && Follow.getTarget(follower) === followed, "a camera following");
-    expect(Follow.setSmoothing(follower, 4) && near(Follow.getSmoothing(follower), 4) && Follow.setDeadZone(follower, 10, 8)
-        && near(Follow.getDeadZone(follower).x, 10) && Follow.setBounds(follower, 0, 0, 100, 100)
-        && near(Follow.getBounds(follower).z, 100), "its smoothing, dead zone, and bounds");
-    expect(Follow.setOffset(follower, 0, 2, 5) && near(Follow.getOffset(follower).z, 5) && Follow.setMode(follower, FollowMode.ORBIT)
-        && Follow.getMode(follower) === FollowMode.ORBIT && Follow.setOrbit(follower, 0.5, 0.2, 7)
-        && near(Follow.getOrbit(follower).z, 7), "its offset, mode, and orbit");
+    expect(follower.follow.setTarget(followed) && follower.follow.getTarget() === followed, "a camera following");
+    expect(follower.follow.setSmoothing(4) && near(follower.follow.getSmoothing(), 4) && follower.follow.setDeadZone(10, 8)
+        && near(follower.follow.getDeadZone().x, 10) && follower.follow.setBounds(0, 0, 100, 100)
+        && near(follower.follow.getBounds().z, 100), "its smoothing, dead zone, and bounds");
+    expect(follower.follow.setOffset(0, 2, 5) && near(follower.follow.getOffset().z, 5) && follower.follow.setMode(FollowMode.ORBIT)
+        && follower.follow.getMode() === FollowMode.ORBIT && follower.follow.setOrbit(0.5, 0.2, 7)
+        && near(follower.follow.getOrbit().z, 7), "its offset, mode, and orbit");
     expect(World.setListener(followed) && World.getListener() === followed && World.setListener(0), "a listener actor");
-    expect(Follow.shake(follower, 0.5) && near(Follow.getTrauma(follower), 0.5) && Actor.snap(follower) && Follow.setTarget(follower, 0),
+    expect(follower.follow.shake(0.5) && near(follower.follow.getTrauma(), 0.5) && follower.snap() && follower.follow.setTarget(0),
         "shaken, snapped, and let go");
     const flier = Camera3d.create();
-    expect(Fly.getMode(flier) === FlyMode.NONE && Fly.setSpeed(flier, 3) && near(Fly.getSpeed(flier), 3)
-        && Fly.setSensitivity(flier, 0.002) && near(Fly.getSensitivity(flier), 0.002) && Fly.setRotationSpeed(flier, 1.5)
-        && near(Fly.getRotationSpeed(flier), 1.5), "a flown camera's speed, sensitivity, and turn speed");
-    expect(Fly.setLook(flier, 0.5, 2) && near(Fly.getLook(flier).x, 0.5) && near(Fly.getLook(flier).y, 1.5533430)
-        && Fly.setLookHeld(flier, true) && Fly.isLookHeld(flier) && !Fly.setSpeed(flier, -1),
+    expect(flier.fly.getMode() === FlyMode.NONE && flier.fly.setSpeed(3) && near(flier.fly.getSpeed(), 3)
+        && flier.fly.setSensitivity(0.002) && near(flier.fly.getSensitivity(), 0.002) && flier.fly.setRotationSpeed(1.5)
+        && near(flier.fly.getRotationSpeed(), 1.5), "a flown camera's speed, sensitivity, and turn speed");
+    expect(flier.fly.setLook(0.5, 2) && near(flier.fly.getLook().x, 0.5) && near(flier.fly.getLook().y, 1.5533430)
+        && flier.fly.setLookHeld(true) && flier.fly.isLookHeld() && !flier.fly.setSpeed(-1),
         "its look, the pitch clamped; looking while held; a negative speed refused");
-    expect(Fly.setMode(flier, FlyMode.FREE) && Fly.getMode(flier) === FlyMode.FREE && Fly.setMode(flier, FlyMode.FIRST_PERSON)
-        && Fly.setMode(flier, FlyMode.NONE) && Fly.getMode(flier) === FlyMode.NONE && !Fly.setMode(follower, FlyMode.FREE),
+    expect(flier.fly.setMode(FlyMode.FREE) && flier.fly.getMode() === FlyMode.FREE && flier.fly.setMode(FlyMode.FIRST_PERSON)
+        && flier.fly.setMode(FlyMode.NONE) && flier.fly.getMode() === FlyMode.NONE && !follower.fly.setMode(FlyMode.FREE),
         "flown free, first person, and stopped; a 2D camera refused");
-    Actor.destroy(flier, ActorDestroy.DESTROY_CHILDREN);
+    flier.destroy(ActorDestroy.DESTROY_CHILDREN);
 
     const node = Actor.create(); // named apart from the asset group
-    expect(Actor.setParent(node, world) && Actor.getParent(node) === world && Actor.getChildCount(world) === 1
-        && Actor.getChild(world, 0) === node, "an actor on a 2D layer");
-    expect(Actor.setName(node, "group") && Actor.getName(node) === "group" && Layer2d.findActor(world, "group") === node
-        && Actor.find(world, "group") === node, "named: found on its layer, and by its path");
-    expect(Actor.setTransform(node, 5, 6, 0, 0, 0, 0.5, 2, 2, 1), "a transform at once");
-    expect(Actor.setPosition(node, 10, 20, 0) && near(Actor.getPosition(node).x, 10), "a position");
-    expect(Actor.setRotation(node, 0, 0, 1) && near(Actor.getRotation(node).z, 1), "a rotation");
-    expect(Actor.setScale(node, 2, 2, 1) && near(Actor.getScale(node).x, 2), "a scale");
+    expect(node.setParent(world) && node.getParent() === world && world.getChildCount() === 1
+        && world.getChild(0) === node, "an actor on a 2D layer");
+    expect(node.setName("group") && node.getName() === "group" && world.findActor("group") === node
+        && world.find("group") === node, "named: found on its layer, and by its path");
+    expect(node.setTransform(5, 6, 0, 0, 0, 0.5, 2, 2, 1), "a transform at once");
+    expect(node.setPosition(10, 20, 0) && near(node.getPosition().x, 10), "a position");
+    expect(node.setRotation(0, 0, 1) && near(node.getRotation().z, 1), "a rotation");
+    expect(node.setScale(2, 2, 1) && near(node.getScale().x, 2), "a scale");
     {
-        const at = Actor.getWorldPosition(node), heading = Actor.getWorldDirection(node, 1, 0, 0);
-        expect(near(Actor.getDrawnPosition(node).x, at.x) && near(Actor.getDrawnDirection(node, 1, 0, 0).y, heading.y)
+        const at = node.getWorldPosition(), heading = node.getWorldDirection(1, 0, 0);
+        expect(near(node.getDrawnPosition().x, at.x) && near(node.getDrawnDirection(1, 0, 0).y, heading.y)
             && near(heading.x * heading.x + heading.y * heading.y, 1), "where it is, drawn there, and its heading");
     }
-    expect(Actor.setEnabled(node, true) && Actor.isEnabled(node) && Actor.setVisible(node, true) && Actor.isVisible(node),
+    expect(node.setEnabled(true) && node.isEnabled() && node.setVisible(true) && node.isVisible(),
         "on and shown");
-    expect(Actor.setSuspendable(node, false) && !Actor.isSuspendable(node) && Actor.setSuspendable(node, true), "not suspendable");
-    expect(Actor.isEnabledInTree(node), "enabled in the tree");
-    expect(Actor.setPaused(node, true) && Actor.isPaused(node) && Actor.isPausedInTree(node) && Actor.setPaused(node, false)
-        && !Actor.isPausedInTree(node), "paused and resumed");
-    expect(Actor.getKind(node) === ActorKind.PLAIN && Actor.setIndex(node, 0) && Actor.getIndex(node) === 0, "its type and index");
-    expect(Actor.moveToFront(node) && Actor.moveToBack(node) && Actor.getIndex(node) === 0, "to the front and the back");
+    expect(node.setSuspendable(false) && !node.isSuspendable() && node.setSuspendable(true), "not suspendable");
+    expect(node.isEnabledInTree(), "enabled in the tree");
+    expect(node.setPaused(true) && node.isPaused() && node.isPausedInTree() && node.setPaused(false)
+        && !node.isPausedInTree(), "paused and resumed");
+    expect(node.getKind() === ActorKind.PLAIN && node.setIndex(0) && node.getIndex() === 0, "its type and index");
+    expect(node.moveToFront() && node.moveToBack() && node.getIndex() === 0, "to the front and the back");
 
     const shape = Shape2d.create();
-    Actor.setParent(shape, node);
-    expect(Shape2d.setRectangle(shape, 20, 10) && Shape2d.getShape(shape) === Shape2dKind.RECTANGLE
-        && near(Shape2d.getSize(shape).x, 20), "a rectangle");
-    expect(Shape2d.setCircle(shape, 4) && near(Shape2d.getRadius(shape), 4), "a circle");
-    expect(Shape2d.setLine(shape, 0, 0, 3, 4) && near(Shape2d.getLineStart(shape).x, 0) && near(Shape2d.getLineEnd(shape).y, 4),
+    shape.setParent(node);
+    expect(shape.setRectangle(20, 10) && shape.getShape() === Shape2dKind.RECTANGLE
+        && near(shape.getSize().x, 20), "a rectangle");
+    expect(shape.setCircle(4) && near(shape.getRadius(), 4), "a circle");
+    expect(shape.setLine(0, 0, 3, 4) && near(shape.getLineStart().x, 0) && near(shape.getLineEnd().y, 4),
         "a line");
-    expect(Shape2d.setPolygon(shape, [0, 0, 10, 0, 5, 8]) && Shape2d.getPointCount(shape) === 3, "a polygon");
+    expect(shape.setPolygon([0, 0, 10, 0, 5, 8]) && shape.getPointCount() === 3, "a polygon");
     const points = zeros(6);
-    expect(Shape2d.getPoints(shape, points) === 6 && near(points[2], 10), "its points");
-    expect(near(Shape2d.getPivot(shape).x, 0.5) && Shape2d.setPivot(shape, 0, 1) && near(Shape2d.getPivot(shape).y, 1)
-        && Shape2d.setPivot(shape, 0.5, 0.5), "centered as created, and a pivot");
-    expect(Shape2d.setOutline(shape, 2) && near(Shape2d.getOutline(shape), 2), "an outline");
-    expect(Shape2d.setCornerRadius(shape, 3) && near(Shape2d.getCornerRadius(shape), 3) && Shape2d.setCornerRadius(shape, 0),
+    expect(shape.getPoints(points) === 6 && near(points[2], 10), "its points");
+    expect(near(shape.getPivot().x, 0.5) && shape.setPivot(0, 1) && near(shape.getPivot().y, 1)
+        && shape.setPivot(0.5, 0.5), "centered as created, and a pivot");
+    expect(shape.setOutline(2) && near(shape.getOutline(), 2), "an outline");
+    expect(shape.setCornerRadius(3) && near(shape.getCornerRadius(), 3) && shape.setCornerRadius(0),
         "a corner radius");
-    expect(Shape2d.setColor(shape, white) && Shape2d.getColor(shape) === white, "its color");
+    expect(shape.setColor(white) && shape.getColor() === white, "its color");
 
     const sprite = Sprite.create(tiles);
-    Actor.setParent(sprite, node);
-    expect(Sprite.setTexture(sprite, tiles) && Sprite.getTexture(sprite) === tiles, "a sprite's texture");
-    expect(Sprite.setSourceRect(sprite, 0, 0, 16, 16) && near(Sprite.getSourceRect(sprite).z, 16), "its source");
-    expect(Sprite.setSize(sprite, 32, 32) && near(Sprite.getSize(sprite).y, 32), "its size");
-    expect(Sprite.setPivot(sprite, 0.5, 0.5) && near(Sprite.getPivot(sprite).x, 0.5), "its pivot");
-    expect(Sprite.setTint(sprite, white) && Sprite.getTint(sprite) === white, "its tint");
-    expect(Sprite.setAlphaMode(sprite, AlphaMode.MASK, 0.25) && Sprite.getAlphaMode(sprite) === AlphaMode.MASK
-        && near(Sprite.getAlphaCutoff(sprite), 0.25) && Sprite.setAlphaMode(sprite, AlphaMode.BLEND, 0.5), "its alpha mode");
-    expect(Sprite.setPickAlpha(sprite, 0.5) && near(Sprite.getPickAlpha(sprite), 0.5) && !Sprite.setPickAlpha(sprite, 2)
-        && Sprite.setPickAlpha(sprite, 0), "its pick alpha");
-    expect(Actor.setPickable(sprite, false) && !Actor.isPickable(sprite) && Actor.setPickable(sprite, true) && Actor.isPickable(sprite),
+    sprite.setParent(node);
+    expect(sprite.setTexture(tiles) && sprite.getTexture() === tiles, "a sprite's texture");
+    expect(sprite.setSourceRect(0, 0, 16, 16) && near(sprite.getSourceRect().z, 16), "its source");
+    expect(sprite.setSize(32, 32) && near(sprite.getSize().y, 32), "its size");
+    expect(sprite.setPivot(0.5, 0.5) && near(sprite.getPivot().x, 0.5), "its pivot");
+    expect(sprite.setTint(white) && sprite.getTint() === white, "its tint");
+    expect(sprite.setAlphaMode(AlphaMode.MASK, 0.25) && sprite.getAlphaMode() === AlphaMode.MASK
+        && near(sprite.getAlphaCutoff(), 0.25) && sprite.setAlphaMode(AlphaMode.BLEND, 0.5), "its alpha mode");
+    expect(sprite.setPickAlpha(0.5) && near(sprite.getPickAlpha(), 0.5) && !sprite.setPickAlpha(2)
+        && sprite.setPickAlpha(0), "its pick alpha");
+    expect(sprite.setPickable(false) && !sprite.isPickable() && sprite.setPickable(true) && sprite.isPickable(),
         "pickable");
     const spriteMaterial = Material.create(MaterialShading.PBR);
-    expect(Sprite.getMaterial(sprite) === 0 && Sprite.setMaterial(sprite, spriteMaterial) && Sprite.getMaterial(sprite) === spriteMaterial
-        && Sprite.setMaterial(sprite, 0) && Resource.release(spriteMaterial), "a material of its own, and none again");
-    expect(Sprite.setNineSlice(sprite, 4, 4, 4, 4) && Sprite.getNineSlice(sprite).x === 4 && Sprite.setNineSlice(sprite, 0, 0, 0, 0),
+    expect(sprite.getMaterial() === null && sprite.setMaterial(spriteMaterial) && sprite.getMaterial() === spriteMaterial
+        && sprite.setMaterial(0) && Resource.release(spriteMaterial), "a material of its own, and none again");
+    expect(sprite.setNineSlice(4, 4, 4, 4) && sprite.getNineSlice().x === 4 && sprite.setNineSlice(0, 0, 0, 0),
         "a nine-slice");
-    expect(Sprite.setFacing(sprite, SpriteFacing.CAMERA_FIXED_Y) && Sprite.getFacing(sprite) === SpriteFacing.CAMERA_FIXED_Y
-        && Sprite.setFacing(sprite, SpriteFacing.CAMERA), "its facing on a 3D layer");
+    expect(sprite.setFacing(SpriteFacing.CAMERA_FIXED_Y) && sprite.getFacing() === SpriteFacing.CAMERA_FIXED_Y
+        && sprite.setFacing(SpriteFacing.CAMERA), "its facing on a 3D layer");
     const sheet = Sheet.createGrid(tiles, 16, 16, 0, 0, 0);
-    expect(Sheet.getTexture(sheet) === tiles && Sheet.addClip(sheet, "spin", [0, 1, 2], 0.1, SheetDirection.PING_PONG)
-        && Sheet.getClipCount(sheet) === 1, "a sprite sheet and a clip");
-    Sheet.getFrameCount(sheet);
-    Sheet.getFrame(sheet, 0);
+    expect(sheet.getTexture() === tiles && sheet.addClip("spin", [0, 1, 2], 0.1, SheetDirection.PING_PONG)
+        && sheet.getClipCount() === 1, "a sprite sheet and a clip");
+    sheet.getFrameCount();
+    sheet.getFrame(0);
     const flipbook = Sprite.create(tiles);
-    expect(Sprite.setSheet(flipbook, sheet) && Sprite.getSheet(flipbook) === sheet && Sprite.playClip(flipbook, "spin", true)
-        && Sprite.getClip(flipbook) === "spin" && Sprite.getClipFrame(flipbook) === 0
-        && Sprite.getClipState(flipbook) === PlayState.PLAYING, "a sprite playing it");
-    expect(Sprite.setClipSpeed(flipbook, 2) && near(Sprite.getClipSpeed(flipbook), 2) && Sprite.pauseClip(flipbook)
-        && Sprite.resumeClip(flipbook) && Sprite.stopClip(flipbook), "its speed, paused, resumed, stopped");
-    Actor.destroy(flipbook, ActorDestroy.DESTROY_CHILDREN);
+    expect(flipbook.setSheet(sheet) && flipbook.getSheet() === sheet && flipbook.playClip("spin", true)
+        && flipbook.getClip() === "spin" && flipbook.getClipFrame() === 0
+        && flipbook.getClipState() === PlayState.PLAYING, "a sprite playing it");
+    expect(flipbook.setClipSpeed(2) && near(flipbook.getClipSpeed(), 2) && flipbook.pauseClip()
+        && flipbook.resumeClip() && flipbook.stopClip(), "its speed, paused, resumed, stopped");
+    flipbook.destroy(ActorDestroy.DESTROY_CHILDREN);
     Resource.release(sheet);
     gems = Sheet.create("sheets/gem.json");
     expect(Resource.getStatus(gems) === ResourceStatus.PENDING, "an atlas loading");
     island = Tilemap.create("maps/island.tmj");
-    expect(Resource.getStatus(island) === ResourceStatus.PENDING && Tilemap.getColumns(island) === 0, "a Tiled map loading");
+    expect(Resource.getStatus(island) === ResourceStatus.PENDING && island.getColumns() === 0, "a Tiled map loading");
     const quads = SpriteBatch.create(tiles);
-    Actor.setParent(quads, node);
+    quads.setParent(node);
     const floats = zeros(8);
     const ints = [0, 0];
-    expect(Actor.getKind(quads) === ActorKind.SPRITE_BATCH && SpriteBatch.setTexture(quads, tiles)
-        && SpriteBatch.getTexture(quads) === tiles, "a sprite batch's texture");
-    expect(SpriteBatch.setCount(quads, 2) && SpriteBatch.getCount(quads) === 2, "its count");
-    expect(SpriteBatch.setPositions(quads, 0, [40, 200, 60, 200]) === 2 && SpriteBatch.getPositions(quads, 0, floats) === 4
+    expect(quads.getKind() === ActorKind.SPRITE_BATCH && quads.setTexture(tiles)
+        && quads.getTexture() === tiles, "a sprite batch's texture");
+    expect(quads.setCount(2) && quads.getCount() === 2, "its count");
+    expect(quads.setPositions(0, [40, 200, 60, 200]) === 2 && quads.getPositions(0, floats) === 4
         && near(floats[2], 60), "its positions");
-    expect(SpriteBatch.setSizes(quads, 0, [16, 16, 8, 8]) === 2 && SpriteBatch.getSizes(quads, 1, floats) === 2 && near(floats[0], 8),
+    expect(quads.setSizes(0, [16, 16, 8, 8]) === 2 && quads.getSizes(1, floats) === 2 && near(floats[0], 8),
         "its sizes");
-    expect(SpriteBatch.setRotations(quads, 0, [0, 0.5]) === 2 && SpriteBatch.getRotations(quads, 1, floats) === 1
+    expect(quads.setRotations(0, [0, 0.5]) === 2 && quads.getRotations(1, floats) === 1
         && near(floats[0], 0.5), "its rotations");
-    expect(SpriteBatch.setRegions(quads, 0, [0, 0, 16, 16]) === 1 && SpriteBatch.getRegions(quads, 0, floats) === 8
+    expect(quads.setRegions(0, [0, 0, 16, 16]) === 1 && quads.getRegions(0, floats) === 8
         && near(floats[2], 16), "its regions");
-    expect(SpriteBatch.setTints(quads, 0, [white, white]) === 2 && SpriteBatch.getTints(quads, 0, ints) === 2
+    expect(quads.setTints(0, [white, white]) === 2 && quads.getTints(0, ints) === 2
         && ints[1] === white, "its tints");
-    expect(SpriteBatch.setPivot(quads, 0, 0) && near(SpriteBatch.getPivot(quads).y, 0), "its pivot");
-    expect(SpriteBatch.setAlphaMode(quads, AlphaMode.ADD, 0.5) && SpriteBatch.getAlphaMode(quads) === AlphaMode.ADD
-        && near(SpriteBatch.getAlphaCutoff(quads), 0.5), "its alpha mode");
+    expect(quads.setPivot(0, 0) && near(quads.getPivot().y, 0), "its pivot");
+    expect(quads.setAlphaMode(AlphaMode.ADD, 0.5) && quads.getAlphaMode() === AlphaMode.ADD
+        && near(quads.getAlphaCutoff(), 0.5), "its alpha mode");
 
     const label = Text.create(font);
-    expect(Text.setSpacing(label, 1, 4) && Text.getSpacing(label).x === 1 && Text.getSpacing(label).y === 4
-        && Text.setSpacing(label, 0, 0), "a text's letter and line spacing");
+    expect(label.setSpacing(1, 4) && label.getSpacing().x === 1 && label.getSpacing().y === 4
+        && label.setSpacing(0, 0), "a text's letter and line spacing");
     Draw.setTextSpacing(0, 0);
     expect(Draw.getTextSpacing().x === 0, "immediate mode's");
-    Actor.setParent(label, hud);
-    expect(Text.setFont(label, font) && Text.getFont(label) === font, "a text's font");
-    expect(Text.setString(label, "feature-test") && Text.getString(label) === "feature-test", "its string");
-    expect(Text.setFontSize(label, 18) && near(Text.getFontSize(label), 18), "its size");
-    expect(Text.setColor(label, white) && Text.getColor(label) === white, "its color");
-    expect(Text.setWrapWidth(label, 200) && near(Text.getWrapWidth(label), 200), "its wrap");
-    expect(Text.setAlign(label, TextHalign.CENTER, TextValign.MIDDLE) && Text.getHalign(label) === TextHalign.CENTER
-        && Text.getValign(label) === TextValign.MIDDLE, "its alignment");
+    label.setParent(hud);
+    expect(label.setFont(font) && label.getFont() === font, "a text's font");
+    expect(label.setString("feature-test") && label.getString() === "feature-test", "its string");
+    expect(label.setFontSize(18) && near(label.getFontSize(), 18), "its size");
+    expect(label.setColor(white) && label.getColor() === white, "its color");
+    expect(label.setWrapWidth(200) && near(label.getWrapWidth(), 200), "its wrap");
+    expect(label.setAlign(TextHalign.CENTER, TextValign.MIDDLE) && label.getHalign() === TextHalign.CENTER
+        && label.getValign() === TextValign.MIDDLE, "its alignment");
 
     const emitter = Emitter2d.create();
-    Actor.setParent(emitter, world);
-    expect(Emitter2d.setTexture(emitter, tiles) && Emitter2d.getTexture(emitter) === tiles && Emitter2d.setTexture(emitter, 0),
+    emitter.setParent(world);
+    expect(emitter.setTexture(tiles) && emitter.getTexture() === tiles && emitter.setTexture(0),
         "an emitter2d's texture, and none");
-    expect(Emitter2d.setSourceRect(emitter, 0, 0, 16, 16) && near(Emitter2d.getSourceRect(emitter).z, 16), "its source");
-    expect(Emitter2d.setFrames(emitter, 2, 2, 3, 12) && Emitter2d.getFrameColumns(emitter) === 2 && Emitter2d.getFrameRows(emitter) === 2
-        && Emitter2d.getFrameCount(emitter) === 3 && near(Emitter2d.getFrameRate(emitter), 12), "its flipbook");
-    expect(Emitter2d.skipTrail(emitter), "its trail skipped");
-    expect(Emitter2d.setRate(emitter, 30) && near(Emitter2d.getRate(emitter), 30), "its rate");
-    expect(Emitter2d.setEmitting(emitter, true) && Emitter2d.isEmitting(emitter), "emitting");
-    expect(Emitter2d.setMax(emitter, 64) && Emitter2d.getMax(emitter) === 64, "its max");
-    expect(Emitter2d.setLife(emitter, 0.2, 0.5) && near(Emitter2d.getLife(emitter).x, 0.2) && near(Emitter2d.getLife(emitter).y, 0.5),
+    expect(emitter.setSourceRect(0, 0, 16, 16) && near(emitter.getSourceRect().z, 16), "its source");
+    expect(emitter.setFrames(2, 2, 3, 12) && emitter.getFrameColumns() === 2 && emitter.getFrameRows() === 2
+        && emitter.getFrameCount() === 3 && near(emitter.getFrameRate(), 12), "its flipbook");
+    expect(emitter.skipTrail(), "its trail skipped");
+    expect(emitter.setRate(30) && near(emitter.getRate(), 30), "its rate");
+    expect(emitter.setEmitting(true) && emitter.isEmitting(), "emitting");
+    expect(emitter.setMax(64) && emitter.getMax() === 64, "its max");
+    expect(emitter.setLife(0.2, 0.5) && near(emitter.getLife().x, 0.2) && near(emitter.getLife().y, 0.5),
         "its life");
-    expect(Emitter2d.setSpawnBox(emitter, 2, 3) && near(Emitter2d.getSpawnBox(emitter).y, 3), "its spawn box");
-    expect(Emitter2d.setSpawnCircle(emitter, 4) && near(Emitter2d.getSpawnCircle(emitter), 4), "its spawn circle");
-    expect(Emitter2d.setVelocity(emitter, 10, 0, 0.5, 0.25) && near(Emitter2d.getVelocity(emitter).x, 10)
-        && near(Emitter2d.getSpread(emitter), 0.5) && near(Emitter2d.getSpeedVariance(emitter), 0.25), "its velocity");
-    expect(Emitter2d.setGravity(emitter, 0, 10) && near(Emitter2d.getGravity(emitter).y, 10), "its gravity");
-    expect(Emitter2d.setDrag(emitter, 0.5) && near(Emitter2d.getDrag(emitter), 0.5), "its drag");
-    expect(Emitter2d.setInheritVelocity(emitter, 0.5) && near(Emitter2d.getInheritVelocity(emitter), 0.5), "its inherited velocity");
-    expect(Emitter2d.setStretch(emitter, 0.1) && near(Emitter2d.getStretch(emitter), 0.1), "its stretch");
-    expect(Emitter2d.setSpawnShell(emitter, true) && Emitter2d.isSpawnShell(emitter) && Emitter2d.setSpawnShell(emitter, false),
+    expect(emitter.setSpawnBox(2, 3) && near(emitter.getSpawnBox().y, 3), "its spawn box");
+    expect(emitter.setSpawnCircle(4) && near(emitter.getSpawnCircle(), 4), "its spawn circle");
+    expect(emitter.setVelocity(10, 0, 0.5, 0.25) && near(emitter.getVelocity().x, 10)
+        && near(emitter.getSpread(), 0.5) && near(emitter.getSpeedVariance(), 0.25), "its velocity");
+    expect(emitter.setGravity(0, 10) && near(emitter.getGravity().y, 10), "its gravity");
+    expect(emitter.setDrag(0.5) && near(emitter.getDrag(), 0.5), "its drag");
+    expect(emitter.setInheritVelocity(0.5) && near(emitter.getInheritVelocity(), 0.5), "its inherited velocity");
+    expect(emitter.setStretch(0.1) && near(emitter.getStretch(), 0.1), "its stretch");
+    expect(emitter.setSpawnShell(true) && emitter.isSpawnShell() && emitter.setSpawnShell(false),
         "its spawn shell");
-    expect(Emitter2d.setAlignedToMotion(emitter, true) && Emitter2d.isAlignedToMotion(emitter), "aligned to its motion");
-    expect(Emitter2d.setWander(emitter, 0.5, 2) && near(Emitter2d.getWander(emitter).x, 0.5)
-        && near(Emitter2d.getWander(emitter).y, 2) && !Emitter2d.setWander(emitter, -1, 1), "its wander");
-    expect(Emitter2d.setOrbit(emitter, 1, 3) && near(Emitter2d.getOrbit(emitter).x, 1) && near(Emitter2d.getOrbit(emitter).y, 3),
+    expect(emitter.setAlignedToMotion(true) && emitter.isAlignedToMotion(), "aligned to its motion");
+    expect(emitter.setWander(0.5, 2) && near(emitter.getWander().x, 0.5)
+        && near(emitter.getWander().y, 2) && !emitter.setWander(-1, 1), "its wander");
+    expect(emitter.setOrbit(1, 3) && near(emitter.getOrbit().x, 1) && near(emitter.getOrbit().y, 3),
         "its orbit");
-    expect(Emitter2d.setPulse(emitter, 2, 1.5) && near(Emitter2d.getPulse(emitter).x, 2) && near(Emitter2d.getPulse(emitter).y, 1),
+    expect(emitter.setPulse(2, 1.5) && near(emitter.getPulse().x, 2) && near(emitter.getPulse().y, 1),
         "its pulse, its depth held to 1");
-    expect(Emitter2d.setLocalSpace(emitter, true) && Emitter2d.isLocalSpace(emitter) && Emitter2d.setLocalSpace(emitter, false),
+    expect(emitter.setLocalSpace(true) && emitter.isLocalSpace() && emitter.setLocalSpace(false),
         "local space");
-    expect(Emitter2d.setSize(emitter, 4, 1, 0.5) && near(Emitter2d.getSizeKeyValue(emitter, 0), 4)
-        && near(Emitter2d.getSizeVariance(emitter), 0.5), "its sizes");
-    expect(Emitter2d.clearSizeKeys(emitter) && Emitter2d.addSizeKey(emitter, 0.5, 2) && Emitter2d.getSizeKeyCount(emitter) === 1
-        && near(Emitter2d.getSizeKeyTime(emitter, 0), 0.5), "a size key");
-    expect(Emitter2d.setColor(emitter, white, 0) && Emitter2d.getColorKeyValue(emitter, 0) === white, "its colors");
-    expect(Emitter2d.clearColorKeys(emitter) && Emitter2d.addColorKey(emitter, 0.5, white) && Emitter2d.getColorKeyCount(emitter) === 1
-        && near(Emitter2d.getColorKeyTime(emitter, 0), 0.5), "a color key");
-    expect(Emitter2d.addPaletteColor(emitter, white) && Emitter2d.getPaletteCount(emitter) === 1
-        && Emitter2d.getPaletteColor(emitter, 0) === white && Emitter2d.clearPalette(emitter), "its palette");
-    expect(Emitter2d.setPaletteBlend(emitter, true) && Emitter2d.isPaletteBlend(emitter) && Emitter2d.setPaletteBlend(emitter, false),
+    expect(emitter.setSize(4, 1, 0.5) && near(emitter.getSizeKeyValue(0), 4)
+        && near(emitter.getSizeVariance(), 0.5), "its sizes");
+    expect(emitter.clearSizeKeys() && emitter.addSizeKey(0.5, 2) && emitter.getSizeKeyCount() === 1
+        && near(emitter.getSizeKeyTime(0), 0.5), "a size key");
+    expect(emitter.setColor(white, 0) && emitter.getColorKeyValue(0) === white, "its colors");
+    expect(emitter.clearColorKeys() && emitter.addColorKey(0.5, white) && emitter.getColorKeyCount() === 1
+        && near(emitter.getColorKeyTime(0), 0.5), "a color key");
+    expect(emitter.addPaletteColor(white) && emitter.getPaletteCount() === 1
+        && emitter.getPaletteColor(0) === white && emitter.clearPalette(), "its palette");
+    expect(emitter.setPaletteBlend(true) && emitter.isPaletteBlend() && emitter.setPaletteBlend(false),
         "its palette blended");
-    expect(Emitter2d.setBirthColor(emitter, Color.make(255, 0, 0, 255)) && Emitter2d.getBirthColor(emitter) === Color.make(255, 0, 0, 255)
-        && Emitter2d.setBirthColor(emitter, white), "its birth color");
-    expect(Emitter2d.setSpin(emitter, 1, 2) && near(Emitter2d.getSpin(emitter).x, 1) && near(Emitter2d.getSpin(emitter).y, 2),
+    expect(emitter.setBirthColor(Color.make(255, 0, 0, 255)) && emitter.getBirthColor() === Color.make(255, 0, 0, 255)
+        && emitter.setBirthColor(white), "its birth color");
+    expect(emitter.setSpin(1, 2) && near(emitter.getSpin().x, 1) && near(emitter.getSpin().y, 2),
         "its spin");
-    expect(Emitter2d.setAlphaMode(emitter, AlphaMode.BLEND, 0.25) && Emitter2d.getAlphaMode(emitter) === AlphaMode.BLEND
-        && near(Emitter2d.getAlphaCutoff(emitter), 0.25), "its alpha");
-    expect(Emitter2d.setSeed(emitter, 42) && Emitter2d.getSeed(emitter) === 42, "its seed");
-    expect(Emitter2d.setEnding(emitter, false) && !Emitter2d.isEnding(emitter) && Emitter2d.setLingering(emitter, true)
-        && Emitter2d.isLingering(emitter), "ending, lingering");
-    expect(Emitter2d.prewarm(emitter, 0.5) && Emitter2d.burst(emitter, 8) && Emitter2d.getCount(emitter) >= 8,
+    expect(emitter.setAlphaMode(AlphaMode.BLEND, 0.25) && emitter.getAlphaMode() === AlphaMode.BLEND
+        && near(emitter.getAlphaCutoff(), 0.25), "its alpha");
+    expect(emitter.setSeed(42) && emitter.getSeed() === 42, "its seed");
+    expect(emitter.setEnding(false) && !emitter.isEnding() && emitter.setLingering(true)
+        && emitter.isLingering(), "ending, lingering");
+    expect(emitter.prewarm(0.5) && emitter.burst(8) && emitter.getCount() >= 8,
         "prewarmed, and a burst");
-    expect(Emitter2d.clear(emitter) && Emitter2d.getCount(emitter) === 0, "its particles cleared");
-    expect(Emitter2d.burstAt(emitter, 4, 30, 40) && Emitter2d.getCount(emitter) === 4 && !Emitter2d.burstAt(emitter, -1, 0, 0),
+    expect(emitter.clear() && emitter.getCount() === 0, "its particles cleared");
+    expect(emitter.burstAt(4, 30, 40) && emitter.getCount() === 4 && !emitter.burstAt(-1, 0, 0),
         "a burst at a place");
-    Emitter2d.clear(emitter);
-    Emitter2d.burst(emitter, 8);
+    emitter.clear();
+    emitter.burst(8);
 
     const gone = Actor.create();
-    Actor.destroy(gone, ActorDestroy.DESTROY_CHILDREN);
-    expect(Actor.getKind(gone) === ActorKind.NONE, "an actor destroyed");
-    expect(Texture.setSampling(tiles, TextureWrap.REPEAT, TextureWrap.CLAMP, TextureFilter.NEAREST)
-        && Texture.getWrapU(tiles) === TextureWrap.REPEAT && Texture.getWrapV(tiles) === TextureWrap.CLAMP
-        && Texture.getFilter(tiles) === TextureFilter.NEAREST, "a texture's sampling");
+    gone.destroy(ActorDestroy.DESTROY_CHILDREN);
+    expect(gone.getKind() === ActorKind.NONE, "an actor destroyed");
+    expect(tiles.setSampling(TextureWrap.REPEAT, TextureWrap.CLAMP, TextureFilter.NEAREST)
+        && tiles.getWrapU() === TextureWrap.REPEAT && tiles.getWrapV() === TextureWrap.CLAMP
+        && tiles.getFilter() === TextureFilter.NEAREST, "a texture's sampling");
 }
 
 function scenes() {
@@ -1006,9 +1073,9 @@ function scenes() {
     behaviorsRunning = true;
     const title = Scene.create(), play = Scene.create(), pauseMenu = Scene.create(), loading = Scene.create();
     const playLayer = Layer2d.create();
-    expect(title !== 0 && Scene.addLayer(play, playLayer) && Scene.getLayerCount(play) === 1
-        && Scene.getLayer(play, 0) === playLayer, "scenes, one with a layer");
-    Actor.addBehavior(title, "Title");
+    expect(title !== null && play.scene.addLayer(playLayer) && play.scene.getLayerCount() === 1
+        && play.scene.getLayer(0) === playLayer, "scenes, one with a layer");
+    title.addBehavior("Title");
     expect(Stage.setTransition(Transition.NONE, 0) && Stage.getTransition() === Transition.NONE
         && Stage.getTransitionSeconds() === 0, "changes at once");
     Stage.setTransitionColor(Color.make(0, 0, 0, 255));
@@ -1016,15 +1083,15 @@ function scenes() {
         && Stage.getTransitionEase() === Easing.QUAD_OUT, "the transition's color and ease");
     expect(Stage.pushScene(title) && Stage.getTopScene() === title && Stage.getSceneCount() === 1 && Stage.getScene(0) === title, "a title pushed");
     expect(Stage.replaceScene(play) && Stage.getTopScene() === play, "replaced by play");
-    expect(Scene.setOpaque(pauseMenu, false) && !Scene.isOpaque(pauseMenu) && Scene.setPausing(pauseMenu, true)
-        && Scene.isPausing(pauseMenu), "a pause menu over it");
-    expect(Stage.pushScene(pauseMenu) && Actor.isPausedInTree(playLayer) && Stage.popScene() && !Actor.isPausedInTree(playLayer),
+    expect(pauseMenu.scene.setOpaque(false) && !pauseMenu.scene.isOpaque() && pauseMenu.scene.setPausing(true)
+        && pauseMenu.scene.isPausing(), "a pause menu over it");
+    expect(Stage.pushScene(pauseMenu) && playLayer.isPausedInTree() && Stage.popScene() && !playLayer.isPausedInTree(),
         "pushed, play paused; popped");
     expect(Stage.setLoadingScene(loading) && Stage.getLoadingScene() === loading && Stage.getLoadProgress() === 1
         && !Stage.isChanging() && Stage.getChangeProgress() === 0, "a loading scene; nothing changing");
-    expect(!Scene.isWaitLoads(play) && Scene.setWaitLoads(play, true) && Scene.isWaitLoads(play)
-        && Scene.setWaitLoads(play, false), "waiting for every load, or not");
-    expect(Scene.setAssets(play, 0) && Scene.getAssets(play) === 0 && Scene.removeLayer(play, playLayer),
+    expect(!play.scene.isWaitLoads() && play.scene.setWaitLoads(true) && play.scene.isWaitLoads()
+        && play.scene.setWaitLoads(false), "waiting for every load, or not");
+    expect(play.scene.setAssets(0) && play.scene.getAssets() === null && play.scene.removeLayer(playLayer),
         "no assets; a layer removed");
     Stage.draw();
     Stage.setLoadingScene(0);
@@ -1033,8 +1100,8 @@ function scenes() {
     const level = Scene.create();
     expect(Resource.setOwner(level) && Resource.getOwner() === level, "a level's scene the owner");
     const levelTexture = Texture.createBlank(4, 4);
-    Actor.destroy(level, ActorDestroy.DESTROY_CHILDREN);
-    expect(Resource.getStatus(levelTexture) === ResourceStatus.NONE && Resource.getOwner() === 0,
+    level.destroy(ActorDestroy.DESTROY_CHILDREN);
+    expect(Resource.getStatus(levelTexture) === ResourceStatus.NONE && Resource.getOwner() === null,
         "destroyed: its texture freed without a release, and no owner");
     expect(Resource.setOwner(play), "the owner the stage set, again");
 }
@@ -1044,167 +1111,167 @@ function ecs() {
     Behavior.register("Rock", Rock);
     sceneFile = SceneFile.create("scenes/field.scene");
     pauseScene = Scene.createFromFile("scenes/pause.scene");
-    expect(pauseScene !== 0 && Scene.getFile(pauseScene) !== 0 && Scene.getFile(0) === 0, "a scene made from its file");
+    expect(pauseScene !== null && pauseScene.scene.getFile() !== null, "a scene made from its file");
     const ship = Shape2d.create();
-    Actor.setParent(ship, world);
-    expect(Actor.setName(ship, "probe ship") && Layer2d.findActor(world, "probe ship") === ship, "named");
-    expect(Actor.setTransform(ship, 100, 100, 0, 0, 0, 0, 1, 1, 1) && Actor.snap(ship), "a transform, snapped");
+    ship.setParent(world);
+    expect(ship.setName("probe ship") && world.findActor("probe ship") === ship, "named");
+    expect(ship.setTransform(100, 100, 0, 0, 0, 0, 1, 1, 1) && ship.snap(), "a transform, snapped");
     for (const c of [Component.MOTION, Component.BOUNDS, Component.LIFETIME, Component.COLLIDER, Component.VOICE])
-        expect(Actor.addComponent(ship, c) && Actor.hasComponent(ship, c), `a component: ${c}`);
-    expect(Actor.getCount() >= 1 && Actor.getVoice(ship) !== 0, "counted, and its voice");
+        expect(ship.addComponent(c) && ship.hasComponent(c), `a component: ${c}`);
+    expect(Actor.getCount() >= 1 && ship.getVoice() !== null, "counted, and its voice");
     const motion = ship;
-    expect(Motion.setVelocity(motion, 1, 0, 0) && near(Motion.getVelocity(motion).x, 1), "a velocity");
-    expect(Motion.setSpin(motion, 0, 0, 1) && near(Motion.getSpin(motion).z, 1), "a spin");
-    expect(Motion.setDamping(motion, 0.1) && near(Motion.getDamping(motion), 0.1), "damping");
-    expect(Motion.setMaxSpeed(motion, 50) && near(Motion.getMaxSpeed(motion), 50), "a top speed");
+    expect(motion.motion.setVelocity(1, 0, 0) && near(motion.motion.getVelocity().x, 1), "a velocity");
+    expect(motion.motion.setSpin(0, 0, 1) && near(motion.motion.getSpin().z, 1), "a spin");
+    expect(motion.motion.setDamping(0.1) && near(motion.motion.getDamping(), 0.1), "damping");
+    expect(motion.motion.setMaxSpeed(50) && near(motion.motion.getMaxSpeed(), 50), "a top speed");
     const bounds = ship;
-    expect(Bounds.setRect(bounds, 0, 0, 640, 360) && near(Bounds.getRect(bounds).z, 640), "bounds");
-    expect(Bounds.setMode(bounds, BoundsMode.BOUNCE) && Bounds.getMode(bounds) === BoundsMode.BOUNCE, "bouncing");
-    expect(Bounds.setMode(bounds, BoundsMode.WRAP) && Bounds.getMode(bounds) === BoundsMode.WRAP, "wrapping");
-    expect(Bounds.setMargin(bounds, 10) && near(Bounds.getMargin(bounds), 10), "a margin");
-    expect(Bounds.setVisibleArea(bounds, true) && Bounds.isVisibleArea(bounds), "bounds the visible area");
-    expect(Bounds.setRect(bounds, 0, 0, 640, 360) && !Bounds.isVisibleArea(bounds), "until a rectangle is set");
+    expect(bounds.bounds.setRect(0, 0, 640, 360) && near(bounds.bounds.getRect().z, 640), "bounds");
+    expect(bounds.bounds.setMode(BoundsMode.BOUNCE) && bounds.bounds.getMode() === BoundsMode.BOUNCE, "bouncing");
+    expect(bounds.bounds.setMode(BoundsMode.WRAP) && bounds.bounds.getMode() === BoundsMode.WRAP, "wrapping");
+    expect(bounds.bounds.setMargin(10) && near(bounds.bounds.getMargin(), 10), "a margin");
+    expect(bounds.bounds.setVisibleArea(true) && bounds.bounds.isVisibleArea(), "bounds the visible area");
+    expect(bounds.bounds.setRect(0, 0, 640, 360) && !bounds.bounds.isVisibleArea(), "until a rectangle is set");
     const life = ship;
-    expect(Lifetime.setSeconds(life, 100) && near(Lifetime.getSeconds(life), 100), "a lifetime");
+    expect(life.lifetime.setSeconds(100) && near(life.lifetime.getSeconds(), 100), "a lifetime");
     const collider = ship;
-    expect(Collider.setRadius(collider, 8) && near(Collider.getRadius(collider), 8), "a collider");
-    expect(Collider.setCollisionLayer(collider, 2) && Collider.getCollisionLayer(collider) === 2 && Collider.setCollisionMask(collider, 1)
-        && Collider.getCollisionMask(collider) === 1, "its layers");
-    Collider.getOverlaps(collider, [ship]);
-    expect(Collider.setRectangle(collider, 16, 8) && Collider.getShape(collider) === ColliderShape.RECTANGLE
-        && near(Collider.getSize(collider).x, 16), "a rectangle collider");
-    expect(Collider.setPolygon(collider, [0, 0, 8, 0, 8, 8]) && Collider.getShape(collider) === ColliderShape.POLYGON
-        && Collider.getPoints(collider, zeros(6)) === 6, "a polygon collider");
-    expect(Collider.setSegment(collider, 0, 0, 0, 8) && Collider.getShape(collider) === ColliderShape.SEGMENT, "a segment collider");
-    expect(Collider.setOffset(collider, 1, 2) && near(Collider.getOffset(collider).y, 2) && Collider.setOffset(collider, 0, 0),
+    expect(collider.collider.setRadius(8) && near(collider.collider.getRadius(), 8), "a collider");
+    expect(collider.collider.setCollisionLayer(2) && collider.collider.getCollisionLayer() === 2 && collider.collider.setCollisionMask(1)
+        && collider.collider.getCollisionMask() === 1, "its layers");
+    collider.collider.getOverlaps([ship]);
+    expect(collider.collider.setRectangle(16, 8) && collider.collider.getShape() === ColliderShape.RECTANGLE
+        && near(collider.collider.getSize().x, 16), "a rectangle collider");
+    expect(collider.collider.setPolygon([0, 0, 8, 0, 8, 8]) && collider.collider.getShape() === ColliderShape.POLYGON
+        && collider.collider.getPoints(zeros(6)) === 6, "a polygon collider");
+    expect(collider.collider.setSegment(0, 0, 0, 8) && collider.collider.getShape() === ColliderShape.SEGMENT, "a segment collider");
+    expect(collider.collider.setOffset(1, 2) && near(collider.collider.getOffset().y, 2) && collider.collider.setOffset(0, 0),
         "an offset");
-    expect(Collider.setBox(collider, 8, 8, 8) && Collider.getShape(collider) === ColliderShape.BOX
-        && Collider.getBox(collider).z === 8, "a box collider");
-    expect(Collider.getPush(collider, ship).x === 0 && Collider.getPush3d(collider, ship).z === 0
-        && Collider.setRadius(collider, 8), "no push from itself; a circle again");
+    expect(collider.collider.setBox(8, 8, 8) && collider.collider.getShape() === ColliderShape.BOX
+        && collider.collider.getBox().z === 8, "a box collider");
+    expect(collider.collider.getPush(ship).x === 0 && collider.collider.getPush3d(ship).z === 0
+        && collider.collider.setRadius(8), "no push from itself; a circle again");
     {
         const hero = Actor.create();
-        expect(Actor.addComponent(hero, Component.ARCADE2D), "a 2D body");
+        expect(hero.addComponent(Component.ARCADE2D), "a 2D body");
         const body = hero;
-        expect(Arcade2d.setSize(body, 12, 20) && near(Arcade2d.getSize(body).y, 20) && Arcade2d.setVelocity(body, 3, 0)
-            && near(Arcade2d.getVelocity(body).x, 3), "its size and velocity");
-        expect(Arcade2d.setGravity(body, 900) && near(Arcade2d.getGravity(body), 900) && Arcade2d.setMaxFallSpeed(body, 600)
-            && near(Arcade2d.getMaxFallSpeed(body), 600) && Arcade2d.setSolidMask(body, 1) && Arcade2d.getSolidMask(body) === 1,
+        expect(body.arcade2d.setSize(12, 20) && near(body.arcade2d.getSize().y, 20) && body.arcade2d.setVelocity(3, 0)
+            && near(body.arcade2d.getVelocity().x, 3), "its size and velocity");
+        expect(body.arcade2d.setGravity(900) && near(body.arcade2d.getGravity(), 900) && body.arcade2d.setMaxFallSpeed(600)
+            && near(body.arcade2d.getMaxFallSpeed(), 600) && body.arcade2d.setSolidMask(1) && body.arcade2d.getSolidMask() === 1,
             "its gravity, fall, mask");
-        expect(!Arcade2d.isGrounded(body) && !Arcade2d.isBlockedLeft(body) && !Arcade2d.isBlockedRight(body)
-            && !Arcade2d.isBlockedAbove(body) && Arcade2d.getAirTime(body) === 0, "not touching anything yet");
+        expect(!body.arcade2d.isGrounded() && !body.arcade2d.isBlockedLeft() && !body.arcade2d.isBlockedRight()
+            && !body.arcade2d.isBlockedAbove() && body.arcade2d.getAirTime() === 0, "not touching anything yet");
         const ground = Actor.create();
-        expect(Arcade2d.setGrid(ground, [0, 1, 1, 1], 2, 16, 0, 0) && Arcade2d.getGridCell(ground, 1, 0) === 1
-            && Arcade2d.setGridCell(ground, 0, 0, 1) && Arcade2d.clearGrid(ground), "a grid of solid cells");
-        Actor.destroy(ground, ActorDestroy.DESTROY_CHILDREN);
-        Actor.destroy(hero, ActorDestroy.DESTROY_CHILDREN);
+        expect(ground.arcade2d.setGrid([0, 1, 1, 1], 2, 16, 0, 0) && ground.arcade2d.getGridCell(1, 0) === 1
+            && ground.arcade2d.setGridCell(0, 0, 1) && ground.arcade2d.clearGrid(), "a grid of solid cells");
+        ground.destroy(ActorDestroy.DESTROY_CHILDREN);
+        hero.destroy(ActorDestroy.DESTROY_CHILDREN);
     }
     {
         const body = Actor.create();
-        expect(Actor.addComponent(body, Component.ARCADE3D), "a 3D body");
-        expect(Arcade3d.setSize(body, 1, 2, 1) && near(Arcade3d.getSize(body).y, 2) && Arcade3d.setVelocity(body, 0, 0, 3)
-            && near(Arcade3d.getVelocity(body).z, 3), "its size and velocity");
-        expect(Arcade3d.setGravity(body, 30) && near(Arcade3d.getGravity(body), 30) && Arcade3d.setMaxFallSpeed(body, 40)
-            && near(Arcade3d.getMaxFallSpeed(body), 40) && Arcade3d.setSolidMask(body, 1) && Arcade3d.getSolidMask(body) === 1,
+        expect(body.addComponent(Component.ARCADE3D), "a 3D body");
+        expect(body.arcade3d.setSize(1, 2, 1) && near(body.arcade3d.getSize().y, 2) && body.arcade3d.setVelocity(0, 0, 3)
+            && near(body.arcade3d.getVelocity().z, 3), "its size and velocity");
+        expect(body.arcade3d.setGravity(30) && near(body.arcade3d.getGravity(), 30) && body.arcade3d.setMaxFallSpeed(40)
+            && near(body.arcade3d.getMaxFallSpeed(), 40) && body.arcade3d.setSolidMask(1) && body.arcade3d.getSolidMask() === 1,
             "its gravity, fall, mask");
-        expect(!Arcade3d.isGrounded(body) && Arcade3d.getBlocked(body).y === 0 && Arcade3d.getAirTime(body) === 0,
+        expect(!body.arcade3d.isGrounded() && body.arcade3d.getBlocked().y === 0 && body.arcade3d.getAirTime() === 0,
             "not touching anything yet");
         const ground = Actor.create();
-        expect(Arcade3d.setGrid(ground, [1, 1, 1, 1], 2, 2, 1, 0, 0, 0) && Arcade3d.getGridCell(ground, 1, 1, 0) === 1
-            && Arcade3d.setGridCell(ground, 0, 0, 0, 0) && Arcade3d.setGridFromHeights(ground, [1, 2], 2, 1, 0, 0, 0)
-            && Arcade3d.getGridCell(ground, 1, 0, 1) === 1 && Arcade3d.clearGrid(ground), "a grid of solid cells, and heights");
-        Actor.destroy(ground, ActorDestroy.DESTROY_CHILDREN);
-        Actor.destroy(body, ActorDestroy.DESTROY_CHILDREN);
+        expect(ground.arcade3d.setGrid([1, 1, 1, 1], 2, 2, 1, 0, 0, 0) && ground.arcade3d.getGridCell(1, 1, 0) === 1
+            && ground.arcade3d.setGridCell(0, 0, 0, 0) && ground.arcade3d.setGridFromHeights([1, 2], 2, 1, 0, 0, 0)
+            && ground.arcade3d.getGridCell(1, 0, 1) === 1 && ground.arcade3d.clearGrid(), "a grid of solid cells, and heights");
+        ground.destroy(ActorDestroy.DESTROY_CHILDREN);
+        body.destroy(ActorDestroy.DESTROY_CHILDREN);
     }
     {
         const room = Actor.create(), post = Actor.create();
-        Actor.setParent(post, room);
-        Actor.addComponent(post, Component.COLLIDER);
-        Collider.setBox(post, 2, 2, 2);
-        Actor.setPosition(post, 5, 0, 0);
+        post.setParent(room);
+        post.addComponent(Component.COLLIDER);
+        post.collider.setBox(2, 2, 2);
+        post.setPosition(5, 0, 0);
         const near3 = [0, 0];
         const hits3 = zeros(7);
-        expect(Collider.overlapSphere(room, 0, 0, 0, 4.5, -1, near3) === 1 && near3[0] === post
-            && Collider.castRay(room, 0, 0, 0, 1, 0, 0, 10, -1, near3, hits3) === 1 && near(hits3[6], 4),
+        expect(room.collider.overlapSphere(0, 0, 0, 4.5, -1, near3) === 1 && near3[0] === post.handle
+            && room.collider.castRay(0, 0, 0, 1, 0, 0, 10, -1, near3, hits3) === 1 && near(hits3[6], 4),
             "the colliders' query: a box within a radius, and met by a ray");
-        Actor.destroy(room, ActorDestroy.DESTROY_CHILDREN);
+        room.destroy(ActorDestroy.DESTROY_CHILDREN);
     }
-    expect(Actor.isCollidable(collider) && Actor.setCollidable(collider, false) && !Actor.isCollidable(collider)
-        && Actor.setCollidable(collider, true), "a collider switched off and on");
-    const id = Actor.addBehavior(ship, "Probe");
-    const second = Actor.addBehavior(ship, "Probe");
-    expect(id === 1 && second === 2 && Actor.getBehaviorCount(ship) === 2 && Actor.getBehavior(ship, 1) === second
-        && Actor.findBehavior(ship, "Probe") === id, "two behaviors of a name");
+    expect(collider.isCollidable() && collider.setCollidable(false) && !collider.isCollidable()
+        && collider.setCollidable(true), "a collider switched off and on");
+    const id = ship.addBehavior("Probe");
+    const second = ship.addBehavior("Probe");
+    expect(id === 1 && second === 2 && ship.getBehaviorCount() === 2 && ship.getBehavior(1) === second
+        && ship.findBehavior("Probe") === id, "two behaviors of a name");
     const behavior = ship;
-    expect(Actor.getBehaviorName(behavior, id) === "Probe", "a behavior's name");
-    expect(BehaviorComponent.setParam(behavior, id, "speed", "3.5") && BehaviorComponent.hasParam(behavior, id, "speed")
-        && BehaviorComponent.getParam(behavior, id, "speed") === "3.5" && near(BehaviorComponent.getParamNumber(behavior, id, "speed"), 3.5)
-        && !BehaviorComponent.hasParam(behavior, second, "speed"), "a parameter, its own");
-    expect(BehaviorComponent.getParamCount(behavior, id) === 1 && BehaviorComponent.getParamKey(behavior, id, 0) === "speed",
+    expect(behavior.getBehaviorName(id) === "Probe", "a behavior's name");
+    expect(behavior.behaviors.setParam(id, "speed", "3.5") && behavior.behaviors.hasParam(id, "speed")
+        && behavior.behaviors.getParam(id, "speed") === "3.5" && near(behavior.behaviors.getParamNumber(id, "speed"), 3.5)
+        && !behavior.behaviors.hasParam(second, "speed"), "a parameter, its own");
+    expect(behavior.behaviors.getParamCount(id) === 1 && behavior.behaviors.getParamKey(id, 0) === "speed",
         "the parameters listed");
-    expect(BehaviorComponent.setParam(behavior, second, "self", "@.") && BehaviorComponent.getParamActor(behavior, second, "self") === ship
-        && BehaviorComponent.getParamActor(behavior, id, "speed") === 0, "a parameter referring to an actor");
-    expect(Actor.removeBehavior(ship, second) && Actor.getBehaviorCount(ship) === 1, "a behavior removed");
-    expect(Actor.removeComponent(ship, Component.LIFETIME) && !Actor.hasComponent(ship, Component.LIFETIME), "a component removed");
+    expect(behavior.behaviors.setParam(second, "self", "@.") && behavior.behaviors.getParamActor(second, "self") === ship
+        && behavior.behaviors.getParamActor(id, "speed") === null, "a parameter referring to an actor");
+    expect(ship.removeBehavior(second) && ship.getBehaviorCount() === 1, "a behavior removed");
+    expect(ship.removeComponent(Component.LIFETIME) && !ship.hasComponent(Component.LIFETIME), "a component removed");
     expect(Actor.countWithBehavior("Probe") === 1 && Actor.findWithBehavior("Probe", [0]) === 1, "behaviors found");
     const found = [ship];
     expect(Actor.countWithComponent(Component.COLLIDER) >= 1 && Actor.findWithComponent(Component.COLLIDER, found) === 1,
         "components found");
     World.getEventCount();
     const doomed = Actor.create();
-    Actor.addComponent(doomed, Component.LIFETIME);
-    Actor.destroy(doomed, ActorDestroy.DESTROY_CHILDREN);
-    expect(Actor.getKind(doomed) === ActorKind.NONE && !Actor.hasComponent(doomed, Component.LIFETIME), "an actor destroyed");
+    doomed.addComponent(Component.LIFETIME);
+    doomed.destroy(ActorDestroy.DESTROY_CHILDREN);
+    expect(doomed.getKind() === ActorKind.NONE && !doomed.hasComponent(Component.LIFETIME), "an actor destroyed");
 }
 
 function physics() {
     expect(Physics3d.setGravity(0, -9.81, 0) && near(Physics3d.getGravity().y, -9.81), "physics started, its gravity");
     const floor = Actor.create();
-    Actor.setParent(floor, layer3d);
-    expect(Actor.addComponent(floor, Component.BODY3D) && Actor.hasComponent(floor, Component.BODY3D), "a body");
+    floor.setParent(layer3d);
+    expect(floor.addComponent(Component.BODY3D) && floor.hasComponent(Component.BODY3D), "a body");
     const body = floor;
-    expect(Body3d.setType(body, Body3dType.STATIC) && Body3d.getType(body) === Body3dType.STATIC, "static");
-    expect(Body3d.setShape(body, Body3dShape.BOX, 50, 1, 50) && Body3d.getShape(body) === Body3dShape.BOX
-        && near(Body3d.getSize(body).x, 50), "a box");
-    expect(Body3d.setMass(body, 0) && Body3d.getMass(body) === 0 && Body3d.setFriction(body, 0.8) && near(Body3d.getFriction(body), 0.8),
+    expect(body.body3d.setType(Body3dType.STATIC) && body.body3d.getType() === Body3dType.STATIC, "static");
+    expect(body.body3d.setShape(Body3dShape.BOX, 50, 1, 50) && body.body3d.getShape() === Body3dShape.BOX
+        && near(body.body3d.getSize().x, 50), "a box");
+    expect(body.body3d.setMass(0) && body.body3d.getMass() === 0 && body.body3d.setFriction(0.8) && near(body.body3d.getFriction(), 0.8),
         "mass, friction");
-    expect(Body3d.setBounce(body, 0.1) && near(Body3d.getBounce(body), 0.1) && Body3d.setDamping(body, 0.1, 0.2)
-        && near(Body3d.getDamping(body).y, 0.2), "bounce, damping");
-    expect(Body3d.setCollisionLayer(body, 4) && Body3d.getCollisionLayer(body) === 4 && Body3d.setCollisionMask(body, 3) && Body3d.getCollisionMask(body) === 3,
+    expect(body.body3d.setBounce(0.1) && near(body.body3d.getBounce(), 0.1) && body.body3d.setDamping(0.1, 0.2)
+        && near(body.body3d.getDamping().y, 0.2), "bounce, damping");
+    expect(body.body3d.setCollisionLayer(4) && body.body3d.getCollisionLayer() === 4 && body.body3d.setCollisionMask(3) && body.body3d.getCollisionMask() === 3,
         "its layer and mask");
-    expect(Body3d.setOffset(body, 0, 0.5, 0) && near(Body3d.getOffset(body).y, 0.5) && Body3d.setMassOffset(body, 0, -0.2, 0)
-        && near(Body3d.getMassOffset(body).y, -0.2), "its offsets");
+    expect(body.body3d.setOffset(0, 0.5, 0) && near(body.body3d.getOffset().y, 0.5) && body.body3d.setMassOffset(0, -0.2, 0)
+        && near(body.body3d.getMassOffset().y, -0.2), "its offsets");
     const racer = Actor.create(); // named apart from the glTF file's car
-    Actor.setParent(racer, layer3d);
-    Actor.setPosition(racer, 0, 1, 0);
-    Actor.addComponent(racer, Component.BODY3D);
+    racer.setParent(layer3d);
+    racer.setPosition(0, 1, 0);
+    racer.addComponent(Component.BODY3D);
     const carBody = racer;
-    expect(Body3d.setVelocity(carBody, 0, 0, 1) && near(Body3d.getVelocity(carBody).z, 1) && Body3d.setSpin(carBody, 0, 1, 0)
-        && near(Body3d.getSpin(carBody).y, 1) && Body3d.addImpulse(carBody, 0, 0, 10) && !Body3d.isSleeping(carBody), "moving");
+    expect(carBody.body3d.setVelocity(0, 0, 1) && near(carBody.body3d.getVelocity().z, 1) && carBody.body3d.setSpin(0, 1, 0)
+        && near(carBody.body3d.getSpin().y, 1) && carBody.body3d.addImpulse(0, 0, 10) && !carBody.body3d.isSleeping(), "moving");
     const wheels = Array.from({ length: 4 }, () => Actor.create());
     for (let i = 0; i < 4; i++) {
-        Actor.setParent(wheels[i], racer);
-        Actor.setPosition(wheels[i], i % 2 === 0 ? -0.8 : 0.8, -0.2, i < 2 ? 1.4 : -1.4);
+        wheels[i].setParent(racer);
+        wheels[i].setPosition(i % 2 === 0 ? -0.8 : 0.8, -0.2, i < 2 ? 1.4 : -1.4);
     }
-    expect(Actor.addComponent(racer, Component.VEHICLE), "a vehicle");
+    expect(racer.addComponent(Component.VEHICLE), "a vehicle");
     const vehicle = racer;
-    expect(Vehicle.setWheels(vehicle, wheels) && Vehicle.getWheelCount(vehicle) === 4 && Vehicle.getWheel(vehicle, 0) === wheels[0],
+    expect(vehicle.vehicle.setWheels(wheels.map((wheel) => wheel.handle)) && vehicle.vehicle.getWheelCount() === 4 && vehicle.vehicle.getWheel(0) === wheels[0],
         "its wheels");
-    expect(Vehicle.setWheelSize(vehicle, 0.34, 0.22) && Vehicle.setSuspension(vehicle, 0.3, 1.6, 0.5) && Vehicle.setSteering(vehicle, 0.5)
-        && Vehicle.setGrip(vehicle, 1.2), "its wheels' settings");
-    expect(Vehicle.setAntiRoll(vehicle, 4000) && near(Vehicle.getAntiRoll(vehicle), 4000), "its anti-roll bars");
-    expect(near(Vehicle.getWheelSize(vehicle).x, 0.34) && near(Vehicle.getSuspension(vehicle).y, 1.6)
-        && near(Vehicle.getSteering(vehicle), 0.5) && near(Vehicle.getGrip(vehicle), 1.2), "read back");
-    expect(Vehicle.setEngine(vehicle, 420, 7000) && Vehicle.setGears(vehicle, [3.2, 2.1, 1.5])
-        && Vehicle.setDrive(vehicle, VehicleDrive.REAR), "its drive train");
-    expect(near(Vehicle.getEngine(vehicle).x, 420) && Vehicle.getGearCount(vehicle) === 3 && near(Vehicle.getGearRatio(vehicle, 1), 2.1)
-        && Vehicle.getDrive(vehicle) === VehicleDrive.REAR, "its drive train read back");
-    expect(Vehicle.setInput(vehicle, 1, 0, 0, false), "its intent");
-    Vehicle.getSpeed(vehicle);
-    Vehicle.getRpm(vehicle);
-    Vehicle.getGear(vehicle);
-    Vehicle.getWheelSlip(vehicle, 0);
-    expect(Vehicle.reset(vehicle), "reset");
+    expect(vehicle.vehicle.setWheelSize(0.34, 0.22) && vehicle.vehicle.setSuspension(0.3, 1.6, 0.5) && vehicle.vehicle.setSteering(0.5)
+        && vehicle.vehicle.setGrip(1.2), "its wheels' settings");
+    expect(vehicle.vehicle.setAntiRoll(4000) && near(vehicle.vehicle.getAntiRoll(), 4000), "its anti-roll bars");
+    expect(near(vehicle.vehicle.getWheelSize().x, 0.34) && near(vehicle.vehicle.getSuspension().y, 1.6)
+        && near(vehicle.vehicle.getSteering(), 0.5) && near(vehicle.vehicle.getGrip(), 1.2), "read back");
+    expect(vehicle.vehicle.setEngine(420, 7000) && vehicle.vehicle.setGears([3.2, 2.1, 1.5])
+        && vehicle.vehicle.setDrive(VehicleDrive.REAR), "its drive train");
+    expect(near(vehicle.vehicle.getEngine().x, 420) && vehicle.vehicle.getGearCount() === 3 && near(vehicle.vehicle.getGearRatio(1), 2.1)
+        && vehicle.vehicle.getDrive() === VehicleDrive.REAR, "its drive train read back");
+    expect(vehicle.vehicle.setInput(1, 0, 0, false), "its intent");
+    vehicle.vehicle.getSpeed();
+    vehicle.vehicle.getRpm();
+    vehicle.vehicle.getGear();
+    vehicle.vehicle.getWheelSlip(0);
+    expect(vehicle.vehicle.reset(), "reset");
     const found = zeros(4);
     const hits = zeros(28);
     Physics3d.castRay(0, 10, 0, 0, -1, 0, 20, 0x7FFF, found, hits);
@@ -1212,54 +1279,54 @@ function physics() {
     Physics3d.overlapSphere(0, 0, 0, 1, 0x7FFF, found);
     Physics3d.overlapBox(0, 0, 0, 1, 1, 1, 0x7FFF, found);
     const walker = Actor.create();
-    Actor.setParent(walker, layer3d);
-    Actor.setPosition(walker, 10, 3, 0);
-    Actor.addComponent(walker, Component.BODY3D);
+    walker.setParent(layer3d);
+    walker.setPosition(10, 3, 0);
+    walker.addComponent(Component.BODY3D);
     const character = walker;
-    expect(Body3d.setType(character, Body3dType.CHARACTER) && Body3d.setShape(character, Body3dShape.CAPSULE, 0.4, 1.8, 0),
+    expect(character.body3d.setType(Body3dType.CHARACTER) && character.body3d.setShape(Body3dShape.CAPSULE, 0.4, 1.8, 0),
         "a character");
-    expect(Body3d.setStepHeight(character, 0.25) && near(Body3d.getStepHeight(character), 0.25) && Body3d.setMaxSlope(character, 0.7)
-        && near(Body3d.getMaxSlope(character), 0.7), "its step and slope");
-    expect(!Body3d.isGrounded(character) && Body3d.getGroundNormal(character).y === 0, "not yet standing");
+    expect(character.body3d.setStepHeight(0.25) && near(character.body3d.getStepHeight(), 0.25) && character.body3d.setMaxSlope(0.7)
+        && near(character.body3d.getMaxSlope(), 0.7), "its step and slope");
+    expect(!character.body3d.isGrounded() && character.body3d.getGroundNormal().y === 0, "not yet standing");
 }
 
 function physics2d() {
     expect(Physics2d.setUnitsPerMeter(32) && Physics2d.getUnitsPerMeter() === 32, "2D physics in pixels: 32 a meter");
     expect(Physics2d.setGravity(0, 314) && near(Physics2d.getGravity().y, 314), "2D physics started, its gravity");
     const ground = Actor.create();
-    Actor.setParent(ground, world);
-    Actor.setPosition(ground, 0, 400, 0);
-    expect(Actor.addComponent(ground, Component.BODY2D) && Actor.hasComponent(ground, Component.BODY2D), "a 2D body");
-    expect(Body2d.setType(ground, Body2dType.STATIC) && Body2d.getType(ground) === Body2dType.STATIC, "static");
-    expect(Body2d.setPoints(ground, [-300, 0, 300, 0]) && Body2d.getPoints(ground, zeros(4)) === 4
-        && Body2d.setShape(ground, Body2dShape.CHAIN, 0, 0) && Body2d.getShape(ground) === Body2dShape.CHAIN, "a chain");
-    expect(Body2d.setOffset(ground, 0, 2) && near(Body2d.getOffset(ground).y, 2), "its offset");
+    ground.setParent(world);
+    ground.setPosition(0, 400, 0);
+    expect(ground.addComponent(Component.BODY2D) && ground.hasComponent(Component.BODY2D), "a 2D body");
+    expect(ground.body2d.setType(Body2dType.STATIC) && ground.body2d.getType() === Body2dType.STATIC, "static");
+    expect(ground.body2d.setPoints([-300, 0, 300, 0]) && ground.body2d.getPoints(zeros(4)) === 4
+        && ground.body2d.setShape(Body2dShape.CHAIN, 0, 0) && ground.body2d.getShape() === Body2dShape.CHAIN, "a chain");
+    expect(ground.body2d.setOffset(0, 2) && near(ground.body2d.getOffset().y, 2), "its offset");
     const crate = Actor.create();
-    Actor.setParent(crate, world);
-    Actor.setPosition(crate, 0, 300, 0);
-    Actor.addComponent(crate, Component.BODY2D);
-    expect(Body2d.setShape(crate, Body2dShape.BOX, 32, 32) && near(Body2d.getSize(crate).x, 32), "a crate");
-    expect(Body2d.setMass(crate, 2) && Body2d.getMass(crate) === 2 && Body2d.setFriction(crate, 0.4)
-        && near(Body2d.getFriction(crate), 0.4), "mass, friction");
-    expect(Body2d.setRollingResistance(crate, 0.02) && near(Body2d.getRollingResistance(crate), 0.02), "rolling resistance");
-    expect(Body2d.setBounce(crate, 0.2) && near(Body2d.getBounce(crate), 0.2) && Body2d.setDamping(crate, 0.1, 0.3)
-        && near(Body2d.getDamping(crate).y, 0.3), "bounce, damping");
-    expect(Body2d.setGravityScale(crate, 0.5) && Body2d.getGravityScale(crate) === 0.5
-        && Body2d.setFixedRotation(crate, true) && Body2d.isFixedRotation(crate)
-        && Body2d.setBullet(crate, true) && Body2d.isBullet(crate), "gravity scale, fixed rotation, a bullet");
-    expect(Body2d.setCollisionLayer(crate, 2) && Body2d.getCollisionLayer(crate) === 2 && Body2d.setCollisionMask(crate, 3) && Body2d.getCollisionMask(crate) === 3,
+    crate.setParent(world);
+    crate.setPosition(0, 300, 0);
+    crate.addComponent(Component.BODY2D);
+    expect(crate.body2d.setShape(Body2dShape.BOX, 32, 32) && near(crate.body2d.getSize().x, 32), "a crate");
+    expect(crate.body2d.setMass(2) && crate.body2d.getMass() === 2 && crate.body2d.setFriction(0.4)
+        && near(crate.body2d.getFriction(), 0.4), "mass, friction");
+    expect(crate.body2d.setRollingResistance(0.02) && near(crate.body2d.getRollingResistance(), 0.02), "rolling resistance");
+    expect(crate.body2d.setBounce(0.2) && near(crate.body2d.getBounce(), 0.2) && crate.body2d.setDamping(0.1, 0.3)
+        && near(crate.body2d.getDamping().y, 0.3), "bounce, damping");
+    expect(crate.body2d.setGravityScale(0.5) && crate.body2d.getGravityScale() === 0.5
+        && crate.body2d.setFixedRotation(true) && crate.body2d.isFixedRotation()
+        && crate.body2d.setBullet(true) && crate.body2d.isBullet(), "gravity scale, fixed rotation, a bullet");
+    expect(crate.body2d.setCollisionLayer(2) && crate.body2d.getCollisionLayer() === 2 && crate.body2d.setCollisionMask(3) && crate.body2d.getCollisionMask() === 3,
         "its layer and mask");
-    expect(Body2d.setVelocity(crate, 10, 0) && near(Body2d.getVelocity(crate).x, 10) && Body2d.setSpin(crate, 1)
-        && near(Body2d.getSpin(crate), 1) && Body2d.addImpulse(crate, 0, -5) && !Body2d.isSleeping(crate), "moving");
+    expect(crate.body2d.setVelocity(10, 0) && near(crate.body2d.getVelocity().x, 10) && crate.body2d.setSpin(1)
+        && near(crate.body2d.getSpin(), 1) && crate.body2d.addImpulse(0, -5) && !crate.body2d.isSleeping(), "moving");
     const hero = Actor.create();
-    Actor.setParent(hero, world);
-    Actor.setPosition(hero, -100, 300, 0);
-    Actor.addComponent(hero, Component.BODY2D);
-    expect(Body2d.setType(hero, Body2dType.CHARACTER) && Body2d.setShape(hero, Body2dShape.CAPSULE, 10, 48)
-        && Body2d.getType(hero) === Body2dType.CHARACTER, "a 2D character");
-    expect(Body2d.setStepHeight(hero, 8) && Body2d.getStepHeight(hero) === 8 && Body2d.setMaxSlope(hero, 0.7)
-        && near(Body2d.getMaxSlope(hero), 0.7), "its step and slope");
-    expect(!Body2d.isGrounded(hero) && Body2d.getGroundNormal(hero).y === 0, "not yet standing");
+    hero.setParent(world);
+    hero.setPosition(-100, 300, 0);
+    hero.addComponent(Component.BODY2D);
+    expect(hero.body2d.setType(Body2dType.CHARACTER) && hero.body2d.setShape(Body2dShape.CAPSULE, 10, 48)
+        && hero.body2d.getType() === Body2dType.CHARACTER, "a 2D character");
+    expect(hero.body2d.setStepHeight(8) && hero.body2d.getStepHeight() === 8 && hero.body2d.setMaxSlope(0.7)
+        && near(hero.body2d.getMaxSlope(), 0.7), "its step and slope");
+    expect(!hero.body2d.isGrounded() && hero.body2d.getGroundNormal().y === 0, "not yet standing");
     const found = zeros(4);
     const hits = zeros(20);
     Physics2d.castRay(0, 0, 0, 1, 500, 0x7FFF, found, hits);
@@ -1267,23 +1334,23 @@ function physics2d() {
     Physics2d.overlapCircle(0, 300, 20, 0x7FFF, found);
     Physics2d.overlapBox(0, 300, 40, 40, 0x7FFF, found);
     const door = Actor.create();
-    Actor.setParent(door, world);
-    Actor.setPosition(door, 100, 300, 0);
-    Actor.addComponent(door, Component.BODY2D);
-    expect(Actor.addComponent(door, Component.JOINT2D) && Joint2d.setType(door, Joint2dType.REVOLUTE)
-        && Joint2d.getType(door) === Joint2dType.REVOLUTE, "a 2D joint");
-    expect(Joint2d.setTarget(door, crate) && Joint2d.getTarget(door) === crate && Joint2d.setTarget(door, 0), "its target");
-    expect(Joint2d.setAnchor(door, -16, 0) && Joint2d.getAnchor(door).x === -16 && Joint2d.setTargetAnchor(door, 4, 0)
-        && Joint2d.getTargetAnchor(door).x === 4, "its anchors");
-    expect(Joint2d.setAxis(door, 0, 2) && Joint2d.getAxis(door).y === 1 && Joint2d.setLength(door, 20)
-        && Joint2d.getLength(door) === 20, "its axis, its length");
-    expect(Joint2d.setLimits(door, -1, 1) && Joint2d.getLimits(door).y === 1 && Joint2d.setLimited(door, false)
-        && !Joint2d.isLimited(door), "its limits");
-    expect(Joint2d.setMotor(door, 2, 50) && Joint2d.getMotor(door).y === 50 && Joint2d.setSpring(door, 4, 0.7)
-        && near(Joint2d.getSpring(door).y, 0.7), "its motor, its spring");
-    expect(Joint2d.setCollideConnected(door, true) && Joint2d.isCollideConnected(door) && Joint2d.setBreakForce(door, 1e6)
-        && Joint2d.getBreakForce(door) === 1e6 && !Joint2d.isBroken(door), "colliding, its break force");
-    expect(Joint2d.getAngle(door) === 0 && Joint2d.getTranslation(door) === 0, "not yet created");
+    door.setParent(world);
+    door.setPosition(100, 300, 0);
+    door.addComponent(Component.BODY2D);
+    expect(door.addComponent(Component.JOINT2D) && door.joint2d.setType(Joint2dType.REVOLUTE)
+        && door.joint2d.getType() === Joint2dType.REVOLUTE, "a 2D joint");
+    expect(door.joint2d.setTarget(crate) && door.joint2d.getTarget() === crate && door.joint2d.setTarget(0), "its target");
+    expect(door.joint2d.setAnchor(-16, 0) && door.joint2d.getAnchor().x === -16 && door.joint2d.setTargetAnchor(4, 0)
+        && door.joint2d.getTargetAnchor().x === 4, "its anchors");
+    expect(door.joint2d.setAxis(0, 2) && door.joint2d.getAxis().y === 1 && door.joint2d.setLength(20)
+        && door.joint2d.getLength() === 20, "its axis, its length");
+    expect(door.joint2d.setLimits(-1, 1) && door.joint2d.getLimits().y === 1 && door.joint2d.setLimited(false)
+        && !door.joint2d.isLimited(), "its limits");
+    expect(door.joint2d.setMotor(2, 50) && door.joint2d.getMotor().y === 50 && door.joint2d.setSpring(4, 0.7)
+        && near(door.joint2d.getSpring().y, 0.7), "its motor, its spring");
+    expect(door.joint2d.setCollideConnected(true) && door.joint2d.isCollideConnected() && door.joint2d.setBreakForce(1e6)
+        && door.joint2d.getBreakForce() === 1e6 && !door.joint2d.isBroken(), "colliding, its break force");
+    expect(door.joint2d.getAngle() === 0 && door.joint2d.getTranslation() === 0, "not yet created");
 }
 
 let target = 0;
@@ -1293,19 +1360,19 @@ let screenRead = 0;
 /** A render target: drawn into with the layer through another camera, then on the screen. */
 function renderTarget() {
     target = Texture.createTarget(64, 48);
-    expect(target !== 0 && Texture.getWidth(target) === 64, "a render target");
+    expect(target !== null && target.getWidth() === 64, "a render target");
     expect(Render.setTargetClearColor(target, Color.get(ColorStock.DARKGRAY))
         && Render.getTargetClearColor(target) === Color.get(ColorStock.DARKGRAY), "its clear color");
     expect(!Render.beginTarget(tiles) && Render.beginTarget(target), "a texture that isn't a target refused, a target begun");
     expect(Render.getWidth() === 64 && Render.getHeight() === 48 && Render.getDpiScale() === 1, "inside it, its size");
-    Layer3d.drawWith(layer3d, camera3d);
+    layer3d.drawWith(camera3d);
     Render.endTarget();
     Draw.texture(target, 220, 4, 64, 48, Color.get(ColorStock.WHITE));
-    targetRead = Texture.read(target);
+    targetRead = target.read();
     screenRead = Render.readScreen();
-    tilesRead = Texture.read(tiles);
-    expect(TextureRead.getStatus(targetRead) === TextureReadStatus.PENDING
-        && TextureRead.getStatus(tilesRead) === TextureReadStatus.PENDING, "a target read back, PENDING, and a texture of a file");
+    tilesRead = tiles.read();
+    expect(targetRead.getStatus() === TextureReadStatus.PENDING
+        && tilesRead.getStatus() === TextureReadStatus.PENDING, "a target read back, PENDING, and a texture of a file");
 }
 
 /** Images on the CPU: made in code (each generator), a pixel read and set, their bytes, a
@@ -1314,70 +1381,70 @@ function images() {
     const red = Color.get(ColorStock.RED), blue = Color.get(ColorStock.BLUE), green = Color.get(ColorStock.GREEN);
     const black = Color.get(ColorStock.BLACK), white = Color.get(ColorStock.WHITE);
     checks = Image.createChecked(8, 4, 2, 2, red, blue);
-    expect(checks !== 0 && Resource.getStatus(checks) === ResourceStatus.READY && Handle.getKindName(checks) === "gfx.image",
+    expect(checks !== null && Resource.getStatus(checks) === ResourceStatus.READY && checks.getKindName() === "gfx.image",
         "an image made in code: READY at once");
-    expect(Image.getWidth(checks) === 8 && Image.getHeight(checks) === 4 && Image.getDataSize(checks) === 128
-        && Image.getData(checks).length === 128, "its size, and its bytes");
-    expect(Image.getPixel(checks, 0, 0) === red && Image.getPixel(checks, 2, 0) === blue && Image.getPixel(checks, 2, 2) === red, "checks");
-    expect(Image.setPixel(checks, 1, 1, green) && Image.getPixel(checks, 1, 1) === green && !Image.setPixel(checks, 8, 0, green)
-        && Image.getPixel(checks, -1, 0) === 0, "a pixel set and read; outside it refused");
+    expect(checks.getWidth() === 8 && checks.getHeight() === 4 && checks.getDataSize() === 128
+        && checks.getData().length === 128, "its size, and its bytes");
+    expect(checks.getPixel(0, 0) === red && checks.getPixel(2, 0) === blue && checks.getPixel(2, 2) === red, "checks");
+    expect(checks.setPixel(1, 1, green) && checks.getPixel(1, 1) === green && !checks.setPixel(8, 0, green)
+        && checks.getPixel(-1, 0) === 0, "a pixel set and read; outside it refused");
     const ramp = Image.createGradientLinear(4, 2, 0, black, white);
-    expect(Image.getPixel(ramp, 0, 1) === black && Image.getPixel(ramp, 3, 0) === white, "a linear gradient's ends");
+    expect(ramp.getPixel(0, 1) === black && ramp.getPixel(3, 0) === white, "a linear gradient's ends");
     const radial = Image.createGradientRadial(5, 5, 0, white, black), square = Image.createGradientSquare(5, 5, 0, white, black);
-    expect(Image.getPixel(radial, 2, 2) === white && Image.getPixel(radial, 0, 0) === black && Image.getPixel(square, 2, 2) === white
-        && Image.getPixel(square, 4, 2) === black, "radial and square gradients: the middle inner, the edges outer");
+    expect(radial.getPixel(2, 2) === white && radial.getPixel(0, 0) === black && square.getPixel(2, 2) === white
+        && square.getPixel(4, 2) === black, "radial and square gradients: the middle inner, the edges outer");
     const flat = Image.createColor(2, 2, green);
-    expect(Image.getPixel(flat, 1, 1) === green, "a color");
+    expect(flat.getPixel(1, 1) === green, "a color");
     const noise = Image.createWhiteNoise(16, 16, 0.5, 7), perlin = Image.createPerlinNoise(16, 16, 0, 0, 2, 7);
     const cells = Image.createCellular(16, 16, 4, 7);
-    expect(sameBytes(Image.getData(noise), Image.getData(Image.createWhiteNoise(16, 16, 0.5, 7)))
-        && sameBytes(Image.getData(perlin), Image.getData(Image.createPerlinNoise(16, 16, 0, 0, 2, 7)))
-        && sameBytes(Image.getData(cells), Image.getData(Image.createCellular(16, 16, 4, 7))),
+    expect(sameBytes(noise.getData(), Image.createWhiteNoise(16, 16, 0.5, 7).getData())
+        && sameBytes(perlin.getData(), Image.createPerlinNoise(16, 16, 0, 0, 2, 7).getData())
+        && sameBytes(cells.getData(), Image.createCellular(16, 16, 4, 7).getData()),
         "noise: the same for a seed");
     checksTexture = Texture.createFromImage(checks);
-    expect(checksTexture !== 0 && Texture.getWidth(checksTexture) === 8 && !Texture.writeImage(checksTexture, checks),
+    expect(checksTexture !== null && checksTexture.getWidth() === 8 && !checksTexture.writeImage(checks),
         "a texture from an image; written once in its frame");
-    const saved = Image.save(checks, "feature-image.png");
-    expect(saved !== 0, "an image saved as a PNG");
-    FsTask.destroy(saved);
-    FsTask.destroy(Fs.remove("feature-image.png"));
+    const saved = checks.save("feature-image.png");
+    expect(saved !== null, "an image saved as a PNG");
+    saved.destroy();
+    Fs.remove("feature-image.png").destroy();
     picture = Image.create("textures/tiles.png");
-    expect(Resource.getStatus(picture) === ResourceStatus.PENDING && Image.getWidth(picture) === 0, "an image from a file, PENDING");
+    expect(Resource.getStatus(picture) === ResourceStatus.PENDING && picture.getWidth() === 0, "an image from a file, PENDING");
     for (const image of [ramp, radial, square, flat, noise, perlin, cells])
         Resource.release(image);
 }
 
 /** The read, the frame after: DONE with the target's pixels, or FAILED with no GPU (headless). */
 function targetReadBack() {
-    const status = TextureRead.getStatus(targetRead);
+    const status = targetRead.getStatus();
     const done = status === TextureReadStatus.DONE;
-    const data = TextureRead.getData(targetRead);
-    const width = TextureRead.getWidth(targetRead), height = TextureRead.getHeight(targetRead), size = TextureRead.getDataSize(targetRead);
+    const data = targetRead.getData();
+    const width = targetRead.getWidth(), height = targetRead.getHeight(), size = targetRead.getDataSize();
     expect(done || status === TextureReadStatus.FAILED, "read in the next frame");
     expect(done ? width === 64 && height === 48 && size === 64 * 48 * 4 && data.length === size
         : width === 0 && height === 0 && size === 0, "DONE: its pixels, 4 bytes each; FAILED: none");
-    expect(TextureRead.destroy(targetRead) && !TextureRead.isAlive(targetRead), "the read destroyed");
+    expect(targetRead.destroy() && !targetRead.isAlive(), "the read destroyed");
     { // a file's texture read: DONE where there is a GPU and it was READY in time, and made an image
-        const tilesDone = TextureRead.getStatus(tilesRead) === TextureReadStatus.DONE;
-        expect(tilesDone || TextureRead.getStatus(tilesRead) === TextureReadStatus.FAILED, "a file's texture read");
+        const tilesDone = tilesRead.getStatus() === TextureReadStatus.DONE;
+        expect(tilesDone || tilesRead.getStatus() === TextureReadStatus.FAILED, "a file's texture read");
         const copy = Image.createFromRead(tilesRead);
-        expect(tilesDone ? Image.getWidth(copy) === TextureRead.getWidth(tilesRead) && Image.getDataSize(copy) === TextureRead.getDataSize(tilesRead)
-            : copy === 0, "an image of the read: its pixels; none of a FAILED read");
+        expect(tilesDone ? copy.getWidth() === tilesRead.getWidth() && copy.getDataSize() === tilesRead.getDataSize()
+            : copy === null, "an image of the read: its pixels; none of a FAILED read");
         if (tilesDone)
             Resource.release(copy);
-        TextureRead.destroy(tilesRead);
+        tilesRead.destroy();
     }
-    expect(Texture.writeImage(checksTexture, checks) && !Texture.writeImage(checksTexture, checks),
+    expect(checksTexture.writeImage(checks) && !checksTexture.writeImage(checks),
         "a texture written with an image the frames after it was made; once a frame");
-    const screenDone = TextureRead.getStatus(screenRead) === TextureReadStatus.DONE;
-    expect(screenDone || TextureRead.getStatus(screenRead) === TextureReadStatus.FAILED, "the screen read as its frame ended");
-    const shot = TextureRead.save(screenRead, "feature-shot.png");
-    expect(screenDone ? shot !== 0 : shot === 0, "a screenshot saved; none from a FAILED read");
+    const screenDone = screenRead.getStatus() === TextureReadStatus.DONE;
+    expect(screenDone || screenRead.getStatus() === TextureReadStatus.FAILED, "the screen read as its frame ended");
+    const shot = screenRead.save("feature-shot.png");
+    expect(screenDone ? shot !== null : shot === null, "a screenshot saved; none from a FAILED read");
     if (screenDone) {
-        FsTask.destroy(shot);
-        FsTask.destroy(Fs.remove("feature-shot.png"));
+        shot.destroy();
+        Fs.remove("feature-shot.png").destroy();
     }
-    TextureRead.destroy(screenRead);
+    screenRead.destroy();
 }
 
 // ---- the frames ----------------------------------------------------------------------
@@ -1388,30 +1455,30 @@ function picking() {
     const cube = Mesh.createCube(1, 1, 1);
     const box = Model.create(cube);
     Resource.release(cube); // the model retains its own
-    Actor.setParent(box, layer3d);
-    Actor.setPosition(box, 100, 0, 0);
-    expect(Layer3d.pickRay(layer3d, 100, 0, 10, 0, 0, -1, hit) === box && near(hit[2], 1) && near(hit[6], 0.5)
+    box.setParent(layer3d);
+    box.setPosition(100, 0, 0);
+    expect(layer3d.pickRay(100, 0, 10, 0, 0, -1, hit) === box && near(hit[2], 1) && near(hit[6], 0.5)
         && near(hit[7], 9.5), "a ray picks the nearest model: its normal, point, and distance");
-    expect(Model.pickRay(box, 100, 0, 10, 0, 0, -1, hit) && near(hit[6], 0.5), "a model tested alone");
-    expect(Layer3d.pickRay(layer3d, 100, 10, 10, 0, 0, -1, hit) === 0 && hit[7] === 0, "a ray past it: nothing");
-    Layer3d.pick(layer3d, 320, 180, hit); // the screen's middle: whatever the layer has there
-    Actor.destroy(box, ActorDestroy.DESTROY_CHILDREN);
+    expect(box.pickRay(100, 0, 10, 0, 0, -1, hit) && near(hit[6], 0.5), "a model tested alone");
+    expect(layer3d.pickRay(100, 10, 10, 0, 0, -1, hit) === null && hit[7] === 0, "a ray past it: nothing");
+    layer3d.pick(320, 180, hit); // the screen's middle: whatever the layer has there
+    box.destroy(ActorDestroy.DESTROY_CHILDREN);
 
     const mark = Shape2d.create();
-    Shape2d.setRectangle(mark, 20, 20);
-    Actor.setPosition(mark, 600, 300, 0);
-    Actor.setParent(mark, hud);
-    expect(Layer2d.pick(hud, 605, 307, hit) === mark && near(hit[2], 5) && near(hit[3], 7), "a 2D pick, its own point");
-    expect(Layer2d.pick(hud, 500, 300, hit) === 0, "a 2D miss");
+    mark.setRectangle(20, 20);
+    mark.setPosition(600, 300, 0);
+    mark.setParent(hud);
+    expect(hud.pick(605, 307, hit) === mark && near(hit[2], 5) && near(hit[3], 7), "a 2D pick, its own point");
+    expect(hud.pick(500, 300, hit) === null, "a 2D miss");
     const pointer = hud;
-    expect(Pointer.setInteractive(pointer, true) && Pointer.isInteractive(pointer), "the HUD under the pointer");
+    expect(pointer.pointer.setInteractive(true) && pointer.pointer.isInteractive(), "the HUD under the pointer");
     Pointer.getHovered();
     Pointer.getHeld();
     const over = mark;
-    expect(Pointer.getHoverState(over) !== InputState.PRESSED || Pointer.getHovered() === mark, "its hover state");
-    expect(Pointer.getPressState(over) === InputState.UP && !Pointer.isClicked(over), "no press, no click without input");
-    expect(Pointer.setInteractive(pointer, false) && !Pointer.isInteractive(pointer), "and taken off");
-    Actor.destroy(mark, ActorDestroy.DESTROY_CHILDREN);
+    expect(over.pointer.getHoverState() !== InputState.PRESSED || Pointer.getHovered() === mark, "its hover state");
+    expect(over.pointer.getPressState() === InputState.UP && !over.pointer.isClicked(), "no press, no click without input");
+    expect(pointer.pointer.setInteractive(false) && !pointer.pointer.isInteractive(), "and taken off");
+    mark.destroy(ActorDestroy.DESTROY_CHILDREN);
 }
 
 function tick() {}
@@ -1419,9 +1486,9 @@ function tick() {}
 function frame() {
     frames++;
     Physics3d.drawBodies(Color.get(ColorStock.YELLOW)); // outside a 3D drawing: nothing, but reached
-    Layer2d.draw(world);
+    world.draw();
     Physics2d.drawBodies(world, Color.get(ColorStock.YELLOW));
-    Layer2d.draw(hud);
+    hud.draw();
     Draw.rectangle(4, 4, 20, 10, Color.get(ColorStock.RED));
     Draw.rectangleLines(4, 20, 20, 10, 1, Color.get(ColorStock.GREEN));
     Draw.rectangleRounded(30, 4, 30, 16, 6, 0, Color.get(ColorStock.RED));
@@ -1472,7 +1539,7 @@ function frame() {
         App.isAutopilotEnabled();
         expect(!Debug.isFpsVisible(), "the frame-rate overlay off by default");
         expect(Debug.setFpsStyle(0, 8, 8, 14, Color.get(ColorStock.LIME)) && Debug.getFpsPosition().x === 8
-            && Debug.getFpsSize() === 14 && Debug.getFpsFont() === 0 && Debug.getFpsColor() === Color.get(ColorStock.LIME),
+            && Debug.getFpsSize() === 14 && Debug.getFpsFont() === null && Debug.getFpsColor() === Color.get(ColorStock.LIME),
             "its style");
         Debug.setFpsVisible(true);
         expect(Debug.isFpsVisible(), "and shown");
@@ -1491,34 +1558,34 @@ function frame() {
             && Debug.getRecordedFrameTimes([0, 0], false) === 0, "a recording stopped before its first frame ended");
     }
     waitOnTasks();
-    if (!spawned && Resource.getStatus(sceneFile) === ResourceStatus.READY && Scene.getLayerCount(pauseScene) > 0) {
+    if (!spawned && Resource.getStatus(sceneFile) === ResourceStatus.READY && pauseScene.scene.getLayerCount() > 0) {
         spawned = true;
-        expect(Scene.getLayerCount(pauseScene) === 1 && !Scene.isOpaque(pauseScene)
-            && Layer2d.findActor(Scene.getLayer(pauseScene, 0), "title") !== 0, "built as its file describes: its layer and settings");
-        expect(SceneFile.getActorCount(sceneFile) === 4 && SceneFile.getPrefabCount(sceneFile) === 2 && SceneFile.getPrefabName(sceneFile, 0) === "rock"
-            && SceneFile.hasPrefab(sceneFile, "spark"), "the scene file");
-        expect(SceneFile.spawn(sceneFile, world) === 4, "the scene file's actors created");
-        const spark = SceneFile.findPrefab(sceneFile, "spark");
-        expect(spark !== 0 && Prefab.isAlive(spark) && Prefab.spawn(spark, world) !== 0, "a prefab found once, spawned");
-        const placed = Prefab.spawnAt(spark, world, 10, 20, 0, 0.5);
-        expect(placed !== 0 && near(Actor.getPosition(placed).x, 10) && near(Actor.getRotation(placed).z, 0.5),
+        expect(pauseScene.scene.getLayerCount() === 1 && !pauseScene.scene.isOpaque()
+            && pauseScene.scene.getLayer(0).findActor("title") !== null, "built as its file describes: its layer and settings");
+        expect(sceneFile.getActorCount() === 4 && sceneFile.getPrefabCount() === 2 && sceneFile.getPrefabName(0) === "rock"
+            && sceneFile.hasPrefab("spark"), "the scene file");
+        expect(sceneFile.spawn(world) === 4, "the scene file's actors created");
+        const spark = sceneFile.findPrefab("spark");
+        expect(spark !== null && spark.isAlive() && spark.spawn(world) !== null, "a prefab found once, spawned");
+        const placed = spark.spawnAt(world, 10, 20, 0, 0.5);
+        expect(placed !== null && near(placed.getPosition().x, 10) && near(placed.getRotation().z, 0.5),
             "a prefab spawned at a place, turned");
         // the typed layer's SceneFile.spawnPrefab: the prefab found, then spawned or spawned at a place
-        expect(Prefab.spawn(SceneFile.findPrefab(sceneFile, "spark"), world) !== 0
-            && near(Actor.getPosition(Prefab.spawnAt(SceneFile.findPrefab(sceneFile, "spark"), world, 5, 6, 0, 0)).y, 6),
+        expect(sceneFile.findPrefab("spark").spawn(world) !== null
+            && near(sceneFile.findPrefab("spark").spawnAt(world, 5, 6, 0, 0).getPosition().y, 6),
             "spawned by name, at its own transform or placed");
-        expect(Actor.isAlive(placed) && !Actor.isAlive(0) && Handle.isAlive(placed), "alive");
+        expect(placed.isAlive() && Actor.from(0) === null, "alive; none is null");
         Behavior.tag("Spark");
         expect(World.dump().indexOf("wgf-scene 2") === 0, "the world dumped");
     }
     if (frames >= 30 && spawned && step > 3 && menuDone && !reported
-        && Resource.getStatus(Model.getMesh(robot)) !== ResourceStatus.PENDING
+        && Resource.getStatus(robot.getMesh()) !== ResourceStatus.PENDING
         && Resource.getStatus(gems) !== ResourceStatus.PENDING && Resource.getStatus(island) !== ResourceStatus.PENDING
         && Resource.getStatus(pixelFont) !== ResourceStatus.PENDING && Resource.getStatus(picture) !== ResourceStatus.PENDING) {
-        expect(Resource.getStatus(picture) === ResourceStatus.READY && Image.getWidth(picture) === Texture.getWidth(tiles)
-            && Image.getDataSize(picture) === Image.getWidth(picture) * Image.getHeight(picture) * 4,
+        expect(Resource.getStatus(picture) === ResourceStatus.READY && picture.getWidth() === tiles.getWidth()
+            && picture.getDataSize() === picture.getWidth() * picture.getHeight() * 4,
             "an image from a file READY, at its size");
-        expect(Font.getSize(pixelFont) === 10 && Font.measure(pixelFont, "AV", 10).x === 11,
+        expect(pixelFont.getSize() === 10 && pixelFont.measure("AV", 10).x === 11,
             "a bitmap font READY: its own size, A and V kerned a pixel closer");
         finish();
     }
@@ -1572,10 +1639,10 @@ function ui() {
         expect(near(Ui.slider("slider", 3, 0, 10), 3), "a slider, untouched");
         expect(Ui.isEnabled() && Ui.setEnabled(false) && !Ui.isEnabled(), "disabled from here");
         expect(!Ui.iconButton("icon", tiles, "Icon"), "a disabled icon button");
-        if (uiIcon === 0)
-            uiIcon = Texture.createView(tiles, 16, 0, 16, 16);
-        const region = Texture.getRegion(uiIcon);
-        expect(Texture.getSource(uiIcon) === tiles && Texture.getWidth(uiIcon) === 16 && region.x === 16 && region.z === 16
+        if (uiIcon === null)
+            uiIcon = tiles.createView(16, 0, 16, 16);
+        const region = uiIcon.getRegion();
+        expect(uiIcon.getSource() === tiles && uiIcon.getWidth() === 16 && region.x === 16 && region.z === 16
             && !Ui.iconButton("view icon", uiIcon, "Icon"), "a disabled icon button, its icon a view of a texture");
         expect(!Ui.imageButton("picture", tiles, 0, picture), "a disabled image button, its mask an image");
         Ui.setEnabled(true);
@@ -1589,20 +1656,20 @@ function ui() {
         expect(Ui.beginScroll("scroll", 120, 40) && Ui.label("A\nB\nC\nD", 0) && Ui.endScroll(), "a scroll area");
         expect(Ui.list("list", "One\nTwo\nThree", 1, 2) === 1 && !Ui.isActivated(), "a list, untouched, its item not activated");
         expect(Ui.dropdown("dropdown", "Low\nHigh", 1) === 1 && Ui.tooltip("Its quality"), "a dropdown, untouched, and a tooltip");
-        if (fieldText === 0)
+        if (fieldText === null)
             fieldText = TextBuffer.createText("typed");
-        if (secretText === 0)
+        if (secretText === null)
             secretText = TextBuffer.createText("");
-        expect(!Ui.textField("field", fieldText, "Name", 8) && TextBuffer.getText(fieldText) === "typed",
+        expect(!Ui.textField("field", fieldText, "Name", 8) && fieldText.getText() === "typed",
             "a text field, untouched, its buffer's text");
         expect(Ui.setInvalid(true) && Ui.isInvalid() && !Ui.passwordField("secret", secretText, null, 0) && Ui.setInvalid(false)
-            && TextBuffer.getText(secretText) === "", "an invalid password field, empty");
+            && secretText.getText() === "", "an invalid password field, empty");
         expect(Ui.textView("log", fieldText, 200, 60, true), "a text view");
         Ui.endPanel();
         expect(Ui.beginModal("modal") && Ui.label("Sure?", 0) && !Ui.isModalCancelled() && Ui.endModal(), "a modal");
         expect(Ui.end(), "a UI");
     }
-    if (uiTarget === 0)
+    if (uiTarget === null)
         uiTarget = Texture.createTarget(96, 64);
     expect(!Ui.setPointer(NaN, 0) && Ui.setPointer(10, 10) && Ui.beginTarget(uiTarget), "a target's own UI, passed a pointer");
     Ui.beginBox("placed", UiDirection.COLUMN);
@@ -1623,26 +1690,26 @@ function documentSection() {
     if (menuDone || Resource.getStatus(menu) !== ResourceStatus.READY)
         return;
     menuDone = true;
-    const play = Document.find(menu, "play"), name = Document.find(menu, "name"), volume = Document.find(menu, "volume");
-    const sound = Document.find(menu, "sound");
-    const status = Document.find(menu, "status");
-    expect(play !== 0 && Element.getDocument(play) === menu && Element.getId(play) === "play" && Document.find(menu, "nothing") === 0,
+    const play = menu.find("play"), name = menu.find("name"), volume = menu.find("volume");
+    const sound = menu.find("sound");
+    const status = menu.find("status");
+    expect(play !== null && play.getDocument() === menu && play.getId() === "play" && menu.find("nothing") === null,
         "a document's elements, found by id");
-    expect(Element.setText(status, "<feature>") && Element.getText(status) === "<feature>" && Element.setRml(status, "<b>bold</b>")
-        && Element.getRml(status).indexOf("<b>") >= 0, "an element's text and RML");
-    expect(Element.setAttribute(status, "data-x", "1") && Element.getAttribute(status, "data-x") === "1"
-        && Element.hasAttribute(status, "data-x") && Element.removeAttribute(status, "data-x"), "an attribute");
-    expect(Element.setClass(status, "hot", true) && Element.hasClass(status, "hot"), "a class");
-    expect(Element.setProperty(status, "color", "#ff0000") && Element.getProperty(status, "color") !== "", "a property");
-    expect(Element.setValue(name, "Feature") && Element.getValue(name) === "Feature", "a text field's value");
-    expect(Element.setNumber(volume, 3) && Element.getNumber(volume) === 3, "a slider's number");
-    expect(Element.setChecked(sound, false) && !Element.isChecked(sound), "a check box");
-    expect(Element.isEnabled(name) && Element.setEnabled(name, false) && !Element.isEnabled(name) && Element.setEnabled(name, true),
+    expect(status.setText("<feature>") && status.getText() === "<feature>" && status.setRml("<b>bold</b>")
+        && status.getRml().indexOf("<b>") >= 0, "an element's text and RML");
+    expect(status.setAttribute("data-x", "1") && status.getAttribute("data-x") === "1"
+        && status.hasAttribute("data-x") && status.removeAttribute("data-x"), "an attribute");
+    expect(status.setClass("hot", true) && status.hasClass("hot"), "a class");
+    expect(status.setProperty("color", "#ff0000") && status.getProperty("color") !== "", "a property");
+    expect(name.setValue("Feature") && name.getValue() === "Feature", "a text field's value");
+    expect(volume.setNumber(3) && volume.getNumber() === 3, "a slider's number");
+    expect(sound.setChecked(false) && !sound.isChecked(), "a check box");
+    expect(name.isEnabled() && name.setEnabled(false) && !name.isEnabled() && name.setEnabled(true),
         "a form control disabled");
-    expect(Document.setFocus(menu, play) && Document.getFocus(menu) === play, "the focus");
+    expect(menu.setFocus(play) && menu.getFocus() === play, "the focus");
     const events = zeros(16);
-    Document.getEventCount(menu);
-    expect(Document.popEvents(menu, events) % 2 === 0, "events, two ints each");
+    menu.getEventCount();
+    expect(menu.popEvents(events) % 2 === 0, "events, two ints each");
 }
 
 // Input recorded and played back: two frames recorded, then a replay holding space for three.
@@ -1744,23 +1811,23 @@ function waitOnTasks() {
     if (step > 3)
         return;
     for (const task of tasks)
-        if (FsTask.getStatus(task) === FsTaskStatus.PENDING)
+        if (task.getStatus() === FsTaskStatus.PENDING)
             return;
     for (const task of tasks) {
-        const status = FsTask.getStatus(task);
+        const status = task.getStatus();
         switch (step) {
             case 0: // mkdir, write
-                expect(status === FsTaskStatus.DONE, `created and written: ${FsTask.getPath(task)}`);
+                expect(status === FsTaskStatus.DONE, `created and written: ${task.getPath()}`);
                 break;
             case 1: // read, exists
-                expect(status === FsTaskStatus.DONE, `read and found: ${FsTask.getPath(task)}`);
-                if (FsTask.getDataSize(task) > 0)
-                    expect(FsTask.getText(task) === "feature" && FsTask.getData(task).length === 7, "read back");
+                expect(status === FsTaskStatus.DONE, `read and found: ${task.getPath()}`);
+                if (task.getDataSize() > 0)
+                    expect(task.getText() === "feature" && task.getData().length === 7, "read back");
                 break;
             default: // remove, then rmdir
-                expect(status === FsTaskStatus.DONE, `removed: ${FsTask.getPath(task)}`);
+                expect(status === FsTaskStatus.DONE, `removed: ${task.getPath()}`);
         }
-        FsTask.destroy(task);
+        task.destroy();
     }
     switch (step++) {
         case 0: tasks = [Fs.read("feature/a.txt"), Fs.exists("feature/a.txt")]; break;
@@ -1772,71 +1839,71 @@ function waitOnTasks() {
 
 /** A skinned glTF file's animations, played on its root, once it has loaded. */
 function skinning() {
-    expect(Resource.getStatus(Model.getMesh(robot)) === ResourceStatus.READY && Model.getAnimationCount(robot) === 14,
+    expect(Resource.getStatus(robot.getMesh()) === ResourceStatus.READY && robot.getAnimationCount() === 14,
         "a skinned file loaded: its 14 animations");
-    const dance = Model.findAnimation(robot, "Robot_Dance"), wave = Model.findAnimation(robot, "Robot_Wave");
-    expect(dance >= 0 && Model.getAnimationName(robot, dance) === "Robot_Dance" && Model.findAnimation(robot, "nope") === -1,
+    const dance = robot.findAnimation("Robot_Dance"), wave = robot.findAnimation("Robot_Wave");
+    expect(dance >= 0 && robot.getAnimationName(dance) === "Robot_Dance" && robot.findAnimation("nope") === -1,
         "animations found by name");
-    expect(near(Model.getAnimationDuration(robot, dance), 3.3333333), "an animation's length");
-    expect(Model.playAnimation(robot, dance, 0) && Model.getAnimation(robot) === dance && Model.getAnimationWeight(robot) === 1,
+    expect(near(robot.getAnimationDuration(dance), 3.3333333), "an animation's length");
+    expect(robot.playAnimation(dance, 0) && robot.getAnimation() === dance && robot.getAnimationWeight() === 1,
         "played, cut to");
-    expect(Model.setAnimationTime(robot, 1.5) && near(Model.getAnimationTime(robot), 1.5), "its time set");
-    expect(Model.setAnimationSpeed(robot, 0.5) && Model.getAnimationSpeed(robot) === 0.5, "its speed");
-    expect(Model.setAnimationLoop(robot, false) && !Model.isAnimationLoop(robot) && Model.setAnimationLoop(robot, true), "looping");
-    expect(Model.playAnimation(robot, wave, 0.25) && Model.getAnimationWeight(robot) === 0, "crossfaded into another");
-    expect(Model.playLayerAnimation(robot, 0, dance, "Torso", 0, true) && Model.getLayerAnimation(robot, 0) === dance
-        && Model.getLayerState(robot, 0) === PlayState.PLAYING && Model.getLayerWeight(robot, 0) === 1
-        && Model.stopLayerAnimation(robot, 0, 0), "a layer from the torso up, and stopped");
+    expect(robot.setAnimationTime(1.5) && near(robot.getAnimationTime(), 1.5), "its time set");
+    expect(robot.setAnimationSpeed(0.5) && robot.getAnimationSpeed() === 0.5, "its speed");
+    expect(robot.setAnimationLoop(false) && !robot.isAnimationLoop() && robot.setAnimationLoop(true), "looping");
+    expect(robot.playAnimation(wave, 0.25) && robot.getAnimationWeight() === 0, "crossfaded into another");
+    expect(robot.playLayerAnimation(0, dance, "Torso", 0, true) && robot.getLayerAnimation(0) === dance
+        && robot.getLayerState(0) === PlayState.PLAYING && robot.getLayerWeight(0) === 1
+        && robot.stopLayerAnimation(0, 0), "a layer from the torso up, and stopped");
     {
-        const twin = Model.create(Model.getMesh(robot));
-        expect(Model.syncAnimation(twin, robot) && Model.getAnimation(twin) === Model.getAnimation(robot), "a model synced to another");
-        expect(Model.findNode(robot, "Hand.R") !== 0 && Model.findNode(robot, "nope") === 0, "a socket found by name");
-        Actor.destroy(twin, ActorDestroy.DESTROY_CHILDREN);
+        const twin = Model.create(robot.getMesh());
+        expect(twin.syncAnimation(robot) && twin.getAnimation() === robot.getAnimation(), "a model synced to another");
+        expect(robot.findNode("Hand.R") !== null && robot.findNode("nope") === null, "a socket found by name");
+        twin.destroy(ActorDestroy.DESTROY_CHILDREN);
     }
-    expect(Model.pauseAnimation(robot) && Model.getAnimationState(robot) === PlayState.PAUSED && Model.resumeAnimation(robot)
-        && Model.stopAnimation(robot) && Model.getAnimationState(robot) === PlayState.STOPPED, "paused, resumed, stopped");
-    expect(Model.setAnimations(robot, Model.getMesh(robot)) && Model.getAnimations(robot) === Model.getMesh(robot)
-        && Model.getAnimationCount(robot) === 14 && Model.setAnimations(robot, 0), "clips from a file by its nodes' names, and its own again");
+    expect(robot.pauseAnimation() && robot.getAnimationState() === PlayState.PAUSED && robot.resumeAnimation()
+        && robot.stopAnimation() && robot.getAnimationState() === PlayState.STOPPED, "paused, resumed, stopped");
+    expect(robot.setAnimations(robot.getMesh()) && robot.getAnimations() === robot.getMesh()
+        && robot.getAnimationCount() === 14 && robot.setAnimations(0), "clips from a file by its nodes' names, and its own again");
 }
 
 function finish() {
     reported = true;
     expect(rocksMade === 3, `the scene file's rocks assigned their behaviors (${rocksMade})`);
     expect(titleEntered === 1 && titleExited === 1, `a screen's behavior notified it came and went (${titleEntered}, ${titleExited})`);
-    expect(tiles !== 0 && Texture.getWidth(tiles) > 0 && Texture.getHeight(tiles) > 0, "a texture loaded");
+    expect(tiles !== null && tiles.getWidth() > 0 && tiles.getHeight() > 0, "a texture loaded");
     expect(Resource.getPath(tiles) === "textures/tiles.png" && Resource.getStatus(tiles) === ResourceStatus.READY, "a resource");
-    expect(Handle.getKindName(tiles) === "gfx.texture", "its kind");
-    expect(Resource.getStatus(Model.getMesh(car)) === ResourceStatus.READY && Actor.find(car, "toy_car/body/wheel_fl") !== 0,
+    expect(tiles.getKindName() === "gfx.texture", "its kind");
+    expect(Resource.getStatus(car.getMesh()) === ResourceStatus.READY && car.find("toy_car/body/wheel_fl") !== null,
         "a glTF file loaded, its nodes under its model");
     skinning();
     tilemap();
     { // the atlas, loaded
-        expect(Resource.getStatus(gems) === ResourceStatus.READY && Sheet.getFrameCount(gems) === 4
-            && Sheet.getFrameName(gems, 0) === "gem_1.png" && Sheet.findFrame(gems, "gem_3.png") === 2,
+        expect(Resource.getStatus(gems) === ResourceStatus.READY && gems.getFrameCount() === 4
+            && gems.getFrameName(0) === "gem_1.png" && gems.findFrame("gem_3.png") === 2,
             "an atlas read: its frames by name");
-        expect(Sheet.getClipCount(gems) === 1 && Sheet.getClipName(gems, 0) === "gem" && Sheet.findClip(gems, "gem") === 0,
+        expect(gems.getClipCount() === 1 && gems.getClipName(0) === "gem" && gems.findClip("gem") === 0,
             "its numbered run, a clip");
-        expect(Sheet.setClipEvent(gems, "gem", 0, 5) && Sheet.getClipEvent(gems, "gem", 0) === 5, "an event on its first frame");
+        expect(gems.setClipEvent("gem", 0, 5) && gems.getClipEvent("gem", 0) === 5, "an event on its first frame");
         const gem = Sprite.create(0);
         const taken = [0, 0];
-        expect(Sprite.setSheet(gem, gems) && Sprite.playClip(gem, "gem", true) && Sprite.popClipEvents(gem, taken) === 1 && taken[0] === 5,
+        expect(gem.setSheet(gems) && gem.playClip("gem", true) && gem.popClipEvents(taken) === 1 && taken[0] === 5,
             "played: its first frame's event");
-        expect(Sprite.setClipFacing(gem, "left") && Sprite.getClipFacing(gem) === "left" && Sprite.getClip(gem) === "gem",
+        expect(gem.setClipFacing("left") && gem.getClipFacing() === "left" && gem.getClip() === "gem",
             "a facing it doesn't have a clip for");
-        Actor.destroy(gem, ActorDestroy.DESTROY_CHILDREN);
+        gem.destroy(ActorDestroy.DESTROY_CHILDREN);
         Resource.release(gems);
     }
-    expect(Sound.getDuration(music) >= 0 && Sound.getDuration(click) > 0, "the sounds' lengths");
-    AssetTask.getStatus(ensure);
-    AssetTask.getPath(ensure);
-    AssetTask.getProgress(ensure);
-    AssetTask.destroy(ensure);
-    AssetTask.destroy(group);
-    AssetTask.getStatus(ping);
-    AssetTask.getMilliseconds(ping);
-    AssetTask.destroy(ping);
-    Voice.stop(voice);
-    Voice.destroy(voice);
+    expect(music.getDuration() >= 0 && click.getDuration() > 0, "the sounds' lengths");
+    ensure.getStatus();
+    ensure.getPath();
+    ensure.getProgress();
+    ensure.destroy();
+    group.destroy();
+    ping.getStatus();
+    ping.getMilliseconds();
+    ping.destroy();
+    voice.stop();
+    voice.destroy();
     World.clear();
     expect(Actor.getCount() === 0, "the world cleared");
     expect(Resource.release(sceneFile) && Resource.release(music), "resources released");
@@ -1853,70 +1920,70 @@ function finish() {
 }
 
 function tilemap() {
-    expect(Resource.getStatus(island) === ResourceStatus.READY && Tilemap.getColumns(island) === 24 && Tilemap.getRows(island) === 16
-        && Tilemap.getTileWidth(island) === 16 && Tilemap.getTileHeight(island) === 16
-        && Tilemap.getBackgroundColor(island) === 0x18202cff, "a Tiled map read: its size, tile size, background");
-    expect(Tilemap.getLayerCount(island) === 5 && Tilemap.getLayerName(island, 0) === "ground" && Tilemap.findLayer(island, "props") === 2
-        && Tilemap.getLayerKind(island, 3) === TilemapLayerKind.OBJECTS && Tilemap.getLayerKind(island, 4) === TilemapLayerKind.IMAGE
-        && Tilemap.getLayerTexture(island, 4) !== 0 && Tilemap.getLayerTexture(island, 0) === 0, "its layers, an image layer's image");
-    expect(Tilemap.getTilesetCount(island) === 3 && Tilemap.getTilesetName(island, 0) === "tiles"
-        && Tilemap.getTilesetFirstGid(island, 1) === 9 && Tilemap.getTilesetTileCount(island, 0) === 8
-        && Tilemap.getTilesetTexture(island, 1) !== 0, "its tilesets");
-    expect(Tilemap.getOrientation(island) === TilemapOrientation.ORTHOGONAL && !Tilemap.isInfinite(island)
-        && Tilemap.getOriginColumn(island) === 0 && Tilemap.getOriginRow(island) === 0 && Tilemap.getPixelWidth(island) === 384
-        && Tilemap.getPixelHeight(island) === 256 && Tilemap.getCellMiddle(island, 1, 1).x === 24
-        && Tilemap.getColumnAt(island, 40, 40) === 2 && Tilemap.getRowAt(island, 40, 40) === 2,
+    expect(Resource.getStatus(island) === ResourceStatus.READY && island.getColumns() === 24 && island.getRows() === 16
+        && island.getTileWidth() === 16 && island.getTileHeight() === 16
+        && island.getBackgroundColor() === 0x18202cff, "a Tiled map read: its size, tile size, background");
+    expect(island.getLayerCount() === 5 && island.getLayerName(0) === "ground" && island.findLayer("props") === 2
+        && island.getLayerKind(3) === TilemapLayerKind.OBJECTS && island.getLayerKind(4) === TilemapLayerKind.IMAGE
+        && island.getLayerTexture(4) !== null && island.getLayerTexture(0) === null, "its layers, an image layer's image");
+    expect(island.getTilesetCount() === 3 && island.getTilesetName(0) === "tiles"
+        && island.getTilesetFirstGid(1) === 9 && island.getTilesetTileCount(0) === 8
+        && island.getTilesetTexture(1) !== null, "its tilesets");
+    expect(island.getOrientation() === TilemapOrientation.ORTHOGONAL && !island.isInfinite()
+        && island.getOriginColumn() === 0 && island.getOriginRow() === 0 && island.getPixelWidth() === 384
+        && island.getPixelHeight() === 256 && island.getCellMiddle(1, 1).x === 24
+        && island.getColumnAt(40, 40) === 2 && island.getRowAt(40, 40) === 2,
         "its grid: orthogonal, finite, its size in pixels, cells and points");
-    expect(Tilemap.getTerrainsetCount(island) === 1 && Tilemap.getTerrainsetName(island, 0) === "trail"
-        && Tilemap.getTerrainsetKind(island, 0) === TilemapTerrainKind.CORNER && Tilemap.getTerrainsetTileset(island, 0) === 2
-        && Tilemap.findTerrainset(island, "trail") === 0 && Tilemap.getTerrainCount(island, 0) === 1
-        && Tilemap.getTerrainName(island, 0, 1) === "dirt" && Tilemap.findTerrain(island, 0, "dirt") === 1
-        && Tilemap.getTileTerrain(island, 0, 13 + 15, 1) === 1, "its terrain set");
+    expect(island.getTerrainsetCount() === 1 && island.getTerrainsetName(0) === "trail"
+        && island.getTerrainsetKind(0) === TilemapTerrainKind.CORNER && island.getTerrainsetTileset(0) === 2
+        && island.findTerrainset("trail") === 0 && island.getTerrainCount(0) === 1
+        && island.getTerrainName(0, 1) === "dirt" && island.findTerrain(0, "dirt") === 1
+        && island.getTileTerrain(0, 13 + 15, 1) === 1, "its terrain set");
     let hero = 0;
-    while (hero < Tilemap.getObjectCount(island, 3) && Tilemap.getObjectName(island, 3, hero) !== "hero")
+    while (hero < island.getObjectCount(3) && island.getObjectName(3, hero) !== "hero")
         hero++;
-    expect(Tilemap.getObjectClass(island, 3, hero) === "hero" && Tilemap.getObjectShape(island, 3, hero) === TilemapShape.POINT
-        && Tilemap.getObjectId(island, 3, hero) === hero + 1 && near(Tilemap.getObjectPosition(island, 3, hero).x, 72)
-        && Tilemap.getObjectSize(island, 3, hero).x === 0 && Tilemap.getObjectRotation(island, 3, hero) === 0
-        && Tilemap.isObjectVisible(island, 3, hero) && Tilemap.getObjectTile(island, 3, hero) === 0
-        && Tilemap.getObjectPointCount(island, 3, hero) === 0 && Tilemap.getObjectPoints(island, 3, hero, [0, 0]) === 0
-        && near(Tilemap.getObjectMiddle(island, 3, hero).y, 152), "an object: its name, class, shape, place");
-    expect(Tilemap.getObjectTile(island, 3, 20) === 8 && Tilemap.getObjectTileFlips(island, 3, 20) === TilemapFlip.X
-        && near(Tilemap.getObjectMiddle(island, 3, 20).x, 48) && near(Tilemap.getObjectMiddle(island, 3, 20).y, 56),
+    expect(island.getObjectClass(3, hero) === "hero" && island.getObjectShape(3, hero) === TilemapShape.POINT
+        && island.getObjectId(3, hero) === hero + 1 && near(island.getObjectPosition(3, hero).x, 72)
+        && island.getObjectSize(3, hero).x === 0 && island.getObjectRotation(3, hero) === 0
+        && island.isObjectVisible(3, hero) && island.getObjectTile(3, hero) === 0
+        && island.getObjectPointCount(3, hero) === 0 && island.getObjectPoints(3, hero, [0, 0]) === 0
+        && near(island.getObjectMiddle(3, hero).y, 152), "an object: its name, class, shape, place");
+    expect(island.getObjectTile(3, 20) === 8 && island.getObjectTileFlips(3, 20) === TilemapFlip.X
+        && near(island.getObjectMiddle(3, 20).x, 48) && near(island.getObjectMiddle(3, 20).y, 56),
         "a tile object: its tile, flips, and middle");
-    expect(Tilemap.getPropertyCount(island, -1, -1) === 1 && Tilemap.getPropertyName(island, -1, -1, 0) === "title"
-        && Tilemap.getProperty(island, -1, -1, "title") === "Coin island"
-        && Tilemap.getPropertyType(island, 3, hero, "speed") === TilemapPropertyType.FLOAT
-        && near(Tilemap.getPropertyNumber(island, 3, hero, "speed"), 40), "the map's and an object's properties");
-    expect(Tilemap.getTileClass(island, 8) === "rock" && Tilemap.getTilePropertyCount(island, 8) === 1
-        && Tilemap.getTilePropertyName(island, 8, 0) === "solid"
-        && Tilemap.getTilePropertyType(island, 8, "solid") === TilemapPropertyType.BOOL
-        && Tilemap.getTileProperty(island, 8, "solid") === "true" && Tilemap.getTilePropertyNumber(island, 8, "solid") === 1,
+    expect(island.getPropertyCount(-1, -1) === 1 && island.getPropertyName(-1, -1, 0) === "title"
+        && island.getProperty(-1, -1, "title") === "Coin island"
+        && island.getPropertyType(3, hero, "speed") === TilemapPropertyType.FLOAT
+        && near(island.getPropertyNumber(3, hero, "speed"), 40), "the map's and an object's properties");
+    expect(island.getTileClass(8) === "rock" && island.getTilePropertyCount(8) === 1
+        && island.getTilePropertyName(8, 0) === "solid"
+        && island.getTilePropertyType(8, "solid") === TilemapPropertyType.BOOL
+        && island.getTileProperty(8, "solid") === "true" && island.getTilePropertyNumber(8, "solid") === 1,
         "a tile's class and properties");
-    const root = Tilemap.spawn(island, world);
-    const ground = Actor.find(root, "ground");
-    const props = Actor.find(root, "props");
-    const things = Actor.find(root, "things");
-    const trail = Actor.find(root, "trail");
-    expect(root !== 0 && Actor.getChildCount(root) === 5 && TilemapLayer.getMap(ground) === island && TilemapLayer.getLayerIndex(props) === 2
-        && Actor.getKind(ground) === ActorKind.TILEMAP_LAYER, "placed: a layer actor each");
-    expect(TilemapLayer.getObjectActor(things, 20) !== 0 && TilemapLayer.getObjectActor(things, 0) === 0,
+    const root = island.spawn(world);
+    const ground = root.find("ground");
+    const props = root.find("props");
+    const things = root.find("things");
+    const trail = root.find("trail");
+    expect(root !== null && root.getChildCount() === 5 && ground.getMap() === island && props.getLayerIndex() === 2
+        && ground.getKind() === ActorKind.TILEMAP_LAYER, "placed: a layer actor each");
+    expect(things.getObjectActor(20) !== null && things.getObjectActor(0) === null,
         "a tile object drawn as its tile");
-    expect(TilemapLayer.paintTerrain(trail, 5, 5, 0, 1) && TilemapLayer.getCell(trail, 5, 5) === 13 + 15
-        && TilemapLayer.getCell(trail, 4, 4) === 13 + 4 && TilemapLayer.getCellMiddle(trail, 5, 5).x === 88,
+    expect(trail.paintTerrain(5, 5, 0, 1) && trail.getCell(5, 5) === 13 + 15
+        && trail.getCell(4, 4) === 13 + 4 && trail.getCellMiddle(5, 5).x === 88,
         "terrain painted, the cells around fitted");
-    expect(TilemapLayer.getCell(ground, 0, 0) === 1 && TilemapLayer.getCell(props, 21, 9) === 8
-        && TilemapLayer.getCellFlips(props, 21, 9) === TilemapFlip.X && TilemapLayer.setCell(ground, 0, 0, 2, TilemapFlip.NONE)
-        && TilemapLayer.getCell(ground, 0, 0) === 2, "a cell read and set");
+    expect(ground.getCell(0, 0) === 1 && props.getCell(21, 9) === 8
+        && props.getCellFlips(21, 9) === TilemapFlip.X && ground.setCell(0, 0, 2, TilemapFlip.NONE)
+        && ground.getCell(0, 0) === 2, "a cell read and set");
     const cells = zeros(24 * 16);
-    expect(TilemapLayer.getCells(ground, cells) === 24 * 16 && cells[0] === 2 && TilemapLayer.setCells(ground, cells),
+    expect(ground.getCells(cells) === 24 * 16 && cells[0] === 2 && ground.setCells(cells),
         "every cell, in bulk");
-    expect(TilemapLayer.getColumnAt(ground, 40, 0) === 2 && TilemapLayer.getRowAt(ground, 0, 40) === 2, "a cell from a point");
+    expect(ground.getColumnAt(40, 0) === 2 && ground.getRowAt(0, 40) === 2, "a cell from a point");
     const walls = things;
-    expect(Arcade2d.setGridFromLayer(walls, props) && Arcade2d.getGridCell(walls, 21, 9) === 1 && Arcade2d.getGridCell(walls, 4, 9) === 0,
+    expect(walls.arcade2d.setGridFromLayer(props) && walls.arcade2d.getGridCell(21, 9) === 1 && walls.arcade2d.getGridCell(4, 9) === 0,
         "a layer's cells a 2D body's solid grid");
-    expect(SceneFile.spawnObjects(sceneFile, things) === 0, "the field's scene file doesn't have a prefab of the map's classes");
-    Actor.destroy(root, ActorDestroy.DESTROY_CHILDREN);
+    expect(sceneFile.spawnObjects(things) === 0, "the field's scene file doesn't have a prefab of the map's classes");
+    root.destroy(ActorDestroy.DESTROY_CHILDREN);
     Resource.release(island);
 }
 

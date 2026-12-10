@@ -11,8 +11,8 @@
 // countdown, its pixels are read back (Texture.read): racer.mirror_read (2 DONE, 3 FAILED,
 // as headless builds don't have a GPU to read), racer.mirror_seen (the share of its pixels
 // unlike its clear color; -1 where it couldn't be read).
-import { Actor, AlphaMode, Camera3d, Color, Draw, Probe, Render, Sprite, Layer2d, Layer3d, Texture, TextureRead,
-    TextureReadStatus } from "./wgf-typed.js";
+import { AlphaMode, Camera3d, Color, Draw, Probe, Render, Sprite, Layer2d, Texture, TextureReadStatus }
+    from "./wgf-typed.js";
 import { Main, State } from "./main.js";
 
 const WIDTH = 480; // the target's pixels, 4:1
@@ -28,11 +28,11 @@ const CLEAR_R = 150;
 const CLEAR_G = 196;
 const CLEAR_B = 236;
 
-let target = 0;
-let camera = 0;
-let hud = 0;
-let sprite = 0;
-let read = 0;
+let target = null;
+let camera = null;
+let hud = null;
+let sprite = null;
+let read = null;
 let asked = false;
 let drawn = 0;
 
@@ -46,26 +46,26 @@ export const Mirror = {
         target = Texture.createTarget(WIDTH, HEIGHT);
         Render.setTargetClearColor(target, Color.make(CLEAR_R, CLEAR_G, CLEAR_B, 255));
         camera = Camera3d.create();
-        Camera3d.setFov(camera, FOV);
-        Camera3d.setClip(camera, 0.3, FAR);
-        Actor.setParent(camera, car);
-        Actor.setPosition(camera, 0, 1.05, -2.4); // behind the cabin; unturned it looks down -z, back
+        camera.setFov(FOV);
+        camera.setClip(0.3, FAR);
+        camera.setParent(car);
+        camera.setPosition(0, 1.05, -2.4); // behind the cabin; unturned it looks down -z, back
         hud = Layer2d.create();
         sprite = Sprite.create(target);
-        Sprite.setSize(sprite, SHOWN_WIDTH, SHOWN_HEIGHT);
-        Sprite.setAlphaMode(sprite, AlphaMode.OPAQUE, 0.5);
-        Actor.setScale(sprite, -1, 1, 1); // a mirror's left is its right
-        Actor.setParent(sprite, hud);
+        sprite.setSize(SHOWN_WIDTH, SHOWN_HEIGHT);
+        sprite.setAlphaMode(AlphaMode.OPAQUE, 0.5);
+        sprite.setScale(-1, 1, 1); // a mirror's left is its right
+        sprite.setParent(hud);
         Probe.setValue("racer.mirror", 0);
     },
 
     /** Into the target, when it shows this frame: before the screen, whatever the order. */
     draw(layer, show) {
-        Mirror.shown = show && target !== 0;
+        Mirror.shown = show && target !== null;
         Probe.setValue("racer.mirror", Mirror.shown ? 1 : 0);
         if (!Mirror.shown) return;
         if (Render.beginTarget(target)) {
-            Layer3d.drawWith(layer, camera);
+            layer.drawWith(camera);
             Render.endTarget();
         }
         check();
@@ -81,8 +81,8 @@ export const Mirror = {
         rect.z = SHOWN_WIDTH + 2 * BORDER;
         rect.w = SHOWN_HEIGHT + 2 * BORDER;
         Draw.rectangle(rect.x, rect.y, rect.z, rect.w, Color.make(20, 20, 24, 255));
-        Actor.setPosition(sprite, x, y, 0);
-        Layer2d.draw(hud);
+        sprite.setPosition(x, y, 0);
+        hud.draw();
     },
 };
 
@@ -91,18 +91,18 @@ function check() {
     // in the countdown, half a second in: the read stalls the next frame's update, which
     // the grid can afford and the race (the stream check's budget, 33 ms) can't
     if (!asked && Main.state === State.COUNTDOWN && ++drawn >= 30) {
-        read = Texture.read(target);
+        read = target.read();
         asked = true;
     }
-    if (read === 0) return;
-    const status = TextureRead.getStatus(read);
+    if (read === null) return;
+    const status = read.getStatus();
     if (status === TextureReadStatus.PENDING) return;
     Probe.setValue("racer.mirror_read", status);
     let seen = -1;
     if (status === TextureReadStatus.DONE) {
         // its size requested by name: the web export's host retains only the calls a game makes
-        const n = Math.trunc(TextureRead.getDataSize(read) / 4);
-        const data = TextureRead.getData(read);
+        const n = Math.trunc(read.getDataSize() / 4);
+        const data = read.getData();
         let unlike = 0;
         for (let i = 0; i < n; i++) {
             const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
@@ -111,6 +111,6 @@ function check() {
         seen = n > 0 ? unlike / n : 0;
     }
     Probe.setValue("racer.mirror_seen", seen);
-    TextureRead.destroy(read);
-    read = 0;
+    read.destroy();
+    read = null;
 }

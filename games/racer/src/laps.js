@@ -3,7 +3,7 @@
 // passing it raises a trigger, and a checkpoint passed out of order doesn't count.
 // The race starts behind checkpoint 0, the line: the first pass of it starts lap 1's
 // checkpoints, and each pass after all the others ends a lap.
-import { Behavior, Body3d, Probe, Vehicle, Actor } from "./wgf-typed.js";
+import { Behavior, Probe } from "./wgf-typed.js";
 import { Track } from "./track.js";
 import { Main, State } from "./main.js";
 
@@ -57,13 +57,13 @@ export const Laps = {
         Probe.setValue("racer.speed", c === null ? 0 : c.drive.speed);
         if (c !== null) {
             const car = c.actor;
-            Probe.setValue("racer.y", Actor.getWorldPosition(car, probeAt).y);
+            Probe.setValue("racer.y", car.getWorldPosition(probeAt).y);
             Probe.setValue("racer.heading", c.drive.heading);
-            Probe.setValue("racer.yaw_rate", Body3d.getSpin(car, probeSpin).y);
-            Probe.setValue("racer.gear", Vehicle.getGear(car));
-            Probe.setValue("racer.rpm", Vehicle.getRpm(car));
-            for (let w = 0; w < 4; w++) Probe.setValue(`racer.slip${w}`, Vehicle.getWheelSlip(car, w));
-            Probe.setValue("racer.slip", Math.max(Vehicle.getWheelSlip(car, 2), Vehicle.getWheelSlip(car, 3)));
+            Probe.setValue("racer.yaw_rate", car.body3d.getSpin(probeSpin).y);
+            Probe.setValue("racer.gear", car.vehicle.getGear());
+            Probe.setValue("racer.rpm", car.vehicle.getRpm());
+            for (let w = 0; w < 4; w++) Probe.setValue(`racer.slip${w}`, car.vehicle.getWheelSlip(w));
+            Probe.setValue("racer.slip", Math.max(car.vehicle.getWheelSlip(2), car.vehicle.getWheelSlip(3)));
         }
         Probe.setValue("racer.steer", c === null ? 0 : c.steer);
         if (c !== null) {

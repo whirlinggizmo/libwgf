@@ -12,8 +12,8 @@
 //   means anything (not in a browser).
 import createWgfHost from "./wgf-host.js";
 import {
-    Actor, App, Behavior, Color, ColorStock, Easing, Keyboard, KeyboardKey, Mouse, MouseButton,
-    Presentation, PresentationMode, Probe, Render, Scene, Stage, Transition, Tween, Window,
+    App, Behavior, Color, ColorStock, Easing, Keyboard, KeyboardKey, Mouse, MouseButton,
+    Presentation, PresentationMode, Probe, Render, Scene, Stage, Transition, Window,
     WindowFlag, attach,
 } from "./wgf-typed.js";
 import { HEIGHT, Pause, Play, Title, WIDTH } from "./scenes.js";
@@ -27,7 +27,7 @@ const host = await createWgfHost({
 });
 attach(host);
 
-let title = 0, play = 0, pause = 0;
+let title = null, play = null, pause = null;
 
 function init() {
     Render.setClearColor(Color.get(ColorStock.BLACK));
@@ -37,7 +37,7 @@ function init() {
     title = makeScene("Title");
     play = makeScene("Play");
     pause = makeScene("Pause");
-    Scene.setOpaque(pause, false); // play shows through it
+    pause.scene.setOpaque(false); // play shows through it
 
     Stage.setTransitionColor(Color.make(12, 12, 20, 255));
     Stage.setTransitionEase(Easing.CUBIC_IN_OUT);
@@ -47,7 +47,7 @@ function init() {
 // A scene with the behavior `name` on it, which fills it.
 function makeScene(name) {
     const scene = Scene.create();
-    Actor.addBehavior(scene, name);
+    scene.addBehavior(name);
     return scene;
 }
 
@@ -68,8 +68,8 @@ function publishProbes() {
     const game = Behavior.of(play, "Play");
     if (game === null) return; // created at the run's first poll of the ecs's events
     // While play is frozen, how far its ball and its meter moved since: it should stay 0.
-    const y = Actor.getPosition(game.ball, at).y, charge = Tween.getValue(game.charge);
-    const frozen = Actor.isPausedInTree(play);
+    const y = game.ball.getPosition(at).y, charge = game.charge?.getValue() ?? 0;
+    const frozen = play.isPausedInTree();
     if (frozen && !frozenAt.was) Object.assign(frozenAt, { y, charge });
     frozenAt.was = frozen;
     Probe.setValue("scenes.charge", charge);

@@ -57,10 +57,10 @@ function frame() {
     // a marker that follows the mouse
     Draw.circle(mouse.x, mouse.y, 8, colors.maroon);
     // text
-    Draw.text(0, "libwgf", 40, 360, 32, colors.darkgray);
-    Draw.text(0, typed || "type something", 40, 410, 16, typed ? colors.darkblue : colors.gray);
-    if (App.canQuit()) Draw.text(0, "press Esc to quit", 40, 440, 16, colors.gray);
-    Draw.text(0, `${Math.round(Loop.getFps())} FPS`, 40, 12, 16, colors.fps);
+    Draw.text(null, "libwgf", 40, 360, 32, colors.darkgray);
+    Draw.text(null, typed || "type something", 40, 410, 16, typed ? colors.darkblue : colors.gray);
+    if (App.canQuit()) Draw.text(null, "press Esc to quit", 40, 440, 16, colors.gray);
+    Draw.text(null, `${Math.round(Loop.getFps())} FPS`, 40, 12, 16, colors.fps);
 }
 
 Window.setTitle("libwgf hello (JS)");
