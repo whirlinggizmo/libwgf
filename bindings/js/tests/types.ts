@@ -2,7 +2,7 @@
 // check_js_binding.py): what an application should be able to write compiles, and each line
 // marked as an expected error is a mistake the types must catch. Checked, never run.
 import * as wgf from '../wgf.js';
-import { Actor, ActorDestroy, Behavior, Color, Draw, Handle, Log, Prefab, Resource, Rng, SceneFile, Texture, Sprite, World, Presentation,
+import { Actor, ActorDestroy, App, Vec3, Behavior, Color, Draw, Handle, Log, Prefab, Resource, Rng, SceneFile, Texture, Sprite, World, Presentation,
     KeyboardKey, Keyboard, getHeldObjectCount } from '../wgf-typed.js';
 
 export function frame(): void {
@@ -54,6 +54,11 @@ export function frame(): void {
 // the run accepts JS functions, any of them null
 const running: boolean = wgf.wgf_app_run(null, null, frame, null);
 void running;
+// App.run declared in the typed layer itself, not by the raw one's name
+const runningTyped: boolean = App.run(null, null, frame, null);
+void runningTyped;
+// @ts-expect-error a callback is a function, not a number
+App.run(null, null, 1, null);
 
 // the typed layer: an object for each handle, its calls its methods, a create a static
 export function typed(): void {
@@ -85,12 +90,13 @@ export function typed(): void {
     Presentation.setBarColor(0xff000000);
     const pressed: boolean = Keyboard.isPressed(KeyboardKey.SPACE);
     const roll: number = Rng.GLOBAL.nextInt(0, 3);
-    const where: wgf.wgf_vec3_t = sprite.getPosition();
+    const where: Vec3 = sprite.getPosition();
     const into: Float32Array = sprite.getPosition(new Float32Array(3));
     Draw.texture(texture, 0, 0, 16, 16, Color.WHITE);
     Resource.release(texture);
     // a header's constants: a number its literal, a call's constant its result's type
-    const red: wgf.wgf_color_t = Color.RED;
+    // the typed layer's own names for a vector and a color
+    const red: Color = Color.RED;
     const longest: 2048 = Log.FORMAT_MAX;
     const sameLongest: 2048 = wgf.WGF_LOG_FORMAT_MAX;
     const held: number = getHeldObjectCount();

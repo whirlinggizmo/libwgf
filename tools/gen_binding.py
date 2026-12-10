@@ -107,7 +107,7 @@ def outputs(api):
                        + '\n'.join(f'  {clash}' for clash in clashes))
     files = {apijson.OUT: apijson.write(api, version, stamp, MARK)}
     files.update(jsbinding.outputs(binding, version, stamp, SKIPPED, constants))
-    files.update(jstyped.typed_outputs(binding, layout[0], JS_EXTRAS, binding.member_docs(binding.typed_name),
+    files.update(jstyped.typed_outputs(binding, layout[0], JS_EXTRAS, binding.member_docs(whole=True),
                                        binding.class_docs(), placed))
     exports = sorted('_' + f.name for f in binding.functions) + HOST_EXTRA
     files[EXPORTS] = json.dumps({'generated': MARK, 'version': version, 'headers': stamp, 'exports': exports},

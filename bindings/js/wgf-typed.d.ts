@@ -6,6 +6,14 @@ export { attach, isAttached } from "./wgf.js";
 export declare function getHeldObjectCount(): number;
 /** What an actor kind's class extends: Actor, without its statics (a kind's create is its own). */
 declare const ActorKindBase: abstract new (handle: never) => Actor;
+/** A 2D vector, as a vector call returns it: a new object, or `into` filled. */
+export interface Vec2 { x: number; y: number; }
+/** A 3D vector, as a vector call returns it: a new object, or `into` filled. */
+export interface Vec3 { x: number; y: number; z: number; }
+/** A 4D vector (a quaternion: x, y, z, w), as a vector call returns it: a new object, or `into` filled. */
+export interface Vec4 { x: number; y: number; z: number; w: number; }
+/** A color: 8-bit RGBA packed in a number, 0xRRGGBBAA (0xFF0000FF opaque red, 0 transparent black). */
+export type Color = number;
 
 // type Handle
 /**
@@ -63,7 +71,7 @@ export declare class Handle {
  *   under it.
  * - On a 2D layer, an actor uses x and y, and rotates about z.
  *
- * An actor is an object. Whoever created it owns it, and ends it with wgf_actor_destroy. Every
+ * An actor is an object. Whoever created it owns it, and ends it with Actor.destroy. Every
  * call on a handle that isn't an actor doesn't do anything, and returns false or 0.
  *
  * Behaviors: your game's own code on an actor, named here and written in your game's
@@ -71,7 +79,7 @@ export declare class Handle {
  *
  * An actor can have any number of behaviors, several with the same name too, each with its
  * own parameters. libwgf stores each behavior's name and parameters, from a scene file or set
- * in code. It raises the behavior's lifecycle as events (wgf_world.h):
+ * in code. It raises the behavior's lifecycle as events (World):
  * - CREATED when the behavior is added.
  * - DESTROYED when it is removed, or its actor is destroyed.
  * - The triggers of its actor's colliders.
@@ -80,11 +88,11 @@ export declare class Handle {
  * enter, and trigger exit. It calls their tick and frame from its own tick and frame. Code
  * in C doesn't call a behavior.
  *
- * A behavior whose actor is paused in the tree (wgf_actor_is_paused_in_tree: it, or one above
+ * A behavior whose actor is paused in the tree (Actor.isPausedInTree: it, or one above
  * it, paused; or the game suspended and the actor suspendable) doesn't receive a tick or a frame
- * until the actor runs again. A runtime sets wgf_loop_set_tick_while_suspended, so the behaviors on
+ * until the actor runs again. A runtime sets Loop.setTickWhileSuspended, so the behaviors on
  * actors that aren't suspendable tick while the game is suspended, and skips the game's own
- * tick then (wgf_loop_is_suspended_now).
+ * tick then (Loop.isSuspendedNow).
  *
  * A behavior is named by its actor and its id. The id is a number from 1 that the actor assigns
  * it when it is added. The behavior retains it until it is removed, and the actor never assigns it
@@ -105,7 +113,7 @@ export declare class Actor extends Handle {
     /**
      * Creates a plain actor: a transform, without a parent.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(): Actor | null;
     /**
@@ -124,11 +132,11 @@ export declare class Actor extends Handle {
     /**
      * Sets or gets the actor's parent, and reads its children.
      *
-     * set_parent places `actor` under `parent`, last among its children. The actor retains its own
+     * setParent places `actor` under `parent`, last among its children. The actor retains its own
      * transform, so it moves to where that transform places it relative to the new parent.
      * A `parent` of 0 detaches it, and a detached actor is not drawn.
      *
-     * set_parent returns false if:
+     * setParent returns false if:
      * - `parent` isn't an actor.
      * - `parent` is `actor`, or is under it.
      * - `actor` is a 2D or 3D layer. Layers are always roots.
@@ -137,17 +145,17 @@ export declare class Actor extends Handle {
     /**
      * Sets or gets the actor's parent, and reads its children.
      *
-     * See Actor.setParent for the rest.
+     * See setParent for the rest.
      */
     getParent(): Actor | null;
     /**
      * Sets or gets the actor's parent, and reads its children.
      *
-     * See Actor.setParent for the rest.
+     * See setParent for the rest.
      */
     getChildCount(): number;
     /**
-     * Returns the child at `index`, 0 first. Returns 0 if there isn't one.
+     * Returns the child at `index`, 0 first. Returns null if there isn't one.
      */
     getChild(index: number): Actor | null;
     /**
@@ -156,13 +164,13 @@ export declare class Actor extends Handle {
      * On a 2D layer this is the drawing order: later children draw over earlier ones. An index
      * past either end is clamped to that end, so a large index moves the actor to the front.
      *
-     * set_index returns false if the actor doesn't have a parent.
+     * setIndex returns false if the actor doesn't have a parent.
      */
     setIndex(index: number): boolean;
     /**
      * Sets or gets where `actor` is among its parent's children.
      *
-     * See Actor.setIndex for the rest.
+     * See setIndex for the rest.
      */
     getIndex(): number;
     /**
@@ -175,14 +183,14 @@ export declare class Actor extends Handle {
     /**
      * Moves `actor` to the last place among its parent's children, or the first.
      *
-     * See Actor.moveToFront for the rest.
+     * See moveToFront for the rest.
      */
     moveToBack(): boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
      * - Rotation is three angles in radians, about x, then y, then z (see wgf_quat_from_euler).
-     *   It is stored as the rotation those angles make. get_rotation returns angles for the same
+     *   It is stored as the rotation those angles make. getRotation returns angles for the same
      *   rotation, which may not be the ones given (past a half turn, for example).
      * - Scale 1 is the actor's own size.
      */
@@ -190,36 +198,36 @@ export declare class Actor extends Handle {
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
-     * See Actor.setPosition for the rest.
+     * See setPosition for the rest.
      */
     getPosition<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPosition(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getPosition(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
-     * See Actor.setPosition for the rest.
+     * See setPosition for the rest.
      */
     setRotation(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
-     * See Actor.setPosition for the rest.
+     * See setPosition for the rest.
      */
     getRotation<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getRotation(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getRotation(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
-     * See Actor.setPosition for the rest.
+     * See setPosition for the rest.
      */
     setScale(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets the actor's transform, relative to its parent.
      *
-     * See Actor.setPosition for the rest.
+     * See setPosition for the rest.
      */
     getScale<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getScale(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getScale(into?: Vec3 | null): Vec3;
     /**
      * Sets position, rotation, and scale at once. It is the cheapest way to move an actor each frame.
      */
@@ -228,12 +236,12 @@ export declare class Actor extends Handle {
      * Puts the actor where it should be now, without smoothing, as for a respawn or a new level.
      *
      * - A simulated actor is drawn where it is now. An actor with a simulated component (motion,
-     *   bounds, lifetime, or a collider: see wgf_component.h) moves at the tick rate. Its transform
+     *   bounds, lifetime, or a collider: see Actor) moves at the tick rate. Its transform
      *   is the simulation's. Each frame it is drawn between its last two ticks' transforms, at the
      *   frame's tick fraction, so it moves smoothly at any frame rate. A change made in a tick is
      *   smoothed into the frames after it. Snap ends that smoothing: an actor placed somewhere new
      *   isn't seen sweeping there.
-     * - A camera that follows a target (wgf_follow.h) is put on its target at once, its follow's
+     * - A camera that follows a target (Follow) is put on its target at once, its follow's
      *   point with it.
      *
      * Returns false if `actor` isn't an actor. Returns true, and doesn't do anything, for an actor that
@@ -243,7 +251,7 @@ export declare class Actor extends Handle {
     /**
      * Returns where the actor is in its tree's root's space. On a 2D layer, that is layer units.
      *
-     * - The world position is the simulation's, as the transform is (see wgf_actor_snap). It is
+     * - The world position is the simulation's, as the transform is (see Actor.snap). It is
      *   the same in a tick and in a frame.
      * - The drawn position is where the actor is drawn this frame. A simulated actor, or one under
      *   a simulated actor, is drawn between its last two ticks. A camera that follows the actor in
@@ -252,32 +260,32 @@ export declare class Actor extends Handle {
      * The two are the same for an actor with nothing simulated at or above it.
      */
     getWorldPosition<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getWorldPosition(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getWorldPosition(into?: Vec3 | null): Vec3;
     /**
      * Returns where the actor is in its tree's root's space. On a 2D layer, that is layer units.
      *
-     * See Actor.getWorldPosition for the rest.
+     * See getWorldPosition for the rest.
      */
     getDrawnPosition<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getDrawnPosition(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getDrawnPosition(into?: Vec3 | null): Vec3;
     /**
      * Turns a direction in the actor's own space into its tree's root's space, at unit length.
      *
      * For example, (0, 0, -1) yields the actor's heading in the world, without angles to read back
-     * (get_rotation's angles may not be the ones set). The world direction is the simulation's,
+     * (getRotation's angles may not be the ones set). The world direction is the simulation's,
      * and the drawn direction is this frame's, as with the positions above.
      *
      * Returns 0, 0, 0 for a direction of (0, 0, 0), or if `actor` isn't an actor.
      */
     getWorldDirection<T extends number[] | Float32Array | Float64Array>(x: number, y: number, z: number, into: T): T;
-    getWorldDirection(x: number, y: number, z: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getWorldDirection(x: number, y: number, z: number, into?: Vec3 | null): Vec3;
     /**
      * Turns a direction in the actor's own space into its tree's root's space, at unit length.
      *
-     * See Actor.getWorldDirection for the rest.
+     * See getWorldDirection for the rest.
      */
     getDrawnDirection<T extends number[] | Float32Array | Float64Array>(x: number, y: number, z: number, into: T): T;
-    getDrawnDirection(x: number, y: number, z: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getDrawnDirection(x: number, y: number, z: number, into?: Vec3 | null): Vec3;
     /**
      * Turns the actor so its -z points at the target (x, y, z).
      *
@@ -294,18 +302,18 @@ export declare class Actor extends Handle {
      * Sets or gets a name to find the actor by.
      *
      * - NULL or "" means no name (default: no name).
-     * - get_name returns "" for no name. The string is borrowed, and valid until the name changes
+     * - getName returns "" for no name. The string is borrowed, and valid until the name changes
      *   or the actor is gone.
-     * - Its layer finds the actor by name (wgf_layer2d_find_actor, wgf_layer3d_find_actor) when it is the only
+     * - Its layer finds the actor by name (Layer2d.findActor, Layer3d.findActor) when it is the only
      *   actor so named there.
-     * - A path from any actor finds it (wgf_actor_find) when its name is unique among its
+     * - A path from any actor finds it (Actor.find) when its name is unique among its
      *   siblings.
      */
     setName(name: string | null): boolean;
     /**
      * Sets or gets a name to find the actor by.
      *
-     * See Actor.setName for the rest.
+     * See setName for the rest.
      */
     getName(): string;
     /**
@@ -315,7 +323,7 @@ export declare class Actor extends Handle {
      * "wheel_rl". Each step looks only among one actor's children, never through the tree, and
      * selects the first child so named, in order.
      *
-     * Returns 0 if an actor isn't found, if a step is empty ("a//b"), or if `path` is empty or
+     * Returns null if an actor isn't found, if a step is empty ("a//b"), or if `path` is empty or
      * NULL.
      */
     find(path: string | null): Actor | null;
@@ -330,17 +338,17 @@ export declare class Actor extends Handle {
      *             retained, so enabling the actor again restores each as it was set.
      *   visible   off: the actor's own output is off. A sprite, shape, text, or emitter isn't
      *             drawn. The actor is still placed, and its children are as they are. A glTF
-     *             file's root (wgf_model.h) doesn't draw anything itself, and stands for its file:
+     *             file's root (Model) doesn't draw anything itself, and stands for its file:
      *             hidden, its file's nodes aren't drawn or picked either. Actors a game placed under
      *             those nodes are as they are. To hide a whole tree, turn enabled off.
      *   paused    on: the actor and every actor under it are stopped, but still drawn. Their
      *             behaviors don't tick. Their components' systems (motion, arcade bodies, bounds,
      *             lifetimes) and tweens leave them. What moves by itself holds still: an
      *             emitter's particles, a sprite's clip, a model's animation. Use it to stop a
-     *             level under a dialog (wgf_stage.h pauses the scenes under the top one). Its
+     *             level under a dialog (Stage pauses the scenes under the top one). Its
      *             colliders still meet as triggers.
-     *   pickable  off: a pick (wgf_layer2d_pick, wgf_layer3d_pick) and the pointer
-     *             (wgf_pointer.h) pass through the actor to what is under it. Its children can
+     *   pickable  off: a pick (Layer2d.pick, Layer3d.pick) and the pointer
+     *             (Pointer) pass through the actor to what is under it. Its children can
      *             still be hit, as a panel that isn't clickable can contain buttons that are. Only
      *             actors with a surface to hit are ever picked: a sprite, a 2D shape, a text, a
      *             model, or a 3D shape. For any other kind this flag doesn't change anything.
@@ -348,25 +356,25 @@ export declare class Actor extends Handle {
      * Defaults: enabled, visible, not paused, pickable.
      *
      * An actor with a collider has a fifth flag beside pickable, collidable: whether its collider
-     * meets others (see wgf_actor_set_collidable, wgf_collider.h).
+     * meets others (see Actor.setCollidable, Collider).
      */
     setEnabled(enabled: boolean): boolean;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
-     * See Actor.setEnabled for the rest.
+     * See setEnabled for the rest.
      */
     isEnabled(): boolean;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
-     * See Actor.setEnabled for the rest.
+     * See setEnabled for the rest.
      */
     setPaused(paused: boolean): boolean;
     /**
      * Sets or gets the four flags that say what an actor takes part in.
      *
-     * See Actor.setEnabled for the rest.
+     * See setEnabled for the rest.
      */
     isPaused(): boolean;
     /**
@@ -374,9 +382,9 @@ export declare class Actor extends Handle {
      * paused reach every actor under the one they are set on, and an actor's own flag reads only
      * as it was set.
      *
-     * - wgf_actor_is_enabled_in_tree: the actor and every actor above it are enabled.
-     * - wgf_actor_is_paused_in_tree: the actor is stopped. It, or an actor above it, is paused;
-     *   or the game is suspended (wgf_loop_set_suspended, or by libwgf) and the actor is
+     * - Actor.isEnabledInTree: the actor and every actor above it are enabled.
+     * - Actor.isPausedInTree: the actor is stopped. It, or an actor above it, is paused;
+     *   or the game is suspended (Loop.setSuspended, or by libwgf) and the actor is
      *   suspendable. A behavior doesn't receive a tick or frame while this is true.
      *
      * Both return false for a handle that isn't an actor.
@@ -387,49 +395,49 @@ export declare class Actor extends Handle {
      * paused reach every actor under the one they are set on, and an actor's own flag reads only
      * as it was set.
      *
-     * See Actor.isEnabledInTree for the rest.
+     * See isEnabledInTree for the rest.
      */
     isPausedInTree(): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
-     * above it (wgf_actor_set_paused), still stops it.
+     * above it (Actor.setPaused), still stops it.
      */
     setSuspendable(suspendable: boolean): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
-     * above it (wgf_actor_set_paused), still stops it.
+     * above it (Actor.setPaused), still stops it.
      */
     isSuspendable(): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
-     * above it (wgf_actor_set_paused), still stops it.
+     * above it (Actor.setPaused), still stops it.
      */
     setVisible(visible: boolean): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
-     * above it (wgf_actor_set_paused), still stops it.
+     * above it (Actor.setPaused), still stops it.
      */
     isVisible(): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
-     * above it (wgf_actor_set_paused), still stops it.
+     * above it (Actor.setPaused), still stops it.
      */
     setPickable(pickable: boolean): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops the actor and
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops the actor and
      * everything under it (default: yes). Set it off on a pause menu's layer, so its animations,
      * particles, tweens, and behaviors run while the rest is suspended. Pausing the actor, or one
-     * above it (wgf_actor_set_paused), still stops it.
+     * above it (Actor.setPaused), still stops it.
      */
     isPickable(): boolean;
     /**
@@ -442,9 +450,9 @@ export declare class Actor extends Handle {
      * Returns false for a handle that isn't an actor, or a component that isn't one.
      * remove_component also returns false for a component the actor doesn't have.
      *
-     * A body, a joint, or a vehicle belongs to physics (wgf_physics3d.h, wgf_physics2d.h), and an
-     * arcade body to its system (wgf_arcade2d.h, wgf_arcade3d.h): each an optional part, enabled
-     * with its call in wgf_app.h (wgf_app_enable_physics3d and the rest). Adding one before its part
+     * A body, a joint, or a vehicle belongs to physics (Physics3d, Physics2d), and an
+     * arcade body to its system (Arcade2d, Arcade3d): each an optional part, enabled
+     * with its call in App (App.enablePhysics3d and the rest). Adding one before its part
      * is enabled is refused (returns false, logged once). Adding a body, a joint, or a vehicle
      * starts its physics.
      */
@@ -452,22 +460,22 @@ export declare class Actor extends Handle {
     /**
      * Adds, removes, or checks for a component on an actor.
      *
-     * See Actor.addComponent for the rest.
+     * See addComponent for the rest.
      */
     removeComponent(component: Component): boolean;
     /**
      * Adds, removes, or checks for a component on an actor.
      *
-     * See Actor.addComponent for the rest.
+     * See addComponent for the rest.
      */
     hasComponent(component: Component): boolean;
     /**
-     * Returns the voice component's voice, or 0 for an actor without one.
+     * Returns the voice component's voice, or null for an actor without one.
      *
      * The actor owns the voice: play it, but never destroy it. Use it for a sound that lasts as
      * long as the actor, such as a car's engine or a ship's thrust, looping. It stops when the
      * actor is destroyed, with nothing for your game to end. For a sound played once, use
-     * wgf_sound_play.
+     * Sound.play.
      */
     getVoice(): Voice | null;
     /**
@@ -484,7 +492,7 @@ export declare class Actor extends Handle {
     /**
      * Finds the actors with a component, oldest first.
      *
-     * See Actor.findWithComponent for the rest.
+     * See findWithComponent for the rest.
      */
     static countWithComponent(component: Component): number;
     /**
@@ -508,13 +516,13 @@ export declare class Actor extends Handle {
     /**
      * Lists the actor's behaviors, in the order they were added.
      *
-     * See Actor.getBehaviorCount for the rest.
+     * See getBehaviorCount for the rest.
      */
     getBehavior(index: number): number;
     /**
      * Lists the actor's behaviors, in the order they were added.
      *
-     * See Actor.getBehaviorCount for the rest.
+     * See getBehaviorCount for the rest.
      */
     findBehavior(name: string | null): number;
     /**
@@ -535,7 +543,7 @@ export declare class Actor extends Handle {
     /**
      * Finds the actors with a behavior named `name`, oldest first.
      *
-     * See Actor.findWithBehavior for the rest.
+     * See findWithBehavior for the rest.
      */
     static countWithBehavior(name: string | null): number;
     /**
@@ -552,13 +560,13 @@ export declare class Actor extends Handle {
     /**
      * Sets or gets whether the actor's collider takes part in meetings (default: true).
      *
-     * See Actor.setCollidable for the rest.
+     * See setCollidable for the rest.
      */
     isCollidable(): boolean;
     /**
      * Returns how many actors have a component or a behavior: the simulated ones. An actor without
      * either, such as a text or a sprite that only draws, isn't counted. For the actors a scene file
-     * file contains, see wgf_scene_file_get_actor_count.
+     * file contains, see SceneFile.getActorCount.
      */
     static getCount(): number;
     /** The actor's Arcade2d calls, on an object made once and kept for it. */
@@ -595,7 +603,7 @@ export declare class Actor extends Handle {
 
 // type Arcade2d
 /**
- * The arcade body (WGF_COMPONENT_ARCADE2D): an arcade box that moves its actor each tick by
+ * The arcade body (Component.ARCADE2D): an arcade box that moves its actor each tick by
  * its velocity and gravity.
  *
  * It slides along what is solid, and its velocity stops against it. It records what it touches:
@@ -607,13 +615,13 @@ export declare class Actor extends Handle {
  * box is never turned.
  *
  * Each tick, after motion, gravity speeds up its fall, up to its fastest fall. It then moves
- * across, then down (see wgf_collide2d_move_rects). It is stopped by two kinds of obstacle
+ * across, then down (see Collide2d.moveRects). It is stopped by two kinds of obstacle
  * under the same parent actor:
- * - Colliders (wgf_collider.h) that are switched on, whose layer is in its solid mask, on
+ * - Colliders (Collider) that are switched on, whose layer is in its solid mask, on
  *   actors without an arcade body. Each is solid by its bounds: a rectangle's own box, or the
  *   box around a circle, polygon, or segment. Arcade bodies don't push or stop each other.
  *   Their colliders meet them as triggers.
- * - The parent's grid of solid cells (see wgf_arcade2d_set_grid), such as a tilemap's walls
+ * - The parent's grid of solid cells (see Arcade2d.setGrid), such as a tilemap's walls
  *   and floors.
  *
  * Before it moves, it is carried by the collider it stood on at its last tick, by however far
@@ -626,10 +634,10 @@ export declare class Actor extends Handle {
  * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *
- * The arcade body is an optional part, enabled with wgf_app_enable_arcade2d (wgf_app.h): an
+ * The arcade body is an optional part, enabled with App.enableArcade2d (App): an
  * application that doesn't enable it doesn't link its system. Until then every call in this
  * header returns false or 0 (logged once), and an arcade body isn't added, by
- * wgf_actor_add_component or a scene file's arcade2d line.
+ * Actor.addComponent or a scene file's arcade2d line.
  *
  * Defaults:
  * - size 1 by 1
@@ -655,7 +663,7 @@ export declare class Arcade2d {
      * for a size below 0, or one that isn't finite.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSize(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the velocity, in units a second, positive right and down. The setter also
      * returns false for numbers that aren't finite.
@@ -666,7 +674,7 @@ export declare class Arcade2d {
      * returns false for numbers that aren't finite.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getVelocity(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
      * is down, and 0 is none, for a top-down game. The setter also returns false for a number
@@ -702,11 +710,11 @@ export declare class Arcade2d {
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * - is_grounded: it is standing on a collider or a solid cell. Gravity presses it down each
+     * - isGrounded: it is standing on a collider or a solid cell. Gravity presses it down each
      *   tick, so it reads grounded while it stands.
-     * - is_blocked_left, is_blocked_right: it was stopped on that side.
-     * - is_blocked_above: it was stopped on its top (it hit its head).
-     * - get_air_time: the seconds since it was last grounded, or 0 while it is grounded.
+     * - isBlockedLeft, isBlockedRight: it was stopped on that side.
+     * - isBlockedAbove: it was stopped on its top (it hit its head).
+     * - getAirTime: the seconds since it was last grounded, or 0 while it is grounded.
      *
      * A side reads blocked only while the arcade body moves that way. A body walking into a wall
      * each tick, as when a key is held, reads blocked. One stopped there and left still doesn't.
@@ -718,25 +726,25 @@ export declare class Arcade2d {
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * See Arcade2d.isGrounded for the rest.
+     * See isGrounded for the rest.
      */
     isBlockedLeft(): boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * See Arcade2d.isGrounded for the rest.
+     * See isGrounded for the rest.
      */
     isBlockedRight(): boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * See Arcade2d.isGrounded for the rest.
+     * See isGrounded for the rest.
      */
     isBlockedAbove(): boolean;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * See Arcade2d.isGrounded for the rest.
+     * See isGrounded for the rest.
      */
     getAirTime(): number;
     /**
@@ -752,13 +760,13 @@ export declare class Arcade2d {
      * Returns false for a parent that isn't an actor, no cells, `columns` of 0 or less, or a
      * `size` that isn't above 0.
      *
-     * clear_grid removes the grid. get_grid_cell reads a cell, and returns 0 outside the grid or
-     * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
+     * clearGrid removes the grid. getGridCell reads a cell, and returns 0 outside the grid or
+     * when there isn't one. setGridCell sets one, such as a door opened or a block broken, and
      * returns false outside the grid.
      */
     setGrid(cells: readonly number[] | Int32Array | null, columns: number, size: number, x: number, y: number): boolean;
     /**
-     * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
+     * Sets the grid from a placed Tiled map's tile layer (TilemapLayer).
      *
      * - A cell with a tile is solid, and an empty cell is open.
      * - Each cell is the map's tile size.
@@ -766,53 +774,53 @@ export declare class Arcade2d {
      *   layer's offset, the placement of the map's root, and an infinite map's origin.
      * - A layer scaled or turned under the parent is placed, but the grid isn't scaled or turned.
      * - The grid copies the layer's cells as they are now. A cell set on the layer later must also
-     *   be set here, with set_grid_cell.
+     *   be set here, with setGridCell.
      *
      * Also returns false for a layer that isn't a placed tile layer, a map that isn't orthogonal,
      * or a map whose tiles aren't square.
      */
     setGridFromLayer(layer: Actor | null): boolean;
     /**
-     * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
+     * Sets the grid from a placed Tiled map's tile layer (TilemapLayer).
      *
-     * See Arcade2d.setGridFromLayer for the rest.
+     * See setGridFromLayer for the rest.
      */
     clearGrid(): boolean;
     /**
-     * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
+     * Sets the grid from a placed Tiled map's tile layer (TilemapLayer).
      *
-     * See Arcade2d.setGridFromLayer for the rest.
+     * See setGridFromLayer for the rest.
      */
     getGridCell(column: number, row: number): number;
     /**
-     * Sets the grid from a placed Tiled map's tile layer (wgf_tilemap_layer.h).
+     * Sets the grid from a placed Tiled map's tile layer (TilemapLayer).
      *
-     * See Arcade2d.setGridFromLayer for the rest.
+     * See setGridFromLayer for the rest.
      */
     setGridCell(column: number, row: number, value_: number): boolean;
 }
 
 // type Arcade3d
 /**
- * The 3D arcade body (WGF_COMPONENT_ARCADE3D): an arcade box that moves its actor each tick by
- * its velocity and gravity, the 2D arcade body's (wgf_arcade2d.h) in 3D.
+ * The 3D arcade body (Component.ARCADE3D): an arcade box that moves its actor each tick by
+ * its velocity and gravity, the 2D arcade body's (Arcade2d) in 3D.
  *
  * It slides along what is solid, and its velocity stops against it. It records what it touches:
  * the ground under it, a wall on each side, and a ceiling. Use it for a jam game's player or
  * enemy walking around a room, without a physics world. It works on a 3D layer, where y points
  * up: positive gravity pulls down, and the ground is under it. It doesn't climb slopes or ramps,
- * and it isn't stopped by meshes: those are the physics world's character's (wgf_body3d.h).
+ * and it isn't stopped by meshes: those are the physics world's character's (Body3d).
  *
  * Its box is `size`, centered on the actor's position and scaled by the actor's scale. The
  * box is never turned.
  *
  * Each tick, after motion and the 2D arcade bodies, gravity speeds up its fall, up to its
- * fastest fall. It then moves along x, then z, then y (see wgf_collide3d_move_boxes). It is
+ * fastest fall. It then moves along x, then z, then y (see Collide3d.moveBoxes). It is
  * stopped by two kinds of obstacle under the same parent actor:
- * - Box colliders (wgf_collider_set_box) that are switched on, whose layer is in its solid
+ * - Box colliders (Collider.setBox) that are switched on, whose layer is in its solid
  *   mask, on actors without an arcade body. Arcade bodies don't push or stop each other. Their
  *   colliders meet them as triggers.
- * - The parent's grid of solid cells (see wgf_arcade3d_set_grid), such as a level's walls and
+ * - The parent's grid of solid cells (see Arcade3d.setGrid), such as a level's walls and
  *   floors, or a heightmap's ground.
  *
  * Before it moves, it is carried by the box collider it stood on at its last tick, by however
@@ -825,10 +833,10 @@ export declare class Arcade2d {
  * The arcade body moves its actor itself, so an actor with one shouldn't have a motion. The
  * actor's own collider, if it has one, isn't solid to it.
  *
- * The arcade body is an optional part, enabled with wgf_app_enable_arcade3d (wgf_app.h): an
+ * The arcade body is an optional part, enabled with App.enableArcade3d (App): an
  * application that doesn't enable it doesn't link its system. Until then every call in this
  * header returns false or 0 (logged once), and an arcade body isn't added, by
- * wgf_actor_add_component or a scene file's arcade3d line.
+ * Actor.addComponent or a scene file's arcade3d line.
  *
  * Defaults:
  * - size 1 by 1 by 1
@@ -854,7 +862,7 @@ export declare class Arcade3d {
      * The setter also returns false for a size below 0, or one that isn't finite.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSize(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the velocity, in units a second, positive y up. The setter also returns false for
      * numbers that aren't finite.
@@ -865,7 +873,7 @@ export declare class Arcade3d {
      * numbers that aren't finite.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getVelocity(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets gravity: how fast the fall speeds up, in units a second each second. Positive
      * pulls down, toward -y, and 0 is none. The setter also returns false for a number that isn't
@@ -901,11 +909,11 @@ export declare class Arcade3d {
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * - is_grounded: it is standing on a box collider or a solid cell. Gravity presses it down each
+     * - isGrounded: it is standing on a box collider or a solid cell. Gravity presses it down each
      *   tick, so it reads grounded while it stands.
-     * - get_blocked: which way it was stopped along each axis: -1 toward -x, y, or z, 1 toward +x,
+     * - getBlocked: which way it was stopped along each axis: -1 toward -x, y, or z, 1 toward +x,
      *   y, or z, and 0 where it wasn't. A y of -1 is the ground, and 1 a ceiling over its head.
-     * - get_air_time: the seconds since it was last grounded, or 0 while it is grounded.
+     * - getAirTime: the seconds since it was last grounded, or 0 while it is grounded.
      *
      * A side reads blocked only while the arcade body moves that way. A body walking into a wall
      * each tick, as when a key is held, reads blocked. One stopped there and left still doesn't.
@@ -917,14 +925,14 @@ export declare class Arcade3d {
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * See Arcade3d.isGrounded for the rest.
+     * See isGrounded for the rest.
      */
     getBlocked<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBlocked(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getBlocked(into?: Vec3 | null): Vec3;
     /**
      * Returns what the arcade body touched at its last tick, moving into it.
      *
-     * See Arcade3d.isGrounded for the rest.
+     * See isGrounded for the rest.
      */
     getAirTime(): number;
     /**
@@ -942,8 +950,8 @@ export declare class Arcade3d {
      * Returns false for a parent that isn't an actor, fewer cells than one level, `columns` or
      * `rows` of 0 or less, or a `size` that isn't above 0.
      *
-     * clear_grid removes the grid. get_grid_cell reads a cell, and returns 0 outside the grid or
-     * when there isn't one. set_grid_cell sets one, such as a door opened or a block broken, and
+     * clearGrid removes the grid. getGridCell reads a cell, and returns 0 outside the grid or
+     * when there isn't one. setGridCell sets one, such as a door opened or a block broken, and
      * returns false outside the grid.
      */
     setGrid(cells: readonly number[] | Int32Array | null, columns: number, rows: number, size: number, x: number, y: number, z: number): boolean;
@@ -952,7 +960,7 @@ export declare class Arcade3d {
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
      * open above it. The grid is as many levels high as the greatest height.
      *
-     * Its rows go along z, and its cells are placed as set_grid's are. Also returns false for a
+     * Its rows go along z, and its cells are placed as setGrid's are. Also returns false for a
      * `count` that isn't whole rows, or a height below 0.
      */
     setGridFromHeights(heights: readonly number[] | Int32Array | null, columns: number, size: number, x: number, y: number, z: number): boolean;
@@ -961,7 +969,7 @@ export declare class Arcade3d {
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
      * open above it. The grid is as many levels high as the greatest height.
      *
-     * See Arcade3d.setGridFromHeights for the rest.
+     * See setGridFromHeights for the rest.
      */
     clearGrid(): boolean;
     /**
@@ -969,7 +977,7 @@ export declare class Arcade3d {
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
      * open above it. The grid is as many levels high as the greatest height.
      *
-     * See Arcade3d.setGridFromHeights for the rest.
+     * See setGridFromHeights for the rest.
      */
     getGridCell(column: number, row: number, level: number): number;
     /**
@@ -977,7 +985,7 @@ export declare class Arcade3d {
      * time, each in cells. A column of cells is solid from the grid's bottom up to its height, and
      * open above it. The grid is as many levels high as the greatest height.
      *
-     * See Arcade3d.setGridFromHeights for the rest.
+     * See setGridFromHeights for the rest.
      */
     setGridCell(column: number, row: number, level: number, value_: number): boolean;
 }
@@ -989,9 +997,9 @@ export declare class Arcade3d {
  * application answers.
  */
 export declare class AssetTask extends Handle {
-    /** The assettask's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    /** The asset task's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
     readonly handle: raw.wgf_asset_task_t;
-    /** Returns the object of an assettask `handle`, or null for 0. The same handle is always the same object. */
+    /** Returns the object of an asset task `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): AssetTask | null;
     /**
      * Returns the URL a request downloads, and the destination to write it to.
@@ -1003,14 +1011,14 @@ export declare class AssetTask extends Handle {
     /**
      * Returns the URL a request downloads, and the destination to write it to.
      *
-     * See AssetTask.getUrl for the rest.
+     * See getUrl for the rest.
      */
     getDest(): string;
     /**
      * Returns whether a request is a ping.
      *
      * For a ping, query the URL, as a HEAD request does, and don't write anything. Answer
-     * wgf_asset_fetch_done with whether the host replied at all, with any status counting.
+     * Asset.fetchDone with whether the host replied at all, with any status counting.
      *
      * Returns false for a handle that isn't a request waiting on its answer.
      */
@@ -1037,7 +1045,7 @@ export declare class AssetTask extends Handle {
      * - It is 1 once DONE or FAILED.
      *
      * Returns 0 for a handle that isn't a task. For resources that are loading, read their
-     * statuses instead (wgf_resource.h).
+     * statuses instead (Resource).
      */
     getProgress(): number;
     /**
@@ -1063,64 +1071,64 @@ export declare class BehaviorComponent {
     /**
      * Sets or gets a parameter, as text.
      *
-     * - set_param sets `key` to `value`, adding the parameter the first time. A NULL `value`
+     * - setParam sets `key` to `value`, adding the parameter the first time. A NULL `value`
      *   removes it. It also returns false for a key or value that breaks the limits, or a 33rd
      *   parameter.
-     * - get_param returns the value. The actor owns the string, valid until it changes. It
+     * - getParam returns the value. The actor owns the string, valid until it changes. It
      *   returns "" for a parameter the behavior doesn't have.
-     * - get_param_number reads the value as a number. It returns 0 for a parameter the behavior
+     * - getParamNumber reads the value as a number. It returns 0 for a parameter the behavior
      *   doesn't have, or one that isn't a number.
      *
      * A value starting with '@' refers to another actor. The actor is found once, when the value
      * is set, and again when all of a scene file's actors are created. It is then stored, so
-     * get_param_actor returns it without a search.
-     * - "@start_gate" is the one actor with that name on this actor's layer (wgf_layer2d_find_actor).
-     * - "@car/wheel_rl" is a path from that actor (wgf_actor_find).
+     * getParamActor returns it without a search.
+     * - "@start_gate" is the one actor with that name on this actor's layer (Layer2d.findActor).
+     * - "@car/wheel_rl" is a path from that actor (Actor.find).
      * - "@./flame" is a path from this actor, and "@../gun" a path from its parent.
      *
-     * get_param_actor returns 0 for a parameter that isn't a reference, a reference that didn't find
+     * getParamActor returns null for a parameter that isn't a reference, a reference that didn't find
      * an actor, or an actor since destroyed.
      */
     setParam(behavior: number, key: string | null, value_: string | null): boolean;
     /**
      * Sets or gets a parameter, as text.
      *
-     * See BehaviorComponent.setParam for the rest.
+     * See setParam for the rest.
      */
     getParam(behavior: number, key: string | null): string;
     /**
      * Sets or gets a parameter, as text.
      *
-     * See BehaviorComponent.setParam for the rest.
+     * See setParam for the rest.
      */
     getParamNumber(behavior: number, key: string | null): number;
     /**
      * Sets or gets a parameter, as text.
      *
-     * See BehaviorComponent.setParam for the rest.
+     * See setParam for the rest.
      */
     getParamActor(behavior: number, key: string | null): Actor | null;
     /**
      * Sets or gets a parameter, as text.
      *
-     * See BehaviorComponent.setParam for the rest.
+     * See setParam for the rest.
      */
     hasParam(behavior: number, key: string | null): boolean;
     /**
-     * Lists the behavior's parameters, in the order they were first set. get_param_count returns
-     * how many there are, and get_param_key returns each one's key, or "" past the end.
+     * Lists the behavior's parameters, in the order they were first set. getParamCount returns
+     * how many there are, and getParamKey returns each one's key, or "" past the end.
      */
     getParamCount(behavior: number): number;
     /**
-     * Lists the behavior's parameters, in the order they were first set. get_param_count returns
-     * how many there are, and get_param_key returns each one's key, or "" past the end.
+     * Lists the behavior's parameters, in the order they were first set. getParamCount returns
+     * how many there are, and getParamKey returns each one's key, or "" past the end.
      */
     getParamKey(behavior: number, index: number): string;
 }
 
 // type Body2d
 /**
- * Contacts and sensors raise world events (wgf_world.h), as 3D bodies' do (wgf_body3d.h).
+ * Contacts and sensors raise world events (World), as 3D bodies' do (Body3d).
  *
  * A contact is reported for two solid bodies that begin to touch, one of them dynamic or a
  * character. A kinematic body touches dynamic bodies and characters, but not static or kinematic
@@ -1129,7 +1137,7 @@ export declare class BehaviorComponent {
  * - CONTACT_END is reported when they stop touching, or one is destroyed or created again.
  * - A behavior hears it as onContactBegin.
  *
- * A sensor reports overlaps, as a collider does (wgf_collider.h).
+ * A sensor reports overlaps, as a collider does (Collider).
  * - TRIGGER_ENTER is reported when a dynamic, kinematic, or character body it may meet begins
  *   to overlap it.
  * - TRIGGER_EXIT is reported when it stops overlapping, or one is destroyed or created again.
@@ -1143,8 +1151,8 @@ export declare class Body2d {
     /** The actor's handle. */
     readonly handle: raw.wgf_actor_t;
     /**
-     * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
-     * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
+     * A body (Component.BODY2D, Actor): an actor in the 2D physics world
+     * (Physics2d), as a rigid shape, or a character (see Body2d.isGrounded).
      *
      * Defaults:
      * - dynamic
@@ -1173,66 +1181,43 @@ export declare class Body2d {
      */
     setType(type: Body2dType): boolean;
     /**
-     * A body (WGF_COMPONENT_BODY2D, wgf_component.h): an actor in the 2D physics world
-     * (wgf_physics2d.h), as a rigid shape, or a character (see wgf_body2d_is_grounded).
+     * A body (Component.BODY2D, Actor): an actor in the 2D physics world
+     * (Physics2d), as a rigid shape, or a character (see Body2d.isGrounded).
      *
-     * Defaults:
-     * - dynamic
-     * - a box of 1 by 1 unit
-     * - a mass from its size (1 kilogram a square meter)
-     * - friction 0.6, no bounce, no rolling resistance, and no damping
-     * - gravity at its full strength, turning freely, not a bullet
-     * - layer 1, and a mask of every layer
-     *
-     * Friction, bounce, rolling resistance, damping, and the gravity scale take effect at once, and the body's motion
-     * is preserved. Its other settings take effect at the next tick, when the world's body is
-     * created again from them, at rest. Set them together, before the first tick, as a scene file does.
-     *
-     * The actor's transform is the body's: its position's x and y, and its rotation about z.
-     * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
-     *   sensor moving by its velocity.
-     * - A transform your game sets places the body there. A static or dynamic body jumps there. A
-     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets, and
-     *   then moves by its velocity again. A move too fast for the world ends with a jump.
-     * - A parent's move doesn't move the body. Its place is its own in the layer.
-     *
-     * A shape's size isn't scaled with its actor. The body's place is in its 2D layer's space, and
-     * the actor may be anywhere in the layer's tree.
-     *
-     * The calls return false (or 0) for an actor without a body.
+     * See setType for the rest.
      */
     getType(): Body2dType;
     /**
      * Sets or gets the body's shape (default: a box of 1 by 1).
      *
-     * - `x` and `y` mean what the shape specifies (see wgf_body2d_shape_t). Each is at least 0.001
+     * - `x` and `y` mean what the shape specifies (see Body2dShape). Each is at least 0.001
      *   of a meter. A shape of points ignores them.
      * - A box, a circle, or a capsule is centered on the actor, moved by its offset.
      * - A polygon, a segment, a chain, or a loop is its points, in the actor's space, moved by its
      *   offset. Until its points are set, it is a box of 1 by 1.
      *
-     * get_size returns `x` and `y` as set.
+     * getSize returns `x` and `y` as set.
      */
     setShape(shape: Body2dShape, x: number, y: number): boolean;
     /**
      * Sets or gets the body's shape (default: a box of 1 by 1).
      *
-     * See Body2d.setShape for the rest.
+     * See setShape for the rest.
      */
     getShape(): Body2dShape;
     /**
      * Sets or gets the body's shape (default: a box of 1 by 1).
      *
-     * See Body2d.setShape for the rest.
+     * See setShape for the rest.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSize(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the points of a polygon, a segment, a chain, or a loop.
      *
      * `points` contains x and y in turn: `count` floats. A polygon accepts 3 to
-     * WGF_BODY2D_POLYGON_MAX points, and is their convex hull. A segment accepts 2. A chain or a
-     * loop accepts 2 (a loop, 3) to WGF_BODY2D_POINTS_MAX.
+     * Body2d.POLYGON_MAX points, and is their convex hull. A segment accepts 2. A chain or a
+     * loop accepts 2 (a loop, 3) to Body2d.POINTS_MAX.
      *
      * A chain is one-sided, for ground and terrain: listed left to right, its top is solid, and a
      * body passes up through it from below. A loop is solid from outside, its points listed
@@ -1240,7 +1225,7 @@ export declare class Body2d {
      * kinematic body.
      *
      * The setter also returns false for an odd `count`, too few or too many points, or a number
-     * that isn't finite. It doesn't change the shape: set that with set_shape. get_points fills
+     * that isn't finite. It doesn't change the shape: set that with setShape. getPoints fills
      * `out` with x and y in turn, as many as fit in `count` floats, and returns how many floats
      * there are.
      */
@@ -1248,7 +1233,7 @@ export declare class Body2d {
     /**
      * Sets or gets the points of a polygon, a segment, a chain, or a loop.
      *
-     * See Body2d.setPoints for the rest.
+     * See setPoints for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -1261,7 +1246,7 @@ export declare class Body2d {
      * Sets or gets the shape's offset from its actor, in the actor's space (default: 0, 0).
      */
     getOffset<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOffset(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getOffset(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
      * shape, at 1 kilogram a square meter. The setter also returns false for a negative mass.
@@ -1282,19 +1267,19 @@ export declare class Body2d {
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
-     * See Body2d.setFriction for the rest.
+     * See setFriction for the rest.
      */
     getFriction(): number;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
-     * See Body2d.setFriction for the rest.
+     * See setFriction for the rest.
      */
     setBounce(bounce: number): boolean;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
-     * See Body2d.setFriction for the rest.
+     * See setFriction for the rest.
      */
     getBounce(): number;
     /**
@@ -1315,17 +1300,17 @@ export declare class Body2d {
     getRollingResistance(): number;
     /**
      * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
-     * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
+     * or more (default: 0). About 0.1 is air, and 1 or more is water. getDamping returns
      * (linear, angular).
      */
     setDamping(linear: number, angular: number): boolean;
     /**
      * Sets or gets damping: how fast the body slows (linear) and stops turning (angular), each 0
-     * or more (default: 0). About 0.1 is air, and 1 or more is water. get_damping returns
+     * or more (default: 0). About 0.1 is air, and 1 or more is water. getDamping returns
      * (linear, angular).
      */
     getDamping<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getDamping(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getDamping(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets how much of the world's gravity pulls the body (default: 1). 0 floats, and -1
      * rises.
@@ -1362,7 +1347,7 @@ export declare class Body2d {
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * Two bodies meet when either one's mask has a bit of the other's layer, as two colliders do
-     * (wgf_collider.h). Meeting means they collide, or a sensor reports the other.
+     * (Collider). Meeting means they collide, or a sensor reports the other.
      *
      * - Each is 15 bits (1 to 0x7FFF).
      * - Put the mask on the body that cares: a bullet whose mask has the enemies' layer meets
@@ -1375,27 +1360,27 @@ export declare class Body2d {
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body2d.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     getCollisionLayer(): number;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body2d.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     setCollisionMask(mask: number): boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body2d.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     getCollisionMask(): number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
      * - The velocity is in units a second.
-     * - The spin is in radians a second, positive turning as wgf_actor_set_rotation's z does.
-     * - add_impulse pushes it through its center, in kilogram units a second.
+     * - The spin is in radians a second, positive turning as Actor.setRotation's z does.
+     * - addImpulse pushes it through its center, in kilogram units a second.
      *
      * A kinematic body or a sensor moves by its velocity and spin as you set them, whatever is in its
      * way: it pushes dynamic bodies aside, and passes through static and kinematic ones. Set it to 0
@@ -1408,26 +1393,26 @@ export declare class Body2d {
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body2d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getVelocity(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body2d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     setSpin(radians: number): boolean;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body2d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     getSpin(): number;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body2d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     addImpulse(x: number, y: number): boolean;
     /**
@@ -1452,7 +1437,7 @@ export declare class Body2d {
      *
      * Its velocity is its own. What you set stays, as for a walk. Its y part falls under the world's
      * gravity (by its gravity scale) whenever it isn't standing, and is 0 on the ground and when it
-     * meets a ceiling. A jump sets it upward (negative y) once. add_impulse changes it by its mass.
+     * meets a ceiling. A jump sets it upward (negative y) once. addImpulse changes it by its mass.
      *
      * Its shape is a capsule, upright whatever its actor's turn: its shape's, a circle as tall as it is
      * wide, or one as wide and tall as its box (a shape of points is a box of 1 by 1). A body whose
@@ -1470,7 +1455,7 @@ export declare class Body2d {
      * Returns 0, 0 when it isn't standing, or isn't a character.
      */
     getGroundNormal<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getGroundNormal(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getGroundNormal(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the height of the steps a character climbs, in units (default: 0.3 of a meter).
      * It is at most what leaves its capsule half its radius above it. It takes effect at once. The
@@ -1495,15 +1480,15 @@ export declare class Body2d {
      * returns false for a slope outside 0 to a right angle.
      */
     getMaxSlope(): number;
-    /** WGF_BODY2D_POLYGON_MAX. */
+    /** Body2d.POLYGON_MAX. */
     static readonly POLYGON_MAX: 8;
-    /** WGF_BODY2D_POINTS_MAX. */
+    /** Body2d.POINTS_MAX. */
     static readonly POINTS_MAX: 1024;
 }
 
 // type Body3d
 /**
- * Contacts and sensors raise world events (wgf_world.h).
+ * Contacts and sensors raise world events (World).
  *
  * A contact is reported for two solid bodies that begin to touch, one of them dynamic or a
  * character. A kinematic body touches dynamic bodies and characters, but not static or kinematic
@@ -1512,7 +1497,7 @@ export declare class Body2d {
  * - CONTACT_END is reported when they stop touching, or one is destroyed.
  * - A behavior hears it as onContactBegin.
  *
- * A sensor reports overlaps, as a collider does (wgf_collider.h).
+ * A sensor reports overlaps, as a collider does (Collider).
  * - TRIGGER_ENTER is reported when a moving body it may meet begins to overlap it.
  * - TRIGGER_EXIT is reported when it stops overlapping, or is destroyed.
  * - Each is reported to both, with the other's layer.
@@ -1525,8 +1510,8 @@ export declare class Body3d {
     /** The actor's handle. */
     readonly handle: raw.wgf_actor_t;
     /**
-     * A body (WGF_COMPONENT_BODY3D, wgf_component.h): an actor in the physics world
-     * (wgf_physics3d.h), as a rigid shape.
+     * A body (Component.BODY3D, Actor): an actor in the physics world
+     * (Physics3d), as a rigid shape.
      *
      * Defaults:
      * - dynamic
@@ -1559,63 +1544,36 @@ export declare class Body3d {
      */
     setType(type: Body3dType): boolean;
     /**
-     * A body (WGF_COMPONENT_BODY3D, wgf_component.h): an actor in the physics world
-     * (wgf_physics3d.h), as a rigid shape.
+     * A body (Component.BODY3D, Actor): an actor in the physics world
+     * (Physics3d), as a rigid shape.
      *
-     * Defaults:
-     * - dynamic
-     * - a box of 1 by 1 by 1 meters
-     * - a mass from its size (1000 kilograms a cubic meter)
-     * - friction 0.5, no bounce, and damping of 0.05
-     * - layer 1, and a mask of every layer
-     *
-     * Friction, bounce, and damping take effect at once, and the body's motion is preserved. A car's
-     * drag on grass can be set as it goes. Its other settings take effect at the next tick, when
-     * the world's body is created again from them, at rest. Set them together, before the first
-     * tick, as a scene file does.
-     *
-     * The actor's transform is the body's:
-     * - Each tick, the actor is set to where the world moved a dynamic body, or a kinematic body or a
-     *   sensor moving by its velocity.
-     * - A transform your game sets places the body there. A static or dynamic body jumps there. A
-     *   kinematic body, or a sensor, is moved there over the tick, pushing the bodies it meets, and
-     *   then moves by its velocity again. A move too fast for the world ends with a jump.
-     * - A parent's move doesn't move the body. Its place is its own in the layer.
-     *
-     * A box's, sphere's, or capsule's size isn't scaled with its actor. A convex or mesh shape is
-     * read from the models at and under the actor, as they are drawn. That includes the actor's
-     * own scale and each model's place under it.
-     *
-     * The body's place is in its 3D layer's space, and the actor may be anywhere in the layer's
-     * tree.
-     *
-     * The calls return false (or 0) for an actor without a body.
+     * See setType for the rest.
      */
     getType(): Body3dType;
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
-     * - `x`, `y`, `z` mean what the shape specifies (see wgf_body3d_shape_t). Each is at least 0.01.
+     * - `x`, `y`, `z` mean what the shape specifies (see Body3dShape). Each is at least 0.01.
      * - CONVEX and MESH don't accept a size. Their models' meshes are read when the body is created,
      *   and a model not yet loaded is left out.
      * - A mesh can only be static. On another type it is its convex hull.
      *
-     * get_size returns `x`, `y`, `z` as set.
+     * getSize returns `x`, `y`, `z` as set.
      */
     setShape(shape: Body3dShape, x: number, y: number, z: number): boolean;
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
-     * See Body3d.setShape for the rest.
+     * See setShape for the rest.
      */
     getShape(): Body3dShape;
     /**
      * Sets or gets the body's shape, centered on the actor (default: a box of 1 by 1 by 1).
      *
-     * See Body3d.setShape for the rest.
+     * See setShape for the rest.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSize(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
@@ -1630,25 +1588,25 @@ export declare class Body3d {
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
      *
-     * See Body3d.setOffset for the rest.
+     * See setOffset for the rest.
      */
     getOffset<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOffset(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getOffset(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
      *
-     * See Body3d.setOffset for the rest.
+     * See setOffset for the rest.
      */
     setMassOffset(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets the shape's offset and the center of mass's offset, in the actor's space
      * (default: 0, 0, 0 for each).
      *
-     * See Body3d.setOffset for the rest.
+     * See setOffset for the rest.
      */
     getMassOffset<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getMassOffset(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getMassOffset(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets a dynamic body's mass, in kilograms (default: 0). 0 takes the mass from its
      * shape, at 1000 kilograms a cubic meter.
@@ -1669,37 +1627,37 @@ export declare class Body3d {
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
-     * See Body3d.setFriction for the rest.
+     * See setFriction for the rest.
      */
     getFriction(): number;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
-     * See Body3d.setFriction for the rest.
+     * See setFriction for the rest.
      */
     setBounce(bounce: number): boolean;
     /**
      * Sets or gets friction and bounce. Each is taken for a pair of bodies together.
      *
-     * See Body3d.setFriction for the rest.
+     * See setFriction for the rest.
      */
     getBounce(): number;
     /**
      * Sets or gets damping: the share of its velocity (linear) and of its spin (angular) the body
-     * loses each second, 0 to 1 (default: 0.05). get_damping returns (linear, angular).
+     * loses each second, 0 to 1 (default: 0.05). getDamping returns (linear, angular).
      */
     setDamping(linear: number, angular: number): boolean;
     /**
      * Sets or gets damping: the share of its velocity (linear) and of its spin (angular) the body
-     * loses each second, 0 to 1 (default: 0.05). get_damping returns (linear, angular).
+     * loses each second, 0 to 1 (default: 0.05). getDamping returns (linear, angular).
      */
     getDamping<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getDamping(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getDamping(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
      * Two bodies meet when either one's mask has a bit of the other's layer, as two colliders do
-     * (wgf_collider.h). Meeting means they collide, or a sensor reports the other.
+     * (Collider). Meeting means they collide, or a sensor reports the other.
      *
      * - Each is 15 bits (1 to 0x7FFF).
      * - Put the mask on the body that cares: a bullet whose mask has the enemies' layer meets
@@ -1712,19 +1670,19 @@ export declare class Body3d {
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body3d.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     getCollisionLayer(): number;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body3d.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     setCollisionMask(mask: number): boolean;
     /**
      * Sets or gets the body's layer and mask: what it meets (defaults: layer 1, mask every layer).
      *
-     * See Body3d.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     getCollisionMask(): number;
     /**
@@ -1732,7 +1690,7 @@ export declare class Body3d {
      *
      * - The velocity is in units a second.
      * - The spin is in radians a second about each axis.
-     * - add_impulse pushes it through its center, in kilogram units a second.
+     * - addImpulse pushes it through its center, in kilogram units a second.
      *
      * A kinematic body or a sensor moves by its velocity and spin as you set them, whatever is in its
      * way: it pushes dynamic bodies aside, and passes through static and kinematic ones. Set it to 0
@@ -1745,27 +1703,27 @@ export declare class Body3d {
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body3d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getVelocity(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body3d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     setSpin(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body3d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     getSpin<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpin(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSpin(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the body's velocity and spin, in its layer's space, or gives it a push.
      *
-     * See Body3d.setVelocity for the rest.
+     * See setVelocity for the rest.
      */
     addImpulse(x: number, y: number, z: number): boolean;
     /**
@@ -1781,7 +1739,7 @@ export declare class Body3d {
      *
      * A character (Jolt's CharacterVirtual) is moved by its velocity each tick. Use it for a
      * player, or an enemy that walks. Characters are an optional part, enabled with
-     * wgf_app_enable_characters (wgf_app.h): until then the type is refused (logged).
+     * App.enableCharacters (App): until then the type is refused (logged).
      * - It slides along walls and slopes.
      * - It climbs steps up to its step height, and remains on the floor going down them.
      * - It pushes dynamic bodies.
@@ -1801,7 +1759,7 @@ export declare class Body3d {
      * standing, or isn't a character.
      */
     getGroundNormal<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getGroundNormal(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getGroundNormal(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the height of the steps a character climbs (default: 0.3). It takes effect at
      * once. The setter refuses a negative or non-finite height.
@@ -1834,16 +1792,16 @@ export declare class Bounds {
     /** The actor's handle. */
     readonly handle: raw.wgf_actor_t;
     /**
-     * Sets or gets the rectangle. get_rect returns it as x, y, width, height. The setter also
+     * Sets or gets the rectangle. getRect returns it as x, y, width, height. The setter also
      * returns false for a width or height below 0.
      */
     setRect(x: number, y: number, width: number, height: number): boolean;
     /**
-     * Sets or gets the rectangle. get_rect returns it as x, y, width, height. The setter also
+     * Sets or gets the rectangle. getRect returns it as x, y, width, height. The setter also
      * returns false for a width or height below 0.
      */
     getRect<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getRect(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getRect(into?: Vec4 | null): Vec4;
     /**
      * Sets or gets the mode (default: WRAP). The setter also returns false for a mode that isn't
      * one.
@@ -1857,16 +1815,16 @@ export declare class Bounds {
     /**
      * Sets or gets whether the rectangle is the presentation's visible area (default: off).
      *
-     * The visible area (wgf_presentation.h) is read each tick. An actor that wraps at the screen's
+     * The visible area (Presentation) is read each tick. An actor that wraps at the screen's
      * edge then wraps at the window's edge, whatever its size. A scene file sets this with
-     * `bounds visible_area=true`. get_rect returns the rectangle as it is now. Setting a rectangle
+     * `bounds visible_area=true`. getRect returns the rectangle as it is now. Setting a rectangle
      * turns this off.
      */
     setVisibleArea(visible: boolean): boolean;
     /**
      * Sets or gets whether the rectangle is the presentation's visible area (default: off).
      *
-     * See Bounds.setVisibleArea for the rest.
+     * See setVisibleArea for the rest.
      */
     isVisibleArea(): boolean;
     /**
@@ -1887,18 +1845,18 @@ export declare class Bounds {
 /**
  * A bus is an object: a handle of kind "audio.bus".
  *
- * Buses: what voices (wgf_voice.h) and plays (wgf_sound_play) are heard through.
+ * Buses: what voices (Voice) and plays (Sound.play) are heard through.
  *
  * Each bus has a volume, a mute, a fade, and a parent.
  * - A voice is heard at its own volume times its bus's heard volume.
  * - A bus's heard volume is its volume times its parents', up to the master. It is 0 when it
  *   or a parent is muted.
- * - All of it is under wgf_audio_set_volume.
+ * - All of it is under Audio.setVolume.
  *
  * - The master, music, and effects buses always exist. Music and effects are under the master.
  *   A game can add its own.
  * - A voice is on effects until set. So is a play, unless its sound names another bus
- *   (wgf_sound_set_bus).
+ *   (Sound.setBus).
  * - There are at most 64 buses.
  */
 export declare class Bus extends Handle {
@@ -1921,7 +1879,7 @@ export declare class Bus extends Handle {
     /**
      * Creates a game's own bus under `parent`, at volume 1, unmuted.
      *
-     * Returns 0 if `parent` isn't a bus, or if there are already 64 buses.
+     * Returns null if `parent` isn't a bus, or if there are already 64 buses.
      */
     static create(parent: Bus | null): Bus | null;
     /**
@@ -1931,7 +1889,7 @@ export declare class Bus extends Handle {
      */
     destroy(): void;
     /**
-     * Returns the bus's parent. Returns 0 for the master, and for a handle that isn't a bus.
+     * Returns the bus's parent. Returns null for the master, and for a handle that isn't a bus.
      */
     getParent(): Bus | null;
     /**
@@ -1948,7 +1906,7 @@ export declare class Bus extends Handle {
     /**
      * Sets or gets the bus's volume.
      *
-     * See Bus.setVolume for the rest.
+     * See setVolume for the rest.
      */
     getVolume(): number;
     /**
@@ -1961,7 +1919,7 @@ export declare class Bus extends Handle {
     /**
      * Sets or gets whether the bus is muted.
      *
-     * See Bus.setMuted for the rest.
+     * See setMuted for the rest.
      */
     isMuted(): boolean;
     /**
@@ -1977,7 +1935,7 @@ export declare class Bus extends Handle {
      * - The fade is even in decibels, as an ear hears it. Silence is taken as -60 dB.
      * - 0 seconds or less sets the volume at once.
      * - A new fade, or setting the volume, ends the fade before it.
-     * - wgf_bus_is_fading returns whether a fade has not yet ended.
+     * - Bus.isFading returns whether a fade has not yet ended.
      *
      * Returns false for a negative or non-finite volume, non-finite seconds, or a handle that isn't
      * a bus.
@@ -1986,17 +1944,17 @@ export declare class Bus extends Handle {
     /**
      * Fades the bus's volume to `volume` over `seconds` of the runtime's frames.
      *
-     * See Bus.fade for the rest.
+     * See fade for the rest.
      */
     isFading(): boolean;
 }
 
 // type Collider
 /**
- * A collider (WGF_COMPONENT_COLLIDER): a shape that overlaps other colliders as a trigger.
+ * A collider (Component.COLLIDER): a shape that overlaps other colliders as a trigger.
  *
  * The shape is placed about the actor's position, in its parent's space. Each tick, after
- * motion and bounds, colliders are compared (wgf_world.h):
+ * motion and bounds, colliders are compared (World):
  * - Two colliders that start to overlap raise TRIGGER_ENTER, reported to each of them.
  * - Two that stop overlapping raise TRIGGER_EXIT, reported to each of them.
  *
@@ -2004,12 +1962,12 @@ export declare class Bus extends Handle {
  * or (b's layer & a's mask).
  *
  * A collider doesn't push anything apart. You can read how far apart would part a pair (see
- * wgf_collider_get_push and get_push_3d), and the arcade body (wgf_arcade2d.h) is stopped by
+ * Collider.getPush and get_push_3d), and the arcade body (Arcade2d) is stopped by
  * solid colliders.
  *
  * Only colliders under the same parent actor are compared. They are found by a sweep of their
  * bounds, which handles a few thousand at once. To find colliders without one of your own, see
- * wgf_collider_overlap_sphere and wgf_collider_cast_ray.
+ * Collider.overlapSphere and Collider.castRay.
  *
  * Shapes:
  * - A circle, which is a sphere: its z counts against another circle's. Its radius is scaled
@@ -2019,9 +1977,9 @@ export declare class Bus extends Handle {
  * - A box, for a 3D layer: centered, axis-aligned, and never turned, whatever the actor's
  *   turn. It is scaled by the actor's scale, x, y, and z. It meets circles, as spheres, and
  *   other boxes, but not the plane's shapes: a rectangle, a polygon, or a segment. Its
- *   meetings are in the application once it calls wgf_collider_set_box, so an application
+ *   meetings are in the application once it calls Collider.setBox, so an application
  *   without boxes doesn't link them. A scene file's box key calls it, once the application has
- *   called wgf_app_enable_arcade3d (wgf_app.h).
+ *   called App.enableArcade3d (App).
  *
  * Each shape is about the actor's position moved by its offset. The offset is scaled and
  * turned with the shape.
@@ -2043,44 +2001,44 @@ export declare class Collider {
     readonly handle: raw.wgf_actor_t;
     /**
      * Sets the shape to a circle of `radius`, or gets a circle's radius. The setter also returns
-     * false for a radius below 0. get_radius returns 0 for another shape.
+     * false for a radius below 0. getRadius returns 0 for another shape.
      */
     setRadius(radius: number): boolean;
     /**
      * Sets the shape to a circle of `radius`, or gets a circle's radius. The setter also returns
-     * false for a radius below 0. get_radius returns 0 for another shape.
+     * false for a radius below 0. getRadius returns 0 for another shape.
      */
     getRadius(): number;
     /**
      * Sets the shape to a centered rectangle, `width` by `height`, or gets a rectangle's size.
-     * The setter also returns false for a size below 0. get_size returns 0, 0 for another
+     * The setter also returns false for a size below 0. getSize returns 0, 0 for another
      * shape.
      */
     setRectangle(width: number, height: number): boolean;
     /**
      * Sets the shape to a centered rectangle, `width` by `height`, or gets a rectangle's size.
-     * The setter also returns false for a size below 0. get_size returns 0, 0 for another
+     * The setter also returns false for a size below 0. getSize returns 0, 0 for another
      * shape.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSize(into?: Vec2 | null): Vec2;
     /**
      * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
-     * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+     * gets a box's size. The setter also returns false for a size below 0. getBox returns 0, 0, 0
      * for another shape.
      */
     setBox(width: number, height: number, depth: number): boolean;
     /**
      * Sets the shape to a centered box, `width` by `height` by `depth` (along x, y, and z), or
-     * gets a box's size. The setter also returns false for a size below 0. get_box returns 0, 0, 0
+     * gets a box's size. The setter also returns false for a size below 0. getBox returns 0, 0, 0
      * for another shape.
      */
     getBox<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBox(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getBox(into?: Vec3 | null): Vec3;
     /**
      * Sets the shape to a convex polygon of `points`, about the actor's position.
      *
-     * `points` contains x and y in turn: `count` floats, for 3 to WGF_COLLIDER_POLYGON_MAX points.
+     * `points` contains x and y in turn: `count` floats, for 3 to Collider.POLYGON_MAX points.
      * A polygon that isn't convex overlaps as its convex hull would.
      *
      * Also returns false for no points, too few or too many, or an odd `count`.
@@ -2094,14 +2052,14 @@ export declare class Collider {
     /**
      * Returns the collider's shape, and a polygon's or a segment's points.
      *
-     * get_points fills `out` with x and y in turn, as many as fit in `count` floats. It returns
+     * getPoints fills `out` with x and y in turn, as many as fit in `count` floats. It returns
      * how many floats it filled, or 0 for a circle or a rectangle.
      */
     getShape(): ColliderShape;
     /**
      * Returns the collider's shape, and a polygon's or a segment's points.
      *
-     * See Collider.getShape for the rest.
+     * See getShape for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -2116,35 +2074,35 @@ export declare class Collider {
      * actor's scale and turn (default: no offset). It moves a box along x and y.
      */
     getOffset<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOffset(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getOffset(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
      * A pair meets when either side's mask has the other's layer. Clearing one collider's mask
      * doesn't stop another collider, whose mask has its layer, from meeting it. To make a collider
-     * not meet anything, make it not collidable (see wgf_actor_set_collidable).
+     * not meet anything, make it not collidable (see Actor.setCollidable).
      */
     setCollisionLayer(layer: number): boolean;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
-     * See Collider.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     getCollisionLayer(): number;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
-     * See Collider.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     setCollisionMask(mask: number): boolean;
     /**
      * Sets or gets the layer and mask, as bits. The layer is what the collider is, and the mask is
      * what it meets (defaults: layer 1, mask -1).
      *
-     * See Collider.setCollisionLayer for the rest.
+     * See setCollisionLayer for the rest.
      */
     getCollisionMask(): number;
     /**
@@ -2161,18 +2119,18 @@ export declare class Collider {
      * overlap. Use it as a push out, for a game that pushes. Returns 0, 0 when they don't
      * overlap.
      *
-     * get_push_3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
-     * layer's plane, or two circles at the same z, has a z of 0, and its x and y are get_push's.
+     * getPush3d returns the move with its z: a box's and a sphere's push in 3D. A pair on a 2D
+     * layer's plane, or two circles at the same z, has a z of 0, and its x and y are getPush's.
      */
     getPush<T extends number[] | Float32Array | Float64Array>(other: Actor | null, into: T): T;
-    getPush(other: Actor | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getPush(other: Actor | null, into?: Vec2 | null): Vec2;
     /**
      * Returns the smallest move of `actor` that would part it from `other`, as of the last tick.
      *
-     * See Collider.getPush for the rest.
+     * See getPush for the rest.
      */
     getPush3d<T extends number[] | Float32Array | Float64Array>(other: Actor | null, into: T): T;
-    getPush3d(other: Actor | null, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getPush3d(other: Actor | null, into?: Vec3 | null): Vec3;
     /**
      * Finds the colliders under `parent` that overlap a sphere, and returns how many.
      *
@@ -2195,7 +2153,7 @@ export declare class Collider {
      * `distance`. The direction may be any length: it is normalized. A circle meets it as a sphere,
      * and a box as a box. A rectangle, a polygon, or a segment meets it in x and y, its z ignored;
      * a ray along z alone meets one only where it starts inside it. A ray starting inside a
-     * collider meets it at once, at a distance of 0, without a normal. Like overlap_sphere, it
+     * collider meets it at once, at a distance of 0, without a normal. Like overlapSphere, it
      * sees the colliders as they are now, switched on, whose layer is in `mask`.
      *
      * - Hits come nearest first, each collider once (its nearest hit), as many as fit in `count`.
@@ -2210,7 +2168,7 @@ export declare class Collider {
      * Here `hits` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     castRay(x: number, y: number, z: number, dx: number, dy: number, dz: number, distance: number, mask: number, actors: number[] | Uint32Array | null, hits: number[] | Float32Array | Float64Array | null): number;
-    /** WGF_COLLIDER_POLYGON_MAX. */
+    /** Collider.POLYGON_MAX. */
     static readonly POLYGON_MAX: 16;
 }
 
@@ -2219,9 +2177,9 @@ export declare class Collider {
  * A cubemap: six square images on the GPU, one for each direction (+X, -X, +Y, -Y, +Z, -Z).
  *
  * A custom shader samples a cubemap by a direction, as a samplerCube, for a skybox or a
- * reflection. See wgf_material_set_cubemap (wgf_material.h), and wgf.glsl for how.
+ * reflection. See Material.setCubemap (Material), and wgf.glsl for how.
  *
- * A cubemap is a resource (wgf_resource.h): reference counted and loaded on create.
+ * A cubemap is a resource (Resource): reference counted and loaded on create.
  * - The handle comes back at once, PENDING.
  * - Its files are found by the asset layer (fetched on the web). On a worker thread they are
  *   decoded, cut into faces, and given their mipmaps.
@@ -2240,7 +2198,7 @@ export declare class Collider {
  * Pixels are RGBA, 8 bits a channel, as stored. A picture's pixels are sRGB, so convert them
  * with wgf_srgb_to_linear in the shader.
  *
- * A cubemap loads again in place (wgf_asset_reload) when its file is saved, or any of its six:
+ * A cubemap loads again in place (Asset.reload) when its file is saved, or any of its six:
  * - It retains its handle, and is shown as it was until the new file is in.
  * - One image's layout is read again from its shape, as AUTO reads it.
  * - Six files are all read again, and assembled into a cube once they are all in.
@@ -2261,7 +2219,7 @@ export declare class Cubemap extends Handle {
      *   FAILS.
      * - AUTO also FAILS for a shape that isn't any of the layouts.
      *
-     * Returns 0 for a `layout` that isn't a layout or is FACES (logged), or if there isn't room
+     * Returns null for a `layout` that isn't a layout or is FACES (logged), or if there isn't room
      * for another cubemap.
      */
     static create(path: string | null, layout: CubemapLayout): Cubemap | null;
@@ -2271,9 +2229,9 @@ export declare class Cubemap extends Handle {
      * - The faces must be square and all the same size, or the cubemap FAILS (logged, naming
      *   the face).
      * - Each call creates a new cubemap, never shared.
-     * - wgf_resource_get_path returns +X's file.
+     * - Resource.getPath returns +X's file.
      *
-     * Returns 0 for a NULL path, or if there isn't room for another cubemap.
+     * Returns null for a NULL path, or if there isn't room for another cubemap.
      */
     static createFaces(positive_x: string | null, negative_x: string | null, positive_y: string | null, negative_y: string | null, positive_z: string | null, negative_z: string | null): Cubemap | null;
     /**
@@ -2298,9 +2256,9 @@ export declare class Cubemap extends Handle {
  * style sheets), as RmlUi reads them.
  *
  * libwgf lays documents out, draws them, and works them by the pointer, the keys, and the
- * pads. They sit beside the immediate UI of wgf_ui.h, which stays for HUDs and small screens.
+ * pads. They sit beside the immediate UI of Ui, which stays for HUDs and small screens.
  *
- * A document is a resource (wgf_resource.h), created from its path.
+ * A document is a resource (Resource), created from its path.
  * - It loads with every file it names: its style sheets, images, and templates. They are made
  *   local first, so it loads the same from a web page as from a disk.
  * - It is READY once it is parsed.
@@ -2310,7 +2268,7 @@ export declare class Cubemap extends Handle {
  *
  * A game that never creates a document doesn't link any of RmlUi.
  *
- * Shown documents are drawn by wgf_ui_draw_documents (wgf_ui.h), called in the frame
+ * Shown documents are drawn by Ui.drawDocuments (Ui), called in the frame
  * callback. They are drawn at that point in the frame, over what was drawn before.
  *
  * The input is read as they are drawn:
@@ -2332,15 +2290,15 @@ export declare class Cubemap extends Handle {
  *
  * Enter, Space, or the south button clicks the element with the focus.
  *
- * Documents report when they have the pointer and the keyboard (wgf_input_set_pointer_captured):
+ * Documents report when they have the pointer and the keyboard (Input.setPointerCaptured):
  * - The pointer, while it is over an element of a shown document other than its body.
  * - The keyboard, while an element of a shown document has the focus.
  * - A frame that doesn't draw a document releases both.
  *
  * Text is drawn in libwgf's fonts.
- * - RCSS's `font-family` names a family your game set (wgf_ui_set_document_font, in
- *   wgf_ui.h). A family it didn't set draws in the default font (wgf_font.h).
- * - A family's bold and italic are faces of their own (wgf_ui_set_document_font_face).
+ * - RCSS's `font-family` names a family your game set (Ui.setDocumentFont, in
+ *   Ui). A family it didn't set draws in the default font (Font).
+ * - A family's bold and italic are faces of their own (Ui.setDocumentFontFace).
  *   `font-weight` and `font-style` draw in the family's face nearest them.
  * - Set the fonts before creating the documents. A document waits for the fonts set to be
  *   loaded before it is laid out.
@@ -2349,27 +2307,27 @@ export declare class Cubemap extends Handle {
  * refused from then on if the element is removed from its document (its parent's inner RML set
  * again), or its document is released.
  *
- * A document loads again in place (wgf_asset_reload) when its file is saved, or a style
+ * A document loads again in place (Asset.reload) when its file is saved, or a style
  * sheet, template, or image it names:
  * - It retains its handle, its visibility, and its events not yet popped.
  * - An element's handle is transferred to the new document's element of the same id. A handle to an
  *   element without an id, or whose id the new file hasn't, is refused from then on.
  * - The changes the application made to elements with an id are applied again, in the order made:
  *   text, RML, attributes, classes, properties, values, checked, and disabled. The last of
- *   each is recorded, from wgf_asset_enable_reload on.
+ *   each is recorded, from Asset.enableReload on.
  * - The focus is on the element of the id it was on.
- * - A file that isn't a document, as wgf_document_create describes (one saved half-written, for
+ * - A file that isn't a document, as Document.create describes (one saved half-written, for
  *   one), preserves it as it was, with one error logged.
  *
  * Tabs are RmlUi's `<tabset>`. Its `<tabs>`' `<tab>`s choose among its `<panels>`' `<panel>`s, and
- * the chosen tab and panel are `:selected` (wgf_element_get_number reads which). A tooltip is an
+ * the chosen tab and panel are `:selected` (Element.getNumber reads which). A tooltip is an
  * element shown by its parent's `:hover` (`.hint:hover .tip { display: block; }`), so it shows
  * while the pointer is over its parent.
  *
  * These RCSS features are drawn: gradients (linear, radial, conic, repeating), `box-shadow`,
  * `filter` (blur, drop-shadow, opacity, and the color filters), `backdrop-filter` (over what
  * the documents drew), `mask-image`, and clipping to rounded corners. Inside your game's own
- * render target (wgf_render_begin_target), documents draw without `filter`,
+ * render target (Render.beginTarget), documents draw without `filter`,
  * `backdrop-filter`, `mask-image`, and `box-shadow`, which require render targets of their
  * own.
  *
@@ -2396,14 +2354,14 @@ export declare class Document extends Handle {
      * Creates the document in the .rml file at `path` under fs's root, and starts loading it. It
      * is hidden until shown.
      *
-     * A path created before returns the same document, with one more reference. Returns 0 only
+     * A path created before returns the same document, with one more reference. Returns null only
      * when there isn't room for another document (at most 4096).
      */
     static create(path: string | null): Document | null;
     /**
      * Shows or hides a document, or gets whether it is shown.
      *
-     * A shown document is drawn by wgf_ui_draw_documents, and worked by the input. A document
+     * A shown document is drawn by Ui.drawDocuments, and worked by the input. A document
      * requested to show while it loads is shown once it is READY. Shown documents are drawn in the
      * order they were last shown, the last on top.
      *
@@ -2413,12 +2371,12 @@ export declare class Document extends Handle {
     /**
      * Shows or hides a document, or gets whether it is shown.
      *
-     * See Document.setVisible for the rest.
+     * See setVisible for the rest.
      */
     isVisible(): boolean;
     /**
      * Returns the element of `document` whose id is `id`. The same element returns the same
-     * handle. Returns 0 if there isn't an element with that id, or the document isn't READY.
+     * handle. Returns null if there isn't an element with that id, or the document isn't READY.
      */
     find(id: string | null): Element | null;
     /**
@@ -2435,14 +2393,14 @@ export declare class Document extends Handle {
     /**
      * Sets or gets the element of `document` that has the focus (0 for none).
      *
-     * See Document.setFocus for the rest.
+     * See setFocus for the rest.
      */
     getFocus(): Element | null;
     /**
      * Returns how many events of `document` wait, or pops the oldest off its queue.
      *
-     * pop_events fills `out` with two ints an event: the event (a wgf_document_event_t) and its
-     * element (a wgf_element_t). It pops as many whole events as fit in `count` ints, oldest
+     * popEvents fills `out` with two ints an event: the event (a DocumentEvent) and its
+     * element (a Element). It pops as many whole events as fit in `count` ints, oldest
      * first, and returns how many ints it filled; what didn't fit waits for the next call.
      *
      * An event's element is the one it happened to. If that element doesn't have an id, it is the
@@ -2455,7 +2413,7 @@ export declare class Document extends Handle {
     /**
      * Returns how many events of `document` wait, or pops the oldest off its queue.
      *
-     * See Document.getEventCount for the rest.
+     * See getEventCount for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -2474,6 +2432,8 @@ export declare class Element extends Handle {
     /**
      * Returns the document an element is in, and its id ("" for none). Returns 0 or "" for a
      * handle that isn't an element.
+     *
+     * Here it returns null where the doc above says 0.
      */
     getDocument(): Document | null;
     /**
@@ -2496,19 +2456,19 @@ export declare class Element extends Handle {
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
-     * See Element.setText for the rest.
+     * See setText for the rest.
      */
     getText(): string;
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
-     * See Element.setText for the rest.
+     * See setText for the rest.
      */
     setRml(rml: string | null): boolean;
     /**
      * Sets or gets an element's content, as plain text or as RML.
      *
-     * See Element.setText for the rest.
+     * See setText for the rest.
      */
     getRml(): string;
     /**
@@ -2526,21 +2486,21 @@ export declare class Element extends Handle {
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
      *
-     * See Element.setAttribute for the rest.
+     * See setAttribute for the rest.
      */
     getAttribute(name: string | null): string;
     /**
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
      *
-     * See Element.setAttribute for the rest.
+     * See setAttribute for the rest.
      */
     hasAttribute(name: string | null): boolean;
     /**
      * Sets, gets, checks, or removes an attribute, such as `class`, `src`, or a form control's
      * `value`.
      *
-     * See Element.setAttribute for the rest.
+     * See setAttribute for the rest.
      */
     removeAttribute(name: string | null): boolean;
     /**
@@ -2569,7 +2529,7 @@ export declare class Element extends Handle {
      * Sets or gets an RCSS property on the element itself, over its style sheets' value
      * (`"color"`, `"#ffcc00"`).
      *
-     * See Element.setProperty for the rest.
+     * See setProperty for the rest.
      */
     getProperty(name: string | null): string;
     /**
@@ -2589,19 +2549,19 @@ export declare class Element extends Handle {
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
-     * See Element.setValue for the rest.
+     * See setValue for the rest.
      */
     getValue(): string;
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
-     * See Element.setValue for the rest.
+     * See setValue for the rest.
      */
     setNumber(value_: number): boolean;
     /**
      * Sets or gets a form control's value, as text or as a number.
      *
-     * See Element.setValue for the rest.
+     * See setValue for the rest.
      */
     getNumber(): number;
     /**
@@ -2638,15 +2598,15 @@ export declare class Element extends Handle {
  *
  * An environment lights a layer's PBR models with soft light from every direction, and with
  * reflections sharp or blurred by each surface's roughness. It can also be drawn behind them
- * (wgf_layer3d_set_environment, wgf_layer3d_set_background).
+ * (Layer3d.setEnvironment, Layer3d.setBackground).
  *
- * An environment is a resource (wgf_resource.h): shared, reference counted, and loaded on
+ * An environment is a resource (Resource): shared, reference counted, and loaded on
  * create, as a texture is. It is then uploaded during the runtime's update.
  *
  * Its preparation takes about 0.2 seconds of a desktop CPU for a 1024 by 512 image.
  * - Natively, it runs on a worker thread.
  * - On the web, which doesn't have threads, it runs a step of about a millisecond at a time,
- *   within the load budget (wgf_resource_set_load_budget). It doesn't lengthen a frame, and takes
+ *   within the load budget (Resource.setLoadBudget). It doesn't lengthen a frame, and takes
  *   a few hundred of them.
  * - A PNG or JPEG's decoding is one step, as a texture's is.
  *
@@ -2664,9 +2624,9 @@ export declare class Environment extends Handle {
     /**
      * Creates an environment from a panorama image file.
      *
-     * Environments are an optional part, enabled with wgf_app_enable_environments (wgf_app.h).
+     * Environments are an optional part, enabled with App.enableEnvironments (App).
      *
-     * Returns 0 if environments aren't enabled (logged once), or there isn't room for another
+     * Returns null if environments aren't enabled (logged once), or there isn't room for another
      * environment. A path or file that can't be loaded returns an environment that FAILED.
      */
     static create(path: string | null): Environment | null;
@@ -2676,13 +2636,13 @@ export declare class Environment extends Handle {
 /**
  * Cameras flown by input: free-fly and first-person.
  *
- * A 3D camera actor (wgf_camera3d.h) given a mode is turned and moved each frame, before the
+ * A 3D camera actor (Camera3d) given a mode is turned and moved each frame, before the
  * frame callback. The keyboard, the mouse, and the pads fly it. At most 64 cameras have a mode
  * or a setting.
  *
  *   the mouse            looks: yaw and pitch, with the pitch clamped just short of straight
  *                        up or down. The pointer is locked while it looks
- *                        (wgf_mouse_request_lock). A click locks it again once the platform
+ *                        (Mouse.requestLock). A click locks it again once the platform
  *                        has released it (Escape in a browser)
  *   the right stick      looks, at the turn speed
  *   W A S D, the arrows  move forward, left, back, and right. So does the left stick
@@ -2694,11 +2654,11 @@ export declare class Environment extends Handle {
  *   that height, for stairs or a jump.
  * - Every pad is read, and the one pushed furthest wins.
  * - Keys aren't read while the keyboard is captured. The mouse doesn't look while the pointer
- *   is captured, as when a UI has it (wgf_input.h).
+ *   is captured, as when a UI has it (Input).
  * - The camera's position is read each frame, so the application may move it. While it flies, only
- *   the look (wgf_fly_set_look) turns it.
+ *   the look (Fly.setLook) turns it.
  * - Every flown camera moves by the same input, so fly one at a time.
- * - A camera that also follows (wgf_follow.h) is placed by both.
+ * - A camera that also follows (Follow) is placed by both.
  */
 export declare class Fly {
     private constructor();
@@ -2712,14 +2672,14 @@ export declare class Fly {
      * - NONE stops flying it. It stays where it is, and its settings are retained.
      * - When it starts flying, its look is taken from where it faces now.
      *
-     * set_mode returns false if `camera` isn't a 3D camera, if `mode` isn't a mode, or if 64
+     * setMode returns false if `camera` isn't a 3D camera, if `mode` isn't a mode, or if 64
      * cameras already have a mode or a setting.
      */
     setMode(mode: FlyMode): boolean;
     /**
      * Sets or gets the mode the camera is flown in (default: NONE).
      *
-     * See Fly.setMode for the rest.
+     * See setMode for the rest.
      */
     getMode(): FlyMode;
     /**
@@ -2727,14 +2687,14 @@ export declare class Fly {
      *
      * A stick pushed part way moves it at that part of the speed.
      *
-     * set_speed returns false for a negative speed. Like every setter here, it also returns false
-     * for a camera set_mode would refuse.
+     * setSpeed returns false for a negative speed. Like every setter here, it also returns false
+     * for a camera setMode would refuse.
      */
     setSpeed(speed: number): boolean;
     /**
      * Sets or gets how fast the camera moves, in world units a second (default: 5.4).
      *
-     * See Fly.setSpeed for the rest.
+     * See setSpeed for the rest.
      */
     getSpeed(): number;
     /**
@@ -2743,28 +2703,28 @@ export declare class Fly {
      *
      * At 0, the mouse doesn't look.
      *
-     * set_sensitivity returns false for a negative value.
+     * setSensitivity returns false for a negative value.
      */
     setSensitivity(radians: number): boolean;
     /**
      * Sets or gets how far the mouse turns the camera, in radians a logical pixel (default:
      * 0.003).
      *
-     * See Fly.setSensitivity for the rest.
+     * See setSensitivity for the rest.
      */
     getSensitivity(): number;
     /**
      * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
      * (default: 2).
      *
-     * set_rotation_speed returns false for a negative value.
+     * setRotationSpeed returns false for a negative value.
      */
     setRotationSpeed(radians: number): boolean;
     /**
      * Sets or gets how fast a stick pushed all the way turns the camera, in radians a second
      * (default: 2).
      *
-     * See Fly.setRotationSpeed for the rest.
+     * See setRotationSpeed for the rest.
      */
     getRotationSpeed(): number;
     /**
@@ -2773,18 +2733,18 @@ export declare class Fly {
      * - `yaw` is in radians about y. 0 faces -z, and a quarter turn faces -x.
      * - `pitch` is in radians up, clamped to just short of straight up or down.
      *
-     * get_look returns where it looks now, as yaw (-pi to pi) and pitch.
+     * getLook returns where it looks now, as yaw (-pi to pi) and pitch.
      *
-     * set_look returns false for a value that isn't finite.
+     * setLook returns false for a value that isn't finite.
      */
     setLook(yaw: number, pitch: number): boolean;
     /**
      * Sets or gets where the camera looks. Setting it turns the camera at once.
      *
-     * See Fly.setLook for the rest.
+     * See setLook for the rest.
      */
     getLook<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLook(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getLook(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether the mouse looks only while its right button is held (default: false).
      *
@@ -2796,7 +2756,7 @@ export declare class Fly {
     /**
      * Sets or gets whether the mouse looks only while its right button is held (default: false).
      *
-     * See Fly.setLookHeld for the rest.
+     * See setLookHeld for the rest.
      */
     isLookHeld(): boolean;
 }
@@ -2805,7 +2765,7 @@ export declare class Fly {
 /**
  * Cameras that follow a target actor: 2D follow, 3D follow, and 3D orbit.
  *
- * A camera actor (wgf_camera2d.h, wgf_camera3d.h) given a target actor is moved each frame,
+ * A camera actor (Camera2d, Camera3d) given a target actor is moved each frame,
  * before the frame callback. It follows where the target is drawn. At most 64 cameras follow.
  *
  * A 2D camera centers the view on a point that follows the target.
@@ -2822,7 +2782,7 @@ export declare class Fly {
  * - ORBIT: the offset is the orbit's: a yaw, a pitch, and a distance the application sets, from a
  *   stick or the pointer.
  *
- * Either kind of camera shakes. wgf_follow_shake adds trauma (0 to 1), which is lost over
+ * Either kind of camera shakes. Follow.shake adds trauma (0 to 1), which is lost over
  * time. The view is thrown by the trauma's square, so small shakes are gentle.
  */
 export declare class Follow {
@@ -2836,14 +2796,14 @@ export declare class Follow {
      *
      * A `target` of 0 stops following. The camera stays where it is.
      *
-     * set_target returns false if `camera` isn't a 2D or 3D camera, if `target` isn't an actor,
+     * setTarget returns false if `camera` isn't a 2D or 3D camera, if `target` isn't an actor,
      * or if 64 cameras already follow.
      */
     setTarget(target: Actor | null): boolean;
     /**
      * Sets or gets the actor the camera follows.
      *
-     * See Follow.setTarget for the rest.
+     * See setTarget for the rest.
      */
     getTarget(): Actor | null;
     /**
@@ -2859,7 +2819,7 @@ export declare class Follow {
      * Sets or gets how quickly the point catches up, as a rate a second (default: 8, about a
      * fifth of a second).
      *
-     * See Follow.setSmoothing for the rest.
+     * See setSmoothing for the rest.
      */
     getSmoothing(): number;
     /**
@@ -2872,7 +2832,7 @@ export declare class Follow {
      * and height (default: 0, 0, always catching up). A negative size is refused.
      */
     getDeadZone<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getDeadZone(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getDeadZone(into?: Vec2 | null): Vec2;
     /**
      * 2D: sets or gets the part of the world the view stays inside: left, top, right, bottom.
      *
@@ -2883,29 +2843,29 @@ export declare class Follow {
     /**
      * 2D: sets or gets the part of the world the view stays inside: left, top, right, bottom.
      *
-     * See Follow.setBounds for the rest.
+     * See setBounds for the rest.
      */
     getBounds<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBounds(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getBounds(into?: Vec4 | null): Vec4;
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
-     * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
+     * facing -z, and up), and the mode that specifies how (see FollowMode).
      */
     setOffset(x: number, y: number, z: number): boolean;
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
-     * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
+     * facing -z, and up), and the mode that specifies how (see FollowMode).
      */
     getOffset<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOffset(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getOffset(into?: Vec3 | null): Vec3;
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
-     * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
+     * facing -z, and up), and the mode that specifies how (see FollowMode).
      */
     setMode(mode: FollowMode): boolean;
     /**
      * 3D: sets or gets where the camera sits from the point (default: 0, 3, 6, behind a target
-     * facing -z, and up), and the mode that specifies how (see wgf_follow_mode_t).
+     * facing -z, and up), and the mode that specifies how (see FollowMode).
      */
     getMode(): FollowMode;
     /**
@@ -2915,16 +2875,16 @@ export declare class Follow {
      * - `pitch` is in radians up, clamped to just short of straight up or down.
      * - `distance` is how far out. A distance that isn't above 0 is refused.
      *
-     * get_orbit returns yaw, pitch, and distance.
+     * getOrbit returns yaw, pitch, and distance.
      */
     setOrbit(yaw: number, pitch: number, distance: number): boolean;
     /**
      * 3D, ORBIT: sets or gets where the camera sits round the point.
      *
-     * See Follow.setOrbit for the rest.
+     * See setOrbit for the rest.
      */
     getOrbit<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOrbit(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getOrbit(into?: Vec3 | null): Vec3;
     /**
      * Adds trauma to the camera's shake, clamped to 1. Gets the trauma now.
      *
@@ -2934,7 +2894,7 @@ export declare class Follow {
     /**
      * Adds trauma to the camera's shake, clamped to 1. Gets the trauma now.
      *
-     * See Follow.shake for the rest.
+     * See shake for the rest.
      */
     getTrauma(): number;
 }
@@ -2945,7 +2905,7 @@ export declare class Follow {
  *
  * A font: a TrueType or OpenType typeface, or a bitmap font, loaded from a file.
  *
- * A font is a resource (wgf_resource.h): shared, reference counted, and loaded on create.
+ * A font is a resource (Resource): shared, reference counted, and loaded on create.
  * Sizes are chosen where text is drawn, not here.
  *
  * Font 0 means the default font, everywhere a font is taken. It starts as the built-in
@@ -2971,20 +2931,20 @@ export declare class Font extends Handle {
      * A bitmap font's glyphs are drawn from its pages:
      * - in their colors times the text's color, so white glyphs adopt the color, and colored
      *   ones retain theirs under white;
-     * - at wgf_font_get_size, scaled to the size requested;
-     * - through its filter (wgf_font_set_filter).
+     * - at Font.getSize, scaled to the size requested;
+     * - through its filter (Font.setFilter).
      *
      * A font loaded before, and released since, comes back READY at once.
      *
-     * A font loads again in place (wgf_asset_reload) when its file is saved, or a .fnt's page:
+     * A font loads again in place (Asset.reload) when its file is saved, or a .fnt's page:
      * - It retains its handle and its filter, and text in it is measured and drawn as the new
      *   file specifies from then on. Text actors, the UI, and documents lay their text out again.
      * - A file that can't be loaded preserves the font as it was, with one error logged.
      *
-     * Bitmap fonts are an optional part, enabled with wgf_app_enable_bitmap_fonts (wgf_app.h), so an
+     * Bitmap fonts are an optional part, enabled with App.enableBitmapFonts (App), so an
      * application with TrueType fonts alone doesn't carry what reads their files.
      *
-     * Returns 0 only if there isn't room for another font. A font that can't be loaded FAILED.
+     * Returns null only if there isn't room for another font. A font that can't be loaded FAILED.
      * A bitmap font also FAILED where bitmap fonts aren't enabled (logged), and for a channel-packed
      * .fnt, a page or number out of range, a character given twice, or no glyphs.
      */
@@ -3017,7 +2977,7 @@ export declare class Font extends Handle {
      * Sets or gets how a bitmap font's pages are sampled when its text is drawn at a size not
      * its own.
      *
-     * See Font.setFilter for the rest.
+     * See setFilter for the rest.
      */
     getFilter(): TextureFilter;
     /**
@@ -3032,7 +2992,7 @@ export declare class Font extends Handle {
     /**
      * Sets or gets the font that font 0 means.
      *
-     * See Font.setDefault for the rest.
+     * See setDefault for the rest.
      */
     static getDefault(): Font | null;
     /**
@@ -3050,7 +3010,7 @@ export declare class Font extends Handle {
      * Returns 0, 0 for empty text, or before gfx is set up.
      */
     measure<T extends number[] | Float32Array | Float64Array>(text: string | null, size: number, into: T): T;
-    measure(text: string | null, size: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    measure(text: string | null, size: number, into?: Vec2 | null): Vec2;
 }
 
 // type FsTask
@@ -3059,9 +3019,9 @@ export declare class Font extends Handle {
  * until it is done: a handle of kind "core.fs_task".
  */
 export declare class FsTask extends Handle {
-    /** The fstask's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    /** The fs task's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
     readonly handle: raw.wgf_fs_task_t;
-    /** Returns the object of a fstask `handle`, or null for 0. The same handle is always the same object. */
+    /** Returns the object of a fs task `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): FsTask | null;
     /**
      * Reads a task. A getter returns NONE, "", NULL, or 0 for a handle that isn't a task.
@@ -3081,13 +3041,13 @@ export declare class FsTask extends Handle {
     /**
      * Returns a DONE read's bytes, or a list's text, and their size.
      *
-     * See FsTask.getData for the rest.
+     * See getData for the rest.
      */
     getDataSize(): number;
     /**
      * Returns a DONE read's bytes, or a list's text, and their size.
      *
-     * See FsTask.getData for the rest.
+     * See getData for the rest.
      */
     getText(): string;
     /**
@@ -3110,14 +3070,14 @@ export declare class FsTask extends Handle {
  * libwgf doesn't have other pixel formats, or editing beyond a pixel (drawing, resizing,
  * cropping).
  *
- * An image is a resource (wgf_resource.h), a handle of kind "gfx.image".
+ * An image is a resource (Resource), a handle of kind "gfx.image".
  * - One loaded from a path is shared, reference counted, and loaded on create. It is
  *   PENDING at once. The file is found (fetched on the web) and decoded on a worker, and the
  *   image becomes READY or FAILED in a later update.
  * - Creating the same path again returns the same image. A pixel set on it is seen through
  *   every handle of it.
  * - One created in code is the application's own, and READY at once.
- * - Release it with wgf_resource_release.
+ * - Release it with Resource.release.
  * - A getter returns 0 or NULL for an image that isn't READY.
  *
  * Creates images in code, `width` by `height` pixels, READY at once.
@@ -3138,18 +3098,18 @@ export declare class Image extends Handle {
     /**
      * Creates an image from a file: PNG, JPEG, BMP, TGA, or GIF (its first frame).
      *
-     * The file is decoded on a worker. wgf_asset_reload loads it again in place: the image
+     * The file is decoded on a worker. Asset.reload loads it again in place: the image
      * has the file's pixels and size, and a pixel set on it is gone. A texture or a mesh
      * already created from the image retains what it was created with.
      *
-     * Returns 0 only if there isn't room for another image. A path or file that can't be loaded
+     * Returns null only if there isn't room for another image. A path or file that can't be loaded
      * returns an image that FAILED (logged once, naming the file).
      */
     static create(path: string | null): Image | null;
     /**
      * Creates an image with every pixel `color`.
      */
-    static createColor(width: number, height: number, color: raw.wgf_color_t): Image | null;
+    static createColor(width: number, height: number, color: Color): Image | null;
     /**
      * Creates a gradient from `start` to `end` along a direction.
      *
@@ -3158,7 +3118,7 @@ export declare class Image extends Handle {
      * - The corner furthest back along the direction is exactly `start`.
      * - The corner furthest along it is exactly `end`.
      */
-    static createGradientLinear(width: number, height: number, angle: number, start: raw.wgf_color_t, end: raw.wgf_color_t): Image | null;
+    static createGradientLinear(width: number, height: number, angle: number, start: Color, end: Color): Image | null;
     /**
      * Creates a gradient out from the middle, in circles.
      *
@@ -3167,19 +3127,19 @@ export declare class Image extends Handle {
      * - It then blends toward `outer`, reaching it at the radius, and stays `outer` beyond.
      * - So the middle is `inner`, and the corners are `outer`.
      */
-    static createGradientRadial(width: number, height: number, density: number, inner: raw.wgf_color_t, outer: raw.wgf_color_t): Image | null;
+    static createGradientRadial(width: number, height: number, density: number, inner: Color, outer: Color): Image | null;
     /**
-     * Creates a gradient as wgf_image_create_gradient_radial does, in squares rather than circles.
+     * Creates a gradient as Image.createGradientRadial does, in squares rather than circles.
      *
      * The image is `inner` within `density` of the way from the middle to the edges. It then
      * blends toward `outer`, and every edge pixel is `outer`.
      */
-    static createGradientSquare(width: number, height: number, density: number, inner: raw.wgf_color_t, outer: raw.wgf_color_t): Image | null;
+    static createGradientSquare(width: number, height: number, density: number, inner: Color, outer: Color): Image | null;
     /**
      * Creates a checkerboard of `check_width` by `check_height` pixel squares, with `a` at the
-     * top-left. Also returns 0 for a check's side of 0 or less.
+     * top-left. Also returns null for a check's side of 0 or less.
      */
-    static createChecked(width: number, height: number, check_width: number, check_height: number, a: raw.wgf_color_t, b: raw.wgf_color_t): Image | null;
+    static createChecked(width: number, height: number, check_width: number, check_height: number, a: Color, b: Color): Image | null;
     /**
      * Creates white noise: each pixel is white with the chance `factor` (0 to 1, clamped), and
      * black otherwise.
@@ -3192,7 +3152,7 @@ export declare class Image extends Handle {
      * - `scale` is the number of cells of the first octave across the image.
      * - `offset_x` and `offset_y` shift the noise, in pixels, so neighboring images tile.
      *
-     * Also returns 0 for a `scale` of 0 or less, over 4096, or not finite.
+     * Also returns null for a `scale` of 0 or less, over 4096, or not finite.
      */
     static createPerlinNoise(width: number, height: number, offset_x: number, offset_y: number, scale: number, seed: number): Image | null;
     /**
@@ -3201,13 +3161,13 @@ export declare class Image extends Handle {
      * Each `tile_size` square has a point at random. Each pixel is as bright as it is far from
      * the nearest point, and white a tile's side away.
      *
-     * Also returns 0 for a `tile_size` of 0 or less.
+     * Also returns null for a `tile_size` of 0 or less.
      */
     static createCellular(width: number, height: number, tile_size: number, seed: number): Image | null;
     /**
-     * Creates an image from a copy of a texture's pixels read back (wgf_texture_read, DONE).
+     * Creates an image from a copy of a texture's pixels read back (Texture.read, DONE).
      *
-     * The image is READY at once. Returns 0 for a read that isn't DONE (logged).
+     * The image is READY at once. Returns null for a read that isn't DONE (logged).
      */
     static createFromRead(read: TextureRead | null): Image | null;
     /**
@@ -3223,18 +3183,18 @@ export declare class Image extends Handle {
      *
      * Returns 0 (transparent black) outside the image, or for an image that isn't READY.
      */
-    getPixel(x: number, y: number): raw.wgf_color_t;
+    getPixel(x: number, y: number): Color;
     /**
      * Sets the pixel at column `x`, row `y` to `color`.
      *
      * Returns false outside the image, or for an image that isn't READY.
      */
-    setPixel(x: number, y: number, color: raw.wgf_color_t): boolean;
+    setPixel(x: number, y: number, color: Color): boolean;
     /**
      * Returns the image's pixels, and their size in bytes.
      *
      * Pixels are RGBA, 8 bits a channel, width * 4 bytes a row, with the top row first. They are
-     * valid until the image is released, or loaded again (wgf_asset_reload).
+     * valid until the image is released, or loaded again (Asset.reload).
      *
      * Returns NULL and 0 for an image that isn't READY.
      */
@@ -3242,16 +3202,16 @@ export declare class Image extends Handle {
     /**
      * Returns the image's pixels, and their size in bytes.
      *
-     * See Image.getData for the rest.
+     * See getData for the rest.
      */
     getDataSize(): number;
     /**
      * Saves the image as a PNG file at `path`, with libwgf's own writer.
      *
-     * The path works as for wgf_fs_write: under the root, with its directories created. On the web,
+     * The path works as for Fs.write: under the root, with its directories created. On the web,
      * the file is stored in the browser's store. The image is encoded on the calling thread.
      *
-     * Returns the write's task. Returns 0 for an image that isn't READY, a NULL or refused
+     * Returns the write's task. Returns null for an image that isn't READY, a NULL or refused
      * `path`, or if there isn't memory to encode it.
      */
     save(path: string | null): FsTask | null;
@@ -3265,7 +3225,7 @@ export declare class Joint2d {
     /** The actor's handle. */
     readonly handle: raw.wgf_actor_t;
     /**
-     * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+     * A joint (Component.JOINT2D, Actor): an actor's body (Body2d) held to its
      * target's body, or to the world, on Box2D.
      *
      * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
@@ -3279,7 +3239,7 @@ export declare class Joint2d {
      * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
      *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
      *   takes effect at once.
-     * - A body created again (wgf_body2d.h) creates its joints again.
+     * - A body created again (Body2d) creates its joints again.
      * - Without a target (0, the default), the actor is held to the world at its anchor.
      * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
      *   holding anything, until it has one.
@@ -3291,29 +3251,10 @@ export declare class Joint2d {
      */
     setType(type: Joint2dType): boolean;
     /**
-     * A joint (WGF_COMPONENT_JOINT2D, wgf_component.h): an actor's body (wgf_body2d.h) held to its
+     * A joint (Component.JOINT2D, Actor): an actor's body (Body2d) held to its
      * target's body, or to the world, on Box2D.
      *
-     * The joint is on the actor that moves on it: a door on its frame, a wheel on its car, a lift
-     * on its shaft. Its target is what it is held to. Use a joint on each link of a chain or a
-     * bridge, each targeting the one before it. An actor has one joint, so a plank held at both
-     * ends has a joint, and the next plank's joint holds its other end.
-     *
-     * - The anchor is a point on the actor, in its own space (default: its center). The target is
-     *   held there too: where the anchor is in the world as the joint is created.
-     * - Angles and translations are measured from where the two were as the joint was created.
-     * - A joint is created once both bodies are, at a tick. A setting changed creates it again at
-     *   the next tick, from the bodies as they are then; the bodies' motion is preserved. The motor
-     *   takes effect at once.
-     * - A body created again (wgf_body2d.h) creates its joints again.
-     * - Without a target (0, the default), the actor is held to the world at its anchor.
-     * - A target that is destroyed, or doesn't have a body, leaves the joint waiting, without
-     *   holding anything, until it has one.
-     *
-     * Defaults: revolute, no target, the anchor at the actor's center, no limits, no motor, no
-     * spring, the two bodies not colliding with each other, and unbreakable.
-     *
-     * Every call returns false (or 0) for an actor without a joint.
+     * See setType for the rest.
      */
     getType(): Joint2dType;
     /**
@@ -3334,7 +3275,7 @@ export declare class Joint2d {
      * Sets or gets the anchor, in the actor's own space (default: 0, 0).
      */
     getAnchor<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getAnchor(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getAnchor(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets a distance joint's other end, in the target's space, or the world's without one
      * (default: 0, 0). The other types hold the target at the actor's anchor.
@@ -3345,31 +3286,31 @@ export declare class Joint2d {
      * (default: 0, 0). The other types hold the target at the actor's anchor.
      */
     getTargetAnchor<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getTargetAnchor(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getTargetAnchor(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
      * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
-     * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
+     * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. getAxis returns
      * the axis used.
      */
     setAxis(x: number, y: number): boolean;
     /**
      * Sets or gets a prismatic or wheel joint's axis: the way it slides, in the target's space, or
      * the world's without one (default: 0, 0, which is its type's: across, 1, 0, for a prismatic
-     * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. get_axis returns
+     * joint, and down, 0, 1, for a wheel). It may be any length: it is normalized. getAxis returns
      * the axis used.
      */
     getAxis<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getAxis(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getAxis(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
-     * joint is created). The setter also returns false for a negative length. get_length returns
+     * joint is created). The setter also returns false for a negative length. getLength returns
      * the length as set.
      */
     setLength(length: number): boolean;
     /**
      * Sets or gets a distance joint's length (default: 0, which is the anchors' distance as the
-     * joint is created). The setter also returns false for a negative length. get_length returns
+     * joint is created). The setter also returns false for a negative length. getLength returns
      * the length as set.
      */
     getLength(): number;
@@ -3381,51 +3322,51 @@ export declare class Joint2d {
      * - Distance: the shortest and longest it stretches to, with a spring.
      * - Weld: none.
      *
-     * set_limits turns them on. The setter also returns false for a lower above the upper, or a
-     * number that isn't finite. get_limits returns (lower, upper).
+     * setLimits turns them on. The setter also returns false for a lower above the upper, or a
+     * number that isn't finite. getLimits returns (lower, upper).
      */
     setLimits(lower: number, upper: number): boolean;
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
-     * See Joint2d.setLimits for the rest.
+     * See setLimits for the rest.
      */
     getLimits<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLimits(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getLimits(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
-     * See Joint2d.setLimits for the rest.
+     * See setLimits for the rest.
      */
     setLimited(limited: boolean): boolean;
     /**
      * Sets or gets the joint's limits, and whether they hold (default: 0, 0, and off).
      *
-     * See Joint2d.setLimits for the rest.
+     * See setLimits for the rest.
      */
     isLimited(): boolean;
     /**
      * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
      * uses to (default: 0, 0, without a motor).
      *
-     * - Revolute and wheel: radians a second, positive turning as wgf_actor_set_rotation's z does
+     * - Revolute and wheel: radians a second, positive turning as Actor.setRotation's z does
      *   (a wheel on the ground rolls right with a positive speed), and a torque.
      * - Prismatic and distance: units a second along its axis or its length, and a force.
      * - Weld: none.
      *
      * A most of 0 turns the motor off. It takes effect at once, so a game can drive it each tick.
      * The setter also returns false for a negative most, or a number that isn't finite.
-     * get_motor returns (speed, most).
+     * getMotor returns (speed, most).
      */
     setMotor(speed: number, most: number): boolean;
     /**
      * Sets or gets the joint's motor: the speed it drives toward, and the most force or torque it
      * uses to (default: 0, 0, without a motor).
      *
-     * See Joint2d.setMotor for the rest.
+     * See setMotor for the rest.
      */
     getMotor<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getMotor(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getMotor(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
      * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
@@ -3436,17 +3377,17 @@ export declare class Joint2d {
      * - Weld: 0 is stiff, and more is softer.
      *
      * A stiffness of 0 is without a spring. The setter also returns false for a negative number,
-     * or one that isn't finite. get_spring returns (stiffness, damping ratio).
+     * or one that isn't finite. getSpring returns (stiffness, damping ratio).
      */
     setSpring(hertz: number, damping_ratio: number): boolean;
     /**
      * Sets or gets the joint's spring: how stiff it is, in cycles a second, and its damping ratio,
      * 0 none and 1 just enough not to swing (default: 0, 0, without a spring).
      *
-     * See Joint2d.setSpring for the rest.
+     * See setSpring for the rest.
      */
     getSpring<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpring(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSpring(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether the actor's body and its target's collide with each other (default:
      * false).
@@ -3462,7 +3403,7 @@ export declare class Joint2d {
      * 0, which never breaks).
      *
      * A joint pulled harder than that breaks at the end of the tick: it stops holding, and a
-     * JOINT_BREAK event is raised (wgf_world.h), to the actor, with its target. A behavior hears it
+     * JOINT_BREAK event is raised (World), to the actor, with its target. A behavior hears it
      * as onJointBreak. A broken joint stays broken until one of its settings changes, which creates
      * it again. The setter also returns false for a negative force, or one that isn't finite.
      */
@@ -3471,21 +3412,21 @@ export declare class Joint2d {
      * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
      * 0, which never breaks).
      *
-     * See Joint2d.setBreakForce for the rest.
+     * See setBreakForce for the rest.
      */
     getBreakForce(): number;
     /**
      * Sets or gets the force that breaks the joint, in kilogram units a second squared (default:
      * 0, which never breaks).
      *
-     * See Joint2d.setBreakForce for the rest.
+     * See setBreakForce for the rest.
      */
     isBroken(): boolean;
     /**
      * Returns where the joint is now, as of its last tick, measured from where it was created:
      *
-     * - get_angle: a revolute joint's turn, in radians.
-     * - get_translation: a prismatic or wheel joint's travel along its axis, or a distance joint's
+     * - getAngle: a revolute joint's turn, in radians.
+     * - getTranslation: a prismatic or wheel joint's travel along its axis, or a distance joint's
      *   length, in units.
      *
      * Each returns 0 for a joint not yet created, broken, or of another type.
@@ -3494,14 +3435,14 @@ export declare class Joint2d {
     /**
      * Returns where the joint is now, as of its last tick, measured from where it was created:
      *
-     * See Joint2d.getAngle for the rest.
+     * See getAngle for the rest.
      */
     getTranslation(): number;
 }
 
 // type Lifetime
 /**
- * A lifetime (WGF_COMPONENT_LIFETIME): seconds left, counted down each tick. At 0 the
+ * A lifetime (Component.LIFETIME): seconds left, counted down each tick. At 0 the
  * actor is destroyed. Default: 1 second.
  */
 export declare class Lifetime {
@@ -3525,23 +3466,23 @@ export declare class Lifetime {
 /**
  * A material: how a surface is shaded, its base color, metallic, roughness, and textures read and set by name.
  *
- * A material is a resource (wgf_resource.h). It is shared and reference counted, and it
+ * A material is a resource (Resource). It is shared and reference counted, and it
  * is always created in code, never loaded from a file.
  *
- * - A mesh comes with its own materials, one for each slot (wgf_mesh_get_material). Every
+ * - A mesh comes with its own materials, one for each slot (Mesh.getMaterial). Every
  *   model of that mesh shares them, so changing one changes all of those models. To
  *   change a single model, create a material and assign it to that model
- *   (wgf_model_set_material).
+ *   (Model.setMaterial).
  * - A glTF file's materials are read as any material's, by the names below: a part's
- *   material (wgf_model_get_material, or wgf_mesh_get_material on its mesh) has its base
- *   color in wgf_material_get_vec4(material, "base_color"), its metallic and roughness in
- *   wgf_material_get_float(material, "metallic") and ("roughness"), and its textures in
- *   wgf_material_get_texture.
- * - wgf_material_create returns a material with glTF's defaults: white, fully metallic,
+ *   material (Model.getMaterial, or Mesh.getMaterial on its mesh) has its base
+ *   color in Material.getVec4(material, "base_color"), its metallic and roughness in
+ *   Material.getFloat(material, "metallic") and ("roughness"), and its textures in
+ *   Material.getTexture.
+ * - Material.create returns a material with glTF's defaults: white, fully metallic,
  *   fully rough, opaque, and single sided. You hold one reference to it. Models acquire their
- *   own, so release yours when you are done with it (see wgf_resource_release).
+ *   own, so release yours when you are done with it (see Resource.release).
  * - Shading follows glTF's metallic-roughness model, lit in linear color space.
- * - Colors given as wgf_color_t are sRGB, and so are color textures (base color and
+ * - Colors given as Color are sRGB, and so are color textures (base color and
  *   emissive). Both are converted to linear.
  * - Numeric colors (vec3 and vec4 values) are already linear, as glTF's factors are.
  * - Metallic-roughness, normal, and occlusion textures contain linear data.
@@ -3573,12 +3514,12 @@ export declare class Lifetime {
  * counterclockwise in texture space.
  *
  * Textures repeat, sample smoothly, and use their mipmaps, unless
- * wgf_material_set_texture_sampling specifies otherwise. A texture that is still loading draws
+ * Material.setTextureSampling specifies otherwise. A texture that is still loading draws
  * as if it weren't set. The one exception is a base color texture that has FAILED: it
  * draws the placeholder checker, as a sprite does.
  *
- * A custom material (wgf_material_create_custom) is drawn by a shader of your own
- * (wgf_shader.h).
+ * A custom material (Material.createCustom) is drawn by a shader of your own
+ * (Shader).
  *
  * - Its parameters and textures are the ones that shader declares. The names above don't
  *   apply.
@@ -3600,24 +3541,24 @@ export declare class Material extends Handle {
     /**
      * Creates a material with glTF's defaults.
      *
-     * Returns 0 if `shading` isn't PBR or UNLIT (logged), or if there isn't room for another
+     * Returns null if `shading` isn't PBR or UNLIT (logged), or if there isn't room for another
      * material.
      */
     static create(shading: MaterialShading): Material | null;
     /**
-     * Creates a material drawn by `shader` (wgf_shader_create), which may still be loading.
+     * Creates a material drawn by `shader` (Shader.create), which may still be loading.
      * The material retains its own reference to the shader.
      *
      * - With a surface shader, the material draws a layer's models.
      * - With a screen effect's shader, the material is added to the frame's effects
-     *   (wgf_render_add_effect).
+     *   (Render.addEffect).
      *
-     * Returns 0 if `shader` isn't a shader (logged), or if there isn't room for another
+     * Returns null if `shader` isn't a shader (logged), or if there isn't room for another
      * material.
      */
     static createCustom(shader: Shader | null): Material | null;
     /**
-     * Returns a custom material's shader, or 0 for a material with built-in shading.
+     * Returns a custom material's shader, or null for a material with built-in shading.
      */
     getShader(): Shader | null;
     /**
@@ -3661,82 +3602,82 @@ export declare class Material extends Handle {
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * - set_int refuses a texture coordinate set other than 0 or 1.
-     * - set_color accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
-     *   Its alpha is stored unchanged. get_vec3 and get_vec4 read the linear values.
-     * - get_color returns a vec3 or vec4 parameter as an sRGB color, as set_color accepts it. A
+     * - setInt refuses a texture coordinate set other than 0 or 1.
+     * - setColor accepts an sRGB color for a vec3 or vec4 parameter and stores it as linear.
+     *   Its alpha is stored unchanged. getVec3 and getVec4 read the linear values.
+     * - getColor returns a vec3 or vec4 parameter as an sRGB color, as setColor accepts it. A
      *   vec3's alpha is 255. It returns 0 for a parameter that isn't a vec3 or vec4.
      */
     setInt(name: string | null, value_: number): boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     getInt(name: string | null): number;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     setFloat(name: string | null, value_: number): boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     getFloat(name: string | null): number;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     setVec2(name: string | null, x: number, y: number): boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     getVec2<T extends number[] | Float32Array | Float64Array>(name: string | null, into: T): T;
-    getVec2(name: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getVec2(name: string | null, into?: Vec2 | null): Vec2;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     setVec3(name: string | null, x: number, y: number, z: number): boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     getVec3<T extends number[] | Float32Array | Float64Array>(name: string | null, into: T): T;
-    getVec3(name: string | null, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getVec3(name: string | null, into?: Vec3 | null): Vec3;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     setVec4(name: string | null, x: number, y: number, z: number, w: number): boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
     getVec4<T extends number[] | Float32Array | Float64Array>(name: string | null, into: T): T;
-    getVec4(name: string | null, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getVec4(name: string | null, into?: Vec4 | null): Vec4;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
-    setColor(name: string | null, color: raw.wgf_color_t): boolean;
+    setColor(name: string | null, color: Color): boolean;
     /**
      * Sets or gets a parameter by name, from the table above.
      *
-     * See Material.setInt for the rest.
+     * See setInt for the rest.
      */
-    getColor(name: string | null): raw.wgf_color_t;
+    getColor(name: string | null): Color;
     /**
      * Sets or gets a texture parameter by name. The material holds its own reference to the
      * texture, and 0 clears it. Returns false if `texture` isn't a texture.
@@ -3748,25 +3689,25 @@ export declare class Material extends Handle {
      */
     getTexture(name: string | null): Texture | null;
     /**
-     * Sets or gets a custom material's cubemap (wgf_cubemap.h): its shader's textureCube
+     * Sets or gets a custom material's cubemap (Cubemap): its shader's textureCube
      * `name`, sampled as a samplerCube (wgf.glsl). The material retains its own reference to the
      * cubemap, and 0 clears it.
      *
      * Returns false for a material with built-in shading, a handle that isn't a cubemap, or a
-     * name that is one of the shader's texture2Ds (set those with wgf_material_set_texture).
+     * name that is one of the shader's texture2Ds (set those with Material.setTexture).
      * If the shader is still loading, the cubemap is retained and checked once the shader is
      * READY. A wrong name is then dropped with a warning.
      *
-     * set_texture refuses a textureCube's name in the same way, and each getter returns 0 for
+     * setTexture refuses a textureCube's name in the same way, and each getter returns 0 for
      * the other kind.
      */
     setCubemap(name: string | null, cubemap: Cubemap | null): boolean;
     /**
-     * Sets or gets a custom material's cubemap (wgf_cubemap.h): its shader's textureCube
+     * Sets or gets a custom material's cubemap (Cubemap): its shader's textureCube
      * `name`, sampled as a samplerCube (wgf.glsl). The material retains its own reference to the
      * cubemap, and 0 clears it.
      *
-     * See Material.setCubemap for the rest.
+     * See setCubemap for the rest.
      */
     getCubemap(name: string | null): Cubemap | null;
     /**
@@ -3797,11 +3738,11 @@ export declare class Material extends Handle {
 
 // type Mesh
 /**
- * A mesh: a shape's triangles on the GPU, drawn by the models created from it (wgf_model.h).
+ * A mesh: a shape's triangles on the GPU, drawn by the models created from it (Model).
  *
  * Each corner has a normal, texture coordinates, and a tangent, so any shading can light it.
  * Each of its parts is drawn with one of its material slots. A mesh is a resource
- * (wgf_resource.h): shared, reference counted, and referenced by its models.
+ * (Resource): shared, reference counted, and referenced by its models.
  *
  * Generated meshes are shapes created in code.
  *
@@ -3813,16 +3754,16 @@ export declare class Material extends Handle {
  * - A generated mesh never changes once created. To size a model differently, scale it, or create
  *   another mesh.
  * - Each has one material slot: white, not metallic, roughness 0.5. To draw a model of it with
- *   another material, see wgf_model_set_material.
+ *   another material, see Model.setMaterial.
  * - A create call returns 0 for a size of 0 or less (logged). Counts are clamped to their
  *   ranges.
  *
  * Other meshes:
  *
- * - A mesh from a file is a glTF file's (wgf_mesh_create, below).
+ * - A mesh from a file is a glTF file's (Mesh.create, below).
  * - A mesh created from numbers is its own, never shared, and can be changed in place. That is an
- *   application's own triangles (wgf_mesh_create_triangles) or heights
- *   (wgf_mesh_create_heightmap).
+ *   application's own triangles (Mesh.createTriangles) or heights
+ *   (Mesh.createHeightmap).
  *
  *   plane     flat in x and z, facing +y. subdivisions: 0..256 more cells each way.
  *             Texture coordinates span it once
@@ -3864,7 +3805,7 @@ export declare class Mesh extends Handle {
      * The mesh is ready at once, as a generated mesh is. It has one material slot: white, not
      * metallic, roughness 0.5. The arrays are copied.
      *
-     * Returns 0 if the counts don't fit, or if an index is past the corners (logged).
+     * Returns null if the counts don't fit, or if an index is past the corners (logged).
      */
     static createTriangles(positions: readonly number[] | Float32Array | Float64Array | null, normals: readonly number[] | Float32Array | Float64Array | null, uvs: readonly number[] | Float32Array | Float64Array | null, indices: readonly number[] | Int32Array | null): Mesh | null;
     /**
@@ -3876,21 +3817,21 @@ export declare class Mesh extends Handle {
      * - The grid spans `width` in x and `length` in z, centered on the origin in both.
      * - Each cell is two triangles facing up (counterclockwise seen from +y). The corners are
      *   shared.
-     * - Normals are smooth, generated from the triangles as wgf_mesh_create_triangles generates them.
+     * - Normals are smooth, generated from the triangles as Mesh.createTriangles generates them.
      * - Texture coordinates span the grid once: u along x, v along z.
      *
-     * It is a mesh created from numbers, as wgf_mesh_create_triangles's is. It is its own, ready at
+     * It is a mesh created from numbers, as Mesh.createTriangles's is. It is its own, ready at
      * once, and can be changed in place by the calls below.
      *
-     * Returns 0 (logged) if:
+     * Returns null (logged) if:
      * - There are fewer than 2 columns or rows, or more than 4096 of either.
      * - `height_count` isn't a whole number of rows.
      * - `width` or `length` is 0 or less.
      */
     static createHeightmap(heights: readonly number[] | Float32Array | Float64Array | null, columns: number, width: number, height: number, length: number): Mesh | null;
     /**
-     * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
-     * wgf_mesh_create_heightmap).
+     * Changes a mesh created from numbers in place (Mesh.createTriangles,
+     * Mesh.createHeightmap).
      *
      * Each call replaces the corners' positions, normals, texture coordinates, or colors from your
      * array, as many as the mesh has corners. The change goes to the GPU when the mesh is next
@@ -3909,38 +3850,38 @@ export declare class Mesh extends Handle {
      *   coordinates), or 4 (colors). A count of 0 is allowed, and yields the default its create
      *   call provides (except for positions, below).
      *
-     *   positions  x, y, z each. The mesh's box (wgf_mesh_get_bounds_min, _max) is computed
+     *   positions  x, y, z each. The mesh's box (Mesh.getBoundsMin, _max) is computed
      *              again. A count of 0 is refused. Its normals stay as they were: set them,
      *              or make them smooth again with a count of 0
      *   normals    x, y, z each, unit length. 0: smooth, generated from the triangles as they are
      *   uvs        u, v each (both texture coordinate sets). 0: all 0, 0
-     *   colors     red, green, blue, alpha each, 0..1 (clamped), as a wgf_color_t's channels
+     *   colors     red, green, blue, alpha each, 0..1 (clamped), as a Color's channels
      *              are (sRGB, stored linear). The built-in shadings multiply the material's
      *              color by them, and a custom shader reads them as wgf_color. 0: white
      *
-     * The tangents follow. A physics body created from the mesh (wgf_body3d.h) retains the shape it was
+     * The tangents follow. A physics body created from the mesh (Body3d) retains the shape it was
      * created with: create it again to collide with the new shape.
      */
     setPositions(positions: readonly number[] | Float32Array | Float64Array | null): boolean;
     /**
-     * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
-     * wgf_mesh_create_heightmap).
+     * Changes a mesh created from numbers in place (Mesh.createTriangles,
+     * Mesh.createHeightmap).
      *
-     * See Mesh.setPositions for the rest.
+     * See setPositions for the rest.
      */
     setNormals(normals: readonly number[] | Float32Array | Float64Array | null): boolean;
     /**
-     * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
-     * wgf_mesh_create_heightmap).
+     * Changes a mesh created from numbers in place (Mesh.createTriangles,
+     * Mesh.createHeightmap).
      *
-     * See Mesh.setPositions for the rest.
+     * See setPositions for the rest.
      */
     setUvs(uvs: readonly number[] | Float32Array | Float64Array | null): boolean;
     /**
-     * Changes a mesh created from numbers in place (wgf_mesh_create_triangles,
-     * wgf_mesh_create_heightmap).
+     * Changes a mesh created from numbers in place (Mesh.createTriangles,
+     * Mesh.createHeightmap).
      *
-     * See Mesh.setPositions for the rest.
+     * See setPositions for the rest.
      */
     setColors(colors: readonly number[] | Float32Array | Float64Array | null): boolean;
     /**
@@ -3948,10 +3889,10 @@ export declare class Mesh extends Handle {
      *
      * This works on any mesh of one part, including a generated shape's and a file's.
      *
-     * - get_vertex_count returns how many corners it has. It returns 0 for a handle that isn't a
+     * - getVertexCount returns how many corners it has. It returns 0 for a handle that isn't a
      *   READY mesh, and for a mesh of several parts or none, as a file's own mesh is.
      * - The others copy the corners' positions, normals, texture coordinates (set 0), or colors
-     *   into your array, as many whole corners as fit. Colors are sRGB, as wgf_mesh_set_colors
+     *   into your array, as many whole corners as fit. Colors are sRGB, as Mesh.setColors
      *   accepts them: a file's COLOR_0, or white where it doesn't have one.
      *
      * Each copy returns how many numbers it filled.
@@ -3960,7 +3901,7 @@ export declare class Mesh extends Handle {
     /**
      * Reads the corners of a mesh of one part.
      *
-     * See Mesh.getVertexCount for the rest.
+     * See getVertexCount for the rest.
      *
      * Here `positions` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -3968,7 +3909,7 @@ export declare class Mesh extends Handle {
     /**
      * Reads the corners of a mesh of one part.
      *
-     * See Mesh.getVertexCount for the rest.
+     * See getVertexCount for the rest.
      *
      * Here `normals` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -3976,7 +3917,7 @@ export declare class Mesh extends Handle {
     /**
      * Reads the corners of a mesh of one part.
      *
-     * See Mesh.getVertexCount for the rest.
+     * See getVertexCount for the rest.
      *
      * Here `uvs` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -3984,7 +3925,7 @@ export declare class Mesh extends Handle {
     /**
      * Reads the corners of a mesh of one part.
      *
-     * See Mesh.getVertexCount for the rest.
+     * See getVertexCount for the rest.
      *
      * Here `colors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -3992,7 +3933,7 @@ export declare class Mesh extends Handle {
     /**
      * Creates the mesh in a glTF file: a .gltf with its buffers and images beside it, or a .glb.
      *
-     * It loads in the background, as a texture does (wgf_resource.h): PENDING, then READY or
+     * It loads in the background, as a texture does (Resource): PENDING, then READY or
      * FAILED. The asset part's search paths find it, and it is shared by its path.
      *
      * It reads all of the file's scene's nodes:
@@ -4002,12 +3943,12 @@ export declare class Mesh extends Handle {
      * - Their names and places.
      * - The lights KHR_lights_punctual provides.
      *
-     * A model of it (wgf_model_set_mesh) is the file's root. Once the mesh is READY, the file's
+     * A model of it (Model.setMesh) is the file's root. Once the mesh is READY, the file's
      * node tree becomes the model's children:
-     * - A model of the mesh each node shows (wgf_model_get_mesh). Nodes sharing one mesh share
+     * - A model of the mesh each node shows (Model.getMesh). Nodes sharing one mesh share
      *   one handle.
      * - A plain actor for a node without a mesh.
-     * - Each named and placed as in the file, and found as any actor is (wgf_actor_find).
+     * - Each named and placed as in the file, and found as any actor is (Actor.find).
      * - A light under a node that carries one.
      *
      * The file's own mesh contains the tree and the materials, but not triangles. A model of a
@@ -4015,12 +3956,12 @@ export declare class Mesh extends Handle {
      * a unit cube.
      *
      * The file's skins and animations are read too: a model of the mesh poses and plays them (see
-     * wgf_model.h). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
+     * Model). Morph targets, cameras, and `extras` (a node's or the file's own data) are not
      * read. A game's data beside its geometry is a file of its own.
      *
-     * glTF files are an optional part, enabled with wgf_app_enable_gltf (wgf_app.h).
+     * glTF files are an optional part, enabled with App.enableGltf (App).
      *
-     * Returns 0 if glTF files aren't enabled (logged once), or `path` is empty, or isn't .gltf or
+     * Returns null if glTF files aren't enabled (logged once), or `path` is empty, or isn't .gltf or
      * .glb (logged).
      */
     static create(path: string | null): Mesh | null;
@@ -4046,8 +3987,8 @@ export declare class Mesh extends Handle {
      * With a `skeleton`, the merged mesh is a file's. The skeleton is a glTF file's mesh with a
      * skin, usually one of `meshes`.
      * - Its tree is the skeleton's nodes, with their names, places, and animations. A model of it
-     *   is the file's root (wgf_model.h): its joints are actors, wgf_model_find_node finds a
-     *   socket, and wgf_model_set_animations assigns it clips.
+     *   is the file's root (Model): its joints are actors, Model.findNode finds a
+     *   socket, and Model.setAnimations assigns it clips.
      * - The skeleton's own meshes are not drawn, except as pieces.
      * - Each piece's skinned primitives are bound to the skeleton's first skin, by their joints'
      *   names. A joint the skeleton hasn't follows its nearest ancestor the skeleton has. A vertex
@@ -4063,29 +4004,29 @@ export declare class Mesh extends Handle {
      * placed where its file placed it at rest, and a skinned one at its bind pose.
      *
      * Lights, and a piece's own animations, aren't carried. A piece loaded again
-     * (wgf_asset_reload) doesn't change the merged mesh.
+     * (Asset.reload) doesn't change the merged mesh.
      *
-     * Returns 0 (logged) if there aren't any meshes or there are more than 64, if a handle isn't a
+     * Returns null (logged) if there aren't any meshes or there are more than 64, if a handle isn't a
      * mesh, or if `skeleton` isn't a glTF file's mesh.
      */
     static createMerged(meshes: readonly number[] | Uint32Array | null, skeleton: Mesh | null): Mesh | null;
     /**
-     * Returns how many materials the mesh has, and the material at a slot (wgf_material.h). A
-     * file's material's values are read by name (wgf_material_get_vec4(material, "base_color"),
-     * wgf_material_get_float(material, "roughness")).
+     * Returns how many materials the mesh has, and the material at a slot (Material). A
+     * file's material's values are read by name (Material.getVec4(material, "base_color"),
+     * Material.getFloat(material, "roughness")).
      *
      * The mesh has one material a slot, and a generated mesh has one. The handle is borrowed: it
      * is valid while the mesh is. Changing it changes every model that draws the mesh with it.
      *
-     * get_material returns 0 for a slot the mesh hasn't.
+     * getMaterial returns null for a slot the mesh hasn't.
      */
     getMaterialCount(): number;
     /**
-     * Returns how many materials the mesh has, and the material at a slot (wgf_material.h). A
-     * file's material's values are read by name (wgf_material_get_vec4(material, "base_color"),
-     * wgf_material_get_float(material, "roughness")).
+     * Returns how many materials the mesh has, and the material at a slot (Material). A
+     * file's material's values are read by name (Material.getVec4(material, "base_color"),
+     * Material.getFloat(material, "roughness")).
      *
-     * See Mesh.getMaterialCount for the rest.
+     * See getMaterialCount for the rest.
      */
     getMaterial(slot_: number): Material | null;
     /**
@@ -4094,19 +4035,19 @@ export declare class Mesh extends Handle {
      * Returns 0, 0, 0 for both while the mesh isn't READY, or if `mesh` isn't a mesh.
      */
     getBoundsMin<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBoundsMin(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getBoundsMin(into?: Vec3 | null): Vec3;
     /**
      * Returns the box around the mesh in its own space: its least and greatest corner.
      *
-     * See Mesh.getBoundsMin for the rest.
+     * See getBoundsMin for the rest.
      */
     getBoundsMax<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBoundsMax(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getBoundsMax(into?: Vec3 | null): Vec3;
 }
 
 // type Motion
 /**
- * Motion (WGF_COMPONENT_MOTION): moves the actor by its velocity and turns it by its spin,
+ * Motion (Component.MOTION): moves the actor by its velocity and turns it by its spin,
  * each tick.
  *
  * Each tick its velocity is first damped, and capped at its top speed.
@@ -4129,7 +4070,7 @@ export declare class Motion {
      * Sets or gets the velocity, in units a second, in the actor's parent's space.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getVelocity(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the spin, in radians a second about each axis (in 2D, about z alone).
      *
@@ -4140,10 +4081,10 @@ export declare class Motion {
     /**
      * Sets or gets the spin, in radians a second about each axis (in 2D, about z alone).
      *
-     * See Motion.setSpin for the rest.
+     * See setSpin for the rest.
      */
     getSpin<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpin(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSpin(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the damping: the part of its velocity the actor loses each second
      * (default: 0). 0 doesn't lose any and 1 loses all of it. It is clamped to 0 to 1.
@@ -4171,8 +4112,8 @@ export declare class Motion {
  * The pointer over actors: hover, press, and click on the actors of interactive 2D and 3D
  * layers.
  *
- * It works from the layers' picks (wgf_layer2d_pick, wgf_layer3d_pick), at the mouse's left
- * button. On a touch screen, the first finger drives the mouse (wgf_touch_set_mouse_emulated),
+ * It works from the layers' picks (Layer2d.pick, Layer3d.pick), at the mouse's left
+ * button. On a touch screen, the first finger drives the mouse (Touch.setMouseEmulated),
  * so it works there too.
  *
  * - Once a frame, before its ticks, the interactive layers drawn on the screen in the last
@@ -4182,10 +4123,10 @@ export declare class Motion {
  * - A layer not drawn in the last frame is skipped.
  * - Actors are hit as those picks hit them. A glTF file's node is hit as its file's root.
  *
- * While the game's UI has the pointer (wgf_input_set_pointer_captured), an actor isn't under it,
+ * While the game's UI has the pointer (Input.setPointerCaptured), an actor isn't under it,
  * and a press doesn't start on an actor.
  *
- * - A press on a 2D layer's actor captures the pointer (wgf_input_is_pointer_captured) until it
+ * - A press on a 2D layer's actor captures the pointer (Input.isPointerCaptured) until it
  *   is let go, through the frame it is let go in. So camera drags and the game's own clicks
  *   leave it alone.
  * - A press on a 3D layer's actor doesn't capture it, so the world's camera still turns under
@@ -4205,17 +4146,17 @@ export declare class Pointer {
      *
      * A layer that is destroyed leaves the list by itself.
      *
-     * set_interactive returns false if `layer` isn't a 2D or a 3D layer.
+     * setInteractive returns false if `layer` isn't a 2D or a 3D layer.
      */
     setInteractive(interactive: boolean): boolean;
     /**
      * Sets or gets whether the pointer picks a layer (default: not picked).
      *
-     * See Pointer.setInteractive for the rest.
+     * See setInteractive for the rest.
      */
     isInteractive(): boolean;
     /**
-     * Returns the topmost actor under the pointer, or 0 if there isn't one.
+     * Returns the topmost actor under the pointer, or null if there isn't one.
      */
     static getHovered(): Actor | null;
     /**
@@ -4241,7 +4182,7 @@ export declare class Pointer {
      */
     isClicked(): boolean;
     /**
-     * Returns the actor a held press started on: the actor being dragged. Returns 0 if a press isn't
+     * Returns the actor a held press started on: the actor being dragged. Returns null if a press isn't
      * held.
      */
     static getHeld(): Actor | null;
@@ -4249,7 +4190,7 @@ export declare class Pointer {
 
 // type Prefab
 /**
- * One of a scene file's prefabs, found once by its name (wgf_scene_file_find_prefab) and stored. You spawn
+ * One of a scene file's prefabs, found once by its name (SceneFile.findPrefab) and stored. You spawn
  * it as often as you want, without a lookup. It is valid while its scene file is.
  */
 export declare class Prefab extends Handle {
@@ -4261,12 +4202,12 @@ export declare class Prefab extends Handle {
      * Makes one tree of the prefab under `parent` (0 for none), and returns its top actor.
      *
      * Each actor is created as the file specifies, each behavior's CREATED is raised, and the tree's
-     * references are found. Returns 0 for a prefab that isn't one (or whose scene file is gone), or a
+     * references are found. Returns null for a prefab that isn't one (or whose scene file is gone), or a
      * `parent` that isn't an actor.
      */
     spawn(parent: Actor | null): Actor | null;
     /**
-     * Makes one tree of the prefab, as wgf_prefab_spawn does, with its top actor placed and turned.
+     * Makes one tree of the prefab, as Prefab.spawn does, with its top actor placed and turned.
      *
      * - The top actor is placed at `x`, `y`, `z` in `parent`'s space.
      * - It is turned `angle` radians about its layer's up axis: y on a 3D layer, z otherwise.
@@ -4288,7 +4229,7 @@ export declare class Prefab extends Handle {
  * same numbers in the same order on every platform. Each generator is PCG32, O'Neill's
  * permuted congruential generator.
  *
- * The global generator (WGF_RNG_GLOBAL) is the application's sequence. It is made on first
+ * The global generator (Rng.GLOBAL) is the application's sequence. It is made on first
  * use, before the library starts or after, and seeded from the clock, unless an autopilot run sets the seed with
  * its `seed` line. So an autopilot run is the same run everywhere. Simulation that must
  * replay draws from it. Effects that only look random, such as a particle's spin, may
@@ -4307,7 +4248,7 @@ export declare class Rng extends Handle {
     /**
      * Creates a generator seeded with `seed`.
      *
-     * Returns 0 if there are already 4096 generators of the game's own.
+     * Returns null if there are already 4096 generators of the game's own.
      */
     static create(seed: number): Rng | null;
     /**
@@ -4330,7 +4271,7 @@ export declare class Rng extends Handle {
      * Sets or gets a generator's seed. The setter starts its sequence again from `seed`. The
      * getter returns the seed it last started from. A seed's sequence is the same everywhere.
      *
-     * See Rng.setSeed for the rest.
+     * See setSeed for the rest.
      */
     getSeed(): number;
     /**
@@ -4363,34 +4304,34 @@ export declare class Rng extends Handle {
      * Here `values` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     shuffle(values: number[] | Int32Array | null): number;
-    /** WGF_RNG_GLOBAL: wgf_rng_get_global(), called each time it is read. */
+    /** Rng.getGlobal(), called each time it is read. */
     static readonly GLOBAL: Rng;
 }
 
 // type Scene
 /**
  * A scene: one part of a game that is shown and run as a whole, such as a title, play, a pause
- * menu, or game over. The stage (wgf_stage.h) holds a stack of them and changes between them.
+ * menu, or game over. The stage (Stage) holds a stack of them and changes between them.
  *
  * A scene is an actor, and your game's behaviors for it go on it. Its layers, 2D and 3D
- * (wgf_layer2d.h, wgf_layer3d.h), are added to it in the order they draw. Layers are always
+ * (Layer2d, Layer3d), are added to it in the order they draw. Layers are always
  * roots: they belong to the scene without being its children. Every other actor of the scene
  * hangs under its layers.
  *
  * A scene is built in code, by these calls, or made from a scene file that describes it
- * (wgf_scene_create_from_file): its layers, their cameras and lights, their actors, and its own
+ * (Scene.createFromFile): its layers, their cameras and lights, their actors, and its own
  * settings. A scene file without layers is content for a scene built in code, spawned under
- * its layers (wgf_scene_file.h).
+ * its layers (SceneFile).
  *
- * Where a scene is on the stage's stack decides whether it runs and is drawn (wgf_stage.h):
- * - A scene off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
+ * Where a scene is on the stage's stack decides whether it runs and is drawn (Stage):
+ * - A scene off the stack is switched off and paused, with its layers (Actor.setEnabled:
  *   not drawn, and nothing under them moving). It is retained for your game to push again or
  *   destroy.
  * - A scene under one that pauses (the default) is paused, with its layers
- *   (wgf_actor_set_paused: drawn, but stopped). One under a scene that doesn't pause runs on.
+ *   (Actor.setPaused: drawn, but stopped). One under a scene that doesn't pause runs on.
  * - A scene under an opaque one (the default) isn't drawn.
  *
- * A scene hears the stage's changes as world events (wgf_world.h): SCENE_ENTER as it comes to the
+ * A scene hears the stage's changes as world events (World): SCENE_ENTER as it comes to the
  * top, SCENE_EXIT as it leaves it. A binding's behaviors on a scene hear them.
  */
 export declare class Scene {
@@ -4401,14 +4342,14 @@ export declare class Scene {
     readonly handle: raw.wgf_actor_t;
     /**
      * Creates a scene: an actor at the top of its own tree, off the stack and switched off.
-     * Returns 0 when there isn't room for another actor.
+     * Returns null when there isn't room for another actor.
      */
     static create(): Actor | null;
     /**
      * Creates the scene that the scene file at `path` describes, and starts loading the file.
      *
      * The file describes a scene when it has a layer (a top actor with a `layer2d` or `layer3d` line)
-     * or a `scene` line (the scene file format: wgf_scene_file.h).
+     * or a `scene` line (the scene file format: SceneFile).
      *
      * The scene is returned at once, off the stack, and can be pushed at once. It is built when its
      * file is READY, which is now for a file already loaded, and otherwise on a later frame:
@@ -4416,7 +4357,7 @@ export declare class Scene {
      * - Its layers are created in file order, with everything under them, and added to it.
      * - Each layer's `camera=` is found among that layer's actors.
      *
-     * A change to the scene (wgf_stage.h) waits until it is built, as it waits for the scene's
+     * A change to the scene (Stage) waits until it is built, as it waits for the scene's
      * assets. SCENE_ENTER is raised after that.
      *
      * The scene owns what its file made:
@@ -4424,25 +4365,25 @@ export declare class Scene {
      * - The same path twice makes two scenes of one file.
      *
      * A file that fails to load, or doesn't describe a scene, leaves the scene without layers, with
-     * an error logged. With scene file reload enabled (wgf_scene_file_enable_reload), a saved file
+     * an error logged. With scene file reload enabled (SceneFile.enableReload), a saved file
      * changes the scene in place: its settings, and its layers as its actors.
      *
-     * Returns 0 for a `path` that is NULL or empty, or when there isn't room for another scene file
+     * Returns null for a `path` that is NULL or empty, or when there isn't room for another scene file
      * or actor.
      */
     static createFromFile(path: string | null): Actor | null;
     /**
-     * Returns the scene file a scene was made from, to find its prefabs (wgf_scene_file_find_prefab)
-     * or read its status (wgf_resource_get_status). The scene holds the reference: don't release it.
-     * Returns 0 for a scene built in code, or an actor that isn't a scene.
+     * Returns the scene file a scene was made from, to find its prefabs (SceneFile.findPrefab)
+     * or read its status (Resource.getStatus). The scene holds the reference: don't release it.
+     * Returns null for a scene built in code, or an actor that isn't a scene.
      */
     getFile(): SceneFile | null;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
-     * - add_layer returns false for an actor that isn't a scene, one that isn't a layer, or a
+     * - addLayer returns false for an actor that isn't a scene, one that isn't a layer, or a
      *   layer the scene already has.
-     * - remove_layer returns false for a layer the scene doesn't have.
+     * - removeLayer returns false for a layer the scene doesn't have.
      *
      * A layer that is destroyed leaves its scene.
      */
@@ -4450,19 +4391,19 @@ export declare class Scene {
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
-     * See Scene.addLayer for the rest.
+     * See addLayer for the rest.
      */
     removeLayer(layer: Actor | null): boolean;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
-     * See Scene.addLayer for the rest.
+     * See addLayer for the rest.
      */
     getLayerCount(): number;
     /**
      * Adds, removes, or lists a scene's layers, drawn in the order added (at most 8).
      *
-     * See Scene.addLayer for the rest.
+     * See addLayer for the rest.
      */
     getLayer(index: number): Actor | null;
     /**
@@ -4478,19 +4419,19 @@ export declare class Scene {
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
-     * See Scene.setOpaque for the rest.
+     * See setOpaque for the rest.
      */
     isOpaque(): boolean;
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
-     * See Scene.setOpaque for the rest.
+     * See setOpaque for the rest.
      */
     setPausing(pausing: boolean): boolean;
     /**
      * Sets or gets whether a scene is opaque, and whether it is pausing.
      *
-     * See Scene.setOpaque for the rest.
+     * See setOpaque for the rest.
      */
     isPausing(): boolean;
     /**
@@ -4503,6 +4444,8 @@ export declare class Scene {
      * Sets or gets what `scene` waits for before the stage changes to it: an asset task (a group of
      * its files, made local), or 0 for none. Returns false for an actor that isn't a scene, or a
      * handle that isn't a task.
+     *
+     * Here it returns null where the doc above says 0.
      */
     getAssets(): AssetTask | null;
     /**
@@ -4524,35 +4467,35 @@ export declare class Scene {
  * A scene file: a text file of actor trees and prefabs, loaded as a resource.
  *
  * The trees contain actors with their kinds, components, and behaviors. A scene file loads like any
- * resource (wgf_resource.h): on create it is PENDING, then READY, or FAILED with each bad line
+ * resource (Resource): on create it is PENDING, then READY, or FAILED with each bad line
  * logged.
  *
  * - Spawning a scene file creates its trees.
  * - A prefab is a tree stored in the file to create at run time, as often as you want, such as a
  *   rock or a bullet.
  *
- * A scene file can also describe a whole scene (wgf_scene.h): its layers (a top actor with a
+ * A scene file can also describe a whole scene (Scene): its layers (a top actor with a
  * `layer2d` or `layer3d` line), their cameras and lights, and the scene's own settings (a top
- * actor with a `scene` line). wgf_scene_create_from_file makes that scene. Such a file isn't
+ * actor with a `scene` line). Scene.createFromFile makes that scene. Such a file isn't
  * spawned, because a layer is never placed under a parent; its prefabs are spawned as any
- * file's are (wgf_scene_get_file).
+ * file's are (Scene.getFile).
  *
- * The file is text, a line per fact, so a scene file diffs and merges. wgf_world_dump writes the
+ * The file is text, a line per fact, so a scene file diffs and merges. World.dump writes the
  * simulated actors in the same format.
  *
  * The format, `wgf-scene 2`:
  * - Flat `actor` and `prefab` blocks, each naming its parent by path (`prefab ship/flame`).
  * - In each block, a kind line, component lines, and behavior lines.
  * - A behavior's parameters may refer to other actors by name or path (`target=@start_gate`,
- *   see wgf_behavior_get_param_actor).
+ *   see BehaviorComponent.getParamActor).
  *
  * A block under a glTF file's model (`model path=`) that names one of the file's nodes is
  * that node. Its lines are applied to the node, and the blocks under it are created, once the
  * file has loaded. A block that doesn't name a node is a new actor there, also created then. The
  * scene file is retained until then, and the references in that tree are found then.
  *
- * A scene file loads again in place (wgf_asset_reload) when its file is saved, where scene file reload
- * is enabled (wgf_scene_file_enable_reload) before the scene file's actors are created. Its blocks are
+ * A scene file loads again in place (Asset.reload) when its file is saved, where scene file reload
+ * is enabled (SceneFile.enableReload) before the scene file's actors are created. Its blocks are
  * matched to the new file's by their paths, and what the scene file created follows:
  * - An actor whose block the new file has retains its handle, and only what the file changed is
  *   changed on it: a setting of a new value, a component or a behavior added or removed, a
@@ -4578,14 +4521,14 @@ export declare class Scene {
  * - a file at version 1, `wgf-scene 1`, whose blocks were entities
  */
 export declare class SceneFile extends Handle {
-    /** The scenefile's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    /** The scene file's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
     readonly handle: raw.wgf_scene_file_t;
-    /** Returns the object of a scenefile `handle`, or null for 0. The same handle is always the same object. */
+    /** Returns the object of a scene file `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): SceneFile | null;
     /**
      * Enables loading scene files again in place, or reports whether it is enabled.
      *
-     * - It enables reload for every other kind too (wgf_asset_enable_reload), which scene file reload
+     * - It enables reload for every other kind too (Asset.enableReload), which scene file reload
      *   requires: an application that reloads only its other assets calls that alone.
      * - The wgf tool's own builds call it; a game's export doesn't, and doesn't carry any of
      *   scene file reload's code where the linker drops what isn't called (the web).
@@ -4599,12 +4542,12 @@ export declare class SceneFile extends Handle {
     /**
      * Enables loading scene files again in place, or reports whether it is enabled.
      *
-     * See SceneFile.enableReload for the rest.
+     * See enableReload for the rest.
      */
     static isReloadEnabled(): boolean;
     /**
      * Creates the scene file at `path`, and starts loading it. The same path again returns the same
-     * scene file, with one more reference. Returns 0 only when there isn't room for another scene.
+     * scene file, with one more reference. Returns null only when there isn't room for another scene.
      */
     static create(path: string | null): SceneFile | null;
     /**
@@ -4612,25 +4555,25 @@ export declare class SceneFile extends Handle {
      *
      * Each actor is created as the file specifies, and each behavior's CREATED is raised. Returns the
      * number of top actors created. Returns 0 for a scene file that isn't READY, a `parent` that isn't
-     * an actor (0 is allowed), or a file that describes a whole scene (logged: wgf_scene_create_from_file
+     * an actor (0 is allowed), or a file that describes a whole scene (logged: Scene.createFromFile
      * makes it).
      */
     spawn(parent: Actor | null): number;
     /**
      * Returns the prefab `name` of a READY scene file, to spawn. It returns the same handle on each call.
      *
-     * Returns 0 for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
+     * Returns null for a scene file that isn't READY, or a prefab it doesn't have. A released scene file's
      * prefabs are released with it, and their handles go stale.
      */
     findPrefab(name: string | null): Prefab | null;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
-     * - get_actor_count returns the number of top actors in the file: those without a parent
+     * - getActorCount returns the number of top actors in the file: those without a parent
      *   there, whatever they are. It is not how many actors are simulated now
-     *   (wgf_actor_get_count).
-     * - get_prefab_count returns the number of prefabs.
-     * - get_prefab_name returns each prefab's name in file order, or "" past the end.
+     *   (Actor.getCount).
+     * - getPrefabCount returns the number of prefabs.
+     * - getPrefabName returns each prefab's name in file order, or "" past the end.
      *
      * They return 0 and "" until the scene file is READY.
      */
@@ -4638,35 +4581,35 @@ export declare class SceneFile extends Handle {
     /**
      * Returns what the file contains, once the scene file is READY.
      *
-     * See SceneFile.getActorCount for the rest.
+     * See getActorCount for the rest.
      */
     getPrefabCount(): number;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
-     * See SceneFile.getActorCount for the rest.
+     * See getActorCount for the rest.
      */
     getPrefabName(index: number): string;
     /**
      * Returns what the file contains, once the scene file is READY.
      *
-     * See SceneFile.getActorCount for the rest.
+     * See getActorCount for the rest.
      */
     hasPrefab(name: string | null): boolean;
     /**
-     * Makes actors from a placed Tiled map's object layer (wgf_tilemap_layer.h).
+     * Makes actors from a placed Tiled map's object layer (TilemapLayer).
      *
-     * For each object whose class (wgf_tilemap_get_object_class) names one of the scene file's
-     * prefabs, that prefab is spawned under the layer (see wgf_prefab_spawn_at):
-     * - It is placed at the object's middle (wgf_tilemap_get_object_middle). That is a point
+     * For each object whose class (Tilemap.getObjectClass) names one of the scene file's
+     * prefabs, that prefab is spawned under the layer (see Prefab.spawnAt):
+     * - It is placed at the object's middle (Tilemap.getObjectMiddle). That is a point
      *   object's point, a polygon's or polyline's place, or a tile object's tile as drawn.
      * - It replaces a tile object's sprite, which is destroyed.
      * - It is turned as the object is.
      * - It is named for the object, when the object has a name.
      * - It is hidden when Tiled hides the object.
      * - Each of the object's custom properties is set, as text, as a parameter of each behavior
-     *   on its top actor (wgf_tilemap_get_property). A value starting with '@' is a reference
-     *   (wgf_behavior.h). This happens before the binding receives their CREATED.
+     *   on its top actor (Tilemap.getProperty). A value starting with '@' is a reference
+     *   (Actor). This happens before the binding receives their CREATED.
      *
      * Objects without a class, or a class the scene file doesn't have a prefab of, are left for your
      * game to read.
@@ -4692,16 +4635,16 @@ export declare class SceneFile extends Handle {
  *   name.wgfshader.
  * - wgf.glsl and wgf-pack-shader come with libwgf, in a release of it or a checkout's staged
  *   dist/ (the folder WGF_HOME names): shaders/wgf.glsl, and bin/<os>-<cpu>/wgf-pack-shader.
- * - Load the .wgfshader file here, and draw with it through wgf_material_create_custom
- *   (wgf_material.h). The material's parameters and textures are the shader's. Set them by
+ * - Load the .wgfshader file here, and draw with it through Material.createCustom
+ *   (Material). The material's parameters and textures are the shader's. Set them by
  *   their names with the wgf_material_set_* calls.
  * - A surface shader draws a layer's models, but not their shadows. A model casts the shadow
  *   of its mesh as it is, without the vertex hook.
- * - A screen effect redraws the finished frame (wgf_render_add_effect, wgf_render.h).
- * - A shader is a resource (wgf_resource.h): shared by its path, reference counted, and
+ * - A screen effect redraws the finished frame (Render.addEffect, Render).
+ * - A shader is a resource (Resource): shared by its path, reference counted, and
  *   loaded on create. It is PENDING at once, and READY or FAILED in a later update.
  * - Materials retain their own references to it.
- * - A shader loads again in place (wgf_asset_reload) when its .wgfshader file is saved. Each
+ * - A shader loads again in place (Asset.reload) when its .wgfshader file is saved. Each
  *   material drawn by it retains the values and textures the new shader still has, by name
  *   and type. One it no longer has is dropped (logged). A file that can't be loaded, or one
  *   of the other kind (a surface shader, a screen effect), preserves the shader as it was, with
@@ -4715,7 +4658,7 @@ export declare class Shader extends Handle {
     /**
      * Creates a shader from the .wgfshader file at `path`, under fs's root.
      *
-     * Returns 0 only if there isn't room for another shader. A shader that can't be loaded
+     * Returns null only if there isn't room for another shader. A shader that can't be loaded
      * FAILED (logged once, saying why). The reasons are:
      * - a file produced by another version of wgf-pack-shader;
      * - a file without a program for this graphics backend;
@@ -4732,9 +4675,9 @@ export declare class Shader extends Handle {
  * Sprite sheets and 2D animation: a texture cut into frames, and clips a sprite plays by name.
  *
  * A clip is a run of the sheet's frames, each shown for a while, in a direction. A sprite
- * (wgf_sprite.h) playing a clip has its region set to the frame showing as the frames go by.
+ * (Sprite) playing a clip has its region set to the frame showing as the frames go by.
  *
- * A sheet is a resource (wgf_resource.h), released with wgf_resource_release. It is created in
+ * A sheet is a resource (Resource), released with Resource.release. It is created in
  * one of two ways:
  * - a grid cut from a texture, READY at once;
  * - an atlas from a texture packer, read from its file.
@@ -4756,9 +4699,9 @@ export declare class Shader extends Handle {
  * A frame packed turned (TexturePacker's rotation) isn't read (logged). Pack without
  * rotation.
  *
- * An atlas loads again in place (wgf_asset_reload) when its file is saved:
+ * An atlas loads again in place (Asset.reload) when its file is saved:
  * - The sheet has the new file's frames and clips, and its image.
- * - A clip added in code (wgf_sheet_add_clip) is retained, also over the file's clip of that
+ * - A clip added in code (Sheet.addClip) is retained, also over the file's clip of that
  *   name. An event set on a file's clip is retained on the clip of that name, by place.
  * - A sprite playing a clip goes on in the clip of that name, from the same place. It stops
  *   if the sheet no longer has the clip.
@@ -4780,19 +4723,19 @@ export declare class Sheet extends Handle {
      * - The sheet has `count` frames. With 0, it has every cell that fits.
      * - The cells are cut once the texture is READY.
      *
-     * Returns 0 for a `texture` that isn't a texture, a frame size not above 0, or a `count`,
+     * Returns null for a `texture` that isn't a texture, a frame size not above 0, or a `count`,
      * `margin`, or `spacing` below 0.
      */
     static createGrid(texture: Texture | null, frame_width: number, frame_height: number, count: number, margin: number, spacing: number): Sheet | null;
     /**
      * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
-     * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
+     * is PENDING at once, and READY or FAILED in a later update. Returns null only if there isn't
      * room for another sheet.
      */
     static create(path: string | null): Sheet | null;
     /**
      * Creates a sheet from the atlas at `path`, with its image. It loads as a resource does: it
-     * is PENDING at once, and READY or FAILED in a later update. Returns 0 only if there isn't
+     * is PENDING at once, and READY or FAILED in a later update. Returns null only if there isn't
      * room for another sheet.
      */
     getTexture(): Texture | null;
@@ -4808,18 +4751,18 @@ export declare class Sheet extends Handle {
      * that isn't a sheet, or an `index` outside it.
      */
     getFrame<T extends number[] | Float32Array | Float64Array>(index: number, into: T): T;
-    getFrame(index: number, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getFrame(index: number, into?: Vec4 | null): Vec4;
     /**
      * Returns a frame's name, and the index of the frame named `name`.
      *
-     * - get_frame_name returns "" for a grid's frame, or an `index` outside the sheet.
-     * - find_frame returns -1 if there isn't a frame with that name.
+     * - getFrameName returns "" for a grid's frame, or an `index` outside the sheet.
+     * - findFrame returns -1 if there isn't a frame with that name.
      */
     getFrameName(index: number): string;
     /**
      * Returns a frame's name, and the index of the frame named `name`.
      *
-     * See Sheet.getFrameName for the rest.
+     * See getFrameName for the rest.
      */
     findFrame(name: string | null): number;
     /**
@@ -4830,7 +4773,7 @@ export declare class Sheet extends Handle {
      *   atlas specifies it.
      * - The clip runs in `direction`.
      *
-     * A sheet has at most 64 clips. add_clip returns false for:
+     * A sheet has at most 64 clips. addClip returns false for:
      * - a `name` that is empty or over 63 bytes;
      * - no frames;
      * - `seconds` below 0, or not finite;
@@ -4844,19 +4787,19 @@ export declare class Sheet extends Handle {
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
-     * See Sheet.addClip for the rest.
+     * See addClip for the rest.
      */
     getClipCount(): number;
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
-     * See Sheet.addClip for the rest.
+     * See addClip for the rest.
      */
     getClipName(index: number): string;
     /**
      * Adds a clip named `name`, replacing any clip of that name.
      *
-     * See Sheet.addClip for the rest.
+     * See addClip for the rest.
      */
     findClip(name: string | null): number;
     /**
@@ -4864,7 +4807,7 @@ export declare class Sheet extends Handle {
      *
      * `event` (above 0) is raised each time the clip comes to its `place`th frame. Places count
      * from 0, the first frame, by place in the clip as it was added. An `event` of 0 removes the
-     * event. The sprite playing the clip reads the events (wgf_sprite_pop_clip_events).
+     * event. The sprite playing the clip reads the events (Sprite.popClipEvents).
      *
      * The setter returns false for a clip the sheet doesn't have, a `place` outside the clip, or
      * an `event` below 0.
@@ -4873,7 +4816,7 @@ export declare class Sheet extends Handle {
     /**
      * Sets or gets an event on a clip's frame: a footstep's sound, or an attack's hit frame.
      *
-     * See Sheet.setClipEvent for the rest.
+     * See setClipEvent for the rest.
      */
     getClipEvent(clip: string | null, place: number): number;
 }
@@ -4881,11 +4824,11 @@ export declare class Sheet extends Handle {
 // type Sound
 /**
  * A sound is a resource: a handle of kind "audio.sound", or "audio.sound_streamed" for one
- * created with wgf_sound_create_streamed.
+ * created with Sound.createStreamed.
  *
  * Sounds: audio data, loaded when created.
  *
- * A sound is a resource (wgf_resource.h). A voice plays one (wgf_voice.h). An application pulls in
+ * A sound is a resource (Resource). A voice plays one (Voice). An application pulls in
  * audio only by creating a sound.
  *
  * Sounds play from WAV (PCM or float), MP3, and Ogg Vorbis files, mono or stereo.
@@ -4895,10 +4838,10 @@ export declare class Sheet extends Handle {
  * - A file a platform can't play yields a FAILED sound, logged with its path.
  *
  * A decoded sound is stored as float samples, natively and on the web alike. A minute of stereo
- * at 48 kHz is about 23 MB. So create effects with wgf_sound_create, and music with
- * wgf_sound_create_streamed.
+ * at 48 kHz is about 23 MB. So create effects with Sound.create, and music with
+ * Sound.createStreamed.
  *
- * A sound from a file loads again in place (wgf_asset_reload) when the file is saved:
+ * A sound from a file loads again in place (Asset.reload) when the file is saved:
  * - The sound retains its handle, its segments, its polyphony, and its bus. A segment that
  *   starts past the new file's end is dropped (logged).
  * - It plays as it was until the new file is decoded. Then a voice PLAYING or PAUSED on it
@@ -4916,7 +4859,7 @@ export declare class Sound extends Handle {
      * The sound is PENDING at once, then READY. It is FAILED in a later update for a file that is
      * missing or won't decode. The same path again returns the same sound, with one more reference.
      *
-     * Returns 0 only if there isn't room for another sound.
+     * Returns null only if there isn't room for another sound.
      */
     static create(path: string | null): Sound | null;
     /**
@@ -4926,13 +4869,13 @@ export declare class Sound extends Handle {
      * A local file is READY once its length is known. A file still to be fetched plays as it
      * arrives:
      *
-     *   natively  a file the application is downloading (wgf_asset_set_fetching) is READY once
+     *   natively  a file the application is downloading (Asset.setFetching) is READY once
      *             its start has arrived and decodes, and plays while the rest comes. A
      *             voice that catches up with the download waits where the file runs out,
      *             still PLAYING, until more comes. A decoder stays 128 KB ahead of where it
      *             plays while the file arrives, so a file shorter than that starts once
      *             whole. The sound is FAILED, and its voices stop, if the download fails, or
-     *             if the whole file isn't what a manifest lists (wgf_asset_set_manifest). So
+     *             if the whole file isn't what a manifest lists (Asset.setManifest). So
      *             is a file that reaches 2 GB while it arrives, logged with its size.
      *   web       a copy here plays as any load's would: a bundled file, or one in the asset
      *             cache that is fresh, trusted, matches its manifest, or is retained by a 304
@@ -4940,12 +4883,12 @@ export declare class Sound extends Handle {
      *             alone, from its URL, as it plays, trying the redirects in turn while one
      *             is missing. It is READY once the browser has its start. What it fetches
      *             is never written to the asset cache. To have the file local (offline,
-     *             checked against the manifest), ensure it first (wgf_asset_ensure), and
-     *             the next create plays the copy (wgf_asset.h). It requires CORS from another
+     *             checked against the manifest), ensure it first (Asset.ensure), and
+     *             the next create plays the copy (Asset). It requires CORS from another
      *             origin, as any fetch does. If the element fails, the sound is FAILED and
      *             its voices stop.
      *
-     * A streamed sound is a sound of its own: the same path created with wgf_sound_create is another
+     * A streamed sound is a sound of its own: the same path created with Sound.create is another
      * sound. Streaming is requested, never chosen by a file's size, since a streamed sound plays
      * differently: on one voice at a time, without segments or negative pitch.
      */
@@ -4960,20 +4903,20 @@ export declare class Sound extends Handle {
      * - It is READY at once. The samples are copied, so the caller's can go.
      * - It doesn't have a path, so another call creates another sound.
      *
-     * Returns 0 for any of these:
+     * Returns null for any of these:
      * - `samples` is NULL
      * - `count` is below 1, or not a whole number of frames
      * - `channels` is other than 1 or 2
      * - `sample_rate` is outside 8,000 to 192,000 (what every browser's buffers accept)
      * - there isn't room for another sound
      *
-     * For samples generated as they play, use a pushed voice (wgf_voice_create_pushed).
+     * For samples generated as they play, use a pushed voice (Voice.createPushed).
      */
     static createFromSamples(samples: readonly number[] | Float32Array | Float64Array | null, channels: number, sample_rate: number): Sound | null;
     /**
      * Adds a named segment of a decoded sound, from `start` to `end` seconds.
      *
-     * A voice selects a segment by name (wgf_voice_set_segment) and plays it as the whole sound. It
+     * A voice selects a segment by name (Voice.setSegment) and plays it as the whole sound. It
      * plays from the segment's start, loops within it, is COMPLETE at its end, and has its position
      * relative to it. Many voices may play one segment at once. Segments are for one file holding many
      * effects.
@@ -5008,7 +4951,7 @@ export declare class Sound extends Handle {
      * - The sound's polyphony is how many plays of it sound at once. Past that, its oldest play
      *   starts again with these values.
      * - At most 64 plays sound at once, across every sound. Past that, the oldest is released.
-     * - A game's own voices (wgf_voice.h) don't count toward either limit. A loop, or a sound the game
+     * - A game's own voices (Voice) don't count toward either limit. A loop, or a sound the game
      *   must stop, requires one of those.
      *
      * Returns false for any of these:
@@ -5019,7 +4962,7 @@ export declare class Sound extends Handle {
      */
     play(volume: number, pitch: number, pan: number): boolean;
     /**
-     * Sets how many plays of `sound` (wgf_sound_play) sound at once, 1 to 64 (default: 8).
+     * Sets how many plays of `sound` (Sound.play) sound at once, 1 to 64 (default: 8).
      *
      * A lower count doesn't stop any already playing: each play past it replaces the oldest. Returns
      * false for a handle that isn't a decoded sound, or a count outside 1 to 64.
@@ -5030,28 +4973,28 @@ export declare class Sound extends Handle {
      */
     getPolyphony(): number;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) holds the sound's plays
-     * (wgf_sound_play) (default: yes). Set it off for a pause menu's clicks, so they sound while
+     * Sets or gets whether suspending the game (Loop.setSuspended) holds the sound's plays
+     * (Sound.play) (default: yes). Set it off for a pause menu's clicks, so they sound while
      * the rest is suspended.
      */
     setSuspendable(suspendable: boolean): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) holds the sound's plays
-     * (wgf_sound_play) (default: yes). Set it off for a pause menu's clicks, so they sound while
+     * Sets or gets whether suspending the game (Loop.setSuspended) holds the sound's plays
+     * (Sound.play) (default: yes). Set it off for a pause menu's clicks, so they sound while
      * the rest is suspended.
      */
     isSuspendable(): boolean;
     /**
-     * Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
+     * Sets or gets the bus the sound's plays (Sound.play) are heard through (Bus).
      *
      * It is the effects bus until set, and again once the bus set is destroyed. Returns false for
      * a handle that isn't a decoded sound, or a bus that isn't one.
      */
     setBus(bus: Bus | null): boolean;
     /**
-     * Sets or gets the bus the sound's plays (wgf_sound_play) are heard through (wgf_bus.h).
+     * Sets or gets the bus the sound's plays (Sound.play) are heard through (Bus).
      *
-     * See Sound.setBus for the rest.
+     * See setBus for the rest.
      */
     getBus(): Bus | null;
     /**
@@ -5059,7 +5002,7 @@ export declare class Sound extends Handle {
      *
      * Returns 0 until it is READY, and for a handle that isn't a sound.
      *
-     * A streamed sound READY while its file arrives (wgf_sound_create_streamed) has its length if
+     * A streamed sound READY while its file arrives (Sound.createStreamed) has its length if
      * the file states it at its start. Natively that is a WAV's header, or an MP3's Xing or Info
      * frame. On the web it is whatever the browser reports for the file. Otherwise the length is 0
      * until it is known. Natively that is once the file is whole, counted as a whole file's is.
@@ -5080,32 +5023,32 @@ export declare class Sound extends Handle {
  * - Read it, set it whole, or add to its end. Its version changes each time its text does,
  *   so whatever shows it detects when to lay it out again.
  *
- * A text buffer is a resource (wgf_resource.h), a handle of kind "asset.text_buffer".
+ * A text buffer is a resource (Resource), a handle of kind "asset.text_buffer".
  * - One loaded from a path is shared, reference counted, and loaded on create. It is PENDING
  *   at once, and READY or FAILED in a later update. Creating the same path again returns the
  *   same buffer, so a change to its text is seen through every handle of it.
- * - wgf_asset_reload loads it again in place, replacing its text, changes and all.
+ * - Asset.reload loads it again in place, replacing its text, changes and all.
  * - One created in code is the application's own, and READY at once.
- * - Release it with wgf_resource_release.
+ * - Release it with Resource.release.
  * - A buffer that isn't READY, and the handle 0, read as "".
  */
 export declare class TextBuffer extends Handle {
-    /** The textbuffer's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    /** The text buffer's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
     readonly handle: raw.wgf_text_buffer_t;
-    /** Returns the object of a textbuffer `handle`, or null for 0. The same handle is always the same object. */
+    /** Returns the object of a text buffer `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): TextBuffer | null;
     /**
      * Creates a text buffer from a file, read as UTF-8 (a byte order mark at its start is
      * dropped).
      *
-     * Returns 0 only if there isn't room for another buffer. A path or file that can't be loaded
+     * Returns null only if there isn't room for another buffer. A path or file that can't be loaded
      * returns a buffer that FAILED (logged once, naming the file). A file over 16 MiB fails.
      */
     static create(path: string | null): TextBuffer | null;
     /**
      * Creates a text buffer holding `text` (NULL is ""), READY at once.
      *
-     * Returns 0 if there isn't room for another buffer or enough memory, or `text` is over 16 MiB
+     * Returns null if there isn't room for another buffer or enough memory, or `text` is over 16 MiB
      * (logged).
      */
     static createText(text: string | null): TextBuffer | null;
@@ -5115,20 +5058,20 @@ export declare class TextBuffer extends Handle {
      * The text read is the buffer's own: valid until the buffer's text next changes or it is
      * released. Copy it to keep it.
      *
-     * set_text returns false, without changing anything, for a buffer that isn't READY, or a text that
+     * setText returns false, without changing anything, for a buffer that isn't READY, or a text that
      * would take it over 16 MiB (logged). NULL is "".
      */
     setText(text: string | null): boolean;
     /**
      * Sets or gets the buffer's text.
      *
-     * See TextBuffer.setText for the rest.
+     * See setText for the rest.
      */
     getText(): string;
     /**
      * Adds `text` to the end of the buffer: a chat's new message, a log's new line.
      *
-     * Returns false, without changing anything, as set_text does. Adding "" or NULL doesn't change
+     * Returns false, without changing anything, as setText does. Adding "" or NULL doesn't change
      * anything and returns true.
      */
     append(text: string | null): boolean;
@@ -5149,7 +5092,7 @@ export declare class TextBuffer extends Handle {
 /**
  * A texture: an image on the GPU, loaded from a file.
  *
- * A texture is a resource (wgf_resource.h): shared, reference counted, and loaded on create.
+ * A texture is a resource (Resource): shared, reference counted, and loaded on create.
  * - The handle comes back at once, PENDING.
  * - The file is found by the asset layer (fetched on the web), then read and decoded on a
  *   worker thread.
@@ -5178,26 +5121,26 @@ export declare class Texture extends Handle {
      * - A texture created before the window opens doesn't have a GPU to query, so it loads name.png.
      * - A variant named outright (name.bc7.ktx) is loaded or FAILED, without a PNG in its place.
      *
-     * wgf_resource_get_path returns the file it read.
+     * Resource.getPath returns the file it read.
      *
-     * Returns 0 only if there isn't room for another texture. A path or file that can't be
+     * Returns null only if there isn't room for another texture. A path or file that can't be
      * loaded returns a texture that FAILED.
      */
     static create(path: string | null): Texture | null;
     /**
      * Creates a render target: a texture to draw into, `width` by `height` pixels.
      *
-     * - You draw into it between wgf_render_begin_target and wgf_render_end_target
-     *   (wgf_render.h).
-     * - You then use it as any texture: drawn (wgf_draw_texture), on a sprite, or on a material.
-     * - It has the screen's pixel format and samples (wgf_window_get_msaa_samples), and a depth buffer of
+     * - You draw into it between Render.beginTarget and Render.endTarget
+     *   (Render).
+     * - You then use it as any texture: drawn (Draw.texture), on a sprite, or on a material.
+     * - It has the screen's pixel format and samples (Window.getMsaaSamples), and a depth buffer of
      *   its own, so whatever draws to the screen draws into it.
      * - It doesn't have mipmaps.
      * - It is created from numbers: READY at once, without a path.
      * - What was drawn into it is gone when the web's GPU context is lost
-     *   (wgf_render_is_context_lost). It comes back blank.
+     *   (Render.isContextLost). It comes back blank.
      *
-     * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (in init or later)
+     * Returns null for a size of 0 or less or over 16384, or before gfx runs (in init or later)
      * (logged).
      */
     static createTarget(width: number, height: number): Texture | null;
@@ -5208,7 +5151,7 @@ export declare class Texture extends Handle {
      * Use it for a minimap, fog of war, or a picture the application works out. It is created from
      * numbers: READY at once, without a path or mipmaps.
      *
-     * Returns 0 for a size of 0 or less or over 16384, or before gfx runs (logged).
+     * Returns null for a size of 0 or less or over 16384, or before gfx runs (logged).
      */
     static createBlank(width: number, height: number): Texture | null;
     /**
@@ -5219,7 +5162,7 @@ export declare class Texture extends Handle {
      * - A texture accepts one write a frame, as the GPU accepts one. A second write in a frame is
      *   refused.
      * - On the web, the last write is also retained, a copy the texture's size. The texture then
-     *   comes back as it was when the GPU's context does (wgf_render.h).
+     *   comes back as it was when the GPU's context does (Render).
      * - The frame the context comes back in doesn't accept another write.
      * - While the context is lost, every write is retained and accepted.
      *
@@ -5232,19 +5175,19 @@ export declare class Texture extends Handle {
      * at `x`, `y` (from its top left) of `texture`. Use it for one picture of an atlas, such as
      * an icon of a grid of icons, wherever a whole texture is taken.
      *
-     * - It is drawn by 2D drawing (wgf_draw.h), sprites in 2D and 3D, and the UI (an image, an
+     * - It is drawn by 2D drawing (Draw), sprites in 2D and 3D, and the UI (an image, an
      *   icon, a tile, a skin, the style's art). Elsewhere (a material, an emitter, a sprite
      *   batch, a document, a render target, a read back) it is refused or doesn't draw anything
      *   (logged once).
      * - It is created from numbers: READY at once, without a path. Its size is its region's.
      * - It draws as its texture does: nothing while that is PENDING, the placeholder once it has
-     *   FAILED, and that texture's pixels after it loads again (wgf_asset_reload).
+     *   FAILED, and that texture's pixels after it loads again (Asset.reload).
      * - It samples clamped to its region, with its texture's filter when created. A region
      *   repeated or mirrored would show its neighbours, so a view doesn't accept another wrap.
      * - A view of a view is a view of that view's texture, within that view's region.
      * - It retains a reference to its texture, dropped when it is released.
      *
-     * Returns 0 for a handle that isn't a texture, or a region that is empty or over 16384, or
+     * Returns null for a handle that isn't a texture, or a region that is empty or over 16384, or
      * outside the texture (once that is READY, or within a view's region) (logged).
      */
     createView(x: number, y: number, width: number, height: number): Texture | null;
@@ -5260,7 +5203,7 @@ export declare class Texture extends Handle {
      * handle that isn't a texture: 0, and all 0.
      */
     getRegion<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getRegion(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getRegion(into?: Vec4 | null): Vec4;
     /**
      * Returns the texture's size in pixels, or 0 until it is READY. A view's is its region's.
      */
@@ -5281,19 +5224,19 @@ export declare class Texture extends Handle {
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
-     * See Texture.setSampling for the rest.
+     * See setSampling for the rest.
      */
     getWrapU(): TextureWrap;
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
-     * See Texture.setSampling for the rest.
+     * See setSampling for the rest.
      */
     getWrapV(): TextureWrap;
     /**
      * Sets or gets how the texture is sampled where it is drawn (default: clamp, linear).
      *
-     * See Texture.setSampling for the rest.
+     * See setSampling for the rest.
      */
     getFilter(): TextureFilter;
     /**
@@ -5302,24 +5245,24 @@ export declare class Texture extends Handle {
      * `texture` may be a render target, a texture created in code, or one loaded from a file (its
      * largest level is read). The read retains a reference to the texture until it is read.
      *
-     * Returns 0 for a handle that isn't a texture, or if there isn't room for another read
+     * Returns null for a handle that isn't a texture, or if there isn't room for another read
      * (logged).
      */
     read(): TextureRead | null;
     /**
-     * Creates a texture in code (as wgf_texture_create_blank) holding the image's pixels as they
+     * Creates a texture in code (as Texture.createBlank) holding the image's pixels as they
      * are now.
      *
      * - The pixels are seen from the next frame drawn.
      * - The texture doesn't have mipmaps.
-     * - You can write it again with wgf_texture_write or wgf_texture_write_image. You can't in
+     * - You can write it again with Texture.write or Texture.writeImage. You can't in
      *   the frame it is created, because this is that frame's one write.
      *
-     * Returns 0 for an image that isn't READY, or before gfx runs (logged).
+     * Returns null for an image that isn't READY, or before gfx runs (logged).
      */
     static createFromImage(image: Image | null): Texture | null;
     /**
-     * Writes a texture created in code whole with the image's pixels, as wgf_texture_write does.
+     * Writes a texture created in code whole with the image's pixels, as Texture.write does.
      *
      * Returns false for a texture not created in code, an image that isn't READY or isn't the
      * texture's size, or a second write in a frame.
@@ -5332,7 +5275,7 @@ export declare class Texture extends Handle {
  * A texture read back: its pixels in memory.
  *
  * Use it for a screenshot of a render target, a tool, a pixel check, or an image
- * (wgf_image_create_from_read).
+ * (Image.createFromRead).
  *
  * A read is a task, a handle of kind "gfx.texture_read", polled for its status as every task is.
  * - It is PENDING as it is created.
@@ -5346,9 +5289,9 @@ export declare class Texture extends Handle {
  * screenshot, but not for every frame.
  */
 export declare class TextureRead extends Handle {
-    /** The textureread's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    /** The texture read's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
     readonly handle: raw.wgf_texture_read_t;
-    /** Returns the object of a textureread `handle`, or null for 0. The same handle is always the same object. */
+    /** Returns the object of a texture read `handle`, or null for 0. The same handle is always the same object. */
     static from(handle: number): TextureRead | null;
     /**
      * Returns the read's status: PENDING until the next frame's update, then DONE or FAILED.
@@ -5376,23 +5319,23 @@ export declare class TextureRead extends Handle {
     /**
      * Returns a DONE read's pixels, and their size in bytes.
      *
-     * See TextureRead.getData for the rest.
+     * See getData for the rest.
      */
     getDataSize(): number;
     /**
      * Saves a DONE read's pixels as a PNG file at `path`.
      *
-     * With wgf_render_read_screen, this takes a screenshot.
+     * With Render.readScreen, this takes a screenshot.
      *
-     * - The path works as for wgf_fs_write: the file is the application's own, in its data
+     * - The path works as for Fs.write: the file is the application's own, in its data
      *   directory, with its directories created, and a read by the same path finds it. On the
      *   web it is stored in the browser's store.
-     * - On the web a screenshot (a read of wgf_render_read_screen) is also offered to the
+     * - On the web a screenshot (a read of Render.readScreen) is also offered to the
      *   player as a download, named by the path's last part.
      * - The pixels are encoded on the calling thread. That takes a few hundredths of a second
      *   for a 1280 x 720 frame.
      *
-     * Returns the write's task. Returns 0 for a read that isn't DONE, a NULL or refused `path`,
+     * Returns the write's task. Returns null for a read that isn't DONE, a NULL or refused `path`,
      * or if there isn't memory to encode it.
      */
     save(path: string | null): FsTask | null;
@@ -5408,13 +5351,13 @@ export declare class TextureRead extends Handle {
 /**
  * A Tiled map: a resource handle of kind "gfx.tilemap".
  *
- * A Tiled map (mapeditor.org), loaded as a resource (wgf_resource.h).
+ * A Tiled map (mapeditor.org), loaded as a resource (Resource).
  *
  * A map is loaded from its JSON: a `.tmj` file, from Tiled's Save As in the JSON map format.
  * Its tilesets are each embedded, or a `.tsj` file beside it. Each tileset is one image, cut
  * into a grid of tiles, with margin and spacing as Tiled has them. On the web, the tilesets
  * and images that a `.tmj` or `.tsj` names are fetched with it. The images are textures
- * (wgf_texture.h), sampled nearest for pixel art. The map retains a reference to each.
+ * (Texture), sampled nearest for pixel art. The map retains a reference to each.
  *
  * What is read:
  * - Orthogonal, isometric, staggered, and hexagonal maps, finite or infinite. This includes
@@ -5444,9 +5387,9 @@ export declare class TextureRead extends Handle {
  * Tiled column and row. They are negative for chunks left of or above Tiled's first cell. The
  * map is drawn, and its objects placed, where Tiled has them.
  *
- * A map can be loaded again in place (wgf_asset_reload), from its file, or from a tileset file
+ * A map can be loaded again in place (Asset.reload), from its file, or from a tileset file
  * or image it names. It retains its handle, and stays READY all the while. Once the new file is
- * in, each placed copy of the map is built again (wgf_tilemap_spawn).
+ * in, each placed copy of the map is built again (Tilemap.spawn).
  *
  * The map's data can be read once the map is READY. Before that, and for a handle that isn't a map,
  * the calls return 0, "", or none.
@@ -5465,7 +5408,7 @@ export declare class Tilemap extends Handle {
      * Creates the map at `path`, a `.tmj` file, with its tilesets' images.
      *
      * It loads as a resource does: it is PENDING at once, and READY or FAILED in a later update.
-     * The same path again returns the same map, with one more reference. Returns 0 only if there
+     * The same path again returns the same map, with one more reference. Returns null only if there
      * isn't room for another map.
      */
     static create(path: string | null): Tilemap | null;
@@ -5488,7 +5431,7 @@ export declare class Tilemap extends Handle {
     /**
      * Returns the map's background color, as Tiled sets it, or 0 if it doesn't have one.
      */
-    getBackgroundColor(): raw.wgf_color_t;
+    getBackgroundColor(): Color;
     /**
      * Returns how the map's cells are laid out, and whether it is infinite. Returns NONE and false
      * for a map that isn't READY.
@@ -5521,67 +5464,67 @@ export declare class Tilemap extends Handle {
      * Returns the size of the box the map's cells cover, in the map's pixels, as Tiled reports a
      * map's size.
      *
-     * See Tilemap.getPixelWidth for the rest.
+     * See getPixelWidth for the rest.
      */
     getPixelHeight(): number;
     /**
      * Converts between cells and points, in the map's pixels from its top-left, y down, as Tiled
      * finds them.
      *
-     * - get_cell_middle returns the middle of the shape of cell `column`, `row`: a rectangle, a
+     * - getCellMiddle returns the middle of the shape of cell `column`, `row`: a rectangle, a
      *   diamond, or a hexagon. It works outside the map too.
-     * - get_column_at and get_row_at return the column and row whose shape contains the point `x`,
+     * - getColumnAt and getRowAt return the column and row whose shape contains the point `x`,
      *   `y`. They work outside the map too: below 0, or at its columns or rows and past.
      *
-     * A layer's offset isn't added here. wgf_tilemap_layer.h's calls add it. Returns 0 for a map
+     * A layer's offset isn't added here. TilemapLayer's calls add it. Returns 0 for a map
      * that isn't READY.
      */
     getCellMiddle<T extends number[] | Float32Array | Float64Array>(column: number, row: number, into: T): T;
-    getCellMiddle(column: number, row: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getCellMiddle(column: number, row: number, into?: Vec2 | null): Vec2;
     /**
      * Converts between cells and points, in the map's pixels from its top-left, y down, as Tiled
      * finds them.
      *
-     * See Tilemap.getCellMiddle for the rest.
+     * See getCellMiddle for the rest.
      */
     getColumnAt(x: number, y: number): number;
     /**
      * Converts between cells and points, in the map's pixels from its top-left, y down, as Tiled
      * finds them.
      *
-     * See Tilemap.getCellMiddle for the rest.
+     * See getCellMiddle for the rest.
      */
     getRowAt(x: number, y: number): number;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
-     * - get_layer_count returns how many layers there are.
-     * - get_layer_name and get_layer_kind return one layer's name and kind. The kind is NONE past
+     * - getLayerCount returns how many layers there are.
+     * - getLayerName and getLayerKind return one layer's name and kind. The kind is NONE past
      *   the end.
-     * - find_layer returns the first layer named `name`, or -1 for none.
+     * - findLayer returns the first layer named `name`, or -1 for none.
      */
     getLayerCount(): number;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
-     * See Tilemap.getLayerCount for the rest.
+     * See getLayerCount for the rest.
      */
     getLayerName(layer: number): string;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
-     * See Tilemap.getLayerCount for the rest.
+     * See getLayerCount for the rest.
      */
     getLayerKind(layer: number): TilemapLayerKind;
     /**
      * Returns the map's layers, with groups flattened, in drawing order.
      *
-     * See Tilemap.getLayerCount for the rest.
+     * See getLayerCount for the rest.
      */
     findLayer(name: string | null): number;
     /**
      * Returns an image layer's image: a texture sampled nearest, whose reference is the map's.
-     * Returns 0 for a layer of another kind, or one without an image.
+     * Returns null for a layer of another kind, or one without an image.
      */
     getLayerTexture(layer: number): Texture | null;
     /**
@@ -5607,23 +5550,25 @@ export declare class Tilemap extends Handle {
     /**
      * Returns the map's tilesets, in order of first gid: how many there are, and one tileset's
      * name, first gid, tile count, and image. Past the end, each returns 0, and the name "".
+     *
+     * Here it returns null where the doc above says 0.
      */
     getTilesetTexture(tileset: number): Texture | null;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * - get_object_count returns how many there are, or 0 for a layer of another kind.
-     * - get_object_id returns the object's id in the map.
-     * - get_object_name returns its name.
-     * - get_object_class returns its class: Tiled's Class, or Type before 1.9.
-     * - get_object_shape returns its shape.
-     * - get_object_position returns its place, in the map's pixels from the map's top-left, y
+     * - getObjectCount returns how many there are, or 0 for a layer of another kind.
+     * - getObjectId returns the object's id in the map.
+     * - getObjectName returns its name.
+     * - getObjectClass returns its class: Tiled's Class, or Type before 1.9.
+     * - getObjectShape returns its shape.
+     * - getObjectPosition returns its place, in the map's pixels from the map's top-left, y
      *   down. That is a tile object's bottom-left corner, a point's point, and any other shape's
      *   top-left. Its layer's offset isn't added.
-     * - get_object_size returns its size, or 0 for a point, a polygon, or a polyline.
-     * - get_object_rotation returns its turn about its place, in radians, clockwise as Tiled's.
-     * - is_object_visible returns whether Tiled shows it.
-     * - get_object_tile returns a tile object's gid, or 0 for another shape.
+     * - getObjectSize returns its size, or 0 for a point, a polygon, or a polyline.
+     * - getObjectRotation returns its turn about its place, in radians, clockwise as Tiled's.
+     * - isObjectVisible returns whether Tiled shows it.
+     * - getObjectTile returns a tile object's gid, or 0 for another shape.
      *
      * Each returns "", 0, or none for an object or layer that isn't one.
      */
@@ -5631,61 +5576,61 @@ export declare class Tilemap extends Handle {
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectId(layer: number, object: number): number;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectName(layer: number, object: number): string;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectClass(layer: number, object: number): string;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectShape(layer: number, object: number): TilemapShape;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectPosition<T extends number[] | Float32Array | Float64Array>(layer: number, object: number, into: T): T;
-    getObjectPosition(layer: number, object: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getObjectPosition(layer: number, object: number, into?: Vec2 | null): Vec2;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectSize<T extends number[] | Float32Array | Float64Array>(layer: number, object: number, into: T): T;
-    getObjectSize(layer: number, object: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getObjectSize(layer: number, object: number, into?: Vec2 | null): Vec2;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectRotation(layer: number, object: number): number;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     isObjectVisible(layer: number, object: number): boolean;
     /**
      * Returns an object layer's objects, in Tiled's order.
      *
-     * See Tilemap.getObjectCount for the rest.
+     * See getObjectCount for the rest.
      */
     getObjectTile(layer: number, object: number): number;
     /**
-     * Returns a tile object's flips, as wgf_tilemap_flip_t's X and Y bits, or 0 for another shape.
+     * Returns a tile object's flips, as TilemapFlip's X and Y bits, or 0 for another shape.
      * Tiled doesn't flip a tile object across its diagonal.
      */
     getObjectTileFlips(layer: number, object: number): number;
@@ -5703,12 +5648,12 @@ export declare class Tilemap extends Handle {
      * Returns 0, 0 for an object that isn't one.
      */
     getObjectMiddle<T extends number[] | Float32Array | Float64Array>(layer: number, object: number, into: T): T;
-    getObjectMiddle(layer: number, object: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getObjectMiddle(layer: number, object: number, into?: Vec2 | null): Vec2;
     /**
      * Returns a polygon's or a polyline's points, relative to its place and unturned.
      *
-     * get_object_points writes x and y in turn into `out`, as many as fit in `count` floats. It
-     * returns how many floats it filled, or 0 for another shape. get_object_point_count returns
+     * getObjectPoints writes x and y in turn into `out`, as many as fit in `count` floats. It
+     * returns how many floats it filled, or 0 for another shape. getObjectPointCount returns
      * how many points the object has.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
@@ -5717,19 +5662,19 @@ export declare class Tilemap extends Handle {
     /**
      * Returns a polygon's or a polyline's points, relative to its place and unturned.
      *
-     * See Tilemap.getObjectPoints for the rest.
+     * See getObjectPoints for the rest.
      */
     getObjectPointCount(layer: number, object: number): number;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
-     * - get_property_count returns how many there are.
-     * - get_property_name returns each one's name, in Tiled's order ("" past the end).
-     * - get_property_type returns one's type by name (NONE for a property it doesn't have).
-     * - get_property returns its value as text: a number written out, or a bool as "true" or
+     * - getPropertyCount returns how many there are.
+     * - getPropertyName returns each one's name, in Tiled's order ("" past the end).
+     * - getPropertyType returns one's type by name (NONE for a property it doesn't have).
+     * - getProperty returns its value as text: a number written out, or a bool as "true" or
      *   "false". It returns "" for a property it doesn't have.
-     * - get_property_number returns its value as a number: a bool as 1 or 0. It returns 0 for a
+     * - getPropertyNumber returns its value as a number: a bool as 1 or 0. It returns 0 for a
      *   property it doesn't have, or for text.
      *
      * The text belongs to the map, and is valid while the map is.
@@ -5739,28 +5684,28 @@ export declare class Tilemap extends Handle {
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
-     * See Tilemap.getPropertyCount for the rest.
+     * See getPropertyCount for the rest.
      */
     getPropertyName(layer: number, object: number, index: number): string;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
-     * See Tilemap.getPropertyCount for the rest.
+     * See getPropertyCount for the rest.
      */
     getPropertyType(layer: number, object: number, name: string | null): TilemapPropertyType;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
-     * See Tilemap.getPropertyCount for the rest.
+     * See getPropertyCount for the rest.
      */
     getProperty(layer: number, object: number, name: string | null): string;
     /**
      * Returns custom properties: the map's own (`layer` -1), a layer's (`object` -1), or an
      * object's in that layer.
      *
-     * See Tilemap.getPropertyCount for the rest.
+     * See getPropertyCount for the rest.
      */
     getPropertyNumber(layer: number, object: number, name: string | null): number;
     /**
@@ -5795,21 +5740,21 @@ export declare class Tilemap extends Handle {
     getTilePropertyNumber(gid: number, name: string | null): number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
      * Sets:
-     * - get_terrainset_count returns how many there are.
-     * - get_terrainset_name returns one set's name.
-     * - get_terrainset_kind returns its kind (NONE past the end).
-     * - get_terrainset_tileset returns its tileset's index (-1 past the end).
-     * - find_terrainset returns the first set named `name` (-1 for none).
+     * - getTerrainsetCount returns how many there are.
+     * - getTerrainsetName returns one set's name.
+     * - getTerrainsetKind returns its kind (NONE past the end).
+     * - getTerrainsetTileset returns its tileset's index (-1 past the end).
+     * - findTerrainset returns the first set named `name` (-1 for none).
      *
      * A set's terrains are numbered from 1. As in Tiled, 0 is none.
-     * - get_terrain_count returns how many a set has.
-     * - get_terrain_name returns one terrain's name ("" for 0 or past the end).
-     * - find_terrain returns the number of the first terrain named `name` (0 for none).
+     * - getTerrainCount returns how many a set has.
+     * - getTerrainName returns one terrain's name ("" for 0 or past the end).
+     * - findTerrain returns the number of the first terrain named `name` (0 for none).
      *
-     * get_tile_terrain returns a tile's terrain at `place`. The tile is named by its gid, apart
+     * getTileTerrain returns a tile's terrain at `place`. The tile is named by its gid, apart
      * from its flips. Places go in Tiled's order, clockwise from the top:
      * - 0 is its top edge, 1 its top-right corner, 2 its right edge, and so on, to 7, its
      *   top-left corner.
@@ -5819,58 +5764,58 @@ export declare class Tilemap extends Handle {
     getTerrainsetCount(): number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     getTerrainsetName(set: number): string;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     getTerrainsetKind(set: number): TilemapTerrainKind;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     getTerrainsetTileset(set: number): number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     findTerrainset(name: string | null): number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     getTerrainCount(set: number): number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     getTerrainName(set: number, terrain: number): string;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     findTerrain(set: number, name: string | null): number;
     /**
      * Returns the map's terrain (Wang) sets, by tileset and then as Tiled lists them. To paint
-     * them into a layer, see wgf_tilemap_layer_paint_terrain.
+     * them into a layer, see TilemapLayer.paintTerrain.
      *
-     * See Tilemap.getTerrainsetCount for the rest.
+     * See getTerrainsetCount for the rest.
      */
     getTileTerrain(set: number, gid: number, place: number): number;
     /**
@@ -5878,16 +5823,16 @@ export declare class Tilemap extends Handle {
      *
      * The root is a plain actor named for the map's file: "level" for "maps/level.tmj". It is in
      * the map's pixels from its top-left, y down. Scale it to place the map in other units. Under
-     * it is a layer actor (wgf_tilemap_layer.h) for each of the map's layers, in their order. Each
+     * it is a layer actor (TilemapLayer) for each of the map's layers, in their order. Each
      * layer actor is named for its layer, and shown or hidden and offset as in Tiled.
      *
      * The map draws on a 2D layer. Each layer is faded by its opacity.
      *
-     * A tile layer's cells are drawn as sprite batches' quads (wgf_sprite_batch.h) under it:
+     * A tile layer's cells are drawn as sprite batches' quads (SpriteBatch) under it:
      * - Each tile is flipped as the map specifies. Its bottom-left is on its cell's box's bottom-left.
      *   A tile larger than the map's cells reaches up and right, as Tiled draws it.
      * - Animated tiles step each frame. They hold still under a paused actor
-     *   (wgf_actor_set_paused).
+     *   (Actor.setPaused).
      * - Where tiles can't reach past their cells, there is a batch for each tileset the layer uses.
      *   That is an orthogonal map whose tiles are its cells' size, unmoved by their tilesets'
      *   offsets.
@@ -5896,18 +5841,18 @@ export declare class Tilemap extends Handle {
      *   moved tiles, and every isometric, staggered, or hexagonal map. A tile later in Tiled's
      *   order then draws over one before it, whatever their tilesets.
      *
-     * An object layer's tile objects are drawn as sprites (wgf_sprite.h) under it:
-     * - Each shows its tile, sized as the object, at its middle (wgf_tilemap_get_object_middle).
+     * An object layer's tile objects are drawn as sprites (Sprite) under it:
+     * - Each shows its tile, sized as the object, at its middle (Tilemap.getObjectMiddle).
      * - Each is turned, flipped, and shown as Tiled has it.
      * - They draw in the layer's draw order: by their y (Tiled's default), or as listed.
-     * - wgf_tilemap_layer_get_object_actor finds one.
+     * - TilemapLayer.getObjectActor finds one.
      *
      * An image layer's image is drawn as a sprite under it, its top-left on the layer's.
      *
-     * The layers retain a reference to the map. Returns 0 for a map that isn't READY, a `parent`
+     * The layers retain a reference to the map. Returns null for a map that isn't READY, a `parent`
      * that isn't an actor (0, for none, is allowed), or no room for the actors.
      *
-     * When the map is loaded again in place (wgf_asset_reload), its placed copy is built again:
+     * When the map is loaded again in place (Asset.reload), its placed copy is built again:
      * - The root is retained.
      * - A layer actor whose layer the new file still has, by name and kind, is retained, with the
      *   actors placed under it. Of layers with the same name, the first is matched. It shows the new
@@ -5930,45 +5875,45 @@ export declare class Tween extends Handle {
     static from(handle: number): Tween | null;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_easing.h).
+     * ease (Easing).
      *
-     * Tweens step on the tick clock (wgf_loop.h), so an autopilot's run is the same each time.
+     * Tweens step on the tick clock (Loop), so an autopilot's run is the same each time.
      *
      * - An actor's tween starts from where the actor is when the tween begins, after its delay.
      * - It ends with the actor: a tween of a destroyed actor is released.
-     * - It waits while its actor is paused (wgf_actor_is_paused_in_tree), which counts the game
-     *   suspended (wgf_loop_set_suspended).
+     * - It waits while its actor is paused (Actor.isPausedInTree), which counts the game
+     *   suspended (Loop.setSuspended).
      * - A number's tween doesn't have an actor, so it runs on under an actor's pause; pause it yourself
-     *   (wgf_tween_set_paused), as in a screen's exit and enter. It waits while the game is
-     *   suspended, unless it is set not suspendable (wgf_tween_set_suspendable): a pause menu's
+     *   (Tween.setPaused), as in a screen's exit and enter. It waits while the game is
+     *   suspended, unless it is set not suspendable (Tween.setSuspendable): a pause menu's
      *   fade.
      * - A tween that ends, its repeats done, is released too. Its handle is then dead (see
-     *   wgf_handle_is_alive), which is how your game detects that it ended.
+     *   Handle.isAlive), which is how your game detects that it ended.
      * - There can be at most 4096 tweens.
      *
-     * Each call below creates a tween, running. Each returns 0 for `seconds` not above 0 or not
+     * Each call below creates a tween, running. Each returns null for `seconds` not above 0 or not
      * finite, an actor that isn't one, or no room for another tween.
      */
     static create(from: number, to: number, seconds: number, easing: Easing): Tween | null;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_easing.h).
+     * ease (Easing).
      *
-     * See Tween.create for the rest.
+     * See create for the rest.
      */
     static move(actor: Actor | null, x: number, y: number, z: number, seconds: number, easing: Easing): Tween | null;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_easing.h).
+     * ease (Easing).
      *
-     * See Tween.create for the rest.
+     * See create for the rest.
      */
     static rotate(actor: Actor | null, x: number, y: number, z: number, seconds: number, easing: Easing): Tween | null;
     /**
      * Tweens: move a number, or an actor's position, turn, or scale, to a value over seconds on an
-     * ease (wgf_easing.h).
+     * ease (Easing).
      *
-     * See Tween.create for the rest.
+     * See create for the rest.
      */
     static scale(actor: Actor | null, x: number, y: number, z: number, seconds: number, easing: Easing): Tween | null;
     /**
@@ -6001,28 +5946,28 @@ export declare class Tween extends Handle {
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
-     * A repeat of -1 runs it for ever. set_repeat refuses a count below -1.
+     * A repeat of -1 runs it for ever. setRepeat refuses a count below -1.
      */
     setRepeat(count: number): boolean;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
-     * See Tween.setRepeat for the rest.
+     * See setRepeat for the rest.
      */
     getRepeat(): number;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
-     * See Tween.setRepeat for the rest.
+     * See setRepeat for the rest.
      */
     setYoyo(yoyo: boolean): boolean;
     /**
      * Sets or gets how many more times a tween runs after the first (default: 0), and whether each
      * run after the first goes back the way it came (yoyo).
      *
-     * See Tween.setRepeat for the rest.
+     * See setRepeat for the rest.
      */
     isYoyo(): boolean;
     /**
@@ -6036,16 +5981,16 @@ export declare class Tween extends Handle {
      */
     isPaused(): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops a number's tween
      * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
-     * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
+     * (Actor.setSuspendable), and this doesn't change anything for it. Returns false only for a
      * handle that isn't a tween.
      */
     setSuspendable(suspendable: boolean): boolean;
     /**
-     * Sets or gets whether suspending the game (wgf_loop_set_suspended) stops a number's tween
+     * Sets or gets whether suspending the game (Loop.setSuspended) stops a number's tween
      * (default: yes). Set it off for a pause menu's fade. An actor's tween goes with its actor
-     * (wgf_actor_set_suspendable), and this doesn't change anything for it. Returns false only for a
+     * (Actor.setSuspendable), and this doesn't change anything for it. Returns false only for a
      * handle that isn't a tween.
      */
     isSuspendable(): boolean;
@@ -6079,29 +6024,29 @@ export declare class Vehicle {
     /**
      * Sets the wheels, springs, steering, and grip.
      *
-     * - set_wheel_size: each wheel's radius and width, in meters.
-     * - set_suspension: each spring's travel (meters), stiffness (Hz), and damping (0 is none, and
+     * - setWheelSize: each wheel's radius and width, in meters.
+     * - setSuspension: each spring's travel (meters), stiffness (Hz), and damping (0 is none, and
      *   1 is just enough).
-     * - set_steering: how far the front pair steers, in radians.
-     * - set_grip: the tires' grip. 1 is a road tire's, and more grips harder.
+     * - setSteering: how far the front pair steers, in radians.
+     * - setGrip: the tires' grip. 1 is a road tire's, and more grips harder.
      */
     setWheelSize(radius: number, width: number): boolean;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
-     * See Vehicle.setWheelSize for the rest.
+     * See setWheelSize for the rest.
      */
     setSuspension(travel: number, stiffness: number, damping: number): boolean;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
-     * See Vehicle.setWheelSize for the rest.
+     * See setWheelSize for the rest.
      */
     setSteering(radians: number): boolean;
     /**
      * Sets the wheels, springs, steering, and grip.
      *
-     * See Vehicle.setWheelSize for the rest.
+     * See setWheelSize for the rest.
      */
     setGrip(grip: number): boolean;
     /**
@@ -6117,84 +6062,84 @@ export declare class Vehicle {
     /**
      * Returns the settings as set.
      *
-     * - get_wheel_size: (radius, width).
-     * - get_suspension: (travel, stiffness, damping).
-     * - get_steering: radians.
-     * - get_grip: the grip.
+     * - getWheelSize: (radius, width).
+     * - getSuspension: (travel, stiffness, damping).
+     * - getSteering: radians.
+     * - getGrip: the grip.
      */
     getWheelSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getWheelSize(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getWheelSize(into?: Vec2 | null): Vec2;
     /**
      * Returns the settings as set.
      *
-     * See Vehicle.getWheelSize for the rest.
+     * See getWheelSize for the rest.
      */
     getSuspension<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSuspension(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSuspension(into?: Vec3 | null): Vec3;
     /**
      * Returns the settings as set.
      *
-     * See Vehicle.getWheelSize for the rest.
+     * See getWheelSize for the rest.
      */
     getSteering(): number;
     /**
      * Returns the settings as set.
      *
-     * See Vehicle.getWheelSize for the rest.
+     * See getWheelSize for the rest.
      */
     getGrip(): number;
     /**
      * Sets the engine, the gearbox, and the drive.
      *
-     * - set_engine: the engine's torque (Nm) and top speed (rpm).
-     * - set_gears: the gearbox's forward ratios, 1 to 8 of them, the first the lowest. For
+     * - setEngine: the engine's torque (Nm) and top speed (rpm).
+     * - setGears: the gearbox's forward ratios, 1 to 8 of them, the first the lowest. For
      *   example, 3.2 down to 0.9.
-     * - set_drive: which axles the engine drives.
+     * - setDrive: which axles the engine drives.
      */
     setEngine(torque: number, max_rpm: number): boolean;
     /**
      * Sets the engine, the gearbox, and the drive.
      *
-     * See Vehicle.setEngine for the rest.
+     * See setEngine for the rest.
      */
     setGears(ratios: readonly number[] | Float32Array | Float64Array | null): boolean;
     /**
      * Sets the engine, the gearbox, and the drive.
      *
-     * See Vehicle.setEngine for the rest.
+     * See setEngine for the rest.
      */
     setDrive(drive: VehicleDrive): boolean;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
-     * - get_engine: (torque, max_rpm).
-     * - get_gear_count: how many forward ratios.
-     * - get_gear_ratio: ratio `index`, or 0 for one the gearbox doesn't have.
-     * - get_drive: the drive.
+     * - getEngine: (torque, max_rpm).
+     * - getGearCount: how many forward ratios.
+     * - getGearRatio: ratio `index`, or 0 for one the gearbox doesn't have.
+     * - getDrive: the drive.
      */
     getEngine<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getEngine(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getEngine(into?: Vec2 | null): Vec2;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
-     * See Vehicle.getEngine for the rest.
+     * See getEngine for the rest.
      */
     getGearCount(): number;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
-     * See Vehicle.getEngine for the rest.
+     * See getEngine for the rest.
      */
     getGearRatio(index: number): number;
     /**
      * Returns the engine, gearbox, and drive as set.
      *
-     * See Vehicle.getEngine for the rest.
+     * See getEngine for the rest.
      */
     getDrive(): VehicleDrive;
     /**
      * Sets the driver's intent, which persists until it is set again. Set it each tick from the input
-     * (wgf_action.h). Each value is clamped.
+     * (Action). Each value is clamped.
      *
      * - `throttle`: 0 to 1. Below 0 is reverse.
      * - `brake`: 0 to 1.
@@ -6205,10 +6150,10 @@ export declare class Vehicle {
     /**
      * Returns how the vehicle is going.
      *
-     * - get_speed: its speed along its +z, in meters a second. Below 0 is backing up.
-     * - get_rpm: the engine's rpm.
-     * - get_gear: the gear it is in. 1 is the lowest, -1 is reverse, and 0 is neutral.
-     * - get_wheel_slip: how hard wheel `index`'s tire works, as a share of its grip's peak. It is
+     * - getSpeed: its speed along its +z, in meters a second. Below 0 is backing up.
+     * - getRpm: the engine's rpm.
+     * - getGear: the gear it is in. 1 is the lowest, -1 is reverse, and 0 is neutral.
+     * - getWheelSlip: how hard wheel `index`'s tire works, as a share of its grip's peak. It is
      *   the larger of the slip along the tire and across it.
      *
      * Wheel slip:
@@ -6223,19 +6168,19 @@ export declare class Vehicle {
     /**
      * Returns how the vehicle is going.
      *
-     * See Vehicle.getSpeed for the rest.
+     * See getSpeed for the rest.
      */
     getRpm(): number;
     /**
      * Returns how the vehicle is going.
      *
-     * See Vehicle.getSpeed for the rest.
+     * See getSpeed for the rest.
      */
     getGear(): number;
     /**
      * Returns how the vehicle is going.
      *
-     * See Vehicle.getSpeed for the rest.
+     * See getSpeed for the rest.
      */
     getWheelSlip(index: number): number;
     /**
@@ -6250,7 +6195,7 @@ export declare class Vehicle {
 /**
  * A voice is an object: a handle of kind "audio.voice".
  *
- * Voices: a voice is one playing of a sound (wgf_sound.h).
+ * Voices: a voice is one playing of a sound (Sound).
  *
  * As a sprite shows a texture, a voice plays a sound. Many voices may play one decoded sound
  * at once. Music is a looping voice.
@@ -6259,7 +6204,7 @@ export declare class Vehicle {
  * thread. On the web the browser does (Web Audio), on its audio thread. So on either, a slow
  * frame doesn't stop the sound.
  *
- * A voice's state is wgf_play_state_t (wgf_play_state.h), with play, pause, resume, and stop
+ * A voice's state is PlayState (PlayState), with play, pause, resume, and stop
  * as that header describes.
  * - COMPLETE: a non-looping voice ran to its end and holds there.
  * - A voice played while its sound is still loading is PLAYING. It starts from the start when the
@@ -6272,7 +6217,7 @@ export declare class Vehicle {
  *
  * Use one for a synth, a tracker, an emulator, procedural sound, or a voice chat. The game
  * pushes samples into the voice's queue, and the voice plays from it. There isn't a callback for
- * more: each frame the game queries how much room the queue has (wgf_voice_get_room) and fills it.
+ * more: each frame the game queries how much room the queue has (Voice.getRoom) and fills it.
  *
  * - Samples are at the voice's own rate, any rate, played at the mixer's rate. They are
  *   resampled with linear interpolation, by pitch too.
@@ -6287,7 +6232,7 @@ export declare class Vehicle {
  * - PLAYING, it consumes what is queued as the mixer requires it. When the queue runs out it plays
  *   silence, still PLAYING, and goes on once more is pushed.
  * - Each time the queue ran out, after having had samples to play, is an underrun
- *   (wgf_voice_get_underruns).
+ *   (Voice.getUnderruns).
  * - Paused, or with audio paused, it doesn't consume anything and the queue waits.
  * - Stop empties the queue. Play from STOPPED plays what was pushed meanwhile, so a queue
  *   filled before play starts without a gap.
@@ -6305,10 +6250,10 @@ export declare class Voice extends Handle {
     /**
      * Creates a voice of `sound`, STOPPED, at volume 1, pitch 1, and pan 0, not looping.
      *
-     * Pass 0 for no sound yet, and set one later with wgf_voice_set_sound. The voice retains a
+     * Pass 0 for no sound yet, and set one later with Voice.setSound. The voice retains a
      * reference to the sound.
      *
-     * Returns 0 for a handle that isn't a sound, or if there isn't room for another voice.
+     * Returns null for a handle that isn't a sound, or if there isn't room for another voice.
      */
     static create(sound: Sound | null): Voice | null;
     /**
@@ -6327,12 +6272,12 @@ export declare class Voice extends Handle {
      * - Any segment is cleared.
      *
      * Returns false for a handle that isn't a voice, a `sound` that isn't a sound, or a pushed
-     * voice (see wgf_voice_create_pushed).
+     * voice (see Voice.createPushed).
      */
     setSound(sound: Sound | null): boolean;
     /**
      * Returns the voice's sound. The voice retains the reference, so don't release what this
-     * returns: that would release the voice's own. Returns 0 for none, and for a handle that
+     * returns: that would release the voice's own. Returns null for none, and for a handle that
      * isn't a voice.
      */
     getSound(): Sound | null;
@@ -6374,7 +6319,7 @@ export declare class Voice extends Handle {
     /**
      * Sets or gets whether the voice loops.
      *
-     * See Voice.setLoop for the rest.
+     * See setLoop for the rest.
      */
     isLoop(): boolean;
     /**
@@ -6390,7 +6335,7 @@ export declare class Voice extends Handle {
     /**
      * Sets or gets the voice's volume.
      *
-     * See Voice.setVolume for the rest.
+     * See setVolume for the rest.
      */
     getVolume(): number;
     /**
@@ -6408,7 +6353,7 @@ export declare class Voice extends Handle {
     /**
      * Sets or gets the voice's pitch: its speed and tone together, clamped to [-16, 16].
      *
-     * See Voice.setPitch for the rest.
+     * See setPitch for the rest.
      */
     getPitch(): number;
     /**
@@ -6425,39 +6370,39 @@ export declare class Voice extends Handle {
     /**
      * Sets or gets the voice's pan, its balance, clamped to [-1, 1] (default: 0).
      *
-     * See Voice.setPan for the rest.
+     * See setPan for the rest.
      */
     getPan(): number;
     /**
-     * Sets or gets the bus the voice is heard through (wgf_bus.h).
+     * Sets or gets the bus the voice is heard through (Bus).
      *
      * It is the effects bus until set. Once the bus set is destroyed, it is that bus's parent. A
-     * play (wgf_sound_play) is on its sound's bus instead. Returns false for a handle that isn't a
+     * play (Sound.play) is on its sound's bus instead. Returns false for a handle that isn't a
      * voice, or a bus that isn't one.
      */
     setSuspendable(suspendable: boolean): boolean;
     /**
-     * Sets or gets the bus the voice is heard through (wgf_bus.h).
+     * Sets or gets the bus the voice is heard through (Bus).
      *
-     * See Voice.setSuspendable for the rest.
+     * See setSuspendable for the rest.
      */
     isSuspendable(): boolean;
     /**
-     * Sets or gets the bus the voice is heard through (wgf_bus.h).
+     * Sets or gets the bus the voice is heard through (Bus).
      *
-     * See Voice.setSuspendable for the rest.
+     * See setSuspendable for the rest.
      */
     setBus(bus: Bus | null): boolean;
     /**
-     * Sets or gets the bus the voice is heard through (wgf_bus.h).
+     * Sets or gets the bus the voice is heard through (Bus).
      *
-     * See Voice.setSuspendable for the rest.
+     * See setSuspendable for the rest.
      */
     getBus(): Bus | null;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
-     * A spatial voice is heard from its place by the listener (wgf_audio.h), on top of its own
+     * A spatial voice is heard from its place by the listener (Audio), on top of its own
      * volume and pan.
      * - It is at full volume within its range's near distance (default: 1).
      * - It falls off evenly to silent at its far distance (default: 50).
@@ -6466,42 +6411,42 @@ export declare class Voice extends Handle {
      *
      * The place reads back as x, y, z, and the range as near, far.
      *
-     * Returns false only for a handle that isn't a voice. Also, set_place returns false for a
-     * non-finite place, and set_range for a near below 0 or a far not above the near.
+     * Returns false only for a handle that isn't a voice. Also, setPlace returns false for a
+     * non-finite place, and setRange for a near below 0 or a far not above the near.
      */
     setSpatial(spatial: boolean): boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
-     * See Voice.setSpatial for the rest.
+     * See setSpatial for the rest.
      */
     isSpatial(): boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
-     * See Voice.setSpatial for the rest.
+     * See setSpatial for the rest.
      */
     setPlace(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
-     * See Voice.setSpatial for the rest.
+     * See setSpatial for the rest.
      */
     getPlace<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPlace(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getPlace(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
-     * See Voice.setSpatial for the rest.
+     * See setSpatial for the rest.
      */
     setRange(near_distance: number, far_distance: number): boolean;
     /**
      * Sets or gets whether the voice is spatial, and its place and range.
      *
-     * See Voice.setSpatial for the rest.
+     * See setSpatial for the rest.
      */
     getRange<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getRange(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getRange(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets where the voice is, in seconds from the sound's start, in any state.
      *
@@ -6512,7 +6457,7 @@ export declare class Voice extends Handle {
      *   COMPLETE at the next step.
      * - Set while STOPPED, PAUSED, or COMPLETE, it moves and the state stays.
      * - A streamed sound whose file is still arriving, and doesn't state its length
-     *   (wgf_sound_get_duration returns 0), bounds the position only below, by 0. Set past what
+     *   (Sound.getDuration returns 0), bounds the position only below, by 0. Set past what
      *   has arrived, the voice waits there for it.
      *
      * Setting returns false for a non-finite position, for any position while the sound isn't
@@ -6522,17 +6467,17 @@ export declare class Voice extends Handle {
     /**
      * Sets or gets where the voice is, in seconds from the sound's start, in any state.
      *
-     * See Voice.setPlaybackPosition for the rest.
+     * See setPlaybackPosition for the rest.
      */
     getPlaybackPosition(): number;
     /**
-     * Sets the named segment of the voice's sound (wgf_sound_add_segment) to play as the whole
+     * Sets the named segment of the voice's sound (Sound.addSegment) to play as the whole
      * sound. Pass "" for the whole sound again.
      *
      * The segment plays from its start (its end, with a negative pitch), loops within it, is COMPLETE
      * at its end, and has its position relative to it.
      *
-     * The voice's state is preserved, as wgf_voice_set_sound preserves it:
+     * The voice's state is preserved, as Voice.setSound preserves it:
      * - PLAYING plays the segment from its start.
      * - PAUSED waits there.
      * - STOPPED or COMPLETE is STOPPED there.
@@ -6553,7 +6498,7 @@ export declare class Voice extends Handle {
      * - `channels` is 1 or 2.
      * - `sample_rate` is in frames a second.
      *
-     * Returns 0 for any of these:
+     * Returns null for any of these:
      * - a rate outside 1000 to 384000
      * - channels other than 1 or 2
      * - a capacity outside 1 to 1048576
@@ -6570,19 +6515,19 @@ export declare class Voice extends Handle {
      */
     push(samples: readonly number[] | Float32Array | Float64Array | null): number;
     /**
-     * Queues 16-bit samples, as wgf_voice_push does: -32768 to 32767 (clamped), one to an int.
+     * Queues 16-bit samples, as Voice.push does: -32768 to 32767 (clamped), one to an int.
      *
      * Returns how many frames it accepted.
      */
     pushInt16(samples: readonly number[] | Int32Array | null): number;
     /**
-     * Returns the frames the queue has room for now (get_room), and the frames queued and not yet
-     * played (get_queued). Each returns 0 for a voice that isn't a pushed one.
+     * Returns the frames the queue has room for now (getRoom), and the frames queued and not yet
+     * played (getQueued). Each returns 0 for a voice that isn't a pushed one.
      */
     getRoom(): number;
     /**
-     * Returns the frames the queue has room for now (get_room), and the frames queued and not yet
-     * played (get_queued). Each returns 0 for a voice that isn't a pushed one.
+     * Returns the frames the queue has room for now (getRoom), and the frames queued and not yet
+     * played (getQueued). Each returns 0 for a voice that isn't a pushed one.
      */
     getQueued(): number;
     /**
@@ -6598,7 +6543,7 @@ export declare class Voice extends Handle {
 /**
  * A 2D camera: an actor whose position is the point a 2D layer shows at the frame's center.
  *
- * - Give it to a layer with wgf_layer2d_set_camera.
+ * - Give it to a layer with Layer2d.setCamera.
  * - Its rotation about z turns the view.
  * - Its world position is what counts, so a camera parented to the player follows the player.
  * - It doesn't draw anything itself.
@@ -6607,35 +6552,35 @@ export declare class Camera2d extends ActorKindBase {
     /**
      * Creates a 2D camera, at zoom 1.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(): Camera2d | null;
     /**
      * Sets or gets the camera's zoom: how big actors look. A zoom of 2 draws everything twice as
      * big (default: 1).
      *
-     * set_zoom returns false for a zoom of 0 or less.
+     * setZoom returns false for a zoom of 0 or less.
      */
     setZoom(zoom: number): boolean;
     /**
      * Sets or gets the camera's zoom: how big actors look. A zoom of 2 draws everything twice as
      * big (default: 1).
      *
-     * See Camera2d.setZoom for the rest.
+     * See setZoom for the rest.
      */
     getZoom(): number;
 }
 
 // type Camera3d
 /**
- * A 3D camera: an actor the world is seen from (see wgf_draw_begin_3d).
+ * A 3D camera: an actor the world is seen from (see Draw.begin3d).
  *
  * - It looks down its -z, with +y up.
- * - Place and aim it with the actor calls (wgf_actor_look_at), or parent it to the actor it
+ * - Place and aim it with the actor calls (Actor.lookAt), or parent it to the actor it
  *   should follow. Its scale is ignored.
  * - It sees in perspective by default. It can instead see orthographically, without shrinking
  *   with distance, for a plan view or an editor.
- * - What it sees fills the presentation's visible area (wgf_presentation.h). The horizontal
+ * - What it sees fills the presentation's visible area (Presentation). The horizontal
  *   field of view follows from that area's shape.
  * - Space is right-handed, with y up.
  * - It doesn't draw anything itself.
@@ -6645,7 +6590,7 @@ export declare class Camera3d extends ActorKindBase {
      * Creates a 3D camera with a 60 degree vertical field of view, seeing from 0.1 to 1000 units
      * in front of it.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(): Camera3d | null;
     /**
@@ -6657,23 +6602,23 @@ export declare class Camera3d extends ActorKindBase {
     /**
      * Sets or gets the vertical field of view, in radians.
      *
-     * See Camera3d.setFov for the rest.
+     * See setFov for the rest.
      */
     getFov(): number;
     /**
      * Sets or gets how near and how far in front of the camera it sees, in units.
      *
-     * get_clip returns the near distance as x and the far distance as y. set_clip returns false
+     * getClip returns the near distance as x and the far distance as y. setClip returns false
      * unless 0 < `near_z` < `far_z`.
      */
     setClip(near_z: number, far_z: number): boolean;
     /**
      * Sets or gets how near and how far in front of the camera it sees, in units.
      *
-     * See Camera3d.setClip for the rest.
+     * See setClip for the rest.
      */
     getClip<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getClip(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getClip(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether the camera is orthographic (true) or perspective (false) (default:
      * perspective).
@@ -6687,13 +6632,13 @@ export declare class Camera3d extends ActorKindBase {
     /**
      * Sets or gets how tall a view an orthographic camera sees, in units (default: 10).
      *
-     * set_ortho_height returns false for a height of 0 or less.
+     * setOrthoHeight returns false for a height of 0 or less.
      */
     setOrthoHeight(height: number): boolean;
     /**
      * Sets or gets how tall a view an orthographic camera sees, in units (default: 10).
      *
-     * See Camera3d.setOrthoHeight for the rest.
+     * See setOrthoHeight for the rest.
      */
     getOrthoHeight(): number;
     /**
@@ -6702,32 +6647,32 @@ export declare class Camera3d extends ActorKindBase {
      * The world is the camera's tree's root's space. The view fills the visible area, as a layer
      * draws it.
      *
-     * - world_to_screen returns where a point shows: x and y on the screen, and z its depth. Depth
+     * - worldToScreen returns where a point shows: x and y on the screen, and z its depth. Depth
      *   runs from 0 at the near plane to 1 at the far plane. Below 0 is behind the camera, where a
-     *   name tag would be hidden. A name tag is the UI's box placed there (wgf_ui_set_position),
-     *   or 2D drawn there (wgf_draw_text, wgf_draw_texture_nine_slice).
-     * - screen_to_origin and screen_to_direction return the ray under a place on the screen. Its
+     *   name tag would be hidden. A name tag is the UI's box placed there (Ui.setPosition),
+     *   or 2D drawn there (Draw.text, Draw.textureNineSlice).
+     * - screenToOrigin and screenToDirection return the ray under a place on the screen. Its
      *   origin is on the near plane, and its direction is a unit vector. Use it for picking, or
      *   for a click in the world.
      *
      * Each returns 0, 0, 0 if `camera` isn't a 3D camera.
      */
     worldToScreen<T extends number[] | Float32Array | Float64Array>(x: number, y: number, z: number, into: T): T;
-    worldToScreen(x: number, y: number, z: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    worldToScreen(x: number, y: number, z: number, into?: Vec3 | null): Vec3;
     /**
      * Converts between the world and the screen's logical pixels, through the camera as it is now.
      *
-     * See Camera3d.worldToScreen for the rest.
+     * See worldToScreen for the rest.
      */
     screenToOrigin<T extends number[] | Float32Array | Float64Array>(x: number, y: number, into: T): T;
-    screenToOrigin(x: number, y: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    screenToOrigin(x: number, y: number, into?: Vec3 | null): Vec3;
     /**
      * Converts between the world and the screen's logical pixels, through the camera as it is now.
      *
-     * See Camera3d.worldToScreen for the rest.
+     * See worldToScreen for the rest.
      */
     screenToDirection<T extends number[] | Float32Array | Float64Array>(x: number, y: number, into: T): T;
-    screenToDirection(x: number, y: number, into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    screenToDirection(x: number, y: number, into?: Vec3 | null): Vec3;
 }
 
 // type Emitter2d
@@ -6735,7 +6680,7 @@ export declare class Camera3d extends ActorKindBase {
  * A 2D particle emitter: an actor that owns many particles, on a 2D layer.
  *
  * Particles are in the layer's units, and are seen through its camera. For 3D emitters, see
- * wgf_emitter3d.h.
+ * Emitter3d.
  *
  * Each particle is decided when it is born, within the ranges set here: where it starts, how fast
  * it moves, how long it lives, how big it is, and how it spins. The GPU then works out where it
@@ -6758,10 +6703,10 @@ export declare class Camera3d extends ActorKindBase {
  * A hidden emitter still spawns, but doesn't draw anything. Its particles are drawn in tree order,
  * unsorted.
  *
- * An emitter's random numbers are its own, seeded from the global generator (WGF_RNG_GLOBAL) as it
+ * An emitter's random numbers are its own, seeded from the global generator (Rng.GLOBAL) as it
  * is created. So an autopilot run's particles are the same every time.
  *
- * An emitter retains a reference to its texture. Emitters are actors (wgf_actor.h): place, parent,
+ * An emitter retains a reference to its texture. Emitters are actors (Actor): place, parent,
  * and destroy them with the actor calls.
  */
 export declare class Emitter2d extends ActorKindBase {
@@ -6769,9 +6714,9 @@ export declare class Emitter2d extends ActorKindBase {
      * Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 8-unit squares
      * that live a second, drawn added (ADD).
      *
-     * Emitters are an optional part, enabled with wgf_app_enable_emitters (wgf_app.h).
+     * Emitters are an optional part, enabled with App.enableEmitters (App).
      *
-     * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor.
+     * Returns null if emitters aren't enabled (logged once), or there isn't room for another actor.
      */
     static create(): Emitter2d | null;
     /**
@@ -6796,7 +6741,7 @@ export declare class Emitter2d extends ActorKindBase {
      * texture.
      */
     getSourceRect<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSourceRect(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getSourceRect(into?: Vec4 | null): Vec4;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
@@ -6814,28 +6759,28 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter2d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameColumns(): number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter2d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameRows(): number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter2d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameCount(): number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter2d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameRate(): number;
     /**
@@ -6846,82 +6791,82 @@ export declare class Emitter2d extends ActorKindBase {
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
+     * - setRate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
      *   false below 0.
      * - burst emits `count` particles at once, where the actor is. It returns false below 0.
-     * - burst_at emits them around (x, y) instead, with the emitter's settings, the place in
+     * - burstAt emits them around (x, y) instead, with the emitter's settings, the place in
      *   the space its particles live in, as Godot's emit_particle and Unity's Emit accept it:
      *   - by default, a place in the layer (where an actor at the layer's top level would be at
      *     that position). So one emitter produces every kill's sparks, each where it happened,
      *     without being moved.
-     *   - with set_local_space, a place in the emitter's own space: moved, turned and scaled
+     *   - with setLocalSpace, a place in the emitter's own space: moved, turned and scaled
      *     with it, so (0, 0) is where burst emits.
      *   It returns false below 0, or for a place that isn't finite.
-     * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
-     * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
+     * - setEmitting(false) stops the steady rate. The particles alive finish their lives.
+     * - setMax sets how many particles can be alive at once (default: 1024). New particles replace
      *   the oldest. A new max empties the emitter.
-     * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
+     * - setMax returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
      *   since fewer particles than requested is a different effect.
-     * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
-     *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+     * - setLife sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
+     *   (default: 1). It returns false for a min of 0 or less, or a max below the min. getLife
      *   returns the min as x and the max as y.
      */
     setRate(per_second: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     getRate(): number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     burst(count: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     burstAt(count: number, x: number, y: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     setEmitting(emitting: boolean): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     isEmitting(): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     setMax(count: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     getMax(): number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     setLife(min_seconds: number, max_seconds: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter2d.setRate for the rest.
+     * See setRate for the rest.
      */
     getLife<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLife(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getLife(into?: Vec2 | null): Vec2;
     /**
      * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
      * appears.
@@ -6933,76 +6878,76 @@ export declare class Emitter2d extends ActorKindBase {
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * - set_spawn_box: particles are born anywhere in a box around the position, given by its half
+     * - setSpawnBox: particles are born anywhere in a box around the position, given by its half
      *   sizes (default: a point).
-     * - set_spawn_circle: particles are born evenly within a circle. A radius below 0 is refused.
+     * - setSpawnCircle: particles are born evenly within a circle. A radius below 0 is refused.
      * - The box and the circle each replace the other.
-     * - set_velocity: particles move along (x, y), at its length's speed (default: still). The
+     * - setVelocity: particles move along (x, y), at its length's speed (default: still). The
      *   direction is in the emitter's own frame, so it turns as its actor does. (0, -1) is up the
      *   screen for an emitter that isn't turned.
      * - Each particle's direction is turned up to `spread` radians either way (TAU: every way). Its
      *   speed is faster or slower by up to `speed_variance` (0..1) of it.
-     * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
+     * - setGravity: an acceleration, in layer units a second squared, along the layer's axes
      *   (default: none).
      */
     setSpawnBox(half_width: number, half_height: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpawnBox<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpawnBox(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSpawnBox(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     setSpawnCircle(radius: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpawnCircle(): number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     setVelocity(x: number, y: number, spread: number, speed_variance: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getVelocity(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpread(): number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpeedVariance(): number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     setGravity(x: number, y: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter2d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getGravity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getGravity(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getGravity(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether particles are born on the spawn shape's outline, rather than inside it
      * (default: off).
@@ -7023,43 +6968,43 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * - Drag slows particles in proportion to their speed, per second. At 1, a particle loses about
-     *   63% of its speed in a second, less gravity's pull. set_drag returns false below 0.
+     *   63% of its speed in a second, less gravity's pull. setDrag returns false below 0.
      * - Inherit velocity adds that fraction of the emitter's own velocity, its actor's movement, at
      *   birth. At 1, particles are carried along with it.
      * - Stretch draws each particle along its motion, for sparks and streaks. Its texture's top
      *   points along its velocity across the screen. It is as long as the distance it moves in
-     *   `seconds`, plus its size, trailing behind. Stretched particles don't spin. set_stretch
+     *   `seconds`, plus its size, trailing behind. Stretched particles don't spin. setStretch
      *   returns false below 0.
      */
     setDrag(per_second: number): boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter2d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     getDrag(): number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter2d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     setInheritVelocity(fraction: number): boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter2d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     getInheritVelocity(): number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter2d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     setStretch(seconds: number): boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter2d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     getStretch(): number;
     /**
@@ -7074,7 +7019,7 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets whether each particle's top turns along its motion across the screen, like an
      * arrow or a thrown spark (default: off).
      *
-     * See Emitter2d.setAlignedToMotion for the rest.
+     * See setAlignedToMotion for the rest.
      */
     isAlignedToMotion(): boolean;
     /**
@@ -7093,10 +7038,10 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
      *
-     * See Emitter2d.setWander for the rest.
+     * See setWander for the rest.
      */
     getWander<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getWander(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getWander(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
      *
@@ -7108,10 +7053,10 @@ export declare class Emitter2d extends ActorKindBase {
     /**
      * Sets or gets orbit: each particle circles where the emitter was at its birth (default: none).
      *
-     * See Emitter2d.setOrbit for the rest.
+     * See setOrbit for the rest.
      */
     getOrbit<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOrbit(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getOrbit(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
@@ -7125,10 +7070,10 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
-     * See Emitter2d.setPulse for the rest.
+     * See setPulse for the rest.
      */
     getPulse<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPulse(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getPulse(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
@@ -7145,7 +7090,7 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
      *
-     * See Emitter2d.setLocalSpace for the rest.
+     * See setLocalSpace for the rest.
      */
     isLocalSpace(): boolean;
     /**
@@ -7153,7 +7098,7 @@ export declare class Emitter2d extends ActorKindBase {
      *
      * - Size is in layer units. Each particle's size is scaled by up to `variance` (0..1).
      * - Color is a tint, alpha included, so a curve can fade particles out.
-     * - set_size and set_color create two keys, at 0 (birth) and 1 (death).
+     * - setSize and setColor create two keys, at 0 (birth) and 1 (death).
      * - For more keys, clear the keys and add up to 8, each at `t` (0..1 of a life).
      *
      * Between two keys, the value moves in a line. Before the first key and after the last, it holds.
@@ -7167,116 +7112,116 @@ export declare class Emitter2d extends ActorKindBase {
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeVariance(): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     addSizeKey(t: number, size: number): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     clearSizeKeys(): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeKeyCount(): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeKeyTime(index: number): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeKeyValue(index: number): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
-    setColor(start: raw.wgf_color_t, end: raw.wgf_color_t): boolean;
+    setColor(start: Color, end: Color): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
-    addColorKey(t: number, color: raw.wgf_color_t): boolean;
+    addColorKey(t: number, color: Color): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     clearColorKeys(): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     getColorKeyCount(): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
     getColorKeyTime(index: number): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter2d.setSize for the rest.
+     * See setSize for the rest.
      */
-    getColorKeyValue(index: number): raw.wgf_color_t;
+    getColorKeyValue(index: number): Color;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * Each particle picks one color at birth, and it tints the particle's color over its life:
-     * confetti from one emitter. add_palette_color returns false for a ninth color.
+     * confetti from one emitter. addPaletteColor returns false for a ninth color.
      *
-     * With set_palette_blend(true), each particle receives a random point along the palette
+     * With setPaletteBlend(true), each particle receives a random point along the palette
      * instead, blended between neighboring colors: a gradient to start from, as Godot's
      * color_initial_ramp and Unity's random start color are. A palette of two is a random color
      * between the two. Its colors are evenly spaced along it; a color added twice occupies more
      * of it.
      */
-    addPaletteColor(color: raw.wgf_color_t): boolean;
+    addPaletteColor(color: Color): boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter2d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     clearPalette(): boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter2d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     getPaletteCount(): number;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter2d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
-    getPaletteColor(index: number): raw.wgf_color_t;
+    getPaletteColor(index: number): Color;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter2d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     setPaletteBlend(blend: boolean): boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter2d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     isPaletteBlend(): boolean;
     /**
@@ -7286,13 +7231,13 @@ export declare class Emitter2d extends ActorKindBase {
      * and a particle retains the one it was born with. So a burst of its own color is this set,
      * then the burst: each kill's sparks the color of what was killed, from one emitter.
      */
-    setBirthColor(color: raw.wgf_color_t): boolean;
+    setBirthColor(color: Color): boolean;
     /**
      * Sets or gets the color particles are born with from now on (default: white).
      *
-     * See Emitter2d.setBirthColor for the rest.
+     * See setBirthColor for the rest.
      */
-    getBirthColor(): raw.wgf_color_t;
+    getBirthColor(): Color;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
@@ -7303,26 +7248,26 @@ export declare class Emitter2d extends ActorKindBase {
      * none). Positive is clockwise on screen. The getter returns the min as x and the max as y.
      */
     getSpin<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpin(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSpin(into?: Vec2 | null): Vec2;
     /**
-     * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
+     * Sets or gets how particles use alpha, one of Material's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * The setter returns false if `mode` isn't an alpha mode.
      */
     setAlphaMode(mode: AlphaMode, cutoff: number): boolean;
     /**
-     * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
+     * Sets or gets how particles use alpha, one of Material's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See Emitter2d.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaMode(): AlphaMode;
     /**
-     * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
+     * Sets or gets how particles use alpha, one of Material's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See Emitter2d.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaCutoff(): number;
     /**
@@ -7353,7 +7298,7 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets whether the emitter ends itself, as a one-shot effect such as an explosion's burst
      * does (default: off).
      *
-     * See Emitter2d.setEnding for the rest.
+     * See setEnding for the rest.
      */
     isEnding(): boolean;
     /**
@@ -7370,7 +7315,7 @@ export declare class Emitter2d extends ActorKindBase {
      * Sets or gets whether the emitter's particles outlive it, as a ship's exhaust outlives the ship
      * (default: off).
      *
-     * See Emitter2d.setLingering for the rest.
+     * See setLingering for the rest.
      */
     isLingering(): boolean;
     /**
@@ -7390,7 +7335,7 @@ export declare class Emitter2d extends ActorKindBase {
  * A 3D particle emitter: an actor that owns many particles, on a 3D layer.
  *
  * Particles are in the layer's units, and each is a quad facing its camera. For 2D emitters, see
- * wgf_emitter2d.h.
+ * Emitter2d.
  *
  * Each particle is decided when it is born, within the ranges set here: where it starts, how fast
  * it moves, how long it lives, how big it is, and how it spins. The GPU then works out where it
@@ -7419,10 +7364,10 @@ export declare class Emitter2d extends ActorKindBase {
  *
  * An emitter's own particles are unsorted. They don't cast a shadow, and aren't culled.
  *
- * An emitter's random numbers are its own, seeded from the global generator (WGF_RNG_GLOBAL) as it
+ * An emitter's random numbers are its own, seeded from the global generator (Rng.GLOBAL) as it
  * is created. So an autopilot run's particles are the same every time.
  *
- * An emitter retains a reference to its texture. Emitters are actors (wgf_actor.h): place, parent,
+ * An emitter retains a reference to its texture. Emitters are actors (Actor): place, parent,
  * and destroy them with the actor calls.
  */
 export declare class Emitter3d extends ActorKindBase {
@@ -7430,9 +7375,9 @@ export declare class Emitter3d extends ActorKindBase {
      * Creates an emitter that doesn't emit yet: its rate is 0. Its particles are white 1-unit squares
      * that live a second, drawn added (ADD).
      *
-     * Emitters are an optional part, enabled with wgf_app_enable_emitters (wgf_app.h).
+     * Emitters are an optional part, enabled with App.enableEmitters (App).
      *
-     * Returns 0 if emitters aren't enabled (logged once), or there isn't room for another actor.
+     * Returns null if emitters aren't enabled (logged once), or there isn't room for another actor.
      */
     static create(): Emitter3d | null;
     /**
@@ -7457,7 +7402,7 @@ export declare class Emitter3d extends ActorKindBase {
      * texture.
      */
     getSourceRect<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSourceRect(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getSourceRect(into?: Vec4 | null): Vec4;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
@@ -7475,28 +7420,28 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter3d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameColumns(): number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter3d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameRows(): number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter3d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameCount(): number;
     /**
      * Sets or gets a flipbook: the source split into `columns` by `rows` frames, left to right, then
      * top to bottom (default: one frame).
      *
-     * See Emitter3d.setFrames for the rest.
+     * See setFrames for the rest.
      */
     getFrameRate(): number;
     /**
@@ -7507,82 +7452,82 @@ export declare class Emitter3d extends ActorKindBase {
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * - set_rate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
+     * - setRate sets a steady rate, in particles a second (default: 0, for bursts only). It returns
      *   false below 0.
      * - burst emits `count` particles at once, where the actor is. It returns false below 0.
-     * - burst_at emits them around (x, y, z) instead, with the emitter's settings, the place in
+     * - burstAt emits them around (x, y, z) instead, with the emitter's settings, the place in
      *   the space its particles live in, as Godot's emit_particle and Unity's Emit accept it:
      *   - by default, a place in the layer (where an actor at the layer's top level would be at
      *     that position). So one emitter produces every kill's sparks, each where it happened,
      *     without being moved.
-     *   - with set_local_space, a place in the emitter's own space: moved, turned and scaled
+     *   - with setLocalSpace, a place in the emitter's own space: moved, turned and scaled
      *     with it, so (0, 0, 0) is where burst emits.
      *   It returns false below 0, or for a place that isn't finite.
-     * - set_emitting(false) stops the steady rate. The particles alive finish their lives.
-     * - set_max sets how many particles can be alive at once (default: 1024). New particles replace
+     * - setEmitting(false) stops the steady rate. The particles alive finish their lives.
+     * - setMax sets how many particles can be alive at once (default: 1024). New particles replace
      *   the oldest. A new max empties the emitter.
-     * - set_max returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
+     * - setMax returns false for a `count` below 1 or above 65536. It refuses rather than clamps,
      *   since fewer particles than requested is a different effect.
-     * - set_life sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
-     *   (default: 1). It returns false for a min of 0 or less, or a max below the min. get_life
+     * - setLife sets each particle's life, in seconds, between `min_seconds` and `max_seconds`
+     *   (default: 1). It returns false for a min of 0 or less, or a max below the min. getLife
      *   returns the min as x and the max as y.
      */
     setRate(per_second: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     getRate(): number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     burst(count: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     burstAt(count: number, x: number, y: number, z: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     setEmitting(emitting: boolean): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     isEmitting(): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     setMax(count: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     getMax(): number;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     setLife(min_seconds: number, max_seconds: number): boolean;
     /**
      * Sets or gets how the emitter emits particles, how many can be alive, and how long they live.
      *
-     * See Emitter3d.setRate for the rest.
+     * See setRate for the rest.
      */
     getLife<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLife(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getLife(into?: Vec2 | null): Vec2;
     /**
      * Starts over as if the steady rate had been running for `seconds`: smoke already rising when it
      * appears.
@@ -7594,75 +7539,75 @@ export declare class Emitter3d extends ActorKindBase {
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * - set_spawn_box: particles are born anywhere in a box around the position, given by its half
+     * - setSpawnBox: particles are born anywhere in a box around the position, given by its half
      *   sizes (default: a point).
-     * - set_spawn_sphere: particles are born evenly within a sphere. A radius below 0 is refused.
+     * - setSpawnSphere: particles are born evenly within a sphere. A radius below 0 is refused.
      * - The box and the sphere each replace the other.
-     * - set_velocity: particles move along (x, y, z), at its length's speed (default: still). The
+     * - setVelocity: particles move along (x, y, z), at its length's speed (default: still). The
      *   direction is in the emitter's own frame, so it turns as its actor does.
      * - Each particle's direction is spread evenly within a cone of `spread` radians about it (PI:
      *   every way). Its speed is faster or slower by up to `speed_variance` (0..1) of it.
-     * - set_gravity: an acceleration, in layer units a second squared, along the layer's axes
+     * - setGravity: an acceleration, in layer units a second squared, along the layer's axes
      *   (default: none).
      */
     setSpawnBox(half_x: number, half_y: number, half_z: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpawnBox<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpawnBox(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSpawnBox(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     setSpawnSphere(radius: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpawnSphere(): number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     setVelocity(x: number, y: number, z: number, spread: number, speed_variance: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getVelocity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getVelocity(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getVelocity(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpread(): number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getSpeedVariance(): number;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     setGravity(x: number, y: number, z: number): boolean;
     /**
      * Sets or gets where particles are born, and how they move.
      *
-     * See Emitter3d.setSpawnBox for the rest.
+     * See setSpawnBox for the rest.
      */
     getGravity<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getGravity(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getGravity(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets whether particles are born on the spawn shape's surface, rather than inside it
      * (default: off).
@@ -7683,43 +7628,43 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets how particles move after birth (each defaults to 0).
      *
      * - Drag slows particles in proportion to their speed, per second. At 1, a particle loses about
-     *   63% of its speed in a second, less gravity's pull. set_drag returns false below 0.
+     *   63% of its speed in a second, less gravity's pull. setDrag returns false below 0.
      * - Inherit velocity adds that fraction of the emitter's own velocity, its actor's movement, at
      *   birth. At 1, particles are carried along with it.
      * - Stretch draws each particle along its motion, for sparks and streaks. Its texture's top
      *   points along its velocity across the screen. It is as long as the distance it moves in
-     *   `seconds`, plus its size, trailing behind. Stretched particles don't spin. set_stretch
+     *   `seconds`, plus its size, trailing behind. Stretched particles don't spin. setStretch
      *   returns false below 0.
      */
     setDrag(per_second: number): boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter3d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     getDrag(): number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter3d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     setInheritVelocity(fraction: number): boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter3d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     getInheritVelocity(): number;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter3d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     setStretch(seconds: number): boolean;
     /**
      * Sets or gets how particles move after birth (each defaults to 0).
      *
-     * See Emitter3d.setDrag for the rest.
+     * See setDrag for the rest.
      */
     getStretch(): number;
     /**
@@ -7734,7 +7679,7 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets whether each particle's top turns along its motion across the screen, like an
      * arrow or a thrown spark (default: off).
      *
-     * See Emitter3d.setAlignedToMotion for the rest.
+     * See setAlignedToMotion for the rest.
      */
     isAlignedToMotion(): boolean;
     /**
@@ -7753,15 +7698,15 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets wander: each particle strays off its path on a smooth course of its own, like
      * fireflies or dust motes.
      *
-     * See Emitter3d.setWander for the rest.
+     * See setWander for the rest.
      */
     getWander<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getWander(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getWander(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
      * (default: none).
      *
-     * The line runs along the emitter's velocity (set_velocity's direction) at the particle's
+     * The line runs along the emitter's velocity (setVelocity's direction) at the particle's
      * birth, or up if it doesn't have one, turned as its actor was then.
      *
      * Each particle's speed is picked between `min` and `max`, in radians a second, positive
@@ -7774,10 +7719,10 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets orbit: each particle circles a line through where the emitter was at its birth
      * (default: none).
      *
-     * See Emitter3d.setOrbit for the rest.
+     * See setOrbit for the rest.
      */
     getOrbit<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getOrbit(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getOrbit(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
@@ -7791,10 +7736,10 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets pulse: each particle's alpha beats `per_second` times a second, on a phase of its
      * own, for twinkling.
      *
-     * See Emitter3d.setPulse for the rest.
+     * See setPulse for the rest.
      */
     getPulse<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPulse(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getPulse(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
@@ -7811,7 +7756,7 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets whether particles move with the emitter, like an aura around a moving character
      * (default: off).
      *
-     * See Emitter3d.setLocalSpace for the rest.
+     * See setLocalSpace for the rest.
      */
     isLocalSpace(): boolean;
     /**
@@ -7819,7 +7764,7 @@ export declare class Emitter3d extends ActorKindBase {
      *
      * - Size is in layer units. Each particle's size is scaled by up to `variance` (0..1).
      * - Color is a tint, alpha included, so a curve can fade particles out.
-     * - set_size and set_color create two keys, at 0 (birth) and 1 (death).
+     * - setSize and setColor create two keys, at 0 (birth) and 1 (death).
      * - For more keys, clear the keys and add up to 8, each at `t` (0..1 of a life).
      *
      * Between two keys, the value moves in a line. Before the first key and after the last, it holds.
@@ -7833,116 +7778,116 @@ export declare class Emitter3d extends ActorKindBase {
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeVariance(): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     addSizeKey(t: number, size: number): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     clearSizeKeys(): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeKeyCount(): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeKeyTime(index: number): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     getSizeKeyValue(index: number): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
-    setColor(start: raw.wgf_color_t, end: raw.wgf_color_t): boolean;
+    setColor(start: Color, end: Color): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
-    addColorKey(t: number, color: raw.wgf_color_t): boolean;
+    addColorKey(t: number, color: Color): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     clearColorKeys(): boolean;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     getColorKeyCount(): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
     getColorKeyTime(index: number): number;
     /**
      * Sets or gets curves over a particle's life: its size and its color.
      *
-     * See Emitter3d.setSize for the rest.
+     * See setSize for the rest.
      */
-    getColorKeyValue(index: number): raw.wgf_color_t;
+    getColorKeyValue(index: number): Color;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
      * Each particle picks one color at birth, and it tints the particle's color over its life:
-     * confetti from one emitter. add_palette_color returns false for a ninth color.
+     * confetti from one emitter. addPaletteColor returns false for a ninth color.
      *
-     * With set_palette_blend(true), each particle receives a random point along the palette
+     * With setPaletteBlend(true), each particle receives a random point along the palette
      * instead, blended between neighboring colors: a gradient to start from, as Godot's
      * color_initial_ramp and Unity's random start color are. A palette of two is a random color
      * between the two. Its colors are evenly spaced along it; a color added twice occupies more
      * of it.
      */
-    addPaletteColor(color: raw.wgf_color_t): boolean;
+    addPaletteColor(color: Color): boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter3d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     clearPalette(): boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter3d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     getPaletteCount(): number;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter3d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
-    getPaletteColor(index: number): raw.wgf_color_t;
+    getPaletteColor(index: number): Color;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter3d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     setPaletteBlend(blend: boolean): boolean;
     /**
      * Sets or gets a palette of up to 8 colors (default: empty, no tint).
      *
-     * See Emitter3d.addPaletteColor for the rest.
+     * See addPaletteColor for the rest.
      */
     isPaletteBlend(): boolean;
     /**
@@ -7952,13 +7897,13 @@ export declare class Emitter3d extends ActorKindBase {
      * and a particle retains the one it was born with. So a burst of its own color is this set,
      * then the burst: each kill's sparks the color of what was killed, from one emitter.
      */
-    setBirthColor(color: raw.wgf_color_t): boolean;
+    setBirthColor(color: Color): boolean;
     /**
      * Sets or gets the color particles are born with from now on (default: white).
      *
-     * See Emitter3d.setBirthColor for the rest.
+     * See setBirthColor for the rest.
      */
-    getBirthColor(): raw.wgf_color_t;
+    getBirthColor(): Color;
     /**
      * Sets or gets spin, in radians a second, between `min` and `max`, from a random angle (default:
      * none). Positive is clockwise as the camera sees it. The getter returns the min as x and the max
@@ -7971,26 +7916,26 @@ export declare class Emitter3d extends ActorKindBase {
      * as y.
      */
     getSpin<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpin(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSpin(into?: Vec2 | null): Vec2;
     /**
-     * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
+     * Sets or gets how particles use alpha, one of Material's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * The setter returns false if `mode` isn't an alpha mode.
      */
     setAlphaMode(mode: AlphaMode, cutoff: number): boolean;
     /**
-     * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
+     * Sets or gets how particles use alpha, one of Material's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See Emitter3d.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaMode(): AlphaMode;
     /**
-     * Sets or gets how particles use alpha, one of wgf_material.h's modes (default: ADD, for glows,
+     * Sets or gets how particles use alpha, one of Material's modes (default: ADD, for glows,
      * sparks, and fire), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See Emitter3d.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaCutoff(): number;
     /**
@@ -8021,7 +7966,7 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets whether the emitter ends itself, as a one-shot effect such as an explosion's burst
      * does (default: off).
      *
-     * See Emitter3d.setEnding for the rest.
+     * See setEnding for the rest.
      */
     isEnding(): boolean;
     /**
@@ -8038,7 +7983,7 @@ export declare class Emitter3d extends ActorKindBase {
      * Sets or gets whether the emitter's particles outlive it, as a car's dust outlives the car
      * (default: off).
      *
-     * See Emitter3d.setLingering for the rest.
+     * See setLingering for the rest.
      */
     isLingering(): boolean;
     /**
@@ -8061,14 +8006,14 @@ export declare class Emitter3d extends ActorKindBase {
  * children in order, so later ones draw over earlier ones. The game composes a frame by
  * drawing its layers in the order it wants: a backdrop, then the world, then a HUD.
  *
- * A layer is an actor (wgf_actor.h). Its own transform moves every actor on it, and
- * wgf_actor_destroy ends it.
+ * A layer is an actor (Actor). Its own transform moves every actor on it, and
+ * Actor.destroy ends it.
  */
 export declare class Layer2d extends ActorKindBase {
     /**
      * Creates a 2D layer, without a camera.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(): Layer2d | null;
     /**
@@ -8076,7 +8021,7 @@ export declare class Layer2d extends ActorKindBase {
      */
     draw(): void;
     /**
-     * Sets or gets the layer's camera (wgf_camera2d.h).
+     * Sets or gets the layer's camera (Camera2d).
      *
      * - With a camera, the layer's point at the camera's position is drawn at the frame's center,
      *   turned and zoomed as the camera is. Use it for a 2D world.
@@ -8085,52 +8030,52 @@ export declare class Layer2d extends ActorKindBase {
      * The camera can be anywhere: on this layer, parented to the player so it follows, or not in
      * a tree at all. A camera that is destroyed leaves the layer without one.
      *
-     * set_camera returns false if `camera` isn't a 2D camera.
+     * setCamera returns false if `camera` isn't a 2D camera.
      */
     setCamera(camera: Actor | null): boolean;
     /**
-     * Sets or gets the layer's camera (wgf_camera2d.h).
+     * Sets or gets the layer's camera (Camera2d).
      *
-     * See Layer2d.setCamera for the rest.
+     * See setCamera for the rest.
      */
     getCamera(): Actor | null;
     /**
      * Converts between the layer's units and the screen's logical pixels, through its camera as it
      * is now.
      *
-     * Logical pixels are what the pointer reads (wgf_mouse.h).
+     * Logical pixels are what the pointer reads (Mouse).
      *
-     * - world_to_screen returns where a point of the layer shows on the screen.
-     * - screen_to_world returns the layer's point under a place on the screen, as for a click in
+     * - worldToScreen returns where a point of the layer shows on the screen.
+     * - screenToWorld returns the layer's point under a place on the screen, as for a click in
      *   the world.
      *
      * Each returns 0, 0 if `layer` isn't a 2D layer.
      */
     worldToScreen<T extends number[] | Float32Array | Float64Array>(x: number, y: number, into: T): T;
-    worldToScreen(x: number, y: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    worldToScreen(x: number, y: number, into?: Vec2 | null): Vec2;
     /**
      * Converts between the layer's units and the screen's logical pixels, through its camera as it
      * is now.
      *
-     * See Layer2d.worldToScreen for the rest.
+     * See worldToScreen for the rest.
      */
     screenToWorld<T extends number[] | Float32Array | Float64Array>(x: number, y: number, into: T): T;
-    screenToWorld(x: number, y: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    screenToWorld(x: number, y: number, into?: Vec2 | null): Vec2;
     /**
      * Returns the topmost actor on this layer at the screen's point (x, y).
      *
-     * The point is in logical pixels, where the pointer is (wgf_mouse.h), seen through the layer's
+     * The point is in logical pixels, where the pointer is (Mouse), seen through the layer's
      * camera as it is now. The topmost actor is the one drawn last.
      *
      * What can be hit:
      * - A sprite, by its quad, turned and scaled as it is drawn. Or by its texels' alpha, if set
-     *   (see wgf_sprite_set_pick_alpha).
+     *   (see Sprite.setPickAlpha).
      * - A 2D shape, by its area: a rectangle (with its corners rounded), circle, or polygon,
      *   filled or outlined. A line isn't hit.
      * - A text, by its block.
      *
      * An actor that isn't enabled isn't hit, and neither is any actor under it. An actor that
-     * isn't visible, or isn't pickable (wgf_actor_set_pickable), allows the point through. Its
+     * isn't visible, or isn't pickable (Actor.setPickable), allows the point through. Its
      * children can still be hit.
      *
      * Where it hit goes into `hit`, your array, as many values as fit in `hit_count`. Pass NULL
@@ -8141,38 +8086,38 @@ export declare class Layer2d extends ActorKindBase {
      *
      * All values are 0 after a miss.
      *
-     * Returns the actor hit. Returns 0 if the point doesn't hit anything, or if `layer` isn't a 2D
+     * Returns the actor hit. Returns null if the point doesn't hit anything, or if `layer` isn't a 2D
      * layer. It works outside a frame, with the layer as it is placed now.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     pick(x: number, y: number, hit: number[] | Float32Array | Float64Array | null): Actor | null;
     /**
-     * Returns the actor on this layer named `name` (wgf_actor_set_name), at any depth.
+     * Returns the actor on this layer named `name` (Actor.setName), at any depth.
      *
      * It looks the name up in an index, rather than walking the tree.
      *
-     * Returns 0 if:
+     * Returns null if:
      * - There isn't an actor with that name.
      * - `layer` isn't a 2D layer.
      * - Two of its actors share the name (warned). Find it by its path from an actor above it
-     *   instead (see wgf_actor_find).
+     *   instead (see Actor.find).
      */
     findActor(name: string | null): Actor | null;
 }
 
 // type Layer3d
 /**
- * A 3D layer: the root of a 3D tree, seen through a 3D camera (wgf_camera3d.h).
+ * A 3D layer: the root of a 3D tree, seen through a 3D camera (Camera3d).
  *
- * It is lit by its lights (wgf_light.h) and its ambient light.
+ * It is lit by its lights (Light) and its ambient light.
  *
  * It draws when requested, in order with the frame's other draws. For example: a backdrop 2D
  * layer, then this layer, then a HUD 2D layer over it. It draws into the presentation's
- * visible area (wgf_presentation.h), under the clip.
+ * visible area (Presentation), under the clip.
  *
- * A 3D layer is an actor (wgf_actor.h). Its own transform moves every actor in it. It is
- * always a root, and wgf_actor_destroy ends it. Space is right-handed, with y up.
+ * A 3D layer is an actor (Actor). Its own transform moves every actor in it. It is
+ * always a root, and Actor.destroy ends it. Space is right-handed, with y up.
  *
  * Lighting isn't implicit. A new layer doesn't have lights or ambient light, so its lit
  * models are black until it has some. Lighting happens in linear space, and is tone mapped
@@ -8183,7 +8128,7 @@ export declare class Layer3d extends ActorKindBase {
      * Creates a 3D layer, without a camera or ambient light, and with NEUTRAL tone mapping
      * at an exposure of 0.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(): Layer3d | null;
     /**
@@ -8191,7 +8136,7 @@ export declare class Layer3d extends ActorKindBase {
      *
      * It draws, in order:
      * - Its opaque models.
-     * - Its 3D shapes (wgf_shape3d.h).
+     * - Its 3D shapes (Shape3d).
      * - Its see-through models, back to front. A model is see-through if it has a BLEND material,
      *   or a tint with alpha below 255.
      *
@@ -8202,10 +8147,10 @@ export declare class Layer3d extends ActorKindBase {
      */
     draw(): void;
     /**
-     * Draws the layer as wgf_layer3d_draw does, but through `camera` in place of its own.
+     * Draws the layer as Layer3d.draw does, but through `camera` in place of its own.
      *
      * The layer's own camera is left as it is. Use it for a second view of the same layer, such as
-     * a mirror or a minimap drawn into a render target (wgf_render_begin_target).
+     * a mirror or a minimap drawn into a render target (Render.beginTarget).
      *
      * The frame's shadows are fit around one view: the first drawn on the screen, or else the
      * first drawn. The layer's other views are shaded with those shadows where they reach.
@@ -8219,21 +8164,21 @@ export declare class Layer3d extends ActorKindBase {
      * It can be a 3D camera anywhere, on this layer or not. A camera that is destroyed leaves the
      * layer without one.
      *
-     * set_camera returns false if `camera` isn't a 3D camera.
+     * setCamera returns false if `camera` isn't a 3D camera.
      */
     setCamera(camera: Actor | null): boolean;
     /**
      * Sets or gets the camera the layer is seen through (default: 0, none, so the layer isn't drawn).
      *
-     * See Layer3d.setCamera for the rest.
+     * See setCamera for the rest.
      */
     getCamera(): Actor | null;
     /**
-     * Returns the actor on this layer named `name`, as wgf_layer2d_find_actor does.
+     * Returns the actor on this layer named `name`, as Layer2d.findActor does.
      *
      * It looks the name up in an index, never by walking the tree.
      *
-     * Returns 0 if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
+     * Returns null if there isn't an actor with that name, if `layer` isn't a 3D layer, or if the name
      * is shared (warned).
      */
     findActor(name: string | null): Actor | null;
@@ -8241,25 +8186,25 @@ export declare class Layer3d extends ActorKindBase {
      * Returns the nearest actor on this layer that a ray meets.
      *
      * - pick casts the ray from the screen's point (x, y), in logical pixels (where the pointer
-     *   is, wgf_mouse.h), through the layer's camera. It constructs the ray as
-     *   wgf_camera3d_screen_to_origin and wgf_camera3d_screen_to_direction do.
-     * - pick_ray casts any ray, from its origin along its direction. The direction need not be a
+     *   is, Mouse), through the layer's camera. It constructs the ray as
+     *   Camera3d.screenToOrigin and Camera3d.screenToDirection do.
+     * - pickRay casts any ray, from its origin along its direction. The direction need not be a
      *   unit vector.
      *
      * What can be hit:
      * - A model, by its triangles as it is drawn now. Its box is tested first. A skinned model is
      *   tested in its pose this frame, without a box test first.
-     * - A glTF file's node, which is reported as its file's root (the model wgf_model_create
+     * - A glTF file's node, which is reported as its file's root (the model Model.create
      *   created).
      * - A 3D shape's cube or sphere.
      *
      * An actor that isn't enabled isn't hit, and neither is any actor under it. An actor that
-     * isn't visible, or isn't pickable (wgf_actor_set_pickable), allows the ray through. Its
+     * isn't visible, or isn't pickable (Actor.setPickable), allows the ray through. Its
      * children can still be hit. A MASK or BLEND part is hit wherever it is drawn at all,
      * including its see-through texels.
      *
      * The hit goes into `hit`, your array, as many values as fit in `hit_count`. Pass NULL and 0
-     * for none. The layout is wgf_collide3d.h's ray hit:
+     * for none. The layout is Collide3d's ray hit:
      * - 0, 1, 2: the surface's normal there, a unit vector facing the ray.
      * - 3: zero.
      * - 4, 5, 6: the point, in the layer's space.
@@ -8268,11 +8213,11 @@ export declare class Layer3d extends ActorKindBase {
      *
      * All values are 0 after a miss.
      *
-     * Returns the actor hit. Returns 0 if:
+     * Returns the actor hit. Returns null if:
      * - The ray doesn't hit anything.
      * - `layer` isn't a 3D layer.
      * - The layer doesn't have a camera (pick only).
-     * - The direction is 0, or not finite (pick_ray only).
+     * - The direction is 0, or not finite (pickRay only).
      *
      * It works outside a frame, with the layer as it is placed now.
      *
@@ -8282,7 +8227,7 @@ export declare class Layer3d extends ActorKindBase {
     /**
      * Returns the nearest actor on this layer that a ray meets.
      *
-     * See Layer3d.pick for the rest.
+     * See pick for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -8293,19 +8238,19 @@ export declare class Layer3d extends ActorKindBase {
      *
      * It is `color` times `intensity`. The intensity is clamped to 0 or more. Alpha is ignored.
      */
-    setAmbient(color: raw.wgf_color_t, intensity: number): boolean;
+    setAmbient(color: Color, intensity: number): boolean;
     /**
      * Sets or gets the ambient light: light that reaches everything evenly, from no direction
      * (default: none, an intensity of 0).
      *
-     * See Layer3d.setAmbient for the rest.
+     * See setAmbient for the rest.
      */
-    getAmbientColor(): raw.wgf_color_t;
+    getAmbientColor(): Color;
     /**
      * Sets or gets the ambient light: light that reaches everything evenly, from no direction
      * (default: none, an intensity of 0).
      *
-     * See Layer3d.setAmbient for the rest.
+     * See setAmbient for the rest.
      */
     getAmbientIntensity(): number;
     /**
@@ -8314,25 +8259,25 @@ export declare class Layer3d extends ActorKindBase {
      *
      * An exposure of +1 doubles the brightness.
      *
-     * set_tonemap returns false if `tonemap` isn't a tone mapping.
+     * setTonemap returns false if `tonemap` isn't a tone mapping.
      */
     setTonemap(tonemap: Layer3dTonemap, exposure: number): boolean;
     /**
      * Sets or gets the layer's tone mapping, and its exposure in stops (EV) (default: NEUTRAL,
      * 0).
      *
-     * See Layer3d.setTonemap for the rest.
+     * See setTonemap for the rest.
      */
     getTonemap(): Layer3dTonemap;
     /**
      * Sets or gets the layer's tone mapping, and its exposure in stops (EV) (default: NEUTRAL,
      * 0).
      *
-     * See Layer3d.setTonemap for the rest.
+     * See setTonemap for the rest.
      */
     getExposure(): number;
     /**
-     * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
+     * Sets or gets an environment (Environment) that lights the layer's PBR models (default:
      * none).
      *
      * It lights them as well as the layer's lights and ambient light. It provides soft light from all
@@ -8346,28 +8291,28 @@ export declare class Layer3d extends ActorKindBase {
      * The layer retains a reference of its own. An environment that isn't READY doesn't light
      * anything until it is.
      *
-     * set_environment returns false if `environment` isn't an environment.
+     * setEnvironment returns false if `environment` isn't an environment.
      */
     setEnvironment(environment: Environment | null, intensity: number, rotation: number): boolean;
     /**
-     * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
+     * Sets or gets an environment (Environment) that lights the layer's PBR models (default:
      * none).
      *
-     * See Layer3d.setEnvironment for the rest.
+     * See setEnvironment for the rest.
      */
     getEnvironment(): Environment | null;
     /**
-     * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
+     * Sets or gets an environment (Environment) that lights the layer's PBR models (default:
      * none).
      *
-     * See Layer3d.setEnvironment for the rest.
+     * See setEnvironment for the rest.
      */
     getEnvironmentIntensity(): number;
     /**
-     * Sets or gets an environment (wgf_environment.h) that lights the layer's PBR models (default:
+     * Sets or gets an environment (Environment) that lights the layer's PBR models (default:
      * none).
      *
-     * See Layer3d.setEnvironment for the rest.
+     * See setEnvironment for the rest.
      */
     getEnvironmentRotation(): number;
     /**
@@ -8385,21 +8330,21 @@ export declare class Layer3d extends ActorKindBase {
      * The layer retains a reference of its own. An environment that isn't READY doesn't draw anything
      * until it is.
      *
-     * set_background returns false if `environment` isn't an environment.
+     * setBackground returns false if `environment` isn't an environment.
      */
     setBackground(environment: Environment | null, blur: number): boolean;
     /**
      * Sets or gets an environment drawn behind everything the layer draws, as a sky (default:
      * none).
      *
-     * See Layer3d.setBackground for the rest.
+     * See setBackground for the rest.
      */
     getBackground(): Environment | null;
     /**
      * Sets or gets an environment drawn behind everything the layer draws, as a sky (default:
      * none).
      *
-     * See Layer3d.setBackground for the rest.
+     * See setBackground for the rest.
      */
     getBackgroundBlur(): number;
     /**
@@ -8416,7 +8361,7 @@ export declare class Layer3d extends ActorKindBase {
     /**
      * Sets or gets whether the layer skips models the camera can't see (default: on).
      *
-     * See Layer3d.setCulling for the rest.
+     * See setCulling for the rest.
      */
     isCulling(): boolean;
 }
@@ -8427,22 +8372,24 @@ export declare class Light extends ActorKindBase {
      * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
      *
      * Returns 0 if `type` isn't a light type, or if there isn't room for another actor.
+     *
+     * Here it returns null where the doc above says 0.
      */
     static create(type: LightType): Light | null;
     /**
      * Creates a white light of intensity 1, without a range limit, and a spot cone of pi/6 to pi/4.
      *
-     * See Light.create for the rest.
+     * See create for the rest.
      */
     getType(): LightType;
     /**
      * Sets or gets the light's color (default: white). Alpha is ignored.
      */
-    setColor(color: raw.wgf_color_t): boolean;
+    setColor(color: Color): boolean;
     /**
      * Sets or gets the light's color (default: white). Alpha is ignored.
      */
-    getColor(): raw.wgf_color_t;
+    getColor(): Color;
     /**
      * Sets or gets how strong the light is: its color times this (default: 1).
      *
@@ -8452,7 +8399,7 @@ export declare class Light extends ActorKindBase {
     /**
      * Sets or gets how strong the light is: its color times this (default: 1).
      *
-     * See Light.setIntensity for the rest.
+     * See setIntensity for the rest.
      */
     getIntensity(): number;
     /**
@@ -8464,7 +8411,7 @@ export declare class Light extends ActorKindBase {
     /**
      * Sets or gets how far a point or spot light reaches, in units (default: 0, unlimited).
      *
-     * See Light.setRange for the rest.
+     * See setRange for the rest.
      */
     getRange(): number;
     /**
@@ -8481,10 +8428,10 @@ export declare class Light extends ActorKindBase {
     /**
      * Sets or gets a spot light's cone, in radians from its direction.
      *
-     * See Light.setSpotCone for the rest.
+     * See setSpotCone for the rest.
      */
     getSpotCone<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpotCone(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSpotCone(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets whether the light casts shadows (default: off).
      *
@@ -8492,8 +8439,8 @@ export declare class Light extends ActorKindBase {
      * surface are then darkened. Shadows are off by default because a map costs a pass and its
      * memory.
      *
-     * - Models cast and receive shadows (wgf_model_set_shadow_casting and
-     *   wgf_model_set_shadow_receiving; both on by default). Their see-through parts don't cast
+     * - Models cast and receive shadows (Model.setShadowCasting and
+     *   Model.setShadowReceiving; both on by default). Their see-through parts don't cast
      *   anything.
      * - Directional and spot lights cast. A point light doesn't: turning it on is refused (returns
      *   false, warned), since it would require six maps, one each way.
@@ -8503,14 +8450,14 @@ export declare class Light extends ActorKindBase {
      *   (a HUD's) is lit without shadows.
      * - A model out of the camera's view still casts when its shadow reaches the view.
      *
-     * Shadows are an optional part, enabled with wgf_app_enable_shadows (wgf_app.h). Until then,
+     * Shadows are an optional part, enabled with App.enableShadows (App). Until then,
      * turning casting on is refused (returns false, logged once).
      */
     setShadowCasting(casting: boolean): boolean;
     /**
      * Sets or gets whether the light casts shadows (default: off).
      *
-     * See Light.setShadowCasting for the rest.
+     * See setShadowCasting for the rest.
      */
     isShadowCasting(): boolean;
     /**
@@ -8521,13 +8468,13 @@ export declare class Light extends ActorKindBase {
      *   sharper shadow.
      * - A spot light covers its cone out to this distance or its range, whichever is nearer.
      *
-     * set_shadow_distance returns false, and doesn't change anything, for a distance of 0 or less.
+     * setShadowDistance returns false, and doesn't change anything, for a distance of 0 or less.
      */
     setShadowDistance(distance: number): boolean;
     /**
      * Sets or gets how far the light's shadows reach, in units (default: 50).
      *
-     * See Light.setShadowDistance for the rest.
+     * See setShadowDistance for the rest.
      */
     getShadowDistance(): number;
     /**
@@ -8535,15 +8482,15 @@ export declare class Light extends ActorKindBase {
      *
      * The size is clamped to 256..4096 and rounded down to a power of two. Bigger is sharper and
      * slower. The casting lights share one map, so they all receive the largest size any of them
-     * requested. get_shadow_map_size returns the size the GPU allocates.
+     * requested. getShadowMapSize returns the size the GPU allocates.
      *
-     * set_shadow_map_size returns false for a size below 1.
+     * setShadowMapSize returns false for a size below 1.
      */
     setShadowMapSize(size: number): boolean;
     /**
      * Sets or gets the size of the light's shadow map, in pixels each way (default: 2048).
      *
-     * See Light.setShadowMapSize for the rest.
+     * See setShadowMapSize for the rest.
      */
     getShadowMapSize(): number;
     /**
@@ -8555,24 +8502,24 @@ export declare class Light extends ActorKindBase {
     /**
      * Sets or gets how much of the light a shadow blocks, 0..1 (default: 1, all of it).
      *
-     * See Light.setShadowStrength for the rest.
+     * See setShadowStrength for the rest.
      */
     getShadowStrength(): number;
     /**
-     * Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
+     * Sets or gets how the light's shadow edges are filtered (default: LightShadowFilter.SOFT).
      *
      * The samples are what a shadow costs each pixel it falls on beyond its math. On a phone's GPU,
      * 50 shadowed characters took about 2 ms a frame more at SOFTER than SOFT, and 3 ms less at
      * HARD. Each casting light keeps its own, so a sun can be soft and a small spot hard.
      *
-     * set_shadow_filter returns false, and doesn't change anything, for a value not in
-     * wgf_light_shadow_filter_t.
+     * setShadowFilter returns false, and doesn't change anything, for a value not in
+     * LightShadowFilter.
      */
     setShadowFilter(filter: LightShadowFilter): boolean;
     /**
-     * Sets or gets how the light's shadow edges are filtered (default: WGF_LIGHT_SHADOW_FILTER_SOFT).
+     * Sets or gets how the light's shadow edges are filtered (default: LightShadowFilter.SOFT).
      *
-     * See Light.setShadowFilter for the rest.
+     * See setShadowFilter for the rest.
      */
     getShadowFilter(): LightShadowFilter;
     /**
@@ -8580,13 +8527,13 @@ export declare class Light extends ActorKindBase {
      *
      * It is scaled by how deep the shadow is. Use it to stylize shadows, as blue or warm ones.
      */
-    setShadowColor(color: raw.wgf_color_t): boolean;
+    setShadowColor(color: Color): boolean;
     /**
      * Sets or gets a color mixed into what a shadow leaves behind (default: black, nothing added).
      *
-     * See Light.setShadowColor for the rest.
+     * See setShadowColor for the rest.
      */
-    getShadowColor(): raw.wgf_color_t;
+    getShadowColor(): Color;
     /**
      * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
      * texels (default: 1 and 4).
@@ -8597,7 +8544,7 @@ export declare class Light extends ActorKindBase {
      * Too little bias and lit surfaces stripe ("shadow acne"). Too much, and a shadow creeps away
      * from its caster.
      *
-     * get_shadow_bias returns `constant` as x and `slope` as y. set_shadow_bias returns false, and
+     * getShadowBias returns `constant` as x and `slope` as y. setShadowBias returns false, and
      * doesn't change anything, if either is negative.
      */
     setShadowBias(constant: number, slope: number): boolean;
@@ -8605,18 +8552,18 @@ export declare class Light extends ActorKindBase {
      * Sets or gets the depth offsets that keep a surface from shadowing itself, in shadow-map
      * texels (default: 1 and 4).
      *
-     * See Light.setShadowBias for the rest.
+     * See setShadowBias for the rest.
      */
     getShadowBias<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getShadowBias(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getShadowBias(into?: Vec2 | null): Vec2;
 }
 
 // type Model
 /**
- * A model: an actor that shows a mesh on a layer (wgf_layer3d.h), lit by the layer's lights.
+ * A model: an actor that shows a mesh on a layer (Layer3d), lit by the layer's lights.
  *
  * - Each of the mesh's material slots is drawn with the mesh's material, or with one of the
- *   model's own (wgf_material.h).
+ *   model's own (Material).
  * - The model retains a reference to its mesh and to its own materials.
  * - Place it with the actor calls.
  * - On a 2D layer it doesn't draw anything.
@@ -8627,21 +8574,21 @@ export declare class Model extends ActorKindBase {
      *
      * The model is tinted white, so it draws as its materials are.
      *
-     * Returns 0 if `mesh` isn't a mesh, or if there isn't room for another actor.
+     * Returns null if `mesh` isn't a mesh, or if there isn't room for another actor.
      */
     static create(mesh: Mesh | null): Model | null;
     /**
      * Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
      *
-     * A glTF file's mesh (wgf_mesh_create) makes the model the file's root. Once the mesh is
+     * A glTF file's mesh (Mesh.create) makes the model the file's root. Once the mesh is
      * READY, the file's node tree becomes the model's children. The mesh is then the model's for
      * good.
      *
-     * To determine that a model has loaded, test its mesh's status (wgf_resource_get_status of
-     * wgf_model_get_mesh). The moment it reads READY, the model's children are created and its
+     * To determine that a model has loaded, test its mesh's status (Resource.getStatus of
+     * Model.getMesh). The moment it reads READY, the model's children are created and its
      * animations are there, so you don't need to test their counts.
      *
-     * When the file is loaded again (wgf_asset_reload), the tree is created again in place:
+     * When the file is loaded again (Asset.reload), the tree is created again in place:
      * - A node's actor is retained, found by its name under its parent's actor, and moved.
      * - Its mesh retains the same handle, with the new triangles.
      * - A node the file no longer has is gone, with its actor and every actor under it.
@@ -8650,10 +8597,10 @@ export declare class Model extends ActorKindBase {
      * - An animation playing goes on at its time, in the clip of the same name, whatever its
      *   number in the file is now. It stops if the file no longer has a clip of that name
      *   (logged). A layer does the same, and stops too if the file no longer has its bone.
-     * - The same when the file a model reads its clips from (wgf_model_set_animations) loads
+     * - The same when the file a model reads its clips from (Model.setAnimations) loads
      *   again: the model goes on in the clips of their names.
      *
-     * set_mesh returns false if:
+     * setMesh returns false if:
      * - `mesh` isn't a mesh.
      * - `mesh` is a file's mesh, and the model has children.
      * - The model is a file's root or one of its nodes, whose meshes are the file's.
@@ -8662,7 +8609,7 @@ export declare class Model extends ActorKindBase {
     /**
      * Sets or gets the model's mesh. 0 means none, and the model isn't drawn.
      *
-     * See Model.setMesh for the rest.
+     * See setMesh for the rest.
      */
     getMesh(): Mesh | null;
     /**
@@ -8673,13 +8620,13 @@ export declare class Model extends ActorKindBase {
      * A glTF file's root doesn't draw anything itself, and stands for its file. Its tint multiplies its
      * nodes' own, so one call tints the whole file: an enemy in red, or a hit's flash.
      */
-    setTint(color: raw.wgf_color_t): boolean;
+    setTint(color: Color): boolean;
     /**
      * Sets or gets a color the model's materials are multiplied by (default: white).
      *
-     * See Model.setTint for the rest.
+     * See setTint for the rest.
      */
-    getTint(): raw.wgf_color_t;
+    getTint(): Color;
     /**
      * Sets or gets the model's instance value: one number of its own that its shader reads
      * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
@@ -8701,7 +8648,7 @@ export declare class Model extends ActorKindBase {
      * Sets or gets the model's instance value: one number of its own that its shader reads
      * (default: 0). It is for what one model of many shows alone, such as a struck enemy's flash.
      *
-     * See Model.setInstanceValue for the rest.
+     * See setInstanceValue for the rest.
      */
     getInstanceValue(): number;
     /**
@@ -8711,21 +8658,21 @@ export declare class Model extends ActorKindBase {
      * - A `material` of 0 goes back to the mesh's.
      * - The model retains its own reference. Its materials stay when the mesh changes.
      *
-     * set_material returns false for a slot out of range, or a handle that isn't a material.
+     * setMaterial returns false for a slot out of range, or a handle that isn't a material.
      *
-     * get_material returns the material the slot draws with: the model's own or the mesh's. The
+     * getMaterial returns the material the slot draws with: the model's own or the mesh's. The
      * handle is borrowed. It returns 0 for neither.
      */
     setMaterial(slot_: number, material: Material | null): boolean;
     /**
      * Sets or gets the material a slot is drawn with, in place of the mesh's.
      *
-     * See Model.setMaterial for the rest.
+     * See setMaterial for the rest.
      */
     getMaterial(slot_: number): Material | null;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
-     * them (see wgf_light_set_shadow_casting).
+     * them (see Light.setShadowCasting).
      *
      * - Casting (default: on): the model is drawn into the light's depth map, so it shadows what
      *   is behind it. Turn it off for a glow or a sky.
@@ -8740,23 +8687,23 @@ export declare class Model extends ActorKindBase {
     setShadowCasting(casting: boolean): boolean;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
-     * them (see wgf_light_set_shadow_casting).
+     * them (see Light.setShadowCasting).
      *
-     * See Model.setShadowCasting for the rest.
+     * See setShadowCasting for the rest.
      */
     isShadowCasting(): boolean;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
-     * them (see wgf_light_set_shadow_casting).
+     * them (see Light.setShadowCasting).
      *
-     * See Model.setShadowCasting for the rest.
+     * See setShadowCasting for the rest.
      */
     setShadowReceiving(receiving: boolean): boolean;
     /**
      * Sets or gets whether the model casts and receives shadows, when a light on its layer casts
-     * them (see wgf_light_set_shadow_casting).
+     * them (see Light.setShadowCasting).
      *
-     * See Model.setShadowCasting for the rest.
+     * See setShadowCasting for the rest.
      */
     isShadowReceiving(): boolean;
     /**
@@ -8766,21 +8713,21 @@ export declare class Model extends ActorKindBase {
      * box, drawn into the shadow map in place of its meshes; the model still receives shadows as
      * it is set to. A blob costs a few dozen vertices where a character's meshes cost thousands, so
      * a crowd's shadows cost little more than none. Set on a glTF file's root, the shape applies
-     * to its whole tree, which casts one blob. Casting turned off (wgf_model_set_shadow_casting)
+     * to its whole tree, which casts one blob. Casting turned off (Model.setShadowCasting)
      * casts nothing, a blob neither.
      *
-     * set_shadow_shape returns false for a handle that isn't a model, or a shape that isn't a
-     * wgf_shadow_shape_t (logged).
+     * setShadowShape returns false for a handle that isn't a model, or a shape that isn't a
+     * ShadowShape (logged).
      */
     setShadowShape(shape: ShadowShape): boolean;
     /**
      * Sets or gets what the model casts (default: MESH).
      *
-     * See Model.setShadowShape for the rest.
+     * See setShadowShape for the rest.
      */
     getShadowShape(): ShadowShape;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
      * An animation moves the actors of the file's tree. Each joint of a skin is one of those
      * actors, and an actor placed under a joint moves with it. That poses the skinned parts its skins
@@ -8789,7 +8736,7 @@ export declare class Model extends ActorKindBase {
      * A clip's translation, rotation, and scale channels play as the file has them: linear (a
      * rotation takes the shorter arc), step, or cubic spline.
      *
-     * What plays has one state, a wgf_play_state.h state. Its transitions are those of play,
+     * What plays has one state, a PlayState state. Its transitions are those of play,
      * pause, resume, and stop, as a voice's are. libwgf advances it once a frame, by the frame's
      * time, before the frame callback, and poses the model then. So the frame reads this frame's
      * pose.
@@ -8809,7 +8756,7 @@ export declare class Model extends ActorKindBase {
      *                    a model that isn't a file's root, a negative animation, a fade that
      *                    isn't a number, a file that FAILED, or an animation the READY file
      *                    hasn't
-     *   get_animation    the animation played (or stopped at, or paused in); -1 for none
+     *   getAnimation    the animation played (or stopped at, or paused in); -1 for none
      *   weight           how much of the pose is the played animation's: 0 as its crossfade
      *                    begins, to 1 when it is through. 1 without a crossfade, 0 without
      *                    an animation
@@ -8834,134 +8781,134 @@ export declare class Model extends ActorKindBase {
      * decides by (a hit frame, a replay), drive it by hand: set speed 0, and call set_time from
      * the game's fixed tick.
      *
-     * A custom material (wgf_material_create_custom) on a skinned part draws it posed too. Its
+     * A custom material (Material.createCustom) on a skinned part draws it posed too. Its
      * vertex hook runs before the joints pose it.
      */
     getAnimationCount(): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimationName(animation: number): string;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     findAnimation(name: string | null): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimationDuration(animation: number): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     playAnimation(animation: number, fade: number): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimation(): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimationWeight(): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     pauseAnimation(): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     resumeAnimation(): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     stopAnimation(): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimationState(): PlayState;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     setAnimationSpeed(speed: number): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimationSpeed(): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     setAnimationLoop(loop: boolean): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     isAnimationLoop(): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     setAnimationTime(seconds: number): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getAnimationTime(): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     playLayerAnimation(index: number, animation: number, bone: string | null, fade: number, loop: boolean): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     stopLayerAnimation(index: number, fade: number): boolean;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getLayerAnimation(index: number): number;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getLayerState(index: number): PlayState;
     /**
-     * Plays a glTF file's animations on its root: a model of wgf_mesh_create's mesh.
+     * Plays a glTF file's animations on its root: a model of Mesh.create's mesh.
      *
-     * See Model.getAnimationCount for the rest.
+     * See getAnimationCount for the rest.
      */
     getLayerWeight(index: number): number;
     /**
@@ -8972,7 +8919,7 @@ export declare class Model extends ActorKindBase {
      *
      * Use it for a part of a character put on while the others play, so it doesn't start its clip
      * again. For example, a part model swapped in, with each part assigned the same clips
-     * (wgf_model_set_animations).
+     * (Model.setAnimations).
      *
      * Returns false if `model` isn't a file's root, if `from` doesn't have an animation, or if `model`
      * hasn't `from`'s clips.
@@ -8982,9 +8929,9 @@ export declare class Model extends ActorKindBase {
      * Returns a socket: the first node named `name` under a file's root, at any depth.
      *
      * A file's joints are actors, so `name` can be a bone such as "Hand.R" or "Head". A sword
-     * parented to the hand (wgf_actor_set_parent) follows it through every clip.
+     * parented to the hand (Actor.setParent) follows it through every clip.
      *
-     * Returns 0 if there isn't a node named `name`, or if `model` isn't a file's root.
+     * Returns null if there isn't a node named `name`, or if `model` isn't a file's root.
      */
     findNode(name: string | null): Actor | null;
     /**
@@ -8998,13 +8945,13 @@ export declare class Model extends ActorKindBase {
      * - What was playing stops.
      * - Each part of a character assigned the same clips, and played the same way, moves as one.
      *
-     * set_animations returns false if `model` isn't a file's root, or if `clips` isn't a mesh.
+     * setAnimations returns false if `model` isn't a file's root, or if `clips` isn't a mesh.
      */
     setAnimations(clips: Mesh | null): boolean;
     /**
      * Sets or gets where the model's animations come from: another glTF file, `clips`.
      *
-     * See Model.setAnimations for the rest.
+     * See setAnimations for the rest.
      */
     getAnimations(): Mesh | null;
     /**
@@ -9016,25 +8963,25 @@ export declare class Model extends ActorKindBase {
      * Returns 0, 0, 0 for both if there isn't a model there with a READY mesh.
      */
     getBoundsMin<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBoundsMin(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getBoundsMin(into?: Vec3 | null): Vec3;
     /**
      * Returns the box around every model at and under `actor`: its least and greatest corner.
      *
-     * See Model.getBoundsMin for the rest.
+     * See getBoundsMin for the rest.
      */
     getBoundsMax<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getBoundsMax(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getBoundsMax(into?: Vec3 | null): Vec3;
     /**
      * Tests where a ray meets this model, as it is drawn now.
      *
      * - For a model, it tests its triangles. Its box is tested first. A skinned model is tested in
      *   its pose this frame.
      * - For a glTF file's root, it tests its file's visible nodes.
-     * - It tests the model whether it is pickable or not (wgf_actor_set_pickable). To find a model
-     *   among others, see wgf_layer3d_pick.
+     * - It tests the model whether it is pickable or not (Actor.setPickable). To find a model
+     *   among others, see Layer3d.pick.
      *
      * The ray is its origin and its direction, in its layer's space. The direction need not be a
-     * unit vector. The hit goes into `hit` as wgf_layer3d_pick_ray's does, all 0 after a miss.
+     * unit vector. The hit goes into `hit` as Layer3d.pickRay's does, all 0 after a miss.
      *
      * Returns false for a miss, a handle that isn't a model, a mesh that isn't READY, or a
      * direction of 0 or not finite.
@@ -9042,7 +8989,7 @@ export declare class Model extends ActorKindBase {
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     pickRay(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, hit: number[] | Float32Array | Float64Array | null): boolean;
-    /** WGF_MODEL_LAYERS. */
+    /** Model.LAYERS. */
     static readonly LAYERS: 4;
 }
 
@@ -9050,7 +8997,7 @@ export declare class Model extends ActorKindBase {
 /**
  * A 2D shape: an actor that draws a rectangle, a circle, a line, or a polygon on a 2D layer.
  *
- * A shape is filled or outlined, in one color. Shapes are actors (wgf_actor.h): place, turn,
+ * A shape is filled or outlined, in one color. Shapes are actors (Actor): place, turn,
  * scale, parent, and destroy them with the actor calls. The shape turns and scales with its
  * actor, but an outline's thickness stays in the frame's logical pixels.
  */
@@ -9058,7 +9005,7 @@ export declare class Shape2d extends ActorKindBase {
     /**
      * Creates a shape with nothing to draw yet, white and filled.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(): Shape2d | null;
     /**
@@ -9068,7 +9015,7 @@ export declare class Shape2d extends ActorKindBase {
     getShape(): Shape2dKind;
     /**
      * Makes the shape a rectangle `width` by `height`, centered on its actor's position unless
-     * its pivot is set. So are a sprite, a rectangle collider (wgf_collider.h), and an arcade
+     * its pivot is set. So are a sprite, a rectangle collider (Collider), and an arcade
      * body, so each lines up with the others as it is created.
      *
      * Returns false for a handle that isn't a 2D shape, or a size below 0.
@@ -9105,45 +9052,45 @@ export declare class Shape2d extends ActorKindBase {
     /**
      * Returns what was set.
      *
-     * - get_size returns a rectangle's width and height, or 0, 0 for another kind.
-     * - get_radius returns a circle's radius, or 0 for another kind.
-     * - get_line_start and get_line_end return a line's ends, or 0, 0 for another kind.
-     * - get_point_count returns how many points a polygon has, or 0 for another kind.
-     * - get_points copies a polygon's points into `out`, x and y in turn, as many as fit in
+     * - getSize returns a rectangle's width and height, or 0, 0 for another kind.
+     * - getRadius returns a circle's radius, or 0 for another kind.
+     * - getLineStart and getLineEnd return a line's ends, or 0, 0 for another kind.
+     * - getPointCount returns how many points a polygon has, or 0 for another kind.
+     * - getPoints copies a polygon's points into `out`, x and y in turn, as many as fit in
      *   `count` floats. It returns how many floats it filled, or 0 for anything but a polygon.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSize(into?: Vec2 | null): Vec2;
     /**
      * Returns what was set.
      *
-     * See Shape2d.getSize for the rest.
+     * See getSize for the rest.
      */
     getRadius(): number;
     /**
      * Returns what was set.
      *
-     * See Shape2d.getSize for the rest.
+     * See getSize for the rest.
      */
     getLineStart<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLineStart(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getLineStart(into?: Vec2 | null): Vec2;
     /**
      * Returns what was set.
      *
-     * See Shape2d.getSize for the rest.
+     * See getSize for the rest.
      */
     getLineEnd<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLineEnd(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getLineEnd(into?: Vec2 | null): Vec2;
     /**
      * Returns what was set.
      *
-     * See Shape2d.getSize for the rest.
+     * See getSize for the rest.
      */
     getPointCount(): number;
     /**
      * Returns what was set.
      *
-     * See Shape2d.getSize for the rest.
+     * See getSize for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -9165,10 +9112,10 @@ export declare class Shape2d extends ActorKindBase {
      * Sets or gets the pivot: the point of a rectangle or circle at its actor's position, which
      * it turns and scales about.
      *
-     * See Shape2d.setPivot for the rest.
+     * See setPivot for the rest.
      */
     getPivot<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPivot(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getPivot(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the outline: the shape is drawn as an outline `thickness` logical pixels wide,
      * centered on its edge.
@@ -9183,14 +9130,14 @@ export declare class Shape2d extends ActorKindBase {
      * Sets or gets the outline: the shape is drawn as an outline `thickness` logical pixels wide,
      * centered on its edge.
      *
-     * See Shape2d.setOutline for the rest.
+     * See setOutline for the rest.
      */
     getOutline(): number;
     /**
      * Sets or gets the radius a rectangle's corners are rounded to, in its own units (default: 0,
      * square).
      *
-     * - The corners are rounded as wgf_draw_rectangle_rounded rounds them, filled or outlined.
+     * - The corners are rounded as Draw.rectangleRounded rounds them, filled or outlined.
      * - The radius is clamped to 0 or more, and drawn at no more than half the shorter side.
      * - It is retained for the other kinds, which it doesn't change.
      *
@@ -9201,25 +9148,25 @@ export declare class Shape2d extends ActorKindBase {
      * Sets or gets the radius a rectangle's corners are rounded to, in its own units (default: 0,
      * square).
      *
-     * See Shape2d.setCornerRadius for the rest.
+     * See setCornerRadius for the rest.
      */
     getCornerRadius(): number;
     /**
      * Sets or gets the shape's color (default: white). The setter returns false for a handle
      * that isn't a 2D shape.
      */
-    setColor(color: raw.wgf_color_t): boolean;
+    setColor(color: Color): boolean;
     /**
      * Sets or gets the shape's color (default: white). The setter returns false for a handle
      * that isn't a 2D shape.
      */
-    getColor(): raw.wgf_color_t;
+    getColor(): Color;
 }
 
 // type Shape3d
 export declare class Shape3d extends ActorKindBase {
     /**
-     * Creates a shape with nothing to draw yet, white. Returns 0 if there isn't room for another
+     * Creates a shape with nothing to draw yet, white. Returns null if there isn't room for another
      * actor.
      */
     static create(): Shape3d | null;
@@ -9231,10 +9178,10 @@ export declare class Shape3d extends ActorKindBase {
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
-     * - set_cube generates a cube `width` by `height` by `length`.
-     * - set_sphere generates a sphere of `radius`.
-     * - set_rectangle generates a filled rectangle `width` by `height`, in its local x-y plane.
-     * - set_circle generates a circle's outline of `radius`, in its local x-y plane.
+     * - setCube generates a cube `width` by `height` by `length`.
+     * - setSphere generates a sphere of `radius`.
+     * - setRectangle generates a filled rectangle `width` by `height`, in its local x-y plane.
+     * - setCircle generates a circle's outline of `radius`, in its local x-y plane.
      *
      * Returns false for a size below 0.
      */
@@ -9242,19 +9189,19 @@ export declare class Shape3d extends ActorKindBase {
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
-     * See Shape3d.setCube for the rest.
+     * See setCube for the rest.
      */
     setSphere(radius: number): boolean;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
-     * See Shape3d.setCube for the rest.
+     * See setCube for the rest.
      */
     setRectangle(width: number, height: number): boolean;
     /**
      * Makes the shape a cube, a sphere, a rectangle, or a circle, about its actor's origin.
      *
-     * See Shape3d.setCube for the rest.
+     * See setCube for the rest.
      */
     setCircle(radius: number): boolean;
     /**
@@ -9267,23 +9214,23 @@ export declare class Shape3d extends ActorKindBase {
      * - `points` is your array, holding x, y, and z in turn: `float_count` floats, three for
      *   each point. It is copied.
      * - The strip is drawn once it has two points.
-     * - get_points fills your array with up to `float_count` floats of the points, and returns
+     * - getPoints fills your array with up to `float_count` floats of the points, and returns
      *   how many it filled.
      *
-     * set_line_strip returns false for a `float_count` that isn't a multiple of 3, or past 65536
+     * setLineStrip returns false for a `float_count` that isn't a multiple of 3, or past 65536
      * points.
      */
     setLineStrip(points: readonly number[] | Float32Array | Float64Array | null): boolean;
     /**
      * Makes the shape a line strip, or gets its points.
      *
-     * See Shape3d.setLineStrip for the rest.
+     * See setLineStrip for the rest.
      */
     getPointCount(): number;
     /**
      * Makes the shape a line strip, or gets its points.
      *
-     * See Shape3d.setLineStrip for the rest.
+     * See setLineStrip for the rest.
      *
      * Here `points` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -9291,41 +9238,41 @@ export declare class Shape3d extends ActorKindBase {
     /**
      * Returns what was set.
      *
-     * - get_size returns a cube's or rectangle's size, with a rectangle's z 0. It returns 0, 0, 0
+     * - getSize returns a cube's or rectangle's size, with a rectangle's z 0. It returns 0, 0, 0
      *   for another kind.
-     * - get_radius returns a sphere's or circle's radius, or 0 for another kind.
-     * - get_line_start and get_line_end return a line's ends.
+     * - getRadius returns a sphere's or circle's radius, or 0 for another kind.
+     * - getLineStart and getLineEnd return a line's ends.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getSize(into?: Vec3 | null): Vec3;
     /**
      * Returns what was set.
      *
-     * See Shape3d.getSize for the rest.
+     * See getSize for the rest.
      */
     getRadius(): number;
     /**
      * Returns what was set.
      *
-     * See Shape3d.getSize for the rest.
+     * See getSize for the rest.
      */
     getLineStart<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLineStart(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getLineStart(into?: Vec3 | null): Vec3;
     /**
      * Returns what was set.
      *
-     * See Shape3d.getSize for the rest.
+     * See getSize for the rest.
      */
     getLineEnd<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getLineEnd(into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+    getLineEnd(into?: Vec3 | null): Vec3;
     /**
      * Sets or gets the shape's color (default: white). Alpha below 255 makes it see-through.
      */
-    setColor(color: raw.wgf_color_t): boolean;
+    setColor(color: Color): boolean;
     /**
      * Sets or gets the shape's color (default: white). Alpha below 255 makes it see-through.
      */
-    getColor(): raw.wgf_color_t;
+    getColor(): Color;
 }
 
 // type Sprite
@@ -9333,7 +9280,7 @@ export declare class Shape3d extends ActorKindBase {
  * A sprite: an actor that shows a texture, or a region of one, on a 2D layer, or on a 3D
  * layer as a billboard facing the camera.
  *
- * Sprites are actors (wgf_actor.h): place, turn, scale, parent, and destroy them with the
+ * Sprites are actors (Actor): place, turn, scale, parent, and destroy them with the
  * actor calls. A sprite retains a reference to its texture. It drops that reference when it is
  * assigned another texture or is destroyed.
  *
@@ -9357,7 +9304,7 @@ export declare class Sprite extends ActorKindBase {
     /**
      * Creates a sprite showing `texture`. With 0 for no texture, it doesn't draw anything.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(texture: Texture | null): Sprite | null;
     /**
@@ -9384,14 +9331,14 @@ export declare class Sprite extends ActorKindBase {
      * sprite.
      */
     getSourceRect<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSourceRect(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getSourceRect(into?: Vec4 | null): Vec4;
     /**
      * Sets or gets the sprite's size, in its own units.
      *
      * A width or height of 0 or less (the default) means a size isn't set. The sprite then draws
      * at its region's size in pixels on a 2D layer, and at 1 by 1 on a 3D layer.
      *
-     * get_size returns the size set, or else the region's size in pixels, on either layer. It
+     * getSize returns the size set, or else the region's size in pixels, on either layer. It
      * returns 0, 0 while the texture isn't READY and a size isn't set. The setter returns false
      * for a handle that isn't a sprite.
      */
@@ -9399,10 +9346,10 @@ export declare class Sprite extends ActorKindBase {
     /**
      * Sets or gets the sprite's size, in its own units.
      *
-     * See Sprite.setSize for the rest.
+     * See setSize for the rest.
      */
     getSize<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSize(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSize(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the sprite's pivot: the point placed at its actor's position, which the
      * sprite turns and scales about. It is a fraction of the sprite's size.
@@ -9417,10 +9364,10 @@ export declare class Sprite extends ActorKindBase {
      * Sets or gets the sprite's pivot: the point placed at its actor's position, which the
      * sprite turns and scales about. It is a fraction of the sprite's size.
      *
-     * See Sprite.setPivot for the rest.
+     * See setPivot for the rest.
      */
     getPivot<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPivot(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getPivot(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets the sprite's nine-slice borders, in texels in from the region's edges. A
      * nine-slice draws a panel or a health bar's frame at any size from one small image.
@@ -9443,22 +9390,22 @@ export declare class Sprite extends ActorKindBase {
      * Sets or gets the sprite's nine-slice borders, in texels in from the region's edges. A
      * nine-slice draws a panel or a health bar's frame at any size from one small image.
      *
-     * See Sprite.setNineSlice for the rest.
+     * See setNineSlice for the rest.
      */
     getNineSlice<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getNineSlice(into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+    getNineSlice(into?: Vec4 | null): Vec4;
     /**
      * Sets or gets the color the sprite's texels are multiplied by (default: white, which leaves
      * them unchanged). The setter returns false for a handle that isn't a sprite.
      */
-    setTint(tint: raw.wgf_color_t): boolean;
+    setTint(tint: Color): boolean;
     /**
      * Sets or gets the color the sprite's texels are multiplied by (default: white, which leaves
      * them unchanged). The setter returns false for a handle that isn't a sprite.
      */
-    getTint(): raw.wgf_color_t;
+    getTint(): Color;
     /**
-     * Sets or gets how the sprite uses its texels' alpha, one of wgf_material.h's modes (default:
+     * Sets or gets how the sprite uses its texels' alpha, one of Material's modes (default:
      * BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * - OPAQUE draws without blending.
@@ -9470,27 +9417,27 @@ export declare class Sprite extends ActorKindBase {
      */
     setAlphaMode(mode: AlphaMode, cutoff: number): boolean;
     /**
-     * Sets or gets how the sprite uses its texels' alpha, one of wgf_material.h's modes (default:
+     * Sets or gets how the sprite uses its texels' alpha, one of Material's modes (default:
      * BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See Sprite.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaMode(): AlphaMode;
     /**
-     * Sets or gets how the sprite uses its texels' alpha, one of wgf_material.h's modes (default:
+     * Sets or gets how the sprite uses its texels' alpha, one of Material's modes (default:
      * BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See Sprite.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaCutoff(): number;
     /**
-     * Sets or gets the material (wgf_material.h) a sprite is drawn with on a 3D layer, as a
+     * Sets or gets the material (Material) a sprite is drawn with on a 3D layer, as a
      * model's part is. 0 (the default) goes back to the texture times the tint.
      *
      * - A PBR material is lit by the layer's lights (the up to 8 reaching it most) and its
      *   environment, and shadows fall on it.
      * - An UNLIT material draws its base color.
-     * - A custom material (wgf_material_create_custom) draws by its shader, with the same lights.
+     * - A custom material (Material.createCustom) draws by its shader, with the same lights.
      *
      * How the sprite and the material combine:
      * - The sprite's texture is the material's base color texture. The material's own base color
@@ -9512,16 +9459,16 @@ export declare class Sprite extends ActorKindBase {
      */
     setMaterial(material: Material | null): boolean;
     /**
-     * Sets or gets the material (wgf_material.h) a sprite is drawn with on a 3D layer, as a
+     * Sets or gets the material (Material) a sprite is drawn with on a 3D layer, as a
      * model's part is. 0 (the default) goes back to the texture times the tint.
      *
-     * See Sprite.setMaterial for the rest.
+     * See setMaterial for the rest.
      */
     getMaterial(): Material | null;
     /**
      * Sets or gets the alpha below which a pick passes through the sprite's texels, so a round
      * button or a character is hit only where it shows. This applies to picks on a 2D layer
-     * (wgf_layer2d_pick, and the pointer, wgf_pointer.h).
+     * (Layer2d.pick, and the pointer, Pointer).
      *
      * `threshold` is 0..1. At 0 (the default), the whole quad is hit.
      *
@@ -9535,9 +9482,9 @@ export declare class Sprite extends ActorKindBase {
     /**
      * Sets or gets the alpha below which a pick passes through the sprite's texels, so a round
      * button or a character is hit only where it shows. This applies to picks on a 2D layer
-     * (wgf_layer2d_pick, and the pointer, wgf_pointer.h).
+     * (Layer2d.pick, and the pointer, Pointer).
      *
-     * See Sprite.setPickAlpha for the rest.
+     * See setPickAlpha for the rest.
      */
     getPickAlpha(): number;
     /**
@@ -9559,15 +9506,15 @@ export declare class Sprite extends ActorKindBase {
      * `offset` draws it farther away.
      *
      * For example, a health bar over a head, facing the camera, is two tinted sprites of one
-     * white texture (wgf_texture_create_from_image of wgf_image_create_color):
+     * white texture (Texture.createFromImage of Image.createColor):
      * - its back;
-     * - its fill, pivoted at its left edge (wgf_sprite_set_pivot(fill, 0, 0.5)) and placed at the
+     * - its fill, pivoted at its left edge (Sprite.setPivot(fill, 0, 0.5)) and placed at the
      *   back's left, its width the share left, with an offset of 0.01.
      *
      * A bar of art with round ends preserves them at any width as a nine-slice
-     * (wgf_sprite_set_nine_slice). Facing the camera, a bar doesn't have a left in the world: a
+     * (Sprite.setNineSlice). Facing the camera, a bar doesn't have a left in the world: a
      * centered back's fill is placed with it, pivoted half the back's width left of its own. A bar
-     * sharp and one size at any distance, over walls, is the UI's instead (wgf_ui_set_position).
+     * sharp and one size at any distance, over walls, is the UI's instead (Ui.setPosition).
      *
      * The setter returns false for a handle that isn't a sprite, or an `offset` that isn't
      * finite.
@@ -9577,14 +9524,14 @@ export declare class Sprite extends ActorKindBase {
      * Sets or gets how far the sprite is drawn nearer the camera on a 3D layer, along its line of
      * sight, in layer units (default: 0, where it is).
      *
-     * See Sprite.setDepthOffset for the rest.
+     * See setDepthOffset for the rest.
      */
     getDepthOffset(): number;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * - set_sheet sets the sheet, and makes the sheet's texture the sprite's.
-     * - play_clip plays the clip named `name` from its start, looping or once. If that clip is
+     * - setSheet sets the sheet, and makes the sheet's texture the sprite's.
+     * - playClip plays the clip named `name` from its start, looping or once. If that clip is
      *   already playing, it goes on.
      * - The clip steps each frame by the frame's time times its speed. The speed defaults to 1,
      *   and 0 holds the clip still.
@@ -9600,39 +9547,39 @@ export declare class Sprite extends ActorKindBase {
      */
     setSheet(sheet: Sheet | null): boolean;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * See Sprite.setSheet for the rest.
+     * See setSheet for the rest.
      */
     getSheet(): Sheet | null;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * See Sprite.setSheet for the rest.
+     * See setSheet for the rest.
      */
     playClip(name: string | null, loop: boolean): boolean;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * See Sprite.setSheet for the rest.
+     * See setSheet for the rest.
      */
     pauseClip(): boolean;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * See Sprite.setSheet for the rest.
+     * See setSheet for the rest.
      */
     resumeClip(): boolean;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * See Sprite.setSheet for the rest.
+     * See setSheet for the rest.
      */
     stopClip(): boolean;
     /**
-     * Plays a sprite sheet's clips (wgf_sheet.h) on a sprite.
+     * Plays a sprite sheet's clips (Sheet) on a sprite.
      *
-     * See Sprite.setSheet for the rest.
+     * See setSheet for the rest.
      */
     getClipState(): PlayState;
     /**
@@ -9656,7 +9603,7 @@ export declare class Sprite extends ActorKindBase {
      */
     getClipSpeed(): number;
     /**
-     * Pops the events the sprite's clip raised as its frames came (wgf_sheet_set_clip_event).
+     * Pops the events the sprite's clip raised as its frames came (Sheet.setClipEvent).
      *
      * The events are written into `out`, oldest first, as many as fit in `count`. Popped events
      * are gone, so a second call doesn't return them again. At most the last 16 are retained.
@@ -9683,7 +9630,7 @@ export declare class Sprite extends ActorKindBase {
      * Sets or gets a facing for the sprite's clips: a direction a character faces, such as "up"
      * or "left".
      *
-     * See Sprite.setClipFacing for the rest.
+     * See setClipFacing for the rest.
      */
     getClipFacing(): string;
 }
@@ -9697,7 +9644,7 @@ export declare class Sprite extends ActorKindBase {
  * a tint. You write them in bulk, as arrays, whenever they change. The batch draws them all
  * each frame, in their order.
  *
- * A batch is an actor (wgf_actor.h): place, turn, scale, and parent it with the actor calls.
+ * A batch is an actor (Actor): place, turn, scale, and parent it with the actor calls.
  * A quad's position is in the actor's units. The batch retains a reference to its texture.
  *
  * - While the texture is PENDING, the batch doesn't draw anything.
@@ -9713,7 +9660,7 @@ export declare class SpriteBatch extends ActorKindBase {
     /**
      * Creates a batch of `texture` without quads. With 0 for no texture, it doesn't draw anything.
      *
-     * Returns 0 if there isn't room for another actor.
+     * Returns null if there isn't room for another actor.
      */
     static create(texture: Texture | null): SpriteBatch | null;
     /**
@@ -9738,7 +9685,7 @@ export declare class SpriteBatch extends ActorKindBase {
      * Sets or gets how many quads the batch draws. A larger count makes new quads, set as above.
      * A smaller count drops the quads past it.
      *
-     * See SpriteBatch.setCount for the rest.
+     * See setCount for the rest.
      */
     getCount(): number;
     /**
@@ -9757,7 +9704,7 @@ export declare class SpriteBatch extends ActorKindBase {
      * Sets or gets the quads' positions, from quad `first` on: where each quad's pivot goes, in
      * the batch's units.
      *
-     * See SpriteBatch.setPositions for the rest.
+     * See setPositions for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -9773,7 +9720,7 @@ export declare class SpriteBatch extends ActorKindBase {
     /**
      * Sets or gets the quads' sizes, as width and height in turn, in the same way as positions.
      *
-     * See SpriteBatch.setSizes for the rest.
+     * See setSizes for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -9788,6 +9735,8 @@ export declare class SpriteBatch extends ActorKindBase {
      * Sets or gets the quads' turns about their pivots, in radians. There is one float a quad
      * (`count` floats, for `count` quads). On a 2D layer they turn clockwise, as an actor's turn
      * does.
+     *
+     * See setRotations for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -9806,21 +9755,23 @@ export declare class SpriteBatch extends ActorKindBase {
      * Sets or gets the quads' regions of the texture: x, y, width, and height, in texture pixels
      * from the top-left.
      *
-     * See SpriteBatch.setRegions for the rest.
+     * See setRegions for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     getRegions(first: number, out: number[] | Float32Array | Float64Array | null): number;
     /**
-     * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
+     * Sets or gets the quads' tints, one a quad (`count` quads), each a Color (0xRRGGBBAA).
      */
-    setTints(first: number, tints: readonly raw.wgf_color_t[] | Uint32Array | null): number;
+    setTints(first: number, tints: readonly Color[] | Uint32Array | null): number;
     /**
-     * Sets or gets the quads' tints, one a quad (`count` quads), each a wgf_color_t (0xRRGGBBAA).
+     * Sets or gets the quads' tints, one a quad (`count` quads), each a Color (0xRRGGBBAA).
+     *
+     * See setTints for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
-    getTints(first: number, out: raw.wgf_color_t[] | Uint32Array | null): number;
+    getTints(first: number, out: Color[] | Uint32Array | null): number;
     /**
      * Sets or gets the pivot of every quad: the point placed at its position, which it turns
      * about. It is a fraction of the quad's size.
@@ -9835,12 +9786,12 @@ export declare class SpriteBatch extends ActorKindBase {
      * Sets or gets the pivot of every quad: the point placed at its position, which it turns
      * about. It is a fraction of the quad's size.
      *
-     * See SpriteBatch.setPivot for the rest.
+     * See setPivot for the rest.
      */
     getPivot<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getPivot(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getPivot(into?: Vec2 | null): Vec2;
     /**
-     * Sets or gets how the batch's quads use their texels' alpha, one of wgf_material.h's modes
+     * Sets or gets how the batch's quads use their texels' alpha, one of Material's modes
      * (default: BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
      * - OPAQUE draws without blending.
@@ -9852,17 +9803,17 @@ export declare class SpriteBatch extends ActorKindBase {
      */
     setAlphaMode(mode: AlphaMode, cutoff: number): boolean;
     /**
-     * Sets or gets how the batch's quads use their texels' alpha, one of wgf_material.h's modes
+     * Sets or gets how the batch's quads use their texels' alpha, one of Material's modes
      * (default: BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See SpriteBatch.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaMode(): AlphaMode;
     /**
-     * Sets or gets how the batch's quads use their texels' alpha, one of wgf_material.h's modes
+     * Sets or gets how the batch's quads use their texels' alpha, one of Material's modes
      * (default: BLEND), and the cutoff MASK cuts out below (default: 0.5, clamped to 0..1).
      *
-     * See SpriteBatch.setAlphaMode for the rest.
+     * See setAlphaMode for the rest.
      */
     getAlphaCutoff(): number;
 }
@@ -9872,19 +9823,19 @@ export declare class SpriteBatch extends ActorKindBase {
  * A text actor: a string drawn in a font.
  *
  * - On a 2D layer it is flat on the screen.
- * - On a 3D layer it is a block in the world, facing as it is set (wgf_text_set_facing).
+ * - On a 3D layer it is a block in the world, facing as it is set (Text.setFacing).
  *   It is depth tested, and sorted with the other see-through drawing.
  * - Its actor's position is where its block of lines sits, by its alignment. The actor
  *   turns and scales it like any other.
  * - It retains a reference to its font (0: the default font).
  *
- * Text is an actor (wgf_actor.h): place, parent, and destroy it with the actor calls.
+ * Text is an actor (Actor): place, parent, and destroy it with the actor calls.
  */
 export declare class Text extends ActorKindBase {
     /**
      * Creates a text actor in `font` (0: the default font), without a string yet.
      *
-     * Returns 0 if `font` isn't a font, or if there isn't room for another actor.
+     * Returns null if `font` isn't a font, or if there isn't room for another actor.
      */
     static create(font: Font | null): Text | null;
     /**
@@ -9900,14 +9851,14 @@ export declare class Text extends ActorKindBase {
     /**
      * Sets or gets what the text says, in UTF-8. The setter copies the string.
      *
-     * The string get_string returns belongs to the actor. It is valid until the next
-     * set_string, or until the actor is destroyed.
+     * The string getString returns belongs to the actor. It is valid until the next
+     * setString, or until the actor is destroyed.
      */
     setString(string: string | null): boolean;
     /**
      * Sets or gets what the text says, in UTF-8. The setter copies the string.
      *
-     * See Text.setString for the rest.
+     * See setString for the rest.
      */
     getString(): string;
     /**
@@ -9924,17 +9875,17 @@ export declare class Text extends ActorKindBase {
      * Sets or gets the text's font size: the height of its lines in layer units, before the
      * actor's scale.
      *
-     * See Text.setFontSize for the rest.
+     * See setFontSize for the rest.
      */
     getFontSize(): number;
     /**
      * Sets or gets the text's color (default: white).
      */
-    setColor(color: raw.wgf_color_t): boolean;
+    setColor(color: Color): boolean;
     /**
      * Sets or gets the text's color (default: white).
      */
-    getColor(): raw.wgf_color_t;
+    getColor(): Color;
     /**
      * Sets or gets the width the text's lines wrap to, in layer units (default: 0).
      *
@@ -9951,7 +9902,7 @@ export declare class Text extends ActorKindBase {
     /**
      * Sets or gets the width the text's lines wrap to, in layer units (default: 0).
      *
-     * See Text.setWrapWidth for the rest.
+     * See setWrapWidth for the rest.
      */
     getWrapWidth(): number;
     /**
@@ -9964,13 +9915,13 @@ export declare class Text extends ActorKindBase {
     /**
      * Sets or gets where the block sits relative to the actor's position, on each axis.
      *
-     * See Text.setAlign for the rest.
+     * See setAlign for the rest.
      */
     getHalign(): TextHalign;
     /**
      * Sets or gets where the block sits relative to the actor's position, on each axis.
      *
-     * See Text.setAlign for the rest.
+     * See setAlign for the rest.
      */
     getValign(): TextValign;
     /**
@@ -9985,13 +9936,13 @@ export declare class Text extends ActorKindBase {
      * Sets or gets the spacing added between the text's letters and between its lines, in
      * logical pixels.
      *
-     * See Text.setSpacing for the rest.
+     * See setSpacing for the rest.
      */
     getSpacing<T extends number[] | Float32Array | Float64Array>(into: T): T;
-    getSpacing(into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getSpacing(into?: Vec2 | null): Vec2;
     /**
      * Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
-     * (wgf_sprite.h).
+     * (Sprite).
      *
      * It faces one of these:
      * - the camera (the default);
@@ -10005,15 +9956,15 @@ export declare class Text extends ActorKindBase {
     setFacing(facing: SpriteFacing): boolean;
     /**
      * Sets or gets which way the text's block faces on a 3D layer, as a sprite's does
-     * (wgf_sprite.h).
+     * (Sprite).
      *
-     * See Text.setFacing for the rest.
+     * See setFacing for the rest.
      */
     getFacing(): SpriteFacing;
     /**
      * Sets or gets how far nearer the camera the text is drawn on a 3D layer, in layer units.
      *
-     * It works as a sprite's does (wgf_sprite_set_depth_offset). Use it for text over the sprite
+     * It works as a sprite's does (Sprite.setDepthOffset). Use it for text over the sprite
      * it labels, to keep the text in front at a distance.
      *
      * The setter returns false for a handle that isn't text, or an `offset` that isn't finite.
@@ -10022,14 +9973,14 @@ export declare class Text extends ActorKindBase {
     /**
      * Sets or gets how far nearer the camera the text is drawn on a 3D layer, in layer units.
      *
-     * See Text.setDepthOffset for the rest.
+     * See setDepthOffset for the rest.
      */
     getDepthOffset(): number;
 }
 
 // type TilemapLayer
 /**
- * A placed map's layer (WGF_ACTOR_KIND_TILEMAP_LAYER), created by wgf_tilemap_spawn.
+ * A placed map's layer (ActorKind.TILEMAP_LAYER), created by Tilemap.spawn.
  *
  * A layer is an actor named for its layer, in the map's pixels from the map's top-left, y
  * down. Place, show, and parent it with the actor calls. Once placed, a tile layer's cells
@@ -10039,10 +9990,10 @@ export declare class Text extends ActorKindBase {
  * Every call returns false, 0, or -1 for an actor that isn't a placed layer. A layer of
  * objects or an image doesn't have cells.
  *
- * A cell is a tile's gid (0 for empty) and its flips (wgf_tilemap_flip_t's bits). In bulk
+ * A cell is a tile's gid (0 for empty) and its flips (TilemapFlip's bits). In bulk
  * (get_cells and set_cells), a cell is one int: its gid plus its flips times 0x10000000.
  *
- * Columns and rows are the map's (wgf_tilemap.h):
+ * Columns and rows are the map's (Tilemap):
  * - an isometric map's run along its axes;
  * - a staggered or hexagonal map's are counted as Tiled counts them;
  * - an infinite map's count from its origin.
@@ -10084,8 +10035,8 @@ export declare class TilemapLayer extends ActorKindBase {
      */
     getCells(out: number[] | Int32Array | null): number;
     /**
-     * Sets every cell at once, in the form get_cells returns them. Returns false, and doesn't
-     * change anything, for a `count` other than the map's columns times its rows, or a cell set_cell
+     * Sets every cell at once, in the form getCells returns them. Returns false, and doesn't
+     * change anything, for a `count` other than the map's columns times its rows, or a cell setCell
      * refuses.
      */
     setCells(cells: readonly number[] | Int32Array | null): boolean;
@@ -10101,19 +10052,19 @@ export declare class TilemapLayer extends ActorKindBase {
     /**
      * Returns the column and the row at the point `x`, `y`.
      *
-     * See TilemapLayer.getColumnAt for the rest.
+     * See getColumnAt for the rest.
      */
     getRowAt(x: number, y: number): number;
     /**
      * Returns the middle of cell `column`, `row`, in the layer's parent's units. It works outside
-     * the layer too, and is the reverse of get_column_at and get_row_at. Returns 0, 0 for an
+     * the layer too, and is the reverse of getColumnAt and getRowAt. Returns 0, 0 for an
      * actor that isn't a placed layer.
      */
     getCellMiddle<T extends number[] | Float32Array | Float64Array>(column: number, row: number, into: T): T;
-    getCellMiddle(column: number, row: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+    getCellMiddle(column: number, row: number, into?: Vec2 | null): Vec2;
     /**
      * Paints terrain `terrain` of terrain set `set` into cell `column`, `row`, as Tiled's Terrain
-     * brush paints it. Sets and terrains are wgf_tilemap.h's. Terrains are numbered from 1, and 0
+     * brush paints it. Sets and terrains are Tilemap's. Terrains are numbered from 1, and 0
      * is none.
      *
      * - A corner set's cell receives the terrain at its four corners.
@@ -10126,7 +10077,7 @@ export declare class TilemapLayer extends ActorKindBase {
      *   emptied.
      *
      * The terrains around a cell are read from the layer's cells the first time a set is painted.
-     * They are retained as painted until a cell is set another way (set_cell or set_cells), and then
+     * They are retained as painted until a cell is set another way (setCell or setCells), and then
      * read again.
      *
      * Returns false, and doesn't paint anything, for a cell outside the layer, a set or terrain the map
@@ -10136,11 +10087,11 @@ export declare class TilemapLayer extends ActorKindBase {
      */
     paintTerrain(column: number, row: number, set: number, terrain: number): boolean;
     /**
-     * Returns the sprite (wgf_sprite.h) that draws tile object `object` of an object layer, under
-     * the layer (see wgf_tilemap_spawn).
+     * Returns the sprite (Sprite) that draws tile object `object` of an object layer, under
+     * the layer (see Tilemap.spawn).
      *
-     * Returns 0 for an object that isn't a tile, an `object` past the layer's objects, or a sprite
-     * that was destroyed. wgf_scene_file_spawn_objects destroys a sprite when it spawns a prefab in its
+     * Returns null for an object that isn't a tile, an `object` past the layer's objects, or a sprite
+     * that was destroyed. SceneFile.spawnObjects destroys a sprite when it spawns a prefab in its
      * place.
      */
     getObjectActor(object: number): Actor | null;
@@ -10168,10 +10119,10 @@ export declare class TilemapLayer extends ActorKindBase {
  *   a pad axis            its value (sticks -1 to 1, past the dead zone; triggers 0 to 1),
  *                         either side (direction 0) or one side only (1 or -1, read as
  *                         0 to 1); a value below `threshold` reads as 0. A stick's y runs
- *                         down, as wgf_gamepad.h's: pushed up is direction -1
+ *                         down, as Gamepad's: pushed up is direction -1
  *   a touch region        1 while a finger is down in it (logical pixels, as the
  *                         pointer's are)
- *   an on-screen stick    its pull across or up, -1 to 1 (see wgf_action_bind_touch_stick)
+ *   an on-screen stick    its pull across or up, -1 to 1 (see Action.bindTouchStick)
  *
  * The action assumes the value of the binding pushed furthest:
  * - get_axis returns that value.
@@ -10198,31 +10149,31 @@ export declare const Action: {
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
-     * See Action.bindKey for the rest.
+     * See bindKey for the rest.
      */
     readonly bindKeys: (action: string | null, negative: KeyboardKey, positive: KeyboardKey) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
-     * See Action.bindKey for the rest.
+     * See bindKey for the rest.
      */
     readonly bindPadButton: (action: string | null, button: GamepadButton) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
-     * See Action.bindKey for the rest.
+     * See bindKey for the rest.
      */
     readonly bindPadButtons: (action: string | null, negative: GamepadButton, positive: GamepadButton) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
-     * See Action.bindKey for the rest.
+     * See bindKey for the rest.
      */
     readonly bindPadAxis: (action: string | null, axis: GamepadAxis, direction: number, threshold: number) => boolean;
     /**
      * Adds a binding to `action`, making the action with its first binding.
      *
-     * See Action.bindKey for the rest.
+     * See bindKey for the rest.
      */
     readonly bindTouch: (action: string | null, x: number, y: number, width: number, height: number) => boolean;
     /**
@@ -10234,7 +10185,7 @@ export declare const Action: {
      * lifts.
      *
      * - At most 4 sticks are bound at once.
-     * - A stick whose actions are cleared (wgf_action_clear) is gone.
+     * - A stick whose actions are cleared (Action.clear) is gone.
      * - Bound again, as a game does as the screen changes, it is the same stick. A finger
      *   holding it keeps holding it.
      *
@@ -10242,35 +10193,35 @@ export declare const Action: {
      * fifth stick. It is also refused for the reasons the other bindings are.
      *
      * For drawing the stick, the getters accept its across action:
-     * - is_stick_held: whether a finger holds it.
-     * - get_stick_origin: where the finger landed.
-     * - get_stick_knob: where its knob is.
+     * - isStickHeld: whether a finger holds it.
+     * - getStickOrigin: where the finger landed.
+     * - getStickKnob: where its knob is.
      * Positions are in logical pixels, and 0, 0 while a finger doesn't hold it.
      */
     readonly bindTouchStick: (action_x: string | null, action_y: string | null, x: number, y: number, width: number, height: number, radius: number) => boolean;
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
-     * See Action.bindTouchStick for the rest.
+     * See bindTouchStick for the rest.
      */
     readonly isStickHeld: (action_x: string | null) => boolean;
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
-     * See Action.bindTouchStick for the rest.
+     * See bindTouchStick for the rest.
      */
     readonly getStickOrigin: {
         <T extends number[] | Float32Array | Float64Array>(action_x: string | null, into: T): T;
-        (action_x: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (action_x: string | null, into?: Vec2 | null): Vec2;
     };
     /**
      * Binds an on-screen stick to `action_x` (across) and `action_y` (up).
      *
-     * See Action.bindTouchStick for the rest.
+     * See bindTouchStick for the rest.
      */
     readonly getStickKnob: {
         <T extends number[] | Float32Array | Float64Array>(action_x: string | null, into: T): T;
-        (action_x: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (action_x: string | null, into?: Vec2 | null): Vec2;
     };
     /**
      * Removes every binding of `action` and retains the action, so a remap screen can bind it
@@ -10288,31 +10239,31 @@ export declare const Action: {
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
-     * See Action.getAxis for the rest.
+     * See getAxis for the rest.
      */
     readonly getValue: (action: string | null) => number;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
-     * See Action.getAxis for the rest.
+     * See getAxis for the rest.
      */
     readonly getState: (action: string | null) => InputState;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
-     * See Action.getAxis for the rest.
+     * See getAxis for the rest.
      */
     readonly isDown: (action: string | null) => boolean;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
-     * See Action.getAxis for the rest.
+     * See getAxis for the rest.
      */
     readonly isPressed: (action: string | null) => boolean;
     /**
      * Returns the action as it is now: its axis (-1 to 1), its value (0 to 1), and its state.
      *
-     * See Action.getAxis for the rest.
+     * See getAxis for the rest.
      */
     readonly isReleased: (action: string | null) => boolean;
     /**
@@ -10326,19 +10277,19 @@ export declare const Action: {
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
-     * See Action.getCount for the rest.
+     * See getCount for the rest.
      */
     readonly getName: (index: number) => string;
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
-     * See Action.getCount for the rest.
+     * See getCount for the rest.
      */
     readonly getBindingCount: (action: string | null) => number;
     /**
      * Lists the actions, in the order they were created, and each one's bindings as text.
      *
-     * See Action.getCount for the rest.
+     * See getCount for the rest.
      */
     readonly getBindingText: (action: string | null, index: number) => string;
 };
@@ -10354,10 +10305,10 @@ export declare const App: {
      *
      *   init      once, when the window is open and core and gfx have started
      *   tick      0 or more times before each frame, at the fixed tick rate
-     *             (wgf_loop_set_tick_rate). For simulation, with a step of
-     *             wgf_loop_get_tick_delta_time seconds. Never draw here
+     *             (Loop.setTickRate). For simulation, with a step of
+     *             Loop.getTickDeltaTime seconds. Never draw here
      *   frame     once per displayed frame. For drawing, and whatever runs at the frame
-     *             rate (wgf_loop_get_frame_delta_time)
+     *             rate (Loop.getFrameDeltaTime)
      *   shutdown  once, as the application quits, before gfx and core stop
      *
      * Any of them may be NULL.
@@ -10380,16 +10331,16 @@ export declare const App: {
      * This is the one public call that accepts callbacks, since the window system owns the
      * loop.
      */
-    readonly run: typeof raw.wgf_app_run;
+    readonly run: (init: (() => void) | null, tick: (() => void) | null, frame: (() => void) | null, shutdown: (() => void) | null) => boolean;
     /**
      * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
-     * wgf_app_run, as a build that is tested or checked does.
+     * App.run, as a build that is tested or checked does.
      *
      * - Natively the autopilot is the file named by LIBWGF_AUTOPILOT. On Android it is named by the
      *   intent's "autopilot" extra, and a relative path is read from the APK.
      * - On the web it is the one the page passes to the module.
      * - The file is text, `wgf-autopilot 1`: inputs at frames, and expectations on probes
-     *   (wgf_probe.h).
+     *   (Probe).
      * - Natively a run whose autopilot fails ends the process with exit status 1 once the run has
      *   ended: an expectation not met, an autopilot that can't be read, or an application that quits
      *   before its end. A script or CI reads the result from the status. On the web the result is
@@ -10404,9 +10355,9 @@ export declare const App: {
     readonly enableAutopilot: () => boolean;
     /**
      * Lets an autopilot fly this run, or returns whether that is enabled. Call it before
-     * wgf_app_run, as a build that is tested or checked does.
+     * App.run, as a build that is tested or checked does.
      *
-     * See App.enableAutopilot for the rest.
+     * See enableAutopilot for the rest.
      */
     readonly isAutopilotEnabled: () => boolean;
     /**
@@ -10418,26 +10369,26 @@ export declare const App: {
      * application that doesn't make it doesn't carry any of the part's code, where the linker drops
      * what isn't called (the web).
      *
-     * - arcade2d: the 2D arcade body (wgf_arcade2d.h), and a scene file's `arcade2d` lines.
-     * - arcade3d: the 3D arcade body (wgf_arcade3d.h), a scene file's `arcade3d` lines, and its
-     *   collider's `box`. wgf_collider_set_box itself doesn't require it.
-     * - bitmap_fonts: a font from a .fnt or an image of glyphs (wgf_font_create). Without it such a
+     * - arcade2d: the 2D arcade body (Arcade2d), and a scene file's `arcade2d` lines.
+     * - arcade3d: the 3D arcade body (Arcade3d), a scene file's `arcade3d` lines, and its
+     *   collider's `box`. Collider.setBox itself doesn't require it.
+     * - bitmap_fonts: a font from a .fnt or an image of glyphs (Font.create). Without it such a
      *   font FAILED.
-     * - characters: a body of type WGF_BODY3D_TYPE_CHARACTER (wgf_body3d.h), about 42 KB.
-     * - emitters: particles (wgf_emitter2d.h, wgf_emitter3d.h), and a scene file's emitter lines.
-     * - environments: wgf_environment_create, and a scene file's `environment=` and `background=`.
-     * - gltf: a mesh from a glTF file (wgf_mesh_create), and a scene file's `model path=`.
-     * - physics2d: bodies and joints in 2D (wgf_physics2d.h, wgf_body2d.h, wgf_joint2d.h), and a
+     * - characters: a body of type Body3dType.CHARACTER (Body3d), about 42 KB.
+     * - emitters: particles (Emitter2d, Emitter3d), and a scene file's emitter lines.
+     * - environments: Environment.create, and a scene file's `environment=` and `background=`.
+     * - gltf: a mesh from a glTF file (Mesh.create), and a scene file's `model path=`.
+     * - physics2d: bodies and joints in 2D (Physics2d, Body2d, Joint2d), and a
      *   scene file's `body2d` and `joint2d` lines. Physics starts at the first call that requires it
      *   once enabled.
-     * - physics3d: bodies in 3D (wgf_physics3d.h, wgf_body3d.h), and a scene file's `body3d` lines.
+     * - physics3d: bodies in 3D (Physics3d, Body3d), and a scene file's `body3d` lines.
      *   It starts as physics2d does. Characters and vehicles are enabled apart from it, and require it.
-     * - shadows: a light that casts (wgf_light_set_shadow_casting), and a scene file's light's
+     * - shadows: a light that casts (Light.setShadowCasting), and a scene file's light's
      *   `shadows=true`. A light's other shadow settings are stored either way.
-     * - vehicles: the vehicle component (wgf_vehicle.h), about 46 KB, and a scene file's `vehicle`
+     * - vehicles: the vehicle component (Vehicle), about 46 KB, and a scene file's `vehicle`
      *   lines.
      *
-     * Call it before the part is asked for: before wgf_app_run, or first in init. An enable doesn't
+     * Call it before the part is asked for: before App.run, or first in init. An enable doesn't
      * start anything by itself, and one part's enable doesn't enable another. Each lasts until the
      * application exits.
      *
@@ -10447,127 +10398,127 @@ export declare const App: {
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isArcade2dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableArcade3d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isArcade3dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableBitmapFonts: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isBitmapFontsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableCharacters: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isCharactersEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableEmitters: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isEmittersEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableEnvironments: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isEnvironmentsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableGltf: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isGltfEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enablePhysics2d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isPhysics2dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enablePhysics3d: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isPhysics3dEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableShadows: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isShadowsEnabled: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly enableVehicles: () => boolean;
     /**
      * Enables one of libwgf's optional parts, or returns whether it is enabled.
      *
-     * See App.enableArcade2d for the rest.
+     * See enableArcade2d for the rest.
      */
     readonly isVehiclesEnabled: () => boolean;
     /**
@@ -10582,7 +10533,7 @@ export declare const App: {
      */
     readonly canQuit: () => boolean;
     /**
-     * Returns whether the application is running: from wgf_app_run starting it until shutdown
+     * Returns whether the application is running: from App.run starting it until shutdown
      * finishes.
      */
     readonly isRunning: () => boolean;
@@ -10595,10 +10546,10 @@ export declare const App: {
      * - If a name is given more than once, the last one wins.
      *
      * The calls:
-     * - has_option returns whether the option was given.
-     * - get_option returns its value, valid for the application's life. It returns "" for an
+     * - hasOption returns whether the option was given.
+     * - getOption returns its value, valid for the application's life. It returns "" for an
      *   option given without a value, or not given.
-     * - get_option_int and get_option_float return the value as a number. They return
+     * - getOptionInt and getOptionFloat return the value as a number. They return
      *   `otherwise` if the option wasn't given or isn't a number.
      *
      * For a NULL `name` they return false, "", or `otherwise`.
@@ -10607,19 +10558,19 @@ export declare const App: {
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
-     * See App.hasOption for the rest.
+     * See hasOption for the rest.
      */
     readonly getOption: (name: string | null) => string;
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
-     * See App.hasOption for the rest.
+     * See hasOption for the rest.
      */
     readonly getOptionInt: (name: string | null, otherwise: number) => number;
     /**
      * Reads the application's options by name, the same way on both platforms.
      *
-     * See App.hasOption for the rest.
+     * See hasOption for the rest.
      */
     readonly getOptionFloat: (name: string | null, otherwise: number) => number;
 };
@@ -10629,7 +10580,7 @@ export declare const App: {
  * Assets: where a resource's file comes from.
  *
  * A path is an asset. Creating a resource from a path goes through here, as does every
- * call below. That includes wgf_texture_create, wgf_font_create, wgf_sound_create, and a
+ * call below. That includes Texture.create, Font.create, Sound.create, and a
  * scene file's files. Those calls are what link this layer, so an application that only creates
  * generated content doesn't link any of it.
  *
@@ -10637,7 +10588,7 @@ export declare const App: {
  *
  *   natively  the host is the application's own directory (where its executable is,
  *             wherever it was started from; on Android its APK), which is the file
- *             storage's root (wgf_fs.h). Files are read where they are, as without this
+ *             storage's root (Fs). Files are read where they are, as without this
  *             layer
  *   web       the host is the page's own directory: its document's base URL, so a
  *             <base href> moves it. A file that isn't bundled into the page and isn't
@@ -10655,7 +10606,7 @@ export declare const App: {
  *   name. Natively that requires fetching turned on. Without it the load fails, logged with
  *   the URL.
  *
- * A resource makes its own file local as it loads (wgf_resource.h). So an application only
+ * A resource makes its own file local as it loads (Resource). So an application only
  * ENSURES a file to have it local without loading it:
  * - to fetch ahead, such as a level's files during a menu
  * - to fetch from an explicit source (a fetch_url)
@@ -10669,7 +10620,7 @@ export declare const App: {
  * reads the format registers how to list them (core's lister, wgf_core_load_priv.h). The
  * task is DONE once all of them are local.
  * - A glTF file's buffers and images are listed, in an application with glTF (one that calls
- *   wgf_mesh_create).
+ *   Mesh.create).
  * - A scene's files aren't listed yet. To ensure a scene file ahead, also ensure the files its
  *   lines name.
  *
@@ -10696,16 +10647,16 @@ export declare const App: {
  * Downloads done by your application, natively: a downloader of your own, in place of
  * libwgf's, such as one that sends a header a server requires.
  *
- * Turn it on with wgf_asset_set_fetch_by_application, beside fetching. Then poll for work
+ * Turn it on with Asset.setFetchByApplication, beside fetching. Then poll for work
  * once a frame, on the main thread:
  *
- *     wgf_asset_task_t request;
- *     while ((request = wgf_asset_fetch_next()) != 0) {
- *         start_download(wgf_asset_task_get_url(request),
- *                        wgf_asset_task_get_dest(request), request);
+ *     AssetTask request;
+ *     while ((request = Asset.fetchNext()) != 0) {
+ *         start_download(AssetTask.getUrl(request),
+ *                        AssetTask.getDest(request), request);
  *     }
  *
- * Then answer each one with wgf_asset_fetch_done, from any thread. Start the download and
+ * Then answer each one with Asset.fetchDone, from any thread. Start the download and
  * return, do the work on a thread of your own, and answer from there. The answer is taken
  * at the next update, on the main thread.
  *
@@ -10718,9 +10669,9 @@ export declare const App: {
  * - The destination is where the download is written until it is whole. libwgf moves it
  *   into place when notified it succeeded, and deletes it when not. So a failed or broken-off
  *   download never leaves half a file to be read, and never costs the copy that was there.
- * - Success with nothing written is a failure, except for a ping (wgf_asset_task_is_ping).
+ * - Success with nothing written is a failure, except for a ping (AssetTask.isPing).
  *   A ping queries only whether the host answered, and doesn't have a destination (see
- *   wgf_asset_ping).
+ *   Asset.ping).
  */
 export declare const Asset: {
     /**
@@ -10759,7 +10710,7 @@ export declare const Asset: {
      *
      * It is a local directory, created as needed. By default it is the application's own directory
      * under the user's cache directory: <user cache>/<company>/<product>, by the application's
-     * identity (see wgf_identity.h: set it for anything you ship).
+     * identity (see Identity: set it for anything you ship).
      * - On Linux, <user cache> is $XDG_CACHE_HOME or ~/.cache.
      * - On macOS it is ~/Library/Caches.
      * - On Windows the directory is %LOCALAPPDATA%'s <company>/<product>/cache.
@@ -10786,7 +10737,7 @@ export declare const Asset: {
     /**
      * Sets or gets whether downloads are on (default: off).
      *
-     * See Asset.setFetching for the rest.
+     * See setFetching for the rest.
      */
     readonly isFetching: () => boolean;
     /**
@@ -10794,7 +10745,7 @@ export declare const Asset: {
      * does).
      *
      * While it is on, libwgf doesn't start a download: each request waits for
-     * wgf_asset_fetch_next. A request libwgf already started is still answered by libwgf. The
+     * Asset.fetchNext. A request libwgf already started is still answered by libwgf. The
      * setter returns false on the web, where the browser downloads.
      */
     readonly setFetchByApplication: (enabled: boolean) => boolean;
@@ -10802,13 +10753,13 @@ export declare const Asset: {
      * Sets or gets whether your application downloads the requests (default: off, so libwgf
      * does).
      *
-     * See Asset.setFetchByApplication for the rest.
+     * See setFetchByApplication for the rest.
      */
     readonly isFetchByApplication: () => boolean;
     /**
-     * Returns the next download for your application to do, oldest first, or 0 if there isn't
-     * one. Each one is returned once. Returns 0 unless your application downloads the requests
-     * (wgf_asset_set_fetch_by_application).
+     * Returns the next download for your application to do, oldest first, or null if there isn't
+     * one. Each one is returned once. Returns null unless your application downloads the requests
+     * (Asset.setFetchByApplication).
      */
     readonly fetchNext: () => AssetTask | null;
     /**
@@ -10837,7 +10788,7 @@ export declare const Asset: {
      * Sets or gets the fetch timeout, natively: the seconds a download may take, once it has
      * started, before it fails (default: 0, which doesn't limit it).
      *
-     * See Asset.setFetchTimeout for the rest.
+     * See setFetchTimeout for the rest.
      */
     readonly getFetchTimeout: () => number;
     /**
@@ -10852,18 +10803,18 @@ export declare const Asset: {
      * more.
      *
      * Returns false if there wasn't a cached file, or for a path that isn't under the host (as
-     * wgf_asset_ensure reads a path).
+     * Asset.ensure reads a path).
      */
     readonly evict: (path: string | null) => boolean;
     /**
-     * Enables loading assets again in place (wgf_asset_reload), or reports whether it is enabled.
+     * Enables loading assets again in place (Asset.reload), or reports whether it is enabled.
      *
      * - The wgf tool's own builds enable it (`wgf serve`, `build`, and `run`); a game's export
      *   doesn't. On the web the host decides: it is enabled when the host exports this call.
      * - Call it before the assets are created. What a reload preserves is recorded from then on: the
      *   changes an application makes to a document's elements, the name of a model's clip playing.
      * - Natively, with a local host, the files loaded are watched: a file saved, or one a loaded
-     *   file names, loads again by itself (wgf_asset_reload) once its save has settled, within
+     *   file names, loads again by itself (Asset.reload) once its save has settled, within
      *   half a second. On the web `wgf serve` notifies the page instead.
      * - Without it, libwgf doesn't store anything for a reload, and an application doesn't incur its
      *   cost.
@@ -10872,27 +10823,27 @@ export declare const Asset: {
      */
     readonly enableReload: () => boolean;
     /**
-     * Enables loading assets again in place (wgf_asset_reload), or reports whether it is enabled.
+     * Enables loading assets again in place (Asset.reload), or reports whether it is enabled.
      *
-     * See Asset.enableReload for the rest.
+     * See enableReload for the rest.
      */
     readonly isReloadEnabled: () => boolean;
     /**
      * Loads again, in place, every resource created from `path`, and every file that names it,
      * such as a glTF whose buffer or image it is. `wgf serve` does this with an asset saved
-     * while the game runs. It requires wgf_asset_enable_reload.
+     * while the game runs. It requires Asset.enableReload.
      *
      * - Each file is fetched anew, never from the cache or this run's store.
      * - Each resource retains its handle, and stays READY all the while. Whatever uses it draws
      *   the old data until the new file is in, then the new data, from that frame on.
-     * - A glTF's tree is preserved too (wgf_model.h). Each node's actor stays, moved and assigned its
+     * - A glTF's tree is preserved too (Model). Each node's actor stays, moved and assigned its
      *   new mesh. A node the file no longer has is removed with its actor, and a new node receives
      *   a new actor.
      * - A file that doesn't load retains what was loaded, with one error logged.
      * - A FAILED resource that now loads becomes READY.
      * - These load again: a texture (compressed ones too), an image, a cubemap, a glTF mesh
      *   with its images, a sprite sheet, a Tiled map, an environment, a shader, a sound, a
-     *   font, a text buffer, a UI document, and a scene file (with wgf_scene_file_enable_reload). Each
+     *   font, a text buffer, a UI document, and a scene file (with SceneFile.enableReload). Each
      *   kind's header describes what is preserved across it.
      * - A resource still loading is left as it is.
      *
@@ -10901,7 +10852,7 @@ export declare const Asset: {
      */
     readonly reload: (path: string | null) => number;
     /**
-     * Returns true if wgf_asset_reload(path) would bring the saved file into everything created
+     * Returns true if Asset.reload(path) would bring the saved file into everything created
      * from it: at least one resource was created from `path` or from a file that names it, and
      * each is of a kind that loads again. A tool that watches files queries this first, and starts
      * the application again for a file it can't load again in place.
@@ -10984,7 +10935,7 @@ export declare const Asset: {
      *              refused (0)
      *   flags      WGF_ASSET_ENSURE_* flags
      *
-     * The task is retained until wgf_asset_task_destroy. Returns 0 if a path is refused as above,
+     * The task is retained until AssetTask.destroy. Returns null if a path is refused as above,
      * or if there isn't room for another task.
      */
     readonly ensure: (path: string | null, fetch_url: string | null, flags: number) => AssetTask | null;
@@ -10998,7 +10949,7 @@ export declare const Asset: {
      */
     readonly createGroup: () => AssetTask | null;
     /**
-     * Adds a file task (from wgf_asset_ensure) to a group, whether or not it has finished.
+     * Adds a file task (from Asset.ensure) to a group, whether or not it has finished.
      * Returns false for a handle that isn't a file task, for a task already in a group, or for
      * a group that has finished.
      */
@@ -11008,9 +10959,9 @@ export declare const Asset: {
      * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
      * `target` instead:
      *
-     *   wgf_asset_add_redirect("textures/", "mods/hd/textures/");
+     *   Asset.addRedirect("textures/", "mods/hd/textures/");
      *       textures/rock.png loads mods/hd/textures/rock.png if it exists, else its own
-     *   wgf_asset_add_redirect("models/", "https://cdn.example.com/game/models/");
+     *   Asset.addRedirect("models/", "https://cdn.example.com/game/models/");
      *       a target with "://" is where the file downloads from (by the browser, or
      *       natively with fetching on). It is still cached and loaded as models/...
      *
@@ -11024,12 +10975,12 @@ export declare const Asset: {
      *
      * Redirects apply to every file a create loads, or an ensure makes local unless it received a
      * fetch_url. They also apply to the files those name, such as a model's buffers and images,
-     * beside wherever the model came from. wgf_resource_get_path and wgf_asset_task_get_path
+     * beside wherever the model came from. Resource.getPath and AssetTask.getPath
      * report which file was found.
      *
-     * There can be up to 32 rules. add_redirect returns false when they are full, for an empty
+     * There can be up to 32 rules. addRedirect returns false when they are full, for an empty
      * prefix or target, or for a prefix or path target not under the host (as
-     * wgf_asset_ensure reads a path). A trailing "/" is preserved.
+     * Asset.ensure reads a path). A trailing "/" is preserved.
      */
     readonly addRedirect: (prefix: string | null, target: string | null) => boolean;
     /**
@@ -11037,7 +10988,7 @@ export declare const Asset: {
      * mods, translations, or a CDN. Files whose path starts with `prefix` are looked for under
      * `target` instead:
      *
-     * See Asset.addRedirect for the rest.
+     * See addRedirect for the rest.
      */
     readonly clearRedirects: () => void;
     /**
@@ -11050,18 +11001,18 @@ export declare const Asset: {
      *   doesn't require CORS headers.
      * - Natively, a local host is DONE if its directory exists. A URL host is queried with
      *   a HEAD request, or through your application's downloader as a ping request
-     *   (wgf_asset_task_is_ping). Without fetching, the task is FAILED.
+     *   (AssetTask.isPing). Without fetching, the task is FAILED.
      *
-     * Returns 0 if there isn't room for another task.
+     * Returns null if there isn't room for another task.
      */
     readonly ping: (host_: string | null, timeout_ms: number) => AssetTask | null;
 };
 
 // type Audio
 /**
- * Audio as a whole: what every voice (wgf_voice.h) is played through.
+ * Audio as a whole: what every voice (Voice) is played through.
  *
- * These calls don't start audio. The first sound does (wgf_sound.h).
+ * These calls don't start audio. The first sound does (Sound).
  */
 export declare const Audio: {
     /**
@@ -11077,7 +11028,7 @@ export declare const Audio: {
     /**
      * Sets or gets the volume of every voice, multiplied into each voice's own.
      *
-     * See Audio.setVolume for the rest.
+     * See setVolume for the rest.
      */
     readonly getVolume: () => number;
     /**
@@ -11090,7 +11041,7 @@ export declare const Audio: {
     /**
      * Sets or gets whether every voice is held where it is, its state unchanged, until unpaused.
      *
-     * See Audio.setPaused for the rest.
+     * See setPaused for the rest.
      */
     readonly isPaused: () => boolean;
     /**
@@ -11103,45 +11054,45 @@ export declare const Audio: {
      */
     readonly isBlocked: () => boolean;
     /**
-     * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
+     * Sets or gets the listener's position and facing. A spatial voice (Voice.setSpatial) is
      * heard from the listener.
      *
      * - The facing has y up, and is normalized when set.
      * - By default the listener is at the origin, facing -z.
-     * - A spatial voice is quieter with distance (wgf_voice_set_range), and panned by which side
+     * - A spatial voice is quieter with distance (Voice.setRange), and panned by which side
      *   of the listener it is on.
-     * - The ecs sets both from an actor (wgf_world_set_listener).
+     * - The ecs sets both from an actor (World.setListener).
      *
      * Returns false for a non-finite value, and for a facing of no length or straight up or
      * down.
      */
     readonly setListenerPosition: (x: number, y: number, z: number) => boolean;
     /**
-     * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
+     * Sets or gets the listener's position and facing. A spatial voice (Voice.setSpatial) is
      * heard from the listener.
      *
-     * See Audio.setListenerPosition for the rest.
+     * See setListenerPosition for the rest.
      */
     readonly getListenerPosition: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+        (into?: Vec3 | null): Vec3;
     };
     /**
-     * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
+     * Sets or gets the listener's position and facing. A spatial voice (Voice.setSpatial) is
      * heard from the listener.
      *
-     * See Audio.setListenerPosition for the rest.
+     * See setListenerPosition for the rest.
      */
     readonly setListenerFacing: (x: number, y: number, z: number) => boolean;
     /**
-     * Sets or gets the listener's position and facing. A spatial voice (wgf_voice_set_spatial) is
+     * Sets or gets the listener's position and facing. A spatial voice (Voice.setSpatial) is
      * heard from the listener.
      *
-     * See Audio.setListenerPosition for the rest.
+     * See setListenerPosition for the rest.
      */
     readonly getListenerFacing: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+        (into?: Vec3 | null): Vec3;
     };
 };
 
@@ -11178,11 +11129,15 @@ export declare const Collide2d: {
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
      *
+     * See rectRect for the rest.
+     *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     readonly circleCircle: (ax: number, ay: number, ar: number, bx: number, by: number, br: number, hit: number[] | Float32Array | Float64Array | null) => boolean;
     /**
      * Overlap tests. Each returns true if its two shapes overlap, and fills `hit`.
+     *
+     * See rectRect for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11221,19 +11176,19 @@ export declare const Collide2d: {
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
-     * See Collide2d.pointInRect for the rest.
+     * See pointInRect for the rest.
      */
     readonly pointInCircle: (px: number, py: number, cx: number, cy: number, r: number) => boolean;
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
-     * See Collide2d.pointInRect for the rest.
+     * See pointInRect for the rest.
      */
     readonly pointInTriangle: (px: number, py: number, x0: number, y0: number, x1: number, y1: number, x2: number, y2: number) => boolean;
     /**
      * Point tests. Each returns whether the point px, py is inside the shape.
      *
-     * See Collide2d.pointInRect for the rest.
+     * See pointInRect for the rest.
      */
     readonly pointInPolygon: (px: number, py: number, points: readonly number[] | Float32Array | Float64Array | null) => boolean;
     /**
@@ -11257,7 +11212,7 @@ export declare const Collide2d: {
     /**
      * Casts a ray from ox, oy along dx, dy against a rectangle or a circle.
      *
-     * See Collide2d.rayRect for the rest.
+     * See rayRect for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11274,7 +11229,7 @@ export declare const Collide2d: {
     /**
      * Sweeps a rectangle, or a circle, by dx, dy, and tests whether it meets another on the way.
      *
-     * See Collide2d.sweepRectRect for the rest.
+     * See sweepRectRect for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11292,8 +11247,8 @@ export declare const Collide2d: {
      *   means the box is standing on a solid.
      *
      * The solids are one of these:
-     * - move_rects: solid rectangles in `rects`, four floats each, `count` floats in all.
-     * - move_cells: a grid of `count` cells in `cells`, row by row from the top, `columns` to a
+     * - moveRects: solid rectangles in `rects`, four floats each, `count` floats in all.
+     * - moveCells: a grid of `count` cells in `cells`, row by row from the top, `columns` to a
      *   row. A nonzero cell is solid. Each cell is `size` square, and cell 0's top-left is at
      *   0, 0. Outside the grid is open.
      *
@@ -11305,7 +11260,7 @@ export declare const Collide2d: {
     /**
      * Moves a box by dx, dy and slides it along the solids it meets.
      *
-     * See Collide2d.moveRects for the rest.
+     * See moveRects for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11318,13 +11273,13 @@ export declare const Collide2d: {
  *
  * It tests boxes and spheres against each other, casts rays against them and against
  * triangles, sweeps them, and moves a box against solid boxes or a grid of cells, sliding.
- * To cast against a physics world instead, see wgf_physics3d.h.
+ * To cast against a physics world instead, see Physics3d.
  *
  * - A box is axis-aligned: its least corner, then its greatest (x0, y0, z0, x1, y1, z1).
  * - A ray is its origin, then its direction. The direction needn't be a unit vector.
  *
  * What a test found goes into `hit`, an array you pass. As many of these values as fit in
- * `hit_count` are written. Pass NULL and 0 for none. The layout is wgf_collide2d.h's, with z:
+ * `hit_count` are written. Pass NULL and 0 for none. The layout is Collide2d's, with z:
  *
  *   0, 1, 2  the normal: the way out of the second shape, a unit vector. For a ray, the
  *            surface's normal at the point it met, facing the ray (0, 0, 0 when it started inside)
@@ -11354,7 +11309,7 @@ export declare const Collide3d: {
     /**
      * Overlap tests: two boxes, two spheres, or a sphere and a box.
      *
-     * See Collide3d.boxBox for the rest.
+     * See boxBox for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11362,7 +11317,7 @@ export declare const Collide3d: {
     /**
      * Overlap tests: two boxes, two spheres, or a sphere and a box.
      *
-     * See Collide3d.boxBox for the rest.
+     * See boxBox for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11383,7 +11338,7 @@ export declare const Collide3d: {
     /**
      * Casts a ray against a sphere, a box, or a triangle, and finds where it first meets it.
      *
-     * See Collide3d.raySphere for the rest.
+     * See raySphere for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11391,7 +11346,7 @@ export declare const Collide3d: {
     /**
      * Casts a ray against a sphere, a box, or a triangle, and finds where it first meets it.
      *
-     * See Collide3d.raySphere for the rest.
+     * See raySphere for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11409,7 +11364,7 @@ export declare const Collide3d: {
     /**
      * Sweeps a box, or a sphere, by dx, dy, dz, and tests whether it meets another on the way.
      *
-     * See Collide3d.sweepBoxBox for the rest.
+     * See sweepBoxBox for the rest.
      *
      * Here `hit` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11429,9 +11384,9 @@ export declare const Collide3d: {
      *   its head.
      *
      * The solids are one of these:
-     * - move_boxes: solid boxes in `boxes`, six floats each (least corner, then greatest),
+     * - moveBoxes: solid boxes in `boxes`, six floats each (least corner, then greatest),
      *   `count` floats in all.
-     * - move_cells: a grid of `count` cells in `cells`. A nonzero cell is solid. Each cell is a
+     * - moveCells: a grid of `count` cells in `cells`. A nonzero cell is solid. Each cell is a
      *   cube `size` on a side, and cell 0's least corner is at 0, 0, 0. `columns` go along x and
      *   `rows` along z, and the grid's levels go up along y: the cell at a column, row, and level
      *   is cells[(level * rows + row) * columns + column]. Outside the grid is open.
@@ -11444,7 +11399,7 @@ export declare const Collide3d: {
     /**
      * Moves a box by dx, dy, dz and slides it along the solids it meets.
      *
-     * See Collide3d.moveBoxes for the rest.
+     * See moveBoxes for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -11456,46 +11411,46 @@ export declare const Color: {
     /**
      * Returns the stock color `stock` names, or 0 (transparent) for a value that doesn't name one.
      */
-    readonly get: (stock: ColorStock) => raw.wgf_color_t;
+    readonly get: (stock: ColorStock) => Color;
     /**
      * Makes a color from components, clamped.
      *
      * - make accepts components from 0 to 255.
-     * - make_float accepts components from 0 to 1, and rounds to the nearest 8-bit step.
+     * - makeFloat accepts components from 0 to 1, and rounds to the nearest 8-bit step.
      * - Out-of-range components saturate. They never spill into the next channel.
      */
-    readonly make: (r: number, g: number, b: number, a: number) => raw.wgf_color_t;
+    readonly make: (r: number, g: number, b: number, a: number) => Color;
     /**
      * Makes a color from components, clamped.
      *
-     * See Color.make for the rest.
+     * See make for the rest.
      */
-    readonly makeFloat: (r: number, g: number, b: number, a: number) => raw.wgf_color_t;
+    readonly makeFloat: (r: number, g: number, b: number, a: number) => Color;
     /**
      * Returns `color` with its alpha replaced by `a`, clamped to 0..255.
      */
-    readonly withAlpha: (color: raw.wgf_color_t, a: number) => raw.wgf_color_t;
+    readonly withAlpha: (color: Color, a: number) => Color;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getRed: (color: raw.wgf_color_t) => number;
+    readonly getRed: (color: Color) => number;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getGreen: (color: raw.wgf_color_t) => number;
+    readonly getGreen: (color: Color) => number;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getBlue: (color: raw.wgf_color_t) => number;
+    readonly getBlue: (color: Color) => number;
     /**
      * Returns a color's components, each 0..255.
      */
-    readonly getAlpha: (color: raw.wgf_color_t) => number;
+    readonly getAlpha: (color: Color) => number;
     /**
      * Blends straight from `from` (t = 0) to `to` (t = 1), component by component.
      * `t` is clamped to 0..1.
      */
-    readonly lerp: (from: raw.wgf_color_t, to: raw.wgf_color_t, t: number) => raw.wgf_color_t;
+    readonly lerp: (from: Color, to: Color, t: number) => Color;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
@@ -11505,25 +11460,25 @@ export declare const Color: {
      *
      * Use it to walk a palette round the color wheel, or for a hit flash.
      */
-    readonly makeHsv: (hue: number, saturation: number, value_: number, a: number) => raw.wgf_color_t;
+    readonly makeHsv: (hue: number, saturation: number, value_: number, a: number) => Color;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
-     * See Color.makeHsv for the rest.
+     * See makeHsv for the rest.
      */
-    readonly getHue: (color: raw.wgf_color_t) => number;
+    readonly getHue: (color: Color) => number;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
-     * See Color.makeHsv for the rest.
+     * See makeHsv for the rest.
      */
-    readonly getSaturation: (color: raw.wgf_color_t) => number;
+    readonly getSaturation: (color: Color) => number;
     /**
      * Makes a color from hue, saturation, and value, or gets a color's hue, saturation, and value.
      *
-     * See Color.makeHsv for the rest.
+     * See makeHsv for the rest.
      */
-    readonly getValue: (color: raw.wgf_color_t) => number;
+    readonly getValue: (color: Color) => number;
     /**
      * Brightens or multiplies a color.
      *
@@ -11531,65 +11486,65 @@ export declare const Color: {
      *   by a negative `amount`. Its alpha is preserved.
      * - multiply multiplies two colors channel by channel, as a tint is applied.
      */
-    readonly brighten: (color: raw.wgf_color_t, amount: number) => raw.wgf_color_t;
+    readonly brighten: (color: Color, amount: number) => Color;
     /**
      * Brightens or multiplies a color.
      *
-     * See Color.brighten for the rest.
+     * See brighten for the rest.
      */
-    readonly multiply: (color: raw.wgf_color_t, by: raw.wgf_color_t) => raw.wgf_color_t;
-    /** WGF_COLOR_BEIGE: wgf_color_get(WGF_COLOR_STOCK_BEIGE), called each time it is read. */
-    readonly BEIGE: raw.wgf_color_t;
-    /** WGF_COLOR_BLACK: wgf_color_get(WGF_COLOR_STOCK_BLACK), called each time it is read. */
-    readonly BLACK: raw.wgf_color_t;
-    /** WGF_COLOR_BLANK: wgf_color_get(WGF_COLOR_STOCK_BLANK), called each time it is read. */
-    readonly BLANK: raw.wgf_color_t;
-    /** WGF_COLOR_BLUE: wgf_color_get(WGF_COLOR_STOCK_BLUE), called each time it is read. */
-    readonly BLUE: raw.wgf_color_t;
-    /** WGF_COLOR_BROWN: wgf_color_get(WGF_COLOR_STOCK_BROWN), called each time it is read. */
-    readonly BROWN: raw.wgf_color_t;
-    /** WGF_COLOR_DARKBLUE: wgf_color_get(WGF_COLOR_STOCK_DARKBLUE), called each time it is read. */
-    readonly DARKBLUE: raw.wgf_color_t;
-    /** WGF_COLOR_DARKBROWN: wgf_color_get(WGF_COLOR_STOCK_DARKBROWN), called each time it is read. */
-    readonly DARKBROWN: raw.wgf_color_t;
-    /** WGF_COLOR_DARKGRAY: wgf_color_get(WGF_COLOR_STOCK_DARKGRAY), called each time it is read. */
-    readonly DARKGRAY: raw.wgf_color_t;
-    /** WGF_COLOR_DARKGREEN: wgf_color_get(WGF_COLOR_STOCK_DARKGREEN), called each time it is read. */
-    readonly DARKGREEN: raw.wgf_color_t;
-    /** WGF_COLOR_DARKPURPLE: wgf_color_get(WGF_COLOR_STOCK_DARKPURPLE), called each time it is read. */
-    readonly DARKPURPLE: raw.wgf_color_t;
-    /** WGF_COLOR_GOLD: wgf_color_get(WGF_COLOR_STOCK_GOLD), called each time it is read. */
-    readonly GOLD: raw.wgf_color_t;
-    /** WGF_COLOR_GRAY: wgf_color_get(WGF_COLOR_STOCK_GRAY), called each time it is read. */
-    readonly GRAY: raw.wgf_color_t;
-    /** WGF_COLOR_GREEN: wgf_color_get(WGF_COLOR_STOCK_GREEN), called each time it is read. */
-    readonly GREEN: raw.wgf_color_t;
-    /** WGF_COLOR_LIGHTGRAY: wgf_color_get(WGF_COLOR_STOCK_LIGHTGRAY), called each time it is read. */
-    readonly LIGHTGRAY: raw.wgf_color_t;
-    /** WGF_COLOR_LIME: wgf_color_get(WGF_COLOR_STOCK_LIME), called each time it is read. */
-    readonly LIME: raw.wgf_color_t;
-    /** WGF_COLOR_MAGENTA: wgf_color_get(WGF_COLOR_STOCK_MAGENTA), called each time it is read. */
-    readonly MAGENTA: raw.wgf_color_t;
-    /** WGF_COLOR_MAROON: wgf_color_get(WGF_COLOR_STOCK_MAROON), called each time it is read. */
-    readonly MAROON: raw.wgf_color_t;
-    /** WGF_COLOR_ORANGE: wgf_color_get(WGF_COLOR_STOCK_ORANGE), called each time it is read. */
-    readonly ORANGE: raw.wgf_color_t;
-    /** WGF_COLOR_PINK: wgf_color_get(WGF_COLOR_STOCK_PINK), called each time it is read. */
-    readonly PINK: raw.wgf_color_t;
-    /** WGF_COLOR_PURPLE: wgf_color_get(WGF_COLOR_STOCK_PURPLE), called each time it is read. */
-    readonly PURPLE: raw.wgf_color_t;
-    /** WGF_COLOR_RAYWHITE: wgf_color_get(WGF_COLOR_STOCK_RAYWHITE), called each time it is read. */
-    readonly RAYWHITE: raw.wgf_color_t;
-    /** WGF_COLOR_RED: wgf_color_get(WGF_COLOR_STOCK_RED), called each time it is read. */
-    readonly RED: raw.wgf_color_t;
-    /** WGF_COLOR_SKYBLUE: wgf_color_get(WGF_COLOR_STOCK_SKYBLUE), called each time it is read. */
-    readonly SKYBLUE: raw.wgf_color_t;
-    /** WGF_COLOR_VIOLET: wgf_color_get(WGF_COLOR_STOCK_VIOLET), called each time it is read. */
-    readonly VIOLET: raw.wgf_color_t;
-    /** WGF_COLOR_WHITE: wgf_color_get(WGF_COLOR_STOCK_WHITE), called each time it is read. */
-    readonly WHITE: raw.wgf_color_t;
-    /** WGF_COLOR_YELLOW: wgf_color_get(WGF_COLOR_STOCK_YELLOW), called each time it is read. */
-    readonly YELLOW: raw.wgf_color_t;
+    readonly multiply: (color: Color, by: Color) => Color;
+    /** Color.get(ColorStock.BEIGE), called each time it is read. */
+    readonly BEIGE: Color;
+    /** Color.get(ColorStock.BLACK), called each time it is read. */
+    readonly BLACK: Color;
+    /** Color.get(ColorStock.BLANK), called each time it is read. */
+    readonly BLANK: Color;
+    /** Color.get(ColorStock.BLUE), called each time it is read. */
+    readonly BLUE: Color;
+    /** Color.get(ColorStock.BROWN), called each time it is read. */
+    readonly BROWN: Color;
+    /** Color.get(ColorStock.DARKBLUE), called each time it is read. */
+    readonly DARKBLUE: Color;
+    /** Color.get(ColorStock.DARKBROWN), called each time it is read. */
+    readonly DARKBROWN: Color;
+    /** Color.get(ColorStock.DARKGRAY), called each time it is read. */
+    readonly DARKGRAY: Color;
+    /** Color.get(ColorStock.DARKGREEN), called each time it is read. */
+    readonly DARKGREEN: Color;
+    /** Color.get(ColorStock.DARKPURPLE), called each time it is read. */
+    readonly DARKPURPLE: Color;
+    /** Color.get(ColorStock.GOLD), called each time it is read. */
+    readonly GOLD: Color;
+    /** Color.get(ColorStock.GRAY), called each time it is read. */
+    readonly GRAY: Color;
+    /** Color.get(ColorStock.GREEN), called each time it is read. */
+    readonly GREEN: Color;
+    /** Color.get(ColorStock.LIGHTGRAY), called each time it is read. */
+    readonly LIGHTGRAY: Color;
+    /** Color.get(ColorStock.LIME), called each time it is read. */
+    readonly LIME: Color;
+    /** Color.get(ColorStock.MAGENTA), called each time it is read. */
+    readonly MAGENTA: Color;
+    /** Color.get(ColorStock.MAROON), called each time it is read. */
+    readonly MAROON: Color;
+    /** Color.get(ColorStock.ORANGE), called each time it is read. */
+    readonly ORANGE: Color;
+    /** Color.get(ColorStock.PINK), called each time it is read. */
+    readonly PINK: Color;
+    /** Color.get(ColorStock.PURPLE), called each time it is read. */
+    readonly PURPLE: Color;
+    /** Color.get(ColorStock.RAYWHITE), called each time it is read. */
+    readonly RAYWHITE: Color;
+    /** Color.get(ColorStock.RED), called each time it is read. */
+    readonly RED: Color;
+    /** Color.get(ColorStock.SKYBLUE), called each time it is read. */
+    readonly SKYBLUE: Color;
+    /** Color.get(ColorStock.VIOLET), called each time it is read. */
+    readonly VIOLET: Color;
+    /** Color.get(ColorStock.WHITE), called each time it is read. */
+    readonly WHITE: Color;
+    /** Color.get(ColorStock.YELLOW), called each time it is read. */
+    readonly YELLOW: Color;
 };
 
 // type Debug
@@ -11603,8 +11558,8 @@ export declare const Debug: {
      * (default: false).
      *
      * The overlay reads "<fps> FPS <cost> ms": the frames a second, and a frame's own cost
-     * (see wgf_loop.h). The runtime draws it every frame, over everything the application drew,
-     * as wgf_debug_set_fps_style specifies. An application that never shows it doesn't link its
+     * (see Loop). The runtime draws it every frame, over everything the application drew,
+     * as Debug.setFpsStyle specifies. An application that never shows it doesn't link its
      * drawing.
      */
     readonly setFpsVisible: (visible: boolean) => void;
@@ -11612,7 +11567,7 @@ export declare const Debug: {
      * Sets or gets whether the frame-rate overlay is shown, for an application under development
      * (default: false).
      *
-     * See Debug.setFpsVisible for the rest.
+     * See setFpsVisible for the rest.
      */
     readonly isFpsVisible: () => boolean;
     /**
@@ -11627,38 +11582,38 @@ export declare const Debug: {
      *
      * The getters return each value as it is now.
      */
-    readonly setFpsStyle: (font: Font | null, x: number, y: number, size: number, color: raw.wgf_color_t) => boolean;
+    readonly setFpsStyle: (font: Font | null, x: number, y: number, size: number, color: Color) => boolean;
     /**
      * Sets how the frame-rate overlay is drawn, shown or not.
      *
-     * See Debug.setFpsStyle for the rest.
+     * See setFpsStyle for the rest.
      */
     readonly getFpsFont: () => Font | null;
     /**
      * Sets how the frame-rate overlay is drawn, shown or not.
      *
-     * See Debug.setFpsStyle for the rest.
+     * See setFpsStyle for the rest.
      */
     readonly getFpsPosition: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Sets how the frame-rate overlay is drawn, shown or not.
      *
-     * See Debug.setFpsStyle for the rest.
+     * See setFpsStyle for the rest.
      */
     readonly getFpsSize: () => number;
     /**
      * Sets how the frame-rate overlay is drawn, shown or not.
      *
-     * See Debug.setFpsStyle for the rest.
+     * See setFpsStyle for the rest.
      */
-    readonly getFpsColor: () => raw.wgf_color_t;
+    readonly getFpsColor: () => Color;
     /**
      * Returns a stat of the frames in the last half second.
      *
-     * Frames are counted from the first call of this or wgf_debug_start_frame_recording. So
+     * Frames are counted from the first call of this or Debug.startFrameRecording. So
      * the first call returns 0, and later ones cover the frames since then, up to the last half
      * second. An application that never queries doesn't count any frames.
      *
@@ -11671,7 +11626,7 @@ export declare const Debug: {
      * - A recording runs from the next frame's end until it is stopped. It retains its latest
      *   65,536 frames.
      * - Starting again drops what the recording contained.
-     * - Once stopped, its stats are retained for reading (wgf_debug_get_recorded_frame_stat) until
+     * - Once stopped, its stats are retained for reading (Debug.getRecordedFrameStat) until
      *   the next start.
      * - Stop returns false, and doesn't retain anything, if a recording wasn't started.
      * - Recording doesn't change the stats of the last half second.
@@ -11680,13 +11635,13 @@ export declare const Debug: {
     /**
      * Starts, stops, or reports a recording of frame stats.
      *
-     * See Debug.startFrameRecording for the rest.
+     * See startFrameRecording for the rest.
      */
     readonly stopFrameRecording: () => boolean;
     /**
      * Starts, stops, or reports a recording of frame stats.
      *
-     * See Debug.startFrameRecording for the rest.
+     * See startFrameRecording for the rest.
      */
     readonly isFrameRecording: () => boolean;
     /**
@@ -11709,7 +11664,7 @@ export declare const Debug: {
  * anything.
  *
  * - Calls draw in the order made, along with everything else drawn that frame.
- * - Coordinates are logical pixels from the frame's top-left, with y down (wgf_render.h).
+ * - Coordinates are logical pixels from the frame's top-left, with y down (Render).
  * - A draw outside a frame doesn't draw anything.
  *
  * Outlines and lines have a thickness in logical pixels, centered on the line. A thickness
@@ -11722,21 +11677,21 @@ export declare const Draw: {
      * anything.
      *
      * - Calls draw in the order made, along with everything else drawn that frame.
-     * - Coordinates are logical pixels from the frame's top-left, with y down (wgf_render.h).
+     * - Coordinates are logical pixels from the frame's top-left, with y down (Render).
      * - A draw outside a frame doesn't draw anything.
      *
      * Outlines and lines have a thickness in logical pixels, centered on the line. A thickness
      * of 0 or less draws a hairline one logical pixel wide. A polyline's corners are mitred.
      * Where a sharp corner's miter would reach past four thicknesses, the corner is bevelled.
      */
-    readonly rectangle: (x: number, y: number, width: number, height: number, color: raw.wgf_color_t) => void;
+    readonly rectangle: (x: number, y: number, width: number, height: number, color: Color) => void;
     /**
      * Immediate mode 2D drawing: each call draws once, in the frame it is made in, and doesn't retain
      * anything.
      *
-     * See Draw.rectangle for the rest.
+     * See rectangle for the rest.
      */
-    readonly rectangleLines: (x: number, y: number, width: number, height: number, thickness: number, color: raw.wgf_color_t) => void;
+    readonly rectangleLines: (x: number, y: number, width: number, height: number, thickness: number, color: Color) => void;
     /**
      * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
      *
@@ -11746,31 +11701,31 @@ export declare const Draw: {
      * - Each corner is drawn with `segments` straight edges (at most 64).
      * - A `segments` of 0 or less uses enough for the corner's size on screen, as a circle does.
      */
-    readonly rectangleRounded: (x: number, y: number, width: number, height: number, radius: number, segments: number, color: raw.wgf_color_t) => void;
+    readonly rectangleRounded: (x: number, y: number, width: number, height: number, radius: number, segments: number, color: Color) => void;
     /**
      * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
      *
-     * See Draw.rectangleRounded for the rest.
+     * See rectangleRounded for the rest.
      */
-    readonly rectangleRoundedLines: (x: number, y: number, width: number, height: number, radius: number, segments: number, thickness: number, color: raw.wgf_color_t) => void;
+    readonly rectangleRoundedLines: (x: number, y: number, width: number, height: number, radius: number, segments: number, thickness: number, color: Color) => void;
     /**
      * Draws a rectangle with rounded corners, filled or outlined, such as a panel or a button.
      *
-     * See Draw.rectangleRounded for the rest.
+     * See rectangleRounded for the rest.
      */
-    readonly line: (x0: number, y0: number, x1: number, y1: number, thickness: number, color: raw.wgf_color_t) => void;
+    readonly line: (x0: number, y0: number, x1: number, y1: number, thickness: number, color: Color) => void;
     /**
      * Draws a circle, filled or outlined, with enough segments for its size on screen.
      */
-    readonly circle: (center_x: number, center_y: number, radius: number, color: raw.wgf_color_t) => void;
+    readonly circle: (center_x: number, center_y: number, radius: number, color: Color) => void;
     /**
      * Draws a circle, filled or outlined, with enough segments for its size on screen.
      */
-    readonly circleLines: (center_x: number, center_y: number, radius: number, thickness: number, color: raw.wgf_color_t) => void;
+    readonly circleLines: (center_x: number, center_y: number, radius: number, thickness: number, color: Color) => void;
     /**
      * Draws a circle, filled or outlined, with enough segments for its size on screen.
      */
-    readonly triangle: (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, color: raw.wgf_color_t) => void;
+    readonly triangle: (x0: number, y0: number, x1: number, y1: number, x2: number, y2: number, color: Color) => void;
     /**
      * Draws lines through `points`, joining the last point to the first when `closed` is true.
      *
@@ -11779,16 +11734,16 @@ export declare const Draw: {
      * Returns false, without drawing anything, for an odd `count`, fewer than 2 points, or a NULL
      * `points`.
      */
-    readonly polyline: (points: readonly number[] | Float32Array | Float64Array | null, closed: boolean, thickness: number, color: raw.wgf_color_t) => boolean;
+    readonly polyline: (points: readonly number[] | Float32Array | Float64Array | null, closed: boolean, thickness: number, color: Color) => boolean;
     /**
-     * Draws a spline (wgf_spline.h) through or near `points`, as its `kind` defines it.
+     * Draws a spline (Spline) through or near `points`, as its `kind` defines it.
      *
      * The spline is drawn as a polyline of `steps` points for each segment. A `steps` of 0 or
      * less uses 24.
      *
      * Returns false for points that don't make a segment.
      */
-    readonly spline: (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, steps: number, thickness: number, color: raw.wgf_color_t) => boolean;
+    readonly spline: (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, steps: number, thickness: number, color: Color) => boolean;
     /**
      * Draws the polygon through `points`, filled.
      *
@@ -11799,18 +11754,18 @@ export declare const Draw: {
      * Returns false, without drawing anything, for an odd `count`, fewer than 3 points, or a NULL
      * `points`.
      */
-    readonly polygon: (points: readonly number[] | Float32Array | Float64Array | null, color: raw.wgf_color_t) => boolean;
+    readonly polygon: (points: readonly number[] | Float32Array | Float64Array | null, color: Color) => boolean;
     /**
      * Draws UTF-8 `text` with its top-left at (x, y). Newlines break lines.
      *
      * - `font` 0 uses the default font.
      * - `size` is in logical pixels. A `size` of 0 or less uses 16.
      */
-    readonly text: (font: Font | null, text: string | null, x: number, y: number, size: number, color: raw.wgf_color_t) => void;
+    readonly text: (font: Font | null, text: string | null, x: number, y: number, size: number, color: Color) => void;
     /**
      * Sets or gets how immediate mode drawing after this call blends with what is under it.
      *
-     * The modes are wgf_material.h's alpha modes: BLEND (the default), OPAQUE, ADD, MULTIPLY,
+     * The modes are Material's alpha modes: BLEND (the default), OPAQUE, ADD, MULTIPLY,
      * and PREMULTIPLIED. MASK draws as BLEND, because immediate mode doesn't cut anything out. The mode
      * stays as set from frame to frame, until it is set again.
      *
@@ -11820,13 +11775,13 @@ export declare const Draw: {
     /**
      * Sets or gets how immediate mode drawing after this call blends with what is under it.
      *
-     * See Draw.setBlendMode for the rest.
+     * See setBlendMode for the rest.
      */
     readonly getBlendMode: () => AlphaMode;
     /**
      * Sets or gets the spacing added between letters and between lines, in logical pixels.
      *
-     * It applies to text drawn and measured after this call (wgf_draw_text, wgf_font_measure).
+     * It applies to text drawn and measured after this call (Draw.text, Font.measure).
      * A text actor has its own spacing.
      *
      * Both start at 0. A number that isn't finite is taken as 0.
@@ -11835,20 +11790,20 @@ export declare const Draw: {
     /**
      * Sets or gets the spacing added between letters and between lines, in logical pixels.
      *
-     * See Draw.setTextSpacing for the rest.
+     * See setTextSpacing for the rest.
      */
     readonly getTextSpacing: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
-     * Draws text as wgf_draw_text does, with (x, y) as the point the text is aligned to.
+     * Draws text as Draw.text does, with (x, y) as the point the text is aligned to.
      *
      * `horizontal` aligns the text's left, center, or right to x. `vertical` aligns its top,
-     * middle, or bottom to y (wgf_text.h's alignments). A HUD anchored to the visible area's
-     * right edge (wgf_presentation_get_visible) then doesn't require a guessed width.
+     * middle, or bottom to y (Text's alignments). A HUD anchored to the visible area's
+     * right edge (Presentation.getVisible) then doesn't require a guessed width.
      */
-    readonly textAligned: (font: Font | null, text: string | null, x: number, y: number, size: number, color: raw.wgf_color_t, horizontal: TextHalign, vertical: TextValign) => void;
+    readonly textAligned: (font: Font | null, text: string | null, x: number, y: number, size: number, color: Color, horizontal: TextHalign, vertical: TextValign) => void;
     /**
      * Draws a texture into the rectangle (x, y, width, height), multiplied by `tint`.
      *
@@ -11857,7 +11812,7 @@ export declare const Draw: {
      * - The texture isn't drawn while it is PENDING.
      * - The placeholder checker is drawn once the texture has FAILED.
      */
-    readonly texture: (texture: Texture | null, x: number, y: number, width: number, height: number, tint: raw.wgf_color_t) => void;
+    readonly texture: (texture: Texture | null, x: number, y: number, width: number, height: number, tint: Color) => void;
     /**
      * Draws a region of a texture into the rectangle (x, y, width, height), as an icon is cut
      * from an atlas.
@@ -11867,35 +11822,35 @@ export declare const Draw: {
      * - A width or height of 0 or less draws the region at its own size.
      * - The placeholder fills the rectangle once the texture has FAILED.
      */
-    readonly textureRegion: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, tint: raw.wgf_color_t) => void;
+    readonly textureRegion: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, tint: Color) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
-     * - wgf_draw_ring draws the band between two radii, from angle `start` to `end`.
+     * - Draw.ring draws the band between two radii, from angle `start` to `end`.
      * - Angles are in radians from +x, clockwise on the screen.
      * - A whole turn draws a full ring. An inner radius of 0 draws a sector, such as a pie.
-     * - wgf_draw_arc draws a ring `thickness` wide along a circle.
-     * - wgf_draw_ellipse and wgf_draw_ellipse_lines draw an ellipse filled and outlined.
+     * - Draw.arc draws a ring `thickness` wide along a circle.
+     * - Draw.ellipse and Draw.ellipseLines draw an ellipse filled and outlined.
      */
-    readonly ring: (center_x: number, center_y: number, inner_radius: number, outer_radius: number, start: number, end: number, color: raw.wgf_color_t) => void;
+    readonly ring: (center_x: number, center_y: number, inner_radius: number, outer_radius: number, start: number, end: number, color: Color) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
-     * See Draw.ring for the rest.
+     * See ring for the rest.
      */
-    readonly arc: (center_x: number, center_y: number, radius: number, start: number, end: number, thickness: number, color: raw.wgf_color_t) => void;
+    readonly arc: (center_x: number, center_y: number, radius: number, start: number, end: number, thickness: number, color: Color) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
-     * See Draw.ring for the rest.
+     * See ring for the rest.
      */
-    readonly ellipse: (center_x: number, center_y: number, radius_x: number, radius_y: number, color: raw.wgf_color_t) => void;
+    readonly ellipse: (center_x: number, center_y: number, radius_x: number, radius_y: number, color: Color) => void;
     /**
      * Draws rings, sectors, arcs, and ellipses.
      *
-     * See Draw.ring for the rest.
+     * See ring for the rest.
      */
-    readonly ellipseLines: (center_x: number, center_y: number, radius_x: number, radius_y: number, thickness: number, color: raw.wgf_color_t) => void;
+    readonly ellipseLines: (center_x: number, center_y: number, radius_x: number, radius_y: number, thickness: number, color: Color) => void;
     /**
      * Draws gradients.
      *
@@ -11903,20 +11858,20 @@ export declare const Draw: {
      *   two corners alike for a vertical or a horizontal gradient.
      * - A circle blends from its center's color (`inner`) to its edge's (`outer`).
      */
-    readonly rectangleGradient: (x: number, y: number, width: number, height: number, top_left: raw.wgf_color_t, top_right: raw.wgf_color_t, bottom_right: raw.wgf_color_t, bottom_left: raw.wgf_color_t) => void;
+    readonly rectangleGradient: (x: number, y: number, width: number, height: number, top_left: Color, top_right: Color, bottom_right: Color, bottom_left: Color) => void;
     /**
      * Draws gradients.
      *
-     * See Draw.rectangleGradient for the rest.
+     * See rectangleGradient for the rest.
      */
-    readonly circleGradient: (center_x: number, center_y: number, radius: number, inner: raw.wgf_color_t, outer: raw.wgf_color_t) => void;
+    readonly circleGradient: (center_x: number, center_y: number, radius: number, inner: Color, outer: Color) => void;
     /**
-     * Draws a texture's region, as wgf_draw_texture_region does, turned about a pivot.
+     * Draws a texture's region, as Draw.textureRegion does, turned about a pivot.
      *
      * The region is drawn `width` by `height`, with its pivot at (x, y), turned `radians` about it.
      * The pivot is a share of the region's size: 0.5, 0.5 is its middle.
      */
-    readonly textureRotated: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, pivot_x: number, pivot_y: number, radians: number, tint: raw.wgf_color_t) => void;
+    readonly textureRotated: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, pivot_x: number, pivot_y: number, radians: number, tint: Color) => void;
     /**
      * Draws a texture over a polygon.
      *
@@ -11928,7 +11883,7 @@ export declare const Draw: {
      * Returns false for too few points, an odd `count`, or texture coordinates that aren't one
      * pair for each point.
      */
-    readonly texturePolygon: (texture: Texture | null, points: readonly number[] | Float32Array | Float64Array | null, uvs: readonly number[] | Float32Array | Float64Array | null, tint: raw.wgf_color_t) => boolean;
+    readonly texturePolygon: (texture: Texture | null, points: readonly number[] | Float32Array | Float64Array | null, uvs: readonly number[] | Float32Array | Float64Array | null, tint: Color) => boolean;
     /**
      * Draws a texture's region repeated over the rectangle, starting from its top-left.
      *
@@ -11936,7 +11891,7 @@ export declare const Draw: {
      * - The last row and column are cut off where the rectangle ends.
      * - A source width or height of 0 or less uses the whole texture.
      */
-    readonly textureTiled: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, scale: number, tint: raw.wgf_color_t) => void;
+    readonly textureTiled: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, x: number, y: number, width: number, height: number, scale: number, tint: Color) => void;
     /**
      * Draws a texture's region as a nine-slice into the rectangle: a panel or a button of any
      * size from one small image.
@@ -11947,9 +11902,9 @@ export declare const Draw: {
      * - The edges stretch along their length, and the middle stretches both ways.
      * - A source width or height of 0 or less uses the whole texture.
      */
-    readonly textureNineSlice: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, left: number, top: number, right: number, bottom: number, x: number, y: number, width: number, height: number, tint: raw.wgf_color_t) => void;
+    readonly textureNineSlice: (texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number, left: number, top: number, right: number, bottom: number, x: number, y: number, width: number, height: number, tint: Color) => void;
     /**
-     * How wgf_draw_texture_fill fills: a texture drawn into the rectangle only up to `amount`
+     * How Draw.textureFill fills: a texture drawn into the rectangle only up to `amount`
      * (0 to 1).
      *
      * - LEFT_TO_RIGHT and BOTTOM_TO_TOP fill a bar from the left or from the bottom.
@@ -11957,116 +11912,116 @@ export declare const Draw: {
      *
      * A width or height of 0 or less uses the texture's size.
      */
-    readonly textureFill: (texture: Texture | null, x: number, y: number, width: number, height: number, amount: number, fill: DrawFill, tint: raw.wgf_color_t) => void;
+    readonly textureFill: (texture: Texture | null, x: number, y: number, width: number, height: number, amount: number, fill: DrawFill, tint: Color) => void;
     /**
      * Begins or ends immediate mode 3D drawing, as `camera` sees the world.
      *
-     * - Between begin_3d and end_3d, the 3D calls draw in the world as `camera` (a 3D camera,
-     *   wgf_camera3d.h) sees it, into the presentation's visible area, under the clip.
+     * - Between begin3d and end3d, the 3D calls draw in the world as `camera` (a 3D camera,
+     *   Camera3d) sees it, into the presentation's visible area, under the clip.
      * - They are depth tested against each other, and against the frame's 3D drawn before them.
-     * - A 3D call outside begin_3d and end_3d doesn't draw anything.
+     * - A 3D call outside begin3d and end3d doesn't draw anything.
      * - A frame starts in 2D. A frame left in 3D ends there.
      * - A 2D call between them lands in the world's x-y plane.
      *
-     * begin_3d returns false if `camera` isn't a 3D camera, or outside a frame.
+     * begin3d returns false if `camera` isn't a 3D camera, or outside a frame.
      */
     readonly begin3d: (camera: Actor | null) => boolean;
     /**
      * Begins or ends immediate mode 3D drawing, as `camera` sees the world.
      *
-     * See Draw.begin3d for the rest.
+     * See begin3d for the rest.
      */
     readonly end3d: () => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
-     * - wgf_draw_line_3d draws a line.
-     * - wgf_draw_cube and wgf_draw_cube_wires draw a cube, filled or its edges, `width` (x) by
+     * - Draw.line3d draws a line.
+     * - Draw.cube and Draw.cubeWires draw a cube, filled or its edges, `width` (x) by
      *   `height` (y) by `length` (z), centered on (cx, cy, cz).
-     * - wgf_draw_sphere draws a sphere.
-     * - wgf_draw_grid draws a grid of `slices` by `slices` squares, `spacing` apart on the x-z
+     * - Draw.sphere draws a sphere.
+     * - Draw.grid draws a grid of `slices` by `slices` squares, `spacing` apart on the x-z
      *   plane, centered on the origin.
-     * - wgf_draw_rectangle_3d draws a filled rectangle, and wgf_draw_circle_3d a circle's
+     * - Draw.rectangle3d draws a filled rectangle, and Draw.circle3d a circle's
      *   outline. Each is centered on (cx, cy, cz), in its x-y plane, turned by (rx, ry, rz)
      *   radians as an actor's rotation turns it.
      *
      * A color with alpha below 255 is blended over what is behind it, in the order drawn.
      */
-    readonly line3d: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: raw.wgf_color_t) => void;
+    readonly line3d: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, color: Color) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
-     * See Draw.line3d for the rest.
+     * See line3d for the rest.
      */
-    readonly cube: (cx: number, cy: number, cz: number, width: number, height: number, length: number, color: raw.wgf_color_t) => void;
+    readonly cube: (cx: number, cy: number, cz: number, width: number, height: number, length: number, color: Color) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
-     * See Draw.line3d for the rest.
+     * See line3d for the rest.
      */
-    readonly cubeWires: (cx: number, cy: number, cz: number, width: number, height: number, length: number, color: raw.wgf_color_t) => void;
+    readonly cubeWires: (cx: number, cy: number, cz: number, width: number, height: number, length: number, color: Color) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
-     * See Draw.line3d for the rest.
+     * See line3d for the rest.
      */
-    readonly sphere: (cx: number, cy: number, cz: number, radius: number, color: raw.wgf_color_t) => void;
+    readonly sphere: (cx: number, cy: number, cz: number, radius: number, color: Color) => void;
     /**
      * Draws shapes in the world, unlit, with lines a pixel wide.
      *
-     * See Draw.line3d for the rest.
+     * See line3d for the rest.
      */
-    readonly grid: (slices: number, spacing: number, color: raw.wgf_color_t) => void;
+    readonly grid: (slices: number, spacing: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * - wgf_draw_triangle_3d draws a triangle.
-     * - wgf_draw_cylinder and wgf_draw_cylinder_wires draw a cylinder upright (along y),
+     * - Draw.triangle3d draws a triangle.
+     * - Draw.cylinder and Draw.cylinderWires draw a cylinder upright (along y),
      *   centered at (cx, cy, cz), filled or as wires.
-     * - wgf_draw_sphere_wires draws a sphere as wires.
-     * - wgf_draw_capsule_wires draws an upright capsule as wires, `height` from end to end.
+     * - Draw.sphereWires draws a sphere as wires.
+     * - Draw.capsuleWires draws an upright capsule as wires, `height` from end to end.
      */
-    readonly triangle3d: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: raw.wgf_color_t) => void;
+    readonly triangle3d: (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * See Draw.triangle3d for the rest.
+     * See triangle3d for the rest.
      */
-    readonly cylinder: (cx: number, cy: number, cz: number, radius: number, height: number, color: raw.wgf_color_t) => void;
+    readonly cylinder: (cx: number, cy: number, cz: number, radius: number, height: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * See Draw.triangle3d for the rest.
+     * See triangle3d for the rest.
      */
-    readonly cylinderWires: (cx: number, cy: number, cz: number, radius: number, height: number, color: raw.wgf_color_t) => void;
+    readonly cylinderWires: (cx: number, cy: number, cz: number, radius: number, height: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * See Draw.triangle3d for the rest.
+     * See triangle3d for the rest.
      */
-    readonly sphereWires: (cx: number, cy: number, cz: number, radius: number, color: raw.wgf_color_t) => void;
+    readonly sphereWires: (cx: number, cy: number, cz: number, radius: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * See Draw.triangle3d for the rest.
+     * See triangle3d for the rest.
      */
-    readonly capsuleWires: (cx: number, cy: number, cz: number, radius: number, height: number, color: raw.wgf_color_t) => void;
+    readonly capsuleWires: (cx: number, cy: number, cz: number, radius: number, height: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * See Draw.triangle3d for the rest.
+     * See triangle3d for the rest.
      */
-    readonly rectangle3d: (cx: number, cy: number, cz: number, width: number, height: number, rx: number, ry: number, rz: number, color: raw.wgf_color_t) => void;
+    readonly rectangle3d: (cx: number, cy: number, cz: number, width: number, height: number, rx: number, ry: number, rz: number, color: Color) => void;
     /**
      * Draws debug shapes in the world.
      *
-     * See Draw.triangle3d for the rest.
+     * See triangle3d for the rest.
      */
-    readonly circle3d: (cx: number, cy: number, cz: number, radius: number, rx: number, ry: number, rz: number, color: raw.wgf_color_t) => void;
+    readonly circle3d: (cx: number, cy: number, cz: number, radius: number, rx: number, ry: number, rz: number, color: Color) => void;
     /**
      * Draws a model as it stands this frame, for debugging: as wires, as points, or as its skeleton.
      *
-     * The model's mesh is placed by the model's actor. For a file's root (wgf_mesh_create),
+     * The model's mesh is placed by the model's actor. For a file's root (Mesh.create),
      * each visible node of its tree is placed by its own actor. A skinned part is posed as its
      * animation has it, using the layer's joint matrices applied on the CPU.
      *
@@ -12079,23 +12034,23 @@ export declare const Draw: {
      * Drawing is unlit, in `color`, with lines a pixel wide. A crowd's costs add up: wires
      * record 6 vertices for each triangle.
      *
-     * Returns false, without drawing anything, outside begin_3d and end_3d, for a handle that isn't a
+     * Returns false, without drawing anything, outside begin3d and end3d, for a handle that isn't a
      * model, or for a model whose mesh isn't READY (such as a file's root before its tree is
      * created). A model without a skin doesn't have a skeleton, and doesn't draw one.
      */
-    readonly modelWires: (model: Actor | null, color: raw.wgf_color_t) => boolean;
+    readonly modelWires: (model: Actor | null, color: Color) => boolean;
     /**
      * Draws a model as it stands this frame, for debugging: as wires, as points, or as its skeleton.
      *
-     * See Draw.modelWires for the rest.
+     * See modelWires for the rest.
      */
-    readonly modelPoints: (model: Actor | null, color: raw.wgf_color_t) => boolean;
+    readonly modelPoints: (model: Actor | null, color: Color) => boolean;
     /**
      * Draws a model as it stands this frame, for debugging: as wires, as points, or as its skeleton.
      *
-     * See Draw.modelWires for the rest.
+     * See modelWires for the rest.
      */
-    readonly modelSkeleton: (model: Actor | null, color: raw.wgf_color_t) => boolean;
+    readonly modelSkeleton: (model: Actor | null, color: Color) => boolean;
     /**
      * Draws text in the world: a block centered on (x, y, z), facing the camera.
      *
@@ -12103,7 +12058,7 @@ export declare const Draw: {
      * - `font` 0 uses the default font.
      * - The text is depth tested, and doesn't hide what is drawn behind it after it.
      */
-    readonly text3d: (font: Font | null, text: string | null, x: number, y: number, z: number, size: number, color: raw.wgf_color_t) => void;
+    readonly text3d: (font: Font | null, text: string | null, x: number, y: number, z: number, size: number, color: Color) => void;
 };
 
 // type Easing
@@ -12114,7 +12069,7 @@ export declare const Easing: {
      *
      * `t` runs from 0 to 1, and is clamped to that range. The result is 0 at 0 and 1 at 1. In
      * between, BACK and ELASTIC go past that range. An `easing` that isn't one of
-     * wgf_easing_t's values is treated as LINEAR.
+     * Easing's values is treated as LINEAR.
      */
     readonly apply: (easing: Easing, t: number) => number;
     readonly LINEAR: Easing;
@@ -12181,7 +12136,7 @@ export declare const Easing: {
  * - A path starting with "user:" names the application's own file alone ("user:save.json"):
  *   a read of it never falls back to a shipped one.
  * - Natively the data directory is <data>/<company>/<product>, by the application's identity
- *   (see wgf_identity.h). <data> is ~/.local/share on Linux, ~/Library/Application
+ *   (see Identity). <data> is ~/.local/share on Linux, ~/Library/Application
  *   Support on macOS, and %APPDATA% on Windows. On Android it is the application's own files
  *   directory (<package's data>/files).
  * - On the web it is in the browser's store, beside the root's other files.
@@ -12216,13 +12171,13 @@ export declare const Fs: {
     /**
      * Sets or gets the root that paths resolve against.
      *
-     * See Fs.setRoot for the rest.
+     * See setRoot for the rest.
      */
     readonly getRoot: () => string;
     /**
      * Requests. Each one returns a task.
      *
-     * Returns 0 if core isn't running, if `path` breaks the rules above or is too long, if
+     * Returns null if core isn't running, if `path` breaks the rules above or is too long, if
      * `data` is NULL with a size, or if memory runs out.
      */
     readonly read: (path: string | null) => FsTask | null;
@@ -12237,13 +12192,13 @@ export declare const Fs: {
     /**
      * Writes `data` to `path`, making the parent directories.
      *
-     * See Fs.write for the rest.
+     * See write for the rest.
      */
     readonly exists: (path: string | null) => FsTask | null;
     /**
      * Writes `data` to `path`, making the parent directories.
      *
-     * See Fs.write for the rest.
+     * See write for the rest.
      */
     readonly remove: (path: string | null) => FsTask | null;
     /**
@@ -12318,27 +12273,27 @@ export declare const Gamepad: {
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
-     * See Gamepad.getButtonState for the rest.
+     * See getButtonState for the rest.
      */
     readonly isDown: (pad: number, button: GamepadButton) => boolean;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
-     * See Gamepad.getButtonState for the rest.
+     * See getButtonState for the rest.
      */
     readonly isPressed: (pad: number, button: GamepadButton) => boolean;
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
      *
-     * See Gamepad.getButtonState for the rest.
+     * See getButtonState for the rest.
      */
     readonly isReleased: (pad: number, button: GamepadButton) => boolean;
     /**
      * Returns the button of `pad` pressed in this frame (in a tick, in that tick).
      *
-     * When several were pressed, returns the lowest-numbered. Returns WGF_GAMEPAD_BUTTON_NONE if
+     * When several were pressed, returns the lowest-numbered. Returns GamepadButton.NONE if
      * one wasn't, or if `pad` is out of range. A rebinding screen's "press a button" uses it, beside
-     * wgf_keyboard_get_last_pressed.
+     * Keyboard.getLastPressed.
      */
     readonly getLastPressed: (pad: number) => GamepadButton;
     /**
@@ -12349,14 +12304,14 @@ export declare const Gamepad: {
      */
     readonly getStick: {
         <T extends number[] | Float32Array | Float64Array>(pad: number, stick: GamepadStick, into: T): T;
-        (pad: number, stick: GamepadStick, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (pad: number, stick: GamepadStick, into?: Vec2 | null): Vec2;
     };
     /**
      * Returns how far a trigger is pulled, 0 to 1.
      */
     readonly getTrigger: (pad: number, trigger: GamepadTrigger) => number;
     /**
-     * Returns one axis, as get_stick and get_trigger return it. Returns 0 for a pad or axis that
+     * Returns one axis, as getStick and getTrigger return it. Returns 0 for a pad or axis that
      * isn't one.
      */
     readonly getAxis: (pad: number, axis: GamepadAxis) => number;
@@ -12369,7 +12324,7 @@ export declare const Gamepad: {
     /**
      * Sets or gets the dead zone: how far from the middle a stick still counts as the middle.
      *
-     * See Gamepad.setDeadzone for the rest.
+     * See setDeadzone for the rest.
      */
     readonly getDeadzone: () => number;
     /**
@@ -12378,7 +12333,7 @@ export declare const Gamepad: {
      * - `low` drives the low-frequency motor (the heavy, left one), 0 to 1 (clamped).
      * - `high` drives the high-frequency motor (the light, right one), 0 to 1 (clamped).
      * - `seconds` is clamped to at most 2.
-     * - libwgf stops the rumble once the time is up. wgf_gamepad_stop_rumble stops it sooner.
+     * - libwgf stops the rumble once the time is up. Gamepad.stopRumble stops it sooner.
      *
      * Each platform rumbles its own way:
      * - Linux: evdev's FF_RUMBLE, where the pad's device could be opened for writing.
@@ -12397,7 +12352,7 @@ export declare const Gamepad: {
     /**
      * Returns whether a pad is rumbling.
      *
-     * It is rumbling from wgf_gamepad_rumble until its time is up, it is stopped, or the pad is
+     * It is rumbling from Gamepad.rumble until its time is up, it is stopped, or the pad is
      * unplugged.
      */
     readonly isRumbling: (pad: number) => boolean;
@@ -12452,8 +12407,8 @@ export declare const Identity: {
      * Sets or gets the application's identity: its company and product names.
      *
      * Natively, the identity names the application's own directories:
-     * - Its saved files ("user:" paths, wgf_fs.h) go under <the user's data>/<company>/<product>.
-     * - Its downloaded assets (wgf_asset.h) go under <the user's cache>/<company>/<product>.
+     * - Its saved files ("user:" paths, Fs) go under <the user's data>/<company>/<product>.
+     * - Its downloaded assets (Asset) go under <the user's cache>/<company>/<product>.
      * - The company is "DefaultCompany" until set, so that an unset name doesn't look like anyone's.
      * - The product is the executable's name without its extension (on Android the last part of
      *   its package's name). Where that can't be determined, it is "DefaultApp".
@@ -12478,19 +12433,19 @@ export declare const Identity: {
     /**
      * Sets or gets the application's identity: its company and product names.
      *
-     * See Identity.setCompany for the rest.
+     * See setCompany for the rest.
      */
     readonly getCompany: () => string;
     /**
      * Sets or gets the application's identity: its company and product names.
      *
-     * See Identity.setCompany for the rest.
+     * See setCompany for the rest.
      */
     readonly setProduct: (name: string | null) => boolean;
     /**
      * Sets or gets the application's identity: its company and product names.
      *
-     * See Identity.setCompany for the rest.
+     * See setCompany for the rest.
      */
     readonly getProduct: () => string;
 };
@@ -12500,8 +12455,8 @@ export declare const Identity: {
  * Input that isn't one device's: the characters typed, the pointer and the keyboard captured,
  * and the clipboard.
  *
- * Each device has a header of its own (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h,
- * wgf_gamepad.h). What the player means, by any of them, is an action (wgf_action.h).
+ * Each device has a header of its own (Keyboard, Mouse, Touch,
+ * Gamepad). What the player means, by any of them, is an action (Action).
  */
 export declare const Input: {
     /**
@@ -12525,7 +12480,7 @@ export declare const Input: {
      * reporting everything, and game code checks these first.
      *
      * Each is captured while the game's UI requests it, and a setting stays until it is set again.
-     * libwgf's UI (wgf_ui.h) sets both from its own hit testing and focus in every frame it is
+     * libwgf's UI (Ui) sets both from its own hit testing and focus in every frame it is
      * drawn. It releases them in a frame it isn't drawn.
      */
     readonly setPointerCaptured: (captured: boolean) => void;
@@ -12533,21 +12488,21 @@ export declare const Input: {
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
      *
-     * See Input.setPointerCaptured for the rest.
+     * See setPointerCaptured for the rest.
      */
     readonly isPointerCaptured: () => boolean;
     /**
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
      *
-     * See Input.setPointerCaptured for the rest.
+     * See setPointerCaptured for the rest.
      */
     readonly setKeyboardCaptured: (captured: boolean) => void;
     /**
      * Sets or gets whether a UI has the pointer or the keyboard, so game controls should leave it
      * alone.
      *
-     * See Input.setPointerCaptured for the rest.
+     * See setPointerCaptured for the rest.
      */
     readonly isKeyboardCaptured: () => boolean;
     /**
@@ -12558,13 +12513,13 @@ export declare const Input: {
      * - On the web, a copy works only in the frame of an input, as browsers allow. A read returns
      *   what the page last copied or was pasted.
      *
-     * wgf_input_set_clipboard returns false for NULL.
+     * Input.setClipboard returns false for NULL.
      */
     readonly setClipboard: (text: string | null) => boolean;
     /**
      * Sets or gets the text on the system's clipboard.
      *
-     * See Input.setClipboard for the rest.
+     * See setClipboard for the rest.
      */
     readonly getClipboard: () => string;
 };
@@ -12574,8 +12529,8 @@ export declare const Input: {
  * The keyboard, read inside a tick or a frame.
  *
  * A read reports what changed since the previous tick, or the previous frame. Keys are named
- * by where they are on a US layout: WGF_KEY_Z is the key left of X, whatever the layout prints
- * on it. For the characters the user typed, read wgf_input_get_chars.
+ * by where they are on a US layout: KeyboardKey.Z is the key left of X, whatever the layout prints
+ * on it. For the characters the user typed, read Input.getChars.
  */
 export declare const Keyboard: {
     /**
@@ -12608,7 +12563,7 @@ export declare const Keyboard: {
     /**
      * Returns the last key pressed in this frame (in a tick, in that tick), not counting repeats.
      *
-     * Returns WGF_KEY_NONE if one wasn't. A rebinding screen's "press a key" uses it.
+     * Returns KeyboardKey.NONE if one wasn't. A rebinding screen's "press a key" uses it.
      */
     readonly getLastPressed: () => KeyboardKey;
 };
@@ -12621,7 +12576,7 @@ export declare const Keyboard: {
  *
  * The exported calls accept finished text, so a binding formats in its own language and
  * passes one string. C code formats with the wgf_log_<level> macros, such as wgf_log_debug,
- * from wgf_log.h.
+ * from Log.
  */
 export declare const Log: {
     /**
@@ -12631,28 +12586,24 @@ export declare const Log: {
      *
      * The exported calls accept finished text, so a binding formats in its own language and
      * passes one string. C code formats with the wgf_log_<level> macros, such as wgf_log_debug,
-     * from wgf_log.h.
+     * from Log.
      */
     readonly setLevel: (level: LogLevel) => void;
     /**
      * Logging to stderr, or to the browser console on the web.
      *
-     * A message below the current level is dropped. The level starts at INFO. Text is UTF-8.
-     *
-     * The exported calls accept finished text, so a binding formats in its own language and
-     * passes one string. C code formats with the wgf_log_<level> macros, such as wgf_log_debug,
-     * from wgf_log.h.
+     * See setLevel for the rest.
      */
     readonly getLevel: () => LogLevel;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
-     * - set_history retains the last `count` lines, at most 1024 (default: 0, none). It discards
+     * - setHistory retains the last `count` lines, at most 1024 (default: 0, none). It discards
      *   the lines already retained. It returns false for a count outside 0 to 1024.
-     * - get_history_line returns a line as the console shows it, without its level, such as
+     * - getHistoryLine returns a line as the console shows it, without its level, such as
      *   "file.c:12: text" (255 bytes at most). Index 0 is the oldest.
-     * - get_history_level returns that line's level.
+     * - getHistoryLevel returns that line's level.
      * - For an index outside the lines retained, they return "" and TRACE.
      *
      * A line read is a copy, valid until the next read. Lines below the level aren't retained,
@@ -12663,35 +12614,35 @@ export declare const Log: {
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
-     * See Log.setHistory for the rest.
+     * See setHistory for the rest.
      */
     readonly getHistory: () => number;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
-     * See Log.setHistory for the rest.
+     * See setHistory for the rest.
      */
     readonly getHistoryCount: () => number;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
-     * See Log.setHistory for the rest.
+     * See setHistory for the rest.
      */
     readonly getHistoryLine: (index: number) => string;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
-     * See Log.setHistory for the rest.
+     * See setHistory for the rest.
      */
     readonly getHistoryLevel: (index: number) => LogLevel;
     /**
      * Keeps the last lines logged for the application to read, such as for a game's console or a
      * bug report.
      *
-     * See Log.setHistory for the rest.
+     * See setHistory for the rest.
      */
     readonly clearHistory: () => void;
     /**
@@ -12702,14 +12653,14 @@ export declare const Log: {
      * Logs one message with the file and line it came from.
      */
     readonly messageSource: (level: LogLevel, file: string | null, line: number, text: string | null) => void;
-    /** WGF_LOG_FORMAT_MAX. */
+    /** Log.FORMAT_MAX. */
     readonly FORMAT_MAX: 2048;
 };
 
 // type Loop
 /**
  * The frame loop's timing, and the game suspended, which is how a game pauses
- * (wgf_loop_set_suspended).
+ * (Loop.setSuspended).
  *
  * Frames run as fast as the display shows them. Ticks run at a fixed rate, on the
  * runtime's tick clock, which is fed the frames' time.
@@ -12753,23 +12704,23 @@ export declare const Loop: {
      * - 0.5 is slow motion.
      * - 0 stops ticks, while frames still draw and read input. It doesn't stop anything that moves on
      *   frames (animations, particles, voices): to pause a game, suspend it
-     *   (wgf_loop_set_suspended).
+     *   (Loop.setSuspended).
      */
     readonly setTimeScale: (scale: number) => void;
     /**
      * Sets or gets how fast ticks run against real time (default: 1). A scale below 0 is
      * clamped to 0.
      *
-     * See Loop.setTimeScale for the rest.
+     * See setTimeScale for the rest.
      */
     readonly getTimeScale: () => number;
     /**
      * Sets or gets whether the game is suspended (default: no). This is how a game pauses: the
-     * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
-     * wgf_voice_pause); the game is suspended.
+     * whole game stops while frames still run. A thing is paused (Actor.setPaused,
+     * Voice.pause); the game is suspended.
      *
      * - The application's tick isn't called. Frames run and draw, and the frame callback is called,
-     *   so a pause menu works. Code there that moves the game moves it by wgf_loop_get_delta_time,
+     *   so a pause menu works. Code there that moves the game moves it by Loop.getDeltaTime,
      *   which is 0 while suspended.
      * - Actors stop, as if paused: their behaviors, systems, and tweens, and what moves by itself
      *   (a model's animation, an emitter's particles, a sprite's clip, a tile's animation).
@@ -12777,75 +12728,75 @@ export declare const Loop: {
      * - Voices hold where they are, and one played while suspended waits to start. Each still
      *   reads PLAYING.
      * - What is set not suspendable runs on: an actor and everything under it
-     *   (wgf_actor_set_suspendable: a pause menu's layer), a number's tween (its fade), a voice
+     *   (Actor.setSuspendable: a pause menu's layer), a number's tween (its fade), a voice
      *   (its music), and a sound's plays (its clicks). Ticks still count for them: their
      *   components' systems, tweens, and behaviors tick.
      *
      * libwgf suspends the game the same way by itself, leaving this as it is, while a phone is
-     * held against the game's orientation (wgf_presentation_is_orientation_correct) and, with
-     * wgf_loop_set_suspend_unfocused, while the window isn't focused (wgf_window_is_focused).
+     * held against the game's orientation (Presentation.isOrientationCorrect) and, with
+     * Loop.setSuspendUnfocused, while the window isn't focused (Window.isFocused).
      *
      * Suspending doesn't build up a backlog: each thing's own clock stops (an animation's time, a
      * voice's position, an emitter's), and the ticks that pass are spent, not run later, so the
      * game picks up where it stopped.
      *
-     * Narrower calls stop less: wgf_loop_set_time_scale slows or stops ticks alone (slow
-     * motion), wgf_actor_set_paused stops one tree (a level under a dialog, as the stage
-     * does a scene under its top one: wgf_stage.h), and wgf_audio_set_paused silences every voice.
+     * Narrower calls stop less: Loop.setTimeScale slows or stops ticks alone (slow
+     * motion), Actor.setPaused stops one tree (a level under a dialog, as the stage
+     * does a scene under its top one: Stage), and Audio.setPaused silences every voice.
      */
     readonly setSuspended: (suspended: boolean) => void;
     /**
      * Sets or gets whether the game is suspended (default: no). This is how a game pauses: the
-     * whole game stops while frames still run. A thing is paused (wgf_actor_set_paused,
-     * wgf_voice_pause); the game is suspended.
+     * whole game stops while frames still run. A thing is paused (Actor.setPaused,
+     * Voice.pause); the game is suspended.
      *
-     * See Loop.setSuspended for the rest.
+     * See setSuspended for the rest.
      */
     readonly isSuspended: () => boolean;
     /**
-     * Returns whether the game is suspended now, for any reason: by wgf_loop_set_suspended, by a
+     * Returns whether the game is suspended now, for any reason: by Loop.setSuspended, by a
      * phone held against the game's orientation, or by the window unfocused with
-     * wgf_loop_set_suspend_unfocused. wgf_loop_is_suspended returns only what the application set.
+     * Loop.setSuspendUnfocused. Loop.isSuspended returns only what the application set.
      * Before the run, what it set.
      */
     readonly isSuspendedNow: () => boolean;
     /**
-     * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+     * Sets or gets whether the tick callback (App.run) is called while the game is suspended
      * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
      * while the game is suspended, and the runtime skips the game's own tick while
-     * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
+     * Loop.isSuspendedNow is true. The JS binding's runtime sets it as a behavior is first
      * registered. An application that sets it runs its tick while suspended, and checks itself.
      */
     readonly setTickWhileSuspended: (tick: boolean) => void;
     /**
-     * Sets or gets whether the tick callback (wgf_app_run) is called while the game is suspended
+     * Sets or gets whether the tick callback (App.run) is called while the game is suspended
      * (default: no). For a binding's runtime: its behaviors on actors that aren't suspendable tick
      * while the game is suspended, and the runtime skips the game's own tick while
-     * wgf_loop_is_suspended_now is true. The JS binding's runtime sets it as a behavior is first
+     * Loop.isSuspendedNow is true. The JS binding's runtime sets it as a behavior is first
      * registered. An application that sets it runs its tick while suspended, and checks itself.
      */
     readonly isTickWhileSuspended: () => boolean;
     /**
      * Returns the seconds the game has run: real time, times the time scale, while the game isn't
-     * suspended (wgf_loop_set_suspended, or by libwgf). It starts at 0 with the run, and stands
+     * suspended (Loop.setSuspended, or by libwgf). It starts at 0 with the run, and stands
      * still while suspended.
      */
     readonly getTime: () => number;
     /**
-     * Returns this frame's share of wgf_loop_get_time: the frame's real time times the time scale,
+     * Returns this frame's share of Loop.getTime: the frame's real time times the time scale,
      * and 0 while the game is suspended. Code in the frame callback that moves the game moves it
      * by this, so it stops with the rest. A pause menu, the UI, and a debug camera move by
-     * wgf_loop_get_frame_delta_time, which is real time.
+     * Loop.getFrameDeltaTime, which is real time.
      */
     readonly getDeltaTime: () => number;
     /**
-     * Sets or gets whether libwgf suspends the game, as wgf_loop_set_suspended does, while the
+     * Sets or gets whether libwgf suspends the game, as Loop.setSuspended does, while the
      * window, or the page, isn't focused (default: off). The game stops when the player looks
      * away, and frames still draw. A run that an autopilot flies or records isn't suspended.
      */
     readonly setSuspendUnfocused: (suspend: boolean) => void;
     /**
-     * Sets or gets whether libwgf suspends the game, as wgf_loop_set_suspended does, while the
+     * Sets or gets whether libwgf suspends the game, as Loop.setSuspended does, while the
      * window, or the page, isn't focused (default: off). The game stops when the player looks
      * away, and frames still draw. A run that an autopilot flies or records isn't suspended.
      */
@@ -12863,7 +12814,7 @@ export declare const Loop: {
      * Sets or gets the most frames a second, to save power or heat. 0 or less is the
      * display's rate (default: 0).
      *
-     * See Loop.setTargetFps for the rest.
+     * See setTargetFps for the rest.
      */
     readonly getTargetFps: () => number;
     /**
@@ -12897,13 +12848,13 @@ export declare const Mouse: {
      */
     readonly getPosition: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns whether the pointer is over the window.
      *
      * - A mouse is over the window from when it enters or moves over it until it leaves.
-     * - A finger driving the pointer (wgf_touch_set_mouse_emulated) is over it while it is down.
+     * - A finger driving the pointer (Touch.setMouseEmulated) is over it while it is down.
      *
      * Returns false until the pointer has been seen.
      */
@@ -12915,7 +12866,7 @@ export declare const Mouse: {
      */
     readonly getDelta: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns the scrolling since the previous tick or frame.
@@ -12925,7 +12876,7 @@ export declare const Mouse: {
      */
     readonly getWheel: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns the state of `button`: UP, PRESSED, DOWN, or RELEASED, as for keys.
@@ -12950,7 +12901,7 @@ export declare const Mouse: {
      * While locked, the position stays put and the delta continues to arrive.
      * - On the web the browser may refuse the lock: it grants it only during a click or key press.
      * - The player can end the lock at any time (Escape on the web).
-     * - wgf_mouse_is_locked reports whether the pointer is locked, not whether it was requested.
+     * - Mouse.isLocked reports whether the pointer is locked, not whether it was requested.
      *   Requested before the window opens, the lock is asked for as it opens.
      *
      * The call is named request_ because the platform may refuse it, as every such call is.
@@ -12960,7 +12911,7 @@ export declare const Mouse: {
      * Requests the pointer locked to the window and hidden, for mouse look, or the lock ended.
      * Gets whether it is locked now (default: not locked).
      *
-     * See Mouse.requestLock for the rest.
+     * See requestLock for the rest.
      */
     readonly isLocked: () => boolean;
     /**
@@ -12972,46 +12923,44 @@ export declare const Mouse: {
      */
     readonly isCursorVisible: () => boolean;
     /**
-     * The cursor's shape over the window, set and read with wgf_mouse_set_cursor and
-     * wgf_mouse_get_cursor.
+     * The cursor's shape over the window, set and read with Mouse.setCursor and
+     * Mouse.getCursor.
      *
      * DEFAULT is the system's cursor. The others include a hand over a button, an I-beam over
-     * text, and the resizing arrows. Setting it doesn't do anything on a phone. wgf_mouse_set_cursor
+     * text, and the resizing arrows. Setting it doesn't do anything on a phone. Mouse.setCursor
      * returns false for a value that isn't a cursor.
      */
     readonly setCursor: (cursor: MouseCursor) => boolean;
     /**
-     * The cursor's shape over the window, set and read with wgf_mouse_set_cursor and
-     * wgf_mouse_get_cursor.
+     * The cursor's shape over the window, set and read with Mouse.setCursor and
+     * Mouse.getCursor.
      *
-     * DEFAULT is the system's cursor. The others include a hand over a button, an I-beam over
-     * text, and the resizing arrows. Setting it doesn't do anything on a phone. wgf_mouse_set_cursor
-     * returns false for a value that isn't a cursor.
+     * See setCursor for the rest.
      */
     readonly getCursor: () => MouseCursor;
 };
 
 // type Physics2d
 /**
- * Physics in 2D: rigid bodies on actors (wgf_body2d.h), on Box2D.
+ * Physics in 2D: rigid bodies on actors (Body2d), on Box2D.
  *
  * Physics is simulated in the tick, after your game's tick and the ecs's systems.
  * - There is one world for every 2D layer, and its gravity is set here.
  * - A body's actor moves where the world moves it. It is drawn between ticks, as any
- *   simulated actor is (wgf_actor.h).
+ *   simulated actor is (Actor).
  * - The same steps yield the same world, to the bit, on every target.
  *
  * Use it for what pushes, stacks, rolls, and bounces. For what only moves and stops against
- * walls, such as a platformer's player on a tilemap, the arcade body (wgf_arcade2d.h) is
+ * walls, such as a platformer's player on a tilemap, the arcade body (Arcade2d) is
  * smaller and simpler. The two don't meet: an arcade body doesn't collide with a body here.
  *
  * Sizes, places, and speeds are in a 2D layer's units, with y down. Box2D is tuned for
  * objects from about 0.1 to 10 meters, so a game in pixels sets how many units a meter is
- * (wgf_physics2d_set_units_per_meter) before anything else.
+ * (Physics2d.setUnitsPerMeter) before anything else.
  *
- * Physics is an optional part, enabled with wgf_app_enable_physics2d (wgf_app.h): an application
+ * Physics is an optional part, enabled with App.enablePhysics2d (App): an application
  * that doesn't enable it doesn't link any of it. Until then every call in this header, and in
- * wgf_body2d.h and wgf_joint2d.h, is refused (logged once), as a body or joint component is,
+ * Body2d and Joint2d, is refused (logged once), as a body or joint component is,
  * whether it is added or is a scene file's line. Once enabled, physics starts with the first of
  * them but set_units_per_meter.
  */
@@ -13028,7 +12977,7 @@ export declare const Physics2d: {
      * Sets or gets how many of a layer's units are a meter (default: 1). A game in pixels sets
      * its own, such as 32 or 64, so that a crate of 32 pixels is a crate of a meter to Box2D.
      *
-     * See Physics2d.setUnitsPerMeter for the rest.
+     * See setUnitsPerMeter for the rest.
      */
     readonly getUnitsPerMeter: () => number;
     /**
@@ -13046,27 +12995,27 @@ export declare const Physics2d: {
      */
     readonly getGravity: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Draws the shape of every body on `layer` outlined in `color`, as a debug view.
      *
      * - A sensor is outlined at half the color's alpha.
-     * - It draws through the layer's camera, as the layer draws (wgf_layer2d.h), so call it after
+     * - It draws through the layer's camera, as the layer draws (Layer2d), so call it after
      *   drawing the layer, in the same frame.
      * - It doesn't draw anything outside a frame, or before physics starts.
      */
-    readonly drawBodies: (layer: Actor | null, color: raw.wgf_color_t) => void;
+    readonly drawBodies: (layer: Actor | null, color: Color) => void;
     /**
      * Casts a ray or a circle through the world, and returns what it hits.
      *
      * The queries in this header see the bodies as they are now (as of their last tick), in their
-     * 2D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body2d_set_collision_layer), and
+     * 2D layer's space. Each meets the bodies whose layer is in `mask` (Body2d.setCollisionLayer), and
      * never a sensor. Each starts physics.
      *
      * - The ray starts at `x`, `y` and goes along `dx`, `dy` for `distance`. The direction may
      *   be any length: it is normalized.
-     * - cast_circle sweeps a circle of `radius` the same way.
+     * - castCircle sweeps a circle of `radius` the same way.
      * - Hits come nearest first, each body once (its nearest hit), as many as fit in `count`.
      * - Each hit's actor goes into `actors`.
      * - If `hits` is given, each hit also fills 5 floats of it, as many as fit in `hits_count`:
@@ -13085,7 +13034,7 @@ export declare const Physics2d: {
     /**
      * Casts a ray or a circle through the world, and returns what it hits.
      *
-     * See Physics2d.castRay for the rest.
+     * See castRay for the rest.
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      *
@@ -13095,8 +13044,8 @@ export declare const Physics2d: {
     /**
      * Finds the bodies overlapping a circle or a box, and returns how many.
      *
-     * - overlap_circle: a circle of `radius` at `x`, `y`.
-     * - overlap_box: a box `width` by `height`, centered there, with the world's axes.
+     * - overlapCircle: a circle of `radius` at `x`, `y`.
+     * - overlapBox: a box `width` by `height`, centered there, with the world's axes.
      *
      * The bodies go into `actors` in the order of their actors' handles, as many as fit in
      * `count`. Like the casts, these see the bodies as of their last tick, meet only those whose
@@ -13109,7 +13058,7 @@ export declare const Physics2d: {
     /**
      * Finds the bodies overlapping a circle or a box, and returns how many.
      *
-     * See Physics2d.overlapCircle for the rest.
+     * See overlapCircle for the rest.
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -13118,22 +13067,22 @@ export declare const Physics2d: {
 
 // type Physics3d
 /**
- * Physics in 3D: rigid bodies on actors (wgf_body3d.h), and wheeled vehicles (wgf_vehicle.h).
+ * Physics in 3D: rigid bodies on actors (Body3d), and wheeled vehicles (Vehicle).
  *
  * Physics is simulated in the tick, after your game's tick and the ecs's systems.
  * - There is one world for every 3D layer, and its gravity is set here.
  * - A body's actor moves where the world moves it. It is drawn between ticks, as any
- *   simulated actor is (wgf_actor.h).
+ *   simulated actor is (Actor).
  * - The same steps yield the same world, to the bit, on every target. An autopilot's lap is
  *   the same on the desktop and in a browser.
  *
- * Physics is an optional part, enabled with wgf_app_enable_physics3d (wgf_app.h): an application
+ * Physics is an optional part, enabled with App.enablePhysics3d (App): an application
  * that doesn't enable it doesn't link any of it. Until then every call in this header, and in
- * wgf_body3d.h and wgf_vehicle.h, is refused (logged once), as a body or vehicle component is,
+ * Body3d and Vehicle, is refused (logged once), as a body or vehicle component is,
  * whether it is added or is a scene file's line. Once enabled, physics starts with the first of
- * them. Characters (WGF_BODY3D_TYPE_CHARACTER, Jolt's CharacterVirtual) and vehicles
- * (wgf_vehicle.h, Jolt's VehicleConstraint) are each enabled apart from it
- * (wgf_app_enable_characters, wgf_app_enable_vehicles).
+ * them. Characters (Body3dType.CHARACTER, Jolt's CharacterVirtual) and vehicles
+ * (Vehicle, Jolt's VehicleConstraint) are each enabled apart from it
+ * (App.enableCharacters, App.enableVehicles).
  */
 export declare const Physics3d: {
     /**
@@ -13149,27 +13098,27 @@ export declare const Physics3d: {
      */
     readonly getGravity: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec3_t | null): raw.wgf_vec3_t;
+        (into?: Vec3 | null): Vec3;
     };
     /**
      * Draws every body's shape outlined in `color`, and each vehicle's wheels, as a debug view.
      *
      * - A sensor is outlined at half the color's alpha.
      * - A mesh is drawn by its triangles' edges.
-     * - It draws into the 3D drawing begun (wgf_draw_begin_3d, wgf_draw.h). It doesn't draw
+     * - It draws into the 3D drawing begun (Draw.begin3d, Draw). It doesn't draw
      *   anything outside one, or before physics starts.
      */
-    readonly drawBodies: (color: raw.wgf_color_t) => void;
+    readonly drawBodies: (color: Color) => void;
     /**
      * Casts a ray or a sphere through the world, and returns what it hits.
      *
      * The queries in this header see the bodies as they are now (as of their last tick), in their
-     * 3D layer's space. Each meets the bodies whose layer is in `mask` (wgf_body3d_set_collision_layer), and
+     * 3D layer's space. Each meets the bodies whose layer is in `mask` (Body3d.setCollisionLayer), and
      * never a sensor. Each starts physics.
      *
      * - The ray starts at `x`, `y`, `z` and goes along `dx`, `dy`, `dz` for `distance`. The
      *   direction may be any length: it is normalized.
-     * - cast_sphere sweeps a sphere of `radius` the same way.
+     * - castSphere sweeps a sphere of `radius` the same way.
      * - Hits come nearest first, each body once (its nearest hit), as many as fit in `count`.
      * - Each hit's actor goes into `actors`.
      * - If `hits` is given, each hit also fills 7 floats of it, as many as fit in `hits_count`:
@@ -13186,7 +13135,7 @@ export declare const Physics3d: {
     /**
      * Casts a ray or a sphere through the world, and returns what it hits.
      *
-     * See Physics3d.castRay for the rest.
+     * See castRay for the rest.
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      *
@@ -13196,8 +13145,8 @@ export declare const Physics3d: {
     /**
      * Finds the bodies overlapping a sphere or a box, and returns how many.
      *
-     * - overlap_sphere: a sphere of `radius` at `x`, `y`, `z`.
-     * - overlap_box: a box `width`, `height`, and `depth`, centered there, with the world's axes.
+     * - overlapSphere: a sphere of `radius` at `x`, `y`, `z`.
+     * - overlapBox: a box `width`, `height`, and `depth`, centered there, with the world's axes.
      *
      * The bodies go into `actors` in no order, as many as fit in `count`. Like the casts, these
      * see the bodies as of their last tick, meet only those whose layer is in `mask` and never a
@@ -13209,7 +13158,7 @@ export declare const Physics3d: {
     /**
      * Finds the bodies overlapping a sphere or a box, and returns how many.
      *
-     * See Physics3d.overlapSphere for the rest.
+     * See overlapSphere for the rest.
      *
      * Here `actors` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -13220,16 +13169,16 @@ export declare const Physics3d: {
 /**
  * The presentation: a design size fitted to any window or screen, a phone's too.
  *
- * Set a mode and a design size first (wgf_presentation_set), so the game fits any screen, and
- * keep a HUD in the safe area (wgf_presentation_get_safe_visible).
+ * Set a mode and a design size first (Presentation.set), so the game fits any screen, and
+ * keep a HUD in the safe area (Presentation.getSafeVisible).
  *
  * Without a mode, logical pixels are the window's: a phone held sideways is about 850 by 390 of
  * them, and a game laid out for a 1280 by 720 window doesn't fit it. With one, the design is
  * scaled to whatever the screen is. The world draws to the visible area
- * (wgf_presentation_get_visible), out to the screen's edges; a HUD, buttons, and text go in the
+ * (Presentation.getVisible), out to the screen's edges; a HUD, buttons, and text go in the
  * safe area, which leaves out what a phone's notch, rounded corners, and home indicator cover.
  * The immediate UI lays out there by itself. A game made for one orientation constrains the phone
- * to it (wgf_presentation_set_orientation).
+ * to it (Presentation.setOrientation).
  */
 export declare const Presentation: {
     /**
@@ -13244,7 +13193,7 @@ export declare const Presentation: {
      *            the DPI scale), and the visible area is the window
      *   STRETCH  the design scaled to the window on each axis separately, losing its aspect
      *   FIT      scaled alike on both axes, as large as fits whole, and centered; the rest
-     *            is bars (wgf_presentation_set_bar_color), with nothing drawn in them
+     *            is bars (Presentation.setBarColor), with nothing drawn in them
      *   FILL     scaled alike, as small as covers the window, and centered; whatever is past
      *            the window's edges is cropped
      *   EXPAND   scaled as FIT is, but the visible area grows past the design to the
@@ -13253,10 +13202,10 @@ export declare const Presentation: {
      *   INTEGER  as FIT, at a whole number of framebuffer pixels to a logical one (at
      *            least 1), for pixel art; with bars around it
      *
-     * wgf_presentation_set sets the mode and the design size.
+     * Presentation.set sets the mode and the design size.
      * - Set it any time. It takes effect at the next frame.
      * - An application that never sets a mode doesn't link any of the fitting code.
-     * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
+     * - Natively, a window whose size the application didn't set (Window.setSize) opens at the
      *   design size.
      * - It returns false for a size under 1 (except with NONE, which doesn't accept a size), or a
      *   mode
@@ -13266,32 +13215,7 @@ export declare const Presentation: {
     /**
      * How a game's design resolution is fitted to the window or the screen.
      *
-     * A game is written for a design resolution. Its logical coordinates stay the design's at any
-     * window size and in fullscreen. That applies to drawing, 2D layers, the UI, the pointer and
-     * touches (mapped back into those coordinates), and an autopilot's mouse. It works the same
-     * on the desktop, in a resized browser window, and in fullscreen.
-     *
-     *   NONE     the default: logical pixels are the window's (a framebuffer pixel divided by
-     *            the DPI scale), and the visible area is the window
-     *   STRETCH  the design scaled to the window on each axis separately, losing its aspect
-     *   FIT      scaled alike on both axes, as large as fits whole, and centered; the rest
-     *            is bars (wgf_presentation_set_bar_color), with nothing drawn in them
-     *   FILL     scaled alike, as small as covers the window, and centered; whatever is past
-     *            the window's edges is cropped
-     *   EXPAND   scaled as FIT is, but the visible area grows past the design to the
-     *            window's edges, centered on it; the design is the least the game shows,
-     *            and a UI anchored to the visible area's edges stays at them
-     *   INTEGER  as FIT, at a whole number of framebuffer pixels to a logical one (at
-     *            least 1), for pixel art; with bars around it
-     *
-     * wgf_presentation_set sets the mode and the design size.
-     * - Set it any time. It takes effect at the next frame.
-     * - An application that never sets a mode doesn't link any of the fitting code.
-     * - Natively, a window whose size the application didn't set (wgf_window_set_size) opens at the
-     *   design size.
-     * - It returns false for a size under 1 (except with NONE, which doesn't accept a size), or a
-     *   mode
-     *   that isn't one.
+     * See set for the rest.
      */
     readonly getMode: () => PresentationMode;
     /**
@@ -13300,21 +13224,21 @@ export declare const Presentation: {
      * The bars, under FIT and INTEGER, are the framebuffer outside the visible area. They
      * aren't drawn in.
      */
-    readonly setBarColor: (color: raw.wgf_color_t) => void;
+    readonly setBarColor: (color: Color) => void;
     /**
      * Sets or gets the color of the bars (default: black).
      *
-     * See Presentation.setBarColor for the rest.
+     * See setBarColor for the rest.
      */
-    readonly getBarColor: () => raw.wgf_color_t;
+    readonly getBarColor: () => Color;
     /**
      * Returns the design resolution in use (the portrait one while the window is taller than wide,
-     * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
+     * when there is one: Presentation.setPortrait), or the window's logical size under NONE.
      */
     readonly getWidth: () => number;
     /**
      * Returns the design resolution in use (the portrait one while the window is taller than wide,
-     * when there is one: wgf_presentation_set_portrait), or the window's logical size under NONE.
+     * when there is one: Presentation.setPortrait), or the window's logical size under NONE.
      */
     readonly getHeight: () => number;
     /**
@@ -13325,12 +13249,12 @@ export declare const Presentation: {
      * - Under EXPAND, it is more, with x and y below 0 when it grows.
      *
      * The world, a backdrop, or a 2D layer's view fills this; a HUD anchored to a corner places
-     * itself from the safe area (wgf_presentation_get_safe_visible), so a phone's notch doesn't
+     * itself from the safe area (Presentation.getSafeVisible), so a phone's notch doesn't
      * cover it.
      */
     readonly getVisible: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+        (into?: Vec4 | null): Vec4;
     };
     /**
      * Returns the safe area: the visible area less what a phone's notch, rounded corners, and
@@ -13338,8 +13262,8 @@ export declare const Presentation: {
      *
      * - The world and backgrounds draw to the visible area, to the screen's edges; a HUD, buttons,
      *   and text go in this, where they aren't covered. The immediate UI lays out in it
-     *   (wgf_ui.h).
-     * - It is the window's safe insets (wgf_window_get_safe_inset_top and the rest, in the window's
+     *   (Ui).
+     * - It is the window's safe insets (Window.getSafeInsetTop and the rest, in the window's
      *   pixels) mapped into the design's coordinates: under FIT and INTEGER, bars occupy what
      *   they cover first.
      * - It is the visible area where the screen isn't covered: on a desktop, and in a page
@@ -13347,23 +13271,23 @@ export declare const Presentation: {
      */
     readonly getSafeVisible: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+        (into?: Vec4 | null): Vec4;
     };
     /**
      * Sets or gets the orientation the game is made for: LANDSCAPE, PORTRAIT, or ANY, either way
      * (the default).
      *
      * A game made for one orientation sets it, and libwgf constrains a phone to it:
-     * - It requests the screen to be locked that way (wgf_window_request_orientation). On the web
+     * - It requests the screen to be locked that way (Window.requestOrientation). On the web
      *   Android's Chrome grants it once the page is in fullscreen.
      * - Where there isn't a lock (iOS, or outside fullscreen), while a device with touch is held the
-     *   other way (wgf_presentation_is_orientation_correct is false), libwgf suspends the game as
-     *   wgf_loop_set_suspended does, and over the frame draws the phone as held, faint, a curved
+     *   other way (Presentation.isOrientationCorrect is false), libwgf suspends the game as
+     *   Loop.setSuspended does, and over the frame draws the phone as held, faint, a curved
      *   arrow the way to turn it, and the phone turning that way to a check mark. It is drawn, not
      *   an image, without text.
      * - A desktop's window is never held the wrong way, whatever its shape.
      * - A game that draws its own "turn your device" requests the lock with
-     *   wgf_window_request_orientation instead, and reads wgf_window_get_orientation.
+     *   Window.requestOrientation instead, and reads Window.getOrientation.
      *
      * Returns false for a value that isn't an orientation.
      */
@@ -13372,23 +13296,23 @@ export declare const Presentation: {
      * Sets or gets the orientation the game is made for: LANDSCAPE, PORTRAIT, or ANY, either way
      * (the default).
      *
-     * See Presentation.setOrientation for the rest.
+     * See setOrientation for the rest.
      */
     readonly getOrientation: () => WindowOrientation;
     /**
      * Returns whether the device is held the way the game is made for
-     * (wgf_presentation_set_orientation). False only while a device with touch is held the other
+     * (Presentation.setOrientation). False only while a device with touch is held the other
      * way, when libwgf suspends the game and draws the turn screen over it; true without
      * an orientation set, and always on a desktop.
      */
     readonly isOrientationCorrect: () => boolean;
     /**
      * Sets or gets a second design, for portrait, as its width and height: used while the window is
-     * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+     * taller than wide, in place of Presentation.set's size; 0 by 0 for none (the default).
      *
-     * - The mode is wgf_presentation_set's. As the device turns, the design's size changes, and
-     *   wgf_presentation_get_width and _height report which one is in use. A game lays out again when
-     *   wgf_window_is_orientation_changed reports the window turned.
+     * - The mode is Presentation.set's. As the device turns, the design's size changes, and
+     *   Presentation.getWidth and _height report which one is in use. A game lays out again when
+     *   Window.isOrientationChanged reports the window turned.
      * - Under NONE it is retained, and used once a mode is set.
      *
      * Returns false for a size below 0, or one side 0 and not the other.
@@ -13396,13 +13320,13 @@ export declare const Presentation: {
     readonly setPortrait: (width: number, height: number) => boolean;
     /**
      * Sets or gets a second design, for portrait, as its width and height: used while the window is
-     * taller than wide, in place of wgf_presentation_set's size; 0 by 0 for none (the default).
+     * taller than wide, in place of Presentation.set's size; 0 by 0 for none (the default).
      *
-     * See Presentation.setPortrait for the rest.
+     * See setPortrait for the rest.
      */
     readonly getPortrait: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns how many framebuffer pixels make a logical pixel, across.
@@ -13436,7 +13360,7 @@ export declare const Probe: {
      */
     readonly setValue: (name: string | null, value_: number) => boolean;
     /**
-     * Returns the number of probe `name`, or 0 for a probe never set. wgf_probe_has_value reports
+     * Returns the number of probe `name`, or 0 for a probe never set. Probe.hasValue reports
      * those apart.
      */
     readonly getValue: (name: string | null) => number;
@@ -13447,34 +13371,34 @@ export declare const Probe: {
     /**
      * Sets or gets probe `name` as text (UTF-8, at most 255 bytes).
      *
-     * set_text adds the probe the first time. From then on the probe is text, and its number
+     * setText adds the probe the first time. From then on the probe is text, and its number
      * is 0, until a number is set again. It returns false, and doesn't set anything, if:
      * - `name` breaks the rules above.
      * - `text` is NULL or longer than 255 bytes.
      * - It would be a 257th probe.
      * - Core isn't running, or memory runs out.
      *
-     * get_text returns the probe's text, borrowed until the probe next changes. It returns ""
+     * getText returns the probe's text, borrowed until the probe next changes. It returns ""
      * for a probe that is a number or was never set.
      */
     readonly setText: (name: string | null, text: string | null) => boolean;
     /**
      * Sets or gets probe `name` as text (UTF-8, at most 255 bytes).
      *
-     * See Probe.setText for the rest.
+     * See setText for the rest.
      */
     readonly getText: (name: string | null) => string;
     /**
      * Returns how many probes there are, and each one's name, in the order they were first set.
      *
-     * A name is borrowed, valid until core stops. get_name returns "" for an index out of
+     * A name is borrowed, valid until core stops. getName returns "" for an index out of
      * range.
      */
     readonly getCount: () => number;
     /**
      * Returns how many probes there are, and each one's name, in the order they were first set.
      *
-     * See Probe.getCount for the rest.
+     * See getCount for the rest.
      */
     readonly getName: (index: number) => string;
 };
@@ -13489,32 +13413,32 @@ export declare const Render: {
     /**
      * Sets or gets the color each frame starts cleared to (default: black).
      */
-    readonly setClearColor: (color: raw.wgf_color_t) => void;
+    readonly setClearColor: (color: Color) => void;
     /**
      * Sets or gets the color each frame starts cleared to (default: black).
      */
-    readonly getClearColor: () => raw.wgf_color_t;
+    readonly getClearColor: () => Color;
     /**
      * Returns the frame's size in pixels, and how many pixels make one logical pixel.
      *
      * - The DPI scale is 2 on most high-density displays.
-     * - Drawing is in logical pixels: the frame is get_width() / get_dpi_scale() of them wide.
+     * - Drawing is in logical pixels: the frame is getWidth() / getDpiScale() of them wide.
      * - While there isn't a surface, these return 0, 0, and 1.
-     * - Inside a render target (wgf_render_begin_target), they return the target's size, and 1.
-     *   Drawing there is in the target's own pixels, without a presentation (wgf_presentation.h).
+     * - Inside a render target (Render.beginTarget), they return the target's size, and 1.
+     *   Drawing there is in the target's own pixels, without a presentation (Presentation).
      *   A layer's camera sees the target at its aspect ratio.
      */
     readonly getWidth: () => number;
     /**
      * Returns the frame's size in pixels, and how many pixels make one logical pixel.
      *
-     * See Render.getWidth for the rest.
+     * See getWidth for the rest.
      */
     readonly getHeight: () => number;
     /**
      * Returns the frame's size in pixels, and how many pixels make one logical pixel.
      *
-     * See Render.getWidth for the rest.
+     * See getWidth for the rest.
      */
     readonly getDpiScale: () => number;
     /**
@@ -13523,14 +13447,14 @@ export declare const Render: {
      *
      * - Below 1, the 3D costs less to draw, at the cost of sharpness: at 0.5, a quarter of the
      *   pixels. Above 1, it is drawn larger and scaled down, smoothing its edges.
-     * - Only layers' views on the screen are scaled (wgf_layer3d_draw and _draw_with). 2D, text,
+     * - Only layers' views on the screen are scaled (Layer3d.draw and _draw_with). 2D, text,
      *   and the UI stay at the screen's pixels, so a HUD stays sharp, and the pointer and the
      *   game's coordinates are as they were. 2D drawn before a view shows where it doesn't draw
      *   anything.
      * - Each view is drawn into a target of its own, at the scale of the visible area, and drawn
-     *   back over it. So immediate mode's 3D drawn after a view (wgf_draw_begin_3d) isn't hidden by the
-     *   view's models; a layer's 3D shapes (wgf_shape3d.h) are, as they are drawn with it.
-     * - A view drawn into a render target (wgf_render_begin_target) is drawn at the target's size,
+     *   back over it. So immediate mode's 3D drawn after a view (Draw.begin3d) isn't hidden by the
+     *   view's models; a layer's 3D shapes (Shape3d) are, as they are drawn with it.
+     * - A view drawn into a render target (Render.beginTarget) is drawn at the target's size,
      *   unscaled: its size is the application's.
      * - An application that never sets it doesn't link any of this.
      *
@@ -13541,7 +13465,7 @@ export declare const Render: {
      * Sets or gets the 3D scale: the fraction of the screen's pixels a 3D layer's view is drawn at
      * (default 1), as Godot's scaling_3d_scale and Unity's render scale.
      *
-     * See Render.set3dScale for the rest.
+     * See set3dScale for the rest.
      */
     readonly get3dScale: () => number;
     /**
@@ -13559,13 +13483,13 @@ export declare const Render: {
     /**
      * Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
      *
-     * See Render.getDrawCalls for the rest.
+     * See getDrawCalls for the rest.
      */
     readonly getTriangleCount: () => number;
     /**
      * Returns frame stats: the last frame's draw calls and triangles, and the bytes the GPU stores.
      *
-     * See Render.getDrawCalls for the rest.
+     * See getDrawCalls for the rest.
      */
     readonly getGpuBytes: () => number;
     /**
@@ -13575,7 +13499,7 @@ export declare const Render: {
      * and restores it later. Natively the context is never lost, and both calls always return
      * false.
      *
-     * While the context is lost (is_context_lost), libwgf doesn't draw anything or send
+     * While the context is lost (isContextLost), libwgf doesn't draw anything or send
      * anything to the GPU. Frames, ticks, input, and sound go on.
      * - A draw, a layer's draw, a document's draw, or a target begun doesn't do anything, silently.
      * - A UI is laid out and its buttons answer, but it isn't drawn.
@@ -13590,11 +13514,11 @@ export declare const Render: {
      *   from its file as this run has it, with nothing fetched. Each is blank until it is in,
      *   which takes a few frames;
      * - meshes, from their vertices;
-     * - a blank texture, with its last write (wgf_texture.h);
+     * - a blank texture, with its last write (Texture);
      * - fonts' glyphs;
      * - RmlUi's documents' textures.
      *
-     * Render targets come back blank. is_context_restored is true once, in the frame the
+     * Render targets come back blank. isContextRestored is true once, in the frame the
      * context is back in. A game that draws a target only when its content changes should draw
      * it again in that frame.
      */
@@ -13602,12 +13526,12 @@ export declare const Render: {
     /**
      * Returns whether the GPU context is lost, and whether it was restored this frame.
      *
-     * See Render.isContextLost for the rest.
+     * See isContextLost for the rest.
      */
     readonly isContextRestored: () => boolean;
     /**
-     * Begins drawing into a render target (wgf_texture_create_target) instead of the screen,
-     * until wgf_render_end_target.
+     * Begins drawing into a render target (Texture.createTarget) instead of the screen,
+     * until Render.endTarget.
      *
      * - Call it inside a frame. Everything then draws into the target: layers, sprites,
      *   particles, text, the UI, and immediate mode.
@@ -13624,22 +13548,22 @@ export declare const Render: {
      */
     readonly beginTarget: (target: Texture | null) => boolean;
     /**
-     * Begins drawing into a render target (wgf_texture_create_target) instead of the screen,
-     * until wgf_render_end_target.
+     * Begins drawing into a render target (Texture.createTarget) instead of the screen,
+     * until Render.endTarget.
      *
-     * See Render.beginTarget for the rest.
+     * See beginTarget for the rest.
      */
     readonly endTarget: () => void;
     /**
      * Reads the screen back as this frame ends, after its last pass and before it is shown.
      *
      * - Outside a frame, it reads the next frame.
-     * - The read (wgf_texture.h) is DONE then, holding the window's framebuffer at its pixels'
-     *   size (wgf_render_get_width times the DPI scale), with the top row first.
+     * - The read (Texture) is DONE then, holding the window's framebuffer at its pixels'
+     *   size (Render.getWidth times the DPI scale), with the top row first.
      * - In a headless build, the read FAILED.
-     * - With wgf_texture_read_save, this takes a screenshot.
+     * - With TextureRead.save, this takes a screenshot.
      *
-     * Returns 0 if there isn't room for another read (logged).
+     * Returns null if there isn't room for another read (logged).
      */
     readonly readScreen: () => TextureRead | null;
     /**
@@ -13648,21 +13572,21 @@ export declare const Render: {
      * The color is stored with the target until changed. For a texture that isn't a render
      * target, the setter returns false, and the getter returns transparent black.
      */
-    readonly setTargetClearColor: (target: Texture | null, color: raw.wgf_color_t) => boolean;
+    readonly setTargetClearColor: (target: Texture | null, color: Color) => boolean;
     /**
      * Sets or gets the color a pass into `target` starts cleared to (default: transparent black).
      *
-     * See Render.setTargetClearColor for the rest.
+     * See setTargetClearColor for the rest.
      */
-    readonly getTargetClearColor: (target: Texture | null) => raw.wgf_color_t;
+    readonly getTargetClearColor: (target: Texture | null) => Color;
     /**
      * Adds, clears, or counts screen effects: post-processing of the finished frame.
      *
      * The finished frame (layers, sprites, text, and the UI) is redrawn by each effect in the
      * order added. The last effect draws onto the screen.
      *
-     * - An effect is a custom material (wgf_material_create_custom) whose shader is a screen
-     *   effect (wgf.glsl's wgf_screen, wgf_shader.h).
+     * - An effect is a custom material (Material.createCustom) whose shader is a screen
+     *   effect (wgf.glsl's wgf_screen, Shader).
      * - Its parameters are the material's, and can change any frame.
      * - An effect whose shader is still loading is skipped until it is READY. One whose shader
      *   FAILED is skipped.
@@ -13679,13 +13603,13 @@ export declare const Render: {
     /**
      * Adds, clears, or counts screen effects: post-processing of the finished frame.
      *
-     * See Render.addEffect for the rest.
+     * See addEffect for the rest.
      */
     readonly clearEffects: () => void;
     /**
      * Adds, clears, or counts screen effects: post-processing of the finished frame.
      *
-     * See Render.addEffect for the rest.
+     * See addEffect for the rest.
      */
     readonly getEffectCount: () => number;
     /**
@@ -13709,7 +13633,7 @@ export declare const Render: {
     /**
      * Clips drawing to a rectangle until the matching pop.
      *
-     * See Render.pushClip for the rest.
+     * See pushClip for the rest.
      */
     readonly popClip: () => void;
 };
@@ -13726,21 +13650,21 @@ export declare const Render: {
  * - fingers
  * - each gamepad's buttons and axes
  *
- * The application stores a recording as it likes, such as saving it with wgf_fs_write and reading
- * it back with wgf_fs_read and wgf_fs_task_get_text. An autopilot run can fly a recording too, and any
+ * The application stores a recording as it likes, such as saving it with Fs.write and reading
+ * it back with Fs.read and FsTask.getText. An autopilot run can fly a recording too, and any
  * autopilot plays as a replay. Replays work the same natively, on the web, and headless. An
  * application that never calls one of these doesn't link any of it.
  *
  * A replay reproduces the input, frame by frame. A frame of the replay provides the application
  * what that frame of the recording received, before the frame's ticks. Every input call reads it
- * as it reads real input (wgf_keyboard.h, wgf_mouse.h, wgf_touch.h, wgf_gamepad.h,
- * wgf_input.h, wgf_action.h).
+ * as it reads real input (Keyboard, Mouse, Touch, Gamepad,
+ * Input, Action).
  *
  * A replay doesn't reproduce anything else:
- * - The application's randomness is its own. The global generator is seeded (wgf_rng_set_seed)
+ * - The application's randomness is its own. The global generator is seeded (Rng.setSeed)
  *   the same way as recording starts and as the replay plays.
  * - Ticks run on real time. So a frame's input reaches the same tick only where the
- *   frames last as long. wgf_loop_set_target_fps steadies them, and an autopilot run's
+ *   frames last as long. Loop.setTargetFps steadies them, and an autopilot run's
  *   frames last exactly a sixtieth of a second.
  * - A finger's tap, double tap, and swipe are timed in real time too.
  *
@@ -13793,14 +13717,14 @@ export declare const Replay: {
      * - Real input, from the window or an autopilot run, is withheld and never reaches an
      *   input call.
      * - Every gamepad is the replay's. A gamepad is disconnected unless the replay connects it.
-     * - wgf_replay_has_real_press reports whether a real key, mouse button, finger, or pad button
+     * - Replay.hasRealPress reports whether a real key, mouse button, finger, or pad button
      *   was pressed meanwhile, so an attract mode can end on one.
      *
      * Everything held is released as a replay starts, and as it ends (stopped or complete). So
      * it starts from nothing held and doesn't leave anything held, and the releases are that frame's
      * edges. While paused, it keeps held what it holds.
      *
-     * Its state is a wgf_play_state_t, with play, pause, resume, and stop as wgf_play_state.h
+     * Its state is a PlayState, with play, pause, resume, and stop as PlayState
      * describes.
      *
      * Returns false while recording. It also returns false for text that isn't an autopilot,
@@ -13850,7 +13774,7 @@ export declare const Replay: {
  * material, font, environment, or shader.
  *
  * This header contains what every resource has in common. Each kind's own calls are in its own
- * header (wgf_texture.h, and so on).
+ * header (Texture, and so on).
  *
  * A resource loads when it is created:
  * - wgf_<kind>_create(path) accepts a path under fs's root, and returns the handle at once,
@@ -13892,7 +13816,7 @@ export declare const Resource: {
      * Objects, and resources such as a material, retain their own references. So passing a
      * resource to an object and releasing it right away is the normal pattern.
      *
-     * Where an owner holds a reference to the resource (wgf_resource_set_owner), that reference is
+     * Where an owner holds a reference to the resource (Resource.setOwner), that reference is
      * the one released: the owner set's first, otherwise another's. So a resource can be freed
      * early, and its owner doesn't release it again.
      *
@@ -13907,14 +13831,14 @@ export declare const Resource: {
      * Without an owner, the reference a create returns is yours, and you release it. With one:
      * - Each create's reference belongs to the owner: every wgf_<kind>_create call, whatever it
      *   creates from. The same path created twice is two references.
-     * - Destroying the owner (wgf_actor_destroy) releases each of them once. A resource that
+     * - Destroying the owner (Actor.destroy) releases each of them once. A resource that
      *   something else still uses, such as a sprite of another scene or your own reference from
      *   another create, stays until that is released too.
-     * - wgf_resource_release still releases one early (see there).
+     * - Resource.release still releases one early (see there).
      *
      * So a level's resources are freed with the level, without a release for each: set its scene
-     * (wgf_scene.h) or its top actor as the owner while it is created, and destroy that when the
-     * level ends. The stage sets the scene on top as the owner at every change (wgf_stage.h).
+     * (Scene) or its top actor as the owner while it is created, and destroy that when the
+     * level ends. The stage sets the scene on top as the owner at every change (Stage).
      *
      * What libwgf creates for itself is never an owner's: the actors of a scene file, a model's
      * meshes, a font's pages. Those are released by what uses them.
@@ -13922,7 +13846,7 @@ export declare const Resource: {
      * A handle isn't moved between owners. A resource that must outlive its owner is created again
      * under the other: it is already loaded, so only a reference is added.
      *
-     * set_owner returns false for a handle that isn't alive (0 is allowed). get_owner returns 0 once
+     * setOwner returns false for a handle that isn't alive (0 is allowed). getOwner returns null once
      * the owner has been destroyed.
      */
     readonly setOwner: (owner: Handle | null) => boolean;
@@ -13930,7 +13854,7 @@ export declare const Resource: {
      * Sets or gets the resource owner: an actor that is given the reference each create returns
      * (default: 0, none).
      *
-     * See Resource.setOwner for the rest.
+     * See setOwner for the rest.
      */
     readonly getOwner: () => Handle | null;
     /**
@@ -13956,14 +13880,14 @@ export declare const Resource: {
      * Sets or gets the load budget: the milliseconds each frame may spend on loading, so that
      * loading doesn't stall the frames it runs beside (default: 4).
      *
-     * See Resource.setLoadBudget for the rest.
+     * See setLoadBudget for the rest.
      */
     readonly getLoadBudget: () => number;
 };
 
 // type Spline
 /**
- * A spline: a path through or near a list of points. To draw one, see wgf_draw_spline.
+ * A spline: a path through or near a list of points. To draw one, see Draw.spline.
  *
  * The points are `points`, x and y in turn, `count` floats in all. A spline is read at `t`,
  * from 0 at its start to 1 at its end. Each of its segments receives an equal share of `t`.
@@ -13980,7 +13904,7 @@ export declare const Spline: {
      * Returns how many segments `count` floats of points make for `kind`.
      *
      * Returns 0 if there are too few points, if `count` is odd, or if `kind` isn't a
-     * wgf_spline_kind_t value.
+     * SplineKind value.
      */
     readonly getSegmentCount: (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null) => number;
     /**
@@ -13990,13 +13914,13 @@ export declare const Spline: {
      */
     readonly getPoint: {
         <T extends number[] | Float32Array | Float64Array>(kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, t: number, into: T): T;
-        (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, t: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (kind: SplineKind, points: readonly number[] | Float32Array | Float64Array | null, t: number, into?: Vec2 | null): Vec2;
     };
 };
 
 // type Stage
 /**
- * The stage: the one stack of scenes (wgf_scene.h) a game is shown as, and the change from one
+ * The stage: the one stack of scenes (Scene) a game is shown as, and the change from one
  * to the next. There isn't a callback, and there is one stage.
  *
  * The stack:
@@ -14006,29 +13930,29 @@ export declare const Spline: {
  *
  * The top scene runs. The scenes under it run or pause:
  * - A scene under one that pauses (the default) is paused, with its layers
- *   (wgf_actor_set_paused: drawn, but stopped).
+ *   (Actor.setPaused: drawn, but stopped).
  * - A scene under one that doesn't pause, such as a HUD laid over play, runs on.
  * - What a paused scene's layers contain waits with them: their actors' motion, behaviors, and
- *   tweens. A number's tween (wgf_tween_create) doesn't belong to a layer, and runs on.
- * - A scene off the stack is switched off and paused, with its layers (wgf_actor_set_enabled:
+ *   tweens. A number's tween (Tween.create) doesn't belong to a layer, and runs on.
+ * - A scene off the stack is switched off and paused, with its layers (Actor.setEnabled:
  *   not drawn, and nothing under them moving). It is retained for your game to push again or
  *   destroy.
  *
- * wgf_stage_draw draws what is shown. It draws from the bottom up, each scene's layers in
+ * Stage.draw draws what is shown. It draws from the bottom up, each scene's layers in
  * their order, but not a scene under an opaque one (the default). It then draws the
  * transition's cover.
  *
  * A change runs through the transition that is set (none to start, so changes happen at once).
  * - It covers the frame over half its seconds, applies the change at the middle, and uncovers
  *   over the other half. Each half runs on the ease.
- * - A scene can wait for assets: a group (wgf_scene_set_assets), or every load pending
- *   (wgf_scene_set_wait_loads: the textures and meshes created as it was built). The change to
+ * - A scene can wait for assets: a group (Scene.setAssets), or every load pending
+ *   (Scene.setWaitLoads: the textures and meshes created as it was built). The change to
  *   it happens only once they have settled.
  * - Meanwhile the stack remains covered. The loading scene (set_loading_scene) is drawn over
  *   the cover, and its progress can be read.
  * - While a change runs, another change is refused (false).
  *
- * Each change is reported as world events (wgf_world.h):
+ * Each change is reported as world events (World):
  * - SCENE_ENTER for the scene that comes to the top.
  * - SCENE_EXIT for the one that leaves the top: pushed under, popped, or replaced.
  *
@@ -14039,13 +13963,13 @@ export declare const Stage: {
     /**
      * Changes the stack, through the transition.
      *
-     * - push_scene returns false for an actor that isn't a scene, or one already on the stack.
-     * - pop_scene returns false without a scene, or with the bottom scene alone.
-     * - replace_scene returns false as push_scene does, or without a scene to replace.
+     * - pushScene returns false for an actor that isn't a scene, or one already on the stack.
+     * - popScene returns false without a scene, or with the bottom scene alone.
+     * - replaceScene returns false as pushScene does, or without a scene to replace.
      *
      * All of them return false while a change runs.
      *
-     * As a change is made, the scene then on top is set as the resource owner (wgf_resource_set_owner;
+     * As a change is made, the scene then on top is set as the resource owner (Resource.setOwner;
      * none for an empty stack). So what your game creates while a scene is on top is released when
      * that scene is destroyed, without a release for each. A popped scene is retained, with what it
      * owns, until you destroy it. Set the owner yourself for what is created before a scene is
@@ -14055,35 +13979,37 @@ export declare const Stage: {
     /**
      * Changes the stack, through the transition.
      *
-     * See Stage.pushScene for the rest.
+     * See pushScene for the rest.
      */
     readonly popScene: () => boolean;
     /**
      * Changes the stack, through the transition.
      *
-     * See Stage.pushScene for the rest.
+     * See pushScene for the rest.
      */
     readonly replaceScene: (scene: Actor | null) => boolean;
     /**
      * Returns the stack's scenes.
      *
-     * - get_top_scene returns the top scene, or 0 with none.
-     * - get_scene_count returns how many are on the stack.
-     * - get_scene returns the one `index` up from the bottom, or 0 for an index off the stack.
+     * - getTopScene returns the top scene, or 0 with none.
+     * - getSceneCount returns how many are on the stack.
+     * - getScene returns the one `index` up from the bottom, or 0 for an index off the stack.
      *
      * Each is as of the last change made. A change still running isn't counted yet.
+     *
+     * Here it returns null where the doc above says 0.
      */
     readonly getTopScene: () => Actor | null;
     /**
      * Returns the stack's scenes.
      *
-     * See Stage.getTopScene for the rest.
+     * See getTopScene for the rest.
      */
     readonly getSceneCount: () => number;
     /**
      * Returns the stack's scenes.
      *
-     * See Stage.getTopScene for the rest.
+     * See getTopScene for the rest.
      */
     readonly getScene: (index: number) => Actor | null;
     /**
@@ -14103,37 +14029,37 @@ export declare const Stage: {
     /**
      * Sets or gets the transition the changes run through.
      *
-     * See Stage.setTransition for the rest.
+     * See setTransition for the rest.
      */
     readonly getTransition: () => Transition;
     /**
      * Sets or gets the transition the changes run through.
      *
-     * See Stage.setTransition for the rest.
+     * See setTransition for the rest.
      */
     readonly getTransitionSeconds: () => number;
     /**
      * Sets or gets the transition the changes run through.
      *
-     * See Stage.setTransition for the rest.
+     * See setTransition for the rest.
      */
-    readonly setTransitionColor: (color: raw.wgf_color_t) => void;
+    readonly setTransitionColor: (color: Color) => void;
     /**
      * Sets or gets the transition the changes run through.
      *
-     * See Stage.setTransition for the rest.
+     * See setTransition for the rest.
      */
-    readonly getTransitionColor: () => raw.wgf_color_t;
+    readonly getTransitionColor: () => Color;
     /**
      * Sets or gets the transition the changes run through.
      *
-     * See Stage.setTransition for the rest.
+     * See setTransition for the rest.
      */
     readonly setTransitionEase: (ease: Easing) => boolean;
     /**
      * Sets or gets the transition the changes run through.
      *
-     * See Stage.setTransition for the rest.
+     * See setTransition for the rest.
      */
     readonly getTransitionEase: () => Easing;
     /**
@@ -14149,12 +14075,12 @@ export declare const Stage: {
     /**
      * Returns whether a change is running, and how far it has come.
      *
-     * See Stage.isChanging for the rest.
+     * See isChanging for the rest.
      */
     readonly getChangeProgress: () => number;
     /**
      * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
-     * none). get_load_progress returns how far the loads have come, 0 to 1.
+     * none). getLoadProgress returns how far the loads have come, 0 to 1.
      *
      * - With assets to wait for, it is their progress.
      * - Otherwise it is the share of the loads pending when the wait began that have settled.
@@ -14163,16 +14089,16 @@ export declare const Stage: {
     readonly setLoadingScene: (scene: Actor | null) => boolean;
     /**
      * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
-     * none). get_load_progress returns how far the loads have come, 0 to 1.
+     * none). getLoadProgress returns how far the loads have come, 0 to 1.
      *
-     * See Stage.setLoadingScene for the rest.
+     * See setLoadingScene for the rest.
      */
     readonly getLoadingScene: () => Actor | null;
     /**
      * Sets or gets the loading scene, drawn over the cover while a change waits on loads (0 for
-     * none). get_load_progress returns how far the loads have come, 0 to 1.
+     * none). getLoadProgress returns how far the loads have come, 0 to 1.
      *
-     * See Stage.setLoadingScene for the rest.
+     * See setLoadingScene for the rest.
      */
     readonly getLoadProgress: () => number;
 };
@@ -14183,14 +14109,14 @@ export declare const Stage: {
  *
  * The tilt is measured from level, and turns with the screen. On the web it comes from the
  * page's device orientation, and on Android from the device's gravity sensor. On a desktop it
- * is UNAVAILABLE. Ask for it with wgf_tilt_request(true), then read it each frame:
+ * is UNAVAILABLE. Ask for it with Tilt.request(true), then read it each frame:
  *
- *   x += speed * wgf_tilt_get_x() * dt;
+ *   x += speed * Tilt.getX() * dt;
  *
  * - A page may require permission, requested at the player's next tap (iOS, and Chrome on Android).
  *   So a game requests it before the tap that starts play.
  * - Level is measured once the device is held within 3 degrees for half a second. That happens
- *   as the tilt starts, after the screen turns, and after wgf_tilt_calibrate. The tilt reads 0
+ *   as the tilt starts, after the screen turns, and after Tilt.calibrate. The tilt reads 0
  *   meanwhile.
  * - Once requested, readings are taken as each frame ends. An application that never requests it
  *   doesn't link any of the tilt's code.
@@ -14200,7 +14126,7 @@ export declare const Tilt: {
      * Asks for the tilt's readings, or stops them.
      *
      * A page's browser may ask the player first, and a desktop doesn't have a sensor. The status
-     * reports what became of the request (wgf_tilt_get_status).
+     * reports what became of the request (Tilt.getStatus).
      *
      * - `on` true asks for the readings. Asking again while asked doesn't do anything.
      * - `on` false stops them: the status is OFF, and the tilt reads 0 from then. A permission
@@ -14216,7 +14142,7 @@ export declare const Tilt: {
     /**
      * Asks for the tilt's readings, or stops them.
      *
-     * See Tilt.request for the rest.
+     * See request for the rest.
      */
     readonly getStatus: () => TiltStatus;
     /**
@@ -14233,7 +14159,7 @@ export declare const Tilt: {
     readonly calibrate: () => void;
     /**
      * Returns how far the device is tilted from level, -1 to 1. A tilt of the range's degrees
-     * reads 1 (see wgf_tilt_set_range).
+     * reads 1 (see Tilt.setRange).
      *
      * - x is across the screen, right positive.
      * - y is up and down the screen, down positive.
@@ -14243,9 +14169,9 @@ export declare const Tilt: {
     readonly getX: () => number;
     /**
      * Returns how far the device is tilted from level, -1 to 1. A tilt of the range's degrees
-     * reads 1 (see wgf_tilt_set_range).
+     * reads 1 (see Tilt.setRange).
      *
-     * See Tilt.getX for the rest.
+     * See getX for the rest.
      */
     readonly getY: () => number;
     /**
@@ -14262,7 +14188,7 @@ export declare const Tilt: {
 /**
  * Time: the seconds since the runtime started, on a clock that never goes back.
  *
- * A game's steps are the tick's and the frame's, whose times are the loop's (wgf_loop.h).
+ * A game's steps are the tick's and the frame's, whose times are the loop's (Loop).
  */
 export declare const Time: {
     /**
@@ -14281,9 +14207,9 @@ export declare const Time: {
  * A read reports what changed since the previous tick, or the previous frame. List the fingers
  * by index, then read each by its id, which stays the same while the finger is down:
  *
- *   for (i = 0; i < wgf_touch_get_count(); i++) {
- *       id = wgf_touch_get_id(i);
- *       if (wgf_touch_get_state(id) == WGF_INPUT_STATE_PRESSED) ...
+ *   for (i = 0; i < Touch.getCount(); i++) {
+ *       id = Touch.getId(i);
+ *       if (Touch.getState(id) == InputState.PRESSED) ...
  *   }
  *
  * At most 8 fingers are read at once, and more are ignored. Positions are in logical pixels,
@@ -14318,14 +14244,14 @@ export declare const Touch: {
      */
     readonly getPosition: {
         <T extends number[] | Float32Array | Float64Array>(id: number, into: T): T;
-        (id: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (id: number, into?: Vec2 | null): Vec2;
     };
     /**
      * Returns how far the finger moved since the previous tick or frame.
      */
     readonly getDelta: {
         <T extends number[] | Float32Array | Float64Array>(id: number, into: T): T;
-        (id: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (id: number, into?: Vec2 | null): Vec2;
     };
     /**
      * Sets or gets whether the first finger also drives the mouse, so mouse code works by touch
@@ -14340,7 +14266,7 @@ export declare const Touch: {
      * Sets or gets whether the first finger also drives the mouse, so mouse code works by touch
      * (default: on).
      *
-     * See Touch.setMouseEmulated for the rest.
+     * See setMouseEmulated for the rest.
      */
     readonly isMouseEmulated: () => boolean;
     /**
@@ -14359,7 +14285,7 @@ export declare const Touch: {
      * Sets or gets whether the mouse's left button acts as a finger, so touch controls can be tried
      * with a mouse on a desktop (default: off).
      *
-     * See Touch.setFromMouse for the rest.
+     * See setFromMouse for the rest.
      */
     readonly isFromMouse: () => boolean;
     /**
@@ -14372,14 +14298,14 @@ export declare const Touch: {
      */
     readonly getGestureCenter: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns how far that point moved since the previous tick or frame.
      */
     readonly getGesturePan: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns the pinch since the previous tick or frame: how many times farther apart the fingers
@@ -14394,44 +14320,44 @@ export declare const Touch: {
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
-     * - A tap: lifted within 0.3 seconds, having moved under 12 logical pixels. is_tapped reports
+     * - A tap: lifted within 0.3 seconds, having moved under 12 logical pixels. isTapped reports
      *   whether one happened in this frame (in a tick, in that tick).
-     * - A double tap: a second tap within 0.35 seconds of the last, near it. is_double_tapped
+     * - A double tap: a second tap within 0.35 seconds of the last, near it. isDoubleTapped
      *   reports whether one happened.
-     * - get_tap_position returns where the tap or double tap was.
-     * - A swipe: lifted within 0.5 seconds, having gone 50 logical pixels or more. get_swipe
+     * - getTapPosition returns where the tap or double tap was.
+     * - A swipe: lifted within 0.5 seconds, having gone 50 logical pixels or more. getSwipe
      *   returns how far it went, or 0, 0 for none.
-     * - A hold: down for 0.5 seconds or more, still. is_holding is true while it lasts.
+     * - A hold: down for 0.5 seconds or more, still. isHolding is true while it lasts.
      */
     readonly isTapped: () => boolean;
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
-     * See Touch.isTapped for the rest.
+     * See isTapped for the rest.
      */
     readonly isDoubleTapped: () => boolean;
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
-     * See Touch.isTapped for the rest.
+     * See isTapped for the rest.
      */
     readonly getTapPosition: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
-     * See Touch.isTapped for the rest.
+     * See isTapped for the rest.
      */
     readonly getSwipe: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Returns one finger's gestures. Each is made by a finger that was alone while it was down.
      *
-     * See Touch.isTapped for the rest.
+     * See isTapped for the rest.
      */
     readonly isHolding: () => boolean;
 };
@@ -14467,26 +14393,26 @@ export declare const Trig: {
     /**
      * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
      *
-     * See Trig.sin for the rest.
+     * See sin for the rest.
      */
     readonly cos: (radians: number) => number;
     /**
      * Returns the sine, cosine, or tangent of an angle in radians, with the same bits on every target.
      *
-     * See Trig.sin for the rest.
+     * See sin for the rest.
      */
     readonly tan: (radians: number) => number;
     /**
      * Returns the cosine (x) and the sine (y) of an angle in radians together.
      *
-     * Each is what wgf_trig_cos and wgf_trig_sin return, for about the cost of one of them. The
+     * Each is what Trig.cos and Trig.sin return, for about the cost of one of them. The
      * result is the point at that angle on a circle of radius 1, which is what a turn requires.
      *
      * Returns NaN, NaN for an infinite or NaN angle.
      */
     readonly cosSin: {
         <T extends number[] | Float32Array | Float64Array>(radians: number, into: T): T;
-        (radians: number, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (radians: number, into?: Vec2 | null): Vec2;
     };
     /**
      * Returns the angle of (x, y) from the x axis, in radians (-pi..pi), as atan2f(y, x) does.
@@ -14507,22 +14433,22 @@ export declare const Trig: {
  * Game UI in immediate mode, each frame described as it is now: menus, buttons, sliders, bars,
  * modals (a pause menu, a question), and tiles (a level or an item to choose).
  *
- * You describe boxes, panels, labels, buttons, and progress bars between wgf_ui_begin and
- * wgf_ui_end, inside the frame callback. libwgf lays them out, answers what the
- * pointer, the keys, and the pads did to them, and draws them at wgf_ui_end, over what the
+ * You describe boxes, panels, labels, buttons, and progress bars between Ui.begin and
+ * Ui.end, inside the frame callback. libwgf lays them out, answers what the
+ * pointer, the keys, and the pads did to them, and draws them at Ui.end, over what the
  * frame drew before.
  *
  * The screen is the root: a column of every widget given, centered both ways, in the safe area
- * (wgf_presentation_get_safe_visible), so a phone's notch and rounded corners don't cover any
+ * (Presentation.getSafeVisible), so a phone's notch and rounded corners don't cover any
  * of it; a modal's dimmed screen covers all of the visible area. A box lays its
  * children out in a column or a row, sized to fit them unless set otherwise. A button's answer
  * comes from where the widgets were in the frame before, as in every immediate-mode UI. A UI
  * that moves under the pointer is answered where it was.
  *
  * Over a world, 2D or 3D: a name tag or a health bar over a head is a box placed where the head
- * shows (wgf_ui_set_position, at what wgf_layer2d_world_to_screen or
- * wgf_camera3d_world_to_screen returns), sharp and one size at any distance. A panel in the
- * world, hidden by its walls, is a render target's own UI (wgf_ui_begin_target) on a sprite or a
+ * shows (Ui.setPosition, at what Layer2d.worldToScreen or
+ * Camera3d.worldToScreen returns), sharp and one size at any distance. A panel in the
+ * world, hidden by its walls, is a render target's own UI (Ui.beginTarget) on a sprite or a
  * model, answering the pointer the game finds on it.
  *
  * Focus: one widget at a time has it, by its id. A widget that can accept it is a button, a
@@ -14541,14 +14467,14 @@ export declare const Trig: {
  * - The pointer activates the widget it is pressed and released over, and assigns it the focus.
  * - A focus moved by keys or pads is drawn. One assigned by the pointer isn't.
  * - A focused widget that isn't given in a frame loses the focus.
- * - A widget that isn't enabled (wgf_ui_set_enabled) is drawn disabled, doesn't answer anything,
+ * - A widget that isn't enabled (Ui.setEnabled) is drawn disabled, doesn't answer anything,
  *   and is never focused.
  *
  * The UI reports when it has the pointer and the keyboard:
- * - The pointer (wgf_input_set_pointer_captured), while it is over a panel, a button, or a box
+ * - The pointer (Input.setPointerCaptured), while it is over a panel, a button, or a box
  *   with a color, or while a press on a button is held.
- * - The keyboard (wgf_input_set_keyboard_captured), while a button has the focus.
- * - A frame without wgf_ui_end releases both.
+ * - The keyboard (Input.setKeyboardCaptured), while a button has the focus.
+ * - A frame without Ui.end releases both.
  *
  * Ids name boxes, panels, groups, and widgets, and are unique in a frame. A second
  * one is refused (logged). A box, panel, or group doesn't require an id (NULL or ""). Text is
@@ -14559,9 +14485,9 @@ export declare const Trig: {
  *
  * A widget with a value accepts it and returns it as the user left it. Your game stores the
  * value, and the call shows it and reports what was done to it this frame:
- * `volume = wgf_ui_slider("volume", volume, 0, 10)`.
+ * `volume = Ui.slider("volume", volume, 0, 10)`.
  *
- * Documents (wgf_document.h): the ui's calls for all of them.
+ * Documents (Element): the ui's calls for all of them.
  */
 export declare const Ui: {
     /**
@@ -14570,7 +14496,7 @@ export declare const Ui: {
      *
      * Begun inside a render target, it is still the screen's UI, laid out at the target's size:
      * a game drawn into a target at a lower resolution, then onto the screen. A panel in the world
-     * with a UI of its own is wgf_ui_begin_target's.
+     * with a UI of its own is Ui.beginTarget's.
      */
     readonly begin: () => boolean;
     /**
@@ -14584,34 +14510,34 @@ export declare const Ui: {
      */
     readonly end: () => boolean;
     /**
-     * Begins a UI of a render target's own (wgf_texture_create_target), drawn into it, as Godot's
+     * Begins a UI of a render target's own (Texture.createTarget), drawn into it, as Godot's
      * SubViewport: a panel in the world, a terminal or a shop sign, shown on a sprite or a model
-     * with the target as its texture. wgf_ui_end ends it.
+     * with the target as its texture. Ui.end ends it.
      *
-     * - It begins drawing into the target (wgf_render_begin_target), and wgf_ui_end ends that
-     *   too. Call it where wgf_ui_begin would be called, outside any target.
+     * - It begins drawing into the target (Render.beginTarget), and Ui.end ends that
+     *   too. Call it where Ui.begin would be called, outside any target.
      * - It is laid out at the target's size, in its pixels, from its top left.
      * - It is a UI of its own: its focus, its pressed widget, its open dropdown and modal, its
      *   scrolling, and its last frame's layout are retained for the target from frame to frame, apart
      *   from the screen's. The style is the one style.
-     * - It answers only the pointer given it (wgf_ui_set_pointer), pressed by the mouse's left
+     * - It answers only the pointer given it (Ui.setPointer), pressed by the mouse's left
      *   button. Keys and pads don't reach it: they stay the screen's UI's.
      * - It doesn't capture input, or request an on-screen keyboard.
      * - The screen's UI is begun before or after it in the frame, as is another target's.
      * - Each target's UI has a layout of its own, which starts small and grows as the screen's
-     *   does (wgf_ui_end): about 0.16 MB for 128 elements, from its first begin until the target is
+     *   does (Ui.end): about 0.16 MB for 128 elements, from its first begin until the target is
      *   destroyed (its UI released) or the UI stops.
      *
-     * wgf_ui_begin inside a render target is the screen's UI, drawn there: this is the target's own.
+     * Ui.begin inside a render target is the screen's UI, drawn there: this is the target's own.
      *
      * Returns false (logged) with a UI begun, outside a frame, inside another target, for a
      * texture that isn't a target, or out of memory.
      */
     readonly beginTarget: (target: Texture | null) => boolean;
     /**
-     * Gives the next wgf_ui_begin_target the pointer, at (x, y) in the target's pixels: where the
+     * Gives the next Ui.beginTarget the pointer, at (x, y) in the target's pixels: where the
      * player's pointer meets the quad that shows the target. Finding that is the game's, as in
-     * Godot's GUI in 3D demo: the ray under the pointer (wgf_camera3d_screen_to_origin and
+     * Godot's GUI in 3D demo: the ray under the pointer (Camera3d.screenToOrigin and
      * _direction), met with the quad's plane, as a point across its width and down its height,
      * times the target's size.
      *
@@ -14622,7 +14548,7 @@ export declare const Ui: {
      */
     readonly setPointer: (x: number, y: number) => boolean;
     /**
-     * Begins a grid, closed by wgf_ui_end_grid.
+     * Begins a grid, closed by Ui.endGrid.
      *
      * Its children are laid out in rows of `columns`, left to right, then top to bottom. They are
      * gapped by the style's gap both ways. A row doesn't wrap otherwise: the grid forms them. Also
@@ -14630,7 +14556,7 @@ export declare const Ui: {
      *
      * - The columns line up. Each is as wide as its widest child, and each row as tall as its
      *   tallest. A form of labels and widgets is a grid of 2 columns.
-     * - wgf_ui_set_align on the grid places each child in its cell. By default it is at the top left.
+     * - Ui.setAlign on the grid places each child in its cell. By default it is at the top left.
      * - A column's width comes from the last frame's layout, so a grid's first frame, or the frame
      *   after a child changes size, is laid out with each child at its own width.
      * - A child sized to grow doesn't grow in a grid: it assumes its smallest size.
@@ -14638,20 +14564,20 @@ export declare const Ui: {
      */
     readonly beginGrid: (id: string | null, columns: number) => boolean;
     /**
-     * Begins a grid, closed by wgf_ui_end_grid.
+     * Begins a grid, closed by Ui.endGrid.
      *
-     * See Ui.beginGrid for the rest.
+     * See beginGrid for the rest.
      */
     readonly endGrid: () => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
-     * - A box lays its children out in `direction`. Close it with wgf_ui_end_box.
+     * - A box lays its children out in `direction`. Close it with Ui.endBox.
      * - A panel is a column drawn with the style's panel color, corners, and padding, and gapped
-     *   by the style's gap. Close it with wgf_ui_end_panel.
+     *   by the style's gap. Close it with Ui.endPanel.
      * - A group is a column drawn as an outline, in the style's separator color and line width.
      *   Its `title` (NULL or "" for none) is its first line. It is padded and gapped as a panel.
-     *   Close it with wgf_ui_end_group.
+     *   Close it with Ui.endGroup.
      *
      * An end call returns false with nothing of its kind open.
      */
@@ -14659,35 +14585,35 @@ export declare const Ui: {
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
-     * See Ui.beginBox for the rest.
+     * See beginBox for the rest.
      */
     readonly endBox: () => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
-     * See Ui.beginBox for the rest.
+     * See beginBox for the rest.
      */
     readonly beginPanel: (id: string | null) => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
-     * See Ui.beginBox for the rest.
+     * See beginBox for the rest.
      */
     readonly endPanel: () => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
-     * See Ui.beginBox for the rest.
+     * See beginBox for the rest.
      */
     readonly beginGroup: (id: string | null, title: string | null) => boolean;
     /**
      * Begins a box, a panel, or a group, each closed by its own end call.
      *
-     * See Ui.beginBox for the rest.
+     * See beginBox for the rest.
      */
     readonly endGroup: () => boolean;
     /**
-     * Begins a scroll area, closed by wgf_ui_end_scroll.
+     * Begins a scroll area, closed by Ui.endScroll.
      *
      * A scroll area is a window onto its children, `width` by `height` logical pixels. 0 occupies the
      * room its parent has left that way. Its children are a column, clipped to the window, and
@@ -14699,11 +14625,11 @@ export declare const Ui: {
      * - A drag. A press that moves a few pixels belongs to the area, and the widget it began on
      *   isn't pressed, unless that widget is a slider. Let go while moving, it flings.
      * - Its scroll bars. Drag the thumb, or press the track for a page. Each bar is shown while
-     *   there is more to scroll to that way. With the style's WGF_UI_VALUE_SCROLL_BAR_ALWAYS it
+     *   there is more to scroll to that way. With the style's UiValue.SCROLL_BAR_ALWAYS it
      *   is always shown, and without more to scroll it is disabled, its thumb the whole track.
      *
      * Focus:
-     * - Focus moved to a widget in it, by keys, a pad, or wgf_ui_set_focus, scrolls the widget
+     * - Focus moved to a widget in it, by keys, a pad, or Ui.setFocus, scrolls the widget
      *   into view.
      * - Page Up and Page Down page while the focus is in it.
      * - An area without a widget in it to focus (a page of text), and more than it shows, is focused
@@ -14711,23 +14637,23 @@ export declare const Ui: {
      *   arrows scroll it a row at a time, and the page keys a page.
      *
      * The layout calls (padding, gap, alignment, color) apply to its content. Its size is the
-     * call's, so wgf_ui_set_width and wgf_ui_set_height refuse it. Its scroll is retained while it is
+     * call's, so Ui.setWidth and Ui.setHeight refuse it. Its scroll is retained while it is
      * given each frame. What it scrolls to shows from the next frame.
      *
      * Also returns false for no id, or a size below 0.
      */
     readonly beginScroll: (id: string | null, width: number, height: number) => boolean;
     /**
-     * Begins a scroll area, closed by wgf_ui_end_scroll.
+     * Begins a scroll area, closed by Ui.endScroll.
      *
-     * See Ui.beginScroll for the rest.
+     * See beginScroll for the rest.
      */
     readonly endScroll: () => boolean;
     /**
      * Sets or gets how far the scroll area or list `id` is scrolled, in logical pixels.
      *
-     * x is across and y is down, from its content's top left. get_scroll returns 0, 0 for one not
-     * laid out. set_scroll scrolls it there, shown from its next layout, and clamped to its content
+     * x is across and y is down, from its content's top left. getScroll returns 0, 0 for one not
+     * laid out. setScroll scrolls it there, shown from its next layout, and clamped to its content
      * as last laid out. Use it to keep a chat log at its end.
      *
      * The setter returns false for an id that isn't a scroll area or list laid out in the frame
@@ -14737,18 +14663,18 @@ export declare const Ui: {
     /**
      * Sets or gets how far the scroll area or list `id` is scrolled, in logical pixels.
      *
-     * See Ui.setScroll for the rest.
+     * See setScroll for the rest.
      */
     readonly getScroll: {
         <T extends number[] | Float32Array | Float64Array>(id: string | null, into: T): T;
-        (id: string | null, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (id: string | null, into?: Vec2 | null): Vec2;
     };
     /**
-     * Shows a text buffer's text (wgf_text_buffer.h), wrapped and scrolled: a chat, a log, credits,
+     * Shows a text buffer's text (TextBuffer), wrapped and scrolled: a chat, a log, credits,
      * help. Read-only.
      *
      * It is a scroll area `width` by `height` (0 occupies its parent's room that way), down only,
-     * scrolled as wgf_ui_begin_scroll describes, by its id. Its text is in the style's text size and
+     * scrolled as Ui.beginScroll describes, by its id. Its text is in the style's text size and
      * color, broken at each newline and before a word that would pass its width.
      *
      * A frame doesn't pass text: libwgf stores the buffer, and the view retains its lines.
@@ -14770,10 +14696,10 @@ export declare const Ui: {
      * Your game describes the open box each frame, so libwgf doesn't store it to read back. A color
      * draws its background, and 0 (the default) doesn't draw one.
      *
-     * To fill the screen, a box grows (WGF_UI_SIZING_GROW): it occupies the root's room, the safe area.
+     * To fill the screen, a box grows (UiSizing.GROW): it occupies the root's room, the safe area.
      * A box FIXED at the window's size is bigger than that on a phone, and spills under the notch.
      *
-     * A box that fits its children (WGF_UI_SIZING_FIT) is at least its value, as Godot's minimum
+     * A box that fits its children (UiSizing.FIT) is at least its value, as Godot's minimum
      * size: a button row FIT at 200 is 200 wide with one short button, and wider with more. A FIXED
      * box is its value whatever is in it: children bigger than it spill past it, and the UI logs a
      * warning naming the box, once.
@@ -14785,25 +14711,25 @@ export declare const Ui: {
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
-     * See Ui.setWidth for the rest.
+     * See setWidth for the rest.
      */
     readonly setHeight: (sizing: UiSizing, value_: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
-     * See Ui.setWidth for the rest.
+     * See setWidth for the rest.
      */
     readonly setPadding: (x: number, y: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
-     * See Ui.setWidth for the rest.
+     * See setWidth for the rest.
      */
     readonly setGap: (gap: number) => boolean;
     /**
      * Sets the open box's or panel's layout, before its first child.
      *
-     * See Ui.setWidth for the rest.
+     * See setWidth for the rest.
      */
     readonly setAlign: (x: UiAlign, y: UiAlign) => boolean;
     /**
@@ -14814,7 +14740,7 @@ export declare const Ui: {
      * - A child stretches where it would fit its content: a row of tiles, cards whose text
      *   differs, is as tall as the tallest; a column of buttons as wide as the widest.
      * - A child sized otherwise (FIXED, a tile's width) retains its size.
-     * - Where a stretched face's text sits in it is wgf_ui_set_text_align's.
+     * - Where a stretched face's text sits in it is Ui.setTextAlign's.
      *
      * Returns false after its first child, with none open, or for a grid.
      */
@@ -14822,18 +14748,18 @@ export declare const Ui: {
     /**
      * Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
      * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
-     * each frame where the head shows: wgf_layer2d_world_to_screen on a 2D layer,
-     * wgf_camera3d_world_to_screen on a 3D one.
+     * each frame where the head shows: Layer2d.worldToScreen on a 2D layer,
+     * Camera3d.worldToScreen on a 3D one.
      *
-     * - (x, y) is in the screen's coordinates, as those two and wgf_mouse_get_position return
-     *   them. In a target's UI (wgf_ui_begin_target), it is in the target's pixels.
+     * - (x, y) is in the screen's coordinates, as those two and Mouse.getPosition return
+     *   them. In a target's UI (Ui.beginTarget), it is in the target's pixels.
      * - `x_align` and `y_align` specify which point of the box is at (x, y): START its left or top,
      *   CENTER its middle, END its right or bottom. A bar over a head is (CENTER, END), its bottom
      *   middle on the point.
      * - It doesn't occupy room in its parent. It is drawn over the boxes laid out, in the order given,
      *   and under popups and a modal. It isn't clipped to its parent, or constrained to the screen.
      * - Whether it shows is the game's: a head behind the camera has a depth below 0
-     *   (wgf_camera3d_world_to_screen), and a wall in front of it is the game's to find.
+     *   (Camera3d.worldToScreen), and a wall in front of it is the game's to find.
      *
      * Returns false after its first child, with none open, for a scroll area or a modal, an
      * alignment that isn't one, or a place that isn't finite.
@@ -14842,12 +14768,12 @@ export declare const Ui: {
     /**
      * Places the open box, panel, or group at a point, out of its parent's layout, as a Godot
      * Control's position or a Unity RectTransform's: a name tag or a health bar over a head, placed
-     * each frame where the head shows: wgf_layer2d_world_to_screen on a 2D layer,
-     * wgf_camera3d_world_to_screen on a 3D one.
+     * each frame where the head shows: Layer2d.worldToScreen on a 2D layer,
+     * Camera3d.worldToScreen on a 3D one.
      *
-     * See Ui.setPosition for the rest.
+     * See setPosition for the rest.
      */
-    readonly setColor: (color: raw.wgf_color_t) => boolean;
+    readonly setColor: (color: Color) => boolean;
     /**
      * Shows text, in the style's font and text color, at `size` logical pixels. 0 or less uses
      * the style's text size. Each newline starts a line. Also returns false for no text.
@@ -14870,12 +14796,12 @@ export declare const Ui: {
      * false for a handle that isn't a texture.
      *
      * Here and in every widget that shows a texture (an icon, a tile, an image button, a skin),
-     * a view (wgf_texture_create_view) shows one picture of an atlas.
+     * a view (Texture.createView) shows one picture of an atlas.
      */
     readonly image: (texture: Texture | null, width: number, height: number) => boolean;
     /**
-     * Adds room `width` by `height` logical pixels that your game draws in itself (wgf_draw.h).
-     * Draw where wgf_ui_get_bounds reports it was laid out. Use it for what a widget doesn't draw. Also
+     * Adds room `width` by `height` logical pixels that your game draws in itself (Draw).
+     * Draw where Ui.getBounds reports it was laid out. Use it for what a widget doesn't draw. Also
      * returns false for no id, or a size below 0.
      */
     readonly custom: (id: string | null, width: number, height: number) => boolean;
@@ -14883,12 +14809,12 @@ export declare const Ui: {
      * Returns where the box, panel, group, widget, or custom room `id` was laid out, in the
      * screen's logical pixels.
      *
-     * x and y are its top left, and z and w its width and height. After wgf_ui_end it is this
+     * x and y are its top left, and z and w its width and height. After Ui.end it is this
      * frame's layout, and until then the frame before's. Returns all 0 for an id not laid out.
      */
     readonly getBounds: {
         <T extends number[] | Float32Array | Float64Array>(id: string | null, into: T): T;
-        (id: string | null, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+        (id: string | null, into?: Vec4 | null): Vec4;
     };
     /**
      * Shows a button with `text`, and returns true in the frame it is activated. Also returns
@@ -14903,7 +14829,7 @@ export declare const Ui: {
      * Shows a button with `text`, and returns true in the frame it is activated. Also returns
      * false for no id.
      *
-     * See Ui.button for the rest.
+     * See button for the rest.
      */
     readonly iconButton: (id: string | null, icon: Texture | null, text: string | null) => boolean;
     /**
@@ -14931,14 +14857,14 @@ export declare const Ui: {
     /**
      * Shows a toggle or a checkbox, and returns whether it is on.
      *
-     * See Ui.toggle for the rest.
+     * See toggle for the rest.
      */
     readonly checkbox: (id: string | null, text: string | null, on: boolean) => boolean;
     /**
      * Shows a slider for `value` between `min` and `max`, and returns the value.
      *
      * - It shows the value by its handle along its track, and the fill behind it.
-     * - It fills in the slider's fill direction (see wgf_ui_set_fill), from the left by default.
+     * - It fills in the slider's fill direction (see Ui.setFill), from the left by default.
      *   Filling from the top or bottom, it stands up.
      * - Its size is the style's slider width and height, and handle size.
      * - A press on it, or a drag from one, sets it where the pointer is.
@@ -14979,13 +14905,13 @@ export declare const Ui: {
     /**
      * Shows tabs, a choice, or a combo among `labels`, and returns the one chosen.
      *
-     * See Ui.tabs for the rest.
+     * See tabs for the rest.
      */
     readonly choice: (id: string | null, labels: string | null, selected: number) => number;
     /**
      * Shows tabs, a choice, or a combo among `labels`, and returns the one chosen.
      *
-     * See Ui.tabs for the rest.
+     * See tabs for the rest.
      */
     readonly combo: (id: string | null, labels: string | null, selected: number) => number;
     /**
@@ -14994,10 +14920,10 @@ export declare const Ui: {
      * A tile is `picture` (a texture, or 0 for none) above `text` (NULL or "" for none). It is the
      * style's tile size wide, with its picture square in it, and the whole of it is pressed. Use it
      * for a level select's level, an inventory's item in a grid, or a card to choose ("Speed\n+10%
-     * move speed"), its lines centered by default (wgf_ui_set_text_align).
+     * move speed"), its lines centered by default (Ui.setTextAlign).
      *
      * A picture from an atlas, one icon of a sheet, is a texture view of it
-     * (wgf_texture_create_view).
+     * (Texture.createView).
      *
      * Also returns false for no id, or a handle that isn't a texture.
      */
@@ -15014,7 +14940,7 @@ export declare const Ui: {
      * Sets or gets whether the widgets given after it, until it is changed, are enabled (default:
      * true).
      *
-     * See Ui.setEnabled for the rest.
+     * See setEnabled for the rest.
      */
     readonly isEnabled: () => boolean;
     /**
@@ -15022,7 +14948,7 @@ export declare const Ui: {
      *
      * - For a button, an icon or image button, a toggle, a checkbox, or a tile: as its own call
      *   answered.
-     * - For a list: whether its chosen item was activated (see wgf_ui_list).
+     * - For a list: whether its chosen item was activated (see Ui.list).
      *
      * Returns false for any other widget, without a widget before it in the frame, and outside a
      * begun UI.
@@ -15044,7 +14970,7 @@ export declare const Ui: {
      * It scrolls as a scroll area does, down only. Only the items in view are laid out, so a long
      * list costs only its rows.
      *
-     * Its chosen item is activated (query wgf_ui_is_activated after the call) by:
+     * Its chosen item is activated (query Ui.isActivated after the call) by:
      * - Enter, Space, or a pad's south button, while the list is focused.
      * - A press and release on the item already chosen. On an item not yet chosen, that requires a
      *   double press.
@@ -15054,13 +14980,13 @@ export declare const Ui: {
      */
     readonly list: (id: string | null, items: string | null, selected: number, rows: number) => number;
     /**
-     * Shows a text field: a line of text typed in, the text of a text buffer (wgf_text_buffer.h).
+     * Shows a text field: a line of text typed in, the text of a text buffer (TextBuffer).
      * Returns true in the frame Enter is pressed in it.
      *
      * Its text is the buffer's, stored by libwgf, so it isn't passed each frame: create the buffer
      * once, pass it to the field each frame, and read or set it when the game wants.
      * - What is typed is written to the buffer as it is typed. Read it with
-     *   wgf_text_buffer_get_text, at Enter or any time.
+     *   TextBuffer.getText, at Enter or any time.
      * - A text set on the buffer (or added, or loaded again) is shown at the field's next call,
      *   its caret at the end and its undo forgotten.
      * - A buffer that isn't READY (loading, failed, released) shows "" and doesn't accept anything
@@ -15072,7 +14998,7 @@ export declare const Ui: {
      *
      * It is as wide as its parent's room, at least the style's button width.
      *
-     * Focused, it accepts what is typed (wgf_input_get_chars) in place of the selection, and the
+     * Focused, it accepts what is typed (Input.getChars) in place of the selection, and the
      * keys:
      *
      *   Left, Right         move the caret a character; with Ctrl (Alt on macOS) a word
@@ -15082,7 +15008,7 @@ export declare const Ui: {
      *                       Ctrl or Alt), held ones repeating
      *   Ctrl+A (Cmd on macOS)        selects all
      *   Ctrl+C, +X, +V               copy, cut, and paste, through the system's clipboard
-     *                                (wgf_input_set_clipboard); newlines pasted are stripped
+     *                                (Input.setClipboard); newlines pasted are stripped
      *   Ctrl+Z; Ctrl+Y, Ctrl+Shift+Z undo and redo, a run of typing or of deleting one step
      *
      * The pointer and touch:
@@ -15107,10 +15033,10 @@ export declare const Ui: {
      */
     readonly textField: (id: string | null, text: TextBuffer | null, placeholder: string | null, max_length: number) => boolean;
     /**
-     * Shows a text field: a line of text typed in, the text of a text buffer (wgf_text_buffer.h).
+     * Shows a text field: a line of text typed in, the text of a text buffer (TextBuffer).
      * Returns true in the frame Enter is pressed in it.
      *
-     * See Ui.textField for the rest.
+     * See textField for the rest.
      */
     readonly passwordField: (id: string | null, text: TextBuffer | null, placeholder: string | null, max_length: number) => boolean;
     /**
@@ -15126,7 +15052,7 @@ export declare const Ui: {
      * Sets or gets whether the text fields given after it, until it is changed, show their text
      * as refused.
      *
-     * See Ui.setInvalid for the rest.
+     * See setInvalid for the rest.
      */
     readonly isInvalid: () => boolean;
     /**
@@ -15152,7 +15078,7 @@ export declare const Ui: {
      */
     readonly dropdown: (id: string | null, labels: string | null, selected: number) => number;
     /**
-     * Begins a modal, closed by wgf_ui_end_modal: a panel at the screen's center, such as
+     * Begins a modal, closed by Ui.endModal: a panel at the screen's center, such as
      * "Quit? Yes / No".
      *
      * - Its layout, its skin, and its children are a panel's.
@@ -15166,26 +15092,26 @@ export declare const Ui: {
      *
      * Also returns false for no id, or a modal already open.
      *
-     * A modal is open while the game gives it, so the game closes it. wgf_ui_is_modal_cancelled
+     * A modal is open while the game gives it, so the game closes it. Ui.isModalCancelled
      * returns whether the player asked to: Escape or a pad's east button was pressed this frame,
      * with a modal begun and without a dropdown open (the press closes the dropdown instead). It is
      * false in the frame the modal first appears, so the press that opened it (Escape pausing a
-     * game) doesn't close it again. Query it after wgf_ui_begin_modal, and stop giving the modal when
+     * game) doesn't close it again. Query it after Ui.beginModal, and stop giving the modal when
      * it is true.
      */
     readonly beginModal: (id: string | null) => boolean;
     /**
-     * Begins a modal, closed by wgf_ui_end_modal: a panel at the screen's center, such as
+     * Begins a modal, closed by Ui.endModal: a panel at the screen's center, such as
      * "Quit? Yes / No".
      *
-     * See Ui.beginModal for the rest.
+     * See beginModal for the rest.
      */
     readonly endModal: () => boolean;
     /**
-     * Begins a modal, closed by wgf_ui_end_modal: a panel at the screen's center, such as
+     * Begins a modal, closed by Ui.endModal: a panel at the screen's center, such as
      * "Quit? Yes / No".
      *
-     * See Ui.beginModal for the rest.
+     * See beginModal for the rest.
      */
     readonly isModalCancelled: () => boolean;
     /**
@@ -15213,19 +15139,19 @@ export declare const Ui: {
     /**
      * Sets or gets the whole UI's alpha (default: 1), kept until it is changed.
      *
-     * See Ui.setAlpha for the rest.
+     * See setAlpha for the rest.
      */
     readonly getAlpha: () => number;
     /**
      * Shows a progress bar for `value`, from 0 (empty) to 1 (full), such as how far a loading
-     * screen's files have come (wgf_asset_task_get_progress).
+     * screen's files have come (AssetTask.getProgress).
      *
-     * - It fills from the left. The progress bar's fill direction is set with wgf_ui_set_fill.
+     * - It fills from the left. The progress bar's fill direction is set with Ui.setFill.
      *   Filling from the top or bottom, its bar width and height swap.
      * - It uses the style's bar width and height, its track and fill colors, and its corners.
      * - Its size is the style's, not its box's: a box's width doesn't change it. For a bar of another
-     *   size, such as a small one over a character, set WGF_UI_VALUE_BAR_WIDTH and
-     *   WGF_UI_VALUE_BAR_HEIGHT (wgf_ui_set_style_value) before it.
+     *   size, such as a small one over a character, set UiValue.BAR_WIDTH and
+     *   UiValue.BAR_HEIGHT (Ui.setStyleValue) before it.
      * - It only shows a value, so the pointer over it isn't the UI's.
      * - A value below 0 shows 0, above 1 shows 1, and NaN shows 0.
      */
@@ -15233,31 +15159,31 @@ export declare const Ui: {
     /**
      * Sets or gets the focused widget.
      *
-     * - set_focus assigns the focus to the widget `id` (NULL or "" for none). It is drawn as a key
+     * - setFocus assigns the focus to the widget `id` (NULL or "" for none). It is drawn as a key
      *   or pad would draw it. It returns false for an id of 64 bytes or more.
-     * - get_focus returns the focused widget's id, or "" for none. The string is valid until the
+     * - getFocus returns the focused widget's id, or "" for none. The string is valid until the
      *   focus changes.
      *
      * These two work outside a begun UI too. Each frame a UI ends, the focus is published as the
-     * text probe "ui.focus" (wgf_probe.h), so an autopilot can expect which widget has it.
+     * text probe "ui.focus" (Probe), so an autopilot can expect which widget has it.
      */
     readonly setFocus: (id: string | null) => boolean;
     /**
      * Sets or gets the focused widget.
      *
-     * See Ui.setFocus for the rest.
+     * See setFocus for the rest.
      */
     readonly getFocus: () => string;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
      */
-    readonly setStyleColor: (which: UiColor, color: raw.wgf_color_t) => boolean;
+    readonly setStyleColor: (which: UiColor, color: Color) => boolean;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
      */
-    readonly getStyleColor: (which: UiColor) => raw.wgf_color_t;
+    readonly getStyleColor: (which: UiColor) => Color;
     /**
      * Sets or gets a style color or value. The setters return false for a color or value that
      * isn't one, or a value below 0. The getters return 0 for one that isn't one.
@@ -15283,55 +15209,55 @@ export declare const Ui: {
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * - set_skin with texture 0 draws the part in its colors again.
-     * - get_skin returns its texture, or 0 for none.
+     * - setSkin with texture 0 draws the part in its colors again.
+     * - getSkin returns its texture, or 0 for none.
      * - get_skin_source returns its region: x, y, z the width, and w the height.
-     * - get_skin_borders returns its borders: x left, y top, z right, and w bottom.
-     * - get_skin_tint returns its tint, or white for none.
+     * - getSkinBorders returns its borders: x left, y top, z right, and w bottom.
+     * - getSkinTint returns its tint, or white for none.
      */
     readonly setSkin: (widget: UiWidget, part: UiPart, state: UiState, texture: Texture | null, source_x: number, source_y: number, source_width: number, source_height: number) => boolean;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * See Ui.setSkin for the rest.
+     * See setSkin for the rest.
      */
     readonly getSkin: (widget: UiWidget, part: UiPart, state: UiState) => Texture | null;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * See Ui.setSkin for the rest.
+     * See setSkin for the rest.
      */
     readonly getSkinSourceRect: {
         <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, part: UiPart, state: UiState, into: T): T;
-        (widget: UiWidget, part: UiPart, state: UiState, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+        (widget: UiWidget, part: UiPart, state: UiState, into?: Vec4 | null): Vec4;
     };
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * See Ui.setSkin for the rest.
+     * See setSkin for the rest.
      */
     readonly setSkinBorders: (widget: UiWidget, part: UiPart, state: UiState, left: number, top: number, right: number, bottom: number) => boolean;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * See Ui.setSkin for the rest.
+     * See setSkin for the rest.
      */
     readonly getSkinBorders: {
         <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, part: UiPart, state: UiState, into: T): T;
-        (widget: UiWidget, part: UiPart, state: UiState, into?: raw.wgf_vec4_t | null): raw.wgf_vec4_t;
+        (widget: UiWidget, part: UiPart, state: UiState, into?: Vec4 | null): Vec4;
     };
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * See Ui.setSkin for the rest.
+     * See setSkin for the rest.
      */
-    readonly setSkinTint: (widget: UiWidget, part: UiPart, state: UiState, tint: raw.wgf_color_t) => boolean;
+    readonly setSkinTint: (widget: UiWidget, part: UiPart, state: UiState, tint: Color) => boolean;
     /**
      * Sets or gets a skin: its texture, region, borders, and tint.
      *
-     * See Ui.setSkin for the rest.
+     * See setSkin for the rest.
      */
-    readonly getSkinTint: (widget: UiWidget, part: UiPart, state: UiState) => raw.wgf_color_t;
+    readonly getSkinTint: (widget: UiWidget, part: UiPart, state: UiState) => Color;
     /**
      * Sets or gets how a skin's patches fill (default: STRETCHED). The setter also returns false
      * for a fill that isn't one.
@@ -15351,7 +15277,7 @@ export declare const Ui: {
      */
     readonly getTextOffset: {
         <T extends number[] | Float32Array | Float64Array>(widget: UiWidget, state: UiState, into: T): T;
-        (widget: UiWidget, state: UiState, into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (widget: UiWidget, state: UiState, into?: Vec2 | null): Vec2;
     };
     /**
      * Sets or gets where a widget's text sits in its face, across and up and down (default:
@@ -15360,10 +15286,10 @@ export declare const Ui: {
      * - Across, it lines the text's lines up with each other too: a tile's "Name\nWhat it
      *   does" is centered line by line, or kept to the left or the right.
      * - Up and down matters in a face taller than its text: one stretched in a row
-     *   (wgf_ui_set_stretch), beside a taller one. A tile's picture moves with its text.
+     *   (Ui.setStretch), beside a taller one. A tile's picture moves with its text.
      * - It is for a widget whose text is in its face: a button, a tile, a tab, a combo, a
      *   number's buttons, a dropdown.
-     * - It is the style's, as a color is, and wgf_ui_reset_style restores it.
+     * - It is the style's, as a color is, and Ui.resetStyle restores it.
      *
      * The setter returns false for a widget or an alignment that isn't one.
      */
@@ -15372,14 +15298,14 @@ export declare const Ui: {
      * Sets or gets where a widget's text sits in its face, across and up and down (default:
      * CENTER, CENTER). START is left or top, and END right or bottom.
      *
-     * See Ui.setTextAlign for the rest.
+     * See setTextAlign for the rest.
      */
     readonly getTextAlignX: (widget: UiWidget) => UiAlign;
     /**
      * Sets or gets where a widget's text sits in its face, across and up and down (default:
      * CENTER, CENTER). START is left or top, and END right or bottom.
      *
-     * See Ui.setTextAlign for the rest.
+     * See setTextAlign for the rest.
      */
     readonly getTextAlignY: (widget: UiWidget) => UiAlign;
     /**
@@ -15399,14 +15325,14 @@ export declare const Ui: {
     readonly getFillFrom: (widget: UiWidget) => UiFrom;
     /**
      * Sets or gets a part drawn from your game's art, by its color. It is a short form of
-     * wgf_ui_set_skin for a part's base.
+     * Ui.setSkin for a part's base.
      *
      * The part draws `texture` whole, nine-sliced by its borders, and untinted. 0 draws the color
      * again. The parts are:
-     * - WGF_UI_COLOR_PANEL: the panel's base.
-     * - WGF_UI_COLOR_BUTTON, _BUTTON_HOVERED, and _BUTTON_PRESSED: the button's base in those
+     * - UiColor.PANEL: the panel's base.
+     * - UiColor.BUTTON, _BUTTON_HOVERED, and _BUTTON_PRESSED: the button's base in those
      *   states.
-     * - WGF_UI_COLOR_BAR and _BAR_FILL: the progress bar's base and fill.
+     * - UiColor.BAR and _BAR_FILL: the progress bar's base and fill.
      *
      * Returns false for a part that isn't one of these, a handle that isn't a texture, or a border
      * below 0 or not finite.
@@ -15414,9 +15340,9 @@ export declare const Ui: {
     readonly setStyleTexture: (which: UiColor, texture: Texture | null, left: number, top: number, right: number, bottom: number) => boolean;
     /**
      * Sets or gets a part drawn from your game's art, by its color. It is a short form of
-     * wgf_ui_set_skin for a part's base.
+     * Ui.setSkin for a part's base.
      *
-     * See Ui.setStyleTexture for the rest.
+     * See setStyleTexture for the rest.
      */
     readonly getStyleTexture: (which: UiColor) => Texture | null;
     /**
@@ -15430,7 +15356,7 @@ export declare const Ui: {
     /**
      * Sets or gets the font that RCSS's `font-family: <family>` means in every document.
      *
-     * See Ui.setDocumentFont for the rest.
+     * See setDocumentFont for the rest.
      */
     readonly getDocumentFont: (family: string | null) => Font | null;
     /**
@@ -15443,7 +15369,7 @@ export declare const Ui: {
      * - A face of its style, when the family has one of that style. Otherwise, one of the other
      *   style.
      * - The nearest weight. A tie goes to the heavier above 400, and to the lighter at or below.
-     * - The family's font (wgf_ui_set_document_font) is its face at 400, upright.
+     * - The family's font (Ui.setDocumentFont) is its face at 400, upright.
      *
      * A face that a font isn't set for is never synthesized: a bold isn't drawn from a regular. 0
      * unsets a face. The UI retains a reference to `font`.
@@ -15454,7 +15380,7 @@ export declare const Ui: {
     /**
      * Sets or gets one of a family's own faces.
      *
-     * See Ui.setDocumentFontFace for the rest.
+     * See setDocumentFontFace for the rest.
      */
     readonly getDocumentFontFace: (family: string | null, weight: number, italic: boolean) => Font | null;
     /**
@@ -15488,13 +15414,13 @@ export declare const Version: {
     /**
      * Returns one part of the libwgf version as a number.
      *
-     * See Version.getMajor for the rest.
+     * See getMajor for the rest.
      */
     readonly getMinor: () => number;
     /**
      * Returns one part of the libwgf version as a number.
      *
-     * See Version.getMajor for the rest.
+     * See getMajor for the rest.
      */
     readonly getPatch: () => number;
 };
@@ -15504,9 +15430,9 @@ export declare const Version: {
  * The application's window: its size, fullscreen, and the insets a phone's notch covers. On the web
  * it is the page's canvas, laid out by the page.
  *
- * Set before wgf_app_run, these calls specify how the window opens. After it opens, they change it
+ * Set before App.run, these calls specify how the window opens. After it opens, they change it
  * where the platform can. Sizes are in logical pixels: gfx draws at the display's density
- * inside them (wgf_render_get_dpi_scale).
+ * inside them (Render.getDpiScale).
  */
 export declare const Window: {
     /**
@@ -15518,7 +15444,7 @@ export declare const Window: {
     /**
      * Sets or gets the window's title (default: "libwgf").
      *
-     * See Window.setTitle for the rest.
+     * See setTitle for the rest.
      */
     readonly getTitle: () => string;
     /**
@@ -15534,7 +15460,7 @@ export declare const Window: {
      * - The getter returns the canvas's size on the page, before the run and during it.
      * - A page that wants a fixed size specifies one for the canvas in its CSS.
      *
-     * A game written for one size sets a presentation (wgf_presentation.h). That fits the game to
+     * A game written for one size sets a presentation (Presentation). That fits the game to
      * whatever size the window is. Natively, it also opens the window at that size when this size
      * isn't set.
      */
@@ -15542,17 +15468,17 @@ export declare const Window: {
     /**
      * Sets or gets the size inside the window's frame, in logical pixels (default: 1024 by 768).
      *
-     * See Window.setSize for the rest.
+     * See setSize for the rest.
      */
     readonly getSize: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
-     * The answer is wgf_window_is_fullscreen, not the return value.
-     * - Returns false if there isn't anything to request (see wgf_window_can_fullscreen).
+     * The answer is Window.isFullscreen, not the return value.
+     * - Returns false if there isn't anything to request (see Window.canFullscreen).
      * - Returns true if the request was made. That doesn't mean it was granted. Even on the
      *   desktop, the switch has not happened yet when this returns.
      *
@@ -15577,7 +15503,7 @@ export declare const Window: {
     /**
      * Asks for the window to fill the screen, or to stop (default: off; on Android, on).
      *
-     * See Window.requestFullscreen for the rest.
+     * See requestFullscreen for the rest.
      */
     readonly isFullscreen: () => boolean;
     /**
@@ -15598,11 +15524,11 @@ export declare const Window: {
     /**
      * Sets or gets where the window is: its top-left in the desktop's coordinates.
      *
-     * See Window.setPosition for the rest.
+     * See setPosition for the rest.
      */
     readonly getPosition: {
         <T extends number[] | Float32Array | Float64Array>(into: T): T;
-        (into?: raw.wgf_vec2_t | null): raw.wgf_vec2_t;
+        (into?: Vec2 | null): Vec2;
     };
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
@@ -15619,43 +15545,43 @@ export declare const Window: {
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly setMonitor: (monitor: number) => boolean;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly getMonitor: () => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly getMonitorWidth: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly getMonitorHeight: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly getMonitorX: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly getMonitorY: (monitor: number) => number;
     /**
      * Lists the monitors, numbered 0 up to the count, and sets or gets the one the window is on.
      *
-     * See Window.getMonitorCount for the rest.
+     * See getMonitorCount for the rest.
      */
     readonly getMonitorName: (monitor: number) => string;
     /**
@@ -15668,7 +15594,7 @@ export declare const Window: {
     /**
      * Sets or gets whether the window is shown or hidden (default: shown).
      *
-     * See Window.setVisible for the rest.
+     * See setVisible for the rest.
      */
     readonly isVisible: () => boolean;
     /**
@@ -15682,30 +15608,30 @@ export declare const Window: {
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
-     * See Window.setResizable for the rest.
+     * See setResizable for the rest.
      */
     readonly isResizable: () => boolean;
     /**
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
-     * See Window.setResizable for the rest.
+     * See setResizable for the rest.
      */
     readonly setDecorated: (decorated: boolean) => void;
     /**
      * Sets or gets whether the user can resize the window (default: true), and whether it has a
      * title bar and border (default: true).
      *
-     * See Window.setResizable for the rest.
+     * See setResizable for the rest.
      */
     readonly isDecorated: () => boolean;
     /**
      * Returns whether the window has the keyboard. A game that wants to pause on losing it does so
-     * itself (wgf_loop_set_time_scale).
+     * itself (Loop.setTimeScale).
      */
     readonly isFocused: () => boolean;
     /**
-     * Returns whether the window's size (wgf_window_get_size) differs from its size as
+     * Returns whether the window's size (Window.getSize) differs from its size as
      * the last frame ended. It is true for that one frame.
      */
     readonly isResized: () => boolean;
@@ -15719,14 +15645,14 @@ export declare const Window: {
      */
     readonly setIcon: (rgba: Uint8Array | ArrayBuffer | null, width: number, height: number) => boolean;
     /**
-     * Sets or gets the options fixed when the window opens (default: WGF_WINDOW_FLAG_NONE).
+     * Sets or gets the options fixed when the window opens (default: WindowFlag.NONE).
      *
-     * Call it before wgf_app_run, with every flag wanted: it replaces the flags set before.
+     * Call it before App.run, with every flag wanted: it replaces the flags set before.
      *
      *   TRANSPARENT  Desktop: where the window system allows it. Web: the page under the canvas
      *                shows.
      *   MSAA         A request. A platform may provide fewer samples, and gfx draws with what the
-     *                window obtained (wgf_window_get_msaa_samples).
+     *                window obtained (Window.getMsaaSamples).
      *   VSYNC_OFF    Frames run as fast as they can, or at the target fps. The web is always in
      *                step with the display.
      *   LOW_DPI      Fewer pixels and softer edges. Without it, drawing is at the display's full
@@ -15737,9 +15663,9 @@ export declare const Window: {
      */
     readonly setFlags: (flags: number) => boolean;
     /**
-     * Sets or gets the options fixed when the window opens (default: WGF_WINDOW_FLAG_NONE).
+     * Sets or gets the options fixed when the window opens (default: WindowFlag.NONE).
      *
-     * See Window.setFlags for the rest.
+     * See setFlags for the rest.
      */
     readonly getFlags: () => number;
     /**
@@ -15765,7 +15691,7 @@ export declare const Window: {
     /**
      * Returns how many samples a pixel the window draws with: 1 without MSAA.
      *
-     * Before the window opens, it is what was requested (4 with WGF_WINDOW_FLAG_MSAA). Once open,
+     * Before the window opens, it is what was requested (4 with WindowFlag.MSAA). Once open,
      * it is what the window obtained, which may be fewer.
      */
     readonly getMsaaSamples: () => number;
@@ -15793,7 +15719,7 @@ export declare const Window: {
      * - On a desktop they are 0, since its window isn't covered.
      *
      * They are read as they are now, and change as the device turns or the window is resized.
-     * wgf_presentation_get_safe_visible is the area they leave, in a game's design coordinates;
+     * Presentation.getSafeVisible is the area they leave, in a game's design coordinates;
      * the immediate UI lays out in it.
      */
     readonly getSafeInsetTop: () => number;
@@ -15801,33 +15727,33 @@ export declare const Window: {
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
      *
-     * See Window.getSafeInsetTop for the rest.
+     * See getSafeInsetTop for the rest.
      */
     readonly getSafeInsetRight: () => number;
     /**
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
      *
-     * See Window.getSafeInsetTop for the rest.
+     * See getSafeInsetTop for the rest.
      */
     readonly getSafeInsetBottom: () => number;
     /**
      * Returns the safe area's insets: how far in from each edge of the window the display covers
      * or reserves for itself, in logical pixels.
      *
-     * See Window.getSafeInsetTop for the rest.
+     * See getSafeInsetTop for the rest.
      */
     readonly getSafeInsetLeft: () => number;
     /**
      * Requests the screen locked to LANDSCAPE or PORTRAIT whichever way the device turns, or the
      * lock released (ANY).
      *
-     * The answer is wgf_window_get_orientation_lock, a frame or more later, not the return value.
+     * The answer is Window.getOrientationLock, a frame or more later, not the return value.
      *
      * On the web this is the browser's screen.orientation.lock. Most browsers grant it only to a
      * page in fullscreen on a phone (Android's Chrome).
      * - Asked outside fullscreen, the request is retained, and repeated as the page goes fullscreen
-     *   (wgf_window_request_fullscreen).
+     *   (Window.requestFullscreen).
      * - A refusal in fullscreen is warned about at the next frame, with the browser's reason.
      *
      * On Android the activity is locked that way (setRequestedOrientation), and the lock is granted.
@@ -15835,8 +15761,8 @@ export declare const Window: {
      * Returns false for a value that isn't an orientation, and where it can't be locked: on a
      * desktop, and in a browser without screen.orientation.lock (iOS).
      *
-     * Where the lock is refused, a game says "turn your device" while wgf_window_get_orientation
-     * is the wrong one, or restricts itself to an orientation with wgf_presentation_set_orientation,
+     * Where the lock is refused, a game says "turn your device" while Window.getOrientation
+     * is the wrong one, or restricts itself to an orientation with Presentation.setOrientation,
      * which requests the lock and draws that screen itself.
      */
     readonly requestOrientation: (orientation: WindowOrientation) => boolean;
@@ -15857,41 +15783,35 @@ export declare const Window: {
      */
     readonly canLockOrientation: () => boolean;
     /**
-     * Returns which way the window is now, by its shape (wgf_window_get_size).
+     * Returns which way the window is now, by its shape (Window.getSize).
      *
      * Returns PORTRAIT when it is taller than wide, and LANDSCAPE otherwise. It never returns ANY.
      */
     readonly getOrientation: () => WindowOrientation;
     /**
-     * Returns whether the window turned: whether wgf_window_get_orientation differs from what it
-     * was as the last frame ended. It is true for that one frame, as wgf_window_is_resized is.
+     * Returns whether the window turned: whether Window.getOrientation differs from what it
+     * was as the last frame ended. It is true for that one frame, as Window.isResized is.
      */
     readonly isOrientationChanged: () => boolean;
     /**
      * The device's operating system, and what the device has.
      *
-     * - wgf_window_has_touch: whether it has touch, to decide on showing on-screen controls.
-     * - wgf_window_has_fine_pointer: whether it has a fine pointer (a mouse or a pad), so hover
+     * - Window.hasTouch: whether it has touch, to decide on showing on-screen controls.
+     * - Window.hasFinePointer: whether it has a fine pointer (a mouse or a pad), so hover
      *   matters.
-     * - wgf_window_get_os: its system. On the web, it is the system the browser runs on.
+     * - Window.getOs: its system. On the web, it is the system the browser runs on.
      */
     readonly hasTouch: () => boolean;
     /**
      * The device's operating system, and what the device has.
      *
-     * - wgf_window_has_touch: whether it has touch, to decide on showing on-screen controls.
-     * - wgf_window_has_fine_pointer: whether it has a fine pointer (a mouse or a pad), so hover
-     *   matters.
-     * - wgf_window_get_os: its system. On the web, it is the system the browser runs on.
+     * See hasTouch for the rest.
      */
     readonly hasFinePointer: () => boolean;
     /**
      * The device's operating system, and what the device has.
      *
-     * - wgf_window_has_touch: whether it has touch, to decide on showing on-screen controls.
-     * - wgf_window_has_fine_pointer: whether it has a fine pointer (a mouse or a pad), so hover
-     *   matters.
-     * - wgf_window_get_os: its system. On the web, it is the system the browser runs on.
+     * See hasTouch for the rest.
      */
     readonly getOs: () => WindowOs;
     /**
@@ -15905,7 +15825,7 @@ export declare const World: {
     /**
      * Returns how many events wait, or pops the oldest off the queue.
      *
-     * pop_events fills `out` with four ints an event (the event, then the three above). It pops
+     * popEvents fills `out` with four ints an event (the event, then the three above). It pops
      * as many whole events as fit in `count` ints, oldest first, and returns how many ints it
      * filled; what didn't fit waits for the next call.
      */
@@ -15913,7 +15833,7 @@ export declare const World: {
     /**
      * Returns how many events wait, or pops the oldest off the queue.
      *
-     * See World.getEventCount for the rest.
+     * See getEventCount for the rest.
      *
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
@@ -15924,7 +15844,7 @@ export declare const World: {
      */
     readonly clear: () => void;
     /**
-     * Sets or gets the actor that spatial audio is heard from (wgf_audio.h's listener).
+     * Sets or gets the actor that spatial audio is heard from (Audio's listener).
      *
      * Each frame the listener is placed where the actor is drawn, facing its -z, as a camera views.
      * 0 sets none, and the listener stays as last set. Returns false for a handle that isn't an
@@ -15932,13 +15852,13 @@ export declare const World: {
      */
     readonly setListener: (actor: Actor | null) => boolean;
     /**
-     * Sets or gets the actor that spatial audio is heard from (wgf_audio.h's listener).
+     * Sets or gets the actor that spatial audio is heard from (Audio's listener).
      *
-     * See World.setListener for the rest.
+     * See setListener for the rest.
      */
     readonly getListener: () => Actor | null;
     /**
-     * Returns the simulated actors as a scene file's text, in wgf_scene_file.h's format.
+     * Returns the simulated actors as a scene file's text, in SceneFile's format.
      *
      * - Each top actor is written, oldest first, as an `actor` block. A top actor has a component
      *   or a behavior, and its parent doesn't have any.

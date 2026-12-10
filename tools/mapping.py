@@ -346,11 +346,13 @@ class Binding:
             last = f
         return out
 
-    def member_docs(self, name_of=None):
+    def member_docs(self, name_of=None, whole=False):
         """docs(), for a binding's own files, where a reader meets one call at a time: a call
         that shares its group's doc receives the doc's first paragraph alone when there is more,
         and is sent to the group's first call for the rest, named by `name_of` (its C name
-        without one). So a long doc is written once, not on every call of its group."""
+        without one). So a long doc is written once, not on every call of its group. `whole`:
+        each call receives the group's whole doc, for a reader who reads one type's calls (the JS
+        typed layer's, where the group's first call can be another type's)."""
         docs, owner, out = self.docs(), {}, {}
         for f in self.api.functions.values():
             doc = docs[f.name]
@@ -358,17 +360,20 @@ class Binding:
                 owner[(f.header, doc)] = f.name
             first = owner.get((f.header, doc))
             paragraphs = doc.split('\n\n')
-            if f.doc or first is None or len(paragraphs) < 2:
+            if whole or f.doc or first is None or len(paragraphs) < 2:
                 out[f.name] = doc
             else:
                 out[f.name] = f'{paragraphs[0]}\n\nSee {name_of(first) if name_of else first} for the rest.'
-            if f.name not in SKIPPED and f.exported:
-                # the count the C doc speaks of is the array's length here, which an empty array hides
-                for kind, name, _, _ in self.params_of(f):
-                    if kind == 'array_out':
-                        out[f.name] += (f'\n\nHere `{name}` is an array, and its length is the count: size it first. '
-                                        f'An empty array isn\'t filled.')
+            out[f.name] += self.array_note(f)
         return out
+
+    def array_note(self, f):
+        """What a JS binding's doc adds for a call filling an array: the count the C doc speaks of is
+        the array's length there, which an empty array hides. "" for another call."""
+        if f.name in SKIPPED or not f.exported:
+            return ''
+        return ''.join(f'\n\nHere `{name}` is an array, and its length is the count: size it first. '
+                       f'An empty array isn\'t filled.' for kind, name, _, _ in self.params_of(f) if kind == 'array_out')
 
     def typed_name(self, cname):
         """A call's name in the typed layer: `Type.member`."""
