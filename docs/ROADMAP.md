@@ -29,7 +29,6 @@ libwgf is a framework, not one game's library: a game jam must not have to stop 
 
 In order of what a jam game hits first:
 
-- **Shaders warmed before the first frame** (wgrender-c's open task: a first frame of about 220 ms on WebGL2 while its pipelines compile), so a game's first impression isn't a stall.
 - **2D drawing:** borders, text slices drawn and measured without copying, and clip actors (scrolling regions).
 - **Layers over one another:** a layer drawn over another with the depth cleared (a weapon over the world).
 - **Textures:** a settable placeholder.
@@ -50,22 +49,12 @@ Every feature the two references had that libwgf does not, its source, and why i
 
 | Feature | Source | Out because | Comes with |
 |---|---|---|---|
-| The FPS overlay | libwgt `core`'s `wgt_loop.h` (`wgt_loop_draw_fps`, `_ex`), drawn by most of its examples; wgrender-c `include/wgr_debug.h`, `wgr_text.h` (`wgr_text_draw_fps`) | milestone 1's examples drew their own | milestone 2, step 1 |
-| 3D: layer3d, cameras, meshes, materials, lights, models, tonemap, culling, `look_at` | libwgt `gfx/include/wgt_scene.h`, `wgt_camera3d.h`, `wgt_mesh.h`, `wgt_material.h`, `wgt_light.h`, `wgt_model.h`, `wgt_node.h`; gfx-hello3d; wgrender-c scene3d, meshes, materials, lights | Asteroids is 2D | milestone 2, step 3 |
-| Debug drawing: 3D lines, shapes, a grid, 3D text; `shape3d` actors | libwgt `wgt_draw.h` (`wgt_draw_begin_3d` ... `wgt_draw_text_3d`), `wgt_shape3d.h`; gfx-hello3d, gfx-pick, gfx-shadows, gfx-text3d; wgrender-c `include/wgr_shape3d.h`, scene3d | Asteroids is 2D | milestone 2, step 3 |
-| HDR environments, skybox, image-based light | libwgt `wgt_environment.h`; gfx-environment; wgrender-c environment | Asteroids is 2D | milestone 2, step 9 |
-| KTX textures, and creating them | libwgt `gfx/src/texture/wgt_gfx_ktx.c`; gfx-textures; wgrender-c `tools/compress_textures.py`, `compress_model_textures.py`, `gen_brdf_lut.c` | Asteroids' art is shapes | milestone 2, step 10 |
-| Automatic instancing | libwgt `gfx/src/shaders/wgt_gfx_instance.glsl`; gfx-instancing; wgrender-c instancing | Asteroids draws through sokol_gl | milestone 2, step 11 |
-| GPU particles, 2D and 3D (libwgt's emitter core: each particle written once at birth and moved by the GPU), with keyframes, palettes, spawn shapes, prewarm, frames, spin, inherited velocity, alpha modes | libwgt `gfx/src/emitter/wgt_gfx_emitter.c`, `wgt_emitter2d.h`, `wgt_emitter3d.h`; gfx-particles; wgrender-c `include/wgr_emitter2d.h`, `wgr_emitter3d.h`, particles | milestone 1 didn't carry shaders, so its 2D emitter was written new on the CPU; wgrender-c measured 16,000 particles at 1.1 ms of CPU a frame against 0.1 on the GPU (6.2 against 0.6 on a phone) | milestone 2, step 11 |
-| Sprites and text in 3D (facing) | libwgt `wgt_sprite.h`, `wgt_text.h` (`set_facing`); gfx-sprite3d, gfx-text3d; wgrender-c `include/wgr_sprite3d.h`, `wgr_text3d.h` | Asteroids is 2D | milestone 2, step 11 |
 | An instanced 2D sprite batch, and 2D sprites' MASK mode | libwgt `gfx/src/sprite/wgt_gfx_sprite_batch.c`, `wgt_sprite.h` (`set_alpha_mode`); wgrender-c `src/wgr_sprite_batch.c` | measured a wash in 2D on the reference machine, and about 4 KB of gzip on every 2D application (HISTORY.md, "spritebench, and 2D sprites kept on immediate mode") | the batch, the finishing plan's first item |
-| spritebench, loadbench, startup timing | wgrender-c `tools/bench/spritebench.c`, `loadbench.c`, `tools/measure_example_startup.py`; libwgt's copies | milestone 1 measured sizes alone | milestone 2, steps 11 and 15 |
-| Shaders warmed before the first frame | wgrender-c `docs/TASKS.md` (an open task) | the first frame's stall was never measured here | milestone 2.5 |
+| loadbench, startup timing | wgrender-c `tools/bench/spritebench.c`, `loadbench.c`, `tools/measure_example_startup.py`; libwgt's copies | milestone 1 measured sizes alone | milestone 2, steps 11 and 15 |
 | Gamepad connect events, mappings on the web and Windows | wgrender-c `docs/TASKS.md` ("gamepads later") | games didn't require them (Linux reads SDL's mappings: HISTORY.md, "Parity: pads' mappings") | milestone 2.5 |
 | Lit particles, sprite shadow casters, instancing per instance light sets | wgrender-c `docs/TASKS.md`, PLAN-instancing phase 5, PLAN-shadows phase 3 (open there and in libwgt) | not built by either reference | milestone 3 |
 | macOS presets, lightmaps, a persistent instance buffer | wgrender-c `CMakePresets.json` (`macos-arm64`), `docs/TASKS.md` | unverifiable here (macOS), or not a game's cost yet | "Later", on its condition |
 | Borders | wgrender-c `include/wgr_shape2d.h` (`draw_border`); clay, ui | milestone 1's UI didn't require them (Clay's corners are drawn by the UI) | milestone 2.5 |
-| Nine-slice textures | wgrender-c `include/wgr_texture.h` (`draw_nine_slice`), `wgr_sprite2d.h`; libwgt `wgt_sprite.h` (`set_nine_slice`); wgrender-c clay, ui | no milestone 1 use | Wardens' block |
 | Text slices without copying | wgrender-c `include/wgr_text.h` (`wgr_text_draw_n`, `wgr_text_measure_n`); clay | Asteroids' text is whole strings | milestone 2.5 |
 | A settable placeholder texture | libwgt `wgt_texture.h`, wgrender-c `include/wgr_texture.h` (`set_placeholder`, `get_placeholder`) | the built-in one served | milestone 2.5 |
 | Clip actors (scrolling regions) | libwgt `wgt_clip.h`; gfx-scroll | no milestone 1 use | milestone 2.5 |

@@ -7,6 +7,7 @@
 #include <emscripten.h>
 
 #include "render/wgf_gfx_render_priv.h"
+#include "render/wgf_gfx_shader_warm_priv.h"
 #include "wgf_actor.h"
 #include "wgf_app.h"
 #include "wgf_camera3d.h"
@@ -219,6 +220,7 @@ int main(void)
 {
     wgf_app_enable_environments();
     web_canvas_set_size(SIZE, SIZE);
+    wgf_gfx_priv_shader_warm_none(); /* pixels are read from the first frame */
     wgf_app_run(NULL, NULL, on_frame, NULL, NULL);
     return 0;
 }

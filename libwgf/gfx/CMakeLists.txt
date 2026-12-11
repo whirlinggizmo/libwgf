@@ -4,15 +4,21 @@
 if(WGF_BROWSER)
     set(gfx_decode_source src/texture/wgf_gfx_decode_web.c)
     set(gfx_glyph_source src/text/wgf_gfx_glyph_web.c)
+    set(gfx_shader_warm_source src/render/wgf_gfx_shader_warm_web.c)
+    set(gfx_shadow_map_source src/layer/wgf_gfx_shadow_map_web.c)
 else()
     set(gfx_decode_source src/texture/wgf_gfx_decode_stb.c)
     set(gfx_glyph_source src/text/wgf_gfx_glyph_stb.c)
+    set(gfx_shader_warm_source src/render/wgf_gfx_shader_warm_native.c)
+    set(gfx_shadow_map_source src/layer/wgf_gfx_shadow_map_native.c)
 endif()
 
 wgf_layer(gfx
     SOURCES
         ${gfx_decode_source}
         ${gfx_glyph_source}
+        ${gfx_shader_warm_source}
+        ${gfx_shadow_map_source}
         src/color/wgf_gfx_color.c
         src/draw/wgf_gfx_draw.c
         src/draw/wgf_gfx_draw_more.c

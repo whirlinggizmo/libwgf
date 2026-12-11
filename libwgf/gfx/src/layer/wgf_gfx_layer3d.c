@@ -10,6 +10,7 @@
 #include "mesh/wgf_gfx_mesh_priv.h"
 #include "mesh/wgf_gfx_mesh_record_priv.h"
 #include "render/wgf_gfx_render_priv.h"
+#include "render/wgf_gfx_shader_warm_priv.h"
 #include "layer/wgf_gfx_environment_priv.h"
 #include "layer/wgf_gfx_model_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
@@ -931,7 +932,7 @@ static void visit_model(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr
         item->shadow_only = shadow_only;
         item->box_lo = box_lo;
         item->box_hi = box_hi;
-        item->light_count = material->shading == WGF_MATERIAL_SHADING_PBR && !shadow_only
+        item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT && !shadow_only
                                 ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
                                                             box_lo, box_hi, item->lights, WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
                                 : 0;
@@ -1003,7 +1004,7 @@ static void material_sprite(const walk_models_t *w, const wgf_gfx_priv_actor_t *
     item->receiving = true;
     item->box_lo = wgf_vec3_sub(at, reach);
     item->box_hi = wgf_vec3_add(at, reach);
-    item->light_count = material->shading == WGF_MATERIAL_SHADING_PBR
+    item->light_count = material->shading != WGF_MATERIAL_SHADING_UNLIT
                             ? wgf_gfx_priv_light_select(&frame.lights[draw->first_light], draw->light_count,
                                                         item->box_lo, item->box_hi, item->lights,
                                                         WGF_GFX_PRIV_MAX_DRAW_LIGHTS)
@@ -1569,6 +1570,28 @@ static bool declares_view(const shader_kind_t *kind, int slot)
     return kind->maps;
 }
 
+/* The whole description of the kind's vertex shader's program. */
+static const sg_shader_desc *vertex_desc(const shader_kind_t *kind)
+{
+    const sg_backend backend = shader_backend();
+    return !kind->skinned ? model_shader_desc(backend)
+           : kind->rigid  ? model_rigid_shader_desc(backend)
+                          : model_skinned_shader_desc(backend);
+}
+
+/* Whether the kind's shader is made, or can be without stopping the frame: what is drawn with it
+ * isn't until then, as a model still loading isn't. */
+static bool shader_warm(const shader_kind_t *kind)
+{
+    const int index = shader_index(kind);
+    const sg_shader_desc *full;
+    if (frame.shaders[index].id != SG_INVALID_ID) return true;
+    full = vertex_desc(kind);
+    if (full == NULL || full->vertex_func.source == NULL) return true;
+    return wgf_gfx_priv_shader_warm(full->vertex_func.source,
+                                    fragment_source(shader_backend(), index % MODEL_FRAGMENTS));
+}
+
 /* The kind's shader (wgf_gfx_model.glsl), made the first time it's required: its vertex shader's
  * program, which declares everything, with the kind's fragment shader put in and the fragment
  * bindings it doesn't declare left out. One description a vertex shader, not one a variant, as
@@ -1578,9 +1601,7 @@ static sg_shader model_shader(const shader_kind_t *kind)
     const int index = shader_index(kind);
     if (frame.shaders[index].id == SG_INVALID_ID) {
         const sg_backend backend = shader_backend();
-        const sg_shader_desc *full = !kind->skinned ? model_shader_desc(backend)
-                                     : kind->rigid  ? model_rigid_shader_desc(backend)
-                                                    : model_skinned_shader_desc(backend);
+        const sg_shader_desc *full = vertex_desc(kind);
         sg_shader_desc desc;
         int i, pairs = 0;
         if (full == NULL) return frame.shaders[index];
@@ -1837,6 +1858,8 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             const int begin = range == 0 ? 0 : rigid, end = range == 0 ? rigid : primitive.index_count;
             if (end <= begin) continue;
             kind.rigid = range == 0;
+            /* a render target's shader is waited for: what is drawn into one once is kept */
+            if (!draw->flipped && !shader_warm(&kind)) continue;
             sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
                                        item->mirrored != draw->flipped, &kind));
             sg_apply_bindings(&bindings);

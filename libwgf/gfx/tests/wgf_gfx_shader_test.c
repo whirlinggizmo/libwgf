@@ -18,6 +18,7 @@
 #include "wgf_resource.h"
 #include "wgf_shader.h"
 #include "wgf_layer3d.h"
+#include "wgf_light.h"
 #include "wgf_texture.h"
 #include "wgf_time.h"
 
@@ -238,6 +239,15 @@ static void test_material(void)
         wgf_layer3d_draw(layer);
         wgf_gfx_priv_end_frame();
         CHECK(wgf_gfx_priv_layer3d_get_draw_calls() == 1);
+        { /* lit by the layer's lights, as a built-in lit material is (wgf.glsl's wgf_light_count) */
+            const wgf_actor_t sun = wgf_light_create(WGF_LIGHT_TYPE_DIRECTIONAL);
+            wgf_actor_set_parent(sun, layer);
+            wgf_gfx_priv_begin_frame();
+            wgf_layer3d_draw(layer);
+            CHECK(wgf_gfx_priv_layer3d_get_item_lights(0) == 1);
+            wgf_gfx_priv_end_frame();
+            wgf_actor_destroy(sun, WGF_ACTOR_DESTROY_CHILDREN);
+        }
 
         /* its shader loaded again in place, a parameter gone and one new: the material's
            values checked against it again, and drawn by the new program */

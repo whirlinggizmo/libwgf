@@ -138,10 +138,13 @@ def fly(site, flown, timeout):
         time.sleep(SETTLE)
         agent = session.send('Runtime.evaluate', {'expression': 'navigator.userAgent', 'returnByValue': True})
         print(f'check_phone: on {agent.get("result", {}).get("value")}', flush=True)
-        session.send('Page.navigate', {'url': 'about:blank'})  # the game stops; the tab is left for the next
         return result[0] and not thrown
     finally:
         if session is not None:
+            try:
+                session.send('Page.close')  # the game stops, and a tab isn't left on the phone for each run
+            except (RuntimeError, OSError):
+                pass
             session.close()
         httpd.shutdown()
         adb('reverse', '--remove', f'tcp:{port}', check=False)

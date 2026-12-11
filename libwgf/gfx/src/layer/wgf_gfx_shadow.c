@@ -1,3 +1,4 @@
+#include "layer/wgf_gfx_shadow_map_priv.h"
 #include "layer/wgf_gfx_shadow_priv.h"
 
 #include <math.h>
@@ -43,6 +44,8 @@ static struct {
     sg_view layer_attachment[WGF_GFX_PRIV_MAX_SHADOW_LIGHTS];
     sg_sampler sampler;
     int size, layers; /* 0: none made yet */
+    bool coarse;           /* its depth may be 16 bits */
+    unsigned own_texture;  /* the map's texture where it isn't sokol's (wgf_gfx_shadow_map_priv.h) */
     bool unsupported; /* the backend can't sample a depth array (reported once) */
     /* by caster kind (CASTER_SKINNED, CASTER_TESTED), each made the first time one casts */
     sg_shader shaders[4];
@@ -383,12 +386,30 @@ static bool depth_sampling_supported(void)
     return info.depth && info.sample;
 }
 
-/* The map at `size` with `layers` layers, made on first use and again when either changes;
- * false (warned once) when the backend can't sample a depth array. */
-static bool ensure_map(int size, int layers)
+/* The map and its views let go of. */
+static void free_map(void)
 {
     int i;
-    if (sm.size == size && sm.layers == layers && sm.map.id != SG_INVALID_ID) return true;
+    for (i = 0; i < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS; i++) {
+        if (sm.layer_attachment[i].id != SG_INVALID_ID) sg_destroy_view(sm.layer_attachment[i]);
+        sm.layer_attachment[i].id = SG_INVALID_ID;
+    }
+    if (sm.map_view.id != SG_INVALID_ID) sg_destroy_view(sm.map_view);
+    if (sm.map.id != SG_INVALID_ID) sg_destroy_image(sm.map);
+    wgf_gfx_priv_shadow_map_free(sm.own_texture);
+    sm.map_view.id = sm.map.id = SG_INVALID_ID;
+    sm.own_texture = 0;
+    sm.size = sm.layers = 0;
+}
+
+/* The map at `size` with `layers` layers, made on first use and again when either changes;
+ * `coarse`: 16 bits of depth suffice (a directional light's depth is even along its range; a
+ * spot's is coarsest where its shadow lands), and a map already finer is retained. Returns
+ * false (warned once) when the backend can't sample a depth array. */
+static bool ensure_map(int size, int layers, bool coarse)
+{
+    int i;
+    if (sm.size == size && sm.layers == layers && (coarse || !sm.coarse) && sm.map.id != SG_INVALID_ID) return true;
     if (!depth_sampling_supported()) {
         if (!sm.unsupported) {
             wgf_log_warn("wgf_gfx_shadow: this graphics backend can't sample a shadow map; shadows are off");
@@ -396,12 +417,9 @@ static bool ensure_map(int size, int layers)
         }
         return false;
     }
-    for (i = 0; i < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS; i++) {
-        if (sm.layer_attachment[i].id != SG_INVALID_ID) sg_destroy_view(sm.layer_attachment[i]);
-        sm.layer_attachment[i].id = SG_INVALID_ID;
-    }
-    if (sm.map_view.id != SG_INVALID_ID) sg_destroy_view(sm.map_view);
-    if (sm.map.id != SG_INVALID_ID) sg_destroy_image(sm.map);
+    free_map();
+    sm.own_texture = coarse ? wgf_gfx_priv_shadow_map_make(size, layers) : 0;
+    sm.coarse = coarse;
     {
         sg_image_desc image;
         sg_view_desc view;
@@ -412,6 +430,7 @@ static bool ensure_map(int size, int layers)
         image.num_slices = layers;
         image.pixel_format = SG_PIXELFORMAT_DEPTH;
         image.sample_count = 1;
+        image.gl_texture = sm.own_texture;
         image.label = "wgf-shadow-map";
         sm.map = sg_make_image(&image);
         memset(&view, 0, sizeof(view));
@@ -618,6 +637,7 @@ static void draw_casters(const wgf_gfx_priv_shadow_frame_t *job, wgf_mat4_t view
 static void flush(void)
 {
     wgf_gfx_priv_shadow_frame_t job;
+    bool coarse = true;
     int size = 0, i;
     sm.draw_calls = sm.casters = 0;
     sm.last_layers = 0;
@@ -627,8 +647,9 @@ static void flush(void)
     }
     for (i = 0; i < job.light_count; i++) { /* the layers share one size: the largest requested */
         if (job.lights[i]->shadow_map_size > size) size = job.lights[i]->shadow_map_size;
+        if (job.lights[i]->type == WGF_LIGHT_TYPE_SPOT) coarse = false;
     }
-    if (!ensure_map(size, job.light_count)) {
+    if (!ensure_map(size, job.light_count, coarse)) {
         sm.last_draw_calls = sm.last_casters = 0;
         return;
     }
@@ -690,18 +711,24 @@ static void stop(void)
         sg_destroy_shader(sm.shaders[i]);
     }
     if (sm.sampler.id != SG_INVALID_ID) sg_destroy_sampler(sm.sampler);
-    for (i = 0; i < WGF_GFX_PRIV_MAX_SHADOW_LIGHTS; i++) {
-        if (sm.layer_attachment[i].id != SG_INVALID_ID) sg_destroy_view(sm.layer_attachment[i]);
-    }
-    if (sm.map_view.id != SG_INVALID_ID) sg_destroy_view(sm.map_view);
-    if (sm.map.id != SG_INVALID_ID) sg_destroy_image(sm.map);
+    free_map();
     memset(&sm, 0, sizeof(sm));
+}
+
+/* The GPU's context restored: a map whose texture was made here, gone with the context it was in
+ * (so not freed: its number may be another's now), is made again as a light next casts. */
+static void restore(void)
+{
+    if (sm.own_texture == 0) return;
+    sm.own_texture = 0;
+    free_map();
 }
 
 static wgf_core_priv_part_t part = {.name = "shadows",
                                     .layer = WGF_CORE_PRIV_PART_LAYER_GFX,
                                     .order = WGF_CORE_PRIV_PART_SHADOWS,
                                     .flush = flush,
+                                    .restore = restore,
                                     .stop = stop};
 
 void wgf_gfx_priv_shadow_install(void)
