@@ -226,17 +226,6 @@ static void serve(void *unused)
     }
 }
 
-/* Whether this is Wine, whose WinHTTP isn't Windows' own. */
-static bool is_wine(void)
-{
-#if defined(_WIN32)
-    HMODULE ntdll = GetModuleHandleA("ntdll.dll");
-    return ntdll != NULL && GetProcAddress(ntdll, "wine_get_version") != NULL;
-#else
-    return false;
-#endif
-}
-
 static bool start_server(void)
 {
     struct sockaddr_in address;
@@ -383,9 +372,7 @@ int main(void)
 
     /* a message in pieces, a ping among them; a path with a query */
     socket = connect_to("/pieces");
-    if (!is_wine()) { /* whose WinHTTP fails at a ping with data (Proton 11) */
-        CHECK(next_is(socket, "one two three") && next_is(socket, "ponged") && next_is(socket, "ping"));
-    }
+    CHECK(next_is(socket, "one two three") && next_is(socket, "ponged") && next_is(socket, "ping"));
     wgf_websocket_destroy(socket);
     socket = connect_to("/query?a=1");
     CHECK(next_is(socket, "a=1"));
@@ -404,9 +391,7 @@ int main(void)
           strstr(wgf_websocket_get_close_reason(socket), "404") != NULL);
     wgf_websocket_destroy(socket);
     socket = connect_to("/wrong");
-    if (!is_wine()) { /* whose WinHTTP doesn't check the key */
-        CHECK(wait_for(socket, WGF_WEBSOCKET_STATUS_CLOSED) && wgf_websocket_get_close_code(socket) == 1006);
-    }
+    CHECK(wait_for(socket, WGF_WEBSOCKET_STATUS_CLOSED) && wgf_websocket_get_close_code(socket) == 1006);
     wgf_websocket_destroy(socket);
     socket = connect_to("/breaks");
     CHECK(wait_for(socket, WGF_WEBSOCKET_STATUS_CLOSED) && wgf_websocket_get_message_count(socket) == 0);

@@ -5,8 +5,9 @@
 #include <stddef.h>
 
 /* A connection to a host, encrypted or not, its bytes read by one thread and written by another:
- * what a WebSocket is made over where the system doesn't have its own. Linux's is libcurl's
- * (wgf_net_stream_curl.c), Android's Java's (wgf_net_stream_android.c). */
+ * what a WebSocket is made over. Windows' is Winsock's with Schannel's encryption
+ * (wgf_net_stream_schannel.c), Linux's libcurl's (wgf_net_stream_curl.c), Android's Java's
+ * (wgf_net_stream_android.c). */
 
 typedef struct wgf_net_priv_stream_t wgf_net_priv_stream_t;
 

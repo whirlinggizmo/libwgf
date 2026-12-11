@@ -1,13 +1,14 @@
 # net: the network (docs/ARCHITECTURE.md). The system's HTTP client, one file a system, which
 # asset's downloads and wgf_http.h's requests are made through: WinHTTP, Android's through JNI,
-# Linux's libcurl loaded at run time, or none yet. WebSockets over WinHTTP's, or the protocol
-# itself over a stream: libcurl's, or Java's on Android. On the web the browser's of each; a web build
+# Linux's libcurl loaded at run time, or none yet. WebSockets are the protocol itself over a
+# stream: Winsock's with Schannel's encryption, libcurl's, or Java's on Android. On the web the browser's of each; a web build
 # that runs under node has asset's native downloader, without a client.
 if(NOT EMSCRIPTEN)
     set(net_platform_sources src/wgf_net_http_job_native.c src/wgf_net_http_native.c src/wgf_net_websocket_key.c
                              src/wgf_net_websocket_native.c)
     if(WIN32)
-        list(APPEND net_platform_sources src/wgf_net_http_winhttp.c src/wgf_net_websocket_winhttp.c)
+        list(APPEND net_platform_sources src/wgf_net_http_winhttp.c src/wgf_net_stream_schannel.c
+             src/wgf_net_websocket_stream.c)
     elseif(ANDROID)
         list(APPEND net_platform_sources src/wgf_net_http_android.c src/wgf_net_stream_android.c
              src/wgf_net_stream_random.c src/wgf_net_websocket_stream.c)
@@ -32,7 +33,7 @@ wgf_layer(net
     DEPS
         math core)
 if(WIN32)
-    target_link_libraries(wgf_net PUBLIC winhttp)
+    target_link_libraries(wgf_net PUBLIC winhttp ws2_32 secur32 crypt32 bcrypt)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     target_link_libraries(wgf_net PUBLIC ${CMAKE_DL_LIBS})
 endif()

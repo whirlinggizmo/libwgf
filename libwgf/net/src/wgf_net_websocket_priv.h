@@ -5,8 +5,8 @@
 #include <stddef.h>
 
 /* A WebSocket as a platform makes it: the browser's (wgf_net_websocket_web.c), or natively two
- * threads (wgf_net_websocket_native.c), one reading and one writing, over WinHTTP's
- * (wgf_net_websocket_winhttp.c) or the protocol itself (wgf_net_websocket_stream.c). */
+ * threads (wgf_net_websocket_native.c), one reading and one writing, over the protocol itself
+ * (wgf_net_websocket_stream.c). */
 
 #define WGF_NET_PRIV_WS_MESSAGE_MAX (16 * 1024 * 1024)
 #define WGF_NET_PRIV_WS_LOST 1006 /* not made, or lost: never sent */
