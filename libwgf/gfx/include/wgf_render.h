@@ -109,6 +109,9 @@ WGF_API bool wgf_render_is_context_restored(void);
  * - A target isn't read while it is drawn into. Used inside its own pass, it doesn't draw
  *   anything there (warned once).
  * - A frame that ends inside a target ends the target (warned).
+ * - In a page, a model drawn in a target for the first time may stop the frame while its shader
+ *   compiles. On the screen it appears a few frames late instead. To avoid the stop, draw the
+ *   model on the screen for a moment before the target.
  *
  * Returns false (logged) outside a frame, inside another target, for a texture that isn't
  * a target, or past 256 target passes in a frame. */

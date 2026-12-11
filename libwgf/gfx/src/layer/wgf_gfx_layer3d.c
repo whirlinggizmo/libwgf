@@ -1859,7 +1859,7 @@ static void draw_run(const layer_draw_t *draw, int first, int count, bool lit, c
             if (end <= begin) continue;
             kind.rigid = range == 0;
             /* a render target's shader is waited for: what is drawn into one once is kept */
-            if (!draw->flipped && !shader_warm(&kind)) continue;
+            if (draw->screen && !shader_warm(&kind)) continue;
             sg_apply_pipeline(pipeline(item->blended, material->double_sided || item->material_sprite,
                                        item->mirrored != draw->flipped, &kind));
             sg_apply_bindings(&bindings);

@@ -35,6 +35,7 @@ let sprite = null;
 let read = null;
 let asked = false;
 let drawn = 0;
+let wait = 20; // frames of the countdown before it shows
 
 export const Mirror = {
     shown: false,
@@ -61,7 +62,10 @@ export const Mirror = {
 
     /** Into the target, when it shows this frame: before the screen, whatever the order. */
     draw(layer, show) {
-        Mirror.shown = show && target !== null;
+        // a target's shaders are waited for, which would stop the race's first frame: the screen's
+        // own drawing has them compiled by then (they are the same models')
+        if (show && wait > 0) wait--;
+        Mirror.shown = show && wait === 0 && target !== null;
         Probe.setValue("racer.mirror", Mirror.shown ? 1 : 0);
         if (!Mirror.shown) return;
         if (Render.beginTarget(target)) {
