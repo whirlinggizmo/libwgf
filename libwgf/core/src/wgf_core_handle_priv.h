@@ -53,6 +53,9 @@ typedef enum wgf_core_priv_handle_kind_t {
     WGF_CORE_PRIV_HANDLE_KIND_FS_TASK = 1,      /* "core.fs_task" */
     WGF_CORE_PRIV_HANDLE_KIND_LOAD_REQUEST = 2, /* "core.load_request" */
     WGF_CORE_PRIV_HANDLE_KIND_RNG = 3,          /* "core.rng" */
+    /* net: 8.. */
+    WGF_CORE_PRIV_HANDLE_KIND_HTTP_TASK = 8, /* "net.http_task": an HTTP request */
+    WGF_CORE_PRIV_HANDLE_KIND_WEBSOCKET = 9, /* "net.websocket" */
     /* gfx: 16.. */
     WGF_CORE_PRIV_HANDLE_KIND_ACTOR = 16,    /* "gfx.actor": every actor, of every type */
     WGF_CORE_PRIV_HANDLE_KIND_TEXTURE = 17, /* "gfx.texture" */

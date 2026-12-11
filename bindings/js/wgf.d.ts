@@ -116,6 +116,10 @@ export type wgf_handle_t = number & { readonly [kind]: string };
 export type wgf_fs_task_t = number & { readonly [kind]: "wgf_fs_task_t" };
 /** A handle of kind wgf_rng_t; 0 is none. */
 export type wgf_rng_t = number & { readonly [kind]: "wgf_rng_t" };
+/** A handle of kind wgf_http_task_t; 0 is none. */
+export type wgf_http_task_t = number & { readonly [kind]: "wgf_http_task_t" };
+/** A handle of kind wgf_websocket_t; 0 is none. */
+export type wgf_websocket_t = number & { readonly [kind]: "wgf_websocket_t" };
 /** A handle of kind wgf_asset_task_t; 0 is none. */
 export type wgf_asset_task_t = number & { readonly [kind]: "wgf_asset_task_t" };
 /** A handle of kind wgf_text_buffer_t; 0 is none. */
@@ -581,6 +585,18 @@ export declare const WGF_WINDOW_OS_MACOS: 3;
 export declare const WGF_WINDOW_OS_ANDROID: 5;
 export declare const WGF_WINDOW_OS_IOS: 6;
 export type wgf_window_os_t = typeof WGF_WINDOW_OS_OTHER | typeof WGF_WINDOW_OS_LINUX | typeof WGF_WINDOW_OS_WINDOWS | typeof WGF_WINDOW_OS_MACOS | typeof WGF_WINDOW_OS_ANDROID | typeof WGF_WINDOW_OS_IOS;
+
+export declare const WGF_HTTP_TASK_STATUS_NONE: 0;
+export declare const WGF_HTTP_TASK_STATUS_PENDING: 1;
+export declare const WGF_HTTP_TASK_STATUS_DONE: 2;
+export declare const WGF_HTTP_TASK_STATUS_FAILED: 3;
+export type wgf_http_task_status_t = typeof WGF_HTTP_TASK_STATUS_NONE | typeof WGF_HTTP_TASK_STATUS_PENDING | typeof WGF_HTTP_TASK_STATUS_DONE | typeof WGF_HTTP_TASK_STATUS_FAILED;
+
+export declare const WGF_WEBSOCKET_STATUS_NONE: 0;
+export declare const WGF_WEBSOCKET_STATUS_CONNECTING: 1;
+export declare const WGF_WEBSOCKET_STATUS_OPEN: 2;
+export declare const WGF_WEBSOCKET_STATUS_CLOSED: 3;
+export type wgf_websocket_status_t = typeof WGF_WEBSOCKET_STATUS_NONE | typeof WGF_WEBSOCKET_STATUS_CONNECTING | typeof WGF_WEBSOCKET_STATUS_OPEN | typeof WGF_WEBSOCKET_STATUS_CLOSED;
 
 /**
  * Assets: where a resource's file comes from.
@@ -3833,6 +3849,169 @@ export declare function wgf_window_get_os(): wgf_window_os_t;
  * Returns whether the application runs in a web page.
  */
 export declare function wgf_window_is_web(): boolean;
+
+/**
+ * Requests `url`, and returns a task.
+ *
+ * - `method` is the request's method, such as "GET", "POST", "PUT", or "DELETE". Android's client
+ *   doesn't have "PATCH".
+ * - `headers` is the request's headers, one "Name: value" a line. NULL or "" sends none of the
+ *   application's own.
+ * - `data` is the request's body, `size` bytes, copied before the call returns. NULL with a size
+ *   of 0 sends none. A "GET" doesn't have one.
+ *
+ * Six requests are made at once. One past that waits, PENDING.
+ *
+ * Returns 0 (logged) if `url` isn't an http or https URL, if `method` isn't a word in capital
+ * letters, if a header isn't "Name: value", if `data` is NULL with a size, if a "GET" or a "HEAD"
+ * has data, or if there isn't room for another task.
+ */
+export declare function wgf_http_request(method: string | null, url: string | null, headers: string | null, data: Uint8Array | ArrayBuffer | null): wgf_http_task_t;
+
+/**
+ * Sets or gets how long a request may take, in seconds (default: 30). 0 doesn't limit it.
+ *
+ * It applies to the requests made after it. One that takes longer is FAILED. The setter returns
+ * false for a number below 0, or one that isn't finite.
+ */
+export declare function wgf_http_set_timeout(seconds: number): boolean;
+
+/**
+ * Sets or gets how long a request may take, in seconds (default: 30). 0 doesn't limit it.
+ *
+ * See wgf_http_set_timeout for the rest.
+ */
+export declare function wgf_http_get_timeout(): number;
+
+/**
+ * Reads a task. A getter returns NONE, 0, "", or NULL for a handle that isn't a task.
+ */
+export declare function wgf_http_task_get_status(task: wgf_http_task_t | 0): wgf_http_task_status_t;
+
+/**
+ * Returns a DONE task's response code, such as 200 or 404. Returns 0 until it is DONE.
+ */
+export declare function wgf_http_task_get_response_code(task: wgf_http_task_t | 0): number;
+
+/**
+ * Returns a DONE task's response headers, one "name: value" a line, each name in small letters.
+ * On the web another site's server chooses which of them the page may read.
+ */
+export declare function wgf_http_task_get_headers(task: wgf_http_task_t | 0): string;
+
+/**
+ * Returns why a task is FAILED, as a person reads it. Returns "" for any other.
+ */
+export declare function wgf_http_task_get_error(task: wgf_http_task_t | 0): string;
+
+/**
+ * Returns a DONE task's response body, and its size in bytes.
+ *
+ * The bytes end in a NUL, so they also read as text. They are valid until the task is destroyed.
+ * Any other task returns NULL, 0, and "". A body past 64 MB fails its task.
+ */
+export declare function wgf_http_task_get_data(task: wgf_http_task_t | 0): Uint8Array;
+
+/**
+ * Returns a DONE task's response body, and its size in bytes.
+ *
+ * See wgf_http_task_get_data for the rest.
+ */
+export declare function wgf_http_task_get_data_size(task: wgf_http_task_t | 0): number;
+
+/**
+ * Returns a DONE task's response body, and its size in bytes.
+ *
+ * See wgf_http_task_get_data for the rest.
+ */
+export declare function wgf_http_task_get_text(task: wgf_http_task_t | 0): string;
+
+/**
+ * Destroys a task. One that is PENDING is given up: its answer is discarded, though the server
+ * may have received the request. Returns false for a handle that isn't a task.
+ */
+export declare function wgf_http_task_destroy(task: wgf_http_task_t | 0): boolean;
+
+/**
+ * Creates a WebSocket, CONNECTING to `url`.
+ *
+ * Returns 0 (logged) if `url` isn't a ws or wss URL, if it has a fragment ("#"), or if there
+ * isn't room for another WebSocket.
+ */
+export declare function wgf_websocket_create(url: string | null): wgf_websocket_t;
+
+/**
+ * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
+ * handle that isn't one.
+ */
+export declare function wgf_websocket_destroy(websocket: wgf_websocket_t | 0): boolean;
+
+/**
+ * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
+ * handle that isn't one.
+ */
+export declare function wgf_websocket_get_status(websocket: wgf_websocket_t | 0): wgf_websocket_status_t;
+
+/**
+ * Returns why a CLOSED one closed: the code its server gave, such as 1000 (done) or 1001 (going
+ * away). 1006 is a connection that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+ */
+export declare function wgf_websocket_get_close_code(websocket: wgf_websocket_t | 0): number;
+
+/**
+ * Returns the reason with that code: the server's, or the system's for 1006. It may be "", and
+ * always is for 1006 on the web, where the browser writes the reason to its console.
+ */
+export declare function wgf_websocket_get_close_reason(websocket: wgf_websocket_t | 0): string;
+
+/**
+ * Sends a message: text, or bytes. It is copied before the call returns.
+ *
+ * Returns false if the WebSocket isn't OPEN, if `text` is NULL, or if `data` is NULL with a size.
+ */
+export declare function wgf_websocket_send_text(websocket: wgf_websocket_t | 0, text: string | null): boolean;
+
+/**
+ * Sends a message: text, or bytes. It is copied before the call returns.
+ *
+ * See wgf_websocket_send_text for the rest.
+ */
+export declare function wgf_websocket_send_data(websocket: wgf_websocket_t | 0, data: Uint8Array | ArrayBuffer | null): boolean;
+
+/**
+ * Returns how many messages wait to be popped. Messages wait past the WebSocket's close.
+ */
+export declare function wgf_websocket_get_message_count(websocket: wgf_websocket_t | 0): number;
+
+/**
+ * Pops the next message, which get_text, get_data, and is_text then read,
+ * until the next pop or the WebSocket's destroy.
+ *
+ * Returns false when there isn't one: the getters then read none.
+ */
+export declare function wgf_websocket_pop_message(websocket: wgf_websocket_t | 0): boolean;
+
+/**
+ * Returns whether the message popped was sent as text.
+ */
+export declare function wgf_websocket_is_text(websocket: wgf_websocket_t | 0): boolean;
+
+/**
+ * Returns the message popped, as text: any message's bytes end in a NUL. Returns "" for none.
+ */
+export declare function wgf_websocket_get_text(websocket: wgf_websocket_t | 0): string;
+
+/**
+ * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
+ * 16 MB closes the WebSocket.
+ */
+export declare function wgf_websocket_get_data(websocket: wgf_websocket_t | 0): Uint8Array;
+
+/**
+ * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
+ * 16 MB closes the WebSocket.
+ */
+export declare function wgf_websocket_get_data_size(websocket: wgf_websocket_t | 0): number;
 
 /**
  * Sets the asset host that relative paths resolve against.

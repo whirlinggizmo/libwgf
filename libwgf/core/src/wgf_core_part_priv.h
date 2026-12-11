@@ -17,7 +17,7 @@
 typedef enum wgf_core_priv_part_layer_t {
     WGF_CORE_PRIV_PART_LAYER_GFX,
     WGF_CORE_PRIV_PART_LAYER_AUDIO,
-    WGF_CORE_PRIV_PART_LAYER_ASSET, /* stopped after gfx and audio, whose loads it locates */
+    WGF_CORE_PRIV_PART_LAYER_ASSET, /* and net; stopped after gfx and audio, whose loads it locates */
 } wgf_core_priv_part_layer_t;
 
 /* Where a part runs among the others: update, flush, end_frame, restore, and stop run in
@@ -66,6 +66,8 @@ typedef enum wgf_core_priv_part_order_t {
     WGF_CORE_PRIV_PART_TEXT_BUFFERS, /* text buffers (libwgf/asset/src/wgf_asset_text_buffer.c), before the asset
                                         part, which locates their loads */
     WGF_CORE_PRIV_PART_ASSET,     /* where files come from: fetching, the cache (asset/) */
+    WGF_CORE_PRIV_PART_HTTP,      /* HTTP requests (libwgf/net/src/wgf_net_http.c) */
+    WGF_CORE_PRIV_PART_WEBSOCKETS, /* WebSockets (libwgf/net/src/wgf_net_websocket.c) */
 } wgf_core_priv_part_order_t;
 
 typedef struct wgf_core_priv_part_t {

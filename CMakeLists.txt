@@ -139,6 +139,7 @@ target_include_directories(wgf PUBLIC $<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/in
 add_subdirectory(libwgf/math)
 add_subdirectory(libwgf/core)
 add_subdirectory(libwgf/platform)
+add_subdirectory(libwgf/net)
 add_subdirectory(libwgf/asset)
 add_subdirectory(libwgf/gfx)
 add_subdirectory(libwgf/audio)
@@ -147,7 +148,7 @@ add_subdirectory(libwgf/physics2d)
 add_subdirectory(libwgf/physics3d)
 add_subdirectory(libwgf/ui)
 add_subdirectory(libwgf/app)
-wgf_compile_for_size(core platform asset gfx audio ecs physics2d physics3d ui app)
+wgf_compile_for_size(core platform net asset gfx audio ecs physics2d physics3d ui app)
 # Staged into one tree, as a release of libwgf is laid out (BUILDING.md, "What staging makes"):
 # the library by variant, lib/<platform>/<variant>/; everything else the same for every variant.
 install(TARGETS wgf ARCHIVE DESTINATION "lib/${wgf_platform}/$<LOWER_CASE:$<CONFIG>>${wgf_variant_suffix}")

@@ -11,7 +11,7 @@ libwgf/
   wgf             the command-line tool's launcher (tools/wgf/)
   include/        wgf_api.h, the export macro every public header uses
   libwgf/         the library, a directory a layer:
-    math/ core/ platform/ asset/ gfx/ audio/    the layers
+    math/ core/ platform/ net/ asset/ gfx/ audio/    the layers
     ecs/ physics2d/ physics3d/ ui/              the optional modules
     app/                                        the runtime
       include/    public headers
@@ -39,7 +39,8 @@ libwgf is one library, `libwgf.a` (`wgf.lib` with MSVC), built in layers and mod
 | math | vectors, matrices, and the math on them | nothing |
 | core | handles, logging, time, files, loading, resources, probes, random numbers | math |
 | platform | the window, its events, input, an autopilot's input | core, math |
-| asset | where a resource's file comes from | core, math |
+| net | HTTP requests and WebSockets | core, math |
+| asset | where a resource's file comes from | net, core, math |
 | gfx | drawing | platform, asset, core, math |
 | audio | sounds and voices | platform, asset, core, math |
 | ecs (module) | components and behaviors on actors, systems, scene files | gfx, audio, platform, asset, core, math |

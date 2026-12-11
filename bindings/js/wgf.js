@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8d67c5affe6387b5" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "202e82cd372c17f1" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -894,6 +894,16 @@ export const WGF_WINDOW_OS_WINDOWS = 2;
 export const WGF_WINDOW_OS_MACOS = 3;
 export const WGF_WINDOW_OS_ANDROID = 5;
 export const WGF_WINDOW_OS_IOS = 6;
+
+export const WGF_HTTP_TASK_STATUS_NONE = 0;
+export const WGF_HTTP_TASK_STATUS_PENDING = 1;
+export const WGF_HTTP_TASK_STATUS_DONE = 2;
+export const WGF_HTTP_TASK_STATUS_FAILED = 3;
+
+export const WGF_WEBSOCKET_STATUS_NONE = 0;
+export const WGF_WEBSOCKET_STATUS_CONNECTING = 1;
+export const WGF_WEBSOCKET_STATUS_OPEN = 2;
+export const WGF_WEBSOCKET_STATUS_CLOSED = 3;
 
 /**
  * Assets: where a resource's file comes from.
@@ -5287,6 +5297,273 @@ export function wgf_window_get_os() {
 export function wgf_window_is_web() {
     const value = host["_wgf_window_is_web"]();
     return value !== 0;
+}
+
+// wgf: call wgf_http_request
+/**
+ * Requests `url`, and returns a task.
+ *
+ * - `method` is the request's method, such as "GET", "POST", "PUT", or "DELETE". Android's client
+ *   doesn't have "PATCH".
+ * - `headers` is the request's headers, one "Name: value" a line. NULL or "" sends none of the
+ *   application's own.
+ * - `data` is the request's body, `size` bytes, copied before the call returns. NULL with a size
+ *   of 0 sends none. A "GET" doesn't have one.
+ *
+ * Six requests are made at once. One past that waits, PENDING.
+ *
+ * Returns 0 (logged) if `url` isn't an http or https URL, if `method` isn't a word in capital
+ * letters, if a header isn't "Name: value", if `data` is NULL with a size, if a "GET" or a "HEAD"
+ * has data, or if there isn't room for another task.
+ */
+export function wgf_http_request(method, url, headers, data) {
+    const mark = host["stackSave"]();
+    const dataPointer = bytesIn(data, 0);
+    const value = host["_wgf_http_request"](cstr(method), cstr(url), cstr(headers), dataPointer, lengthOf(data));
+    host["stackRestore"](mark);
+    return value >>> 0;
+}
+
+// wgf: call wgf_http_set_timeout
+/**
+ * Sets or gets how long a request may take, in seconds (default: 30). 0 doesn't limit it.
+ *
+ * It applies to the requests made after it. One that takes longer is FAILED. The setter returns
+ * false for a number below 0, or one that isn't finite.
+ */
+export function wgf_http_set_timeout(seconds) {
+    const value = host["_wgf_http_set_timeout"](seconds);
+    return value !== 0;
+}
+
+// wgf: call wgf_http_get_timeout
+/**
+ * Sets or gets how long a request may take, in seconds (default: 30). 0 doesn't limit it.
+ *
+ * See wgf_http_set_timeout for the rest.
+ */
+export function wgf_http_get_timeout() {
+    const value = host["_wgf_http_get_timeout"]();
+    return value;
+}
+
+// wgf: call wgf_http_task_get_status
+/**
+ * Reads a task. A getter returns NONE, 0, "", or NULL for a handle that isn't a task.
+ */
+export function wgf_http_task_get_status(task) {
+    const value = host["_wgf_http_task_get_status"](task);
+    return value;
+}
+
+// wgf: call wgf_http_task_get_response_code
+/**
+ * Returns a DONE task's response code, such as 200 or 404. Returns 0 until it is DONE.
+ */
+export function wgf_http_task_get_response_code(task) {
+    const value = host["_wgf_http_task_get_response_code"](task);
+    return value;
+}
+
+// wgf: call wgf_http_task_get_headers
+/**
+ * Returns a DONE task's response headers, one "name: value" a line, each name in small letters.
+ * On the web another site's server chooses which of them the page may read.
+ */
+export function wgf_http_task_get_headers(task) {
+    const value = host["_wgf_http_task_get_headers"](task);
+    return str(value);
+}
+
+// wgf: call wgf_http_task_get_error
+/**
+ * Returns why a task is FAILED, as a person reads it. Returns "" for any other.
+ */
+export function wgf_http_task_get_error(task) {
+    const value = host["_wgf_http_task_get_error"](task);
+    return str(value);
+}
+
+// wgf: call wgf_http_task_get_data
+/**
+ * Returns a DONE task's response body, and its size in bytes.
+ *
+ * The bytes end in a NUL, so they also read as text. They are valid until the task is destroyed.
+ * Any other task returns NULL, 0, and "". A body past 64 MB fails its task.
+ */
+export function wgf_http_task_get_data(task) {
+    const value = host["_wgf_http_task_get_data"](task);
+    return bytesOut(value, host["_wgf_http_task_get_data_size"](task));
+}
+
+// wgf: call wgf_http_task_get_data_size
+/**
+ * Returns a DONE task's response body, and its size in bytes.
+ *
+ * See wgf_http_task_get_data for the rest.
+ */
+export function wgf_http_task_get_data_size(task) {
+    const value = host["_wgf_http_task_get_data_size"](task);
+    return value;
+}
+
+// wgf: call wgf_http_task_get_text
+/**
+ * Returns a DONE task's response body, and its size in bytes.
+ *
+ * See wgf_http_task_get_data for the rest.
+ */
+export function wgf_http_task_get_text(task) {
+    const value = host["_wgf_http_task_get_text"](task);
+    return str(value);
+}
+
+// wgf: call wgf_http_task_destroy
+/**
+ * Destroys a task. One that is PENDING is given up: its answer is discarded, though the server
+ * may have received the request. Returns false for a handle that isn't a task.
+ */
+export function wgf_http_task_destroy(task) {
+    const value = host["_wgf_http_task_destroy"](task);
+    return value !== 0;
+}
+
+// wgf: call wgf_websocket_create
+/**
+ * Creates a WebSocket, CONNECTING to `url`.
+ *
+ * Returns 0 (logged) if `url` isn't a ws or wss URL, if it has a fragment ("#"), or if there
+ * isn't room for another WebSocket.
+ */
+export function wgf_websocket_create(url) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_websocket_create"](cstr(url));
+    host["stackRestore"](mark);
+    return value >>> 0;
+}
+
+// wgf: call wgf_websocket_destroy
+/**
+ * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
+ * handle that isn't one.
+ */
+export function wgf_websocket_destroy(websocket) {
+    const value = host["_wgf_websocket_destroy"](websocket);
+    return value !== 0;
+}
+
+// wgf: call wgf_websocket_get_status
+/**
+ * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
+ * handle that isn't one.
+ */
+export function wgf_websocket_get_status(websocket) {
+    const value = host["_wgf_websocket_get_status"](websocket);
+    return value;
+}
+
+// wgf: call wgf_websocket_get_close_code
+/**
+ * Returns why a CLOSED one closed: the code its server gave, such as 1000 (done) or 1001 (going
+ * away). 1006 is a connection that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+ */
+export function wgf_websocket_get_close_code(websocket) {
+    const value = host["_wgf_websocket_get_close_code"](websocket);
+    return value;
+}
+
+// wgf: call wgf_websocket_get_close_reason
+/**
+ * Returns the reason with that code: the server's, or the system's for 1006. It may be "", and
+ * always is for 1006 on the web, where the browser writes the reason to its console.
+ */
+export function wgf_websocket_get_close_reason(websocket) {
+    const value = host["_wgf_websocket_get_close_reason"](websocket);
+    return str(value);
+}
+
+// wgf: call wgf_websocket_send_text
+/**
+ * Sends a message: text, or bytes. It is copied before the call returns.
+ *
+ * Returns false if the WebSocket isn't OPEN, if `text` is NULL, or if `data` is NULL with a size.
+ */
+export function wgf_websocket_send_text(websocket, text) {
+    const mark = host["stackSave"]();
+    const value = host["_wgf_websocket_send_text"](websocket, cstr(text));
+    host["stackRestore"](mark);
+    return value !== 0;
+}
+
+// wgf: call wgf_websocket_send_data
+/**
+ * Sends a message: text, or bytes. It is copied before the call returns.
+ *
+ * See wgf_websocket_send_text for the rest.
+ */
+export function wgf_websocket_send_data(websocket, data) {
+    const dataPointer = bytesIn(data, 0);
+    const value = host["_wgf_websocket_send_data"](websocket, dataPointer, lengthOf(data));
+    return value !== 0;
+}
+
+// wgf: call wgf_websocket_get_message_count
+/**
+ * Returns how many messages wait to be popped. Messages wait past the WebSocket's close.
+ */
+export function wgf_websocket_get_message_count(websocket) {
+    const value = host["_wgf_websocket_get_message_count"](websocket);
+    return value;
+}
+
+// wgf: call wgf_websocket_pop_message
+/**
+ * Pops the next message, which get_text, get_data, and is_text then read,
+ * until the next pop or the WebSocket's destroy.
+ *
+ * Returns false when there isn't one: the getters then read none.
+ */
+export function wgf_websocket_pop_message(websocket) {
+    const value = host["_wgf_websocket_pop_message"](websocket);
+    return value !== 0;
+}
+
+// wgf: call wgf_websocket_is_text
+/**
+ * Returns whether the message popped was sent as text.
+ */
+export function wgf_websocket_is_text(websocket) {
+    const value = host["_wgf_websocket_is_text"](websocket);
+    return value !== 0;
+}
+
+// wgf: call wgf_websocket_get_text
+/**
+ * Returns the message popped, as text: any message's bytes end in a NUL. Returns "" for none.
+ */
+export function wgf_websocket_get_text(websocket) {
+    const value = host["_wgf_websocket_get_text"](websocket);
+    return str(value);
+}
+
+// wgf: call wgf_websocket_get_data
+/**
+ * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
+ * 16 MB closes the WebSocket.
+ */
+export function wgf_websocket_get_data(websocket) {
+    const value = host["_wgf_websocket_get_data"](websocket);
+    return bytesOut(value, host["_wgf_websocket_get_data_size"](websocket));
+}
+
+// wgf: call wgf_websocket_get_data_size
+/**
+ * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
+ * 16 MB closes the WebSocket.
+ */
+export function wgf_websocket_get_data_size(websocket) {
+    const value = host["_wgf_websocket_get_data_size"](websocket);
+    return value;
 }
 
 // wgf: call wgf_asset_set_host

@@ -216,9 +216,9 @@ One row a feature, one column an engine; the rows are every feature any of the f
 
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
-| **HTTP** | none as a call: downloads of files alone (the row above) | `http.request` | HTTPRequest, HTTPClient | helix's HTTP adapter |
-| **Sockets** | none | LuaSocket (TCP, UDP) | TCP, UDP, ENet | an adapter |
-| **WebSockets** | none | extension | WebSocketPeer | not documented |
+| **HTTP** | requests of any method, as tasks (not on macOS) | `http.request` | HTTPRequest, HTTPClient | helix's HTTP adapter |
+| **Sockets** | none but WebSockets (the row below) | LuaSocket (TCP, UDP) | TCP, UDP, ENet | an adapter |
+| **WebSockets** | text and bytes; the web, Windows, Linux, Android | extension | WebSocketPeer | not documented |
 | **Multiplayer** | none (ROADMAP: milestone 3) | none | RPCs, synchronizers, spawners, WebRTC | none |
 
 ### Services

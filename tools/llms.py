@@ -27,7 +27,8 @@ def layer_order():
 LAYER_ROLES = {  # docs/CONVENTIONS.md's layer table, its "Role" column
     'libwgf': 'the version', 'math': 'vectors, matrices, and the math on them',
     'core': 'handles, logging, time, files, loading, resources, probes, random numbers',
-    'platform': 'the window, its events, input, an autopilot\'s input', 'asset': 'where a resource\'s file comes from',
+    'platform': 'the window, its events, input, an autopilot\'s input', 'net': 'HTTP requests and WebSockets',
+    'asset': 'where a resource\'s file comes from',
     'gfx': 'drawing', 'audio': 'sounds and voices', 'ecs': 'components and behaviors on actors, systems, scene files',
     'physics2d': 'bodies, sensors, and joints in 2D, on Box2D',
     'physics3d': 'bodies, sensors, and wheeled vehicles, on Jolt', 'ui': 'layout and widgets',
@@ -82,6 +83,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
     ('UI: menus, HUD, health bars, skinned widgets', ['ui', 'document']),
     ('Scenes, levels, and prefabs: a game\'s structure, in files', ['stage', 'scene', 'scene_file']),
     ('Loading, files, saves, and downloads', ['resource', 'asset', 'texture', 'fs', 'text_buffer']),
+    ('The network: web services, online play', ['http', 'websocket']),
     ('Testing and debugging without watching', ['probe', 'replay', 'debug']),
     ('Math and random numbers', ['vec2', 'vec3', 'vec4', 'mat4', 'quat', 'scalar', 'trig', 'rng'])]
 

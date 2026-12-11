@@ -3,19 +3,8 @@
 if(WGF_BROWSER)
     set(asset_platform_sources src/wgf_asset_web.c)
 else()
-    # natively, with libwgf's downloader and the system's HTTP client it downloads through
-    # (docs/ARCHITECTURE.md): WinHTTP, Android's through JNI, Linux's libcurl loaded at run
-    # time, or none yet
-    if(WIN32)
-        set(asset_http_source src/wgf_asset_http_winhttp.c)
-    elseif(ANDROID)
-        set(asset_http_source src/wgf_asset_http_android.c)
-    elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        set(asset_http_source src/wgf_asset_http_curl.c)
-    else()
-        set(asset_http_source src/wgf_asset_http_none.c)
-    endif()
-    set(asset_platform_sources src/wgf_asset_native.c src/wgf_asset_fetcher.c ${asset_http_source})
+    # natively, with libwgf's downloader, through net's HTTP client
+    set(asset_platform_sources src/wgf_asset_native.c src/wgf_asset_fetcher.c)
 endif()
 
 wgf_layer(asset
@@ -30,13 +19,7 @@ wgf_layer(asset
         src/wgf_asset_url.c
         ${asset_platform_sources}
     DEPS
-        math core)
-if(WIN32)
-    target_link_libraries(wgf_asset PUBLIC winhttp)
-elseif(CMAKE_SYSTEM_NAME STREQUAL "Linux")
-    target_link_libraries(wgf_asset PUBLIC ${CMAKE_DL_LIBS})
-endif()
-
+        math core net)
 if(WGF_TESTS AND NOT EMSCRIPTEN)
     # natively, on disk; the web's: tools/check_asset_cache.py, in a browser
     wgf_test(asset wgf_asset_test)

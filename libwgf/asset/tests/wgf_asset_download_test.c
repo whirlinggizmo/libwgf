@@ -25,6 +25,7 @@ typedef socklen_t socklen_t_;
 #include "wgf_core_os_priv.h"
 #include "wgf_core_priv.h"
 #include "wgf_core_thread_priv.h"
+#include "wgf_net_http_priv.h"
 
 /* libwgf's downloader, natively (wgf_asset_set_fetching without
  * wgf_asset_set_fetch_by_application): a URL host's files downloaded by the system's HTTP
@@ -203,7 +204,7 @@ int main(void)
     CHECK(wgf_asset_set_fetching(true) && !wgf_asset_is_fetch_by_application());
     /* the system's client, asked directly first: without one the rest can't be tested */
     snprintf(url, sizeof(url), "%s/", host);
-    if (!wgf_asset_priv_http_head(url, 2000, why, sizeof(why))) {
+    if (!wgf_net_priv_http_head(url, 2000, why, sizeof(why))) {
         printf("wgf_asset_download_test: SKIP (%s)\n", why);
         stop_server(&server);
         wgf_core_priv_shutdown();
@@ -248,7 +249,7 @@ int main(void)
     wgf_asset_task_destroy(task);
 
     /* a URL that isn't http: refused by the client itself */
-    CHECK(!wgf_asset_priv_http_head("file:///etc/hostname", 1000, why, sizeof(why)));
+    CHECK(!wgf_net_priv_http_head("file:///etc/hostname", 1000, why, sizeof(why)));
 
     wgf_asset_set_fetching(false);
     wgf_core_priv_shutdown();

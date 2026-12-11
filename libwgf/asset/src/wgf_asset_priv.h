@@ -320,15 +320,4 @@ typedef void (*wgf_asset_priv_fetch_start_fn)(wgf_handle_t request, const char *
                                               int timeout_ms);
 void wgf_asset_priv_native_set_fetching(bool enabled, wgf_asset_priv_fetch_start_fn start);
 
-/* A system's HTTP client, one file a system (wgf_asset_http_*.c), each call blocking on the
- * thread that makes it, http and https alone, redirects followed, certificates verified.
- * - get writes `url`'s body to the file `dest`; true for a 2xx status with the body whole.
- * - head queries `url`; true if the host answered at all, with any status.
- * `timeout_ms` bounds the whole request (0: only a connection that doesn't open, or a
- * transfer that stalls, ends it). `why` receives a failure's reason. */
-bool wgf_asset_priv_http_get(const char *url, const char *dest, int timeout_ms, char *why, size_t why_size);
-bool wgf_asset_priv_http_head(const char *url, int timeout_ms, char *why, size_t why_size);
-/* Once, on the main thread, before any request (the downloader's, as fetching is first set). */
-void wgf_asset_priv_http_install(void);
-
 #endif /* WGF_ASSET_PRIV_H */

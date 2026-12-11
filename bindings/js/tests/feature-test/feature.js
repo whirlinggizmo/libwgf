@@ -16,7 +16,7 @@ const {
     BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
-    FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Identity, Image, Input, Joint2d, Joint2dType,
+    FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
     InputState, Keyboard, KeyboardKey, Lifetime, Light, LightShadowFilter, LightType, Log, LogLevel, Loop, Material, MaterialShading, Mesh,
     Model, Motion, Mouse, MouseButton, MouseCursor, Physics2d, Physics3d, PlayState, Pointer, Prefab, Presentation,
     PresentationMode, Probe, Rng, Render, Replay, Resource, ResourceStatus, Scene, SceneFile, Shader, ShadowShape, Shape2d,
@@ -25,7 +25,7 @@ const {
     TextureRead, TextureReadStatus, TextureWrap, Tilemap, TilemapFlip, TilemapLayer, TilemapLayerKind,
     TilemapOrientation, TilemapPropertyType, TilemapShape, TilemapTerrainKind, Tilt, TiltStatus, Time, Touch,
     Transition, Trig, Tween, Ui, UiAlign, UiColor, UiDirection, UiFill, UiFrom, UiPart, UiPatch, UiSizing, UiState,
-    UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Window, WindowFlag, WindowOrientation, World, attach,
+    UiValue, UiWidget, Vehicle, VehicleDrive, Version, Voice, Websocket, WebsocketStatus, Window, WindowFlag, WindowOrientation, World, attach,
     getHeldObjectCount,
 } = counted(layer);
 
@@ -88,6 +88,7 @@ let sceneFile = null;
 let pauseScene = null;
 let spawned = false;
 let tasks = [];
+let fetched = null; // an HTTP request, in a browser
 let ensure = null;
 let group = null;
 let ping = null;
@@ -149,6 +150,7 @@ function init() {
     collide2d();
     tweens();
     platform();
+    network();
     assetsSection();
     audio();
     gfx();
@@ -1582,6 +1584,7 @@ function frame() {
         expect(World.dump().indexOf("wgf-scene 2") === 0, "the world dumped");
     }
     if (frames >= 30 && spawned && step > 3 && menuDone && !reported
+        && (fetched === null || fetched.getStatus() !== HttpTaskStatus.PENDING)
         && Resource.getStatus(robot.getMesh()) !== ResourceStatus.PENDING
         && Resource.getStatus(gems) !== ResourceStatus.PENDING && Resource.getStatus(island) !== ResourceStatus.PENDING
         && Resource.getStatus(pixelFont) !== ResourceStatus.PENDING && Resource.getStatus(picture) !== ResourceStatus.PENDING) {
@@ -1807,6 +1810,25 @@ function input() {
     expect(Window.getOrientationLock() === WindowOrientation.ANY, "no orientation locked");
 }
 
+/** The network's calls, with nothing sent: a request is destroyed before the update that would make
+ * it, and a WebSocket as it connects. */
+function network() {
+    expect(Http.setTimeout(5) && near(Http.getTimeout(), 5) && Http.setTimeout(30), "the requests' timeout");
+    const task = Http.request("POST", "http://127.0.0.1:1/", "X-Score: 1", new Uint8Array([1, 2]));
+    expect(task instanceof HttpTask && task.getStatus() === HttpTaskStatus.PENDING && task.getResponseCode() === 0
+        && task.getHeaders() === "" && task.getError() === "" && task.getText() === "" && task.getDataSize() === 0
+        && task.getData().length === 0 && task.destroy() && !task.isAlive(), "an HTTP request, destroyed");
+    if (typeof document !== "undefined") // in a browser: this file, from the page's own host (finish checks it)
+        fetched = Http.request("GET", new URL("feature.js", document.baseURI).href, "X-Test: 1", null);
+    const connecting = Websocket.create("ws://127.0.0.1:1/");
+    expect(connecting.getStatus() === WebsocketStatus.CONNECTING && connecting.destroy(), "a WebSocket, destroyed");
+    const socket = Websocket.from(9 << 26 | 1); // one that was never created
+    expect(socket.getStatus() === WebsocketStatus.NONE && socket.getCloseCode() === 0 && socket.getCloseReason() === ""
+        && !socket.sendText("x") && !socket.sendData(new Uint8Array(1)) && socket.getMessageCount() === 0
+        && !socket.popMessage() && !socket.isText() && socket.getText() === "" && socket.getData().length === 0
+        && socket.getDataSize() === 0 && !socket.destroy(), "a WebSocket that isn't one");
+}
+
 /** The storage's tasks, a step at a time: each step's done before the next is requested. */
 let step = 0;
 
@@ -1871,6 +1893,10 @@ function skinning() {
 
 function finish() {
     reported = true;
+    if (fetched !== null)
+        expect(fetched.getStatus() === HttpTaskStatus.DONE && fetched.getResponseCode() === 200
+            && fetched.getHeaders().toLowerCase().includes("content-length: ") && fetched.getError() === ""
+            && fetched.getText().includes("a request's own body, read back"), "a request's own body, read back");
     expect(rocksMade === 3, `the scene file's rocks assigned their behaviors (${rocksMade})`);
     expect(titleEntered === 1 && titleExited === 1, `a screen's behavior notified it came and went (${titleEntered}, ${titleExited})`);
     expect(tiles !== null && tiles.getWidth() > 0 && tiles.getHeight() > 0, "a texture loaded");

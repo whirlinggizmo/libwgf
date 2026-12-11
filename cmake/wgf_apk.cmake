@@ -260,11 +260,12 @@ if(WGF_APK_LIBRARY)
     else()
         set(debuggable true)
     endif()
-    # the network, asked for only by an application whose library has asset's HTTP client (one
-    # that turns fetching on: wgf_asset_http_android.c names the class it calls). http URLs, which
+    # the network, asked for only by an application whose library has net's HTTP client (one
+    # that turns fetching on, makes a request, or a WebSocket: wgf_net_http_android.c and
+    # wgf_net_stream_android.c name the classes they call). http URLs, which
     # Android refuses unless the manifest allows them, are the application's choice (WGF_APK_HTTP),
     # allowed by default as on the other systems
-    file(STRINGS "${WGF_APK_LIBRARY}" downloads REGEX "java/net/HttpURLConnection" LIMIT_COUNT 1)
+    file(STRINGS "${WGF_APK_LIBRARY}" downloads REGEX "java/net/HttpURLConnection|java/net/Socket" LIMIT_COUNT 1)
     if(downloads)
         set(network "\n    <uses-permission android:name=\"android.permission.INTERNET\"/>")
     else()

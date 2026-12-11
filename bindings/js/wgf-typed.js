@@ -804,6 +804,27 @@ export class FsTask extends Handle {
     destroy() { const result = raw.wgf_fs_task_destroy(this.handle); forget(this.handle); return result; }
 }
 handleKinds.set("core.fs_task", FsTask);
+// wgf: class HttpTask extends Handle
+export class HttpTask extends Handle {
+    static from(handle) { return wrap(handle >>> 0, HttpTask); }
+    // wgf: member getStatus call calls wgf_http_task_get_status
+    getStatus() { return raw.wgf_http_task_get_status(this.handle); }
+    // wgf: member getResponseCode call calls wgf_http_task_get_response_code
+    getResponseCode() { return raw.wgf_http_task_get_response_code(this.handle); }
+    // wgf: member getHeaders call calls wgf_http_task_get_headers
+    getHeaders() { return raw.wgf_http_task_get_headers(this.handle); }
+    // wgf: member getError call calls wgf_http_task_get_error
+    getError() { return raw.wgf_http_task_get_error(this.handle); }
+    // wgf: member getData call calls wgf_http_task_get_data
+    getData() { return raw.wgf_http_task_get_data(this.handle); }
+    // wgf: member getDataSize call calls wgf_http_task_get_data_size
+    getDataSize() { return raw.wgf_http_task_get_data_size(this.handle); }
+    // wgf: member getText call calls wgf_http_task_get_text
+    getText() { return raw.wgf_http_task_get_text(this.handle); }
+    // wgf: member destroy call calls wgf_http_task_destroy
+    destroy() { const result = raw.wgf_http_task_destroy(this.handle); forget(this.handle); return result; }
+}
+handleKinds.set("net.http_task", HttpTask);
 // wgf: class Image extends Handle
 export class Image extends Handle {
     static from(handle) { return wrap(handle >>> 0, Image); }
@@ -1600,6 +1621,37 @@ export class Voice extends Handle {
     getUnderruns() { return raw.wgf_voice_get_underruns(this.handle); }
 }
 handleKinds.set("audio.voice", Voice);
+// wgf: class Websocket extends Handle
+export class Websocket extends Handle {
+    static from(handle) { return wrap(handle >>> 0, Websocket); }
+    // wgf: member static create call calls wgf_websocket_create uses Websocket
+    static create(url) { return wrap(raw.wgf_websocket_create(url), Websocket); }
+    // wgf: member destroy call calls wgf_websocket_destroy
+    destroy() { const result = raw.wgf_websocket_destroy(this.handle); forget(this.handle); return result; }
+    // wgf: member getStatus call calls wgf_websocket_get_status
+    getStatus() { return raw.wgf_websocket_get_status(this.handle); }
+    // wgf: member getCloseCode call calls wgf_websocket_get_close_code
+    getCloseCode() { return raw.wgf_websocket_get_close_code(this.handle); }
+    // wgf: member getCloseReason call calls wgf_websocket_get_close_reason
+    getCloseReason() { return raw.wgf_websocket_get_close_reason(this.handle); }
+    // wgf: member sendText call calls wgf_websocket_send_text
+    sendText(text) { return raw.wgf_websocket_send_text(this.handle, text); }
+    // wgf: member sendData call calls wgf_websocket_send_data
+    sendData(data) { return raw.wgf_websocket_send_data(this.handle, data); }
+    // wgf: member getMessageCount call calls wgf_websocket_get_message_count
+    getMessageCount() { return raw.wgf_websocket_get_message_count(this.handle); }
+    // wgf: member popMessage call calls wgf_websocket_pop_message
+    popMessage() { return raw.wgf_websocket_pop_message(this.handle); }
+    // wgf: member isText call calls wgf_websocket_is_text
+    isText() { return raw.wgf_websocket_is_text(this.handle); }
+    // wgf: member getText call calls wgf_websocket_get_text
+    getText() { return raw.wgf_websocket_get_text(this.handle); }
+    // wgf: member getData call calls wgf_websocket_get_data
+    getData() { return raw.wgf_websocket_get_data(this.handle); }
+    // wgf: member getDataSize call calls wgf_websocket_get_data_size
+    getDataSize() { return raw.wgf_websocket_get_data_size(this.handle); }
+}
+handleKinds.set("net.websocket", Websocket);
 // wgf: class Camera2d extends Actor
 export class Camera2d extends Actor {
     // wgf: member static create call calls wgf_camera2d_create wgf_actor_get_kind uses Actor
@@ -3082,6 +3134,15 @@ export const Gamepad = Object.freeze({
     // wgf: member isMapped call calls wgf_gamepad_is_mapped
     isMapped: raw.wgf_gamepad_is_mapped,
 });
+// wgf: namespace Http
+export const Http = Object.freeze({
+    // wgf: member request call calls wgf_http_request uses HttpTask
+    request(method, url, headers, data) { return wrap(raw.wgf_http_request(method, url, headers, data), HttpTask); },
+    // wgf: member setTimeout call calls wgf_http_set_timeout
+    setTimeout: raw.wgf_http_set_timeout,
+    // wgf: member getTimeout call calls wgf_http_get_timeout
+    getTimeout: raw.wgf_http_get_timeout,
+});
 // wgf: namespace Identity
 export const Identity = Object.freeze({
     // wgf: member setCompany call calls wgf_identity_set_company
@@ -3898,6 +3959,8 @@ export const GamepadButton = Object.freeze({ NONE: -1, SOUTH: 0, EAST: 1, WEST: 
 export const GamepadStick = Object.freeze({ LEFT: 0, RIGHT: 1 });
 // wgf: enum GamepadTrigger
 export const GamepadTrigger = Object.freeze({ LEFT: 0, RIGHT: 1 });
+// wgf: enum HttpTaskStatus
+export const HttpTaskStatus = Object.freeze({ NONE: 0, PENDING: 1, DONE: 2, FAILED: 3 });
 // wgf: enum InputState
 export const InputState = Object.freeze({ UP: 0, PRESSED: 1, DOWN: 2, RELEASED: 3 });
 // wgf: enum Joint2dType
@@ -3986,6 +4049,8 @@ export const UiValue = Object.freeze({ TEXT_SIZE: 0, PADDING: 1, GAP: 2, CORNER_
 export const UiWidget = Object.freeze({ PANEL: 0, BUTTON: 1, TOGGLE: 2, CHECKBOX: 3, SLIDER: 4, PROGRESS: 5, GROUP: 6, TAB: 7, COMBO: 8, NUMBER: 9, TILE: 10, SCROLL: 11, LIST: 12, DROPDOWN: 13, POPUP: 14, TEXT: 15 });
 // wgf: enum VehicleDrive
 export const VehicleDrive = Object.freeze({ FRONT: 0, REAR: 1, ALL: 2 });
+// wgf: enum WebsocketStatus
+export const WebsocketStatus = Object.freeze({ NONE: 0, CONNECTING: 1, OPEN: 2, CLOSED: 3 });
 // wgf: enum WindowFlag
 export const WindowFlag = Object.freeze({ NONE: 0, TRANSPARENT: 1, MSAA: 2, VSYNC_OFF: 4, LOW_DPI: 8 });
 // wgf: enum WindowOrientation

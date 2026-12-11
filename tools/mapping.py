@@ -28,7 +28,8 @@ FACET_NAMES = {'BehaviorComponent': 'behaviors'}
 # core's (wgf_core_handle.c), not a header's; a class without an entry is refused by the
 # generator, and an entry is checked by the feature test (bindings/js/tests/feature-test/).
 HANDLE_KIND_NAMES = {
-    'FsTask': ['core.fs_task'], 'Rng': ['core.rng'], 'AssetTask': ['asset.task'],
+    'FsTask': ['core.fs_task'], 'Rng': ['core.rng'], 'HttpTask': ['net.http_task'], 'Websocket': ['net.websocket'],
+    'AssetTask': ['asset.task'],
     'TextBuffer': ['asset.text_buffer'], 'Actor': ['gfx.actor'], 'Cubemap': ['gfx.cubemap'],
     'Texture': ['gfx.texture'], 'TextureRead': ['gfx.texture_read'], 'Font': ['gfx.font'],
     'Shader': ['gfx.shader'], 'Material': ['gfx.material'], 'Sheet': ['gfx.sheet'],

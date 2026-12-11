@@ -25,6 +25,7 @@ export type ElementHandle = raw.wgf_element_t;
 export type EnvironmentHandle = raw.wgf_environment_t;
 export type FontHandle = raw.wgf_font_t;
 export type FsTaskHandle = raw.wgf_fs_task_t;
+export type HttpTaskHandle = raw.wgf_http_task_t;
 export type ImageHandle = raw.wgf_image_t;
 export type MaterialHandle = raw.wgf_material_t;
 export type MeshHandle = raw.wgf_mesh_t;
@@ -40,6 +41,7 @@ export type TextureReadHandle = raw.wgf_texture_read_t;
 export type TilemapHandle = raw.wgf_tilemap_t;
 export type TweenHandle = raw.wgf_tween_t;
 export type VoiceHandle = raw.wgf_voice_t;
+export type WebsocketHandle = raw.wgf_websocket_t;
 
 // type Handle
 /**
@@ -3078,6 +3080,59 @@ export declare class FsTask extends Handle {
     getText(): string;
     /**
      * Destroys a task. Returns false for a handle that isn't a task.
+     */
+    destroy(): boolean;
+}
+
+// type HttpTask
+/**
+ * An HTTP task: what a request returns, polled until it isn't PENDING: a handle of kind
+ * "net.http_task".
+ */
+export declare class HttpTask extends Handle {
+    /** The http task's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: HttpTaskHandle;
+    /** Returns the object of a http task `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): HttpTask | null;
+    /**
+     * Reads a task. A getter returns NONE, 0, "", or NULL for a handle that isn't a task.
+     */
+    getStatus(): HttpTaskStatus;
+    /**
+     * Returns a DONE task's response code, such as 200 or 404. Returns 0 until it is DONE.
+     */
+    getResponseCode(): number;
+    /**
+     * Returns a DONE task's response headers, one "name: value" a line, each name in small letters.
+     * On the web another site's server chooses which of them the page may read.
+     */
+    getHeaders(): string;
+    /**
+     * Returns why a task is FAILED, as a person reads it. Returns "" for any other.
+     */
+    getError(): string;
+    /**
+     * Returns a DONE task's response body, and its size in bytes.
+     *
+     * The bytes end in a NUL, so they also read as text. They are valid until the task is destroyed.
+     * Any other task returns NULL, 0, and "". A body past 64 MB fails its task.
+     */
+    getData(): Uint8Array;
+    /**
+     * Returns a DONE task's response body, and its size in bytes.
+     *
+     * See getData for the rest.
+     */
+    getDataSize(): number;
+    /**
+     * Returns a DONE task's response body, and its size in bytes.
+     *
+     * See getData for the rest.
+     */
+    getText(): string;
+    /**
+     * Destroys a task. One that is PENDING is given up: its answer is discarded, though the server
+     * may have received the request. Returns false for a handle that isn't a task.
      */
     destroy(): boolean;
 }
@@ -6563,6 +6618,98 @@ export declare class Voice extends Handle {
      * Returns 0 for a voice that isn't a pushed one.
      */
     getUnderruns(): number;
+}
+
+// type Websocket
+/**
+ * A WebSocket is an object: a handle of kind "net.websocket".
+ *
+ * WebSockets: a connection to a server that stays open, for messages each way as a game runs.
+ *
+ *     socket = Websocket.create("wss://example.com/play");
+ *     ...each frame:
+ *     if (Websocket.getStatus(socket) == WebsocketStatus.OPEN) ...it may send
+ *     while (Websocket.popMessage(socket)) read(Websocket.getText(socket));
+ *
+ * - A status changes, and messages arrive, at the start of a frame, never inside a call.
+ * - Messages arrive whole, in the order sent.
+ * - A page on https can't open a ws URL: it requires wss, which is encrypted.
+ * - Natively it is made on Windows, Linux, and Android. On macOS each is CLOSED at once. A wss
+ *   server's certificate is always verified.
+ */
+export declare class Websocket extends Handle {
+    /** The websocket's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: WebsocketHandle;
+    /** Returns the object of a websocket `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): Websocket | null;
+    /**
+     * Creates a WebSocket, CONNECTING to `url`.
+     *
+     * Returns null (logged) if `url` isn't a ws or wss URL, if it has a fragment ("#"), or if there
+     * isn't room for another WebSocket.
+     */
+    static create(url: string | null): Websocket | null;
+    /**
+     * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
+     * handle that isn't one.
+     */
+    destroy(): boolean;
+    /**
+     * Closes the WebSocket and destroys it. What was sent before is still sent. Returns false for a
+     * handle that isn't one.
+     */
+    getStatus(): WebsocketStatus;
+    /**
+     * Returns why a CLOSED one closed: the code its server gave, such as 1000 (done) or 1001 (going
+     * away). 1006 is a connection that couldn't be made, or was lost. Returns 0 until it is CLOSED.
+     */
+    getCloseCode(): number;
+    /**
+     * Returns the reason with that code: the server's, or the system's for 1006. It may be "", and
+     * always is for 1006 on the web, where the browser writes the reason to its console.
+     */
+    getCloseReason(): string;
+    /**
+     * Sends a message: text, or bytes. It is copied before the call returns.
+     *
+     * Returns false if the WebSocket isn't OPEN, if `text` is NULL, or if `data` is NULL with a size.
+     */
+    sendText(text: string | null): boolean;
+    /**
+     * Sends a message: text, or bytes. It is copied before the call returns.
+     *
+     * See sendText for the rest.
+     */
+    sendData(data: Uint8Array | ArrayBuffer | null): boolean;
+    /**
+     * Returns how many messages wait to be popped. Messages wait past the WebSocket's close.
+     */
+    getMessageCount(): number;
+    /**
+     * Pops the next message, which getText, getData, and isText then read,
+     * until the next pop or the WebSocket's destroy.
+     *
+     * Returns false when there isn't one: the getters then read none.
+     */
+    popMessage(): boolean;
+    /**
+     * Returns whether the message popped was sent as text.
+     */
+    isText(): boolean;
+    /**
+     * Returns the message popped, as text: any message's bytes end in a NUL. Returns "" for none.
+     */
+    getText(): string;
+    /**
+     * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
+     * 16 MB closes the WebSocket.
+     */
+    getData(): Uint8Array;
+    /**
+     * Returns the message popped, as bytes, and its size. Returns NULL and 0 for none. A message past
+     * 16 MB closes the WebSocket.
+     */
+    getDataSize(): number;
 }
 
 // type Camera2d
@@ -12483,6 +12630,59 @@ export declare const Gamepad: {
     readonly isMapped: (pad: number) => boolean;
 };
 
+// type Http
+/**
+ * HTTP requests: a leaderboard, a login, a web service. A request returns a task at once, which
+ * is polled until it is DONE:
+ *
+ *     task = Http.request("GET", "https://example.com/scores", NULL, NULL, 0);
+ *     ...each frame, until it isn't PENDING:
+ *     if (HttpTask.getStatus(task) == HttpTaskStatus.DONE) {
+ *         if (HttpTask.getResponseCode(task) == 200) show(HttpTask.getText(task));
+ *         HttpTask.destroy(task);
+ *     }
+ *
+ * - Use Asset for a game's own files: it caches them.
+ * - A status changes at the start of a frame, never inside a call.
+ * - On the web the browser makes the request: another site's server must allow the page's
+ *   (CORS), and a page on https can't request an http URL.
+ * - Natively the system's client makes it: WinHTTP on Windows, libcurl on Linux, and Java's on
+ *   Android. On macOS every request fails.
+ * - Redirects are followed. A server's certificate is always verified.
+ */
+export declare const Http: {
+    /**
+     * Requests `url`, and returns a task.
+     *
+     * - `method` is the request's method, such as "GET", "POST", "PUT", or "DELETE". Android's client
+     *   doesn't have "PATCH".
+     * - `headers` is the request's headers, one "Name: value" a line. NULL or "" sends none of the
+     *   application's own.
+     * - `data` is the request's body, `size` bytes, copied before the call returns. NULL with a size
+     *   of 0 sends none. A "GET" doesn't have one.
+     *
+     * Six requests are made at once. One past that waits, PENDING.
+     *
+     * Returns null (logged) if `url` isn't an http or https URL, if `method` isn't a word in capital
+     * letters, if a header isn't "Name: value", if `data` is NULL with a size, if a "GET" or a "HEAD"
+     * has data, or if there isn't room for another task.
+     */
+    readonly request: (method: string | null, url: string | null, headers: string | null, data: Uint8Array | ArrayBuffer | null) => HttpTask | null;
+    /**
+     * Sets or gets how long a request may take, in seconds (default: 30). 0 doesn't limit it.
+     *
+     * It applies to the requests made after it. One that takes longer is FAILED. The setter returns
+     * false for a number below 0, or one that isn't finite.
+     */
+    readonly setTimeout: (seconds: number) => boolean;
+    /**
+     * Sets or gets how long a request may take, in seconds (default: 30). 0 doesn't limit it.
+     *
+     * See setTimeout for the rest.
+     */
+    readonly getTimeout: () => number;
+};
+
 // type Identity
 /**
  * The application's identity: its company and product names, which name where its saved files
@@ -16141,6 +16341,10 @@ export declare const GamepadStick: { readonly LEFT: GamepadStick; readonly RIGHT
 export type GamepadTrigger = 0 | 1;
 export declare const GamepadTrigger: { readonly LEFT: GamepadTrigger; readonly RIGHT: GamepadTrigger; };
 
+// type HttpTaskStatus
+export type HttpTaskStatus = 0 | 1 | 2 | 3;
+export declare const HttpTaskStatus: { readonly NONE: HttpTaskStatus; readonly PENDING: HttpTaskStatus; readonly DONE: HttpTaskStatus; readonly FAILED: HttpTaskStatus; };
+
 // type InputState
 export type InputState = 0 | 1 | 2 | 3;
 export declare const InputState: { readonly UP: InputState; readonly PRESSED: InputState; readonly DOWN: InputState; readonly RELEASED: InputState; };
@@ -16316,6 +16520,10 @@ export declare const UiWidget: { readonly PANEL: UiWidget; readonly BUTTON: UiWi
 // type VehicleDrive
 export type VehicleDrive = 0 | 1 | 2;
 export declare const VehicleDrive: { readonly FRONT: VehicleDrive; readonly REAR: VehicleDrive; readonly ALL: VehicleDrive; };
+
+// type WebsocketStatus
+export type WebsocketStatus = 0 | 1 | 2 | 3;
+export declare const WebsocketStatus: { readonly NONE: WebsocketStatus; readonly CONNECTING: WebsocketStatus; readonly OPEN: WebsocketStatus; readonly CLOSED: WebsocketStatus; };
 
 // type WindowFlag
 export type WindowFlag = 0 | 1 | 2 | 4 | 8;
