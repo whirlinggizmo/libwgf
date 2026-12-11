@@ -261,6 +261,18 @@ int main(void)
                wgf_text_get_spacing(text).x == 1.5f && wgf_text_get_spacing(text).y == -2 &&
                !wgf_text_set_spacing(text, INFINITY, 0) && !wgf_text_set_spacing(12345, 0, 0),
            "a text actor's own spacing; numbers that aren't, or not a text: refused");
+    expect(wgf_text_get_outline_width(text) == 0 && wgf_text_get_outline_color(text) == WGF_COLOR_BLACK &&
+               wgf_text_set_outline_width(text, 2) && wgf_text_set_outline_color(text, WGF_COLOR_RED) &&
+               wgf_text_get_outline_width(text) == 2 && wgf_text_get_outline_color(text) == WGF_COLOR_RED &&
+               !wgf_text_set_outline_width(text, -1) && !wgf_text_set_outline_width(text, NAN) &&
+               !wgf_text_set_outline_color(12345, 0),
+           "an outline: none, then set; a width below 0, or not a number: refused");
+    expect(wgf_text_get_shadow_offset(text).x == 0 && wgf_text_get_shadow_color(text) == WGF_COLOR_BLACK &&
+               wgf_text_set_shadow_offset(text, 1, 3) && wgf_text_set_shadow_color(text, WGF_COLOR_BLUE) &&
+               wgf_text_get_shadow_offset(text).x == 1 && wgf_text_get_shadow_offset(text).y == 3 &&
+               wgf_text_get_shadow_color(text) == WGF_COLOR_BLUE && !wgf_text_set_shadow_offset(text, INFINITY, 0) &&
+               !wgf_text_set_shadow_color(12345, 0),
+           "a shadow: none, then set; an offset that isn't finite: refused");
     expect(!wgf_text_set_wrap_width(text, -1), "a negative wrap width is refused");
     expect(wgf_text_set_align(text, WGF_TEXT_HALIGN_CENTER, WGF_TEXT_VALIGN_BOTTOM) &&
                wgf_text_get_halign(text) == WGF_TEXT_HALIGN_CENTER &&

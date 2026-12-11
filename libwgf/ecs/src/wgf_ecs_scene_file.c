@@ -184,7 +184,8 @@ static const kind_t kinds[] = {
      ROLE_KIND,
      WGF_ACTOR_KIND_TEXT,
      {{"string", V_TEXT}, {"font", V_TEXT}, {"size", V_NUM}, {"color", V_COLOR}, {"wrap", V_NUM}, {"align", V_ALIGN},
-      {"facing", V_FACING}, {"visible", V_BOOL}, {"pickable", V_BOOL}},
+      {"facing", V_FACING}, {"outline_width", V_NUM}, {"outline_color", V_COLOR}, {"shadow_offset", V_NUM2},
+      {"shadow_color", V_COLOR}, {"visible", V_BOOL}, {"pickable", V_BOOL}},
      false},
     {"emitter2d",
      ROLE_KIND,
@@ -1206,6 +1207,10 @@ static void apply_setting(wgf_actor_t actor, int kind, const setting_t *s, value
             else if (strcmp(key, "color") == 0) wgf_text_set_color(actor, v->colors[0]);
             else if (strcmp(key, "wrap") == 0) wgf_text_set_wrap_width(actor, f(v, 0));
             else if (strcmp(key, "facing") == 0) wgf_text_set_facing(actor, (wgf_sprite_facing_t)(int)v->n[0]);
+            else if (strcmp(key, "outline_width") == 0) wgf_text_set_outline_width(actor, f(v, 0));
+            else if (strcmp(key, "outline_color") == 0) wgf_text_set_outline_color(actor, v->colors[0]);
+            else if (strcmp(key, "shadow_offset") == 0) wgf_text_set_shadow_offset(actor, f(v, 0), f(v, 1));
+            else if (strcmp(key, "shadow_color") == 0) wgf_text_set_shadow_color(actor, v->colors[0]);
             else wgf_text_set_align(actor, (wgf_text_halign_t)(int)v->n[0], (wgf_text_valign_t)(int)v->n[1]);
             break;
         case KIND + WGF_ACTOR_KIND_MODEL: { /* through a layer's hooks: a model wasn't made without one */

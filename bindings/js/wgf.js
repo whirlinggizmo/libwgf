@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "072aab9c69d3324f" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8d67c5affe6387b5" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -8656,6 +8656,106 @@ export function wgf_text_get_spacing(text, into) {
     const ret = result(8);
     host["_wgf_text_get_spacing"](ret, text);
     return vector(ret, 2, into);
+}
+
+// wgf: call wgf_text_set_outline_width
+/**
+ * Sets or gets the width of the outline around the text's letters, in layer units (default: 0,
+ * no outline).
+ *
+ * - It is drawn outside the letters' edges, under them, in the outline's color.
+ * - It is the letters drawn again at offsets around them, so a wide one looks less round, and
+ *   each outlined text draws about ten times the letters (twenty for a wide outline).
+ *
+ * The setter returns false for a width below 0, or one that isn't finite.
+ */
+export function wgf_text_set_outline_width(text, width) {
+    const value = host["_wgf_text_set_outline_width"](text, width);
+    return value !== 0;
+}
+
+// wgf: call wgf_text_get_outline_width
+/**
+ * Sets or gets the width of the outline around the text's letters, in layer units (default: 0,
+ * no outline).
+ *
+ * See wgf_text_set_outline_width for the rest.
+ */
+export function wgf_text_get_outline_width(text) {
+    const value = host["_wgf_text_get_outline_width"](text);
+    return value;
+}
+
+// wgf: call wgf_text_set_outline_color
+/**
+ * Sets or gets the outline's color (default: black).
+ *
+ * The text's color doesn't change it: to fade the text out, fade both. A see-through outline is
+ * darker where its letters' offsets overlap. The setter returns false for a handle that isn't
+ * text.
+ */
+export function wgf_text_set_outline_color(text, color) {
+    const value = host["_wgf_text_set_outline_color"](text, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_text_get_outline_color
+/**
+ * Sets or gets the outline's color (default: black).
+ *
+ * See wgf_text_set_outline_color for the rest.
+ */
+export function wgf_text_get_outline_color(text) {
+    const value = host["_wgf_text_get_outline_color"](text);
+    return value >>> 0;
+}
+
+// wgf: call wgf_text_set_shadow_offset
+/**
+ * Sets or gets where the text's shadow falls from the text, in layer units: `x` to the right and
+ * `y` down (default: 0, 0, no shadow).
+ *
+ * It is a copy of the letters, and of their outline, drawn under them in the shadow's color, with
+ * hard edges. The setter returns false for an offset that isn't finite.
+ */
+export function wgf_text_set_shadow_offset(text, x, y) {
+    const value = host["_wgf_text_set_shadow_offset"](text, x, y);
+    return value !== 0;
+}
+
+// wgf: call wgf_text_get_shadow_offset
+/**
+ * Sets or gets where the text's shadow falls from the text, in layer units: `x` to the right and
+ * `y` down (default: 0, 0, no shadow).
+ *
+ * See wgf_text_set_shadow_offset for the rest.
+ */
+export function wgf_text_get_shadow_offset(text, into) {
+    const ret = result(8);
+    host["_wgf_text_get_shadow_offset"](ret, text);
+    return vector(ret, 2, into);
+}
+
+// wgf: call wgf_text_set_shadow_color
+/**
+ * Sets or gets the shadow's color (default: black).
+ *
+ * The text's color doesn't change it. The setter returns false for a handle that isn't text.
+ */
+export function wgf_text_set_shadow_color(text, color) {
+    const value = host["_wgf_text_set_shadow_color"](text, color);
+    return value !== 0;
+}
+
+// wgf: call wgf_text_get_shadow_color
+/**
+ * Sets or gets the shadow's color (default: black).
+ *
+ * See wgf_text_set_shadow_color for the rest.
+ */
+export function wgf_text_get_shadow_color(text) {
+    const value = host["_wgf_text_get_shadow_color"](text);
+    return value >>> 0;
 }
 
 // wgf: call wgf_text_set_facing

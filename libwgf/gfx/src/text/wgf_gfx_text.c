@@ -56,6 +56,7 @@ wgf_actor_t wgf_text_create(wgf_font_t font)
     if (actor_ptr == NULL) return 0;
     wgf_gfx_priv_actor_set_kind(WGF_ACTOR_KIND_TEXT, &kind);
     actor_ptr->as.text.color = 0xFFFFFFFFu;
+    actor_ptr->as.text.outline_color = actor_ptr->as.text.shadow_color = 0x000000FFu;
     if (font != 0) wgf_gfx_priv_font_retain(font);
     actor_ptr->as.text.font = font;
     return text;
@@ -175,16 +176,57 @@ wgf_text_valign_t wgf_text_get_valign(wgf_actor_t text)
     return actor_ptr != NULL ? actor_ptr->as.text.valign : WGF_TEXT_VALIGN_TOP;
 }
 
+typedef void (*draw_block_t)(wgf_handle_t font, const char *text, float size, wgf_color_t color, float wrap_width,
+                             wgf_text_halign_t halign, wgf_text_valign_t valign, const float *matrix);
+
+/* The text's block once, moved (x, y) along its own axes. */
+static void draw_at(const wgf_gfx_priv_text_t *text, float size, draw_block_t draw, const wgf_mat4_t *placed,
+                    wgf_color_t color, float x, float y)
+{
+    wgf_mat4_t moved = *placed;
+    int i;
+    for (i = 0; i < 3; i++) moved.m[12 + i] += moved.m[i] * x + moved.m[4 + i] * y;
+    draw(text->font, text->string, size, color, text->wrap_width, text->halign, text->valign, moved.m);
+}
+
+/* The block moved to each of the directions around (x, y), its outline's width away. */
+static void draw_around(const wgf_gfx_priv_text_t *text, float size, draw_block_t draw, const wgf_mat4_t *placed,
+                        wgf_color_t color, float x, float y)
+{
+    /* the directions of a circle's 16 points, every second of them for a narrow outline */
+    static const float circle[16][2] = {
+        {1.0f, 0.0f},         {0.9239f, 0.3827f},   {0.7071f, 0.7071f},   {0.3827f, 0.9239f},
+        {0.0f, 1.0f},         {-0.3827f, 0.9239f},  {-0.7071f, 0.7071f},  {-0.9239f, 0.3827f},
+        {-1.0f, 0.0f},        {-0.9239f, -0.3827f}, {-0.7071f, -0.7071f}, {-0.3827f, -0.9239f},
+        {0.0f, -1.0f},        {0.3827f, -0.9239f},  {0.7071f, -0.7071f},  {0.9239f, -0.3827f}};
+    const float width = text->outline_width;
+    const int step = width > size * 0.08f ? 1 : 2;
+    int i;
+    for (i = 0; i < 16; i += step) {
+        draw_at(text, size, draw, placed, color, x + circle[i][0] * width, y + circle[i][1] * width);
+    }
+}
+
+/* The text as it is drawn, 2D or 3D: its shadow, its outline over it, and its letters over both. */
+static void draw_layers(const wgf_gfx_priv_text_t *text, float size, draw_block_t draw, const wgf_mat4_t *placed)
+{
+    const bool outlined = text->outline_width > 0.0f;
+    if (text->shadow_x != 0.0f || text->shadow_y != 0.0f) {
+        if (outlined) draw_around(text, size, draw, placed, text->shadow_color, text->shadow_x, text->shadow_y);
+        else draw_at(text, size, draw, placed, text->shadow_color, text->shadow_x, text->shadow_y);
+    }
+    if (outlined) draw_around(text, size, draw, placed, text->outline_color, 0.0f, 0.0f);
+    draw(text->font, text->string, size, text->color, text->wrap_width, text->halign, text->valign, placed->m);
+}
+
 static void text_draw(wgf_actor_t actor, const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t *placed,
                       const wgf_mat4_t *view)
 {
     const wgf_gfx_priv_text_t *text = &actor_ptr->as.text;
-    (void)actor;
     (void)view;
     if (text->string == NULL) return;
     wgf_gfx_priv_font_set_spacing(true, text->letter_spacing, text->line_spacing);
-    wgf_gfx_priv_font_draw_block(text->font, text->string, text->size, text->color, text->wrap_width, text->halign,
-                                 text->valign, placed->m);
+    draw_layers(text, size_of(actor, actor_ptr), wgf_gfx_priv_font_draw_block, placed);
     wgf_gfx_priv_font_set_spacing(false, 0.0f, 0.0f);
     wgf_gfx_priv_render_set_2d(); /* fontstash left its own state */
 }
@@ -203,6 +245,64 @@ wgf_vec2_t wgf_text_get_spacing(wgf_actor_t text)
     const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
     if (actor_ptr == NULL) return wgf_vec2_make(0.0f, 0.0f);
     return wgf_vec2_make(actor_ptr->as.text.letter_spacing, actor_ptr->as.text.line_spacing);
+}
+
+bool wgf_text_set_outline_width(wgf_actor_t text, float width)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    if (actor_ptr == NULL || !isfinite(width) || width < 0.0f) return false;
+    actor_ptr->as.text.outline_width = width;
+    return true;
+}
+
+float wgf_text_get_outline_width(wgf_actor_t text)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    return actor_ptr != NULL ? actor_ptr->as.text.outline_width : 0.0f;
+}
+
+bool wgf_text_set_outline_color(wgf_actor_t text, wgf_color_t color)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.text.outline_color = color;
+    return true;
+}
+
+wgf_color_t wgf_text_get_outline_color(wgf_actor_t text)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    return actor_ptr != NULL ? actor_ptr->as.text.outline_color : 0u;
+}
+
+bool wgf_text_set_shadow_offset(wgf_actor_t text, float x, float y)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    if (actor_ptr == NULL || !isfinite(x) || !isfinite(y)) return false;
+    actor_ptr->as.text.shadow_x = x;
+    actor_ptr->as.text.shadow_y = y;
+    return true;
+}
+
+wgf_vec2_t wgf_text_get_shadow_offset(wgf_actor_t text)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    if (actor_ptr == NULL) return wgf_vec2_make(0.0f, 0.0f);
+    return wgf_vec2_make(actor_ptr->as.text.shadow_x, actor_ptr->as.text.shadow_y);
+}
+
+bool wgf_text_set_shadow_color(wgf_actor_t text, wgf_color_t color)
+{
+    wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    if (actor_ptr == NULL) return false;
+    actor_ptr->as.text.shadow_color = color;
+    return true;
+}
+
+wgf_color_t wgf_text_get_shadow_color(wgf_actor_t text)
+{
+    const wgf_gfx_priv_actor_t *actor_ptr = text_of(text);
+    return actor_ptr != NULL ? actor_ptr->as.text.shadow_color : 0u;
 }
 
 bool wgf_text_set_facing(wgf_actor_t text, wgf_sprite_facing_t facing)
@@ -252,6 +352,13 @@ static bool text_place_3d(const wgf_gfx_priv_actor_t *actor_ptr, wgf_mat4_t worl
                                                  text->valign, &left, &top, &width, &height);
     wgf_gfx_priv_font_set_spacing(false, 0.0f, 0.0f);
     if (!laid_out) return false;
+    { /* and its outline and shadow */
+        const float around = text->outline_width, x = text->shadow_x, y = text->shadow_y;
+        left -= around + (x < 0.0f ? -x : 0.0f);
+        top -= around + (y < 0.0f ? -y : 0.0f);
+        width += 2.0f * around + fabsf(x);
+        height += 2.0f * around + fabsf(y);
+    }
     wgf_gfx_priv_facing_axes(text->facing, world, view, &right, &up);
     right = wgf_vec3_scale(right, scale.x);
     up = wgf_vec3_scale(up, -scale.y); /* the block's y runs down */
@@ -270,7 +377,6 @@ static void text_draw_3d(const wgf_gfx_priv_actor_t *actor_ptr, const wgf_mat4_t
 {
     const wgf_gfx_priv_text_t *text = &actor_ptr->as.text;
     wgf_gfx_priv_font_set_spacing(true, text->letter_spacing, text->line_spacing);
-    wgf_gfx_priv_font_draw_block_3d(text->font, text->string, text->size > 0.0f ? text->size : TEXT_LAYER3D_SIZE,
-                                    text->color, text->wrap_width, text->halign, text->valign, plane->m);
+    draw_layers(text, text->size > 0.0f ? text->size : TEXT_LAYER3D_SIZE, wgf_gfx_priv_font_draw_block_3d, plane);
     wgf_gfx_priv_font_set_spacing(false, 0.0f, 0.0f);
 }

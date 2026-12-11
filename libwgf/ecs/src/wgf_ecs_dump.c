@@ -174,6 +174,7 @@ static void dump_sprite(out_t *out, wgf_actor_t actor)
 static void dump_text(out_t *out, wgf_actor_t actor)
 {
     static const char *const across[] = {"left", "center", "right"}, *const down[] = {"top", "middle", "bottom"};
+    wgf_vec2_t shadow;
     put(out, "    text");
     put_text(out, "string", wgf_text_get_string(actor));
     if (wgf_text_get_font(actor) != 0) put_text(out, "font", path_of(wgf_text_get_font(actor)));
@@ -183,6 +184,15 @@ static void dump_text(out_t *out, wgf_actor_t actor)
         down[wgf_text_get_valign(actor)]);
     if (wgf_text_get_facing(actor) != WGF_SPRITE_FACING_CAMERA)
         put(out, " facing=%s", facings[wgf_text_get_facing(actor)]);
+    if (wgf_text_get_outline_width(actor) > 0.0f) {
+        put(out, " outline_width=%.9g", wgf_text_get_outline_width(actor));
+        put_color(out, "outline_color", wgf_text_get_outline_color(actor));
+    }
+    shadow = wgf_text_get_shadow_offset(actor);
+    if (shadow.x != 0.0f || shadow.y != 0.0f) {
+        put(out, " shadow_offset=%.9g,%.9g", shadow.x, shadow.y);
+        put_color(out, "shadow_color", wgf_text_get_shadow_color(actor));
+    }
     end_kind(out, actor);
 }
 

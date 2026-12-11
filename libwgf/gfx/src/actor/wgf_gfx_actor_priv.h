@@ -82,6 +82,10 @@ typedef struct wgf_gfx_priv_text_t {
     wgf_text_valign_t valign;
     int facing; /* on a layer3d: a wgf_sprite_facing_t (CAMERA by default) */
     float letter_spacing, line_spacing; /* logical pixels added */
+    float outline_width;                /* 0: none */
+    wgf_color_t outline_color;
+    float shadow_x, shadow_y; /* 0, 0: none */
+    wgf_color_t shadow_color;
     float depth_offset; /* on a layer3d: drawn this far nearer the camera, on its line of sight */
 } wgf_gfx_priv_text_t;
 

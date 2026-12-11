@@ -989,6 +989,9 @@ function gfx() {
     const label = Text.create(font);
     expect(label.setSpacing(1, 4) && label.getSpacing().x === 1 && label.getSpacing().y === 4
         && label.setSpacing(0, 0), "a text's letter and line spacing");
+    expect(label.setOutlineWidth(2) && label.getOutlineWidth() === 2 && label.setOutlineColor(Color.RED)
+        && label.getOutlineColor() === Color.RED && label.setShadowOffset(1, 3) && label.getShadowOffset().y === 3
+        && label.setShadowColor(Color.BLUE) && label.getShadowColor() === Color.BLUE, "a text's outline and shadow");
     Draw.setTextSpacing(0, 0);
     expect(Draw.getTextSpacing().x === 0, "immediate mode's");
     label.setParent(hud);

@@ -263,6 +263,7 @@ sprite     texture="path"  source_rect=x,y,w,h  size=w,h  pivot=x,y  tint=#..
            (on a layer3d: wgf_sprite.h)
 text       string="..."  font="path"  size=s  color=#..  wrap=w
            align=left|center|right,top|middle|bottom  facing=camera|camera-y|up|free
+           outline_width=N  outline_color=#RRGGBBAA  shadow_offset=X,Y  shadow_color=#RRGGBBAA
 emitter2d  texture="path"  source_rect=x,y,w,h  frames=columns,rows,count,per_second  rate=r
            emitting=true|false  max=n  life=min,max  spawn_box=hw,hh | spawn_circle=r
            spawn_shell=true|false  velocity=x,y[,spread[,variance]]  gravity=x,y  drag=d

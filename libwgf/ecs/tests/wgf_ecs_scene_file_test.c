@@ -241,7 +241,8 @@ static const char *field_scene =
     "  bounds mode=clamp\n"
     "end\n"
     "actor ship/label\n"
-    "  text string=\"P1\" size=12 color=#FFFFFF align=center,middle\n"
+    "  text string=\"P1\" size=12 color=#FFFFFF align=center,middle outline_width=2 outline_color=#FF0000FF "
+    "shadow_offset=1,3\n"
     "  transform position=0,-20,0\n"
     "end\n"
     "actor\n"
@@ -313,7 +314,8 @@ int main(void)
     {
         const wgf_actor_t text = wgf_actor_find(ship, "label");
         expect(wgf_actor_get_parent(text) == ship && wgf_actor_get_kind(text) == WGF_ACTOR_KIND_TEXT &&
-                   strcmp(wgf_text_get_string(text), "P1") == 0 && near(wgf_actor_get_position(text).y, -20),
+                   strcmp(wgf_text_get_string(text), "P1") == 0 && wgf_text_get_outline_width(text) == 2 &&
+                   wgf_text_get_shadow_offset(text).y == 3 && near(wgf_actor_get_position(text).y, -20),
                "its text, an actor inside it");
     }
     {

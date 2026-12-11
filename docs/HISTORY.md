@@ -3494,3 +3494,7 @@ ROADMAP's catalog of what was trimmed from wgrender-c and libwgt lost ten rows t
 ## A custom shader is lit (2026-12-11)
 
 `wgf_light_count()` was 0 in every custom material's shader, since custom shaders were added (2026-10-12): an item was given the lights that reach it only where its material's shading was PBR, and a custom one's is CUSTOM. Found by four Wardens trial runs (scriptc's report). An item is given its lights unless its material is UNLIT. The shader examples and Wardens' hit flash had drawn by the ambient light alone.
+
+## Text's outline and shadow (2026-12-11)
+
+A text actor, 2D or 3D, has an outline (`wgf_text_set_outline_width`, `_color`) and a hard shadow (`wgf_text_set_shadow_offset`, `_color`), with their scene-file keys: Defold's and Godot's floor (gfx-text-outline). Each is the letters drawn again under themselves, the outline at 8 offsets around a circle (16 for one wider than 8% of the font's size), so it works with every font, outline or bitmap, and text with neither costs what it did. A distance field in the atlas would be drawn once, and allow a soft shadow, but fontstash's atlas stores coverage, and in a page the browser draws the glyphs.

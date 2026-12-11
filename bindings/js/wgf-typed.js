@@ -2436,6 +2436,22 @@ export class Text extends Actor {
     setSpacing(letter, line) { return raw.wgf_text_set_spacing(this.handle, letter, line); }
     // wgf: member getSpacing call calls wgf_text_get_spacing
     getSpacing(into) { return raw.wgf_text_get_spacing(this.handle, into); }
+    // wgf: member setOutlineWidth call calls wgf_text_set_outline_width
+    setOutlineWidth(width) { return raw.wgf_text_set_outline_width(this.handle, width); }
+    // wgf: member getOutlineWidth call calls wgf_text_get_outline_width
+    getOutlineWidth() { return raw.wgf_text_get_outline_width(this.handle); }
+    // wgf: member setOutlineColor call calls wgf_text_set_outline_color
+    setOutlineColor(color) { return raw.wgf_text_set_outline_color(this.handle, color); }
+    // wgf: member getOutlineColor call calls wgf_text_get_outline_color
+    getOutlineColor() { return raw.wgf_text_get_outline_color(this.handle); }
+    // wgf: member setShadowOffset call calls wgf_text_set_shadow_offset
+    setShadowOffset(x, y) { return raw.wgf_text_set_shadow_offset(this.handle, x, y); }
+    // wgf: member getShadowOffset call calls wgf_text_get_shadow_offset
+    getShadowOffset(into) { return raw.wgf_text_get_shadow_offset(this.handle, into); }
+    // wgf: member setShadowColor call calls wgf_text_set_shadow_color
+    setShadowColor(color) { return raw.wgf_text_set_shadow_color(this.handle, color); }
+    // wgf: member getShadowColor call calls wgf_text_get_shadow_color
+    getShadowColor() { return raw.wgf_text_get_shadow_color(this.handle); }
     // wgf: member setFacing call calls wgf_text_set_facing
     setFacing(facing) { return raw.wgf_text_set_facing(this.handle, facing); }
     // wgf: member getFacing call calls wgf_text_get_facing

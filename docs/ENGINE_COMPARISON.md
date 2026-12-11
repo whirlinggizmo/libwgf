@@ -115,7 +115,7 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **Fonts** | TTF and OTF, BMFont, image fonts | TTF glyphs made at run time, bitmap, distance field | TTF, OTF, WOFF, bitmap, MSDF | TTF, OTF, BMFont, image fonts, SDF |
-| **Outlines and shadows** | none | outline and shadow | outline and shadow | none |
+| **Outlines and shadows** | a text actor's outline and hard shadow | outline and shadow | outline and shadow | none |
 | **Shaping** | none: a glyph a code point | HarfBuzz, line breaking by libunibreak | HarfBuzz, bidirectional text, ICU line breaks | none |
 | **Layout** | wrapping, alignment on each axis | wrapping, alignment | Label, RichTextLabel (BBCode) | raylib's measuring |
 | **Rich text** | RmlUi documents | a manual's markup | RichTextLabel | none |
