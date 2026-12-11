@@ -89,10 +89,6 @@ HOME = Path('dist')  # the worktree's staged libwgf, its WGF_HOME
 GAME_VARIANTS = ('wasm32-debug-headless', 'wasm32-debug', 'wasm32-release')
 NATIVE_OUT = HOME / 'lib' / 'linux-x64' / 'debug'  # what a C entrant builds against
 FREE_GB = 20  # the disk an entrant's run requires free: its builds
-# Claude Code's own session variables, so the entrant starts as a session of its own, not a child of this one (helix's list).
-CLAUDE_VARS = ('CLAUDECODE', 'CLAUDE_CODE_ENTRYPOINT', 'CLAUDE_CODE_CHILD_SESSION', 'CLAUDE_CODE_SESSION_ID', 'CLAUDE_PID',
-               'CLAUDE_CODE_MESSAGING_SOCKET', 'CLAUDE_CODE_MESSAGING_TOKEN', 'CLAUDE_CODE_BRIDGE_SESSION_ID',
-               'CLAUDE_CODE_SESSION_ATTENDED', 'CLAUDE_CODE_EXECPATH', 'CLAUDE_EFFORT')
 
 
 def log(entrant, line):
@@ -340,8 +336,11 @@ def environment(entrant, libwgf, display):
     session, `wgf` on its PATH, and saves and a cache of its own (libwgf's user cache
     linked in, read-only)."""
     env = dict(os.environ, DISPLAY=display, LIBGL_ALWAYS_SOFTWARE='1', XDG_SESSION_TYPE='x11')
-    for k in ('XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS') + CLAUDE_VARS:
-        env.pop(k, None)
+    # every Claude Code variable, so the entrant starts as a session of its own, not a child of this one: a
+    # list of names missed CLAUDE_CODE_CHILD_NOTES_DIR (libwgf-beef's dry run, 2026-12-11)
+    gone = ('XAUTHORITY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS')
+    for k in [k for k in env if k in gone or k.startswith('CLAUDE')]:
+        env.pop(k)
     env['PATH'] = f'{libwgf}{os.pathsep}{env.get("PATH", "")}'
     home = entrant.parent / '.home' / entrant.name
     env.update(XDG_DATA_HOME=str(home / 'data'), XDG_CACHE_HOME=str(home / 'cache'))
