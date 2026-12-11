@@ -59,8 +59,12 @@ by Mesa on the CPU, without sound (ALSA's default device null, no PulseAudio ser
 JSON result (usage, cost, turns, duration) goes to result.json, stderr to stderr.log, the
 start and end to run.log.
 
+A run waits for this machine's quiet turn, one queue shared with the bindings' sessions
+(`quiet-turn run`, ~/.local/bin; --who names the run's session, libwgf by default), and holds it
+to its end; where quiet-turn isn't installed, or the caller holds the turn already, it runs at once.
+
 --command runs a shell command in the entrant's environment in place of claude, to check
-the harness. Linux only (bubblewrap, Xvfb). Standard library only.
+the harness, without waiting for a turn. Linux only (bubblewrap, Xvfb). Standard library only.
 """
 import argparse
 import os
@@ -412,7 +416,12 @@ def main():
     parser.add_argument('--model', default='sonnet')
     parser.add_argument('--hours', type=float, default=3)
     parser.add_argument('--command')
+    parser.add_argument('--who', default='libwgf', help="the session the run is quiet-turn's (libwgf's by default)")
     args = parser.parse_args()
+    queue = shutil.which('quiet-turn')
+    if queue and not args.command and 'machine' not in os.environ.get('QUIET_TURN_HELD', '').split(','):
+        os.execv(queue, [queue, 'run', '--who', args.who, '--note', f'Wardens entrant {args.entrant.name}', '--',
+                         sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]])
     entrant, helix = args.entrant.resolve(), args.helix.resolve()
     if not (helix / 'docs/trials/templates/wardens/spec.md').exists():
         sys.exit(f"run_entrant: {helix} doesn't have docs/trials/templates/wardens/spec.md (helix's checkout: --helix)")
