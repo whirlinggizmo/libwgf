@@ -83,7 +83,8 @@ def main():
         return 1
 
     whole = binding.read_text(encoding='utf-8')
-    known = calls_in(whole) | {c.lstrip('_') for c in jsbinding.RUN_CALLS}  # the run's are written by hand
+    # the run's are written by hand, without a `// wgf: call` line
+    known = calls_in(whole) | {c.lstrip('_') for c in jsbinding.RUN_CALLS + jsbinding.NAMED_RUN_CALLS}
     unknown = sorted({n.lstrip('_') for n in names} - known)
     if unknown:
         say(f'not libwgf\'s calls (or not this version\'s): {", ".join(unknown)}')

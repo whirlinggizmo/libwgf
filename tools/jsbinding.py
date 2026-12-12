@@ -94,6 +94,10 @@ def local_exports(exports):
 # The calls the run makes itself (app.js), so every host retains them, trimmed or not.
 RUN_CALLS = ['_wgf_app_run', '_wgf_app_quit', '_wgf_version_get_major', '_wgf_version_get_minor']
 
+# The calls the run writes by hand (app.js) that a host retains only when the application names
+# them: a headless run's start, refused with a window, so a page's host doesn't carry it.
+NAMED_RUN_CALLS = ['_wgf_app_start']
+
 # Names a parameter can't have: JS's reserved words, and the names the generated code
 # itself uses (a C parameter called `host`, wgf_asset_set_host's, would shadow the host).
 RESERVED = {'break', 'case', 'catch', 'class', 'const', 'continue', 'debugger', 'default', 'delete', 'do',
