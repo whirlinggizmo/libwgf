@@ -28,9 +28,11 @@ const refusing = createServer((socket) => socket.destroy());
 await new Promise((ready) => refusing.listen(0, "127.0.0.1", ready));
 refusing.unref();
 globalThis.wgfFeatureRefusing = `ws://127.0.0.1:${refusing.address().port}/`;
-// node's own WebSocket to it, outside libwgf: whether node delivers its close here at all, and when
+// node's own WebSocket to it beside libwgf's, outside libwgf: whether node delivers its close on this machine at
+// all, so a WebSocket left CONNECTING is libwgf's fault only where node's own is CLOSED (feature.js)
 const plainSince = Date.now();
 const plain = new WebSocket(globalThis.wgfFeatureRefusing);
+globalThis.wgfFeaturePlain = {closed: false, ms: 0, code: 0};
 plain.onerror = () => {};
-plain.onclose = (e) => console.log(`feature test: node's own WebSocket CLOSED ${e.code} in ${Date.now() - plainSince} ms`);
+plain.onclose = (e) => { globalThis.wgfFeaturePlain = {closed: true, ms: Date.now() - plainSince, code: e.code}; };
 run(counting(host), "../assets");

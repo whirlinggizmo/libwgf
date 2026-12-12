@@ -1924,8 +1924,16 @@ function finish() {
     reported = true;
     const refusal = `status ${refused.getStatus()}, code ${refused.getCloseCode()}, "${refused.getCloseReason()}", `
         + `frame ${frames}, ${10000 - (refusedBy - Date.now())} ms after it was made`;
-    expect(refused.getStatus() === WebsocketStatus.CLOSED && refused.getCloseCode() === 1006 && refused.destroy(),
-        `a WebSocket its host ends, CLOSED with 1006 while the run goes on (${refusal})`);
+    const plain = globalThis.wgfFeaturePlain; // node's own WebSocket to the same host (node.js); none in a browser
+    if (plain && !plain.closed && refused.getStatus() === WebsocketStatus.CONNECTING) {
+        // this machine doesn't deliver node's own WebSocket's close either: its network's, not libwgf's
+        console.log(`feature test: NOTE node's own WebSocket wasn't CLOSED either, so libwgf's isn't judged (${refusal})`);
+        refused.destroy();
+    } else {
+        const beside = plain ? `; node's own: ${plain.closed ? `CLOSED ${plain.code} in ${plain.ms} ms` : "CONNECTING"}` : "";
+        expect(refused.getStatus() === WebsocketStatus.CLOSED && refused.getCloseCode() === 1006 && refused.destroy(),
+            `a WebSocket its host ends, CLOSED with 1006 while the run goes on (${refusal}${beside})`);
+    }
     if (fetched !== null)
         expect(fetched.getStatus() === HttpTaskStatus.DONE && fetched.getResponseCode() === 200
             && fetched.getHeaders().toLowerCase().includes("content-length: ") && fetched.getError() === ""

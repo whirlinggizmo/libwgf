@@ -35,6 +35,7 @@ JS_TEST = ROOT / 'bindings' / 'js' / 'tests' / 'feature-test'
 ASSETS = ROOT / 'examples' / 'assets'
 STEPS = ('node', 'browser', 'trimmed')
 VERDICT = 'feature test: '
+NOTE = 'feature test: NOTE '  # what the machine did that isn't libwgf's, printed pass or fail
 
 
 def verdict(output, mark):
@@ -54,7 +55,7 @@ def work_dir(name):
 
 def report(target, passed, output):
     result, fails = verdict(output, VERDICT)
-    for line in fails:
+    for line in fails + [line for line in output.splitlines() if NOTE in line]:
         print(line)
     if result is None:
         print('\n'.join(output.strip().splitlines()[-30:]))
