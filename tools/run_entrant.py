@@ -59,9 +59,13 @@ by Mesa on the CPU, without sound (ALSA's default device null, no PulseAudio ser
 JSON result (usage, cost, turns, duration) goes to result.json, stderr to stderr.log, the
 start and end to run.log.
 
-A run waits for this machine's quiet turn, one queue shared with the bindings' sessions
-(`quiet-turn run`, ~/.local/bin; --who names the run's session, libwgf by default), and holds it
-to its end; where quiet-turn isn't installed, or the caller holds the turn already, it runs at once.
+A run is a trial build of this machine's queue, shared with the bindings' sessions (`quiet-turn
+build --trial`, ~/.local/bin; --who names the run's session, libwgf by default): at most three run
+at once, one a session, beside other builds, never during a quiet turn, so its wall-clock time isn't comparable
+with a run made alone (Rob's choice, 2026-12-11). Where quiet-turn isn't installed, or the caller
+holds the machine's turn already, it runs at once. An entrant stopped at its deadline leaves no
+result of its own: result.json is then made from its session's transcript (~/.claude/projects),
+its turns and its tokens, without a cost.
 
 --command runs a shell command in the entrant's environment in place of claude, to check
 the harness, without waiting for a turn. Linux only (bubblewrap, Xvfb). Standard library only.
@@ -419,8 +423,11 @@ def main():
     parser.add_argument('--who', default='libwgf', help="the session the run is quiet-turn's (libwgf's by default)")
     args = parser.parse_args()
     queue = shutil.which('quiet-turn')
-    if queue and not args.command and 'machine' not in os.environ.get('QUIET_TURN_HELD', '').split(','):
-        os.execv(queue, [queue, 'run', '--who', args.who, '--note', f'Wardens entrant {args.entrant.name}', '--',
+    if (queue and not args.command and not os.environ.get('WGF_ENTRANT_QUEUED')
+            and 'machine' not in os.environ.get('QUIET_TURN_HELD', '').split(',')):
+        os.environ['WGF_ENTRANT_QUEUED'] = '1'  # the run within it doesn't queue again
+        os.execv(queue, [queue, 'build', '--who', args.who, '--trial', '--expect', '45', '--note',
+                         f'Wardens entrant {args.entrant.name}', '--',
                          sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]])
     entrant, helix = args.entrant.resolve(), args.helix.resolve()
     if not (helix / 'docs/trials/templates/wardens/spec.md').exists():
@@ -504,6 +511,37 @@ def run_web(entrant, args, helix):
                  lambda claude_json: web_sandbox(entrant, helix, claude_json))
 
 
+def from_transcript(entrant, hours):
+    """result.json for an entrant stopped at its deadline, which wrote none: its turns and its
+    tokens, summed from its session's transcript, the newest under ~/.claude/projects for its
+    directory (Claude Code names that directory for the path, each character but a letter or a
+    digit a hyphen). Its cost isn't worked out: no price is kept here."""
+    import json
+    import re
+    folder = Path.home() / '.claude' / 'projects' / re.sub(r'[^A-Za-z0-9]', '-', str(entrant))
+    transcripts = sorted(folder.glob('*.jsonl'), key=lambda p: p.stat().st_mtime) if folder.is_dir() else []
+    usage = {'input_tokens': 0, 'output_tokens': 0, 'cache_creation_input_tokens': 0, 'cache_read_input_tokens': 0}
+    seen = set()  # a message written in several entries, a content block each, is counted once
+    if transcripts:
+        for line in transcripts[-1].read_text(encoding='utf-8', errors='replace').splitlines():
+            try:
+                entry = json.loads(line)
+            except ValueError:
+                continue
+            message = entry.get('message') if isinstance(entry, dict) else None
+            if entry.get('type') != 'assistant' or not isinstance(message, dict) or message.get('id') in seen:
+                continue
+            seen.add(message.get('id'))
+            for key in usage:
+                usage[key] += int((message.get('usage') or {}).get(key) or 0)
+    turns = len(seen)
+    result = {'type': 'result', 'subtype': 'error_timeout', 'is_error': True, 'duration_ms': int(hours * 3600 * 1000),
+              'num_turns': turns, 'usage': usage, 'total_cost_usd': None,
+              'transcript': str(transcripts[-1]) if transcripts else None,
+              'note': 'stopped at its deadline: made by run_entrant.py from the transcript'}
+    (entrant / 'result.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
+
+
 def start(entrant, args, make_env, make_wrap):
     """The entrant's session, on a private display, in its sandbox, with its deadline."""
     run = browser.RunProcesses('entrant')
@@ -525,6 +563,8 @@ def start(entrant, args, make_env, make_wrap):
                                           timeout=args.hours * 3600).returncode
                 except subprocess.TimeoutExpired:
                     code = 'timeout'
+            if code == 'timeout':  # result.json closed, empty: made from the transcript
+                from_transcript(entrant, args.hours)
             log(entrant, f'end exit {code}')
             return 0
     finally:
