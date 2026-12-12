@@ -16,6 +16,9 @@ wgf_net_priv_stream_t *wgf_net_priv_stream_open(const char *host, int port, bool
 /* Waits for bytes, and reads up to `size`: how many, or 0 once it has ended. */
 size_t wgf_net_priv_stream_read(wgf_net_priv_stream_t *stream, unsigned char *out, size_t size);
 bool wgf_net_priv_stream_write(wgf_net_priv_stream_t *stream, const unsigned char *data, size_t size);
+/* A read waits at most `ms` for bytes, then returns 0 as if it had ended; 0, as it starts, waits as
+ * long as they take. The opening's answer is waited for so, so a host that never answers is given up. */
+void wgf_net_priv_stream_set_wait(wgf_net_priv_stream_t *stream, int ms);
 /* Ends it, from any thread: a read waiting returns 0. */
 void wgf_net_priv_stream_stop(wgf_net_priv_stream_t *stream);
 void wgf_net_priv_stream_close(wgf_net_priv_stream_t *stream);

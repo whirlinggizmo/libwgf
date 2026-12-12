@@ -8,6 +8,7 @@
 #include "wgf_core_format_priv.h"
 #include "wgf_net_stream_priv.h"
 #include "wgf_net_websocket_key_priv.h"
+#include "wgf_time.h"
 
 /* The WebSocket protocol (RFC 6455), a client's side of it, over a stream: the request that opens
  * one, checked against its answer, then frames each way. A message may come in several frames,
@@ -65,6 +66,7 @@ static bool opened(connection_t *c, const wgf_net_priv_ws_url_t *url, char *why,
     unsigned char bytes[16];
     char key[32], accept[32], port[16] = "", *request;
     char head[SLICE + 1];
+    double asked;
     int size;
     bool ok;
     if (!wgf_net_priv_stream_random(bytes, sizeof(bytes))) {
@@ -88,6 +90,8 @@ static bool opened(connection_t *c, const wgf_net_priv_ws_url_t *url, char *why,
     ok = wgf_net_priv_stream_write(c->stream, (const unsigned char *)request, (size_t)size);
     free(request);
     c->at = c->end = 0;
+    wgf_net_priv_stream_set_wait(c->stream, wgf_net_priv_ws_open_ms); /* a host that never answers is given up */
+    asked = wgf_time_get_seconds();
     while (ok) {
         const size_t got =
             c->end < SLICE ? wgf_net_priv_stream_read(c->stream, c->in + c->end, SLICE - c->end) : 0;
@@ -105,14 +109,22 @@ static bool opened(connection_t *c, const wgf_net_priv_ws_url_t *url, char *why,
             return false;
         }
         if (has_header(head, "Upgrade", "websocket", true) && has_header(head, "Sec-WebSocket-Accept", accept, false)) {
+            wgf_net_priv_stream_set_wait(c->stream, 0); /* a message takes as long as it takes */
             return true;
         }
         wgf_core_priv_format(why, why_size, "the host's answer isn't a WebSocket's");
         return false;
     }
-    wgf_core_priv_format(why, why_size, "the host didn't answer");
+    if (wgf_time_get_seconds() - asked >= wgf_net_priv_ws_open_ms / 1000.0) {
+        wgf_core_priv_format(why, why_size, "the host didn't answer within %.0f seconds",
+                             wgf_net_priv_ws_open_ms / 1000.0);
+    } else {
+        wgf_core_priv_format(why, why_size, "the host didn't answer");
+    }
     return false;
 }
+
+int wgf_net_priv_ws_open_ms = 15000;
 
 /* ---- frames ------------------------------------------------------------------------------ */
 

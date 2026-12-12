@@ -25,6 +25,7 @@ typedef socklen_t socklen_t_;
 #include "wgf_core_priv.h"
 #include "wgf_core_thread_priv.h"
 #include "wgf_net_websocket_key_priv.h"
+#include "wgf_net_websocket_native_priv.h"
 #include "wgf_websocket.h"
 
 /* WebSockets, natively (wgf_websocket.h), to a host of this test's own on 127.0.0.1, which makes
@@ -164,6 +165,10 @@ static void serve_one(void *arg)
     path = strchr(request, ' ') != NULL ? strchr(request, ' ') + 1 : "";
     at = strstr(request, "Sec-WebSocket-Key: ");
     if (strncmp(path, "/slow ", 6) == 0) wgf_core_priv_os_sleep(0.5);
+    if (strncmp(path, "/silent ", 8) == 0) { /* never answers */
+        wgf_core_priv_os_sleep(3.0);
+        goto closed;
+    }
     if (at == NULL || strncmp(path, "/none ", 6) == 0) {
         at = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
         send_all(client, at, strlen(at));
@@ -400,6 +405,12 @@ int main(void)
     CHECK(wait_for(socket, WGF_WEBSOCKET_STATUS_CLOSED) && wgf_websocket_get_close_code(socket) == 1006 &&
           wgf_websocket_get_message_count(socket) == 0);
     wgf_websocket_destroy(socket);
+    wgf_net_priv_ws_open_ms = 500; /* a host that never answers: given up, here after half a second */
+    socket = connect_to("/silent");
+    CHECK(wait_for(socket, WGF_WEBSOCKET_STATUS_CLOSED) && wgf_websocket_get_close_code(socket) == 1006 &&
+          strstr(wgf_websocket_get_close_reason(socket), "didn't answer within") != NULL);
+    wgf_websocket_destroy(socket);
+    wgf_net_priv_ws_open_ms = 15000;
 
     /* let go of as it connects; two at once, apart */
     socket = connect_to("/slow");

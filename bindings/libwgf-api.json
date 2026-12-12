@@ -11017,7 +11017,7 @@
    "creates": false,
    "static": false,
    "header": "libwgf/net/include/wgf_websocket.h",
-   "doc": "Creates a WebSocket, CONNECTING to `url`.\n\nReturns 0 (logged) if `url` isn't a ws or wss URL, if it has a fragment (\"#\"), or if there\nisn't room for another WebSocket."
+   "doc": "Creates a WebSocket, CONNECTING to `url`.\n\nNatively, a host that isn't reached within 15 seconds, or doesn't answer the opening within 15\nmore, is given up: the WebSocket is CLOSED with 1006. On the web the browser gives up when it does.\n\nReturns 0 (logged) if `url` isn't a ws or wss URL, if it has a fragment (\"#\"), or if there\nisn't room for another WebSocket."
   },
   {
    "name": "wgf_websocket_destroy",

@@ -3959,6 +3959,9 @@ export declare function wgf_http_task_destroy(task: wgf_http_task_t | 0): boolea
 /**
  * Creates a WebSocket, CONNECTING to `url`.
  *
+ * Natively, a host that isn't reached within 15 seconds, or doesn't answer the opening within 15
+ * more, is given up: the WebSocket is CLOSED with 1006. On the web the browser gives up when it does.
+ *
  * Returns 0 (logged) if `url` isn't a ws or wss URL, if it has a fragment ("#"), or if there
  * isn't room for another WebSocket.
  */

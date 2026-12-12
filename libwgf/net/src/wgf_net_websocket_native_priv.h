@@ -18,6 +18,9 @@ typedef enum wgf_net_priv_ws_opcode_t { /* the protocol's own numbers */
  * ends the writer, and returns with the close pushed. A system's own. */
 void wgf_net_priv_ws_run(wgf_net_priv_ws_t *ws, const char *url);
 
+/* How long the opening's answer is waited for, in ms (15000; a test's shorter). */
+extern int wgf_net_priv_ws_open_ms;
+
 /* For it. A message or a close pushed for the main thread: `data` malloc'd, NUL-ended, given. */
 void wgf_net_priv_ws_push_open(wgf_net_priv_ws_t *ws);
 void wgf_net_priv_ws_push_message(wgf_net_priv_ws_t *ws, bool text, unsigned char *data, size_t size);
