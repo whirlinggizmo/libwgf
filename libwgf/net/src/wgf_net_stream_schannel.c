@@ -16,7 +16,6 @@
 
 #include "wgf_core_format_priv.h"
 #include "wgf_core_thread_priv.h"
-#include "wgf_time.h"
 
 /* A stream on Windows: a Winsock connection, encrypted by Schannel where it is secure, the host's
  * certificate checked against the system's roots and the host's name. WinHTTP's own WebSockets
@@ -33,6 +32,7 @@ struct wgf_net_priv_stream_t {
     SOCKET socket;
     volatile LONG stopped;
     int wait_ms; /* the reading thread's: a read's longest wait, 0 none */
+    bool waited_out;
     bool secure;
     wchar_t *host; /* the certificate's name, and the handshake's */
     CredHandle credentials;
@@ -70,12 +70,16 @@ static void wait_for(const wgf_net_priv_stream_t *stream, bool reading, long ms)
 /* Up to `size` bytes from the socket, once there are some: how many, or 0 once it has ended. */
 static size_t receive(wgf_net_priv_stream_t *stream, unsigned char *out, size_t size)
 {
-    const double until = wgf_time_get_seconds() + stream->wait_ms / 1000.0;
+    const ULONGLONG until = GetTickCount64() + (ULONGLONG)stream->wait_ms;
+    stream->waited_out = false;
     while (!stopped(stream)) {
         const int got = recv(stream->socket, (char *)out, size > INT_MAX ? INT_MAX : (int)size, 0);
         if (got > 0) return (size_t)got;
         if (got == 0 || WSAGetLastError() != WSAEWOULDBLOCK) return 0;
-        if (stream->wait_ms > 0 && wgf_time_get_seconds() >= until) return 0;
+        if (stream->wait_ms > 0 && GetTickCount64() >= until) {
+            stream->waited_out = true;
+            return 0;
+        }
         wait_for(stream, true, WAIT_MS);
     }
     return 0;
@@ -469,6 +473,11 @@ bool wgf_net_priv_stream_write(wgf_net_priv_stream_t *stream, const unsigned cha
 void wgf_net_priv_stream_set_wait(wgf_net_priv_stream_t *stream, int ms)
 {
     stream->wait_ms = ms > 0 ? ms : 0;
+}
+
+bool wgf_net_priv_stream_waited_out(const wgf_net_priv_stream_t *stream)
+{
+    return stream->waited_out;
 }
 
 void wgf_net_priv_stream_stop(wgf_net_priv_stream_t *stream)

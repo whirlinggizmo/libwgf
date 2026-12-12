@@ -7,11 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#include <time.h>
 
 #include "wgf_core_format_priv.h"
 #include "wgf_core_thread_priv.h"
 #include "wgf_net_curl_priv.h"
-#include "wgf_time.h"
 
 /* A stream on Linux: a connection libcurl makes and encrypts (its CONNECT_ONLY), then read and
  * written as bytes. Two threads can't use one of curl's handles at once, and neither call waits, so
@@ -25,7 +25,15 @@ struct wgf_net_priv_stream_t {
     wgf_core_priv_mutex_t lock; /* over easy, and stopped */
     bool stopped;
     int wait_ms; /* the reading thread's: a read's longest wait, 0 none */
+    bool waited_out;
 };
+
+static double now(void)
+{
+    struct timespec at;
+    clock_gettime(CLOCK_MONOTONIC, &at);
+    return (double)at.tv_sec + (double)at.tv_nsec * 1e-9;
+}
 
 wgf_net_priv_stream_t *wgf_net_priv_stream_open(const char *host, int port, bool secure, char *why, size_t why_size)
 {
@@ -80,9 +88,15 @@ void wgf_net_priv_stream_set_wait(wgf_net_priv_stream_t *stream, int ms)
     stream->wait_ms = ms > 0 ? ms : 0;
 }
 
+bool wgf_net_priv_stream_waited_out(const wgf_net_priv_stream_t *stream)
+{
+    return stream->waited_out;
+}
+
 size_t wgf_net_priv_stream_read(wgf_net_priv_stream_t *stream, unsigned char *out, size_t size)
 {
-    const double until = wgf_time_get_seconds() + stream->wait_ms / 1000.0;
+    const double until = now() + stream->wait_ms / 1000.0;
+    stream->waited_out = false;
     for (;;) {
         size_t got = 0;
         int code = -1;
@@ -90,7 +104,11 @@ size_t wgf_net_priv_stream_read(wgf_net_priv_stream_t *stream, unsigned char *ou
         if (!stream->stopped) code = wgf_net_priv_curl.easy_recv(stream->easy, out, size, &got);
         wgf_core_priv_mutex_unlock(&stream->lock);
         if (code == 0) return got;
-        if (code != CODE_AGAIN || (stream->wait_ms > 0 && wgf_time_get_seconds() >= until)) return 0;
+        if (code != CODE_AGAIN) return 0;
+        if (stream->wait_ms > 0 && now() >= until) {
+            stream->waited_out = true;
+            return 0;
+        }
         wait_for(stream, POLLIN);
     }
 }

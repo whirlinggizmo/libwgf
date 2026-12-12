@@ -21,6 +21,7 @@ struct wgf_net_priv_stream_t {
     jbyteArray in;
     jsize in_size;
     jmethodID read, write, flush, close, set_timeout;
+    bool waited_out;
 };
 
 static JNIEnv *env_of_thread(void)
@@ -172,12 +173,17 @@ wgf_net_priv_stream_t *wgf_net_priv_stream_open(const char *host, int port, bool
 size_t wgf_net_priv_stream_read(wgf_net_priv_stream_t *stream, unsigned char *out, size_t size)
 {
     JNIEnv *env = env_of_thread();
-    char ignored[8];
+    char thrown[256];
     const jint most = size < (size_t)stream->in_size ? (jint)size : stream->in_size;
     jint got;
+    stream->waited_out = false;
     if (env == NULL) return 0;
     got = (*env)->CallIntMethod(env, stream->input, stream->read, stream->in, (jint)0, most);
-    if (wgf_net_priv_android_thrown(env, ignored, sizeof(ignored)) || got <= 0) return 0;
+    if (wgf_net_priv_android_thrown(env, thrown, sizeof(thrown))) { /* its socket's timeout: SocketTimeoutException */
+        stream->waited_out = strstr(thrown, "SocketTimeoutException") != NULL;
+        return 0;
+    }
+    if (got <= 0) return 0;
     (*env)->GetByteArrayRegion(env, stream->in, 0, got, (jbyte *)out);
     return (size_t)got;
 }
@@ -190,6 +196,11 @@ void wgf_net_priv_stream_set_wait(wgf_net_priv_stream_t *stream, int ms)
     /* a read waiting longer throws SocketTimeoutException, which reads as its end */
     (*env)->CallVoidMethod(env, stream->socket, stream->set_timeout, (jint)(ms > 0 ? ms : 0));
     wgf_net_priv_android_thrown(env, ignored, sizeof(ignored));
+}
+
+bool wgf_net_priv_stream_waited_out(const wgf_net_priv_stream_t *stream)
+{
+    return stream->waited_out;
 }
 
 bool wgf_net_priv_stream_write(wgf_net_priv_stream_t *stream, const unsigned char *data, size_t size)

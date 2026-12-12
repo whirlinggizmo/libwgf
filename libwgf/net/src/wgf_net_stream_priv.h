@@ -19,6 +19,9 @@ bool wgf_net_priv_stream_write(wgf_net_priv_stream_t *stream, const unsigned cha
 /* A read waits at most `ms` for bytes, then returns 0 as if it had ended; 0, as it starts, waits as
  * long as they take. The opening's answer is waited for so, so a host that never answers is given up. */
 void wgf_net_priv_stream_set_wait(wgf_net_priv_stream_t *stream, int ms);
+/* Whether the last read returned 0 because it waited that long, not because the stream ended.
+ * Each stream reads the system's own clock: core's isn't a network thread's to read. */
+bool wgf_net_priv_stream_waited_out(const wgf_net_priv_stream_t *stream);
 /* Ends it, from any thread: a read waiting returns 0. */
 void wgf_net_priv_stream_stop(wgf_net_priv_stream_t *stream);
 void wgf_net_priv_stream_close(wgf_net_priv_stream_t *stream);
