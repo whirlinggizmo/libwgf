@@ -35,6 +35,7 @@ static const char *const kind_names[WGF_CORE_PRIV_HANDLE_KIND_MASK + 1] = {
     [WGF_CORE_PRIV_HANDLE_KIND_AUDIO_SOUND_STREAMED] = "audio.sound_streamed",
     [WGF_CORE_PRIV_HANDLE_KIND_AUDIO_VOICE] = "audio.voice",
     [WGF_CORE_PRIV_HANDLE_KIND_AUDIO_BUS] = "audio.bus",
+    [WGF_CORE_PRIV_HANDLE_KIND_AUDIO_EFFECT] = "audio.effect",
     [WGF_CORE_PRIV_HANDLE_KIND_ASSET_TASK] = "asset.task",
     [WGF_CORE_PRIV_HANDLE_KIND_TEXT_BUFFER] = "asset.text_buffer",
     [WGF_CORE_PRIV_HANDLE_KIND_DOCUMENT] = "ui.document",

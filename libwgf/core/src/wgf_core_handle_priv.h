@@ -80,6 +80,7 @@ typedef enum wgf_core_priv_handle_kind_t {
                                                            made both ways is two sounds */
     WGF_CORE_PRIV_HANDLE_KIND_AUDIO_VOICE = 42,          /* "audio.voice" */
     WGF_CORE_PRIV_HANDLE_KIND_AUDIO_BUS = 43,            /* "audio.bus" */
+    WGF_CORE_PRIV_HANDLE_KIND_AUDIO_EFFECT = 44,         /* "audio.effect" */
     /* asset: 48.. */
     WGF_CORE_PRIV_HANDLE_KIND_ASSET_TASK = 48, /* "asset.task": a load's file */
     WGF_CORE_PRIV_HANDLE_KIND_TEXT_BUFFER = 49, /* "asset.text_buffer": text in memory, a resource */

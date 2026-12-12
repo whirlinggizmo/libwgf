@@ -150,6 +150,8 @@ export type wgf_mesh_t = number & { readonly [kind]: "wgf_mesh_t" };
 export type wgf_tilemap_t = number & { readonly [kind]: "wgf_tilemap_t" };
 /** A handle of kind wgf_bus_t; 0 is none. */
 export type wgf_bus_t = number & { readonly [kind]: "wgf_bus_t" };
+/** A handle of kind wgf_effect_t; 0 is none. */
+export type wgf_effect_t = number & { readonly [kind]: "wgf_effect_t" };
 /** A handle of kind wgf_sound_t; 0 is none. */
 export type wgf_sound_t = number & { readonly [kind]: "wgf_sound_t" };
 /** A handle of kind wgf_voice_t; 0 is none. */
@@ -1119,6 +1121,28 @@ export declare const WGF_TILEMAP_PROPERTY_TYPE_FILE: 6;
 export declare const WGF_TILEMAP_PROPERTY_TYPE_OBJECT: 7;
 export declare const WGF_TILEMAP_PROPERTY_TYPE_CLASS: 8;
 export type wgf_tilemap_property_type_t = typeof WGF_TILEMAP_PROPERTY_TYPE_NONE | typeof WGF_TILEMAP_PROPERTY_TYPE_STRING | typeof WGF_TILEMAP_PROPERTY_TYPE_INT | typeof WGF_TILEMAP_PROPERTY_TYPE_FLOAT | typeof WGF_TILEMAP_PROPERTY_TYPE_BOOL | typeof WGF_TILEMAP_PROPERTY_TYPE_COLOR | typeof WGF_TILEMAP_PROPERTY_TYPE_FILE | typeof WGF_TILEMAP_PROPERTY_TYPE_OBJECT | typeof WGF_TILEMAP_PROPERTY_TYPE_CLASS;
+
+/**
+ * Effects: what a bus's sound goes through before it is heard (wgf_bus.h).
+ *
+ * - An effect is added to a bus, after the effects added before it. What the bus's voices and
+ *   the buses under it make goes through each in that order, then the bus's volume.
+ * - A bus has at most 8 effects.
+ * - Each kind has its own settings. A setting's call returns false for an effect of a kind
+ *   without that setting, and its getter returns 0.
+ * - It sounds the same natively and in a browser: each kind is the same arithmetic on both.
+ * - Natively, while no bus has an effect, the mixer costs what it did before effects.
+ */
+export declare const WGF_EFFECT_KIND_NONE: 0;
+export declare const WGF_EFFECT_KIND_FILTER: 1;
+export declare const WGF_EFFECT_KIND_DELAY: 2;
+export declare const WGF_EFFECT_KIND_REVERB: 3;
+export type wgf_effect_kind_t = typeof WGF_EFFECT_KIND_NONE | typeof WGF_EFFECT_KIND_FILTER | typeof WGF_EFFECT_KIND_DELAY | typeof WGF_EFFECT_KIND_REVERB;
+
+export declare const WGF_FILTER_LOW_PASS: 0;
+export declare const WGF_FILTER_HIGH_PASS: 1;
+export declare const WGF_FILTER_BAND_PASS: 2;
+export type wgf_filter_kind_t = typeof WGF_FILTER_LOW_PASS | typeof WGF_FILTER_HIGH_PASS | typeof WGF_FILTER_BAND_PASS;
 
 /**
  * Components: the simulation's data on an actor, run each tick by libwgf's systems
@@ -11662,7 +11686,7 @@ export declare function wgf_bus_get_effects(): wgf_bus_t;
 export declare function wgf_bus_create(parent: wgf_bus_t | 0): wgf_bus_t;
 
 /**
- * Destroys `bus`. Its voices, and the buses under it, move to its parent.
+ * Destroys `bus`, with its effects (wgf_effect.h). Its voices, and the buses under it, move to its parent.
  *
  * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus.
  */
@@ -11734,6 +11758,200 @@ export declare function wgf_bus_fade(bus: wgf_bus_t | 0, volume: number, seconds
  * See wgf_bus_fade for the rest.
  */
 export declare function wgf_bus_is_fading(bus: wgf_bus_t | 0): boolean;
+
+/**
+ * Adds a filter to `bus`: what is far from its cutoff is quieter.
+ *
+ * Its cutoff starts at 1000 Hz and its resonance at 0.7071 (a flat edge).
+ *
+ * Returns 0 if `bus` isn't a bus, if `kind` isn't a filter kind, or if the bus has 8 effects.
+ */
+export declare function wgf_effect_create_filter(bus: wgf_bus_t | 0, kind: wgf_filter_kind_t): wgf_effect_t;
+
+/**
+ * Adds a delay to `bus`: an echo, heard `time` seconds after the sound, and again, each time
+ * quieter by its feedback.
+ *
+ * Its time starts at 0.25 seconds, its feedback at 0.4, and its mix at 0.5.
+ *
+ * Returns 0 if `bus` isn't a bus, or if the bus has 8 effects.
+ */
+export declare function wgf_effect_create_delay(bus: wgf_bus_t | 0): wgf_effect_t;
+
+/**
+ * Adds a reverb to `bus`: the sound heard in a room, ringing on after it ends (Freeverb).
+ *
+ * Its room size starts at 0.5, its damping at 0.5, and its mix at 0.3.
+ *
+ * Returns 0 if `bus` isn't a bus, or if the bus has 8 effects.
+ */
+export declare function wgf_effect_create_reverb(bus: wgf_bus_t | 0): wgf_effect_t;
+
+/**
+ * Removes the effect from its bus, and destroys it.
+ *
+ * Doesn't do anything for a handle that isn't an effect.
+ */
+export declare function wgf_effect_destroy(effect: wgf_effect_t | 0): void;
+
+/**
+ * Returns the effect's kind. Returns WGF_EFFECT_KIND_NONE for a handle that isn't an effect.
+ */
+export declare function wgf_effect_get_kind(effect: wgf_effect_t | 0): wgf_effect_kind_t;
+
+/**
+ * Returns the bus the effect is on. Returns 0 for a handle that isn't an effect.
+ */
+export declare function wgf_effect_get_bus(effect: wgf_effect_t | 0): wgf_bus_t;
+
+/**
+ * Sets or gets whether the effect is heard. One that isn't lets the sound through unchanged, and
+ * keeps its settings. An effect starts enabled.
+ *
+ * Returns false only for a handle that isn't an effect.
+ */
+export declare function wgf_effect_set_enabled(effect: wgf_effect_t | 0, enabled: boolean): boolean;
+
+/**
+ * Sets or gets whether the effect is heard. One that isn't lets the sound through unchanged, and
+ * keeps its settings. An effect starts enabled.
+ *
+ * See wgf_effect_set_enabled for the rest.
+ */
+export declare function wgf_effect_is_enabled(effect: wgf_effect_t | 0): boolean;
+
+/**
+ * Sets or gets a filter's kind.
+ *
+ * Returns false for a value that isn't a filter kind, and for a handle that isn't a filter.
+ */
+export declare function wgf_effect_set_filter_kind(effect: wgf_effect_t | 0, kind: wgf_filter_kind_t): boolean;
+
+/**
+ * Sets or gets a filter's kind.
+ *
+ * See wgf_effect_set_filter_kind for the rest.
+ */
+export declare function wgf_effect_get_filter_kind(effect: wgf_effect_t | 0): wgf_filter_kind_t;
+
+/**
+ * Sets or gets a filter's cutoff, in Hz.
+ *
+ * Clamped to 10 Hz through 22050 Hz, and below half the output's sample rate as it is heard.
+ * Returns false for a non-finite or non-positive cutoff, and for a handle that isn't a filter.
+ */
+export declare function wgf_effect_set_cutoff(effect: wgf_effect_t | 0, hz: number): boolean;
+
+/**
+ * Sets or gets a filter's cutoff, in Hz.
+ *
+ * See wgf_effect_set_cutoff for the rest.
+ */
+export declare function wgf_effect_get_cutoff(effect: wgf_effect_t | 0): number;
+
+/**
+ * Sets or gets a filter's resonance, its Q: how sharp its edge is, and how loud what is right at
+ * its cutoff is.
+ *
+ * - 0.7071 is a flat edge.
+ * - Higher rings at the cutoff. A band pass's band is narrower.
+ *
+ * Clamped to 0.1 through 30. Returns false for a non-finite or non-positive resonance, and for a
+ * handle that isn't a filter.
+ */
+export declare function wgf_effect_set_resonance(effect: wgf_effect_t | 0, q: number): boolean;
+
+/**
+ * Sets or gets a filter's resonance, its Q: how sharp its edge is, and how loud what is right at
+ * its cutoff is.
+ *
+ * See wgf_effect_set_resonance for the rest.
+ */
+export declare function wgf_effect_get_resonance(effect: wgf_effect_t | 0): number;
+
+/**
+ * Sets or gets a delay's time, in seconds: how long after the sound its echo is heard.
+ *
+ * Clamped to 0.01 through 2 seconds. Returns false for a non-finite or non-positive time, and for
+ * a handle that isn't a delay.
+ */
+export declare function wgf_effect_set_delay_time(effect: wgf_effect_t | 0, seconds: number): boolean;
+
+/**
+ * Sets or gets a delay's time, in seconds: how long after the sound its echo is heard.
+ *
+ * See wgf_effect_set_delay_time for the rest.
+ */
+export declare function wgf_effect_get_delay_time(effect: wgf_effect_t | 0): number;
+
+/**
+ * Sets or gets a delay's feedback: how loud each echo is against the one before it.
+ *
+ * - 0 is one echo.
+ * - Toward 1 the echoes last longer.
+ *
+ * Clamped to 0 through 0.95, so its echoes always die away. Returns false for a non-finite or
+ * negative feedback, and for a handle that isn't a delay.
+ */
+export declare function wgf_effect_set_feedback(effect: wgf_effect_t | 0, feedback: number): boolean;
+
+/**
+ * Sets or gets a delay's feedback: how loud each echo is against the one before it.
+ *
+ * See wgf_effect_set_feedback for the rest.
+ */
+export declare function wgf_effect_get_feedback(effect: wgf_effect_t | 0): number;
+
+/**
+ * Sets or gets a reverb's room size: how long it rings.
+ *
+ * Clamped to 0 through 1. Returns false for a non-finite or negative size, and for a handle that
+ * isn't a reverb.
+ */
+export declare function wgf_effect_set_room_size(effect: wgf_effect_t | 0, size: number): boolean;
+
+/**
+ * Sets or gets a reverb's room size: how long it rings.
+ *
+ * See wgf_effect_set_room_size for the rest.
+ */
+export declare function wgf_effect_get_room_size(effect: wgf_effect_t | 0): number;
+
+/**
+ * Sets or gets a reverb's damping: how fast its high sounds die away against its low ones.
+ *
+ * - 0 rings bright, as a tiled room.
+ * - 1 rings dull, as a room of curtains.
+ *
+ * Clamped to 0 through 1. Returns false for a non-finite or negative damping, and for a handle
+ * that isn't a reverb.
+ */
+export declare function wgf_effect_set_damping(effect: wgf_effect_t | 0, damping: number): boolean;
+
+/**
+ * Sets or gets a reverb's damping: how fast its high sounds die away against its low ones.
+ *
+ * See wgf_effect_set_damping for the rest.
+ */
+export declare function wgf_effect_get_damping(effect: wgf_effect_t | 0): number;
+
+/**
+ * Sets or gets how much of a delay's or a reverb's sound is heard against the sound itself.
+ *
+ * - 0 is the sound alone, as if the effect weren't there.
+ * - 1 is the effect's alone.
+ *
+ * Clamped to 0 through 1. Returns false for a non-finite or negative mix, and for a handle that
+ * isn't a delay or a reverb.
+ */
+export declare function wgf_effect_set_mix(effect: wgf_effect_t | 0, mix: number): boolean;
+
+/**
+ * Sets or gets how much of a delay's or a reverb's sound is heard against the sound itself.
+ *
+ * See wgf_effect_set_mix for the rest.
+ */
+export declare function wgf_effect_get_mix(effect: wgf_effect_t | 0): number;
 
 /**
  * Creates the sound at `path`, decoded whole as it loads.

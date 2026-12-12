@@ -1,5 +1,5 @@
 /* Voices on the web, where the browser does all audio (docs/ROADMAP.md, phase 2): each
- * voice a GainNode and a StereoPannerNode into one master GainNode, playing a decoded
+ * voice a GainNode and a StereoPannerNode into its bus's nodes (wgf_audio_effect_web.c), playing a decoded
  * sound through an AudioBufferSourceNode (its loop from the buffer's start to its end;
  * backwards from a reversed copy of the buffer, made once) and a streamed one through
  * its <audio> element, with nothing preserving its pitch, so pitch changes speed and
@@ -14,11 +14,14 @@
 #include <emscripten.h>
 
 #include "wgf_audio_priv.h"
+#include "wgf_bus.h"
 
 EM_JS(void, wgf_audio_js_start, (void), {
     var audio = Module.wgf_audio || (Module.wgf_audio = {context: null, sounds: new Map()});
     if (!audio.context) audio.context = new (window.AudioContext || window.webkitAudioContext)();
     audio.voices = new Map();
+    audio.buses = new Map(); /* wgf_audio_effect_web.c's: each start's own, into its master */
+    audio.effects = new Map();
     audio.pushed = new Map();
     audio.ended = [];
     audio.paused = false;
@@ -50,7 +53,7 @@ EM_JS(void, wgf_audio_js_master, (double volume, int paused), {
  * its settings change, in place. */
 EM_JS(void, wgf_audio_js_voice_apply,
       (int handle, int sound, int state, double position, int loop, double volume, double pitch, double pan,
-       int generation, double low, double high, int streamed),
+       int generation, double low, double high, int streamed, int bus),
       {
     var audio = Module.wgf_audio;
     if (!audio || !audio.voices) return;
@@ -60,8 +63,14 @@ EM_JS(void, wgf_audio_js_voice_apply,
         v = {gain: context.createGain(), panner: context.createStereoPanner(), node: null, element: null,
              generation: -1, rate: 1, startTime: 0, startPos: 0, low: 0, high: 0, loop: false, playing: false};
         v.gain.connect(v.panner);
-        v.panner.connect(audio.master);
+        v.bus = -1;
         audio.voices.set(handle, v);
+    }
+    if (v.bus !== bus) { /* into its bus's input (wgf_audio_effect_web.c) */
+        var into = audio.buses && audio.buses.get(bus);
+        v.panner.disconnect();
+        v.panner.connect(into ? into.input : audio.master);
+        v.bus = into ? bus : -1;
     }
     v.gain.gain.value = volume;
     v.panner.pan.value = pan;
@@ -332,6 +341,7 @@ EM_JS(void, wgf_audio_js_voices_stop, (void), {
 void wgf_audio_priv_platform_start(void)
 {
     wgf_audio_js_start();
+    wgf_audio_priv_platform_effects_start();
 }
 
 void wgf_audio_priv_platform_stop(void)
@@ -348,9 +358,9 @@ void wgf_audio_priv_platform_apply(wgf_handle_t voice, wgf_audio_priv_voice_t *v
     wgf_audio_priv_spatial(voice_ptr, &gain, &pan);
     wgf_audio_js_voice_apply((int)voice, (int)voice_ptr->sound, voice_ptr->fresh ? 0 : (int)voice_ptr->state,
                              voice_ptr->position, voice_ptr->loop,
-                             voice_ptr->volume * gain * wgf_audio_priv_bus_heard(voice_ptr->bus),
-                             voice_ptr->pitch, pan,
-                             (int)voice_ptr->generation, low, high, sound_ptr != NULL && sound_ptr->streamed);
+                             voice_ptr->volume * gain, voice_ptr->pitch, pan, (int)voice_ptr->generation, low, high,
+                             sound_ptr != NULL && sound_ptr->streamed,
+                             (int)(wgf_audio_priv_bus_is(voice_ptr->bus) ? voice_ptr->bus : wgf_bus_get_effects()));
 }
 
 double wgf_audio_priv_platform_position(wgf_handle_t voice, const wgf_audio_priv_voice_t *voice_ptr)

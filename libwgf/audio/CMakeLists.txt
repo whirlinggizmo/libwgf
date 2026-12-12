@@ -2,12 +2,13 @@
 # does all audio; natively, libwgf's mixer and these decoders, as wgrender's
 # wgr_audio.c and wgr_sound.c.
 set(xiph "${PROJECT_SOURCE_DIR}/deps/xiph")
-set(audio_sources src/wgf_audio.c src/wgf_audio_bus.c src/wgf_audio_sound.c src/wgf_audio_voice.c)
+set(audio_sources src/wgf_audio.c src/wgf_audio_bus.c src/wgf_audio_effect.c src/wgf_audio_sound.c
+                  src/wgf_audio_voice.c)
 set(audio_decoders "")
 if(WGF_BROWSER)
-    list(APPEND audio_sources src/wgf_audio_sound_web.c src/wgf_audio_voice_web.c)
+    list(APPEND audio_sources src/wgf_audio_sound_web.c src/wgf_audio_voice_web.c src/wgf_audio_effect_web.c)
 else()
-    list(APPEND audio_sources src/wgf_audio_sound_native.c src/wgf_audio_mix.c)
+    list(APPEND audio_sources src/wgf_audio_sound_native.c src/wgf_audio_mix.c src/wgf_audio_dsp.c)
     if(NOT WGF_HEADLESS)
         list(APPEND audio_decoders src/wgf_audio_sokol_impl.c) # vendored: compiled as it comes
     endif()
@@ -72,6 +73,8 @@ if(WGF_TESTS AND NOT EMSCRIPTEN)
         wgf_test(audio wgf_audio_voice_test)
         # buses: volumes, mutes, and fades heard in what the mixer produces
         wgf_test(audio wgf_audio_bus_test)
+        # effects: settings, a bus mixed apart, a filter, a delay's echoes, a reverb's tail
+        wgf_test(audio wgf_audio_effect_test)
         # MP3's encoder delay: markers at known times, with the delay written and without
         wgf_test(audio wgf_audio_markers_test)
         target_compile_definitions(wgf_audio_markers_test PRIVATE WGF_TEST_DATA="${WGF_TEST_SOURCE_DIR}/libwgf/audio/tests/data")
@@ -121,6 +124,8 @@ if(WGF_TESTS AND EMSCRIPTEN)
     wgf_web_test(audio wgf_audio_stall_web_test 1)
     # a pushed voice's queue taken from by its ScriptProcessorNode: paused, pitch, underrun, stop
     wgf_web_test(audio wgf_audio_pushed_web_test 1)
+    # effects: a bus's nodes, a filter heard through an AnalyserNode, a delay's and a reverb's nodes
+    wgf_web_test(audio wgf_audio_effect_web_test 1)
     if(TARGET wgf_audio_stall_web_test)
         target_link_options(wgf_audio_stall_web_test PRIVATE
             "SHELL:--preload-file ${PROJECT_SOURCE_DIR}/examples/assets/music/a_hero_is_born.mp3@/wgf/music/a_hero_is_born.mp3")

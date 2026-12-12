@@ -2,7 +2,7 @@
 // libwgf's JS binding (bindings/js/README.md): every exported call under its C name.
 
 /** The libwgf this binding was generated from: wgf_app_run compares the host's with it. */
-export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "202e82cd372c17f1" });
+export const BUILT_VERSION = Object.freeze({ "major": 0, "minor": 1, "patch": 0, "headers": "8c39f0e5f21bbf16" });
 
 // The JS binding's runtime: how a call crosses into libwgf's wasm host and back.
 // Written by hand; tools/gen_binding.py places it at the top of wgf.js, whose calls are
@@ -1394,6 +1394,26 @@ export const WGF_TILEMAP_PROPERTY_TYPE_COLOR = 5;
 export const WGF_TILEMAP_PROPERTY_TYPE_FILE = 6;
 export const WGF_TILEMAP_PROPERTY_TYPE_OBJECT = 7;
 export const WGF_TILEMAP_PROPERTY_TYPE_CLASS = 8;
+
+/**
+ * Effects: what a bus's sound goes through before it is heard (wgf_bus.h).
+ *
+ * - An effect is added to a bus, after the effects added before it. What the bus's voices and
+ *   the buses under it make goes through each in that order, then the bus's volume.
+ * - A bus has at most 8 effects.
+ * - Each kind has its own settings. A setting's call returns false for an effect of a kind
+ *   without that setting, and its getter returns 0.
+ * - It sounds the same natively and in a browser: each kind is the same arithmetic on both.
+ * - Natively, while no bus has an effect, the mixer costs what it did before effects.
+ */
+export const WGF_EFFECT_KIND_NONE = 0;
+export const WGF_EFFECT_KIND_FILTER = 1;
+export const WGF_EFFECT_KIND_DELAY = 2;
+export const WGF_EFFECT_KIND_REVERB = 3;
+
+export const WGF_FILTER_LOW_PASS = 0;
+export const WGF_FILTER_HIGH_PASS = 1;
+export const WGF_FILTER_BAND_PASS = 2;
 
 /**
  * Components: the simulation's data on an actor, run each tick by libwgf's systems
@@ -16691,7 +16711,7 @@ export function wgf_bus_create(parent) {
 
 // wgf: call wgf_bus_destroy
 /**
- * Destroys `bus`. Its voices, and the buses under it, move to its parent.
+ * Destroys `bus`, with its effects (wgf_effect.h). Its voices, and the buses under it, move to its parent.
  *
  * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus.
  */
@@ -16796,6 +16816,295 @@ export function wgf_bus_fade(bus, volume, seconds) {
 export function wgf_bus_is_fading(bus) {
     const value = host["_wgf_bus_is_fading"](bus);
     return value !== 0;
+}
+
+// wgf: call wgf_effect_create_filter
+/**
+ * Adds a filter to `bus`: what is far from its cutoff is quieter.
+ *
+ * Its cutoff starts at 1000 Hz and its resonance at 0.7071 (a flat edge).
+ *
+ * Returns 0 if `bus` isn't a bus, if `kind` isn't a filter kind, or if the bus has 8 effects.
+ */
+export function wgf_effect_create_filter(bus, kind) {
+    const value = host["_wgf_effect_create_filter"](bus, kind);
+    return value >>> 0;
+}
+
+// wgf: call wgf_effect_create_delay
+/**
+ * Adds a delay to `bus`: an echo, heard `time` seconds after the sound, and again, each time
+ * quieter by its feedback.
+ *
+ * Its time starts at 0.25 seconds, its feedback at 0.4, and its mix at 0.5.
+ *
+ * Returns 0 if `bus` isn't a bus, or if the bus has 8 effects.
+ */
+export function wgf_effect_create_delay(bus) {
+    const value = host["_wgf_effect_create_delay"](bus);
+    return value >>> 0;
+}
+
+// wgf: call wgf_effect_create_reverb
+/**
+ * Adds a reverb to `bus`: the sound heard in a room, ringing on after it ends (Freeverb).
+ *
+ * Its room size starts at 0.5, its damping at 0.5, and its mix at 0.3.
+ *
+ * Returns 0 if `bus` isn't a bus, or if the bus has 8 effects.
+ */
+export function wgf_effect_create_reverb(bus) {
+    const value = host["_wgf_effect_create_reverb"](bus);
+    return value >>> 0;
+}
+
+// wgf: call wgf_effect_destroy
+/**
+ * Removes the effect from its bus, and destroys it.
+ *
+ * Doesn't do anything for a handle that isn't an effect.
+ */
+export function wgf_effect_destroy(effect) {
+    host["_wgf_effect_destroy"](effect);
+}
+
+// wgf: call wgf_effect_get_kind
+/**
+ * Returns the effect's kind. Returns WGF_EFFECT_KIND_NONE for a handle that isn't an effect.
+ */
+export function wgf_effect_get_kind(effect) {
+    const value = host["_wgf_effect_get_kind"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_get_bus
+/**
+ * Returns the bus the effect is on. Returns 0 for a handle that isn't an effect.
+ */
+export function wgf_effect_get_bus(effect) {
+    const value = host["_wgf_effect_get_bus"](effect);
+    return value >>> 0;
+}
+
+// wgf: call wgf_effect_set_enabled
+/**
+ * Sets or gets whether the effect is heard. One that isn't lets the sound through unchanged, and
+ * keeps its settings. An effect starts enabled.
+ *
+ * Returns false only for a handle that isn't an effect.
+ */
+export function wgf_effect_set_enabled(effect, enabled) {
+    const value = host["_wgf_effect_set_enabled"](effect, (enabled ? 1 : 0));
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_is_enabled
+/**
+ * Sets or gets whether the effect is heard. One that isn't lets the sound through unchanged, and
+ * keeps its settings. An effect starts enabled.
+ *
+ * See wgf_effect_set_enabled for the rest.
+ */
+export function wgf_effect_is_enabled(effect) {
+    const value = host["_wgf_effect_is_enabled"](effect);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_set_filter_kind
+/**
+ * Sets or gets a filter's kind.
+ *
+ * Returns false for a value that isn't a filter kind, and for a handle that isn't a filter.
+ */
+export function wgf_effect_set_filter_kind(effect, kind) {
+    const value = host["_wgf_effect_set_filter_kind"](effect, kind);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_filter_kind
+/**
+ * Sets or gets a filter's kind.
+ *
+ * See wgf_effect_set_filter_kind for the rest.
+ */
+export function wgf_effect_get_filter_kind(effect) {
+    const value = host["_wgf_effect_get_filter_kind"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_cutoff
+/**
+ * Sets or gets a filter's cutoff, in Hz.
+ *
+ * Clamped to 10 Hz through 22050 Hz, and below half the output's sample rate as it is heard.
+ * Returns false for a non-finite or non-positive cutoff, and for a handle that isn't a filter.
+ */
+export function wgf_effect_set_cutoff(effect, hz) {
+    const value = host["_wgf_effect_set_cutoff"](effect, hz);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_cutoff
+/**
+ * Sets or gets a filter's cutoff, in Hz.
+ *
+ * See wgf_effect_set_cutoff for the rest.
+ */
+export function wgf_effect_get_cutoff(effect) {
+    const value = host["_wgf_effect_get_cutoff"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_resonance
+/**
+ * Sets or gets a filter's resonance, its Q: how sharp its edge is, and how loud what is right at
+ * its cutoff is.
+ *
+ * - 0.7071 is a flat edge.
+ * - Higher rings at the cutoff. A band pass's band is narrower.
+ *
+ * Clamped to 0.1 through 30. Returns false for a non-finite or non-positive resonance, and for a
+ * handle that isn't a filter.
+ */
+export function wgf_effect_set_resonance(effect, q) {
+    const value = host["_wgf_effect_set_resonance"](effect, q);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_resonance
+/**
+ * Sets or gets a filter's resonance, its Q: how sharp its edge is, and how loud what is right at
+ * its cutoff is.
+ *
+ * See wgf_effect_set_resonance for the rest.
+ */
+export function wgf_effect_get_resonance(effect) {
+    const value = host["_wgf_effect_get_resonance"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_delay_time
+/**
+ * Sets or gets a delay's time, in seconds: how long after the sound its echo is heard.
+ *
+ * Clamped to 0.01 through 2 seconds. Returns false for a non-finite or non-positive time, and for
+ * a handle that isn't a delay.
+ */
+export function wgf_effect_set_delay_time(effect, seconds) {
+    const value = host["_wgf_effect_set_delay_time"](effect, seconds);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_delay_time
+/**
+ * Sets or gets a delay's time, in seconds: how long after the sound its echo is heard.
+ *
+ * See wgf_effect_set_delay_time for the rest.
+ */
+export function wgf_effect_get_delay_time(effect) {
+    const value = host["_wgf_effect_get_delay_time"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_feedback
+/**
+ * Sets or gets a delay's feedback: how loud each echo is against the one before it.
+ *
+ * - 0 is one echo.
+ * - Toward 1 the echoes last longer.
+ *
+ * Clamped to 0 through 0.95, so its echoes always die away. Returns false for a non-finite or
+ * negative feedback, and for a handle that isn't a delay.
+ */
+export function wgf_effect_set_feedback(effect, feedback) {
+    const value = host["_wgf_effect_set_feedback"](effect, feedback);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_feedback
+/**
+ * Sets or gets a delay's feedback: how loud each echo is against the one before it.
+ *
+ * See wgf_effect_set_feedback for the rest.
+ */
+export function wgf_effect_get_feedback(effect) {
+    const value = host["_wgf_effect_get_feedback"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_room_size
+/**
+ * Sets or gets a reverb's room size: how long it rings.
+ *
+ * Clamped to 0 through 1. Returns false for a non-finite or negative size, and for a handle that
+ * isn't a reverb.
+ */
+export function wgf_effect_set_room_size(effect, size) {
+    const value = host["_wgf_effect_set_room_size"](effect, size);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_room_size
+/**
+ * Sets or gets a reverb's room size: how long it rings.
+ *
+ * See wgf_effect_set_room_size for the rest.
+ */
+export function wgf_effect_get_room_size(effect) {
+    const value = host["_wgf_effect_get_room_size"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_damping
+/**
+ * Sets or gets a reverb's damping: how fast its high sounds die away against its low ones.
+ *
+ * - 0 rings bright, as a tiled room.
+ * - 1 rings dull, as a room of curtains.
+ *
+ * Clamped to 0 through 1. Returns false for a non-finite or negative damping, and for a handle
+ * that isn't a reverb.
+ */
+export function wgf_effect_set_damping(effect, damping) {
+    const value = host["_wgf_effect_set_damping"](effect, damping);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_damping
+/**
+ * Sets or gets a reverb's damping: how fast its high sounds die away against its low ones.
+ *
+ * See wgf_effect_set_damping for the rest.
+ */
+export function wgf_effect_get_damping(effect) {
+    const value = host["_wgf_effect_get_damping"](effect);
+    return value;
+}
+
+// wgf: call wgf_effect_set_mix
+/**
+ * Sets or gets how much of a delay's or a reverb's sound is heard against the sound itself.
+ *
+ * - 0 is the sound alone, as if the effect weren't there.
+ * - 1 is the effect's alone.
+ *
+ * Clamped to 0 through 1. Returns false for a non-finite or negative mix, and for a handle that
+ * isn't a delay or a reverb.
+ */
+export function wgf_effect_set_mix(effect, mix) {
+    const value = host["_wgf_effect_set_mix"](effect, mix);
+    return value !== 0;
+}
+
+// wgf: call wgf_effect_get_mix
+/**
+ * Sets or gets how much of a delay's or a reverb's sound is heard against the sound itself.
+ *
+ * See wgf_effect_set_mix for the rest.
+ */
+export function wgf_effect_get_mix(effect) {
+    const value = host["_wgf_effect_get_mix"](effect);
+    return value;
 }
 
 // wgf: call wgf_sound_create

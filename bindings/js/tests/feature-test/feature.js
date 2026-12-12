@@ -13,7 +13,8 @@ import { counted, missing } from "./reach.js";
 // the typed layer, its calls counted: those the binding works in JS too (reach.js)
 const {
     Action, Actor, ActorDestroy, ActorKind, AlphaMode, App, Arcade2d, Arcade3d, Asset, AssetCacheMode, AssetEnsureFlag, AssetTask, Audio, Behavior,
-    BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus, Camera2d, Camera3d, Collide2d, Collide3d,
+    BehaviorComponent, Body2d, Body2dShape, Body2dType, Body3d, Body3dShape, Body3dType, Bounds, BoundsMode, Bus,
+    Effect, EffectKind, FilterKind, Camera2d, Camera3d, Collide2d, Collide3d,
     Collider, ColliderShape, Color, ColorStock, Component, Cubemap, CubemapLayout, Debug, Document, Draw, DrawFill, Ease,
     Easing, Element, Emitter2d, Emitter3d, Environment, Fly, FlyMode, Follow, FollowMode, Font, FrameStat, Fs, FsTask,
     FsTaskStatus, Gamepad, GamepadAxis, GamepadButton, GamepadStick, GamepadTrigger, Handle, Http, HttpTask, HttpTaskStatus, Identity, Image, Input, Joint2d, Joint2dType,
@@ -510,8 +511,23 @@ function audio() {
     expect(voice.setSuspendable(false) && !voice.isSuspendable() && voice.setSuspendable(true)
         && click.setSuspendable(false) && !click.isSuspendable() && click.setSuspendable(true),
         "a voice and a sound not suspendable, through the game's suspension");
+    const filter = Effect.createFilter(ui, FilterKind.HIGH_PASS);
+    const echo = Effect.createDelay(ui), room = Effect.createReverb(ui);
+    expect(filter.getKind() === EffectKind.FILTER && filter.getBus() === ui
+        && filter.getFilterKind() === FilterKind.HIGH_PASS && filter.setFilterKind(FilterKind.LOW_PASS)
+        && filter.setCutoff(800) && near(filter.getCutoff(), 800)
+        && filter.setResonance(2) && near(filter.getResonance(), 2) && filter.setEnabled(false) && !filter.isEnabled(),
+        "a bus's filter");
+    expect(echo.setDelayTime(0.1) && near(echo.getDelayTime(), 0.1) && echo.setFeedback(0.3)
+        && near(echo.getFeedback(), 0.3) && echo.setMix(0.4) && near(echo.getMix(), 0.4) && !echo.setCutoff(100),
+        "a bus's delay");
+    expect(room.setRoomSize(0.8) && near(room.getRoomSize(), 0.8) && room.setDamping(0.2)
+        && near(room.getDamping(), 0.2), "a bus's reverb");
+    echo.destroy();
+    expect(echo.getKind() === EffectKind.NONE, "an effect destroyed");
     ui.destroy();
     expect(voice.getBus() === effects && click.getBus() === effects, "its bus gone: back to its parent");
+    expect(filter.getKind() === EffectKind.NONE && room.getBus() === null, "and its effects with it");
     expect(voice.setSpatial(true) && voice.isSpatial() && voice.setPlace(1, 2, 3) && near(voice.getPlace().z, 3)
         && voice.setRange(2, 30) && near(voice.getRange().y, 30) && voice.setSpatial(false), "a spatial voice");
     expect(Audio.setListenerPosition(0, 1, 0) && near(Audio.getListenerPosition().y, 1) && Audio.setListenerFacing(0, 0, -1)

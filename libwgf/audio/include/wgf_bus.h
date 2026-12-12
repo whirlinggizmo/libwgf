@@ -36,7 +36,7 @@ WGF_API wgf_bus_t wgf_bus_get_effects(void);
  *
  * Returns 0 if `parent` isn't a bus, or if there are already 64 buses. */
 WGF_API wgf_bus_t wgf_bus_create(wgf_bus_t parent);
-/* Destroys `bus`. Its voices, and the buses under it, move to its parent.
+/* Destroys `bus`, with its effects (wgf_effect.h). Its voices, and the buses under it, move to its parent.
  *
  * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus. */
 WGF_API void wgf_bus_destroy(wgf_bus_t bus);

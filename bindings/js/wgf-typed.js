@@ -648,6 +648,59 @@ export class Document extends Handle {
     popEvents(out) { return raw.wgf_document_pop_events(this.handle, out); }
 }
 handleKinds.set("ui.document", Document);
+// wgf: class Effect extends Handle
+export class Effect extends Handle {
+    static from(handle) { return wrap(handle >>> 0, Effect); }
+    // wgf: member static createFilter call calls wgf_effect_create_filter uses Effect
+    static createFilter(bus, kind) { return wrap(raw.wgf_effect_create_filter(unwrap(bus), kind), Effect); }
+    // wgf: member static createDelay call calls wgf_effect_create_delay uses Effect
+    static createDelay(bus) { return wrap(raw.wgf_effect_create_delay(unwrap(bus)), Effect); }
+    // wgf: member static createReverb call calls wgf_effect_create_reverb uses Effect
+    static createReverb(bus) { return wrap(raw.wgf_effect_create_reverb(unwrap(bus)), Effect); }
+    // wgf: member destroy call calls wgf_effect_destroy
+    destroy() { const result = raw.wgf_effect_destroy(this.handle); forget(this.handle); return result; }
+    // wgf: member getKind call calls wgf_effect_get_kind
+    getKind() { return raw.wgf_effect_get_kind(this.handle); }
+    // wgf: member getBus call calls wgf_effect_get_bus uses Bus
+    getBus() { return wrap(raw.wgf_effect_get_bus(this.handle), Bus); }
+    // wgf: member setEnabled call calls wgf_effect_set_enabled
+    setEnabled(enabled) { return raw.wgf_effect_set_enabled(this.handle, enabled); }
+    // wgf: member isEnabled call calls wgf_effect_is_enabled
+    isEnabled() { return raw.wgf_effect_is_enabled(this.handle); }
+    // wgf: member setFilterKind call calls wgf_effect_set_filter_kind
+    setFilterKind(kind) { return raw.wgf_effect_set_filter_kind(this.handle, kind); }
+    // wgf: member getFilterKind call calls wgf_effect_get_filter_kind
+    getFilterKind() { return raw.wgf_effect_get_filter_kind(this.handle); }
+    // wgf: member setCutoff call calls wgf_effect_set_cutoff
+    setCutoff(hz) { return raw.wgf_effect_set_cutoff(this.handle, hz); }
+    // wgf: member getCutoff call calls wgf_effect_get_cutoff
+    getCutoff() { return raw.wgf_effect_get_cutoff(this.handle); }
+    // wgf: member setResonance call calls wgf_effect_set_resonance
+    setResonance(q) { return raw.wgf_effect_set_resonance(this.handle, q); }
+    // wgf: member getResonance call calls wgf_effect_get_resonance
+    getResonance() { return raw.wgf_effect_get_resonance(this.handle); }
+    // wgf: member setDelayTime call calls wgf_effect_set_delay_time
+    setDelayTime(seconds) { return raw.wgf_effect_set_delay_time(this.handle, seconds); }
+    // wgf: member getDelayTime call calls wgf_effect_get_delay_time
+    getDelayTime() { return raw.wgf_effect_get_delay_time(this.handle); }
+    // wgf: member setFeedback call calls wgf_effect_set_feedback
+    setFeedback(feedback) { return raw.wgf_effect_set_feedback(this.handle, feedback); }
+    // wgf: member getFeedback call calls wgf_effect_get_feedback
+    getFeedback() { return raw.wgf_effect_get_feedback(this.handle); }
+    // wgf: member setRoomSize call calls wgf_effect_set_room_size
+    setRoomSize(size) { return raw.wgf_effect_set_room_size(this.handle, size); }
+    // wgf: member getRoomSize call calls wgf_effect_get_room_size
+    getRoomSize() { return raw.wgf_effect_get_room_size(this.handle); }
+    // wgf: member setDamping call calls wgf_effect_set_damping
+    setDamping(damping) { return raw.wgf_effect_set_damping(this.handle, damping); }
+    // wgf: member getDamping call calls wgf_effect_get_damping
+    getDamping() { return raw.wgf_effect_get_damping(this.handle); }
+    // wgf: member setMix call calls wgf_effect_set_mix
+    setMix(mix) { return raw.wgf_effect_set_mix(this.handle, mix); }
+    // wgf: member getMix call calls wgf_effect_get_mix
+    getMix() { return raw.wgf_effect_get_mix(this.handle); }
+}
+handleKinds.set("audio.effect", Effect);
 // wgf: class Element extends Handle
 export class Element extends Handle {
     static from(handle) { return wrap(handle >>> 0, Element); }
@@ -3943,6 +3996,10 @@ export const CubemapLayout = Object.freeze({ AUTO: 0, LINE_VERTICAL: 1, LINE_HOR
 export const DocumentEvent = Object.freeze({ NONE: 0, CLICK: 1, CHANGE: 2, SUBMIT: 3, FOCUS: 4, BLUR: 5 });
 // wgf: enum DrawFill
 export const DrawFill = Object.freeze({ LEFT_TO_RIGHT: 0, BOTTOM_TO_TOP: 1, CLOCKWISE: 2 });
+// wgf: enum EffectKind
+export const EffectKind = Object.freeze({ NONE: 0, FILTER: 1, DELAY: 2, REVERB: 3 });
+// wgf: enum FilterKind
+export const FilterKind = Object.freeze({ LOW_PASS: 0, HIGH_PASS: 1, BAND_PASS: 2 });
 // wgf: enum FlyMode
 export const FlyMode = Object.freeze({ NONE: 0, FREE: 1, FIRST_PERSON: 2 });
 // wgf: enum FollowMode

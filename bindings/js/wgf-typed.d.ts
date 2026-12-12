@@ -21,6 +21,7 @@ export type AssetTaskHandle = raw.wgf_asset_task_t;
 export type BusHandle = raw.wgf_bus_t;
 export type CubemapHandle = raw.wgf_cubemap_t;
 export type DocumentHandle = raw.wgf_document_t;
+export type EffectHandle = raw.wgf_effect_t;
 export type ElementHandle = raw.wgf_element_t;
 export type EnvironmentHandle = raw.wgf_environment_t;
 export type FontHandle = raw.wgf_font_t;
@@ -1911,7 +1912,7 @@ export declare class Bus extends Handle {
      */
     static create(parent: Bus | null): Bus | null;
     /**
-     * Destroys `bus`. Its voices, and the buses under it, move to its parent.
+     * Destroys `bus`, with its effects (Effect). Its voices, and the buses under it, move to its parent.
      *
      * Doesn't do anything for the three buses that always exist, or a handle that isn't a bus.
      */
@@ -2446,6 +2447,197 @@ export declare class Document extends Handle {
      * Here `out` is an array, and its length is the count: size it first. An empty array isn't filled.
      */
     popEvents(out: number[] | Int32Array | null): number;
+}
+
+// type Effect
+/**
+ * An effect is an object: a handle of kind "audio.effect".
+ *
+ * Effects: what a bus's sound goes through before it is heard (Bus).
+ *
+ * - An effect is added to a bus, after the effects added before it. What the bus's voices and
+ *   the buses under it make goes through each in that order, then the bus's volume.
+ * - A bus has at most 8 effects.
+ * - Each kind has its own settings. A setting's call returns false for an effect of a kind
+ *   without that setting, and its getter returns 0.
+ * - It sounds the same natively and in a browser: each kind is the same arithmetic on both.
+ * - Natively, while no bus has an effect, the mixer costs what it did before effects.
+ */
+export declare class Effect extends Handle {
+    /** The effect's handle: the number the raw binding (wgf.js) accepts, and a bulk call's array holds. */
+    readonly handle: EffectHandle;
+    /** Returns the object of an effect `handle`, or null for 0. The same handle is always the same object. */
+    static from(handle: number): Effect | null;
+    /**
+     * Adds a filter to `bus`: what is far from its cutoff is quieter.
+     *
+     * Its cutoff starts at 1000 Hz and its resonance at 0.7071 (a flat edge).
+     *
+     * Returns null if `bus` isn't a bus, if `kind` isn't a filter kind, or if the bus has 8 effects.
+     */
+    static createFilter(bus: Bus | null, kind: FilterKind): Effect | null;
+    /**
+     * Adds a delay to `bus`: an echo, heard `time` seconds after the sound, and again, each time
+     * quieter by its feedback.
+     *
+     * Its time starts at 0.25 seconds, its feedback at 0.4, and its mix at 0.5.
+     *
+     * Returns null if `bus` isn't a bus, or if the bus has 8 effects.
+     */
+    static createDelay(bus: Bus | null): Effect | null;
+    /**
+     * Adds a reverb to `bus`: the sound heard in a room, ringing on after it ends (Freeverb).
+     *
+     * Its room size starts at 0.5, its damping at 0.5, and its mix at 0.3.
+     *
+     * Returns null if `bus` isn't a bus, or if the bus has 8 effects.
+     */
+    static createReverb(bus: Bus | null): Effect | null;
+    /**
+     * Removes the effect from its bus, and destroys it.
+     *
+     * Doesn't do anything for a handle that isn't an effect.
+     */
+    destroy(): void;
+    /**
+     * Returns the effect's kind. Returns EffectKind.NONE for a handle that isn't an effect.
+     */
+    getKind(): EffectKind;
+    /**
+     * Returns the bus the effect is on. Returns null for a handle that isn't an effect.
+     */
+    getBus(): Bus | null;
+    /**
+     * Sets or gets whether the effect is heard. One that isn't lets the sound through unchanged, and
+     * keeps its settings. An effect starts enabled.
+     *
+     * Returns false only for a handle that isn't an effect.
+     */
+    setEnabled(enabled: boolean): boolean;
+    /**
+     * Sets or gets whether the effect is heard. One that isn't lets the sound through unchanged, and
+     * keeps its settings. An effect starts enabled.
+     *
+     * See setEnabled for the rest.
+     */
+    isEnabled(): boolean;
+    /**
+     * Sets or gets a filter's kind.
+     *
+     * Returns false for a value that isn't a filter kind, and for a handle that isn't a filter.
+     */
+    setFilterKind(kind: FilterKind): boolean;
+    /**
+     * Sets or gets a filter's kind.
+     *
+     * See setFilterKind for the rest.
+     */
+    getFilterKind(): FilterKind;
+    /**
+     * Sets or gets a filter's cutoff, in Hz.
+     *
+     * Clamped to 10 Hz through 22050 Hz, and below half the output's sample rate as it is heard.
+     * Returns false for a non-finite or non-positive cutoff, and for a handle that isn't a filter.
+     */
+    setCutoff(hz: number): boolean;
+    /**
+     * Sets or gets a filter's cutoff, in Hz.
+     *
+     * See setCutoff for the rest.
+     */
+    getCutoff(): number;
+    /**
+     * Sets or gets a filter's resonance, its Q: how sharp its edge is, and how loud what is right at
+     * its cutoff is.
+     *
+     * - 0.7071 is a flat edge.
+     * - Higher rings at the cutoff. A band pass's band is narrower.
+     *
+     * Clamped to 0.1 through 30. Returns false for a non-finite or non-positive resonance, and for a
+     * handle that isn't a filter.
+     */
+    setResonance(q: number): boolean;
+    /**
+     * Sets or gets a filter's resonance, its Q: how sharp its edge is, and how loud what is right at
+     * its cutoff is.
+     *
+     * See setResonance for the rest.
+     */
+    getResonance(): number;
+    /**
+     * Sets or gets a delay's time, in seconds: how long after the sound its echo is heard.
+     *
+     * Clamped to 0.01 through 2 seconds. Returns false for a non-finite or non-positive time, and for
+     * a handle that isn't a delay.
+     */
+    setDelayTime(seconds: number): boolean;
+    /**
+     * Sets or gets a delay's time, in seconds: how long after the sound its echo is heard.
+     *
+     * See setDelayTime for the rest.
+     */
+    getDelayTime(): number;
+    /**
+     * Sets or gets a delay's feedback: how loud each echo is against the one before it.
+     *
+     * - 0 is one echo.
+     * - Toward 1 the echoes last longer.
+     *
+     * Clamped to 0 through 0.95, so its echoes always die away. Returns false for a non-finite or
+     * negative feedback, and for a handle that isn't a delay.
+     */
+    setFeedback(feedback: number): boolean;
+    /**
+     * Sets or gets a delay's feedback: how loud each echo is against the one before it.
+     *
+     * See setFeedback for the rest.
+     */
+    getFeedback(): number;
+    /**
+     * Sets or gets a reverb's room size: how long it rings.
+     *
+     * Clamped to 0 through 1. Returns false for a non-finite or negative size, and for a handle that
+     * isn't a reverb.
+     */
+    setRoomSize(size: number): boolean;
+    /**
+     * Sets or gets a reverb's room size: how long it rings.
+     *
+     * See setRoomSize for the rest.
+     */
+    getRoomSize(): number;
+    /**
+     * Sets or gets a reverb's damping: how fast its high sounds die away against its low ones.
+     *
+     * - 0 rings bright, as a tiled room.
+     * - 1 rings dull, as a room of curtains.
+     *
+     * Clamped to 0 through 1. Returns false for a non-finite or negative damping, and for a handle
+     * that isn't a reverb.
+     */
+    setDamping(damping: number): boolean;
+    /**
+     * Sets or gets a reverb's damping: how fast its high sounds die away against its low ones.
+     *
+     * See setDamping for the rest.
+     */
+    getDamping(): number;
+    /**
+     * Sets or gets how much of a delay's or a reverb's sound is heard against the sound itself.
+     *
+     * - 0 is the sound alone, as if the effect weren't there.
+     * - 1 is the effect's alone.
+     *
+     * Clamped to 0 through 1. Returns false for a non-finite or negative mix, and for a handle that
+     * isn't a delay or a reverb.
+     */
+    setMix(mix: number): boolean;
+    /**
+     * Sets or gets how much of a delay's or a reverb's sound is heard against the sound itself.
+     *
+     * See setMix for the rest.
+     */
+    getMix(): number;
 }
 
 // type Element
@@ -16308,6 +16500,14 @@ export declare const DocumentEvent: { readonly NONE: DocumentEvent; readonly CLI
 // type DrawFill
 export type DrawFill = 0 | 1 | 2;
 export declare const DrawFill: { readonly LEFT_TO_RIGHT: DrawFill; readonly BOTTOM_TO_TOP: DrawFill; readonly CLOCKWISE: DrawFill; };
+
+// type EffectKind
+export type EffectKind = 0 | 1 | 2 | 3;
+export declare const EffectKind: { readonly NONE: EffectKind; readonly FILTER: EffectKind; readonly DELAY: EffectKind; readonly REVERB: EffectKind; };
+
+// type FilterKind
+export type FilterKind = 0 | 1 | 2;
+export declare const FilterKind: { readonly LOW_PASS: FilterKind; readonly HIGH_PASS: FilterKind; readonly BAND_PASS: FilterKind; };
 
 // type FlyMode
 export type FlyMode = 0 | 1 | 2;

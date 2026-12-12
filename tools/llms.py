@@ -76,7 +76,7 @@ TASKS = [  # what a game does: a title, and the headers (wgf_<name>.h) whose typ
     ('Move things over time: cameras that follow, tweens, curves', ['follow', 'fly', 'tween', 'easing', 'spline']),
     ('Input: keys, mouse, touch, gamepads, actions', ['input', 'action', 'keyboard', 'mouse', 'gamepad', 'touch', 'tilt',
                                                       'pointer']),
-    ('Sound and music', ['audio', 'sound', 'voice', 'bus']),
+    ('Sound and music', ['audio', 'sound', 'voice', 'bus', 'effect']),
     ('Game logic on actors: behaviors and components', ['behavior', 'component', 'motion', 'bounds', 'lifetime']),
     ('Collisions and physics', ['collider', 'collide2d', 'collide3d', 'arcade2d', 'arcade3d', 'physics2d', 'body2d',
                                 'joint2d', 'physics3d', 'body3d', 'vehicle']),

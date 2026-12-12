@@ -12,7 +12,7 @@
 #include "wgf_audio_priv.h"
 #include "wgf_core_handle_priv.h"
 
-#define MAX_BUSES 64
+#define MAX_BUSES WGF_AUDIO_PRIV_MOST_BUSES
 #define FLOOR_DB -60.0f /* a silent end, as helix's Fade treats it */
 
 typedef struct bus_t {
@@ -61,6 +61,7 @@ static void ensure(void)
     bp.master = make(0);
     bp.music = make(bp.master);
     bp.effects = make(bp.master);
+    if (wgf_audio_priv_is_running()) wgf_audio_priv_platform_buses(); /* the web's nodes for them */
 }
 
 /* Changes the mixer reads go under the lock, once audio runs. */
@@ -75,10 +76,11 @@ static void each_apply(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, vo
     wgf_audio_priv_platform_apply(voice, voice_ptr);
 }
 
-/* After a heard volume changed: the web's voices given it; then the lock let go of. */
+/* After a bus changed: the web's buses and voices given it; then the lock let go of. */
 static void unlock(void)
 {
     if (!wgf_audio_priv_is_running()) return;
+    wgf_audio_priv_platform_buses();
     wgf_audio_priv_voice_each(each_apply, NULL);
     wgf_audio_priv_unlock();
 }
@@ -97,6 +99,33 @@ float wgf_audio_priv_bus_heard(wgf_handle_t bus)
         bus = b->parent;
     }
     return heard;
+}
+
+uint16_t wgf_audio_priv_bus_index(wgf_handle_t bus)
+{
+    uint16_t index;
+    if (!bp.ready || bus == 0 || !wgf_core_priv_handle_pool_resolve(&bp.pool, bus, &index)) return 0;
+    return index;
+}
+
+void wgf_audio_priv_bus_each(void (*each)(uint16_t index, uint16_t parent, float gain, void *user), void *user)
+{
+    if (!bp.ready) return;
+    for (uint16_t i = 1; i < bp.pool.capacity; i++) {
+        const bus_t *b = &bp.buses[i];
+        if (wgf_core_priv_handle_pool_handle_from_index(&bp.pool, i) == 0) continue;
+        each(i, wgf_audio_priv_bus_index(b->parent), b->muted ? 0.0f : b->volume, user);
+    }
+}
+
+void wgf_audio_priv_bus_each_handle(void (*each)(wgf_handle_t bus, wgf_handle_t parent, float gain, void *user),
+                                    void *user)
+{
+    if (!bp.ready) return;
+    for (uint16_t i = 1; i < bp.pool.capacity; i++) {
+        const wgf_handle_t bus = wgf_core_priv_handle_pool_handle_from_index(&bp.pool, i);
+        if (bus != 0) each(bus, bp.buses[i].parent, bp.buses[i].muted ? 0.0f : bp.buses[i].volume, user);
+    }
 }
 
 bool wgf_audio_priv_bus_is(wgf_handle_t bus)
@@ -202,6 +231,7 @@ void wgf_bus_destroy(wgf_bus_t bus)
         }
     }
     if (wgf_audio_priv_is_running()) wgf_audio_priv_voice_each(each_move, moves);
+    wgf_audio_priv_effect_bus_gone(bus);
     wgf_core_priv_handle_pool_free(&bp.pool, bus);
     unlock();
 }

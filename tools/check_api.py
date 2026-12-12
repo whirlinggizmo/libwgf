@@ -160,6 +160,9 @@ MADE_FROM = {
     'wgf_material_create_custom': 'a custom material is made from its shader',
     'wgf_image_create_from_read': 'an image is made from a texture\'s read',
     'wgf_texture_create_from_image': 'a texture is made from its image',
+    'wgf_effect_create_filter': 'an effect is made on the bus it is heard on',
+    'wgf_effect_create_delay': 'an effect is made on the bus it is heard on',
+    'wgf_effect_create_reverb': 'an effect is made on the bus it is heard on',
 }
 
 # Math values a public call may return by value: their layout can never change. None is

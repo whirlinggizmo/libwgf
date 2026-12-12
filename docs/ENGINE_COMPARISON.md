@@ -125,11 +125,11 @@ One row a feature, one column an engine; the rows are every feature any of the f
 | | libwgf | Defold | Godot | helix-raylib |
 |---|---|---|---|---|
 | **Formats** | WAV, MP3, Ogg Vorbis; whole or streamed | WAV, Ogg Vorbis, Opus (by the manifest); streamed | WAV, Ogg Vorbis, MP3 | WAV, Ogg, MP3, QOA |
-| **Mixing** | voices (pitch, pan, segments), buses with fades, up to 64 | groups with gain, RMS and peak meters; pan, speed | buses with effects (reverb, EQ, compressor, delay, and more) | groups with fades (helix-services) |
+| **Mixing** | voices (pitch, pan, segments), buses with fades and effects, up to 64 | groups with gain, RMS and peak meters; pan, speed | buses with effects (reverb, EQ, compressor, delay, and more) | groups with fades (helix-services) |
 | **Positional audio** | spatial voices and a listener | none: pan only | AudioStreamPlayer2D and 3D, doppler | none |
 | **Generated sound** | voices pushed samples | none | AudioStreamGenerator | procedural streams |
 | **Microphone** | none | none | AudioStreamMicrophone | none |
-| **Effects** | none | none (FMOD as an extension) | reverb, EQ, compressor, delay, chorus, distortion, filters | specified, not built |
+| **Effects** | on any bus, in order, up to 8: filters (low, high, and band pass), delay, reverb (Freeverb); the same natively and in a browser | none (FMOD as an extension) | reverb, EQ, compressor, delay, chorus, distortion, filters | specified, not built |
 | **Meters** | none | RMS and peak per group | peak per bus, a spectrum analyzer | none |
 | **Video playback** | none | none (an extension) | VideoStreamPlayer (Theora) | none |
 

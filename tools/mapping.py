@@ -34,7 +34,7 @@ HANDLE_KIND_NAMES = {
     'Texture': ['gfx.texture'], 'TextureRead': ['gfx.texture_read'], 'Font': ['gfx.font'],
     'Shader': ['gfx.shader'], 'Material': ['gfx.material'], 'Sheet': ['gfx.sheet'],
     'Environment': ['gfx.environment'], 'Image': ['gfx.image'], 'Mesh': ['gfx.mesh'],
-    'Tilemap': ['gfx.tilemap'], 'Bus': ['audio.bus'], 'Sound': ['audio.sound', 'audio.sound_streamed'],
+    'Tilemap': ['gfx.tilemap'], 'Bus': ['audio.bus'], 'Effect': ['audio.effect'], 'Sound': ['audio.sound', 'audio.sound_streamed'],
     'Voice': ['audio.voice'], 'SceneFile': ['ecs.scene'], 'Prefab': ['ecs.prefab'], 'Tween': ['ecs.tween'],
     'Document': ['ui.document'], 'Element': ['ui.element'],
 }
