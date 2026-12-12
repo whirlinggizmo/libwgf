@@ -104,21 +104,29 @@ bool wgf_platform_priv_step(void)
  * loop, so what node has to deliver (a fetch's response, a WebSocket's message) arrives between
  * them. Paced, the next frame is due a display's frame after this one began; unpaced (an
  * autopilot's run), at once, by setImmediate, without setTimeout's floor of a millisecond. */
+static bool pumped_paced;
+
+/* Emscripten's timer measures its interval from the frame's start, so a paced frame is due a
+ * display's frame after the last one began. */
+static void set_timing(void)
+{
+    pumped_paced = paced;
+    if (paced) {
+        emscripten_set_main_loop_timing(EM_TIMING_SETTIMEOUT, (int)(DISPLAY_FRAME * 1000.0 + 0.5));
+    } else {
+        emscripten_set_main_loop_timing(EM_TIMING_SETIMMEDIATE, 0);
+    }
+}
+
 static void node_frame(void)
 {
-    const double start = wgf_time_get_seconds();
     if (!wgf_platform_priv_step()) {
         pumped = false;
         emscripten_cancel_main_loop();
         emscripten_runtime_keepalive_pop();
         return;
     }
-    if (paced) {
-        const double wait = DISPLAY_FRAME - (wgf_time_get_seconds() - start);
-        emscripten_set_main_loop_timing(EM_TIMING_SETTIMEOUT, wait > 0.0 ? (int)(wait * 1000.0) : 0);
-    } else {
-        emscripten_set_main_loop_timing(EM_TIMING_SETIMMEDIATE, 0);
-    }
+    if (paced != pumped_paced) set_timing(); /* an autopilot's run began or ended pacing */
 }
 #endif
 
@@ -129,8 +137,7 @@ void wgf_platform_priv_run(const wgf_platform_priv_desc_t *run_desc)
     pumped = true;
     emscripten_runtime_keepalive_push();
     emscripten_set_main_loop(node_frame, 0, false);
-    emscripten_set_main_loop_timing(paced ? EM_TIMING_SETTIMEOUT : EM_TIMING_SETIMMEDIATE,
-                                    paced ? (int)(DISPLAY_FRAME * 1000.0) : 0);
+    set_timing();
 #else
     while (wgf_platform_priv_step()) {
     }

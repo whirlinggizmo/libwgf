@@ -1922,7 +1922,8 @@ function skinning() {
 
 function finish() {
     reported = true;
-    const refusal = `status ${refused.getStatus()}, code ${refused.getCloseCode()}, "${refused.getCloseReason()}"`;
+    const refusal = `status ${refused.getStatus()}, code ${refused.getCloseCode()}, "${refused.getCloseReason()}", `
+        + `frame ${frames}, ${10000 - (refusedBy - Date.now())} ms after it was made`;
     expect(refused.getStatus() === WebsocketStatus.CLOSED && refused.getCloseCode() === 1006 && refused.destroy(),
         `a WebSocket its host ends, CLOSED with 1006 while the run goes on (${refusal})`);
     if (fetched !== null)

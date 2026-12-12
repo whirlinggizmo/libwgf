@@ -28,4 +28,9 @@ const refusing = createServer((socket) => socket.destroy());
 await new Promise((ready) => refusing.listen(0, "127.0.0.1", ready));
 refusing.unref();
 globalThis.wgfFeatureRefusing = `ws://127.0.0.1:${refusing.address().port}/`;
+// node's own WebSocket to it, outside libwgf: whether node delivers its close here at all, and when
+const plainSince = Date.now();
+const plain = new WebSocket(globalThis.wgfFeatureRefusing);
+plain.onerror = () => {};
+plain.onclose = (e) => console.log(`feature test: node's own WebSocket CLOSED ${e.code} in ${Date.now() - plainSince} ms`);
 run(counting(host), "../assets");
