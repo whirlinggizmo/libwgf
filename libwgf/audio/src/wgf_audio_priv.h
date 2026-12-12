@@ -201,18 +201,45 @@ typedef struct wgf_audio_priv_effect_t {
     bool dying; /* destroyed: freed once it isn't busy, by the sweep */
 } wgf_audio_priv_effect_t;
 
+/* Effects are an optional part: the first effect sets these hooks, and audio, buses, and the
+ * mixer reach effects through them alone, so an application without one doesn't link them.
+ * NULL until then.
+ *   sweep      audio's update: what was destroyed while busy, freed
+ *   reset      audio's stop: every effect freed, the hooks NULL again
+ *   bus_gone   a bus is being destroyed (under the lock): its effects with it
+ *   buses      after a change to a bus (under the lock): the web carries every bus into its nodes
+ *   start      audio started, or the first effect made while it runs: the web's buses as nodes,
+ *              every voice moved into its bus's
+ *   mix_begin  natively, under the lock: whether buses are mixed apart, their effects copied
+ *   mix        natively, outside it: `jobs` mixes each voice into its bus's mix (`buses` by index,
+ *              NULL for one not mixed), each bus through its effects into its parent's, into `out`
+ *   mix_end    natively, under the lock: the effects let go of
+ * A hook a platform doesn't have is NULL. */
+typedef struct wgf_audio_priv_effect_hooks_t {
+    void (*sweep)(void);
+    void (*reset)(void);
+    void (*bus_gone)(wgf_handle_t bus);
+    void (*buses)(void);
+    void (*start)(void);
+    bool (*mix_begin)(void);
+    void (*mix)(float *out, int frames, int rate,
+                void (*jobs)(float *const *buses, int frames, int rate, void *user), void *user);
+    void (*mix_end)(void);
+} wgf_audio_priv_effect_hooks_t;
+
+void wgf_audio_priv_set_effect_hooks(const wgf_audio_priv_effect_hooks_t *hooks);
+const wgf_audio_priv_effect_hooks_t *wgf_audio_priv_get_effect_hooks(void);
+/* The platform's hooks filled in (wgf_audio_effect_mix.c natively, wgf_audio_effect_web.c). */
+void wgf_audio_priv_platform_effect_hooks(wgf_audio_priv_effect_hooks_t *hooks);
+/* Natively, the device's rate; 0 before it starts, or without one. */
+int wgf_audio_priv_platform_rate(void);
+
 /* A bus's effects, in order, into `effects` (room for 8): how many. Under the lock. */
 int wgf_audio_priv_effect_chain(uint16_t bus_index, wgf_handle_t *effects);
 /* The record of `effect`, dying or not; NULL for anything else. Under the lock. */
 wgf_audio_priv_effect_t *wgf_audio_priv_effect_record(wgf_handle_t effect);
 /* Whether any bus has an effect. Under the lock. */
 bool wgf_audio_priv_effects_any(void);
-/* `bus` is being destroyed: its effects destroyed with it. Under the lock. */
-void wgf_audio_priv_effect_bus_gone(wgf_handle_t bus);
-/* Once a frame: what was destroyed while busy, freed. */
-void wgf_audio_priv_effect_sweep(void);
-/* audio's stop: every effect freed. */
-void wgf_audio_priv_effect_reset(void);
 /* A bus's index in its table, which the mixer's arrays are by; 0 for a handle that isn't a bus. */
 uint16_t wgf_audio_priv_bus_index(wgf_handle_t bus);
 /* Every bus, for the mixer, under the lock: its index, its parent's (0 for the master), and the
@@ -221,8 +248,6 @@ void wgf_audio_priv_bus_each(void (*each)(uint16_t index, uint16_t parent, float
 /* Every bus by its handle, likewise: its parent's handle (0 for the master), and its own gain. */
 void wgf_audio_priv_bus_each_handle(void (*each)(wgf_handle_t bus, wgf_handle_t parent, float gain, void *user),
                                     void *user);
-/* After any change to a bus (under the lock): the web carries every bus into its nodes. */
-void wgf_audio_priv_platform_buses(void);
 
 /* Each platform's half of effects, on the main thread:
  *   effect_make   its state made, before the mixer can see it (not under the lock): false out of memory
@@ -234,8 +259,6 @@ bool wgf_audio_priv_platform_effect_make(wgf_handle_t effect, wgf_audio_priv_eff
 void wgf_audio_priv_platform_effect_apply(wgf_handle_t effect, wgf_audio_priv_effect_t *e);
 void wgf_audio_priv_platform_effect_chain(wgf_handle_t bus);
 void wgf_audio_priv_platform_effect_free(wgf_handle_t effect, wgf_audio_priv_effect_t *e);
-/* The web's, as audio starts: the buses and their effects carried into their nodes. */
-void wgf_audio_priv_platform_effects_start(void);
 
 /* The mixer's settings (wgf_audio.h), read under the lock. */
 float wgf_audio_priv_get_volume(void);

@@ -34,6 +34,18 @@ static void each_spatial(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, 
     if (voice_ptr->spatial) wgf_audio_priv_platform_apply(voice, voice_ptr);
 }
 
+static const wgf_audio_priv_effect_hooks_t *effects; /* the effects part's, once its first effect is made */
+
+void wgf_audio_priv_set_effect_hooks(const wgf_audio_priv_effect_hooks_t *hooks)
+{
+    effects = hooks;
+}
+
+const wgf_audio_priv_effect_hooks_t *wgf_audio_priv_get_effect_hooks(void)
+{
+    return effects;
+}
+
 static void update(float dt)
 {
     wgf_audio_priv_bus_update(dt);
@@ -46,7 +58,7 @@ static void update(float dt)
     wgf_audio_priv_sound_feed(); /* files arriving: before the voices, so a sound READY now plays */
     wgf_audio_priv_platform_update();
     wgf_audio_priv_voice_sweep();
-    wgf_audio_priv_effect_sweep();
+    if (effects != NULL) effects->sweep();
 }
 
 static void stop(void)
@@ -54,7 +66,7 @@ static void stop(void)
     wgf_audio_priv_platform_stop(); /* the mixer doesn't run from here on */
     wgf_audio_priv_voice_stop_all();
     wgf_audio_priv_sound_stop_all();
-    wgf_audio_priv_effect_reset();
+    if (effects != NULL) effects->reset(); /* the hooks NULL again */
     wgf_audio_priv_bus_reset();
     wgf_core_priv_mutex_destroy(&mutex);
 }

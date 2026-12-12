@@ -7,7 +7,9 @@
  * reverb Freeverb in an AudioWorklet, line for line wgf_audio_dsp.c's; until the worklet's module
  * has loaded, or where a page can't load one, a reverb lets the sound through as it is. Every
  * bus is carried into its nodes after any change to one (a fade's step among them), and a bus's
- * effects after any change to its chain. The platform's half of effects (wgf_audio_priv.h). */
+ * effects after any change to its chain. All of it once the first effect is made (the effect
+ * hooks, wgf_audio_priv.h): until then a voice's panner goes into the master gain, its bus's
+ * volume in its own gain, as before effects. The platform's half of effects. */
 #include <emscripten.h>
 
 #include "wgf_audio_priv.h"
@@ -277,7 +279,7 @@ static void carry(wgf_handle_t bus, wgf_handle_t parent, float gain, void *user)
     wgf_audio_js_bus((int)bus, (int)parent, gain);
 }
 
-void wgf_audio_priv_platform_buses(void)
+static void carry_buses(void)
 {
     if (!wgf_audio_priv_is_running()) return;
     wgf_audio_js_buses_begin();
@@ -293,10 +295,16 @@ static void carry_chain(wgf_handle_t bus, wgf_handle_t parent, float gain, void 
     wgf_audio_priv_platform_effect_chain(bus);
 }
 
-void wgf_audio_priv_platform_effects_start(void)
+static void start(void)
 {
     (void)wgf_bus_get_master(); /* the buses made, so every voice has its bus's nodes */
     wgf_audio_js_reverb_load();
-    wgf_audio_priv_platform_buses();
+    carry_buses();
     wgf_audio_priv_bus_each_handle(carry_chain, NULL); /* what was added before audio started */
+}
+
+void wgf_audio_priv_platform_effect_hooks(wgf_audio_priv_effect_hooks_t *hooks)
+{
+    hooks->buses = carry_buses;
+    hooks->start = start;
 }

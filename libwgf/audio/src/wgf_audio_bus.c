@@ -32,6 +32,13 @@ static struct {
 
 static void ensure(void);
 
+/* After a change to a bus: the effects part's, if an effect has been made (the web's nodes). */
+static void carry_buses(void)
+{
+    const wgf_audio_priv_effect_hooks_t *effects = wgf_audio_priv_get_effect_hooks();
+    if (effects != NULL && effects->buses != NULL) effects->buses();
+}
+
 static bus_t *bus_of_at(wgf_handle_t bus, const char *caller)
 {
     uint16_t index;
@@ -61,7 +68,7 @@ static void ensure(void)
     bp.master = make(0);
     bp.music = make(bp.master);
     bp.effects = make(bp.master);
-    if (wgf_audio_priv_is_running()) wgf_audio_priv_platform_buses(); /* the web's nodes for them */
+    if (wgf_audio_priv_is_running()) carry_buses(); /* the web's nodes for them */
 }
 
 /* Changes the mixer reads go under the lock, once audio runs. */
@@ -80,7 +87,7 @@ static void each_apply(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, vo
 static void unlock(void)
 {
     if (!wgf_audio_priv_is_running()) return;
-    wgf_audio_priv_platform_buses();
+    carry_buses();
     wgf_audio_priv_voice_each(each_apply, NULL);
     wgf_audio_priv_unlock();
 }
@@ -231,7 +238,7 @@ void wgf_bus_destroy(wgf_bus_t bus)
         }
     }
     if (wgf_audio_priv_is_running()) wgf_audio_priv_voice_each(each_move, moves);
-    wgf_audio_priv_effect_bus_gone(bus);
+    if (wgf_audio_priv_get_effect_hooks() != NULL) wgf_audio_priv_get_effect_hooks()->bus_gone(bus);
     wgf_core_priv_handle_pool_free(&bp.pool, bus);
     unlock();
 }

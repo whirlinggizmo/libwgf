@@ -8,7 +8,8 @@ set(audio_decoders "")
 if(WGF_BROWSER)
     list(APPEND audio_sources src/wgf_audio_sound_web.c src/wgf_audio_voice_web.c src/wgf_audio_effect_web.c)
 else()
-    list(APPEND audio_sources src/wgf_audio_sound_native.c src/wgf_audio_mix.c src/wgf_audio_dsp.c)
+    list(APPEND audio_sources src/wgf_audio_sound_native.c src/wgf_audio_mix.c src/wgf_audio_effect_mix.c
+             src/wgf_audio_dsp.c)
     if(NOT WGF_HEADLESS)
         list(APPEND audio_decoders src/wgf_audio_sokol_impl.c) # vendored: compiled as it comes
     endif()

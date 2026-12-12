@@ -66,11 +66,11 @@ EM_JS(void, wgf_audio_js_voice_apply,
         v.bus = -1;
         audio.voices.set(handle, v);
     }
-    if (v.bus !== bus) { /* into its bus's input (wgf_audio_effect_web.c) */
-        var into = audio.buses && audio.buses.get(bus);
+    if (v.bus !== bus) { /* into its bus's input (wgf_audio_effect_web.c), or, 0, the master gain */
+        var into = bus !== 0 && audio.buses && audio.buses.get(bus);
         v.panner.disconnect();
         v.panner.connect(into ? into.input : audio.master);
-        v.bus = into ? bus : -1;
+        v.bus = into || bus === 0 ? bus : -1;
     }
     v.gain.gain.value = volume;
     v.panner.pan.value = pan;
@@ -340,8 +340,9 @@ EM_JS(void, wgf_audio_js_voices_stop, (void), {
 
 void wgf_audio_priv_platform_start(void)
 {
+    const wgf_audio_priv_effect_hooks_t *effects = wgf_audio_priv_get_effect_hooks();
     wgf_audio_js_start();
-    wgf_audio_priv_platform_effects_start();
+    if (effects != NULL && effects->start != NULL) effects->start(); /* buses as nodes, once an effect is made */
 }
 
 void wgf_audio_priv_platform_stop(void)
@@ -354,13 +355,17 @@ void wgf_audio_priv_platform_apply(wgf_handle_t voice, wgf_audio_priv_voice_t *v
     const wgf_audio_priv_sound_t *sound_ptr = wgf_audio_priv_sound_of(voice_ptr->sound);
     double low, high;
     float gain, pan;
+    /* with effects, buses are nodes; without, the master gain, the bus's volume in the voice's own */
+    const bool nodes = wgf_audio_priv_get_effect_hooks() != NULL;
     wgf_audio_priv_voice_range(voice_ptr, &low, &high);
     wgf_audio_priv_spatial(voice_ptr, &gain, &pan);
     wgf_audio_js_voice_apply((int)voice, (int)voice_ptr->sound, voice_ptr->fresh ? 0 : (int)voice_ptr->state,
                              voice_ptr->position, voice_ptr->loop,
-                             voice_ptr->volume * gain, voice_ptr->pitch, pan, (int)voice_ptr->generation, low, high,
+                             voice_ptr->volume * gain * (nodes ? 1.0f : wgf_audio_priv_bus_heard(voice_ptr->bus)),
+                             voice_ptr->pitch, pan, (int)voice_ptr->generation, low, high,
                              sound_ptr != NULL && sound_ptr->streamed,
-                             (int)(wgf_audio_priv_bus_is(voice_ptr->bus) ? voice_ptr->bus : wgf_bus_get_effects()));
+                             !nodes ? 0 : (int)(wgf_audio_priv_bus_is(voice_ptr->bus) ? voice_ptr->bus
+                                                                                     : wgf_bus_get_effects()));
 }
 
 double wgf_audio_priv_platform_position(wgf_handle_t voice, const wgf_audio_priv_voice_t *voice_ptr)

@@ -52,6 +52,36 @@ static void unlock(void)
     if (wgf_audio_priv_is_running()) wgf_audio_priv_unlock();
 }
 
+static void each_apply(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, void *user)
+{
+    (void)user;
+    wgf_audio_priv_platform_apply(voice, voice_ptr);
+}
+
+static void sweep(void);
+static void reset(void);
+static void bus_gone(wgf_bus_t bus);
+
+/* The effects part installed: its hooks set (wgf_audio_priv.h), and, while audio runs, the web's
+ * buses made nodes and every voice moved into its bus's. */
+static void install(void)
+{
+    static wgf_audio_priv_effect_hooks_t hooks;
+    if (wgf_audio_priv_get_effect_hooks() != NULL) return;
+    memset(&hooks, 0, sizeof(hooks));
+    hooks.sweep = sweep;
+    hooks.reset = reset;
+    hooks.bus_gone = bus_gone;
+    wgf_audio_priv_platform_effect_hooks(&hooks);
+    lock();
+    wgf_audio_priv_set_effect_hooks(&hooks);
+    if (wgf_audio_priv_is_running()) {
+        if (hooks.start != NULL) hooks.start();
+        wgf_audio_priv_voice_each(each_apply, NULL);
+    }
+    unlock();
+}
+
 static wgf_effect_t add(wgf_bus_t bus, wgf_effect_kind_t kind, wgf_filter_kind_t filter)
 {
     const uint16_t at = wgf_audio_priv_bus_index(bus);
@@ -59,6 +89,7 @@ static wgf_effect_t add(wgf_bus_t bus, wgf_effect_kind_t kind, wgf_filter_kind_t
     wgf_audio_priv_effect_t *e;
     uint16_t index;
     if (at == 0 || !ensure() || ep.lengths[at] == WGF_AUDIO_PRIV_BUS_EFFECTS) return 0;
+    install();
     effect = wgf_core_priv_handle_pool_alloc(&ep.pool);
     if (effect == 0 || !wgf_core_priv_handle_pool_resolve(&ep.pool, effect, &index)) return 0;
     e = &ep.effects[index];
@@ -128,7 +159,7 @@ bool wgf_audio_priv_effects_any(void)
     return ep.ready && ep.count > 0;
 }
 
-void wgf_audio_priv_effect_bus_gone(wgf_bus_t bus)
+static void bus_gone(wgf_bus_t bus)
 {
     const uint16_t at = wgf_audio_priv_bus_index(bus);
     if (!ep.ready || at == 0) return;
@@ -138,7 +169,7 @@ void wgf_audio_priv_effect_bus_gone(wgf_bus_t bus)
     }
 }
 
-void wgf_audio_priv_effect_sweep(void)
+static void sweep(void)
 {
     if (!ep.ready) return;
     for (uint16_t i = 1; i < ep.pool.capacity; i++) {
@@ -152,8 +183,9 @@ void wgf_audio_priv_effect_sweep(void)
     }
 }
 
-void wgf_audio_priv_effect_reset(void)
+static void reset(void)
 {
+    wgf_audio_priv_set_effect_hooks(NULL);
     if (!ep.ready) return;
     for (uint16_t i = 1; i < ep.pool.capacity; i++) {
         const wgf_handle_t effect = wgf_core_priv_handle_pool_handle_from_index(&ep.pool, i);

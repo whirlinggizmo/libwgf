@@ -17,9 +17,7 @@
 #include "dr_wav.h"
 #include "vorbis/vorbisfile.h"
 #include "wgf_audio_priv.h"
-#include "wgf_audio_dsp_priv.h"
 #include "wgf_bus.h"
-#include "wgf_effect.h"
 #include "wgf_log.h"
 #if !defined(SOKOL_DUMMY_BACKEND)
 #include "sokol_audio.h"
@@ -413,159 +411,13 @@ typedef struct job_t {
     uint16_t bus; /* its bus's index, where buses are mixed apart */
 } job_t;
 
-/* ---- a bus mixed apart: while any bus has an effect ------------------------------------- */
-
-#define BUSES (WGF_AUDIO_PRIV_MOST_BUSES + 1) /* by index; 0 is none */
-#define BUS_FRAMES 256                         /* a bus's mix, so many frames at a time */
-
-/* An effect's state, the mixer's: made on the game's thread, used on the mixer's. */
-typedef struct effect_state_t {
-    int rate; /* what its lines were made for */
-    wgf_audio_priv_biquad_t biquad;
-    int set_filter, set_rate; /* what the biquad's coefficients are for */
-    float set_cutoff, set_resonance;
-    wgf_audio_priv_delay_t delay;
-    wgf_audio_priv_reverb_t reverb;
-} effect_state_t;
-
-typedef struct effect_job_t {
-    wgf_audio_priv_effect_t *record; /* busy while the mixer has it */
-    wgf_audio_priv_effect_t settings;
-} effect_job_t;
-
-typedef struct bus_job_t {
-    bool present;
-    uint16_t parent;
-    float gain;
-    int depth, count;
-    effect_job_t effects[WGF_AUDIO_PRIV_BUS_EFFECTS];
-} bus_job_t;
-
 typedef struct snapshot_t {
     job_t jobs[MOST_VOICES];
     int count;
     float master;
-    bool apart;      /* buses mixed apart, each through its effects */
-    uint16_t heard;  /* the effects bus's index: a voice's whose bus is gone */
-    bus_job_t buses[BUSES];
-    uint16_t order[BUSES]; /* the deepest first, so a bus is done before its parent */
-    int bus_count;
+    bool apart;     /* buses mixed apart by the effects part, each through its effects */
+    uint16_t heard; /* the effects bus's index: a voice's whose bus is gone */
 } snapshot_t;
-
-static void copy_bus(uint16_t index, uint16_t parent, float gain, void *user)
-{
-    snapshot_t *snapshot = (snapshot_t *)user;
-    bus_job_t *b = &snapshot->buses[index];
-    wgf_handle_t chain[WGF_AUDIO_PRIV_BUS_EFFECTS];
-    const int length = wgf_audio_priv_effect_chain(index, chain);
-    b->present = true;
-    b->parent = parent;
-    b->gain = gain;
-    b->count = 0;
-    for (int i = 0; i < length; i++) {
-        wgf_audio_priv_effect_t *e = wgf_audio_priv_effect_record(chain[i]);
-        if (e == NULL || !e->enabled || e->state == NULL) continue;
-        e->busy = true;
-        b->effects[b->count].record = e;
-        b->effects[b->count].settings = *e;
-        b->count++;
-    }
-    snapshot->order[snapshot->bus_count++] = index;
-}
-
-/* The buses and their effects, under the lock; the deepest first. */
-static void copy_buses(snapshot_t *snapshot)
-{
-    for (int i = 0; i < BUSES; i++) snapshot->buses[i].present = false;
-    snapshot->bus_count = 0;
-    snapshot->heard = wgf_audio_priv_bus_index(wgf_bus_get_effects());
-    wgf_audio_priv_bus_each(copy_bus, snapshot);
-    for (int i = 0; i < snapshot->bus_count; i++) {
-        bus_job_t *b = &snapshot->buses[snapshot->order[i]];
-        uint16_t up = b->parent;
-        b->depth = 0;
-        while (up != 0 && b->depth < BUSES && snapshot->buses[up].present) {
-            b->depth++;
-            up = snapshot->buses[up].parent;
-        }
-    }
-    for (int i = 1; i < snapshot->bus_count; i++) { /* by depth, deepest first */
-        const uint16_t at = snapshot->order[i];
-        int j = i - 1;
-        while (j >= 0 && snapshot->buses[snapshot->order[j]].depth < snapshot->buses[at].depth) {
-            snapshot->order[j + 1] = snapshot->order[j];
-            j--;
-        }
-        snapshot->order[j + 1] = at;
-    }
-}
-
-/* An effect over a bus's mix. */
-static void run_effect(const effect_job_t *job, float *stereo, int frames, int rate)
-{
-    const wgf_audio_priv_effect_t *e = &job->settings;
-    effect_state_t *state = (effect_state_t *)e->state;
-    switch (e->kind) {
-    case WGF_EFFECT_KIND_FILTER:
-        if (state->set_filter != e->filter || state->set_rate != rate || state->set_cutoff != e->cutoff ||
-            state->set_resonance != e->resonance) {
-            wgf_audio_priv_biquad_set(&state->biquad, (wgf_audio_priv_filter_kind_t)e->filter, e->cutoff,
-                                      e->resonance, rate);
-            state->set_filter = e->filter;
-            state->set_rate = rate;
-            state->set_cutoff = e->cutoff;
-            state->set_resonance = e->resonance;
-        }
-        wgf_audio_priv_biquad_run(&state->biquad, stereo, frames);
-        break;
-    case WGF_EFFECT_KIND_DELAY:
-        wgf_audio_priv_delay_run(&state->delay, stereo, frames, (int)((double)e->time * (double)rate + 0.5),
-                                 e->feedback, e->mix);
-        break;
-    case WGF_EFFECT_KIND_REVERB:
-        wgf_audio_priv_reverb_run(&state->reverb, stereo, frames, e->room, e->damping, e->mix);
-        break;
-    default:
-        break;
-    }
-}
-
-static void mix_job(job_t *job, float *out, int frames, int rate);
-
-/* Every job into its bus, each bus through its effects and its volume into its parent, the
- * master into `out`; BUS_FRAMES at a time. */
-static void mix_apart(snapshot_t *snapshot, float *out, int frames, int rate)
-{
-    static float buses[BUSES][BUS_FRAMES * 2]; /* the mixer's alone: one mix at a time */
-    for (int start = 0; start < frames; start += BUS_FRAMES) {
-        const int n = frames - start < BUS_FRAMES ? frames - start : BUS_FRAMES;
-        for (int i = 0; i < snapshot->bus_count; i++) {
-            memset(buses[snapshot->order[i]], 0, sizeof(float) * (size_t)n * 2);
-        }
-        for (int j = 0; j < snapshot->count; j++) {
-            job_t *job = &snapshot->jobs[j];
-            if (!job->done && snapshot->buses[job->bus].present) mix_job(job, buses[job->bus], n, rate);
-        }
-        for (int i = 0; i < snapshot->bus_count; i++) {
-            const uint16_t at = snapshot->order[i];
-            const bus_job_t *b = &snapshot->buses[at];
-            const bool top = b->parent == 0 || !snapshot->buses[b->parent].present;
-            float *to = top ? out + start * 2 : buses[b->parent];
-            const float gain = b->gain * (top ? snapshot->master : 1.0f);
-            for (int k = 0; k < b->count; k++) run_effect(&b->effects[k], buses[at], n, rate);
-            for (int f = 0; f < n * 2; f++) to[f] += buses[at][f] * gain;
-        }
-    }
-}
-
-/* What the mixer let go of: its effects, no longer busy. Under the lock. */
-static void release_buses(snapshot_t *snapshot)
-{
-    for (int i = 0; i < snapshot->bus_count; i++) {
-        bus_job_t *b = &snapshot->buses[snapshot->order[i]];
-        for (int k = 0; k < b->count; k++) b->effects[k].record->busy = false;
-    }
-}
 
 static void copy_voice(wgf_handle_t voice, wgf_audio_priv_voice_t *voice_ptr, void *user)
 {
@@ -732,28 +584,40 @@ static void mix_job(job_t *job, float *out, int frames, int rate)
     }
 }
 
+/* The jobs into their buses' mixes (`buses` by a bus's index, NULL for one that isn't mixed): the
+ * effects part's call back as it mixes buses apart. */
+static void mix_jobs(float *const *buses, int frames, int rate, void *user)
+{
+    snapshot_t *snapshot = (snapshot_t *)user;
+    for (int j = 0; j < snapshot->count; j++) {
+        job_t *job = &snapshot->jobs[j];
+        if (!job->done && buses[job->bus] != NULL) mix_job(job, buses[job->bus], frames, rate);
+    }
+}
+
 void wgf_audio_priv_mix(float *out, int frames, int rate)
 {
     static snapshot_t snapshot; /* the mixer's alone: one mix at a time */
+    const wgf_audio_priv_effect_hooks_t *effects = wgf_audio_priv_get_effect_hooks();
     memset(out, 0, sizeof(float) * (size_t)frames * 2);
     if (rate <= 0) return;
     wgf_audio_priv_lock();
     snapshot.count = 0;
     snapshot.master = wgf_audio_priv_get_volume();
-    snapshot.apart = wgf_audio_priv_effects_any() && !wgf_audio_priv_is_paused(); /* paused: silent, tails held */
-    snapshot.bus_count = 0;
-    if (snapshot.apart) copy_buses(&snapshot); /* before the voices: their buses' indices */
+    /* paused: silent, a reverb's tail held */
+    snapshot.apart = effects != NULL && !wgf_audio_priv_is_paused() && effects->mix_begin();
+    if (snapshot.apart) snapshot.heard = wgf_audio_priv_bus_index(wgf_bus_get_effects());
     if (!wgf_audio_priv_is_paused()) wgf_audio_priv_voice_each(copy_voice, &snapshot);
     wgf_audio_priv_unlock();
 
     if (snapshot.apart) {
-        mix_apart(&snapshot, out, frames, rate);
+        effects->mix(out, frames, rate, mix_jobs, &snapshot);
     } else {
         for (int j = 0; j < snapshot.count; j++) mix_job(&snapshot.jobs[j], out, frames, rate);
     }
 
     wgf_audio_priv_lock();
-    release_buses(&snapshot);
+    if (snapshot.apart) effects->mix_end();
     for (int j = 0; j < snapshot.count; j++) {
         const job_t *job = &snapshot.jobs[j];
         wgf_audio_priv_voice_t *voice_ptr = wgf_audio_priv_voice_of(job->voice);
@@ -861,61 +725,13 @@ void wgf_audio_priv_platform_update(void)
 {
 }
 
-/* ---- effects' state ---------------------------------------------------------------------- */
-
-bool wgf_audio_priv_platform_effect_make(wgf_handle_t effect, wgf_audio_priv_effect_t *e)
+int wgf_audio_priv_platform_rate(void)
 {
-    effect_state_t *state = (effect_state_t *)calloc(1, sizeof(effect_state_t));
-    bool ok;
-    (void)effect;
-    if (state == NULL) return false;
 #if !defined(SOKOL_DUMMY_BACKEND)
-    state->rate = device_rate > 0 ? device_rate : 48000; /* the device's, once it has started */
+    return device_rate;
 #else
-    state->rate = 48000;
+    return 0;
 #endif
-    state->set_rate = -1;
-    if (e->kind == WGF_EFFECT_KIND_DELAY) {
-        ok = wgf_audio_priv_delay_make(&state->delay, WGF_AUDIO_PRIV_DELAY_MOST, state->rate);
-    } else if (e->kind == WGF_EFFECT_KIND_REVERB) {
-        ok = wgf_audio_priv_reverb_make(&state->reverb, state->rate);
-    } else {
-        ok = true;
-    }
-    if (!ok) {
-        wgf_audio_priv_delay_free(&state->delay);
-        free(state);
-        return false;
-    }
-    e->state = state;
-    return true;
-}
-
-void wgf_audio_priv_platform_effect_apply(wgf_handle_t effect, wgf_audio_priv_effect_t *e)
-{
-    (void)effect;
-    (void)e; /* the mixer reads its settings itself */
-}
-
-void wgf_audio_priv_platform_effect_chain(wgf_handle_t bus)
-{
-    (void)bus; /* the mixer reads a bus's effects itself */
-}
-
-void wgf_audio_priv_platform_buses(void)
-{
-    /* the mixer reads the buses itself */
-}
-
-void wgf_audio_priv_platform_effect_free(wgf_handle_t effect, wgf_audio_priv_effect_t *e)
-{
-    effect_state_t *state = (effect_state_t *)e->state;
-    (void)effect;
-    if (state == NULL) return;
-    wgf_audio_priv_delay_free(&state->delay);
-    wgf_audio_priv_reverb_free(&state->reverb);
-    free(state);
-    e->state = NULL;
 }
 
 typedef struct letting_go_t {
