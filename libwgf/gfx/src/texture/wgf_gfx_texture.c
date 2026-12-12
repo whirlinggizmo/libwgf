@@ -1,4 +1,5 @@
 #include "wgf_texture.h"
+#include "wgf_handle.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -921,7 +922,7 @@ static bool bind_view(texture_t *texture_ptr, sg_view *view, sg_sampler *sampler
 /* A view's reference to its source released; at shutdown the source may have gone first. */
 static void release_source(texture_t *view)
 {
-    if (wgf_resource_get_status(view->source) != WGF_RESOURCE_STATUS_NONE) wgf_core_priv_resource_release(view->source);
+    if (wgf_handle_is_alive(view->source)) wgf_core_priv_resource_release(view->source); /* is_alive doesn't warn */
     view->source = 0;
 }
 
