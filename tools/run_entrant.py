@@ -65,7 +65,7 @@ at once, one a session, beside other builds, never during a quiet turn, so its w
 with a run made alone (Rob's choice, 2026-12-11). Where quiet-turn isn't installed, or the caller
 holds the machine's turn already, it runs at once. An entrant stopped at its deadline leaves no
 result of its own: result.json is then made from its session's transcript (~/.claude/projects),
-its turns and its tokens, without a cost.
+its assistant messages and its tokens, without a cost or a count of turns.
 
 --command runs a shell command in the entrant's environment in place of claude, to check
 the harness, without waiting for a turn. Linux only (bubblewrap, Xvfb). Standard library only.
@@ -512,8 +512,9 @@ def run_web(entrant, args, helix):
 
 
 def from_transcript(entrant, hours):
-    """result.json for an entrant stopped at its deadline, which wrote none: its turns and its
-    tokens, summed from its session's transcript, the newest under ~/.claude/projects for its
+    """result.json for an entrant stopped at its deadline, which wrote none: its assistant messages
+    and its tokens, summed from its session's transcript (num_turns isn't: claude's counts more than
+    its messages, 64 to 54 in libwgf-beef's beef.001, so it is left null), the newest under ~/.claude/projects for its
     directory (Claude Code names that directory for the path, each character but a letter or a
     digit a hyphen). Its cost isn't worked out: no price is kept here."""
     import json
@@ -536,7 +537,7 @@ def from_transcript(entrant, hours):
                 usage[key] += int((message.get('usage') or {}).get(key) or 0)
     turns = len(seen)
     result = {'type': 'result', 'subtype': 'error_timeout', 'is_error': True, 'duration_ms': int(hours * 3600 * 1000),
-              'num_turns': turns, 'usage': usage, 'total_cost_usd': None,
+              'num_turns': None, 'assistant_messages': turns, 'usage': usage, 'total_cost_usd': None,
               'transcript': str(transcripts[-1]) if transcripts else None,
               'note': 'stopped at its deadline: made by run_entrant.py from the transcript'}
     (entrant / 'result.json').write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8')
