@@ -91,6 +91,7 @@ let spawned = false;
 let tasks = [];
 let fetched = null; // an HTTP request, in a browser
 let refused = null; // a WebSocket to a port that refuses it: CLOSED between frames, under node as in a browser
+let refusedBy = 0; // when it's given up on (Date.now's): frames needn't be paced, so a time, not a count
 let ensure = null;
 let group = null;
 let ping = null;
@@ -1604,7 +1605,7 @@ function frame() {
     }
     if (frames >= 30 && spawned && step > 3 && menuDone && !reported
         && (fetched === null || fetched.getStatus() !== HttpTaskStatus.PENDING)
-        && (refused.getStatus() !== WebsocketStatus.CONNECTING || frames >= 600)
+        && (refused.getStatus() !== WebsocketStatus.CONNECTING || Date.now() > refusedBy)
         && Resource.getStatus(robot.getMesh()) !== ResourceStatus.PENDING
         && Resource.getStatus(gems) !== ResourceStatus.PENDING && Resource.getStatus(island) !== ResourceStatus.PENDING
         && Resource.getStatus(pixelFont) !== ResourceStatus.PENDING && Resource.getStatus(picture) !== ResourceStatus.PENDING) {
@@ -1841,6 +1842,7 @@ function network() {
     if (typeof document !== "undefined") // in a browser: this file, from the page's own host (finish checks it)
         fetched = Http.request("GET", new URL("feature.js", document.baseURI).href, "X-Test: 1", null);
     refused = Websocket.create("ws://127.0.0.1:9/");
+    refusedBy = Date.now() + 10000;
     const connecting = Websocket.create("ws://127.0.0.1:1/");
     expect(connecting.getStatus() === WebsocketStatus.CONNECTING && connecting.destroy(), "a WebSocket, destroyed");
     const socket = Websocket.from(9 << 26 | 1); // one that was never created
@@ -1914,8 +1916,9 @@ function skinning() {
 
 function finish() {
     reported = true;
+    const refusal = `status ${refused.getStatus()}, code ${refused.getCloseCode()}, "${refused.getCloseReason()}"`;
     expect(refused.getStatus() === WebsocketStatus.CLOSED && refused.getCloseCode() === 1006 && refused.destroy(),
-        "a WebSocket refused, CLOSED with 1006 while the run goes on");
+        `a WebSocket refused, CLOSED with 1006 while the run goes on (${refusal})`);
     if (fetched !== null)
         expect(fetched.getStatus() === HttpTaskStatus.DONE && fetched.getResponseCode() === 200
             && fetched.getHeaders().toLowerCase().includes("content-length: ") && fetched.getError() === ""
