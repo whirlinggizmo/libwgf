@@ -90,8 +90,9 @@ let pauseScene = null;
 let spawned = false;
 let tasks = [];
 let fetched = null; // an HTTP request, in a browser
-let refused = null; // a WebSocket to a port that refuses it: CLOSED between frames, under node as in a browser
-let refusedBy = 0; // when it's given up on (Date.now's): frames needn't be paced, so a time, not a count
+let refused = null; // a WebSocket to a name that never resolves (RFC 6761's .invalid): CLOSED between frames,
+// under node as in a browser; a refusing port isn't one everywhere (CI's port 9 wasn't), and a browser refuses some itself
+let refusedBy = 0; // when it's given up on (Date.now's): a time, not a count of frames
 let ensure = null;
 let group = null;
 let ping = null;
@@ -1617,7 +1618,11 @@ function frame() {
         finish();
     }
     if (frames > 600 && !reported) {
-        expect(false, `still waiting at frame 600 (scene file ${Resource.getStatus(sceneFile)}, storage step ${step})`);
+        const status = (handle) => Resource.getStatus(handle);
+        expect(false, `still waiting at frame 600 (scene file ${status(sceneFile)}, spawned ${spawned}, storage step ${step}, `
+            + `menu ${menuDone}, fetched ${fetched === null ? "none" : fetched.getStatus()}, `
+            + `WebSocket ${refused.getStatus()}, robot ${status(robot.getMesh())}, gems ${status(gems)}, `
+            + `island ${status(island)}, bitmap font ${status(pixelFont)}, image ${status(picture)})`);
         finish();
     }
 }
@@ -1841,7 +1846,7 @@ function network() {
         && task.getData().length === 0 && task.destroy() && !task.isAlive(), "an HTTP request, destroyed");
     if (typeof document !== "undefined") // in a browser: this file, from the page's own host (finish checks it)
         fetched = Http.request("GET", new URL("feature.js", document.baseURI).href, "X-Test: 1", null);
-    refused = Websocket.create("ws://127.0.0.1:9/");
+    refused = Websocket.create("ws://wgf.invalid/");
     refusedBy = Date.now() + 10000;
     const connecting = Websocket.create("ws://127.0.0.1:1/");
     expect(connecting.getStatus() === WebsocketStatus.CONNECTING && connecting.destroy(), "a WebSocket, destroyed");
@@ -1918,7 +1923,7 @@ function finish() {
     reported = true;
     const refusal = `status ${refused.getStatus()}, code ${refused.getCloseCode()}, "${refused.getCloseReason()}"`;
     expect(refused.getStatus() === WebsocketStatus.CLOSED && refused.getCloseCode() === 1006 && refused.destroy(),
-        `a WebSocket refused, CLOSED with 1006 while the run goes on (${refusal})`);
+        `a WebSocket to a name that doesn't resolve, CLOSED with 1006 while the run goes on (${refusal})`);
     if (fetched !== null)
         expect(fetched.getStatus() === HttpTaskStatus.DONE && fetched.getResponseCode() === 200
             && fetched.getHeaders().toLowerCase().includes("content-length: ") && fetched.getError() === ""
